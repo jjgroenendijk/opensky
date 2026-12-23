@@ -59,7 +59,7 @@ public struct StorySocialActsAdapter {
                 face(actor, toward: point)
             case let .sheathe(actor):
                 _ = game.actorGraphWorld.graphs.raise(Self.sheatheEvent, on: actor)
-            case .walk, .stopWalking, .halt: break
+            case .walk, .backOff, .stopWalking, .halt: break
             }
         }
     }
@@ -68,8 +68,9 @@ public struct StorySocialActsAdapter {
     private func move(_ command: SocialEventCommand) -> Bool {
         switch command {
         case let .walk(actor, point):
-            game.packages.holdCommanded(actor)
-            _ = game.aiWorld.movePackageActor(PackageMove(actor, to: point, gait: .walk))
+            walk(actor, to: point, gait: packageGait(of: actor) ?? .walk)
+        case let .backOff(actor, point):
+            walk(actor, to: point, gait: .walk)
         case let .stopWalking(actor):
             game.aiWorld.stopPackageActor(actor)
             game.packages.releaseCommanded(actor)
@@ -78,6 +79,17 @@ public struct StorySocialActsAdapter {
         default: return false
         }
         return true
+    }
+
+    private func walk(_ actor: ReferenceKey, to point: SIMD3<Float>, gait: LocomotionGait) {
+        game.packages.holdCommanded(actor)
+        _ = game.aiWorld.movePackageActor(PackageMove(actor, to: point, gait: gait))
+    }
+
+    /// The preferred speed of the actor's package, when it has one.
+    private func packageGait(of actor: ReferenceKey) -> LocomotionGait? {
+        game.packages.runtime?.currentPackage(for: actor)
+            .flatMap { PackageOverrideExecution.gait(of: $0.package.general) }
     }
 
     private func look(_ actor: ReferenceKey, at target: ReferenceKey?) {

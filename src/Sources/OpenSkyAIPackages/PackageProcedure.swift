@@ -244,8 +244,12 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     static let findRetrySeconds: ClosedRange<Float> = 3 ... 5
     /// How far a watched reference may move before a follower walks again.
     static let followSlack: Float = 128
-    /// How close a DialogueActivate walks to the player before it speaks.
+    /// How close an actor with no loaded body comes to the one it greets.
     static let greetDistance: Float = 150
+    /// How near DialogueActivate comes to the player without a place of its own.
+    static let talkRadius: Int32 = 128
+    /// Its walk paths again when the goal is this far off.
+    static let talkRepathDistance: Float = 100
     /// `fFollowStartSprintDistance`: a follower this far behind sprints to catch up.
     static let followSprintDistance: Float = 300
 

@@ -277,7 +277,7 @@ nonisolated extension PackageProcedureMachine {
         case .forceGreet:
             return greet(target, actor: senses.actor)
         case .dialogueActivate:
-            return walkUpToTalk(target, distance: distance)
+            return walkUpToTalk(target, actor: senses.actor)
         default:
             return []
         }
@@ -358,12 +358,10 @@ nonisolated extension PackageProcedureMachine {
         _ player: SIMD3<Float>, actor: SIMD3<Float>
     ) -> [PackageProcedureCommand] {
         guard state == .waiting || state == .moving else { return [] }
-        if let approach = setup.approach {
-            let point = approach.reference?.key == setup.watched ? player : approach.point
-            if simd_distance(actor, point) > Float(approach.radius) {
-                let moved = lastGoal.map { simd_distance($0, point) > Self.followSlack } ?? true
-                return moved || state == .waiting ? move(to: point) : []
-            }
+        if let approach = setup.approach, let walk = walk(
+            into: approach, player, from: actor, slack: Self.followSlack
+        ) {
+            return walk
         }
         let stop: [PackageProcedureCommand] = state == .moving ? [.stop] : []
         state = .waiting
@@ -371,15 +369,28 @@ nonisolated extension PackageProcedureMachine {
         return stop + act(.forceGreet(topic: setup.greetingTopic))
     }
 
-    /// DialogueActivate at the player: walks up wherever the player is, then talks.
+    /// Nil once the actor stands inside `place`, which moves with the player it is around.
+    private mutating func walk(
+        into place: PackagePlace, _ player: SIMD3<Float>, from actor: SIMD3<Float>, slack: Float
+    ) -> [PackageProcedureCommand]? {
+        let point = place.reference?.key == setup.watched ? player : place.point
+        guard simd_distance(actor, point) > Float(place.radius) else { return nil }
+        let moved = lastGoal.map { simd_distance($0, point) > slack } ?? true
+        return moved || state == .waiting ? move(to: point) : []
+    }
+
+    /// DialogueActivate at the player: walks into the package's place, else to 128 units from
+    /// the player, then talks
+    /// (docs/skyrim/dialogue/random-conversations.md#the-player-as-target).
     private mutating func walkUpToTalk(
-        _ player: SIMD3<Float>, distance: Float
+        _ player: SIMD3<Float>, actor: SIMD3<Float>
     ) -> [PackageProcedureCommand] {
         guard state == .waiting || state == .moving, let target = setup.watched else { return [] }
-        if distance <= Self.greetDistance {
-            return act(.talk(to: target))
-        }
-        let moved = lastGoal.map { simd_distance($0, player) > Self.followSlack } ?? true
-        return moved ? move(to: player) : []
+        let place = setup.approach ?? PackagePlace(
+            point: player, radius: Self.talkRadius,
+            reference: PackagePlaceReference(key: target, kind: .actor)
+        )
+        return walk(into: place, player, from: actor, slack: Self.talkRepathDistance)
+            ?? act(.talk(to: target))
     }
 }

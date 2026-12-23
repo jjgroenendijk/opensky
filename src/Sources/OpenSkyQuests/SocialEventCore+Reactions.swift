@@ -9,32 +9,32 @@ import OpenSkyQuestsInterface
 import simd
 
 nonisolated extension SocialEventCore {
-    /// A free finder with flag 0x08 sees a body within 400 units that no actor checked
-    /// in the last 20 s. One finder per body; it leaves any conversation it is in and
-    /// walks to the body.
+    /// A finder with flag 0x08 notices a body within 400 units that no actor checked in the
+    /// last 20 s. An actor in a scene reacts too. It leaves its conversation and goes to the body.
     static func bodies(
-        _ frame: SocialFrame,
-        settings: SocialSettings,
-        state: inout SocialState,
-        canSee: (SocialActor, SocialActor) -> Bool
+        _ frame: SocialFrame, timing: WatchTiming,
+        state: inout SocialState, notices: (SocialActor, SocialActor) -> Bool
     ) -> [SocialEventCommand] {
-        let actors = frame.actors
         let now = frame.now
-        let bodies = actors.filter(\.isDead)
+        let bodies = frame.actors.filter { $0.isDead && !$0.startsDead }
         guard !bodies.isEmpty else { return [] }
         var commands: [SocialEventCommand] = []
-        for finder in actors
-            where finder.isFree && finder.greetsCorpses && state.finders[finder.key] == nil
-            && state.spectators[finder.key] == nil
+        for finder in frame.actors
+            where timing.reactors.contains(finder.key) && finder.greetsCorpses
+            && state.finders[finder.key] == nil
         {
             let body = bodies.first { body in
                 now - (state.bodyChecks[body.key] ?? -.infinity) >= SocialLimits.bodySeconds
+                    && state.bodyIgnorers[body.key]?.contains(finder.key) != true
                     && simd_distance(finder.feet, body.feet) <= SocialLimits.bodyDistance
-                    && canSee(finder, body)
+                    && notices(finder, body)
             }
             guard let body else { continue }
             state.bodyChecks[body.key] = now
-            commands += leaveConversation(finder.key, settings: settings, state: &state)
+            state.bodyIgnorers[body.key, default: []].insert(finder.key)
+            commands += leaveConversation(
+                finder.key, settings: timing.settings, state: &state
+            )
             commands.append(.reportStoryEvent(event("DEAD", finder.key, body.key)))
             state.finders[finder.key] = SocialFinder(body: body.key, startedAt: now)
             if finder.posture != .standing {
@@ -47,8 +47,8 @@ nonisolated extension SocialEventCore {
         return commands
     }
 
-    /// Ends the walk of each finder that reached its body or gave up. Within 400 units
-    /// it says its line, unless the body remembers it, and stays while it speaks.
+    /// Ends the walk of each finder that reached its body. It says its line, unless the body
+    /// remembers it, and stays while it speaks. A finder that cannot reach it has no time limit.
     static func finders(_ frame: SocialFrame, state: inout SocialState) -> [SocialEventCommand] {
         guard !state.finders.isEmpty else { return [] }
         let byKey = Dictionary(frame.actors.map { ($0.key, $0) }) { first, _ in first }
@@ -58,22 +58,21 @@ nonisolated extension SocialEventCore {
                 let finder = byKey[key], let body = byKey[find.body],
                 !finder.isDead, !finder.isInCombat
             else {
-                state.finders[key] = nil
-                commands.append(.stopWalking(key))
+                commands += endFind(key, state: &state)
                 continue
             }
             if let since = find.examinesSince {
-                guard frame.now > since, !frame.speakers.contains(key) else { continue }
-                state.finders[key] = nil
-                commands.append(.stopWalking(key))
+                if frame.now > since, !frame.speakers.contains(key) {
+                    commands += endFind(key, state: &state)
+                }
                 continue
             }
-            let distance = simd_distance(finder.feet, body.feet)
-            let gaveUp = frame.now - find.startedAt >= SocialLimits.finderWalkSeconds
-            guard distance <= SocialLimits.bodyArriveDistance || gaveUp else { continue }
-            guard distance <= SocialLimits.bodyDistance, state.bodyKillers[find.body] != key else {
-                state.finders[key] = nil
-                commands.append(.stopWalking(key))
+            guard simd_distance(finder.feet, body.feet) <= SocialLimits.bodyArriveDistance else {
+                commands += walkOn(finder, to: body, now: frame.now, state: &state)
+                continue
+            }
+            guard state.bodyKillers[find.body] != key else {
+                commands += endFind(key, state: &state)
                 continue
             }
             state.finders[key]?.examinesSince = frame.now
@@ -81,6 +80,25 @@ nonisolated extension SocialEventCore {
             commands.append(.say("NOTI", key, lookAt: find.body))
         }
         return commands
+    }
+
+    /// A finder that stands still away from its body asks for a path again.
+    private static func walkOn(
+        _ finder: SocialActor, to body: SocialActor, now: Double, state: inout SocialState
+    ) -> [SocialEventCommand] {
+        guard
+            let find = state.finders[finder.key], !finder.isMoving, !finder.isChangingSeat,
+            finder.posture == .standing,
+            now - find.walkAskedAt >= SocialLimits.finderPathSeconds
+        else { return [] }
+        state.finders[finder.key]?.walkAskedAt = now
+        return [.walk(finder.key, to: body.feet)]
+    }
+
+    /// Its package goes on, or the fight it watched before the body.
+    static func endFind(_ key: ReferenceKey, state: inout SocialState) -> [SocialEventCommand] {
+        state.finders[key] = nil
+        return [.stopWalking(key)] + (state.spectators[key] == nil ? [] : [.hold(key)])
     }
 
     /// Ends the conversation `actor` is in, if any.

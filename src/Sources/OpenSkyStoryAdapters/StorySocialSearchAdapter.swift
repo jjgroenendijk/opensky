@@ -3,6 +3,7 @@ import OpenSkyAIPackages
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyDialogue
+import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -112,6 +113,7 @@ extension StorySocialSearchAdapter {
         let inScenes = game.scenes.actorsInScenes()
         let combat = game.combat.loop
         let seats = game.furniture.occupancies
+        let seatChangers = detection.seatChangers()
         let actors = game.actorWorld.combatActors().map { actor in
             var flags = game.packages.runtime?.currentPackage(for: actor.key)?
                 .package.general.interruptFlags
@@ -130,6 +132,9 @@ extension StorySocialSearchAdapter {
             social.heading = game.streamer.npcTransform(for: actor.key)?.placement.rotation.z ?? 0
             social.isMoving = game.streamer.isActorWalking(actor.key)
             social.posture = Self.posture(of: seats[actor.key])
+            social.isChangingSeat = seatChangers.contains(actor.key)
+            social.startsDead = actor.isDead
+                && game.streamer.referenceEntry(key: actor.key)?.placedActor?.startsDead == true
             social.fightsRanged = combat?.fightsRanged(actor.key) ?? false
             social.isLargeCreature = sceneCast.isLargeCreature(actor.key)
             (social.vehicle, social.mount) = detection.seat(of: actor.key)
@@ -154,6 +159,7 @@ extension StorySocialSearchAdapter {
         }
         frame.speakers = detection.speakers(of: actors.map(\.key))
         frame.lookSlots = detection.lookSlots(of: actors.map(\.key))
+        frame.talksWithPlayer = game.dialogue.dialogueMode.talkingActors
         let loaded = Set(actors.map(\.key))
         for partner in partners where !loaded.contains(partner) {
             frame.absentPartners[partner] = game.aiWorld.packageActorPosition(partner)
@@ -185,6 +191,10 @@ extension StorySocialSearchAdapter {
 
     public func socialDetects(_ observer: SocialActor, _ other: SocialActor) -> Bool {
         detection.detects(other.key, by: observer.key) ?? socialCanSee(observer, other)
+    }
+
+    public func socialNotices(_ observer: SocialActor, _ other: SocialActor) -> Bool {
+        detection.notices(other.key, by: observer.key) ?? socialCanSee(observer, other)
     }
 
     /// Eye to the body's chest, about half a standing actor's eye height.

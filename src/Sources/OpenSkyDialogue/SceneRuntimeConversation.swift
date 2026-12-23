@@ -82,17 +82,16 @@ extension SceneRuntime.Playback {
 
     /// The game's check on a waiting pair once its turn has come. False ends the scene, and
     /// with it the quest.
-    private func mayStillTalk(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
+    private func mayStillTalk(_ first: ReferenceKey, _ second: ReferenceKey) -> Bool {
         guard let host = runtime.host else { return true }
-        let blocksSpeaker: SceneActorStatus = [
-            .dead, .inPlayerDialogue, .farFromPlayer, .talkForbidden
+        let blocksBoth: SceneActorStatus = [
+            .dead, .helpless, .inPlayerDialogue, .talkForbidden, .asleep
         ]
-        let blocksPartner: SceneActorStatus = [
-            .dead, .inCombat, .talkForbidden, .changingSeat
-        ]
-        return host.hasLoadedBody(speaker)
-            && host.sceneActorStatus(speaker).isDisjoint(with: blocksSpeaker)
-            && host.sceneActorStatus(partner).isDisjoint(with: blocksPartner)
+        let blocksFirst = blocksBoth.union([.farFromPlayer, .changingSeat, .countsDown])
+        return first != .player && host.hasLoadedBody(first)
+            && host.sceneActorStatus(first).isDisjoint(with: blocksFirst)
+            && host.sceneActorStatus(second).isDisjoint(with: blocksBoth.union(.inCombat))
+            && host.conversationPairs.areLevel(first, second)
     }
 
     /// Draws the gap and asks the first partner to walk to the second, in the frame the
@@ -103,15 +102,19 @@ extension SceneRuntime.Playback {
         runtime.pendingLines.conversationGap = max(gap, 0)
         guard let host = runtime.host else { return }
         runtime.pendingLines.partnerPackages[entry.formID] = packages(host)
+        runtime.pendingLines.pairs[entry.formID] = partners
         if !partnersMet() {
             note(.waitingForPartners)
         }
     }
 
     /// False while one partner still walks to the other, for as long as it takes. A partner
-    /// that dies or gets another package ends the scene.
+    /// that dies or gets another package ends the scene, but not when the walk was refused.
     mutating func pairIsReady() -> Bool {
         guard entry.isConversation, let host = runtime.host else { return true }
+        if let first = partners.first, host.conversationPairs.isWalkRefused(first) {
+            return false
+        }
         guard !endsForDeadPartner(partners) else { return false }
         let now = packages(host)
         let before = runtime.pendingLines.partnerPackages[entry.formID] ?? now
@@ -131,7 +134,8 @@ extension SceneRuntime.Playback {
     func partnersMet() -> Bool {
         guard entry.isConversation, let host = runtime.host else { return true }
         let partners = partners
-        return partners.count == 2 && host.conversationPartnersMeet(partners[0], partners[1])
+        return partners.count == 2 && host.conversationPairs
+            .meet(partners[0], partners[1])
     }
 
     /// False while a conversation scene that passed its last phase still waits to let
@@ -149,5 +153,9 @@ extension SceneRuntime.Playback {
     func endConversation() {
         guard entry.isConversation else { return }
         runtime.pendingLines.conversationGap = 0
+        let pair = runtime.pendingLines.pairs[entry.formID] ?? partners
+        if pair.count == 2 {
+            runtime.host?.conversationPairs.ended(pair[0], pair[1])
+        }
     }
 }

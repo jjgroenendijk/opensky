@@ -113,14 +113,65 @@ struct SocialEventCoreTests {
         #expect(state.conversations.first?.phase == .talking)
     }
 
-    @Test func aPairNoQuestAnswersIsLetGo() {
+    /// Only the story manager ends a random conversation. A package's request has 20 s.
+    @Test func aPairWithoutASceneStaysInItsConversation() {
         var state = SocialState()
         state.conversations = [SocialConversation(speaker: first, partner: second, startedAt: 0)]
         let actors = [actor(first, x: 0), actor(second, x: 100)]
-        _ = pass(actors, now: 1, state: &state)
+        #expect(pass(actors, now: 1000, state: &state).allSatisfy { !$0.isWalk })
+        #expect(state.conversations.count == 1)
+        state.conversations = [SocialConversation(
+            speaker: first, partner: second, startedAt: 1000, answerSeconds: 20
+        )]
+        _ = pass(actors, now: 1019, state: &state)
         #expect(state.conversations.count == 1, "the answer window is still open")
-        _ = pass(actors, now: 3, state: &state)
+        _ = pass(actors, now: 1020, state: &state)
         #expect(state.conversations.isEmpty)
+    }
+
+    /// A sleeper, an actor on its way into a seat, a speaker, and one that just talked with the
+    /// player take part in nothing.
+    @Test func anActorThatIsOccupiedStartsNoConversation() {
+        let free = actor(first, x: 0)
+        func starts(_ other: SocialActor, speakers: Set<ReferenceKey> = []) -> Bool {
+            var state = SocialState()
+            _ = pass([free, other], now: 0, state: &state, speakers: speakers)
+            return !events(pass([free, other], now: 2, state: &state, speakers: speakers)).isEmpty
+        }
+        let other = actor(second, x: 100)
+        #expect(starts(other))
+        #expect(!starts(other, speakers: [second]))
+        var asleep = other
+        asleep.posture = .sleeping
+        #expect(!starts(asleep))
+        var sitsDown = other
+        sitsDown.isChangingSeat = true
+        #expect(!starts(sitsDown))
+
+        var frame = SocialFrame(
+            actors: [free, other], now: 0, isInterior: false, playerInConversation: false,
+            player: .zero
+        )
+        #expect(SocialEventCore.canStart(other, frame: frame, state: SocialState()))
+        frame.talksWithPlayer = [second]
+        #expect(!SocialEventCore.canStart(other, frame: frame, state: SocialState()))
+        frame.talksWithPlayer = []
+        frame.player = nil
+        #expect(!SocialEventCore.canStart(other, frame: frame, state: SocialState()))
+    }
+
+    /// The last actor of the list takes the place of one that unloads.
+    @Test func partnersAreTriedInTheOrderTheyLoaded() {
+        var state = SocialState()
+        let third = actor(third, x: 60)
+        _ = pass([third], now: 0, state: &state)
+        _ = pass([actor(first, x: 0), actor(second, x: 50), third], now: 0, state: &state)
+        #expect(state.order == [third.key, first, second])
+        _ = pass([actor(first, x: 0), actor(second, x: 50)], now: 0.5, state: &state)
+        #expect(state.order == [second, first])
+        #expect(state.socialTimers[third.key] == nil)
+        _ = pass([actor(first, x: 0), actor(second, x: 50)], now: 2, state: &state)
+        #expect(state.conversations.map(\.speaker) == [second])
     }
 
     /// The look target is checked every 1.0 to 1.5 s and held 5 s. Only a new target
@@ -209,7 +260,8 @@ extension SocialEventCoreTests {
         #expect(events(pass(arrived, now: 21, state: &state)) == ["DEAD"])
     }
 
-    @Test func aFinderTheBodyRemembersSaysNothingAndASlowOneGivesUp() {
+    /// A finder that cannot reach the body asks for a path again and again.
+    @Test func aFinderTheBodyRemembersSaysNothingAndASlowOneGoesOn() {
         var state = SocialState()
         state.bodyKillers[second] = first
         let body = actor(second, x: 90, isDead: true)
@@ -220,11 +272,46 @@ extension SocialEventCoreTests {
         var slow = SocialState()
         let far = [actor(first, x: 0, flags: 0x08), actor(second, x: 300, isDead: true)]
         _ = pass(far, now: 0, state: &slow)
-        let end = pass(far, now: SocialLimits.finderWalkSeconds, state: &slow)
-        #expect(end.contains(.say("NOTI", first, lookAt: second)), "within 400 units it speaks")
-        let gone = pass(far, now: SocialLimits.finderWalkSeconds + 1, state: &slow)
-        #expect(gone.contains(.stopWalking(first)))
-        #expect(slow.finders.isEmpty)
+        let walk = SocialEventCommand.walk(first, to: SIMD3(300, 0, 0))
+        #expect(!pass(far, now: 0.5, state: &slow).contains(walk))
+        #expect(pass(far, now: 600, state: &slow).contains(walk))
+        #expect(slow.finders[first]?.examinesSince == nil)
+        var walker = far[0]
+        walker.isMoving = true
+        #expect(!pass([walker, far[1]], now: 700, state: &slow).contains(walk), "it has a path")
+    }
+
+    /// An actor that fought when the body died, one that already found it, and one placed dead
+    /// bring no reaction.
+    @Test func aFighterNeverReactsToABodyOfItsFight() {
+        var state = SocialState()
+        let fight = [
+            actor(first, x: 0, flags: 0x08, isInCombat: true), actor(second, x: 300)
+        ]
+        _ = pass(fight, now: 0, state: &state)
+        let after = [actor(first, x: 0, flags: 0x08), actor(second, x: 300, isDead: true)]
+        #expect(events(pass(after, now: 3, state: &state)).isEmpty)
+        #expect(events(pass(after, now: 60, state: &state)).isEmpty)
+        var fresh = SocialState()
+        var corpse = after[1]
+        corpse.startsDead = true
+        #expect(events(pass([after[0], corpse], now: 0, state: &fresh)).isEmpty)
+        #expect(events(pass(after, now: 3, state: &fresh)) == ["DEAD"])
+    }
+
+    /// The walk to a body lies over a watch, and a fight ends such a walk.
+    @Test func aFightEndsTheWalkToABody() {
+        var state = SocialState()
+        let body = actor(third, x: 300, isDead: true)
+        let watcher = actor(first, x: 0, flags: 0x0C)
+        _ = pass([watcher, body], now: 0, state: &state)
+        #expect(state.finders[first] != nil)
+        let fighter = actor(second, x: 200, isInCombat: true)
+        let start = pass([watcher, fighter, body], now: 3, state: &state)
+        #expect(start.contains(.stopWalking(first)))
+        #expect(start.contains(.hold(first)))
+        #expect(state.finders[first] == nil)
+        #expect(state.spectators[first] != nil)
     }
 
     @Test func aBodyBeyondFourHundredUnitsIsNotFound() {
@@ -245,7 +332,7 @@ extension SocialEventCoreTests {
         #expect(!step.contains(.say("OBCO", first, lookAt: second)), "20 s between comments")
         // The fight radius is 512 around the fighter, and the watcher stands inside it.
         #expect(step.contains(.sheathe(first)))
-        #expect(step.contains(.walk(first, to: SIMD3(-340, 0, 0))))
+        #expect(step.contains(.backOff(first, to: SIMD3(-340, 0, 0))))
         let away = [actor(first, x: -340, flags: 0x04), actor(second, x: 300, isInCombat: true)]
         _ = pass(away, now: 3.5, state: &state)
         let faced = pass(away, now: 5, state: &state)
@@ -442,5 +529,15 @@ extension SocialEventCoreTests {
         walker.isMoving = true
         let passing = pass([walker, waiting], now: 3, state: &state, canSee: false)
         #expect(passing.contains(.walk(first, to: SIMD3(400, 0, 0))), "it has not stopped yet")
+    }
+}
+
+nonisolated extension SocialEventCommand {
+    fileprivate var isWalk: Bool {
+        if case .walk = self {
+            true
+        } else {
+            false
+        }
     }
 }

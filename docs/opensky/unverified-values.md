@@ -64,9 +64,9 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Package departure grace | An actor missing from the resident cells keeps its package for 1 s and 120 frames | [package schedules](ai/package-schedules.md#walking-into-another-cell) |
 | Long body pivot | A capsule of radius 18 under the centre, up to the body capsule, with the probe height as its step height | [character shapes](physics/character-shapes.md#long-bodies) |
 | Package steps in one call | 20 deep per actor; a deeper result waits for the next tick | [package schedules](ai/package-schedules.md#procedure-tree) |
-| Random conversation answer wait | 2 s for the scene of a started quest to take the speaker | [random conversations](dialogue/random-conversations.md) |
-| Social look and reaction timing | A look lasts 10 s; a walker moves 5 units a second; watchers and finders are searched once a second | [random conversations](dialogue/random-conversations.md) |
-| Body finder walk limit | A finder gives up its walk after 30 s | [random conversations](dialogue/random-conversations.md) |
+| Social look timing | A look lasts 10 s; a walker moves 5 units a second | [random conversations](dialogue/random-conversations.md) |
+| Body finder path retry | A finder that stands away from its body asks for a path each second; the game asks at each AI update | [random conversations](dialogue/random-conversations.md) |
+| Body timer | A body that an actor reacted to brings no other reaction for 20 s; the game keeps this timer, but no test of it was found | [watching and bodies](../skyrim/dialogue/watching-and-bodies.md#finding-a-body-dead) |
 | Sandbox Allow Conversation default | On when the package sets no value | [sandbox](ai/sandbox.md) |
 | Idle line search miss | The NPC waits the idle-line window before it searches again | [dialogue](dialogue/runtime.md) |
 | Follower commands | 0.5 s wait; acts at 128 units | [follower commands](ai/follower-commands.md) |
@@ -257,7 +257,6 @@ values](rendering/unverified-values.md).
 | Favourite tie | Two forms used as often: the one used last wins; the game leaves the order open | [general stats](progression/statistics.md) |
 | Favourite weapon uses | Each melee swing and bow or crossbow shot; staves and scrolls do not count | [general stats](progression/statistics.md) |
 | Shouts Learned | A taught word counts for a shout the player could not use before; the game's "adds a shout" check is read that way | [general stats](progression/statistics.md) |
-| Conversation scene meeting | A meeting no scene asks for in 2 s ends | [scenes](dialogue/conversation-scenes.md) |
 | Dodge limit | A fighter dodges at any threat score above 0; the game's limit is not known | [danger avoidance](ai/danger-avoidance.md) |
 | Dodge move speed | 370 units a second times the move of a sidestep for every actor | [danger avoidance](ai/danger-avoidance.md) |
 | Avoid Threat Chance default | 0.2 for a combat style that leaves the value out | [danger avoidance](ai/danger-avoidance.md) |

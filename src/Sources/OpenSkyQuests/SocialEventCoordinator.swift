@@ -18,6 +18,8 @@ public protocol SocialEventWorld: AnyObject {
     func socialCanSee(_ observer: SocialActor, _ other: SocialActor) -> Bool
     /// Whether `observer` detects the NPC `other`, by the stored record of the pair.
     func socialDetects(_ observer: SocialActor, _ other: SocialActor) -> Bool
+    /// Whether that record is at level 0 or more, which is enough to watch or to find.
+    func socialNotices(_ observer: SocialActor, _ other: SocialActor) -> Bool
 }
 
 @MainActor
@@ -33,8 +35,6 @@ public final class SocialEventCoordinator {
     private var frames = 0
     let world: any SocialEventWorld
     private var pendingCommands: [SocialEventCommand] = []
-    /// When a scene last asked each meeting speaker, in scene seconds.
-    private var meetingAsked: [ReferenceKey: Double] = [:]
 
     public init(world: any SocialEventWorld, settings: SocialSettings = .documentedDefaults) {
         self.world = world
@@ -56,11 +56,11 @@ public final class SocialEventCoordinator {
     /// One pass now, whatever the frame count. The next `tick()` returns its commands.
     public func runPass() {
         guard let frame = world.socialFrame(partners: sceneMeetingPartners) else { return }
-        dropStaleMeetings(now: frame.now)
         let world = world
         let commands = SocialEventCore.pass(
             frame, settings: settings, state: &state,
-            canSee: { world.socialCanSee($0, $1) }, detects: { world.socialDetects($0, $1) }
+            canSee: { world.socialCanSee($0, $1) }, detects: { world.socialDetects($0, $1) },
+            notices: { world.socialNotices($0, $1) }
         )
         let events = commands.compactMap { command -> StoryEventData? in
             guard case let .reportStoryEvent(event) = command else { return nil }
@@ -110,45 +110,57 @@ public final class SocialEventCoordinator {
         state.bodyKillers[victim] = killer
     }
 
-    /// A conversation scene that has not begun asks its two partners to meet: one
-    /// walks to the other, as after `ADIA`. The scene asks again each tick.
+    /// A conversation scene that has not begun asks its two actors to meet. The first walks when
+    /// its own `ADIA` started the quest, else the second
+    /// (docs/skyrim/dialogue/conversation-scenes.md#who-walks). The scene asks again each tick.
     /// - Returns: true once the pair stands together.
-    public func meetForScene(
-        speaker: ReferenceKey, partner: ReferenceKey, now: Double
-    ) -> Bool {
-        let pair: Set = [speaker, partner]
-        if let talk = state.conversations.first(where: { pair == [$0.speaker, $0.partner] }) {
+    public func meetForScene(first: ReferenceKey, second: ReferenceKey, now: Double) -> Bool {
+        guard first != second, !state.refusedWalks.contains(first) else { return false }
+        let pair: Set = [first, second]
+        if
+            let talk = state.conversations.first(where: { pair == [$0.speaker, $0.partner] }),
+            talk.phase != .waitingForAnswer || state.sceneMeetings.contains(talk.speaker)
+        {
             state.sceneMeetings.insert(talk.speaker)
-            meetingAsked[talk.speaker] = now
             return talk.phase == .talking
         }
-        guard speaker != partner, !state.isBusy(speaker), !state.isBusy(partner) else {
+        let asked = state.askers.remove(first) != nil
+        state.conversations.removeAll { pair == [$0.speaker, $0.partner] }
+        guard !state.isBusy(first), !state.isBusy(second) else { return false }
+        guard !asked || !state.changingSeats.contains(second) else {
+            state.refusedWalks.insert(first)
             return false
         }
+        let (walker, waiting) = asked ? (first, second) : (second, first)
         state.conversations.append(SocialConversation(
-            speaker: speaker, partner: partner, startedAt: now
+            speaker: walker, partner: waiting, startedAt: now
         ))
-        state.sceneMeetings.insert(speaker)
-        meetingAsked[speaker] = now
+        state.sceneMeetings.insert(walker)
         return false
     }
 
-    /// The partners of the meetings scenes asked for, to find those with no loaded body.
-    public var sceneMeetingPartners: [ReferenceKey] {
-        state.conversations.filter { state.sceneMeetings.contains($0.speaker) }.map(\.partner)
+    /// Nobody walks for the scene of this first actor, so only an end of the scene ends its wait.
+    public func isWalkRefused(first: ReferenceKey) -> Bool {
+        state.refusedWalks.contains(first)
     }
 
-    /// A meeting no scene has asked for in this time ends by the normal rules.
-    static let meetingAskSeconds: Double = 2
-
-    private func dropStaleMeetings(now: Double) {
-        for speaker in state.sceneMeetings.sorted()
-            where now - (meetingAsked[speaker] ?? now) > Self.meetingAskSeconds
+    /// The conversation scene of the pair ended, also before it began, so both are free.
+    public func sceneEnded(first: ReferenceKey, second: ReferenceKey) {
+        state.refusedWalks.remove(first)
+        for talk in state.conversations where [first, second].contains(talk.speaker)
+            && [first, second].contains(talk.partner)
         {
-            state.sceneMeetings.remove(speaker)
-            meetingAsked[speaker] = nil
+            state.sceneMeetings.remove(talk.speaker)
+            pendingCommands += SocialEventCore.leaveConversation(
+                talk.speaker, settings: settings, state: &state
+            )
         }
-        meetingAsked = meetingAsked.filter { state.sceneMeetings.contains($0.key) }
+    }
+
+    /// Both actors of the meetings scenes asked for, to find those with no loaded body.
+    public var sceneMeetingPartners: [ReferenceKey] {
+        state.conversations.filter { state.sceneMeetings.contains($0.speaker) }
+            .flatMap { [$0.partner, $0.speaker] }
     }
 
     /// The speakers walking to their partner, whose scenes wait for them.

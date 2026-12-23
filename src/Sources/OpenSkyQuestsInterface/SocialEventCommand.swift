@@ -17,8 +17,11 @@ nonisolated public enum SocialEventCommand: Equatable, Sendable {
     case hold(ReferenceKey)
     /// The actor's package runs again.
     case release(ReferenceKey)
-    /// The actor walks to the point. The actor is held while it walks.
+    /// The actor goes to the point at the preferred speed of its last package, which holds it
+    /// meanwhile.
     case walk(ReferenceKey, to: SIMD3<Float>)
+    /// A watcher walks away from a fight.
+    case backOff(ReferenceKey, to: SIMD3<Float>)
     /// The actor stops its walk, and its package runs again.
     case stopWalking(ReferenceKey)
     /// Ends the walk, and still keeps the actor out of its package.

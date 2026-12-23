@@ -61,13 +61,16 @@ struct SceneConversationTests {
     @Test func itEndsWhenThePairCannotTalk() throws {
         let blocked: [(ReferenceKey, SceneActorStatus)] = [
             (speaker, .farFromPlayer), (speaker, .talkForbidden), (speaker, .inPlayerDialogue),
-            (partner, .inCombat), (partner, .talkForbidden), (partner, .changingSeat)
+            (speaker, .changingSeat), (speaker, .countsDown), (speaker, .helpless),
+            (speaker, .asleep), (partner, .inCombat), (partner, .talkForbidden),
+            (partner, .inPlayerDialogue), (partner, .helpless), (partner, .asleep)
         ]
         for (actor, status) in blocked {
             let driver = try driver([scene()])
             driver.host.statuses[actor] = status
             try driver.start()
             #expect(try driver.frames(2).last?.last == .ended(.stopped), "\(status)")
+            #expect(driver.host.endedPairs == [[speaker, partner]], "the pair is free")
         }
         let noBody = try driver([scene()])
         noBody.host.unloaded = [speaker]
@@ -75,9 +78,13 @@ struct SceneConversationTests {
         try noBody.start()
         #expect(try noBody.frames(1) == [[.waitingForConversation]], "not its turn yet")
         #expect(try noBody.run(until: .ended(.stopped)).last == .ended(.stopped))
-        // A speaker that sits down may still talk.
+        let stairs = try driver([scene()])
+        stairs.host.isLevel = false
+        try stairs.start()
+        #expect(try stairs.frames(2).last?.last == .ended(.stopped))
+        // The second actor may sit down, and its own countdown with the player does not count.
         let sitting = try driver([scene()])
-        sitting.host.statuses[speaker] = .changingSeat
+        sitting.host.statuses[partner] = [.changingSeat, .countsDown]
         try sitting.start()
         #expect(try !sitting.run(until: .phaseStarted(0), limit: 5).isEmpty)
         #expect(sitting.state() != nil)
@@ -99,6 +106,21 @@ struct SceneConversationTests {
         driver.host.packages[partner] = nil
         #expect(try driver.frames(2).allSatisfy(\.isEmpty))
         #expect(driver.state() != nil)
+    }
+
+    /// Nobody walks after a refusal, so neither a new package nor a death ends the wait.
+    @Test func aRefusedWalkLeavesTheSceneWaiting() throws {
+        let driver = try driver([scene()])
+        driver.host.partnersMet = false
+        driver.host.walkRefused = true
+        driver.host.packages[partner] = FormID(0x10)
+        try driver.start()
+        try driver.frames(3)
+        driver.host.packages[partner] = FormID(0x11)
+        driver.host.statuses[partner] = .dead
+        #expect(try driver.frames(3).allSatisfy(\.isEmpty))
+        #expect(driver.state()?.stage == .held)
+        #expect(driver.host.endedPairs.isEmpty)
     }
 
     @Test func itWaitsWithoutASecondPartner() throws {

@@ -19,6 +19,9 @@ nonisolated public final class FakeSocialEventPort: SocialEventPort {
     public var requestConversationResult = false
     public var meetForSceneCalls: [MeetForSceneCall] = []
     public var meetForSceneResult = false
+    public var isWalkRefusedCalls: [ReferenceKey] = []
+    public var isWalkRefusedResult = false
+    public var sceneEndedCalls: [(first: ReferenceKey, second: ReferenceKey)] = []
     public var storyEventAnsweredCalls: [(event: StoryEventData, startedQuest: Bool)] = []
     public var noteKillCalls: [(victim: ReferenceKey, killer: ReferenceKey?)] = []
     public var resetCallCount = 0
@@ -45,14 +48,14 @@ extension FakeSocialEventPort {
     }
 
     nonisolated public struct MeetForSceneCall: CustomStringConvertible {
-        public let speaker: ReferenceKey
-        public let partner: ReferenceKey
+        public let first: ReferenceKey
+        public let second: ReferenceKey
         public let now: Double
 
         public var description: String {
             [
-                "speaker: " + String(describing: speaker),
-                "partner: " + String(describing: partner),
+                "first: " + String(describing: first),
+                "second: " + String(describing: second),
                 "now: " + String(describing: now)
             ].joined(separator: ", ")
         }
@@ -90,9 +93,18 @@ nonisolated extension FakeSocialEventPort {
         return requestConversationResult
     }
 
-    public func meetForScene(speaker: ReferenceKey, partner: ReferenceKey, now: Double) -> Bool {
-        meetForSceneCalls.append(MeetForSceneCall(speaker: speaker, partner: partner, now: now))
+    public func meetForScene(first: ReferenceKey, second: ReferenceKey, now: Double) -> Bool {
+        meetForSceneCalls.append(MeetForSceneCall(first: first, second: second, now: now))
         return meetForSceneResult
+    }
+
+    public func isWalkRefused(first: ReferenceKey) -> Bool {
+        isWalkRefusedCalls.append(first)
+        return isWalkRefusedResult
+    }
+
+    public func sceneEnded(first: ReferenceKey, second: ReferenceKey) {
+        sceneEndedCalls.append((first: first, second: second))
     }
 
     public func storyEventAnswered(_ event: StoryEventData, startedQuest: Bool) {

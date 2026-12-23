@@ -41,7 +41,7 @@ struct RunningStateSaveTests {
         SavedSocialState(
             socialTimer: 12.5, recentTimer: nil, bodyCheckAge: 4,
             conversation: SavedSocialState.Conversation(
-                partner: partner, phase: .approaching, age: 1.25, answerSeconds: 2,
+                partner: partner, phase: .approaching, age: 1.25, answerSeconds: .infinity,
                 goal: SIMD3(1, 2, 3)
             )
         )

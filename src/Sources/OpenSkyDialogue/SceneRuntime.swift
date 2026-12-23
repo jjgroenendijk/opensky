@@ -9,6 +9,21 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState
 
+/// What a conversation scene asks about its two partners.
+@MainActor
+public protocol SceneConversationPairs {
+    /// Brings the two together before the first phase. Asked each tick. True once the walker
+    /// has come to the other.
+    func meet(_ first: ReferenceKey, _ second: ReferenceKey) -> Bool
+    /// Indoors the two stand less than 90 units apart in height.
+    func areLevel(_ first: ReferenceKey, _ second: ReferenceKey) -> Bool
+    /// Nobody walks for the scene of this first partner
+    /// (docs/skyrim/dialogue/conversation-scenes.md#a-refused-walk).
+    func isWalkRefused(_ first: ReferenceKey) -> Bool
+    /// The scene of the two ended, also before it began.
+    func ended(_ first: ReferenceKey, _ second: ReferenceKey)
+}
+
 /// What the scene runtime asks of the running session.
 @MainActor
 public protocol SceneHost: AnyObject {
@@ -32,9 +47,8 @@ public protocol SceneHost: AnyObject {
     func sceneActorStatus(_ actor: ReferenceKey) -> SceneActorStatus
     /// The actor has a loaded body, so it can walk to a partner and face it.
     func hasLoadedBody(_ actor: ReferenceKey) -> Bool
-    /// Brings the two partners of a conversation scene together before its first
-    /// phase. Asked each tick. True once the walker stands still near the other.
-    func conversationPartnersMeet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool
+    /// The two partners of a conversation scene.
+    var conversationPairs: any SceneConversationPairs { get }
     /// False while a speaker whose dialogue target is the player must turn to the player before
     /// its scene line. True at once for any other speaker.
     func sceneSpeakerFacesPlayer(_ speaker: ReferenceKey) -> Bool

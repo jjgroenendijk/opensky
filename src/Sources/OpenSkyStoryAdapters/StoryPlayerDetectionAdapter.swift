@@ -1,3 +1,4 @@
+import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyPerceptionInterface
 import OpenSkyQuests
@@ -9,6 +10,7 @@ import OpenSkyWorldInterface
 public protocol StoryPlayerDetectionHost: AnyObject, SendableMetatype {
     var audio: any AudioPort { get }
     var headTracking: any HeadTrackingPort { get }
+    var idles: any IdlePort { get }
     var perception: any PerceptionPort { get }
     var vehicles: any VehiclePort { get }
 }
@@ -36,6 +38,11 @@ extension StoryPlayerDetectionAdapter {
         game.perception.runtime?.detects(target, by: observer)
     }
 
+    /// Nil when the world has no detection.
+    func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool? {
+        game.perception.runtime?.notices(target, by: observer)
+    }
+
     /// The actors that say a line now, or whose voice still loads.
     func speakers(of actors: [ReferenceKey]) -> Set<ReferenceKey> {
         Set(actors.filter(game.audio.isSpeaking))
@@ -45,6 +52,13 @@ extension StoryPlayerDetectionAdapter {
     func seat(of actor: ReferenceKey) -> (vehicle: ReferenceKey?, mount: ReferenceKey?) {
         let core = game.vehicles.core
         return (core.links[actor]?.carrier, core.mounts[actor])
+    }
+
+    /// The actors part way into or out of a seat or a bed.
+    func seatChangers() -> Set<ReferenceKey> {
+        Set(game.idles.furnitureResolution.uses.filter {
+            StorySceneLinesAdapter.isChangingSeat($0.value.sitState)
+        }.keys)
     }
 
     func lookSlots(of actors: [ReferenceKey]) -> [ReferenceKey: SocialLookSlots] {

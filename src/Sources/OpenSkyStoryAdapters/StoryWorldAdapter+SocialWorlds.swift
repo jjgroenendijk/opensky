@@ -21,5 +21,9 @@ extension StoryWorldAdapter {
         public func socialDetects(_ observer: SocialActor, _ other: SocialActor) -> Bool {
             socialSearch.socialDetects(observer, other)
         }
+
+        public func socialNotices(_ observer: SocialActor, _ other: SocialActor) -> Bool {
+            socialSearch.socialNotices(observer, other)
+        }
     }
 }
