@@ -205,6 +205,18 @@ public struct NPCMover {
         emissions.drive = WalkReads(owner: self).walkingDrive()
         collectCellHandoff(world: world, into: &emissions)
         advancePastReachedWaypoints(emissions: &emissions)
+        judgePath(walked: walked, frameTime: frameTime, world: world, emissions: &emissions)
+        return NPCMoverAdvanceOutcome(
+            emissions: emissions,
+            isFinished: state == .arrived || state == .gaveUp
+        )
+    }
+
+    /// Ends the path, leaves it, or minds what blocks it, after this frame's step.
+    private mutating func judgePath(
+        walked: Bool, frameTime: Float, world: NPCMovementWorld,
+        emissions: inout NPCMoverEmissions
+    ) {
         if waypointIndex >= path.waypoints.count {
             endPath(emissions: &emissions)
         } else if
@@ -213,18 +225,24 @@ public struct NPCMover {
         {
             leavePath(world: world, emissions: &emissions)
         } else if hop == nil {
-            // A static path has no avoidance and no stuck check, and a horse that tows a
-            // cart no avoidance: they push on into a body until the way is free.
-            let isReplanned = !followsStaticPath && !world.towsCart(actor)
-                && avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
-            if walked, !isReplanned, state == .moving, !followsStaticPath {
-                checkStuck(frameTime: frameTime, world: world, emissions: &emissions)
-            }
+            mindBlocks(
+                walked: walked, frameTime: frameTime, world: world, emissions: &emissions
+            )
         }
-        return NPCMoverAdvanceOutcome(
-            emissions: emissions,
-            isFinished: state == .arrived || state == .gaveUp
-        )
+    }
+
+    /// A static path has no avoidance and no stuck check, and a horse that tows a cart no
+    /// avoidance: they push on into a body until the way is free.
+    private mutating func mindBlocks(
+        walked: Bool, frameTime: Float, world: NPCMovementWorld,
+        emissions: inout NPCMoverEmissions
+    ) {
+        guard !followsStaticPath else { return }
+        let isReplanned = !world.towsCart(actor)
+            && avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
+        if walked, !isReplanned, state == .moving {
+            checkStuck(frameTime: frameTime, world: world, emissions: &emissions)
+        }
     }
 
     private mutating func walk(

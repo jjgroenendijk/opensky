@@ -69,33 +69,39 @@ extension CellNPCMovers {
             }
             return .noPath(reason)
         }
+        var start = moveStart(of: entry, from: standing, body: body, on: (path, query))
+        start.followsStaticPath = staticVia != nil
+        start.gait = gait
+        start.runSlowdown = runSlowdown
+        start.walkRunBlend = walkRunBlend
+        start.isCombat = isCombat
+        let started = streamer.actors.npcMovement.start(start)
+        return started ? .started : .moverCapReached
+    }
+
+    /// The start of a walk on a path, whose query later requests repeat.
+    private func moveStart(
+        of entry: RuntimeReferenceEntry, from standing: ReferenceTransformOverride,
+        body: MoverBody, on route: (path: NavigationPath, query: NavigationPathQuery)
+    ) -> NPCMoveStart {
+        let query = route.query
         var start = NPCMoveStart(
-            actor: actor,
-            formID: entry.formID,
-            placement: standing.placement,
-            scale: standing.scale,
-            capsule: body.capsule,
-            configuration: body.configuration,
-            path: path,
-            followsStaticPath: staticVia != nil,
-            gait: gait
+            actor: entry.key, formID: entry.formID, placement: standing.placement,
+            scale: standing.scale, capsule: body.capsule, configuration: body.configuration,
+            path: route.path
         )
         start.opensDoors = query.opensDoors
         start.avoidsRoads = query.avoidsPreferred
         start.water = query.water
         start.doors = query.doors
-        start.targetSpace = targetSpace
-        start.goal = point
+        start.targetSpace = query.targetSpace
+        start.goal = query.target
         start.goalRadius = query.goalRadius
-        start.runSlowdown = runSlowdown
-        start.walkRunBlend = walkRunBlend
         start.longBody = body.longBody
         start.heightScale = body.heightScale
         start.halfSize = body.halfSize
-        start.isCombat = isCombat
         start.tilt = standing.tilt
-        let started = streamer.actors.npcMovement.start(start)
-        return started ? .started : .moverCapReached
+        return start
     }
 
     struct MoverBody {
@@ -342,6 +348,11 @@ extension CellNPCMovers {
             }
             addSteering(to: &world)
             streamer.actors.npcMovement.advance(by: frameTime, world: world)
+            handOnPushes()
+        }
+
+        /// Gives the player and the standing actors the pushes of this step.
+        private func handOnPushes() {
             for push in streamer.actors.npcMovement.takeCharacterPushes() {
                 if push.actor == .player {
                     streamer.npcMovementState.onPlayerPushed?(push.velocity)
