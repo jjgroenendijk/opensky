@@ -4,10 +4,13 @@
 import Foundation
 @testable import OpenSkyAIAdapters
 import OpenSkyAIPackages
+import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyQuestsInterface
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -45,9 +48,8 @@ struct AIPackageLinkedPlaceTests {
             .packagePlace(of: location, actor: Self.actor, aliasQuest: nil) == nil)
     }
 
-    /// Only a persistent reference is in memory without its cell, and only one in the
-    /// actor's own space counts.
-    @Test func aPersistentReferenceInTheActorsSpaceGivesAPointWithoutItsCell() throws {
+    /// Only a persistent reference is in memory without its cell.
+    @Test func aPersistentReferenceGivesAPointWithoutItsCell() throws {
         typealias Places = AIPackageMovesAdapter.Places
         func plugin(isPersistent: Bool) throws -> PluginPlacement {
             try PluginPlacement(
@@ -56,11 +58,76 @@ struct AIPackageLinkedPlaceTests {
             )
         }
         let kept = try plugin(isPersistent: true)
-        #expect(Places.persistentPoint(of: kept, from: .worldspace("tamriel")) == Self.spot)
-        #expect(Places.persistentPoint(of: kept, from: .interior(FormID(0x800))) == nil)
-        #expect(Places.persistentPoint(of: kept, from: nil) == nil)
-        let temporary = try plugin(isPersistent: false)
-        #expect(Places.persistentPoint(of: temporary, from: .worldspace("tamriel")) == nil)
+        let standing = try #require(Places.unloaded(kept, now: nil))
+        #expect(standing.point == Self.spot)
+        #expect(standing.space == .worldspace("tamriel"))
+        #expect(try Places.unloaded(plugin(isPersistent: false), now: nil) == nil)
+        let moved = ReferencePlacement(
+            state: ReferenceState(baseline: kept.entry), location: .interior(FormID(0x800))
+        )
+        #expect(Places.unloaded(kept, now: moved)?.space == .interior(FormID(0x800)))
+    }
+
+    /// A goal outside the actor's space is remembered, so the walk goes through doors.
+    @Test func aGoalInAnotherSpaceNamesThatSpaceForTheWalk() {
+        let places = adapter.packageMoves.places
+        host.fakeStreamer.cellLocationResult = .interior(FormID(0x800))
+        #expect(places.route(Self.actor, to: (Self.spot, .interior(FormID(0x800)))).space == nil)
+        #expect(adapter.packageMoves.cellPoints.targets[Self.actor] == nil)
+        let house = SceneSpace.interior(FormID(0x900))
+        #expect(places.route(Self.actor, to: (Self.spot, house)).space == house)
+        #expect(adapter.packageMoves.cellPoints.targets[Self.actor]?.space
+            == .interior(FormID(0x900)))
+        adapter.packageMoves.cellPoints.worldspaces = WorldspaceTree(
+            editorIDs: [FormID(0x3C): "Tamriel"], parents: [:]
+        )
+        _ = places.route(Self.actor, to: (Self.spot, .worldspace("tamriel")))
+        #expect(adapter.packageMoves.cellPoints.targets[Self.actor]?.space == .world(FormID(0x3C)))
+    }
+
+    /// An empty alias gives the actor's own place, and never a failure.
+    @Test func anEmptyAliasIsThePlaceOfTheActor() throws {
+        for kind: Int32 in [8, 9] {
+            let location = Package.Location(rawKind: kind, value: 3, radius: 500)
+            let place = try #require(adapter.packageMoves.places
+                .packagePlace(of: location, actor: Self.actor, aliasQuest: FormID(0x90)))
+            #expect(place.point == SIMD3(100, 0, 0))
+            #expect(place.radius == 500)
+            #expect(place.reference == nil)
+        }
+    }
+
+    /// A location alias is near the marker of its location (`LCTN` `MNAM`).
+    @Test func aLocationAliasIsNearTheMarkerOfItsLocation() throws {
+        let record = ESMFixture.record(
+            "LCTN", formID: 0x500,
+            data: ESMFixture.field("EDID", ESMFixture.zstring("Camp"))
+                + PackageRuntimeFixture.formIDField("MNAM", Self.post)
+        )
+        let file = try ESMFile(
+            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup("LCTN", contents: record)
+        )
+        let records = FakeAIRecords()
+        records.locationStore = LocationStore(plugins: [("Skyrim.esm", file)])
+        host.aiRecords = records
+        let quest = FormID(0x100)
+        let quests = try QuestFixture.store(QuestFixture.record(
+            formID: quest.rawValue,
+            fields: QuestFixture.editorID("Camp") + QuestFixture.general(flags: 1)
+        ))
+        let state = QuestAliasState(fills: [], locationFills: [QuestLocationAliasFill(
+            aliasID: 3, location: ResolvedFormID(plugin: "Skyrim.esm", objectID: 0x500)
+        )])
+        let runtime = FakeQuestRuntimePort()
+        runtime.aliasResolutionResult = try QuestAliasResolution(
+            defaults: quests, tables: [#require(quests.key(for: quest)): state]
+        )
+        host.fakeScripts.bridge?.questRuntime = runtime
+        let location = Package.Location(rawKind: 9, value: 3, radius: 2048)
+        let place = try #require(adapter.packageMoves.places
+            .packagePlace(of: location, actor: Self.actor, aliasQuest: quest))
+        #expect(place.reference?.key == PackageRuntimeFixture.key(Self.post))
+        #expect(place.radius == 2048)
     }
 
     @Test func aReferencesKindComesFromItsRecord() throws {

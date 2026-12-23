@@ -56,9 +56,10 @@ for example <https://ck.uesp.net/wiki/Find_(Procedure)>. It was checked against 
 input names of the vanilla templates.
 
 A "near linked reference" location, and a target or a patrol start marker that is a linked reference,
-use the link of the actor's own placed record with the right keyword. A persistent reference in the
-actor's own cell or worldspace counts as in memory, loaded or not. Without a place the procedure
-fails, and `PackageTreeRunner.retryPlace` starts the tree again at each update. Meanwhile the package
+use the link of the actor's own placed record with the right keyword. A persistent reference counts as
+in memory, loaded or not, also in another cell or worldspace. A walk to it names the interior or
+worldspace of its goal, so the route goes [through load doors](npc-door-travel.md). Without a place
+the procedure fails, and `PackageTreeRunner.retryPlace` starts the tree again at each update. Meanwhile the package
 has not ended. When the reference of a running procedure is gone and the link gives no place, the
 machine gets `placeLost` and fails the same way.
 
@@ -175,7 +176,7 @@ and picks again at once. When the action ends, the actor picks from its own list
 
 A procedure's place is the package's first location input (`PLDT`). OpenSky can place
 these kinds: near a reference, in a cell (the cell reference), a reference alias of the
-scene's quest, near the actor itself, where the package started, the actor's editor location, and
+scene's quest, a location alias (the marker of its location), near the actor itself, where the package started, the actor's editor location, and
 near the reference that another data input names. The `move` command goes
 to the NPC mover. The mover's arrival or give-up ends the move. A move that cannot start for
 another reason, such as no path, fails the machine.

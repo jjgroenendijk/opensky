@@ -2,6 +2,7 @@
 // (<https://ck.uesp.net/wiki/MoveToPackageLocation_-_Actor>).
 
 public import OpenSkyFormatsESM
+import OpenSkyGameData
 public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
@@ -82,7 +83,9 @@ extension PackageCoordinator.Placement {
         for index in values.keys.sorted() {
             switch values[index] {
             case let .location(location)?:
-                guard let place = world.packagePlace(of: location, actor: actor, aliasQuest: nil)
+                guard
+                    let place = world.packagePlace(of: location, actor: actor, aliasQuest: nil),
+                    SceneSpace.match(place.space, world.packageActorSpace(actor))
                 else { return .unmatched }
                 return .within(center: place.point, radius: Float(place.radius))
             case .target?:

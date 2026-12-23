@@ -44,31 +44,27 @@ extension AIPackageMovesAdapter {
             entry.placedActor?.placement.position ?? entry.placedReference?.placement.position
         }
 
-        /// Places OpenSky can name: a reference, a linked reference, a reference alias, and
-        /// the actor itself. An empty reference alias falls back to the actor, as in the
-        /// game.
+        /// Places OpenSky can name: a reference, a linked reference, an alias, and the actor
+        /// itself. A reference in another cell counts when it is in memory. An empty alias
+        /// falls back to the actor (docs/skyrim/formats/packages.md#pkcu-and-public-data).
         public func packagePlace(
             of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
         ) -> PackagePlace? {
             let radius = Self.radius(of: location)
             if
                 let key = placeReference(of: location, actor: actor, aliasQuest: aliasQuest),
-                let point = owner.packageActorPosition(key)
-                ?? persistentPoint(of: key, in: location, actor: actor)
+                let standing = standing(of: key, for: actor)
             {
                 return PackagePlace(
-                    point: point, radius: radius,
-                    reference: PackagePlaceReference(key: key, kind: referenceKind(key))
+                    point: standing.point, radius: radius,
+                    reference: PackagePlaceReference(key: key, kind: referenceKind(key)),
+                    space: standing.space
                 )
             }
             let point: SIMD3<Float>? = switch location.kind {
-            case .nearReference:
-                location.formID
-                    .flatMap { game.streamer.residentReferenceIndex().entry(for: $0) }
-                    .flatMap(Self.placedPosition)
             case .inCell:
                 location.formID.flatMap { cellPoint(of: $0, actor: actor) }
-            case .referenceAlias, .nearSelf:
+            case .referenceAlias, .locationAlias, .nearSelf:
                 owner.packageActorPosition(actor)
             case .nearPackageStart:
                 game.packages.packageStart(of: actor)?.position
@@ -101,27 +97,62 @@ extension AIPackageMovesAdapter {
             }
         }
 
-        private func persistentPoint(
-            of key: ReferenceKey, in location: Package.Location, actor: ReferenceKey
-        ) -> SIMD3<Float>? {
+        /// Where `key` stands, when it is in memory: a loaded reference, or a persistent one
+        /// of a cell that is not loaded, disabled or not. `space` is set only when that is
+        /// another space than the actor's, and the actor's walk then goes through load doors.
+        private func standing(
+            of key: ReferenceKey, for actor: ReferenceKey
+        ) -> (point: SIMD3<Float>, space: SceneSpace?)? {
+            if key == .player || game.streamer.referenceEntry(key: key) != nil {
+                return owner.packageActorPosition(key).map { ($0, nil) }
+            }
             guard
-                location.kind == .nearLinkedReference,
-                let plugin = game.streamer.pluginPlacement(of: key)
+                let plugin = game.streamer.pluginPlacement(of: key),
+                let unloaded = Self.unloaded(plugin, now: game.scripts.bridge?.placement(of: key))
             else { return nil }
-            return Self.persistentPoint(of: plugin, from: owner.packageActorSpace(actor))
+            return route(actor, to: unloaded)
         }
 
-        /// A persistent reference stays in memory when its cell is not loaded, so a linked
-        /// one in the actor's own space still gives a place.
-        static func persistentPoint(
-            of plugin: PluginPlacement, from actorSpace: SceneSpace?
-        ) -> SIMD3<Float>? {
+        /// Notes the space a walk of `actor` to `standing` ends in, when it is not its own.
+        func route(
+            _ actor: ReferenceKey, to standing: (point: SIMD3<Float>, space: SceneSpace)
+        ) -> (point: SIMD3<Float>, space: SceneSpace?) {
+            guard standing.space != owner.packageActorSpace(actor) else {
+                return (standing.point, nil)
+            }
+            owner.cellPoints.targets[actor] = targetSpace(of: standing.space).map {
+                (standing.point, $0)
+            }
+            return (standing.point, standing.space)
+        }
+
+        /// Where a reference of a cell that is not loaded stands: `now` once the session moved
+        /// it, else its record. Only a persistent one is in memory.
+        static func unloaded(
+            _ plugin: PluginPlacement, now: ReferencePlacement?
+        ) -> (point: SIMD3<Float>, space: SceneSpace)? {
             guard
                 plugin.entry.isPersistent,
-                let space = SceneSpace(location: plugin.home, worldspace: plugin.worldspace),
-                space == actorSpace
+                let point = now?.state.transform.position ?? placedPosition(plugin.entry),
+                let space = SceneSpace(
+                    location: now?.location ?? plugin.home,
+                    worldspace: now == nil ? plugin.worldspace : now?.worldspace
+                )
             else { return nil }
-            return placedPosition(plugin.entry)
+            return (point, space)
+        }
+
+        private func targetSpace(of space: SceneSpace) -> NavigationTargetSpace? {
+            switch space {
+            case let .interior(cell):
+                return .interior(cell)
+            case let .worldspace(name):
+                let cache = owner.cellPoints
+                if cache.worldspaces == nil {
+                    cache.worldspaces = game.streamer.placedRecords?.worldspaceTree()
+                }
+                return cache.worldspaces?.formID(ignoringCaseOf: name).map { .world($0) }
+            }
         }
 
         /// The reference a location is near, whose moves the place follows.
@@ -130,8 +161,7 @@ extension AIPackageMovesAdapter {
         ) -> ReferenceKey? {
             switch location.kind {
             case .nearReference:
-                location.formID
-                    .flatMap { game.streamer.residentReferenceIndex().entry(for: $0) }?.key
+                location.formID.flatMap { game.scripts.bridge?.formIDResolver?.key(of: $0) }
             case .nearLinkedReference:
                 linkedReference(of: actor, keyword: location.value)
             case .referenceAlias:
@@ -139,14 +169,29 @@ extension AIPackageMovesAdapter {
                     game.scripts.bridge?.questRuntime?.aliasResolution()
                         .reference(alias: location.value, in: $0)
                 }
+            case .locationAlias:
+                aliasQuest.flatMap { locationMarker(alias: location.value, in: $0) }
             default:
                 nil
             }
         }
 
+        /// The world location marker (`LCTN` `MNAM`) of the location in a quest's alias.
+        func locationMarker(alias: UInt32, in quest: FormID) -> ReferenceKey? {
+            guard
+                let id = game.scripts.bridge?.questRuntime?.aliasResolution()
+                    .location(alias: alias, in: quest),
+                let marker = game.aiRecords?.locationStore?.location(id)?.location.worldMarker
+            else { return nil }
+            return game.scripts.bridge?.formIDResolver?.key(of: marker)
+        }
+
         func referenceKind(_ key: ReferenceKey) -> PackagePlaceReference.Kind {
             guard key != .player else { return .actor }
-            guard let entry = game.streamer.referenceEntry(key: key) else { return .other }
+            guard
+                let entry = game.streamer.referenceEntry(key: key)
+                ?? game.streamer.pluginPlacement(of: key)?.entry
+            else { return .other }
             guard let base = entry.placedReference?.base else { return .actor }
             if PackagePlaceReference.isPlainMarker(base: base) {
                 return .marker
@@ -218,7 +263,7 @@ extension AIPackageMovesAdapter {
             }
             let elsewhere = lookup.location(ofCell: cell) == .interior(cell)
                 && game.streamer.cellLocation(of: actor) != .interior(cell)
-            cache.targets[actor] = elsewhere ? point.map { ($0, cell) } : nil
+            cache.targets[actor] = elsewhere ? point.map { ($0, .interior(cell)) } : nil
             return point
         }
 
@@ -234,74 +279,74 @@ extension AIPackageMovesAdapter {
             default: location.radius
             }
         }
+    }
+}
 
-        /// Each running quest's alias packages, the higher-priority quest first.
-        public func packageAliasStacks() -> [ReferenceKey: PackageAliasStack] {
-            guard let quests = game.scripts.bridge?.questRuntime else { return [:] }
-            var stacks: [ReferenceKey: PackageAliasStack] = [:]
-            for quest in Self.aliasPackageQuests(quests.runningQuests()) {
-                guard let table = attempt({ try quests.aliasState(of: quest.formID) })
-                else { continue }
-                for alias in quest.aliases where !alias.packages.isEmpty {
-                    guard
-                        let actor = table.reference(forAlias: alias.id),
-                        stacks[actor] == nil
-                    else {
-                        continue
-                    }
-                    stacks[actor] = PackageAliasStack(packages: alias.packages, quest: quest.formID)
+extension AIPackageMovesAdapter.Places {
+    /// Each running quest's alias packages, the higher-priority quest first.
+    public func packageAliasStacks() -> [ReferenceKey: PackageAliasStack] {
+        guard let quests = game.scripts.bridge?.questRuntime else { return [:] }
+        var stacks: [ReferenceKey: PackageAliasStack] = [:]
+        for quest in Self.aliasPackageQuests(quests.runningQuests()) {
+            guard let table = attempt({ try quests.aliasState(of: quest.formID) })
+            else { continue }
+            for alias in quest.aliases where !alias.packages.isEmpty {
+                guard
+                    let actor = table.reference(forAlias: alias.id),
+                    stacks[actor] == nil
+                else {
+                    continue
                 }
+                stacks[actor] = PackageAliasStack(packages: alias.packages, quest: quest.formID)
             }
-            return stacks
         }
+        return stacks
+    }
 
-        /// The running quests with alias packages, highest priority first. Only these
-        /// are sorted; they are few.
-        static func aliasPackageQuests(
-            _ running: [(quest: Quest, key: ReferenceKey)]
-        ) -> [Quest] {
-            var result: [Quest] = []
-            for entry in running
-                where entry.quest.aliases.contains(where: { !$0.packages.isEmpty })
-            {
-                result.append(entry.quest)
+    /// The running quests with alias packages, highest priority first. Only these
+    /// are sorted; they are few.
+    static func aliasPackageQuests(
+        _ running: [(quest: Quest, key: ReferenceKey)]
+    ) -> [Quest] {
+        var result: [Quest] = []
+        for entry in running
+            where entry.quest.aliases.contains(where: { !$0.packages.isEmpty })
+        {
+            result.append(entry.quest)
+        }
+        result.sort { $0.priority > $1.priority }
+        return result
+    }
+
+    public func packagePatrolPath(
+        from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
+    ) -> [SIMD3<Float>]? {
+        let marker = start.kind == .linkedReference
+            ? linkedReference(of: actor, keyword: start.value)
+            : packageTargetKey(start, aliasQuest: aliasQuest)
+        guard
+            let key = marker,
+            let lookup = game.streamer.placedRecords
+        else { return nil }
+        let path = lookup.linkedChain(from: key)
+        return path.isEmpty ? nil : path
+    }
+
+    /// The reference a package's single-reference input names.
+    public func packageTargetKey(
+        _ target: Package.Target,
+        aliasQuest: FormID?
+    ) -> ReferenceKey? {
+        switch target.kind {
+        case .specificReference:
+            game.scripts.bridge?.formIDResolver?.key(of: FormID(target.value))
+        case .referenceAlias:
+            aliasQuest.flatMap {
+                game.scripts.bridge?.questRuntime?.aliasResolution()
+                    .reference(alias: target.value, in: $0)
             }
-            result.sort { $0.priority > $1.priority }
-            return result
-        }
-
-        public func packagePatrolPath(
-            from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
-        ) -> [SIMD3<Float>]? {
-            let marker = start.kind == .linkedReference
-                ? linkedReference(of: actor, keyword: start.value)
-                : packageTargetKey(start, aliasQuest: aliasQuest)
-            guard
-                let key = marker,
-                let lookup = game.streamer.placedRecords
-            else { return nil }
-            let path = lookup.linkedChain(from: key)
-            return path.isEmpty ? nil : path
-        }
-
-        /// The reference a package's single-reference input names.
-        public func packageTargetKey(
-            _ target: Package.Target,
-            aliasQuest: FormID?
-        ) -> ReferenceKey? {
-            switch target.kind {
-            case .specificReference:
-                game.scripts.bridge?.formIDResolver.flatMap {
-                    ReferenceKey.resolve(FormID(target.value), using: $0)?.namingPlayer
-                }
-            case .referenceAlias:
-                aliasQuest.flatMap {
-                    game.scripts.bridge?.questRuntime?.aliasResolution()
-                        .reference(alias: target.value, in: $0)
-                }
-            default:
-                nil
-            }
+        default:
+            nil
         }
     }
 }
@@ -329,5 +374,12 @@ extension AIPackageMovesAdapter {
         from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
     ) -> [SIMD3<Float>]? {
         places.packagePatrolPath(from: start, actor: actor, aliasQuest: aliasQuest)
+    }
+}
+
+extension FormIDResolver {
+    /// The key of the reference a package names; `PlayerRef` is the player.
+    func key(of reference: FormID) -> ReferenceKey? {
+        ReferenceKey.resolve(reference, using: self)?.namingPlayer
     }
 }

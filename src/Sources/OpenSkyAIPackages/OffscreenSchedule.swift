@@ -39,6 +39,8 @@ nonisolated public struct OffscreenActor: Equatable, Sendable {
     public let key: ReferenceKey
     public let base: FormID
     public let place: OffscreenPlace
+    /// The quest whose alias gave the actor its present package.
+    public var aliasQuest: FormID?
 
     public init(key: ReferenceKey, base: FormID, place: OffscreenPlace) {
         self.key = key
@@ -294,6 +296,8 @@ public final class OffscreenSchedule {
         world: any OffscreenScheduleWorld, now: Double
     ) {
         let formID = package?.package.formID
+        var actor = actor
+        actor.aliasQuest = runtime?.holdingQuest(for: actor.key)
         guard let target = package.flatMap({ firstPlace(of: $0, actor: actor, world: world) })
         else {
             steps[actor.key] = OffscreenStep(

@@ -6,9 +6,10 @@ import OpenSkyWorldInterface
 import simd
 
 nonisolated extension PackageProcedureSetup {
-    /// A place near a linked reference can be missing, and then the procedure fails.
+    /// A place near a named or linked reference can be missing, and then the procedure fails.
     mutating func notePlace(_ place: PackagePlace?, of location: Package.Location) {
-        guard location.kind == .nearLinkedReference else { return }
+        guard location.kind == .nearLinkedReference || location.kind == .nearReference
+        else { return }
         linkedPlace = location
         lacksPlace = place == nil
     }

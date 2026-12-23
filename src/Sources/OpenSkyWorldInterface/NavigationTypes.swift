@@ -95,6 +95,22 @@ nonisolated public struct NavigationPath: Equatable, Sendable {
 /// A sphere, or a capsule round the segment from `start` to `end`, that a path goes
 /// round. A step to a point at distance d below the radius r costs
 /// 1 + (1 - d²/r²) x `cost` times as much, summed over the zones.
+/// The interior or the worldspace a walk's goal lies in, when the walker may stand in
+/// another one.
+nonisolated public enum NavigationTargetSpace: Equatable, Sendable {
+    case interior(FormID)
+    case world(FormID)
+
+    /// Whether a navmesh at `location` lies in this space.
+    public func holds(_ location: NavmeshLocation?) -> Bool {
+        switch (self, location) {
+        case let (.interior(cell), .interior(other)?): cell == other
+        case let (.world(world), .exterior(other, _, _)?): world == other
+        default: false
+        }
+    }
+}
+
 nonisolated public struct NavigationAvoidZone: Equatable, Sendable {
     public let start: SIMD3<Float>
     public let end: SIMD3<Float>
@@ -181,9 +197,9 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     /// How close to the target counts as there. A search that misses the target may
     /// still use a path that ends near it (docs/skyrim/ai/navigation.md#search).
     public var goalRadius: Float = 0
-    /// The interior cell `target` lies in, when that may be another cell than the start's:
+    /// The interior or worldspace `target` lies in, when that may be another than the start's:
     /// the route then reaches it through load doors (docs/skyrim/ai/npc-door-travel.md).
-    public var targetInterior: FormID?
+    public var targetSpace: NavigationTargetSpace?
 
     public init(
         start: SIMD3<Float>,

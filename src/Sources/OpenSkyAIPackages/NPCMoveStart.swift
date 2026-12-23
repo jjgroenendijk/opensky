@@ -26,7 +26,7 @@ public struct NPCMoveStart {
     /// The doors a repath may not use.
     public var doors = NavigationDoorRules()
     /// The interior cell of the goal, when the walk may lead through load doors.
-    public var targetInterior: FormID?
+    public var targetSpace: NavigationTargetSpace?
     /// The gait a package asks for. Nil picks it by the length of each leg.
     public var gait: LocomotionGait?
     /// A follower's walk slows as it arrives, by these settings; nil keeps full speed.
