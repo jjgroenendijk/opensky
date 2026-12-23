@@ -7,6 +7,7 @@ public import OpenSkySessionInterface
 /// Stores each property and records each call to `InventoryAlchemyLabPort`.
 nonisolated public final class FakeInventoryAlchemyLabPort: InventoryAlchemyLabPort {
     public var alchemyIngredients: [AlchemyIngredientReadout] = []
+    public var potionCard: InventoryItemCard?
     public var isHostileItemCalls: [FormID] = []
     public var isHostileItemResult: Bool?
     public var learnEatenIngredientCalls: [FormID] = []

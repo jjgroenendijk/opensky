@@ -65,6 +65,8 @@ public protocol InventoryPort: AnyObject, Sendable {
 /// The alchemy lab: ingredients, their known effects, and brewing.
 public protocol InventoryAlchemyLabPort {
     var alchemyIngredients: [AlchemyIngredientReadout] { get }
+    /// The card of the potion the chosen ingredients make, or nil when they make none.
+    var potionCard: InventoryItemCard? { get }
     func isHostileItem(_ item: FormID) -> Bool?
     @discardableResult func learnEatenIngredient(_ item: FormID) -> AlchemyActionOutcome
     /// The HUD notices of the effects an eaten ingredient taught.

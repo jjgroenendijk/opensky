@@ -51,6 +51,11 @@ final class FakeMenuScreenWorld: MenuScreenWorld, MenuInputConsumer {
     var craftingButtonTexts = GameSettingTexts<CraftingButtonText>.vanilla
     var craftingTabTexts = GameSettingTexts<CraftingTabText>.vanilla
     var alchemyIngredients: [CraftingMenuIngredient]?
+    var potionCard: InventoryItemCard?
+    var craftingLineTexts = GameSettingTexts<CraftingLineText>.vanilla
+    var enchanterPreview = EnchanterPreview()
+    /// The highest magnitude the soul pays for; nil pays for all.
+    var affordableMagnitude: Int?
     var enchanterChoices: EnchanterChoices?
     var enchantingTexts = GameSettingTexts<EnchantingMenuText>.vanilla
     var enchantRefusalText: String?
@@ -189,6 +194,18 @@ extension FakeMenuScreenWorld: MagicMenuWorld, GiftMenuWorld, CraftingMenuWorld,
         else { return nil }
         let value = min(max(1, selection.magnitude ?? offer.maximum), offer.maximum)
         return EnchanterSlider(maximum: offer.maximum, step: offer.step, value: value)
+    }
+
+    func preview(of selection: EnchanterSelection) -> EnchanterPreview {
+        var preview = enchanterPreview
+        if let limit = affordableMagnitude, !selection.bases.isEmpty {
+            preview.isAffordable = (selection.magnitude ?? .max) <= limit
+        }
+        return preview
+    }
+
+    func plainItemCard(_ item: FormID) -> InventoryItemCard? {
+        itemCards[item]
     }
 
     func enchant(_ selection: EnchanterSelection) -> EnchanterAnswer {

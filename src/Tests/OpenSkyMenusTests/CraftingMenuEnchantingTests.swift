@@ -119,19 +119,19 @@ struct CraftingMenuEnchantingTests {
             #require(world.enchanterChoices),
             texts: world.enchantingTexts
         )
-        #expect(enchanting.slide(to: 3, accepted: nil, enchanter: world.enchanter) == "No slider")
+        #expect(enchanting.slide(to: 3, accepted: nil, world: world) == "No slider")
         _ = enchanting.choose(tabs[1].rows[0], alternate: false, world: world) {}
         #expect(enchanting.takeSliderRequest() == nil)
         _ = enchanting.choose(tabs[2].rows[0], alternate: false, world: world) {}
         #expect(enchanting.takeSliderRequest()?.value == 10)
         #expect(enchanting.takeSliderRequest() == nil)
-        #expect(enchanting.slide(to: 4, accepted: nil, enchanter: world.enchanter)
+        #expect(enchanting.slide(to: 4, accepted: nil, world: world)
             .hasPrefix("Magnitude 4 of 10"))
         #expect(enchanting.selection.magnitude == nil)
-        _ = enchanting.slide(to: 6, accepted: nil, enchanter: world.enchanter)
-        _ = enchanting.slide(to: 0, accepted: true, enchanter: world.enchanter)
+        _ = enchanting.slide(to: 6, accepted: nil, world: world)
+        _ = enchanting.slide(to: 0, accepted: true, world: world)
         #expect(enchanting.selection.magnitude == 6, "a close keeps the last value shown")
-        #expect(enchanting.slide(to: 2, accepted: false, enchanter: world.enchanter)
+        #expect(enchanting.slide(to: 2, accepted: false, world: world)
             .hasPrefix("Magnitude 6"))
         #expect(enchanting.selection.magnitude == 6)
         world.enchantingSliderOffer = EnchanterSlider(maximum: 20, step: 1, value: 20)
@@ -155,14 +155,14 @@ struct CraftingMenuEnchantingTests {
         let tab = menu.model.selectedCategory
         menu.route(.move(.right))
         #expect(menu.model.selectedCategory == tab)
-        let card = try #require(CraftingSliderCard(owner: menu).sliderCard())
+        let card = try #require(menu.cardInfo())
         #expect(card["type"] == .integer(CraftingMenuMovieBridge.craftEnchantingCardType))
         #expect(card["sliderShown"] == .boolean(true))
         menu.handle(.sliderMoved(4))
         #expect(menu.isSliderOpen)
         menu.handle(.sliderClosed(4, accepted: true))
         #expect(!menu.isSliderOpen)
-        #expect(CraftingSliderCard(owner: menu).sliderCard() == nil)
+        #expect(menu.cardInfo()?["sliderShown"] == nil)
     }
 
     @Test func theMovieSliderReachesTheEnchanter() throws {

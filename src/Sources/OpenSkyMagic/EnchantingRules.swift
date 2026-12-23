@@ -47,6 +47,10 @@ nonisolated struct EnchantingScale: Equatable, Sendable {
     let costPerUse: Float
     /// The uses the menu shows: the charge over the cost before its fraction is dropped.
     var uses = 0
+    /// The charge left after one use, in percent.
+    var chargePercent: Float = 0
+    /// One use costs no more than the charge.
+    var isAffordable = true
 }
 
 /// A weapon enchantment's magnitude slider.
@@ -133,7 +137,10 @@ nonisolated enum EnchantingRules {
             capacity: capacity,
             costPerUse: cost.rounded(.down)
         )
-        scale.uses = cost > 0 ? Int(min((max(0, charge) / cost).rounded(.down), 1e9)) : 0
+        let full = max(0, charge)
+        scale.uses = cost > 0 ? Int(min((full / cost).rounded(.down), 1e9)) : 0
+        scale.chargePercent = full > 0 ? (full - cost) * 100 / full : 0
+        scale.isAffordable = cost <= full
         return scale
     }
 

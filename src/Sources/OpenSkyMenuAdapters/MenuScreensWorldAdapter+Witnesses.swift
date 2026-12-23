@@ -86,6 +86,14 @@ extension MenuScreensWorldAdapter {
         craftingDesk.alchemyIngredients
     }
 
+    public var potionCard: InventoryItemCard? {
+        craftingDesk.potionCard
+    }
+
+    public var craftingLineTexts: GameSettingTexts<CraftingLineText> {
+        craftingDesk.craftingLineTexts
+    }
+
     public func toggleIngredient(_ ingredient: FormID) -> String {
         craftingDesk.toggleIngredient(ingredient)
     }

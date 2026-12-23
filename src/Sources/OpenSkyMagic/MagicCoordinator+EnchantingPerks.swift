@@ -13,7 +13,8 @@ import OpenSkyProgressionInterface
 /// The player's perks over one item at the enchanter.
 struct EnchantingPerks {
     let world: any MagicWorld
-    let item: FormID
+    /// Nil while the player chose no item.
+    let item: FormID?
     let store: EnchantmentStore
 
     /// `Mod Enchantment Power` (77), as a factor.
@@ -30,8 +31,10 @@ struct EnchantingPerks {
     }
 
     /// The soul's charge through `Mod Soul Gem Enchanting` (79), at least 0.
+    /// An empty gem gives none.
     func charge(of soul: SoulLevel, first base: ResolvedEnchantment) -> Float {
-        max(0, modified(
+        guard soul != .empty else { return 0 }
+        return max(0, modified(
             SoulTrap.charge(of: soul),
             at: .modSoulGemEnchanting,
             base: base,
@@ -43,7 +46,7 @@ struct EnchantingPerks {
         _ value: Float, at entryPoint: PerkEntryPoint, base: ResolvedEnchantment,
         tab: PerkConditionSubject
     ) -> Float {
-        let subject = world.inventory?.baselines.items.conditionSubject(of: item)
+        let subject = item.flatMap { world.inventory?.baselines.items.conditionSubject(of: $0) }
         return world.perkModified(
             value, at: entryPoint, on: .player,
             subjects: PerkEvaluationSubjects(owner: .player)

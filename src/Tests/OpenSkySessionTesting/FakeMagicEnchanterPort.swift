@@ -15,6 +15,8 @@ nonisolated public final class FakeMagicEnchanterPort: MagicEnchanterPort {
     public var enchantResult: EnchanterAnswer?
     public var sliderCalls: [EnchanterSelection] = []
     public var sliderResult: EnchanterSlider?
+    public var previewCalls: [EnchanterSelection] = []
+    public var previewResult: EnchanterPreview?
 
     public init() {}
 }
@@ -53,5 +55,13 @@ nonisolated extension FakeMagicEnchanterPort {
     public func slider(of selection: EnchanterSelection) -> EnchanterSlider? {
         sliderCalls.append(selection)
         return sliderResult
+    }
+
+    public func preview(of selection: EnchanterSelection) -> EnchanterPreview {
+        previewCalls.append(selection)
+        guard let previewResult else {
+            preconditionFailure("FakeMagicEnchanterPort.preview has no result")
+        }
+        return previewResult
     }
 }

@@ -57,19 +57,20 @@ extension InventoryCoordinator.CraftingReadout {
         return readout
     }
 
-    /// "Iron Ingot (3/1), Leather Strips (0/2)": carried, then needed.
-    private func requirements(of recipe: CraftingRecipe) -> String? {
-        guard let session = coordinator.crafting else { return nil }
-        let parts = recipe.components.compactMap { component -> String? in
+    private func requirements(of recipe: CraftingRecipe) -> [CraftingLineEntry] {
+        guard let session = coordinator.crafting else { return [] }
+        return recipe.components.compactMap { component in
             guard let item = component.item ?? component.choices.first else { return nil }
             let held = component.choices.isEmpty
                 ? session.inventory.count(of: item, in: session.player)
                 : component.choices.reduce(0) {
                     $0 + session.inventory.count(of: $1, in: session.player)
                 }
-            return "\(coordinator.name(of: item)) (\(held)/\(component.count))"
+            return CraftingLineEntry(
+                component: coordinator.name(of: item), needed: Int(component.count),
+                owned: Int(held)
+            )
         }
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
     private func category(of recipe: CraftingRecipe) -> CraftingCategoryText? {

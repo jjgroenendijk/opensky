@@ -21,8 +21,8 @@ nonisolated public struct CraftingMenuRecipe: Equatable, Sendable {
     public let categoryRank: Int
     /// The item the recipe makes, for the item card.
     public var created: FormID?
-    /// The components with the counts carried and needed, under the item card.
-    public var requirements: String?
+    /// The components, for the line under the item card.
+    public var requirements: [CraftingLineEntry] = []
 
     public init(
         id: ResolvedFormID, name: String, canMake: Bool, category: String? = nil,
@@ -42,6 +42,10 @@ nonisolated public struct CraftingMenuIngredient: Equatable, Sendable {
     /// The name with the known effects, as the row shows it.
     public let name: String
     public let isChosen: Bool
+    /// The name alone, for the line under the card.
+    public var itemName = ""
+    /// Its place among the chosen ingredients, in the order of choosing.
+    public var place: Int?
 
     public init(id: FormID, name: String, isChosen: Bool) {
         self.id = id
@@ -63,6 +67,9 @@ public protocol CraftingMenuWorld: MenuScreenWorld {
     func closeCraftingStation()
     /// The carried ingredients when the open station is an alchemy lab, else nil.
     var alchemyIngredients: [CraftingMenuIngredient]? { get }
+    /// The card of the potion the chosen ingredients make, or nil when they make none.
+    var potionCard: InventoryItemCard? { get }
+    var craftingLineTexts: GameSettingTexts<CraftingLineText> { get }
     /// Chooses `ingredient`, or takes it out; the outcome text with the preview.
     func toggleIngredient(_ ingredient: FormID) -> String
     /// Brews the chosen ingredients; the outcome text.
@@ -91,6 +98,10 @@ public protocol CraftingMenuEnchanter {
     func enchant(_ selection: EnchanterSelection) -> EnchanterAnswer
     /// A weapon enchantment's magnitude slider for `selection`, or nil when it has none.
     func enchantingSlider(_ selection: EnchanterSelection) -> EnchanterSlider?
+    /// What `selection` makes so far; its item and gem may be missing.
+    func preview(of selection: EnchanterSelection) -> EnchanterPreview
+    /// The card of the copy an enchantment goes on.
+    func plainItemCard(_ item: FormID) -> InventoryItemCard?
 }
 
 public final class CraftingMenuCoordinator: ItemListMenuScreen {
@@ -284,7 +295,9 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
     override func slider(_ value: Int, accepted: Bool?) -> String {
         guard let world, mode == .enchanting else { return "No slider" }
         isSliderOpen = accepted == nil
-        let text = enchanting.slide(to: value, accepted: accepted, enchanter: world.enchanter)
+        let text = enchanting.slide(to: value, accepted: accepted, world: world) { slider in
+            movie.publish { CraftingMenuMovieBridge.showSlider(slider, runtime: $0) }
+        }
         movie.publish { [weak self] in self?.publishCard($0) }
         return text
     }
@@ -374,8 +387,8 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
     }
 }
 
-/// The card of the item the enchanting slider makes.
+/// The arcane enchanter's card and the line under it.
 @MainActor
-struct CraftingSliderCard {
+struct CraftingEnchanterCard {
     let owner: CraftingMenuCoordinator
 }

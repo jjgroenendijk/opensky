@@ -105,12 +105,23 @@ extension MenuScreensCraftingDeskAdapter {
     var alchemyIngredients: [CraftingMenuIngredient]? {
         guard game.inventory.alchemySelection != nil else { return nil }
         return game.inventory.alchemyLab.alchemyIngredients.map {
-            CraftingMenuIngredient(
+            var ingredient = CraftingMenuIngredient(
                 id: $0.id,
                 name: "\($0.name) (\($0.count)): \($0.effectsText)",
                 isChosen: $0.isChosen
             )
+            ingredient.itemName = $0.name
+            ingredient.place = $0.place
+            return ingredient
         }
+    }
+
+    var potionCard: InventoryItemCard? {
+        game.inventory.alchemyLab.potionCard
+    }
+
+    var craftingLineTexts: GameSettingTexts<CraftingLineText> {
+        game.mapWorld.settingTexts()
     }
 
     public func toggleIngredient(_ ingredient: FormID) -> String {

@@ -162,6 +162,8 @@ public protocol MagicEnchanterPort {
     func enchant(_ selection: EnchanterSelection) -> EnchanterAnswer
     /// The magnitude slider for `selection`, or nil when it has one step or fewer.
     func slider(of selection: EnchanterSelection) -> EnchanterSlider?
+    /// What `selection` makes so far, for the menu's card.
+    func preview(of selection: EnchanterSelection) -> EnchanterPreview
 }
 
 /// The lines a menu shows for a read book or a readied spell.

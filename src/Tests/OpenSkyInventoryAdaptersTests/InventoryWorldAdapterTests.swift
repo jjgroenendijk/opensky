@@ -90,6 +90,9 @@ struct InventoryWorldAdapterTests {
         host.fakeStreamer.residents.appearanceSkipReasonsResult = ["no skeleton"]
         host.fakeCrime.theftBountyResult = 40
         host.fakeMagic.weaponEnchantments.enchantmentLineResult = "Fire Damage"
+        host.fakeProgression.shownSkillNameResult = "Leichte Rüstung"
+        #expect(adapter.skillName(at: 12) == "Leichte Rüstung")
+        #expect(host.fakeProgression.shownSkillNameCalls == [12])
         #expect(adapter.isPlayerSneaking)
         #expect(adapter.appearanceSkipReasons(forActor: Self.item) == ["no skeleton"])
         #expect(adapter.theftBounty(of: Self.item, from: Self.key) == 40)

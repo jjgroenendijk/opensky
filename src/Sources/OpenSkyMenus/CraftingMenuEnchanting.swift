@@ -9,24 +9,25 @@ import OpenSkyMenusInterface
 
 /// The enchanting tabs' rows and what the player chose on them.
 struct CraftingMenuEnchanting {
-    private enum Pick {
+    /// What one row stands for.
+    enum Pick {
         case destroy(FormID)
         case item(FormID)
-        case base(ReferenceKey)
+        case base(EnchanterBase)
         case gem(EnchanterGem)
     }
 
     private(set) var selection = EnchanterSelection()
 
-    /// The item a row stands for: the weapon or armour, or the soul gem. An
-    /// enchantment row has none.
-    func item(of row: ItemListRow) -> FormID? {
-        guard picks.indices.contains(Int(row.tag)) else { return nil }
-        switch picks[Int(row.tag)] {
-        case let .destroy(item), let .item(item): return item
-        case let .gem(gem): return gem.item
-        case .base: return nil
-        }
+    func pick(of row: ItemListRow) -> Pick? {
+        picks.indices.contains(Int(row.tag)) ? picks[Int(row.tag)] : nil
+    }
+
+    /// The choice at the magnitude the slider shows now.
+    var shownSelection: EnchanterSelection {
+        var shown = selection
+        shown.magnitude = slider?.value ?? selection.magnitude
+        return shown
     }
 
     /// The slider the current choice offers, so a new maximum can reset the value.
@@ -66,7 +67,7 @@ struct CraftingMenuEnchanting {
             (.item($0.id), row($0.name, chosen: $0.id == selection.item))
         })
         let bases = rows(choices.enchantments.map {
-            (.base($0.key), row($0.name, chosen: selection.bases.contains($0.key)))
+            (.base($0), row($0.name, chosen: selection.bases.contains($0.key)))
         })
         let gems = rows(choices.gems.map { (.gem($0), row($0.name, chosen: $0 == selection.gem)) })
         return [
@@ -85,8 +86,9 @@ struct CraftingMenuEnchanting {
         if alternate {
             return make(world: world, changed: changed)
         }
-        guard picks.indices.contains(Int(row.tag)) else { return "No row" }
-        switch picks[Int(row.tag)] {
+        guard let pick = pick(of: row) else { return "No row" }
+        let (before, sliderBefore) = (selection, slider)
+        switch pick {
         case let .destroy(item):
             let texts = world.enchanter.enchantingTexts
             guard !known.contains(item) else {
@@ -106,18 +108,41 @@ struct CraftingMenuEnchanting {
             return "Asked to destroy \(row.name)"
         case let .item(item):
             selection.item = selection.item == item ? nil : item
-        case let .base(key):
-            if let index = selection.bases.firstIndex(of: key) {
+        case let .base(base):
+            if let index = selection.bases.firstIndex(of: base.key) {
                 selection.bases.remove(at: index)
             } else {
-                selection.bases.append(key)
+                selection.bases.append(base.key)
                 sliderRequested = true
             }
         case let .gem(gem):
             selection.gem = selection.gem == gem ? nil : gem
         }
         offerSlider(world.enchanter)
+        guard lowersToCharge(since: before, enchanter: world.enchanter) else {
+            selection = before
+            slider = sliderBefore
+            sliderRequested = false
+            let refusal = world.enchanter.enchantingTexts[.insufficientCharge]
+            world.showHUDNotification(refusal)
+            return refusal
+        }
         return "Chose \(row.name)"
+    }
+
+    /// A new enchantment or gem whose use costs more than the charge first drops the
+    /// strength to 1. False when that costs too much as well.
+    private mutating func lowersToCharge(
+        since before: EnchanterSelection, enchanter: any CraftingMenuEnchanter
+    ) -> Bool {
+        let addsBase = selection.bases.count > before.bases.count
+        let addsGem = selection.gem != nil && selection.gem != before.gem
+        guard addsBase || addsGem, !enchanter.preview(of: shownSelection).isAffordable else {
+            return true
+        }
+        selection.magnitude = 1
+        slider = enchanter.enchantingSlider(selection)
+        return enchanter.preview(of: selection).isAffordable
     }
 
     /// The slider to open now: a base was just chosen and the choice has one.
@@ -127,15 +152,23 @@ struct CraftingMenuEnchanting {
     }
 
     /// The movie's slider moved (`accepted` nil) or closed. A move previews the value; a
-    /// close keeps the last value shown, and a cancel keeps the value from before.
+    /// close keeps the last value shown, and a cancel keeps the value from before. A value
+    /// whose use costs more than the charge is refused, and the slider goes back.
     mutating func slide(
-        to value: Int, accepted: Bool?, enchanter: any CraftingMenuEnchanter
+        to value: Int, accepted: Bool?, world: any CraftingMenuWorld,
+        goBack: (EnchanterSlider) -> Void = { _ in }
     ) -> String {
         guard let current = slider else { return "No slider" }
+        let enchanter = world.enchanter
         var probe = selection
         probe.magnitude = min(max(1, accepted == nil ? value : current.value), current.maximum)
         if accepted == true {
             selection = probe
+        } else if accepted == nil, !enchanter.preview(of: probe).isAffordable {
+            let refusal = enchanter.enchantingTexts[.insufficientCharge]
+            world.showHUDNotification(refusal)
+            goBack(current)
+            return refusal
         }
         slider = enchanter.enchantingSlider(accepted == nil ? probe : selection)
         guard let shown = slider else { return "No slider" }

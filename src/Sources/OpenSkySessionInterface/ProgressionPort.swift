@@ -14,6 +14,8 @@ public protocol ProgressionPort: AnyObject, SkillsMenuSource {
     @discardableResult func reportSpeechCheckWon() -> Float
     var skillsMenuPlayer: SkillsMenuPlayer { get }
     var skillsMenuSkills: [SkillsMenuSkill] { get }
+    /// The name of the skill `index` in the player's language.
+    func shownSkillName(_ index: Int32) -> String
     @discardableResult func train(with offer: TrainerOffer) -> TrainingOutcome
     var training: TrainingSettings { get }
 }

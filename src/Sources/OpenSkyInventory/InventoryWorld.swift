@@ -37,6 +37,8 @@ public protocol InventoryWorld: AnyObject {
     var gameDaysPassed: Float? { get }
     /// The Tamriel month, 1 to 12, which picks a harvest's season. Nil without a clock.
     var gameMonth: Int? { get }
+    /// The name of the skill `index` in the player's language.
+    func skillName(at index: Int32) -> String
     /// The player's current Speech skill. Nil without actor values.
     func playerSpeechSkill() -> Float?
     /// `key`'s current Pickpocket skill. Nil without actor values.
@@ -95,6 +97,10 @@ public protocol InventoryWorld: AnyObject {
 }
 
 extension InventoryWorld {
+    public func skillName(at index: Int32) -> String {
+        ActorValueIdentity.name(at: index) ?? ""
+    }
+
     public func pickpocketSkill(of _: ReferenceKey) -> Float? {
         nil
     }

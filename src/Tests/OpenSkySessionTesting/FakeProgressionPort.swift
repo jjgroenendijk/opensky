@@ -24,6 +24,8 @@ nonisolated public final class FakeProgressionPort: ProgressionPort {
     public var reportSpeechCheckWonResult: Float = 0
     public var skillsMenuPlayerValue: SkillsMenuPlayer?
     public var skillsMenuSkills: [SkillsMenuSkill] = []
+    public var shownSkillNameCalls: [Int32] = []
+    public var shownSkillNameResult = ""
     public var trainCalls: [TrainerOffer] = []
     public var trainResult: TrainingOutcome?
     public var trainingValue: TrainingSettings?
@@ -92,6 +94,11 @@ nonisolated extension FakeProgressionPort {
             return skillsMenuPlayerValue
         }
         set { skillsMenuPlayerValue = newValue }
+    }
+
+    public func shownSkillName(_ index: Int32) -> String {
+        shownSkillNameCalls.append(index)
+        return shownSkillNameResult
     }
 
     @discardableResult

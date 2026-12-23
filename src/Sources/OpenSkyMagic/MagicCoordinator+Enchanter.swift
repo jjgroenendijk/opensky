@@ -38,17 +38,26 @@ extension MagicCoordinator.Enchanter {
             }
         }
         choices.enchantments = records.enchantingState.known.compactMap { key in
-            store.enchantment(key: key).map { EnchanterBase(key: key, name: $0.displayName) }
+            store.enchantment(key: key).map { record in
+                var base = EnchanterBase(key: key, name: record.displayName)
+                base.effects = coordinator.magicMenu.text(
+                    of: record.effects, values: record.effects.map(\.item)
+                )
+                return base
+            }
         }
+        choices.allowedEnchantments = table.appliedEnchantmentsAllowed
         let souls = coordinator.texts.souls
         choices.gems = coordinator.soulTrapping.carriedGems(inventory)
             .filter { $0.soul != .empty }
             .map { gem in
                 let soul = gem.soul
-                return EnchanterGem(
+                var row = EnchanterGem(
                     item: gem.item, soul: soul.rawValue,
                     name: "\(coordinator.world.itemName(gem.item)) (\(souls.name(of: soul)))"
                 )
+                row.soulName = souls.name(of: soul)
+                return row
             }
         return choices
     }
@@ -120,6 +129,45 @@ extension MagicCoordinator.Enchanter {
             slider.uses = found.uses
             return slider
         }
+    }
+
+    /// What `selection` makes so far. The item and the gem may still be missing: the gem is
+    /// then the largest carried soul.
+    public func preview(of selection: EnchanterSelection) -> EnchanterPreview {
+        var preview = EnchanterPreview()
+        guard
+            let store = coordinator.enchantmentStore, let world = coordinator.world.inventory
+        else { return preview }
+        let records = selection.bases.compactMap { store.enchantment(key: $0) }
+        guard let first = records.first, records.count == selection.bases.count else {
+            return preview
+        }
+        let isWeapon = MagicCoordinator.EnchantingTable.isWeaponBase(first)
+        let input = coordinator.enchantingTable.input(
+            of: records,
+            perks: EnchantingPerks(world: coordinator.world, item: selection.item, store: store),
+            soul: gem(of: selection, in: world)?.soul ?? .empty, magnitude: selection.magnitude
+        )
+        let scale = isWeapon ? EnchantingRules.weapon(input) : EnchantingRules.apparel(input)
+        let made = MadeEnchantment(
+            bases: selection.bases, powers: scale.powers, capacity: scale.capacity,
+            costPerUse: scale.costPerUse, name: first.displayName
+        )
+        let profile = ItemEnchantmentProfile.made(
+            made, item: selection.item ?? FormID(0), using: store
+        )
+        preview.effects = coordinator.magicMenu.text(
+            of: records.flatMap(\.effects), values: profile?.entries ?? []
+        )
+        preview.addedValue = made.addedValue(
+            isWeapon: isWeapon, settings: world.baselines.items.enchantedValueSettings
+        )
+        if isWeapon {
+            preview.uses = scale.uses
+            preview.chargePercent = scale.chargePercent
+            preview.isAffordable = scale.isAffordable
+        }
+        return preview
     }
 
     private func options(of selection: EnchanterSelection) -> EnchantingOptions {

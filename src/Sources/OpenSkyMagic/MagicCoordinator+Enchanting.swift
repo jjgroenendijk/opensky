@@ -144,18 +144,27 @@ extension MagicCoordinator.EnchantingTable {
         }
         guard gem.soul != .empty else { return .failure(.emptyGem) }
         let perks = EnchantingPerks(world: coordinator.world, item: item, store: store)
+        let input = input(of: records, perks: perks, soul: gem.soul, magnitude: magnitude)
+        return .success(EnchantingOrder(input: input, isWeapon: isWeapon, records: records))
+    }
+
+    /// The rules' input for `records`, which must not be empty.
+    func input(
+        of records: [ResolvedEnchantment], perks: EnchantingPerks, soul: SoulLevel,
+        magnitude: Int?
+    ) -> EnchantingInput {
         var input = EnchantingInput(
             skill: enchantingSkill(of: .player),
-            soul: gem.soul,
+            soul: soul,
             bases: records.map { record in
                 EnchantingBase(cost: perks.cost(of: record), perkFactor: perks.power(of: record))
             },
             skillFactor: coordinator.enchantingSkillFactor
         )
-        input.charge = perks.charge(of: gem.soul, first: records[0])
+        input.charge = perks.charge(of: soul, first: records[0])
         input.baseMagnitude = Self.scaledValue(of: records[0])
         input.chosen = magnitude
-        return .success(EnchantingOrder(input: input, isWeapon: isWeapon, records: records))
+        return input
     }
 
     /// The first effect's magnitude, or its duration where power changes only that.
@@ -177,7 +186,7 @@ extension MagicCoordinator.EnchantingTable {
         return coordinator.world.enchantment(base, fits: item)
     }
 
-    private static func isWeaponBase(_ base: ResolvedEnchantment) -> Bool {
+    static func isWeaponBase(_ base: ResolvedEnchantment) -> Bool {
         base.data?.castingType == .fireAndForget && base.data?.delivery == .touch
     }
 

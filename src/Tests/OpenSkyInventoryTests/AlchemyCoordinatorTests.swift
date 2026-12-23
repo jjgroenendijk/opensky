@@ -73,7 +73,7 @@ struct AlchemyCoordinatorTests {
         #expect(!coordinator.isCrafting)
     }
 
-    /// A recipe row names the item it makes and each component, carried then needed.
+    /// A recipe row names the item it makes and each component with both counts.
     @Test func aRecipeRowCarriesItsItemAndComponents() throws {
         let harness = try Self.harness()
         let station = try CraftingSessionTests.harness()
@@ -82,7 +82,11 @@ struct AlchemyCoordinatorTests {
         let snapshot = harness.coordinator.craftingReadout.craftingSnapshot
         let sword = try #require(snapshot.recipes
             .first { $0.created == InventoryBaselineFixture.sword })
-        #expect(sword.requirements?.hasSuffix("(1/2)") == true)
+        let part = try #require(sword.requirements.last)
+        #expect(part.needed == 2)
+        #expect(part.owned == 1)
+        #expect(part.text.hasPrefix("2 "))
+        #expect(part.text.hasSuffix(" (1)"))
         #expect(snapshot.description?.isEmpty == false)
     }
 
@@ -119,6 +123,9 @@ struct AlchemyCoordinatorTests {
         lab.alchemyLab.toggleAlchemyIngredient(Fixture.wheat)
         let picked = lab.alchemyLab.toggleAlchemyIngredient(Fixture.flower)
         #expect(picked.text.contains("Potion of Restore Health"))
+        let card = try #require(lab.alchemyLab.potionCard)
+        #expect(card.name == "Potion of Restore Health" && card.kind == "Potion")
+        #expect(card.value == 5 && !card.effects.isEmpty)
         let outcome = lab.alchemyLab.brewChosenIngredients()
         guard case let .brewed(count, item, value, discovered) = outcome else {
             Issue.record("no brew: \(outcome)")
@@ -148,6 +155,7 @@ struct AlchemyCoordinatorTests {
         lab.alchemyLab.toggleAlchemyIngredient(Fixture.wheat)
         #expect(lab.readoutLines.toggleAlchemyIngredientLine(Fixture.salt)
             .contains("No shared effect"))
+        #expect(lab.alchemyLab.potionCard == nil)
         #expect(lab.alchemyLab.brewChosenIngredients() == .failed("You failed to create a potion."))
         #expect(harness.inventory.count(of: Fixture.wheat, in: .player) == 0)
         #expect(harness.inventory.count(of: Fixture.salt, in: .player) == 0)
