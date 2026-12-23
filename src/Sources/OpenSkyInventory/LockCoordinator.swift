@@ -123,10 +123,15 @@ public final class LockCoordinator {
         return items.inventory.count(of: key, in: items.player) > 0
     }
 
+    /// Whether a Filter Activation perk refuses the reference, as a werewolf cannot open doors.
+    public func filtersActivation(of reference: FormID) -> Bool {
+        reads.filtersActivation(of: reference)
+    }
+
     /// The use-key gate. A Filter Activation perk blocks the press first, as a
     /// werewolf cannot open doors. A carried key unlocks the target, and the press starts again.
     public func gate(_ target: InteractionTarget) -> InventoryResult<ActivationRefusal?> {
-        if reads.filtersActivation(of: target.interaction) {
+        if filtersActivation(of: target.interaction.reference) {
             lastAction = .blockedByPerk(name: target.interaction.name)
             return InventoryResult(.filteredByPerk)
         }
@@ -263,9 +268,8 @@ struct LockReads {
         return [.refreshInteractionTarget]
     }
 
-    /// Whether a Filter Activation perk blocks the press, as a werewolf cannot open doors.
-    func filtersActivation(of interaction: PlacedInteraction) -> Bool {
-        guard let entry = items?.references?.referenceEntry(formID: interaction.reference)
+    func filtersActivation(of reference: FormID) -> Bool {
+        guard let entry = items?.references?.referenceEntry(formID: reference)
         else { return false }
         return world.activationFilter(of: entry.key) != 0
     }

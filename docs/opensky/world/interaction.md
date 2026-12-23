@@ -50,6 +50,11 @@ wins in front of it. The limit is checked last, and only for the winner.
 Each placed collision shape keeps the Havok layer of its body. The fuzzy test leaves out the static,
 terrain, ground, and portal layers.
 
+`ActivationGateSeam.isFiltered` answers the "Filter Activation" perks. The pick asks it once for
+each reference it hits, and leaves a refused one out of both tests. The land quads under the ray
+take part in the exact test and in the sight ray of the fuzzy test, so nothing behind a hill is
+picked. The land has no reference, so it is never a target.
+
 The broad phase searches the loaded static collision trees with the ray's bounds. The exact test
 checks triangle meshes, convex faces, boxes, spheres, and capsules, after moving the ray into each
 shape's local space. The ray keeps its original parameter through that move, so distances stay
