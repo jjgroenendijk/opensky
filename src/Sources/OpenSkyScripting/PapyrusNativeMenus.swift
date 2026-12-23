@@ -85,8 +85,8 @@ extension PapyrusNativeFunctions.MenusNatives {
     }
 
     /// `MoveTo(akTarget, afX, afY, afZ, abMatchRotation)`. The opening quest moves the
-    /// player through an `Actor`-typed variable, so both names are registered. Another
-    /// reference may be unloaded and may change cells; the player ignores the offsets.
+    /// player through an `Actor`-typed variable, so both names are registered. A reference
+    /// may be unloaded and may change cells (docs/skyrim/scripting/papyrus-moveto.md).
     private static func installMoveTo(into registry: inout PapyrusNativeRegistry) {
         for script in ["ObjectReference", "Actor"] {
             withReference(script, "MoveTo", into: &registry) { call, world, menus, key in
@@ -96,8 +96,19 @@ extension PapyrusNativeFunctions.MenusNatives {
                 else {
                     return failure(call, "MoveTo needs a target reference")
                 }
+                let offsets = (1 ... 3).map { float(call, at: $0) ?? 0 }
+                guard offsets.allSatisfy(\.isFinite) else {
+                    return failure(call, "MoveTo needs finite offsets")
+                }
                 guard key != .player else {
-                    menus.movePlayer(to: target)
+                    guard !world.actorValues.isDead(key) else {
+                        return failure(call, "MoveTo cannot move a dead player")
+                    }
+                    _ = world.natives.player.dismount?(key)
+                    menus.movePlayer(
+                        to: target, offset: SIMD3(offsets),
+                        matchesRotation: boolean(call, at: 4, default: true)
+                    )
                     return .returned(.none)
                 }
                 return moveReference(key, to: target, call, world)
@@ -116,10 +127,6 @@ extension PapyrusNativeFunctions.MenusNatives {
         let moved = movedPlacement.state.transform
         let place = targetPlacement.state.transform
         let offsets = (1 ... 3).map { float(call, at: $0) ?? 0 }
-        guard offsets.allSatisfy(\.isFinite) else { return failure(
-            call,
-            "MoveTo needs finite offsets"
-        ) }
         let matchRotation = boolean(call, at: 4, default: true)
         world.write(
             world.scriptMovedTransform(

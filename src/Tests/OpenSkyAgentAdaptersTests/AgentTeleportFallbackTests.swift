@@ -51,7 +51,7 @@ struct AgentTeleportFallbackTests {
             cell: .exterior(CellCoordinate(x: 4, y: 4)), feet: .zero, yaw: 0,
             worldspace: "RemovedModWorld"
         )
-        let fallback = try AgentTeleportJob(hub: world.hub, place: place, fallsBack: true)
+        let fallback = try AgentTeleportJob(hub: world.hub, place: place, arrival: .save)
         host.gameSession = FakeGameSessionPort()
         let reference = try AgentTeleportJob(hub: world.hub, target: .reference("00000999"))
         host.gameSession = nil

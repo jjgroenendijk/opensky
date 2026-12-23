@@ -155,8 +155,10 @@ extension MenuWorldAdapter {
         scriptMenus.name(of: form)
     }
 
-    public func movePlayer(to target: ReferenceKey) {
-        scriptMenus.movePlayer(to: target)
+    public func movePlayer(
+        to target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool
+    ) {
+        scriptMenus.movePlayer(to: target, offset: offset, matchesRotation: matchesRotation)
     }
 
     public func openInventory(of actor: ReferenceKey) {

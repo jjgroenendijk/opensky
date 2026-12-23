@@ -114,7 +114,7 @@ extension CrimeJailAdapter {
             let placement = game.streamer.referenceEntry(key: marker)?.placedReference?.placement
         else {
             guard case .plugin("skyrim.esm", _) = marker else { return false }
-            game.menuWorld.movePlayer(to: marker)
+            game.menuWorld.movePlayer(to: marker, offset: .zero, matchesRotation: true)
             return true
         }
         guard let renderer = game.renderer, let gameSession = game.gameSession else {

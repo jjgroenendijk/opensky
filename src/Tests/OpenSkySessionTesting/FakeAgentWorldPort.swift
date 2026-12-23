@@ -19,6 +19,9 @@ nonisolated public final class FakeAgentWorldPort: AgentWorldPort {
     public var teleportJobToSavePlayerPlaceCalls: [SavePlayerPlace] = []
     public var teleportJobToSavePlayerPlaceError: AgentFailure?
     public var teleportJobToSavePlayerPlaceResult: AgentTeleportJob = FakeAgentTeleportJobPort()
+    public var moveJobCalls: [(place: SavePlayerPlace, isShort: Bool)] = []
+    public var moveJobError: AgentFailure?
+    public var moveJobResult: AgentTeleportJob = FakeAgentTeleportJobPort()
     public var performCalls: [AgentDebugCommand] = []
     public var performError: AgentFailure?
     public var performResult: AgentHandling?
@@ -51,6 +54,16 @@ nonisolated extension FakeAgentWorldPort {
             throw teleportJobToSavePlayerPlaceError
         }
         return teleportJobToSavePlayerPlaceResult
+    }
+
+    public func moveJob(to place: SavePlayerPlace, isShort: Bool) throws(AgentFailure)
+        -> AgentTeleportJob
+    {
+        moveJobCalls.append((place: place, isShort: isShort))
+        if let moveJobError {
+            throw moveJobError
+        }
+        return moveJobResult
     }
 
     public func perform(_ command: AgentDebugCommand) throws(AgentFailure) -> AgentHandling {

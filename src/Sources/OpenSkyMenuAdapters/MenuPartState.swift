@@ -3,6 +3,7 @@ public import OpenSkyAgentControl
 public import OpenSkyFormatsESM
 public import OpenSkyLaunch
 public import OpenSkyMenus
+import OpenSkySaveInterface
 
 /// What the parts of `MenuWorldAdapter` share between frames.
 @MainActor
@@ -14,6 +15,8 @@ public final class MenuPartState {
     var perkSky: PerkSkySource?
     /// The move a new game makes, polled each frame until the player stands.
     public var newGameTeleport: AgentWait?
+    /// The place a script's `MoveTo` asked for, and the frame it asked in.
+    var scriptMove: (place: SavePlayerPlace, frame: Int)?
     /// A chosen test cell opens the race menu when the move ends; a quest's move does not.
     public var raceMenuAfterTeleport = false
     /// What a new game at a chosen place still changes when the move ends.

@@ -72,7 +72,7 @@ struct CrimeActorsJailTests {
     @Test func aJailMarkerOutsideTheLoadedCellsIsReachedByLoadingItsArea() {
         let marker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x60)
         #expect(adapter.movePlayer(toMarker: marker))
-        #expect(host.fakeMenuWorld.movePlayerCalls == [marker])
+        #expect(host.fakeMenuWorld.movePlayerCalls.map(\.target) == [marker])
     }
 
     @Test func jailDoorsNeedAPlacedMarker() {

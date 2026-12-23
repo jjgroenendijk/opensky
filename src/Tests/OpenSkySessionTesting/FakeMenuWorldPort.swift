@@ -60,7 +60,7 @@ nonisolated public final class FakeMenuWorldPort: MenuWorldPort {
     public var giftFilterResult: FormID?
     public var nameCalls: [FormID] = []
     public var nameResult: String?
-    public var movePlayerCalls: [ReferenceKey] = []
+    public var movePlayerCalls: [MovePlayerCall] = []
     public var openInventoryCalls: [ReferenceKey] = []
     public var showTrainingMenuCalls: [ReferenceKey] = []
     public var showGiftMenuCalls: [ShowGiftMenuCall] = []
@@ -69,6 +69,20 @@ nonisolated public final class FakeMenuWorldPort: MenuWorldPort {
 }
 
 extension FakeMenuWorldPort {
+    nonisolated public struct MovePlayerCall: CustomStringConvertible {
+        public let target: ReferenceKey
+        public let offset: SIMD3<Float>
+        public let matchesRotation: Bool
+
+        public var description: String {
+            [
+                "target: " + String(describing: target),
+                "offset: " + String(describing: offset),
+                "matchesRotation: " + String(describing: matchesRotation)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct ShowGiftMenuCall: CustomStringConvertible {
         public let actor: ReferenceKey
         public let giving: Bool
@@ -227,8 +241,12 @@ nonisolated extension FakeMenuWorldPort {
         return nameResult
     }
 
-    public func movePlayer(to target: ReferenceKey) {
-        movePlayerCalls.append(target)
+    public func movePlayer(to target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool) {
+        movePlayerCalls.append(MovePlayerCall(
+            target: target,
+            offset: offset,
+            matchesRotation: matchesRotation
+        ))
     }
 
     public func openInventory(of actor: ReferenceKey) {

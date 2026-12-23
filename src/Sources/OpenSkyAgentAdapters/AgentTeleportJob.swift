@@ -29,6 +29,7 @@ public final class AgentTeleportJob {
 
     static let timeoutSeconds = 120.0
     static let settleFrames = 2
+    static let terrainClearance: Float = 32
 
     private let hub: AgentHub
     private var phase: Phase
@@ -47,6 +48,8 @@ public final class AgentTeleportJob {
     private var worldspace: String?
     /// Where a `coc` outside a fixed-dimensions world's area ends instead of its cell.
     private var areaCorner: SIMD2<Float>?
+    /// A place below the terrain is raised, as `MoveTo` does.
+    private var raisesFromTerrain = false
     /// A loaded save goes to the fallback spot when its cell is missing or does not load.
     private var fallsBack = false
     private var searchesFallbackSpot = false
@@ -106,10 +109,18 @@ public final class AgentTeleportJob {
         }
     }
 
-    /// A loaded save's place: its cell loads first, then the player stands where the save was made.
-    /// With `fallsBack`, a missing cell sends the player to the fallback spot.
+    /// What asks for a place, which decides what happens when the player cannot stand there.
+    public enum Arrival: Equatable, Sendable {
+        case view
+        /// A missing cell sends the player to the fallback spot.
+        case save
+        /// `MoveTo` on the player. A short move stays in the loaded cells.
+        case script(isShort: Bool)
+    }
+
+    /// A stored place: its cell loads first, then the player stands at the exact spot.
     public init(
-        hub: AgentHub, place: SavePlayerPlace, pitch: Float? = nil, fallsBack: Bool = false
+        hub: AgentHub, place: SavePlayerPlace, pitch: Float? = nil, arrival: Arrival = .view
     ) throws(AgentFailure) {
         self.hub = hub
         let streamer = hub.game.streamer
@@ -122,8 +133,21 @@ public final class AgentTeleportJob {
         exactYaw = place.yaw
         exactPitch = pitch
         worldspace = place.worldspace
-        self.fallsBack = fallsBack
+        fallsBack = arrival == .save
         phase = .lookingUp
+        if case let .script(isShort) = arrival {
+            raisesFromTerrain = true
+            if isShort, let gameSession = hub.game.gameSession {
+                worldspace = nil
+                phase = .settling(untilFrame: 0)
+                self.place(
+                    at: raised(place.feet), gameSession: gameSession, streamer: streamer,
+                    leavingInterior: false
+                )
+                phase = settling()
+                return
+            }
+        }
         if fallsBack, Self.worldIsMissing(for: place, in: streamer.placedRecords) {
             try startFallback()
             return
@@ -283,6 +307,16 @@ extension AgentTeleportJob {
         phase = .loadingGrid(grid)
     }
 
+    /// 32 units above the terrain for a place outdoors below it.
+    private func raised(_ feet: SIMD3<Float>) -> SIMD3<Float> {
+        guard
+            raisesFromTerrain, game.streamer.interiorScene == nil,
+            let land = game.streamer.sampleTerrain(at: SIMD2(feet.x, feet.y)),
+            feet.z < land.height
+        else { return feet }
+        return SIMD3(feet.x, feet.y, land.height + Self.terrainClearance)
+    }
+
     private func snapToGround(in grid: CellCoordinate) {
         let streamer = game.streamer
         guard let gameSession = game.gameSession else { return }
@@ -291,7 +325,7 @@ extension AgentTeleportJob {
         }
         useLoadedReference()
         if let exactFeet {
-            place(at: exactFeet, gameSession: gameSession, streamer: streamer)
+            place(at: raised(exactFeet), gameSession: gameSession, streamer: streamer)
             return
         }
         let center = areaCorner ?? Self.center(of: grid)

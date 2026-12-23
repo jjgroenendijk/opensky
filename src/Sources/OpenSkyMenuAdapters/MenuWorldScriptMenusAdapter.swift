@@ -194,20 +194,19 @@ extension MenuWorldScriptMenusAdapter {
         return game.mapWorld.text(skillsRace.identityRecords?.name(of: form))
     }
 
-    /// Only `Skyrim.esm` references, because the lookup outside the loaded cells
-    /// reads that file.
-    public func movePlayer(to target: ReferenceKey) {
-        guard case let .plugin(name, objectID) = target, name == "skyrim.esm" else {
-            game.hud.showNotification("MoveTo: \(target) is not in Skyrim.esm")
+    public func movePlayer(
+        to target: ReferenceKey, offset: SIMD3<Float>, matchesRotation: Bool
+    ) {
+        guard
+            let placed = game.scripts.bridge?.placement(of: target), let cell = placed.location
+        else {
+            game.hud.showNotification("MoveTo: \(target) stands in no cell")
             return
         }
-        // A move out of the loaded cells loads a new area, so the game shows a screen.
-        if game.streamer.referenceEntry(key: target) == nil {
-            state.coverNextTeleport = true
-        }
-        unsafe teleports.teleportPlayer(
-            .reference(String(format: "0x%06X", objectID)),
-            openingRaceMenu: false
+        let transform = placed.state.transform
+        teleports.movePlayerNextFrame(
+            to: transform.position + offset, in: cell, worldspace: placed.worldspace,
+            heading: matchesRotation ? transform.rotation.z : nil
         )
     }
 
