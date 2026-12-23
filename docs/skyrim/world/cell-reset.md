@@ -114,6 +114,12 @@ With a target:
   actor moves at the next AI update after opacity 0, and the new body fades in over 0.5 s. When the
   actor leaves the High level during the fade, the rest happens at once.
 
+A save during that fade out keeps the resurrect and loses the move. After the load the body lies
+dead at its old place, and a moment later it stands up alive there, not at the target. Example: the
+console command `recycleactor <target>` on a dead bandit does the same fade, resurrect, and move. A
+save made in the same frame loads with a living bandit at the old place. This was tested with the
+command only, not with a script's `Reset`.
+
 A second `Reset` can come during the fade. With a target, the fade goes on and only the target
 changes. Without one, the actor is resurrected at once at its editor place, and fades in from its
 present opacity.
