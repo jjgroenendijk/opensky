@@ -25,14 +25,14 @@ extension PackageCoordinator {
             heldSteps[actor, default: []].append((event, leaf))
             return
         }
-        guard let before = executions[actor]?.ends, var session = session(for: actor) else {
+        guard let before = executions[actor]?.isDone, var session = session(for: actor) else {
             return
         }
         stepDepth[actor] = depth + 1
         defer { stepDepth[actor] = depth == 0 ? nil : depth }
         // In place: a copy taken out and written back copies the whole tree state.
         let commands = executions[actor]?.runner.handle(event, leaf: leaf, host: &session) ?? []
-        apply(commands, actor: actor, endsBefore: before)
+        apply(commands, actor: actor, endedBefore: before)
     }
 
     /// True when the actor's package failed on a walk that gave up, and the wait before
@@ -58,8 +58,8 @@ extension PackageCoordinator {
         CommandSteps(host: self).tick(actor, by: delta)
     }
 
-    func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endsBefore: Int) {
-        CommandSteps(host: self).apply(commands, actor: actor, endsBefore: endsBefore)
+    func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endedBefore: Bool) {
+        CommandSteps(host: self).apply(commands, actor: actor, endedBefore: endedBefore)
     }
 
     /// Turns an actor at its seat to the seat's heading, and seats it once the turn left
@@ -163,7 +163,7 @@ extension PackageCoordinator {
                 var session = host.session(for: actor)
             else { return }
             let commands = host.executions[actor]?.runner.retryPlace(host: &session) ?? []
-            apply(commands, actor: actor, endsBefore: execution.ends)
+            apply(commands, actor: actor, endedBefore: execution.isDone)
         }
 
         /// Turns the actor to the target of its Activate; true once it faces it.
@@ -226,9 +226,9 @@ extension PackageCoordinator {
             )?.point
         }
 
-        func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endsBefore: Int) {
+        func apply(_ commands: [PackageTreeCommand], actor: ReferenceKey, endedBefore: Bool) {
             let world = host.world
-            host.reportEnds(of: actor, since: endsBefore)
+            host.reportEnd(of: actor, endedBefore: endedBefore)
             endWeaponUse(of: actor)
             dropPursuit(of: actor)
             for tagged in commands {

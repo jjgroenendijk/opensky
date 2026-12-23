@@ -235,9 +235,8 @@ struct PackageCoordinatorTests {
         #expect(world.moves.isEmpty)
     }
 
-    /// A repeating tree whose act the world finishes at once stops deepening at the step
-    /// limit, and the held result goes on in the next tick.
-    @Test func aRepeatingInstantActWaitsForTheNextTick() throws {
+    /// A repeating tree whose act the world finishes at once acts once in each update.
+    @Test func aRepeatingInstantActWaitsForTheNextUpdate() throws {
         let (coordinator, world) = try Self.coordinator()
         world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
         coordinator.advance()
@@ -245,12 +244,11 @@ struct PackageCoordinatorTests {
         let override = PackageOverride(packages: [FormID(0x106)], owner: owner, aliasQuest: nil)
 
         #expect(coordinator.runOverride(override, actor: Self.guardKey) != .notSimulated)
-        let first = world.actions.count
-        #expect((1 ... PackageCoordinator.maxStepDepth + 1).contains(first))
-        #expect(coordinator.stepDepth.isEmpty)
-        #expect(coordinator.heldSteps[Self.guardKey]?.count == 1)
-        coordinator.tick(Self.guardKey, by: 0.016)
-        #expect(world.actions.count > first)
+        for count in 1 ... 3 {
+            #expect(world.actions.count == count)
+            coordinator.advance(by: 0.016)
+        }
+        #expect(!world.scriptEvents.contains(.end), "its step has no FNAM")
         #expect(coordinator.stepDepth.isEmpty)
     }
 

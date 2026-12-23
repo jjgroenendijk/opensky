@@ -58,7 +58,7 @@ struct PackageCoordinatorSandboxTests {
 
         coordinator.apply(
             [PackageTreeCommand(leaf: 0, command: .eat(.defaultFood))], actor: Self.actor,
-            endsBefore: 0
+            endedBefore: false
         )
         #expect(world.meals == [Self.actor])
     }

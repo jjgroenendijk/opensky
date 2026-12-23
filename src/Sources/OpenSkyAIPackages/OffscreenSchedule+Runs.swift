@@ -50,7 +50,7 @@ extension OffscreenSchedule {
         let before = runs[actor.key]
         var session = session(of: actor, package: package, world: world, (clock, context))
         var run = begin(package, session: &session, world: world)
-        let ends = run.execution.ends
+        let endedBefore = run.execution.isDone
         var stepper = OffscreenStepper(
             world: world, session: session,
             elapsed: Self.realSeconds(
@@ -69,7 +69,7 @@ extension OffscreenSchedule {
         if run.walk?.path == .wanted {
             wantPath(for: actor.key)
         }
-        if run.execution.ends > ends {
+        if run.execution.isDone, !endedBefore {
             world.reportProcedure(.end, actor: actor.key, package: package.package)
         }
         noteEnd(of: run, clock: clock, context: context)
@@ -94,6 +94,7 @@ extension OffscreenSchedule {
         let actor = session.actor
         if var run = runs[actor.key], run.execution.package == package.package.formID {
             _ = run.execution.runner.retryPlace(host: &session)
+            _ = run.execution.runner.goOn(host: &session)
             return run
         }
         let runsNow = runs[actor.key]?.runs ?? false
@@ -127,7 +128,7 @@ extension OffscreenSchedule {
     /// Day" flags.
     private func noteEnd(of run: OffscreenRun, clock: GameClock, context: ConditionContext) {
         guard
-            run.execution.runner.hasEnded,
+            run.execution.runner.isOver,
             runtime?.releasesWhenEnded(run.actor.key) == true
         else { return }
         runtime?.packageEnded(actor: run.actor.key, clock: clock, context: context)
@@ -216,7 +217,7 @@ extension PackageStart {
 }
 
 extension OffscreenStepper {
-    /// Runs each procedure once, and what follows one that ends, up to 20 steps of the tree.
+    /// Runs each procedure once, and what follows a Find at once, up to 20 steps of the tree.
     mutating func run(_ runner: inout PackageTreeRunner) {
         var updated: Set<Int> = []
         for _ in 0 ..< PackageCoordinator.maxStepDepth {
@@ -234,10 +235,7 @@ extension OffscreenStepper {
             case .lostPlace?: leaf.machine.failWithoutPlace()
             }
             runner.running[node] = leaf
-            if end != nil {
-                runner.settle(node, host: &session)
-                updated.remove(node)
-            }
+            runner.settle(node, host: &session)
         }
         guard !keepsWalk, let walk else { return }
         // The walk of a greeting outlives its step.

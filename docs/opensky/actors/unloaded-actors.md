@@ -15,7 +15,7 @@ of that level that no loaded cell holds. The pass updates the actors in turn ins
 budget ([AI process levels](../ai/ai-process-levels.md#in-opensky)). One update:
 
 1. The actor picks its package: a low one at every update, a middle-low one by the hour rule.
-2. The procedure tree of the package runs, up to 20 steps, in the cheap versions of its
+2. The procedure tree of the package runs in the cheap versions of its
    procedures ([the table](../ai/ai-process-levels.md#the-cheap-versions)).
 3. A procedure that wants the actor elsewhere asks for a path. The path runs over the navmesh map
    of the whole load order, through doors the actor may pass. OpenSky searches one path in each

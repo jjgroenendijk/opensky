@@ -19,6 +19,7 @@ extension PackageCoordinator {
     /// ticks every running tree.
     func advanceTrees(by delta: Float) {
         let ridden = Set(mounts.values)
+        let waiting = Set(executions.filter { !$0.value.runner.pending.isEmpty }.keys)
         let placed = takePlacedSandboxes()
         for actor in Set(executions.keys).union(registeredActors.keys).sorted() {
             guard ridden.contains(actor) else {
@@ -34,8 +35,20 @@ extension PackageCoordinator {
         enterFurnitureInstantly()
         retryWaitingMoves()
         for actor in executions.keys.sorted() where !ridden.contains(actor) {
+            if waiting.contains(actor) {
+                goOn(actor)
+            }
             tick(actor, by: delta)
         }
+    }
+
+    /// Starts the steps of the actor's tree that waited for this update.
+    private func goOn(_ actor: ReferenceKey) {
+        guard let before = executions[actor]?.isDone, var session = session(for: actor) else {
+            return
+        }
+        let commands = executions[actor]?.runner.goOn(host: &session) ?? []
+        apply(commands, actor: actor, endedBefore: before)
     }
 
     /// Starts the tree of the actor's current package when the package changed, and
@@ -78,7 +91,7 @@ extension PackageCoordinator {
         if kept == nil {
             world.reportProcedure(.begin, actor: actor, package: current.package)
         }
-        apply(commands, actor: actor, endsBefore: kept?.ends ?? 0)
+        apply(commands, actor: actor, endedBefore: kept?.isDone ?? false)
     }
 
     /// A scene or alias package runs unless a follower command holds the actor. The
@@ -105,7 +118,7 @@ extension PackageCoordinator {
             var runtime, let world, let clock = world.packageClock,
             let execution = executions[actor],
             execution.fromSchedule || runtime.completing(for: actor) == execution.package,
-            execution.runner.hasEnded, runtime.releasesWhenEnded(actor)
+            execution.runner.isOver, runtime.releasesWhenEnded(actor)
         else { return }
         runtime.packageEnded(
             actor: actor, clock: clock, context: conditionContext(clock: clock)
