@@ -108,7 +108,7 @@ struct NPCMovementRuntimeTests {
     /// A very slow walker held by a wall: its path fails only off the navmesh of its next
     /// point, and no zone goes into the next request.
     @Test(arguments: [true, false])
-    func aSmallMoveFailsOnlyOffTheNavmeshOfThePath(isOff: Bool) throws {
+    func aSmallMoveFailsOnlyOffTheNavmeshOfThePath(isOff: Bool) {
         let goal = SIMD3<Float>(100, 0, 0)
         var runtime = NPCMovementRuntime()
         let started = runtime.start(Self.start(

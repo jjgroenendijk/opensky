@@ -14,7 +14,7 @@ import Testing
 
 struct CameraShotSelectionRealDataTests {
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
-    func selectsShotsForThePlayerAgainstAnActor() throws {
+    @MainActor func selectsShotsForThePlayerAgainstAnActor() throws {
         let root = try #require(RealDataEnvironment.dataRoot)
         let plugins = try VanillaMasters.load(root: root)
         let store = CameraPathStore(plugins: plugins)
@@ -42,11 +42,8 @@ struct CameraShotSelectionRealDataTests {
         let bow = try #require(Self.firstBow(plugins: plugins))
         for weapon in [nil, bow] {
             var context = ConditionContext()
-            context.camera = CameraShotFacts.resolution(
-                weapon: weapon,
-                target: (nil, 900),
-                yaw: 0
-            ) { _ in 1000 }
+            context.camera = CameraShotFacts.resolution(weapon: weapon, target: (nil, 900))
+            Self.freeEverySide(&context)
             let check = CameraShotSelector.conditionCheck(
                 context: context.using(.standard),
                 attacker: .player,
@@ -78,19 +75,18 @@ struct CameraShotSelectionRealDataTests {
 
     /// An aimed fire-and-forget missile, as Firebolt casts, walks the magic branch to shots.
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
-    func aSpellKillFindsShotsNearAndFar() throws {
+    @MainActor func aSpellKillFindsShotsNearAndFar() throws {
         let root = try #require(RealDataEnvironment.dataRoot)
         let store = try CameraPathStore(plugins: VanillaMasters.load(root: root))
         let target = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0001_A67C)
         for distance: Float in [130, 900] {
             var context = ConditionContext()
-            var facts = CameraShotFacts.resolution(
-                weapon: nil, target: (nil, distance), yaw: 0
-            ) { _ in 1000 }
+            var facts = CameraShotFacts.resolution(weapon: nil, target: (nil, distance))
             CameraShotFacts.noteSpell(
                 &facts, projectile: .missile, delivery: .aimed, castingType: .fireAndForget
             )
             context.camera = facts
+            Self.freeEverySide(&context)
             let check = CameraShotSelector.conditionCheck(
                 context: context.using(.standard), attacker: .player, target: target
             )
@@ -100,6 +96,11 @@ struct CameraShotSelectionRealDataTests {
             #expect(!path.hasPrefix("Exit"), "\(distance): \(path)")
             #expect(!kill.sequence.isEmpty, "\(path)")
         }
+    }
+
+    private static func freeEverySide(_ context: inout ConditionContext) {
+        context.cameraRoom.freeRoom = { _, _ in 1000 }
+        context.cameraRoom.targetVisibleRoom = { _, _, _ in 1000 }
     }
 
     private static func tree(

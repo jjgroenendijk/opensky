@@ -38,7 +38,7 @@ extension NPCMover {
         )
         let decision = VelocityObstacleSteering.decide(
             walker,
-            rank: self.rank(wanting: speed),
+            rank: rank(wanting: speed),
             obstacles: watchedObstacles(from: flat, currentSpeed: current, world: world),
             edges: { nearEdges.chains }
         )
@@ -70,7 +70,7 @@ extension NPCMover {
             position: flat, radius: obstacleRadius, heading: simd_normalize(remaining),
             speed: speed, forwardWalkSpeed: speed, stoppingSeconds: 0, goal: nil
         )
-        let rank = self.rank(wanting: speed)
+        let rank = rank(wanting: speed)
         return watchedObstacles(from: flat, currentSpeed: 0, world: world).contains {
             rank < $0.rank
                 && VelocityObstacleSteering.hits(
@@ -143,8 +143,9 @@ extension NPCMover {
     /// The end of the present leg: the next door, or the end of the path.
     private var goalCircle: (centre: SIMD2<Float>, radius: Float)? {
         let doors = path.doorCrossings.map(\.waypointIndex).filter { $0 >= waypointIndex }
-        guard let end = doors.min() ?? path.waypoints.indices.last,
-              path.waypoints.indices.contains(end) else { return nil }
+        guard
+            let end = doors.min() ?? path.waypoints.indices.last,
+            path.waypoints.indices.contains(end) else { return nil }
         let point = path.waypoints[end]
         return (SIMD2(point.x, point.y), doors.isEmpty ? goalRadius : Self.legEndRadius)
     }

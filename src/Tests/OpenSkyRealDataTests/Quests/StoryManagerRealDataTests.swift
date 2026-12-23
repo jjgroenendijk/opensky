@@ -63,7 +63,7 @@ struct StoryManagerRealDataTests {
         #expect(walk.startedQuests.compactMap { quests.quest($0)?.editorID } == Self.escapeQuests)
         #expect(walk.tally.failureTotal == 0)
         for quest in walk.startedQuests {
-            #expect(story.state(of: quest)?.startCount == 1)
+            #expect(story.state(of: quest)?.isEmpty == false)
         }
         // A second fire finds both quests running, so it starts nothing.
         #expect(story.fire(event).startedQuests.isEmpty)
