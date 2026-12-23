@@ -69,6 +69,11 @@ extension AIWorlds {
         offscreen.placeOffscreenActor(actor, at: place)
     }
 
+    public func respawnOffscreenActors(gameSeconds: Double) {
+        AITimedRespawnAdapter(game: packageState.game, schedule: offscreen)
+            .respawn(hour: gameSeconds / GameClock.secondsPerHour)
+    }
+
     public var offscreenTimescale: Float {
         AIOffscreenReads(owner: self).offscreenTimescale
     }

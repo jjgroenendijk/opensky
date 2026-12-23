@@ -69,5 +69,6 @@ struct OffscreenProcessLevelTests {
         let second = coordinator.offscreen.steps
         #expect(second[actors[0].key]?.gameSeconds != first[actors[0].key]?.gameSeconds)
         #expect(second[actors[1].key]?.gameSeconds == first[actors[1].key]?.gameSeconds)
+        #expect(world.respawnPasses == [now], "the dead are tested at the Low level only")
     }
 }

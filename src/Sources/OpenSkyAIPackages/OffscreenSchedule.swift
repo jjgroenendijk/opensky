@@ -168,6 +168,9 @@ public final class OffscreenSchedule {
         for level in due {
             lastUpdates[level] = now
         }
+        if due.contains(.low) {
+            world.respawnOffscreenActors(gameSeconds: now)
+        }
         let roster = world.offscreenActors()
         let actors = roster.filter { !residents.contains($0.key) }
         forgetDeparted(present: Set(actors.map(\.key)), listed: Set(roster.map(\.key)))
