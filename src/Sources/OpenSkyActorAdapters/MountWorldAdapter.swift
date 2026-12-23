@@ -25,13 +25,14 @@ public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
-/// What a mount candidate reads: the perk that allows a mount, the knockdown, and the
-/// records.
+/// What a mount candidate reads: the perk that allows a mount, the knockdown, the records,
+/// and the seat the player has to leave first.
 @MainActor
 public protocol MountCandidateHost: AnyObject, SendableMetatype {
     var perks: any PerkPort { get }
     var ragdoll: any RagdollPort { get }
     var actorRecords: (any ActorRecordsPort)? { get }
+    var furniture: any FurniturePort { get }
 }
 
 /// What `MountWorldAdapter` reads from the session. `GameViewController` conforms.
@@ -92,11 +93,20 @@ public final class MountWorldAdapter {
         return true
     }
 
-    /// A use-key press on an actor the player can mount mounts it. True when it did.
+    /// A use-key press on an actor the player can mount mounts it. A seated player only gets
+    /// up, and has to press again (docs/skyrim/world/riding.md#the-use-key-on-a-mount). True
+    /// when the press was used.
     public func mountOnActivation(_ key: ReferenceKey) -> Bool {
         guard case .mount = MountRules.decide(mountCandidate(key), isRiding: mounts.isActive)
         else { return false }
-        run(mounts.mount(key))
+        let furniture = candidateHost.furniture
+        if furniture.occupancies[.player] != nil {
+            furniture.stand(.player)
+            return true
+        }
+        if !furniture.isLeavingSeat(.player) {
+            run(mounts.mount(key))
+        }
         return true
     }
 

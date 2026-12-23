@@ -133,6 +133,11 @@ target. A script's `Activate` does not fire it. `ActivationRefusalRule.playsFail
 decides between the sound and silence, and `playInterfaceSound` plays it with no place in the
 world.
 
+A body counts as fading while the script bridge or a dismissed summon fades it in the render poses.
+The bridge remembers the End script of each spoken line until it has returned
+(`isLineEndRunning`). Both also refuse the search of a dead body. The water test runs last, before the
+dialogue menu opens, so a mount and a pickpocket never reach it.
+
 An actor that cannot talk has no prompt (`hidesPrompt`). A press on it sends the `InteractionEvent`
 and no talk event, so scripts hear `OnActivate` and nothing opens. Mounting runs from the talk
 event, so it comes after the gate.

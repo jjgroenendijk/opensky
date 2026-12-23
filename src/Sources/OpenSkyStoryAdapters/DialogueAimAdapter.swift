@@ -5,6 +5,7 @@ public import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkySessionInterface
 import OpenSkyWorldInterface
@@ -45,6 +46,20 @@ extension DialogueAimAdapter {
             nodes: bodyPartNodes(of: actor), pose: game.animatedPose(for: actor), feet: feet,
             actorToWorld: actorToWorld, height: height(of: actor, base: placed.base) * scale
         ))
+    }
+
+    /// Whether so much of `actor` is under water that a talk with it does not open.
+    public func isTooDeepToTalk(_ actor: ReferenceKey) -> Bool {
+        let streamer = game.streamer
+        guard let placed = streamer.referenceEntry(key: actor)?.placedActor else { return false }
+        let override = streamer.npcTransform(for: actor)
+        let feet = override?.position ?? placed.placement.position
+        let share = ActorSubmersion.share(
+            feetZ: feet.z,
+            height: height(of: actor, base: placed.base) * (override?.scale ?? placed.scale),
+            surface: streamer.collision.sampleWaterHeight(at: SIMD2(feet.x, feet.y))
+        )
+        return share >= ActorSubmersion.talkLimit
     }
 
     private func bodyPartNodes(of actor: ReferenceKey) -> [String] {
