@@ -122,6 +122,27 @@ extension CellSceneBuilderTests {
         #expect(scene.summary.runtimeDisabledSkipCount == 2)
     }
 
+    /// `DOBJ` `CMPX` names the wall, and one of the two walls is disabled.
+    @Test(.enabled(if: Self.hasDevice))
+    func theSummaryCountsThePresentComplexSceneObjects() throws {
+        try writeLooseFile("meshes/arch/wall.nif", unitNIF())
+        let objects = Data("CMPX".utf8) + Data([0x00, 0x01, 0x00, 0x00])
+        let pluginData = plugin(
+            temporaryRefs: refrRecord(formID: 0x200, base: 0x100)
+                + refrRecord(formID: 0x201, base: 0x100),
+            statRecords: statRecord(formID: 0x100, modelPath: "arch\\wall.nif"),
+            modelBaseRecords: ["DOBJ": ESMFixture.record(
+                "DOBJ", formID: 0x31, data: ESMFixture.field("DNAM", objects)
+            )]
+        )
+        let scene = try build(pluginData: pluginData, state: runtimeState([
+            0x201: ReferenceStateDelta(components: [
+                .enableState: ReferenceEnableState.disabled.erased
+            ])
+        ]))
+        #expect(scene.summary.complexSceneObjectCount == 1)
+    }
+
     // MARK: - Runtime deletion
 
     @Test(.enabled(if: Self.hasDevice))

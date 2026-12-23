@@ -38,6 +38,8 @@ nonisolated public struct BuildCounts: Sendable {
     public var unsupportedBases = 0
     public var markers = 0
     var modelFailures = 0
+    /// Present references of the default object "Complex Scene Object".
+    var complexSceneObjects = 0
     /// Dropped like an initially-disabled record.
     public var runtimeDisabled = 0
     /// Not the header `deleted` flag, which never reaches a build.

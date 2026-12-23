@@ -16,6 +16,8 @@ nonisolated public struct CombatHitRecord: Equatable, Sendable {
     public var attacker: ReferenceKey?
     /// Where the hit came from, when no attacker stands there, such as a spell's impact.
     public var origin: SIMD3<Float>?
+    /// Where the blow touched the target; nil when it is not known.
+    public var point: SIMD3<Float>?
     /// The weapon that struck; nil for a fist, a spell, or a hit without a weapon.
     public var weapon: FormID?
     /// A block took away part of the damage.

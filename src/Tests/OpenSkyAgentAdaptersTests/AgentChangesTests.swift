@@ -309,3 +309,16 @@ extension AgentChangesTests {
         #expect(!call.pick.appliesNodeRotation)
     }
 }
+
+extension AgentChangesTests {
+    @Test func theComplexSceneCommandReachesTheSession() throws {
+        #expect(throws: AgentFailure.self) {
+            try world.perform(.world(.complexScene(argument: 1)))
+        }
+        let session = FakeGameSessionPort()
+        host.gameSession = session
+        #expect(try result(.complexScene(argument: 0))["change"] == .init(-1))
+        #expect(try result(.complexScene(argument: 5))["change"] == .init(1))
+        #expect(session.changeComplexSceneCalls == [0, 5])
+    }
+}

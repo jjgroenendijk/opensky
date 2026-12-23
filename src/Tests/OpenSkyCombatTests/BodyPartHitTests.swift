@@ -246,6 +246,7 @@ struct BodyPartHitTests {
         }
         #expect(hits.map(\.wasBlocked) == Array(repeating: true, count: 8) + [false])
         #expect(hits.map(\.isBash) == Array(repeating: false, count: 8) + [true])
+        #expect(hits.allSatisfy { $0.point != nil }, "a blow from middle to middle has a point")
     }
 
     @Test func theNearerOfTheLandAndAPlacedSurfaceTakesTheBlood() throws {

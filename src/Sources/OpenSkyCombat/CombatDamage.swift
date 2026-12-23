@@ -58,9 +58,10 @@ extension CombatShared {
                 hit.weapon = weapon
                 hit.isBash = isBash
                 hit.wasBlocked = kind == .melee && shared.strikes.meleeBlock(of: target) != nil
+                hit.point = point ?? parts.blowPoint(hit, on: target)
                 shared.world.movement.recordHealthHit(hit, on: target)
                 if let part {
-                    parts.land(hit, on: part, target: target, at: point)
+                    parts.land(hit, on: part, target: target)
                 }
                 if kind != .other {
                     shared.pendingCommands.append(.drewBlood(hit, target: target))

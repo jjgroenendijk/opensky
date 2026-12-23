@@ -126,6 +126,11 @@ nonisolated extension AgentCommandCatalog {
                 "level",
                 "The sound level: 10 silent, 50 normal, 200 very loud."
             )]
+        ),
+        command(
+            "debug.complexscene",
+            "Change the complex scene count of the next frame.",
+            positionals: [required("value", "0 takes 1 away. Any other number adds 1.")]
         )
     ]
 
