@@ -88,10 +88,15 @@ flowchart TD
     P -- yes, otherwise --> W
 ```
 
-- The Stair flag is a flag on the `MATT` material record.
-- A contact is too high when it lies more than the step height plus a third above the feet. For an
-  upright body that is 41.3 units, whatever its normal. For a long body ([character
-  shapes](character-shapes.md#long-bodies)) the body radius is added: 73.1 units for a horse.
+- The Stair flag is a flag on the `MATT` material record. A stair material has no height limit: it
+  is a step at any height above the feet.
+- For the player and the dragon races, a face that leans downwards, such as the underside of a
+  stair, never reaches this rule. So it is never a step, with or without the flag. Other actors do
+  not have this limit.
+- Without the Stair flag, a contact is too high when it lies more than the step height plus a third
+  above the feet. For an upright body that is 41.3 units, whatever its normal. For a long body
+  ([character shapes](character-shapes.md#long-bodies)) the body radius is added: 73.1 units for a
+  horse.
 - The test of the normal works at any height. Only the player and the dragon races have it. Other
   actors use a different kind of body and skip it.
 - The probe tests only the touched object. It is level and goes outward: the flat direction from

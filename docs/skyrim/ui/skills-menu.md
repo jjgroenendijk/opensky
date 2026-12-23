@@ -109,9 +109,9 @@ text white.
 
 ### The perk sky
 
-Vanilla draws the perk stars, their lines, and the sky behind the ring in 3D, outside the
-movie. The movie places each perk name where its star lands on screen, and
-its `MoveCamera` calls drive the opening camera move.
+Vanilla draws the perk stars, their lines, and the sky behind the ring in 3D, outside the movie. The
+movie places each perk name where its star lands on screen. The game's own clock drives the opening
+camera move, not the movie ([camera](perk-sky.md#camera)).
 
 ## Legendary skills and the Dragonborn altar
 

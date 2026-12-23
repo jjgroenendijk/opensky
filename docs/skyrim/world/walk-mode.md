@@ -162,12 +162,12 @@ The game's step rule decides which treads count:
 
 - A tread up to the step height above the feet is a step. Below that height the game's probe,
   31 units up, passes over the edge and finds nothing.
-- A higher tread is a step only when its `MATT` material has the Stair flag, and only up to
-  41.3 units above the feet.
-- Anything higher is a wall.
+- A higher tread is a step only when its `MATT` material has the Stair flag. Then it is a step at
+  any height ([steps](../physics/ground-and-water-contact.md#steps)).
+- Any other higher tread is a wall.
 
 Example: a tread 34 units above the feet is a wall on `MaterialWoodMedium` and a step on
-`MaterialStairsWood`, which has the Stair flag. A tread 44 units up is a wall on both.
+`MaterialStairsWood`, which has the Stair flag. The same holds for a tread 44 units up.
 
 The plank stair from the Riften canal to the market has `MaterialWoodMedium` collision, with no
 Stair flag. Marise walks up it to her stall at 8:00 with the 31-unit step height.
