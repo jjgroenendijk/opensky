@@ -43,8 +43,6 @@ public struct RagdollRecoveryAdapter {
 }
 
 extension RagdollRecoveryAdapter {
-    /// An essential actor always bleeds out. A protected one bleeds out unless the
-    /// player dealt the last blow (UESP "Skyrim:Protected NPCs").
     public func zeroHealthOutcome(
         of key: ReferenceKey,
         killer: ReferenceKey?
@@ -58,14 +56,9 @@ extension RagdollRecoveryAdapter {
         if bridge.scriptedState(of: key).flag(ScriptedStateName.deferredKill) == true {
             return .deferred
         }
-        let flags = bridge.actorFlags(of: key) ?? []
-        if flags.contains(.essential) {
-            return .bleedsOut
-        }
-        if killer != .player, flags.contains(.protected) {
-            return .bleedsOut
-        }
-        return .dies
+        return ZeroHealthOutcome(
+            flags: bridge.actorFlags(of: key) ?? [], isKilledByPlayer: killer == .player
+        )
     }
 
     public func healthFraction(of key: ReferenceKey) -> Float? {

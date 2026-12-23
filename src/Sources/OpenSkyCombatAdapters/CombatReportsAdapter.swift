@@ -72,7 +72,7 @@ extension CombatReportsAdapter {
         } else {
             noteAttack(hit)
         }
-        if !hit.isNonHostile, actorFacts.residentActor(key: hit.target)?.isDead != true {
+        if !hit.isNonHostile, leavesAlive(hit) {
             game.furniture.stand(hit.target, exit: .quick)
         }
         CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
@@ -81,6 +81,20 @@ extension CombatReportsAdapter {
         }
         rumbleWeapon(for: hit)
         return game.scripts.runtime?.queueOnHit(hit) ?? 0
+    }
+
+    /// Whether the target lives on. The death step comes after the blow, and a killed actor
+    /// leaves its seat by the instant exit
+    /// (docs/skyrim/scripting/condition-functions-states.md#quick-and-instant-exits).
+    private func leavesAlive(_ hit: ScriptHitEvent) -> Bool {
+        guard actorFacts.residentActor(key: hit.target)?.isDead != true else { return false }
+        guard let health = actorFacts.health(of: hit.target), health.current <= 0 else {
+            return true
+        }
+        return ZeroHealthOutcome(
+            flags: game.scripts.bridge?.actorFlags(of: hit.target) ?? [],
+            isKilledByPlayer: hit.aggressor == .player
+        ) != .dies
     }
 
     private func noteAttack(_ hit: ScriptHitEvent) {
