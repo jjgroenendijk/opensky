@@ -56,7 +56,25 @@ So a spotlight whose FOV plus offset reaches 180 degrees casts as a hemisphere.
 - All views of one light share one layer of the shadow-map array, of the shadow-map resolution
   setting (default 2048). A hemisphere uses the whole layer; an omni light uses two halves, each
   the full width and half the height.
-- The `XLIG` shadow depth bias (default 1.0) is subtracted in the depth compare.
+- The `XLIG` shadow depth bias (default 1.0) is scaled and then subtracted in the depth compare
+  ([the depth bias](#the-depth-bias)).
+
+#### The depth bias
+
+The stored bias value is first multiplied by 0.00025. For an omni light, all depths are shares of
+the light's radius:
+
+```text
+receiver depth = distance from the light / radius, held in 0 to 1
+bias           = bias value * 0.00025
+lit when         stored depth >= receiver depth - bias
+```
+
+The test reads one point of the shadow map, with no smoothing. So the bias in world units grows with
+the radius. Example: the default of 1.0 with a radius of 1000 gives 0.25 units along the light's
+ray.
+
+#### The lit share
 
 How a receiver is lit by a shadow light, before the fade below:
 

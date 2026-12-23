@@ -237,7 +237,8 @@ value.
 - Fade offset: the light's dimmer is the base fade plus the offset, and the flicker
   amplitude scales with it. A runtime flag can skip it.
 - End distance cap: no effect.
-- Shadow depth bias: subtracted in the shadow light's depth compare. The default is 1.0.
+- Shadow depth bias: scaled, then subtracted in the shadow light's [depth
+  compare](../rendering/shadows.md#the-depth-bias). The default is 1.0.
 - The fifth uint32 is dropped at load.
 
 `XALP` sets the alpha-test threshold to the cutoff byte on each shape of the model whose

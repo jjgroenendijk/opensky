@@ -163,8 +163,9 @@ radius, so they act as point lights.
 | 2 | (160, -96, 160) | (0.70, 0.81, 0.80) | 1024 | 3.0 |
 | 3 | (128, 160, -96) | (1, 1, 1) | 1024 | 0.1 |
 
-- Only light 1 casts a shadow. The shadow is omnidirectional, with a bias of 30.64 and no
-  falloff.
+- Only light 1 casts a shadow. The shadow is omnidirectional, with no falloff and a bias of 30.64.
+  The bias is a [scaled amount](../rendering/shadows.md#the-depth-bias), not world units. With the
+  radius of 1500 it is about 11.5 units along the light's ray.
 - The ambient light has one colour for each of the six axis directions (+X, -X, +Y, -Y, +Z,
   -Z). All six are black. So a side that no light reaches is dark.
 
@@ -176,9 +177,26 @@ Nothing else is drawn behind the model.
 - Its effect shader uses the texture `textures\effects\fxsteamthinanim.dds` and the palette
   `textures\effects\gradients\gradsteamthin.dds`, with a base alpha of 0.55.
 - It stands at the scene origin, turned -180 degrees about Z.
-- Its controllers run on the scene's own time. The file holds the sequences `AutoPlay` (alpha
-  0 to 0.55 over 0.1 seconds), `AutoLoop` (loops), `AutoFadeOut` (1 second), and `UVscroll`
-  (an 11.667-second loop).
+- Its controllers run on the scene's own time. The model names the general "autoplay" behaviour,
+  which plays its sequences:
+
+```mermaid
+stateDiagram-v2
+    [*] --> AutoPlay: no event needed
+    AutoPlay --> AutoLoop: End event, after 0.667 s
+    AutoLoop --> AutoFadeOut: StopEffect, no blend
+    AutoFadeOut --> [*]
+```
+
+| Sequence | Length | Alpha |
+| --- | --- | --- |
+| `AutoPlay` | 0.667 s | 0 to 0.55 in the first 0.1 s |
+| `AutoLoop` | Loops | 0.55 |
+| `AutoFadeOut` | 1 s | 0.55 for 0.367 s, then down to 0 at 0.667 s |
+| `UVscroll` | 11.667 s | Never played. The behaviour has no state for it, and its alpha keys are all 0 |
+
+The game sends `StopEffect` when the load ends. The scene has a fade-out time of 0 s, so it closes
+at its next update, and nobody sees `AutoFadeOut`.
 
 `Skyrim.esm` has a `UILoadscreenMist` sound descriptor (`0009611D`, UI category, not looping,
 `UI_LoadScreen_Mist_01.wav`). No record, no movie, and no part of the game refers to it, so
