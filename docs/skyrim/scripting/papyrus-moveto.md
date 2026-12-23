@@ -58,6 +58,8 @@ activated. Whether the sleep menu opens for a bed is not known.
 - With `abMatchRotation` true an object takes all three angles of the target. With false it keeps
   its own.
 - An enabled object is disabled before the move and enabled after it.
+- A running [TranslateTo move](papyrus-translation.md#what-other-calls-do-to-a-running-move) is most
+  likely not cancelled.
 - An item reference in a container is taken out of it.
 - Trees, plants, furniture, and similar fixed things from a plugin give an error and do not move.
   References made in play can always move. Explosions can never move.
