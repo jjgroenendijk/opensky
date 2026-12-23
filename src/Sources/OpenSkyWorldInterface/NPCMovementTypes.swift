@@ -154,17 +154,21 @@ nonisolated public struct NPCLocomotionDriveUpdate: Equatable, Sendable {
     public let gait: LocomotionGait
     /// The MATT under the mover's feet, so its steps sound like the ground. Nil when unknown.
     public var groundMaterial: FormID?
+    /// The gait whose footstep list its steps use.
+    public var footstepGait: LocomotionGait
 
     public init(
         actor: ReferenceKey,
         intent: LocomotionIntent,
         gait: LocomotionGait,
-        groundMaterial: FormID? = nil
+        groundMaterial: FormID? = nil,
+        footstepGait: LocomotionGait? = nil
     ) {
         self.actor = actor
         self.intent = intent
         self.gait = gait
         self.groundMaterial = groundMaterial
+        self.footstepGait = footstepGait ?? gait
     }
 }
 

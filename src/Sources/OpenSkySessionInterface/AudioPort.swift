@@ -29,7 +29,7 @@ public protocol AudioPort: AnyObject {
     func isInVoiceRange(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool
     /// The lines said now and the newest ones that ended, for `state speech`.
     var speechReadout: SpeechReadout { get }
-    func updateFootstepSet(feetArmatures: [FormID])
+    func updateFootstepSets(armatures: [FormID])
 }
 
 /// The default arguments a protocol requirement cannot carry.

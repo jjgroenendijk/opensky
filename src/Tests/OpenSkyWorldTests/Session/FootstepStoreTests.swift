@@ -122,16 +122,15 @@ struct FootstepStoreTests {
         #expect(store.tags(for: .swimming, in: Self.walkSet).isEmpty)
     }
 
-    @Test func armatureSelectionPrefersTheFirstArmatureThatDeclaresASet() {
+    /// An armature without `SNDD` adds nothing, and one set counts once.
+    @Test func armaturesGiveTheirDistinctSetsElseTheDefaultOne() {
         let store = Self.store()
 
-        #expect(store.set(forArmatures: [FormID(0x900)])?.formID == FormID(0x10))
-        // Skips an armature with no SNDD and takes the next one.
-        #expect(store.set(forArmatures: [FormID(0x901), FormID(0x900)])?.formID
-            == FormID(0x10))
-        // No armature declares one -> the default set.
-        #expect(store.set(forArmatures: [FormID(0x901)])?.editorID == "DefaultFootstepSet")
-        #expect(store.set(forArmatures: [])?.editorID == "DefaultFootstepSet")
+        let worn = [FormID(0x901), FormID(0x900), FormID(0x900)]
+        #expect(store.sets(forArmatures: worn).map(\.formID) == [FormID(0x10)])
+        for bare in [[FormID(0x901)], []] {
+            #expect(store.sets(forArmatures: bare).map(\.editorID) == ["DefaultFootstepSet"])
+        }
     }
 
     @Test func everyLocomotionGaitMapsToItsOwnFootstepList() {

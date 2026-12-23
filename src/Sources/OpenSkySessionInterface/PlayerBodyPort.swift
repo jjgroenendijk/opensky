@@ -11,6 +11,6 @@ public protocol PlayerBodyPort: AnyObject {
     var assembly: ActorAssembly<ActorRenderAsset> { get }
     /// The cape cloth on the third-person body, when the body wears one.
     var clothAnimation: (any RenderAnimation)? { get }
-    var feetArmatures: [FormID] { get }
+    var footstepArmatures: [FormID] { get }
     var transform: float4x4 { get }
 }

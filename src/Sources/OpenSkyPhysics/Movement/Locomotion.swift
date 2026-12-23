@@ -21,4 +21,14 @@ nonisolated public enum LocomotionGait: String, Equatable, Sendable {
     case sprint
     case sneak
     case swim
+
+    /// The gait whose footstep list plays: a flag gait plays its own, and any other plays the
+    /// running list from the middle of walk and run speed on
+    /// (docs/skyrim/audio/footstep-sounds.md#the-gait-list).
+    public func footsteps(walkRunPlace place: Float?) -> LocomotionGait {
+        switch self {
+        case .swim, .sneak, .sprint: self
+        case .walk, .run: place.map { $0 >= 0.5 } == true ? .run : .walk
+        }
+    }
 }

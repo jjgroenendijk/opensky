@@ -13,7 +13,7 @@ nonisolated public final class FakePlayerBodyPort: PlayerBodyPort {
     public var animation: SkinnedPosePlayback = FakeSkinnedPosePlaybackPort()
     public var assemblyValue: ActorAssembly<ActorRenderAsset>?
     public var clothAnimation: (any RenderAnimation)?
-    public var feetArmatures: [FormID] = []
+    public var footstepArmatures: [FormID] = []
     public var transformValue: float4x4?
 
     public init() {}

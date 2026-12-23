@@ -125,7 +125,7 @@ extension GameSession.AudioSteps {
         guard session.movementMode.isPlayerControlled else { return }
         session.audio.footstepDirector?.handleGraphEvents(
             events,
-            gait: session.locomotion.status.gait,
+            gait: locomotion.footstepGait,
             position: session.walkController.feetPosition,
             material: session.walkController.groundMaterial
         )

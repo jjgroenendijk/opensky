@@ -4,7 +4,7 @@
 
 import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyPhysics
+public import OpenSkyPhysics
 import OpenSkyWorldInterface
 import simd
 
@@ -52,6 +52,14 @@ nonisolated extension LocomotionBridge {
         case .swim: return (speed(of: .swim), speed(of: .swim))
         case .walk, .run, .sprint: return (speed(of: .walk), speed(of: .run))
         }
+    }
+
+    /// The gait whose footstep list the player's steps use now.
+    public var footstepGait: LocomotionGait {
+        status.gait.footsteps(walkRunPlace: movement.walkRunPlace(
+            of: Self.local(status.horizontalVelocity, yaw: status.yaw),
+            defaultType: configuration.walkingTypeSpeeds
+        ))
     }
 
     /// This frame's intent as a level world-space movement direction, unit

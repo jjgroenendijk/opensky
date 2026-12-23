@@ -214,7 +214,8 @@ public struct NPCMover {
         updateTilt(frameTime: frameTime, world: world)
         emissions.landing = controller.takeLanding()
         emissions.drive = (awaitedDoor != nil || isAtLoadDoor) && step.speed == 0
-            ? WalkReads(owner: self).stillDrive() : WalkReads(owner: self).walkingDrive()
+            ? WalkReads(owner: self).stillDrive()
+            : WalkReads(owner: self).walkingDrive(speed: step.speed)
         collectCellHandoff(world: world, into: &emissions)
         advancePastReachedWaypoints(emissions: &emissions)
         judgePath(

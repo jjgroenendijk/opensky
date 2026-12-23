@@ -249,7 +249,8 @@ struct AgentPlayerStatusFlags {
             "lastFall": game.combat.lastFall.map { fall in
                 [
                     "actor": .string("\(fall.actor)"), "height": .init(fall.height),
-                    "speed": .init(fall.speed), "damage": .init(fall.damage)
+                    "speed": .init(fall.speed), "damage": .init(fall.damage),
+                    "landingSound": fall.hardLandingSound.map(AgentJSON.string) ?? .null
                 ]
             } ?? .null,
             "lastRumble": game.controllerRumble.lastRumble.map { rumble in

@@ -43,8 +43,8 @@ extension AudioListenerAdapter {
         return (camera?.position ?? .zero, camera?.yaw ?? 0)
     }
 
-    public var playerFeetArmatures: [FormID]? {
-        game.gameSession?.playerBody?.feetArmatures
+    public var playerFootstepArmatures: [FormID]? {
+        game.gameSession?.playerBody?.footstepArmatures
     }
 
     public var playerGait: LocomotionGait? {

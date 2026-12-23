@@ -52,7 +52,7 @@ struct AudioRuntimeStateTests {
         host.fakeDialogueWorld.headPositionResult = .one
         #expect(audio.listener.audioListenerPose.position == .zero)
         #expect(audio.listener.audioListenerPose.yaw == 0)
-        #expect(audio.listener.playerFeetArmatures == nil)
+        #expect(audio.listener.playerFootstepArmatures == nil)
         #expect(audio.listener.playerGait == nil)
         #expect(audio.listener.playerFeetPosition == nil)
         #expect(audio.listener.audioAnimationTime == 0)
@@ -63,6 +63,17 @@ struct AudioRuntimeStateTests {
         #expect(!audio.isActorSpeaker(Self.speaker))
         #expect(audio.audioWorldData == nil)
         #expect(audio.audioFileSystem == nil)
+    }
+
+    @Test func theFootstepSetsComeFromThePlayersBody() {
+        let audio = AudioWorldAdapter(game: host, stage: nil)
+        let session = FakeGameSessionPort()
+        host.gameSession = session
+        #expect(audio.playerFootstepArmatures == nil, "no body yet")
+        let body = FakePlayerBodyPort()
+        body.footstepArmatures = [FormID(0x901), FormID(0x900)]
+        session.rigs.playerBody = body
+        #expect(audio.playerFootstepArmatures == [FormID(0x901), FormID(0x900)])
     }
 
     /// A moved actor is where it walked to, and a thing is where it was placed.

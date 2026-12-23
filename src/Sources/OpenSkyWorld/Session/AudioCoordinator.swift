@@ -20,7 +20,7 @@ public protocol AudioWorld: AnyObject {
     var audioFileSystem: (any GameFileSource)? { get }
     var audioListenerPose: (position: SIMD3<Float>, yaw: Float) { get }
     /// Nil before the player body is assembled.
-    var playerFeetArmatures: [FormID]? { get }
+    var playerFootstepArmatures: [FormID]? { get }
     /// Both nil without a renderer.
     var playerGait: LocomotionGait? { get }
     var playerFeetPosition: SIMD3<Float>? { get }
@@ -95,8 +95,8 @@ public final class AudioCoordinator {
         }
     }
 
-    public func updateFootstepSet(feetArmatures: [FormID]) {
-        footstepDirector?.updateFootstepSet(feetArmatures: feetArmatures)
+    public func updateFootstepSets(armatures: [FormID]) {
+        footstepDirector?.updateFootstepSets(armatures: armatures)
     }
 
     /// Empty until the list is built; the readout refreshes and then shows it.
@@ -165,12 +165,10 @@ extension AudioCoordinator {
 }
 
 extension PlayerBody {
-    /// Worn parts come before skin parts, so boots outrank the bare foot. Nothing
-    /// worn lands on the naked-feet armature, which vanilla points at the barefoot set.
-    public var feetArmatures: [FormID] {
-        assembly.visual.parts
-            .filter { $0.slots.contains(.feet) }
-            .map(\.armature)
+    /// Every armature of the third-person body, skin included
+    /// (docs/skyrim/audio/footstep-sounds.md#which-sound).
+    public var footstepArmatures: [FormID] {
+        assembly.visual.parts.map(\.armature)
     }
 }
 
@@ -230,8 +228,8 @@ extension AudioCoordinator {
                 footsteps: footsteps
             )
             // The body is usually assembled before audio is on, so do not wait for an equip change.
-            if let armatures = world?.playerFeetArmatures {
-                footsteps.updateFootstepSet(feetArmatures: armatures)
+            if let armatures = world?.playerFootstepArmatures {
+                footsteps.updateFootstepSets(armatures: armatures)
             }
         }
 

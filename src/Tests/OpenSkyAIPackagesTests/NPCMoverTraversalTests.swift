@@ -97,6 +97,23 @@ struct NPCMoverTraversalTests {
         #expect(abs(scaled.stepPlan(frameTime: 0.05).speed - 900) < 1e-3)
     }
 
+    /// Walk 100 and run 300: the running steps start at 200. A stand uses the walking steps.
+    @Test func aWalkersStepsFollowItsSpeedBetweenWalkAndRun() {
+        let path = NPCMovementRuntimeTests.path(
+            waypoints: [SIMD3(2000, 0, 0)], target: SIMD3(2000, 0, 0)
+        )
+        var mover = Self.mover(path: path, gait: .run)
+        mover.movementSpeeds = ActorMovementSpeeds(speeds: MovementType.Speeds(values: [
+            100, 300, 100, 300, 100, 300, 100, 300, 1.57, 1.57, 4.71
+        ]))
+        let reads = NPCMover.WalkReads(owner: mover)
+        #expect(reads.walkingDrive(speed: 199).footstepGait == .walk)
+        #expect(reads.walkingDrive(speed: 200).footstepGait == .run)
+        #expect(reads.stillDrive().footstepGait == .walk)
+        mover.movementSpeeds.canRun = false
+        #expect(NPCMover.WalkReads(owner: mover).stillDrive().footstepGait == .run)
+    }
+
     /// Half forward and half right, with forward run 370 and right run 250, moves at 310.
     @Test func aMoveMixesTheDirectionalSpeedsByItsParts() throws {
         let speeds = try #require(MovementType.Speeds(values: [

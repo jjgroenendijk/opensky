@@ -226,7 +226,8 @@ player and NPCs use separate settings (`fJumpFallHeight*` and `fJumpFallHeight*N
 slower than `fJumpFallVelocityMin` does no damage. The perk entry point `Mod Falling Damage`
 scales it, and for the player the difficulty's damage-to-player multiplier does too, at most 1.
 The formula follows the setting names; no open source gives it. `openskycli game state player`
-shows the last fall under `lastFall`.
+shows the last fall under `lastFall`, with the name of the player's hard-landing sound
+([footstep sounds](../../skyrim/audio/footstep-sounds.md#the-hard-landing)).
 
 ## Limits
 

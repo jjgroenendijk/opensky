@@ -127,12 +127,31 @@ struct WorldAudioFootstepDirectorTests {
         let director = makeDirector(engine: engine)
         #expect(director.footstepSetDescription == FootstepStore.defaultSetEditorID)
 
-        director.updateFootstepSet(feetArmatures: [FormID(0x900)])
+        director.updateFootstepSets(armatures: [FormID(0x900)])
         #expect(director.footstepSetDescription == "BootSet")
 
         // No armature declares one -> back to the default set.
-        director.updateFootstepSet(feetArmatures: [FormID(0x901)])
+        director.updateFootstepSets(armatures: [FormID(0x901)])
         #expect(director.footstepSetDescription == FootstepStore.defaultSetEditorID)
+    }
+
+    /// Boots and hooves both answer: each set that knows the tag plays its own sound.
+    @Test func twoWornSetsPlayTwoSoundsForOneStep() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = makeDirector(engine: engine)
+        director.updateFootstepSets(armatures: [FormID(0x900), FormID(0x903)])
+        #expect(director.footstepSetDescription == "BootSet, CuirassSet")
+        #expect(director.tags(for: .walk) == ["FootLeft"])
+
+        director.handleGraphEvents(["FootLeft"], gait: .walk, position: .zero)
+        #expect(engine.sources.count == 2)
+        #expect(director.forcePlayFootstep(tag: "FootLeft", gait: .walk, position: .zero) == nil)
+        #expect(engine.sources.count == 4)
+        director.handleActorGraphEvents(
+            ["FootLeft"], gait: .walk, position: .zero,
+            armatures: [FormID(0x900), FormID(0x903)]
+        )
+        #expect(engine.sources.count == 6)
     }
 
     @Test func forcePlayReportsWhyATagDidNotSound() throws {
@@ -251,7 +270,7 @@ struct WorldAudioFootstepDirectorTests {
     private static let stone = FormID(0x501)
     private static let snow = FormID(0x502)
 
-    private static func makeFootstepStore() -> FootstepStore {
+    static func makeFootstepStore() -> FootstepStore {
         let lists: [FootstepGait: [FormID]] = [
             .walking: [FormID(0x100)],
             .sprinting: [FormID(0x101)]
@@ -266,6 +285,10 @@ struct WorldAudioFootstepDirectorTests {
                 FootstepSet(formID: FormID(0x11), editorID: "BootSet", lists: lists),
                 FootstepSet(
                     formID: FormID(0x12), editorID: "HoofSet", lists: [.walking: [FormID(0x102)]]
+                ),
+                FootstepSet(
+                    formID: FormID(0x13), editorID: "CuirassSet",
+                    lists: [.walking: [FormID(0x100)]]
                 )
             ],
             footsteps: [
@@ -293,7 +316,10 @@ struct WorldAudioFootstepDirectorTests {
                 decodeImpact(0x300, sound: 0xAAA),
                 decodeImpact(0x301, sound: 0xBBB)
             ],
-            armatureSets: [FormID(0x900): FormID(0x11), FormID(0x902): FormID(0x12)]
+            armatureSets: [
+                FormID(0x900): FormID(0x11), FormID(0x902): FormID(0x12),
+                FormID(0x903): FormID(0x13)
+            ]
         )
     }
 

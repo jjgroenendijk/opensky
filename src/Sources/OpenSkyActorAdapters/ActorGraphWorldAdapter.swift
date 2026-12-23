@@ -77,7 +77,7 @@ public final class ActorGraphWorldAdapter {
     /// One NPC mover's drive, as its graph's locomotion inputs.
     public func drive(_ update: NPCLocomotionDriveUpdate) {
         let moving = update.intent != .still
-        state.gaits[update.actor] = update.gait
+        state.gaits[update.actor] = update.footstepGait
         state.groundMaterials[update.actor] = update.groundMaterial
         graphs.setMotion(
             ActorGraphMotion(

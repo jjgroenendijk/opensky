@@ -25,8 +25,8 @@ extension AudioWorldAdapter {
         listener.audioListenerPose
     }
 
-    public var playerFeetArmatures: [FormID]? {
-        listener.playerFeetArmatures
+    public var playerFootstepArmatures: [FormID]? {
+        listener.playerFootstepArmatures
     }
 
     public var playerGait: LocomotionGait? {

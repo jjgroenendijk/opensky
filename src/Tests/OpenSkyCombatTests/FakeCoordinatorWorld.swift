@@ -53,6 +53,7 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     /// The race attack data of each actor, by its graph event.
     var attackDatas: [ReferenceKey: [String: RaceAttack.Properties]] = [:]
     var knockedDown: Set<ReferenceKey> = []
+    var flyers: Set<ReferenceKey> = []
     var playsKillMoves = true
     private(set) var killMoves: [KillMoveAttempt] = []
     var casting: [ReferenceKey: CombatCastingFacts] = [:]
@@ -451,5 +452,11 @@ extension FakeCoordinatorWorld {
 extension FakeCoordinatorWorld {
     func actorGraphHandled(_: String, on _: ReferenceKey) -> Bool? {
         graphHandled
+    }
+}
+
+extension FakeCoordinatorWorld {
+    func actorFlies(_ key: ReferenceKey) -> Bool {
+        flyers.contains(key)
     }
 }
