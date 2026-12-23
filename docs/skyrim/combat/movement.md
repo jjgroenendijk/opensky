@@ -25,7 +25,7 @@ The branch is chosen again every 0.25 s, also in the middle of a move. So a move
 [flight](fleeing.md), by the [return to the combat area](combat-area.md#returning-to-the-area), or
 by a [search](search.md). The flanking branch needs no roll: an NPC whose style has the flanking
 flag always flanks while it is not in [ranged movement](ranged-movement.md). The range in this test
-can be the range of the [ideal set](equipment.md).
+can be the range of the [ideal set](equipment.md#how-the-ideal-set-moves-the-npc).
 
 No rule of the movement asks if the NPC rides. But an NPC on a horse gets off in its first combat
 updates, so these moves are seen only on foot. It stays on a flying mount, and it stays on while its
