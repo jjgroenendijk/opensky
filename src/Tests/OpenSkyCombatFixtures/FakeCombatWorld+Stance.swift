@@ -23,8 +23,4 @@ extension FakeCombatWorld {
     public func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
         packageWeaponDrawn
     }
-
-    public func combatPackageWeaponsAwayActors() -> Set<ReferenceKey> {
-        packageWeaponsAway
-    }
 }

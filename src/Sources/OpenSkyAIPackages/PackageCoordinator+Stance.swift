@@ -27,24 +27,36 @@ extension PackageCoordinator {
             world.setPackageActorSneaking(actor, sneaks: false)
         }
         sneakingActors.formIntersection(registeredActors.keys)
+        applyUnequippedWeapons()
     }
 
-    /// The actors whose package holds the weapon drawn now. An actor that sits, sleeps, or
-    /// uses furniture keeps it away.
+    /// Weapons unequipped: each Travel step that ends empties the hands, and the first
+    /// package without the flag gives the best weapon back
+    /// (docs/skyrim/formats/packages.md#weapon-flags).
+    private func applyUnequippedWeapons() {
+        guard let world, let runtime else { return }
+        for actor in registeredActors.keys.sorted() where actor != .player {
+            guard runtime.currentPackage(for: actor)?.package.general.putsWeaponAway == true else {
+                if disarmedTravels.removeValue(forKey: actor) != nil {
+                    _ = world.packageAction(.equipBestWeapon, actor: actor)
+                }
+                continue
+            }
+            let ended = executions[actor]?.runner.travelsEnded ?? 0
+            if ended > disarmedTravels[actor] ?? 0 {
+                _ = world.packageAction(.emptyHands, actor: actor)
+            }
+            disarmedTravels[actor] = ended
+        }
+        disarmedTravels = disarmedTravels.filter { registeredActors[$0.key] != nil }
+    }
+
+    /// The actors whose package holds the weapon drawn now.
     public func weaponDrawnActors() -> Set<ReferenceKey> {
         guard let world, let runtime else { return [] }
         return Set(registeredActors.keys.filter { actor in
             runtime.currentPackage(for: actor)?.package.general.holdsWeaponDrawn == true
-                && world.packageActorSeat(actor) == nil
                 && world.packageActorActivity(actor) != .dead
-        })
-    }
-
-    /// The actors whose package puts the weapon away while it runs.
-    public func weaponsUnequippedActors() -> Set<ReferenceKey> {
-        guard let runtime else { return [] }
-        return Set(registeredActors.keys.filter { actor in
-            runtime.currentPackage(for: actor)?.package.general.putsWeaponAway == true
         })
     }
 }

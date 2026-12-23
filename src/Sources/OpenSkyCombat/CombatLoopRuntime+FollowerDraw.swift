@@ -3,7 +3,7 @@
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import simd
 
 /// Which followers match the player's drawn weapon.
@@ -29,11 +29,14 @@ extension CombatLoopRuntime.WeaponReadiness {
         }.map(\.key))
     }
 
-    /// A follower whose hands hold no weapon takes its best one before it draws. The choice
-    /// has no target, so no distance counts; the higher gold value wins a tie.
-    func equipBestWeapon(of key: ReferenceKey, world: any CombatLoopWorld) {
+    /// An actor whose hands hold no weapon takes its best one before it draws, and with
+    /// `replacing` also over the one it holds. The choice has no target, so no distance
+    /// counts; the higher gold value wins a tie.
+    func equipBestWeapon(
+        of key: ReferenceKey, replacing: Bool = false, world: any CombatLoopWorld
+    ) {
         let carried = world.combatCarriedWeapons(of: key)
-        guard !carried.contains(where: \.isEquipped) else { return }
+        guard replacing || !carried.contains(where: \.isEquipped) else { return }
         let style = owner.styleTuning(of: key) ?? .neutral
         let best = carried
             .map { ($0, CombatWeaponChoice.baseScore($0, style: style)) }
@@ -41,6 +44,14 @@ extension CombatLoopRuntime.WeaponReadiness {
         if let (weapon, score) = best, score > 0 {
             _ = world.equipCombatWeapon(weapon.item, on: key)
         }
+    }
+}
+
+extension CombatLoopRuntime {
+    /// `key` takes its best weapon in hand now, as when its package gives the weapon back.
+    public func equipBestWeapon(of key: ReferenceKey) {
+        guard let world else { return }
+        WeaponReadiness(owner: self).equipBestWeapon(of: key, replacing: true, world: world)
     }
 }
 

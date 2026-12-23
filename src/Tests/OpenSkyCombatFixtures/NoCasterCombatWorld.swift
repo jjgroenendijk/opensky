@@ -131,10 +131,6 @@ extension NoCasterCombatWorld {
         []
     }
 
-    public func combatPackageWeaponsAwayActors() -> Set<ReferenceKey> {
-        []
-    }
-
     public func combatActorVariable(named _: String, on _: ReferenceKey) -> BehaviorVariableValue? {
         nil
     }

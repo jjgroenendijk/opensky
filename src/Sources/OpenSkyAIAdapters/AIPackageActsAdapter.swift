@@ -74,6 +74,10 @@ extension AIPackageActsAdapter {
             warn(intruder, from: actor)
         case let .endWarning(intruder, sheathes):
             speech.endWarning(of: intruder, from: actor, sheathes: sheathes)
+        case .emptyHands:
+            emptyHands(of: actor)
+        case .equipBestWeapon:
+            equipBestWeapon(of: actor)
         default:
             combatAction(action, actor: actor)
         }

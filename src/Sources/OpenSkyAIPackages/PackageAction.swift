@@ -50,6 +50,10 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     /// Guard: the warning is over. The weapon stays out when the guard attacks or takes
     /// another package.
     case endWarning(ReferenceKey, sheathes: Bool)
+    /// The actor takes the weapons and the shield out of its hands.
+    case emptyHands
+    /// The actor takes its best weapon in hand.
+    case equipBestWeapon
 }
 
 /// Where the actor and the reference its procedure watches stand this tick.

@@ -78,8 +78,6 @@ public protocol CombatActorMotion {
     func packageIgnoresCombat(_ key: ReferenceKey) -> Bool
     /// The actors whose AI package holds the weapon drawn now.
     func packageWeaponDrawnActors() -> Set<ReferenceKey>
-    /// The actors whose AI package has the weapons-unequipped flag now.
-    func packageWeaponsAwayActors() -> Set<ReferenceKey>
     /// True while `key` lies knocked down or gets up.
     func isKnockedDown(_ key: ReferenceKey) -> Bool
     /// True while `key`'s body is a ragdoll.
@@ -141,10 +139,6 @@ extension CombatActorMotion {
     }
 
     public func packageWeaponDrawnActors() -> Set<ReferenceKey> {
-        []
-    }
-
-    public func packageWeaponsAwayActors() -> Set<ReferenceKey> {
         []
     }
 

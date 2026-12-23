@@ -54,6 +54,8 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     var allowsConversation = false
     /// Times the package was done: a `FNAM` procedure succeeded or the tree ran out.
     var completions = 0
+    /// Travel steps that ended with success.
+    var travelsEnded = 0
     /// Set once the tree stopped for good.
     var outcome: Outcome?
     /// A procedure failed because the linked reference of its place is not there.

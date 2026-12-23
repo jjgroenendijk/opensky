@@ -253,6 +253,9 @@ public final class PackageCoordinator {
     public internal(set) var placementDue = false
     /// The actors whose package keeps them sneaking now, standing or moving.
     public internal(set) var sneakingActors: Set<ReferenceKey> = []
+    /// Each actor whose package has weapons unequipped, and the Travel steps that emptied its
+    /// hands so far.
+    var disarmedTravels: [ReferenceKey: Int] = [:]
 
     public func offscreenReadout(for actor: ReferenceKey) -> String? {
         offscreen.readout(for: actor)
