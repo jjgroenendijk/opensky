@@ -255,9 +255,26 @@ openskycli reference send 'prid 0009C8D4' 'disable'
 
 `prid 0` clears the pick.
 
-A line run from the bridge prints nothing anyone can read, so a condition function's answer
-needs its own line. `condition <name>` asks a function that takes no parameter about the
-picked reference, and `state.json` holds the answer under `condition`:
+What a line prints goes to the game's console, also while the console is closed. To read it, open
+the console and read the text of its movie. `state.json` then holds it under `menuValues`
+([menu lines](reference-bridge-probes.md#clicking-a-menu-and-playing-a-movie)):
+
+```sh
+openskycli reference send 'prid 1A67F' 'getav Health' 'sqv MQ101'
+openskycli reference send 'menuopen Console'
+openskycli reference send 'menuvar Console|_global.Console.ConsoleInstance.CommandHistory.text'
+openskycli reference send 'menuclose Console'
+```
+
+- An open console pauses the game, so close it before the next step of a test.
+- The text keeps only the newest lines. Read it often in a long test.
+- An unknown word prints `Script command "<word>" not found.` So a made-up word such as `mark1`
+  marks a place in the text.
+- No console command calls a Papyrus function: `cqf`, `cgf`, and `cf` do not exist. To test a script
+  call, set off a vanilla script that makes it. `openskycli pex-calls <function>` lists them.
+
+For one number there is a shorter way. `condition <name>` asks a function that takes no parameter
+about the picked reference, and `state.json` holds the answer under `condition`:
 
 ```sh
 openskycli reference send 'prid 1A67F' 'condition GetCurrentAIProcedure'

@@ -65,6 +65,11 @@ opening ride by its `MQ101` stages:
 openskycli reference send 'quest MQ101'
 ```
 
+[WARNING] `running` can be wrong: it was `true` for `TGCrownPerk`, a quest that had stopped. The
+console commands `GetQuestRunning <quest>` and `sqv <quest>` give the right answer, and `sqv` also
+prints the state, such as `Running` or `Stopped`
+([reading the console](reference-game.md#the-bridge-plugin)).
+
 The console cannot run Papyrus `PlayImpactEffect`
 ([why](../../skyrim/ui/reference-bridge-probes.md#impact-effects)). The bridge line
 `impact <IPDS FormID> <dx> <dy> <dz> <length> [node]` does: it picks from the picked
