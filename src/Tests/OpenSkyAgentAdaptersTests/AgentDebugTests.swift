@@ -80,6 +80,15 @@ struct AgentDebugTests {
         #expect(AgentTeleportJob.gridGround(at: .zero, in: collision) == -2704)
     }
 
+    @Test func aScriptedMoveReadsTheTerrainOutdoors() {
+        let streamer = FakeCellStreamerPort()
+        #expect(AgentTeleportJob.terrainHeight(at: .zero, in: streamer) == nil)
+        streamer.collision.sampleTerrainResult = TerrainGroundSample(
+            height: 150, normal: [0, 0, 1]
+        )
+        #expect(AgentTeleportJob.terrainHeight(at: .zero, in: streamer) == 150)
+    }
+
     @Test func aTeleportTakesThePlayerOffACartSeatOnly() {
         let cart = ReferenceKey.plugin(name: "test.esp", objectID: 0x20)
         let horse = ReferenceKey.plugin(name: "test.esp", objectID: 0x21)

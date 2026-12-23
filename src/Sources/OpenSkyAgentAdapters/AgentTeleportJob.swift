@@ -140,7 +140,7 @@ public final class AgentTeleportJob {
             if isShort, let gameSession = hub.game.gameSession {
                 worldspace = nil
                 phase = .settling(untilFrame: 0)
-                let feet = Self.raised(place.feet, above: terrainHeight(at: place.feet))
+                let feet = Self.raised(place.feet, above: Self.terrainHeight(at: place.feet, in: streamer))
                 self.place(
                     at: feet, gameSession: gameSession, streamer: streamer, leavingInterior: false
                 )
@@ -307,10 +307,12 @@ extension AgentTeleportJob {
         phase = .loadingGrid(grid)
     }
 
-    /// The terrain below a script's place outdoors; nil when the place is kept as it is.
-    private func terrainHeight(at feet: SIMD3<Float>) -> Float? {
-        guard raisesFromTerrain, game.streamer.interiorScene == nil else { return nil }
-        return game.streamer.sampleTerrain(at: SIMD2(feet.x, feet.y))?.height
+    /// The terrain below a place outdoors; nil inside a building.
+    static func terrainHeight(
+        at feet: SIMD3<Float>, in streamer: any CellStreamerPort
+    ) -> Float? {
+        guard streamer.interiorScene == nil else { return nil }
+        return streamer.sampleTerrain(at: SIMD2(feet.x, feet.y))?.height
     }
 
     /// 32 units above the terrain for a place below it.
@@ -327,7 +329,9 @@ extension AgentTeleportJob {
         }
         useLoadedReference()
         if let exactFeet {
-            let feet = Self.raised(exactFeet, above: terrainHeight(at: exactFeet))
+            let terrain = raisesFromTerrain
+                ? Self.terrainHeight(at: exactFeet, in: streamer) : nil
+            let feet = Self.raised(exactFeet, above: terrain)
             place(at: feet, gameSession: gameSession, streamer: streamer)
             return
         }

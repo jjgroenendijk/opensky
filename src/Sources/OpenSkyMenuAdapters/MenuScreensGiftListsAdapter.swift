@@ -99,16 +99,11 @@ extension MenuScreensGiftListsAdapter {
             let giver = request.giving ? .player : game.streamer.residents
                 .inventoryHolder(of: actor)
         else { return [] }
-        let rows = runtime.judgedInventory(of: giver).stacks
-            .filter { $0.item != runtime.goldFormID }
-            .filter { request.shows(stolen: $0.stolen, identities: giftIdentities(of: $0.item)) }
-            .map { stack in
-                ItemListRow(
-                    tag: stack.item.rawValue, name: game.inventory.name(of: stack.item),
-                    count: stack.count
-                )
-            }
-            .sorted { $0.name < $1.name }
+        let cards = game.inventory.itemCards
+        let items = InventoryMenuModel.build(
+            holder: giver, runtime: runtime, naming: { cards.shownName(of: $0, copy: $1) }
+        )
+        let rows = items.giftRows(for: request) { giftIdentities(of: $0) }
         return [ItemListCategory(label: "All", rows: rows)]
     }
 

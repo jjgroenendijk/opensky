@@ -11,7 +11,8 @@ What the game does with each flag is on [the Skyrim page](../../skyrim/quests/fl
 
 ## Display names
 
-A display name shows in the crosshair prompt, the dialogue speaker name, and every actor name
-(the health bar, combat and magic notices). The text is built at
-each read and cached only with the actor names. An `<Alias=...>` tag of an alias with `ALDN`
-shows the stored object's name, not the `MESG` text.
+A display name shows in the crosshair prompt, the dialogue speaker name, every actor name
+(the health bar, combat and magic notices), the item lists, the item card, and the enchanter's list.
+The text is built at each read from the data that the quest stored for its run. That data changes
+only when the game would clear its cached text, so both give the same name. An `<Alias=...>` tag of
+an alias with `ALDN` shows the stored object's name, not the `MESG` text.
