@@ -59,11 +59,14 @@ extension PackageCoordinator {
         }
         leaveExecution(of: actor)
         let fromSchedule = runtime.hold(for: actor) == nil
-        var execution = PackageOverrideExecution(
+        let kept = offscreen.release(actor, package: current.package.formID)
+        var execution = kept ?? PackageOverrideExecution(
             package: current, fromSchedule: fromSchedule, speeds: settings.speeds
         )
         updateMount(actor, rides: execution.ridesHorse)
-        let commands = execution.runner.start(host: &session)
+        let commands = kept == nil
+            ? execution.runner.start(host: &session)
+            : execution.runner.changeLevel(host: &session)
         executions[actor] = execution
         settleKeptSeat(of: actor, next: execution)
         // An own or quest alias package with "Must Complete" stays until its tree ends; a
@@ -71,8 +74,10 @@ extension PackageCoordinator {
         if runtime.override(for: actor) == nil, runtime.mustComplete(current) {
             self.runtime?.setCompleting(current.package.formID, actor: actor)
         }
-        world.reportProcedure(.begin, actor: actor, package: current.package)
-        apply(commands, actor: actor, endsBefore: 0)
+        if kept == nil {
+            world.reportProcedure(.begin, actor: actor, package: current.package)
+        }
+        apply(commands, actor: actor, endsBefore: kept?.ends ?? 0)
     }
 
     /// A scene or alias package runs unless a follower command holds the actor. The

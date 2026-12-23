@@ -91,25 +91,29 @@ nonisolated public struct PlacedRecordLookup: Sendable {
     /// The positions along the unkeyed linked references from `start`, which is the
     /// path a patrol walks. Stops at a loop, a missing link, or `limit` points.
     public func linkedChain(from start: ReferenceKey, limit: Int = 64) -> [SIMD3<Float>] {
-        var points: [SIMD3<Float>] = []
+        linkedKeys(from: start, limit: limit).compactMap { key in
+            entry(for: key).flatMap {
+                $0.placedReference?.placement.position ?? $0.placedActor?.placement.position
+            }
+        }
+    }
+
+    /// The references of that path.
+    public func linkedKeys(from start: ReferenceKey, limit: Int = 64) -> [ReferenceKey] {
+        var keys: [ReferenceKey] = []
         var visited: Set<ReferenceKey> = []
         var next: ReferenceKey? = start
         while
-            let key = next, points.count < limit, visited.insert(key).inserted,
+            let key = next, keys.count < limit, visited.insert(key).inserted,
             let entry = entry(for: key)
         {
-            if
-                let position = entry.placedReference?.placement.position
-                ?? entry.placedActor?.placement.position
-            {
-                points.append(position)
-            }
+            keys.append(key)
             let links = entry.placedReference?.linkedReferences
                 ?? entry.placedActor?.details.linkedReferences ?? []
             let link = links.first { $0.keyword == nil }
             next = link.flatMap { ReferenceKey.resolve($0.ref, using: resolver) }
         }
-        return points
+        return keys
     }
 
     /// The `ACTI KNAM` keyword an actor needs before the activator's trigger sees it.

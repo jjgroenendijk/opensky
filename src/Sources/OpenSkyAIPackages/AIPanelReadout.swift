@@ -58,6 +58,14 @@ nonisolated enum AIPackageReadout: Sendable {
 
     static func stateText(for state: PackageProcedureState) -> String {
         switch state {
+        case .complete: "done"
+        case .failed: "failed"
+        default: activeText(for: state)
+        }
+    }
+
+    private static func activeText(for state: PackageProcedureState) -> String {
+        switch state {
         case .ready: "ready"
         case .moving: "moving"
         case .idleStop: "pausing"
@@ -69,8 +77,7 @@ nonisolated enum AIPackageReadout: Sendable {
         case let .sandboxing(activity): activity.rawValue
         case .rewalking: "blocked"
         case .leavingPlace: "getting up"
-        case .complete: "done"
-        case .failed: "failed"
+        case .complete, .failed: "ended"
         }
     }
 

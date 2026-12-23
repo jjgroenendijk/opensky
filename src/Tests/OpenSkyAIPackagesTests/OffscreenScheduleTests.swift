@@ -17,10 +17,6 @@ struct OffscreenScheduleTests {
     static let house = OffscreenPlace(
         location: .interior(FormID(0x900)), worldspace: nil, point: .zero
     )
-    private static let door = OffscreenPlace(
-        location: .exterior(CellCoordinate(x: 40, y: -24)), worldspace: "RiftenWorld",
-        point: SIMD3(10, 0, 0)
-    )
 
     @Test func aLowActorUpdatesEvery54GameSeconds() {
         #expect(OffscreenScheduleCore.updateSeconds() == 54)
@@ -29,60 +25,6 @@ struct OffscreenScheduleTests {
         #expect(!OffscreenScheduleCore.isDue(now: 150, last: 100, interval: 54))
         #expect(OffscreenScheduleCore.isDue(now: 154, last: 100, interval: 54))
         #expect(OffscreenScheduleCore.isDue(now: 50, last: 100, interval: 54), "clock went back")
-    }
-
-    @Test func anActorGoesStraightToAPlaceThatIsNotLoaded() {
-        let stall = FakePackageWorld.stall
-        #expect(OffscreenScheduleCore.decide(
-            from: Self.house, to: stall, targetLoaded: false, exit: { _ in Self.door }
-        ) == .place(stall))
-        #expect(OffscreenScheduleCore.decide(
-            from: stall, to: stall, targetLoaded: false, exit: { _ in nil }
-        ) == .stays)
-        let tamriel = OffscreenPlace(
-            location: stall.location, worldspace: "Tamriel", point: stall.point
-        )
-        #expect(OffscreenScheduleCore.decide(
-            from: tamriel, to: stall, targetLoaded: false, exit: { _ in nil }
-        ) == .place(stall), "the same square of another worldspace is not there")
-    }
-
-    @Test func anActorLeavesItsHouseByTheDoorWhenThePlaceIsLoaded() {
-        let stall = FakePackageWorld.stall
-        #expect(OffscreenScheduleCore.decide(
-            from: Self.house, to: stall, targetLoaded: true, exit: { _ in Self.door }
-        ) == .stepOut(Self.door))
-        #expect(OffscreenScheduleCore.decide(
-            from: Self.house, to: stall, targetLoaded: true, exit: { _ in nil }
-        ) == .place(stall))
-        #expect(OffscreenScheduleCore.decide(
-            from: Self.door, to: stall, targetLoaded: true, exit: { _ in Self.door }
-        ) == .place(stall), "an actor outside has no door to use")
-    }
-
-    @Test func theDoorsAreSearchedOnlyWhenAnActorCanStepOut() {
-        let stall = FakePackageWorld.stall
-        var asked: [FormID] = []
-        let exit: (FormID) -> OffscreenPlace? = { cell in
-            asked.append(cell)
-            return Self.door
-        }
-        _ = OffscreenScheduleCore.decide(
-            from: Self.house,
-            to: stall,
-            targetLoaded: false,
-            exit: exit
-        )
-        _ = OffscreenScheduleCore.decide(from: Self.door, to: stall, targetLoaded: true, exit: exit)
-        _ = OffscreenScheduleCore.decide(from: stall, to: stall, targetLoaded: true, exit: exit)
-        #expect(asked.isEmpty)
-        _ = OffscreenScheduleCore.decide(
-            from: Self.house,
-            to: stall,
-            targetLoaded: true,
-            exit: exit
-        )
-        #expect(asked == [FormID(0x900)])
     }
 
     @Test func theReadoutNamesTheStepPackageCellAndHour() {
@@ -97,62 +39,64 @@ struct OffscreenScheduleTests {
         #expect(none.readout == "stays no package at 0.0")
     }
 
-    @Test func aPassPutsAnUnloadedActorAtItsPackagePlaceOncePerUpdate() throws {
+    /// Three real seconds at the default timescale.
+    static func update(_ coordinator: PackageCoordinator, _ world: FakePackageWorld) {
+        let now = world.packageClock?.totalGameSeconds ?? 0
+        world.packageClock = GameClock(totalGameSeconds: now + 60)
+        coordinator.advance()
+    }
+
+    /// The first update asks for a path, and the next one takes the door at once.
+    @Test func anUnloadedActorWalksToItsPackagePlace() throws {
         let (coordinator, world) = try Self.coordinator(packages: [0x102])
         world.offscreenActorList = [OffscreenActor(
             key: Self.actor, base: FormID(0x600), place: Self.house
         )]
         coordinator.advance()
+        #expect(world.offscreenMoves.isEmpty)
+        #expect(world.offscreenPathGoals == [FakePackageWorld.stall])
+        #expect(coordinator.offscreen.steps[Self.actor]?.kind == .walks)
+        #expect(world.scriptEvents == [.begin])
+
+        coordinator.advance()
+        #expect(world.offscreenMoves.isEmpty, "the next update is not due yet")
+
+        Self.update(coordinator, world)
         #expect(world.offscreenMoves.map(\.place) == [FakePackageWorld.stall])
-        #expect(coordinator.offscreen.steps[Self.actor]?.kind == .placed)
-        #expect(coordinator.offscreenReadout(for: Self.actor)?.hasPrefix("placed") == true)
+        #expect(coordinator.offscreenReadout(for: Self.actor)?.hasPrefix("stays") == true)
+        #expect(world.scriptEvents == [.begin])
 
-        coordinator.advance()
-        #expect(world.offscreenMoves.count == 1, "the next update is not due yet")
-
-        world.offscreenActorList = [OffscreenActor(
-            key: Self.actor, base: FormID(0x600), place: FakePackageWorld.stall
-        )]
-        world.packageClock = GameClock(hour: 10)
-        coordinator.advance()
+        Self.update(coordinator, world)
         #expect(world.offscreenMoves.count == 1)
-        #expect(coordinator.offscreen.steps[Self.actor]?.kind == .stays)
+        #expect(world.scriptEvents == [.begin, .end], "it stood in the place at this update")
 
         world.offscreenActorList = []
-        world.packageClock = GameClock(hour: 11)
-        coordinator.advance()
+        Self.update(coordinator, world)
         #expect(coordinator.offscreen.registered.isEmpty)
         #expect(coordinator.offscreenReadout(for: Self.actor) == nil)
     }
 
-    @Test func aSitPackageNamesItsPlaceByItsSeat() throws {
-        let (coordinator, world) = try Self.coordinator(packages: [0x103])
-        world.offscreenActorList = [OffscreenActor(
-            key: Self.actor, base: FormID(0x600), place: Self.house
-        )]
-        coordinator.advance()
-        #expect(world.offscreenMoves.map(\.place) == [FakePackageWorld.stall])
-    }
-
-    @Test func aSitPackageNamesItsPlaceByALinkedSeat() throws {
-        let (coordinator, world) = try Self.coordinator(packages: [0x104])
-        world.offscreenActorList = [OffscreenActor(
-            key: Self.actor, base: FormID(0x600), place: Self.house
-        )]
-        coordinator.advance()
-        #expect(world.offscreenMoves.map(\.place) == [FakePackageWorld.stall])
-    }
-
-    @Test func aLoadedPlaceIsReachedThroughTheHouseDoor() throws {
-        let (coordinator, world) = try Self.coordinator(packages: [0x102])
-        world.offscreenActorList = [OffscreenActor(
-            key: Self.actor, base: FormID(0x600), place: Self.house
-        )]
-        world.offscreenLoaded = true
-        world.offscreenExit = Self.door
-        coordinator.advance()
-        #expect(world.offscreenMoves.map(\.place) == [Self.door])
-        #expect(coordinator.offscreen.steps[Self.actor]?.kind == .steppedOut)
+    @Test func aSitPackageWalksToItsSeatAndNeverSits() throws {
+        for package: UInt32 in [0x103, 0x104] {
+            let (coordinator, world) = try Self.coordinator(packages: [package])
+            var seat = FakePackageWorld.stall
+            seat.reference = PackagePlaceReference(
+                key: PackageRuntimeFixture.key(0x700), kind: .furniture
+            )
+            world.offscreenPlaces = [0x700: seat]
+            world.offscreenTargets = [
+                PackageRuntimeFixture.key(0x700): OffscreenTarget(place: seat)
+            ]
+            world.offscreenActorList = [OffscreenActor(
+                key: Self.actor, base: FormID(0x600), place: Self.house
+            )]
+            coordinator.advance()
+            Self.update(coordinator, world)
+            Self.update(coordinator, world)
+            #expect(world.offscreenMoves.map(\.place.point) == [FakePackageWorld.place])
+            #expect(world.seatings.isEmpty)
+            #expect(coordinator.offscreen.runs[Self.actor]?.execution.runner.outcome == nil)
+        }
     }
 
     @Test func aLoadedActorOrOneWithoutAPlaceIsNotMoved() throws {
@@ -167,7 +111,7 @@ struct OffscreenScheduleTests {
         coordinator.advance()
         #expect(world.offscreenMoves.isEmpty)
         #expect(coordinator.offscreen.steps[Self.actor]?.kind == .stays)
-        #expect(coordinator.offscreen.steps[Self.actor]?.place == nil)
+        #expect(coordinator.offscreen.steps[Self.actor]?.place == Self.house)
         #expect(coordinator.processReadout["low"] == 1)
         #expect(coordinator.processReadout["middleHigh"] == 0)
         #expect(coordinator.offscreen.registered.keys.sorted() == [Self.actor])
@@ -181,8 +125,6 @@ struct OffscreenScheduleTests {
             OffscreenActor(key: loaded, base: FormID(0x600), place: Self.house)
         ]
         world.residents = try [PackageRuntimeFixture.residentActor(0x501, base: 0x600)]
-        world.offscreenLoaded = true
-        world.offscreenExit = Self.door
         coordinator.placeActorsAtPackagePlaces()
         #expect(coordinator.placementDue)
         coordinator.advance()
@@ -236,7 +178,7 @@ struct OffscreenScheduleTests {
             Self.actor: PackageAliasStack(packages: [FormID(0x102)], quest: FormID(0x900))
         ]
         coordinator.advance()
-        #expect(world.offscreenMoves.map(\.place) == [FakePackageWorld.stall])
+        #expect(world.offscreenPathGoals == [FakePackageWorld.stall])
         #expect(coordinator.offscreen.steps[Self.actor]?.package == FormID(0x102))
     }
 

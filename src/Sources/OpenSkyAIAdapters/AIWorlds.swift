@@ -1,0 +1,175 @@
+public import OpenSkyActorPresentation
+import OpenSkyActorsInterface
+public import OpenSkyAIPackages
+import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
+public import OpenSkyGameData
+import OpenSkyNavigation
+import OpenSkyPerception
+import OpenSkyPerceptionInterface
+public import OpenSkyScriptingInterface
+public import OpenSkySessionInterface
+public import OpenSkyWorldInterface
+import simd
+
+/// Answers the furniture, package, and perception worlds by forwarding to the narrow
+/// parts, so the coordinators reach only the part they need.
+public final class AIWorlds {
+    let seating: AISeatingAdapter
+    let perceptionSense: AIPerceptionSenseAdapter
+    let navigation: AINavigationAdapter
+    let packageMoves: AIPackageMovesAdapter
+    let packageState: AIPackageStateAdapter
+    let packageFood: AIPackageFoodAdapter
+    let packageActs: AIPackageActsAdapter
+    let guards: AIGuardAdapter
+    let offscreenHomes = OffscreenHomeCache()
+
+    init(_ adapter: AIWorldAdapter) {
+        seating = adapter.seating
+        perceptionSense = adapter.perceptionSense
+        navigation = adapter.navigation
+        packageMoves = adapter.packageMoves
+        packageState = adapter.packageState
+        packageFood = adapter.packageFood
+        packageActs = adapter.packageActs
+        guards = adapter.guards
+    }
+
+    public func packageSeat(
+        in furniture: ReferenceKey, actor: ReferenceKey, animation: UInt16
+    ) -> PackageSeat? {
+        seating.packageSeat(in: furniture, actor: actor, animation: animation)
+    }
+
+    public func packageSandboxOffers(
+        for actor: ReferenceKey, in request: SandboxSeatRequest
+    ) -> [SandboxOffer] {
+        seating.packageSandboxOffers(for: actor, in: request)
+    }
+
+    public func packageSandboxSeat(
+        for actor: ReferenceKey, in furniture: ReferenceKey, index: Int
+    ) -> PackageSeat? {
+        seating.packageSandboxSeat(for: actor, in: furniture, index: index)
+    }
+
+    public func seatPackageActor(
+        _ actor: ReferenceKey, in seat: PackageSeat, instantly: Bool
+    ) {
+        seating.seatPackageActor(actor, in: seat, instantly: instantly)
+    }
+
+    public func turnPackageActor(
+        _ actor: ReferenceKey, toHeading heading: Float, within tolerance: Float
+    ) -> Float? {
+        seating.turnPackageActor(actor, toHeading: heading, within: tolerance)
+    }
+
+    public func unseatPackageActor(_ actor: ReferenceKey, from seat: PackageSeat?) {
+        seating.unseatPackageActor(actor, from: seat)
+    }
+
+    public func packagePlaceLeft(
+        _ place: SandboxHeldPlace, by actor: ReferenceKey
+    ) -> SandboxPlaceHold {
+        seating.packagePlaceLeft(place, by: actor)
+    }
+
+    public func packageActorSeat(_ actor: ReferenceKey) -> PackageSeat? {
+        seating.actorSeat(actor)
+    }
+
+    public func furnitureSeats(of furniture: ReferenceKey) -> [FurnitureSeat]? {
+        seating.furnitureSeats(of: furniture)
+    }
+
+    public func furnitureActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>? {
+        seating.furnitureActorPosition(actor)
+    }
+
+    public func furnitureActorHasKeyword(_ actor: ReferenceKey, _ keyword: FormID) -> Bool {
+        seating.furnitureActorHasKeyword(actor, keyword)
+    }
+
+    public func isFurnitureInUse(
+        _ furniture: ReferenceKey,
+        marker: Int?,
+        ignoringReserved: Bool
+    ) -> Bool {
+        seating.isFurnitureInUse(furniture, marker: marker, ignoringReserved: ignoringReserved)
+    }
+
+    public func isPlayerUsing(_ furniture: ReferenceKey) -> Bool {
+        seating.isPlayerUsing(furniture)
+    }
+
+    public func setSittingRotation(degrees: Float) {
+        seating.setSittingRotation(degrees: degrees)
+    }
+
+    public func lightLevel(at position: SIMD3<Float>) -> Float {
+        perceptionSense.lightLevel(at: position)
+    }
+
+    public func perceptionHasLineOfSight(
+        from origin: SIMD3<Float>,
+        to destination: SIMD3<Float>
+    ) -> Bool {
+        perceptionSense.perceptionHasLineOfSight(from: origin, to: destination)
+    }
+
+    public func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey? {
+        navigation.mountPackageActor(rider)
+    }
+
+    public func dismountPackageActor(_ rider: ReferenceKey) {
+        navigation.dismountPackageActor(rider)
+    }
+
+    public var camera: AICameraPose? {
+        navigation.camera
+    }
+
+    public func actorCandidates() -> [AIActorCandidate] {
+        navigation.actorCandidates()
+    }
+
+    public func nearestCollisionHit(ray: InteractionRay) -> InteractionRayHit? {
+        navigation.nearestCollisionHit(ray: ray)
+    }
+
+    public func residentActor(for reference: FormID) -> ReferenceKey? {
+        navigation.residentActor(for: reference)
+    }
+
+    public func moveActor(
+        _ actor: ReferenceKey,
+        to point: SIMD3<Float>
+    ) -> NPCMoveCommandResult {
+        AIPackageSteps(owner: self).moveActor(actor, to: point)
+    }
+
+    public func stopActor(_ actor: ReferenceKey) -> Bool {
+        navigation.stopActor(actor)
+    }
+
+    public func isHostile(_ actor: ReferenceKey) -> Bool {
+        navigation.isHostile(actor)
+    }
+
+    public func setHostile(_ hostile: Bool, actor: ReferenceKey) {
+        navigation.setHostile(hostile, actor: actor)
+    }
+
+    public var animationClips: ActorClipLoader? {
+        navigation.animationClips
+    }
+}
+
+extension AIWorlds: PapyrusFurnitureBridge {}
+extension AIWorlds: PackageWorld {}
+extension AIWorlds: OffscreenScheduleWorld {}
+extension AIWorlds: AINavigationWorld {}
+extension AIWorlds: NPCAnimationWorld {}
+extension AIWorlds: AIWorldPort {}

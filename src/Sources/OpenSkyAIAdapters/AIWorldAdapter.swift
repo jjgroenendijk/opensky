@@ -92,7 +92,7 @@ public final class AIWorldAdapter {
         frames.packageActs
     }
 
-    public private(set) lazy var worlds = Worlds(self)
+    public private(set) lazy var worlds = AIWorlds(self)
     public private(set) lazy var furnitureWorlds = FurnitureWorlds(self)
     public private(set) lazy var perceptionWorlds = PerceptionWorlds(self)
 

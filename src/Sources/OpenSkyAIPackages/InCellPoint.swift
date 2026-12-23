@@ -28,6 +28,9 @@ nonisolated public enum InCellPoint {
         }
     }
 
+    /// `XMarkerHeading`, whose angle an actor takes there.
+    public static let headingMarker = FormID(0x34)
+
     /// The `STAT` bases of the three markers in `Skyrim.esm`.
     static let markerKinds: [UInt32: Kind] = [
         0x32: .cocMarkerHeading, 0x34: .xMarkerHeading, 0x3B: .xMarker

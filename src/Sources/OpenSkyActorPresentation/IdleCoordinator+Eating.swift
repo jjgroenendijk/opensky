@@ -23,7 +23,10 @@ extension IdleCoordinator {
         return answer
     }
 
-    private func playMeal(for actor: ReferenceKey, food wanted: ResolvedFormID?) -> SandboxMealIdle {
+    private func playMeal(
+        for actor: ReferenceKey,
+        food wanted: ResolvedFormID?
+    ) -> SandboxMealIdle {
         let source = furnitureUses[actor] == nil ? Self.eatingSource : Self.seatedEatingSource
         if sessions[actor]?.playing?.source == source {
             meals[actor] = nil

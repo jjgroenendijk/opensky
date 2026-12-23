@@ -48,7 +48,7 @@ struct OffscreenProcessLevelTests {
         #expect(coordinator.offscreen.registered.count == 20)
         coordinator.advance()
         #expect(coordinator.offscreen.registered.count == 25)
-        #expect(world.offscreenMoves.count == 25)
+        #expect(world.offscreenPathGoals.count == 3, "one path a frame over the budget")
         #expect(!coordinator.offscreen.turn.isRunning)
     }
 
