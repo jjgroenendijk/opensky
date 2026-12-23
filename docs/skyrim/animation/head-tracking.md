@@ -78,7 +78,7 @@ Slot 1 holds, for as long as the thing in the first column lasts:
 | Was summoned and follows its caster | The caster |
 | Warns somebody | The warned actor |
 | Is a guard that chases a criminal | The criminal |
-| Watches a fight | The [first threat](../dialogue/random-conversations.md#what-a-watcher-does) |
+| Watches a fight | The [first threat](../dialogue/watching-and-bodies.md#what-a-watcher-does) |
 
 ### The hold after a slot is cleared
 

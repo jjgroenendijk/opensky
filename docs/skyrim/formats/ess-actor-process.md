@@ -119,12 +119,13 @@ The values named here are the ones the conversation and idle rules use
 
 1. `uint8` busy talking.
 2. 2 `uint8`, `uint16`, 4 bytes, 4 bytes.
-3. `float32` greeting timer, then 12 bytes.
+3. `float32` greeting timer, `float32` idle time, 4 bytes, `float32`
+   [conversation countdown](../dialogue/mode.md#the-countdown).
 4. `float32` time of the last conversation step, then 4 bytes.
 5. `float32` idle chatter timer.
 6. 3 `uint16`, `uint8`, 12 bytes, 12 bytes, 24 bytes.
 7. `uint8`, 4 bytes, `uint8`, 4 bytes, `uint8`.
-8. 4 bytes, `float32` countdown.
+8. 4 bytes, `float32` another countdown, not the one of a conversation.
 9. `uint8`, 16 bytes, 2 `uint8`, 8 bytes, 2 `uint8`.
 10. 4 bytes (taken modulo 12 on load), 4 bytes, `uint8`, 4 bytes.
 11. `float32` social timer, for random conversations.

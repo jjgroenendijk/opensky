@@ -83,6 +83,11 @@ The 15 s count drops by real frame seconds in the actor's AI update. Every pick,
 sets it back to exactly 15 s and stores the whole game hour; there is no random part and no offset
 per actor. The hour check compares that stored hour with the current whole hour.
 
+Some short packages that the game makes lie on top of the actor's package, for example the stand
+[after a conversation](../dialogue/mode.md#when-the-menu-closes), a bump step, and the walk to a
+body. While one of them or the Spectator package runs, the 15 s count stands still and the hour
+check does not run. A new package on top replaces the old one; there is no priority number.
+
 A quest stage change asks no actor to pick, so an actor whose package reads the stage waits for its
 next pick. The start of a scene's package action sets the actor's package directly, and the end of
 the action asks for a normal pick. An actor that holds a scene package makes no picks ([package
@@ -96,6 +101,9 @@ no event, and the step, its counts, and its timers stay.
 
 - The pick waits while the actor sits down or gets up. It is allowed in the sit states 0, 3, and 7.
 - It may interrupt a package with the Must Complete flag.
+- It first removes a package that lies on top, such as the stand after a conversation. Getting up
+  from furniture is not removed. During the Spectator package the mark waits until that is over.
+- It does nothing for a follower that is taking a command.
 - When the same package wins, the step goes on at the same place. Only the present walk is dropped,
   and the step plans a new path.
 - When another package wins, the normal change happens.

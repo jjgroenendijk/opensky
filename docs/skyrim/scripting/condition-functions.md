@@ -334,7 +334,8 @@ that the game keeps per reference.
   another alias. The new object gets a link without a keyword to that alias. The quest removes this
   link at its end and sets it again after a load. A link also goes when its target is deleted. Links
   are most likely not saved by themselves.
-- `IsLinkedTo` answers 1 when the run-on has no such link and the parameter reference is none.
+- `IsLinkedTo` answers 1 when the run-on has no such link and the parameter reference is none. An
+  empty alias counts as none ([the other reference](conditions.md#the-other-reference)).
 
 ## Graph variables
 
@@ -354,7 +355,9 @@ on any actor, not only for a kill camera.
 - 515 to 518 cast a ray of 10,000 units from the actor, 48 units above its position
   (`fVATSSmartCameraCheckHeight`), to the right, left, back, or front. The answer is the distance to
   the first hit. With no hit it is a huge number, about 3.4 x 10^38.
-- 522 and 523 need a target reference as parameter; without one the answer is 0. The game steps
+- 522 and 523 look at a target reference. A null parameter means the
+  [other reference](conditions.md#the-other-reference), as in the vanilla camera paths. The answer
+  is 0 only when that is missing too, or when the run-on is no actor. The game steps
   sideways up to 5 times, 64 units each (`fVATSSmartCameraCheckStepDistance`), and looks at the
   target from each spot. It stops at the first blocked spot. The answer is the last clear distance:
   0, 64, 128, 192, 256, or 320. It is not 1. A thing that blocks only the last 15 % of the way does
