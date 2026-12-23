@@ -94,11 +94,11 @@ the branches in this order: out of range, out of position, in range.
 | Out of position | Reposition, surround, or stay |
 | In range | Circle, fall back, back off, or stay, as below |
 
-Out of range means the distance predicted half a second ahead is above the actor's maximum range,
-the largest attack range of its equipment, plus its inner advance radius. Out of position means
-the actor holds no place around its target, or has moved out of it. The
-[combat movement](../combat/movement.md) page gives those two branches, and the strafe, which
-only the ranged movement loop uses.
+Out of range means the distance predicted half a second ahead is above the actor's greatest range,
+the largest attack range of its equipment plus both radii, plus its inner advance radius. Out of
+position means the actor holds no place around its target, or has moved out of it. The [combat
+movement](../combat/movement.md) page gives those two branches, and the strafe, which only the
+ranged movement loop uses.
 
 ```mermaid
 flowchart TD
@@ -115,17 +115,20 @@ flowchart TD
     H --> A
 ```
 
-A move starts only while the actor is not attacking and faces the target within 30 degrees. It
-asks for a navmesh path to its point, and a point no path reaches fails the move. A running move
-is checked every 0.1 s, fails when its path fails, and succeeds when its path ends. In the rules
-below, `reach` is the actor's melee reach as the [approach](../combat/approach.md) uses it.
+A move starts only while the actor's movement is not driven by an animation and the actor faces the
+target within 30 degrees to each side. Every move passes the [tests of a
+move](../combat/movement.md#the-tests-of-every-move): it goes straight to its point on the navmesh,
+and fails when the way is shorter than its least length. A running move is checked every 0.1 s,
+fails when its path fails, and succeeds when its path ends. In the rules below, `reach` is 0.75 ×
+weapon reach + both radii, and the greatest range is weapon reach + both radii
+([distances](../combat/movement.md#distances)).
 
 Back off:
 
 - starts only while the target is not moving away, and only when the distance is below
   0.75 times `D = reach + inner advance radius`
   ([advance radii](../combat/approach.md#advance-radii));
-- walks straight back from the target to distance `D`, with a 64-unit navmesh tolerance;
+- walks straight back from the target to distance `D`, with a least length of 64 units;
 - also succeeds as soon as the actor moves toward the target.
 
 Circle:
@@ -133,20 +136,23 @@ Circle:
 - takes the vector from the target to the actor, at least `reach` long, and turns it about the
   target by the circle angle, with the height kept;
 - picks the left or right side at even odds, and tries the other side once if the first fails;
-- a side fails when its point is more than 75 degrees off the target's facing, or when no path
-  reaches it within `max(radius, 64)` units;
-- succeeds early when the target's distance half a second ahead is above 1024 units plus a
-  per-fighter distance, or when the current path point is within `0.5 * reach` of the target.
+- a side fails when its point is more than 75 degrees off the target's facing, when the way is
+  shorter than `max(radius, 64)` units, when the
+  [place](../combat/movement.md#places-around-the-target) there cannot be booked, or when the NPC
+  sees the target now but the point does not;
+- succeeds early when the target's distance half a second ahead is above 1024 units plus the
+  greatest range, or when the current path point is within `0.5 * reach` of the target.
 
 Fall back:
 
-- starts only while the target faces the actor within 60 degrees and is not moving away;
+- starts only while the target faces the actor within 30 degrees to each side and is not moving
+  away;
 - goes straight away from the target, to `reach + F` from it, with
   `F = max(fallback distance, 2 * radius)`; that must be more than the current distance;
-- uses a navmesh tolerance of `max(radius, 64)` units;
+- has a least length of `max(radius, 64)` units;
 - is first checked 0.5 s in, then every 0.1 s. It is cancelled, once the actor is more than
   1.5 radii from its path point, when the target's distance half a second ahead is above 256
-  units plus the per-fighter distance, when the actor moves toward the target, or when the
+  units plus the greatest range, when the actor moves toward the target, or when the
   path point lies within 20 degrees of the direction to the target or 90 to 160 degrees off it;
 - ends with a wait of the fallback wait, or 0.75 s after a cancelled retreat.
 
@@ -161,6 +167,26 @@ when that starts a special attack, the pass ends. Otherwise it rolls the attack 
 pass it tries the [attack pick](../combat/attack-data.md#the-ais-pick). When no attack starts, the
 actor waits 0.25 s and rolls again, so a waiting actor rolls about four times a second. A started
 attack holds the loop until the attack state is back to none or reaches the combo window.
+
+The special attack roll is made by the main-hand loop only. The NPC must be able to attack, the
+target must be known, and the distance must be at most the weapon reach plus both radii. It sends
+the action "Action Right Power Attack" with the target, and the idle records decide whether anything
+shows:
+
+| Actor | What shows |
+| --- | --- |
+| Vampire lord, such as Harkon | A feeding kill move, or else its right power attack |
+| Netch | A standing power attack |
+| Dragon | Kill moves on humanoids: the bite on the ground, and the snatch or grab in flight |
+| Human NPC | Kill moves only. A sprint power attack also needs the matching perk and a sprint |
+| Draugr, werewolf | Nothing: their entries ask for the player |
+| All others | Nothing: they have no entry |
+
+The normal and in-place power attacks of humans ask for the player here, so this roll does not give
+them to an NPC. Riders have an entry too, but NPCs get off the horse first. When nothing passes,
+nothing is seen, and the normal roll follows in the same pass. The vanilla special attack values are
+0.1 in 119 styles, none in 51 (so 0.1 is used), 0.5 in 16 with all dragons among them, 0 in 5, and
+another value in a few.
 
 The attack chance starts at `lerp(offensive, fCombatAttackChanceMin 0.05,
 fCombatAttackChanceMax 1)`. Then:
@@ -198,9 +224,9 @@ blocks toward the attacker within the 35 degree hit cone.
 The attack staggered, power attack staggered, and power attack blocking values also weight the
 choice between attacks ([attack data](../combat/attack-data.md#the-ais-pick)).
 
-With flanking, the flank distance is added to the actor's reach to give the distance a flanking
-path may swing out to. A stalk starts only within the maximum range plus 256 and keeps the actor
-between its reach and `reach + 256`. Within `reach + 384` the flank goal may lie at any angle
+With flanking, the flank distance is added to the actor's reach to give the distance a flanking path
+may swing out to. A stalk starts only within the greatest range plus 256, and the actor stands still
+until the target is at the greatest range. Within `reach + 384` a flank must swing to the far side
 ([flanking](../combat/movement.md#flanking)).
 
 `DATA` 0x04, together with race `DATA` flag 0x40000000, lets a melee weapon that only fits the
@@ -225,8 +251,8 @@ reader of the dueling, charging, or retarget bits is known.
 | Attack chance, offensive bash chance | Block chance, block attack chance, bash chance |
 | Ranged attack chance: `lerp(O, fCombatRangedAttackChanceMin, Max)` | Block start distance: `lerp(Df, fCombatBlockStartDistanceMin 32, Max 192)`, and the stop distance `lerp(Df, 128, 384)`, each plus both radii and the target's weapon reach |
 | Immediate offensive spell chance: `lerp(O, 0.05, 0.75)` from the `fCombatCastImmediateOffensiveMagicChance` pair | Block time: three-point lerp of `fCombatBlockTimeMin` 4, `Mid` 8, `Max` 10,000 s at `2 * Df - 1` |
-| Immediate spell hold time and concentration spell chance, cast and wait times, from their settings | Cover search distance: `lerp(Df, fCombatCoverSearchDistanceMin 1536, Max 3072)` |
-| Orbit time: random between `fCombatOrbitTimeMin` (3) and `lerp(O, fCombatOrbitTimeMax 12, Min)` | The health and magicka percents to restore at |
+| Concentration spell chance `lerp(O, 0.25, 1)`, and the [hold, cast, and wait times](../combat/npc-casting.md#the-loop-of-one-hand) | Cover search distance: `lerp(Df, fCombatCoverSearchDistanceMin 1536, Max 3072)` |
+| Orbit time: random between `fCombatOrbitTimeMin` (3) and `lerp(O, fCombatOrbitTimeMax 12, Min)` | The shares to restore below: `Health` `lerp(Df, 0, 0.5)`, `Magicka` `lerp(Df, 0.25, 0.4)` |
 
 The advance radii use `Df - O`: three-point lerps of `fCombatAdvanceInnerRadiusMin`, `Mid`,
 `Max` and of `fCombatAdvanceOuterRadiusMin` 128, `Mid` 256, `Max` 512. A staggered target first
@@ -235,18 +261,18 @@ cover attack time `O - Df`. A three-point lerp at `x` is `mid + (max - mid) * x`
 `min + (mid - min) * (x + 1)`. Example: `Df` 0.5 and `O` 0.5 give an outer radius of 256.
 
 The equipment multipliers scale the score of each choice: a weapon by melee, ranged (bow and
-crossbow), or unarmed; a spell by magic, a shout by shout, and a staff by staff only. A staff is
-never scored as a melee weapon. The score of a weapon, spell, shout, or staff doubles
-(`fCombatInventoryRangedScoreMult`, 2) when the target is further than `fCombatRangedDistance`
-(1024); a shield or torch does not. The other terms, the hold times, and the slots are in
+crossbow), or unarmed; a spell by magic, a shout by shout, and a staff by staff only. A scroll and a
+potion take no multiplier. A staff is never scored as a melee weapon. The score of an item doubles
+(`fCombatInventoryRangedScoreMult`, 2) when its own maximum range is above `fCombatRangedDistance`
+(1024), at any distance of the target. The other terms, the hold times, and the slots are in
 [combat equipment choice](../combat/equipment.md).
 
 Avoid threat chance is the dodge chance: `lerp(v, fCombatDodgeChanceMin 0, fCombatDodgeChanceMax
-1)`. The actor rolls it when it sees a threat, only on the navmesh and not in flight.
+1)`. The actor rolls it [once for each new threat](../ai/danger-avoidance.md#dodging).
 
 ## Actors
 
-An actor's combat style is its `NPC_` `ZNAM`. A style set on the reference by a script comes
+An actor's combat style is its `NPC_` `ZNAM`. A style set on the reference comes
 first, then the style of the running package, then the `NPC_` style. An actor with none of them
 gets `DefaultCombatstyle` (`0000003D` in `Skyrim.esm`), which the default object list names.
 xEdit ties `ZNAM` to no template flag. The
@@ -254,3 +280,24 @@ Creation Kit shows Combat Style on the AI Data tab of the actor window.
 
 In `Skyrim.esm`, 3,787 of the 5,118 `NPC_` records reach a combat style, directly or
 through their templates.
+
+The `SetCombatStyle` console command sets the style of one reference. No Papyrus function of the
+game does. With None, or with no style given, the style on the reference is removed, and the
+package's or the `NPC_` style counts again. While a reference style is set, the package's style has
+no effect. Without one, the package's style takes over at the package change and goes back at the
+next one, also in the middle of a fight. The save keeps the reference style. That it also stays
+across a cell unload, a reset, and a resurrection is not confirmed.
+
+A change acts in a running fight:
+
+| Value | Console change on the actor | Change of the base NPC's style |
+| --- | --- | --- |
+| Offensive and defensive values; attack chance, power, bash, and stagger multipliers; block, bash, and special attack chance | At the next roll | At the next roll |
+| Circle, fall back, flank, strafe, dodge | At the next roll | At the next roll |
+| Movement branch | Within 0.25 s | Within 0.25 s |
+| Item scores, and the permission to dual wield | At the next item choice | Not until the fight ends or the package changes |
+
+The item choice uses its own copy of the style. The console change and a package change refresh this
+copy. A move that is already running keeps the distance, angle, and time it drew. The CK wiki says
+that a combat style is locked in a fight (<https://ck.uesp.net/wiki/SetCombatStyle_-_ActorBase>).
+Its page is about an SKSE function that changes the base NPC, so this is most likely the copy above.
