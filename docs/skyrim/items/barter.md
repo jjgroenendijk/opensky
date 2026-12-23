@@ -138,6 +138,27 @@ imports](../formats/swf-display-list.md#importassets-57-and-importassets2-71)).
 
 The lists are `Shared.BSScrollingList` instances, with `EntriesA` and `iSelectedIndex`.
 
+### Categories and sides
+
+The movie owns the category list, the focus, and the side, as in the [inventory
+menu](../ui/inventory-menu.md#navigation), because the lists are the same imported part. One
+category list holds both owners' tabs with a divider between them ([the tabs of each
+menu](../ui/inventory-menu.md#item-kinds-and-tabs)). A selected tab before the divider shows the
+container's or merchant's items, and one after it shows the player's.
+
+Measured on both installed movies, run outside the game with the tabs "Chest", the
+divider, "Player", "WEAPONS", and "APPAREL" from `SetCategoriesList`:
+
+| Keys, from the open item panel | Selected tab | Focus |
+| --- | --- | --- |
+| Left | 0, "Chest" | The category list |
+| Left, down | 2, "Player": the selection steps over the divider | The category list |
+| Left, down, down | 3, "WEAPONS" | The category list |
+| Left, down, up | 0, "Chest" | The category list |
+| Left, down, right | 2, "Player" | The item list |
+
+Enter on the category list opens the item panel, as right does.
+
 ### The barter part
 
 `BarterMenu` defines five properties on its menu instance. Read back after start-up:
