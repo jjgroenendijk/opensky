@@ -18,6 +18,7 @@ extension PackageCoordinator {
     /// Starts, keeps, or drops each actor's tree, gives waiting walks a free slot, then
     /// ticks every running tree.
     func advanceTrees(by delta: Float) {
+        movement.beginFrame()
         let ridden = Set(mounts.values)
         let waiting = Set(executions.filter { !$0.value.runner.pending.isEmpty }.keys)
         let placed = takePlacedSandboxes()

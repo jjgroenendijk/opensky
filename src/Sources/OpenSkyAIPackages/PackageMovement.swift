@@ -32,6 +32,12 @@ final class PackageMovement {
     /// The gait a running step asked for, which overrides the package's preferred speed.
     var paces: [ReferenceKey: PackagePace] = [:]
     private var nextTicket = 0
+    /// How many paths the packages may still ask for in this frame
+    /// (docs/skyrim/ai/package-schedules.md#a-walk-whose-path-fails).
+    private var requestLimit = PackageMovement.leastRequests
+    private var requestsLeft = PackageMovement.leastRequests
+    private var turnedAway = false
+    private static let leastRequests = 2
     /// A walk that failed, or a flight that is there already.
     var settled: (ReferenceKey, NPCMovementSettleReason) -> Void = { _, _ in }
 
@@ -40,6 +46,20 @@ final class PackageMovement {
 
     init(world: (any PackageWorld)?) {
         self.world = world
+    }
+
+    /// A frame that turned a request away lets one more pass in the next.
+    func beginFrame() {
+        requestLimit = turnedAway ? requestLimit + 1 : Self.leastRequests
+        requestsLeft = requestLimit
+        turnedAway = false
+    }
+
+    /// A pace ends when another step of the package walks the actor.
+    func endPace(of actor: ReferenceKey, besides leaf: Int) {
+        if paces[actor]?.leaf != leaf {
+            paces[actor] = nil
+        }
     }
 
     func forget(_ actor: ReferenceKey) {
@@ -76,8 +96,9 @@ final class PackageMovement {
             flights[actor]?.ahead = Array(points.dropFirst())
             return
         }
+        turnedAway = turnedAway || requestsLeft <= 0
         let result = world.map { world in
-            world.packageMoverHasRoom(for: walker)
+            requestsLeft > 0 && world.packageMoverHasRoom(for: walker)
                 ? world.movePackageActor(PackageMove(
                     walker, to: point,
                     direct: execution?.isDirect ?? false,
@@ -93,6 +114,7 @@ final class PackageMovement {
             waiting[actor] = PackagePendingMove(points: points, ticket: ticket)
         } else {
             waiting[actor] = nil
+            requestsLeft -= 1
         }
         if result == .failed || result == nil {
             settled(actor, .giveUp)
