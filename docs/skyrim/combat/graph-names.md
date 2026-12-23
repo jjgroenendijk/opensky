@@ -31,7 +31,8 @@ split below says which way the game uses each name. It is not a property of the 
 
 | Fired back by the graph | Meaning |
 | --- | --- |
-| `BeginWeaponDraw`, `BeginWeaponSheathe` | The clip marks where the weapon changes nodes |
+| `weaponDraw` | The draw is finished: the weapon goes to the hand |
+| `BeginWeaponDraw`, `BeginWeaponSheathe` | Marks of some equip clips and of the sheathe clips |
 | `WeapEquip_Out`, `Magic_Equip_Out`, `Unequip_Out`, `Magic_Unequip_Out` | The graph's own end-of-equip transitions |
 | `weaponSwing` | The audible start of the swing, before contact |
 | `preHitFrame` | The frame before contact |
