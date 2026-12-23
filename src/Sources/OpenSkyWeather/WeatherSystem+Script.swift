@@ -60,20 +60,22 @@ nonisolated extension WeatherSystem {
     }
 
     /// Starts the target once no transition runs: the override, else a waiting base request,
-    /// else a new choice after a release.
-    func startWaitingRequest() {
+    /// else a new choice after a release, which a sky with no weather choice leaves out.
+    func startWaitingRequest(
+        _ transition: WeatherTransition = .timed, choosing: Bool = true
+    ) {
         guard transitionProgress >= 1 else { return }
         if let forced {
             if forced != toWeather {
-                beginTransition(to: forced, transition: .timed)
+                beginTransition(to: forced, transition: transition)
             }
         } else if let base = pendingBaseWeather {
             pendingBaseWeather = nil
             gameHoursSinceRoll = 0
             if base != toWeather {
-                beginTransition(to: base, transition: .timed)
+                beginTransition(to: base, transition: transition)
             }
-        } else if choosesAfterRelease {
+        } else if choosing, choosesAfterRelease {
             choosesAfterRelease = false
             gameHoursSinceRoll = 0
             reroll(startTransition: true)

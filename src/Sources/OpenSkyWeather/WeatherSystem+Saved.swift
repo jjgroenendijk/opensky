@@ -14,6 +14,7 @@ nonisolated extension WeatherSystem {
         let transitionGameHours: Float
         let gameHoursSinceRoll: Float
         let gameHoursSinceTransitionStart: Float
+        let heldGameHours: Float
         let overrideExpires: Bool
         let pendingBaseWeather: FormID?
         let choosesAfterRelease: Bool
@@ -26,6 +27,7 @@ nonisolated extension WeatherSystem {
             transitionProgress: transitionProgress, transitionGameHours: transitionGameHours,
             gameHoursSinceRoll: gameHoursSinceRoll,
             gameHoursSinceTransitionStart: gameHoursSinceTransitionStart,
+            heldGameHours: heldGameHours,
             overrideExpires: overrideExpires, pendingBaseWeather: pendingBaseWeather,
             choosesAfterRelease: choosesAfterRelease, transitionSpeed: transitionSpeed
         )
@@ -41,6 +43,7 @@ nonisolated extension WeatherSystem {
         transitionGameHours = state.transitionGameHours
         gameHoursSinceRoll = state.gameHoursSinceRoll
         gameHoursSinceTransitionStart = state.gameHoursSinceTransitionStart
+        heldGameHours = state.heldGameHours
         overrideExpires = state.overrideExpires
         pendingBaseWeather = state.pendingBaseWeather
         choosesAfterRelease = state.choosesAfterRelease

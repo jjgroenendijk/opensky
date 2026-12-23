@@ -57,7 +57,9 @@ extension PapyrusNativeFunctions.FactionRelationsNatives {
         // `SetPlayerEnemy(bool abIsEnemy = true)`: enemies of the player's faction, or
         // neutral to it again.
         scriptState("Faction", "SetPlayerEnemy", into: &registry) { call, bridge, faction in
-            let reaction: ActorReaction = boolean(call, at: 0, default: true) ? .enemy : .neutral
+            let isEnemy = boolean(call, at: 0, default: true)
+            let reaction: ActorReaction = isEnemy ? .enemy : .neutral
+            bridge.setPlayerEnemy(isEnemy, of: faction)
             bridge.scriptState.setFactionReaction(
                 reaction, of: faction, toward: playerFaction, reset: .player
             )

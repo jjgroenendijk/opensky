@@ -230,6 +230,8 @@ struct CrimeSessionReads {
                 )
             case let .stoleFromFaction(faction, value, witnessed):
                 game.scripts.bridge?.noteStolenValue(value, from: faction, witnessed: witnessed)
+            case let .setPlayerEnemy(isEnemy, faction):
+                game.scripts.bridge?.setPlayerEnemy(isEnemy, of: faction)
             case let .settlePickpocketCatches(faction, forgotten):
                 game.inventoryWorld.settlePickpocketCatches(
                     chargedTo: faction,

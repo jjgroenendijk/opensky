@@ -38,8 +38,6 @@ nonisolated extension ConditionFunctions {
             return .success(hour)
         }
 
-        static let vanillaStartWeekday = GameClock.vanillaStartWeekday
-
         public static func dayOfWeek(of clock: GameClock) -> Int {
             clock.weekday
         }

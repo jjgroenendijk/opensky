@@ -229,18 +229,6 @@ struct WeatherRuntimeTests {
         #expect(system.currentWeatherID == fresh.currentWeatherID)
     }
 
-    /// With no sky a weather change ends at once on its target.
-    @Test func aSettledTransitionEndsOnItsTarget() throws {
-        let system = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
-        system.forceWeather(FormID(0x100), transition: .instant)
-        system.forceWeather(FormID(0x200), transition: .timed)
-        system.settleTransition()
-        system.update(hour: 12)
-        #expect(system.transitionFraction == 1)
-        #expect(system.outgoingWeatherID == nil)
-        #expect(system.currentWeatherID == FormID(0x200))
-    }
-
     @Test func forceTimedBlendsFromCurrentToTarget() throws {
         let system = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
         system.forceWeather(FormID(0x100), transition: .instant)
@@ -482,5 +470,38 @@ extension WeatherRuntimeTests {
         let fields = ESMFixture.field("EDID", ESMFixture.zstring("TestWorld"))
             + ESMFixture.field("CNAM", cnam)
         return ESMFixture.record("WRLD", formID: formID, data: fields)
+    }
+}
+
+// MARK: - An interior with no sky
+
+extension WeatherRuntimeTests {
+    /// 0x100 fading into 0x200, with the player in an interior without a sky.
+    private static func halfway() throws -> WeatherSystem {
+        let system = try WeatherSystem(store: store(), worldspaceFormID: 0x500)
+        system.forceWeather(FormID(0x100), transition: .instant)
+        system.forceWeather(FormID(0x200), transition: .timed)
+        system.update(hour: 12)
+        return system
+    }
+
+    @Test func theTransitionStandsStillAndCatchesUpOutside() throws {
+        let system = try Self.halfway()
+        system.holdStill(hour: 13, elapsedGameHours: 1)
+        #expect(system.transitionFraction == 0)
+        #expect(system.outgoingWeatherID == FormID(0x100))
+        #expect(system.windSpeed == system.currentWind.speed)
+        system.update(hour: 13)
+        #expect(system.transitionFraction == 1)
+        #expect(system.currentWeatherID == FormID(0x200))
+    }
+
+    @Test func theHeldHoursSurviveASave() throws {
+        let system = try Self.halfway()
+        system.holdStill(hour: 13, elapsedGameHours: 1)
+        let loaded = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
+        loaded.restore(system.savedState())
+        loaded.update(hour: 13)
+        #expect(loaded.transitionFraction == 1)
     }
 }

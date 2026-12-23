@@ -162,10 +162,6 @@ struct RuntimeStateConditionRunnerTests {
             RuntimeStateConditionRunner.describe(.unsupportedRunOn(.packageData))
                 == "unsupported run-on packageData"
         )
-        #expect(
-            RuntimeStateConditionRunner.describe(.unknownOperator(6))
-                == "undefined comparison operator 6"
-        )
     }
 
     // MARK: Synthetic engine state

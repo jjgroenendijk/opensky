@@ -50,6 +50,8 @@ nonisolated public final class WeatherSystem {
     /// Game hours since the last transition started; a script override ends after the
     /// climate's hold time.
     var gameHoursSinceTransitionStart: Float = 0
+    /// Game hours that passed with no sky since the running transition last moved.
+    var heldGameHours: Float = 0
     /// A script override expires; one forced from the debug tools holds.
     var overrideExpires = false
     /// A non-override `SetActive` request, waiting for the running transition to end.
@@ -98,6 +100,11 @@ nonisolated public final class WeatherSystem {
     /// weather is active.
     public var currentWind: WindState {
         resolvedWeather?.wind ?? .calm
+    }
+
+    /// The speed of `currentWind`, 0 to 1.
+    public var windSpeed: Float {
+        currentWind.speed
     }
 
     /// FormID of the weather being transitioned toward, nil when inactive.
@@ -213,9 +220,16 @@ nonisolated public final class WeatherSystem {
     /// blend at `hour`. A still clock neither fades nor rerolls.
     public func update(hour: Float, elapsedGameHours: Float = 0) {
         let elapsed = elapsedGameHours.isFinite ? max(0, elapsedGameHours) : 0
-        advanceTransition(gameHours: elapsed)
+        let catchesUp = heldGameHours > 0 && transitionProgress < 1
+        advanceTransition(gameHours: elapsed + heldGameHours)
+        heldGameHours = 0
         gameHoursSinceRoll += elapsed
         gameHoursSinceTransitionStart += elapsed
+        // The update that ends an old transition after an interior starts no new weather.
+        guard !catchesUp else {
+            recomputeResolved(hour: hour)
+            return
+        }
         expireOverride()
         startWaitingRequest()
         if forced == nil, let interval = rerollInterval, gameHoursSinceRoll >= interval {
@@ -235,12 +249,18 @@ nonisolated public final class WeatherSystem {
 
     // MARK: Transition mechanics
 
-    /// Ends a running transition on its target at once, as a change with no sky does.
-    public func settleTransition() {
-        guard transitionProgress < 1 else { return }
-        transitionProgress = 1
-        fromWeather = toWeather
-        transitionSpeed = 1
+    /// An interior with no sky: the weather and its transition stand still, and the hours
+    /// count for the first `update` outside. A requested change with no transition running
+    /// is instant. See docs/skyrim/sky/weather.md#after-an-interior-with-no-sky.
+    public func holdStill(hour: Float, elapsedGameHours: Float) {
+        let elapsed = elapsedGameHours.isFinite ? max(0, elapsedGameHours) : 0
+        heldGameHours += elapsed
+        gameHoursSinceRoll += elapsed
+        gameHoursSinceTransitionStart += elapsed
+        if transitionProgress >= 1 {
+            startWaitingRequest(.instant, choosing: false)
+        }
+        recomputeResolved(hour: hour)
     }
 
     private func advanceTransition(gameHours: Float) {
@@ -285,6 +305,7 @@ nonisolated public final class WeatherSystem {
         }
         transitionSpeed = 1
         gameHoursSinceTransitionStart = 0
+        heldGameHours = 0
     }
 
     /// The fade length in game hours for a `WTHR` Trans Delta of 0 to 1.

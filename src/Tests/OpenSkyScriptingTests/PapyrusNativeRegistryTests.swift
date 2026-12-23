@@ -13,7 +13,7 @@ struct PapyrusNativeRegistryTests {
     @Test func standardInstallIsCaseInsensitiveAndEmptyIsEmpty() {
         let standard = PapyrusNativeFunctions.standardRegistry
         // Pinned so an added or lost native is a visible change.
-        #expect(standard.count == 599)
+        #expect(standard.count == 601)
         #expect(standard.contains(
             scriptName: "form", functionName: "REGISTERFORUPDATE"
         ))

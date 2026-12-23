@@ -22,8 +22,8 @@ OpenSky starts at 13:00.
 
 ## One number
 
-The clock's whole state is `totalGameSeconds`, a `Double`: game seconds since 4E 0, 1st of Morning
-Star, 00:00. Every other value comes from it, so no two fields can disagree.
+The time is `totalGameSeconds`, a `Double`: game seconds since 4E 0, 1st of Morning
+Star, 00:00. Every other value of the calendar comes from it, so no two fields can disagree.
 
 It is a `Double` on purpose. The vanilla start is about 6.3e9 seconds after the start of the
 calendar. A `Float` there only has steps of about 512 seconds. A `Double` keeps far better than
@@ -46,7 +46,10 @@ Setters change only what they name:
 
 All the math is whole numbers.
 
-Starting days passed at midnight is OpenSky's choice. It needs no extra state.
+Starting days passed at midnight is OpenSky's choice.
+
+A new game goes on from the count of days of the game before it, so the weekday goes on too.
+`GameClock.newGame(after:)` keeps that count in `carriedDays`. The date still starts anew.
 
 ### The date line
 

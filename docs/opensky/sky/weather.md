@@ -46,6 +46,12 @@ Two cases keep the last region set:
   weights.
 - An interior sends no regions, so leaving a building resumes the same weather.
 
+## An interior with no sky
+
+`WeatherSystem.holdStill` runs in place of `update` there. The transition stands still and its hours
+add up. The first update outside moves the transition by all of them. A forced weather without a
+running transition changes at once.
+
 ## The climate chance global
 
 Each `CLMT` `WLST` entry has an optional `GLOB` beside its chance. No open source says what the

@@ -89,6 +89,13 @@ nonisolated public enum ScriptedStateName: Sendable {
     /// then no longer answers.
     public static let crimeFaction = "crimeFaction"
     public static let noCrimeFaction = "noCrimeFaction"
+    /// On a faction, the marks it keeps about the player: `SetPlayerExpelled`, a murdered
+    /// or attacked member, and an enemy since the game day in `playerEnemyDay`.
+    public static let playerExpelled = "playerExpelled"
+    public static let playerMurder = "playerMurder"
+    public static let playerAttack = "playerAttack"
+    public static let playerEnemy = "playerEnemy"
+    public static let playerEnemyDay = "playerEnemyDay"
     public static let equippedShout = "equippedShout"
     /// On an actor: the power in the voice slot, which it shares with the shout.
     public static let equippedPower = "equippedPower"
@@ -180,6 +187,7 @@ nonisolated public enum ConditionFunctionsScriptState {
         })
         installKeywordData(&registry)
         installShout(&registry)
+        installPlayerMarks(&registry)
         ConditionFunctionsScriptState.ConditionFunctionsRecordedEvents
             .installRecordedEvents(&registry)
     }

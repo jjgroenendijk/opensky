@@ -74,4 +74,61 @@ struct ConditionLinkedReferenceFunctionTests {
         #expect(try Self.evaluate(561, equals: 1, Self.refType) == .true)
         #expect(try Self.evaluate(561, equals: 0, 0x13) == .true)
     }
+
+    /// The link a quest alias made takes the place of the one without a keyword.
+    @Test func theLinkOfACreatedObjectIsSeen() throws {
+        var context = try Self.context()
+        let anchor = ConditionEvaluatorFixture.key(Self.linked, plugin: "test.esm")
+        context.aliasResolver = try CreatedLinks(links: [#require(context.subject): anchor])
+        var evaluator = ConditionEvaluator(context: context.using(.standard))
+        func holds(
+            _ function: UInt16, _ value: Float, _ parameter1: UInt32, _ parameter2: UInt32 = 0,
+            runOn: UInt32 = 0
+        ) throws -> Bool {
+            try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+                comparisonValue: value.bitPattern, functionIndex: function,
+                parameter1: parameter1, parameter2: parameter2, runOn: runOn
+            )).isTrue
+        }
+        #expect(try holds(650, 1, Self.linked))
+        #expect(try holds(650, 0, Self.other))
+        #expect(try holds(650, 1, Self.linked, Self.keyword), "a keyword still asks the record")
+        #expect(try holds(362, 1, 0))
+        // `GetIsReference` on the linked reference.
+        #expect(try holds(136, 1, Self.linked, runOn: 4))
+    }
+
+    @Test func theLinkedReferenceRunOnTakesTheLinkOfTheRecord() throws {
+        var evaluator = try ConditionEvaluator(context: Self.context().using(.standard))
+        let outcome = try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+            comparisonValue: Float(1).bitPattern, functionIndex: 136,
+            parameter1: Self.other, runOn: 4
+        ))
+        #expect(outcome == .true)
+    }
+}
+
+/// Alias answers with only the links of created objects.
+nonisolated private struct CreatedLinks: ConditionAliasResolving {
+    let links: [ReferenceKey: ReferenceKey]
+
+    func aliasID(named _: String, in _: FormID) -> UInt32? {
+        nil
+    }
+
+    func reference(alias _: UInt32, in _: FormID) -> ReferenceKey? {
+        nil
+    }
+
+    func location(alias _: UInt32, in _: FormID) -> ResolvedFormID? {
+        nil
+    }
+
+    func aliasGivesKeyword(_: ResolvedFormID, to _: ReferenceKey) -> Bool {
+        false
+    }
+
+    func createdLink(of key: ReferenceKey) -> ReferenceKey? {
+        links[key]
+    }
 }

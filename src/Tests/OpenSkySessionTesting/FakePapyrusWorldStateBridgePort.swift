@@ -69,6 +69,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var savedTranslationsCallCount = 0
     public var savedTranslationsResult: [ReferenceKey: SavedTranslation] = [:]
     public var menus: (any PapyrusMenuBridge)?
+    public var setPlayerEnemyCalls: [(isEnemy: Bool, faction: ReferenceKey)] = []
     public var noteStolenValueCalls: [NoteStolenValueCall] = []
     public var placementCalls: [ReferenceKey] = []
     public var placementResult: ReferencePlacement?

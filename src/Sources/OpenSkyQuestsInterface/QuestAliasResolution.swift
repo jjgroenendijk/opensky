@@ -73,6 +73,22 @@ nonisolated public struct QuestAliasResolution: Sendable {
         return false
     }
 
+    /// The reference of the alias that `key` was created at or in. The quest's table is
+    /// saved and is cleared at its end, and so is this link.
+    public func createdLink(of key: ReferenceKey) -> ReferenceKey? {
+        for (questKey, table) in tables where table.holds(key) {
+            guard let quest = defaults.quest(key: questKey) else { continue }
+            for fill in table.fills where fill.reference == key {
+                guard
+                    let alias = quest.alias(id: fill.aliasID),
+                    alias.fillType == .createReferenceToObject, let place = alias.createAt
+                else { continue }
+                return table.reference(forAlias: place & 0xFFFF)
+            }
+        }
+        return nil
+    }
+
     /// The filled table of the quest stored under `key`, empty when nothing filled it.
     public func table(forKey key: ReferenceKey) -> QuestAliasState {
         tables[key] ?? .empty

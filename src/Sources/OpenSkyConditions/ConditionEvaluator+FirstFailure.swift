@@ -11,7 +11,7 @@ nonisolated extension ConditionEvaluator {
         var passed = false
         for (index, condition) in conditions.enumerated() {
             group.append(condition)
-            passed = evaluate(condition).isTrue || passed
+            passed = passed || evaluate(condition).isTrue
             let closesGroup = !condition.flags.contains(.or) || index == conditions.count - 1
             guard closesGroup else { continue }
             if !passed {

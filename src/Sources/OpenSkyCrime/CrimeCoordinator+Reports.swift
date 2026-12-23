@@ -115,6 +115,7 @@ extension CrimeCoordinator {
         heldCrimes.removeAll { $0.victim == victim }
         for faction in factions where !heldCrimes.contains(where: { $0.faction == faction }) {
             guards.forgive(faction)
+            pendingCommands.append(.setPlayerEnemy(false, of: faction))
         }
         if !factions.isEmpty {
             refreshGuardHostility()
@@ -132,6 +133,9 @@ extension CrimeCoordinator {
                 outcome.gold > 0, let faction = outcome.faction,
                 !witnesses.isEmpty else { return }
             if event.perpetrator == .player {
+                if event.kind == .assault || event.kind == .murder {
+                    owner.pendingCommands.append(.setPlayerEnemy(true, of: faction))
+                }
                 owner.heldCrimes.append(
                     HeldCrime(faction: faction, gold: outcome.gold, victim: event.victim)
                 )

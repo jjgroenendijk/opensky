@@ -260,6 +260,10 @@ extension PapyrusWorldStateBridge {
         referenceRules.noteStolenValue(value, from: faction, witnessed: witnessed)
     }
 
+    public func setPlayerEnemy(_ isEnemy: Bool, of faction: ReferenceKey) {
+        referenceRules.setPlayerEnemy(isEnemy, of: faction)
+    }
+
     @discardableResult
     public func attachRunningQuestScripts() -> Int {
         questScripts.attachRunningQuestScripts()

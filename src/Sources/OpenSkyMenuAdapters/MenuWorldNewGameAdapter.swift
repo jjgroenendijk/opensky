@@ -194,7 +194,9 @@ struct NewGameSessionReset {
         game.worldState.restore(from: .empty)
         teleports.endRides()
         game.inventory.alchemyLab.registerCreatedPotions()
-        game.gameSession?.gameClock = GameClock()
+        if let session = game.gameSession {
+            session.gameClock = GameClock.newGame(after: session.gameClock)
+        }
         game.gameSession?.clearScriptScreenEffects()
         game.effectsWorld.fadeOutHealthCues()
         game.scripts.restore(instances: [], timers: [], calls: .empty)

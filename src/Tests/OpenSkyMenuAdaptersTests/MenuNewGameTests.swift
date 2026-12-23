@@ -12,6 +12,7 @@ import OpenSkyMenusInterface
 import OpenSkySaveInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -58,6 +59,7 @@ struct MenuNewGameTests {
     /// A new game started during the opening ride leaves the carts and the cart HUD behind.
     @Test func aNewGameEndsEveryRideAndTheCartHUD() throws {
         let session = FakeGameSessionPort()
+        session.gameClockValue = GameClock()
         let locomotion = FakeLocomotionBridgePort()
         session.locomotion = locomotion
         host.gameSession = session
@@ -74,6 +76,16 @@ struct MenuNewGameTests {
         #expect(idles.restoreIdlePlaysCalls == [[:]])
         #expect(host.fakeDialogueMenu.dropHeldConversationCallCount == 1)
         #expect(host.fakePackages.sessionReplacedCallCount == 1)
+    }
+
+    /// The weekday goes on from the days of the game before.
+    @Test func aNewGameKeepsTheCountOfDays() throws {
+        let session = FakeGameSessionPort()
+        session.gameClockValue = GameClock(year: 201, month: 8, day: 20, hour: 13)
+        host.gameSession = session
+        try menus.startNewGame(AgentNewGameRequest(start: "cell:QASmoke", opensRaceMenu: false))
+        #expect(session.gameClock.carriedDays == 3)
+        #expect(session.gameClock.totalGameSeconds == GameClock().totalGameSeconds)
     }
 
     @Test func aPlainPlaceStartChangesOnlyThePlace() throws {
