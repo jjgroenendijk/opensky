@@ -1,4 +1,4 @@
-// Lines an NPC says on its own: a force greet, hellos, combat lines and taunts, idle
+// Lines an NPC says on its own: the line of a force greet, hellos, combat lines and taunts, idle
 // chatter, and comments on the player, each held back by its `SpeechTimerSettings` wait.
 // See docs/skyrim/dialogue/speech-timers.md.
 
@@ -8,16 +8,21 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
 extension DialogueCoordinator {
-    /// True when `speaker` may force greet now, which starts its `fAIForceGreetingTimer`.
-    public func claimForceGreet(speaker: ReferenceKey, now: Double) -> Bool {
-        guard speechClock.isReady(.forceGreeting, speaker: speaker, now: now) else {
-            return false
+    /// The first response of a force greet's topic or subtype whose conditions pass. It sets
+    /// both greeting timers (docs/skyrim/ai/force-greet-procedure.md#the-line).
+    public func forcedGreeting(
+        _ topic: Package.GreetingTopic, speaker: ReferenceKey
+    ) -> FormID? {
+        guard let runtime else { return nil }
+        let selection = switch topic {
+        case let .topic(id): runtime.topics(linked: [id], speaker: speaker)
+        case let .subtype(code): runtime.topics(subtype: code, speaker: speaker)
         }
-        speechClock.note(
-            .forceGreeting, speaker: speaker, now: now,
-            wait: speechTimers.wait(after: .forceGreeting, unit: 0)
+        guard let info = selection.offers.first?.info else { return nil }
+        greetingMemory.opened(
+            speaker, with: info, now: dialogueModeClock ?? 0, timers: speechTimers
         )
-        return true
+        return info
     }
 
     /// Counts the dialogue mode time down to `now`, in scene seconds. The actor in the

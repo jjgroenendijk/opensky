@@ -33,7 +33,7 @@ nonisolated extension PackageProcedureMachine {
         .holdPosition: .hold, .guardArea: .hold, .flightGrab: .hold, .wait: .hold,
         .keepAnEyeOn: .hold,
         .activate: .act, .acquire: .act, .dialogueActivate: .act, .useWeapon: .act,
-        .useMagic: .act, .shout: .act, .forceGreet: .act, .say: .act,
+        .useMagic: .act, .shout: .act, .forceGreet: .hold, .say: .act,
         .follow: .follow
     ]
 
@@ -203,8 +203,6 @@ nonisolated extension PackageProcedureMachine {
             return target.map { .talk(to: $0) }
         case .say:
             return .say(topic: setup.topic, to: target ?? setup.watched)
-        case .forceGreet:
-            return .forceGreet(topic: setup.topic)
         default:
             return combatAction(target: target)
         }
@@ -238,7 +236,7 @@ nonisolated extension PackageProcedureMachine {
         case .flee where setup.flag:
             return flee(from: target, actor: senses.actor, distance: distance)
         case .forceGreet:
-            return greet(target, distance: distance)
+            return greet(target, actor: senses.actor)
         case .dialogueActivate:
             return walkUpToTalk(target, distance: distance)
         default:
@@ -298,19 +296,23 @@ nonisolated extension PackageProcedureMachine {
         return move(to: actor + direction * safe)
     }
 
-    /// Waits until the player is in the trigger place, then walks up and greets.
+    /// Walks into its own place, waits there until the player is in the trigger place, and
+    /// speaks from where it stands (docs/skyrim/ai/force-greet-procedure.md#the-step).
     private mutating func greet(
-        _ player: SIMD3<Float>,
-        distance: Float
+        _ player: SIMD3<Float>, actor: SIMD3<Float>
     ) -> [PackageProcedureCommand] {
         guard state == .waiting || state == .moving else { return [] }
-        if distance <= Self.greetDistance {
-            return act(.forceGreet(topic: setup.topic))
+        if let approach = setup.approach {
+            let point = approach.reference?.key == setup.watched ? player : approach.point
+            if simd_distance(actor, point) > Float(approach.radius) {
+                let moved = lastGoal.map { simd_distance($0, point) > Self.followSlack } ?? true
+                return moved || state == .waiting ? move(to: point) : []
+            }
         }
-        let inTrigger = radius <= 0 || simd_distance(player, center) <= radius
-        guard inTrigger else { return [] }
-        let moved = lastGoal.map { simd_distance($0, player) > Self.followSlack } ?? true
-        return moved ? move(to: player) : []
+        let stop: [PackageProcedureCommand] = state == .moving ? [.stop] : []
+        state = .waiting
+        guard radius <= 0 || simd_distance(player, center) <= radius else { return stop }
+        return stop + act(.forceGreet(topic: setup.greetingTopic))
     }
 
     /// DialogueActivate at the player: walks up wherever the player is, then talks.

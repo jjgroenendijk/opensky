@@ -77,6 +77,8 @@ extension PackageProcedureInputs {
         case .orbit: result.setup = orbit(result.setup)
         case .hover: result.setup.destination = result.setup.destination.map { $0 + height }
         case .guardArea: result.setup = guardSetup(result.setup, parameters: parameters)
+        case .forceGreet:
+            greetSetup(&result.setup, parameters: parameters, resolver: resolver)
         // With the player as target the actor walks up before it talks.
         case .dialogueActivate where targets.first == .player: result.setup.watched = .player
         default: break
@@ -89,6 +91,19 @@ extension PackageProcedureInputs {
             result.setup.sandbox = sandbox()
         }
         return result
+    }
+
+    /// A force greet always greets the player, from inside a place of its own.
+    private func greetSetup(
+        _ setup: inout PackageProcedureSetup, parameters: PackageProcedureParameters,
+        resolver: some PackageInputResolving
+    ) {
+        setup.watched = .player
+        setup.greetingTopic = greetingTopic(at: parameters.topic)
+        setup.approach = place(at: parameters.approach, resolver: resolver)
+        if case .location? = value(at: parameters.approach), setup.approach == nil {
+            setup.lacksPlace = true
+        }
     }
 
     /// SuspiciousOf is usually PlayerFaction, which names no one reference. A missing

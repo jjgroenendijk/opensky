@@ -90,6 +90,34 @@ struct PackageDataInputPlaceTests {
         #expect(full.near == 100)
     }
 
+    /// The inputs of a force greet: a topic or a subtype, the place it greets from, and the
+    /// trigger place. `HELO` gives the normal greeting, and a place that is not found fails.
+    @Test func aForceGreetReadsItsTopicAndPlaces() {
+        func setup(_ topic: Package.DataValue, approach value: UInt32) -> PackageProcedureSetup {
+            PackageProcedureInputs(
+                leaf: PackageProcedureLeaf(
+                    node: 0, kind: .forceGreet, inputIndexes: [0, 1, 2]
+                ),
+                values: [
+                    0: topic,
+                    1: .location(Package.Location(rawKind: 11, value: value, radius: 5000)),
+                    2: .location(Package.Location(rawKind: 11, value: 4, radius: 500)),
+                    4: .target(Package.Target(rawKind: 0, value: 0x960, countOrDistance: 0))
+                ],
+                objectLists: [:], start: .zero, seed: 1
+            ).build(resolver: InputResolver()).setup
+        }
+        let forced = setup(.topic(FormID(0x40)), approach: 4)
+        #expect(forced.greetingTopic == .topic(FormID(0x40)))
+        #expect(forced.watched == .player)
+        #expect(forced.radius == 500)
+        #expect(forced.approach?.radius == 5000)
+        #expect(!forced.lacksPlace)
+        #expect(setup(.topicSubtype("HELO"), approach: 4).greetingTopic == nil)
+        #expect(setup(.topicSubtype("TRES"), approach: 4).greetingTopic == .subtype("TRES"))
+        #expect(setup(.topicSubtype("HELO"), approach: 7).lacksPlace)
+    }
+
     private static func sandboxEnergy(input: Float?, own: Float?) -> Float? {
         var inputs = PackageProcedureInputs(
             leaf: PackageProcedureLeaf(

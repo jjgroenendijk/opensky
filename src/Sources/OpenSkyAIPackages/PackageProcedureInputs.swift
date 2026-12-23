@@ -2,6 +2,7 @@
 // into the setup its machine runs. Parameter order is the Creation Kit wiki's, and
 // matches the `BNAM` input names of the vanilla templates.
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyWorldConditionFunctions
 public import OpenSkyWorldInterface
@@ -46,6 +47,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
     var combat: Int?
     var count: Int?
     var headtrack: Int?
+    var approach: Int?
 
     static let table: [PackageProcedureKind: Self] = [
         .travel: Self(place: 0), .wander: Self(place: 0), .sandbox: Self(place: 0),
@@ -59,7 +61,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
         .flightGrab: Self(target: 0),
         .follow: Self(watched: 0, near: 1, far: 2),
         .followTo: Self(place: 1, watched: 0, near: 2, far: 3),
-        .forceGreet: Self(place: 2, topic: 0),
+        .forceGreet: Self(place: 2, topic: 0, approach: 1),
         .guardArea: Self(place: 0, watched: 1, near: 3, far: 2),
         .holdPosition: Self(place: 0),
         .hover: Self(place: 0, height: 1), .keepAnEyeOn: Self(watched: 0),
@@ -168,11 +170,16 @@ struct PackageProcedureInputs {
     }
 
     func topic(at position: Int?) -> FormID? {
+        guard case let .topic(topic)? = value(at: position) else { return nil }
+        return topic.nonNull
+    }
+
+    /// The subtype `HELO` picks no line, so the actor says its normal greeting
+    /// (docs/skyrim/ai/force-greet-procedure.md#the-line).
+    func greetingTopic(at position: Int?) -> Package.GreetingTopic? {
         switch value(at: position) {
-        case let .topic(topic)?: topic.nonNull
-        // Generic dialogue of the subtype. All vanilla ones are Hello, which a force greet
-        // with no topic opens with (docs/skyrim/formats/packages.md#events).
-        case .topicSubtype?: nil
+        case let .topic(topic)?: topic.nonNull.map { .topic($0) }
+        case let .topicSubtype(code)? where code != "HELO": .subtype(FourCC(code: code))
         default: nil
         }
     }

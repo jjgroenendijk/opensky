@@ -5,6 +5,9 @@ public import OpenSkyMenusInterface
 public protocol DialogueMenuPort: AnyObject {
     associatedtype DialogueMenuModel: DialogueMenuModelPort
     func begin(with speaker: ReferenceKey)
+    /// Opens the conversation with `topic`, or with the speaker's normal greeting when it is
+    /// nil or has no response that passes.
+    func forceGreet(from speaker: ReferenceKey, topic: Package.GreetingTopic?)
     func close()
     var isOpen: Bool { get }
     var model: DialogueMenuModel { get }

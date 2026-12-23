@@ -87,7 +87,7 @@ unloaded leaves the place where it was last.
 | Acquire | Walk to the item, pick it up; try the next item of the list when one fails |
 | Activate | Walk to the target, then activate it, as often as "Number to Activate" says ([activate procedure](activate-procedure.md)) |
 | Say | Speak one line of the topic, and finish when the line ends |
-| ForceGreet | Wait for the player in the trigger place, walk up, open the conversation |
+| ForceGreet | Walk into its own place, wait for the player in the trigger place, open the conversation with the topic of the package |
 | DialogueActivate | Walk to the place. With the player as target, open the conversation; with an NPC, send `ADIA` and wait up to 20 s for a quest to answer, as in [random conversations](../../skyrim/dialogue/random-conversations.md#the-dialogueactivate-procedure) |
 | Follow | Walk to the target each time it is out of range; sprint or sneak with it |
 | Escort | Walk to the place; stop while the escorted actor is too far behind |

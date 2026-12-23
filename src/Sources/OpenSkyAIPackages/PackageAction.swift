@@ -32,8 +32,9 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     case pickUp(ReferenceKey)
     /// Say: one line of the topic, spoken to the target.
     case say(topic: FormID?, to: ReferenceKey?)
-    /// ForceGreet: the actor starts a conversation with the player.
-    case forceGreet(topic: FormID?)
+    /// ForceGreet: the actor starts a conversation with the player. Nil gives its normal
+    /// greeting.
+    case forceGreet(topic: Package.GreetingTopic?)
     /// DialogueActivate: the actor starts a conversation with the target.
     case talk(to: ReferenceKey)
     /// UseWeapon: attack the target. OpenSky has no scripted attack outside a fight, so

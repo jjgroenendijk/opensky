@@ -127,6 +127,10 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     /// The reference it follows, flees, or greets.
     var watched: ReferenceKey?
     var topic: FormID?
+    /// What a force greet opens with; nil for the actor's normal greeting.
+    var greetingTopic: Package.GreetingTopic?
+    /// Where a force greet lets the actor stand; near the player it moves with the player.
+    var approach: PackagePlace?
     /// The thing a find, a cast, or a shout selects.
     var selector: Package.Target?
     /// A wait's time; zero waits for ever.
@@ -174,7 +178,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     static let findRetrySeconds: Float = 2
     /// How far a watched reference may move before a follower walks again.
     static let followSlack: Float = 128
-    /// How close a greeter walks to the player before it speaks.
+    /// How close a DialogueActivate walks to the player before it speaks.
     static let greetDistance: Float = 150
     /// `fFollowStartSprintDistance`: a follower this far behind sprints to catch up.
     static let followSprintDistance: Float = 300
@@ -317,6 +321,11 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return walksWhileWandering
                 ? standWhileWandering()
                 : leaveSandboxPlace() + beginSandboxActivity(.wandering)
+        }
+        if kind == .forceGreet {
+            // Only a missing place fails a force greet, so it asks for the walk again.
+            state = lastGoal.map { .rewalking($0) } ?? .waiting
+            return []
         }
         if kind == .patrol {
             state = setup.staticPathing ? .waiting : .rewalking(patrolGoal)

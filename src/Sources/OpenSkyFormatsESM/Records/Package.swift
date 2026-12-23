@@ -3,6 +3,7 @@
 // Layout, sources, and skipped fields: docs/skyrim/formats/packages.md.
 
 import Foundation
+public import OpenSkyFormatsCore
 
 nonisolated public struct Package: Equatable, Sendable {
     public struct GeneralFlags: OptionSet, Equatable, Sendable {
@@ -208,6 +209,12 @@ nonisolated public struct Package: Equatable, Sendable {
         /// `PDTO` type 1: a dialogue subtype code, such as `HELO`, in place of a `DIAL`.
         case topicSubtype(String)
         case unknown(type: String, bytes: Int)
+    }
+
+    /// What a force greet opens with instead of the speaker's normal greeting.
+    public enum GreetingTopic: Equatable, Sendable {
+        case topic(FormID)
+        case subtype(FourCC)
     }
 
     public struct DataInput: Equatable, Sendable {
