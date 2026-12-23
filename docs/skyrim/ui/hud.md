@@ -98,7 +98,7 @@ the actors that the player commands, and actors with the
 
 **Speed.** Each HUD update moves the eye by 30 % of the difference, as a whole number. When that is
 under 1, the eye jumps to the target. So the speed is per frame, not per second. Example, from 0 to
-100: 30, 51, 65, 75, and so on.
+100: 30, 51, 65, 75, and so on. From 100 to 0 takes 12 updates.
 
 **The movie.** The eye clip goes to the frame whose number is the whole part of the shown value ×
 1.01. The game sends the text `$HIDDEN` when the moving value reaches 0, and `$DETECTED` when it

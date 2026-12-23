@@ -263,8 +263,8 @@ skill and the perks ([UESP Weapons](https://en.uesp.net/wiki/Skyrim:Weapons#over
 [UESP Armor](https://en.uesp.net/wiki/Skyrim:Armor)):
 
 - Damage: `round((WEAP DATA damage + tempering) × (1 + skill / 200) × Mod Attack Damage perks)`.
-- Armour: `ceiling((ARMO DNAM / 100 + tempering) × (1 + 0.4 × skill / 100))` × the piece's
-  perks, such as Agile Defender. Clothing has no skill term. The barter bar adds armour spells.
+- Armour: the [armour rating](../items/inventory-equipment.md#armour-rating) of the piece, with the
+  piece's perks, such as Agile Defender. The barter bar adds armour spells.
 
 The movie shows the same card. On a change of row, the menu calls `RequestItemCardInfo` through
 `GameDelegate`. The game answers through the `UpdateItemCardInfo` callback the menu registers,
@@ -290,8 +290,56 @@ calls `GameDelegate` `ShowSoulGemList`.
 
 `Actor.ShowGiftMenu` opens `Interface\giftmenu.swf`. The movie uses the same list clips as
 the inventory movie. With `abGivingGift` true the list holds the player's items, and each
-pick moves one to the actor; with false it holds the actor's items. The other arguments follow
-the [CK wiki](https://ck.uesp.net/wiki/ShowGiftMenu_-_Actor):
+pick moves one to the actor; with false it holds the actor's items. When the player gives and
+`abShowStolenItems` is false, stolen copies are left out. The list of arguments is on the
+[CK wiki](https://ck.uesp.net/wiki/ShowGiftMenu_-_Actor).
 
-The game's native is latent: it returns when the menu closes, with the favour points spent or
-gained.
+The game calls the movie in this order:
+
+1. `SetMenuInfo` with two booleans. The first is true when the items come from the player, which
+   shows "GIVE GIFT"; false shows "TAKE GIFT". The second says whether favour points are used. The
+   game always sends false, so the movie hides the player's part of the bottom bar.
+2. The category list. With mouse and keyboard, `ShowItemsList` follows at once.
+3. After each moved item, `UpdatePlayerInfo` with one number, then `InvalidateListData`.
+
+The script argument `abUseFavorPoints` has no effect.
+
+The native is latent: it returns when the menu closes. It returns the sum of all moves:
+
+- Each move adds the item's gold value × the count moved. This is the value the inventory shows,
+  with tempering and enchantment.
+- The sum is positive also when the player takes items.
+- When another gift menu already waits, the native returns 0 at once.
+
+Example: the player gives two gems worth 100 each and a dagger worth 10. The native returns 210.
+
+## Item preview
+
+The player can turn and zoom the model of the selected item.
+
+### Turning
+
+- The item turns around the centre of the model's bounds. The two axes are fixed to the view.
+- Sideways input turns it about the vertical axis. Up and down input tilts it about the sideways
+  axis.
+- There are no limits, and the turns add up.
+- Light items, such as torches, do not turn.
+
+**Mouse.** It works only while the button is held on the item; the movie starts and stops this. The
+near side follows a sideways move.
+
+| Move | Turn in radians | At the default sensitivity, 0.0125 |
+| --- | --- | --- |
+| Sideways | count × sensitivity | 0.716 degrees a count |
+| Up and down | count × 50 × frame time × sensitivity × 0.85 | About 0.51 degrees a count at 60 frames a second |
+
+So the tilt depends on the frame rate and the sideways turn does not. The invert Y option flips the
+tilt.
+
+**Stick.** Only the larger of its two axes acts in each frame. The turn is 3 radians (172 degrees) a
+second at full stick. No curve and no sensitivity are used.
+
+### Zoom
+
+The zoom runs from 0 to 1, at 1.5 a second, so it takes 0.67 s. At 1 the item stands at x 0, y −500,
+z 0, with scale 2.25.

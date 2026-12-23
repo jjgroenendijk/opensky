@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Player camera
-description: The first-person and third-person camera modes, the Toggle POV key and the mouse wheel, and the look pitch limits.
+description: The first-person and third-person camera modes, the Toggle POV key and the mouse wheel, the look pitch limits, and how the mouse and the stick turn the view.
 tags: [engine, camera, player, rendering, locomotion]
 ---
 
@@ -53,3 +53,54 @@ to 4), the limit down is 40 degrees. A mounted player has other limits
 ([riding](../world/riding.md#steering)). On foot the first-person eye trails the body on a damped
 spring, so a step does not jerk the view; [camera on a
 vehicle](vehicle-camera.md#the-first-person-spring) gives its numbers.
+
+## Look input
+
+First and third person turn the view by the same rules. The mouse and the stick both give a look
+value with an x and a y part.
+
+- Yaw speed = look x × the "rotate in place, run" speed of the player's movement type. For
+  `NPC_Default_MT` that is 180 degrees a second.
+- Pitch change in each frame = look y × 0.1 radians.
+- When the field of view is narrower than the default (80), the pitch change is also multiplied by
+  current ÷ default field of view.
+
+### Mouse
+
+The sensitivity is 0.0125 by default and runs from 0.01 to 0.05.
+
+| Axis | Turn in radians | At the default |
+| --- | --- | --- |
+| Yaw | counts × sensitivity × 0.0628 | 0.045 degrees a count |
+| Pitch | counts × sensitivity × 0.085 | 0.0609 degrees a count |
+
+Neither depends on the frame rate. The invert Y setting flips the pitch first.
+
+### Right stick
+
+Each part of the stick runs from −1 to 1. Each frame does these steps in order:
+
+1. With invert Y on, y is flipped.
+2. A timer counts while the stick is fully out: the square of its length is within 0.0001 of 1.
+   Otherwise the timer is 0.
+3. The stick snaps to the axes. For each axis, take the size of the other axis, at most 0.15. This
+   axis comes nearer to 0 by that amount, but not past 0. Then it is divided by 1 − that amount.
+4. With m the new length of the stick, both axes are multiplied by
+   `0.115141 m − 0.382666 m² + 2.02865 m³ − 0.754499 m⁴`. The axes are not made unit length first.
+   At full stick the factor is 1.0066.
+5. Both axes are multiplied by a growth value. It goes in a straight line with the timer, from 1 to
+   2.5 in 0.92 s. For another sensitivity, let r = default ÷ the player's sensitivity. The end value
+   is then 2.5 r, at least 1, and the time is 0.92 r seconds.
+6. Both are multiplied by the sensitivity: 0.66672 by default, and 0.4445 to 1.5556 in all.
+7. y is multiplied by 0.5625.
+8. y is multiplied by the frame time × 30. The frame time counts as at most 1/20 s.
+
+At the default sensitivity:
+
+| Full stick on one axis | At the start | After 0.92 s |
+| --- | --- | --- |
+| Yaw, degrees a second | 121 | 302 |
+| Pitch, degrees a second | 65 | 162 |
+
+Example: a half push on one axis has the factor 0.168, and the axis itself is 0.5. The product is
+0.084, so the view turns at about a twelfth of the speed of a full push.

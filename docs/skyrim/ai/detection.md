@@ -313,9 +313,27 @@ stateDiagram-v2
   next check. An engaged member is one, other than the player, that has the target as its current
   target. The times are played time ([the full
   table](../combat/detection-dialogue.md#when-a-group-drops-a-target)).
-- A group member within 4,096 units of the target receives a synthetic detection value of 100
-  with line of sight. A member below the high process level counts every group target within
-  4,096 units as detected.
+
+### Members below the High process level
+
+A group member at the High [process level](ai-process-levels.md) gives its real detection value. A
+member below it does not. For the group's best detection value of one target it counts like this:
+
+| Member | Target | Value from this member |
+| --- | --- | --- |
+| High | Any | The real detection value |
+| Below High | High | None |
+| Below High | Below High, closer than 4,096 units | 1, so detected |
+| Below High | Below High, farther away | None |
+
+A second step updates what the group knows about the target. There each member below High reports
+every group target closer than 4,096 units as seen, with value 100 and a clear line of sight. The
+level of the target does not matter in this step.
+
+Example: a bandit below High is 2,000 units from a target at High. It adds nothing to the best
+value, but in the second step it reports the target as seen.
+
+### Results of 0 or more
 
 A hostility reaction, such as starting combat, runs on every detection result of 0 or more.
 That includes 0, an event heard and not seen. A teammate further than 4,000 units from the
@@ -334,11 +352,17 @@ is true:
   counted actor has the player in its view cone with a clear line.
 - **In combat:** the target value of the sneak eye is from 1 to 99.
 
-The counted actors are the ones of the sneak eye. Becoming hidden in combat gives 2.5 uses more.
-Outside combat it gives nothing.
+The counted actors are the ones of the sneak eye.
 
-UESP "Skyrim:Leveling" gives the same two numbers and a range of "within ~45 feet". No distance test
-is known in this step. Which one is right is not confirmed in the running game.
+Becoming hidden in combat gives 2.5 uses more:
+
+- It counts at the moment the shown number of the sneak eye reaches 0 from above 0. That is when
+  "HIDDEN" appears. The player must be in combat at that moment. Outside combat it gives nothing.
+- There is no waiting time and no distance test. It can happen each time the eye closes fully.
+- Starting to sneak while already hidden gives nothing, because the shown number is then set at
+  once.
+
+UESP "Skyrim:Leveling" gives the same two numbers, and a range of "within ~45 feet".
 
 ## Condition functions
 

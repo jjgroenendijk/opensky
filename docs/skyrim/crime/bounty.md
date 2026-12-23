@@ -212,8 +212,9 @@ The count moves either way. UESP: "Regardless of whether a crime is witnessed, t
 on the menu keeps track of all your criminal activities". An unseen crime adds a count, no gold,
 and a stolen mark.
 
-Crafting uses up stolen components before honest ones. UESP says an item fully used up in crafting
-loses its stolen mark.
+Crafting uses up stolen components before honest ones. An alchemy brew does the opposite: it takes
+a stolen ingredient only when no [plain copy](../items/alchemy.md#the-order-of-a-brew) is left. UESP
+says an item fully used up in crafting loses its stolen mark.
 
 ## Assault and murder
 

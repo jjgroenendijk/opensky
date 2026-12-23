@@ -83,20 +83,7 @@ speed is a share of run speed that follows this curve, a straight line between t
 
 So a small push walks, and there is no separate walk or run step.
 
-The right stick turns the view. Each frame:
-
-1. A small push on the other axis is taken away: each axis loses up to 0.15 of the other
-   axis's push, and the rest is scaled back to 0 to 1.
-2. The push length m becomes 0.115141 m - 0.382666 m² + 2.02865 m³ - 0.754499 m⁴. This is
-   close to a cube: half a push turns at about a sixth of full speed.
-3. While the stick is pushed all the way, the speed grows in a straight line to 2.5 times over
-   0.92 s, at the default sensitivity.
-4. The result is multiplied by the sensitivity, 0.66672 by default and 0.4445 to 1.5556 in all.
-5. A full yaw turns π radians a second times that; a full pitch turns 0.5625 × 3 radians a
-   second times that.
-
-At the default sensitivity a full push turns about 121 degrees a second at first, and about 302
-after the ramp. Invert Y flips the pitch.
+The right stick turns the view ([look input](../camera/player-camera.md#look-input)).
 
 The Gameplay row `$360 Controller` turns gamepad reading on or off; off, the game reads no gamepad,
 not even in a menu. `$Vibration` turns the rumble on or off. Both take their defaults from the

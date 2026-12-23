@@ -125,16 +125,17 @@ setting holds the ranged amount. The HUD shows
 Armour. UESP "Skyrim:Armor":
 
 ```text
-pieceRating = DNAM rating + tempering
-rating = sum(pieceRating * factor) + Damage Resist
+pieceRating = ceil((DNAM rating + tempering) * (factor + ArmorPerks)), then the perk entry point
+rating = sum(pieceRating) + Damage Resist
 factor = fArmorRatingBase + (top - fArmorRatingBase) * armourSkill / 100
 top = fArmorRatingPCMax (1.4) for the player, fArmorRatingMax (2.5) for an NPC
 armour = rating * fArmorScalingFactor / 100 + fArmorBaseFactor * pieces
 ```
 
-The armour skill is Light Armor or Heavy Armor, by the piece's `BOD2` type. A clothing piece
-uses `fClothingArmorScale` as its factor and does not count as a piece. `armour` is capped at
-`fMaxArmorRating` percent (80). Arrows go through the same skill, sneak, and armour factors.
+The armour skill is Light Armor or Heavy Armor, by the piece's `BOD2` type. A clothing piece is
+skipped and does not count as a piece. The steps of one piece are on [armour
+rating](../items/inventory-equipment.md#armour-rating). `armour` is capped at `fMaxArmorRating`
+percent (80). Arrows go through the same skill, sneak, and armour factors.
 
 ### Weapon resist
 

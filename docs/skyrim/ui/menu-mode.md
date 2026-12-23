@@ -21,8 +21,8 @@ clock.
 
 Some menu movies hit test the cursor themselves: the row under it highlights, and a click picks that
 row. A click outside every row does nothing. These are the main menu, the race menu, the message
-box, and the sleep and wait, training, book, tutorial, magic, gift, crafting, text entry, and
-Creation Club menus.
+box, and the sleep and wait, training, book, tutorial, magic, gift, crafting, and Creation Club
+menus.
 
 ## World pause
 

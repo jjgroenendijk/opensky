@@ -31,16 +31,8 @@ on. A horse is an example.
 ### The armour pick
 
 Armour is picked for a teammate only, for body slots 0 to 31 in turn. The score of a held armour
-is its armour rating for this actor:
-
-```text
-skill factor = 1 + (2.5 - 1) x skill / 100
-rating = armour value with temper, skill factor, and the "ArmorPerks" actor value
-```
-
-The actor's armour rating perk entry point then changes the rating. 2.5 and 1 are
-`fArmorRatingMax` and `fArmorRatingBase`. The skill is heavy or light armour. The temper counts as
-it does for the player, and one keyword of the game's default objects doubles the temper part.
+is its [armour rating](#armour-rating) for this actor. The temper counts as it does for the player,
+and one keyword of the game's default objects doubles the temper part.
 
 - Clothing scores 0. The score to beat starts below every number, so clothing is worn when nothing
   else fits the slot.
@@ -141,6 +133,29 @@ In vanilla, 5 weapons have no `ETYP` at all, and every other one resolves.
 A spell's `ETYP` needs one difference a weapon's never did. `BothHands` and `EitherHand` name the
 same two parents. They differ only in the "use all parents" byte of `DATA`, because the player
 chooses the hand for a spell.
+
+## Armour rating
+
+The game computes the rating of each worn piece by itself:
+
+1. Take the armour value of the piece plus its tempering part.
+2. Multiply by (skill factor + the `ArmorPerks` actor value).
+3. Round up to a whole number.
+4. Apply the armour rating [perk entry point](../progression/perk-entry-points.md).
+
+Then the pieces are added together. Clothing is skipped.
+
+```text
+skill factor = fArmorRatingBase + (top - fArmorRatingBase) x skill / 100
+top = fArmorRatingPCMax (1.4) for the player, fArmorRatingMax (2.5) for others
+```
+
+`fArmorRatingBase` is 1. The skill is heavy or light armour, by the type of the piece. `ArmorPerks`
+is added to the skill factor, so a value of 0.1 adds 10 % of the piece's rating before skill. How
+the sum cuts damage is on [melee damage](../combat/melee-damage.md#skill-sneak-attacks-and-armour).
+
+Example: the player has skill 50 and `ArmorPerks` 0.1. The factor is 1.2 + 0.1 = 1.3. A piece of 26
+gives 33.8, so 34 before the perks.
 
 ## Carry weight
 
