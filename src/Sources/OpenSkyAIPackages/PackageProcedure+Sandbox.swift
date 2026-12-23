@@ -188,6 +188,9 @@ nonisolated extension PackageProcedureMachine {
     mutating func handleClock(
         _ hours: Double, feet: SIMD3<Float>?
     ) -> [PackageProcedureCommand] {
+        if kind == .wander, isBlocked {
+            return wanderAfterFailedWalk(feet: feet)
+        }
         guard kind == .sandbox, !isBlocked else { return walkAfterBlockedWait(at: hours) }
         sandbox.feet = feet ?? sandbox.feet
         let elapsed = sandbox.hours.map { max(0, hours - $0) } ?? 0

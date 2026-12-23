@@ -35,6 +35,17 @@ struct FailedWalkTests {
         #expect(AIPackageReadout.procedureStateText(for: machine).contains("moving"))
     }
 
+    @Test func aWanderOutsideItsAreaAsksForTheSameWalk() throws {
+        var machine = Self.machine(.wander)
+        let walk = try #require(machine.start().first)
+        _ = machine.handle(.movementFailed)
+        #expect(machine.handle(.clock(hours: 10, feet: .zero)) == [walk])
+        _ = machine.handle(.movementFailed)
+        #expect(machine.handle(.clock(hours: 10, feet: Self.place)).isEmpty)
+        #expect(machine.handle(.tick(PackageProcedureMachine.wanderIdleSeconds)) != [walk])
+        #expect(machine.state == .moving)
+    }
+
     @Test func anEscortAsksAgainOneSecondAfterItsLastRequest() {
         var machine = Self.machine(.escort) {
             $0.watched = Self.charge

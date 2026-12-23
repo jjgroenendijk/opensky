@@ -46,6 +46,7 @@ final class FakePackageWorld: PackageWorld {
     private(set) var scriptEvents: [PackageScriptEvent.Kind] = []
     private(set) var actions: [PackageAction] = []
     static let place = SIMD3<Float>(100, 0, 0)
+    var placeRadius: Int32 = 0
     static let patrol = [SIMD3<Float>(10, 0, 0), SIMD3<Float>(20, 0, 0)]
     var offscreenActorList: [OffscreenActor] = []
     var offscreenLoaded = false
@@ -180,7 +181,7 @@ final class FakePackageWorld: PackageWorld {
     ) -> PackagePlace? {
         guard location.kind != .nearLinkedReference else { return linkedPlace }
         return location.formID == FormID(0x700)
-            ? PackagePlace(point: Self.place, radius: 0, reference: placeReference) : nil
+            ? PackagePlace(point: Self.place, radius: placeRadius, reference: placeReference) : nil
     }
 
     func movePackageActor(_ move: PackageMove) -> PackageMoveResult {
