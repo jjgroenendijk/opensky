@@ -21,10 +21,11 @@ A package location at a reference has a radius R. The arrival test depends on th
 | Furniture (`FURN`) | max(R, `fAIFurnitureDestinationRadius`) (150) | `fFurnitureMarkerAngleTolerance` (10 degrees) |
 | Anything else | max(R, `fAIDistanceRadiusMinLocation`) | `fDefaultAngleTolerance` |
 
-The last radius is 100 units. Whether the game reads it from `fAIDistanceRadiusMinLocation` here, or
-has the number built in, is not certain.
+The last radius is 100 units. It is the default of the setting in the program: no installed plugin has
+a record for it, but a mod could add one. `Skyrim.esm` sets the 50 and the 150.
 
-The height tolerance is max(R, `fAIMinLocationHeight`). The actor has arrived when the height
+The height tolerance is max(R, `fAIMinLocationHeight`), and that setting too has its default of 100
+only in the program. The actor has arrived when the height
 difference is inside the height tolerance and the horizontal distance is inside the arrival
 radius.
 
