@@ -21,8 +21,9 @@ strength = offense / (1 − min(0.99, `DamageResist` × armour scaling / 100 + X
 - Armour scaling is the game's armour scaling factor, 0.12.
 - X is the number of armour pieces the actor wears × the game's armour base factor, 0.03. Only
   worn `ARMO` items count, an item of the clothing armour type does not, and each item counts
-  once. This is the same per-piece bonus as in the player's damage reduction. X is 0 for an actor
-  that is not a full character.
+  once. This is the same per-piece bonus as in the player's damage reduction. NPCs and the player
+  both get it. The program also has a general actor type for which X is 0, but no loaded actor of
+  that type was found in play.
 - The cap is 0.99, not the 80% maximum armour reduction of a hit.
 - Level is not used.
 
@@ -41,10 +42,14 @@ Offense is the damage per second of the actor's attacks:
   - a staff: its enchantment, counted the same way;
   - a shout: the spell of the word level the actor uses.
 - If the sum is 0 or less, the actor's unarmed damage is used. The result is cached.
-- An actor with a combat controller raises its offense to the figure of the first entry of the
-  first weapon list of its combat inventory, when that is higher. A ranged entry uses its ammo.
-  How the list is sorted is not known. The inventory also holds spells, staffs, scrolls,
-  potions, and shouts, grouped by role.
+- An actor in combat raises its offense to the figure of the first entry of its attack list, when
+  that is higher. A ranged entry uses its ammo. The attack list holds melee weapons, a bow or
+  crossbow with one entry for each kind of ammunition that fits, attack spells, staffs, scrolls, and
+  shouts, and unarmed, which is added whenever the race has an unarmed slot.
+  - The highest [combat score](equipment.md#scores) comes first. All items are scored again every
+    1 s, and also when the list is rebuilt. So the entry is the best one by score, not the one with
+    the highest damage. The strength then uses that entry's plain damage per second.
+  - With an empty list there is no such figure, and the items in the hands decide alone.
 
 Example: offense 20, `DamageResist` 100, and 5 armour pieces give 1 − min(0.99, 0.12 + 0.15) =
 0.73. With 200 `Health`, strength = 20 / 0.73 × 200 ≈ 5479.
@@ -62,14 +67,15 @@ Example: offense 20, `DamageResist` 100, and 5 armour pieces give 1 − min(0.99
 Members:
 
 - The player is computed live. Other members use their cached value.
-- A member whose controller is marked inactive is skipped.
+- A member that flees is skipped.
 - A member is added only when its strength and its offense are 0 or more.
 - The group keeps the sum of its members' strength and the average of their offense.
 
 Targets:
 
-- Dead and ignored targets are skipped.
-- A target with a combat controller uses its cached strength. Any other, the player too, is
+- Dead targets are skipped, and so are those that flee: one that flees in combat, or one outside
+  combat that runs a flee package.
+- A target in combat uses its cached strength. Any other, the player too, is
   computed live.
 - Strengths of 0 or more are added. The group keeps the sum and the average.
 
@@ -77,18 +83,36 @@ Targets:
 
 Each combatant's threat ratio = its group's member strength / its group's target strength. It is
 measured again every 5 seconds. It is set to 100 first, and computed only when the actor had a
-combat event in the last 120 seconds and its `Aggression` is not 3 (frenzied). The member sum
-takes the actor's own fresh strength and the cached strength of the others. A combatant with one
-state flag, meaning unknown, keeps its old ratio and is left out of the sums.
+[combat event](#combat-events) in the last 120 seconds and its `Aggression` is not 3 (frenzied). The
+member sum takes the actor's own fresh strength and the cached strength of the others. A combatant
+that flees keeps its old ratio and is left out of the sums. The condition function `GetThreatRatio`
+does not read the ratio: it returns 1 when the subject is Protected, else 0. No other reader was
+found.
 
-A combat event is when the actor is attacked or hit by another actor, or loses `Health` above
-0 after the difficulty multiplier. The condition function `GetThreatRatio` does not read the
-ratio: it returns 1 when the subject is Protected, else 0. No other reader was found.
+### Combat events
+
+| Happening | A combat event |
+| --- | --- |
+| A hit by a weapon, a projectile, a bash, or an explosion of another actor | Yes |
+| The same hit, blocked or with 0 damage | Yes |
+| A hit by a hostile spell | Yes |
+| Being thrown or grabbed by telekinesis | Yes |
+| A fall, poison, drowning, or damage over time | Yes, when it takes more than 0 `Health` after the difficulty multiplier |
+| Damage from its own side | Yes, there is no side test |
+| A swing that misses the actor | No |
+| The actor's own attack | No |
+| A hit from itself or from no actor | Only by the `Health` lost |
+| A hit on a dead or invulnerable actor | No |
+
+A friendly blow of the player that is [still allowed](../ai/hostility.md#friendly-fire) does not
+count as a hit, but the `Health` it takes is still an event. The time starts as "never". So until
+the first event the ratio is 100, and the 120 seconds are not counted from the start of the fight.
 
 ## Music state of a group
 
 Each group decides once whether it is a fair fight. The state starts undecided when the group is
-made, and a merged group keeps a state already decided.
+made. In a [merge](groups.md#joining-and-merging), a decided state of the incoming group replaces
+the state of the group that receives it.
 
 ```mermaid
 stateDiagram-v2
@@ -114,7 +138,7 @@ A group that targets the player:
 - It is skipped when its record of the player says unseen or lost (below).
 - If music already plays, music is wanted.
 - Otherwise S = the sum of the cached strength of the members that the player detects and that
-  have a combat controller. Music is wanted when S > 0 and P / S < 1. So music starts once the
+  are in combat. Music is wanted when S > 0 and P / S < 1. So music starts once the
   enemies the player sees are stronger than the player.
 
 A group that does not target the player, the near-combat check:

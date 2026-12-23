@@ -70,7 +70,8 @@ A follower draws its weapon, and keeps it drawn, when all of these are true:
 - it stands, so it is not in furniture.
 
 When one of them fails, the follower puts the weapon away. It keeps it when it has another reason:
-a combat target, or a package with the Weapon Drawn flag.
+a combat target, or a package with the Weapon Drawn flag. After a fight it puts the weapon away at
+its next AI update, with no wait ([after combat](../combat/search.md#after-combat)).
 
 When its right hand holds no weapon as it draws, the follower first equips the best weapon it has,
 of any type its race may use. A spell in the hand does not count as a weapon. The best one has the
