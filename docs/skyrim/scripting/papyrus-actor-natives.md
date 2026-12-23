@@ -1,11 +1,11 @@
 ---
 type: Game Behaviour
-title: Papyrus death, sneak, and combat natives
-description: When OnDying and OnDeath are sent, what the kill natives do, and what StartSneaking, StartCombat, StopCombat, and StopCombatAlarm change.
+title: Papyrus actor natives
+description: When OnDying and OnDeath are sent, what the kill natives do, what the sneak and combat natives change, and how fast PathToReference moves an actor.
 tags: [engine, papyrus, actors, combat]
 ---
 
-# Papyrus death, sneak, and combat natives
+# Papyrus actor natives
 
 "Not loaded" means that the actor has no body in the world. Where a rule names no difference, it is
 the same for the player, a loaded NPC, and an actor that is not loaded. The faction and relationship
@@ -190,3 +190,30 @@ for a combat target, and 2 for searching. Both work the same for an NPC that fig
 Example: a wolf fights a guard. `wolf.StopCombat()` ends the wolf's side. The guard still attacks,
 so the wolf starts again. `wolf.StopCombatAlarm()` also makes the guard lose the wolf, until it
 detects the wolf again.
+
+## PathToReference
+
+`Actor.PathToReference(aTarget, afWalkRunPercent)` walks an actor to a target. The speed is
+`afWalkRunPercent` times the **walk** speed of the actor's present
+[movement type](../formats/movement-types.md). 1.0 is a full walk, and 0.5 is half of a walk. The
+actor never runs, and the value is no blend of walk and run. Speeding up, slowing down, and turning
+use the rates of the race. Example: with a walk speed of 80, 0.5 gives 40 units a second.
+
+The Creation Kit wiki calls the value "a percentage of the walk/run speeds"
+([PathToReference](https://ck.uesp.net/wiki/PathToReference_-_Actor)). That the actor never runs is
+not confirmed in the running game.
+
+| Case | Result |
+| --- | --- |
+| Below 0 or above 1 | Returns false. The script log says "Could not build path" |
+| Exactly 0 | Accepted, but the speed is 0, so the actor most likely never arrives |
+| `None` as the target | Returns false. The script log says "Destination is none, cannot path to none" |
+
+**The feet.** The game sends the speed to the animation graph. The
+[speed data](../formats/speed-data.md) of the install lists the real speed of each blend value, for
+each state and direction. The game finds the blend value whose real speed is the wanted one, in a
+straight line between two entries. Above the last entry, or with no data, it sends the wanted speed
+unchanged.
+
+- An actor with one gait most likely still moves at the wanted speed, so its feet can slide.
+- With a graph that has no speed input, the value is ignored, and most likely the actor still moves.
