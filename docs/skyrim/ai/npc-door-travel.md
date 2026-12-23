@@ -82,6 +82,11 @@ A Travel without the "Ride Horse if possible?" option takes the rider off the mo
 levels that is instant and takes no extra update. So only a Travel with the option, or a Sandbox,
 meets the riding test. What happens to the mount when its rider is moved is not known.
 
+[WARNING] What a mounted NPC does at a load door of its route is not settled. One NPC that had just
+been on a horse was made to use an inn door with the console's `activate`. It arrived inside on
+foot, and the horse stayed outside. Whether it still sat on the horse at that moment is not certain,
+and an NPC that rides up to a door by its own package was not tested.
+
 ## At the door
 
 Each door on the route becomes an activate step for the path follower. When the actor reaches the
