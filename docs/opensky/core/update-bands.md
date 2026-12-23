@@ -9,8 +9,8 @@ tags: [engine, performance, actors, rendering]
 # Update bands
 
 Work for an object far from the camera runs less often than work for a near one. One rule, the
-update bands, sets how often for every system that uses it, so a far actor moves, looks, and smokes
-at the same reduced rate.
+update bands, sets how often for every system that uses it, so a far actor moves, looks, and
+smokes at the same reduced rate.
 
 The bands and their rates are OpenSky's choice. The game's process levels are on
 [AI process levels](../../skyrim/ai/ai-process-levels.md#procedures-by-level).
@@ -25,7 +25,9 @@ The bands and their rates are OpenSky's choice. The game's process levels are on
 | `distant` | further | 5 times a second |
 
 The distances are those of the [actor graphs](../animation/actor-graphs.md#stepping). A graph
-stops past 6,144 units, where other work keeps the `distant` band.
+stops past 6,144 units, where other work keeps the `distant` band. The graph of an actor in the
+air never stops: past that distance it runs 4 times a second, as in the game ([dragon
+flight](../../skyrim/world/dragon-flight.md#far-away)).
 
 ## Keeping the time
 

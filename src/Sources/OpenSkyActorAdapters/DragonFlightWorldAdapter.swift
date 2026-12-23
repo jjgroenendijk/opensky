@@ -219,6 +219,10 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
         game.scripts.bridge?.killActor(actor, killer: .player)
     }
 
+    public func flightGraphIsStarting(_ actor: ReferenceKey) -> Bool {
+        game.actorGraphs.isStarting(actor)
+    }
+
     public func raiseFlightEvent(_ name: String, on actor: ReferenceKey) {
         game.actorGraphs.raise(name, on: actor)
     }

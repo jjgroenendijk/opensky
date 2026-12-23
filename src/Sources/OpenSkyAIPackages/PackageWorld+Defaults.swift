@@ -28,6 +28,12 @@ extension PackageWorld {
         nil
     }
 
+    public func packageSkyMarkers(
+        from _: Package.Target, actor _: ReferenceKey, aliasQuest _: FormID?
+    ) -> [SkyMarker] {
+        []
+    }
+
     public func packageSeat(
         in _: ReferenceKey, actor _: ReferenceKey, animation _: UInt16
     ) -> PackageSeat? {

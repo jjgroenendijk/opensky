@@ -12,6 +12,8 @@ public protocol ActorGraphPort: AnyObject {
     func instance(of actor: ReferenceKey) -> BehaviorGraphInstance?
     func movementStateName(of actor: ReferenceKey) -> String?
     func pose(of actor: ReferenceKey) -> SkinnedPoseBuffer?
+    /// The actor runs no graph yet, and nothing says that it cannot.
+    func isStarting(_ actor: ReferenceKey) -> Bool
     @discardableResult func raise(_ event: String, on actor: ReferenceKey) -> Bool
     /// Whether a transition started on the event since `raise` sent it; nil until the
     /// actor's graph has updated since then.

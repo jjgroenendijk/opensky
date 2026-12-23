@@ -232,6 +232,7 @@ extension PackageProcedureInputs {
         let flags = (2 ... 5).map { (number(at: $0) ?? 0) != 0 }
         let walk = target(at: 0).flatMap(resolver.patrolPath(from:)) ?? []
         var result = Self.patrolSetup(base, walk: walk, flags: flags, start: start)
+        result.setup.skyMarkers = target(at: 0).map(resolver.skyMarkers(from:)) ?? []
         result.setup.radius = max(0, number(at: 1) ?? 0)
         return result
     }
@@ -312,6 +313,7 @@ extension PackageProcedureInputs {
             }
             let walk = target.flatMap(resolver.patrolPath(from:)) ?? []
             result = Self.patrolSetup(result, walk: walk, flags: flags, start: start)
+            result.setup.skyMarkers = target.map(resolver.skyMarkers(from:)) ?? []
             result.setup.walks = true
         }
         return result

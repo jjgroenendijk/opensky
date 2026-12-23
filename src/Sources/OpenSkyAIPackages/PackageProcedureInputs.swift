@@ -20,6 +20,8 @@ protocol PackageInputResolving {
     /// A named reference as an entry of an object list.
     func find(of reference: ReferenceKey) -> PackageFind
     func patrolPath(from start: Package.Target) -> [SIMD3<Float>]?
+    /// The Sky Markers among the points of `patrolPath`.
+    func skyMarkers(from start: Package.Target) -> [SkyMarker]
     func seat(in furniture: ReferenceKey, animation: UInt16) -> PackageSeat?
     /// Whether the actor already sits in `seat`, so a sit there needs no walk.
     func sitsIn(_ seat: PackageSeat) -> Bool
@@ -40,6 +42,10 @@ extension PackageInputResolving {
 
     func sitsIn(_: PackageSeat) -> Bool {
         false
+    }
+
+    func skyMarkers(from _: Package.Target) -> [SkyMarker] {
+        []
     }
 }
 

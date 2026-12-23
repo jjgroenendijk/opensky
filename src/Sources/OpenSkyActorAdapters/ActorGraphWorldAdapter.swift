@@ -130,10 +130,12 @@ extension ActorGraphWorldAdapter {
                     !actor.isDead || game.ragdoll.isRising(actor.key),
                     let (graph, scale) = graph(of: actor.key), let path = graph.path
                 else { return nil }
-                return ActorGraphCandidate(
+                var candidate = ActorGraphCandidate(
                     key: actor.key, projectPath: path, feet: actor.feet,
                     rotationZ: actor.heading, weight: graph.weight, scale: scale
                 )
+                candidate.isFlying = game.dragonFlight.phase(of: actor.key).isFlying
+                return candidate
             }
         }
 

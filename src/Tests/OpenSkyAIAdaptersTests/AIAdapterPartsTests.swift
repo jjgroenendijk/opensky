@@ -166,6 +166,8 @@ struct AIAdapterPartsTests {
             .packagePlace(of: location, actor: Self.actor, aliasQuest: nil) == nil)
         #expect(adapter.worlds
             .packagePatrolPath(from: target, actor: Self.actor, aliasQuest: nil) == nil)
+        #expect(adapter.worlds
+            .packageSkyMarkers(from: target, actor: Self.actor, aliasQuest: nil).isEmpty)
         #expect(adapter.worlds.packageReference(target, actor: Self.actor, aliasQuest: nil) == nil)
         #expect(!adapter.worlds.isWithin(location, actor: Self.actor))
         #expect(adapter.worlds.packageAliasStacks().isEmpty)

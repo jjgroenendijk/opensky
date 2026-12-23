@@ -112,6 +112,35 @@ struct PlacedRecordLookupTests {
         #expect(lookup.placedSpace(of: .player) == nil)
     }
 
+    /// A chain of links gives every point, and the Sky Markers with their walk yaw.
+    @Test
+    func aLinkedChainNamesItsSkyMarkers() throws {
+        func fields(_ height: Float, link: UInt32?) -> Data {
+            var placement = Data()
+            for value in [0, 0, height, 0, 0, Float.pi / 2] {
+                placement.appendFloat32(value)
+            }
+            return ESMFixture.field("NAME", ESMFixture.u32(0x34))
+                + (link.map { ESMFixture.field("XLKR", ESMFixture.u32($0)) } ?? Data())
+                + ESMFixture.field("DATA", placement)
+        }
+        let refs = ESMFixture.record(
+            "REFR", formID: 0x210, flags: 0x2000, data: fields(900, link: 0x211)
+        ) + ESMFixture.record("REFR", formID: 0x211, data: fields(100, link: nil))
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup(
+                "CELL", contents: fixtures.interiorCellGroup(formID: 0x1234, refs: refs)
+            )
+        )
+        let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
+            plugins: [("Skyrim.esm", plugin)]
+        ))
+        let start = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x210)
+        #expect(lookup.linkedChain(from: start) == [SIMD3(0, 0, 900), SIMD3(0, 0, 100)])
+        #expect(lookup.linkedSkyMarkers(from: start)
+            == [SkyMarker(point: SIMD3(0, 0, 900), yaw: 0)])
+    }
+
     /// An activator's `KNAM` is the keyword an actor needs to set off its trigger.
     @Test
     func anActivatorNamesItsTriggerKeyword() throws {

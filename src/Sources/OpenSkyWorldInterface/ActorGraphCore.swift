@@ -26,9 +26,15 @@ nonisolated public struct ActorGraphCutoff: Equatable, Sendable {
         self.maximumDistance = max(self.fullRateDistance, maximumDistance)
     }
 
+    /// Seconds between steps of a flyer past `maximumDistance`: its graph moves it, so it
+    /// never stops (docs/skyrim/world/dragon-flight.md#far-away).
+    public static let farFlyerStepInterval: Float = 0.25
+
     /// Zero steps every frame. Nil does not step.
-    public func stepInterval(atDistance distance: Float) -> Float? {
-        guard distance <= maximumDistance else { return nil }
+    public func stepInterval(atDistance distance: Float, isFlying: Bool = false) -> Float? {
+        guard distance <= maximumDistance else {
+            return isFlying ? Self.farFlyerStepInterval : nil
+        }
         return bands.band(atDistance: distance).interval
     }
 

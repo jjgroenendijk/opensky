@@ -198,6 +198,14 @@ final class FakePackageWorld: PackageWorld {
         Self.patrol
     }
 
+    var skyMarkers: [SkyMarker] = []
+
+    func packageSkyMarkers(
+        from _: Package.Target, actor _: ReferenceKey, aliasQuest _: FormID?
+    ) -> [SkyMarker] {
+        skyMarkers
+    }
+
     func packageAction(_ action: PackageAction, actor _: ReferenceKey) -> PackageActionResult {
         actions.append(action)
         return .done

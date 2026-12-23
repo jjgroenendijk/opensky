@@ -56,6 +56,11 @@ extension ActorGraphCoordinator {
         return true
     }
 
+    /// True as well for an actor this coordinator has not seen yet.
+    public func isStarting(_ actor: ReferenceKey) -> Bool {
+        isEnabled && running[actor] == nil && !graphless.contains(actor)
+    }
+
     public func handled(_ event: String, on actor: ReferenceKey) -> Bool? {
         guard let entry = running[actor] else { return false }
         guard !entry.afterStop.contains(event) else { return nil }
