@@ -52,8 +52,8 @@ extension StorySocialSearchAdapter {
         questReferences.questReferenceSearch()
     }
 
-    public func createQuestReference(_ base: FormID, at anchor: ReferenceKey) -> ReferenceKey? {
-        questReferences.createQuestReference(base, at: anchor)
+    public func createQuestReference(_ creation: QuestAliasCreation) -> ReferenceKey? {
+        questReferences.createQuestReference(creation)
     }
 
     /// The quest reference search and spawn, which read the streamer and the world state.
@@ -87,19 +87,22 @@ extension StorySocialSearchAdapter.QuestReferences {
         }
     }
 
-    /// A new reference of `base` where `anchor` stands, loaded or not. It is a spawn, so
-    /// the save keeps it and a cell build places it like a dropped item or an actor.
-    func createQuestReference(_ base: FormID, at anchor: ReferenceKey) -> ReferenceKey? {
+    /// A new reference where the anchor of `creation` stands, loaded or not. It is a spawn,
+    /// so the save keeps it and a cell build places it like a dropped item or an actor.
+    func createQuestReference(_ creation: QuestAliasCreation) -> ReferenceKey? {
         guard
-            let placement = game.scripts.bridge?.placement(of: anchor),
-            let location = placement.location
+            let bridge = game.scripts.bridge,
+            let base = bridge.referenceKey(forFormID: creation.base),
+            let key = bridge.spawnReference(of: base, at: creation.anchor)
         else { return nil }
-        let spawn = ReferenceSpawnState(
-            base: base, location: location, worldspace: placement.worldspace,
-            placement: placement.state.transform.placement
-        )
-        let key = game.worldState.allocateGeneratedKey()
-        game.worldState.set(spawn, for: key, in: location)
+        let store = game.worldState
+        if
+            let level = creation.levelModifier,
+            var spawn = store.component(ReferenceSpawnState.self, for: key)
+        {
+            spawn.levelModifier = level
+            store.set(spawn, for: key, in: spawn.location)
+        }
         return key
     }
 }

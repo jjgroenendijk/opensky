@@ -41,16 +41,16 @@ nonisolated public struct LocationEnableLists: Equatable, Sendable {
         }
     }
 
-    /// Whether a reference that is not loaded counts as disabled. The parent rule
+    /// Whether a reference that is not in memory counts as disabled. The parent rule
     /// comes first, then the saved state, then the initially disabled list
     /// (docs/skyrim/quests/alias-search.md#dead-and-disabled-outside-the-loaded-area).
     public func isDisabled(
         _ reference: ReferenceKey,
-        loadedParentIsDisabled: (ReferenceKey) -> Bool?,
+        parentIsDisabled: (ReferenceKey) -> Bool?,
         savedIsEnabled: (ReferenceKey) -> Bool?
     ) -> Bool {
         if let parent = parents[reference] {
-            guard let disabled = loadedParentIsDisabled(parent.reference) else { return false }
+            guard let disabled = parentIsDisabled(parent.reference) else { return false }
             return disabled != parent.isOpposite
         }
         if let enabled = savedIsEnabled(reference) {

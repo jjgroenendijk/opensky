@@ -36,6 +36,31 @@ nonisolated enum OpenSkySaveSpawnDecoder: Sendable {
         return entries
     }
 
+    static func decodeLevels(_ payload: Data) throws -> [ReferenceKey: Int32] {
+        var reader = SaveReader(payload)
+        let count = try reader.uint32("SPLV entry count")
+        try SaveCountCheck.validate(
+            count: count, minimumElementSize: OpenSkySaveFormat.minimumSpawnLevelSize,
+            remaining: reader.bytesRemaining, chunk: OpenSkySaveFormat.ChunkTag.spawnLevels
+        )
+        var levels: [ReferenceKey: Int32] = [:]
+        for _ in 0 ..< count {
+            let key = try OpenSkySaveEntryDecoder.decodeKey(&reader)
+            levels[key] = try Int32(bitPattern: reader.uint32("SPLV level"))
+        }
+        return levels
+    }
+
+    static func applying(
+        _ levels: [ReferenceKey: Int32], to spawns: [SaveSpawnEntry]
+    ) -> [SaveSpawnEntry] {
+        spawns.map { entry in
+            var entry = entry
+            entry.spawn.levelModifier = levels[entry.key]
+            return entry
+        }
+    }
+
     // MARK: - Private
 
     /// An entry whose cell tag says "absent" is rejected rather than defaulted:

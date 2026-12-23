@@ -232,7 +232,9 @@ struct StoryWorldTests {
     }
 
     @Test func aQuestReferenceNeedsAPlacedAnchor() {
-        #expect(adapter.createQuestReference(FormID(0x40), at: Self.actor) == nil)
+        #expect(adapter.createQuestReference(
+            QuestAliasCreation(aliasID: 0, base: FormID(0x40), anchor: Self.actor)
+        ) == nil)
         #expect(host.fakeWorldState.allocateGeneratedKeyCallCount == 0)
     }
 }

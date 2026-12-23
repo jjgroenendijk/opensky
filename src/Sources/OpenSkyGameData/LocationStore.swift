@@ -21,6 +21,15 @@ nonisolated public struct LocationStore: Sendable {
     /// location that names an actor wins. A base the lists miss, such as `Ralof`,
     /// falls back to its one persistent placed actor.
     public let uniqueActorReferences: [ReferenceKey: ReferenceKey]
+    /// Each NPC base's one persistent placed actor, which is always in memory.
+    public let persistentActorReferences: [ReferenceKey: ReferenceKey]
+    /// Each base's first entry in the `LCUN` and `ACUN` lists in data order, without the
+    /// actors that `RCUN` takes out.
+    public let listedUniqueActorReferences: [ReferenceKey: ReferenceKey]
+    /// The same entries as stand-in records, one per reference.
+    public let listedUniqueActors: [ListedUniqueActor]
+    /// Every location in data order.
+    public let orderedLocations: [ResolvedFormID]
     /// Each unique actor reference's editor location, from the same lists
     /// (docs/skyrim/formats/locations.md#editor-location).
     public let editorLocations: [ReferenceKey: ResolvedFormID]
@@ -32,9 +41,6 @@ nonisolated public struct LocationStore: Sendable {
     let bossLocations: [ReferenceKey: [ResolvedFormID]]
     /// `DOBJ` `KWDO`: a location with this keyword plays the cleared music.
     public let clearableKeyword: ResolvedFormID?
-    /// Each location's descendants through `PNAM`, itself included, nearest generation
-    /// first and FormID order within one, built once at load.
-    let descendants: [LocationIdentity: [ResolvedFormID]]
 
     /// What the `LCID`, `ACID`, `LCEP`, and `ACEP` lists say about references, which
     /// answers "disabled" for a reference that is not loaded.
@@ -59,7 +65,8 @@ nonisolated public struct LocationStore: Sendable {
     public init(index: RecordIndex, persistentPlacements: [PersistentPlacement] = []) {
         self.index = index
         self.persistentPlacements = persistentPlacements
-        let persistentActors = PersistentActorIndex.singleReferences(in: persistentPlacements)
+        persistentActorReferences = PersistentActorIndex
+            .singleReferences(in: persistentPlacements)
         keywordStore = KeywordStore(index: index)
         table = ResolvedRecordTable(
             index: index,
@@ -69,7 +76,16 @@ nonisolated public struct LocationStore: Sendable {
             resolve: { ResolvedLocation(id: $0, location: $1, sourcePlugin: $2) }
         )
         let listed = Self.uniqueActors(in: table.values.values, index: index)
-        uniqueActorReferences = persistentActors.merging(listed.references) { _, listed in listed }
+        uniqueActorReferences = persistentActorReferences
+            .merging(listed.references) { _, listed in listed }
+        let known = table
+        let ordered = index.orderedRecordIDs(of: ["LCTN"]).filter { known.value($0) != nil }
+        orderedLocations = ordered
+        let entries = ListedUniqueActor.all(in: ordered.compactMap(known.value), index: index)
+        listedUniqueActors = entries
+        listedUniqueActorReferences = Dictionary(
+            entries.map { ($0.base, $0.reference) }, uniquingKeysWith: { first, _ in first }
+        )
         editorLocations = listed.locations
         referenceTypes = Self.referenceTypes(in: table.values.values, index: index)
         listedEnableStates = LocationEnableLists(locations: table.values.values, index: index)
@@ -79,7 +95,6 @@ nonisolated public struct LocationStore: Sendable {
         bossLocations = Self.locations(
             listing: bossType, in: table.values.values, index: index
         )
-        descendants = Self.descendants(in: table, index: index)
         worldspaceLocations = Self.worldspaceLocations(index: index)
         worldspaceCellRanges = WorldspaceCellRanges(index: index)
     }
@@ -273,6 +288,13 @@ nonisolated public struct LocationStore: Sendable {
             let parent = resolved.location.parent
         else { return nil }
         return resolvedID(parent, fromPlugin: resolved.sourcePlugin)
+    }
+
+    /// `locationID` or its nearest parent that carries `keyword` itself.
+    public func nearestLocation(
+        from locationID: ResolvedFormID, carrying keyword: ResolvedFormID
+    ) -> ResolvedFormID? {
+        firstAncestor(of: locationID, carrying: keyword)
     }
 
     private func firstAncestor(

@@ -42,6 +42,8 @@ nonisolated extension OpenSkySaveFormat {
     /// A real entry carries a generated key and may name an exterior cell, both
     /// of which are longer, so this is a lower bound rather than the size.
     static let minimumSpawnEntrySize = 48
+    /// `SPLV` entry: the smallest key (7) and the level (4).
+    static let minimumSpawnLevelSize = 11
     /// Smallest number of bytes a single `PTMR` entry can occupy: a plugin key
     /// with an empty name (1 + 2 + 4), an empty script name (2), the slot byte
     /// (1) and the two `Float64` bit patterns (8 + 8). Nothing in the entry is

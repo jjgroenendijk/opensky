@@ -31,6 +31,8 @@ nonisolated public struct ReferenceSpawnState: WorldStateComponent, Sendable {
     /// How many of `base` the pile holds, mirroring REFR XCNT. Always at least
     /// one: a spawned reference that places nothing should not exist.
     public let count: Int32
+    /// The difficulty a leveled actor rolls with, as `XLCM` gives a placed one.
+    public var levelModifier: Int32?
 
     public static var componentKind: WorldStateComponentKind {
         .spawn

@@ -27,7 +27,8 @@ nonisolated public struct QuestAliasSearchScope: Sendable {
 
     public init(
         search: QuestReferenceSearch, questKey: ReferenceKey, quests: QuestStore,
-        otherTables: [ReferenceKey: QuestAliasState], translation: FormIDTranslation?
+        otherTables: [ReferenceKey: QuestAliasState], translation: FormIDTranslation?,
+        ignoresReserved: Bool = false
     ) {
         self.search = search
         self.questKey = questKey
@@ -36,7 +37,7 @@ nonisolated public struct QuestAliasSearchScope: Sendable {
         self.translation = translation
         var references: Set<ReferenceKey> = []
         var locations: Set<ResolvedFormID> = []
-        for (key, table) in otherTables where key != questKey {
+        for (key, table) in otherTables where key != questKey && !ignoresReserved {
             guard let quest = quests.quest(key: key) else { continue }
             let reserves = { (aliasID: UInt32) in
                 quest.alias(id: aliasID)?.flags.contains(.reservesReference) == true
@@ -59,6 +60,13 @@ nonisolated public struct QuestAliasSearchScope: Sendable {
         }
         return !testsCleared || alias.flags.contains(.allowCleared)
             || !search.clears(location)
+    }
+
+    /// The same scope over another part of the world.
+    func searching(_ search: QuestReferenceSearch) -> Self {
+        var scope = self
+        scope.search = search
+        return scope
     }
 
     func match(_ alias: Quest.Alias, quest: FormID, filled: QuestAliasState) -> QuestAliasMatch {
@@ -88,6 +96,9 @@ nonisolated struct QuestAliasMatch {
         var evaluator = evaluator()
         let flags = alias.flags
         return candidates.filter { candidate in
+            if candidate == .player || search.deletes(candidate) {
+                return false
+            }
             if !flags.contains(.allowDead), search.countsAsDead(candidate) {
                 return false
             }
@@ -112,6 +123,13 @@ nonisolated struct QuestAliasMatch {
         return conditionsPass(on: candidate, with: &evaluator)
     }
 
+    /// The conditions with a stand-in object in `location` as subject.
+    func conditionsPass(in location: ResolvedFormID) -> Bool {
+        var evaluator = evaluator()
+        evaluator.context.data.standInLocation = location
+        return conditionsPass(on: ConditionDataResolution.standIn, with: &evaluator)
+    }
+
     private func conditionsPass(
         on candidate: ReferenceKey, with evaluator: inout ConditionEvaluator
     ) -> Bool {
@@ -130,21 +148,16 @@ nonisolated struct QuestAliasMatch {
         return ConditionEvaluator(context: context)
     }
 
-    /// "Closest" takes the nearest to the player, the first found on a tie; otherwise a
-    /// uniform random match. `outside` places the matches the loaded area does not hold.
-    func choose(
-        from matches: [ReferenceKey],
-        outside: QuestReferenceSearch? = nil
+    /// The match nearest to the player, the first found on a tie. `outside` places the
+    /// matches the loaded area does not hold.
+    func closest(
+        of matches: [ReferenceKey], outside: QuestReferenceSearch? = nil
     ) -> ReferenceKey? {
-        guard !matches.isEmpty else { return nil }
-        if alias.flags.contains(.matchClosest), let origin = search.origin {
-            let distance = { (key: ReferenceKey) -> Float in
-                (search.position(of: key) ?? outside?.position(of: key))
-                    .map { simd_distance($0, origin) } ?? .infinity
-            }
-            return matches.min { distance($0) < distance($1) }
+        guard let origin = search.origin else { return matches.first }
+        let distance = { (key: ReferenceKey) -> Float in
+            (search.position(of: key) ?? outside?.position(of: key))
+                .map { simd_distance($0, origin) } ?? .infinity
         }
-        var random = search.context.random
-        return matches[Int(random.next() % UInt64(matches.count))]
+        return matches.min { distance($0) < distance($1) }
     }
 }

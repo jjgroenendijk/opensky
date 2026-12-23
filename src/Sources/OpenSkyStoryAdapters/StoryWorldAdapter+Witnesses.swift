@@ -82,8 +82,16 @@ extension StoryWorldAdapter {
         socialSearch.questReferenceSearch()
     }
 
-    public func createQuestReference(_ base: FormID, at anchor: ReferenceKey) -> ReferenceKey? {
-        socialSearch.createQuestReference(base, at: anchor)
+    /// "Create in" then moves the new item into the container or actor it stands at. A
+    /// reference that no inventory takes stays placed there.
+    public func createQuestReference(_ creation: QuestAliasCreation) -> ReferenceKey? {
+        guard let key = socialSearch.createQuestReference(creation) else { return nil }
+        if creation.isInsideAnchor {
+            _ = game.inventory.scriptItems.scriptAdd(
+                .reference(key), count: 1, to: creation.anchor
+            )
+        }
+        return key
     }
 
     public func lineDuration(of info: TopicInfo, speaker: ReferenceKey) -> Float? {
@@ -195,9 +203,9 @@ extension StoryWorldAdapter {
         /// The bases whose dead count is not 0. A `Reset` of a living unique actor makes it
         /// -1, which counts too (docs/skyrim/quests/alias-search.md).
         static func deadBases(
-            in store: WorldStateStore, base: (ReferenceKey) -> FormID?
-        ) -> Set<FormID> {
-            var counts: [FormID: Int] = [:]
+            in store: WorldStateStore, base: (ReferenceKey) -> ReferenceKey?
+        ) -> Set<ReferenceKey> {
+            var counts: [ReferenceKey: Int] = [:]
             for key in store.sortedDirtyKeys() {
                 let isDead = store.component(ActorDeathState.self, for: key)?.isDead == true
                 let change = store.component(ScriptedReferenceState.self, for: key)?
@@ -231,6 +239,7 @@ extension StoryWorldAdapter {
                     ?? RuntimeReferenceIndex(persistent: $0.persistentPlacements)
             }
             let worlds = locations.map(StoryWorldAdapter.persistentWorlds(of:)) ?? [:]
+            let outside = locations.map(OutsideMemory.init(locations:))
             let searchedOutside = SearchedOutside()
             runtime.referenceSearch = { [weak owner] in
                 var search = owner?.questReferenceSearch()
@@ -249,15 +258,19 @@ extension StoryWorldAdapter {
                     owner?.game.scripts.bridge?.isClearedThisHour(location)
                         ?? StoryWorldAdapter.isCleared(location, in: store)
                 }
-                if owner != nil, let persistent {
+                search?.rolledObject = { owner?.firstRoll(of: $0) }
+                if let outside {
                     search?.savedDead = StoryWorldAdapter.savedDead(in: store)
                     search?.deadBases = StoryWorldAdapter.SceneAndDeathReads
-                        .deadBases(in: store) { persistent[$0]?.placedActor?.base }
+                        .deadBases(in: store) { outside.actorBases[$0] }
+                    search?.listedActors = outside.listedActors
+                    search?.listedActorBases = outside.actorBases
+                    search?.locationOutside = outside.location(of:)
                 }
                 return search
             }
-            runtime.referenceCreator = { [weak owner] base, anchor in
-                owner?.createQuestReference(base, at: anchor)
+            runtime.referenceCreator = { [weak owner] creation in
+                owner?.createQuestReference(creation)
             }
             runtime.aliasDataChanged = { [weak owner] changes in
                 owner?.giveAliasData(changes)

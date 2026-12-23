@@ -43,6 +43,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         /// Spawned references, such as dropped items. A chunk for the same reason as
         /// `INVN`.
         static let spawnedReferences = "SPWN"
+        /// The leveled difficulty of each spawned actor that has one.
+        static let spawnLevels = "SPLV"
         /// Quest runtime state: running, stage and objective deviations per quest.
         static let questStates = "QSTS"
         /// Filled quest aliases per quest. A sibling of `QSTS`: its entries have no

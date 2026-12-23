@@ -42,6 +42,7 @@ public protocol StoryWorldHost: AnyObject, SendableMetatype {
     var packages: any PackagePort { get }
     var runtimeState: any RuntimeStatePort { get }
     var scripts: any ScriptPort { get }
+    var worldState: any WorldStateStorePort { get }
 }
 
 /// Every host a `StoryWorldAdapter` part reads, all one object.

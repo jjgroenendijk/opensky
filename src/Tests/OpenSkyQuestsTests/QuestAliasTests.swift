@@ -205,31 +205,16 @@ struct QuestAliasTests {
         #expect(try quests.state(of: quest).isRunning)
     }
 
-    /// "Normally, the game will not fill two aliases on the same quest with the
-    /// same reference", and the flag that lifts it is checked on the second.
-    @Test func oneReferenceFillsTwoAliasesOnlyWithAllowReuse() throws {
-        let store = WorldStateStore()
-        let refused = try runtime(
-            store,
+    /// The reuse rule covers only the fill types that pick from a list
+    /// (docs/skyrim/quests/alias-fills.md#the-reuse-rule).
+    @Test func aSpecificReferenceFillsTwoAliasesWithoutAllowReuse() throws {
+        let quests = try runtime(
+            WorldStateStore(),
             aliases: forced(id: 0, name: "First", reference: arniel)
-                + forced(id: 1, name: "Second", reference: arniel, flags: 0x02)
+                + forced(id: 1, name: "Second", reference: arniel)
         )
-        try refused.startQuest(quest)
-        #expect(try refused.aliasState(of: quest).count == 1)
-        // Refusing the fill never refuses the start: thirteen vanilla quests
-        // reuse a reference without the flag, so `QuestAliasFiller` counts the
-        // refusal instead of blocking them.
-        #expect(try refused.state(of: quest).isRunning)
-
-        let allowed = try QuestRuntime(
-            store: WorldStateStore(),
-            quests: self.store(
-                aliases: forced(id: 0, name: "First", reference: arniel)
-                    + forced(id: 1, name: "Second", reference: arniel, flags: 0x08)
-            )
-        )
-        try allowed.startQuest(quest)
-        #expect(try allowed.aliasState(of: quest).count == 2)
+        try quests.startQuest(quest)
+        #expect(try quests.aliasState(of: quest).count == 2)
     }
 
     // MARK: - Lifetime
@@ -358,7 +343,7 @@ extension QuestAliasTests {
 
         #expect(result.state.reference(forAlias: 0) == key(0x0702))
         #expect(result.state.reference(forAlias: 1) == nil)
-        #expect(result.skipped.counts[.unresolvedReference] == 1)
-        #expect(result.canStartQuest)
+        #expect(result.skipped.counts[.noMatch] == 1)
+        #expect(result.unfilledRequired == [1])
     }
 }

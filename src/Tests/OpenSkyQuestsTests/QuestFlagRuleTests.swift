@@ -187,7 +187,7 @@ struct QuestFlagRuleTests {
     @Test func anInitiallyDisabledAliasDisablesWhatItCreates() throws {
         let store = WorldStateStore()
         var quests = try runtime(store, aliasFlags: 0x8000)
-        quests.referenceCreator = { _, _ in .generated(7) }
+        quests.referenceCreator = { _ in .generated(7) }
         try quests.startQuest(quest)
         #expect(store.component(ReferenceEnableState.self, for: .generated(7)) == .disabled)
     }
@@ -195,7 +195,7 @@ struct QuestFlagRuleTests {
     @Test func aCreatedReferenceStaysEnabledWithoutTheFlag() throws {
         let store = WorldStateStore()
         var quests = try runtime(store)
-        quests.referenceCreator = { _, _ in .generated(7) }
+        quests.referenceCreator = { _ in .generated(7) }
         try quests.startQuest(quest)
         #expect(store.component(ReferenceEnableState.self, for: .generated(7)) == nil)
     }
