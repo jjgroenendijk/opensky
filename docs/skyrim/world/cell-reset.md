@@ -146,6 +146,8 @@ only moves. Its body fades too.
 
 ## Scripts
 
-A reset reference's scripts start again with fresh variables. `OnInit` runs again, then
-`OnReset` (<https://ck.uesp.net/wiki/OnReset_-_ObjectReference>). The wiki says the order of
-`OnReset` and `OnCellLoad` is undefined.
+A reset reference's scripts start again with fresh variables. `OnInit` runs again, then `OnReset`
+(<https://ck.uesp.net/wiki/OnReset_-_ObjectReference>). The wiki says the order of `OnReset` and
+`OnCellLoad` is undefined. The reset of a script waits until no function holds its lock. A waiting
+call gives up the lock, so the reset can happen [during the
+wait](../scripting/script-lifetime.md#a-waiting-call).

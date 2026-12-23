@@ -80,22 +80,24 @@ message is written.
 
 ## Which reference comes back
 
-When an item is picked up, its reference is kept only when it is persistent (record flag `0x400`): the
-plugin says so, an alias or a script holds it, or it came out of an inventory before. A drop always
-makes the reference persistent. A drop of such a copy brings the same reference back at the new place.
-In all other cases the drop makes a new reference.
+When an item is picked up, its reference is kept only when it is persistent (record flag `0x400`):
+the plugin says so, an alias or a script variable holds it, an update timer runs on it, or it came
+out of an inventory before. A script on the item alone does not keep it: [the script moves to the
+item](../scripting/script-lifetime.md#a-scripted-item). A drop always makes the reference
+persistent. A drop of such a copy brings the same reference back at the new place. In all other
+cases the drop makes a new reference.
 
-Example: a plain sword on a table is a new reference after its first pick-up and drop. After that, the
-next pick-up and drop keep the reference.
+Example: a plain sword on a table is a new reference after its first pick-up and drop. After that,
+the next pick-up and drop keep the reference.
 
-Both ways the copy takes its owner, health, charge, enchantment, poison, custom name, soul, remaining
-light time, alias data, count, and scale. Ammunition and staves come back at normal size. The lock and
-the parent links are lost. Health (`XHLP`) is a quality factor, 1 without data. Above 1 the item is
-tempered. It has no link with destruction damage, which an inventory does not keep.
+Both ways the copy takes its owner, health, charge, enchantment, poison, custom name, soul,
+remaining light time, alias data, count, and scale. Ammunition and staves come back at normal size.
+The lock and the parent links are lost. Health (`XHLP`) is a quality factor, 1 without data. Above 1
+the item is tempered. It has no link with destruction damage, which an inventory does not keep.
 
 The copy's owner goes with it. A copy without an owner gets the dropper's base record as its owner
-when the dropper trespasses in an owned cell, or when the dropper is a person whose sex gives the item
-another [world model](../formats/armor.md).
+when the dropper trespasses in an owned cell, or when the dropper is a person whose sex gives the
+item another [world model](../formats/armor.md).
 
 ## A drop by any other holder
 
