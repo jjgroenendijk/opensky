@@ -58,7 +58,7 @@ The operator is byte 0 shifted right by five.
 | 3 | greater than or equal to |
 | 4 | less than |
 | 5 | less than or equal to |
-| 6, 7 | undefined |
+| 6, 7 | always true ([comparing](../scripting/conditions.md#comparing-one-condition)) |
 
 The low 5 bits are flags:
 
