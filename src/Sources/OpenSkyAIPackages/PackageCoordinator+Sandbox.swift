@@ -57,9 +57,11 @@ extension PackageCoordinator {
     /// The player waits or rests, which stops the idle of every standing eater.
     func stopStandingMeals() {
         for actor in executions.keys.sorted() {
+            guard let execution = executions[actor] else { continue }
+            let machine = execution.sandboxMachine
+            let eats = execution.runner.running.values.contains { $0.machine.state == .eating }
             guard
-                let machine = executions[actor]?.sandboxMachine,
-                machine.state == .sandboxing(.eatStanding), machine.sandbox.seat == nil
+                eats || machine?.state == .sandboxing(.eatStanding) && machine?.sandbox.seat == nil
             else { continue }
             world?.packageSandboxActivityEnded(.eatStanding, actor: actor)
         }

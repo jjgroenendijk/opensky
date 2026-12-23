@@ -14,6 +14,8 @@ nonisolated public final class FakeMagicItemUsePort: MagicItemUsePort {
     public var dispelEffectsResult = 0
     public var consumeMagicItemCalls: [FormID] = []
     public var consumeMagicItemResult: MagicEffectActionOutcome?
+    public var feedCalls: [(actor: ReferenceKey, item: FormID)] = []
+    public var feedResult = false
     public var grantAuthoredSpellsCalls: [ActorValueHolder] = []
     public var grantPlayerSpellsCallCount = 0
     public var changePlayerRaceCalls: [(old: FormID, new: FormID)] = []
@@ -48,6 +50,11 @@ nonisolated extension FakeMagicItemUsePort {
             preconditionFailure("FakeMagicItemUsePort.consumeMagicItem has no result")
         }
         return consumeMagicItemResult
+    }
+
+    public func feed(_ actor: ReferenceKey, _ item: FormID) -> Bool {
+        feedCalls.append((actor: actor, item: item))
+        return feedResult
     }
 
     public func grantAuthoredSpells(to holder: ActorValueHolder) {

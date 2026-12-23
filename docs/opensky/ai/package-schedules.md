@@ -76,7 +76,7 @@ unloaded leaves the place where it was last.
 | Wander | Pick seeded random points in a radius, wait 1 second, repeat |
 | Sandbox | Timed activities in the place, and meals ([sandbox](sandbox.md)) |
 | Sleep | Move to the target, then ask for a sleep loop |
-| Eat | Where the actor is, ask for the idle of eating a random entry of the default food at each update until one plays; fail without a food. It does not end by itself. The food always counts as created: Create Fake Food is not read |
+| Eat | Where the actor is, ask for the idle of eating its food at each update; fail without a food ([sandbox](sandbox.md#eating)). It does not end by itself |
 | Sit | Move to a free seat of the target furniture, then sit; done when seated |
 | UseIdleMarker | Move to the marker, then finish; the idle marker plays as in sandbox |
 | Wait | Stay in place; with a time input, finish after it |

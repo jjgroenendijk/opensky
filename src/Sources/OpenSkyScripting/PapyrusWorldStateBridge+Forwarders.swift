@@ -184,6 +184,10 @@ extension PapyrusWorldStateBridge {
         inventoryEvents.queueItemRead(base: base)
     }
 
+    public func queueItemEaten(_ item: FormID, by actor: ReferenceKey) {
+        inventoryEvents.queueItemEaten(item, by: actor)
+    }
+
     public func scriptedState(of key: ReferenceKey) -> ScriptedReferenceState {
         scriptState.scriptedState(of: key)
     }

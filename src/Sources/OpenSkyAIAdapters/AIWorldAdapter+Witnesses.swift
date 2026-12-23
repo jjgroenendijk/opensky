@@ -40,6 +40,7 @@ extension AIWorldAdapter {
         let navigation: AINavigationAdapter
         let packageMoves: AIPackageMovesAdapter
         let packageState: AIPackageStateAdapter
+        let packageFood: AIPackageFoodAdapter
         let packageActs: AIPackageActsAdapter
         let guards: AIGuardAdapter
         let offscreenHomes = OffscreenHomeCache()
@@ -50,6 +51,7 @@ extension AIWorldAdapter {
             navigation = adapter.navigation
             packageMoves = adapter.packageMoves
             packageState = adapter.packageState
+            packageFood = adapter.packageFood
             packageActs = adapter.packageActs
             guards = adapter.guards
         }
@@ -214,8 +216,16 @@ extension AIWorldAdapter {
             packageMoves.packageActorIsSeated(actor)
         }
 
-        public func packageActorEats(_ actor: ReferenceKey) -> SandboxMealIdle {
-            packageMoves.packageActorEats(actor)
+        public func packageActorEats(
+            _ actor: ReferenceKey, _ meal: PackageMeal
+        ) -> SandboxMealIdle {
+            packageFood.eat(actor, meal)
+        }
+
+        public func packageActorTakesFood(
+            _ actor: ReferenceKey, _ food: Package.Target
+        ) -> PackageFoodTake {
+            packageFood.takeFood(food, for: actor)
         }
 
         public func movePackageActor(_ move: PackageMove) -> PackageMoveResult {

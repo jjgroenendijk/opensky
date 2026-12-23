@@ -46,9 +46,12 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case moveAlong([SIMD3<Float>])
     /// The gait the next moves use, over the package's own; nil gives it back.
     case pace(LocomotionGait?)
-    /// Eat a random food where the actor stands or sits; the world answers with `noFood` or
-    /// `eats`, or with nothing while no idle plays.
-    case eat
+    /// Eat where the actor stands or sits; the world answers with `noFood` or `eats`, or with
+    /// nothing while no idle plays.
+    case eat(PackageMeal)
+    /// Use up a matching item of the actor's inventory; the world answers with `noFood` or
+    /// `foodTaken`, or with nothing while the actor cannot eat.
+    case takeFood(Package.Target)
     /// Seat the actor in the furniture its package names.
     case sit
     case act(PackageAction)
@@ -83,8 +86,10 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case faced
     /// What became of the place a sandboxing actor got up from.
     case placeLeft(SandboxPlaceHold)
-    /// The game has no food to eat.
+    /// There is no food to eat.
     case noFood
+    /// The actor used up this item of its inventory, and eats it.
+    case foodTaken(FormID)
     /// The idle of the meal plays.
     case eats
     /// The game put the actor at its package's place, so a sandbox picks again.
@@ -162,6 +167,10 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var sitsInTarget = false
     /// False when the procedure has no place or target to walk to, so it acts where it is.
     var walks = true
+    /// What an Eat procedure eats; nil without a food input that names one.
+    var meal: PackageMeal?
+    /// "Create Fake Food" is off, so an Eat procedure uses up a real item.
+    var eatsRealFood = false
     /// The spacing of a Guard procedure's warnings, from the install.
     var guardWarnings = AggroWarningSettings.vanilla
     /// A Find at a whole cell looks at any distance.
@@ -219,6 +228,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var intruder: ReferenceKey?
     /// Whom the guard may take for an intruder; detection tracks each of them.
     var guardSuspects: [ReferenceKey] = []
+    /// The inventory item an Eat procedure used up.
+    var takenFood: FormID?
     var sandbox = SandboxProgress()
     var place = PackagePlaceProgress()
 
@@ -296,14 +307,14 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
         case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
-             .placeLeft, .faced, .noFood, .eats, .placedByGame:
+             .placeLeft, .faced, .noFood, .foodTaken, .eats, .placedByGame:
             return handlePlaceEvent(event)
         }
     }
 
     private mutating func advance(by delta: Float) -> [PackageProcedureCommand] {
         if state == .eating {
-            return sandbox.eats ? [] : [.eat]
+            return eatAgain()
         }
         guard kind == .sandbox else { return handleTick(delta) }
         return advanceSandbox(by: delta)
@@ -322,6 +333,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placeLeft(hold): handlePlaceLeft(hold)
         case .faced: handleFaced()
         case .noFood: handleNoFood()
+        case let .foodTaken(food): handleFoodTaken(food)
         case .eats: handleMealIdle()
         case .placedByGame: handleForcedPick()
         default: []

@@ -86,6 +86,9 @@ public protocol MagicItemUsePort {
     ) -> Bool
     func dispelEffects(on holder: ActorValueHolder, where predicate: (ActiveEffect) -> Bool) -> Int
     @discardableResult func consumeMagicItem(_ item: FormID) -> MagicEffectActionOutcome
+    /// Uses up one of the actor's own items, and gives the actor its effects. False when it
+    /// has none, or when the item has nothing to eat or drink.
+    func feed(_ actor: ReferenceKey, _ item: FormID) -> Bool
     func grantAuthoredSpells(to holder: ActorValueHolder)
     /// Gives the player of a new game the spell lists of its record and race.
     func grantPlayerSpells()

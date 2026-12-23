@@ -55,6 +55,13 @@ struct PapyrusWorldInventoryEventsTests {
         #expect(Self.run(fixture).isEmpty)
     }
 
+    @Test func anEatenItemSendsTheEquipEvent() throws {
+        let fixture = try Self.fixture()
+        fixture.session.bridge.queueItemEaten(FormID(Self.ingot), by: fixture.key)
+        PapyrusWorldFixture.drain(fixture.session.world)
+        #expect(fixture.session.dispatch.notes == ["onobjectequipped"])
+    }
+
     @Test func aFilterLetsOnlyItsItemsThrough() throws {
         let fixture = try Self.fixture()
         Self.write(fixture, [])

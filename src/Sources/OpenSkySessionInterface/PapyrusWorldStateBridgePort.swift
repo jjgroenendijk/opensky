@@ -76,6 +76,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     func queueItemRead(base: ReferenceKey)
     /// Sends `OnSell` to the scripts on base item `base`, which `seller` sold.
     func queueItemSold(base: ReferenceKey, by seller: ReferenceKey)
+    /// Sends `OnObjectEquipped` for an item that is used up, so the inventory never shows it.
+    func queueItemEaten(_ item: FormID, by actor: ReferenceKey)
     @discardableResult func queuePackageEvent(
         slot: UInt32,
         package: FormID,

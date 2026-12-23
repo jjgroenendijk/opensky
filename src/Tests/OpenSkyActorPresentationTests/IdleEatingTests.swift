@@ -89,6 +89,25 @@ struct IdleEatingTests {
         #expect(idles.meals[Self.actor] == nil)
     }
 
+    /// The actor asks no more after its idle played, until the idle is stopped.
+    @Test func aFedActorAsksAgainOnlyAfterAStop() throws {
+        let idles = try idles(food: true)
+        idles.fedActors = [Self.actor]
+        #expect(idles.eat(Self.actor) == .plays)
+        #expect(idles.lastReport(of: Self.actor) == nil)
+        idles.stopEating(Self.actor)
+        #expect(idles.eat(Self.actor) != .noFood)
+        #expect(idles.lastReport(of: Self.actor) != nil)
+    }
+
+    @Test func aNamedFoodNeedsNoDefaultFood() throws {
+        let idles = try idles(food: false)
+        let food = ResolvedFormID(plugin: "Base.esm", objectID: 0x41)
+        #expect(idles.eat(Self.actor, food: food) != .noFood)
+        let missing = ResolvedFormID(plugin: "Base.esm", objectID: 0x99)
+        #expect(try self.idles(food: false).eat(Self.actor, food: missing) == .noFood)
+    }
+
     @Test func aStandingEaterThatStartsToMoveStopsItsIdle() throws {
         let idles = try idles(food: true)
         let clip = try Self.clip()

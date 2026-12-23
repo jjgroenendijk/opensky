@@ -74,6 +74,23 @@ nonisolated public enum SandboxOffer: Equatable, Sendable {
     }
 }
 
+/// What an eating actor eats.
+nonisolated public enum PackageMeal: Equatable, Sendable {
+    /// One random entry of the game's default food.
+    case defaultFood
+    /// This form, or one random entry of it when it is a form list.
+    case form(FormID)
+}
+
+/// What came of taking a real food from an actor's inventory.
+nonisolated public enum PackageFoodTake: Equatable, Sendable {
+    /// The actor neither sits nor stands still, so it cannot eat yet.
+    case notYet
+    /// The actor used this item up.
+    case took(FormID)
+    case noFood
+}
+
 /// What came of asking a sandboxing actor to eat.
 nonisolated public enum SandboxMealIdle: Equatable, Sendable {
     /// The game names no potion, food, or ingredient to eat.

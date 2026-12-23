@@ -48,6 +48,12 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         )
     }
 
+    public func queueItemEaten(_ item: FormID, by actor: ReferenceKey) {
+        guard let world = bridge.world else { return }
+        _ = queueEquipEvent(PapyrusEngineEvents.onObjectEquipped, actor, item, in: world)
+        _ = queueOwnEquipEvent(PapyrusEngineEvents.onEquipped, actor, item, in: world)
+    }
+
     /// Queues `name` on the scripts of the item `base` itself. Returns the count.
     @discardableResult
     public func queueItemScriptEvent(

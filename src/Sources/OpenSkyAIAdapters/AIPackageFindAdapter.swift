@@ -71,11 +71,8 @@ struct AIPackageFindAdapter {
         let base = ConditionFunctions.baseForm(of: entry)
         guard selector.kind == .objectType else { return base == FormID(selector.value) }
         let items = game.inventory.runtime?.inventory.baselines.items
-        var facts = PackageObjectFacts()
-        facts.recordType = recordType(of: entry)
+        var facts = PackageObjectFacts(item: base, items: items, recordType: recordType(of: entry))
         facts.isActor = entry.placedActor != nil
-        facts.isFood = items?.ingestibles[base.rawValue]?.flags.contains(.food) == true
-        facts.weapon = items?.weapons[base.rawValue]?.animationType
         facts.seatAnimations = Set(
             game.streamer.residentInteraction(reference: entry.formID)?
                 .seats.map(\.animationType) ?? []
@@ -86,5 +83,15 @@ struct AIPackageFindAdapter {
     private func recordType(of entry: RuntimeReferenceEntry) -> FourCC? {
         entry.placedReference
             .flatMap { game.streamer.placedRecords?.recordType(ofBase: $0.base) }
+    }
+}
+
+extension PackageObjectFacts {
+    /// What the record of an item or an object says.
+    init(item: FormID, items: ItemDefinitionStore?, recordType: FourCC?) {
+        self.init()
+        self.recordType = recordType
+        isFood = items?.ingestibles[item.rawValue]?.flags.contains(.food) == true
+        weapon = items?.weapons[item.rawValue]?.animationType
     }
 }

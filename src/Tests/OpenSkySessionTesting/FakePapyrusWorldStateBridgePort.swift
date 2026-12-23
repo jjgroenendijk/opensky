@@ -78,6 +78,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var questRuntime: (any QuestAccess)?
     public var queueItemReadCalls: [ReferenceKey] = []
     public var queueItemSoldCalls: [(base: ReferenceKey, seller: ReferenceKey)] = []
+    public var queueItemEatenCalls: [(item: FormID, actor: ReferenceKey)] = []
     public var queuePackageEventCalls: [QueuePackageEventCall] = []
     public var queuePackageEventResult = 0
     public var queueStoryStartEventCalls: [(id: FormID, event: StoryEventData)] = []

@@ -123,8 +123,7 @@ nonisolated extension PackageProcedureMachine {
         case .nextPoint:
             return nextPatrolPoint()
         case .eat:
-            state = .eating
-            return [.eat]
+            return startEating()
         case .sit:
             state = .seated
             return [.sit]

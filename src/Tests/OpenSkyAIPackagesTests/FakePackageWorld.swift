@@ -199,9 +199,17 @@ final class FakePackageWorld: PackageWorld {
     var mealIdle = SandboxMealIdle.plays
     private(set) var meals: [ReferenceKey] = []
 
-    func packageActorEats(_ actor: ReferenceKey) -> SandboxMealIdle {
+    func packageActorEats(_ actor: ReferenceKey, _ meal: PackageMeal) -> SandboxMealIdle {
         meals.append(actor)
+        eaten.append(meal)
         return mealIdle
+    }
+
+    var foodTake = PackageFoodTake.noFood
+    private(set) var eaten: [PackageMeal] = []
+
+    func packageActorTakesFood(_: ReferenceKey, _: Package.Target) -> PackageFoodTake {
+        foodTake
     }
 
     private(set) var endedActivities: [SandboxActivity] = []

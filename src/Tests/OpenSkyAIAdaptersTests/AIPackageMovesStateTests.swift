@@ -99,8 +99,9 @@ struct AIPackageMovesStateTests {
     @Test func aSeatedActorEatsThroughTheIdleRuntime() throws {
         let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
         idles.eatResult = .waits
-        #expect(adapter.worlds.packageActorEats(Self.actor) == .waits)
-        #expect(idles.eatCalls == [Self.actor])
+        #expect(adapter.worlds.packageActorEats(Self.actor, .defaultFood) == .waits)
+        #expect(idles.eatCalls.map(\.actor) == [Self.actor])
+        #expect(idles.eatCalls.allSatisfy { $0.food == nil })
         for (state, sits) in [(FurnitureUse.SitState.loading, false), (.sitting, true)] {
             let use = FurnitureUse(sitState: state, animationType: 1, entry: 0, furniture: nil)
             idles.furnitureResolution = FurnitureConditionResolution(
