@@ -127,7 +127,7 @@ This is the cheap version at each update:
 | Wait | The same as the full version | Success when the time is over |
 | Guard | Looks for nobody, also at Middle-high | None |
 | KeepAnEyeOn | Looks for nobody, also at Middle-high | None. Failure without a place |
-| Activate | Walks to the object. Furniture is only counted. Another object is really activated. Whether a living actor as target is activated or passed over is not certain ([Activate](activate-procedure.md#low-process-levels)) | Success when the count is done. Failure without a target |
+| Activate | Walks to the object. Furniture is only counted. Another object is really activated. A living actor is never activated: most are passed over, and the player's sleep or wait is stopped ([Activate](activate-procedure.md#low-process-levels)) | Success when the count is done. Failure without a target |
 | Acquire | No version of its own: it runs Activate on what it found | As Activate |
 | Find | Does not search the world for kinds 1 and 2 ([Find](find-procedure.md#how-often-and-the-end)) | As the full version |
 | UseIdleMarker | Walks to within 25 units, with the marker's heading, and stays. No idle | None |

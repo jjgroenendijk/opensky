@@ -69,7 +69,9 @@ A furniture target: the actor uses the furniture. The procedure counts one and s
 the actor is sitting, or sleeping for a bed. It does not keep running while the actor uses the
 furniture. The actor most likely gets up when another step or package needs it to.
 
-An actor target is activated on each update until the activation succeeds, with no timer.
+An actor target is activated on each update until the activation succeeds, with no timer. A target
+that is just sitting down or getting up is first made to get up. This full version never stops the
+player's sleep or wait.
 
 ## Counting
 
@@ -115,9 +117,23 @@ At Middle-low and Low it runs a cheap version with no animation and no wait:
 
 - out of reach, it starts a simple move to the target; when the move cannot start, it takes the
   next target or fails;
-- in reach, it activates at once;
-- a furniture target is counted, and the procedure succeeds, without the actor sitting.
+- in reach, the first row of this table that fits decides.
 
-What happens with a living actor as target, such as the player, is not certain. It may be activated
-like an object, or passed over. So it is also not certain that an actor who reaches the player this
-way stops the player's sleep or wait.
+| Target in reach | What happens |
+| --- | --- |
+| An object that is not an actor | It is activated at once. Furniture is only counted, without the actor sitting |
+| The actor itself, when the target input is "self" | One use is counted |
+| The player, while a sleep or a wait runs and no fast travel | The rest is stopped. Nothing is activated or counted |
+| An actor that the step names directly, not the player | It is passed over, also when it is dead. The next target is taken. With no next target the step fails |
+| The player at any other time, named directly | Nothing. The step goes on |
+| A dead actor that is a target only because it holds the wanted object | It is activated, and the count drops |
+| A living actor that is a target for that reason | Nothing. The step goes on |
+
+So a living actor is never activated at these levels. A single target reference has no next target,
+so a step that names one living actor, not the player, fails as soon as it is in reach.
+
+A stopped rest ends as "interrupted", and its hours left become 0. The game tests this again on each
+update in reach.
+
+Example: a courier at the Low level has an Activate step on the player. The player waits, and the
+courier comes into reach. The wait ends, but the courier starts no talk.
