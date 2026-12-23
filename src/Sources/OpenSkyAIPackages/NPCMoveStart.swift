@@ -31,6 +31,8 @@ public struct NPCMoveStart {
     public var goal: SIMD3<Float>?
     /// How near to the goal counts as there.
     public var goalRadius = NavigationPathQuery.actorGoalRadius
+    /// The goal asks for a facing.
+    public var asksFacing = false
     /// The gait a package asks for. Nil picks it by the length of each leg.
     public var gait: LocomotionGait?
     /// A follower's walk slows as it arrives, by these settings; nil keeps full speed.
@@ -41,6 +43,8 @@ public struct NPCMoveStart {
     public var longBody: LongBodyShape?
     /// Half the x and y sizes of the actor's box, scaled; nil without a skeleton's box.
     public var halfSize: SIMD2<Float>?
+    /// The height of the actor's box, scaled.
+    public var boxHeight: Float = 128
     /// The actor's height times its race's height, which its speeds grow with.
     public var heightScale: Float = 1
     /// A fighter's move: when every mover slot is taken, it takes the slot of a walker

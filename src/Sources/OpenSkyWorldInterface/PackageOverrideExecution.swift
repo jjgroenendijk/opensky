@@ -29,6 +29,8 @@ nonisolated public struct PackageMove: Equatable, Sendable {
     public var walkRunBlend: Float?
     /// How near to the goal counts as there; nil uses the actor's default.
     public var goalRadius: PackageGoalRadius?
+    /// The walk ends with a facing that its procedure asks for.
+    public var asksFacing = false
 
     public init(
         _ actor: ReferenceKey, to point: SIMD3<Float>, direct: Bool = false,

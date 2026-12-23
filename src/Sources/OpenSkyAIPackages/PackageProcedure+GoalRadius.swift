@@ -1,5 +1,6 @@
-// How near to its goal each procedure's walk counts as there. See
-// docs/skyrim/ai/velocity-obstacles.md#the-goal-circle.
+// How near to its goal each procedure's walk counts as there, and which walks ask for a
+// facing. See docs/skyrim/ai/velocity-obstacles.md#the-goal-circle and
+// docs/skyrim/ai/navigation-off-mesh.md#the-straight-line-check.
 
 import OpenSkyWorldInterface
 import simd

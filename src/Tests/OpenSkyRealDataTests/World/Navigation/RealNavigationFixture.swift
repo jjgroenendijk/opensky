@@ -25,15 +25,23 @@ struct RealLocatedCell {
 struct RealNavigationRoute {
     /// `var` because `findPath` reconciles and remembers as it queries.
     var graph: RuntimeNavigationGraph
+    /// Both cells together, which the game never loads, for the cell a point lies in.
+    let bothCells: RuntimeNavigationGraph
     /// Where a walk starts, on the exterior side.
     let start: SIMD3<Float>
     /// Where it ends, 96 units inside the farmhouse.
     let target: SIMD3<Float>
+
+    var query: NavigationPathQuery {
+        var query = NavigationPathQuery(start: start, target: target)
+        query.targetSpace = .interior(WalkPathRoute.farmInterior)
+        return query
+    }
 }
 
 @MainActor
 enum RealNavigationFixture {
-    /// Builds the two-cell graph and the two ends of the route.
+    /// Builds the exterior graph, the route map through the door, and the two ends.
     static func route(root: GameDataRoot) throws -> RealNavigationRoute {
         let file = try ESMFile(url: root.dataURL.appending(path: "Skyrim.esm"))
         let localized = (try? file.pluginHeader().isLocalized) ?? false
@@ -42,22 +50,52 @@ enum RealNavigationFixture {
         let exteriorDoor = try door(WalkPathRoute.farmDoor, in: file)
         let interiorDoor = try door(WalkPathRoute.interiorDoor, in: file)
 
-        var graph = RuntimeNavigationGraph()
-        graph.setCell(.exterior(WalkPathRoute.farmCell), scene: scene(
+        let farm = scene(
             location: .exterior(WalkPathRoute.farmCell), cell: exterior, door: exteriorDoor
-        ))
-        graph.setCell(.interior(WalkPathRoute.farmInterior), scene: scene(
+        )
+        let house = scene(
             location: .interior(WalkPathRoute.farmInterior), cell: interior, door: interiorDoor
-        ))
+        )
+        var graph = RuntimeNavigationGraph()
+        graph.setCell(.exterior(WalkPathRoute.farmCell), scene: farm)
+        var bothCells = graph
+        bothCells.setCell(.interior(WalkPathRoute.farmInterior), scene: house)
+        graph.routes = NavmeshRouteMap(
+            nodes: nodes(of: farm, at: .exterior(
+                world: FormID(0x3C), x: WalkPathRoute.farmCell.x, y: WalkPathRoute.farmCell.y
+            )) + nodes(of: house, at: .interior(cell: WalkPathRoute.farmInterior)),
+            doors: [exteriorDoor, interiorDoor].reduce(into: [:]) { doors, door in
+                guard let link = door.teleportDestination else { return }
+                doors[door.formID] = NavmeshRouteDoor(
+                    position: door.placement.position, destination: link.door,
+                    arrival: link.placement.position
+                )
+            }
+        )
         let arrival = try #require(exteriorDoor.teleportDestination).placement
         let target = arrival.position + SIMD3(
             cosf(arrival.rotation.z), sinf(arrival.rotation.z), 0
         ) * 96
         return RealNavigationRoute(
             graph: graph,
+            bothCells: bothCells,
             start: SIMD3(WalkPathRoute.exteriorReturn, exteriorDoor.placement.position.z),
             target: target
         )
+    }
+
+    private static func nodes(
+        of scene: CellScene, at location: NavmeshLocation
+    ) -> [NavmeshRouteNode] {
+        scene.navmeshes.map { navmesh in
+            var node = NavmeshRouteNode(navmesh: navmesh.formID, location: location)
+            let vertices = navmesh.geometry.vertices
+            node.centre = vertices.reduce(.zero, +) / Float(max(vertices.count, 1))
+            node.edgeLinks = Array(Set(navmesh.geometry.edgeLinks.map(\.navmesh)))
+                .sorted { $0.rawValue < $1.rawValue }
+            node.doors = navmesh.geometry.doorLinks.map(\.door)
+            return node
+        }
     }
 
     /// The mover's world over one located path: ground sampled from the

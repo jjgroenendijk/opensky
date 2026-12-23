@@ -134,7 +134,6 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
     private(set) var navmeshes: [UInt32: RuntimeNavigationMesh] = [:]
     private var doors: [UInt32: RuntimeNavigationDoor] = [:]
     private var cellDoors: [CellSceneLocation: [UInt32]] = [:]
-    private var doorTriangles: [UInt32: [NavigationTriangleID]] = [:]
     private var scratch = NavigationQueryScratch()
     /// Open doors and the triangles under each.
     var obstacles = NavigationObstacleIndex()
@@ -145,9 +144,8 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         navmeshes.values.reduce(0) { $0 + $1.triangles.count }
     }
 
-    /// Kept on residency changes, because the pathfinder asks once per searched triangle.
-    private(set) var hasTeleportDoors = false
     /// Whether any loaded triangle is preferred; such a triangle costs far less to cross.
+    /// Kept on residency changes, because the pathfinder asks once per searched triangle.
     private(set) var hasPreferredTriangles = false
 
     public mutating func setCell(_ location: CellSceneLocation, contents: NavigationCellContents) {
@@ -162,19 +160,13 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         let meshIDs = contents.navmeshes.map(\.formID.rawValue)
         cellNavmeshes[location] = meshIDs.sorted()
         for navmesh in contents.navmeshes {
-            let runtime = RuntimeNavigationMesh(navmesh: navmesh, cell: location)
-            navmeshes[navmesh.formID.rawValue] = runtime
-            for (triangle, doorIDs) in runtime.doorLinksByTriangle {
-                let node = NavigationTriangleID(navmesh: navmesh.formID, triangle: triangle)
-                for doorID in doorIDs {
-                    doorTriangles[doorID.rawValue, default: []].append(node)
-                    doorTriangles[doorID.rawValue]?.sort()
-                }
-            }
+            navmeshes[navmesh.formID.rawValue] = RuntimeNavigationMesh(
+                navmesh: navmesh, cell: location
+            )
         }
         installDoors(from: contents, at: location)
         obstacles.pieces[location] = contents.obstacles.isEmpty ? nil : contents.obstacles
-        refreshTeleportDoors()
+        refreshPreferredTriangles()
         recutObstacles()
     }
 
@@ -185,27 +177,17 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
     private mutating func uninstallCell(_ location: CellSceneLocation) {
         installedCells.removeValue(forKey: location)
         for meshID in cellNavmeshes.removeValue(forKey: location) ?? [] {
-            guard let removed = navmeshes.removeValue(forKey: meshID) else { continue }
-            for (triangle, doorIDs) in removed.doorLinksByTriangle {
-                let node = NavigationTriangleID(navmesh: removed.formID, triangle: triangle)
-                for doorID in doorIDs {
-                    doorTriangles[doorID.rawValue]?.removeAll { $0 == node }
-                    if doorTriangles[doorID.rawValue]?.isEmpty == true {
-                        doorTriangles.removeValue(forKey: doorID.rawValue)
-                    }
-                }
-            }
+            navmeshes.removeValue(forKey: meshID)
         }
         for doorID in cellDoors.removeValue(forKey: location) ?? [] {
             doors.removeValue(forKey: doorID)
         }
         obstacles.pieces.removeValue(forKey: location)
-        refreshTeleportDoors()
+        refreshPreferredTriangles()
         recutObstacles()
     }
 
-    private mutating func refreshTeleportDoors() {
-        hasTeleportDoors = doors.values.contains { $0.destination != nil }
+    private mutating func refreshPreferredTriangles() {
         hasPreferredTriangles = navmeshes.values.contains(where: \.hasPreferredTriangles)
     }
 
@@ -348,10 +330,6 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         doors[reference.rawValue]
     }
 
-    func triangles(atDoor reference: FormID) -> [NavigationTriangleID] {
-        doorTriangles[reference.rawValue] ?? []
-    }
-
     public func cell(at point: SIMD3<Float>) -> CellSceneLocation? {
         guard case let .hit(projection) = projection(of: point) else { return nil }
         return mesh(containing: projection.triangle)?.cell
@@ -362,14 +340,14 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         cellNavmeshes[cell]?.isEmpty == false
     }
 
-    public mutating func findPath(_ query: NavigationPathQuery) -> NavigationPathResult {
+    /// Without `ground` no walk beside the navmesh passes.
+    public mutating func findPath(
+        _ query: NavigationPathQuery, ground: NavigationGroundRay? = nil
+    ) -> NavigationPathResult {
         var workspace = NavigationQueryScratch()
         swap(&workspace, &scratch)
-        let result = RuntimeNavigationGraph.Pathfinder.findPath(
-            query,
-            in: self,
-            scratch: &workspace
-        )
+        let result = NavigationPathRequest(query: query, graph: self, ground: ground)
+            .run(scratch: &workspace)
         swap(&workspace, &scratch)
         return result
     }
@@ -407,7 +385,6 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         navmeshes: [UInt32: RuntimeNavigationMesh] = [:],
         doors: [UInt32: RuntimeNavigationDoor] = [:],
         cellDoors: [CellSceneLocation: [UInt32]] = [:],
-        doorTriangles: [UInt32: [NavigationTriangleID]] = [:],
         scratch: NavigationQueryScratch = NavigationQueryScratch()
     ) {
         self.installedCells = installedCells
@@ -415,9 +392,8 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         self.navmeshes = navmeshes
         self.doors = doors
         self.cellDoors = cellDoors
-        self.doorTriangles = doorTriangles
         self.scratch = scratch
-        refreshTeleportDoors()
+        refreshPreferredTriangles()
     }
 }
 

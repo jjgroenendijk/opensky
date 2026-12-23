@@ -12,6 +12,8 @@ nonisolated struct NavigationOpenEdge: Equatable, Sendable {
     let last: UInt16
     let start: SIMD3<Float>
     let end: SIMD3<Float>
+    /// The index of the triangle it belongs to.
+    var triangle = 0
 }
 
 nonisolated extension RuntimeNavigationGraph {
@@ -26,7 +28,9 @@ nonisolated extension RuntimeNavigationGraph {
                 let mesh = navmeshes[formID],
                 mesh.covers(SIMD2(point.x, point.y), margin: reach)
             else { return [] }
-            let kept = mesh.openEdges.filter { $0.faces(point) && $0.distance(to: point) < reach }
+            let kept = mesh.openEdges().filter {
+                $0.faces(point) && $0.distance(to: point) < reach
+            }
             return NavigationEdgeChain.chains(of: kept)
                 .map { NavigationEdgeChain.moved($0, by: inset) }
                 .filter { $0.count > 1 }
@@ -50,11 +54,15 @@ nonisolated extension NavigationOpenEdge {
         NavigationGeometry.cross(direction, SIMD2(point.x - start.x, point.y - start.y)) > 0
     }
 
-    func distance(to point: SIMD3<Float>) -> Float {
+    func nearestPoint(to point: SIMD3<Float>) -> SIMD3<Float> {
         let along = end - start
         let length = simd_length_squared(along)
         let share = length > 0 ? min(max(simd_dot(point - start, along) / length, 0), 1) : 0
-        return simd_distance(point, start + along * share)
+        return start + along * share
+    }
+
+    func distance(to point: SIMD3<Float>) -> Float {
+        simd_distance(point, nearestPoint(to: point))
     }
 }
 
@@ -64,9 +72,12 @@ nonisolated extension RuntimeNavigationMesh {
         all(point .>= flatBounds.minimum - margin) && all(point .<= flatBounds.maximum + margin)
     }
 
-    var openEdges: [NavigationOpenEdge] {
-        triangles.flatMap { triangle -> [NavigationOpenEdge] in
-            guard !triangle.flags.contains(.deleted), !triangle.isDegenerate else { return [] }
+    /// The edges with no neighbour. Steering leaves out those of deleted triangles.
+    func openEdges(withDeleted: Bool = false) -> [NavigationOpenEdge] {
+        triangles.enumerated().flatMap { index, triangle -> [NavigationOpenEdge] in
+            guard
+                withDeleted || !triangle.flags.contains(.deleted), !triangle.isDegenerate
+            else { return [] }
             let corners = [
                 triangle.vertices.first, triangle.vertices.second, triangle.vertices.third
             ]
@@ -79,7 +90,8 @@ nonisolated extension RuntimeNavigationMesh {
             return open.map { side in
                 let (from, to) = turn > 0 ? (side, (side + 1) % 3) : ((side + 1) % 3, side)
                 return NavigationOpenEdge(
-                    first: numbers[from], last: numbers[to], start: corners[from], end: corners[to]
+                    first: numbers[from], last: numbers[to], start: corners[from], end: corners[to],
+                    triangle: index
                 )
             }
         }

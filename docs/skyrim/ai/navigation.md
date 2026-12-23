@@ -78,7 +78,8 @@ More rules of the search:
 - Before any navmesh search, the game walks three lines across the navmesh from start to goal,
   unless the request has avoid zones or the goal asks for a facing ([the straight-line
   check](navigation-off-mesh.md#the-straight-line-check)). When all pass, no search runs. The lines
-  do not look at [stuck spots](path-fitting.md#stuck-spots).
+  do not look at [stuck spots](path-fitting.md#stuck-spots), and they do not ask the lock and owner
+  check below. A combat request asks it on the middle line.
 - When the goal is not reached, the game keeps a path to the triangle with the smallest estimate to
   the goal, the first one found on a tie, and reports a failure. A request runs 1 to 5 passes, 3 by
   default, but only two sets of navmeshes exist. Pass 1 searches the loaded navmeshes of the
@@ -122,12 +123,52 @@ More rules of the search:
   paralysed. One more kind of procedure switches this off; which one is not known. It holds for
   every ordinary request of the actor. A combat request always checks the actor itself. Example: a
   follower opens a door on its route when the player has the key.
-- A combat request refuses every obstacle that is not a door, and every door whose base has Do Not
-  Open in Combat Search (`DOOR` `FNAM` `0x20`).
+- A fighter that searches for a lost target refuses every obstacle that is not a door, and every door
+  whose base has Do Not Open in Combat Search (`DOOR` `FNAM` `0x20`). Other combat requests use the
+  ordinary check.
 
 The game's triangle search never crosses a load door. A search over whole navmeshes plans the doors
 first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-entry)). A door costs
 3 times the two legs to and from the door, and not the jump between them.
+
+## Doors on the path
+
+A path stores only load doors, each at the end of a leg. No path has a mark or a point at any other
+door. The walker finds such a door with a small box on the path ahead of its body:
+
+- The box sits at the braking distance plus half the actor's length. It never goes past the path's
+  end, and is cut short before a ledge jump.
+- The braking distance is v² ÷ (2 × d). v is the walker's speed now. d is the forward run speed of
+  its movement type divided by the deceleration rate of its race, where a rate of 0 counts as 1.
+  With a d of 5 or less the distance is 0.
+- It is a cube turned by 45°. Its half edge is 0.4 x the actor's width, divided by the square root of
+  3, so about 0.23 x the width. Its bottom is about a quarter of the actor's height above the path.
+- The width and the length are the X and Y sizes of the actor's box times its scale, at least 32.
+  The height is that of the box times the scale, or 128 without one.
+- At most 2 boxes are tested per frame, for all actors together. The others wait.
+
+Every loaded actor on an ordinary path runs this test: on a package walk, in a fight, and as a
+follower. An actor on a static path, moved by a script, in flight, unloaded, or under the player's
+control does not.
+
+| Door in the box | Result |
+| --- | --- |
+| Closed, and the lock and owner check passes | The actor uses the door at its next update, without the activate action. It waits while the door opens, then goes on |
+| Closed, and the check or the request refuses doors | The door stays closed. The walk ends only when the actor is within its goal radius. Else it goes on, most likely until the [stuck check](failed-paths.md#the-stuck-check) |
+| Open | A new path to the same goal is planned, unless the actor is within its goal radius |
+| Opening or closing | The door is not used. The same test of the goal radius runs |
+| A load door | This test never uses it |
+
+While it waits, the actor plans no speed and keeps its facing. The wait lasts as long as the door's
+open animation, with no time limit and no other test. A door without an animation holds the actor
+for about one update. When the door is closed again after the wait, the next test uses it again, as
+often as needed.
+
+An open door gives a new path at every test, because the actor does not remember the door. No test
+runs while the new path is worked out. When the request for it cannot start, the path fails.
+
+Example: a straight path leads an NPC through a locked door it has no key for. The line check does not
+see the door. The box test refuses it, and the NPC pushes against it until its walk fails.
 
 ## NPC path following
 

@@ -116,8 +116,7 @@ struct WorldOverlayTests {
         let pathResult = graph.findPath(NavigationPathQuery(
             start: SIMD3(1, 1, 0),
             target: SIMD3(19, 19, 0),
-            capsuleRadius: 0,
-            projectionRadius: 4
+            capsuleRadius: 0
         ))
         guard case let .path(path) = pathResult else {
             Issue.record("synthetic navigation path missed")

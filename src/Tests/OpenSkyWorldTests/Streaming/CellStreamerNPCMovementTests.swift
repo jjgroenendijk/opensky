@@ -166,7 +166,6 @@ struct CellStreamerNPCMovementTests {
         #expect(!steering().contains { $0.usesVelocityObstacles })
     }
 
-    /// `beforeAttach` runs on the streamer before its one cell attaches.
     /// An open door flags the navmesh, and a walk asks the door check about it.
     @Test
     func aWalkAsksTheDoorCheckAboutTheOpenDoors() throws {
@@ -174,11 +173,11 @@ struct CellStreamerNPCMovementTests {
         streamer.navmeshRoutes = NavmeshRouteMap(nodes: [], doors: [:])
         #expect(streamer.navmeshRoutes?.nodes.isEmpty == true)
         let asked = DoorLog()
-        streamer.actors.npcRefusedDoors = { _, doors in
+        streamer.actors.npcDoorRules = { _, doors, _ in
             asked.doors = doors
-            return []
+            return NavigationDoorRules()
         }
-        #expect(streamer.actors.npcRefusedDoors != nil)
+        #expect(streamer.actors.npcDoorRules != nil)
         streamer.navigationDoorObstacles = [NavigationDoorObstacle(
             door: FormID(0x40),
             bounds: ObjectBounds(minimum: SIMD3(-10, -2, 0), maximum: SIMD3(10, 2, 100)),
@@ -262,8 +261,10 @@ struct CellStreamerNPCMovementTests {
         ).tilt
     }
 
+    /// `beforeAttach` runs on the streamer before its one cell attaches.
     static func streamerWithWalker(
-        beforeAttach: (CellStreamer) -> Void = { _ in }
+        beforeAttach: (CellStreamer) -> Void = { _ in }, shapes: [StaticCollisionShape] = [],
+        doors: [PlacedDoor] = [], interactions: [FormID: PlacedInteraction] = [:]
     ) throws -> CellStreamer {
         let runner = ManualCellBuildRunner()
         let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
@@ -283,8 +284,8 @@ struct CellStreamerNPCMovementTests {
         )
         streamer.update(cameraPosition: camera)
         try runner.complete(cell, with: .success(CellStreamerFixture.cellScene(
-            location: .exterior(cell),
-            staticCollision: CellStreamerFixture.collisionSet(shapes: [floor]),
+            location: .exterior(cell), doors: doors, interactions: interactions,
+            staticCollision: CellStreamerFixture.collisionSet(shapes: [floor] + shapes),
             references: RuntimeReferenceIndex(entries: [walker]),
             navmeshes: [NavigationRuntimeFixture.grid(id: 0x100, columns: 20, rows: 20)]
         )))

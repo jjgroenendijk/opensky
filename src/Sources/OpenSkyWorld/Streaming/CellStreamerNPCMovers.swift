@@ -23,7 +23,8 @@ extension CellNPCMovers {
         walkRunBlend: Float? = nil, targetSpace: NavigationTargetSpace? = nil,
         isCombat: Bool = false,
         endTolerance: Float? = nil,
-        goalRadius: PackageGoalRadius? = nil
+        goalRadius: PackageGoalRadius? = nil,
+        asksFacing: Bool = false
     ) -> NPCMoveCommandResult {
         guard
             let entry = streamer.residents.referenceEntry(key: actor),
@@ -45,10 +46,16 @@ extension CellNPCMovers {
                 of: entry,
                 in: streamer.stateSource()
             )
-        var query = pathQuery(for: actor, from: standing.position, to: point)
+        var query = pathQuery(
+            for: actor, from: standing.position, to: point, isCombat: isCombat
+        )
         query.targetSpace = targetSpace
+        query.asksFacing = asksFacing
         let body = moverBody(actor, scale: standing.scale)
         query.goalRadius = body.goalRadius(goalRadius)
+        query.setBody(
+            radius: body.halfSize?.x ?? body.capsule.radius, height: body.capsule.height
+        )
         if staticVia == nil, let zone = streamer.npcMovementState.pathFailures.takeZone(of: actor) {
             query.avoidZones.append(zone)
         }
@@ -97,9 +104,11 @@ extension CellNPCMovers {
         start.targetSpace = query.targetSpace
         start.goal = query.target
         start.goalRadius = query.goalRadius
+        start.asksFacing = query.asksFacing
         start.longBody = body.longBody
         start.heightScale = body.heightScale
         start.halfSize = body.halfSize
+        start.boxHeight = body.boxHeight
         start.tilt = standing.tilt
         return start
     }
@@ -110,6 +119,7 @@ extension CellNPCMovers {
         var longBody: LongBodyShape?
         var heightScale: Float
         var halfSize: SIMD2<Float>?
+        var boxHeight: Float = 128
 
         func goalRadius(_ wanted: PackageGoalRadius?) -> Float {
             let units: Float = switch wanted {
@@ -151,12 +161,14 @@ extension CellNPCMovers {
         return MoverBody(
             capsule: capsule, configuration: configuration,
             longBody: longBody, heightScale: height,
-            halfSize: bounds.map { SIMD2($0.x, $0.y) * size }
+            halfSize: bounds.map { SIMD2($0.x, $0.y) * size },
+            boxHeight: bounds.map { 2 * $0.z * size } ?? 128
         )
     }
 
     func pathQuery(
-        for actor: ReferenceKey, from start: SIMD3<Float>, to point: SIMD3<Float>
+        for actor: ReferenceKey, from start: SIMD3<Float>, to point: SIMD3<Float>,
+        isCombat: Bool = false
     ) -> NavigationPathQuery {
         var query = NavigationPathQuery(
             start: start, target: point, capsuleRadius: PlayerCapsule.standard.radius
@@ -165,8 +177,8 @@ extension CellNPCMovers {
         query.avoidsPreferred = streamer.npcMovementState.avoidsRoads?(actor) == true
         query.water = streamer.npcMovementState.water?(actor) ?? .walksAndSwims
         let doors = streamer.navigationState.graph.pathDoors
-        if !doors.isEmpty, let refused = streamer.npcMovementState.refusedDoors {
-            query.doors.refused = refused(actor, doors)
+        if !doors.isEmpty, let rules = streamer.npcMovementState.doorRules {
+            query.doors = rules(actor, doors, isCombat)
         }
         return query
     }
@@ -347,6 +359,9 @@ extension CellNPCMovers {
                 streamer?.npcMovementState.usesProxyController?(actor) ?? false
             }
             addSteering(to: &world)
+            let doors = NPCDoorFrame(streamer: streamer)
+            world.doors = doors.hooks
+            doors.useOrdered()
             streamer.actors.npcMovement.advance(by: frameTime, world: world)
             handOnPushes()
         }

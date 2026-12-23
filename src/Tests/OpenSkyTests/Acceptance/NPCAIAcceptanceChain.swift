@@ -87,7 +87,7 @@ final class NPCAIAcceptanceChain {
         let store = try NPCAIAcceptanceFixture.packageStore()
         packages = ActorPackageRuntime(store: store, conditionFunctions: .standard)
 
-        try installNavigation()
+        navigation.routes = Self.routes
         try packages.register(actor: Self.guardKey, base: Self.guardBase)
         packages.onSelectionChanged = { [weak self] readout in
             self?.packageSelections.append(readout)
@@ -143,7 +143,7 @@ final class NPCAIAcceptanceChain {
     /// `CellStreamer.moveActor` does.
     @discardableResult
     func moveGuard(to point: SIMD3<Float>) -> NPCMoveCommandResult {
-        let result = navigation.findPath(NavigationPathQuery(
+        let result = findPath(NavigationPathQuery(
             start: guardFeet,
             target: point,
             capsuleRadius: PlayerCapsule.standard.radius
@@ -192,35 +192,60 @@ final class NPCAIAcceptanceChain {
 
     // MARK: - Wiring
 
-    private func installNavigation() throws {
-        try navigation.setCell(Self.marketCell, scene: NavigationRuntimeFixture.scene(
-            location: Self.marketCell,
+    /// The scene of one cell with its sheet and its end of the door.
+    private static func scene(of cell: CellSceneLocation) throws -> CellScene {
+        let isMarket = cell == marketCell
+        let door = isMarket ? marketDoor : innDoor
+        let position = isMarket ? marketDoorPosition : innDoorPosition
+        return try NavigationRuntimeFixture.scene(
+            location: cell,
             navmeshes: [NPCAIAcceptanceFixture.sheet(
-                id: 0x100, origin: Self.marketOrigin, door: Self.marketDoor.rawValue
+                id: isMarket ? 0x100 : 0x200, origin: isMarket ? marketOrigin : innOrigin,
+                door: door.rawValue
             )],
             doors: [NavigationRuntimeFixture.placedDoor(
-                reference: Self.marketDoor.rawValue,
-                destination: Self.innDoor.rawValue,
-                position: Self.marketDoorPosition
+                reference: door.rawValue,
+                destination: (isMarket ? innDoor : marketDoor).rawValue,
+                position: position
             )],
-            interactions: [Self.marketDoor: NavigationRuntimeFixture.doorInteraction(
-                reference: Self.marketDoor.rawValue, position: Self.marketDoorPosition
+            interactions: [door: NavigationRuntimeFixture.doorInteraction(
+                reference: door.rawValue, position: position
             )]
-        ))
-        try navigation.setCell(Self.innCell, scene: NavigationRuntimeFixture.scene(
-            location: Self.innCell,
-            navmeshes: [NPCAIAcceptanceFixture.sheet(
-                id: 0x200, origin: Self.innOrigin, door: Self.innDoor.rawValue
-            )],
-            doors: [NavigationRuntimeFixture.placedDoor(
-                reference: Self.innDoor.rawValue,
-                destination: Self.marketDoor.rawValue,
-                position: Self.innDoorPosition
-            )],
-            interactions: [Self.innDoor: NavigationRuntimeFixture.doorInteraction(
-                reference: Self.innDoor.rawValue, position: Self.innDoorPosition
-            )]
-        ))
+        )
+    }
+
+    /// The route over whole navmeshes, which plans the door between the two cells.
+    private static var routes: NavmeshRouteMap {
+        var market = NavmeshRouteNode(
+            navmesh: FormID(0x100), location: .exterior(world: FormID(0x3C), x: 0, y: 0)
+        )
+        market.centre = SIMD3(marketOrigin + 100, 40, 0)
+        market.doors = [marketDoor]
+        var inn = NavmeshRouteNode(navmesh: FormID(0x200), location: .interior(cell: FormID(0x200)))
+        inn.centre = SIMD3(innOrigin + 100, 40, 0)
+        inn.doors = [innDoor]
+        return NavmeshRouteMap(nodes: [market, inn], doors: [
+            marketDoor: NavmeshRouteDoor(position: marketDoorPosition, destination: innDoor),
+            innDoor: NavmeshRouteDoor(position: innDoorPosition, destination: marketDoor)
+        ])
+    }
+
+    private static func cell(at point: SIMD3<Float>) -> CellSceneLocation {
+        point.x < innOrigin ? marketCell : innCell
+    }
+
+    /// Plans with the walker's own cell loaded, as the streamer does: an interior and the
+    /// exterior are never loaded together.
+    private func findPath(_ query: NavigationPathQuery) -> NavigationPathResult {
+        let cell = Self.cell(at: query.start)
+        if navigation.installedCells[cell] == nil, let scene = try? Self.scene(of: cell) {
+            navigation.retainCells([])
+            navigation.setCell(cell, scene: scene)
+        }
+        var query = query
+        query.targetSpace = Self.cell(at: query.target) == Self.innCell
+            ? .interior(FormID(0x200)) : .world(FormID(0x3C))
+        return navigation.findPath(query)
     }
 
     /// The world the mover walks in: flat ground, nothing in the way, the real
@@ -231,11 +256,9 @@ final class NPCAIAcceptanceChain {
             sampleGround: { _ in TerrainGroundSample(height: 0, normal: SIMD3(0, 0, 1)) },
             collisionQuery: { _ in [] },
             repath: { [weak self] query in
-                self?.navigation.findPath(query) ?? .miss(.disconnected)
+                self?.findPath(query) ?? .miss(.disconnected)
             },
-            cellAt: { position in
-                position.x < Self.innOrigin ? Self.marketCell : Self.innCell
-            }
+            cellAt: { Self.cell(at: $0) }
         )
     }
 }

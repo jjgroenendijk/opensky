@@ -63,8 +63,9 @@ wanted place. It goes into the next request only. The walker's place also joins 
 spots](path-fitting.md#stuck-spots) that all actors share.
 
 A frame with no wanted speed adds 0 to both sums, while the time goes on. So a walker that stands is
-never stuck, and a turn in place, a wait at a door, and an idle most likely add nothing. The check
-is off while the walker stands on stairs material.
+never stuck. A [wait at a door](navigation.md#doors-on-the-path) adds nothing, and a turn in place
+and an idle most likely add nothing too. The check is off while the walker stands on stairs
+material.
 
 Example: a walker of radius 20 wants 80 units a second and pushes against a fence. It has no
 acceleration values, so T is 1 s and D is 13.2 units. Just after 1 s the wanted length and the miss

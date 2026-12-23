@@ -62,6 +62,8 @@ public struct NPCMovementWorld {
         -> [[SIMD2<Float>]] = { _, _, _ in [] }
     /// The navmesh whose triangle holds a point, nil off the navmesh.
     public var navmeshAt: (SIMD3<Float>) -> FormID? = { _ in nil }
+    /// The doors on a walker's way; nil finds none.
+    public var doors: NPCDoorHooks?
     /// The Path Start idles a walker may play instead of a turn in place; nil turns.
     public var startMoves: NPCStartMoveHooks?
 
@@ -149,6 +151,10 @@ public struct NPCMovementRuntime {
     var pendingCharacterPushes: [NPCCharacterPush] = []
     /// How the navmesh walks of this step ended, until `takePathOutcomes` hands them on.
     var pathOutcomes: [(actor: ReferenceKey, outcome: NPCPathOutcome)] = []
+
+    /// Whose door box is tested next, and the doors walkers use before their next update.
+    var doorTurns = NPCDoorTurns()
+    var doorOrders: [(actor: ReferenceKey, door: FormID)] = []
 
     /// The turn rate each new mover and turn on the spot gets: `fActorDefaultTurningSpeed`.
     public var turnRate = MovementSpeedSettings.vanilla.defaultTurnRate
@@ -266,6 +272,7 @@ public struct NPCMovementRuntime {
         }
         advanceSlides(by: frameTime, world: world)
         let crowd = neighbourSnapshot(world: world)
+        let turns = takeDoorTurns(world: world)
         for key in movers.keys.sorted() {
             guard var mover = movers[key] else { continue }
             guard
@@ -277,8 +284,11 @@ public struct NPCMovementRuntime {
                 continue
             }
             let near = crowd.filter { $0.key != key }
-            let outcome = mover.advance(by: step, world: world, neighbours: near)
+            let outcome = mover.advance(
+                by: step, world: world, neighbours: near, testsDoorBox: turns.contains(key)
+            )
             publish(outcome.emissions, actor: key)
+            noteDoorTest(outcome.emissions.doorTest, by: key)
             if outcome.isFinished {
                 notePathOutcome(of: mover)
                 parked[key] = NPCParkedMovement(mover, readout: mover.readout)

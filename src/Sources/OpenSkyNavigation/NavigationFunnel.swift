@@ -1,6 +1,6 @@
 // Radius-aware string pulling for a triangle corridor. Shared-edge portals
-// shrink by the capsule radius before the standard funnel runs. Door and ledge
-// points split the funnel so the result cannot smooth past an authored traversal.
+// shrink by the capsule radius before the standard funnel runs. A ledge splits the
+// funnel, so the result cannot smooth past an authored jump.
 
 public import OpenSkyWorldInterface
 import simd
@@ -44,26 +44,6 @@ nonisolated enum NavigationFunnel: Sendable {
                     toward: (source, destination),
                     radius: input.radius
                 ))
-                appendDoorMarkers(
-                    for: transition.target,
-                    segment: &segment,
-                    result: &result,
-                    graph: graph
-                )
-            case let .door(reference, sourceDoor, destinationDoor):
-                appendSegment(
-                    from: segment.start,
-                    through: segment.portals,
-                    to: sourceDoor,
-                    result: &result
-                )
-                let crossingIndex = result.waypoints.count - 1
-                result.doorCrossings.append(NavigationDoorCrossing(
-                    door: reference, waypointIndex: crossingIndex
-                ))
-                append(destinationDoor, to: &result.waypoints)
-                segment.start = destinationDoor
-                segment.portals.removeAll(keepingCapacity: true)
             case let .ledge(from, landing):
                 appendSegment(
                     from: segment.start,
@@ -86,26 +66,6 @@ nonisolated enum NavigationFunnel: Sendable {
             result: &result
         )
         return result
-    }
-
-    private static func appendDoorMarkers(
-        for node: NavigationTriangleID,
-        segment: inout (start: SIMD3<Float>, portals: [NavigationOrientedPortal]),
-        result: inout NavigationPulledPath,
-        graph: RuntimeNavigationGraph
-    ) {
-        guard let mesh = graph.mesh(containing: node) else { return }
-        for reference in mesh.doorLinksByTriangle[node.triangle] ?? [] {
-            guard let door = graph.door(reference), door.destination == nil else { continue }
-            appendSegment(
-                from: segment.start, through: segment.portals, to: door.position, result: &result
-            )
-            result.doorCrossings.append(NavigationDoorCrossing(
-                door: reference, waypointIndex: result.waypoints.count - 1
-            ))
-            segment.start = door.position
-            segment.portals.removeAll(keepingCapacity: true)
-        }
     }
 
     private static func appendSegment(

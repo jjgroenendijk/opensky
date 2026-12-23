@@ -1,18 +1,17 @@
 // Deterministic A* over resident navmesh triangles. The open
 // heap and score maps retain capacity across queries. A shared-edge step costs
 // centroid -> edge midpoint -> next centroid; the heuristic is straight-line
-// centroid distance, or zero when a resident teleport can make world-space
-// distance non-admissible.
+// centroid distance. Load doors are not crossed here: the route over whole
+// navmeshes plans them first (NavigationPathRequest).
 
 public import HeapModule
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyWorldInterface
 import simd
 
 nonisolated enum NavigationPortal: Equatable, Sendable {
     case edge(SIMD3<Float>, SIMD3<Float>)
-    case door(reference: FormID, source: SIMD3<Float>, destination: SIMD3<Float>)
     /// A ledge edge link: a jump up or a drop down from `source` on the source edge to
     /// `destination` on the target triangle.
     case ledge(source: SIMD3<Float>, destination: SIMD3<Float>)
@@ -79,51 +78,6 @@ nonisolated public struct NavigationQueryScratch: Sendable {
 
 nonisolated extension RuntimeNavigationGraph {
     public enum Pathfinder: Sendable {
-        public static func findPath(
-            _ query: NavigationPathQuery,
-            in graph: RuntimeNavigationGraph,
-            scratch: inout NavigationQueryScratch
-        ) -> NavigationPathResult {
-            guard let start = landing(of: query.start, query, in: graph) else {
-                return .miss(.startProjection)
-            }
-            if
-                let space = query.targetSpace,
-                !space.holds(graph.routes?.nodes[start.triangle.navmesh]?.location)
-            {
-                return pathToUnloadedGoal(
-                    from: start,
-                    query: query,
-                    graph: graph,
-                    scratch: &scratch
-                )
-                    ?? .miss(.targetProjection)
-            }
-            guard let target = landing(of: query.target, query, in: graph) else {
-                return pathToUnloadedGoal(
-                    from: start,
-                    query: query,
-                    graph: graph,
-                    scratch: &scratch
-                )
-                    ?? .miss(.targetProjection)
-            }
-            let ends = NavigationProjectedEndpoints(start: start, target: target)
-            // Pass 1 keeps to the loaded navmeshes of the route; pass 2 searches them all.
-            if let firstPass = graph.firstPassNavmeshes(between: ends, query: query) {
-                let result = search(
-                    ends, NavigationSearchGoal(query: query, navmeshes: firstPass),
-                    graph: graph, scratch: &scratch
-                )
-                if case .path = result {
-                    return result
-                }
-            }
-            return search(
-                ends, NavigationSearchGoal(query: query), graph: graph, scratch: &scratch
-            )
-        }
-
         static func search(
             _ ends: NavigationProjectedEndpoints,
             _ goal: NavigationSearchGoal,
@@ -167,19 +121,6 @@ nonisolated extension RuntimeNavigationGraph {
             )
         }
 
-        /// The nearest triangle within the search reach, or for a point above the
-        /// navmesh, such as an actor placed in the air, the triangle it falls onto.
-        private static func landing(
-            of point: SIMD3<Float>, _ query: NavigationPathQuery, in graph: RuntimeNavigationGraph
-        ) -> NavigationProjection? {
-            if case let .hit(found) = graph.projection(
-                of: point, searchRadius: query.projectionRadius, largeActor: query.largeActor
-            ) {
-                return found
-            }
-            return graph.dropProjection(of: point, largeActor: query.largeActor)
-        }
-
         private static func expand(
             _ node: NavigationTriangleID,
             toward goal: NavigationSearchGoal,
@@ -189,23 +130,21 @@ nonisolated extension RuntimeNavigationGraph {
             let target = goal.target
             guard let baseCost = scratch.costs[node] else { return }
             graph.transitions(
-                from: node, largeActor: goal.query.largeActor, opensDoors: goal.query.opensDoors,
-                into: &scratch.transitions
+                from: node, largeActor: goal.query.largeActor, into: &scratch.transitions
             )
             for transition in scratch.transitions
                 where !scratch.closed.contains(transition.target)
                 && goal.navmeshes?.contains(transition.target.navmesh) != false
             {
                 let entersWater = graph.triangle(transition.target)?.flags.contains(.water) == true
-                guard goal.query.water.enters(water: entersWater) else { continue }
-                if
-                    case let .door(reference, _, _) = transition.portal,
-                    goal.query.doors.refused.contains(reference)
-                {
-                    continue
-                }
                 guard
-                    let step = transitionCost(transition, from: node, in: graph, query: goal.query)
+                    goal.query.water.enters(water: entersWater),
+                    let step = transitionCost(
+                        transition,
+                        from: node,
+                        in: graph,
+                        query: goal.query
+                    )
                 else { continue }
                 let newCost = baseCost + step
                 if let oldCost = scratch.costs[transition.target], newCost >= oldCost {
@@ -242,17 +181,9 @@ nonisolated extension RuntimeNavigationGraph {
             let targetCenter = targetTriangle.centroid
             let flat = simd_distance(sourceCenter.xy, targetCenter.xy)
             var width: Float = 1
-            var length = flat
             switch transition.portal {
             case let .edge(first, second):
                 width = NavigationCost.widthFactor(edgeLength: simd_distance(first.xy, second.xy))
-            case let .door(_, sourceDoor, targetDoor):
-                length = (
-                    simd_distance(sourceCenter, sourceDoor) + simd_distance(
-                        targetDoor,
-                        targetCenter
-                    )
-                ) * NavigationCost.doorFactor
             case .ledge:
                 break
             }
@@ -265,20 +196,18 @@ nonisolated extension RuntimeNavigationGraph {
                 to: targetTriangle.flags.contains(.preferred), avoids: query.avoidsPreferred
             )
             // An open door's cost comes before the width and avoid zone factors.
-            return (length * water * preferred + doors) * width
+            return (flat * water * preferred + doors) * width
                 * NavigationCost.avoidFactor(at: targetCenter, zones: query.avoidZones)
         }
 
         /// The straight distance, scaled so that it never passes the real cost: a preferred
-        /// triangle and a wide edge make a step cheap. A teleport door can be a shortcut
-        /// through space, so a graph with one gets no estimate.
+        /// triangle and a wide edge make a step cheap.
         private static func heuristic(
             _ node: NavigationTriangleID,
             target: NavigationTriangleID,
             in graph: RuntimeNavigationGraph
         ) -> Float {
             guard
-                !graph.hasTeleportDoors,
                 let start = graph.triangle(node)?.centroid,
                 let finish = graph.triangle(target)?.centroid
             else { return 0 }
@@ -315,14 +244,6 @@ nonisolated extension RuntimeNavigationGraph {
                 target: endpoints.target.position,
                 radius: query.capsuleRadius
             ), graph: graph)
-            var sequences: [CellSceneLocation: UInt64] = [:]
-            for node in scratch.corridor {
-                guard
-                    let cell = graph.mesh(containing: node)?.cell,
-                    let sequence = graph.installedCells[cell]
-                else { continue }
-                sequences[cell] = sequence
-            }
             var path = NavigationPath(
                 waypoints: pulled.waypoints,
                 doorCrossings: pulled.doorCrossings,
@@ -331,7 +252,7 @@ nonisolated extension RuntimeNavigationGraph {
                     corridorTriangleCount: scratch.corridor.count
                 ),
                 corridor: scratch.corridor,
-                cellSequences: sequences,
+                cellSequences: graph.cellSequences(of: scratch.corridor),
                 target: endpoints.goal ?? query.target,
                 ledgeCrossings: pulled.ledgeCrossings
             )
@@ -350,6 +271,18 @@ nonisolated struct NavigationProjectedEndpoints {
 }
 
 nonisolated extension RuntimeNavigationGraph {
+    /// The state of each cell under `corridor`, so a change of one makes the path outdated.
+    func cellSequences(of corridor: [NavigationTriangleID]) -> [CellSceneLocation: UInt64] {
+        var sequences: [CellSceneLocation: UInt64] = [:]
+        for node in corridor {
+            guard
+                let cell = mesh(containing: node)?.cell, let sequence = installedCells[cell]
+            else { continue }
+            sequences[cell] = sequence
+        }
+        return sequences
+    }
+
     func triangle(_ node: NavigationTriangleID) -> RuntimeNavigationTriangle? {
         mesh(containing: node)?.triangle(node.triangle)
     }
@@ -357,7 +290,6 @@ nonisolated extension RuntimeNavigationGraph {
     func transitions(
         from node: NavigationTriangleID,
         largeActor: Bool = false,
-        opensDoors: Bool = true,
         into result: inout [NavigationTransition]
     ) {
         result.removeAll(keepingCapacity: true)
@@ -409,41 +341,10 @@ nonisolated extension RuntimeNavigationGraph {
                 portal: .edge(edgeVertices.0, edgeVertices.1)
             ))
         }
-        if opensDoors {
-            appendDoorTransitions(from: node, mesh: mesh, into: &result)
-        }
         result.sort(by: Self.transitionPrecedes)
     }
 
-    private func appendDoorTransitions(
-        from node: NavigationTriangleID,
-        mesh: RuntimeNavigationMesh,
-        into result: inout [NavigationTransition]
-    ) {
-        for reference in mesh.doorLinksByTriangle[node.triangle] ?? [] {
-            guard
-                let sourceDoor = door(reference),
-                let destination = sourceDoor.destination,
-                let targetDoor = door(destination)
-            else { continue }
-            for target in triangles(atDoor: destination) {
-                guard
-                    target != node, let targetTriangle = triangle(target),
-                    targetTriangle.isWalkable(largeActor: false)
-                else { continue }
-                result.append(NavigationTransition(
-                    target: target,
-                    portal: .door(
-                        reference: reference,
-                        source: sourceDoor.position,
-                        destination: targetDoor.position
-                    )
-                ))
-            }
-        }
-    }
-
-    private static func edge(
+    static func edge(
         _ index: Int,
         of triangle: RuntimeNavigationTriangle
     ) -> (SIMD3<Float>, SIMD3<Float>) {
@@ -462,13 +363,11 @@ nonisolated extension RuntimeNavigationGraph {
             return lhs.target < rhs.target
         }
         switch (lhs.portal, rhs.portal) {
-        case let (.door(left, _, _), .door(right, _, _)):
-            return left.rawValue < right.rawValue
         case let (.ledge(leftFrom, _), .ledge(rightFrom, _)):
             return (leftFrom.x, leftFrom.y, leftFrom.z) < (rightFrom.x, rightFrom.y, rightFrom.z)
-        case (.edge, .door), (.edge, .ledge), (.ledge, .door):
+        case (.edge, .ledge):
             return true
-        case (.door, .edge), (.ledge, .edge), (.door, .ledge):
+        case (.ledge, .edge):
             return false
         case let (.edge(leftFirst, leftSecond), .edge(rightFirst, rightSecond)):
             if leftFirst != rightFirst {
@@ -515,8 +414,6 @@ nonisolated enum NavigationCost {
     /// `fMaxEdgeLength`: an edge this long or longer has the lowest width factor.
     static let widestEdge: Float = 512
     static let widestEdgeFactor: Float = 0.5
-    /// A load door costs three times the walk to it and from it.
-    static let doorFactor: Float = 3
 
     /// From 1 for an edge of no length down to 0.5 for an edge of 512 units or more.
     static func widthFactor(edgeLength: Float) -> Float {

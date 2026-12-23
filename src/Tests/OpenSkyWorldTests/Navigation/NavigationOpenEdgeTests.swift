@@ -26,7 +26,7 @@ struct NavigationOpenEdgeTests {
     /// The four sides are eight edges in one closed ring, which is left out as a whole.
     @Test func aClosedRingIsLeftOut() throws {
         let graph = try Self.square()
-        #expect(graph.navmeshes[0x100]?.openEdges.count == 8)
+        #expect(graph.navmeshes[0x100]?.openEdges().count == 8)
         #expect(graph.openEdgeChains(near: SIMD3(10, 10, 0), reach: 30, inset: 2).isEmpty)
     }
 

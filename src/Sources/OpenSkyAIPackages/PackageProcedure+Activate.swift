@@ -10,6 +10,8 @@ nonisolated struct PackageActivateTarget: Equatable, Sendable {
     var isActor = false
     /// The reach a light or a map marker adds.
     var extraReach: Float = 0
+    /// A heading marker or an idle marker.
+    var hasEndHeading = false
 }
 
 nonisolated extension PackageProcedureMachine {
@@ -33,6 +35,12 @@ nonisolated extension PackageProcedureMachine {
         let extra = extraReach
         return across <= Self.activateReach + extra
             && abs(feet.z - target.z) <= Self.activateHeight + extra
+    }
+
+    /// An actor, a seat, and an idle marker are walked to with a facing.
+    var activatesWithFacing: Bool {
+        (setup.sitsInTarget && targetIndex == 0) || activateTarget?.isActor == true
+            || activateTarget?.hasEndHeading == true
     }
 
     private var activateTarget: PackageActivateTarget? {

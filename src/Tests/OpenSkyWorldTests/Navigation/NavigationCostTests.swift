@@ -52,7 +52,7 @@ struct NavigationCostTests {
     ) -> NavigationPath? {
         var graph = graph
         var query = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: target, capsuleRadius: 0, projectionRadius: 2
+            start: SIMD3(1, 1, 0), target: target, capsuleRadius: 0
         )
         query.goalRadius = goalRadius
         return graph.findPath(query).path
@@ -244,7 +244,8 @@ struct NavigationCostTests {
         var query = NavigationPathQuery(
             start: (Self.ringPoints[0] + Self.ringPoints[1]) / 3,
             target: (Self.ringPoints[2] + Self.ringPoints[3]) / 3,
-            capsuleRadius: 0, projectionRadius: 2
+            // Too wide for the straight line, so the search picks the way.
+            capsuleRadius: 80
         )
         query.avoidsPreferred = avoidsPreferred
         query.water = access

@@ -32,7 +32,10 @@ protocol NPCMovementHooks {
     var npcNeverOpensDoors: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcAvoidsRoads: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcWater: ((ReferenceKey) -> NavigationWaterAccess)? { get nonmutating set }
-    var npcRefusedDoors: ((ReferenceKey, [FormID]) -> Set<FormID>)? { get nonmutating set }
+    var npcDoorRules: ((ReferenceKey, [FormID], Bool) -> NavigationDoorRules)? {
+        get nonmutating set
+    }
+    var npcUseDoor: ((ReferenceKey, FormID) -> Void)? { get nonmutating set }
     var npcAngularTolerance: ((ReferenceKey) -> Float?)? { get nonmutating set }
     associatedtype Rebuilds: NPCCellRebuilds
     /// Held weakly by the cell handoff, so the hooks do not keep the streamer alive.

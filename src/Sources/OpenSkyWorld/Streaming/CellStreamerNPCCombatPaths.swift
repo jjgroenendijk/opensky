@@ -24,6 +24,8 @@ extension CellNPCMovers {
         streamer.navigation.reconcileNavigation()
         guard hasNavmesh(at: query.start) else { return .miss(.startProjection) }
         guard hasNavmesh(at: query.target) else { return .miss(.targetProjection) }
+        var query = query
+        query.isCombat = true
         let result = plannedPath(query, staticVia: nil)
         guard case let .path(path) = result, let end = path.waypoints.last else { return result }
         let isUseful = Self.isUseful(
@@ -48,7 +50,9 @@ extension CellNPCMovers {
         else { return nil }
         let standing = NPCStandingTransform(movement: streamer.actors.npcMovement)
             .standingTransform(of: entry, in: streamer.stateSource())
-        let query = pathQuery(for: actor, from: standing.position, to: point)
+        let query = pathQuery(
+            for: actor, from: standing.position, to: point, isCombat: true
+        )
         guard case let .path(path) = combatPath(query, within: nil) else { return nil }
         return path.waypoints.last
     }

@@ -399,7 +399,8 @@ extension CellStreamer.Activation {
         return true
     }
 
-    private func activeDoor(reference: FormID) -> PlacedDoor? {
+    /// A load door or a random door, which leads somewhere else.
+    func activeDoor(reference: FormID) -> PlacedDoor? {
         if let interiorScene = streamer.interiorScene {
             return interiorScene.doors.first { $0.reference == reference }
         }
