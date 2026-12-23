@@ -120,7 +120,7 @@ extension CellNPCMovers {
         var longBody: LongBodyShape?
         var heightScale: Float
         var halfSize: SIMD2<Float>?
-        var boxHeight: Float = 128
+        var boxHeight: Float
 
         func goalRadius(_ wanted: PackageGoalRadius?) -> Float {
             let units: Float = switch wanted {
