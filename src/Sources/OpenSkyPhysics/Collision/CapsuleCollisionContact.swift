@@ -60,10 +60,16 @@ nonisolated public struct CapsuleMoveResult: Sendable {
 
 /// Three world-space points. The dynamic-body narrowphase runs the same closest-point
 /// query against the same static geometry.
-nonisolated struct CollisionTriangle: Sendable {
+nonisolated public struct CollisionTriangle: Sendable {
     let first: SIMD3<Float>
     let second: SIMD3<Float>
     let third: SIMD3<Float>
+
+    public init(first: SIMD3<Float>, second: SIMD3<Float>, third: SIMD3<Float>) {
+        self.first = first
+        self.second = second
+        self.third = third
+    }
 }
 
 /// What held a walk back in its last fixed step, for the movement readout.

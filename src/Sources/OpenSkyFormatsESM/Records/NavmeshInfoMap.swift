@@ -7,6 +7,48 @@ import Foundation
 public import OpenSkyFormatsCore
 import simd
 
+/// The rough summary mesh of one navmesh, used while the real one is not loaded
+/// (docs/skyrim/formats/navmesh.md#nvmi-entry).
+nonisolated public struct NavmeshIsland: Equatable, Sendable {
+    public let minimum: SIMD3<Float>
+    public let maximum: SIMD3<Float>
+    /// The corners of each triangle. Empty for an island that is only a box.
+    public let triangles: [[SIMD3<Float>]]
+
+    public init(
+        minimum: SIMD3<Float>, maximum: SIMD3<Float>, triangles: [[SIMD3<Float>]] = []
+    ) {
+        self.minimum = minimum
+        self.maximum = maximum
+        self.triangles = triangles
+    }
+
+    init(_ reader: inout BinaryReader) throws {
+        minimum = try NavmeshDecoding.readVector3(&reader)
+        maximum = try NavmeshDecoding.readVector3(&reader)
+        let count = try NavmeshDecoding.readCount(&reader, elementSize: 6, of: "island triangle")
+        var corners: [[Int]] = []
+        corners.reserveCapacity(count)
+        for _ in 0 ..< count {
+            try corners.append([
+                Int(reader.readUInt16()), Int(reader.readUInt16()), Int(reader.readUInt16())
+            ])
+        }
+        let vertexCount = try NavmeshDecoding.readCount(
+            &reader, elementSize: 12, of: "island vertex"
+        )
+        var vertices: [SIMD3<Float>] = []
+        vertices.reserveCapacity(vertexCount)
+        for _ in 0 ..< vertexCount {
+            try vertices.append(NavmeshDecoding.readVector3(&reader))
+        }
+        guard corners.joined().allSatisfy({ $0 < vertexCount }) else {
+            throw ESMError.malformed("navmesh island corner beyond \(vertexCount) vertices")
+        }
+        triangles = corners.map { triangle in triangle.map { vertices[$0] } }
+    }
+}
+
 /// One NVMI entry: the index's view of a single NAVM.
 nonisolated public struct NavmeshInfo: Sendable {
     public struct Flags: OptionSet, Equatable, Sendable {
@@ -35,8 +77,7 @@ nonisolated public struct NavmeshInfo: Sendable {
     public let preferredEdgeLinks: [FormID]
     /// DOOR REFRs reachable from this navmesh.
     public let doors: [FormID]
-    /// Whether the skipped island block was present.
-    public let hasIslandData: Bool
+    public let island: NavmeshIsland?
     public let location: NavmeshLocation
 
     public init(field: ESMField) throws {
@@ -51,10 +92,7 @@ nonisolated public struct NavmeshInfo: Sendable {
         edgeLinks = try Self.readFormIDs(&reader, of: "edge link")
         preferredEdgeLinks = try Self.readFormIDs(&reader, of: "preferred edge link")
         doors = try Self.readDoors(&reader)
-        hasIslandData = try reader.readUInt8() != 0
-        if hasIslandData {
-            try Self.skipIslandData(&reader)
-        }
+        island = try reader.readUInt8() != 0 ? NavmeshIsland(&reader) : nil
         location = try NavmeshDecoding.readLocation(&reader)
     }
 
@@ -84,18 +122,9 @@ nonisolated public struct NavmeshInfo: Sendable {
         return doors
     }
 
-    /// Consumes the island summary mesh without keeping it. Reading it is the
-    /// only way to reach the pathing cell that follows.
-    private static func skipIslandData(_ reader: inout BinaryReader) throws {
-        _ = try reader.read(count: 24) // bounds minimum and maximum
-        let triangles = try NavmeshDecoding.readCount(
-            &reader,
-            elementSize: 6,
-            of: "island triangle"
-        )
-        _ = try reader.read(count: triangles * 6)
-        let vertices = try NavmeshDecoding.readCount(&reader, elementSize: 12, of: "island vertex")
-        _ = try reader.read(count: vertices * 12)
+    /// The game drops an entry that leads nowhere and has no island data.
+    public var isDropped: Bool {
+        edgeLinks.isEmpty && preferredEdgeLinks.isEmpty && doors.isEmpty && island == nil
     }
 }
 

@@ -63,7 +63,7 @@ struct NavmeshIndexTests {
 
     /// The island summary block sits between the door links and the pathing
     /// cell, so getting the location right proves it was consumed exactly.
-    @Test func skipsIslandDataAndStillReadsTheLocation() throws {
+    @Test func readsTheIslandDataAndTheLocationAfterIt() throws {
         let record = try NavmeshFixture.record(NavmeshFixture.naviRecord(
             infos: NavmeshFixture.info(
                 navmesh: 0x100, flags: 0x20, island: true, cell: 0x77
@@ -72,7 +72,11 @@ struct NavmeshIndexTests {
         let map = try NavmeshInfoMap(record: record)
 
         let info = try #require(map.infos.first)
-        #expect(info.hasIslandData)
+        #expect(info.island == NavmeshIsland(
+            minimum: .zero, maximum: SIMD3(1, 1, 1),
+            triangles: [[SIMD3(0, 0, 0), SIMD3(1, 0, 0), SIMD3(0, 1, 0)]]
+        ))
+        #expect(!info.isDropped)
         #expect(info.flags.contains(.isIsland))
         #expect(info.location == .interior(cell: FormID(0x77)))
     }

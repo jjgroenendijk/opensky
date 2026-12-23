@@ -352,7 +352,7 @@ nonisolated extension CapsuleWorldCollider {
         return u >= 0 && v >= 0 && u + v <= 1
     }
 
-    static func closestPoint(
+    public static func closestPoint(
         on triangle: CollisionTriangle,
         to point: SIMD3<Float>
     ) -> SIMD3<Float> {

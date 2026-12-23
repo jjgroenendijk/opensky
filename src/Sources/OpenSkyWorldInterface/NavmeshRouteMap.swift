@@ -20,6 +20,7 @@ nonisolated public struct NavmeshRouteNode: Equatable, Sendable {
     public var doors: [FormID] = []
     /// `NVMI` flag 0x40: a navmesh search stops here and joins the precomputed paths.
     public var isRoadMarker = false
+    public var island: NavmeshIsland?
 
     public init(navmesh: FormID, location: NavmeshLocation) {
         self.navmesh = navmesh
@@ -34,6 +35,7 @@ nonisolated public struct NavmeshRouteNode: Equatable, Sendable {
         preferredEdgeLinks = info.preferredEdgeLinks
         doors = info.doors
         isRoadMarker = info.flags.contains(.roadMarker)
+        island = info.island
     }
 }
 
@@ -98,23 +100,15 @@ nonisolated public struct NavmeshRouteMap: Sendable {
         self.interiors = interiors
     }
 
-    /// The navmesh of `world` whose centre lies nearest `point`, among those of the grid
-    /// square that holds it. Nil when the square has none.
-    public func navmesh(at point: SIMD3<Float>, world: FormID) -> FormID? {
-        let cell = CellCoordinate(containing: point)
-        return nearest(squares[GridSquare(world: world, x: cell.x, y: cell.y)], to: point)
-    }
-
-    /// The navmesh of the interior `cell` whose centre lies nearest `point`.
-    public func navmesh(at point: SIMD3<Float>, interior cell: FormID) -> FormID? {
-        nearest(interiors[cell], to: point)
-    }
-
-    private func nearest(_ navmeshes: [FormID]?, to point: SIMD3<Float>) -> FormID? {
-        navmeshes?.min { first, second in
-            let one = nodes[first].map { simd_distance_squared($0.centre, point) } ?? .infinity
-            let two = nodes[second].map { simd_distance_squared($0.centre, point) } ?? .infinity
-            return one < two
+    /// The navmeshes a point of `space` may stand on: those of the interior, or of the grid
+    /// square that holds it. By FormID, which stands in for the game's own order.
+    public func candidates(at point: SIMD3<Float>, in space: NavigationTargetSpace) -> [FormID] {
+        switch space {
+        case let .interior(cell):
+            return interiors[cell] ?? []
+        case let .world(world):
+            let cell = CellCoordinate(containing: point)
+            return squares[GridSquare(world: world, x: cell.x, y: cell.y)] ?? []
         }
     }
 }
