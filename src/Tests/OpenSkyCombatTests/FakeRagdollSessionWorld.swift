@@ -26,6 +26,7 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     var ragdollResidents: [RagdollResident] = []
     /// Whether the player body has a pose, as it does in walk and third person.
     var playerHasBody = false
+    var ashPiles: Set<ReferenceKey> = []
     var residentRagdollCells: Set<CellSceneLocation> = [FakeRagdollSessionWorld.cell]
     var zeroHealth: Set<ReferenceKey> = []
     var skeletonMeshPath = "meshes\\actors\\character\\character assets\\skeleton.nif"
@@ -162,6 +163,10 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
 
     func isCorpseKept(_ key: ReferenceKey) -> Bool {
         keptCorpses.contains(key)
+    }
+
+    func hasAshPile(_ key: ReferenceKey) -> Bool {
+        ashPiles.contains(key)
     }
 
     func removeCorpse(_ key: ReferenceKey) {

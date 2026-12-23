@@ -133,6 +133,29 @@ extension CellStreamer.CollisionSteps {
         return simd_distance(water, start) < simd_distance(hit, start) ? water : hit
     }
 
+    public func ashPileGround(from start: SIMD3<Float>, to end: SIMD3<Float>) -> SurfaceHit? {
+        guard
+            let ray = InteractionRay(
+                origin: start, direction: end - start, maximumDistance: simd_distance(start, end)
+            )
+        else { return nil }
+        let shapes = staticCollisionCandidates(overlapping: ray.bounds)
+            .filter(\.holdsAshPiles) + terrainCollisionCandidates(overlapping: ray.bounds)
+        let solids = shapes.compactMap { shape -> SurfaceHit? in
+            guard
+                let hit = InteractionRaycaster.nearestHit(ray: ray, shapes: [shape]),
+                let normal = shape.surfaceNormal(at: hit.position, facing: ray.direction)
+            else { return nil }
+            return SurfaceHit(position: hit.position, normal: normal)
+        }
+        let water = waterHit(from: start, to: end).map {
+            SurfaceHit(position: $0, normal: SIMD3(0, 0, 1))
+        }
+        return (solids + [water].compactMap(\.self)).min {
+            simd_distance(start, $0.position) < simd_distance(start, $1.position)
+        }
+    }
+
     private func waterHit(from start: SIMD3<Float>, to end: SIMD3<Float>) -> SIMD3<Float>? {
         guard
             start.z > end.z, let height = sampleWaterHeight(at: SIMD2(start.x, start.y)),

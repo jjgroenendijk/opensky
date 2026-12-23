@@ -13,6 +13,8 @@ import simd
 
 /// Ground, water, and collision queries against the resident cells. Part of `CellStreamerPort`.
 public protocol CellStreamerCollisionPort {
+    /// The first ground between two points that an ash pile can lie on.
+    func ashPileGround(from start: SIMD3<Float>, to end: SIMD3<Float>) -> SurfaceHit?
     func collisionCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape]
     func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume]
     func nearestCollisionHit(ray: InteractionRay) -> InteractionRayHit?

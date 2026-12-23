@@ -129,6 +129,8 @@ extension StorySocialSearchAdapter {
                 isInCombat: (combat?.activity(of: actor.key) ?? .notFighting) != .notFighting,
                 combatTarget: combat?.combatTarget(of: actor.key)
             )
+            social.hasAshPile = actor.isDead && game.scripts.bridge?.scriptedState(of: actor.key)
+                .form(ScriptedStateName.ashPile) != nil
             social.heading = game.streamer.npcTransform(for: actor.key)?.placement.rotation.z ?? 0
             social.isMoving = game.streamer.isActorWalking(actor.key)
             social.posture = Self.posture(of: seats[actor.key])

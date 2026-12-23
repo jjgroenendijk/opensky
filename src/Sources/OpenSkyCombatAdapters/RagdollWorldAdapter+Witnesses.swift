@@ -93,6 +93,10 @@ extension RagdollWorldAdapter {
         remains.isCorpseKept(key)
     }
 
+    public func hasAshPile(_ key: ReferenceKey) -> Bool {
+        remains.hasAshPile(key)
+    }
+
     public func removeCorpse(_ key: ReferenceKey) {
         remains.removeCorpse(key)
     }

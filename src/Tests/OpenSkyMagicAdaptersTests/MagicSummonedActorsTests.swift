@@ -139,6 +139,7 @@ struct MagicSummonedActorsTests {
     @Test func aRaisedCorpseLivesFromTheEndOfItsGetUp() {
         let bridge = FakePapyrusWorldStateBridgePort()
         bridge.resurrectActorResult = true
+        bridge.scriptedStateResult = ScriptedReferenceState()
         host.fakeScripts.bridge = bridge
         host.fakeActorWorld.combatActorsResult = [
             CombatActorObservation(key: Self.actor, feet: .zero, isDead: true)
@@ -156,6 +157,7 @@ struct MagicSummonedActorsTests {
     @Test func aCorpseWithoutAClipLivesAtOnce() {
         let bridge = FakePapyrusWorldStateBridgePort()
         bridge.resurrectActorResult = true
+        bridge.scriptedStateResult = ScriptedReferenceState()
         host.fakeScripts.bridge = bridge
         host.fakeActorWorld.combatActorsResult = [
             CombatActorObservation(key: Self.actor, feet: .zero, isDead: true)
@@ -164,6 +166,19 @@ struct MagicSummonedActorsTests {
         #expect(bridge.resurrectActorCalls == [Self.actor])
         host.fakeRagdoll.isRisingResult = true
         #expect(!adapter.reanimate(Self.actor, for: .player), "it rises already")
+    }
+
+    @Test func anActorWithAnAshPileCannotBeRaised() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        var state = ScriptedReferenceState()
+        state.setForm(ScriptedStateName.ashPile, .generated(4))
+        bridge.scriptedStateResult = state
+        host.fakeScripts.bridge = bridge
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.actor, feet: .zero, isDead: true)
+        ]
+        #expect(!adapter.reanimate(Self.actor, for: .player))
+        #expect(bridge.resurrectActorCalls.isEmpty)
     }
 
     @Test func aRisingCorpseIsNotYetAFallenAlly() {

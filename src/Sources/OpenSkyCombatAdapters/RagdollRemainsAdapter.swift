@@ -76,6 +76,10 @@ extension RagdollRemainsAdapter {
         game.scripts.bridge?.questRuntime?.aliasResolution().holds(key) ?? true
     }
 
+    public func hasAshPile(_ key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.scriptedState(of: key).form(ScriptedStateName.ashPile) != nil
+    }
+
     public func removeCorpse(_ key: ReferenceKey) {
         _ = game.scripts.bridge?.write(ReferenceDeletionState.deleted.erased, for: key)
     }

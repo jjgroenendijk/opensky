@@ -8,6 +8,8 @@ public import OpenSkyWorldInterface
 
 /// Stores each property and records each call to `CellStreamerCollisionPort`.
 nonisolated public final class FakeCellStreamerCollisionPort: CellStreamerCollisionPort {
+    public var ashPileGroundCalls: [(start: SIMD3<Float>, end: SIMD3<Float>)] = []
+    public var ashPileGroundResult: SurfaceHit?
     public var collisionCandidatesCalls: [ModelBounds] = []
     public var collisionCandidatesResult: [StaticCollisionShape] = []
     public var triggerCandidatesCalls: [ModelBounds] = []
@@ -35,6 +37,11 @@ nonisolated public final class FakeCellStreamerCollisionPort: CellStreamerCollis
 }
 
 nonisolated extension FakeCellStreamerCollisionPort {
+    public func ashPileGround(from start: SIMD3<Float>, to end: SIMD3<Float>) -> SurfaceHit? {
+        ashPileGroundCalls.append((start: start, end: end))
+        return ashPileGroundResult
+    }
+
     public func collisionCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape] {
         collisionCandidatesCalls.append(bounds)
         return collisionCandidatesResult

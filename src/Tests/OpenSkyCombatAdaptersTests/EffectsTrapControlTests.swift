@@ -10,10 +10,11 @@ import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
-import OpenSkyPhysics
+@testable import OpenSkyPhysics
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -67,6 +68,54 @@ struct EffectsTrapControlTests {
         #expect(!adapter.pushActor(Self.actor, awayFrom: Self.trap, along: nil, speed: 0))
         #expect(!adapter.pushActor(Self.actor, awayFrom: Self.trap, along: nil, speed: 5))
         #expect(!adapter.knockDownActor(Self.actor, awayFrom: Self.trap, magnitude: 1))
+    }
+
+    private func attachPile(
+        on ground: SurfaceHit?
+    ) throws -> PlacedReference.Placement {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.spawnReferenceOfAtResult = .generated(4)
+        host.fakeScripts.bridge = bridge
+        host.fakeWorldState.componentResult = ReferenceSpawnState(
+            base: FormID(0x1B), location: Self.cell,
+            placement: .init(position: SIMD3(10, 20, 100), rotation: SIMD3(0.1, 0.2, 0.5))
+        )
+        let collision = FakeCellStreamerCollisionPort()
+        collision.ashPileGroundResult = ground
+        host.fakeStreamer.collision = collision
+        #expect(adapter.attachAshPile(Self.trap, to: Self.actor) == .generated(4))
+        let search = try #require(collision.ashPileGroundCalls.first)
+        #expect(search.start == SIMD3(10, 20, 132))
+        #expect(search.end == SIMD3(10, 20, -156))
+        #expect(host.fakeWorldState.setCalls.allSatisfy { $0.key == .generated(4) })
+        let written = host.fakeWorldState.setCalls.map(\.component)
+        #expect(written.compactMap { $0 as? ReferenceMotionType } == [.fixed])
+        return try #require(written.compactMap { $0 as? ReferenceSpawnState }.first).placement
+    }
+
+    /// The actor's heading does not count: on flat ground every pile faces west.
+    @Test func anAshPileOnFlatGroundFacesWest() throws {
+        let place = try attachPile(
+            on: SurfaceHit(position: SIMD3(10, 20, 60), normal: SIMD3(0, 0, 1))
+        )
+        #expect(place.position == SIMD3(10, 20, 60))
+        #expect(simd_distance(place.rotation, SIMD3(0, 0, -.pi / 2)) < 1e-5)
+    }
+
+    @Test func anAshPileOnASlopeToTheEastFacesNorth() throws {
+        let normal = simd_normalize(SIMD3<Float>(1, 0, 2))
+        let place = try attachPile(
+            on: SurfaceHit(position: SIMD3(10, 20, 60), normal: normal)
+        )
+        #expect(simd_distance(place.rotation, SIMD3(0, -asinf(normal.x), 0)) < 1e-5)
+    }
+
+    @Test func anAshPileWithoutGroundStandsAtTheActorWithItsHeading() throws {
+        let place = try attachPile(on: nil)
+        #expect(place.position == SIMD3(10, 20, 100))
+        #expect(place.rotation == SIMD3(0, 0, 0.5))
+        host.fakeScripts.bridge = nil
+        #expect(adapter.attachAshPile(Self.trap, to: Self.actor) == nil)
     }
 
     @Test func aScriptedDetectionEventReachesPerception() {
