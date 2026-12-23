@@ -3,7 +3,8 @@
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 public import OpenSkyAIPackages
-import OpenSkyConditions
+import OpenSkyCombatInterface
+public import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
@@ -41,13 +42,36 @@ extension AISeatingAdapter {
                 || simd_distance(feet, occupancy.seat.seat.position) > AISeatingAdapter
                 .seatLeaveDistance
             else { return }
-            game.furniture.vacate(.player)
-            owner.holdAssociatedSpell(of: occupancy.seat.seat, on: .player, while: false)
-            game.idleWorld.idles.leaveFurniture(.player, playsExit: false)
+            release(.player, from: occupancy, wasSeated: seated != nil)
             gameSession.playerSeat = nil
-            if seated != nil {
+        }
+
+        /// The same for an NPC that something moved or killed, or whose furniture is gone.
+        /// An idle played over the seat may carry its root away, which ends nothing.
+        func releaseMovedActors() {
+            for (actor, occupancy) in game.furniture.occupancies where actor != .player {
+                guard let observed = game.actorWorld.combatActor(key: actor) else { continue }
+                let isMoved = !game.furniture.isDisplaced(actor) && simd_distance(
+                    observed.feet, occupancy.seat.seat.root
+                ) > AISeatingAdapter.seatLeaveDistance
+                if
+                    observed.isDead || isMoved
+                    || owner.furnitureSeats(of: occupancy.seat.furniture) == nil
+                {
+                    release(actor, from: occupancy, wasSeated: true)
+                }
+            }
+        }
+
+        private func release(
+            _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, wasSeated: Bool
+        ) {
+            game.furniture.vacate(actor)
+            owner.holdAssociatedSpell(of: occupancy.seat.seat, on: actor, while: false)
+            game.idleWorld.idles.leaveFurniture(actor, exit: .instant)
+            if wasSeated {
                 game.scripts.runtime?.queueFurnitureEvent(
-                    sitting: false, actor: .player, furniture: occupancy.seat.furniture
+                    sitting: false, actor: actor, furniture: occupancy.seat.furniture
                 )
             }
         }
@@ -108,11 +132,11 @@ extension AISeatingAdapter {
         }
 
         public func placeStanding(
-            _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, playsExit: Bool = true
+            _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, exit: FurnitureExit?
         ) {
             owner.holdAssociatedSpell(of: occupancy.seat.seat, on: actor, while: false)
-            if playsExit {
-                game.idleWorld.idles.leaveFurniture(actor)
+            if let exit {
+                game.idleWorld.idles.leaveFurniture(actor, exit: exit)
             }
             game.scripts.runtime?.queueFurnitureEvent(
                 sitting: false, actor: actor, furniture: occupancy.seat.furniture
@@ -153,9 +177,9 @@ extension AISeatingAdapter {
     }
 
     func placeStanding(
-        _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, playsExit: Bool
+        _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, exit: FurnitureExit?
     ) {
-        poses.placeStanding(actor, from: occupancy, playsExit: playsExit)
+        poses.placeStanding(actor, from: occupancy, exit: exit)
     }
 
     func furnitureMotion(of actor: ReferenceKey) -> FurnitureMotionSample? {

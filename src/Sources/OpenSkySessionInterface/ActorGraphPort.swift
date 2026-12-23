@@ -23,6 +23,7 @@ public protocol ActorGraphPort: AnyObject {
     /// Crouches or stands the actor up, moving or not.
     func setSneaking(_ sneaks: Bool, for actor: ReferenceKey)
     func isSneaking(_ actor: ReferenceKey) -> Bool
+    func isSprinting(_ actor: ReferenceKey) -> Bool
     @discardableResult func setVariable(
         _ value: BehaviorVariableValue,
         named name: String,

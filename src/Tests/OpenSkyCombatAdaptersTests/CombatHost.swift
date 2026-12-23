@@ -38,6 +38,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeEffects = FakeEffectsPort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeFactions = FakeFactionPort()
+    let fakeFurniture = FakeFurniturePort()
     let fakeHazardWorld = FakeHazardWorldPort()
     let fakeHazards = FakeHazardPort()
     let fakeHeadTracking = FakeHeadTrackingPort()
@@ -151,6 +152,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
 
     var factions: any FactionPort {
         fakeFactions
+    }
+
+    var furniture: any FurniturePort {
+        fakeFurniture
     }
 
     var hazardWorld: any HazardWorldPort {

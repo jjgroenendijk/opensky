@@ -61,8 +61,8 @@ nonisolated extension ConditionFunctionsMagic {
             registry.register(ConditionFunction(
                 index: 596, name: "SpellHasKeyword", parameter1: .integer, parameter2: .formID
             ) { call in
-                ConditionFunctionsMagic.castingSource(call, index: 596) { state, hand in
-                    guard let spellKey = state.handSpells[hand] else { return .success(0) }
+                ConditionFunctionsMagic.castingSource(call, index: 596) { state, source in
+                    guard let spellKey = state.chosenSpell(in: source) else { return .success(0) }
                     return spellKeyword(
                         call,
                         spell: call.context.magic.spells?.spell(key: spellKey)

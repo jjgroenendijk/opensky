@@ -96,6 +96,15 @@ nonisolated extension CellSceneBuilder.CellWaterBuilder {
         return WaterBuild(item: item, height: height, waterType: waterType)
     }
 
+    /// The damage flag of the cell's water type: its own, the worldspace's, or the default.
+    nonisolated func isDangerousCell(_ cell: Cell, worldspace: Worldspace?) -> Bool {
+        let type = WaterType.cellWaterType(
+            own: cell.waterType, worldspace: worldspace.flatMap { resolvedWorldWater(for: $0).type }
+        )
+        let record = waterTypeIndexBuildingIfNeeded()[type.rawValue]
+        return record.map { $0.details.flags & 0x1 != 0 } ?? false
+    }
+
     /// The per-cell flow map sits under the folder of the plugin that first defines the
     /// cell, so the first plugin with a file wins.
     nonisolated func flowMapPath(x: Int32, y: Int32) -> String? {

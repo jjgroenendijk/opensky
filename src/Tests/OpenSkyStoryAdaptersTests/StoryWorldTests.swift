@@ -88,7 +88,7 @@ struct StoryWorldTests {
         host.fakeStoryManager.social = social
         host.fakeStreamer.actors.npcTransformResult = ReferenceTransformOverride(position: .zero)
         adapter.socialActs.tick()
-        #expect(host.fakeFurniture.standCalls == [Self.actor])
+        #expect(host.fakeFurniture.standCalls.map(\.actor) == [Self.actor])
         #expect(host.fakeStreamer.actors.turnActorCalls.map(\.heading) == [0])
     }
 

@@ -1497,6 +1497,7 @@ targets += composition(
         "OpenSkyPerceptionInterface", "OpenSkyProgressionInterface"
     ],
     tests: [
+        "OpenSkyCombatInterface",
         "OpenSkyActorsInterface", "OpenSkyAudio", "OpenSkyBehavior", "OpenSkyConditions",
         "OpenSkyCrimeInterface",
         "OpenSkyDialogueInterface", "OpenSkyFactionsInterface", "OpenSkyFormatsESM",

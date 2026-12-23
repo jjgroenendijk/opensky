@@ -59,6 +59,7 @@ public protocol ActorNamesHost: AnyObject, SendableMetatype {
 /// What the NPC stance reads beside `ActorWorldHost`: the actor graphs.
 public protocol ActorStanceHost: AnyObject, SendableMetatype {
     var actorGraphWorld: any ActorGraphWorldPort { get }
+    var vehicles: any VehiclePort { get }
 }
 
 /// Every host an `ActorWorldAdapter` reads, all one object.
@@ -163,7 +164,13 @@ extension ActorWorldAdapter: ActorValueWorld {
     }
 
     public func isSneaking(_ key: ReferenceKey) -> Bool {
-        stance.actorGraphWorld.graphs.isSneaking(key)
+        // A rider does not sneak.
+        stance.vehicles.core.mounts[key] == nil
+            && stance.actorGraphWorld.graphs.isSneaking(key)
+    }
+
+    public func isSprinting(_ key: ReferenceKey) -> Bool {
+        stance.actorGraphWorld.graphs.isSprinting(key)
     }
 
     public func playerSprintLoad() -> Float? {

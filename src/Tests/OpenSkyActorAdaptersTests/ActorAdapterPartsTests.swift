@@ -268,7 +268,7 @@ struct ActorAdapterPartsTests {
         #expect(idles.enterFurnitureInstantlyCalls.map(\.use.furniture) == [.generated(40)])
         #expect(idles.enterFurnitureInstantlyCalls.first?.use.sitState == .loading)
         flight.leavePerch(dragon)
-        #expect(idles.leaveFurnitureCalls.map(\.playsExit) == [false])
+        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
         flight.recordPerch(dragon, on: perch)
         flight.recordPerch(dragon, on: nil)
         #expect(idles.recordFurnitureCalls.map(\.use?.furniture) == [.generated(40), nil])

@@ -3,6 +3,8 @@
 import OpenSkyActorsInterface
 @testable import OpenSkyAIAdapters
 import OpenSkyAIPackages
+import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -134,7 +136,7 @@ struct AIAdapterPartsTests {
         let occupancy = FurnitureOccupancy(seat: Self.seat, entry: 1)
         let pose = FurniturePose(root: [10, 0, 0], heading: 0)
         adapter.furnitureWorlds.placeSeated(Self.actor, in: occupancy)
-        adapter.furnitureWorlds.placeStanding(Self.actor, from: occupancy, playsExit: true)
+        adapter.furnitureWorlds.placeStanding(Self.actor, from: occupancy, exit: .normal)
         adapter.furnitureWorlds.moveFurnitureActor(Self.actor, to: pose)
         adapter.furnitureWorlds.finishStanding(Self.actor, at: pose)
         #expect(host.fakeStreamer.actors.restActorCalls.map(\.actor) == [
@@ -240,6 +242,19 @@ struct AIAdapterPartsTests {
         #expect(host.fakeFurniture.vacateCalls == [.player])
         let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [.player])
+    }
+
+    @Test func anActorKilledOnItsSeatLeavesItInstantly() throws {
+        host.fakeFurniture.occupancies[Self.actor] = FurnitureOccupancy(seat: Self.seat, entry: 1)
+        adapter.seating.poses.releaseMovedActors()
+        #expect(host.fakeFurniture.vacateCalls.isEmpty)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: Self.seat.seat.root, isDead: true
+        )
+        adapter.seating.poses.releaseMovedActors()
+        #expect(host.fakeFurniture.vacateCalls == [Self.actor])
+        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
+        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
     }
 
     @Test func thePlayerUsesOnlyTheFurnitureItSitsIn() {

@@ -25,15 +25,16 @@ A `CPTH` `SNAM` shot that resolves to no `CAMS` is counted as dangling.
 
 ### Condition functions
 
-No source documents what the VATS functions return, so OpenSky reads it from the comparisons the
-vanilla paths make:
+`GetVATSValue` reads the shot that is being chosen. The other functions cast their rays when a
+condition asks, around any loaded actor
+([rules](../../skyrim/scripting/condition-functions.md#free-room-and-kill-cameras)):
 
 | Index | Creation Kit number | Function | OpenSky returns |
 | --- | --- | --- | --- |
 | 407 | 4503 | `GetVATSValue` member 4 | Units from attacker to target |
 | 407 | 4503 | `GetVATSValue` other members | 1 when the member equals parameter 2 |
-| 515 to 518 | 4611 to 4614 | `GetVATSRightAreaFree`, `Left`, `Back`, `Front` | Units of free room on that side |
-| 522, 523 | 4618, 4619 | `GetVATSRightTargetVisible`, `Left` | 1 when that side has 150 units of room |
+| 515 to 518 | 4611 to 4614 | `GetVATSRightAreaFree`, `Left`, `Back`, `Front` | Units to the first hit on that side |
+| 522, 523 | 4618, 4619 | `GetVATSRightTargetVisible`, `Left` | Units of side step that keep the target in view |
 
 For a kill, the coordinator fills these facts:
 
@@ -42,8 +43,6 @@ For a kill, the coordinator fills these facts:
 - For a spell kill cam that follows a cast projectile: action 3, the spell's delivery and
   casting type, and the projectile type of its `PROJ`.
 - Weapon and weapon type: the first weapon the player has equipped.
-- The room on a side is how far the camera collision probe moves from the attacker's chest
-  in that direction, up to 512 units.
 
 With these facts, a bow kill on the real install picks `PlayerActionShot01RBasic02` and plays its
 shoot, fly, and hit stages.

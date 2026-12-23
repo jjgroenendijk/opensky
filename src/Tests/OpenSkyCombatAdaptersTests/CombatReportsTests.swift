@@ -74,6 +74,14 @@ struct CombatReportsTests {
         hit.isNonHostile = true
         adapter.reporter.reportScriptHit(hit)
         #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
+        #expect(host.fakeFurniture.standCalls.isEmpty)
+    }
+
+    @Test func anAttackGetsASeatedActorUpWithTheQuickExit() {
+        adapter.reporter.reportScriptHit(
+            ScriptHitEvent(target: Self.foe, aggressor: .player, damage: 30)
+        )
+        #expect(host.fakeFurniture.standCalls.map(\.exit) == [.quick])
     }
 
     /// The pain reaction of a hostile spell says the hurt line, so the report itself does not.

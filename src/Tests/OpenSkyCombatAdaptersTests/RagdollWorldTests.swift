@@ -187,7 +187,7 @@ struct RagdollWorldTests {
         host.fakeIdleWorld.idles = idles
         adapter.run([.enterKnockdown(Self.actor)])
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [Self.actor])
-        #expect(idles.leaveFurnitureCalls.allSatisfy { !$0.playsExit })
+        #expect(idles.leaveFurnitureCalls.allSatisfy { $0.exit == .instant })
     }
 
     @Test func theHoldsAndTheKillerComeFromMagicAndTheIdles() {

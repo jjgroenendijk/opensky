@@ -436,7 +436,8 @@ nonisolated extension CellSceneComposition {
     private mutating func reindexResidents() {
         residentRevision &+= 1
         residentCollision = cells.values.map(\.staticCollision)
-        residentWater = cells.values.map(\.waterVolumes).filter { !$0.volumes.isEmpty }
+        residentWater = cells.values.map(\.waterVolumes)
+            .filter { !$0.volumes.isEmpty || $0.isDangerousCell }
         residentActors = Self.mergedActorEntries(cells)
         residentActorsByKey = Dictionary(residentActors.map { ($0.key, $0) }) { first, _ in
             first

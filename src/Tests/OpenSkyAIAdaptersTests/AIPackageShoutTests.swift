@@ -158,7 +158,7 @@ struct AIPackageShoutTests {
         #expect(host.fakeFurniture.standCalls.isEmpty)
         #expect(shout(Self.shoutType)
             == .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds))
-        #expect(host.fakeFurniture.standCalls == [Self.dragon])
+        #expect(host.fakeFurniture.standCalls.map(\.actor) == [Self.dragon])
     }
 
     /// Kinds 5 and 6 name the actor that runs the package; an object or an object type

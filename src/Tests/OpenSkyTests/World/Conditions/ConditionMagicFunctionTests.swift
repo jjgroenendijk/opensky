@@ -230,17 +230,39 @@ struct ConditionMagicFunctionTests {
         #expect(result.tally.unavailableMagic == [.actor: 1])
     }
 
-    @Test func theVoiceSourceIsAGapRatherThanAnEmptyHand() throws {
+    @Test func theVoiceSourceHoldsNoChosenSpell() throws {
         let result = try Self.evaluate(
             Self.hasEquippedSpell, parameter1: 2, context: Self.magicContext()
         )
         #expect(!result.outcome.isTrue)
-        #expect(result.tally.unavailableMagic == [.castingSource: 1])
+        #expect(result.tally.unavailableMagic.isEmpty)
         // A source number the enum does not name is a parameter miss instead.
         let unnamed = try Self.evaluate(
             Self.hasEquippedSpell, parameter1: 9, context: Self.magicContext()
         )
         #expect(unnamed.tally.unresolvedParameters == [Self.hasEquippedSpell: 1])
+    }
+
+    /// 571 sees the spell of the word while it is being shouted; 572 sees chosen spells only.
+    @Test func aShoutsSpellHasACastingTypeButNoDeliveryType() throws {
+        var context = try Self.magicContext()
+        let shouter = try #require(context.subject)
+        let key = try #require(context.magic.key(
+            of: FormID(SpellbookFixture.Spell.fastHealing)
+        ))
+        var state = try #require(context.magic.state(of: shouter))
+        state.voicedSpell = key
+        context.magic = MagicConditionResolution(
+            spells: context.magic.facts.store, effects: context.magic.effects,
+            sourcePlugin: context.magic.facts.sourcePlugin, states: [shouter: state]
+        )
+        let casting = try Self.evaluate(
+            Self.getCurrentCastingType, 0, 1, parameter1: 2, context: context
+        )
+        #expect(casting.tally.unavailableMagic.isEmpty)
+        let delivery = try Self.evaluate(572, parameter1: 2, context: context)
+        #expect(!delivery.outcome.isTrue)
+        #expect(delivery.tally.unavailableMagic == [.equippedSpell: 1])
     }
 
     @Test func anEmptyHandHasNoCastingTypeToReport() throws {

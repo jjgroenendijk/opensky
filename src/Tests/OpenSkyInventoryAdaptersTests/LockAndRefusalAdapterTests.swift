@@ -108,6 +108,6 @@ struct LockAndRefusalAdapterTests {
         #expect(!interactions.leaveSeat(InventoryAdapterFixture.interaction(.take)))
         #expect(host.fakeFurniture.standCalls.isEmpty)
         #expect(interactions.leaveSeat(chair))
-        #expect(host.fakeFurniture.standCalls == [.player])
+        #expect(host.fakeFurniture.standCalls.map(\.actor) == [.player])
     }
 }

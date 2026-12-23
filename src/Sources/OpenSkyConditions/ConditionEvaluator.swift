@@ -18,7 +18,6 @@ nonisolated public enum ConditionDataDomain: String, Equatable, Sendable {
     case lock
     case camera
     case furniture
-    case graphVariable
     case skillUsage
     case scriptVariable
     case scriptState
@@ -43,9 +42,6 @@ nonisolated public enum ConditionMagicDomain: String, Equatable, Sendable {
     /// A FormID parameter, or a readied spell, that this load order does not
     /// resolve to a record.
     case record
-    /// A casting source that is not one of the two hands OpenSky readies
-    /// spells into — the voice slot and the instant source.
-    case castingSource
     /// The named casting source holds no spell, so the SPIT field the function
     /// reads does not exist.
     case equippedSpell

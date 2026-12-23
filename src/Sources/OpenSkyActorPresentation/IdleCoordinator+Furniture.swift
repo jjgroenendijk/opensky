@@ -66,22 +66,24 @@ extension IdleCoordinator {
     /// Plays the exit idle the `ActionActivate` tree picks once the actor reads
     /// `GetSitting` 4. The actor reads 4 until the exit clip ends, or for
     /// `standUpSeconds` when no exit idle plays; then the seat idle just stops.
-    /// Without `playsExit`, as after a teleport, the seat idle just stops.
+    /// The idle conditions read `exit` only while the tree picks.
     @discardableResult
-    public func leaveFurniture(_ actor: ReferenceKey, playsExit: Bool = true) -> IdleReport? {
+    public func leaveFurniture(_ actor: ReferenceKey, exit: FurnitureExit = .normal)
+        -> IdleReport?
+    {
         guard furnitureUses[actor] != nil else { return nil }
         let now = world?.idleAnimationTime ?? 0
         furnitureUses[actor]?.sitState = .readyToStand
+        furnitureUses[actor]?.exit = exit
+        defer { furnitureUses[actor]?.exit = nil }
         sittingBy[actor] = nil
         let report = store.flatMap { store -> IdleReport? in
-            guard playsExit else { return nil }
             let roots = store.roots(underAction: Self.furnitureEntryAction)
-            return play(
-                selector(for: actor).select(roots: roots),
-                on: actor,
-                source: Self.furnitureExitSource,
-                now: now
-            )
+            let selection = selector(for: actor).select(roots: roots)
+            // Something else already moved an instant leaver, so only an idle picked for
+            // that exit may play, not the clip that carries an actor out of its seat.
+            guard exit != .instant || picksInstantExit(selection) else { return nil }
+            return play(selection, on: actor, source: Self.furnitureExitSource, now: now)
         }
         // A loading exit plays when it arrives; the seat idle holds until then.
         if report?.failure == "loading" {
@@ -143,6 +145,14 @@ extension IdleCoordinator {
     private static func exitSeconds(_ report: IdleReport) -> Float? {
         report.failure == nil && report.seconds.isFinite && report.seconds > 0 ? report
             .seconds : nil
+    }
+
+    private static let isExitingInstant: UInt16 = 637
+
+    /// Whether the picked idle asks for `IsExitingInstant`, as `IdleForceDefaultState` does.
+    private func picksInstantExit(_ selection: IdleSelection) -> Bool {
+        selection.chosen?.record.conditions
+            .contains { $0.functionIndex == Self.isExitingInstant } ?? false
     }
 
     private func stopSeatIdle(of actor: ReferenceKey) {

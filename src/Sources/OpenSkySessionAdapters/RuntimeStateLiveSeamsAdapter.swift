@@ -44,6 +44,7 @@ public struct RuntimeStateLiveSeamsAdapter {
     public let game: any RuntimeStateLiveSeamsHost
     public let inventoryFacts: RuntimeStateInventoryFactsAdapter
     public let referenceMotion: RuntimeStateReferenceMotionAdapter
+    public let surroundings: RuntimeStateSurroundingsAdapter
 }
 
 extension RuntimeStateLiveSeamsAdapter {
@@ -82,6 +83,7 @@ extension RuntimeStateLiveSeamsAdapter {
             referenceMotion.placeResolution(references: references)
         }
         referenceMotion.addMountSeams(to: &context)
+        surroundings.addSeams(to: &context)
         context.setDeferred { [game] in
             MenuConditionResolution(
                 isMenuOpen: game.menuMode.topMenu != nil,

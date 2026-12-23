@@ -54,8 +54,10 @@ public protocol RuntimeStateWorldHost: AnyObject, SendableMetatype {
 /// Every host a `RuntimeStateWorldAdapter` part reads, all one object.
 public typealias RuntimeStateWorldHosts = RuntimeStateActorResetHost &
     RuntimeStateConditionReadsHost & RuntimeStateInventoryFactsHost &
-    RuntimeStateLiveSeamsHost & RuntimeStateReferenceMotionHost & RuntimeStateSaveContentsHost &
-    RuntimeStateSessionClockHost & RuntimeStateSessionLoadHost & RuntimeStateWorldHost
+    RuntimeStateLiveSeamsHost & RuntimeStateReferenceMotionHost &
+    RuntimeStateSaveContentsHost &
+    RuntimeStateSessionClockHost & RuntimeStateSessionLoadHost & RuntimeStateSurroundingsHost &
+    RuntimeStateWorldHost
 
 public final class RuntimeStateWorldAdapter {
     public let game: any RuntimeStateWorldHost
@@ -104,7 +106,8 @@ public final class RuntimeStateWorldAdapter {
         RuntimeStateLiveSeamsAdapter(
             game: hosts,
             inventoryFacts: inventoryFacts,
-            referenceMotion: referenceMotion
+            referenceMotion: referenceMotion,
+            surroundings: RuntimeStateSurroundingsAdapter(game: hosts)
         )
     }
 

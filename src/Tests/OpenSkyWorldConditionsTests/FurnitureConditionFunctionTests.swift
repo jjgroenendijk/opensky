@@ -90,6 +90,16 @@ struct FurnitureConditionFunctionTests {
         #expect(try Self.returns(644, 1, value: 0, context: context).isTrue)
     }
 
+    @Test(arguments: [(FurnitureExit.normal, 0, 0), (.quick, 0, 1), (.instant, 1, 0)])
+    func anExitMarksOneFunction(exit: FurnitureExit, instant: Int, quick: Int) throws {
+        var use = FurnitureUse(sitState: .readyToStand, animationType: 1, entry: 0, furniture: nil)
+        use.exit = exit
+        var context = ConditionContext()
+        context.furniture = FurnitureConditionResolution(uses: [Self.actor: use], isAvailable: true)
+        #expect(try Self.returns(637, value: Float(instant), context: context).isTrue)
+        #expect(try Self.returns(703, value: Float(quick), context: context).isTrue)
+    }
+
     @Test func noFurnitureSeamFailsHonestly() throws {
         let outcome = try Self.returns(159, value: 0, context: ConditionContext())
         #expect(outcome.failures == [.unavailableData(.furniture)])
@@ -97,9 +107,6 @@ struct FurnitureConditionFunctionTests {
 
     @Test func aGraphVariableReadsZeroForAnActorWithoutAGraph() throws {
         var context = ConditionContext()
-        #expect(try Self.returns(675, value: 0, context: context, name: "bInJumpState")
-            .failures == [.unavailableData(.graphVariable)])
-        context[resolution: GraphVariableResolution.self].values[Self.actor] = [:]
         #expect(try Self.returns(675, value: 0, context: context, name: "bInJumpState").isTrue)
         context[resolution: GraphVariableResolution.self].values[Self.actor] = ["bInJumpState": 1]
         #expect(try !Self.returns(675, value: 0, context: context, name: "bInJumpState").isTrue)
@@ -107,8 +114,7 @@ struct FurnitureConditionFunctionTests {
 
     @Test func aFloatGraphVariableReadsTheActorsFloats() throws {
         var context = ConditionContext()
-        #expect(try Self.returns(447, value: 0, context: context, name: "Speed")
-            .failures == [.unavailableData(.graphVariable)])
+        #expect(try Self.returns(447, value: 0, context: context, name: "Speed").isTrue)
         context[resolution: GraphVariableResolution.self].floats[Self.actor] = ["Speed": 2.5]
         #expect(try Self.returns(447, value: 2.5, context: context, name: "Speed").isTrue)
         #expect(try Self.returns(447, value: 0, context: context, name: "Direction").isTrue)

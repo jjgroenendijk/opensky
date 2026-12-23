@@ -50,13 +50,11 @@ nonisolated public struct ActorConditionState: ActorValueReadable, Equatable, Se
     public var isFlying = false
     /// Nil when the actor's traits did not resolve.
     public var isFemale: Bool?
-    /// Nil when nothing tracks the actor's gait; only the player's is.
+    /// Nil when nothing tracks the actor's gait.
     public var isSneaking: Bool?
     public var isSprinting: Bool?
     /// The player's swim gait, or an NPC whose mover swims.
     public var isSwimming: Bool?
-    /// Feet under the surface of a `WATR` with flag 0x1. Nil where nothing samples water.
-    public var isInDangerousWater: Bool?
     /// The base record's `ACBS` flags. Nil for the player, who has no NPC_ record here.
     public var recordFlags: ActorBase.Flags?
     /// Whether a summon or a raised corpse serves a caster now.

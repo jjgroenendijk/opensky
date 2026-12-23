@@ -18,6 +18,8 @@ nonisolated public struct MagicConditionState: Equatable, Sendable {
     public var handSpells: [SpellHand: ReferenceKey]
     /// Hands with a cast in flight — charging, ready or concentrating.
     public var castingHands: Set<SpellHand>
+    /// The spell of the word an actor shouts, until it leaves.
+    public var voicedSpell: ReferenceKey?
     /// MGEFs the spells acting on this actor can apply, active or not
     /// (`MagicEffectReach`).
     public var potentialEffects: Set<ReferenceKey> = []
@@ -71,6 +73,16 @@ nonisolated public struct MagicConditionState: Equatable, Sendable {
     var isCasting: Bool {
         !castingHands.isEmpty
     }
+
+    /// Equipping fills only the two hands, so Voice and Instant hold no chosen spell.
+    func chosenSpell(in source: CastingSource) -> ReferenceKey? {
+        source.hand.flatMap { handSpells[$0] }
+    }
+
+    /// The spell being cast through `source` now, else its chosen spell.
+    func castOrChosenSpell(in source: CastingSource) -> ReferenceKey? {
+        source == .voice ? voicedSpell : chosenSpell(in: source)
+    }
 }
 
 /// Which hand or slot a casting-source parameter or Papyrus argument names.
@@ -81,8 +93,7 @@ nonisolated public enum CastingSource: Int32, CaseIterable, Sendable {
     case voice = 2
     case instant = 3
 
-    /// Nil for voice and instant: `SpellbookState` has no such slot, and a gap
-    /// is a different answer from "nothing equipped".
+    /// Nil for voice and instant, which equipping never fills.
     public var hand: SpellHand? {
         switch self {
         case .left: .left

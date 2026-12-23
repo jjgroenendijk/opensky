@@ -165,7 +165,7 @@ nonisolated public final class CellSceneBuilder {
             let environment = owner.assembler
                 .buildEnvironment(found: found, worldspace: world.worldspace)
             let volumes = owner.waterVolumeBuilder
-                .waterVolumes(effective, found: found, in: environment)
+                .waterVolumes(effective, found: found, in: environment, of: world.worldspace)
             let hazards = owner.objectBuilder
                 .hazards.collectHazards(in: found, resolved: resolved, parentPool: parents)
             var geometry = CellGeometryBuild(

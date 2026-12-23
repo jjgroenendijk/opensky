@@ -102,7 +102,11 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
   For the player, it and `GetPCIsSex` read the race menu choice. `GetPCIsRace` ignores the
   run-on.
 - `IsBleedingOut` reads the actor's bleedout state
-  ([bleedout](../../skyrim/physics/ragdoll.md#bleedout)).
+  ([bleedout](../../skyrim/physics/ragdoll.md#bleedout)). The kneeling player sets the same state.
+- `IsSneaking` and `IsSprinting` of an NPC read the motion its graph shows. `IsInDangerousWater`
+  samples the water at the feet when a condition asks, and takes the danger from the water type of
+  the cell the actor stands in
+  ([rules](../../skyrim/scripting/condition-functions-states.md#sneaking-sprinting-and-water)).
 - `GetIsRace` compares the race the actor's values were derived from. An actor whose race
   is not known fails as unavailable.
 - `GetPairedAnimation` is 1 for both actors of a paired animation until it ends
@@ -115,9 +119,16 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
 - OpenSky counts the effects of
   every spell acting on the actor: the sources of its active effects, and the abilities, diseases
   and addictions it carries. A carried disease answers 1 while its effect is off.
-- OpenSky has two hands
-  and no voice slot, so sources 2 and 3 fail as unavailable.
-- A hand with no spell has no casting type or delivery, so those functions fail.
+- Sources 2 and 3 hold no chosen spell, because a character readies spells in two hands. While a
+  shout is voiced, `GetCurrentCastingType` with source 2 reads the spell of its word
+  ([casting sources](../../skyrim/scripting/condition-functions.md#casting-sources)).
+- A source with no spell has no casting type or delivery, so those functions fail.
+
+## Graph variables
+
+A graph that stops while its actor stays loaded leaves its last variables behind, so a corpse and a
+rider still answer. Without a graph the answer is 0
+([graph variables](../../skyrim/scripting/condition-functions.md#graph-variables)).
 
 ## Furniture
 

@@ -1,10 +1,11 @@
-// The VATS camera condition functions read the shot request, and fail with
-// the camera domain when no request is set.
+// `GetVATSValue` reads the shot request and fails without one. The free-room and
+// target-visible functions cast their rays at any time.
 
 @testable import OpenSkyConditions
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
 import OpenSkyWorldConditions
+import simd
 import Testing
 
 struct CameraConditionFunctionTests {
@@ -46,9 +47,7 @@ struct CameraConditionFunctionTests {
         camera.action = 4
         camera.weaponType = 7
         camera.projectileType = 6
-        camera.freeDistance = [.left: 200, .back: 300]
         camera.targetDistance = 900
-        camera.targetVisibleSides = [.right]
         return camera
     }
 
@@ -65,25 +64,85 @@ struct CameraConditionFunctionTests {
         #expect(outcome.failures == [.unresolvedParameter(407)])
     }
 
-    @Test func sideFunctionsReturnTheRoomAndTheVisibleSides() throws {
-        #expect(try Self.returns(515, value: 0, camera: Self.rangedShot))
-        #expect(try Self.returns(516, value: 200, camera: Self.rangedShot))
-        #expect(try Self.returns(517, value: 300, camera: Self.rangedShot))
+    @Test func theTargetDistanceIsAMember() throws {
         #expect(try Self.returns(407, member: 4, value: 900, camera: Self.rangedShot))
-        #expect(try Self.isTrue(522, camera: Self.rangedShot).isTrue)
-        #expect(try !Self.isTrue(523, camera: Self.rangedShot).isTrue)
     }
 
-    @Test func firstPersonReadsThePlayerCamera() throws {
-        var camera = Self.rangedShot
-        #expect(try Self.returns(391, value: 0, camera: camera))
-        camera.playerIsFirstPerson = true
-        #expect(try Self.returns(391, value: 1, camera: camera))
+    private static func roomReturns(
+        _ function: UInt16, _ parameter1: UInt32 = 0, value: Float, context: ConditionContext
+    ) throws -> ConditionOutcome {
+        var evaluator = ConditionEvaluator(context: context.using(.standard))
+        return try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+            comparisonValue: value.bitPattern, functionIndex: function, parameter1: parameter1
+        ))
     }
 
-    @Test(arguments: [UInt16(391), 407, 515, 516, 517, 518, 522, 523])
-    func failsHonestlyWithoutAShotRequest(function: UInt16) throws {
-        let outcome = try Self.isTrue(function, 6, 4, camera: .empty)
+    @MainActor
+    @Test func theRoomFunctionsAnswerWithoutAKillCamera() throws {
+        var context = try ConditionEvaluatorFixture.populatedContext()
+        context.subject = ConditionEvaluatorFixture.key(ConditionEvaluatorFixture.subjectFormID)
+        let target = ConditionEvaluatorFixture.targetFormID
+        let targetKey = ConditionEvaluatorFixture.key(target)
+        context.cameraRoom.freeRoom = { _, side in Float(side.rawValue) * 100 }
+        context.cameraRoom.targetVisibleRoom = { _, seen, side in
+            seen == targetKey && side == .left ? 192 : 0
+        }
+        for (function, value) in [(515, 0), (516, 100), (517, 200), (518, 300)] {
+            #expect(try Self.roomReturns(
+                UInt16(function), value: Float(value), context: context
+            ).isTrue)
+        }
+        #expect(try Self.roomReturns(523, target, value: 192, context: context).isTrue)
+        #expect(try Self.roomReturns(522, target, value: 0, context: context).isTrue)
+        #expect(try Self.roomReturns(523, value: 0, context: context).isTrue)
+    }
+
+    @Test func firstPersonReadsThePlayersView() throws {
+        var context = ConditionContext()
+        #expect(try Self.roomReturns(391, value: 0, context: context)
+            .failures == [.unavailableData(.camera)])
+        context.cameraRoom.playerIsFirstPerson = true
+        #expect(try Self.roomReturns(391, value: 1, context: context).isTrue)
+    }
+
+    @Test(arguments: [Float(0), 1])
+    func vatsValueIsFalseWithoutAKillCamera(value: Float) throws {
+        let outcome = try Self.roomReturns(407, 6, value: value, context: ConditionContext())
         #expect(outcome.failures == [.unavailableData(.camera)])
+    }
+}
+
+struct CameraRoomRuleTests {
+    private static func room(
+        _ look: (_ spot: SIMD3<Float>, _ length: Float) -> CameraRoomRule.Look
+    ) -> Float {
+        CameraRoomRule.visibleRoom(from: .zero, to: [1000, 0, 0], along: [0, -1, 0]) {
+            look($0, $2)
+        }
+    }
+
+    @Test func sidesFollowTheHeading() {
+        #expect(simd_distance(CameraRoomRule.direction(of: .front, yaw: 0), [1, 0, 0]) < 1e-5)
+        #expect(simd_distance(CameraRoomRule.direction(of: .right, yaw: 0), [0, -1, 0]) < 1e-5)
+        #expect(simd_distance(CameraRoomRule.direction(of: .left, yaw: 0), [0, 1, 0]) < 1e-5)
+        #expect(
+            simd_distance(CameraRoomRule.direction(of: .back, yaw: .pi / 2), [0, -1, 0]) < 1e-5
+        )
+    }
+
+    @Test func theAnswerIsTheLastClearSpot() {
+        #expect(Self.room { _, _ in .init() } == 320)
+        #expect(Self.room { spot, _ in .init(world: spot.y < -150 ? 10 : nil) } == 128)
+        #expect(Self.room { _, _ in .init(world: 10) } == 0)
+    }
+
+    @Test func aThingNearTheTargetDoesNotCount() {
+        #expect(Self.room { _, length in .init(world: length * 0.9) } == 320)
+        #expect(Self.room { _, length in .init(world: length * 0.8) } == 0)
+    }
+
+    @Test func anActorBlocksOnlyFromNear() {
+        #expect(Self.room { _, _ in .init(actor: 300) } == 320)
+        #expect(Self.room { _, _ in .init(actor: 200) } == 0)
     }
 }

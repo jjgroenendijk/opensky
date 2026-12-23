@@ -185,6 +185,7 @@ extension AIFrameSteps {
         let gameSession = stage.gameSession
         gameSession.worldTick.register(.furniture) { [weak self] delta in
             self?.seating.poses.releaseMovedPlayer()
+            self?.seating.poses.releaseMovedActors()
             self?.seating.game.furniture.advance(by: delta)
         }
     }

@@ -173,6 +173,8 @@ public final class ActorGraphCoordinator {
     /// The actors whose package keeps them sneaking, standing or moving. Every drive
     /// update keeps them in the sneak stance, whatever gait the mover walks at.
     var packageSneaking: Set<ReferenceKey> = []
+    /// The variables of each graph that stopped while its actor stayed loaded.
+    var lastVariables: [ReferenceKey: BehaviorVariableStore] = [:]
     private(set) var fullRateCount = 0
     private(set) var reducedRateCount = 0
 
@@ -274,6 +276,7 @@ public final class ActorGraphCoordinator {
         for key in running.keys where !seen.contains(key) {
             stop(key)
         }
+        dropLastVariables(of: seen)
     }
 
     private func start(
@@ -298,18 +301,14 @@ public final class ActorGraphCoordinator {
         return entry
     }
 
-    private func stop(_ actor: ReferenceKey) {
+    func stop(_ actor: ReferenceKey) {
         guard let entry = running.removeValue(forKey: actor) else { return }
+        // A corpse and a rider run no graph here, but the game still reads theirs.
+        lastVariables[actor] = entry.instance.variables
         entry.instance.deactivate()
         entry.playback?.detachGraph()
         for wait in waits.removeValue(forKey: actor) ?? [] {
             world?.animationWaitFinished(token: wait.token, fired: false)
-        }
-    }
-
-    private func stopAll() {
-        for key in running.keys.sorted() {
-            stop(key)
         }
     }
 
