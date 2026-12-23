@@ -12,15 +12,36 @@ nonisolated public struct GamepadSnapshot: Equatable, Sendable {
     public var leftStick: SIMD2<Float>
     /// The right stick, -1 to 1; positive y is up.
     public var rightStick: SIMD2<Float>
+    /// The raw travel of the left (x) and right (y) triggers, 0 to 1.
+    public var triggers: SIMD2<Float>
 
     public init(
         pressed: Set<GamepadButton> = [],
         leftStick: SIMD2<Float> = .zero,
-        rightStick: SIMD2<Float> = .zero
+        rightStick: SIMD2<Float> = .zero,
+        triggers: SIMD2<Float> = .zero
     ) {
         self.pressed = pressed
         self.leftStick = leftStick
         self.rightStick = rightStick
+        self.triggers = triggers
+    }
+
+    /// The map's `Zoom In` on the right trigger against `Zoom Out` on the left, -1 to 1.
+    public var mapZoom: Float {
+        GamepadGameplayInput.triggerValue(triggers.y)
+            - GamepadGameplayInput.triggerValue(triggers.x)
+    }
+
+    /// Holds buttons down for this frame, a trigger with its full travel.
+    public mutating func press(_ buttons: Set<GamepadButton>) {
+        pressed.formUnion(buttons)
+        if buttons.contains(.leftTrigger) {
+            triggers.x = 1
+        }
+        if buttons.contains(.rightTrigger) {
+            triggers.y = 1
+        }
     }
 
     /// Two gamepads at once: every pressed button, and each stick pushed furthest.
@@ -28,7 +49,8 @@ nonisolated public struct GamepadSnapshot: Equatable, Sendable {
         Self(
             pressed: pressed.union(other.pressed),
             leftStick: Self.further(leftStick, other.leftStick),
-            rightStick: Self.further(rightStick, other.rightStick)
+            rightStick: Self.further(rightStick, other.rightStick),
+            triggers: simd_max(triggers, other.triggers)
         )
     }
 

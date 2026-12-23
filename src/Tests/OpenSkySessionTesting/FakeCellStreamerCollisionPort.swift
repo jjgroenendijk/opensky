@@ -26,6 +26,8 @@ nonisolated public final class FakeCellStreamerCollisionPort: CellStreamerCollis
     public var terrainCollisionCandidatesResult: [StaticCollisionShape] = []
     public var topCollisionSurfaceCalls: [SIMD2<Float>] = []
     public var topCollisionSurfaceResult: SIMD3<Float>?
+    public var landHeightCalls: [SIMD2<Float>] = []
+    public var landHeightResult: Float?
     public var waterCalls: [SIMD3<Float>] = []
     public var waterResult: WaterReading?
 
@@ -80,6 +82,11 @@ nonisolated extension FakeCellStreamerCollisionPort {
     public func topCollisionSurface(at position: SIMD2<Float>) -> SIMD3<Float>? {
         topCollisionSurfaceCalls.append(position)
         return topCollisionSurfaceResult
+    }
+
+    public func landHeight(at position: SIMD2<Float>) -> Float? {
+        landHeightCalls.append(position)
+        return landHeightResult
     }
 
     public func water(at point: SIMD3<Float>) -> WaterReading? {

@@ -58,11 +58,13 @@ struct WorldMapLODStreamerTests {
         #expect(runner.mapRequests == ["Tamriel"])
         #expect(streamer.worldMapLODWorld == "Tamriel")
         #expect(streamer.worldMapLODBlockCount == nil)
+        #expect(streamer.worldMapLandHeight(at: .zero) == nil)
 
         runner.completeMap("Tamriel", blocks: 7)
         streamer.update(cameraPosition: position)
         #expect(streamer.worldMapLODBlockCount == 7)
         #expect(streamer.mapLOD.builtCount == 1)
+        #expect(streamer.worldMapLandHeight(at: .zero) == nil, "no block has land")
         #expect(streamer.skyStaticReferences.isEmpty)
 
         streamer.showWorldMapLOD(nil)

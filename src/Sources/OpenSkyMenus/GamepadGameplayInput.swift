@@ -91,6 +91,19 @@ nonisolated public struct GamepadGameplayInput: Sendable {
         )
     }
 
+    /// The right stick as a turn that does not speed up while it is held out.
+    static func look(_ stick: SIMD2<Float>) -> SIMD2<Float> {
+        let snapped = snappedToAxis(filtered(stick))
+        let magnitude = simd_length(snapped)
+        guard magnitude > 0.000001 else { return .zero }
+        return snapped / magnitude * responseCurve(magnitude)
+    }
+
+    /// How far a trigger is pulled, 0 to 1, from its raw travel.
+    static func triggerValue(_ travel: Float) -> Float {
+        max(travel - triggerThreshold, 0) / (1 - triggerThreshold)
+    }
+
     /// Radians a second the view turns, x to the right and y up. A stick held all the way
     /// speeds the turn up over about a second (docs/skyrim/ui/as2-input.md).
     public mutating func lookRate(

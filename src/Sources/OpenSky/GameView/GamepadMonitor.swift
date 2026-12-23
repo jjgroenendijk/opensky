@@ -33,10 +33,9 @@ final class GamepadMonitor {
     weak var cameraInput: (any CameraInputStatePort)?
     /// The Controls page waiting for a button; true when it took it.
     var onCapturedButton: ((UInt32) -> Bool)?
-    /// The map's `Zoom In` and `Zoom Out` on the triggers: one step a frame, positive in,
-    /// with the frame time.
-    var onMenuZoom: ((Float, Float) -> Void)?
-    /// The right stick while a menu is open, for the race menu's head look.
+    /// The map's `Zoom In` and `Zoom Out`: how far the triggers are pulled, positive in.
+    var onMenuZoom: ((Float) -> Void)?
+    /// The right stick while a menu is open, for the race menu's head and the map camera.
     var onMenuLookAxis: ((SIMD2<Float>) -> Void)?
     /// The last gameplay user event a gamepad pressed, such as `Jump`, for `state menu`.
     private(set) var lastUserEvent: String?
@@ -56,27 +55,25 @@ final class GamepadMonitor {
             renderer.swfGamepadCount = connected
         }
         var snapshot = pads.map(Self.snapshot).reduce(GamepadSnapshot()) { $0.merged(with: $1) }
-        snapshot.pressed.formUnion(simulatedPress)
+        snapshot.press(simulatedPress)
         simulatedPress = []
         guard enabled else {
             cameraInput?.setAnalogMove(.zero)
             return
         }
         if menuMode.isMenuMode {
-            pollMenu(snapshot, dt: dt, menuMode: menuMode)
+            pollMenu(snapshot, menuMode: menuMode)
         } else {
             pollWorld(snapshot, dt: dt)
         }
     }
 
-    private func pollMenu(_ snapshot: GamepadSnapshot, dt: Float, menuMode: any MenuModePort) {
+    private func pollMenu(_ snapshot: GamepadSnapshot, menuMode: any MenuModePort) {
         // Buttons held into the menu do not fire again when it closes.
         _ = gameplay.frame(for: snapshot, bindings: bindings())
         cameraInput?.setAnalogMove(.zero)
-        let zoom = (snapshot.pressed.contains(.rightTrigger) ? 1 : 0)
-            - (snapshot.pressed.contains(.leftTrigger) ? 1 : 0)
-        if zoom != 0 {
-            onMenuZoom?(Float(zoom), dt)
+        if snapshot.mapZoom != 0 {
+            onMenuZoom?(snapshot.mapZoom)
         }
         onMenuLookAxis?(snapshot.rightStick)
         let fresh = snapshot.pressed.subtracting(menuHeld)
@@ -137,7 +134,8 @@ final class GamepadMonitor {
         return GamepadSnapshot(
             pressed: Set(buttons.filter { $0.0.value > threshold || $0.0.isPressed }.map(\.1)),
             leftStick: SIMD2(pad.leftThumbstick.xAxis.value, pad.leftThumbstick.yAxis.value),
-            rightStick: SIMD2(pad.rightThumbstick.xAxis.value, pad.rightThumbstick.yAxis.value)
+            rightStick: SIMD2(pad.rightThumbstick.xAxis.value, pad.rightThumbstick.yAxis.value),
+            triggers: SIMD2(pad.leftTrigger.value, pad.rightTrigger.value)
         )
     }
 }

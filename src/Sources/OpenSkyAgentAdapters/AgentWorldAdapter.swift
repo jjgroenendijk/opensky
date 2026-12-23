@@ -157,6 +157,7 @@ extension AgentWorldAdapter: AgentControlWorld {
     }
 
     public func look(yawDegrees: Float, pitchDegrees: Float) throws(AgentFailure) {
+        guard !screens.turnsMap(yaw: yawDegrees, pitch: pitchDegrees) else { return }
         try input.look(yawDegrees: yawDegrees, pitchDegrees: pitchDegrees)
     }
 

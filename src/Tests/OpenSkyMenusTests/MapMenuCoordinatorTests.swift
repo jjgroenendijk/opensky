@@ -28,6 +28,10 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     var questTargets: [QuestTargetMarker] = []
     var view: (eye: SIMD3<Float>, lookAt: SIMD3<Float>)?
     var viewWidth: Float?
+    /// The land height everywhere on the map.
+    var land: Float?
+    let mapLook = MapLook()
+    let mapFieldOfView: Float = .pi / 2
     var fades: [String] = []
     /// True holds the action of a fade to black until a test runs `waitingForBlack`.
     var holdsFades = false
@@ -84,6 +88,10 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         if let index = sites.firstIndex(where: { $0.key == key }) {
             sites[index].state = state
         }
+    }
+
+    func mapLandHeight(at point: SIMD2<Float>) -> Float? {
+        land
     }
 
     func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>, orthographicWidth: Float?) {
@@ -165,7 +173,7 @@ struct MapMenuCoordinatorTests {
         canTravelTo: false
     )
 
-    private static func site(_ id: UInt32, _ name: String, at x: Float) -> MapMarkerSite {
+    static func site(_ id: UInt32, _ name: String, at x: Float) -> MapMarkerSite {
         MapMarkerSite(key: key(id), name: name, position: SIMD3(x, 0, 0), state: hidden)
     }
 
@@ -260,7 +268,9 @@ struct MapMenuCoordinatorTests {
         #expect(menuMode.topMenu == MapMenuCoordinator.identifier)
         #expect((world.view?.eye.z ?? 0) >= 50000)
         #expect(menu.snapshot.selected == "Riverwood")
+        menu.advanceView(now: 1)
         menu.zoom(steps: 100, gamepad: false)
+        menu.advanceView(now: 1.1)
         #expect(menu.snapshot.cameraHeight == 50000, "zoom clamps at the minimum height")
         menu.route(.button(.accept))
         #expect(world.travelled == ["Riverwood"])

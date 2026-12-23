@@ -70,6 +70,13 @@ public final class MapMenuMovieScreen {
         movie.publish { [self] in refresh($0) }
     }
 
+    /// The cursor moves the map, and the movie's markers and buttons take its click.
+    public func route(_ event: MenuPointerEvent) {
+        guard map.isOpen else { return }
+        map.route(event)
+        movie.route(event)
+    }
+
     private func show() {
         isShown = true
         sites = MapMarkerRules.shown(map.world?.mapMarkerSites() ?? [], around: .zero)
@@ -170,6 +177,9 @@ public final class MapMenuMovieScreen {
             // The player's own marker is the last one and does nothing when clicked.
             guard sites.indices.contains(index), map.select(key: sites[index].key) else { return }
             map.travelToSelected()
+        case .click:
+            guard case .site? = map.pointedTarget else { return }
+            movie.publish { MapMenuMovieBridge.clickSelected(runtime: $0) }
         case .toggleLocalMap:
             map.toggleMode()
         case .playerLocation:

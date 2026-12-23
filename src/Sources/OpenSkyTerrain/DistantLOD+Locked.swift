@@ -89,6 +89,7 @@ nonisolated extension DistantLODBuilder {
             worldspace: worldspace, settings: settings, levels: levels
         )
         var placements: [RenderPlacement] = []
+        var land: [RenderPlacement] = []
         var missing = 0
         var generated = 0
         if let terrain {
@@ -100,10 +101,15 @@ nonisolated extension DistantLODBuilder {
                     block.kind == .terrain, let terrain,
                     let made = try generatedPlacement(for: block, terrain: terrain)
                 {
-                    placements.append(made)
+                    land.append(made)
                     generated += 1
                 } else {
-                    try placements.append(placement(for: block, hiding: nil))
+                    let placed = try placement(for: block, hiding: nil)
+                    if block.kind == .terrain {
+                        land.append(placed)
+                    } else {
+                        placements.append(placed)
+                    }
                 }
             } catch {
                 // A world's LOD area is square, so blocks past its land have no file.
@@ -111,7 +117,7 @@ nonisolated extension DistantLODBuilder {
             }
         }
         var scene = DistantLODScene(
-            renderScene: RenderScene(instances: placements),
+            renderScene: RenderScene(instances: land + placements),
             assets: CellAssets(
                 meshKeys: meshes.drainTouchedKeys(), textureKeys: textures.drainTouchedKeys()
             ),
@@ -119,6 +125,7 @@ nonisolated extension DistantLODBuilder {
             missingBlockCount: missing
         )
         scene.generatedTerrainBlockCount = generated
+        scene.land = land.map { LODLandBlock($0) }
         return scene
     }
 }

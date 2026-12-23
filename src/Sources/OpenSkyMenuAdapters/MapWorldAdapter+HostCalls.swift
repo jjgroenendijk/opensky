@@ -63,6 +63,25 @@ extension MapWorldAdapter.HostCalls {
         game.streamer.showWorldMapLOD(worldMap ? mapWorld : nil)
     }
 
+    /// Land that is loaded counts only in the map's own worldspace.
+    func mapLandHeight(at point: SIMD2<Float>, worldspace: String?) -> Float? {
+        if let height = game.streamer.worldMapLandHeight(at: point) {
+            return height
+        }
+        guard exteriorWorldspace == worldspace else { return nil }
+        return game.streamer.collision.landHeight(at: point)
+    }
+
+    var mapLook: MapLook {
+        let scale = game.cameraInput.lookScale
+        return MapLook(
+            mouseScale: scale,
+            stickScale: GamepadGameplayInput.sensitivity(lookScale: scale)
+                / GamepadGameplayInput.defaultSensitivity,
+            invertsY: game.cameraInput.invertLook
+        )
+    }
+
     func setLocalMapLook(_ look: LocalMapLook?) {
         var look = look
         look?.hidesLand = !game.streamer.isInterior && worldFlags.contains(.fixedDimensions)

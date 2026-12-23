@@ -42,6 +42,7 @@ struct MapMenuIndoorTests {
         #expect(world.viewWidth == 4000)
         menu.route(.move(.right))
         #expect(menu.localCamera?.centre == SIMD2(400, 0))
+        menu.route(MenuPointerEvent(.pressed, location: .zero, viewSize: SIMD2(800, 600)))
         menu.route(.pointer(deltaX: 0, deltaY: -1_000_000))
         #expect(menu.localCamera?.centre.y == 1875)
         menu.close()

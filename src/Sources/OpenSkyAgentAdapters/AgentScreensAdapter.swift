@@ -51,6 +51,13 @@ extension AgentScreensAdapter {
         game.mapMenu.mode != nil
     }
 
+    /// The open world map takes a look as a turn of its camera; false without it.
+    func turnsMap(yaw: Float, pitch: Float) -> Bool {
+        guard game.mapMenu.camera != nil else { return false }
+        game.mapMenu.turn(yaw: yaw, pitch: -pitch)
+        return true
+    }
+
     public func scrollMenu(steps: Float) throws(AgentFailure) -> AgentJSON {
         guard game.mapMenu.mode != nil else {
             throw AgentFailure(.notFound, "no open menu reads the mouse wheel now")
@@ -176,6 +183,13 @@ extension AgentScreensAdapter {
                 .map { .number(Double($0)) } ?? .null,
             "focus": game.mapMenu.camera.map { .array([.init($0.focus.x), .init($0.focus.y)]) }
                 ?? .null,
+            "worldView": game.mapMenu.camera.map { view in
+                [
+                    "height": .init(view.height), "ground": .init(view.ground),
+                    "zoom": .init(view.zoomLevel), "yaw": .init(view.yaw),
+                    "pitch": .init(view.pitch)
+                ]
+            } ?? .null,
             "localView": game.mapMenu.localCamera.map { view in
                 [
                     "centre": .array([.init(view.centre.x), .init(view.centre.y)]),

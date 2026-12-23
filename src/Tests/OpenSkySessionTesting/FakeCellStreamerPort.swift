@@ -34,6 +34,8 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var enterWorldspaceCalls: [(editorID: String, camera: SceneCamera)] = []
     public var showWorldMapLODCalls: [String?] = []
     public var worldMapLODWorld: String?
+    public var worldMapLandHeightCalls: [SIMD2<Float>] = []
+    public var worldMapLandHeightResult: Float?
     public var worldMapLODBlockCount: Int?
     public var interactionTarget: InteractionTarget?
     public var interactionRayHit: InteractionRayHit?
@@ -140,6 +142,11 @@ nonisolated extension FakeCellStreamerPort {
 
     public func showWorldMapLOD(_ worldspace: String?) {
         showWorldMapLODCalls.append(worldspace)
+    }
+
+    public func worldMapLandHeight(at point: SIMD2<Float>) -> Float? {
+        worldMapLandHeightCalls.append(point)
+        return worldMapLandHeightResult
     }
 
     public func leaveInterior(camera: SceneCamera) {
