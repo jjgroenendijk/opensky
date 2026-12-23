@@ -81,7 +81,7 @@ unloaded leaves the place where it was last.
 | UseIdleMarker | Move to the marker, then finish; the idle marker plays as in sandbox |
 | Wait | Stay in place; with a time input, finish after it |
 | HoldPosition | Nothing by itself. In a fight the actor keeps to the area of the place ([hold and watch](../../skyrim/ai/hold-and-watch-procedures.md)) |
-| KeepAnEyeOn | Watch the targets, follow one that goes out of sight, and end when all of them left the area ([hold and watch](../../skyrim/ai/hold-and-watch-procedures.md)) |
+| KeepAnEyeOn | Watch the targets, follow one that goes out of sight. It does not end by itself ([hold and watch](../../skyrim/ai/hold-and-watch-procedures.md)) |
 | FlightGrab | Move to the target |
 | Guard | Hold the place; warn an intruder, then attack ([aggro radius](aggro-radius.md#the-guard-procedure)) |
 | LockDoors, UnlockDoors | Lock or unlock the load doors in the place that the actor owns |
