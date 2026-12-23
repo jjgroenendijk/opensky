@@ -78,7 +78,7 @@ flowchart TD
     A[Sphere cast: every hit, sorted by distance] --> B[Exact test on up to 10 hit objects of each kind]
     B --> C{Kind of body}
     C -- clutter, weapon, some statics --> D[Ray against its collision shape]
-    C -- anything else --> E[Ray against its drawn 3D]
+    C -- anything else --> E[Ray against its drawn 3D: triangles, or a sphere for a skinned shape]
     D --> F[Nearest exact hit]
     E --> F
     F --> G{Valid target?}
@@ -116,18 +116,43 @@ targets.
 
 - The sphere cast meets an actor in two ways: its character controller body (layer
   `L_CHARCONTROLLER`), or one of its ragdoll hit bodies (layer `L_BIPED`).
-- The exact test for an actor is a ray against its drawn model, not against a collision shape. The
-  pick walks the node tree and skips hidden nodes. Whether a skinned body is tested per triangle or
-  only by its bounds is not confirmed.
+- The exact test for an actor is a ray against its [drawn model](#the-test-against-the-drawn-model),
+  not against a collision shape.
 - An actor hit that fails the exact test can still win the fuzzy test: one of its collision bodies
   lies within 16 units of the centre line, and the line of sight is clear.
 - So a horse can be picked anywhere on its body: head, rump, or legs. `HorseRace` lacks race flag
-  `0x40000`, so its hit bodies are on `L_BIPED`, which the cast meets.
+  `0x40000`, so its hit bodies are on `L_BIPED`, which the cast meets. The distance of an exact hit
+  on it is the distance to the centre of a sphere, not to its skin.
 - A race with flag `0x40000` puts its hit bodies on `L_BIPED_NO_CC`, which the cast does not meet.
   Only its controller body can be picked. These are the dragons, the wisps, the ice wraiths, the
   swarms, and the magic anomaly ([race data](../formats/race-data.md)).
 - The reach is the same as for any object: 180 units, with the limit of 500 above for an "extra
   large" target race.
+
+#### The test against the drawn model
+
+A shape without a skin is tested triangle by triangle, where its node is now. Both sides of a
+triangle count, and the texture's transparency does not, so an empty part of a leaf card is a hit. A
+sword, a shield, or a quiver on an actor is such a shape when its mesh has no skin. A hit on it is a
+hit on the actor.
+
+A skinned shape is tested by a bounding sphere, never by its triangles. This holds for every object,
+not only for an actor:
+
+- The sphere is the smallest one around the spheres of all the shape's bones, with the bones where
+  they are now. So it follows the present pose.
+- The ray must cross the sphere or start inside it, and the centre must not lie behind the start
+  point.
+- The hit distance is the distance from the start point to the centre of the sphere. So a wall
+  nearer than the centre wins, also when a part of the sphere is in front of the wall.
+
+The pick walks the node tree and leaves out, with everything below it:
+
+- a hidden node or shape;
+- one whose bounding sphere has a radius of 0;
+- one whose sphere centre is farther from the start point than its radius plus the cast length.
+
+All children of a switch node are tested, unless they are hidden.
 
 The target is picked again in each player update, every frame, not only after the view moves.
 The "Filter Activation" test runs on each hit the pick considers. While a pausing menu is open
@@ -210,21 +235,55 @@ In order:
 | Case | What happens |
 | --- | --- |
 | It is dying | Refused |
+| The end step of a spoken line runs, for any actor in the game | Refused |
 | Its scene blocks activation | Refused, with `sSceneBlockingActorActivation` |
-| It is busy, still closes a dialogue, or goes through a door | Refused |
+| It is alive, is no mount, and has a commander, also when that is the player | Refused |
+| Its whole body fades in or out | Refused |
 | It is unconscious or paralysed | Refused |
 | It flees, is no mount, and does not fight the player's group | Refused |
 | It is a follower in combat | Nothing. The use counts as a success |
 | It is in combat, in bleedout, or half in or out of a seat | Nothing |
-| It is reanimated, or commanded by somebody else | Refused |
+| It is reanimated | Refused |
 | It is dead | Its inventory opens |
 | The player sneaks, and it is no teammate and not commanded by the player | Pickpocket. An NPC that already caught the player refuses, with `sNoPickPocketAgain` |
 | It cannot talk | Nothing. The use counts as a success |
 | It is a [mount](#mounting) | The player mounts it |
 | It is hostile, and it is no guard | Combat starts |
+| It is alive, and at least 87.5 % of it is under water | Nothing. The use counts as a success |
 | Any other case | The talk opens |
 
 An NPC that uses a hostile NPC attacks it.
+
+The end step of a line starts when the voice of the line ends, or when the player skips the line. The
+End fragment of the response then runs, and the step lasts until it has returned. It is one switch
+for the whole game, so every actor refuses while it is on. The countdown after a conversation is not
+part of it.
+
+The commander test comes before the combat test. So a summoned creature is refused with the sound,
+also in combat, and the player's own summon is refused too.
+
+A body fades in or out in these cases:
+
+| Fade | Begins | Ends |
+| --- | --- | --- |
+| Out, load door | An NPC activates a load door | The NPC goes through the door |
+| Out, automatic door | An NPC comes within 150 units of an automatic load door | It passes the door, or the walk stops |
+| In | The actor's 3D loads, it is enabled or brought back to life, or it arrives through a door | It is fully visible |
+| Out, summoned creature | Its time is over | It is disabled |
+| Out, dead body | The game cleans up old bodies | It is deleted |
+| Out, then in | A teleport in combat, a script `Reset` of a dead actor to another place, or the camera hides it | It is fully visible |
+
+A full fade takes 0.5 s, and that of a summoned creature `fSummonedCreatureFadeOutSeconds` (1.5 in
+`Skyrim.esm`). The refusal lasts for the whole fade, and while the actor stays invisible between out
+and in. A dead body that fades refuses too. Only an actor at the highest AI level has a fade state.
+
+The part under water is `(water height - Z of the actor) / actor height`, kept within 0 to 1. The Z
+is the actor's position, at its feet. The height is that of the bounding box in its skeleton or
+model, or else of the base record's object bounds, times the reference scale and the NPC's height.
+The present pose does not change it. The water height is that of the water the actor is in. Without
+one, an exterior uses the height of its cell, and then the default height of the worldspace. This
+test is the last one, so a dead body or a pickpocket target under water works as normal. Whether the
+player is under water plays no part, and no other kind of object has a water test.
 
 `OnActivate` is sent in every one of these cases, because it comes before the object's own use. The
 talk itself has more tests of its own ([who cannot start a
@@ -260,7 +319,7 @@ These are silent:
 
 - furniture refused for combat, or because it has no free place: only the notice shows;
 - an actor in combat, in bleedout, or half in or out of a seat, and one that cannot talk;
-- a target that is at least 87.5 % under water;
+- an actor the player wants to talk to that is at least 87.5 % under water;
 - an `ACTI`, and a use that opens a perk's choice menu;
 - a use while the activate control is off. Only character creation shows a notice, "hands are
   bound".
@@ -279,7 +338,9 @@ hold:
 - The player is within 3000 units.
 - A dragon also needs the perk entry point and a worldspace that allows it.
 
-A seated player stands up first. A failed try is silent. The theft of a mount is reported when the
+A seated player only stands up, also from the half states of getting in or out. The use is dropped,
+and the player must use the mount again. The checks above come first, so when one of them fails, the
+player stays seated. A failed try is silent. The theft of a mount is reported when the
 player has finished getting on.
 
 ### What the game never shows
