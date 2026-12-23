@@ -125,13 +125,17 @@ when one of these happens:
 | The speaker dies | Another actor kills it while the menu is open, because the world keeps running |
 | The speaker stops being a full actor | It unloads, is disabled, or its AI package is stopped and reset |
 | Another actor force-greets the player | The new speaker takes over the menu |
-| No choice for about 60 seconds | The speaker's [countdown](../dialogue/mode.md#the-countdown) runs out while it is silent |
+| No choice for about 60 seconds | The speaker's [countdown](../dialogue/mode.md#the-countdown) runs out while it is silent. Not while an [end script](../dialogue/response-scripts.md#the-next-topics-wait-for-the-end-script) still runs |
 
 So an arrest line without the goodbye flag still leaves no menu open in the jail cell: the move
 to the cell ends the conversation. The game does not end a conversation because the player walks
 away from the speaker. The player ends it with the cancel key; the speaker may then say a parting
 line ([when the menu closes](../dialogue/mode.md#when-the-menu-closes)). During the first greeting
-the cancel key does not end it. It skips the line, like the accept key.
+the cancel key does not end it. It skips the line, like the accept key. While the greeting's end
+script runs, the key does nothing.
+
+The topic list appears after the end script of the line [has
+finished](../dialogue/response-scripts.md#the-next-topics-wait-for-the-end-script).
 
 Opening the barter, gift, container, training, or journal menu from the conversation does not end
 it ([another menu](../dialogue/mode.md#another-menu-over-the-conversation)).

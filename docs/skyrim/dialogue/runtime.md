@@ -165,7 +165,8 @@ the chosen response and said-state. There is no cursor to save.
 Topic Info gives two more flags that act when a response ends:
 
 - Invisible Continue: "When this Info is finished, the next Info will begin automatically; no
-  player prompt will be displayed." The menu says the first passing linked response at once.
+  player prompt will be displayed." The menu says the first passing linked response as soon as the
+  end script of this one [has finished](response-scripts.md#invisible-continue).
 - Walk Away: "If the player backs out of this Info's Choice List, the Walk Away Topic will be
   spoken as dialogue ends." The topic is `INFO` `TWAT`. Walk Away Invisible in Menu keeps it off
   the choice list. The line is voiced and subtitled outside the menu after it closes. It cuts the
@@ -215,6 +216,10 @@ A dialogue result is a Papyrus fragment, not a record field. The Creation Kit co
 result boxes of a response into one script named `TIF_<editorID>_<formID>`. In shipped data it is
 usually `TIF__<formID>`, with two underscores, because most `INFO` records have no editor ID. The
 `VMAD` tail says which function belongs to which box ([VMAD](../formats/vmad.md)).
+
+The begin script runs when the line is chosen, and the end script after its last part. The menu waits
+for the end script before it shows the next topics. The response is marked as said at both moments
+([scripts of a response](response-scripts.md)).
 
 ## Condition functions
 

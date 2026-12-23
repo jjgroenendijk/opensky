@@ -39,8 +39,9 @@ goes back to its package at once, and after any other close it stands for at mos
   it is above 0. The In Game Dialogue package type reads it.
 - While the menu is open and the speaker is silent, the countdown runs too. It starts at 60 seconds
   with each line. When it falls below 0, the menu closes. So the player sees the menu close after
-  about a minute without a choice. The countdown pauses while the emotion value of the face is
-  exactly 50.
+  about a minute without a choice. It does not close while an [end
+  script](response-scripts.md#the-next-topics-wait-for-the-end-script) still runs. The countdown
+  pauses while the emotion value of the face is exactly 50.
 
 ## When the menu closes
 
@@ -55,7 +56,9 @@ this order:
 5. The speaker's scene, if it has one, is told that the dialogue is over.
 6. When the response was not finished and its line still plays, the speaker stays the last speaker,
    and the response's end script waits until that line ends or is cut. Otherwise the end script runs
-   now. After a skip on the last part it has run already, and there is no last speaker.
+   now. After a skip on the last part it has run already, and there is no last speaker. After a
+   goodbye heard to its end the menu closes only once the end script [has
+   finished](response-scripts.md#a-close-of-the-menu).
 7. The last words, by the way it closed:
    - The response has a walk-away topic and is not a goodbye: the voice is cut, and the walk-away
      line plays.
