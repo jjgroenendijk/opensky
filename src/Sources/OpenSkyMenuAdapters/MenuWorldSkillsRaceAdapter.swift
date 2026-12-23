@@ -28,6 +28,7 @@ import OpenSkyWorldState
 public protocol MenuWorldSkillsRaceHost: MenuInputConsumer, SendableMetatype {
     var audio: any AudioPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var magic: any MagicPort { get }
     var mapWorld: any MapWorldPort { get }
     var player: any PlayerPort { get }
     var playerBeastForm: PlayerBeastForm { get }
@@ -143,6 +144,9 @@ extension MenuWorldSkillsRaceAdapter {
     }
 
     public func applyPlayerIdentity(_ identity: PlayerIdentityState) {
+        if let old = playerIdentity?.race {
+            game.magic.itemUse.changePlayerRace(from: old, to: identity.race)
+        }
         game.worldState.set(identity, for: .player)
         game.player.refreshBody()
     }

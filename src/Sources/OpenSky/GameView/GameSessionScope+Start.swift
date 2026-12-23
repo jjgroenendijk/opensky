@@ -49,6 +49,7 @@ extension GameSessionScope {
         stage.gameSession.locomotion.waterPushRace = effectsWorld.waterPushRace(of: .player)
         messages.reloadHelpRecords()
         player.requestBody()
+        magic.itemUse.grantPlayerSpells()
         storyWorld.runSessionStart()
         // The engine reads the world's sound records once, so it starts after they load.
         audio.audioEnabled = playerSettings.store.bool(.audioEnabled)

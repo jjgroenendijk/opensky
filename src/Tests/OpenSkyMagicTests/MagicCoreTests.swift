@@ -42,8 +42,6 @@ struct MagicCoreTests {
     @Test func outcomeSentences() {
         #expect(MagicCore.dispelText(removed: 0) == "No effect was acting on the player.")
         #expect(MagicCore.dispelText(removed: 2) == "Dispelled 2 effect(s) on the player.")
-        #expect(MagicCore.startSpellsText(granted: 0, held: 0)
-            == "Every start spell was already known.")
         #expect(MagicCore.consumeText(name: "Potion", outcome: nil) == "Could not consume Potion.")
         #expect(MagicCore.castText(.ignored) == "Nothing to cast in that hand.")
         #expect(MagicCore.castText(.released(spell: .player, heldSeconds: 1.5, magickaSpent: 30))

@@ -15,6 +15,8 @@ nonisolated public final class FakeMagicItemUsePort: MagicItemUsePort {
     public var consumeMagicItemCalls: [FormID] = []
     public var consumeMagicItemResult: MagicEffectActionOutcome?
     public var grantAuthoredSpellsCalls: [ActorValueHolder] = []
+    public var grantPlayerSpellsCallCount = 0
+    public var changePlayerRaceCalls: [(old: FormID, new: FormID)] = []
     public var hasReadiedSpellCalls: [SpellHand] = []
     public var hasReadiedSpellResult = false
 
@@ -50,6 +52,14 @@ nonisolated extension FakeMagicItemUsePort {
 
     public func grantAuthoredSpells(to holder: ActorValueHolder) {
         grantAuthoredSpellsCalls.append(holder)
+    }
+
+    public func grantPlayerSpells() {
+        grantPlayerSpellsCallCount += 1
+    }
+
+    public func changePlayerRace(from old: FormID, to new: FormID) {
+        changePlayerRaceCalls.append((old: old, new: new))
     }
 
     public func hasReadiedSpell(in hand: SpellHand) -> Bool {

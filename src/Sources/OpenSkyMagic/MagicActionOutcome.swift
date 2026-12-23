@@ -22,8 +22,6 @@ nonisolated extension CastingActionOutcome {
         switch self {
         case .idle: "No casting action yet."
         case .unavailable: MagicCore.castingUnavailableText
-        case let .learnedStartSpells(granted, held):
-            MagicCore.startSpellsText(granted: granted, held: held)
         case .noTome: "The player carries no spell tome."
         case let .unresolvedTome(book, plugin): "Could not resolve \(book) in \(plugin)."
         case let .readTome(reading, book): MagicCore.readingText(reading, book: book)

@@ -23,7 +23,7 @@ struct CasterRealDataTests {
 
     /// The SPIT "PC Start Spell" flag is not how start spells work: vanilla sets
     /// it only on `PCHealRateCombat`. The intro quest's script grants Flames and
-    /// Healing, so `SpellStore.vanillaStartSpellEditorIDs` names them.
+    /// Healing, which the player's `NPC_` record names.
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
     func thePCStartSpellFlagIsNotWhereStartSpellsComeFrom() throws {
         let (spells, _) = try stores()

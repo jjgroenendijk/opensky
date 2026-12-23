@@ -61,30 +61,14 @@ struct SpellbookRuntimeTests {
         #expect(recorder.events.allSatisfy { $0.actor1 == npc.key })
     }
 
-    /// The start-spell set is looked up by the editor IDs UESP names, through
-    /// the load order, so a load order carrying neither record grants nothing.
-    @Test func startSpellsAreLookedUpByTheEditorIDsUESPNames() throws {
+    @Test func aGrantedListIsLearnedOnce() throws {
         let (spellbook, _) = try SpellbookFixture.runtime()
+        let list = [SpellbookFixture.Spell.healing, SpellbookFixture.Spell.flames]
+            .map(SpellbookFixture.key)
 
-        // The fixture carries records named `Flames` and `Healing`, which is
-        // exactly the pair `vanillaStartSpellEditorIDs` names.
-        #expect(spellbook.grantStartSpells(to: .player) == 2)
-        #expect(spellbook.state(of: .player).known == [
-            SpellbookFixture.key(SpellbookFixture.Spell.healing),
-            SpellbookFixture.key(SpellbookFixture.Spell.flames)
-        ].sorted())
-        // Granting twice grants nothing the second time.
-        #expect(spellbook.grantStartSpells(to: .player) == 0)
-    }
-
-    /// An actor's own `SPLO` list arrives through the same grant, which is what
-    /// makes a racial power part of the same one write.
-    @Test func anActorSpellListIsGrantedBesideTheStartSpells() throws {
-        let (spellbook, _) = try SpellbookFixture.runtime()
-        let racial = SpellbookFixture.key(SpellbookFixture.Spell.dragonskin)
-
-        #expect(spellbook.grantStartSpells(to: .player, additional: [racial]) == 3)
-        #expect(spellbook.knows(racial, .player))
+        #expect(spellbook.grant(list, to: .player) == 2)
+        #expect(spellbook.state(of: .player).known == list.sorted())
+        #expect(spellbook.grant(list, to: .player) == 0)
     }
 
     /// A `SPLO` link this load order cannot answer drops out rather than
