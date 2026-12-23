@@ -178,18 +178,11 @@ nonisolated public struct ReferenceInventoryState: WorldStateComponent, Sendable
     }
 
     /// How a removal of `count` of `item` divides between honest and stolen copies.
-    /// Honest copies go first, unless `stolenFirst`. Clamped to what is held.
-    public func split(
-        taking count: Int32, of item: FormID, stolenFirst: Bool = false
-    ) -> StolenSplit {
+    /// Honest copies go first. Clamped to what is held.
+    public func split(taking count: Int32, of item: FormID) -> StolenSplit {
         guard count > 0 else { return .none }
-        guard stolenFirst else {
-            let clean = min(count, self.count(of: item, stolen: false))
-            return StolenSplit(clean: clean, stolen: min(count - clean, stolenCount(of: item)))
-        }
-        let stolen = min(count, stolenCount(of: item))
-        let clean = min(count - stolen, self.count(of: item, stolen: false))
-        return StolenSplit(clean: clean, stolen: stolen)
+        let clean = min(count, self.count(of: item, stolen: false))
+        return StolenSplit(clean: clean, stolen: min(count - clean, stolenCount(of: item)))
     }
 
     /// Total number of individual items across every stack.
