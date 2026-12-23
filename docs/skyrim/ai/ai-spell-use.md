@@ -77,9 +77,15 @@ score    = value x duration x row weight
 - The share is 1. A dual value modifier rates its second actor value the same way, with the
   `MGEF` second actor value weight as the share, and adds it.
 - A Script row ignores all of this: its score is the `MGEF` script AI score times the row weight.
-- A hostile effect with a resist actor value is multiplied by the target's resistance multiplier.
-- Magicka and Stamina damage score 0 unless the target holds more than 0.2 of that value, and a
-  further check on the target passes. That check was not found.
+- A hostile effect is multiplied by the target's resistance multiplier, `(1 - R1 / 100) x (1 - R2 /
+  100)`. `R1` is `Resist Magic`, or `Resist Poison` for a poison. `R2` is the resist actor value the
+  effect names, when it is a different one. The result is 0 when either value is 100 or more. There
+  is no lower limit, so a weakness raises the score: Resist Fire -50 gives 1.5. When the target is
+  the player, each value counts as at most 85. An effect that is not hostile has a multiplier of 1.
+- Magicka and Stamina damage score 0 unless the target holds more than 20% of that value, and:
+  - for Magicka: the target has a spell, a scroll, or a staff equipped;
+  - for Stamina: it holds a melee weapon in the right hand, or has that hand empty with no spell. A
+    bow or a staff fails.
 
 ### The spell
 
@@ -87,7 +93,8 @@ score    = value x duration x row weight
 - The best scoring effect whose row names a min cast time decides how the NPC uses the spell. The
   Magicka and Stamina damage rows and the Self Stamina row name none.
 - The item score is the spell score times the combat style's magic score multiplier (the shout
-  multiplier for a shout, the staff multiplier for a staff). It doubles, by
+  multiplier for a shout, the staff multiplier for a staff, and 1 for a scroll or a potion). It
+  doubles, by
   `fCombatInventoryRangedScoreMult` (2), when the spell reaches farther than `fCombatRangedDistance`
   (1024).
 - The spell is no option when its cost is above the caster's current value of its cost actor value.
@@ -101,8 +108,14 @@ score    = value x duration x row weight
   `fCombatInventoryMinRangeUnequippedBonus`, 256, when not readied) multiplies it by
   `fCombatInventoryMinRangeScoreMult` (0.1). A readied spell adds
   `fCombatInventoryEquippedScoreBonus` (0.1).
-- The candidates are sorted by score. The best one that can be used and passes the resource test
-  wins. No roll and no cost tie-break were found.
+- The candidates are sorted by score. The [equipment
+  choice](../combat/equipment.md#classes-and-passes) takes one item for each pass, by slot. No roll
+  and no cost tie-break were found.
+- An NPC lists a spell only when its skill reaches the minimum skill of the school of every effect.
+- The score never counts the area, the number of foes near, or an ally in the way.
+
+When each kind of spell is cast, and which kinds an NPC never uses, is on the
+[NPC casting](../combat/npc-casting.md) page.
 
 Example: a Firebolt has a fire damage effect of magnitude 25, duration 0, taper weight 0.3, and
 taper duration 1. The duration factor is `1 + 1 x 0.3 x 0.5 = 1.15`, so it scores

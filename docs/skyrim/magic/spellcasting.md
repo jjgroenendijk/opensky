@@ -88,19 +88,33 @@ Fire and forget:
 
 1. Begin resolves the readied spell, checks every refusal, and starts charging. A spell with no
    charge time is ready at once.
-2. The charge builds up to the charge time.
-3. Release checks the cost against magicka, takes it, and applies the effects.
+2. The charge builds up to the charge time. The cost is taken evenly during it, so the player's bar
+   falls smoothly.
+3. The release of a full charge applies the effects at the spell-fire event. Nothing more is tested
+   or taken.
 
-Releasing before the charge is full casts nothing and costs nothing. Magicka is checked at begin and
-again at release, because it can fall in between: something can hit the caster during a half-second
-charge.
+The same rules hold for the player and for NPCs:
 
-Concentration: begin starts the held cast. The cost is taken continuously (`cost x delta`), so the
-bar moves smoothly. The effects apply once at the start and once per whole second after that, so a
-held heal starts healing when it starts costing. UESP: "Concentration spells do not have a set
-duration. Rather, the duration is determined by how long you hold the casting trigger." The `SPIT`
-cast duration is a minimum: a release inside it keeps the cast going until it ends. When magicka
-runs out, the cast ends with the insufficient magicka refusal and takes what was left.
+| Moment | What happens to the cost |
+| --- | --- |
+| Begin | The whole cost must be there |
+| Fully charged and held | All is paid. Holding costs nothing more |
+| Button let go too early | The cast breaks off. The paid part comes back at once |
+| Interrupt, stagger, or equipping | The paid part comes back, also after a full charge |
+| Less magicka than is left to pay | The cast breaks off. The paid part is lost, and no message shows |
+| A charge time of 0 | The cost is tested and taken when the spell leaves |
+| God mode, or a free cast | Nothing is paid |
+
+Magicka does not regenerate while a hand or the voice charges, holds, or casts. A staff pays the
+same way from its charge. A scroll pays nothing: it is used up at the spell-fire event.
+
+Concentration: begin starts the held cast. The cost is taken continuously (`cost x delta`) from the
+spell-fire event on, so the bar moves smoothly. The effects apply once at the start and once per
+whole second after that, so a held heal starts healing when it starts costing. UESP: "Concentration
+spells do not have a set duration. Rather, the duration is determined by how long you hold the
+casting trigger." The `SPIT` cast duration is a minimum: a release inside it keeps the cast going
+until it ends. When magicka runs out, the cast ends with the insufficient magicka refusal and takes
+what was left.
 
 ## Dual casting
 
@@ -116,7 +130,8 @@ seems to be: 2.2x spell effectiveness for 2.8x spell cost".
   a staff or a scroll. With two different spells, or without the perk, each hand starts at once.
 - A tap shorter than 0.05 s while the press is held back casts nothing: the press is dropped, and
   only the release goes on.
-- A perk must pass `Can Dual Cast Spell` for the spell. Each vanilla school perk, such as
+- A perk must pass `Can Dual Cast Spell` for the spell. This is tested for the player only
+  ([NPC casting](../combat/npc-casting.md#dual-casting)). Each vanilla school perk, such as
   `DestructionDualCasting`, sets it to 1 when `EPMagic_SpellHasSkill` names its school. Without
   such a perk, the two hands stay two casts.
 - The first hand leads. The second only holds the spell, so the cast pays and applies once. Letting
@@ -237,11 +252,12 @@ raise them. While it waits, the hand's `bWantCast` is false, so the graph plays 
 each event names is read from its prefix (`MRh`, `MLh`). The third spelling, `Spellfire`, has no
 hand; it releases the right hand when that hand holds a staff.
 
-In the game the spell-fire event is also where the magicka cost is checked. A cast that cannot pay
-then fails with the not-enough-magicka notice and the hand resets. A concentration spell enters its
-held state at the same event, not at the press. `BeginCastLeft` and `BeginCastRight` only start the
-charge. NPCs use the same events. There is no time-out and no fallback: when the release event
-never comes, the spell does not leave, and a refused release action interrupts the cast.
+In the game the spell-fire event is also where the magicka cost of a fire-and-forget spell with no
+charge time is checked and taken. A cast that cannot pay then fails with the not-enough-magicka
+notice and the hand resets. A concentration spell enters its held state at the same event, not at
+the press. `BeginCastLeft` and `BeginCastRight` only start the charge. NPCs use the same events.
+There is no time-out and no fallback: when the release event never comes, the spell does not leave,
+and a refused release action interrupts the cast.
 
 The spell's main effect, defined under hand art below, gives the hand its sounds. CK wiki "Magic
 Effect":

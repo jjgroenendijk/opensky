@@ -215,7 +215,8 @@ the base `NPC_` spell list count, at the highest word slot with a spell, and onl
 `fCombatInventoryShoutMaxRecoveryTime` (5 s), so a shout with no recovery left always is. The
 combat AI casts it only when the recovery left is 0 and the graph bool `bVoiceReady` is true; a
 graph without it reads false, so such a body never shouts in combat. Until then it waits and
-tries again. A chosen shout holds the voice for at least
+tries again. A combat shout has a loop of its own, and is broken off when 8 s pass without its
+spell-fire event. A chosen shout holds the voice for at least
 `fCombatInventoryMinEquipTimeShout` (3 s) ([combat equipment choice](../combat/equipment.md)).
 `fCombatShoutShortRecoveryTime` and `fCombatShoutLongRecoveryTime` are never read.
 

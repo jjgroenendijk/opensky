@@ -38,8 +38,35 @@ The idles for a spell need the hand to hold a spell. The event name starts with 
 | Constant effect | any | none |
 
 The telekinesis keyword is checked before the ward keyword. The tree has two more branches before
-these: one for an actor in bleed-out, and one for ritual spells (`RitualSpellStart` and
-`RitualSpellAimConcentrationStart`). [WARNING] What makes a spell a ritual spell is not known.
+these: one for an actor in bleed-out, and one for [ritual spells](#ritual-spells).
+
+The bleed-out branch sends the same hand events as for a standing actor: aimed, self, concentration,
+and ward casts. It has no ritual cast and no dual cast. The idles exist for humans and draugr, but a
+human graph does nothing with these events in bleed-out, so no cast is seen. An essential actor that
+is [down](../physics/ragdoll.md#bleedout) uses no item, so it does not cast at all.
+
+## Ritual spells
+
+A keyword makes a spell a ritual spell: `RitualSpellEffect` or `RitualSpellIllusion`. The idle
+records ask for it. The `BothHands` slot is a separate thing. It usually goes with the keyword, but
+not always.
+
+| Ritual | Event |
+| --- | --- |
+| Fire and forget | `RitualSpellStart` |
+| Concentration | `RitualSpellAimConcentrationStart` |
+| Broken off | `RitualSpellOut` |
+
+The vanilla ritual spells are Fire Storm, Blizzard, Lightning Storm, Flame, Frost, and Storm Thrall,
+Dead Thrall, Mayhem, Harmony, Call to Arms, Hysteria, Mass Paralysis, Dragonhide, Guardian Circle,
+and Bane of the Undead. Some quest spells have the keyword too, for example for Arniel, Dawnbreaker,
+Harkon, and the Dragonborn Black Books. Three have another slot: `DLC2StandingStoneSunSpell` and
+`DLC2StandingStoneWindSpell` use `Voice`, and `DLC2dunKarstaagBlizzard` uses `EitherHand`. The
+vampires' invisibility has `BothHands` without the keyword, so it plays the normal clips.
+
+An NPC can cast a ritual spell. It takes both hands, and the left hand's
+[loop](../combat/npc-casting.md) casts it. It is rated like any other spell and needs the skill. Few
+vanilla NPCs own one directly. `dunLabyrinthianDremora` has Fire Storm.
 
 ## A fire-and-forget cast
 
@@ -54,6 +81,8 @@ The right hand of an aimed spell, in order:
 5. The release clip raises `MRh_SpellFire_Event` 0.17 seconds in. The spell leaves on this event.
    A self spell's release fires at 0.37 seconds, and a staff's at 0.34 seconds.
 6. At the end of the clip the graph raises `MRh_Equipped_Event`.
+
+A swing of the other hand does not stop a cast that has started. Raising the guard does.
 
 ## A concentration cast
 
@@ -96,5 +125,18 @@ no magic branch; it is only used for a staff bash.
 
 ## NPCs
 
-NPCs use the same trees and the same events. [WARNING] The read did not confirm whether a staff or
-a scroll uses other idles; most likely they use the same ones.
+NPCs use the same trees and the same events. A staff and a scroll have no idles of their own. They
+use the same spell idles and events, and a staff only selects other clips by its type number. An NPC
+needs no perk to [dual cast](../combat/npc-casting.md#dual-casting).
+
+For the left hand, the right hand, and the voice, every cast leaves at the graph's spell-fire event
+of that hand. This holds for an aimed, a self, and a concentration spell, a staff, and a scroll. A
+dual cast leaves at the left hand's event. The charge also starts only at the graph's begin-cast
+event. Powers, abilities, and script casts need no animation.
+
+| Case | Result |
+| --- | --- |
+| No graph, or no "hand is ready" value in it | The NPC never starts the cast |
+| No idle fits the release | The cast is broken off, and the magicka comes back |
+| The release plays, but the event never comes | Nothing leaves. There is no time limit |
+| A shout without its event | Broken off after 8 s |
