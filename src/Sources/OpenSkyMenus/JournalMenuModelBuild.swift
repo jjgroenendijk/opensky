@@ -1,8 +1,7 @@
-// Builds a `JournalMenuModel` from quest state. A quest is listed only when its
-// `Kind` is not `.none` (docs/skyrim/formats/quest-records.md) and it has an objective
-// or a log entry to show; an objective only while `isDisplayed` is set. Running
-// misc quests share one row. FULL and NNAM resolve from `.strings`, the CNAM
-// paragraph from `.dlstrings`.
+// Builds a `JournalMenuModel` from quest state. A quest is listed when one of its
+// objectives is shown, whatever its type and whether it runs; misc quests share one row
+// (docs/skyrim/ui/journal.md#what-a-row-shows). FULL and NNAM resolve from `.strings`,
+// the CNAM paragraph from `.dlstrings`.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -55,10 +54,10 @@ extension JournalMenuModel {
         var active: [JournalQuestEntry] = []
         var completed: [JournalQuestEntry] = []
         var misc: [JournalQuestEntry] = []
-        for quest in runtime.quests.journalQuests() {
+        for quest in runtime.quests.sortedQuests() {
             guard
                 let state = attempt({ try runtime.state(of: quest.formID) }),
-                state.isRunning || state.isCompleted || state.isFailed else { continue }
+                state.hasShownObjective else { continue }
             // A DLC quest's text IDs point into its own plugin's tables.
             var entry = makeEntry(
                 quest: quest,
@@ -67,16 +66,12 @@ extension JournalMenuModel {
                 aliases: aliases
             )
             entry.track(state.isRunning && runtime.isTracked(quest.formID))
-            // A background quest, such as one that tracks an achievement, has
-            // nothing to show, so the game never lists it.
-            guard !entry.objectives.isEmpty || !entry.logEntries.isEmpty else { continue }
-            if state.isRunning, quest.kind == .miscellaneous {
+            if quest.kind == .miscellaneous {
                 misc.append(entry)
-            } else if state.isRunning, !state.isFailed {
-                active.append(entry)
-            }
-            if state.isCompleted || state.isFailed {
+            } else if state.isCompleted || state.isFailed {
                 completed.append(entry)
+            } else {
+                active.append(entry)
             }
         }
         if let group = miscGroup(misc, isShown: runtime.showsMiscObjectives) {
@@ -119,7 +114,7 @@ extension JournalMenuModel {
         return entry
     }
 
-    /// The game lists running misc quests as one last row, whose objectives are
+    /// The game lists misc quests as one last row, whose objectives are
     /// the open objectives of them all. The movie's own row has the same shape. The
     /// row is active while the misc switch is on.
     public static func miscGroup(
@@ -161,7 +156,7 @@ extension JournalMenuModel {
         return quest.objectives.compactMap { objective in
             let display = state.objective(objective.index)
             guard
-                display.isDisplayed || display.isCompleted || display.isFailed,
+                display.isDisplayed,
                 seen.insert(objective.index).inserted else { return nil }
             let text = JournalMenuModel
                 .text(objective.displayText, kind: .strings, strings: strings)

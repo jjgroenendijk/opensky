@@ -22,7 +22,7 @@ struct JournalMenuModelTests {
 
     /// Three quests: a start-game-enabled main quest with two stages and two
     /// objectives, a dormant side quest whose only stage is a start-up stage,
-    /// and one of DNAM type 0, which never appears in a journal.
+    /// and one of DNAM type 0.
     private func store() throws -> QuestStore {
         try QuestFixture.store(
             QuestFixture.record(
@@ -51,7 +51,8 @@ struct JournalMenuModelTests {
                     fields: QuestFixture.editorID("HiddenController")
                         + QuestFixture.general(flags: 0x0001, type: 0)
                         + QuestFixture.stage(1)
-                        + QuestFixture.logEntry(text: "never shown")
+                        + QuestFixture.logEntry(text: "No type")
+                        + QuestFixture.objective(1, text: "Clear the barrow")
                 )
         )
     }
@@ -77,17 +78,19 @@ struct JournalMenuModelTests {
 
     // MARK: - Row set
 
-    /// Only running or completed quests are listed, and a DNAM type-0 quest is
-    /// never listed at all even while it runs.
+    /// A shown objective decides the list, for a quest of type 0 too.
     @Test
-    func listsRunningJournalQuestsAndNeverTypeZero() throws {
+    func listsQuestsWithAShownObjectiveOfAnyType() throws {
         let runtime = try runtime()
         let built = model(runtime)
         #expect(built.active.map(\.editorID) == ["MQ101"])
         #expect(built.completed.isEmpty)
         // The hidden quest is start-game-enabled, so it *is* running.
         #expect(try runtime.state(of: hiddenQuest).isRunning)
-        #expect(!built.active.contains { $0.editorID == "HiddenController" })
+        try runtime.setObjectiveDisplayed(1, on: hiddenQuest)
+        #expect(Set(model(runtime).active.map(\.editorID)) == ["MQ101", "HiddenController"])
+        try runtime.stopQuest(hiddenQuest)
+        #expect(model(runtime).active.contains { $0.editorID == "HiddenController" })
     }
 
     @Test
@@ -97,16 +100,15 @@ struct JournalMenuModelTests {
         #expect(model(runtime).active.map(\.editorID) == ["FreeformRiften", "MQ101"])
     }
 
-    /// Completing does not stop a quest, so a completed running quest appears
-    /// on both lists — which is what `QuestRuntimeState.completing` records.
+    /// Completing does not stop a quest, but the page lists it as completed only.
     @Test
-    func aCompletedRunningQuestIsOnBothLists() throws {
+    func aCompletedRunningQuestIsListedAsCompleted() throws {
         let runtime = try runtime()
         try runtime.completeQuest(mainQuest)
         let built = model(runtime)
-        #expect(built.active.map(\.editorID) == ["MQ101"])
+        #expect(built.active.isEmpty)
         #expect(built.completed.map(\.editorID) == ["MQ101"])
-        #expect(built.active.first?.isCompleted == true)
+        #expect(built.completed.first?.isCompleted == true)
     }
 
     // MARK: - Row content
@@ -134,16 +136,15 @@ struct JournalMenuModelTests {
                 fields: QuestFixture.editorID("NamelessQuest")
                     + QuestFixture.general(flags: 0x0001, type: 1)
                     + QuestFixture.stage(10)
-                    + QuestFixture.logEntry(text: "Something happened.")
+                    + QuestFixture.objective(10, text: "Do something")
             )
         )
         let runtime = QuestRuntime(store: WorldStateStore(), quests: store)
-        try runtime.setStage(10, on: FormID(0x0100))
+        try runtime.setObjectiveDisplayed(10, on: FormID(0x0100))
         #expect(model(runtime).active.first?.title == "NamelessQuest")
     }
 
-    /// A running quest with no displayed objective and no log entry is a
-    /// background quest, such as one that tracks an achievement.
+    /// A running quest with no displayed objective is a background quest, such as one that tracks an achievement.
     @Test
     func aRunningQuestWithNothingToShowIsNotListed() throws {
         let store = try QuestFixture.store(
@@ -163,7 +164,7 @@ struct JournalMenuModelTests {
     /// The page shows the newest log entry only, the one the last set stage wrote.
     @Test
     func theJournalShowsTheNewestLogEntry() throws {
-        let runtime = try runtime(showingMainQuest: false)
+        let runtime = try runtime()
         try runtime.setStage(20, on: mainQuest)
         let partial = try #require(model(runtime).active.first)
         #expect(partial.logEntries == ["I escaped through the keep."])
@@ -182,9 +183,10 @@ struct JournalMenuModelTests {
             fields: QuestFixture.editorID("Doomed") + QuestFixture.general(flags: 0x0001, type: 1)
                 + QuestFixture.stage(10) + QuestFixture.logEntry(text: "It began.")
                 + QuestFixture.stage(90) + QuestFixture.logEntry(flags: 0x02, text: "It failed.")
+                + QuestFixture.objective(10, text: "Survive")
         ))
         let runtime = QuestRuntime(store: WorldStateStore(), quests: store)
-        try runtime.setStage(10, on: FormID(0x0100))
+        try runtime.setObjectiveDisplayed(10, on: FormID(0x0100))
         try runtime.setStage(90, on: FormID(0x0100))
         let page = model(runtime)
         #expect(page.active.isEmpty)
@@ -202,6 +204,8 @@ struct JournalMenuModelTests {
 
         try runtime.setObjectiveDisplayed(10, on: mainQuest)
         try runtime.setObjectiveCompleted(20, on: mainQuest)
+        #expect(model(runtime).active.first?.objectives.map(\.index) == [10])
+        try runtime.setObjectiveDisplayed(20, on: mainQuest)
         let shown = try #require(model(runtime).active.first)
         #expect(shown.objectives.map(\.index) == [10, 20])
         #expect(shown.objectives.map(\.text) == ["Escape Helgen", "Follow Hadvar"])
@@ -233,9 +237,7 @@ struct JournalMenuModelTests {
     /// An empty list holds the movie's own nothing-selected sentinel.
     @Test
     func anEmptyListSelectsNothing() throws {
-        let runtime = try runtime()
-        try runtime.stopQuest(mainQuest)
-        let built = model(runtime)
+        let built = try model(runtime(showingMainQuest: false))
         #expect(built.isEmpty)
         #expect(built.selectedIndex == -1)
         #expect(built.selectedEntry == nil)

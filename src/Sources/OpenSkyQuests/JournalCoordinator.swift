@@ -44,13 +44,13 @@ public final class JournalCoordinator {
     }
 
     var questEditorIDs: [String] {
-        runtime?.quests.journalQuests().compactMap(\.editorID) ?? []
+        runtime?.quests.sortedQuests().compactMap(\.editorID) ?? []
     }
 
-    /// Every journal quest whose state reads.
+    /// Every quest whose state reads.
     public func entries() -> [JournalQuestStatus] {
         guard let runtime else { return [] }
-        return runtime.quests.journalQuests().compactMap { quest in
+        return runtime.quests.sortedQuests().compactMap { quest in
             attempt { try runtime.state(of: quest.formID) }.map {
                 JournalQuestStatus(quest: quest, state: $0)
             }

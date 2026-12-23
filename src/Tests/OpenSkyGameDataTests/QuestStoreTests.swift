@@ -39,23 +39,6 @@ struct QuestStoreTests {
         #expect(store.key(editorID: "mq101") == GlobalFixture.key(0x0100))
         #expect(store.key(editorID: "absent") == nil)
         #expect(store.sortedQuests().map(\.editorID) == ["FreeformRiften", "MQ101"])
-        #expect(store.journalQuests().count == 2)
-    }
-
-    @Test("a quest of type none is indexed but never listed in the journal")
-    func excludesNonJournalQuestsFromTheJournalList() throws {
-        let store = try QuestFixture.store(
-            QuestFixture.record(
-                formID: 0x0100,
-                fields: QuestFixture.editorID("Hidden") + QuestFixture.general(type: 0)
-            )
-                + QuestFixture.record(
-                    formID: 0x0200,
-                    fields: QuestFixture.editorID("Shown") + QuestFixture.general(type: 8)
-                )
-        )
-        #expect(store.count == 2)
-        #expect(store.journalQuests().map(\.editorID) == ["Shown"])
     }
 
     /// Papyrus holds a `ReferenceKey` and must name the record behind it, so
