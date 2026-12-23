@@ -28,20 +28,12 @@ nonisolated public struct FurnitureArrivalSettings: Equatable, Sendable {
     }
 }
 
-/// An actor that turns to its seat's heading before it sits.
-nonisolated struct FurnitureSeatTurn: Equatable {
-    let seat: PackageSeat
-    var seconds: Float = 0
-}
-
 nonisolated enum FurnitureArrival {
-    /// A turn that takes longer than this is blocked, and the actor sits anyway.
-    static let turnTimeout: Float = 3
-    /// The largest height difference at which a walk still counts as arrived.
-    static let heightLimit: Float = 128
+    /// The smallest height difference at which a walk still counts as arrived.
+    static let heightLimit: Float = 100
 
-    /// The larger of the furniture radius and the radius the walk asks for, with the
-    /// height difference inside the limit.
+    /// The larger of the furniture radius and the radius the walk asks for. The height limit
+    /// grows with the asked radius too.
     static func hasArrived(
         feet: SIMD3<Float>, seat: FurnitureSeat, askedRadius: Float,
         settings: FurnitureArrivalSettings
@@ -49,15 +41,13 @@ nonisolated enum FurnitureArrival {
         let offset = feet - seat.root
         let flat = simd_length(SIMD2(offset.x, offset.y))
         return flat <= max(settings.destinationRadius, askedRadius)
-            && abs(offset.z) <= heightLimit
+            && abs(offset.z) <= max(heightLimit, askedRadius)
     }
 
-    /// Whether the entry clip may start: the turn left is inside the furniture angle, the
-    /// actor cannot turn at all, or the turn ran out of time.
-    static func mayEnter(
-        remainingTurn: Float?, seconds: Float, settings: FurnitureArrivalSettings
-    ) -> Bool {
+    /// Whether the entry clip may start: the turn left is inside the furniture angle, or
+    /// the actor cannot turn at all.
+    static func mayEnter(remainingTurn: Float?, settings: FurnitureArrivalSettings) -> Bool {
         guard let remainingTurn else { return true }
-        return abs(remainingTurn) <= settings.angleToleranceRadians || seconds >= turnTimeout
+        return abs(remainingTurn) <= settings.angleToleranceRadians
     }
 }

@@ -1,0 +1,68 @@
+// The pass that puts arriving actors straight into their furniture
+// (docs/skyrim/world/furniture-instant-entry.md).
+
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
+import OpenSkyGameData
+import OpenSkyWorldInterface
+import OpenSkyWorldState
+
+/// Which arriving actors get the pass.
+struct PackageInstantEntries {
+    private var playerSpace: SceneSpace?
+    /// The player is in a new space, or a save has loaded, and its actors have not come yet.
+    private var awaitsNewSpace = false
+    var actors: Set<ReferenceKey> = []
+
+    /// The actors of the player's own cell get the pass only behind a loading screen.
+    @MainActor
+    mutating func note(_ arrived: [ReferenceKey], world: any PackageWorld) {
+        let space = world.packageActorSpace(.player)
+        if space != playerSpace {
+            playerSpace = space
+            awaitsNewSpace = space != nil
+        }
+        guard let space, !arrived.isEmpty else { return }
+        let isBehindScreen = awaitsNewSpace
+        awaitsNewSpace = false
+        actors.formUnion(arrived.filter { actor in
+            actor != .player && (isBehindScreen || !Self.sharesCell(actor, space, world: world))
+        })
+    }
+
+    @MainActor
+    private static func sharesCell(
+        _ actor: ReferenceKey, _ space: SceneSpace, world: any PackageWorld
+    ) -> Bool {
+        guard world.packageActorSpace(actor) == space else { return false }
+        if case .interior = space {
+            return true
+        }
+        guard
+            let own = world.packageActorPosition(actor),
+            let player = world.packageActorPosition(.player)
+        else { return true }
+        return CellCoordinate(containing: own) == CellCoordinate(containing: player)
+    }
+}
+
+extension PackageCoordinator {
+    /// Ends the walk of each noted actor whose running step is on its way to a seat or a
+    /// bed, and seats it at once.
+    func enterFurnitureInstantly() {
+        for actor in instantEntries.actors.sorted() {
+            defer { instantEntries.actors.remove(actor) }
+            guard let execution = executions[actor] else { continue }
+            for leaf in execution.runner.runningNodes {
+                guard
+                    let machine = execution.runner.running[leaf]?.machine,
+                    [.sit, .sleep, .sandbox].contains(machine.kind), machine.state == .moving,
+                    execution.seat(of: leaf) != nil
+                else { continue }
+                movement.waiting[actor] = nil
+                world?.stopPackageActor(mounts[actor] ?? actor)
+                step(actor, with: .arrived, leaf: leaf)
+            }
+        }
+    }
+}

@@ -50,8 +50,15 @@ private final class FakeFurnitureWorld: FurnitureWorld {
     }
 
     func placeSeated(_ actor: ReferenceKey, in occupancy: FurnitureOccupancy) {
+        if occupancy.isInstant, let refuseInstantEntry {
+            refuseInstantEntry(actor)
+            return
+        }
         seated[actor] = occupancy
     }
+
+    /// Set when the furniture has no instant idle.
+    var refuseInstantEntry: ((ReferenceKey) -> Void)?
 
     func placeStanding(_ actor: ReferenceKey, from _: FurnitureOccupancy, playsExit: Bool) {
         seated[actor] = nil
@@ -404,5 +411,17 @@ extension FurnitureCoordinatorTests {
         let furniture = FurnitureCoordinator(world: world)
         #expect(try furniture.use(bench, by: .player, instantly: true).get().isInstant)
         #expect(try !furniture.use(farChair, by: farmer).get().isInstant)
+    }
+
+    /// Furniture without an instant idle starts its normal entry, and the seat stays taken.
+    @Test func aPackageSeatWithoutAnInstantIdleIsEnteredNormally() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        world.refuseInstantEntry = { furniture.vacate($0) }
+        let seat = try #require(furniture.reserve(in: bench, for: farmer, animation: 1))
+        let occupancy = try #require(furniture.sitInstantly(farmer, in: seat))
+        #expect(!occupancy.isInstant)
+        #expect(world.seated[farmer] == occupancy)
+        #expect(furniture.isInUse(bench, marker: seat.index, ignoringReserved: true))
     }
 }

@@ -103,6 +103,20 @@ public final class FurnitureCoordinator {
         sit(actor, in: seat, instantly: false)
     }
 
+    /// The instant entry: the actor is in the seat at once, with no entry clip. Furniture
+    /// without an instant idle starts its normal entry
+    /// (docs/skyrim/world/furniture-instant-entry.md#which-furniture).
+    @discardableResult
+    public func sitInstantly(
+        _ actor: ReferenceKey, in seat: PackageSeat
+    ) -> FurnitureOccupancy? {
+        if let occupancy = sit(actor, in: seat, instantly: true) {
+            return occupancy
+        }
+        ledger.hold(seat, by: actor)
+        return sit(actor, in: seat, instantly: false)
+    }
+
     private func sit(
         _ actor: ReferenceKey, in seat: PackageSeat, instantly: Bool
     ) -> FurnitureOccupancy? {

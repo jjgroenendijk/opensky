@@ -31,6 +31,7 @@ extension PackageCoordinator {
             }
         }
         pickAgain(placed)
+        enterFurnitureInstantly()
         retryWaitingMoves()
         for actor in executions.keys.sorted() where !ridden.contains(actor) {
             tick(actor, by: delta)

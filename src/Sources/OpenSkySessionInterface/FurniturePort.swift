@@ -24,6 +24,8 @@ public protocol FurniturePort: AnyObject {
         -> PackageSeat?
     func setSittingRotation(degrees: Float)
     @discardableResult func sit(_ actor: ReferenceKey, in seat: PackageSeat) -> FurnitureOccupancy?
+    @discardableResult
+    func sitInstantly(_ actor: ReferenceKey, in seat: PackageSeat) -> FurnitureOccupancy?
     var sittingRotation: Float { get }
     @discardableResult func stand(_ actor: ReferenceKey) -> Bool
     func use(_ furniture: ReferenceKey, by actor: ReferenceKey, instantly: Bool)

@@ -80,8 +80,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Idle naming and entry side rules | Read from names seen on the install | [idle runtime](animation/idle-runtime.md) |
 | Hearing range of a combat detection line | 4096 units from the player | [combat detection dialogue](combat/detection-dialogue.md#in-opensky) |
 | Furniture rotation | Reset on standing up | [furniture](world/furniture.md) |
-| Height limit for arriving at furniture | 128 units | [furniture](world/furniture.md#arriving-at-the-seat) |
-| Longest wait for the turn to a seat's heading | 3 s, then the actor sits | [furniture](world/furniture.md#arriving-at-the-seat) |
 | A kept seat with no next package | The actor gets up on the next package pass | [furniture](world/furniture.md#sitting-down-and-standing-up) |
 | Weapon change while drawn | Sheathe the old hand, then draw the new one | [combat graph names](combat/graph-names.md) |
 | Vehicle trailer and gait clips | An approximation of the game | [vehicles](world/vehicles.md) |
