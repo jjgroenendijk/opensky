@@ -11,10 +11,6 @@ nonisolated public enum SocialLimits {
     public static let interiorHeight: Float = 90
     /// How often an actor forgets its recent partners.
     public static let recentPartnerSeconds: Double = 120
-    /// How long a pair whose quest started waits for the quest's scene to take the
-    /// speaker. OpenSky's guard; the game has no timer here
-    /// (docs/opensky/unverified-values.md).
-    public static let answerSeconds: Double = 2
     /// How long a `DialogueActivate` package waits for a quest to answer its `ADIA`.
     public static let dialogueActivateAnswerSeconds: Double = 20
     /// The speaker stops this close to the partner.
@@ -25,22 +21,18 @@ nonisolated public enum SocialLimits {
     public static let seenTriggerDistance: Float = 500
     /// The speaker paths again when its goal is this far from the partner.
     public static let repathDistance: Float = 100
-    /// A speaker that moved less than `rewalkDistance` in this time is asked to walk
-    /// again: a walk asked during a seat's exit clip is refused.
-    public static let rewalkSeconds: Double = 1
-    public static let rewalkDistance: Float = 8
     /// How far an actor reacts to a body, and says its line.
     public static let bodyDistance: Float = 400
     /// How long a checked body waits before another actor reacts to it.
     public static let bodySeconds: Double = 20
     /// The finder walks this close to the body before its line.
     public static let bodyArriveDistance: Float = 100
-    /// How long a finder may walk to its body. OpenSky's guard against a body it
-    /// cannot reach (docs/opensky/unverified-values.md).
-    public static let finderWalkSeconds: Double = 30
-    /// Seconds between two detection reactions: a new watcher, a new finder. OpenSky's
-    /// choice inside the game's 1 to 2 s detection pass (docs/skyrim/ai/detection.md).
-    public static let reactionSeconds: Double = 1
+    /// A finder that stands outside its goal asks for a path again after this time. The game
+    /// asks at each AI update, which looks the same (docs/opensky/unverified-values.md).
+    public static let finderPathSeconds: Double = 1
+    /// Seconds between two detection passes of one actor, random in this range
+    /// (docs/skyrim/dialogue/watching-and-bodies.md#the-detection-pass).
+    public static let reactionSeconds: ClosedRange<Double> = 1 ... 2
     /// Watching ends this far from the fight's centre, and no watch starts farther.
     public static let watchDistance: Float = 2000
     /// How far a melee fighter and a ranged fighter widen the fight area.

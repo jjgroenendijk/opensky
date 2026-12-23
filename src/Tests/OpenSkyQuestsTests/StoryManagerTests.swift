@@ -210,6 +210,10 @@ struct StoryManagerTests {
         func socialDetects(_: SocialActor, _: SocialActor) -> Bool {
             false
         }
+
+        func socialNotices(_: SocialActor, _: SocialActor) -> Bool {
+            false
+        }
     }
 
     /// The coordinator keeps each quest a walk passed over, for the `state story` read.

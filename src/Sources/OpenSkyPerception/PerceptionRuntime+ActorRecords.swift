@@ -6,7 +6,8 @@ public import OpenSkyPerceptionInterface
 
 /// The answer one check of a pair gave, and the step it ran in.
 nonisolated struct DetectionRecord: Equatable {
-    let isDetected: Bool
+    /// The detection value of the check.
+    let value: Float
     let step: Int
 }
 
@@ -27,15 +28,25 @@ extension PerceptionRuntime {
 
     /// Whether the last check of the pair found `target`. False without a fresh record.
     public func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
+        recordedValue(of: target, by: observer).map { $0 > 0 } ?? false
+    }
+
+    /// Whether the last check of the pair gave 0 or more, the level from which an actor reacts
+    /// to a fight or a body (docs/skyrim/dialogue/watching-and-bodies.md#the-detection-pass).
+    public func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
+        recordedValue(of: target, by: observer).map { $0 >= 0 } ?? false
+    }
+
+    private func recordedValue(of target: ReferenceKey, by observer: ReferenceKey) -> Float? {
         let key = DetectionPairKey(observer: observer, target: target)
         guard let record = records.answers[key], stepCount - record.step <= recordSteps else {
             records.asked[key] = records.asked[key] ?? stepCount
-            return false
+            return nil
         }
         if stepCount - record.step > recordSteps / 2 {
             records.asked[key] = records.asked[key] ?? stepCount
         }
-        return record.isDetected
+        return record.value
     }
 
     /// The pairs that wait for a check.
@@ -46,7 +57,7 @@ extension PerceptionRuntime {
     func store(_ state: DetectionPairState, for key: DetectionPairKey) {
         guard key.target != .player else { return }
         records.answers[key] = DetectionRecord(
-            isDetected: state.breakdown.isPerceiving,
+            value: state.breakdown.value,
             step: stepCount
         )
         records.asked[key] = nil

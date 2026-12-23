@@ -224,7 +224,7 @@ extension SceneFixture {
 /// Answers the scene host from fixed values: line lengths, and a package that is
 /// done once `packageDone` is set.
 @MainActor
-final class FakeSceneHost: SceneWorld {
+final class FakeSceneHost: SceneWorld, SceneConversationPairs {
     /// Nil while the voice file "loads".
     var lineSeconds: Float? = 2
     var sceneSeconds: Double = 0
@@ -241,8 +241,28 @@ final class FakeSceneHost: SceneWorld {
     var faces = true
     var packages: [ReferenceKey: FormID] = [:]
 
-    func conversationPartnersMeet(_: ReferenceKey, _: ReferenceKey) -> Bool {
+    var conversationPairs: any SceneConversationPairs {
+        self
+    }
+
+    func meet(_: ReferenceKey, _: ReferenceKey) -> Bool {
         partnersMet
+    }
+
+    var isLevel = true
+    var walkRefused = false
+    private(set) var endedPairs: [[ReferenceKey]] = []
+
+    func areLevel(_: ReferenceKey, _: ReferenceKey) -> Bool {
+        isLevel
+    }
+
+    func isWalkRefused(_: ReferenceKey) -> Bool {
+        walkRefused
+    }
+
+    func ended(_ first: ReferenceKey, _ second: ReferenceKey) {
+        endedPairs.append([first, second])
     }
 
     func sceneSpeakerFacesPlayer(_: ReferenceKey) -> Bool {

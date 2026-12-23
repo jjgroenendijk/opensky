@@ -102,7 +102,9 @@ extension PackageProcedureInputs {
         case .forceGreet:
             greetSetup(&result.setup, parameters: parameters, resolver: resolver)
         // With the player as target the actor walks up before it talks.
-        case .dialogueActivate where targets.first == .player: result.setup.watched = .player
+        case .dialogueActivate where targets.first == .player:
+            result.setup.watched = .player
+            result.setup.approach = place(at: parameters.place, resolver: resolver)
         default: specialiseAct(&result.setup, parameters: parameters, resolver: resolver)
         }
     }

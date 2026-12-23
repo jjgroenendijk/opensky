@@ -11,6 +11,8 @@ public protocol PerceptionRuntimePort: AnyObject, DetectionObserving {
     func observersDetecting(_ target: ReferenceKey) -> [ReferenceKey]
     /// The stored answer about an NPC `target`. An old or missing one asks for a new check.
     func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
+    /// As `detects`, but a value of 0 is enough.
+    func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
     /// The pairs that wait for a check.
     var askedActorPairs: Set<DetectionPairKey> { get }
     var settings: DetectionSettings { get }

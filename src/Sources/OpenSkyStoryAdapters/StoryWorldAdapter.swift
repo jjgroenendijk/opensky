@@ -52,7 +52,7 @@ public protocol StoryVoiceFilesHost: AnyObject, SendableMetatype {
 
 /// Every host a `StoryWorldAdapter` part reads, all one object.
 public typealias StoryWorldHosts = StoryAmbientTalkHost &
-    StoryPlayerDetectionHost & StorySceneCastHost &
+    StoryConversationPairHost & StoryPlayerDetectionHost & StorySceneCastHost &
     StorySceneFacingHost & StorySceneLinesHost & StoryScriptedSayHost &
     StorySocialActsHost & StorySocialSearchHost &
     StoryVoiceFilesHost & StoryWorldHost
@@ -450,6 +450,10 @@ final class StoryFrameSteps {
 
     var sceneFacing: StorySceneFacingAdapter {
         StorySceneFacingAdapter(game: hosts)
+    }
+
+    var conversationPairs: StoryConversationPairAdapter {
+        StoryConversationPairAdapter(game: hosts, state: state)
     }
 
     var sceneCast: StorySceneCastAdapter {

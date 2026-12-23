@@ -68,7 +68,12 @@ extension StorySceneLinesAdapter {
 
     /// True while the actor sits down or stands up, in a seat or a bed.
     public func isChangingSeat(_ actor: ReferenceKey) -> Bool {
-        switch game.idles.furnitureResolution.uses[actor]?.sitState {
+        Self.isChangingSeat(game.idles.furnitureResolution.uses[actor]?.sitState)
+    }
+
+    /// Part way into or out of a seat or a bed.
+    static func isChangingSeat(_ state: FurnitureUse.SitState?) -> Bool {
+        switch state {
         case .loading, .readyToSit, .readyToStand: true
         case .sitting, .notSitting, nil: false
         }

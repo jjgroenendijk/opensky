@@ -222,12 +222,13 @@ extension OpenSkySaveStoryDecoder {
                 throw OpenSkySaveError.invalidValue(context: "SOCL phase \(raw) is unknown")
             }
             let age = try OpenSkySaveStoryDecoder.finite(reader.uint64("SOCL age"))
-            let answer = try OpenSkySaveStoryDecoder.finite(reader.uint64("SOCL answer seconds"))
+            // Infinite for a random conversation, which waits with no time limit.
+            let answer = try Double(bitPattern: reader.uint64("SOCL answer seconds"))
             let goal = try reader.bool("SOCL has goal") ? OpenSkySaveStoryDecoder.vector(
                 &reader,
                 "SOCL goal"
             ) : nil
-            guard let age, let answer else { return nil }
+            guard let age, !answer.isNaN else { return nil }
             return SavedSocialState.Conversation(
                 partner: partner, phase: phase, age: age, answerSeconds: answer, goal: goal
             )

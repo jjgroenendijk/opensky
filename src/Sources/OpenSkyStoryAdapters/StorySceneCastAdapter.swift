@@ -143,15 +143,6 @@ extension StorySceneCastAdapter {
         game.packages.runtime?.currentPackage(for: actor)?.package.formID
     }
 
-    public func conversationPartnersMeet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
-        // The speaker walks, or the partner when the speaker's AI is off.
-        let (walker, waiting) = game.aiWorld.isAIDisabled(speaker)
-            ? (partner, speaker) : (speaker, partner)
-        return game.storyManager.social.meetForScene(
-            speaker: walker, partner: waiting, now: sceneSeconds
-        )
-    }
-
     public func stopQuest(_ quest: FormID) {
         guard
             let runtime = (game.scripts.bridge?.questRuntime as? QuestRuntime),

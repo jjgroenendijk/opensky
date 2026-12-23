@@ -24,7 +24,6 @@ public protocol StoryAmbientTalkHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
-    var dialogueWorld: any DialogueWorldPort { get }
     var factions: any FactionPort { get }
     var scripts: any ScriptPort { get }
     var gameSession: (any GameSessionPort)? { get }
@@ -57,7 +56,7 @@ extension StoryAmbientTalkAdapter {
     /// Runs the ambient pass on its interval.
     public func tickAmbientSpeech() {
         let now = sceneCast.sceneSeconds
-        game.dialogueWorld.run(game.dialogue.advanceDialogueMode(now: now))
+        sceneLines.game.dialogueWorld.run(game.dialogue.advanceDialogueMode(now: now))
         if game.streamer.dynamicBodies.lastPushCount > 0 {
             commentOnPlayer(.knockOver)
         }

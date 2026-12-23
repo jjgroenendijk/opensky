@@ -17,22 +17,30 @@ holds one of its actors. A pair that may not talk ends the scene, and a dead par
 An actor with the "end on death" flag ends the scene also while the gap runs.
 
 When its turn comes, four things happen in one frame. The scene draws the next gap from 10 to 30
-seconds. It holds its actors, sends its begin fragment, and asks the
-[social pass](../../skyrim/dialogue/random-conversations.md#walking-together) to bring the pair
-together. The first partner walks to the second. When a script turned the first one's AI off, the
-second walks instead. The scene is then in the stage `held`, with no
-time limit. It goes on when the walker is nearer than the talk distance and its path ends within 100
-units of the partner. The walker then takes its last steps while the scene plays, and turns its body
-to the partner where it stops. It ends when a partner dies or gets another current package.
+seconds. It holds its actors, sends its begin fragment, and asks the [social
+pass](../../skyrim/dialogue/random-conversations.md#walking-together) to bring the pair together.
+`SocialState.askers` marks each actor whose own `ADIA` started a quest. A marked first partner
+walks to the second. In every other case the second walks to the first. The scene is then in the
+stage `held`, with no time limit. It goes on when the walker is nearer than the talk distance and
+its path ends within 100 units of the partner. The walker then takes its last steps while the scene
+plays, and turns its body to the partner where it stops. It ends when a partner dies or gets
+another current package.
+
+A marked first partner is refused when the second is on its way into or out of a seat. Nobody walks
+then, and the scene stays `held` until something else stops it. A save does not keep the refusal, so
+after a load the scene asks for the walk again.
 
 The gap is 0 again when the scene ends, so the next waiting pair can start at once. The 2 seconds of
 `fAIWalkAwayTimerForConversation` come after the last phase only. OpenSky does not read the
 setting. A pause of a conversation scene ends only when the reason is gone and the pair stands
 together.
 
+The end of the scene also ends the conversation of the pair, so both are free for the next one.
+
 A partner with no loaded body does not stop the walk. When a loaded cell holds the partner's
 place, the speaker walks there once, and the same distance rule decides. An actor without a body
-has no lines, so its lines end at once.
+has no lines, so its lines end at once. A walker with no loaded body stands still. The scene then
+waits until it is near its partner.
 
 ## Facing the listener
 

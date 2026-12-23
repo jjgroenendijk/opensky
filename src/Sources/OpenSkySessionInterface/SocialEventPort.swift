@@ -14,7 +14,10 @@ public protocol SocialEventPort: AnyObject {
     @discardableResult func requestConversation(
         speaker: ReferenceKey, partner: ReferenceKey, now: Double
     ) -> Bool
-    func meetForScene(speaker: ReferenceKey, partner: ReferenceKey, now: Double) -> Bool
+    func meetForScene(first: ReferenceKey, second: ReferenceKey, now: Double) -> Bool
+    /// Nobody walks for the scene of this first actor.
+    func isWalkRefused(first: ReferenceKey) -> Bool
+    func sceneEnded(first: ReferenceKey, second: ReferenceKey)
     func storyEventAnswered(_ event: StoryEventData, startedQuest: Bool)
     func noteKill(victim: ReferenceKey, killer: ReferenceKey?)
     func reset()

@@ -36,6 +36,10 @@ nonisolated public struct SocialActor: Equatable, Sendable {
     public var mount: ReferenceKey?
     /// The place of the sandbox it runs. Nil: it runs no sandbox.
     public var talkPlace: SocialTalkPlace?
+    /// Part way into or out of a seat or a bed.
+    public var isChangingSeat = false
+    /// Its reference was placed as a dead body.
+    public var startsDead = false
 
     public init(
         key: ReferenceKey, feet: SIMD3<Float>, interruptFlags: UInt16?,
@@ -73,9 +77,9 @@ nonisolated public struct SocialActor: Equatable, Sendable {
         !isDead && !isInCombat && combatTarget == nil && key != .player
     }
 
-    /// Alive, not the player, not in a scene, and not fighting.
+    /// `mayLook`, and not in a scene.
     var isFree: Bool {
-        !isDead && !isInScene && !isInCombat && combatTarget == nil && key != .player
+        mayLook && !isInScene
     }
 }
 
@@ -119,6 +123,8 @@ nonisolated public struct SocialFrame: Sendable {
     public var seesPlayer: Set<ReferenceKey>?
     /// The actors that speak a line now.
     public var speakers: Set<ReferenceKey> = []
+    /// The actors whose dialogue countdown with the player runs.
+    public var talksWithPlayer: Set<ReferenceKey> = []
     /// The look slots of each actor. Nil when the world has no head tracking.
     public var lookSlots: [ReferenceKey: SocialLookSlots]?
 
@@ -135,32 +141,33 @@ nonisolated public struct SocialFrame: Sendable {
 }
 
 nonisolated public enum SocialEventCore {
-    /// The commands this pass sends, in a fixed order: bodies, watchers, hellos,
-    /// conversations, then the conversations already running.
+    /// The commands this pass sends, in a fixed order: watchers, bodies, hellos,
+    /// conversations, then the conversations already running. `notices` says whether the first
+    /// actor's detection of the second is at level 0 or more.
     public static func pass(
         _ frame: SocialFrame,
         settings: SocialSettings,
         state: inout SocialState,
         canSee: (SocialActor, SocialActor) -> Bool,
-        detects: (SocialActor, SocialActor) -> Bool = { _, _ in true }
+        detects: (SocialActor, SocialActor) -> Bool = { _, _ in true },
+        notices: (SocialActor, SocialActor) -> Bool = { _, _ in true }
     ) -> [SocialEventCommand] {
         var frame = frame
         frame.actors.sort { $0.key < $1.key }
         let elapsed = state.lastPass.map { max(0, frame.now - $0) } ?? 0
         state.lastPass = frame.now
-        let reacts = frame.now >= state.nextReaction
-        if reacts {
-            state.nextReaction = frame.now + SocialLimits.reactionSeconds
-        }
-        var commands: [SocialEventCommand] = []
-        if reacts {
-            commands += bodies(frame, settings: settings, state: &state, canSee: canSee)
-        }
-        commands += finders(frame, state: &state)
-        commands += spectators(
-            frame, timing: WatchTiming(settings: settings, elapsed: elapsed, reacts: reacts),
-            state: &state, canSee: canSee
+        noteResidents(frame, settings: settings, state: &state)
+        let timing = WatchTiming(
+            settings: settings, elapsed: elapsed, reactors: takeReactors(frame, state: &state)
         )
+        var commands = spectators(
+            frame, timing: timing,
+            state: &state, notices: notices
+        )
+        commands += bodies(
+            frame, timing: timing, state: &state, notices: notices
+        )
+        commands += finders(frame, state: &state)
         if !frame.playerInConversation {
             commands += hellos(
                 frame, settings: settings, state: &state, canSee: canSee, detects: detects
