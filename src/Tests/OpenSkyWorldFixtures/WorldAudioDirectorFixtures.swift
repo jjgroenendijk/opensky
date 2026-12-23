@@ -96,6 +96,12 @@ public enum WorldAudioDirectorFixture {
         regions: [FormID(0x100)], acousticSpace: nil, isInterior: false
     )
 
+    /// The player enters a cell with `context`, and the next check starts its loop.
+    public static func enter(_ context: AmbienceContext, _ director: WorldAudioSoundDirector) {
+        director.handleAmbienceContext(context)
+        director.tickAmbience(deltaTime: 1)
+    }
+
     public static func makeWeatherStore(regions: [Region]) -> WeatherStore {
         var bytes = Data()
         for region in regions {

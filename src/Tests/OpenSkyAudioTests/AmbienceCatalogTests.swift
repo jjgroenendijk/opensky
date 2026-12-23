@@ -34,28 +34,54 @@ struct AmbienceCatalogTests {
         #expect(bed.entries.map(\.sound) == [FormID(0xAAA), FormID(0xAAB), FormID(0xBBA)])
     }
 
-    @Test func anOverridingRegionReplacesTheOthers() {
-        let weather = makeWeatherStore(regions: [
-            RegionFixture(id: 0x100, sounds: [SoundFixture(sound: 0xAAA, flags: 0, chance: 1)]),
+    /// The sounds of a cell whose regions have these priorities; nil is no override.
+    private func sounds(overrides: [UInt8?]) -> [FormID] {
+        let regions = overrides.enumerated().map { index, priority in
             RegionFixture(
-                id: 0x101, sounds: [SoundFixture(sound: 0xBBB, flags: 0, chance: 1)],
-                priority: 40, overrides: true
+                id: 0x100 + UInt32(index),
+                sounds: [SoundFixture(sound: UInt32(index + 1), flags: 0, chance: 1)],
+                priority: priority ?? 99, overrides: priority != nil
+            )
+        }
+        return AmbienceBed.resolve(
+            context: AmbienceContext(
+                regions: regions.map { FormID($0.id) }, acousticSpace: nil, isInterior: false
+            ),
+            weatherStore: makeWeatherStore(regions: regions), aspcStore: nil
+        ).entries.map(\.sound)
+    }
+
+    @Test func onlyAHigherPriorityReplacesTheFirstOverride() {
+        #expect(sounds(overrides: [nil, 40, 60]) == [FormID(3)])
+        #expect(sounds(overrides: [nil, 40, 40, nil]) == [FormID(2)])
+        #expect(sounds(overrides: [60, 40]) == [FormID(1)])
+        #expect(sounds(overrides: [nil, nil]) == [FormID(1), FormID(2)])
+    }
+
+    @Test func aRegionCountsWhereItsAreaHoldsThePlace() {
+        let square: [SIMD2<Float>] = [[0, 0], [100, 0], [100, 100], [0, 100]]
+        let store = makeWeatherStore(regions: [
+            RegionFixture(
+                id: 0x100, sounds: [SoundFixture(sound: 1, flags: 0, chance: 1)], area: square
             ),
             RegionFixture(
-                id: 0x102, sounds: [SoundFixture(sound: 0xCCC, flags: 0, chance: 1)],
-                priority: 60, overrides: true
+                id: 0x101, sounds: [SoundFixture(sound: 2, flags: 0, chance: 1)],
+                area: square.map { $0 + 200 }
             )
         ])
-        let bed = AmbienceBed.resolve(
-            context: AmbienceContext(
-                regions: [FormID(0x100), FormID(0x101), FormID(0x102)],
-                acousticSpace: nil,
-                isInterior: false
-            ),
-            weatherStore: weather,
-            aspcStore: nil
-        )
-        #expect(bed.entries.map(\.sound) == [FormID(0xCCC)])
+        func sounds(_ position: SIMD2<Float>, world: UInt32 = 0x3C) -> [FormID] {
+            AmbienceBed.resolve(
+                context: AmbienceContext(
+                    regions: [FormID(0x100), FormID(0x101)], acousticSpace: nil, isInterior: false,
+                    place: AmbiencePlace(worldspace: FormID(world), position: position)
+                ),
+                weatherStore: store, aspcStore: nil
+            ).entries.map(\.sound)
+        }
+        #expect(sounds([50, 50]) == [FormID(1)])
+        #expect(sounds([250, 250]) == [FormID(2)])
+        #expect(sounds([150, 150]).isEmpty)
+        #expect(sounds([50, 50], world: 0x3D).isEmpty)
     }
 
     @Test func entriesKeepTheirWeatherAndChance() {
@@ -149,6 +175,7 @@ struct AmbienceCatalogTests {
         let sounds: [SoundFixture]
         var priority: UInt8 = 1
         var overrides = false
+        var area: [SIMD2<Float>] = []
     }
 
     /// Synthetic RDSA entry: SNDR/SOUN FormID, weather-state flags, weight.
@@ -193,6 +220,15 @@ struct AmbienceCatalogTests {
         }
 
         var fields = ESMFixture.field("EDID", ESMFixture.zstring("Region\(region.id)"))
+        if !region.area.isEmpty {
+            var points = Data()
+            for point in region.area {
+                points.appendUInt32(point.x.bitPattern)
+                points.appendUInt32(point.y.bitPattern)
+            }
+            fields += ESMFixture.field("WNAM", uint32(0x3C)) + ESMFixture.field("RPLI", uint32(0))
+                + ESMFixture.field("RPLD", points)
+        }
         fields += ESMFixture.field("RDAT", soundHeader)
         if !rdsa.isEmpty {
             fields += ESMFixture.field("RDSA", rdsa)

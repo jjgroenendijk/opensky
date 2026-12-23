@@ -19,7 +19,7 @@ struct WorldAudioDirectorAmbienceTests {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeAmbienceDirector(engine: engine)
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
 
         let source = try #require(engine.sources.first)
         #expect(engine.sources.count == 1)
@@ -39,7 +39,7 @@ struct WorldAudioDirectorAmbienceTests {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeAmbienceDirector(engine: engine)
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
         let sourceID = try #require(engine.sources.first?.id)
         // The loop fades in over 6 s.
         engine.advanceFades(deltaTime: 6)
@@ -61,15 +61,16 @@ struct WorldAudioDirectorAmbienceTests {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeAmbienceDirector(engine: engine)
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
         #expect(engine.sources.count == 1)
 
         // Same context: no-op (the resolved bed did not change).
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
         #expect(engine.sources.count == 1)
 
         // Empty context: retires the previous bed.
-        director.handleAmbienceContext(AmbienceContext.empty)
+        Fixture.enter(AmbienceContext.empty, director)
+        engine.advanceFades(deltaTime: 0.3)
         #expect(engine.sources.isEmpty)
     }
 
@@ -78,7 +79,7 @@ struct WorldAudioDirectorAmbienceTests {
         let director = Fixture.makeAmbienceDirector(engine: engine)
         director.ambienceEnabled = false
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
 
         #expect(engine.sources.isEmpty)
     }
@@ -89,7 +90,7 @@ struct WorldAudioDirectorAmbienceTests {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeAmbienceDirector(engine: engine)
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
         #expect(engine.sources.count == 1)
         #expect(director.currentAmbienceDescription != "none")
 
@@ -98,6 +99,7 @@ struct WorldAudioDirectorAmbienceTests {
         #expect(director.currentAmbienceDescription == "none")
 
         director.ambienceEnabled = true
+        director.tickAmbience(deltaTime: 0)
         #expect(engine.sources.count == 1, "re-ticking must restart the bed")
         #expect(engine.sources.first?.category == .effects)
         #expect(director.currentAmbienceDescription != "none")
@@ -110,11 +112,12 @@ struct WorldAudioDirectorAmbienceTests {
         let director = Fixture.makeAmbienceDirector(engine: engine)
         director.ambienceEnabled = false
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
         #expect(engine.sources.isEmpty)
         #expect(director.currentAmbienceDescription == "none")
 
         director.ambienceEnabled = true
+        director.tickAmbience(deltaTime: 0)
         #expect(engine.sources.count == 1)
         #expect(director.currentAmbienceDescription != "none")
     }
@@ -125,7 +128,7 @@ struct WorldAudioDirectorAmbienceTests {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeAmbienceDirector(engine: engine)
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
 
         let source = try #require(engine.sources.first)
         #expect(source.loops, "an ambience bed must be a looping source")
@@ -137,7 +140,7 @@ struct WorldAudioDirectorAmbienceTests {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeAmbienceDirector(engine: engine)
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
         director.handleInteraction(Fixture.makeInteractionEvent(
             sounds: ModelBase.Sounds(activation: FormID(0xAAA), close: nil, loop: nil)
         ))
@@ -149,13 +152,36 @@ struct WorldAudioDirectorAmbienceTests {
         #expect(director.currentAmbienceDescription == "none")
     }
 
+    /// Chance 0.999 starts in half of the checks, at a place around the listener.
+    @Test func aOneShotPlaysAtAPlace() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = Fixture.makeDirector(
+            engine: engine,
+            soundStore: Fixture.makeSoundStore(
+                soundID: 0xAAA, descriptorID: 0xBBB, tracks: ["ambient/bird.xwm"]
+            ),
+            weatherStore: Fixture.makeWeatherStore(regions: [
+                Fixture.Region(id: 0x100, sounds: [
+                    Fixture.Sound(sound: 0xAAA, flags: 0, chance: 0.999)
+                ])
+            ])
+        )
+        director.handleAmbienceContext(Fixture.regionContext)
+        for _ in 0 ..< 20 where engine.sources.isEmpty {
+            director.tickAmbience(deltaTime: 1)
+        }
+        let source = try #require(engine.sources.first)
+        #expect(!source.loops)
+        #expect(source.worldPosition.z == engine.listenerWorldPosition.z + 256)
+    }
+
     /// The readout must not claim a bed the engine already retired on its own
     /// (FIFO eviction, cell purge, or a stream that ended).
     @Test func readoutReportsNoneAfterEngineRetiresTheBed() throws {
         let engine = try Fixture.makeRunningEngine()
         let director = Fixture.makeAmbienceDirector(engine: engine)
 
-        director.handleAmbienceContext(Fixture.regionContext)
+        Fixture.enter(Fixture.regionContext, director)
         #expect(director.currentAmbienceDescription != "none")
 
         engine.stopAllSources()

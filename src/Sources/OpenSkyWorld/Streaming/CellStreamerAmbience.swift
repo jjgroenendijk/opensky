@@ -38,12 +38,29 @@ extension CellStreamer.AmbienceSteps {
     /// same FormID and a fresh ASPC resolution).
     public func invalidateAmbienceContext() {
         streamer.events.lastEmittedAmbienceKey = nil
+        streamer.events.ambiencePlace = nil
     }
 
     private func currentAmbienceKey() -> AmbienceKey {
         var key = cellAmbienceKey()
         key.placedSpace = streamer.events.placedAcousticSpace?.rawValue
         return key
+    }
+
+    /// The place stays the one of the cell's entry, also when an acoustic space box ends.
+    private func entryPlace() -> AmbiencePlace? {
+        let cell = cellAmbienceKey()
+        if let known = streamer.events.ambiencePlace, known.cell == cell {
+            return known.place
+        }
+        let worldspace = streamer.composition.cells[streamer.grid.center]?.worldspace
+        let place = worldspace.flatMap { worldspace in
+            streamer.viewerPosition.map {
+                AmbiencePlace(worldspace: worldspace, position: SIMD2($0.x, $0.y))
+            }
+        }
+        streamer.events.ambiencePlace = (cell, place)
+        return place
     }
 
     private func cellAmbienceKey() -> AmbienceKey {
@@ -82,7 +99,8 @@ extension CellStreamer.AmbienceSteps {
             regions: regions,
             acousticSpace: nil,
             isInterior: false,
-            placedSpace: placed
+            placedSpace: placed,
+            place: entryPlace()
         )
     }
 
