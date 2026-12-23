@@ -83,6 +83,8 @@ gold ring, and 4 the silver ring.
 - A faction that tracks crime becomes the crime faction. An actor that is not a member joins it at
   rank 1, and a member keeps its rank.
 - The actor stays in every faction it was in, also after `None`.
+- `RemoveFromFaction` on the crime faction clears it too, and `RemoveFromAllFactions` does not
+  ([faction ranks](papyrus-faction-natives.md#faction-ranks)).
 
 Example: a Whiterun guard gets `SetCrimeFaction(None)`. `GetCrimeFaction` then returns `None`.
 

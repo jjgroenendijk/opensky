@@ -56,9 +56,12 @@ A null FormID means the link is not set.
 | 4 | int32 | Disposition modifier |
 | 8 | uint32 | Combat reaction: 0 neutral, 1 enemy, 2 ally, 3 friend |
 
-xEdit allows a `RACE` in the link. So a link that is not a faction is normal. The
-disposition modifier does nothing in Skyrim. xEdit notes that the Creation Kit no longer
-edits it, and UESP sees it set on only one vanilla record.
+xEdit allows a `RACE` in the link. So a link that is not a faction is normal. The disposition
+modifier does nothing for hostility. It is the number that the natives `SetReaction`, `ModReaction`,
+and `GetReaction` use. The Creation Kit wiki says instead that `SetReaction` can make friends, and
+the running game has not confirmed either
+([faction reactions](../scripting/papyrus-faction-natives.md#faction-reactions)). xEdit notes that
+the Creation Kit no longer edits it, and UESP sees it set on only one vanilla record.
 
 ## DATA: flags
 
@@ -116,6 +119,11 @@ localized plugin, the titles are string IDs.
 
 Vanilla has no title without an open rank group. xEdit also lists an unused `INAM` insignia; no
 vanilla record has one.
+
+In play, an actor with a Unique base stores its ranks on the base record, and any other actor on its
+reference. A rank is one signed byte. -1 means no member, and `GetFactionRank` answers -2 for a
+faction that the actor was never in
+([faction ranks](../scripting/papyrus-faction-natives.md#faction-ranks)).
 
 ## Vendor block
 
