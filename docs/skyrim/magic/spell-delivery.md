@@ -108,10 +108,10 @@ touch spell lands on the actor the aim ray finds within that reach, at the momen
 
 The `PROJ` is found by the form ID the `MGEF` holds, not through an `AMMO`.
 
-Aimed concentration without a flame `PROJ` fires nothing. It uses the aim ray and applies to whatever
-the ray reaches, once at the start and once per second held. With a flame `PROJ`, the flamethrower
-shape, the game launches that projectile at the start and again after each relaunch interval
-([held flames](../scripting/papyrus-destruction.md#held-flames)). The ray is taken again on
+Aimed concentration without a flame `PROJ` fires nothing. It uses the aim ray and applies to
+whatever the ray reaches, at the start and then every 0.25 s while it is held. With a flame `PROJ`,
+the flamethrower shape, the game launches that projectile at the start and again after each relaunch
+interval ([held flames](../scripting/papyrus-destruction.md#held-flames)). The ray is taken again on
 every application, so moving the beam off a target stops applying to it while the cast keeps running
 and costing.
 
