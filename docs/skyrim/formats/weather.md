@@ -101,6 +101,9 @@ range; both read as 0.
 | 17 | Wind direction | / 255 * 360 degrees |
 | 18 | Wind direction range | / 255 * 180 degrees |
 
+Bytes 6 and 7 also decide when `IsRaining` and `IsSnowing` change ([condition
+functions](../scripting/condition-functions.md#weather)).
+
 Classification: at most one of `0x01` pleasant, `0x02` cloudy, `0x04` rainy, `0x08` snow.
 None set means no class. A 17-byte `DATA` has no wind direction bytes, and the game gives it
 zero wind. A `DATA` of another size is ignored.

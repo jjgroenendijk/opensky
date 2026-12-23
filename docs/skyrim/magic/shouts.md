@@ -64,11 +64,13 @@ key is not confirmed.
 5. The cooldown is the word's recovery time times `Shout Recovery Mult`, whose base is 1.
 
 The hold picks the words, counted from the request. At `fShoutTime1` (0.2 s) with the key still
-down, the shout takes the highest unlocked word: with one word it fires there, with more the
-player says `VoicePowerStartLong`. At `fShoutTime2` (0.9 s) with the key down, it takes the
-highest word again and fires it. A key let go before 0.2 s gives one word, and one let go between
-0.2 s and 0.9 s gives two. The player speaks the same voice power lines as an NPC
-([An NPC shout](#an-npc-shout)): with a long shout the second line comes at the release.
+down, the shout takes the highest unlocked word: with one word it fires there, with more the player
+says `VoicePowerStartLong`. At `fShoutTime2` (0.9 s) with the key down, it takes the highest word
+again and fires it. `GetCurrentShoutVariation` answers the word taken so far, 0 to 2, and -1 with no
+shout ([the rule](../scripting/condition-functions-states.md#shouts-and-hand-items)). A key let go
+before 0.2 s gives one word, and one let go between 0.2 s and 0.9 s gives two. The player speaks the
+same voice power lines as an NPC ([An NPC shout](#an-npc-shout)): with a long shout the second line
+comes at the release.
 
 ## An NPC shout
 

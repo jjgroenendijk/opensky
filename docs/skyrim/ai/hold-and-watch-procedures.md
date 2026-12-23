@@ -53,7 +53,7 @@ It works only at the High level, at each update, with no timer. It takes the fir
 list for which all of these hold:
 
 - it is an actor, and not the actor itself;
-- it is not dead, dying, knocked down, paralysed, or unconscious;
+- it is not disabled, dead, dying, knocked down, paralysed, or unconscious;
 - it is inside the observation area and not inside the end pursuit area;
 - the actor has detected it at least once before;
 - the actor has no line of sight to it now.

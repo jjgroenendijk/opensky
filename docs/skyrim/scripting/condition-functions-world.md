@@ -12,6 +12,9 @@ hold: "stored" is the index in the plugin, and the Creation Kit number is 4096 h
 parameter types come from xEdit `wbDefinitionsTES5.pas`. The meaning of each function comes
 from its Creation Kit wiki page under <https://ck.uesp.net/wiki/>.
 
+Rest, the current procedure, knock states, sneaking, bumps, feeding, and shouts are on [condition
+functions on actor states](condition-functions-states.md).
+
 ## Combat actions
 
 `GetWantBlocking` (0), `IsWeaponMagicOut` (101), `IsFleeing` (329), `IsBlocking` (569),
@@ -25,7 +28,9 @@ fight.
   not yet confirmed in the game. A shield or weapon bash gives 6 for its whole length. After
   the contact frame, the swing's combo window gives 4 (next attack)
   ([melee combat](../combat/melee.md#combos)).
-- `IsPowerAttacking` is 1 during a power attack. `GetKnockedStateEnum` is 0, the standing state.
+- `IsPowerAttacking` is 1 during a power attack. The values of `GetKnockedStateEnum`, `IsRecoiling`,
+  and `IsStaggered` are on [actor
+  states](condition-functions-states.md#knock-state-recoil-stagger-and-bleedout).
 - `IsWeaponMagicOut` is 1 when a weapon or a spell is drawn.
 - `IsCombatTarget` (513) is 1 when the run-on fights the parameter actor.
   `GetCombatTargetHasKeyword` (707) tests the keywords of the actor the run-on fights: its base
@@ -36,7 +41,13 @@ fight.
 `GetLocked` (5), `GetOpenState` (157), `GetInContainer` (624), `IsUnlockedDoor` (718), and
 `DoesNotExist` (726) read the plugin placement plus runtime changes.
 
-- `GetOpenState` answers 1 open or 3 closed.
+- `GetOpenState` answers 1 open, 2 opening while the "Open" animation plays, 3 closed, and 4 closing
+  while the "Close" animation plays. Only activators, containers, and doors answer, load doors
+  included. Everything else answers 0. 2 and 4 need loaded 3D with both an "Open" and a "Close"
+  sequence. Without them, or without 3D, the answer is 1 or 3 only.
+- `GetInContainer` is 1 when the game still keeps the reference and its item now lies in exactly the
+  container or actor of the parameter. Kept means that it is persistent, held by an alias, or used
+  by a script. Otherwise it is 0.
 - `GetIsObjectType` (432) takes xEdit's `wbFormTypeEnum` (0 `ACTI`, 3 `CONT`, 4 `DOOR`,
   13 `NPC_`, 22 `FURN`, and more) and tests the record type of the base form.
 - `IsCarryable` (487) is 1 when the base is an item record: `WEAP`, `ARMO`, `BOOK`, `INGR`,
@@ -49,21 +60,15 @@ fight.
 `GetNumericPackageData` (612) read the package the actor runs now. Package data is indexed by
 its `UNAM` index. An actor that runs no package has no data, so each data function reads 0.
 
-- `GetSleeping` (49) is 3, "is sleeping", while the sleep procedure runs, and 0 otherwise.
+- `GetSleeping` (49) follows the [phases of a
+  rest](condition-functions-states.md#rest-and-furniture), not the procedure.
 - `GetOffersServicesNow` (255) does not read the package. It is 1 while the actor has a vendor
   faction with a buy and sell list ([offers services](../items/vendor-factions.md#offers-services)).
 - `GetAllowWorldInteractions` (503) reads the `PKDT` interrupt flag bit 9, "World
   Interactions" (xEdit `wbPKDTInterruptFlags`).
-- `GetCurrentAIProcedure` (143) answers a number for the procedure the actor runs. The CK
-  wiki says the numbers are not known (<https://ck.uesp.net/wiki/GetCurrentAIProcedure>):
-
-  | Procedure | Answer |
-  | --- | --- |
-  | Travel, and Sit (also while seated) | 17 |
-  | Sandbox, Sleep, Patrol | -1 |
-  | No package: the player, an actor in combat | 0 |
-
-  The one vanilla use, the idle `CheckCorpse`, asks for 6, which none of these procedures answers.
+- `GetCurrentAIProcedure` (143) answers -1 while a package from a plugin runs and 17 when it is
+  done. The other numbers come from packages that the game makes itself ([the current
+  procedure](condition-functions-states.md#the-current-procedure)).
 
 ## Script-set actor state
 
@@ -75,8 +80,9 @@ These read what a native or the dialogue stored on the actor:
   included.
 - `HasBeenEaten` (127) is set on the corpse by the feeding natives.
 - `GetNoBleedoutRecovery` (694) reads `SetNoBleedoutRecovery`.
-- `GetVampireFeed` (226), `GetCannibal` (227), and `GetCurrentShoutVariation` (676) read the
-  feeding and shout variation state.
+- `GetVampireFeed` (226) and `GetCannibal` (227) are for the player only
+  ([feeding](condition-functions-states.md#feeding)). `GetCurrentShoutVariation` (676) answers -1,
+  0, 1, or 2 ([shouts](condition-functions-states.md#shouts-and-hand-items)).
 - `IsUndead` (715) is 1 when the actor's race carries the keyword `ActorTypeUndead`.
 
 ## Mounts and flight
@@ -92,8 +98,12 @@ These read what a native or the dialogue stored on the actor:
 - `GetFlyingState` (633) is the flight phase, 0 to 5 ([dragon flight](../world/dragon-flight.md)).
   `CanFlyHere` (731) is 1 in an exterior. `GetIsCrashLandRequest` (646) and
   `GetIsHastyLandRequest` (647) are 1 while that dragon comes down with a crash or hasty landing
-  ([landings](../world/dragon-flight.md#landings)). The flying patrol and fast travel (732, 733)
-  read the dragon's patrol and fast travel flight.
+  ([landings](../world/dragon-flight.md#landings)).
+- The flying patrol (732) and flying fast travel (733) functions are about the player's ridden
+  dragon, whatever the run-on is. 732 is 1 while an order waits for the dragon to come back to its
+  flight path. Fast travel, landing, and two more orders can wait this way. It ends when the order
+  is carried out or replaced. 733 is 1 from the start of the travel flight. It ends within 512 units
+  of the goal, or when the order is dropped.
 
 ## Crime
 
@@ -127,7 +137,8 @@ These read what a native or the dialogue stored on the actor:
 
 - `GetEquippedItemType` (597) uses the casting-source codes of the Creation Kit page: 0
   nothing, 1 to 8 the weapon types, 9 spell, 10 shield, 11 torch, 12 crossbow.
-- `GetReplacedItemType` (664) answers the type of the item that was replaced.
+- `GetReplacedItemType` (664) answers the type a hand held before a change ([hand
+  items](condition-functions-states.md#shouts-and-hand-items)).
 - `HasBoundWeaponEquipped` (706) is 1 when the hand named by parameter 1, 0 left or 1 right,
   holds a weapon with the `WEAP` flags-2 bound weapon bit `0x2000`.
 - `GetWeaponAnimType` (108) and `IsWeaponSkillType` (109) read the right-hand weapon's
@@ -184,8 +195,9 @@ letter: 88 X, 89 Y, 90 Z.
 
 ## Spells
 
-- `SpellHasKeyword` (596) reads the spell in a casting source. A spell has a keyword when
-  any of its effects has it.
+- `SpellHasKeyword` (596) reads the chosen spell of a [casting
+  source](condition-functions.md#casting-sources), so it finds one only for the two hands. A spell
+  has a keyword when any of its effects has it.
 - `EPMagic_SpellHasKeyword` (693), `EPMagic_SpellHasSkill` (696), and `SpellHasCastingPerk`
   (713) read the spell a perk entry point is evaluated for, such as `Mod Spell Cost`. The
   spell's school is the magic skill of its costliest effect.
@@ -204,8 +216,15 @@ letter: 88 X, 89 Y, 90 Z.
   Unique base only ([cell reset](../world/cell-reset.md#a-script-reset-of-one-actor)).
 - `IsPlayerInRegion` (117) reads the regions of the cell the player stands in.
 - `GetMapMarkerVisible` (491) is 1 when the marker reference is visible on the map.
-- `IsLocationLoaded` (625) is 1 when the player stands inside the location or one of its
-  children.
+- `IsLocationLoaded` (625) does not ask where the player stands. Each location counts its cells that
+  are in memory:
+  - A cell that is loaded adds 1 to its location and to every parent. When the cell is thrown out of
+    memory, 1 is taken away. The answer is 1 while the count is above 0. So a parent is loaded when
+    a child's cell is loaded, but a child is not loaded by its parent.
+  - Interiors count too, and so does an attached area far from the player. A cell that the game only
+    keeps in memory after the player left counts until it is thrown out.
+  - A cell's location is that of its encounter zone, when the zone has one. Else it is the cell's
+    own, else the worldspace's.
 - `LocationHasRefType` (563), `GetRefTypeAliveCount` (592), and
   `GetLocAliasRefTypeAliveCount` (601) read the location's `LCSR` references of a type.
   A reference counts as alive until its actor dies.
@@ -215,16 +234,41 @@ letter: 88 X, 89 Y, 90 Z.
 Some functions ask about something that happened earlier.
 
 - `IsKiller` (408) is 1 when the run-on killed the parameter actor.
-- `GetFriendHit` (288) counts the player's blows on the run-on while it was not hostile. The
-  game's reset rule is not documented.
+- `GetFriendHit` (288) counts the player's recent [friendly hits](#friendly-hits) on the run-on.
 - `IsLastHostileActor` (674) is 1 when the run-on is the last actor that hit the player.
 - `GetDestroyed` (203) and `GetDestructionStage` (470) read the state the destruction
   natives keep ([Papyrus destruction](papyrus-destruction.md)). An object no script
   damaged reads 0.
 
+### Friendly hits
+
+`GetFriendHit` answers the number of recent hits by the player on the run-on actor. There is no
+parameter in use. A non-actor answers 0.
+
+- A hit counts on an actor that is a friend or ally of the player, or commanded by the player, and
+  is not already fighting the player. It is skipped when the held weapon has the "Non-hostile" flag.
+  The amount of damage plays no part.
+- Each counted hit lasts 10 real seconds. A hit less than 0.5 seconds after the last one is not
+  added.
+- The number of forgiven hits depends on the actor:
+
+  | Actor | Not in combat | Fighting somebody else |
+  | --- | --- | --- |
+  | Friend | 0 | 4 (`iFriendHitCombatAllowed`) |
+  | Ally, or commanded by the player | 3 | 1,000 |
+
+- With 0 forgiven, the hit is not counted at all, and the actor reacts at once.
+- With 1,000 forgiven, the old hits are wiped first, so the answer is 1. The same goes for an actor
+  with "ignore friendly hits".
+- A hit above the limit is counted too. After it comes the assault.
+- The end of combat and a load do not clear the list. A save keeps it, without the entries older
+  than 10 seconds. Each time is stored relative to the moment of the save, and a load sets it again
+  from the new clock.
+
 ## Actor situation
 
-- `IsOverEncumbered` (734) uses the fast-travel weight rule for the player.
+- `IsOverEncumbered` (734) uses the fast-travel weight rule for the player, and is always 0 for an
+  NPC ([weight](condition-functions-states.md#weight-player-actions-and-bumps)).
 - `GetGroupMemberCount` (415) counts the actors in the run-on's fight.
 - `GetIsInjured` (645) is 1 when health is below the race's injured health share
   (<https://ck.uesp.net/wiki/GetIsInjured>).
@@ -233,16 +277,31 @@ Some functions ask about something that happened earlier.
   5 ingredient, 6 light, 7 miscellaneous item, 8 static, 10 tree, 12 weapon, 13 NPC, 17 potion or
   food, 19 key, 20 ammunition, 21 flora, 22 furniture, and 97 soul gem. The vanilla idles use 17
   (`EatingRoot`, `DrinkingRoot`), 5 (`TableBarDrinkingRoot`), and 4 (`activateDoor`).
-- `IsAttackType` (697), `GetPlayerAction` (305), `IsSmallBump` (274), and `GetLastBumpDirection`
-  (642) read attack types, player actions, and bump reactions.
+- `IsAttackType` (697) reads attack types. `GetPlayerAction` (305), `IsSmallBump` (274), and
+  `GetLastBumpDirection` (642) are on [player actions and
+  bumps](condition-functions-states.md#weight-player-actions-and-bumps).
 - `GetBribeSuccess` (654) and `GetIntimidateSuccess` (655) follow the
   [speech checks](../dialogue/speech-checks.md).
 
 ## Dialogue lines
 
-`IsTalking` (141), `IsGreetingPlayer` (123), `GetDialogueEmotion` (434), and
-`GetDialogueEmotionValue` (435) read the line the dialogue speaker says now. The emotion codes are
-the `TRDT` emotion type (0 Neutral to 7 Puzzled, xEdit `wbEmotionTypeEnum`) and the emotion value.
+These functions work for every actor that speaks, not only for the speaker of the menu.
+
+- `IsTalking` (141) is 1 while the actor speaks any line, also while its sound file loads. Talk
+  between NPCs, scene lines, combat barks, idle chatter, and a script's `Say` all count. In the
+  pause between two responses it is 0. A far actor answers the same way from its stored state.
+- `IsGreetingPlayer` (123) is 1 while the actor speaks a line outside the conversation menu and its
+  dialogue target is the player. A bark or idle line aimed at the player counts. A line to an NPC
+  answers 0. It needs the High level.
+- `GetDialogueEmotion` (434) is the emotion number of the last response, the `TRDT` emotion type (0
+  Neutral to 7 Puzzled, xEdit `wbEmotionTypeEnum`). It is -1 when that response does not have the
+  "use emotion animation" flag, and 0 for an actor that has not spoken. Most likely it is not
+  cleared when a line ends. The end of a conversation sets the emotion and its value to 0.
+- `GetDialogueEmotionValue` (435) is the value 0 to 100 of the same response. It has no -1 case.
+- `IsInDialogueWithPlayer` (249) is 1 while the actor is the player's conversation partner, also in
+  the pauses. Talk between NPCs, scenes, and barks answer 0. It is also 1 for a moment while the
+  game tests which greeting the actor may say, so the conditions of a greeting see 1. A talking
+  activator answers 1 while it is the speaker in the menu.
 
 ## Interface and player
 

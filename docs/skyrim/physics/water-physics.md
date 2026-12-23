@@ -106,10 +106,11 @@ So a cup dropped in a river comes up, then drifts downstream at the river's spee
 
 ## Dangerous water
 
-A `WATR` with flag 0x1 is dangerous. `IsInDangerousWater` is true for an actor whose feet are
-under its surface; only the player's is tracked. Nothing splashes in dangerous water.
-Nothing in the vanilla data hurts: every `WATR` `DATA` damage value is 0, and no game code that
-applies it was found. The two dangerous types are `DLC2ApocryphaWater` and
+A `WATR` with flag 0x1 is dangerous. `IsInDangerousWater` is true for an actor with at least 1 % of
+its height under water in a cell of that water type ([the
+rule](../scripting/condition-functions-states.md#sneaking-sprinting-and-water)). Nothing splashes in
+dangerous water. Nothing in the vanilla data hurts: every `WATR` `DATA` damage value is 0, and no
+game code that applies it was found. The two dangerous types are `DLC2ApocryphaWater` and
 `DLC2ApocryphaWaterSmall`.
 
 ## The vampire lord's cape
