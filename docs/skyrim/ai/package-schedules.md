@@ -186,11 +186,12 @@ approach](../combat/approach.md#sprint).
 A template's branches form a tree ([packages](../formats/packages.md#procedure-tree)). The branch
 rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Package_Templates>:
 
-- Sequence runs its children in order. It fails when a child fails.
+- Sequence runs its children in order. After its last child it reports success.
 - Stacked runs the first child whose conditions are true.
 - Random runs one child with true conditions, picked at random.
-- Simultaneous runs all its children at once. It ends when any child succeeds. A failed
-  child stops alone, and the branch fails only when every child failed.
+- Simultaneous runs all its children at once. It ends when any child is finished. With flag 2 in
+  `PRCB` it ends when all of them are finished in the same update. `SitTarget`, `Sit`, and `Eat` use
+  that flag. The branch never reports a failure.
 - A Sequence, Stacked, or Random whose `PRCB` repeat flag is set starts again when it succeeds, and
   reports no success. A repeating Random shuffles its children again once all of them were used. No
   repeat was seen for Simultaneous.
@@ -198,6 +199,24 @@ rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Pa
 - Each step of a Sequence, and each repeat, starts fresh and reads its inputs again.
 - The next step of a Sequence, and the next repeat, starts in the next update. Only a Find that
   succeeds lets the tree go on in the same update, with up to 20 passes. There is no other wait.
+
+### A step that fails
+
+A failed step is finished, like a step that succeeded, but it never ends the package. This holds at
+every process level, in and outside scenes.
+
+- After a failed step of a Sequence the next step with true conditions starts in the next update. The
+  failed step is not tried again. That this also holds after the actor's cell loads is inferred.
+- The last step of a tree keeps its state and runs again at each update, after a success and after a
+  failure. There is no wait and no limit. Only the repeat flag takes a Sequence back to its first
+  step.
+- A Sequence or a Stacked fails itself only when no child has true conditions. It starts at its first
+  child again in the next update.
+- A refused cast is no failure. At the High level UseMagic asks again at each update, and the number
+  of casts left stays. Without a target, a spell, or a place the step fails.
+
+Example: in Sequence[UseMagic, Travel] with an empty target alias the actor starts to walk one update
+later and never casts. A package with only that UseMagic casts as soon as the alias is filled.
 
 ### When a package ends
 
