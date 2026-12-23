@@ -11,7 +11,8 @@ tags: [engine, combat, hostility, combat-ai, npc, music, persistence]
 
 The Creation Kit wiki says an actor whose current AI package has the Ignore Combat flag does not
 fight or flee, but still counts as in combat for condition functions
-(<https://ck.uesp.net/wiki/Package_Flags>).
+(<https://ck.uesp.net/wiki/Package_Flags>). It keeps its group, its target list, and its target, and
+it goes on with its package ([Ignore Combat](groups.md#ignore-combat)).
 
 ## Allies
 
@@ -21,7 +22,9 @@ The CK wiki puts a summoned or reanimated actor "under the caster's control".
 
 The game checks detection every 1 to 2 seconds per
 actor ([detection](../ai/detection-schedule.md#who-runs-detection-in-the-game)). Each High-level actor
-runs its own detection pass. The game waits 2.5 to 5 seconds when the scene counts as complex.
+runs its own detection pass. The game waits 2.5 to 5 seconds in a
+[complex scene](../ai/detection-schedule.md#complex-scenes). A loaded marker object makes a scene
+complex, and not the number of actors.
 
 An NPC and the player get on a target list, and are chosen from it, by the same rules.
 
@@ -40,7 +43,12 @@ actor gets on the list in four ways:
 
 Being hostile alone puts nobody on the list. For example, a bandit is hostile to the player but has
 not noticed the player. A guard attacks the bandit. The bandit fights the guard, and the player is
-no target. Every member must be able to be hostile to a new target, or the target is refused.
+no target. Every member must be able to be hostile to a new target, or the target is refused. A new
+fight with the player is also refused when the player's own list already has 20 targets
+([how a group starts](groups.md#how-a-group-starts)).
+
+A teammate of the player never starts a fight on sight, so way 1 does not start one for it
+([followers](groups.md#followers)).
 
 A new record starts unseen, with 99 stealth points. The game asks the group's High-level members
 for a detection check of it at once.
@@ -63,19 +71,26 @@ An actor chooses again more than 1 second after a choice that kept its target, a
 seconds after one that changed it. Every choice starts the time again. It chooses at once when it
 has no target, or when its target is dead, unconscious, disabled, deleted, or off the list. A hit, a
 new target on the list, losing sight of the target, and a target that starts to flee do not make it
-choose. When no target can be chosen, combat ends, after a running swing or bash has finished.
+choose. When no target can be chosen, the actor has no target, and its own combat ends at its next
+update, after a running swing or bash has finished. The group keeps a target that this actor may not
+choose while other members remain.
 
 Two kinds of targets are not allowed:
 
 - a target in another encounter zone, unless the actor's zone has the "Disable Combat Boundary"
-  flag. All places without a zone count as one zone. An INI setting turns this rule off;
-- a child, when the actor is commanded, such as a summon.
+  flag. The zone is the one of the cell where each actor stands now, and not of its start place. A
+  cell without a zone uses the zone of its worldspace. All places without a zone count as one zone.
+  An INI setting can turn this rule off, and the rule is on by default;
+- a child, when the actor is a teammate of the player. The script function `SetPlayerTeammate` sets
+  this state, and the condition `GetPlayerTeammate` reads it. A summon does not get it, and being
+  commanded is not tested. So a summon can choose a hostile child, and a follower cannot.
 
 A target counts as detected when the group's best value for it is above 0, its stealth points are 0,
 and it is not lost. The current target also counts while it is still noticed. When any allowed
 target is detected, only detected ones compete. When none is, the actor takes the one whose last
-known position is the most recent, and never-seen targets come last. The order between two targets
-that were never seen is not known.
+known position is the most recent, and never-seen targets come last. Two never-seen targets are
+compared by the time their last known position was set: the newest wins. With equal times, the first
+in the list wins.
 
 A single target needs no score. With more, the highest sum wins, and the first in the list wins a
 tie:
@@ -88,7 +103,7 @@ tie:
 | It is the current target | +100 |
 | Both fight in melee, or both do not | +100 |
 | Distance `d` in 3D | +1000 × (1 - min(d, 2048) / 2048) |
-| Outside the actor's combat area | -2000 |
+| Outside the actor's [combat area](combat-area.md) | -2000 |
 | In another place that is not loaded, for an actor that is not persistent | -2500 more |
 | Dead | -500 |
 | Fleeing | -500 |
@@ -97,7 +112,9 @@ tie:
   nothing.
 - In another cell or worldspace, the current target counts as distance 0 and any other as 2048.
 - The combat area is tested only when the actor's longest combat range is under 1024 units, or when
-  the target is in another place.
+  the target is in another place. This range is the one of the best usable attack item at that
+  moment, and not the longest of all items. The [combat area](combat-area.md) page gives the centre
+  and the size of the area, and what an actor outside it does.
 - Melee means a one-handed or two-handed melee weapon or hand-to-hand in the right hand, or two
   empty hands. Bows, crossbows, staves, and spells are not melee.
 - Being the player, damage, health, level, and strength give no points.
@@ -131,7 +148,8 @@ place, and every check runs again for the new pair.
    Assistance is "helps friends and allies" and the reaction is ally or friend.
 
 A follower is an actor in the player-teammate state. The check itself has no chance, no timer, no
-detection, and no distance.
+detection, and no distance. The three ways in which a follower and the player come together in one
+fight are in [followers](groups.md#followers).
 
 ### Started the fight
 
