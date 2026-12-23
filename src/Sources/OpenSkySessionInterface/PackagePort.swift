@@ -38,6 +38,8 @@ public protocol PackagePort: AnyObject {
     func sessionReplaced()
     func resume(_ actor: ReferenceKey)
     func runOverride(_ override: PackageOverride, actor: ReferenceKey) -> PackageOverrideProgress
+    /// Another override took the place of the one `owner` gave the actor.
+    func isOverrideReplaced(owner: PackageOverrideOwner, actor: ReferenceKey) -> Bool
     var runtime: ActorPackageRuntime? { get }
     func suspend(_ actor: ReferenceKey)
     func isSuspended(_ actor: ReferenceKey) -> Bool

@@ -24,6 +24,8 @@ public protocol SceneHost: AnyObject {
     func runScenePackages(
         _ packages: [FormID], actor: ReferenceKey, owner: ScenePackageOwner
     ) -> ScenePackageState
+    /// Something put other packages in the place of the ones `owner` gave the actor.
+    func scenePackagesWereReplaced(actor: ReferenceKey, owner: ScenePackageOwner) -> Bool
     /// Hands `actor` back to its schedule, when `owner` still holds it.
     func releaseScenePackages(actor: ReferenceKey, owner: ScenePackageOwner)
     /// What the actor does now, for the scene actor behaviour flags.
@@ -53,7 +55,7 @@ nonisolated public struct ScenePackageOwner: Hashable, Sendable {
 
 nonisolated public enum ScenePackageState: Equatable, Sendable {
     case running
-    /// The package reached its Done state, which completes the action.
+    /// The package ended, or none of the action's packages can run.
     case done
 }
 

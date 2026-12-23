@@ -149,6 +149,12 @@ extension StoryWorldAdapter {
         SceneAndDeathReads(host: self).runScenePackages(packages, actor: actor, owner: owner)
     }
 
+    public func scenePackagesWereReplaced(
+        actor: ReferenceKey, owner: ScenePackageOwner
+    ) -> Bool {
+        sceneCast.scenePackagesWereReplaced(actor: actor, owner: owner)
+    }
+
     public func releaseScenePackages(actor: ReferenceKey, owner: ScenePackageOwner) {
         sceneCast.releaseScenePackages(actor: actor, owner: owner)
     }

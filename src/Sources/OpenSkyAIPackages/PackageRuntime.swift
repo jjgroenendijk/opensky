@@ -108,6 +108,7 @@ nonisolated public struct ActorPackageRuntime {
     ) -> Bool {
         guard actors[actor] != nil else { return false }
         guard actors[actor]?.override != override else { return true }
+        actors[actor]?.noteReplaced(by: override.owner)
         actors[actor]?.override = override
         actors[actor]?.source = nil
         reevaluate(actor: actor, clock: clock, context: context)
@@ -121,6 +122,7 @@ nonisolated public struct ActorPackageRuntime {
         clock: GameClock,
         context: ConditionContext
     ) {
+        actors[actor]?.replacedOwners.removeAll { $0 == owner }
         guard actors[actor]?.override?.owner == owner else { return }
         actors[actor]?.override = nil
         reevaluate(actor: actor, clock: clock, context: context)
@@ -268,6 +270,8 @@ nonisolated public struct ActorPackageRuntime {
         var secondsUntilPick = ActorPackageRuntime.loadedPickSeconds
         var isSuspended = false
         var override: PackageOverride?
+        /// The scene actions whose package another one replaced.
+        var replacedOwners: [PackageOverrideOwner] = []
         var aliasStack: PackageAliasStack?
         var completing: FormID?
         /// The game day on which each "Once Per Day" package last ran
@@ -287,6 +291,13 @@ nonisolated public struct ActorPackageRuntime {
         /// (docs/skyrim/dialogue/scene-package-actions.md).
         var holdsScenePackage: Bool {
             override != nil && source == .scene && current != nil
+        }
+
+        mutating func noteReplaced(by owner: PackageOverrideOwner) {
+            replacedOwners.removeAll { $0 == owner }
+            if let old = override?.owner, old != owner {
+                replacedOwners.append(old)
+            }
         }
 
         mutating func notePick(at clock: GameClock) {

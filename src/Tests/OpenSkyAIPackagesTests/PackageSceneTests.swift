@@ -82,6 +82,25 @@ struct PackageSceneTests {
         #expect(coordinator.runOverride(action, actor: Self.actor) == .done)
         #expect(coordinator.readout(for: Self.actor)?.currentPackage == Self.own)
         #expect(coordinator.readout(for: Self.actor)?.override == nil)
+        #expect(!coordinator.isOverrideReplaced(owner: action.owner, actor: Self.actor))
         #expect(world.scriptEvents == [.begin])
+    }
+
+    @Test func anotherActionReplacesThePackage() throws {
+        let (coordinator, world) = try Self.loaded()
+        let first = Self.action(0, [Self.walk])
+        let second = Self.action(1, [Self.morning])
+        _ = coordinator.runOverride(first, actor: Self.actor)
+        #expect(!coordinator.isOverrideReplaced(owner: first.owner, actor: Self.actor))
+        _ = coordinator.runOverride(second, actor: Self.actor)
+        #expect(coordinator.isOverrideReplaced(owner: first.owner, actor: Self.actor))
+        #expect(!coordinator.isOverrideReplaced(owner: second.owner, actor: Self.actor))
+
+        coordinator.clearOverride(owner: first.owner, actor: Self.actor)
+        #expect(!coordinator.isOverrideReplaced(owner: first.owner, actor: Self.actor))
+        #expect(coordinator.readout(for: Self.actor)?.currentPackage == Self.morning)
+        _ = coordinator.runOverride(first, actor: Self.actor)
+        #expect(coordinator.isOverrideReplaced(owner: second.owner, actor: Self.actor))
+        #expect(world.scriptEvents.filter { $0 == .begin }.count == 4)
     }
 }

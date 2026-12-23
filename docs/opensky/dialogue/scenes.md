@@ -53,7 +53,8 @@ only when something began or ended. After a load, the first frame only looks.
 The action step tries in each frame to start the actions of the phase that have not started. An
 action whose actor talks to the player is passed over, so it starts when the talk is over. The start
 time of a running timer moves on by each frame it is skipped, which holds its clock. A package, or a
-line whose length is known, is done in the first action step that finds its actor dead.
+line whose length is known, is done in the first action step that finds its actor dead. A package is
+done too when its actor is disabled.
 
 ## Emotion
 
@@ -70,8 +71,11 @@ loop stops in the action step of the next phase.
 
 ## Package actions
 
-A procedure that OpenSky cannot run yet counts as done at
-once. This is OpenSky's choice, so that a scene with such a package does not wait forever.
+The runtime asks the package coordinator for each running action in every update. The coordinator picks
+a package only at the first question of an action. When another action replaced the package,
+`scenePackagesWereReplaced` says so, and a done action starts again. The note is not saved, so a done
+action stays done after a load. When no package can run, the actor keeps its own package and the action
+is done.
 
 [WARNING] A done package action keeps its actor until the first action step after its end phase, or
 until the scene ends. The Creation Kit does not say this; it is OpenSky's reading. Without it, an
