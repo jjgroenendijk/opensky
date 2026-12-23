@@ -34,6 +34,11 @@ extension NPCMovementRuntime {
         return pendingCharacterPushes
     }
 
+    /// The velocity `actor` planned in its last step; zero for one that does not move here.
+    public func plannedVelocity(of actor: ReferenceKey) -> SIMD3<Float> {
+        (movers[actor]?.controller ?? slides[actor]?.controller)?.plannedVelocity ?? .zero
+    }
+
     /// Every walker pushes each character it touches, where it stands after this step. A
     /// walker or a slide takes the push at once; the rest wait in `pendingCharacterPushes`.
     mutating func pushTouchedCharacters(world: NPCMovementWorld) {

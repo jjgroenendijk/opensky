@@ -289,7 +289,7 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
 }
 
 nonisolated extension CapsuleWorldCollider {
-    fileprivate static func closestSegmentTriangle(
+    static func closestSegmentTriangle(
         _ segment: (SIMD3<Float>, SIMD3<Float>),
         _ triangle: CollisionTriangle
     ) -> (segment: SIMD3<Float>, surface: SIMD3<Float>) {

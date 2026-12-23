@@ -8,14 +8,8 @@ import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyWorldState
-import simd
 
 extension CellStreamer.TriggerSteps {
-    /// Longest teleport, in capsule radii, that is still sampled for volumes
-    /// crossed on the way. Past this the sweep samples evenly at coarser
-    /// spacing, so a very long jump stays O(1) rather than O(distance).
-    static let maximumTriggerSweepSamples = 16
-
     /// Registers `triggerLog` in the readout step, from `init`.
     ///
     /// The readout log is an ordinary subscriber, exactly like the Papyrus
@@ -47,30 +41,19 @@ extension CellStreamer.TriggerSteps {
     }
 
     /// One frame of the trigger test for the player and every loaded actor, each by its own
-    /// body. A nil player state (fly mode) keeps the player where it was, so switching modes
-    /// inside a volume fakes no leave. Each volume then sends at most one queued event.
+    /// body where it stands now, so a volume it only crossed sends nothing. A nil player state
+    /// (fly mode) keeps the player where it was, so switching modes inside a volume fakes no
+    /// leave. Each volume then sends at most one queued event.
     func updateTriggerOccupancy(_ state: PlayerCapsuleState?) {
         let loaded = Set(loadedTriggerSets.flatMap(\.volumes).map(\.reference))
         var inside: [ReferenceKey: Set<ReferenceKey>] = [:]
-        var crossed: [ReferenceKey: Set<ReferenceKey>] = [:]
         if let state {
-            let previous = streamer.doorState.lastTriggerFeetPosition ?? state.feetPosition
-            streamer.doorState.lastTriggerFeetPosition = state.feetPosition
-            for volume in triggerVolumes(touching: .upright(
-                state.capsule,
-                feet: state.feetPosition
-            )) {
+            let body = TriggerBody.upright(state.capsule, feet: state.feetPosition)
+                .planning(state.plannedVelocity)
+            for volume in triggerVolumes(touching: body) {
                 inside[volume.reference, default: []].insert(.player)
             }
-            for sample in Self.sweepSamples(
-                from: previous, to: state.feetPosition, radius: state.capsule.radius
-            ) {
-                for volume in triggerVolumes(touching: .upright(state.capsule, feet: sample)) {
-                    crossed[volume.reference, default: []].insert(.player)
-                }
-            }
         } else {
-            streamer.doorState.lastTriggerFeetPosition = nil
             for volume in streamer.doorState.occupiedTriggers {
                 inside[volume, default: []].insert(.player)
             }
@@ -82,9 +65,7 @@ extension CellStreamer.TriggerSteps {
             }
         }
         streamer.doorState.triggerOccupancy.forget(keeping: loaded)
-        let events = streamer.doorState.triggerOccupancy.update(
-            checked: loaded, inside: inside, crossed: crossed
-        )
+        let events = streamer.doorState.triggerOccupancy.update(checked: loaded, inside: inside)
         for event in events {
             streamer.events.onTriggerTransition(event)
         }
@@ -101,25 +82,6 @@ extension CellStreamer.TriggerSteps {
         guard !owned.isEmpty else { return }
         for event in streamer.doorState.triggerOccupancy.release(owned) {
             streamer.events.onTriggerTransition(event)
-        }
-    }
-
-    /// Capsule poses between two frames' feet, about one radius apart, so a teleport
-    /// cannot skip a volume. Endpoints excluded. A normal step gives no samples.
-    static func sweepSamples(
-        from origin: SIMD3<Float>,
-        to destination: SIMD3<Float>,
-        radius: Float
-    ) -> [SIMD3<Float>] {
-        let delta = destination - origin
-        let distance = simd_length(delta)
-        let spacing = max(radius, 1)
-        guard distance.isFinite, distance > spacing else { return [] }
-        let wanted = Int((distance / spacing).rounded(.up)) - 1
-        let count = min(maximumTriggerSweepSamples, max(wanted, 0))
-        guard count > 0 else { return [] }
-        return (1 ... count).map {
-            origin + delta * (Float($0) / Float(count + 1))
         }
     }
 }

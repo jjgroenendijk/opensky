@@ -1,5 +1,5 @@
 // Per-frame trigger-volume occupancy in the streamer: edge
-// events, dwelling, teleport-through, the walk-mode gate, a volume straddling
+// events, dwelling, a jump across, the walk-mode gate, a volume straddling
 // a streaming boundary, and the cell-unload containment policy.
 //
 // Synthetic cell scenes through a manual build runner — no Metal, no game
@@ -115,19 +115,15 @@ struct CellStreamerTriggerTests {
         #expect(harness.recorder.log == ["enter", "leave"])
     }
 
+    /// Nothing sweeps the way between two frames, so a crossed volume sends nothing.
     @Test
-    func teleportingAcrossAVolumeFiresEnterThenLeaveOnTheNextFrame() throws {
+    func aJumpAcrossAVolumeFiresNothing() throws {
         let harness = try Self.makeHarness()
         Self.step(harness, feetAt: Self.outside)
+        Self.step(harness, feetAt: Self.farSide)
+        Self.step(harness, feetAt: Self.farSide)
         #expect(harness.recorder.log.isEmpty)
-
-        // One frame jumps clean past the box: neither endpoint is inside it,
-        // so only the swept samples can see the visit. The volume sends one event a frame.
-        Self.step(harness, feetAt: Self.farSide)
-        #expect(harness.recorder.log == ["enter"])
         #expect(harness.streamer.doorState.occupiedTriggers.isEmpty)
-        Self.step(harness, feetAt: Self.farSide)
-        #expect(harness.recorder.log == ["enter", "leave"])
     }
 
     @Test
@@ -160,8 +156,7 @@ struct CellStreamerTriggerTests {
         )
         log.removeAll()
 
-        // A jump straight from one box into the other: the sweep samples the
-        // gap, so both boxes are touched, but only the second is occupied.
+        // A jump straight from one box into the other.
         let destination = Self.center + SIMD3<Float>(4000, 0, 0)
         streamer.update(
             cameraPosition: TriggerStreamFixture.eye(feetAt: destination),
@@ -255,31 +250,5 @@ struct CellStreamerTriggerTests {
         // Containment was released once, not once per later frame.
         Self.step(harness, feetAt: departed)
         #expect(recorder.log == ["enter", "leave", "detach"])
-    }
-
-    // MARK: - Sweep sampling
-
-    @Test
-    func aNormalWalkingFrameNeedsNoSweepSamples() {
-        let samples = CellStreamer.TriggerSteps.sweepSamples(
-            from: .zero, to: SIMD3<Float>(12, 0, 0), radius: PlayerCapsule.standard.radius
-        )
-        #expect(samples.isEmpty)
-    }
-
-    @Test
-    func aLongTeleportSamplesAtMostTheCappedNumberOfPoses() throws {
-        let samples = CellStreamer.TriggerSteps.sweepSamples(
-            from: .zero,
-            to: SIMD3<Float>(1_000_000, 0, 0),
-            radius: PlayerCapsule.standard.radius
-        )
-        #expect(samples.count == CellStreamer.TriggerSteps.maximumTriggerSweepSamples)
-        // Evenly spaced, endpoints excluded, ascending along the path.
-        let first = try #require(samples.first)
-        let last = try #require(samples.last)
-        #expect(first.x > 0)
-        #expect(last.x < 1_000_000)
-        #expect(zip(samples, samples.dropFirst()).allSatisfy { $0.x < $1.x })
     }
 }

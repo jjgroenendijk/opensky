@@ -135,10 +135,11 @@ extension CellNPCMovers {
     /// The actor's own character body for the trigger test: its long body, else its capsule.
     func triggerBody(of actor: TriggerActorPose) -> TriggerBody {
         let body = moverBody(actor.key, scale: actor.scale)
+        let velocity = streamer.actors.npcMovement.plannedVelocity(of: actor.key)
         if let long = body.longBody {
-            return .long(long, feet: actor.feet, yaw: actor.yaw)
+            return .long(long, feet: actor.feet, yaw: actor.yaw).planning(velocity)
         }
-        return .upright(body.capsule, feet: actor.feet)
+        return .upright(body.capsule, feet: actor.feet).planning(velocity)
     }
 
     func moverBody(_ actor: ReferenceKey, scale: Float) -> MoverBody {

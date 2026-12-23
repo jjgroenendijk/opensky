@@ -63,6 +63,16 @@ struct WalkControllerDrawnPositionTests {
         #expect(lag <= step * 1.001)
     }
 
+    @Test func theLastStepsPlannedVelocityStaysUntilAReset() {
+        var (controller, camera) = Self.walker()
+        _ = Self.walk(&controller, camera: &camera, frames: 8)
+        let speed = controller.configuration.walkSpeed.value
+        #expect(abs(controller.plannedVelocity.x - speed) < speed * 0.01)
+        #expect(abs(controller.plannedVelocity.y) < 0.01)
+        controller.reset(cameraPosition: .zero)
+        #expect(controller.plannedVelocity == .zero)
+    }
+
     @Test func resetDrawsAtTheNewPositionWithoutBlending() {
         var (controller, camera) = Self.walker()
         _ = Self.walk(&controller, camera: &camera, frames: 8)
