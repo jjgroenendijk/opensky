@@ -246,7 +246,7 @@ struct RendererSceneSwapTests {
 
         #expect(gameSession.walkController.feetPosition == placement.position)
         #expect(gameSession.freeFlyCamera.position.z == 30 + PlayerCapsule.standard.eyeHeight)
-        #expect(abs(gameSession.freeFlyCamera.yaw - 0.5) < 0.001)
+        #expect(abs(gameSession.freeFlyCamera.yaw - (.pi / 2 - 0.5)) < 0.001)
     }
 
     // MARK: - Helpers

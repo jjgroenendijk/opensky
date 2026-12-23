@@ -92,10 +92,9 @@ extension MapTravelAdapter {
         )
         // The game shows a loading screen for every fast travel.
         game.loadingWorld.coverMove(to: marker.position)
-        let rotation = SIMD3<Float>(0, 0, gameSession.freeFlyCamera.yaw)
         let arrival = mapRecords.mapWorldspace?.clampedToFixedArea(marker.position)
             ?? marker.position
-        let camera = SceneCamera.teleport(placement: .init(position: arrival, rotation: rotation))
+        let camera = SceneCamera.teleport(to: arrival, yaw: gameSession.freeFlyCamera.yaw)
         // The markers belong to the map's worldspace, which can be the current one's parent.
         if let world = mapRecords.mapWorldspace?.editorID, world != streamer.worldspaceEditorID {
             streamer.enterWorldspace(world, camera: camera)

@@ -79,12 +79,19 @@ nonisolated public struct SceneCamera: Sendable {
         )
     }
 
-    /// Creates an XTEL arrival pose. Skyrim rotation X is pitch, Z is heading
-    /// in same Z-up basis used by REFR transforms; Y roll is intentionally
-    /// ignored by upright free-fly view.
+    /// The pose of an arrival at a record's placement, such as `XTEL`. The record's
+    /// heading counts clockwise from +y. The upright view ignores the y roll.
     public static func teleport(placement: PlacedReference.Placement) -> SceneCamera {
-        let yaw = placement.rotation.z
-        let pitch = placement.rotation.x
+        teleport(
+            to: placement.position, yaw: .pi / 2 - placement.rotation.z,
+            pitch: placement.rotation.x
+        )
+    }
+
+    /// A pose with the feet at `position`. `yaw` counts counter-clockwise from +x.
+    public static func teleport(
+        to position: SIMD3<Float>, yaw: Float, pitch: Float = 0
+    ) -> SceneCamera {
         let cosPitch = cosf(pitch)
         let forward = SIMD3<Float>(
             cosPitch * cosf(yaw),
@@ -92,12 +99,12 @@ nonisolated public struct SceneCamera: Sendable {
             sinf(pitch)
         )
         return SceneCamera(
-            eye: placement.position,
-            target: placement.position + forward,
+            eye: position,
+            target: position + forward,
             sunDirection: defaultSunDirection,
             sunColor: defaultSunColor,
             ambientColor: defaultAmbientColor,
-            walkFeetPosition: placement.position
+            walkFeetPosition: position
         )
     }
 }
