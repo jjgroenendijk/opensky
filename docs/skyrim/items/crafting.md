@@ -112,7 +112,9 @@ The game tries these rules in order:
 
 1. An item is chosen, at least one enchantment is chosen, and the item list or the enchantment list
    is open: the card shows the finished item with its new enchantment. The same happens in every
-   list but Disenchant when item, enchantment, and gem are all chosen.
+   list but Disenchant when item, enchantment, and gem are all chosen. The name is the item's own
+   name with any temper suffix, never the enchantment, and the value is the made item's
+   [new gold value](enchanting.md#the-magnitude-slider-in-the-game).
 2. The enchantment list is open and the highlighted row is already chosen: a magic card of the new
    enchantment, with its real strength.
 3. Any other enchantment row: a magic card of the base enchantment, with name, effect text, cost,
@@ -120,20 +122,47 @@ The game tries these rules in order:
 4. An item row: the normal item card.
 
 In the Disenchant list the card is the normal one. In every other list it is the special
-enchanting card, with the number of uses and the charge percentage left after one use:
+enchanting card, type 15. It also gets the number of uses and the charge percentage left after one
+use:
 
 ```text
-uses       = floor(full charge / cost of one use)
-percentage = (charge - cost) x 100 / charge
+uses       = floor(full charge / cost of one use)     (0 when the cost is 0)
+percentage = (charge - cost) x 100 / charge           (0 when the charge is 0)
 ```
 
-Both are 0 for apparel. Example: a charge of 3000 and a cost of 31 give 96 uses and 98.97 percent.
+Example: a charge of 3000 and a cost of 31 give 96 uses and 98.97 percent.
+
+The two numbers follow the chosen parts, never the highlighted row:
+
+- No enchantment is chosen, or the first chosen one is for apparel: both are 0.
+- A weapon enchantment is chosen: both are real on every row, even with no item and no gem chosen.
+  The cost is that of all chosen enchantments at their chosen strength. The charge is that of the
+  chosen gem, or of the [largest listed soul](enchanting.md#the-magnitude-slider-in-the-game).
+
+Example: with nothing chosen, a highlighted grand soul gem gives 0 and 0, not 3000.
+
+The movie picks the first layout that fits:
+
+| The card has | Layout |
+| --- | --- |
+| The slider mark | The slider, with the number of uses |
+| A damage value | Weapon, with the damage |
+| An armour value | Armour, with the rating and the skill text |
+| A soul level | Soul gem, with the name of the soul |
+| None of these | Enchantment |
+
+Only the slider layout prints the uses. The percentage only sets the charge meter, and the meter is
+invisible when both numbers are 0. The effect text shows when the card has one.
 
 A mark tells the card to show the [magnitude slider](enchanting.md#the-magnitude-slider-in-the-game)
 while the slider is open. The slider shows only for a weapon enchantment with a maximum above 1.
 Each change builds the preview again, so the effect text, uses, and charge follow the chosen
-strength. When one use costs more than the full charge, `sEnchantInsufficientCharge` shows, the
+strength. When one use then costs more than the full charge, `sEnchantInsufficientCharge` shows, the
 cancel sound plays, and the slider goes back to its last value.
+
+The same check runs when a weapon enchantment or a gem is chosen. There the game first sets every
+chosen strength to 1 and tries again. Only when one use still costs more than the charge does the
+message show and the sound play, and the row is not chosen.
 
 ## The alchemy lab's card
 
@@ -142,8 +171,18 @@ make a potion, the card shows that potion, whatever row is highlighted.
 
 ## The line under the card
 
-The line starts with `sRequirementsText` ("Requires"). Each entry has a name, a needed count, and an
-owned count.
+The line is `sRequirementsText` ("Requires"), a colon, a space, and then the entries, joined by a
+comma and a space. An entry prints these parts:
+
+1. The needed count and a space, only when it is above 1.
+2. The name.
+3. A space and the owned count in round brackets, only at the forge and temper stations and only
+   when the player owns at least 1.
+
+An entry with fewer owned than needed is grey, `#777777`. The others are white, `#FFFFFF`. The
+colour covers the whole entry and the comma after it. Example at a forge, with 2 ingots and 7
+strips owned: `Requires: 5 Iron Ingot (2), 3 Leather Strips (7)`, the first grey and the second
+white.
 
 | Station | Entries |
 | --- | --- |
@@ -151,10 +190,16 @@ owned count.
 | Alchemy lab | `sIngredient`, `sIngredient`, `sOptional` |
 | Forge, workbench, grindstone, and others | The real parts, with the needed and owned counts |
 
-At the enchanter and the lab each entry needs 1, and has 0 or 1. The name of the chosen thing
-replaces the general word. With the Extra Effect perk there are two enchantment entries. Example:
-at the enchanter with only an Iron Sword chosen, the entries are Iron Sword 1 of 1, the
-enchantment 0 of 1, and the soul gem 0 of 1.
+At the enchanter and the lab each entry needs 1, and has 0 or 1. These numbers never print there;
+they only choose the colour. The name of the chosen thing replaces the general word. The empty
+optional place at the lab is grey too. The chosen ingredients fill the places in the order of
+choosing, and when one is taken out, the later ones move up. With the Extra Effect perk there are
+two enchantment entries.
+Example: at the enchanter with only an Iron Sword chosen, the line is
+`Requires: Iron Sword, Enchantment, Soul Gem`, with the first name white and the other two grey.
+
+At the forge and temper stations the line hides while the card fades out. At the enchanter and the
+lab it stays.
 
 ## Refused crafts
 

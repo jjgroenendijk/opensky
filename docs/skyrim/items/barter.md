@@ -64,9 +64,15 @@ armour value = value + floor(cost + 0.5)
 ```
 
 `fEnchantmentPointsMult` is 0.12 and `fEnchantmentEffectPointsMult` 8. The cost is the
-enchantment's exact calculated cost, or the authored one when it has manual cost. Tempering
-multiplies the result. The inventory, the item card, theft, and pickpocket experience read the
-same value.
+enchantment's exact calculated cost, or the authored one when it has manual cost. The inventory, the
+item card, theft, and pickpocket experience read the same value.
+
+Tempering multiplies only the record's own value, by `1 + (quality - 1) / (fHealthDataValue6 - 1)`,
+with the fraction dropped. `fHealthDataValue6` is the quality of Legendary, 1.6. The enchantment part
+is added after that and is not multiplied. When the record's part is 0, the enchantment adds nothing
+and the value is 0. Example: a Legendary sword of 25 gold with an enchantment part of 608 is worth
+`25 x 2 + 608 = 658`.
+
 At vanilla settings the caps never apply, because the factor stays between 2.0 and 3.3. They
 apply once a plugin sets `fBarterMin` below 1.05.
 On the local install both settings come from `Skyrim.esm`, and the factor at Speech 15 is 3.105.

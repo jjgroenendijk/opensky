@@ -276,6 +276,7 @@ installed `itemcard.swf` and its `InventoryDefines`:
 | `type` | the card page: `ICT_ARMOR` 1, `ICT_WEAPON` 2, `ICT_MISC` 3, `ICT_BOOK` 4, `ICT_FOOD` 5, `ICT_POTION` 6, `ICT_INGREDIENT` 8, `ICT_KEY` 9, `ICT_SOUL_GEMS` 12 |
 | `name`, `value`, `weight` | the header line |
 | `damage`, `armor` | the weapon and armour numbers |
+| `skillText` | on armour: the name of the skill record of its weight class, `AVLightArmor` ("Light Armor") or `AVHeavyArmor` ("Heavy Armor"); empty for clothing |
 | `effects` | the effect text of a potion, food, weapon, or armour piece; a weapon's or armour's non-empty `DESC` comes first |
 | `itemEffect0` to `itemEffect3`, `numItemEffects` | an ingredient's known effects; the movie shows `$UNKNOWN` for an index below `numItemEffects` that has no name |
 | `charge` | a weapon's charge left, in percent; the Charge button reads it |
