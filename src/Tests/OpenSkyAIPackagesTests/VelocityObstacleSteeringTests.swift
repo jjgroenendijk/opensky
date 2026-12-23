@@ -14,7 +14,7 @@ struct VelocityObstacleSteeringTests {
     {
         var walker = VelocityObstacleWalker(
             position: .zero, radius: 20, heading: SIMD2(0, 1), speed: 100,
-            forwardWalkSpeed: 100, stoppingSeconds: nil, goal: nil
+            forwardWalkSpeed: 100, stoppingSeconds: 1, goal: nil
         )
         change(&walker)
         return walker
@@ -32,7 +32,7 @@ struct VelocityObstacleSteeringTests {
 
     private static func decide(
         _ walker: VelocityObstacleWalker = walker(), obstacles: [VelocityObstacle],
-        edges: [VelocityObstacleEdge] = []
+        edges: [[SIMD2<Float>]] = []
     ) -> Steering.Decision {
         Steering.decide(walker, rank: walkerRank, obstacles: obstacles, edges: { edges })
     }
@@ -57,7 +57,8 @@ struct VelocityObstacleSteeringTests {
     }
 
     @Test func anEdgeRulesOutATurn() {
-        let left = VelocityObstacleEdge(start: SIMD2(-60, -200), end: SIMD2(-60, 200))
+        // The walkable side is on the left of a chain, so this one runs down.
+        let left = [SIMD2<Float>(-60, 200), SIMD2(-60, -200)]
         guard case let .steer(direction, _) = Self.decide(
             obstacles: [Self.oncoming(at: SIMD2(0, 150))], edges: [left]
         ) else {
@@ -85,8 +86,7 @@ struct VelocityObstacleSteeringTests {
             rank: .moving(size: 30, order: 2)
         )
         let walls = [
-            VelocityObstacleEdge(start: SIMD2(-25, -50), end: SIMD2(-25, 300)),
-            VelocityObstacleEdge(start: SIMD2(25, -50), end: SIMD2(25, 300))
+            [SIMD2<Float>(-25, 300), SIMD2(-25, -50)], [SIMD2(25, -50), SIMD2(25, 300)]
         ]
         let slow = Self.walker { $0.forwardWalkSpeed = 40 }
         #expect(Self.decide(slow, obstacles: [ahead], edges: walls)
@@ -132,14 +132,19 @@ struct VelocityObstacleSteeringTests {
         #expect(!Steering.hits(walker, velocity: SIMD2(0, -100), obstacle: touching))
     }
 
-    @Test func anEdgeAlreadyTouchedBlocksOnlyTowardIt() {
-        let walker = Self.walker()
-        let wall = VelocityObstacleEdge(start: SIMD2(-100, 10), end: SIMD2(100, 10))
-        #expect(Steering.crosses(walker, velocity: SIMD2(0, 100), edge: wall, seconds: 1))
-        #expect(!Steering.crosses(walker, velocity: SIMD2(100, 0), edge: wall, seconds: 1))
-        let far = VelocityObstacleEdge(start: SIMD2(-100, 300), end: SIMD2(100, 300))
-        #expect(Steering.crosses(walker, velocity: SIMD2(0, 400), edge: far, seconds: 1))
-        #expect(!Steering.crosses(walker, velocity: SIMD2(0, 100), edge: far, seconds: 1))
-        #expect(Steering.closestPoint(on: (SIMD2(1, 1), SIMD2(1, 1)), to: .zero) == SIMD2(1, 1))
+    /// An outward line blocks only within the time given. Past a chain, every way is blocked.
+    @Test func aChainBlocksOnlyFromItsWalkableSide() {
+        let wall = [[SIMD2<Float>(100, 50), SIMD2(-100, 50)]]
+        func isBlocked(
+            _ velocity: SIMD2<Float>, from point: SIMD2<Float> = .zero, seconds: Float = 1
+        ) -> Bool {
+            VelocityObstacleEdges.block(wall, from: point, velocity: velocity, seconds: seconds)
+        }
+        #expect(isBlocked(SIMD2(0, 100)))
+        #expect(!isBlocked(SIMD2(0, 100), seconds: 0.25), "the walker stops before it")
+        #expect(!isBlocked(SIMD2(100, 0)))
+        #expect(isBlocked(SIMD2(0, -100), from: SIMD2(0, 60)))
+        #expect(isBlocked(SIMD2(0, 100), from: SIMD2(0, 60)))
+        #expect(!VelocityObstacleEdges.block([], from: .zero, velocity: SIMD2(0, 1), seconds: 1))
     }
 }

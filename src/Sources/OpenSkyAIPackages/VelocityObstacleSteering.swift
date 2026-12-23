@@ -35,21 +35,10 @@ nonisolated struct VelocityObstacleWalker: Sendable {
     var speed: Float
     /// The forward walk speed of the walker's movement type.
     var forwardWalkSpeed: Float
-    /// Seconds the walker needs to stop from its current speed.
-    var stoppingSeconds: Float?
-    /// The path's end, when this leg ends there.
+    /// Seconds the walker needs to stop from the speed it wants.
+    var stoppingSeconds: Float
+    /// The end of the present leg, and how near counts as there.
     var goal: (centre: SIMD2<Float>, radius: Float)?
-}
-
-/// One open navmesh edge on the ground plane.
-nonisolated public struct VelocityObstacleEdge: Equatable, Sendable {
-    public let start: SIMD2<Float>
-    public let end: SIMD2<Float>
-
-    public init(start: SIMD2<Float>, end: SIMD2<Float>) {
-        self.start = start
-        self.end = end
-    }
 }
 
 nonisolated enum VelocityObstacleSteering {
@@ -80,7 +69,7 @@ nonisolated enum VelocityObstacleSteering {
 
     static func decide(
         _ walker: VelocityObstacleWalker, rank: VelocityObstacleRank,
-        obstacles: [VelocityObstacle], edges: () -> [VelocityObstacleEdge]
+        obstacles: [VelocityObstacle], edges: () -> [[SIMD2<Float>]]
     ) -> Decision {
         let avoided = obstacles.filter { rank < $0.rank }
         if holdsGoal(walker, obstacles: avoided) {
@@ -92,17 +81,16 @@ nonisolated enum VelocityObstacleSteering {
         }
         let moving = avoided.filter { $0.speed > movingSpeed }
         let horizon = min(
-            max(walker.stoppingSeconds ?? edgeSeconds.upperBound, edgeSeconds.lowerBound),
-            edgeSeconds.upperBound
+            max(walker.stoppingSeconds, edgeSeconds.lowerBound), edgeSeconds.upperBound
         )
-        let edges = edges()
+        let chains = edges()
         for turn in turns {
             let direction = rotated(walker.heading, by: turn)
             let velocity = direction * walker.speed
             let clear = !moving.contains { hits(walker, velocity: velocity, obstacle: $0) }
-                && !edges.contains {
-                    crosses(walker, velocity: velocity, edge: $0, seconds: horizon)
-                }
+                && !VelocityObstacleEdges.block(
+                    chains, from: walker.position, velocity: velocity, seconds: horizon
+                )
             if clear {
                 return .steer(direction: direction, speed: walker.speed)
             }
@@ -146,22 +134,6 @@ nonisolated enum VelocityObstacleSteering {
         return (b - discriminant.squareRoot()) / a
     }
 
-    /// True when the walker, moving at `velocity` for `seconds`, comes within its radius of
-    /// `edge`. An edge it already touches counts only while it moves toward it, so a walker
-    /// along a wall may go on.
-    static func crosses(
-        _ walker: VelocityObstacleWalker, velocity: SIMD2<Float>, edge: VelocityObstacleEdge,
-        seconds: Float
-    ) -> Bool {
-        let start = walker.position
-        let nearestNow = closestPoint(on: edge, to: start)
-        if simd_distance(nearestNow, start) <= walker.radius {
-            return simd_dot(velocity, nearestNow - start) > 0
-        }
-        let end = start + velocity * seconds
-        return segmentDistance((start, end), (edge.start, edge.end)) <= walker.radius
-    }
-
     /// The goal is taken: an obstacle nearer to it than the walker covers it whole, and the
     /// walker would reach it within `collisionSeconds`.
     static func holdsGoal(_ walker: VelocityObstacleWalker, obstacles: [VelocityObstacle]) -> Bool {
@@ -178,50 +150,5 @@ nonisolated enum VelocityObstacleSteering {
     static func rotated(_ vector: SIMD2<Float>, by angle: Float) -> SIMD2<Float> {
         let (sine, cosine) = (sinf(angle), cosf(angle))
         return SIMD2(vector.x * cosine - vector.y * sine, vector.x * sine + vector.y * cosine)
-    }
-
-    static func closestPoint(
-        on edge: VelocityObstacleEdge,
-        to point: SIMD2<Float>
-    ) -> SIMD2<Float> {
-        closestPoint(on: (edge.start, edge.end), to: point)
-    }
-
-    static func closestPoint(
-        on segment: (SIMD2<Float>, SIMD2<Float>), to point: SIMD2<Float>
-    ) -> SIMD2<Float> {
-        let along = segment.1 - segment.0
-        let length = simd_length_squared(along)
-        guard length > 0 else { return segment.0 }
-        let fraction = min(max(simd_dot(point - segment.0, along) / length, 0), 1)
-        return segment.0 + along * fraction
-    }
-
-    /// The shortest distance between two segments on the plane.
-    static func segmentDistance(
-        _ first: (SIMD2<Float>, SIMD2<Float>), _ second: (SIMD2<Float>, SIMD2<Float>)
-    ) -> Float {
-        if intersect(first, second) {
-            return 0
-        }
-        return min(
-            simd_distance(closestPoint(on: second, to: first.0), first.0),
-            simd_distance(closestPoint(on: second, to: first.1), first.1),
-            simd_distance(closestPoint(on: first, to: second.0), second.0),
-            simd_distance(closestPoint(on: first, to: second.1), second.1)
-        )
-    }
-
-    private static func intersect(
-        _ first: (SIMD2<Float>, SIMD2<Float>), _ second: (SIMD2<Float>, SIMD2<Float>)
-    ) -> Bool {
-        func side(_ from: SIMD2<Float>, _ to: SIMD2<Float>, _ point: SIMD2<Float>) -> Float {
-            (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x)
-        }
-        let d1 = side(second.0, second.1, first.0)
-        let d2 = side(second.0, second.1, first.1)
-        let d3 = side(first.0, first.1, second.0)
-        let d4 = side(first.0, first.1, second.1)
-        return (d1 > 0) != (d2 > 0) && (d3 > 0) != (d4 > 0) && d1 != 0 && d3 != 0
     }
 }

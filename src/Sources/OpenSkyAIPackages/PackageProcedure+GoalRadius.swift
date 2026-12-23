@@ -13,8 +13,10 @@ nonisolated extension PackageProcedureMachine {
         switch kind {
         case .travel, .escort:
             .units(radius)
+        case .wander where lastGoal == center:
+            .units(radius)
         case .wander:
-            lastGoal == center ? .units(radius) : .bodyRadii(Self.wanderPointRadii)
+            .bodyRadii(Self.wanderPointRadii)
         case .sandbox where sandbox.returnsToCentre:
             .units(max(radius, NavigationPathQuery.actorGoalRadius))
         case .follow:

@@ -9,8 +9,8 @@ import OpenSkyWorldInterface
 import simd
 
 extension NPCMover {
-    /// The watched obstacles are at least this wide, as the game sizes them from the bound.
-    static let minimumObstacleRadius: Float = 16
+    /// The goal circle at the end of a leg that is not the path's last one.
+    static let legEndRadius: Float = 10
 
     /// Steers this step round the watched actors: a new heading, a slower speed, or a stop.
     /// Returns the speed to walk at.
@@ -28,19 +28,19 @@ extension NPCMover {
         let direction = curveDirection.flatMap { simd_length($0) > 0 ? $0 : nil } ?? remaining
         guard simd_length(direction) > 0 else { return speed }
         let current = lastStep.map(\.speed) ?? 0
+        var nearEdges = openEdges
+        nearEdges.update(self, frameTime: frameTime, world: world)
+        openEdges = nearEdges
         let walker = VelocityObstacleWalker(
-            position: flat, radius: capsule.radius, heading: simd_normalize(direction),
-            speed: speed, forwardWalkSpeed: self.speed(of: .walk), stoppingSeconds: nil,
-            goal: waypointIndex == path.waypoints.count - 1
-                ? (SIMD2(waypoint.x, waypoint.y), Self.waypointTolerance) : nil
+            position: flat, radius: obstacleRadius, heading: simd_normalize(direction),
+            speed: speed, forwardWalkSpeed: self.speed(of: .walk),
+            stoppingSeconds: deceleration > 0 ? speed / deceleration : 0, goal: goalCircle
         )
         let decision = VelocityObstacleSteering.decide(
             walker,
-            rank: VelocityObstacleSteering.rank(
-                radius: capsule.radius, speed: speed, order: Self.order(of: actor)
-            ),
+            rank: self.rank(wanting: speed),
             obstacles: watchedObstacles(from: flat, currentSpeed: current, world: world),
-            edges: { world.openEdges(feet, capsule.radius + speed) }
+            edges: { nearEdges.chains }
         )
         switch decision {
         case .keep:
@@ -67,12 +67,10 @@ extension NPCMover {
         guard simd_length(remaining) > 0 else { return false }
         let speed = speed(of: .walk)
         let walker = VelocityObstacleWalker(
-            position: flat, radius: capsule.radius, heading: simd_normalize(remaining),
-            speed: speed, forwardWalkSpeed: speed, stoppingSeconds: nil, goal: nil
+            position: flat, radius: obstacleRadius, heading: simd_normalize(remaining),
+            speed: speed, forwardWalkSpeed: speed, stoppingSeconds: 0, goal: nil
         )
-        let rank = VelocityObstacleSteering.rank(
-            radius: capsule.radius, speed: speed, order: Self.order(of: actor)
-        )
+        let rank = self.rank(wanting: speed)
         return watchedObstacles(from: flat, currentSpeed: 0, world: world).contains {
             rank < $0.rank
                 && VelocityObstacleSteering.hits(
@@ -95,38 +93,60 @@ extension NPCMover {
         )
     }
 
-    /// The nearest actors within the watch range, at most `NPCActorAvoidance.maximumActors`.
-    /// The player counts only while this walker detects it.
+    /// The watched actors as obstacles. The player counts only while this walker detects it.
     func watchedObstacles(
         from feet: SIMD2<Float>, currentSpeed: Float, world: NPCMovementWorld
     ) -> [VelocityObstacle] {
-        let range = NPCActorAvoidance.watchRange
-        let watch = min(
-            max(currentSpeed * NPCActorAvoidance.watchTime, range.lowerBound),
-            range.upperBound
-        )
-            + capsule.radius / 2
-        return neighbours.filter { neighbour in
-            simd_distance(neighbour.position, feet) <= watch + neighbour.radius
-                && (neighbour.key != .player || world.detectsPlayer(actor))
-        }
-        .sorted { simd_distance($0.position, feet) < simd_distance($1.position, feet) }
-        .prefix(NPCActorAvoidance.maximumActors)
-        .map { neighbour in
-            let radius = max(neighbour.radius, Self.minimumObstacleRadius)
-            let speed = simd_length(neighbour.velocity)
-            let rank: VelocityObstacleRank = if neighbour.isDown {
-                .down
-            } else if neighbour.isAIMoving, speed > VelocityObstacleSteering.movingSpeed {
-                .moving(size: Int(radius.rounded(.down)), order: Self.order(of: neighbour.key))
-            } else {
-                .still
-            }
-            return VelocityObstacle(
-                position: neighbour.position, velocity: neighbour.velocity, radius: radius,
-                rank: rank
+        NPCActorAvoidance.watched(
+            from: feet, speed: currentSpeed, halfLength: avoidanceHalfSize.y,
+            neighbours: neighbours.filter { $0.key != .player || world.detectsPlayer(actor) }
+        ).map { neighbour in
+            VelocityObstacle(
+                position: neighbour.position, velocity: neighbour.velocity,
+                radius: NPCActorAvoidance.avoidRadius(of: neighbour),
+                rank: Self.rank(of: neighbour)
             )
         }
+    }
+
+    static func rank(of neighbour: NPCNeighbour) -> VelocityObstacleRank {
+        if neighbour.isDown {
+            return .down
+        }
+        guard
+            neighbour.isAIMoving,
+            simd_length(neighbour.velocity) > VelocityObstacleSteering.movingSpeed
+        else { return .still }
+        return .moving(
+            size: Int(NPCActorAvoidance.avoidRadius(of: neighbour).rounded(.down)),
+            order: order(of: neighbour.key)
+        )
+    }
+
+    /// The walker's own rank at the speed it wants.
+    func rank(wanting speed: Float) -> VelocityObstacleRank {
+        VelocityObstacleSteering.rank(
+            radius: obstacleRadius, speed: speed, order: Self.order(of: actor)
+        )
+    }
+
+    /// Half the larger side of the walker's box, at least 16.
+    var obstacleRadius: Float {
+        avoidanceHalfSize.max()
+    }
+
+    /// The most speed the walker can lose in a second; 0 without a ramp.
+    var deceleration: Float {
+        currentRamp.map { raceRamp.deceleration($0, run: speed(of: .run)) } ?? 0
+    }
+
+    /// The end of the present leg: the next door, or the end of the path.
+    private var goalCircle: (centre: SIMD2<Float>, radius: Float)? {
+        let doors = path.doorCrossings.map(\.waypointIndex).filter { $0 >= waypointIndex }
+        guard let end = doors.min() ?? path.waypoints.indices.last,
+              path.waypoints.indices.contains(end) else { return nil }
+        let point = path.waypoints[end]
+        return (SIMD2(point.x, point.y), doors.isEmpty ? goalRadius : Self.legEndRadius)
     }
 
     /// A fixed number for each actor, which orders movers of one size.
