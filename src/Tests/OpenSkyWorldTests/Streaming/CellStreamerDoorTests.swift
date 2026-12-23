@@ -130,6 +130,26 @@ extension CellStreamerTests {
         #expect(streamer.transitionInFlight == nil)
     }
 
+    /// The use event closes the door, so its state is read before that event.
+    @Test
+    func usingAnOpenLoadDoorOnlyClosesIt() {
+        let (runner, streamer) = Self.streamerAtDoor()
+        var isOpen = true
+        var fades = 0
+        streamer.events.isLoadDoorOpen = { $0 == FormID(0x10) && isOpen }
+        streamer.events.onInteraction.register(.scripts) { _ in isOpen = false }
+        streamer.events.onDoorTransitionStarted = { _ in fades += 1 }
+        Self.activate(
+            streamer, from: Fixture.center - SIMD3<Float>(10, 0, 0), toward: Fixture.center
+        )
+        #expect(!isOpen)
+        #expect(fades == 0)
+        #expect(streamer.transitionInFlight == nil)
+        Self.useDoor(streamer, runner)
+        #expect(fades == 1)
+        #expect(streamer.transitionInFlight == FormID(0x10))
+    }
+
     private static func streamerAtDoor() -> (ManualCellBuildRunner, CellStreamer) {
         let runner = ManualCellBuildRunner()
         let streamer = Fixture.makeStreamer(runner: runner, radius: 0)

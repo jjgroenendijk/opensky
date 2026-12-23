@@ -14,6 +14,28 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
     /// call. The first call only sets the cursor. Returns the count.
     @discardableResult
     public func queueReferenceStateEvents() -> Int {
+        queueClosedLoadDoors() + queueJournalEvents()
+    }
+
+    /// `OnClose` of a load door comes at the end of its animation
+    /// (docs/skyrim/world/doors.md#the-open-state-of-a-load-door).
+    private func queueClosedLoadDoors() -> Int {
+        let waiting = bridge.runState.closingLoadDoors
+        guard !waiting.isEmpty, let world = bridge.world else { return 0 }
+        bridge.runState.closingLoadDoors = waiting.filter { isClosing($0.door) }
+        return waiting.filter { !isClosing($0.door) }.reduce(0) { queued, entry in
+            queued + queueOpenChange(
+                PapyrusEngineEvents.onClose, on: entry.door, by: entry.activator, in: world
+            )
+        }
+    }
+
+    private func isClosing(_ door: ReferenceKey) -> Bool {
+        bridge.ports.objectAnimation?.openStateCode(of: door)
+            == PapyrusNativeFunctions.ReferenceStateNatives.openStateClosing
+    }
+
+    private func queueJournalEvents() -> Int {
         let next = bridge.worldState.nextJournalSequence
         defer { bridge.runState.referenceJournalCursor = next }
         guard
@@ -42,6 +64,7 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
     /// Starts the next read at the journal's end, so a load is not read as changes.
     public func skipReferenceStateJournal() {
         bridge.runState.referenceJournalCursor = bridge.worldState.nextJournalSequence
+        bridge.runState.closingLoadDoors = []
     }
 
     private func queueOpenStateEvent(
@@ -51,8 +74,22 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
         let new = entry.newValue?.value(as: ReferenceActivationState.self) ?? .untouched
         guard old.isOpen != new.isOpen else { return 0 }
         let name = new.isOpen ? PapyrusEngineEvents.onOpen : PapyrusEngineEvents.onClose
-        let actor = new.lastActivator.map { PapyrusValue.object(world.objectHandle(for: $0)) }
-        return queueReferenceEvent(name, on: entry.key, [actor ?? .none], in: world)
+        if
+            !new.isOpen, bridge.gameNatives.activationKind?(entry.key) == .loadDoor,
+            isClosing(entry.key)
+        {
+            bridge.runState.closingLoadDoors.append((entry.key, new.lastActivator))
+            return 0
+        }
+        return queueOpenChange(name, on: entry.key, by: new.lastActivator, in: world)
+    }
+
+    private func queueOpenChange(
+        _ name: String, on door: ReferenceKey, by activator: ReferenceKey?,
+        in world: PapyrusWorldRuntime
+    ) -> Int {
+        let actor = activator.map { PapyrusValue.object(world.objectHandle(for: $0)) }
+        return queueReferenceEvent(name, on: door, [actor ?? .none], in: world)
     }
 
     private func queueLockStateEvent(

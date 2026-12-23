@@ -145,7 +145,9 @@ extension PapyrusWorldStateBridge.Activations {
             ?? bridge.referenceState(for: target)?.activation
             ?? .untouched
         let recorded = write(
-            current.activated(by: activator, togglesOpen: togglesOpen).erased,
+            current.activated(
+                by: activator, togglesOpen: togglesOpen && !staysAsItIs(target, current)
+            ).erased,
             for: target
         )
         return PapyrusActivationOutcome(
@@ -153,6 +155,17 @@ extension PapyrusWorldStateBridge.Activations {
             queuedEvents: queued.queuedEvents,
             cappedByRecursion: false
         )
+    }
+
+    /// The use of a load door writes its open state only to close one that stands open.
+    private func staysAsItIs(
+        _ target: ReferenceKey, _ current: ReferenceActivationState
+    ) -> Bool {
+        guard bridge.gameNatives.activationKind?(target) == .loadDoor else { return false }
+        if let code = bridge.ports.objectAnimation?.openStateCode(of: target) {
+            return code != PapyrusNativeFunctions.ReferenceStateNatives.openStateOpen
+        }
+        return !current.isOpen
     }
 
     /// `CellStreamer.onInteraction` subscriber: records one activation and queues one

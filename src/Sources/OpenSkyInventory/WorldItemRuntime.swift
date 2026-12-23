@@ -142,11 +142,13 @@ public final class WorldItemRuntime {
         return crime?.verdict(on: entry.key).owner
     }
 
-    /// Whether the door or other openable behind `interaction` stands open now.
+    /// Whether the prompt says "Close". A load door always says "Open"
+    /// (docs/skyrim/world/doors.md#the-open-state-of-a-load-door).
     public func isOpen(_ interaction: PlacedInteraction) -> Bool {
-        guard let entry = references?.referenceEntry(formID: interaction.reference) else {
-            return false
-        }
+        guard
+            let entry = references?.referenceEntry(formID: interaction.reference),
+            entry.placedReference?.teleportDestination == nil
+        else { return false }
         return store.component(ReferenceActivationState.self, for: entry.key)?.isOpen ?? false
     }
 

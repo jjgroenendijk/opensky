@@ -157,6 +157,22 @@ struct SequenceDoorTests {
         #expect(doors.openStateCode(of: 0x20) == 3)
     }
 
+    /// A script opened it, or it was placed open: nothing fades when it closes.
+    @Test func anOpenLoadDoorOnlyClosesAndPlaysItsOwnSounds() throws {
+        let world = FakeDoorWorld()
+        world.wantsOpen = true
+        let doors = try Self.loadDoor(world)
+        #expect(doors.openStateCode(of: 0x20) == 1)
+        #expect(!doors.isLoadDoorMoving(0x20))
+        world.wantsOpen = false
+        #expect(doors.isLoadDoorMoving(0x20))
+        #expect(!doors.isLoadDoorMoving(0x21), "not a load door")
+        let commands = doors.tick(deltaTime: 0.5) + doors.tick(deltaTime: 0.5)
+        #expect(!commands.contains(.loadDoorOpened(reference: 0x20)))
+        #expect(doors.openStateCode(of: 0x20) == 3)
+        #expect(!doors.isLoadDoorMoving(0x20))
+    }
+
     @Test func aLoopingOpenSequenceNeverEnds() throws {
         let world = FakeDoorWorld()
         let doors = try Self.loadDoor(world, openCycle: .loop)

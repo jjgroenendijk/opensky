@@ -6,6 +6,7 @@ import Foundation
 import OpenSkyInventoryInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
+import OpenSkyScriptingInterface
 @testable import OpenSkyWorldState
 import Testing
 
@@ -44,6 +45,22 @@ struct PapyrusWorldReferenceEventsTests {
         #expect(Self.run(fixture).isEmpty)
         Self.setOpen(fixture, false)
         #expect(Self.run(fixture) == ["onclose"])
+    }
+
+    @Test func aLoadDoorSendsOnCloseWhenItsAnimationEnds() throws {
+        let fixture = try Self.fixture()
+        let doors = MovingDoors()
+        fixture.session.bridge.ports.objectAnimation = doors
+        fixture.session.bridge.gameNatives.activationKind = { _ in .loadDoor }
+        Self.setOpen(fixture, true)
+        #expect(Self.run(fixture) == ["onopen"])
+        Self.setOpen(fixture, false)
+        doors.code = 4
+        #expect(Self.run(fixture).isEmpty)
+        #expect(Self.run(fixture).isEmpty)
+        doors.code = 3
+        #expect(Self.run(fixture) == ["onclose"])
+        #expect(Self.run(fixture).isEmpty)
     }
 
     @Test func aLockChangeQueuesOneEvent() throws {

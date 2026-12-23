@@ -66,6 +66,14 @@ struct NPCDoorTravel {
                 formID: sound, source: entry.key, at: reference.placement.position
             )
         }
+        // The use closes a door that stands open, and the walker still goes through.
+        var activation = hosts.worldState.resolvedState(for: entry).activation
+        if activation.isOpen {
+            activation.isOpen = false
+            hosts.worldState.set(
+                activation, for: entry.key, in: streamer.cellLocation(of: entry.key)
+            )
+        }
         guard
             let arrival = NPCDoorArrival.of(
                 reference, interiorCell: lookup.interiorCell(holding:),

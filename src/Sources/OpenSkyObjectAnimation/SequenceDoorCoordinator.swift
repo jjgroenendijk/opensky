@@ -35,7 +35,7 @@ public final class SequenceDoorCoordinator {
 
     weak let world: (any SequenceDoorWorld)?
     private(set) var running: [UInt32: Running] = [:]
-    /// Used load doors, from the use until they are closed again. Nothing saves the swing.
+    /// Used load doors, from the use until they are closed again.
     private var used: Set<UInt32> = []
     /// The part of `used` whose `Open` sequence has not ended.
     private var swinging: Set<UInt32> = []
@@ -143,7 +143,8 @@ public final class SequenceDoorCoordinator {
     }
 
     public func isLoadDoorMoving(_ reference: UInt32) -> Bool {
-        isEnabled && used.contains(reference)
+        guard isEnabled, running[reference]?.door.kind == .loadDoor else { return false }
+        return used.contains(reference) || [2, 4].contains(openStateCode(of: reference))
     }
 
     /// An opened load door reports it once, and closes again from its next step.

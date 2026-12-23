@@ -306,6 +306,9 @@ extension GameSessionScopeBuild {
         scope.streamer.events.isLoadDoorMoving = { [weak scope] door in
             scope?.objectAnimationWorld.isLoadDoorMoving(door) ?? false
         }
+        scope.streamer.events.isLoadDoorOpen = { [weak scope] door in
+            scope?.objectAnimationWorld.isLoadDoorOpen(door) ?? false
+        }
     }
 
     /// The ground, collision, water, and worldspace the session reads from the streamer.

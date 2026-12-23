@@ -360,6 +360,9 @@ extension CellStreamer.Activation {
         if offeringPerkChoices, gate.perkChoices?(target) == true {
             return true
         }
+        // Read first, because the event closes the door.
+        let onlyCloses = target.interaction.action == .open
+            && streamer.events.isLoadDoorOpen?(target.interaction.reference) == true
         streamer.events.onInteraction(InteractionEvent(
             target: target, defaultProcessingOnly: defaultProcessingOnly
         ))
@@ -382,7 +385,7 @@ extension CellStreamer.Activation {
         let doors = streamer.doorState.doors
         let fade = target.interaction.isAutomaticDoor ? doors.automaticFade : doors.normalFade
         guard
-            target.interaction.action == .open,
+            target.interaction.action == .open, !onlyCloses,
             streamer.events.isLoadDoorMoving?(target.interaction.reference) != true,
             streamer.transitions.requestDoorTransition(
                 activeDoor(reference: target.interaction.reference), fade: fade, startsFade: false

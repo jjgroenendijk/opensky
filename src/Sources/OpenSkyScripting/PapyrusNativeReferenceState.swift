@@ -13,6 +13,7 @@ extension PapyrusNativeFunctions.ReferenceStateNatives {
     /// and 4 closing.
     static let openStateOpen: Int32 = 1
     static let openStateClosed: Int32 = 3
+    static let openStateClosing: Int32 = 4
 
     public static func installReferenceState(into registry: inout PapyrusNativeRegistry) {
         installOpenState(into: &registry)
