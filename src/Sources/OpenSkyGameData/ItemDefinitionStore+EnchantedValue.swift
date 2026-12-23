@@ -33,8 +33,8 @@ nonisolated extension ItemDefinitionStore {
 
     /// `definition`'s value with its enchantment: a weapon adds
     /// `chargeMult * EAMT + costMult * cost`, an armour `cost + 0.5`, both rounded
-    /// down. The cost is the exact auto-calculated sum, or the authored one on a
-    /// manual-cost enchantment.
+    /// down. A zero value stays zero. The cost is the exact auto-calculated sum, or the
+    /// authored one on a manual-cost enchantment.
     public func enchantedValue(
         of definition: ItemDefinition, settings: EnchantedValueSettings = .vanilla
     ) -> Int32 {
@@ -51,7 +51,9 @@ extension ItemDefinitionStore {
 
 nonisolated extension ItemDefinitionStore.ValueReads {
     func enchantedValue(of definition: ItemDefinition, settings: EnchantedValueSettings) -> Int32 {
-        guard let enchantment = owner.enchantment(of: definition) else { return definition.value }
+        guard definition.value > 0, let enchantment = owner.enchantment(of: definition) else {
+            return definition.value
+        }
         let cost = enchantment.cost.isManual
             ? Float(enchantment.cost.cost) : enchantment.cost.autoCalculated
         let added: Float = switch definition.family {
