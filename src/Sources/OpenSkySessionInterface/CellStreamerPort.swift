@@ -74,6 +74,9 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     var worldspaceEditorID: String { get }
 
     func moveStart(to position: SIMD3<Float>)
+    /// Forgets the worldspace the player was last outdoors in. `indoors` tells whether the
+    /// load puts the player into an interior.
+    func gameLoaded(indoors: Bool)
     @discardableResult func requestDoorTransition(from sourceDoor: FormID) -> Bool
     /// The `Open` sequence of a used load door ended.
     func loadDoorOpened(_ door: FormID)
