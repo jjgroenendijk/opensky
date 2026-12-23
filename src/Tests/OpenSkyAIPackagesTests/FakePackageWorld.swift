@@ -25,6 +25,10 @@ final class FakePackageWorld: PackageWorld {
     var moverSlotsFull = false
     var drivesPlayer = false
     var activity: PackageActorActivity = .free
+    /// The actors that do something else than `activity`.
+    var activities: [ReferenceKey: PackageActorActivity] = [:]
+    /// What an object list knows of each reference. The others are free things.
+    var finds: [ReferenceKey: PackageFind] = [:]
     var aliasStacks: [ReferenceKey: PackageAliasStack] = [:]
     var offscreenArrivals: [ReferenceKey: OffscreenActor] = [:]
     var hasRoom = true
@@ -206,8 +210,12 @@ final class FakePackageWorld: PackageWorld {
         scriptEvents.append(event.kind)
     }
 
-    func packageActorActivity(_: ReferenceKey) -> PackageActorActivity {
-        activity
+    func packageActorActivity(_ actor: ReferenceKey) -> PackageActorActivity {
+        activities[actor] ?? activity
+    }
+
+    func packageFind(of reference: ReferenceKey, actor _: ReferenceKey) -> PackageFind {
+        finds[reference] ?? PackageFind(reference: reference)
     }
 
     func packageMoverHasRoom(for _: ReferenceKey) -> Bool {

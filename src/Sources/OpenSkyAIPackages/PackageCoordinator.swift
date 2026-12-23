@@ -226,6 +226,8 @@ public final class PackageCoordinator {
     var weaponUses: [ReferenceKey: PackageWeaponUse] = [:]
     /// The HoldPosition each fighting actor ran when its fight began.
     var heldPositions: [ReferenceKey: PackageHeldPosition] = [:]
+    /// The steps of each actor whose fight interrupted an Acquire.
+    var pausedSteps: [ReferenceKey: PackageOverrideExecution] = [:]
     /// The actors that follow a target their KeepAnEyeOn lost, in the order they started.
     var pursuits: [PackagePursuit] = []
     /// Actors that arrived with the loaded cells and may start on their seat.

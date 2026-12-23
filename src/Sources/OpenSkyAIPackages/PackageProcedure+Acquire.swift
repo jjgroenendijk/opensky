@@ -75,7 +75,7 @@ nonisolated extension PackageProcedureMachine {
     mutating func acquireAnswered(_ result: PackageActionResult) -> [PackageProcedureCommand] {
         switch result {
         case .done:
-            // The fight for the item has begun, and it replaces this package.
+            // The step orders the fight again at each update in which it runs.
             state = .waiting
             return []
         case let .activated(count):
