@@ -30,12 +30,12 @@ references](../formats/placed-references.md)).
 
 ## Looting a corpse
 
-A living actor gets the Talk prompt; a dead one gets the Search prompt with its name, and the use
-key opens the container menu on its inventory, with the race's loot sounds ([actor
-sounds](../audio/actor-sounds.md#loot-sounds)). A dead actor is a Search target whatever its
-faction, so a dead enemy can be looted too. A body is no one's property, even in an owned inn or
-shop: the prompt is never the red Steal from, and what the player takes is not marked stolen (UESP,
-"Skyrim:Crime" and "Skyrim:Drelas' Cottage").
+A living actor gets the [Talk prompt](../world/interaction.md#prompt-of-an-actor); a dead one gets
+the Search prompt with its name, and the use key opens the container menu on its inventory, with the
+race's loot sounds ([actor sounds](../audio/actor-sounds.md#loot-sounds)). A dead actor is a Search
+target whatever its faction, so a dead enemy can be looted too. A body is no one's property, even in
+an owned inn or shop: the prompt is never the red Steal from, and what the player takes is not
+marked stolen (UESP, "Skyrim:Crime" and "Skyrim:Drelas' Cottage").
 
 ## Ragdoll modifiers
 
@@ -180,14 +180,27 @@ that is the number of seconds to refill to the threshold. These change the rate:
 
 The actor stands up when its `Health` is 1 or more. An NPC can also stand up earlier, by a timer of
 `fEssentialDeathTime` (20 s in `Skyrim.esm`). It gets the timer only when it was fighting the
-player, or was hostile to the player, as it went down. When the timer ends, its own combat stops.
+player, or was hostile to the player, as it went down. When the timer ends, its own combat stops. A
+hostile NPC can start the fight again a second or two later.
 
-The `Health` after that is about 1 for the player, and for an NPC without the timer. For an NPC with
-the timer it is not certain. Either it is full, also when `Health` reaches 1 before the timer ends,
-or it is only raised to 1 when it is lower. UESP "Skyrim:Essential NPCs" says full health.
+| How the actor stands up | `Health` after that |
+| --- | --- |
+| The timer of an NPC ends | Full |
+| `Health` reaches 1, out of combat | About 1. It then rises at the normal rate |
+
+Not tested: an NPC with the timer whose `Health` reaches 1 before the timer ends, and a protected
+NPC.
 
 Example: a player with 300 maximum `Health` has a threshold of 30, so 2 points come back each
 second. From -9 to 1 takes 5 seconds out of combat.
+
+Example: an essential bandit has the override flag with the value 0, so its threshold is 0. A blow
+puts it at -30.
+
+- In a fight with the player no points come back. It lies at -30 until the timer ends, and stands up
+  with all its `Health`.
+- Out of combat only the 5 points a second come back. It stands up after about 6 seconds with 1 or
+  2 points.
 
 `fBleedoutRecover` is 0.05. How these rules use it is not known.
 
