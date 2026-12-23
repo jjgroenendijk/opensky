@@ -57,7 +57,12 @@ game uses them.
 | `fCombatPerchAttackTimeMin` | 4 s |
 | `fCombatGroundAttackTimeMin`, `...Max` | 8 s, 17 s |
 
-The game also lets NPCs drink potions below the same health threshold as it heals with spells.
+Nothing reads `iAICombatRestoreHealthPercentage`. The [combat style](npc-potions.md#restoring) sets
+when an NPC drinks a potion or heals with a spell.
+
+`fFleeDistanceInterior` and `fFleeDistanceExterior` act only on a [flight outside a
+fight](fleeing.md#outside-a-fight). There the actor prefers a load door, and the flight ends after
+5 s of standing without a foe.
 
 ## Flying combat
 
@@ -73,7 +78,8 @@ never flee". For the levels between, the wiki gives only words. The game compare
 ratio, the actor's own group against all targets on its
 [list](loop.md#who-is-on-the-target-list), with a threshold. The actor flees when the ratio is below
 the threshold. Members and targets that flee do not count, but the actor always counts itself. A
-child and an actor in bleedout flee at any ratio.
+child flees at any ratio. An essential actor that is [down](../physics/ragdoll.md#bleedout) counts
+as fleeing at any ratio too, but it lies still. The test does not name plain bleedout.
 
 | Confidence | Threshold |
 | --- | --- |
@@ -91,8 +97,10 @@ child and an actor in bleedout flee at any ratio.
   threshold between the Average and Brave values. Levels 0 and 4 get no random number.
 - The ratio is worked out every 5 s (`fCombatThreatRatioUpdateTime`). For a Frenzied actor, and
   120 s after the last combat event, it is 100. Then everyone but a Cowardly actor stops fleeing.
-- An actor that cannot flee raises its Confidence by one step and fights. A Cowardly actor is
-  never raised.
+- An actor that cannot flee raises its Confidence by one step, for the rest of that fight. It fights
+  when the ratio is now enough. A Cowardly actor is never raised.
+- An actor that flees does not attack. It may heal, raise a ward, turn invisible, and drink potions
+  ([fleeing](fleeing.md#what-ends-it)).
 
 Assistance decides who joins: "helps allies" for an ally reaction, "helps
 friends and allies" for a friend too ([hostility](../ai/hostility.md)). The wiki names no radius.
