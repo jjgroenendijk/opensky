@@ -222,8 +222,32 @@ A Reanimate effect raises a corpse in this order:
    can it move and fight. Before that it counts as dead.
 4. When the effect ends, the actor dies again.
 
-An actor with no usable graph or no body is alive at once, with no clip. The same is most likely
-true for a corpse that is not loaded.
+An actor with no usable graph or no body is alive at once, with no clip. The same is true for a
+corpse that is not loaded.
+
+The time of the effect starts with the effect, not with `GetUpEnd` (inferred). When the effect ends
+before `GetUpEnd`, the body goes limp and stays dead. The game does not count a second death
+(inferred).
+
+A save during the clip:
+
+- The save holds the actor as dead. It also holds who raises it, the spell, a mark for "is getting
+  up", and the state and time of the clip. After `GetUpEnd` the save holds the actor as raised.
+- The load puts the clip back, and the mark stops the load from making the body a ragdoll. So the
+  rise most likely goes on, and the actor lives at `GetUpEnd` (inferred, not seen in the game).
+- The save holds the elapsed time of the effect. An effect of 60 seconds that is saved after
+  4 seconds has 56 seconds left.
+
+The actor can also unload during the clip. The result follows its
+[process level](../ai/ai-process-levels.md):
+
+| Change of level | Result |
+| --- | --- |
+| High to Middle-high: the cell detaches, but its bodies are still in memory | The rise ends at once, and the actor is alive. A walk away or a door most likely does this (inferred) |
+| High to Middle-low or Low: the body is gone first | The game forgets the rise, and the actor stays dead (inferred). A fast travel may do this (inferred) |
+
+A raised actor whose cell leaves memory in the running game comes back dead. Only the load of a save
+keeps it raised.
 
 A script's `Resurrect` is different. No get-up clip plays, the graph goes back to its default state,
 health is full, and the actor stands at once. An actor that is not loaded changes its state, and
