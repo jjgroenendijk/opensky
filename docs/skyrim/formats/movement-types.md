@@ -64,8 +64,7 @@ speed multiplier setting has no effect: only code that nothing calls reads it.
 - Otherwise each run speed is `max(walk, run * f)`, with
   `f = 1 - effect * (min(w, fMoveWeightMax) + fMoveWeightMin) / (fMoveWeightMax - fMoveWeightMin)`.
   `effect` is `fMoveEncumEffect` (0.3) with a weapon drawn, else `fMoveEncumEffectNoWeapon`
-  (0.15). `fMoveWeightMax` is 115 and `fMoveWeightMin` is 0. `w` is a weight of the actor's
-  equipment; which weight is not known.
+  (0.15). `fMoveWeightMax` is 115 and `fMoveWeightMin` is 0. `w` is the worn weight of the actor.
 - The test whether an actor [runs](../combat/hit-reactions.md#a-bash) uses the speeds of this table,
   so after SpeedMult and the carried weight.
 - An actor can strafe only when all four left and right speeds are above 0.
