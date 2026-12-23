@@ -88,4 +88,16 @@ struct SessionStartPassTests {
         #expect(again.entries.map(\.outcome) == [.alreadyHasState, .started])
         #expect(try quests.state(of: needsSource).isRunning)
     }
+
+    /// The first pass of a game leaves its mark in the world state. A save keeps it, so the
+    /// quest states play no part in the test for a new game.
+    @Test func theFirstPassLeavesItsMark() throws {
+        let quests = try runtime()
+        #expect(quests.store.component(StoryManagerState.self, for: .player) == nil)
+        _ = quests.runSessionStart(starter: nil)
+        let state = quests.store.component(StoryManagerState.self, for: .player)
+        #expect(state?.isNewGamePassDone == true)
+        _ = quests.runSessionStart(starter: nil)
+        #expect(quests.store.component(StoryManagerState.self, for: .player) == state)
+    }
 }
