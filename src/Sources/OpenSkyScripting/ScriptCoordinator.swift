@@ -34,6 +34,8 @@ public final class ScriptCoordinator {
     public let bridge: PapyrusWorldStateBridge?
     /// Scripts with their ancestors, loaded off the main actor once play starts.
     private let scripts: AssetLoader<String, [PexFile]>?
+    /// Reads a script with its ancestors. Any thread may call it.
+    let readChain: (@Sendable (String) throws -> [PexFile])?
     weak let world: (any ScriptWorld)?
     /// The player's location at the last frame. The outer nil means no frame has read it.
     private var lastPlayerLocation: ResolvedFormID??
@@ -49,7 +51,18 @@ public final class ScriptCoordinator {
     public convenience init(
         world: any ScriptWorld, runtime: PapyrusWorldRuntime?, bridge: PapyrusWorldStateBridge?
     ) {
-        self.init(world: world, runtime: runtime, bridge: bridge, scripts: nil)
+        self.init(world: world, runtime: runtime, bridge: bridge, readChain: nil)
+    }
+
+    /// The same, with `readScript` as the source of the scripts that the VM does not hold.
+    convenience init(
+        world: any ScriptWorld, runtime: PapyrusWorldRuntime, bridge: PapyrusWorldStateBridge,
+        readScript: @escaping @Sendable (String) throws -> PexFile
+    ) {
+        self.init(
+            world: world, runtime: runtime, bridge: bridge,
+            readChain: Self.chainLoad(readScript: readScript)
+        )
     }
 
     /// The VM's registry owns the bridge, so the bridge holds the VM weakly.
@@ -57,12 +70,13 @@ public final class ScriptCoordinator {
         world: any ScriptWorld,
         runtime: PapyrusWorldRuntime?,
         bridge: PapyrusWorldStateBridge?,
-        scripts: AssetLoader<String, [PexFile]>?
+        readChain: (@Sendable (String) throws -> [PexFile])?
     ) {
         self.world = world
         self.runtime = runtime
         self.bridge = bridge
-        self.scripts = scripts
+        self.readChain = readChain
+        scripts = readChain.map { AssetLoader(load: $0) }
         bridge?.world = runtime
         runtime?.runtime.isActorForm = { [weak bridge, weak runtime] handle in
             guard let key = runtime?.referenceKey(for: handle), let bridge else { return false }
@@ -93,7 +107,9 @@ public final class ScriptCoordinator {
             world: world,
             runtime: runtime,
             bridge: bridge,
-            scripts: AssetLoader(load: Self.chainLoad(fileSystem: fileSystem))
+            readScript: { name in
+                try PexScriptLoader.load(name) { try fileSystem.contents(forPath: $0) }
+            }
         )
     }
 
@@ -215,7 +231,7 @@ public final class ScriptCoordinator {
     /// The worker's load: the script, then each ancestor that loads. Parsed files
     /// stay in a worker-side cache, because most scripts share a few ancestors.
     private static func chainLoad(
-        fileSystem: any GameFileSource
+        readScript: @escaping @Sendable (String) throws -> PexFile
     ) -> @Sendable (String) throws -> [PexFile] {
         let parsed = PexParseCache()
         let load: @Sendable (String) throws -> PexFile = { name in
@@ -223,7 +239,7 @@ public final class ScriptCoordinator {
             if let cached = parsed.files.withLock({ $0[key] }) {
                 return cached
             }
-            let file = try PexScriptLoader.load(name) { try fileSystem.contents(forPath: $0) }
+            let file = try readScript(name)
             parsed.files.withLock { $0[key] = file }
             return file
         }
@@ -246,7 +262,7 @@ public final class ScriptCoordinator {
         }
     }
 
-    private static func logUnavailable(_ name: String, _ failure: AssetLoadFailure) {
+    static func logUnavailable(_ name: String, _ failure: AssetLoadFailure) {
         logger.warning(
             """
             [WARNING] script \(name, privacy: .public) unavailable: \

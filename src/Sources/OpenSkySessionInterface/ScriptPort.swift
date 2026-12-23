@@ -9,6 +9,7 @@ public protocol ScriptPort: AnyObject {
     var bridge: PapyrusWorldStateBridge? { get }
     func reportSleepStart(start: Double, end: Double)
     func reportSleepStop(interrupted: Bool)
+    func loadScripts(of instances: [PapyrusInstanceState], calls: PapyrusCallSnapshot) async
     func restore(
         instances: [PapyrusInstanceState], timers: [PapyrusTimerState], calls: PapyrusCallSnapshot
     )
