@@ -273,8 +273,8 @@ asks for a knock-down, so the push can only come from the projectile. Dawnguard'
 
 ## Held effects
 
-Detect Life, Telekinesis, Grab Actor, and Guide are concentration spells in vanilla. A concentration
-spell lands once a second with a duration of 0, so each landing renews a hold.
+Detect Life, Telekinesis, Grab Actor, and Guide are concentration spells in vanilla. The game renews
+one effect of a [concentration](spellcasting.md) spell every 0.25 s, so the hold goes on.
 
 - Detect Life: "Applies a visual effect to all valid targets in range." The range is the
   effect's area. A valid target passes the effect's own conditions as the subject: vanilla uses
