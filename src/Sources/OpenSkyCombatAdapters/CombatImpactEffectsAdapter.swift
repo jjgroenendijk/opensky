@@ -40,7 +40,7 @@ extension CombatImpactEffectsAdapter {
     public func showImpact(_ resolved: ResolvedMeleeImpact, at position: SIMD3<Float>) {
         guard
             let impact = resolved.impact,
-            showsEffects(of: resolved)
+            showsEffects(of: resolved, at: position)
         else { return }
         let store = game.combatRecords?.footstepStore
         var decal = store?.decal(of: impact)
@@ -58,20 +58,44 @@ extension CombatImpactEffectsAdapter {
     }
 
     /// Blood follows the struck actor, and a projectile's own mark the slow frame rule.
-    private func showsEffects(of resolved: ResolvedMeleeImpact) -> Bool {
+    private func showsEffects(
+        of resolved: ResolvedMeleeImpact, at position: SIMD3<Float>
+    ) -> Bool {
         if resolved.isBlood, let target = resolved.target {
-            return bleeds(target, struckBy: resolved.attacker)
+            return bleeds(target, struckBy: resolved.attacker, at: position)
         }
         return !resolved.isProjectileMark || !slowFrame.skipsEffects(of: resolved.attacker)
     }
 
-    /// Whether the impact's decal and sound play: a projectile's stop at a distance from the
-    /// camera, which a slow frame shortens.
+    /// Whether the impact's decal and sound play: a projectile's stop in a complex scene, and at
+    /// a distance from the camera, which a slow frame shortens.
     func isInReach(_ resolved: ResolvedMeleeImpact, at position: SIMD3<Float>) -> Bool {
-        !resolved.isProjectileMark || game.effects.showsProjectileMark(
+        guard resolved.isProjectileMark else { return true }
+        return game.gameSession?.isSceneComplex != true && game.effects.showsProjectileMark(
             at: position,
             limitDivisor: slowFrame.markLimitDivisor(firedBy: resolved.attacker)
         )
+    }
+
+    /// Whether a complex scene leaves out the blood of a hit at `point`: one in view and far
+    /// from the camera.
+    private func complexSceneSkipsBlood(
+        of target: ReferenceKey, struckBy attacker: ReferenceKey?, at point: SIMD3<Float>?
+    ) -> Bool {
+        guard
+            let session = game.gameSession, session.isSceneComplex, let point,
+            ComplexSceneRules.testsDistance(
+                attacker: attacker, target: target, fighters: fighterCount
+            )
+        else { return false }
+        return session.viewHolds(point) && !game.effects.showsProjectileMark(
+            at: point, limitDivisor: ComplexSceneRules.limitDivisor(seconds: session.frameSeconds)
+        )
+    }
+
+    private var fighterCount: Int {
+        let keys = Set(game.actorWorld.combatActors().map(\.key)).union([.player])
+        return keys.count { game.actorWorld.isInCombat($0) }
     }
 
     private var slowFrame: SlowFrameRules {
@@ -115,7 +139,7 @@ extension CombatImpactEffectsAdapter {
     /// (docs/skyrim/formats/body-parts.md#blood-around-a-hit).
     public func drewBlood(_ hit: CombatHitRecord, target: ReferenceKey) {
         guard !hit.wasBlocked else { return }
-        if target == .player, bleeds(target, struckBy: hit.attacker) {
+        if target == .player, bleeds(target, struckBy: hit.attacker, at: hit.point) {
             game.effects.splatterScreen(damage: hit.damage)
         }
         guard
@@ -134,11 +158,14 @@ extension CombatImpactEffectsAdapter {
     }
 
     /// Whether a hit of `attacker` on `actor` runs the blood step. A race needs both blood flags to
-    /// skip it;
-    /// one alone changes nothing (docs/skyrim/formats/body-parts.md#blood-around-a-hit).
-    public func bleeds(_ actor: ReferenceKey, struckBy attacker: ReferenceKey?) -> Bool {
+    /// skip it; one alone changes nothing
+    /// (docs/skyrim/formats/body-parts.md#blood-around-a-hit).
+    public func bleeds(
+        _ actor: ReferenceKey, struckBy attacker: ReferenceKey?, at point: SIMD3<Float>?
+    ) -> Bool {
         guard
             !frameSkipsBlood(of: actor, struckBy: attacker), !game.effects.hidesGore,
+            !complexSceneSkipsBlood(of: actor, struckBy: attacker, at: point),
             !isMarkedBloodless(actor),
             !hasCriticalStage(actor)
         else { return false }

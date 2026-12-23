@@ -37,13 +37,12 @@ extension CombatShared {
         }
 
         func land(
-            _ hit: CombatHitRecord, on part: StruckBodyPart, target: ReferenceKey,
-            at point: SIMD3<Float>?
+            _ hit: CombatHitRecord, on part: StruckBodyPart, target: ReferenceKey
         ) {
             damageLimb(hit, part: part, target: target)
             sprayBlood(
                 hit, part: part, target: target,
-                at: point ?? blowPoint(hit, on: target) ?? part.position
+                at: hit.point ?? part.position
             )
         }
 
@@ -75,7 +74,7 @@ extension CombatShared {
             guard
                 !hit.wasBlocked, let dataSet = part.bloodImpactDataSet,
                 bodyBleeds(hit, target: target),
-                world.bleeds(target, struckBy: hit.attacker),
+                world.bleeds(target, struckBy: hit.attacker, at: point),
                 Float(shared.bloodRandom.percent()) < BodyPartHitRules.bloodSprayChance * 100,
                 let source = hit.attacker.flatMap(middle(of:)) ?? hit.origin
             else { return }
@@ -131,7 +130,7 @@ extension CombatShared {
         }
 
         /// Where an NPC's blow bleeds; nil for another hit.
-        private func blowPoint(
+        func blowPoint(
             _ hit: CombatHitRecord, on target: ReferenceKey
         ) -> SIMD3<Float>? {
             guard

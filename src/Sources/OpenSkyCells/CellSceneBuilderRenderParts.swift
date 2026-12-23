@@ -130,6 +130,7 @@ nonisolated extension CellSceneBuilder.CellSceneRenderParts {
             waterPlaneCount: geometry.water == nil ? 0 : 1,
             pointLightCount: geometry.pointLights.count
         )
+        summary.complexSceneObjectCount = counts.complexSceneObjects
         summary.runtimeDisabledSkipCount = counts.runtimeDisabled
         summary.runtimeDeletedSkipCount = counts.runtimeDeleted
         summary.disabledSkipCount = counts.baselineDisabled

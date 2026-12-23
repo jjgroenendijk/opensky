@@ -45,6 +45,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
         counts: inout BuildCounts
     ) -> [ResolvedInstance] {
         guard !refs.isEmpty else { return [] }
+        counts.complexSceneObjects += complexSceneObjects(in: refs)
         let statIndex = owner.modelIndex.statIndexBuildingIfNeeded()
         let modelBaseIndex = owner.modelIndex.modelBaseIndexBuildingIfNeeded()
         let lightIndex = owner.interiorLighting.lightIndexBuildingIfNeeded()

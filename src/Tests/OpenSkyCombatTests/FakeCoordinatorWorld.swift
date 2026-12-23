@@ -444,7 +444,9 @@ extension FakeCoordinatorWorld {
         unarmedSet
     }
 
-    func bleeds(_ actor: ReferenceKey, struckBy _: ReferenceKey?) -> Bool {
+    func bleeds(
+        _ actor: ReferenceKey, struckBy _: ReferenceKey?, at _: SIMD3<Float>?
+    ) -> Bool {
         !bloodless.contains(actor)
     }
 }

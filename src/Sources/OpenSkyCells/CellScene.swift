@@ -232,6 +232,8 @@ nonisolated public struct CellLoadSummary: Equatable, Sendable {
     public var waterPlaneCount = 0
     /// Supported LIGH/XEMI placements available to forward draws.
     var pointLightCount = 0
+    /// Present references of the default object "Complex Scene Object".
+    public var complexSceneObjectCount = 0
     /// Disabled at runtime; skipped like an initially-disabled record.
     public var runtimeDisabledSkipCount = 0
     /// Deleted at runtime. The header `deleted` flag is filtered before counting.

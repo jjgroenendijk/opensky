@@ -41,6 +41,12 @@ public protocol GameSessionPort: AnyObject {
     var frameSteps: FrameSchedule<FrameStep, SIMD3<Float>> { get }
     /// This frame's seconds, smoothed and then slowed as the world is.
     var frameSeconds: Float { get }
+    /// Whether this frame's count of complex scene objects is not 0.
+    var isSceneComplex: Bool { get }
+    /// The console's change of that count in the next frame.
+    func changeComplexScene(_ argument: Int)
+    /// Whether the main camera's view volume holds `point`. Walls do not count.
+    func viewHolds(_ point: SIMD3<Float>) -> Bool
     var freeFlyCamera: FreeFlyCamera { get set }
     var gameClock: GameClock { get set }
     var gameTime: RendererGameTime { get set }
