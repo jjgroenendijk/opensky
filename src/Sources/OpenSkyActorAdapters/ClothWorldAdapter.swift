@@ -50,7 +50,8 @@ public final class ClothWorldAdapter: ClothWorld {
             else { return nil }
             let pose = session.playerAnimation?.animatedBonesByName ?? [:]
             return ClothActorFrame(
-                actorToWorld: body.transform, scale: 1, boneToActor: bone,
+                actorToWorld: body.transform, scale: body.assembly.visual.heightScale,
+                boneToActor: bone,
                 calves: calves(of: .player, pose: pose, actorToWorld: body.transform)
             )
         }

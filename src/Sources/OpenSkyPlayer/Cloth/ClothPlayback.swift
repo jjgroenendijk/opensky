@@ -21,21 +21,23 @@ nonisolated public final class ClothPlayback: RenderAnimation {
     /// The cape mesh, whose draw reads `deltas`.
     public let mesh: RenderMesh
     public let deltas: FaceMorphBuffer
-    /// The body capsule's radius and height in actor space, from the actor's bounds.
-    public let body: (radius: Float, height: Float)
+    /// The full size of the actor's skeleton box, before scale.
+    public let bodySize: SIMD3<Float>
+    /// The body capsule's radius in game units, set once.
+    private let bodyRadius = Mutex<Float?>(nil)
     private let rest: [SIMD3<Float>]
     private let triangles: [UInt16]
     private let cloth = Mutex<VerletCloth?>(nil)
 
     init(
         actor: FormID, bone: String, mesh: RenderMesh, deltas: FaceMorphBuffer,
-        body: (radius: Float, height: Float)
+        bodySize: SIMD3<Float>
     ) {
         self.actor = actor
         self.bone = bone
         self.mesh = mesh
         self.deltas = deltas
-        self.body = body
+        self.bodySize = bodySize
         rest = mesh.restPositions()
         triangles = mesh.triangleIndices()
     }
@@ -65,21 +67,15 @@ nonisolated public final class ClothPlayback: RenderAnimation {
                 try FaceMorphBuffer(device: mesh.vertexBuffer.device, simulating: mesh)
             })
         else { return nil }
-        let bounds = assembly.models.filter { $0.path != cape.path }
-            .compactMap(\.asset.bounds)
-            .reduce(nil) { (sum: ModelBounds?, next) in sum.map { $0.union(next) } ?? next }
         return ClothPlayback(
             actor: actor, bone: bone, mesh: mesh, deltas: deltas,
-            body: bodyCapsule(bounds: bounds)
+            bodySize: assembly.bodySize ?? .zero
         )
     }
 
-    /// The character controller's radius, which is the same for every actor in OpenSky,
-    /// and the height of the bounds. Wings make the bounds far wider than the body.
-    static func bodyCapsule(bounds: ModelBounds?) -> (radius: Float, height: Float) {
-        let controller = PlayerCapsule.standard
-        guard let bounds else { return (controller.radius, controller.height) }
-        return (controller.radius, bounds.max.z - bounds.min.z)
+    /// Half the box's larger horizontal size, at least 16 units.
+    static func bodyRadius(size: SIMD3<Float>, scale: Float) -> Float {
+        max(0.5 * scale * max(size.x, size.y), 16)
     }
 
     /// The draw's face morph entry, so the cape draws through the morphed pipeline.
@@ -107,15 +103,18 @@ nonisolated public final class ClothPlayback: RenderAnimation {
     }
 
     /// The body capsule in world space: vertical from the actor's feet, raised 50 units at
-    /// the top on each refresh.
+    /// the top on each refresh. The first call sets the radius for the life of the cloth.
     func bodyCapsule(actorToWorld: float4x4, scale: Float) -> ClothCapsule {
         let origin = actorToWorld.columns.3
         let feet = SIMD3(origin.x, origin.y, origin.z)
-        let radius = body.radius * scale
-        let height = body.height * scale
+        let radius = bodyRadius.withLock { known in
+            let radius = known ?? Self.bodyRadius(size: bodySize, scale: scale)
+            known = radius
+            return radius
+        }
         return ClothCapsule(
             start: feet + SIMD3(0, 0, radius),
-            end: feet + SIMD3(0, 0, height - radius + 50),
+            end: feet + SIMD3(0, 0, bodySize.z * scale - radius + 50),
             radius: radius
         )
     }

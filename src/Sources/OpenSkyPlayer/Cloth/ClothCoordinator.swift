@@ -8,6 +8,7 @@ public import simd
 /// Where one cloth's actor stands and how it is posed this frame.
 public struct ClothActorFrame {
     public var actorToWorld: float4x4
+    /// The reference scale times the actor's height; it sizes the body capsule.
     public var scale: Float
     /// The cape's bone in actor space.
     public var boneToActor: float4x4

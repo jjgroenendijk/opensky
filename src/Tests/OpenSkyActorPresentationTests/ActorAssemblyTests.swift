@@ -15,9 +15,15 @@ import Testing
 
 private struct FakeActorAssets: ActorAssetProvider {
     let failures: [String: ActorAssetFailure]
+    let halfExtents: SIMD3<Float>?
 
-    init(failures: [String: ActorAssetFailure] = [:]) {
+    init(failures: [String: ActorAssetFailure] = [:], halfExtents: SIMD3<Float>? = nil) {
         self.failures = failures
+        self.halfExtents = halfExtents
+    }
+
+    func boundHalfExtents(of _: String) -> SIMD3<Float>? {
+        halfExtents
     }
 
     func loadActorSkeleton(path: String) -> Result<String, ActorAssetFailure> {
@@ -47,6 +53,19 @@ private struct FakeActorAssets: ActorAssetProvider {
 }
 
 struct ActorAssemblyTests {
+    @Test func theBodySizeIsTheSkeletonsBoxElseTheRecordsOwn() throws {
+        var source = appearance(female: false)
+        source.bounds = ObjectBounds(minimum: SIMD3(-10, -5, 0), maximum: SIMD3(10, 5, 90))
+        let visual = try makeResolver().resolve(appearance: source)
+        let placed = try placedActor()
+        let size = { (assets: FakeActorAssets) in
+            ActorAssembler(provider: assets).assemble(placed: placed, visual: visual)
+                .bodySize
+        }
+        #expect(size(FakeActorAssets(halfExtents: SIMD3(22, 14, 64))) == SIMD3(44, 28, 128))
+        #expect(size(FakeActorAssets()) == SIMD3(20, 10, 90))
+    }
+
     @Test func keepsGenderAndInheritedAppearanceSelection() throws {
         let inherited = FormID(0x2200)
         let source = appearance(female: true, headSource: inherited.rawValue)

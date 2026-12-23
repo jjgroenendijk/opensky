@@ -17,6 +17,5 @@ paused frame keeps that record, so a paused game still shows which capes move. F
 not move, it says what was missing: the player's body, its pose, the actor, the actor's pose, or the
 cape's bone in that pose. An NPC's cape follows the actor where it draws: its live position, and its
 scale times its height. The solved positions reach the GPU as per-vertex offsets that are added
-before skinning, the same buffer face morphs use. The body capsule takes the radius of OpenSky's
-character controller, 18 units, which every actor shares. The bounds fallback would take the Vampire
-Lord's wings and push the cape far out from the back.
+before skinning, the same buffer face morphs use. The box that sizes the body
+capsule is read when the actor's parts are assembled, so the first step already has it.

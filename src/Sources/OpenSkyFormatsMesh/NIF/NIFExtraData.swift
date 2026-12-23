@@ -191,6 +191,14 @@ nonisolated extension NIFFile {
         return []
     }
 
+    /// The half size of the root's `BBX` bound; nil when the model has none.
+    public var boundHalfExtents: SIMD3<Float>? {
+        for case let .bound(_, halfExtents) in rootExtraData.map(\.value) {
+            return halfExtents
+        }
+        return nil
+    }
+
     public var inventoryMarker: NIFInventoryMarker? {
         for case let .inventoryMarker(marker) in rootExtraData.map(\.value) {
             return marker

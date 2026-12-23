@@ -128,10 +128,10 @@ struct AIRecordReads {
         guard let fileSystem = game.aiRecords?.scriptFileSystem else { return nil }
         return AssetLoader<String, SIMD3<Float>> { path in
             let file = try NIFFile(data: fileSystem.contents(forPath: path))
-            for case let .bound(_, halfExtents) in file.rootExtraData.map(\.value) {
-                return halfExtents
+            guard let halfExtents = file.boundHalfExtents else {
+                throw AssetLoadFailure(reason: "\(path) has no BBX bound")
             }
-            throw AssetLoadFailure(reason: "\(path) has no BBX bound")
+            return halfExtents
         }
     }
 

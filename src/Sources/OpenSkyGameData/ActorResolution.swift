@@ -55,6 +55,8 @@ nonisolated public struct ResolvedActorAppearance: Equatable, Sendable {
     public var sleepOutfit: FormID?
     /// NAM6, the height as a share of the race's height. A Traits-tab field.
     public var height: Float = 1
+    /// OBND of the base record itself, never of a template.
+    public var bounds: ObjectBounds?
     /// QNAM, the skin colour of the body's skin-tint shapes. A Traits-tab field.
     public var skinTone: SIMD3<Float>?
     /// FTST, the face texture set (complexion). A Traits-tab field; nil uses the race's.
@@ -276,6 +278,7 @@ nonisolated public struct ActorTemplateResolver: Sendable {
         appearance.sleepOutfit = resolveField(in: npcs, flag: .useInventory) {
             ActorSourcedField(value: $0.details.sleepingOutfit, source: $0.formID)
         }.value
+        appearance.bounds = npcs.first?.details.bounds
         return appearance
     }
 
@@ -494,6 +497,7 @@ nonisolated extension ResolvedActorAppearance {
                 ?? hairColor,
             defaultOutfit: defaultOutfit,
             weight: override.weight ?? weight,
+            bounds: bounds,
             skinTone: override.skinTone ?? skinTone,
             faceTexture: override.faceTexture ?? faceTexture
         )

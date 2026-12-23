@@ -19,18 +19,25 @@ nonisolated extension MeshLibrary {
             return .failure(.missing)
         }
         if let skeleton = actorSkeletons[pathKey] {
-            return .success(ActorSkeletonAsset(pathKey: pathKey, skeleton: skeleton))
+            return .success(skeleton)
         }
         guard let data = attempt({ try fileSystem.contents(forPath: pathKey) }) else {
             return .failure(.missing)
         }
         do {
-            let skeleton = try NIFFile(data: data).skeleton()
+            let file = try NIFFile(data: data)
+            let skeleton = try ActorSkeletonAsset(
+                pathKey: pathKey, skeleton: file.skeleton(), halfExtents: file.boundHalfExtents
+            )
             actorSkeletons[pathKey] = skeleton
-            return .success(ActorSkeletonAsset(pathKey: pathKey, skeleton: skeleton))
+            return .success(skeleton)
         } catch {
             return .failure(.invalid)
         }
+    }
+
+    public func boundHalfExtents(of skeleton: ActorSkeletonAsset) -> SIMD3<Float>? {
+        skeleton.halfExtents
     }
 
     public func loadActorModel(

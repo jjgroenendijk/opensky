@@ -92,6 +92,22 @@ struct NIFBlockDecoderTests {
         #expect(simd_distance(up, SIMD3(0, 1, 0)) < 1e-3)
     }
 
+    @Test func theRootsBoundGivesItsHalfSize() throws {
+        let file = try NIFFile(data: NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(extraDataRefs: [1])
+            )),
+            .init("BSBound", NIFBlockFixture.extraData(
+                NIFBlockFixture.floats([0, 0, 64, 22, 14, 64])
+            ))
+        ]))
+        #expect(file.boundHalfExtents == SIMD3(22, 14, 64))
+        let plain = try NIFFile(data: NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode())
+        ]))
+        #expect(plain.boundHalfExtents == nil)
+    }
+
     @Test func leftoverBytesThrow() {
         var data = NIFBlockFixture.extraData(NIFBlockFixture.uint32(1))
         data.append(0)

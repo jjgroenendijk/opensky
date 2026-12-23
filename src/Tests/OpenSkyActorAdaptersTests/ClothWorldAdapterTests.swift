@@ -35,7 +35,7 @@ struct ClothWorldAdapterTests {
         ))
         return try ClothPlayback(
             actor: actor, bone: bone, mesh: mesh,
-            deltas: FaceMorphBuffer(device: device, simulating: mesh), body: (16, 120)
+            deltas: FaceMorphBuffer(device: device, simulating: mesh), bodySize: SIMD3(44, 28, 120)
         )
     }
 

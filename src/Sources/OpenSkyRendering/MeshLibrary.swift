@@ -58,7 +58,7 @@ nonisolated public final class MeshLibrary {
     // build-queue confined; nothing outside this type writes them.
     var cachedCharacterSkeleton: NIFSkeleton?
     var triedCharacterSkeleton = false
-    public var actorSkeletons: [String: NIFSkeleton] = [:]
+    public var actorSkeletons: [String: ActorSkeletonAsset] = [:]
 
     /// Distinct mesh paths successfully parsed + uploaded.
     public private(set) var loadedCount = 0
