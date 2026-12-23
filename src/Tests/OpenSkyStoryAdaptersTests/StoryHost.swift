@@ -2,8 +2,10 @@
 
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkySessionTesting
@@ -17,7 +19,8 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     MiscStatsDaysHost,
     StoryAmbientTalkHost, StorySceneCastHost, StorySceneLinesHost,
     StorySceneFacingHost, StorySocialSearchHost,
-    StoryScriptedSayHost, StorySocialActsHost, StoryWorldHost, StoryPlayerDetectionHost,
+    StoryConversationPairHost, StoryScriptedSayHost, StorySocialActsHost, StoryWorldHost,
+    StoryPlayerDetectionHost,
     StoryVoiceFilesHost
 {
     let fakeActorValues = FakeActorValuePort()
@@ -27,7 +30,12 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     let fakeCombat = FakeCombatPort()
     let fakeContainerMenu = FakeContainerMenuPort()
     let fakeCrime = FakeCrimePort()
-    let fakeDialogue = FakeDialoguePort()
+    let fakeDialogue: FakeDialoguePort = {
+        let dialogue = FakeDialoguePort()
+        dialogue.dialogueModeValue = DialogueModeState()
+        return dialogue
+    }()
+
     let fakeDialogueCamera = FakeDialogueCameraPort()
     let fakeDialogueMenu = FakeDialogueMenuPort()
     let fakeDialogueWorld = FakeDialogueWorldPort()
@@ -35,6 +43,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     let fakeFactions = FakeFactionPort()
     let fakeFurniture = FakeFurniturePort()
     let fakeRagdollWorld = FakeRagdollWorldPort()
+    let fakeRagdoll = FakeRagdollPort()
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
     let fakeFollowerCommandWorld = FakeFollowerCommandWorldPort()
     let fakeHeadTracking = FakeHeadTrackingPort()
@@ -48,7 +57,12 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
 
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
-    let fakeMagic = FakeMagicPort()
+    let fakeMagic: FakeMagicPort = {
+        let magic = FakeMagicPort()
+        magic.archetypeActions.influenceResult = ActorMagicInfluence()
+        return magic
+    }()
+
     let fakeMapWorld = FakeMapWorldPort()
     let fakeMenuWorld = FakeMenuWorldPort()
     let fakeMountWorld = FakeMountWorldPort()
@@ -135,6 +149,10 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
 
     var faceMorphs: any FaceMorphPort {
         fakeFaceMorphs
+    }
+
+    var ragdoll: any RagdollPort {
+        fakeRagdoll
     }
 
     var ragdollWorld: any RagdollWorldPort {

@@ -9,47 +9,67 @@ import OpenSkyQuestsInterface
 import simd
 
 nonisolated extension SocialEventCore {
-    /// Each free speaker whose timer ran out takes the first valid partner in key order.
-    /// No chance is rolled. A try with no partner rolls a new timer.
+    /// Each free speaker whose timer ran out takes the first valid partner in the order the
+    /// actors were loaded. No chance is rolled. A try with no partner is made again next pass.
     static func conversations(
         _ frame: SocialFrame, settings: SocialSettings, elapsed: Double, state: inout SocialState
     ) -> [SocialEventCommand] {
-        let actors = frame.actors
+        let actors = Dictionary(frame.actors.map { ($0.key, $0) }) { first, _ in first }
+        let search = PartnerSearch(
+            frame: frame, actors: actors, settings: settings, elapsed: elapsed
+        )
         var commands: [SocialEventCommand] = []
-        for speaker in actors {
-            guard speaker.isFree || speaker.isInScene else { continue }
-            if !speaker.isInScene, let left = state.socialTimers[speaker.key] {
-                state.socialTimers[speaker.key] = left - elapsed
-            }
-            guard canStart(speaker, frame: frame, state: state) else { continue }
-            countDownRecent(speaker.key, elapsed: elapsed, state: &state)
-            guard let left = state.socialTimers[speaker.key] else {
-                state.socialTimers[speaker.key] = rollTimer(settings, &state.random)
-                continue
-            }
-            guard left <= 0 else { continue }
-            state.socialTimers[speaker.key] = rollTimer(settings, &state.random)
-            let recent = state.recentPartners[speaker.key] ?? []
-            let partner = actors.first { other in
-                other.key != speaker.key && !recent.contains(other.key)
-                    && canStart(other, frame: frame, state: state)
-                    && isNear(other, speaker, frame: frame, settings: settings)
-            }
-            guard let partner else { continue }
+        for speaker in state.order.compactMap({ actors[$0] }) where !speaker.isInScene {
+            let left = (state.socialTimers[speaker.key] ?? 0) - elapsed
+            state.socialTimers[speaker.key] = left
+            guard
+                left <= 0, canStart(speaker, frame: frame, state: state),
+                let partner = partner(of: speaker, search: search, state: &state)
+            else { continue }
             state.conversations.append(SocialConversation(
-                speaker: speaker.key, partner: partner.key, startedAt: frame.now
+                speaker: speaker.key, partner: partner, startedAt: frame.now
             ))
-            state.recentPartners[speaker.key, default: []].insert(partner.key)
-            state.recentPartners[partner.key, default: []].insert(speaker.key)
-            commands.append(.reportStoryEvent(event("ADIA", speaker.key, partner.key)))
+            state.recentPartners[speaker.key, default: []].insert(partner)
+            state.recentPartners[partner, default: []].insert(speaker.key)
+            commands.append(.reportStoryEvent(event("ADIA", speaker.key, partner)))
         }
         return commands
     }
 
-    /// Free, flag 0x02, in no conversation, and within 3000 units of the player.
+    /// What one search for a partner reads.
+    struct PartnerSearch {
+        let frame: SocialFrame
+        let actors: [ReferenceKey: SocialActor]
+        let settings: SocialSettings
+        let elapsed: Double
+    }
+
+    /// The first valid partner. The time until the speaker forgets its recent partners goes
+    /// down once for each candidate.
+    private static func partner(
+        of speaker: SocialActor, search: PartnerSearch, state: inout SocialState
+    ) -> ReferenceKey? {
+        for key in state.order where key != speaker.key {
+            guard let other = search.actors[key] else { continue }
+            countDownRecent(speaker.key, elapsed: search.elapsed, state: &state)
+            if
+                state.recentPartners[speaker.key]?.contains(key) != true,
+                canStart(other, frame: search.frame, state: state),
+                isNear(other, speaker, frame: search.frame, settings: search.settings)
+            {
+                return key
+            }
+        }
+        return nil
+    }
+
+    /// The tests both actors of a pair must pass
+    /// (docs/skyrim/dialogue/random-conversations.md#random-conversations-adia).
     static func canStart(_ actor: SocialActor, frame: SocialFrame, state: SocialState) -> Bool {
         guard
             actor.isFree, actor.allowsConversation, !state.isBusy(actor.key),
+            actor.posture != .sleeping, !actor.isChangingSeat,
+            !frame.speakers.contains(actor.key), !frame.talksWithPlayer.contains(actor.key),
             let player = frame.player
         else { return false }
         return simd_distance(actor.feet, player) <= SocialLimits.playerDistance
@@ -69,7 +89,7 @@ nonisolated extension SocialEventCore {
             .interiorHeight
     }
 
-    /// The recent list empties every 120 s, counted only on passes that check the actor.
+    /// The recent list empties after 120 s.
     static func countDownRecent(_ key: ReferenceKey, elapsed: Double, state: inout SocialState) {
         let left = (state.recentTimers[key] ?? SocialLimits.recentPartnerSeconds) - elapsed
         if left <= 0 {
@@ -88,78 +108,90 @@ nonisolated extension SocialEventCore {
         state: inout SocialState,
         canSee: (SocialActor, SocialActor) -> Bool
     ) -> [SocialEventCommand] {
-        let byKey = Dictionary(frame.actors.map { ($0.key, $0) }) { first, _ in first }
+        let loaded = Dictionary(frame.actors.map { ($0.key, $0) }) { first, _ in first }
         var commands: [SocialEventCommand] = []
         var kept: [SocialConversation] = []
         for var talk in state.conversations {
-            // A partner with no loaded body is walked to where it stands.
-            let absent = byKey[talk.partner] == nil
-            let stand = frame.absentPartners[talk.partner].map {
-                SocialActor(key: talk.partner, feet: $0, interruptFlags: nil)
-            }
-            guard
-                let speaker = byKey[talk.speaker], let partner = byKey[talk.partner] ?? stand,
-                !speaker.isDead, !partner.isDead
-            else {
+            let update = TalkUpdate(
+                loaded: loaded, absent: frame.absentPartners, now: frame.now,
+                settings: settings, meetsForScene: state.sceneMeetings.contains(talk.speaker)
+            )
+            if let next = step(&talk, update: update, canSee: canSee) {
+                commands += next
+                kept.append(talk)
+            } else {
                 commands += end(talk, settings: settings, state: &state)
-                continue
             }
-            let trigger = triggerDistance(speaker, partner, settings: settings) {
-                !absent && canSee($0, $1)
-            }
-            let inScene = speaker.isInScene || state.sceneMeetings.contains(speaker.key)
-            if absent {
-                let asked = !inScene || speaker.isInCombat ? nil : walkToAbsent(
-                    &talk, pair: (speaker, partner), trigger: trigger, now: frame.now
-                )
-                commands += asked ?? end(talk, settings: settings, state: &state)
-                kept += asked == nil ? [] : [talk]
-                continue
-            }
-            switch talk.phase {
-            case .waitingForAnswer:
-                guard inScene else {
-                    let waits = frame.now - talk.startedAt < talk.answerSeconds
-                    commands += waits ? [] : end(talk, settings: settings, state: &state)
-                    kept += waits ? [talk] : []
-                    continue
-                }
-                commands += answer(
-                    &talk, pair: (speaker, partner), trigger: trigger, now: frame.now
-                )
-            case .approaching:
-                guard !speaker.isInCombat, inScene else {
-                    commands += end(talk, settings: settings, state: &state)
-                    continue
-                }
-                commands += approach(
-                    &talk, pair: (speaker, partner), trigger: trigger, now: frame.now
-                )
-            case .talking:
-                guard inScene || partner.isInScene else {
-                    commands += end(talk, settings: settings, state: &state)
-                    continue
-                }
-                commands += walkLastSteps(&talk, pair: (speaker, partner))
-            }
-            kept.append(talk)
         }
         state.conversations = kept
         state.sceneMeetings.formIntersection(kept.map(\.speaker))
         return commands
     }
 
+    /// What one conversation reads in one pass.
+    private struct TalkUpdate {
+        let loaded: [ReferenceKey: SocialActor]
+        let absent: [ReferenceKey: SIMD3<Float>]
+        let now: Double
+        let settings: SocialSettings
+        /// A scene that has not begun asked the pair to meet.
+        let meetsForScene: Bool
+
+        /// The actor, or where it stands when it has no loaded body.
+        func actor(_ key: ReferenceKey) -> SocialActor? {
+            loaded[key] ?? absent[key].map { SocialActor(key: key, feet: $0, interruptFlags: nil) }
+        }
+    }
+
+    /// Nil when the conversation ends.
+    private static func step(
+        _ talk: inout SocialConversation, update: TalkUpdate,
+        canSee: (SocialActor, SocialActor) -> Bool
+    ) -> [SocialEventCommand]? {
+        guard
+            let speaker = update.actor(talk.speaker), let partner = update.actor(talk.partner),
+            !speaker.isDead, !partner.isDead
+        else { return nil }
+        let hasPartner = update.loaded[talk.partner] != nil
+        let hasSpeaker = update.loaded[talk.speaker] != nil
+        let trigger = triggerDistance(speaker, partner, settings: update.settings) {
+            hasPartner && hasSpeaker && canSee($0, $1)
+        }
+        let inScene = speaker.isInScene || update.meetsForScene
+        guard hasSpeaker else {
+            // Nothing moves a walker with no loaded body, so the scene waits for the distance.
+            talk.phase = hasArrived(speaker, partner, trigger: trigger) ? .talking : talk.phase
+            return []
+        }
+        guard hasPartner else {
+            return !inScene || speaker.isInCombat
+                ? nil : walkToAbsent(&talk, pair: (speaker, partner), trigger: trigger)
+        }
+        switch talk.phase {
+        case .waitingForAnswer:
+            guard !inScene else {
+                return answer(&talk, pair: (speaker, partner), trigger: trigger)
+            }
+            return update.now - talk.startedAt < talk.answerSeconds ? [] : nil
+        case .approaching:
+            return speaker.isInCombat || !inScene
+                ? nil : approach(&talk, pair: (speaker, partner), trigger: trigger)
+        case .talking:
+            return inScene || partner.isInScene
+                ? walkLastSteps(&talk, pair: (speaker, partner)) : nil
+        }
+    }
+
     private static func approach(
         _ talk: inout SocialConversation, pair: (speaker: SocialActor, partner: SocialActor),
-        trigger: Float, now: Double
+        trigger: Float
     ) -> [SocialEventCommand] {
         let (speaker, partner) = pair
         if hasMet(talk, speaker, partner, trigger: trigger) {
             talk.phase = .talking
             return face(speaker, partner) + walkLastSteps(&talk, pair: pair)
         }
-        guard needsNewWalk(talk, speaker: speaker, partner: partner, now: now) else { return [] }
-        return walk(&talk, speaker: speaker, partner: partner, now: now)
+        return walk(&talk, speaker: speaker, partner: partner)
     }
 
     /// A speaker whose walk ends near the partner has met it from `trigger` on, while it
@@ -201,7 +233,7 @@ nonisolated extension SocialEventCore {
     /// stands further apart than `trigger`, or while the speaker still moves.
     private static func answer(
         _ talk: inout SocialConversation, pair: (speaker: SocialActor, partner: SocialActor),
-        trigger: Float, now: Double
+        trigger: Float
     ) -> [SocialEventCommand] {
         var commands: [SocialEventCommand] = [.hold(pair.partner.key)]
         guard !hasArrived(pair.speaker, pair.partner, trigger: trigger) else {
@@ -212,7 +244,7 @@ nonisolated extension SocialEventCore {
         if pair.speaker.posture != .standing {
             commands.append(.standUp(pair.speaker.key))
         }
-        return commands + walk(&talk, speaker: pair.speaker, partner: pair.partner, now: now)
+        return commands + walk(&talk, speaker: pair.speaker, partner: pair.partner)
     }
 
     /// `iAISocialDistanceToTriggerEvent`, raised to 500 units when the speaker sees the
@@ -244,6 +276,9 @@ nonisolated extension SocialEventCore {
         if started {
             state.socialTimers[speaker] = rollTimer(settings, &state.random)
             state.socialTimers[partner] = rollTimer(settings, &state.random)
+            if !state.conversations[index].isPackageRequest {
+                state.askers.insert(speaker)
+            }
         } else if !state.conversations[index].isPackageRequest {
             state.conversations.remove(at: index)
             state.socialTimers[speaker] = rollTimer(settings, &state.random)
@@ -263,7 +298,7 @@ nonisolated extension SocialEventCore {
     /// The walk to a partner with no loaded body, asked once, and met by the same distance.
     private static func walkToAbsent(
         _ talk: inout SocialConversation, pair: (speaker: SocialActor, partner: SocialActor),
-        trigger: Float, now: Double
+        trigger: Float
     ) -> [SocialEventCommand] {
         let (speaker, partner) = pair
         guard talk.phase != .talking else { return walkLastSteps(&talk, pair: pair) }
@@ -271,33 +306,23 @@ nonisolated extension SocialEventCore {
             talk.phase = .talking
             return walkLastSteps(&talk, pair: pair)
         }
-        guard talk.phase != .approaching else { return [] }
+        let stands = speaker.posture == .standing || talk.phase == .approaching
         talk.phase = .approaching
-        let stands = speaker.posture == .standing
         return (stands ? [] : [.standUp(speaker.key)])
-            + walk(&talk, speaker: speaker, partner: partner, now: now)
+            + walk(&talk, speaker: speaker, partner: partner)
     }
 
+    /// Asks for the walk once the speaker has left its seat, and again only when the partner is
+    /// more than 100 units from the goal.
     private static func walk(
-        _ talk: inout SocialConversation, speaker: SocialActor, partner: SocialActor, now: Double
+        _ talk: inout SocialConversation, speaker: SocialActor, partner: SocialActor
     ) -> [SocialEventCommand] {
-        talk.goal = partner.feet
-        talk.walkAskedAt = now
-        talk.walkAskedFeet = speaker.feet
-        return [.walk(speaker.key, to: partner.feet)]
-    }
-
-    /// The partner moved away from the goal, or the speaker has not moved since the
-    /// last ask, as when the walk was refused during a seat's exit clip.
-    private static func needsNewWalk(
-        _ talk: SocialConversation, speaker: SocialActor, partner: SocialActor, now: Double
-    ) -> Bool {
-        if let goal = talk.goal, simd_distance(goal, partner.feet) > SocialLimits.repathDistance {
-            return true
+        guard speaker.posture == .standing, !speaker.isChangingSeat else { return [] }
+        if let goal = talk.goal, simd_distance(goal, partner.feet) <= SocialLimits.repathDistance {
+            return []
         }
-        guard let askedAt = talk.walkAskedAt, let feet = talk.walkAskedFeet else { return true }
-        return now - askedAt >= SocialLimits.rewalkSeconds
-            && simd_distance(feet, speaker.feet) < SocialLimits.rewalkDistance
+        talk.goal = partner.feet
+        return [.walk(speaker.key, to: partner.feet)]
     }
 
     /// Each looks at the other, and one that stands still turns its body too.
@@ -315,6 +340,7 @@ nonisolated extension SocialEventCore {
     static func end(
         _ talk: SocialConversation, settings: SocialSettings, state: inout SocialState
     ) -> [SocialEventCommand] {
+        state.askers.remove(talk.speaker)
         switch talk.phase {
         case .waitingForAnswer:
             state.socialTimers[talk.speaker] = rollTimer(settings, &state.random)

@@ -39,18 +39,33 @@ struct StoryConversationSceneTests {
     @Test func partnersMeetThroughTheSocialPass() {
         let social = host.fakeStoryManager.social
         social.meetForSceneResult = true
-        #expect(adapter.conversationPartnersMeet(Self.speaker, Self.partner))
-        #expect(social.meetForSceneCalls.map(\.partner) == [Self.partner])
+        #expect(adapter.conversationPairs.meet(Self.speaker, Self.partner))
+        #expect(social.meetForSceneCalls.map(\.first) == [Self.speaker])
+        #expect(social.meetForSceneCalls.map(\.second) == [Self.partner])
+        #expect(!adapter.conversationPairs.isWalkRefused(Self.speaker))
+        social.isWalkRefusedResult = true
+        #expect(adapter.conversationPairs.isWalkRefused(Self.speaker))
+        adapter.conversationPairs.ended(Self.speaker, Self.partner)
+        #expect(social.sceneEndedCalls.map(\.first) == [Self.speaker])
+        #expect(social.sceneEndedCalls.map(\.second) == [Self.partner])
     }
 
-    /// A speaker whose AI is off cannot walk, so the partner comes to it.
-    @Test func thePartnerWalksToASpeakerWithoutAI() {
-        let social = host.fakeStoryManager.social
-        host.fakeAiWorld.isAIDisabledResult = true
-        #expect(!adapter.conversationPartnersMeet(Self.speaker, Self.partner))
-        #expect(social.meetForSceneCalls.map(\.speaker) == [Self.partner])
-        #expect(social.meetForSceneCalls.map(\.partner) == [Self.speaker])
-        #expect(host.fakeAiWorld.isAIDisabledCalls == [Self.speaker])
+    /// Every actor of the fake stands at one height.
+    @Test func aPairAtOneHeightIsLevel() {
+        host.fakeAiWorld.packageActorPositionResult = SIMD3(0, 0, 500)
+        #expect(adapter.conversationPairs.areLevel(Self.speaker, Self.partner))
+    }
+
+    @Test func aFallenOrTalkingActorIsNotFreeForAScene() {
+        #expect(adapter.sceneActorStatus(Self.speaker)
+            .isDisjoint(with: [.helpless, .countsDown, .asleep]))
+        let knockdowns = FakeKnockdownTrackerPort()
+        knockdowns.isKnockedDownResult = true
+        host.fakeRagdoll.knockdowns = knockdowns
+        host.fakeDialogue.dialogueModeValue?.lineStarted(by: Self.speaker, time: 5)
+        let status = adapter.sceneActorStatus(Self.speaker)
+        #expect(status.contains(.helpless))
+        #expect(status.contains(.countsDown))
     }
 
     /// A line between NPCs does not wait for the speaker to face the player.

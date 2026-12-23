@@ -24,6 +24,10 @@ struct SocialEventCoordinatorTests {
         func socialDetects(_: SocialActor, _: SocialActor) -> Bool {
             true
         }
+
+        func socialNotices(_: SocialActor, _: SocialActor) -> Bool {
+            true
+        }
     }
 
     private let first = ReferenceKey.plugin(name: "test.esm", objectID: 0x100)
@@ -35,6 +39,28 @@ struct SocialEventCoordinatorTests {
             guard case let .reportStoryEvent(event) = command else { return nil }
             return event.event.description
         }
+    }
+
+    /// The pair `distance` apart, both free to talk.
+    private func pairFrame(_ distance: Float, now: Double) -> SocialFrame {
+        SocialFrame(
+            actors: [
+                SocialActor(key: first, feet: .zero, interruptFlags: 0x02),
+                SocialActor(key: second, feet: SIMD3(distance, 0, 0), interruptFlags: 0x02)
+            ],
+            now: now, isInterior: false, playerInConversation: false, player: .zero
+        )
+    }
+
+    /// The story manager started a quest for the first actor's own `ADIA`.
+    private func ask(_ social: SocialEventCoordinator) {
+        var saved = SocialState()
+        saved.conversations = [SocialConversation(speaker: first, partner: second, startedAt: 0)]
+        social.restore(saved)
+        var event = StoryEventData(event: "ADIA")
+        event.actor1 = first
+        event.actor2 = second
+        social.storyEventAnswered(event, startedQuest: true)
     }
 
     @Test func dialogueActivateSendsADIAOnTheNextTick() {
@@ -79,37 +105,70 @@ struct SocialEventCoordinatorTests {
         #expect(social.approachingSpeakers.isEmpty)
     }
 
-    /// A waiting conversation scene asks its pair to meet: the speaker walks, and the
-    /// pair counts as met once it stands near. A meeting nobody asks for ends.
-    @Test func aSceneMeetingWalksThePairTogether() {
+    /// A waiting conversation scene asks its pair to meet. The first actor walks when its own
+    /// `ADIA` started the quest, and the end of the scene lets both go.
+    @Test func theActorThatAskedWalksToItsPartner() {
         let world = World()
         let social = SocialEventCoordinator(world: world)
-        func frame(_ distance: Float, now: Double) -> SocialFrame {
-            SocialFrame(
-                actors: [
-                    SocialActor(key: first, feet: .zero, interruptFlags: 0x02),
-                    SocialActor(key: second, feet: SIMD3(distance, 0, 0), interruptFlags: 0x02)
-                ],
-                now: now, isInterior: false, playerInConversation: false, player: .zero
-            )
-        }
-        #expect(!social.meetForScene(speaker: first, partner: second, now: 0))
+        ask(social)
+        #expect(!social.meetForScene(first: first, second: second, now: 0))
         #expect(social.state.sceneMeetings == [first])
-        world.frame = frame(2000, now: 0)
+        #expect(social.state.askers.isEmpty, "the mark is used once")
+        world.frame = pairFrame(2000, now: 0)
         social.runPass()
         #expect(social.state.conversations.first?.phase == .approaching)
         #expect(social.approachingSpeakers.isEmpty, "the scene has not begun, so nothing pauses")
         #expect(social.tick().contains(.walk(first, to: SIMD3(2000, 0, 0))))
 
-        world.frame = frame(100, now: 1)
-        #expect(!social.meetForScene(speaker: second, partner: first, now: 1))
+        world.frame = pairFrame(100, now: 1)
+        #expect(!social.meetForScene(first: first, second: second, now: 1))
         social.runPass()
-        #expect(social.meetForScene(speaker: first, partner: second, now: 1))
+        #expect(social.meetForScene(first: first, second: second, now: 1))
+        _ = social.tick()
 
-        world.frame = frame(100, now: 10)
-        social.runPass()
+        world.frame = nil
+        social.sceneEnded(first: first, second: second)
+        #expect(social.tick().contains(.release(second)))
         #expect(social.state.sceneMeetings.isEmpty)
         #expect(social.state.conversations.isEmpty)
+    }
+
+    /// A quest that starts in another way, also from a package's `ADIA`, sends the second.
+    @Test func theSecondActorWalksWhenTheFirstDidNotAsk() {
+        let world = World()
+        let social = SocialEventCoordinator(world: world)
+        social.requestConversation(speaker: first, partner: second, now: 0)
+        #expect(!social.meetForScene(first: first, second: second, now: 0))
+        #expect(social.state.sceneMeetings == [second])
+        world.frame = pairFrame(2000, now: 0)
+        #expect(social.tick().contains(.walk(second, to: .zero)))
+    }
+
+    /// A partner on its way into a seat refuses the walk, and nobody asks for it again.
+    @Test func aPartnerThatSitsDownRefusesTheWalk() {
+        let world = World()
+        let social = SocialEventCoordinator(world: world)
+        ask(social)
+        var frame = pairFrame(1000, now: 0)
+        frame.actors[1].isChangingSeat = true
+        world.frame = frame
+        social.runPass()
+        #expect(!social.meetForScene(first: first, second: second, now: 0))
+        #expect(social.isWalkRefused(first: first))
+        world.frame = pairFrame(50, now: 5)
+        social.runPass()
+        #expect(!social.meetForScene(first: first, second: second, now: 5))
+        #expect(social.state.conversations.isEmpty)
+        social.sceneEnded(first: first, second: second)
+        #expect(!social.isWalkRefused(first: first))
+    }
+
+    @Test func aBusyPairIsNotAskedToMeet() {
+        let social = SocialEventCoordinator(world: World())
+        social.requestConversation(speaker: second, partner: third, now: 0)
+        #expect(!social.meetForScene(first: first, second: second, now: 0))
+        #expect(!social.meetForScene(first: first, second: first, now: 0))
+        #expect(social.state.conversations.count == 1)
     }
 
     @Test func theSpeakerWalksToAPartnerWithNoLoadedBodyAndMeetsItThere() {
@@ -128,19 +187,20 @@ struct SocialEventCoordinatorTests {
             return frame
         }
         let place = SIMD3<Float>(900, 0, 0)
-        #expect(!social.meetForScene(speaker: first, partner: second, now: 0))
-        #expect(social.sceneMeetingPartners == [second])
+        ask(social)
+        #expect(!social.meetForScene(first: first, second: second, now: 0))
+        #expect(social.sceneMeetingPartners == [second, first])
         world.frame = frame(speakerAt: 0, now: 0, place: place)
         #expect(social.tick().contains(.walk(first, to: place)))
         #expect(social.state.conversations.first?.phase == .approaching)
 
-        #expect(!social.meetForScene(speaker: first, partner: second, now: 1))
+        #expect(!social.meetForScene(first: first, second: second, now: 1))
         world.frame = frame(speakerAt: 300, now: 1, place: place)
         #expect(social.tick().isEmpty, "the walk is asked once")
-        #expect(!social.meetForScene(speaker: first, partner: second, now: 1))
+        #expect(!social.meetForScene(first: first, second: second, now: 1))
         world.frame = frame(speakerAt: 890, now: 2, place: place)
         #expect(social.tick() == [.stopWalking(first), .face(first, toward: place)])
-        #expect(social.meetForScene(speaker: first, partner: second, now: 2))
+        #expect(social.meetForScene(first: first, second: second, now: 2))
         #expect(social.tick().isEmpty, "the pair stays together")
 
         world.frame = frame(speakerAt: 890, now: 3, place: nil)
@@ -181,39 +241,49 @@ struct SocialEventCoordinatorTests {
 }
 
 extension SocialEventCoordinatorTests {
-    /// A walk asked while a seat's exit clip plays is refused, so a speaker that
-    /// stands still is asked again; one that walks is not.
-    @Test func aSpeakerThatStandsStillIsAskedToWalkAgain() {
+    /// A seated speaker stands up first, and walks once it has left its seat.
+    @Test func aSeatedSpeakerWalksOnceItStands() {
         let world = World()
         let social = SocialEventCoordinator(world: world)
-        func frame(speakerAt x: Float, now: Double) -> SocialFrame {
-            SocialFrame(
-                actors: [
-                    SocialActor(key: first, feet: SIMD3(x, 0, 0), interruptFlags: 0x02),
-                    SocialActor(key: second, feet: SIMD3(2000, 0, 0), interruptFlags: 0x02)
-                ],
-                now: now, isInterior: false, playerInConversation: false, player: .zero
-            )
-        }
+        ask(social)
+        _ = social.meetForScene(first: first, second: second, now: 0)
         let walk = SocialEventCommand.walk(first, to: SIMD3(2000, 0, 0))
-        _ = social.meetForScene(speaker: first, partner: second, now: 0)
-        world.frame = frame(speakerAt: 0, now: 0)
-        social.runPass()
+        var seated = pairFrame(2000, now: 0)
+        seated.actors[0].posture = .sitting
+        world.frame = seated
+        let stands = social.tick()
+        #expect(stands.contains(.standUp(first)))
+        #expect(!stands.contains(walk))
+
+        seated = pairFrame(2000, now: 1)
+        seated.actors[0].isChangingSeat = true
+        world.frame = seated
+        #expect(!social.tick().contains(walk))
+        world.frame = pairFrame(2000, now: 2)
         #expect(social.tick().contains(walk))
+        world.frame = pairFrame(2000, now: 60)
+        #expect(!social.tick().contains(walk), "it has its path")
+        world.frame = pairFrame(2050, now: 61)
+        #expect(!social.tick().contains(walk), "the partner moved less than 100 units")
+    }
 
-        _ = social.meetForScene(speaker: first, partner: second, now: 0.5)
-        world.frame = frame(speakerAt: 0, now: 0.5)
-        social.runPass()
-        #expect(!social.tick().contains(walk), "one second has not passed")
-
-        _ = social.meetForScene(speaker: first, partner: second, now: 1.5)
-        world.frame = frame(speakerAt: 0, now: 1.5)
-        social.runPass()
-        #expect(social.tick().contains(walk))
-
-        _ = social.meetForScene(speaker: first, partner: second, now: 3)
-        world.frame = frame(speakerAt: 100, now: 3)
-        social.runPass()
-        #expect(!social.tick().contains(walk), "the speaker walks")
+    /// Nothing moves a walker with no loaded body, so its scene waits until it is near.
+    @Test func aWalkerWithNoLoadedBodyMeetsItsPartnerOnlyWhenItIsNear() {
+        let world = World()
+        let social = SocialEventCoordinator(world: world)
+        ask(social)
+        _ = social.meetForScene(first: first, second: second, now: 0)
+        func frame(walkerAt x: Float, now: Double) -> SocialFrame {
+            var frame = pairFrame(1000, now: now)
+            frame.actors.removeFirst()
+            frame.absentPartners[first] = SIMD3(x, 0, 0)
+            return frame
+        }
+        world.frame = frame(walkerAt: 0, now: 100)
+        #expect(social.tick().isEmpty)
+        #expect(!social.meetForScene(first: first, second: second, now: 100))
+        world.frame = frame(walkerAt: 850, now: 101)
+        _ = social.tick()
+        #expect(social.meetForScene(first: first, second: second, now: 101))
     }
 }

@@ -21,20 +21,17 @@ nonisolated public struct SocialConversation: Equatable, Sendable {
     public let partner: ReferenceKey
     /// When `ADIA` fired.
     public let startedAt: Double
-    /// How long the pair waits for a quest to answer.
+    /// How long a package's request waits for a quest. A random conversation has no limit.
     public let answerSeconds: Double
     /// A package asked for it, so it waits its whole time for a quest.
     public let isPackageRequest: Bool
     public var phase: Phase
     /// Where the speaker walks; nil before the first walk.
     public var goal: SIMD3<Float>?
-    /// When the walk was last asked for, and where the speaker stood then.
-    public var walkAskedAt: Double?
-    public var walkAskedFeet: SIMD3<Float>?
 
     public init(
         speaker: ReferenceKey, partner: ReferenceKey, startedAt: Double,
-        answerSeconds: Double = SocialLimits.answerSeconds,
+        answerSeconds: Double = .infinity,
         isPackageRequest: Bool = false,
         phase: Phase = .waitingForAnswer, goal: SIMD3<Float>? = nil
     ) {
@@ -74,15 +71,12 @@ nonisolated public struct SocialSpectator: Equatable, Sendable {
     public var backOffGoal: SIMD3<Float>?
     /// Set after a back-off: the watcher's body faces the fight's centre.
     public var facesCentre: Bool
-    /// A watcher in a scene keeps its scene's package; the scene's flags decide.
-    public let inScene: Bool
 
-    public init(threats: [SocialThreat], startedAt: Double, inScene: Bool = false) {
+    public init(threats: [SocialThreat], startedAt: Double) {
         self.threats = threats
         commentTimer = 0
         lastStep = startedAt
         facesCentre = false
-        self.inScene = inScene
     }
 }
 
@@ -90,13 +84,14 @@ nonisolated public struct SocialSpectator: Equatable, Sendable {
 /// as its line lasts.
 nonisolated public struct SocialFinder: Equatable, Sendable {
     public let body: ReferenceKey
-    public let startedAt: Double
+    /// When it last asked for a path.
+    public var walkAskedAt: Double
     /// When it came to the body and began to speak. Nil while it walks.
     public var examinesSince: Double?
 
     public init(body: ReferenceKey, startedAt: Double) {
         self.body = body
-        self.startedAt = startedAt
+        walkAskedAt = startedAt
     }
 }
 
@@ -135,8 +130,24 @@ nonisolated public struct SocialState: Equatable, Sendable {
     public var finders: [ReferenceKey: SocialFinder] = [:]
     /// The actor each body remembers, most likely its killer. Not saved.
     public var bodyKillers: [ReferenceKey: ReferenceKey] = [:]
-    /// The next time actors react to what they detect. Not saved.
-    public var nextReaction: Double = 0
+    /// The next detection pass of each actor. Not saved.
+    public var nextReactions: [ReferenceKey: Double] = [:]
+    /// The loaded actors in the order the partner search reads them. Not saved.
+    public var order: [ReferenceKey] = []
+    /// The living and the fighting actors of the last pass. Not saved.
+    public var living: Set<ReferenceKey> = []
+    public var fighters: Set<ReferenceKey> = []
+    /// The actors that never react to a body: they fought when it died, or they reacted to it.
+    /// Not saved.
+    public var bodyIgnorers: [ReferenceKey: Set<ReferenceKey>] = [:]
+    /// The actors whose own `ADIA` started a quest, which walk to their partner. Used once.
+    /// Not saved.
+    public var askers: Set<ReferenceKey> = []
+    /// The actors part way into or out of a seat in the last pass. Not saved.
+    public var changingSeats: Set<ReferenceKey> = []
+    /// The first actors of the scenes whose walk was refused. Not saved: after a load the
+    /// scene asks for the walk again.
+    public var refusedWalks: Set<ReferenceKey> = []
     public var lastPass: Double?
     /// The speakers a waiting conversation scene asked to meet their partner. Their
     /// scene has not begun, so the pass does not wait for it. Not saved.

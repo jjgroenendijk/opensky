@@ -106,8 +106,8 @@ extension StoryWorldAdapter {
         sceneLines.hasLoadedBody(actor)
     }
 
-    public func conversationPartnersMeet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
-        sceneCast.conversationPartnersMeet(speaker, partner)
+    public var conversationPairs: any SceneConversationPairs {
+        frames.conversationPairs
     }
 
     public func sceneSpeakerFacesPlayer(_ speaker: ReferenceKey) -> Bool {
@@ -161,6 +161,7 @@ extension StoryWorldAdapter {
 
     public func sceneActorStatus(_ actor: ReferenceKey) -> SceneActorStatus {
         var status = sceneCast.sceneActorStatus(actor)
+            .union(frames.conversationPairs.fitness(of: actor))
         if sceneLines.isFarFromPlayer(actor) {
             status.insert(.farFromPlayer)
         }

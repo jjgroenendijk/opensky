@@ -36,6 +36,11 @@ nonisolated public struct SceneActorStatus: OptionSet, Equatable, Sendable {
     public static let disabled = SceneActorStatus(rawValue: 0x100)
     /// The alias holds a reference that is no actor, so it runs no package.
     public static let notAnActor = SceneActorStatus(rawValue: 0x200)
+    /// Its countdown with the player runs, also while it greets the player.
+    public static let countsDown = SceneActorStatus(rawValue: 0x400)
+    /// Paralysed, knocked down, or unconscious.
+    public static let helpless = SceneActorStatus(rawValue: 0x800)
+    public static let asleep = SceneActorStatus(rawValue: 0x1000)
 }
 
 @MainActor

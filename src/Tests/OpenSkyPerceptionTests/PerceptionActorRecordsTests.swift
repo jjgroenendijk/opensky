@@ -36,7 +36,9 @@ struct PerceptionActorRecordsTests {
         #expect(runtime.askedActorPairs == [DetectionPairKey(observer: watcher, target: other)])
         advance(seconds: 0.5)
         #expect(runtime.detects(other, by: watcher))
-        #expect(runtime.askedActorPairs.isEmpty)
+        #expect(runtime.notices(other, by: watcher))
+        #expect(!runtime.notices(watcher, by: other), "no record of that pair")
+        #expect(runtime.askedActorPairs == [DetectionPairKey(observer: other, target: watcher)])
     }
 
     @Test func aRecordOlderThanTwoSecondsAnswersNothing() {

@@ -104,7 +104,7 @@ protocol SessionPortSet:
     RuntimeStateReferenceMotionHost, RuntimeStateInventoryFactsHost, StoryAmbientTalkHost,
     StoryScriptedSayHost, StorySocialActsHost, StorySocialSearchHost, StorySceneLinesHost,
     StorySceneCastHost, StorySceneFacingHost,
-    StoryPlayerDetectionHost,
+    StoryPlayerDetectionHost, StoryConversationPairHost,
     MenuWorldActorResetHost, MenuWorldSettingsApplyHost,
     MenuWorldSkillsRaceHost, MenuWorldRaceGearHost, MenuWorldNewGameHost, MenuWorldScriptMenusHost,
     MenuWorldTeleportsHost, MenuScreensCraftingDeskHost, MenuScreensGuidesHost, MenuScreensRestHost,

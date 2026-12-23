@@ -6,6 +6,7 @@ import OpenSkyConditions
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyMenusInterface
+import OpenSkyPhysics
 import OpenSkyQuests
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
@@ -67,13 +68,16 @@ struct StoryWorldTests {
         let social = FakeSocialEventPort()
         social.tickResult = [
             .hold(Self.actor), .walk(Self.killer, to: SIMD3(1, 2, 3)),
+            .backOff(Self.killer, to: SIMD3(4, 5, 6)),
             .look(Self.actor, at: Self.killer), .stopWalking(Self.killer), .release(Self.actor)
         ]
         host.fakeStoryManager.social = social
         host.fakeAiWorld.movePackageActorResult = .started
         adapter.socialActs.tick()
-        #expect(host.fakePackages.holdCommandedCalls == [Self.actor, Self.killer])
-        #expect(host.fakeAiWorld.movePackageActorCalls.map(\.actor) == [Self.killer])
+        #expect(host.fakePackages.holdCommandedCalls == [Self.actor, Self.killer, Self.killer])
+        let moves = host.fakeAiWorld.movePackageActorCalls
+        #expect(moves.map(\.actor) == [Self.killer, Self.killer])
+        #expect(moves.map(\.gait) == [.walk, .walk], "an actor with no preferred speed walks")
         #expect(host.fakeAiWorld.stopPackageActorCalls == [Self.killer])
         #expect(host.fakePackages.releaseCommandedCalls == [Self.killer, Self.actor])
         #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.actor])
@@ -201,6 +205,11 @@ struct StoryWorldTests {
         #expect(adapter.socialWorlds.socialDetects(one, other))
         #expect(runtime.detectsCalls.map(\.target) == [Self.killer, Self.killer])
         #expect(runtime.detectsCalls.map(\.observer) == [Self.actor, Self.actor])
+        #expect(!adapter.socialWorlds.socialNotices(one, other))
+        runtime.noticesResult = true
+        #expect(adapter.socialWorlds.socialNotices(one, other))
+        host.fakePerception.runtime = nil
+        #expect(adapter.socialWorlds.socialNotices(one, other))
     }
 
     @Test func theSocialFrameListsActorsAndTheirScenes() throws {

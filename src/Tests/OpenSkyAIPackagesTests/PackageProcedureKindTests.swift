@@ -214,6 +214,24 @@ struct PackageProcedureKindTests {
             == [.act(.talk(to: .player))])
     }
 
+    /// A place of the package replaces the 128 units around the player.
+    @Test func aTalkerStopsAtItsPlaceOr128UnitsFromThePlayer() {
+        func answer(at x: Float, place: PackagePlace?) -> [PackageProcedureCommand] {
+            var machine = Self.machine(.dialogueActivate) {
+                $0.targets = [.player]
+                $0.watched = .player
+                $0.approach = place
+            }
+            _ = machine.start()
+            return machine.handle(.sensed(.init(actor: SIMD3(x, 0, 0), watched: .zero)))
+        }
+        #expect(answer(at: 129, place: nil) == [.move(to: .zero)])
+        #expect(answer(at: 128, place: nil) == [.act(.talk(to: .player))])
+        let far = PackagePlace(point: SIMD3(900, 0, 0), radius: 50)
+        #expect(answer(at: 0, place: far) == [.move(to: far.point)])
+        #expect(answer(at: 860, place: far) == [.act(.talk(to: .player))])
+    }
+
     @Test func everyCensusProcedureIsRunnable() {
         let names = [
             "UnlockDoors",

@@ -24,6 +24,9 @@ final class ScenePendingLines {
     var conversationGap: Double = 0
     /// The package each partner ran when its conversation scene began to wait for the walk.
     var partnerPackages: [FormID: [FormID?]] = [:]
+    /// The pair each conversation scene took, which its end frees even when the quest has
+    /// already emptied its aliases.
+    var pairs: [FormID: [ReferenceKey]] = [:]
     /// The lines whose speaker turns to the player, noted once in the trace.
     var turningLines: Set<ScenePackageOwner> = []
     /// The fragments each scene sent and still waits for.
@@ -67,6 +70,7 @@ final class ScenePendingLines {
         loopPauses = loopPauses.filter { $0.key.scene != scene }
         turningLines = turningLines.filter { $0.scene != scene }
         partnerPackages[scene] = nil
+        pairs[scene] = nil
         sentFragments[scene] = nil
         endReasons[scene] = nil
         statuses[scene] = nil
