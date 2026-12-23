@@ -89,9 +89,8 @@ A successful brew does these steps in this order:
 4. The ingredients are removed.
 5. The effects are learnt.
 
-A brew removes one item of each chosen ingredient. It does not choose a copy. Plain copies go first:
-they have no extra data, so they are not stolen and have no owner. A copy with extra data, such as a
-stolen one, goes only when no plain copy is left.
+A brew removes one item of each chosen ingredient. It takes plain copies before stolen ones, by the
+same rule as [every other recipe](crafting.md#which-copies-are-used-up).
 
 ## Learning effects
 

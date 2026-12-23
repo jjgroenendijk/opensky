@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Local map
-description: The local map's title, camera, zoom, and north, its grey look, and its fog of war.
+description: The local map's title, camera, zoom, and north, its grey look, its door markers and how one is selected, and its fog of war.
 tags: [engine, ui, menu, map]
 ---
 
@@ -69,7 +69,7 @@ dimensions (`WRLD DATA` 0x40) the land is left out.
 | `fMapLocalMouseZoomSpeed`, `fMapLocalGamepadZoomSpeed` | 0.1, 0.03 | Zoom per wheel event, and per frame of a full trigger |
 | `fMapLocalMousePanSpeed`, `fMapLocalGamepadPanSpeed` | 20, 100 | Pan speed |
 | `fMapLocalCursorPanSpeed` | 2000 | Pan speed at the screen edge |
-| `fMapLocalMarkerSelectionDist` | 0.03 | Marker selection distance, a share of the view |
+| `fMapLocalMarkerSelectionDist` | 0.03 | Limit on the squared distance to the cursor ([selecting a marker](#selecting-a-marker)) |
 
 The game draws the local map live, each frame it shows, in three passes into an offscreen
 image: the scene, the fog, and a local map image pass. That pass makes the look:
@@ -143,6 +143,26 @@ none itself.
   reference's place, and it turns with the reference.
 - A door inside the square gets no marker. The heights of the door and the plane do not count.
 - Only enabled references in interiors count.
+
+## Selecting a marker
+
+The local map shows doors, quest targets, and the custom destination. It shows no location markers.
+
+The cursor selects the nearest marker within reach, while it is inside the map's rectangle. The
+places of the cursor and the marker are shares from 0 to 1: x of the rectangle's width, and y of its
+height.
+
+`dx² + dy² < 0.03`
+
+The limit 0.03 counts for the squared distance, so the reach is √0.03, about 0.173. That is 17.3 %
+of the width sideways and 17.3 % of the height up or down, an ellipse on the screen. For a quest
+target outside the view, its place at the edge counts.
+
+Example: the rectangle is 1000 by 562 pixels. A marker 170 pixels to the side of the cursor is
+selected. A marker 100 pixels above it is not, because the reach there is about 97 pixels.
+
+The selection only shows the marker's label. A press on a marker or on empty ground does nothing: no
+fast travel, no message, and no custom marker. A held press inside the rectangle drags the map.
 
 ## Fog
 

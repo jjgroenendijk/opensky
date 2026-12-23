@@ -43,6 +43,24 @@ bench with no skill reports nothing.
 
 Example: 24 items of value 1 give `25 + 3 x 24^0.65 = 48.7`.
 
+## Which copies are used up
+
+A recipe asks for an item and a number, and names no copy. This holds for every station, such as the
+forge, the smelter, and the tanning rack, for the parts of a temper, and for an
+[alchemy](alchemy.md) brew.
+
+1. Plain copies go first. A plain copy has no extra data, so it is not stolen and has no owner.
+2. Copies with extra data, such as a stolen mark, go only when the plain ones are used up. Among
+   them, the first stack in the item's list goes first.
+3. A copy the player wears is skipped when enough other copies are left.
+
+The made item is clean and has no owner, also when stolen parts were used.
+
+The arcane enchanter is different: it removes the copy that the player chose.
+
+Example: the player has 3 clean and 2 stolen iron ingots. A recipe with 4 ingots uses the 3 clean
+ones and 1 stolen one.
+
 ## Tempering
 
 A sharpening wheel or an armor table (bench types smithing weapon and smithing armor) improves

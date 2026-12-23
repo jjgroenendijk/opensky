@@ -237,7 +237,12 @@ The world map's `[MapMenu]` settings, with their defaults:
 | `fWorldMapFocalDepth` | 45000 | Focal depth |
 | `sMapWorldDefaultWorldSpace` | Tamriel | The fallback worldspace above |
 
-The map selects the visible marker nearest its center, like the game's cursor.
+### Selecting a marker
+
+The cursor selects the nearest marker within reach. The places of both are shares from 0 to 1 of the
+whole screen's width and height. A marker is within reach when `dx² + dy²` is less than 0.003, so
+the reach is about 0.055 of the width and of the height. The local map has [its own
+limit](local-map.md#selecting-a-marker).
 
 ## Quest targets
 
@@ -332,6 +337,6 @@ and y run from 0 to 1 over the stage. Then it calls `RefreshMarkers()` and
 `SetSelectedMarker(index)`. The icon type is the marker's `TNAM` value: the movie's
 `IconTypes` list has the same 67 names in the same order as the xEdit table.
 
-The movie calls `MarkerClick(index)` when a marker is pressed, which travels there or, on
-the custom marker, asks to move or remove it, and
-`ToggleMapCallback`, `OpenJournalCallback`, and `CurrentLocationCallback` for its buttons.
+The movie calls `MarkerClick(index)` when a marker is pressed. On the world map this travels there
+or, on the custom marker, asks to move or remove it. On the local map the game ignores it. The movie
+calls `ToggleMapCallback`, `OpenJournalCallback`, and `CurrentLocationCallback` for its buttons.

@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Perk sky
-description: The 3D star field behind the skills menu - the dome, each skill's stars and lines, and the camera - and the game's numbers for it.
+description: The 3D star field behind the skills menu - the dome, each skill's stars and lines, the camera, and how the next skill or star is chosen - and the game's numbers for it.
 tags: [engine, menus, progression, perks, nif]
 ---
 
@@ -103,9 +103,12 @@ only the open one.
 The camera's up direction is always world +Z, so there is no roll. The field of view is
 `fStatsCameraFOV`, used as the vertical angle.
 
-- **Opening and closing:** the camera follows the `CameraPosition` node. A clock gives the fraction
-  through `CameraIntro`. The movie also has a `StartCameraAnimation` that would drive it through
-  `MoveCamera`, but nothing calls it.
+- **Opening and closing:** the camera takes the place of the `CameraPosition` node in each frame.
+  The opening starts when the three sky meshes are loaded. The game's own clock then runs
+  `CameraIntro`, and the opening ends at the last key of that sequence.
+- The movie's two `MoveCamera` calls do not drive the opening. Nothing calls the movie's
+  `StartCameraAnimation`, which leads to both. A `MoveCamera` call only sets the fraction of a glide
+  between two places, and the node's place is written over it in each frame of the opening.
 - **On the ring:** after the opening, the camera glides in 300 ms to (0, 0, 0) and stays there. It
   looks at the world place of the selected skill's `Point<n>` anchor plus `fStatsSkillsLookAt`,
   added in world axes. That is about 2.8 degrees up.
@@ -140,6 +143,9 @@ stateDiagram-v2
     Held --> Released: key up
     Released --> Held: a direction key / new ramp from the present speed
     Released --> Still: speed below 0.01 radians a second
+    Still --> Tree: Accept or up
+    Held --> Tree: Accept or up / speed becomes 0
+    Released --> Tree: Accept or up / speed becomes 0
 ```
 
 **Held.** The speed is `start + (target − start) × sin(π/2 × t / 2 s)`. The start is the present
@@ -161,6 +167,57 @@ anchor, both while the key is held and after the release.
 
 Example: the ring turns at full speed one way, and the player presses the other way. It stands still
 after about 0.67 s, and is at full speed the other way after 2 s.
+
+### Opening a tree
+
+Accept, up, or stick up opens the tree of the selected skill at once, also while the ring turns.
+Past the half-way point that is already the next skill. The ring does not turn on to the anchor
+first. The camera glides from its present direction to the star, in the normal 1000 ms.
+
+Accept is ignored during the opening, during the 300 ms glide after it, and during the 1000 ms glide
+from a tree back to the ring.
+
+On entering a tree, the star nearest the ring's centre is selected. This is normally the bottom
+star.
+
+## The next star in a tree
+
+A direction key picks the next star by its place on the screen. The perk's column and row only
+decide where the star stands. Right, left, up, and down are the camera's own directions. A higher
+column stands further left, so left goes towards higher columns.
+
+The stars of the open tree are projected straight onto a flat plane at right angles to the camera's
+view, without perspective. For each star except the selected one, take the line from the selected
+star to it. The game uses the length of this line, and its angle from the key's direction:
+
+1. A star at 45 degrees or more is never chosen.
+2. Stars under 25 degrees win over all others. Among them, a star joined to the selected one by a
+   perk line wins over one that is not joined. The line may run either way. Then the nearest star
+   wins.
+3. When no star is under 25 degrees, the smallest angle wins. Lines and distance do not count here.
+
+In rare cases the order of the stars changes the result: a joined first star counts as "a joined
+star was found" even when its angle is from 25 to 45 degrees.
+
+Example: the selected star has two stars above it. One is joined, 20 degrees to the left, 25 units
+away. The other is not joined, straight above, 15 units away. Up selects the joined one.
+
+When the open tree has no star to choose, the game tries the same rule on one neighbour tree: the
+next skill on the ring for right, and the previous skill for left, up, and down.
+
+```mermaid
+flowchart TD
+    K[Direction key] --> A{A star fits in the open tree?}
+    A -- yes --> S[Select it]
+    A -- no --> B{A star fits in the neighbour tree?}
+    B -- yes --> N[Open that skill and select the star]
+    B -- no --> D{Down?}
+    D -- yes --> R[Back to the ring]
+    D -- no --> X[Nothing happens]
+```
+
+One press gives one step. The key or the stick must return to rest before the next step. A step is
+accepted while the camera still glides between two stars.
 
 ## Where the numbers come from
 
