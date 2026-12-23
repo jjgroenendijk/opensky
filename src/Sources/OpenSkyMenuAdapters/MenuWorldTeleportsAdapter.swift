@@ -29,6 +29,7 @@ import simd
 @MainActor
 public protocol MenuWorldTeleportsHost: AnyObject, SendableMetatype {
     var agentWorld: any AgentWorldPort { get }
+    var furniture: any FurniturePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var hud: any HUDPort { get }
     var loadingScreens: any LoadingScreenPort { get }
@@ -115,13 +116,14 @@ extension MenuWorldTeleportsAdapter {
     /// `MoveTo` on the player: the call only stores the place. Without a `heading` the
     /// player keeps the present one.
     func movePlayerNextFrame(
-        to feet: SIMD3<Float>, in cell: CellSceneLocation, worldspace: String?, heading: Float?
+        to target: ReferenceKey?, at feet: SIMD3<Float>, in cell: CellSceneLocation,
+        worldspace: String?, heading: Float?
     ) {
         let yaw = heading.map { CombatActorObservation.heading(fromYaw: $0) }
             ?? game.gameSession?.freeFlyCamera.yaw ?? 0
-        state.scriptMove = (
-            SavePlayerPlace(cell: cell, feet: feet, yaw: yaw, worldspace: worldspace),
-            game.simulationClock.frame
+        state.scriptMove = ScriptMove(
+            place: SavePlayerPlace(cell: cell, feet: feet, yaw: yaw, worldspace: worldspace),
+            target: target, frame: game.simulationClock.frame
         )
         installStartTicker()
     }
@@ -135,6 +137,17 @@ extension MenuWorldTeleportsAdapter {
         state.coverNextTeleport = !isShort
         movePlayer(openingRaceMenu: false) { [game] () throws(AgentFailure) in
             try game.agentWorld.moveJob(to: move.place, isShort: isShort)
+        }
+        state.arrivalFurniture = state.newGameTeleport == nil ? nil : move.target
+    }
+
+    /// A target that is no loaded furniture with a free place leaves the player standing
+    /// (docs/skyrim/scripting/papyrus-moveto.md#the-player).
+    private func seatArrivedPlayer() {
+        guard let target = state.arrivalFurniture else { return }
+        state.arrivalFurniture = nil
+        if case let .failure(refusal) = game.furniture.use(target, by: .player, instantly: true) {
+            MenusLog.logger.info("[INFO] MoveTo seats nobody: \(refusal.rawValue)")
         }
     }
 
@@ -166,6 +179,7 @@ extension MenuWorldTeleportsAdapter {
         let steps = state.arrivalSteps
         state.arrivalSteps = []
         steps.forEach(run)
+        seatArrivedPlayer()
         openRaceMenuIfAsked()
     }
 
@@ -214,6 +228,7 @@ extension MenuWorldTeleportsAdapter {
         state.newGameTeleport = nil
         if case let .failure(error) = result {
             game.hud.showNotification("Move: \(error.message)")
+            state.arrivalFurniture = nil
         } else if state.teleportCovered {
             // The move ends once the player's own cell is in. The cover stays until the
             // near grid and its distant ring are in too, as at a session start.

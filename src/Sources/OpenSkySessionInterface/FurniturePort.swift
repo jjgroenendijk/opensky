@@ -26,12 +26,18 @@ public protocol FurniturePort: AnyObject {
     @discardableResult func sit(_ actor: ReferenceKey, in seat: PackageSeat) -> FurnitureOccupancy?
     var sittingRotation: Float { get }
     @discardableResult func stand(_ actor: ReferenceKey) -> Bool
-    func use(_ furniture: ReferenceKey, by actor: ReferenceKey)
+    func use(_ furniture: ReferenceKey, by actor: ReferenceKey, instantly: Bool)
         -> Result<FurnitureOccupancy, FurnitureUseRefusal>
     @discardableResult func vacate(_ actor: ReferenceKey) -> FurnitureOccupancy?
 }
 
 extension FurniturePort {
+    public func use(
+        _ furniture: ReferenceKey, by actor: ReferenceKey
+    ) -> Result<FurnitureOccupancy, FurnitureUseRefusal> {
+        use(furniture, by: actor, instantly: false)
+    }
+
     /// Whether actors other than the player sit at or walk to every place of the furniture.
     public func isFull(_ furniture: ReferenceKey, seats: [FurnitureSeat]) -> Bool {
         let taken = ledger.holders(of: furniture).values.count { $0 != .player }

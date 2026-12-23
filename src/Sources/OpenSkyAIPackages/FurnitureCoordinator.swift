@@ -75,9 +75,10 @@ public final class FurnitureCoordinator {
         ) { world.furnitureActorHasKeyword(actor, $0) }
     }
 
-    /// The player's activation, or a debug command: the nearest free seat, then sit.
+    /// The player's activation, or a debug command: the nearest free seat, then sit. An
+    /// `instantly` seated actor skips the walk and the entry clip.
     public func use(
-        _ furniture: ReferenceKey, by actor: ReferenceKey
+        _ furniture: ReferenceKey, by actor: ReferenceKey, instantly: Bool = false
     ) -> Result<FurnitureOccupancy, FurnitureUseRefusal> {
         guard isEnabled else { return .failure(.disabled) }
         guard occupancies[actor] == nil else { return .failure(.alreadySeated) }
@@ -91,7 +92,7 @@ public final class FurnitureCoordinator {
         }
         guard
             let seat = reserve(in: furniture, for: actor, animation: nil),
-            let occupancy = sit(actor, in: seat)
+            let occupancy = sit(actor, in: seat, instantly: instantly)
         else { return .failure(.noFreeSeat) }
         return .success(occupancy)
     }
@@ -99,6 +100,12 @@ public final class FurnitureCoordinator {
     /// Sits the actor in a seat it reserved. Nil, and the seat freed, while the switch is off.
     @discardableResult
     public func sit(_ actor: ReferenceKey, in seat: PackageSeat) -> FurnitureOccupancy? {
+        sit(actor, in: seat, instantly: false)
+    }
+
+    private func sit(
+        _ actor: ReferenceKey, in seat: PackageSeat, instantly: Bool
+    ) -> FurnitureOccupancy? {
         guard isEnabled else {
             ledger.release(seat, by: actor)
             return nil
@@ -109,11 +116,15 @@ public final class FurnitureCoordinator {
             ledger.hold(seat, by: actor)
         }
         let approach = world?.furnitureActorPosition(actor) ?? seat.seat.position
-        let occupancy = FurnitureOccupancy(seat: seat, entry: seat.seat.entry(from: approach))
+        let occupancy = FurnitureOccupancy(
+            seat: seat, entry: seat.seat.entry(from: approach), isInstant: instantly
+        )
         occupancies[actor] = occupancy
         displaced[actor] = nil
         exits[actor] = nil
         world?.placeSeated(actor, in: occupancy)
+        // The world frees the seat again when an instant entry finds no idle.
+        guard occupancies[actor] == occupancy else { return nil }
         if actor == .player {
             turnPlayerView(occupancy)
         }

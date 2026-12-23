@@ -6,6 +6,7 @@ import OpenSkyAgentControl
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMenuAdapters
 import OpenSkyRenderCore
 import OpenSkySaveInterface
@@ -39,13 +40,17 @@ struct MenuScriptMoveTests {
         host.gameSession = session
     }
 
-    private func place(at location: CellSceneLocation?, worldspace: String?, heading: Float = 0) {
+    private func place(
+        at location: CellSceneLocation?, worldspace: String?, heading: Float = 0,
+        isEnabled: Bool = true
+    ) {
         guard let entry = attempt({ try FakeRuntimeStateWorld.referenceEntry(objectID: 0x500) })
         else { return }
         var state = ReferenceState(baseline: entry)
         state.transform = ReferenceTransformOverride(
             position: Self.feet, rotation: SIMD3(0.5, 0.5, heading), scale: 1
         )
+        state.enableState = isEnabled ? .enabled : .disabled
         bridge.placementResult = ReferencePlacement(
             state: state, location: location, worldspace: worldspace
         )
@@ -123,5 +128,49 @@ struct MenuScriptMoveTests {
         steps(.zero)
         #expect(moves.isEmpty)
         #expect(host.fakeHud.showNotificationCalls.count == 1)
+    }
+
+    /// The player is put into furniture as soon as the move ends, with no walk-in.
+    @Test(arguments: [true, false])
+    func aMoveToFurnitureSeatsThePlayerUnlessItIsDisabled(isEnabled: Bool) {
+        place(
+            at: .exterior(CellCoordinate(x: 0, y: 0)), worldspace: "Tamriel", isEnabled: isEnabled
+        )
+        host.fakeFurniture.useResult = .failure(.noFreeSeat)
+        arrive()
+        #expect(host.fakeFurniture.useCalls.map(\.furniture)
+            == (isEnabled ? [Self.target] : []))
+        #expect(host.fakeFurniture.useCalls.allSatisfy { $0.instantly })
+    }
+
+    @Test func aMoveThatFailsSeatsNobody() {
+        place(at: .exterior(CellCoordinate(x: 0, y: 0)), worldspace: "Tamriel")
+        arrive(.failure(AgentFailure(.invalidArgument, "no cell")))
+        #expect(host.fakeFurniture.useCalls.isEmpty)
+    }
+
+    /// An item in a container has no place of its own, so the player goes to the container.
+    @Test func anItemInAContainerSendsThePlayerToTheContainer() throws {
+        let chest = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x501)
+        let inventory = FakeInventoryRuntimePort()
+        inventory.holderResult = InventoryHolder(key: chest, owner: .generated, cell: nil)
+        let items = FakeWorldItemRuntimePort()
+        items.inventory = inventory
+        host.fakeInventory.runtime = items
+        place(at: .exterior(CellCoordinate(x: 0, y: 0)), worldspace: "Tamriel")
+        menus.movePlayer(to: Self.target, offset: .zero, matchesRotation: true)
+        #expect(inventory.holderCalls == [Self.target])
+        #expect(bridge.placementCalls == [chest])
+    }
+
+    private func arrive(_ result: Result<AgentJSON, AgentFailure> = .success(.null)) {
+        let job = FakeAgentTeleportJobPort()
+        job.waitValue = AgentWait { _ in .done(result) }
+        host.fakeAgentWorld.moveJobError = nil
+        host.fakeAgentWorld.moveJobResult = job
+        menus.movePlayer(to: Self.target, offset: .zero, matchesRotation: true)
+        host.fakeSimulationClock.frame = 1
+        steps(Self.feet)
+        steps(Self.feet)
     }
 }

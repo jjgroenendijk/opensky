@@ -80,6 +80,16 @@ extension AISeatingAdapter {
         /// player's own activation already did; the frame step keeps the player seated.
         public func placeSeated(_ actor: ReferenceKey, in occupancy: FurnitureOccupancy) {
             let seat = occupancy.seat
+            let use = FurnitureUse(
+                sitState: .readyToSit,
+                animationType: UInt32(seat.seat.animationType),
+                entry: UInt32(occupancy.entry) << 16,
+                furniture: seat.furniture
+            )
+            if occupancy.isInstant, !game.idleWorld.idles.enterFurnitureInstantly(actor, use: use) {
+                game.furniture.vacate(actor)
+                return
+            }
             if actor == .player, let gameSession = game.gameSession {
                 seatPlayer(at: seat.seat.seatedPose, gameSession: gameSession)
             } else if actor != .player {
@@ -89,12 +99,9 @@ extension AISeatingAdapter {
                 game.scripts.bridge?.activate(seat.furniture, by: actor, togglesOpen: false)
             }
             owner.holdAssociatedSpell(of: seat.seat, on: actor, while: true)
-            game.idleWorld.idles.enterFurniture(actor, use: FurnitureUse(
-                sitState: .readyToSit,
-                animationType: UInt32(seat.seat.animationType),
-                entry: UInt32(occupancy.entry) << 16,
-                furniture: seat.furniture
-            ))
+            if !occupancy.isInstant {
+                game.idleWorld.idles.enterFurniture(actor, use: use)
+            }
             game.scripts.runtime?.queueFurnitureEvent(
                 sitting: true, actor: actor, furniture: seat.furniture
             )

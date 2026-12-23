@@ -162,6 +162,19 @@ struct AIAdapterPartsTests {
         ])
     }
 
+    /// An instant entry plays the instant idle. Without one the actor leaves the furniture.
+    @Test(arguments: [true, false])
+    func anInstantEntryPlaysNoEntryClip(hasIdle: Bool) {
+        let idles = FakeIdlePort()
+        idles.enterFurnitureInstantlyResult = hasIdle
+        host.fakeIdleWorld.idles = idles
+        let occupancy = FurnitureOccupancy(seat: Self.seat, entry: 1, isInstant: true)
+        adapter.furnitureWorlds.placeSeated(Self.actor, in: occupancy)
+        #expect(idles.enterFurnitureCalls.isEmpty)
+        #expect(host.fakeFurniture.vacateCalls == (hasIdle ? [] : [Self.actor]))
+        #expect(host.fakeStreamer.actors.restActorCalls.count == (hasIdle ? 1 : 0))
+    }
+
     @Test func withoutScriptsAPackageNamesNoPlaceOrReference() {
         let location = Package.Location(rawKind: 0, value: 0x700, radius: 0)
         let target = Package.Target(rawKind: 0, value: 0x701, countOrDistance: 0)

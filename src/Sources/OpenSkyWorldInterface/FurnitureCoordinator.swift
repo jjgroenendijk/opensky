@@ -7,10 +7,14 @@ nonisolated public struct FurnitureOccupancy: Equatable, Sendable {
     public let seat: PackageSeat
     /// The side the actor came in by: 1 front, 2 behind, 4 right, 8 left, 16 up.
     public let entry: UInt16
+    /// The actor was put on the seat, with no walk and no entry clip
+    /// (docs/skyrim/world/furniture-instant-entry.md).
+    public let isInstant: Bool
 
-    public init(seat: PackageSeat, entry: UInt16) {
+    public init(seat: PackageSeat, entry: UInt16, isInstant: Bool = false) {
         self.seat = seat
         self.entry = entry
+        self.isInstant = isInstant
     }
 }
 

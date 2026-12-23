@@ -15,6 +15,8 @@ public final class FakeInventoryRuntimePort: InventoryRuntimePort {
     public var actingCalls: [ActingCall] = []
     public var countCalls: [(item: FormID, holder: InventoryHolder)] = []
     public var countResult: Int32 = 0
+    public var holderCalls: [ReferenceKey] = []
+    public var holderResult: InventoryHolder?
     public var goldCountCalls: [InventoryHolder] = []
     public var goldCountResult: Int32 = 0
     public var goldFormIDValue: FormID?
@@ -159,6 +161,11 @@ extension FakeInventoryRuntimePort {
     public func count(of item: FormID, in holder: InventoryHolder) -> Int32 {
         countCalls.append((item: item, holder: holder))
         return countResult
+    }
+
+    public func holder(of reference: ReferenceKey) -> InventoryHolder? {
+        holderCalls.append(reference)
+        return holderResult
     }
 
     public func goldCount(of holder: InventoryHolder) -> Int32 {

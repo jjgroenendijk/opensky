@@ -17,6 +17,8 @@ public protocol InventoryRuntimePort: InventoryAccess, Sendable {
         _ body: () throws -> Result
     ) rethrows -> Result
     func count(of item: FormID, in holder: InventoryHolder) -> Int32
+    /// Whoever holds what was `reference`, resident or not.
+    func holder(of reference: ReferenceKey) -> InventoryHolder?
     func goldCount(of holder: InventoryHolder) -> Int32
     var goldFormID: FormID { get }
     func hasRuntimeInventory(_ holder: InventoryHolder) -> Bool
