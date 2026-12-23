@@ -382,10 +382,10 @@ public final class PackageCoordinator {
         step(rider, with: atMarker ? .arrivedAtIdleMarker : event, leaf: mover)
     }
 
-    /// Runs the end fragment once for each time the package ended since `before`.
-    func reportEnds(of actor: ReferenceKey, since before: Int) {
+    /// Runs the end fragment when the package ended just now.
+    func reportEnd(of actor: ReferenceKey, endedBefore: Bool) {
         guard
-            let execution = executions[actor], execution.ends > before,
+            !endedBefore, let execution = executions[actor], execution.isDone,
             let package = attempt({ try store?.resolve(execution.package).package })
         else { return }
         world?.reportProcedure(.end, actor: actor, package: package)

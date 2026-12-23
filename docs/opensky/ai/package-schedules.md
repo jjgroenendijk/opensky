@@ -118,15 +118,17 @@ seeded generator as conditions.
 
 OpenSky rebuilds the tree from the flat list and runs it.
 
-A repeating tree can restart in the same frame when its act ends at once, such as a
-LockDoors that the world finishes in one call. Each restart reaches the next act, so the
-tree would never give the frame back. OpenSky lets one actor go 20 steps deep in one call, the
-game's limit per update ([Travel arrival](#travel-arrival)).
-A result that comes back deeper waits, and it reaches its procedure on the actor's next tick.
+The next step of a Sequence and each repeat start on the actor's next update, and only a Find goes
+on at once. The package ends at the first success of a step with `FNAM`, and its tree runs on ([when
+a package ends](../../skyrim/ai/package-schedules.md#when-a-package-ends)). A scene action waits for
+that end.
+
+An act that the world finishes at once feeds its result back in the same call. One actor goes at
+most 20 results deep in one call. A deeper result waits for the actor's next tick.
 
 Several procedures can run at once, but only one walks: the last one that asked for a move.
-A seated Sit counts as success when it has `FNAM`, so the vanilla `SitTarget` tree is
-done once the actor sits. It also counts when a later step of its Sequence waits on it:
+A seated Sit counts as success when it has `FNAM`, so the vanilla `SitTarget` package
+ends once the actor sits. It also counts when a later step of its Sequence waits on it:
 `dunCGAlduinPerchShoutTemplate` is Sequence[Sit, Shout], and the dragon shouts from the
 perch. Otherwise a Sit never ends ([Creation Kit wiki](https://ck.uesp.net/wiki/Sit_(Procedure))).
 

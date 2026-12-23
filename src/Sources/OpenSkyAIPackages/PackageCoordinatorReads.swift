@@ -56,7 +56,7 @@ extension ActorPackageRuntime {
         for actor in found.actors {
             let running = execution(actor)
             let warns = running?.isWarning == true
-                || (source(for: actor) == .situation(.guardWarn) && running?.runner.outcome == nil)
+                || (source(for: actor) == .situation(.guardWarn) && running?.runner.isOver != true)
             let situation = warns ? .guardWarn : found.situations[actor]
             setSituation(situation, actor: actor, clock: clock, context: context)
         }

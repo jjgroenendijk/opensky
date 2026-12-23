@@ -1,5 +1,5 @@
 // The procedure tree of an actor's current package: one a scene or a quest alias
-// gives it, or one its own schedule picked. A scene action is done when the tree is.
+// gives it, or one its own schedule picked. A scene action is done when the package ended.
 // See docs/skyrim/ai/package-schedules.md, "Scene packages".
 
 public import OpenSkyFormatsESM
@@ -49,15 +49,10 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
         runner.mover.flatMap { runner.running[$0]?.setup.isDirect } ?? false
     }
 
-    /// Package ends so far: completions, and laps of a repeatable patrol.
-    var ends: Int {
-        runner.completions + runner.laps
-    }
-
-    /// A repeatable patrol is done after its first lap, though it keeps walking: a scene
-    /// waits for the package to end, not for the actor to stop.
+    /// The package ended in this run, though its tree may run on. A scene waits for the
+    /// end of the package and not for the actor to stop.
     public var isDone: Bool {
-        runner.hasEnded || ends > 0
+        runner.packageEnded
     }
 
     static func values(of package: ResolvedPackage) -> [Int8: Package.DataValue] {

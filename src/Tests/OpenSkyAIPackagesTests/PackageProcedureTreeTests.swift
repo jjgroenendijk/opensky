@@ -12,8 +12,10 @@ import Testing
 
 /// Passes every condition but the marker one, and walks each leaf to its node index.
 @MainActor
-private struct FakeTreeHost: PackageTreeHost {
+struct FakeTreeHost: PackageTreeHost {
     static let failing: UInt16 = 999
+    /// How many things an Acquire wants.
+    var wanted = 1
 
     func passes(_ conditions: [Condition]) -> Bool {
         !conditions.contains { $0.functionIndex == Self.failing }
@@ -26,6 +28,7 @@ private struct FakeTreeHost: PackageTreeHost {
             kind: leaf.kind, center: .zero, destination: SIMD3(Float(leaf.node), 0, 0)
         )
         setup.selector = Package.Target(rawKind: 2, value: 10, countOrDistance: 0)
+        setup.activationCount = wanted
         let list = leaf.inputIndexes.first.flatMap(\.self)
         setup.finds = list.flatMap { objectLists[$0] } ?? []
         setup.targets = setup.finds.map(\.reference)
@@ -102,6 +105,7 @@ struct PackageProcedureTreeTests {
         }
     }
 
+    /// The next step starts in the next update.
     @Test func aSequenceRunsItsChildrenInOrder() throws {
         var runner = try Self.runner([
             Self.branch("Sequence", children: 2),
@@ -110,11 +114,13 @@ struct PackageProcedureTreeTests {
         ])
         var host = FakeTreeHost()
         #expect(runner.start(host: &host) == [.init(leaf: 1, command: .move(to: SIMD3(1, 0, 0)))])
-        #expect(runner.handle(.arrived, leaf: 1, host: &host)
+        #expect(runner.handle(.arrived, leaf: 1, host: &host).isEmpty)
+        #expect(!runner.packageEnded)
+        #expect(runner.goOn(host: &host)
             == [.init(leaf: 2, command: .move(to: SIMD3(2, 0, 0)))])
         _ = runner.handle(.arrived, leaf: 2, host: &host)
         #expect(runner.outcome == .succeeded)
-        #expect(runner.completions == 1)
+        #expect(runner.packageEnded)
     }
 
     /// The shopkeeper template: walk to the shop, unlock its doors, then sandbox.
@@ -129,7 +135,8 @@ struct PackageProcedureTreeTests {
         ])
         var host = FakeTreeHost()
         _ = runner.start(host: &host)
-        let unlock = runner.handle(.arrived, leaf: 1, host: &host)
+        _ = runner.handle(.arrived, leaf: 1, host: &host)
+        let unlock = runner.goOn(host: &host)
         #expect(unlock.contains(.init(
             leaf: 2, command: .act(.setDoorsLocked(false, center: .zero, radius: 0))
         )))
@@ -185,9 +192,10 @@ struct PackageProcedureTreeTests {
         ])
         var host = FakeTreeHost()
         _ = runner.start(host: &host)
-        #expect(runner.handle(.arrived, leaf: 1, host: &host)
+        #expect(runner.handle(.arrived, leaf: 1, host: &host).isEmpty)
+        #expect(runner.goOn(host: &host)
             == [.init(leaf: 1, command: .move(to: SIMD3(1, 0, 0)))])
-        #expect(runner.completions == 1)
+        #expect(!runner.packageEnded)
         #expect(runner.outcome == nil)
     }
 
@@ -216,6 +224,7 @@ struct PackageProcedureTreeTests {
         var host = FakeTreeHost()
         _ = runner.start(host: &host)
         _ = runner.handle(.arrived, leaf: 1, host: &host)
+        _ = runner.goOn(host: &host)
         #expect(runner.running[1] == nil)
         #expect(runner.running[2] != nil)
 

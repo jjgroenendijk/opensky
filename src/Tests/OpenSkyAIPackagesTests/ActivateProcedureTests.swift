@@ -104,7 +104,9 @@ struct ActivateProcedureTests {
             .act(.activate(Self.rail))
         ])
         let after = runner.handle(.acted(.activated(count: 1)), leaf: 1, host: &host)
-        #expect(Self.commands(after) == walk)
+        #expect(after.isEmpty)
+        #expect(Self.commands(runner.goOn(host: &host)) == walk, "one use in each update")
+        #expect(!runner.packageEnded, "a repeat never ends the package")
         #expect(runner.outcome == nil)
     }
 
