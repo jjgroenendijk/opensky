@@ -40,6 +40,20 @@ struct PackageObjectTypeTests {
         } == [14, 15])
     }
 
+    /// Flora is a plant, and a tree only when it has an ingredient.
+    @Test func aTreeNeedsAnIngredient() {
+        #expect(Self.numbers { $0.recordType = "FLOR" } == [9])
+        #expect(Self.numbers { $0.recordType = "TREE" }.isEmpty)
+        #expect(Self.numbers { $0.recordType = "TREE"
+            $0.givesProduce = true
+        } == [9])
+    }
+
+    @Test func onlyItemsAreLookedForInHolders() {
+        #expect((0 ... 28).filter(PackageObjectType.isCarried)
+            == [2, 3, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 19, 20])
+    }
+
     @Test func zeroIsEverything() {
         #expect(PackageObjectType.matches(0, PackageObjectFacts()))
         #expect(Self.numbers { _ in }.isEmpty)

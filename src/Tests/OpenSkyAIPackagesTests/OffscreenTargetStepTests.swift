@@ -112,7 +112,7 @@ struct OffscreenTargetStepTests {
         var bench = Bench(
             .acquire, [Bench.target(0x701)], place: Bench.outside(50, near: .actor)
         )
-        bench.objectLists = [0: [Bench.thing]]
+        bench.objectLists = [0: [PackageFind(reference: Bench.thing)]]
         bench.start()
         #expect(bench.update() == nil)
         bench.world.offscreenTargets[Bench.thing] = OffscreenTarget(
@@ -126,7 +126,7 @@ struct OffscreenTargetStepTests {
         var named = Bench(.find, [nil, Bench.target(0x701)], place: Bench.outside(0, near: .other))
         named.start()
         #expect(named.update() == .success)
-        #expect(named.machine.found == [Bench.thing])
+        #expect(named.machine.found.map(\.reference) == [Bench.thing])
         var type = Bench(.find, [nil, Bench.target(15, kind: 2)])
         type.start()
         #expect(type.update() == nil)

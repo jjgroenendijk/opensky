@@ -80,11 +80,13 @@ unloaded leaves the place where it was last.
 | Sit | Move to a free seat of the target furniture, then sit; done when seated |
 | UseIdleMarker | Move to the marker, then finish; the idle marker plays as in sandbox |
 | Wait | Stay in place; with a time input, finish after it |
-| HoldPosition, KeepAnEyeOn, FlightGrab | Move to the place, then stay there |
+| HoldPosition | Nothing by itself. In a fight the actor keeps to the area of the place ([hold and watch](../../skyrim/ai/hold-and-watch-procedures.md)) |
+| KeepAnEyeOn | Watch the targets, follow one that goes out of sight, and end when all of them left the area ([hold and watch](../../skyrim/ai/hold-and-watch-procedures.md)) |
+| FlightGrab | Move to the target |
 | Guard | Hold the place; warn an intruder, then attack ([aggro radius](aggro-radius.md#the-guard-procedure)) |
 | LockDoors, UnlockDoors | Lock or unlock the load doors in the place that the actor owns |
-| Find | Look for matching references of the loaded cells in the place, but not inside containers or on actors; look again after 3 to 5 seconds |
-| Acquire | Walk to the item, pick it up; try the next item of the list when one fails |
+| Find | List what matches in the loaded cells of the place, in containers, on actors, and in its own inventory; look again after 3 to 5 seconds ([Find](../../skyrim/ai/find-procedure.md)) |
+| Acquire | Go through the list and take what the package allows, until the actor has the wanted number ([taking](../../skyrim/ai/find-procedure.md#taking-what-it-found)) |
 | Activate | Walk to the target, then activate it, as often as "Number to Activate" says ([activate procedure](activate-procedure.md)) |
 | Say | Speak one line of the topic, and finish when the line ends |
 | ForceGreet | Walk into its own place, wait for the player in the trigger place, open the conversation with the topic of the package |

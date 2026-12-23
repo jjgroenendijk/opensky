@@ -71,7 +71,8 @@ struct AIActsSensesTests {
     /// menu, though this menu does not open.
     @Test func withoutScriptsScriptedActsFail() {
         #expect(adapter.worlds.packageAction(.activate(Self.other), actor: Self.actor) == .failed)
-        #expect(adapter.worlds.packageAction(.pickUp(Self.other), actor: Self.actor) == .failed)
+        let take = PackageAction.take(PackageFind(reference: Self.other))
+        #expect(adapter.worlds.packageAction(take, actor: Self.actor) == .failed)
         #expect(adapter.worlds
             .packageAction(.say(topic: nil, to: nil), actor: Self.actor) == .failed)
         #expect(adapter

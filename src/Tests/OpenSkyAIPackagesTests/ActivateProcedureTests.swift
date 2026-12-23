@@ -23,7 +23,7 @@ private struct ActivateHost: PackageTreeHost {
     }
 
     func setup(
-        for leaf: PackageProcedureLeaf, objectLists _: [Int8: [ReferenceKey]]
+        for leaf: PackageProcedureLeaf, objectLists _: [Int8: [PackageFind]]
     ) -> PackageLeafSetup {
         var setup = PackageProcedureSetup(
             kind: leaf.kind, center: .zero, destination: SIMD3(100, 0, 0)

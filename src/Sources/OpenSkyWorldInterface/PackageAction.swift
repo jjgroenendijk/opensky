@@ -1,4 +1,3 @@
-public import OpenSkyFormatsESM
 import OpenSkyPhysics
 import simd
 
@@ -10,8 +9,8 @@ nonisolated public enum PackageActionResult: Equatable, Sendable {
     case failed
     /// It takes this many real seconds, such as a spoken line.
     case lasts(seconds: Float)
-    /// What a find found, nearest first.
-    case found([ReferenceKey])
+    /// What a find found, in the order of its list.
+    case found([PackageFind])
     /// Not yet, such as an actor still turning to its target: ask again after this long.
     case retry(afterSeconds: Float)
 

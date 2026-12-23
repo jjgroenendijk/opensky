@@ -56,12 +56,15 @@ extension AIPackageActsAdapter {
         switch action {
         case let .setDoorsLocked(locked, warns, _, _):
             doorLocks.setDoorsLocked(locked, warns: warns, owner: actor)
-        case let .find(selector, center, radius):
-            .found(finder.find(selector, for: actor, around: center, radius: radius))
+        case let .find(selector, center, radius, searchesOwnInventory):
+            .found(finder.find(
+                selector, for: actor, around: center, radius: radius,
+                searchesOwnInventory: searchesOwnInventory
+            ))
         case let .activate(target):
             activate(target, by: actor)
-        case let .pickUp(item):
-            pickUp(item, by: actor)
+        case let .take(find):
+            take(find, by: actor)
         case let .say(topic, target):
             say(topic, speaker: actor, to: target)
         case let .forceGreet(topic):
@@ -105,18 +108,32 @@ extension AIPackageActsAdapter {
         return .activated(count: max(1, Int(stack)))
     }
 
+    /// An item of a holder moves straight into the actor's inventory, with its whole count.
+    func take(_ find: PackageFind, by actor: ReferenceKey) -> PackageActionResult {
+        guard let item = find.item else { return pickUp(find.reference, by: actor) }
+        let items = game.inventory.scriptItems
+        guard
+            let count = items.scriptItemCount(item, in: find.reference), count > 0,
+            game.inventoryWorld.run(items.scriptRemoveItem(
+                item, count: count, from: find.reference, to: actor
+            ))
+        else { return .failed }
+        return .activated(count: Int(count))
+    }
+
     /// The item moves into the actor's inventory and leaves the world.
     public func pickUp(_ item: ReferenceKey, by actor: ReferenceKey) -> PackageActionResult {
         guard
             let bridge = game.scripts.bridge,
             let entry = game.streamer.referenceEntry(key: item),
-            let reference = entry.placedReference,
-            game.inventory.scriptItems.scriptAddItem(
-                reference.base, count: max(1, reference.itemCount ?? 1), to: actor
-            )
+            let reference = entry.placedReference
+        else { return .failed }
+        let count = max(1, reference.itemCount ?? 1)
+        guard
+            game.inventory.scriptItems.scriptAddItem(reference.base, count: count, to: actor)
         else { return .failed }
         _ = bridge.write(ReferenceDeletionState.deleted.erased, for: item)
-        return .done
+        return .activated(count: Int(count))
     }
 
     /// The graph events that draw and sheathe the weapon.

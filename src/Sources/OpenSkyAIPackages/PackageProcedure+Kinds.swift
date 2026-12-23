@@ -62,7 +62,7 @@ nonisolated extension PackageProcedureMachine {
             failWithoutPlace()
             return []
         }
-        if kind == .activate, activationsLeft <= 0 {
+        if kind == .activate || kind == .acquire, activationsLeft <= 0 {
             state = .complete
             return []
         }
@@ -87,6 +87,8 @@ nonisolated extension PackageProcedureMachine {
             return startSandbox()
         case .keepAnEyeOn:
             return startWatching()
+        case .acquire:
+            return acquire()
         case .wait, .holdPosition:
             state = .waiting
             timer = kind == .wait && setup.seconds > 0 ? setup.seconds : nil
@@ -137,7 +139,7 @@ nonisolated extension PackageProcedureMachine {
             return []
         case .sandbox:
             return arriveInSandbox()
-        case .act where kind == .activate:
+        case .act where kind == .activate || kind == .acquire:
             return arriveToActivate()
         case .act where kind == .useWeapon:
             return startBarrages()
@@ -203,11 +205,14 @@ nonisolated extension PackageProcedureMachine {
                 kind == .lockDoors, warns: !setup.skipsWarning, center: center, radius: radius
             )
         case .find:
-            return setup.selector.map { .find($0, center: center, radius: findRadius) }
+            return setup.selector.map {
+                .find(
+                    $0, center: center, radius: findRadius,
+                    searchesOwnInventory: setup.searchesOwnInventory
+                )
+            }
         case .activate:
             return target.map(PackageAction.activate)
-        case .acquire:
-            return target.map(PackageAction.pickUp)
         case .dialogueActivate:
             return target.map { .talk(to: $0) }
         case .say:

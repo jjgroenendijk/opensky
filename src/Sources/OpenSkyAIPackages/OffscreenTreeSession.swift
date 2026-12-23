@@ -38,13 +38,13 @@ struct OffscreenTreeSession: PackageTreeHost, PackageInputResolving {
     }
 
     func setup(
-        for leaf: PackageProcedureLeaf, objectLists: [Int8: [ReferenceKey]]
+        for leaf: PackageProcedureLeaf, objectLists: [Int8: [PackageFind]]
     ) -> PackageLeafSetup {
         inputs(of: leaf, objectLists: objectLists).build(resolver: self)
     }
 
     private func inputs(
-        of leaf: PackageProcedureLeaf, objectLists: [Int8: [ReferenceKey]]
+        of leaf: PackageProcedureLeaf, objectLists: [Int8: [PackageFind]]
     ) -> PackageProcedureInputs {
         PackageProcedureInputs(
             leaf: leaf, values: values, objectLists: objectLists, start: actor.place.point,
@@ -57,13 +57,13 @@ struct OffscreenTreeSession: PackageTreeHost, PackageInputResolving {
     /// The place a procedure works at, read again at each update. A package without a tree
     /// has no input indexes, and its first location counts.
     func place(
-        of leaf: PackageProcedureLeaf, objectLists: [Int8: [ReferenceKey]]
+        of leaf: PackageProcedureLeaf, objectLists: [Int8: [PackageFind]]
     ) -> OffscreenPlace? {
         guard let location = location(of: leaf) else { return nil }
         guard location.kind == .dataInput else { return offscreenPlace(of: location) }
         guard let index = Int8(exactly: location.value) else { return nil }
         let reference: ReferenceKey? = if let list = objectLists[index] {
-            list.first
+            list.first?.reference
         } else if case let .target(target)? = values[index] {
             self.reference(of: target)
         } else {

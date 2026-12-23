@@ -23,7 +23,7 @@ struct OffscreenBench {
     let world = FakePackageWorld()
     var here = Self.outside(0)
     var walk: OffscreenWalk?
-    var objectLists: [Int8: [ReferenceKey]] = [:]
+    var objectLists: [Int8: [PackageFind]] = [:]
     private(set) var machine: PackageProcedureMachine
     let leaf: PackageProcedureLeaf
     let values: [Int8: Package.DataValue]
@@ -82,7 +82,7 @@ struct OffscreenBench {
 
     /// Tests the conditions of a branch at 09:00.
     func passes(_ conditions: [Condition]) -> Bool {
-        var session = self.session
+        var session = session
         session.context.functions = .standard
         return session.passes(conditions)
     }

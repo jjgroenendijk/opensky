@@ -4,7 +4,7 @@
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import simd
 
 /// The Shout procedure's two bool parameters; a missing one is false.
@@ -25,11 +25,13 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     /// LockDoors and UnlockDoors: the doors the actor owns in the place. No walk. With
     /// `warns`, a stranger in the cell is sent out before the doors lock.
     case setDoorsLocked(Bool, warns: Bool = true, center: SIMD3<Float>, radius: Float)
-    /// Find: the references in the place that match the selector.
-    case find(Package.Target, center: SIMD3<Float>, radius: Float)
+    /// Find: what matches the selector in the place, and in the actor's own inventory.
+    case find(
+        Package.Target, center: SIMD3<Float>, radius: Float, searchesOwnInventory: Bool = true
+    )
     case activate(ReferenceKey)
-    /// Acquire: the actor picks the item up.
-    case pickUp(ReferenceKey)
+    /// Acquire: the actor picks the thing up, or takes the whole count out of its holder.
+    case take(PackageFind)
     /// Say: one line of the topic, spoken to the target.
     case say(topic: FormID?, to: ReferenceKey?)
     /// ForceGreet: the actor starts a conversation with the player. Nil gives its normal

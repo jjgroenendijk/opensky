@@ -58,7 +58,10 @@ extension OffscreenStepper {
         while targets.indices.contains(machine.targetIndex) {
             let key = targets[machine.targetIndex]
             if key == session.actor.key {
-                machine.activations += 1
+                let finds = machine.setup.finds
+                let count = finds.indices.contains(machine.targetIndex)
+                    ? finds[machine.targetIndex].count : 1
+                machine.activations += min(machine.activationsLeft, count)
             } else if let target = world.offscreenTarget(key), !target.isGone {
                 let extra = world.packageExtraReach(of: key)
                 guard isInReach(target.place, extra: extra) else {
@@ -130,7 +133,7 @@ extension OffscreenStepper {
             selector.kind != .objectID, selector.kind != .objectType,
             let reference = session.reference(of: selector)
         else { return nil }
-        machine.found = [reference]
+        machine.found = [PackageFind(reference: reference)]
         return .success
     }
 

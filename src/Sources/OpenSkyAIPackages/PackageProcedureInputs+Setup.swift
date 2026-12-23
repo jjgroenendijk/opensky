@@ -33,7 +33,8 @@ extension PackageProcedureInputs {
     private func withInputs(resolver: some PackageInputResolving) -> PackageLeafSetup {
         let parameters = PackageProcedureParameters.table[leaf.kind] ?? PackageProcedureParameters()
         let place = place(at: parameters.place, resolver: resolver)
-        let targets = references(at: parameters.target, resolver: resolver)
+        let finds = finds(at: parameters.target, resolver: resolver)
+        let targets = finds.map(\.reference)
         let targetPoint = targets.first.flatMap(resolver.position(of:))
         var setup = PackageProcedureSetup(
             kind: leaf.kind, center: place?.point ?? start,
@@ -49,9 +50,10 @@ extension PackageProcedureInputs {
         if targets.count > 1 {
             setup.targetPoints = targets.map(resolver.position(of:))
         }
-        if leaf.kind == .activate {
+        if leaf.kind == .activate || leaf.kind == .acquire {
             setup.activateTargets = targets.map(resolver.activateTarget)
         }
+        setup.finds = finds
         setup.watched = references(at: parameters.watched, resolver: resolver).first
         setup.topic = topic(at: parameters.topic)
         setup.selector = target(at: parameters.selector)
@@ -97,24 +99,55 @@ extension PackageProcedureInputs {
             result.setup.sitsInTarget = result.seat != nil
         case .orbit: result.setup = orbit(result.setup)
         case .hover: result.setup.destination = result.setup.destination.map { $0 + height }
-        case .useWeapon:
-            let place = place(at: parameters.place, resolver: resolver)
-            result.setup = weaponSetup(result.setup, place: place?.point)
-        case .keepAnEyeOn: result.setup = watchSetup(result.setup, resolver: resolver)
-        case .guardArea: result.setup = guardSetup(result.setup, parameters: parameters)
-        case .find:
-            if case let .location(area)? = value(at: parameters.place), area.kind == .inCell {
-                result.setup.findsInWholeCell = true
-            }
-        case .eat:
-            result.setup.meal = result.setup.selector.flatMap(Self.meal(of:))
-            result.setup.eatsRealFood = number(at: parameters.createsFood) == 0
         case .forceGreet:
             greetSetup(&result.setup, parameters: parameters, resolver: resolver)
         // With the player as target the actor walks up before it talks.
         case .dialogueActivate where targets.first == .player: result.setup.watched = .player
+        default: specialiseAct(&result.setup, parameters: parameters, resolver: resolver)
+        }
+    }
+
+    private func specialiseAct(
+        _ setup: inout PackageProcedureSetup, parameters: PackageProcedureParameters,
+        resolver: some PackageInputResolving
+    ) {
+        switch leaf.kind {
+        case .useWeapon:
+            let place = place(at: parameters.place, resolver: resolver)
+            setup = weaponSetup(setup, place: place?.point)
+        case .keepAnEyeOn: setup = watchSetup(setup, resolver: resolver)
+        case .guardArea: setup = guardSetup(setup, parameters: parameters)
+        case .acquire: setup.acquireRules = acquireRules
+        case .find: findSetup(&setup, parameters: parameters)
+        case .eat:
+            setup.meal = setup.selector.flatMap(Self.meal(of:))
+            setup.eatsRealFood = number(at: parameters.createsFood) == 0
         default: break
         }
+    }
+
+    private func findSetup(
+        _ setup: inout PackageProcedureSetup, parameters: PackageProcedureParameters
+    ) {
+        setup.searchesOwnInventory = number(
+            at: PackageProcedureParameters.findOwnInventory
+        ) != 0
+        setup.shufflesFinds = isOn(at: PackageProcedureParameters.findShuffles)
+        if case let .location(area)? = value(at: parameters.place), area.kind == .inCell {
+            setup.findsInWholeCell = true
+        }
+    }
+
+    private var acquireRules: PackageAcquireRules {
+        PackageAcquireRules(
+            steals: isOn(at: PackageProcedureParameters.acquireSteals),
+            pickpockets: isOn(at: PackageProcedureParameters.acquirePickpockets),
+            kills: isOn(at: PackageProcedureParameters.acquireKills)
+        )
+    }
+
+    private func isOn(at position: Int) -> Bool {
+        (number(at: position) ?? 0) != 0
     }
 
     /// Any object type gives the default food. A target that names a reference is no food.

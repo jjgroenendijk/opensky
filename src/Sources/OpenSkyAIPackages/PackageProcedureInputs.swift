@@ -17,6 +17,8 @@ protocol PackageInputResolving {
     func kind(of reference: ReferenceKey) -> PackagePlaceReference.Kind
     /// What an Activate must know of `reference`, or nil for the actor itself.
     func activateTarget(_ reference: ReferenceKey) -> PackageActivateTarget?
+    /// A named reference as an entry of an object list.
+    func find(of reference: ReferenceKey) -> PackageFind
     func patrolPath(from start: Package.Target) -> [SIMD3<Float>]?
     func seat(in furniture: ReferenceKey, animation: UInt16) -> PackageSeat?
     /// Whether the actor already sits in `seat`, so a sit there needs no walk.
@@ -30,6 +32,10 @@ extension PackageInputResolving {
 
     func activateTarget(_: ReferenceKey) -> PackageActivateTarget? {
         PackageActivateTarget()
+    }
+
+    func find(of reference: ReferenceKey) -> PackageFind {
+        PackageFind(reference: reference)
     }
 
     func sitsIn(_: PackageSeat) -> Bool {
@@ -59,7 +65,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
         .travel: Self(place: 0), .wander: Self(place: 0), .sandbox: Self(place: 0),
         .patrol: Self(target: 0), .sleep: Self(target: 0), .sit: Self(target: 0),
         .eat: Self(selector: 0, createsFood: 1), .wait: Self(seconds: 0),
-        .acquire: Self(target: 0), .activate: Self(target: 0, count: 1),
+        .acquire: Self(target: 0, count: 1), .activate: Self(target: 0, count: 1),
         .dialogueActivate: Self(place: 1, target: 0),
         .escort: Self(place: 2, watched: 0, far: 5),
         .find: Self(place: 0, selector: 1),
@@ -82,6 +88,13 @@ nonisolated struct PackageProcedureParameters: Sendable {
 
     /// Find writes what it found into its third parameter, an object list.
     static let findOutput = 2
+    /// Find's "search the actor's own inventory" and "randomise the list".
+    static let findOwnInventory = 3
+    static let findShuffles = 4
+    /// Acquire's AllowStealing, AllowPickpocket, and AllowKilling.
+    static let acquireSteals = 2
+    static let acquirePickpockets = 3
+    static let acquireKills = 4
 }
 
 /// A leaf's machine and what the coordinator keeps beside it.
@@ -98,7 +111,7 @@ struct PackageProcedureInputs {
     let leaf: PackageProcedureLeaf
     /// The package's data inputs by index, its own over its template's.
     let values: [Int8: Package.DataValue]
-    let objectLists: [Int8: [ReferenceKey]]
+    let objectLists: [Int8: [PackageFind]]
     let start: SIMD3<Float>
     let seed: UInt64
     var sandboxSettings = SandboxSettings.vanilla
@@ -132,14 +145,18 @@ struct PackageProcedureInputs {
         value(at: position)?.number
     }
 
-    /// The references a target parameter names: a filled object list, or one reference.
     func references(at position: Int?, resolver: some PackageInputResolving) -> [ReferenceKey] {
+        finds(at: position, resolver: resolver).map(\.reference)
+    }
+
+    /// What a target parameter names: a filled object list, or one reference.
+    func finds(at position: Int?, resolver: some PackageInputResolving) -> [PackageFind] {
         guard let index = index(at: position) else { return [] }
         if let list = objectLists[index] {
             return list
         }
         guard case let .target(target)? = values[index] else { return [] }
-        return resolver.reference(of: target).map { [$0] } ?? []
+        return resolver.reference(of: target).map { [resolver.find(of: $0)] } ?? []
     }
 
     func target(at position: Int?) -> Package.Target? {
@@ -162,7 +179,7 @@ struct PackageProcedureInputs {
     ) -> PackagePlace? {
         guard let index = Int8(exactly: location.value) else { return nil }
         let reference: ReferenceKey? = if let list = objectLists[index] {
-            list.first
+            list.first?.reference
         } else if case let .target(target)? = values[index] {
             resolver.reference(of: target)
         } else {

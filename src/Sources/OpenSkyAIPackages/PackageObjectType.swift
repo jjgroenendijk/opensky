@@ -11,6 +11,8 @@ nonisolated public struct PackageObjectFacts: Equatable, Sendable {
     public var isActor = false
     public var isFood = false
     public var weapon: Weapon.AnimationType?
+    /// A tree or a plant with an ingredient.
+    public var givesProduce = false
     /// The animation types of its free and taken seats.
     public var seatAnimations: Set<UInt16> = []
 
@@ -18,6 +20,7 @@ nonisolated public struct PackageObjectFacts: Equatable, Sendable {
 }
 
 nonisolated public enum PackageObjectType {
+    private static let flora: UInt32 = 9
     private static let wearable: Set<FourCC> = ["WEAP", "ARMO", "AMMO"]
 
     /// The numbers that one record type answers. No reference has a spell or a shout as
@@ -28,7 +31,19 @@ nonisolated public enum PackageObjectType {
         13: ["KEYM"], 14: ["ALCH"], 16: wearable, 17: wearable
     ]
 
+    /// The numbers whose things actors and containers can hold, so a Find looks in them too.
+    /// Number 0 matches everything, and whether it looks in holders is not known.
+    public static func isCarried(_ number: UInt32) -> Bool {
+        switch number {
+        case 2, 3, 6, 7, 8, 11 ... 17, 19, 20: true
+        default: false
+        }
+    }
+
     public static func matches(_ number: UInt32, _ facts: PackageObjectFacts) -> Bool {
+        if number == flora, facts.recordType == "TREE" {
+            return facts.givesProduce
+        }
         if let types = records[number] {
             return facts.recordType.map(types.contains) ?? false
         }
