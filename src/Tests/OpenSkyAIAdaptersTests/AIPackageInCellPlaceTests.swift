@@ -84,16 +84,15 @@ struct AIPackageInCellPlaceTests {
     @Test func aWalkerOutsideTheCellHeadsForItsMarkerThroughTheDoors() {
         host.fakeStreamer.cellLocationResult = .exterior(CellCoordinate(x: 0, y: 0))
         #expect(place() == Self.marker)
-        let target = adapter.packageMoves.cellPoints.targets[Self.actor]
-        #expect(target?.point == Self.marker)
-        #expect(target?.space == .interior(FormID(Self.house)))
+        #expect(adapter.packageMoves.cellPoints.space(at: Self.marker, for: Self.actor)
+            == .interior(FormID(Self.house)))
     }
 
     @Test func aWalkerInsideTheCellNeedsNoRouteIn() {
         host.fakeStreamer.cellLocationResult = .interior(FormID(Self.house))
         #expect(place() == Self.marker)
         #expect(place() == Self.marker, "the second ask reads the cache")
-        #expect(adapter.packageMoves.cellPoints.targets[Self.actor] == nil)
+        #expect(adapter.packageMoves.cellPoints.space(at: Self.marker, for: Self.actor) == nil)
     }
 
     @Test func anActorOutsideTheLoadedWorldIsPlacedOnTheMarker() {
