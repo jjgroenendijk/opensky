@@ -29,6 +29,8 @@ public final class CellStreamerEvents {
     /// Last ambience key pushed; nil = never emitted. Guards against re-firing.
     /// Internal for the CellStreamerAmbience satellite to read/write.
     public var lastEmittedAmbienceKey: AmbienceKey?
+    /// Where the player was when the region list was made, and for which cell.
+    var ambiencePlace: (cell: AmbienceKey, place: AmbiencePlace?)?
     /// The base of the placed acoustic space box that holds the player, if any.
     public var placedAcousticSpace: FormID?
     /// Whether a base FormID is an `ASPC`, so its placed references are acoustic spaces.

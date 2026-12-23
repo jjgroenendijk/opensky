@@ -105,7 +105,7 @@ public final class CellStreamer {
     /// every later recompose passes a nil camera so the free-fly view is left alone.
     var hasSeededCamera = false
     /// The camera position of the last update; far NPC work runs less often.
-    private(set) var viewerPosition: SIMD3<Float>?
+    var viewerPosition: SIMD3<Float>?
     /// The way the camera looked at the last update, from its interaction ray.
     private(set) var viewerForward: SIMD3<Float>?
     /// While held, nothing loads: the main menu shows before the player picks a start.

@@ -8,6 +8,17 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import simd
 
+/// Where the player entered a cell, which decides the regions of the cell that count.
+nonisolated public struct AmbiencePlace: Equatable, Sendable {
+    public let worldspace: FormID
+    public let position: SIMD2<Float>
+
+    public init(worldspace: FormID, position: SIMD2<Float>) {
+        self.worldspace = worldspace
+        self.position = position
+    }
+}
+
 /// Identity of the cell whose ambience should be playing. The streamer emits a
 /// fresh value whenever the center cell changes (exterior recenter, interior
 /// enter/exit). Pure value, Sendable; the director owns no streaming state.
@@ -21,16 +32,20 @@ nonisolated public struct AmbienceContext: Equatable, Sendable {
     /// space, and outdoors its region replaces the cell's regions
     /// (docs/skyrim/formats/acoustic-space.md#placed-acoustic-spaces).
     public let placedSpace: FormID?
+    /// Nil in a scene without a worldspace: every region of the list then counts.
+    public let place: AmbiencePlace?
 
     static let empty = AmbienceContext(regions: [], acousticSpace: nil, isInterior: false)
 
     public init(
-        regions: [FormID], acousticSpace: FormID?, isInterior: Bool, placedSpace: FormID? = nil
+        regions: [FormID], acousticSpace: FormID?, isInterior: Bool, placedSpace: FormID? = nil,
+        place: AmbiencePlace? = nil
     ) {
         self.regions = regions
         self.acousticSpace = acousticSpace
         self.isInterior = isInterior
         self.placedSpace = placedSpace
+        self.place = place
     }
 
     /// The space whose ambience and reverb apply now.
@@ -49,7 +64,7 @@ nonisolated public struct AmbienceBed: Equatable, Sendable {
         public let sound: FormID
         /// The weather the entry plays in; empty plays in all weather.
         public var weather: Region.SoundConditions = []
-        /// The chance a one-shot plays at each roll; a loop ignores it.
+        /// 1 or more is a loop; below 1 the entry is a one-shot that rolls at each check.
         public var chance: Float = 1
 
         public init(sound: FormID, weather: Region.SoundConditions = [], chance: Float = 1) {
@@ -91,7 +106,7 @@ nonisolated public struct AmbienceBed: Equatable, Sendable {
             )
         }
         return resolveExterior(
-            regions: context.regions, weatherStore: weatherStore
+            regions: context.regions, place: context.place, weatherStore: weatherStore
         )
     }
 
@@ -116,18 +131,35 @@ nonisolated public struct AmbienceBed: Equatable, Sendable {
         return AmbienceBed(entries: entries)
     }
 
-    /// A region whose sound area has the override flag replaces the others, and the
-    /// highest priority override wins. [WARNING] Inferred from the Creation Kit's
-    /// region editor, not from an open spec: docs/skyrim/audio/world-sfx.md#region-sounds.
+    /// The first region with the override flag replaces the entries before it. After it, only
+    /// an override region with a higher priority replaces the list.
     private static func resolveExterior(
         regions: [FormID],
+        place: AmbiencePlace?,
         weatherStore: WeatherStore?
     ) -> AmbienceBed {
-        let withSounds = regions.compactMap { weatherStore?.region($0) }
-            .filter { !$0.soundList.isEmpty }
-        let overriding = withSounds.filter(\.soundOverride)
-            .max { ($0.soundPriority ?? 0) < ($1.soundPriority ?? 0) }
-        let chosen = overriding.map { [$0] } ?? withSounds
+        var chosen: [Region] = []
+        var overridePriority: Int?
+        for region in regions.compactMap({ weatherStore?.region($0) }) {
+            if let place, !region.holds(place) {
+                continue
+            }
+            let priority = region.soundPriority ?? 0
+            if region.soundOverride {
+                guard overridePriority.map({ priority > $0 }) ?? true else { continue }
+                overridePriority = priority
+                chosen = [region]
+            } else if overridePriority == nil {
+                chosen.append(region)
+            }
+        }
         return AmbienceBed(entries: chosen.flatMap { $0.soundList.map(Entry.init) })
+    }
+}
+
+nonisolated extension Region {
+    fileprivate func holds(_ place: AmbiencePlace) -> Bool {
+        worldspace == place.worldspace
+            && areas.contains { RegionMapNames.holds($0.points, place.position) }
     }
 }
