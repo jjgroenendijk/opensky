@@ -17,11 +17,23 @@ example `MQ101TorolfUseFurnitureStart` (`000D95F3`) runs the template `ActivateS
 
 The target is in reach when both hold:
 
-- the horizontal distance is at most 300 units plus the target's bound radius, and at least 100;
-- the height difference is at most 200 units plus the bound radius, and at least 100.
+- the horizontal distance is at most 300 units plus the target's extra reach;
+- the height difference is at most 200 units plus the extra reach.
 
-The bound radius is the radius of the reference's 3D bound. A light adds its light radius, and the
-map marker static counts as 1000. The walk to an ordinary target ends within 5° of facing it.
+The distance goes to the reference's own position. The size of its model and its scale do not
+count. The program's 300 and 200 are in force, because no installed plugin sets them.
+
+| Target | Extra reach |
+| --- | --- |
+| Ordinary object, furniture, or actor | 0 |
+| A light | The radius of its `LIGH` record plus the reference's `XRDS`. The live light is not read |
+| A placed projectile | The radius of its light record plus the reference's `XRDS` |
+| The map marker static | Its `XRDS`, or 1000 when that is 0 or missing |
+| Another object with `XRDS`, most likely when it is destroyed | Its `XRDS` |
+
+Example: a light with record radius 256 and `XRDS` 50 has a reach of 606 and 506.
+
+The walk to an ordinary target ends within 5° of facing it.
 
 A furniture target is walked to with a radius of the larger of the reach and 150 units, and a
 facing tolerance of 10°. `Skyrim.esm` sets both; without it they are 25 units and 1°. The actor
@@ -50,7 +62,8 @@ stateDiagram-v2
 ```
 
 An ordinary target: the actor sends its activate action to its animation, waits 1.0 second of
-frame time, then activates the target.
+frame time, then activates the target. The action's target is the target reference. When the
+animation refuses the action, or no idle fits, the actor still waits and activates.
 
 A target whose model carries an extra-data block named `INT` has an interaction point: a position
 and a heading.
@@ -69,18 +82,26 @@ A furniture target: the actor uses the furniture. The procedure counts one and s
 the actor is sitting, or sleeping for a bed. It does not keep running while the actor uses the
 furniture. The actor most likely gets up when another step or package needs it to.
 
-An actor target is activated on each update until the activation succeeds, with no timer. A target
-that is just sitting down or getting up is first made to get up. This full version never stops the
-player's sleep or wait.
+An actor target gets no action and no wait. The walk to it ends within 5° of facing it. Then the
+actor activates it on each update until that succeeds, and tests neither the distance nor the
+facing again. A target that is just sitting down or getting up is first made to get up, and that
+update has no try. This full version never stops the player's sleep or wait.
+
+When the target is the player, each try also needs these, most likely: a line of sight to the
+player, a player who stands or sits fully and is not deep in water (0.875 or more), and an actor
+that is not sitting down or getting up. One more test is not known.
 
 ## Counting
 
 Without the input, Number to Activate is 1. A count of 0 or less at the start succeeds at once, with
 no walk and no activation.
 
-Each activation takes from Number to Activate the smaller of the count left and the target's item
-count. The count drops even when the activation is refused, and a refused activation is not tried
-again.
+Each activation of a target that is not an actor takes from Number to Activate the smaller of the
+count left and the target's item count. The count drops even when the activation is refused, and a
+refused activation is not tried again.
+
+An actor target is not counted. Its first successful activation ends the procedure with success,
+also when the number is above 1. The actor itself as the target counts one use, with no activation.
 
 | Target | Its item count |
 | --- | --- |
@@ -95,6 +116,10 @@ With a count left, the next target is the next entry of an object list, such as 
 [Find](find-procedure.md). The first entry is dropped, entries whose reference is gone are passed
 over, and the order is that of the list. The game does not look for activate children and makes no
 new search. A target input that names one reference has no next target, so the procedure fails.
+
+A later ordinary target gets no activate action and no 1.0 s wait, because the procedure does not
+start those again. Most likely the actor also does not walk to it, and activates it from where it
+stands.
 
 Each start of the procedure takes a new count from the package, also when a Sequence with the repeat
 flag starts it again. `ActivateSpecialFurniture` is such a Sequence: the actor already sits in the

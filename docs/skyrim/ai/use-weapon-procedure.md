@@ -43,8 +43,11 @@ into the program.
 
 A barrage is a group of attacks. Without "Pause between Barrages?" its size is 1. With it, the size
 is random from the minimum up to, but not including, the maximum; two equal values give that number.
-After each barrage the actor then waits a random time between Min Pause and Max Pause. Inside a
-barrage there is no extra wait.
+After each barrage the actor then waits a random time between Min Pause and Max Pause.
+
+Inside a barrage there is no extra wait. An attack counts as soon as it reaches its hit or its
+follow-through, and the next one is asked for in that update. When the animation refuses it, the
+actor asks again on every update.
 
 Example: minimum 2, maximum 4, and pauses of 1 to 3 s give 2 or 3 swings, then a wait of 1 to 3 s.
 
@@ -74,7 +77,7 @@ to block when the target actor swings. No vanilla package fills it.
 - **Success:** "Never End?" is false and the number of barrages is done. With "End after this many
   Barrages" 0 it succeeds before the first attack.
 - **Failure:** there is no location, no weapon that can be found, no target, or the actor does not
-  have the weapon.
+  have the weapon. A missing target fails the step also when "Never End?" is true.
 - A weapon input whose type is not a weapon runs for ever and does nothing.
 - A target of kind 2 with value 0, the template's default, fails at once. In the vanilla template
   the distance condition is false before that, so the actor most likely just stands at its place.

@@ -300,6 +300,7 @@ about 26.9, and a 2D radius of about 22.4. The readers:
 | A summoned actor | 2D | [Summon Creature](../magic/archetypes.md) |
 | A large reference | 3D times the reference scale | [Large references](../world/distant-lod.md#large-references) |
 | An activator as a package target | 3D, cut to a whole number | The package's target radius |
+| An actor whose model has no box | Half the longer flat side times the scale, at least 16 | [The radius of an actor](../ai/hold-and-watch-procedures.md#the-radius-of-an-actor) |
 
 No other reader uses `OBND` for `SOUN`, `IDLM`, `ADDN`, `EXPL`, `PROJ`, `HAZD`, or `ASPC`. A
 placed `SOUN` sizes its box from the reference's primitive.

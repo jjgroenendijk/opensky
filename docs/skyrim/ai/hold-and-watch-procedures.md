@@ -24,11 +24,12 @@ the reference is the actor's own combat target. The area goes before the other c
   the straight line from the actor. When that line does not cross the sphere, the goal becomes the
   actor's own place.
 - **An actor outside.** It goes back when its 3D distance to the centre is at least the area's
-  radius plus its own radius. The game tests this when it chooses the next combat movement, after
-  the rule to leave water, so most likely it does not break off a movement. The walk goes toward the
-  centre and stops at the first navmesh spot inside the plain radius, most likely within about one
-  navmesh triangle of the edge. It goes all the way only when there is no such spot. Then normal
-  combat movement goes on. When the path fails, the area no longer counts.
+  radius plus [its own radius](#the-radius-of-an-actor). The game tests this when it chooses the
+  next combat movement, after the rule to leave water, so most likely it does not break off a
+  movement. The walk goes toward the centre and stops at the first navmesh spot inside the plain
+  radius, most likely within about one navmesh triangle of the edge. It goes all the way only when
+  there is no such spot. Then normal combat movement goes on. When the path fails, the area no
+  longer counts.
 
 The area does not count in these cases, which are tested about once a second:
 
@@ -73,8 +74,10 @@ stateDiagram-v2
 ```
 
 - "In view" means inside the view cone and with line of sight.
-- The actor follows up to 150 units plus the bounds of both actors, at the normal speeds of a
-  follower. It says no line.
+- The actor follows up to 150 units between the two positions, at the normal speeds of a follower.
+  It says no line. With two or more followers of the same target, a follower stands no nearer than
+  the distance of the follower before it, plus the radius of both followers, plus
+  `fFollowSpaceBetweenFollowers`. The size of the target is not used.
 - The pursuit succeeds when the target is out of view, and is in the end pursuit area or outside the
   observation area. It fails when the target is dead, disabled, or deleted. The normal package then
   goes on, and a new pursuit can start at once.
@@ -85,3 +88,13 @@ stateDiagram-v2
 
 Example: a shopkeeper with `SandboxAndKeepEyeOn` stands at her counter. The player walks behind a
 shelf, out of sight. She leaves the counter, walks up until she sees the player, and stops there.
+
+## The radius of an actor
+
+The radius in these rules is half the longer flat side, width or depth, of the actor's bounding box,
+times its scale. It is at least 16 units. The box is the first of these that exists: the one the
+game keeps for a loaded actor, the bounding box in the model, and the `OBND` box of the base record.
+The scale is the reference's scale times the actor's height.
+
+Example: a box 60 wide and 40 deep at scale 1 gives 30. With an area radius of 256, the actor goes
+back when it is 286 units or more from the centre.

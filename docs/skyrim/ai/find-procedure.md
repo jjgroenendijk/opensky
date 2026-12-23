@@ -29,6 +29,12 @@ of objects wanted, such as "NumFoodItems", belongs to the Acquire step.
 Containers and other actors are searched for items too, but not the player. They must be in the same
 cell or worldspace. This happens for kind 1, and for the object types that can be carried.
 
+- The distance is tested on the container or actor that holds the items.
+- Each matching form gives one entry, with the total that the holder has. A form can most likely
+  appear twice when its stacks differ.
+- A holder without contents data of its own gives no entry. When the game makes that data for a
+  container that nobody has opened is not known.
+
 ## What it skips
 
 - the actor itself, and deleted and disabled references;
@@ -48,7 +54,7 @@ The list is sorted by class, and inside a class by the 3D distance from the acto
 | Class | Things |
 | --- | --- |
 | 0 | In the actor's own inventory, with distance 0 |
-| 1 | In the world, and the actor may take it. Also in a container with no contents data of its own |
+| 1 | In the world, and the actor may take it |
 | 2 | In a dead actor, or in a container with no owner faction or one the actor belongs to |
 | 3 | In the world, and owned by someone else |
 | 4 | On a living actor and not worn, or in a container of another faction |
@@ -72,6 +78,28 @@ away, and an innkeeper's cheese 50 units away. The list is apple, bread, cheese.
   game places the actor at the start of its package.
 - It succeeds when the list has at least one entry. It fails when the selector or the object list is
   missing.
+
+## Taking what it found
+
+An Acquire step walks to the holder with the reach of the [Activate
+procedure](activate-procedure.md#reach), activates it, and the item moves straight into the actor's
+inventory. A container gets the activate action and the 1.0 s wait; an actor gets neither. Most
+likely the actor takes the whole count of that form, and the number still wanted drops by it. When
+the list ends before the number is reached, the step fails.
+
+| Entry | What the actor does |
+| --- | --- |
+| The actor's own item | It counts at once, with no walk |
+| A free item, a dead actor, or an allowed container | It walks there and takes it |
+| An owned item in the world | Only when stealing is allowed. The actor sneaks first |
+| On a living actor, not worn | With pickpocketing allowed it sneaks, walks there, and takes it. Else, with killing allowed, it starts a fight |
+| On a living actor, worn | Only when killing is allowed. With pickpocketing allowed too, it sneaks and takes it |
+| A container of another faction | Needs pickpocketing or killing allowed. It walks there and takes it, without sneaking |
+
+Example: a cook wants 1 apple, and a barrel 400 units away holds 5. The list has the barrel once,
+with 5 apples. The cook walks into reach, plays the action, waits 1.0 s, and takes all 5.
+
+## Object types
 
 What each object type number matches is on the
 [packages](../formats/packages.md#pkcu-and-public-data) page.
