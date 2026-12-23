@@ -117,6 +117,9 @@ extension PackageCoordinator {
                 {
                     host.step(actor, with: .arrived, leaf: leaf)
                 }
+                if let point = machine?.facingPoint, faces(point, actor: actor) {
+                    host.step(actor, with: .faced, leaf: leaf)
+                }
                 if
                     machine?.awaitsSeat == true,
                     world?.packageActorIsSeated(actor) == true
@@ -145,6 +148,17 @@ extension PackageCoordinator {
             else { return }
             let commands = host.executions[actor]?.runner.retryPlace(host: &session) ?? []
             apply(commands, actor: actor, endsBefore: execution.ends)
+        }
+
+        /// Turns the actor to the target of its Activate; true once it faces it.
+        private func faces(_ point: SIMD3<Float>, actor: ReferenceKey) -> Bool {
+            guard let world = host.world, let feet = world.packageActorPosition(actor)
+            else { return true }
+            let tolerance = PackageProcedureMachine.activateFacing
+            let left = world.turnPackageActor(
+                actor, toHeading: atan2f(point.x - feet.x, point.y - feet.y), within: tolerance
+            )
+            return left.map { abs($0) <= tolerance } ?? true
         }
 
         /// Tells the procedure where the reference of its place stands now.

@@ -133,13 +133,16 @@ nonisolated extension PackageProcedureMachine {
         if case .sandboxing = state {
             return !sandbox.clockRuns
         }
-        return false
+        return state == .sittingDown
     }
 
     /// The actor sits or lies, so the activity's time starts. A meal starts on this seat with
     /// a time of its own. The seat keeps its activity, which gives it back.
     mutating func handleSeated() -> [PackageProcedureCommand] {
         guard awaitsSeat else { return [] }
+        if state == .sittingDown {
+            return countFurnitureUse()
+        }
         guard state == .sandboxing(.eatSitting) else {
             sandbox.clockRuns = true
             return []

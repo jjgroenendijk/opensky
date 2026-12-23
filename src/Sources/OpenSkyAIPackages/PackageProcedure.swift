@@ -29,6 +29,10 @@ nonisolated enum PackageProcedureState: Equatable, Sendable {
     case acting(secondsRemaining: Float?)
     /// An Activate at its target waits out the activate action before it activates.
     case preparing(secondsRemaining: Float)
+    /// An Activate in reach of its target turns to it before the activate action.
+    case facing
+    /// An Activate waits until its actor sits in the furniture.
+    case sittingDown
     /// A sandbox does one activity until its game-hour timer runs out.
     case sandboxing(SandboxActivity)
     /// A patrol walk that gave up asks for a walk to the same point on the next update.
@@ -77,6 +81,8 @@ nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
     case arrivedAtIdleMarker
     /// The actor sits in the seat of its activity now.
     case seated
+    /// The actor faces the target of its Activate now.
+    case faced
     /// The game has no food to eat.
     case noFood
     /// The idle of the meal plays.
@@ -148,10 +154,10 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var startsCombat = false
     /// Shout's "Just Headtrack" input.
     var justHeadtracks = false
-    /// Activate's "Number to Activate" left, and the input that holds it, so a tree that
-    /// starts again sees the activations already made.
+    /// Where each target stands, when there is more than one; nil for one that is gone.
+    var targetPoints: [SIMD3<Float>?] = []
+    /// Activate's "Number to Activate". Each start of the procedure counts it anew.
     var activationCount = 1
-    var countInput: Int8?
     /// An Activate whose target is furniture uses it: the actor sits instead.
     var sitsInTarget = false
     /// False when the procedure has no place or target to walk to, so it acts where it is.
@@ -219,7 +225,10 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     }
 
     var destination: SIMD3<Float>? {
-        kind == .travel ? place.center ?? setup.destination : setup.destination
+        if targetIndex > 0, setup.targetPoints.indices.contains(targetIndex) {
+            return setup.targetPoints[targetIndex]
+        }
+        return kind == .travel ? place.center ?? setup.destination : setup.destination
     }
 
     public var radius: Float {
@@ -283,7 +292,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .placed(point, actor):
             return handlePlace(point, actor: actor)
         case .placeLost, .clock, .activitiesOffered, .seatOffered, .nextPlaceFound, .seated,
-             .noFood, .eats, .placedByGame:
+             .faced, .noFood, .eats, .placedByGame:
             return handlePlaceEvent(event)
         }
     }
@@ -298,6 +307,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         case let .nextPlaceFound(step): handleNextPlace(step)
         case .placeLost: handlePlaceLost()
         case .seated: handleSeated()
+        case .faced: handleFaced()
         case .noFood: handleNoFood()
         case .eats: handleMealIdle()
         case .placedByGame: handleForcedPick()
@@ -326,8 +336,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
                 ? standWhileWandering()
                 : leaveSandboxPlace() + beginSandboxActivity(.wandering)
         }
-        if kind == .forceGreet {
-            // Only a missing place fails a force greet, so it asks for the walk again.
+        if kind == .forceGreet || kind == .activate {
+            // A blocked walk fails neither, so the walk is asked for again.
             state = lastGoal.map { .rewalking($0) } ?? .waiting
             return []
         }
@@ -381,7 +391,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     private mutating func handleResult(_ result: PackageActionResult) -> [PackageProcedureCommand] {
         guard state == .acting(secondsRemaining: nil) else { return [] }
         if kind == .activate {
-            return activationCounted()
+            return activationCounted(result)
         }
         if kind == .guardArea {
             // The warning timer runs on while the line plays, and no act ends the guard.
@@ -389,7 +399,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return []
         }
         switch result {
-        case .done:
+        case .done, .activated:
             state = stateAfterAct
             return []
         case let .lasts(seconds):
@@ -439,51 +449,5 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         let angle = angleUnit * 2 * Float.pi
         let distance = radius * radiusUnit.squareRoot()
         return center + SIMD3(cos(angle) * distance, sin(angle) * distance, 0)
-    }
-}
-
-nonisolated extension PackageProcedureMachine {
-    /// Activate's count left, after the activations this machine made.
-    var activationsLeft: Int {
-        setup.activationCount - activations
-    }
-
-    /// An ordinary target waits this long after the activate action
-    /// (docs/skyrim/ai/activate-procedure.md#at-the-target).
-    static let activateWaitSeconds: Float = 1
-
-    /// At the target: furniture is used, and any other target is activated after the wait.
-    mutating func arriveToActivate() -> [PackageProcedureCommand] {
-        guard setup.targets.indices.contains(targetIndex) else {
-            state = .failed
-            return []
-        }
-        if setup.sitsInTarget {
-            activations += 1
-            state = .seated
-            return [.sit]
-        }
-        state = .preparing(secondsRemaining: Self.activateWaitSeconds)
-        return []
-    }
-
-    mutating func activateTarget() -> [PackageProcedureCommand] {
-        guard setup.targets.indices.contains(targetIndex) else {
-            state = .failed
-            return []
-        }
-        activations += 1
-        return act(.activate(setup.targets[targetIndex]))
-    }
-
-    /// Each activation takes one from the count, even when it was refused, and is not
-    /// tried again. With count left the actor walks to the target again.
-    mutating func activationCounted() -> [PackageProcedureCommand] {
-        guard activationsLeft > 0 else {
-            state = .complete
-            return []
-        }
-        state = .ready
-        return start()
     }
 }
