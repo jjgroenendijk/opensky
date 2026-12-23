@@ -96,8 +96,8 @@ run on game frame time in its AI update:
 
 Both timers are reset whenever a conversation the player starts does not resume. A conversation that
 a package's [force greet](../ai/force-greet-procedure.md) opens sets both in the same way. A forced
-topic with no response whose conditions pass gives the speaker's normal greeting. Goodbye does not
-clear the stored response.
+topic with no response whose conditions pass gives the speaker's normal greeting. A goodbye and a
+walk-away line set the greeting timer too. Goodbye does not clear the stored response.
 
 When the player talks to the speaker, the greeting is first picked the normal way, with its
 conditions. The conversation resumes only when that pick is the stored response and its timer is
@@ -124,23 +124,32 @@ one voice type.
 
 ### Do all before repeating
 
-A topic with the "do all before repeating" flag (`DIAL` `DATA` byte 0) plays its Random
-responses in rounds. Each collected response that was already said in this round is set aside,
-and the pick is made among the rest. When every collected response was said, the marks are
-cleared and all of them are candidates again. The flag does not change responses that are not
-Random. On the install 33 topics set it: 28 scene topics and 5 custom topics, such as
-`CWSoldierCheerTopic`.
+A topic with the "do all before repeating" flag (`DIAL` `DATA` byte 0) plays its Random responses in
+rounds. Each collected response that is already marked in this round is set aside, and the pick is
+made among the rest. When every collected response is marked, their marks are cleared and all of
+them are candidates again. The flag does not change responses that are not Random. On the install 33
+topics set it: 28 scene topics and 5 custom topics, such as `CWSoldierCheerTopic`.
 
 ```mermaid
 flowchart TD
     A[Collected Random responses] --> B{Any not said<br/>in this round?}
     B -- yes --> C[Pick among those]
     B -- no --> D[Clear the round marks] --> E[Pick among all]
-    C --> F[Mark the picked response when it is said]
+    C --> F[In the menu: mark the picked response,<br/>before its line is said]
     E --> F
 ```
 
-Whether the game saves the round marks is not known.
+- There is one mark per response, and all speakers share it.
+- Only the dialogue menu sets a mark, when it picks the response and before the line is said. This
+  covers the player's row, the greeting, and the follow-up lines.
+- Scenes, hellos, combat lines, and a script's `Say` read the marks but never set one. There a topic
+  with the flag works like a normal random topic, and a line can come twice. So the 28 scene topics
+  get no rounds.
+- The marks live in memory only, and a save does not hold them. Only the "said" mark is saved. A
+  load in the same session does not clear the marks, so the round goes on. After a restart of the
+  game the round starts again.
+- The responses of a quest that stops are freed, which most likely starts a new round too.
+- A response record whose flags hold the bit `0x8000` starts as marked.
 
 Where the conversation is inside a branch is not stored. `Skyrim.esm` has zero `INFO` records with a
 `PNAM` previous-info link, and 4,294 with `TCLT` topic links. So the next lines depend only on
@@ -154,7 +163,9 @@ Topic Info gives two more flags that act when a response ends:
   player prompt will be displayed." The menu says the first passing linked response at once.
 - Walk Away: "If the player backs out of this Info's Choice List, the Walk Away Topic will be
   spoken as dialogue ends." The topic is `INFO` `TWAT`. Walk Away Invisible in Menu keeps it off
-  the choice list. The line is voiced and subtitled outside the menu after it closes.
+  the choice list. The line is voiced and subtitled outside the menu after it closes. It cuts the
+  voice that still plays. Without a walk-away topic the speaker says a `GBYE` line instead, when one
+  passes ([when the menu closes](mode.md#when-the-menu-closes)).
 
 A response with neither flag and no topic links returns to the speaker's topic list, selected
 again. When nothing in it passes, the conversation ends. The Creation Kit's dialogue tutorial says
@@ -165,13 +176,20 @@ More response flags (`INFO` `ENAM`):
 
 | Bit | Effect |
 | --- | --- |
-| `0x10` | Refusal: the response is not marked as said, and its entry carries a refusal mark |
+| `0x10` | Refusal: the response is never marked as said ([below](#a-refusal)) |
 | `0x200` | Force subtitle: the line skips the subtitle distance test ([dialogue menu](../ui/dialogue-menu.md#subtitles)) |
 | `0x400` | Can move while greeting: without it, the speaker stops moving when a greeting starts |
 | `0x800` | No lip file: the line plays with no lip-sync data |
 | `0x2000` | Audio output override: the voice plays through the `INFO`'s own output model |
 
 No reader of `0x1000` (requires post-processing) is known.
+
+### A refusal
+
+A response with flag `0x10` never gets its "said" mark. So its row in the menu always looks new, and
+Say Once never uses it up. The menu row also carries a copy of the flag, a refusal mark. It is made
+with the row and goes away with it, it is not saved, and nothing that runs reads it. So that mark
+has no effect.
 
 ## Favour lines
 

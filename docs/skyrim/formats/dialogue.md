@@ -94,7 +94,7 @@ Dragonborn flying-mount codes, such as `FMAT`, have no setting.
 | `PNAM` | FormID | Previous `INFO` |
 | `CNAM` | uint8 | Favor level: none, small, medium, large |
 | `TCLT` | FormID | A follow-up topic. Repeats |
-| `DNAM` | FormID | Shared `INFO` whose responses replace this one's |
+| `DNAM` | FormID | Shared `INFO` whose responses replace this one's. Its prompt (`RNAM`) is not used |
 | `CTDA`, `CIS1`, `CIS2`, `CITC` | conditions | Conditions |
 | `RNAM` | lstring | Player prompt that replaces the topic text |
 | `ANAM` | FormID | Speaker (`NPC_`) |
@@ -110,10 +110,11 @@ as days times 65535 in the same 16 bits, so 1.0 day or more wraps round.
 changes anything in play: the only rule that reads them is never run. Two `Skyrim.esm` responses
 set level 2; the rest set 0.
 
-Flag bits 0 to 14 (xEdit): goodbye, random, say once, requires player activation, info
-refusal, random end, invisible continue, walk away, walk away invisible in menu, force
-subtitle, can move while greeting, no LIP file, requires post-processing, audio output
-override, spends favor points.
+Flag bits 0 to 14 (xEdit): goodbye, random, say once, requires player activation, info refusal,
+random end, invisible continue, walk away, walk away invisible in menu, force subtitle, can move
+while greeting, no LIP file, requires post-processing, audio output override, spends favor points.
+Bit 15 (`0x8000`) should be clear: a response that has it starts as marked in its
+[round](../dialogue/runtime.md#do-all-before-repeating).
 
 ### Responses
 

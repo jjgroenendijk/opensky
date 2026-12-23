@@ -60,7 +60,10 @@ flowchart TD
 - The actor's own location input is a radius of 5,000 around the player in the template.
 - Someone who sits does not turn.
 - A place that cannot be found also fails the step. Nothing else does.
-- The step succeeds when the conversation opens, not when it ends.
+- The step succeeds when it asks for the conversation to open, not when the conversation ends. It
+  succeeds also when the opening is then refused, for any reason.
+- The [`DialogueActivate`](../dialogue/random-conversations.md#the-dialogueactivate-procedure)
+  procedure uses this same step when its target is the player.
 - At the Middle-low and Low [process levels](ai-process-levels.md) it always succeeds in its
   first update ([below](#far-from-the-player)). At Middle-high it runs in full, as at High.
 

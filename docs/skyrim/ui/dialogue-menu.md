@@ -44,10 +44,11 @@ selection in the middle.
 calling it with the row index leaves the movie at row 0, and not calling it leaves the movie at
 row 2.
 
-Row fields are `text`, `topicIndex`, `topicIsNew`, and `responseHash`. The list draws a row
-through the entry clip's own `SetEntryText`, not by reading named fields. `topicIsNew` is true
-until the winning `INFO` has been said, read from its said-state.
-`responseHash` carries the winning `INFO` FormID.
+Row fields are `text`, `topicIndex`, `topicIsNew`, and `responseHash`. The list draws a row through
+the entry clip's own `SetEntryText`, not by reading named fields. `topicIsNew` is true until the
+winning `INFO` has been said, read from its said-state. It stays true for ever on a response with
+the [refusal flag](../dialogue/runtime.md#a-refusal) `0x10`. `responseHash` carries the winning
+`INFO` FormID.
 
 ## Text
 
@@ -63,18 +64,31 @@ UESP on `RNAM`: "the player's response to a question (INFO with TCLT options). I
 overrides the default text coming from the parent dialogue topic"
 (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/INFO>).
 
+The game uses the response that wins by the [selection
+rules](../dialogue/runtime.md#selection-rules), the first match or a random one, and builds the
+row's text from it:
+
+1. its own prompt (`RNAM`), if it has one;
+2. else the topic's name (`FULL`);
+3. then the text-replacement tags are filled;
+4. an empty result shows the word "Empty".
+
+The prompt of a response it shares its lines with (`DNAM`) is never used. A topic whose winning
+response has no line with text is not offered at all.
+
 A row and a spoken line fill their text-replacement tags, such as `<Global=HirelingGold>` in a
 hireling's prompt, as journal and message text do
 (<https://ck.uesp.net/wiki/Text_Replacement>). The tags are read against the quest that owns the
 topic, the `DIAL` `QNAM`.
 
-The game fills two more tags from the speaker. `<CrimeGold>` is the player's bounty with the
-speaker's crime faction: "\<CrimeGold\> will be text-replaced by the bounty amount"
-(<https://ck.uesp.net/wiki/Creating_a_Custom_Crime_Faction>). A guard's pay row reads "I'll pay
-off my bounty. (25 gold)". `<BribeCost>` is the gold the speaker asks as a bribe
-(<https://ck.uesp.net/wiki/Tutorial:_Dialogue_Speech_Checks>), the same amount
-[speech checks](../dialogue/speech-checks.md) test, in whole gold. A tag nothing fills stays as
-written, as the Creation Kit page says of a tag that fails to parse.
+The game fills four more tags from the speaker: `<CrimeGold>`, `<CrimeGoldViolent>`,
+`<CrimeGoldNonviolent>`, and `<BribeCost>`. `<CrimeGold>` is the player's bounty with the speaker's
+crime faction: "\<CrimeGold\> will be text-replaced by the bounty amount"
+(<https://ck.uesp.net/wiki/Creating_a_Custom_Crime_Faction>). A guard's pay row reads "I'll pay off
+my bounty. (25 gold)". `<BribeCost>` is the gold the speaker asks as a bribe
+(<https://ck.uesp.net/wiki/Tutorial:_Dialogue_Speech_Checks>), the same amount [speech
+checks](../dialogue/speech-checks.md) test, in whole gold. A tag nothing fills stays as written, as
+the Creation Kit page says of a tag that fails to parse.
 
 ## Subtitles
 
@@ -88,11 +102,8 @@ Which lines get a subtitle:
 - No line gets one when both `bGeneralSubtitles:Interface` and `bDialogueSubtitles:Interface` are
   off, or when its text is empty.
 - A line shows only while its speaker is within `fMaxSubtitleDistance:Interface` of the player.
-
-- A line shows only while its speaker is within `fMaxSubtitleDistance:Interface` of the player.
   The default is 1250 units; the INI can change it. A line whose `INFO` sets flag `0x200` (force
   subtitle) skips this test.
-
 - Forced lines sort ahead of the others; after that, nearer speakers come first.
 - The HUD subtitle needs `bGeneralSubtitles`. With `bShowSubtitleSpeakerName` on, the speaker's name
   comes first, in the colour `iSubtitleSpeakerNameColor`.
@@ -114,10 +125,12 @@ when one of these happens:
 | The speaker dies | Another actor kills it while the menu is open, because the world keeps running |
 | The speaker stops being a full actor | It unloads, is disabled, or its AI package is stopped and reset |
 | Another actor force-greets the player | The new speaker takes over the menu |
+| No choice for about 60 seconds | The speaker's [countdown](../dialogue/mode.md#the-countdown) runs out while it is silent |
 
 So an arrest line without the goodbye flag still leaves no menu open in the jail cell: the move
 to the cell ends the conversation. The game does not end a conversation because the player walks
-away from the speaker; only the player's cancel key does that. Opening the barter, gift,
+away from the speaker. The player ends it with the cancel key; the speaker may then say a parting
+line ([when the menu closes](../dialogue/mode.md#when-the-menu-closes)). Opening the barter, gift,
 container, or journal menu from the conversation does not end it.
 
 ```mermaid
@@ -125,5 +138,6 @@ flowchart LR
     move[Player is moved] --> endc[Conversation ends]
     death[Speaker dies] --> endc
     gone[Speaker unloads or is disabled] --> endc
+    wait[No choice for about 60 s] --> endc
     endc --> close[Dialogue menu closes]
 ```
