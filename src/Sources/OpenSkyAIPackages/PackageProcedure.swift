@@ -10,15 +10,12 @@ public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 import simd
 
-nonisolated enum PackageLoopClip: String, Equatable, Sendable {
-    case eat
-}
-
 nonisolated enum PackageProcedureState: Equatable, Sendable {
     case ready
     case moving
     case idleStop(secondsRemaining: Float)
-    case looping(PackageLoopClip)
+    /// An Eat procedure eats where the actor is, until the package ends.
+    case eating
     /// The actor sits in its furniture. A sit package is done here.
     case seated
     /// Holds here until a timer, a sense, or another package moves it on.
@@ -47,7 +44,6 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case moveAlong([SIMD3<Float>])
     /// The gait the next moves use, over the package's own; nil gives it back.
     case pace(LocomotionGait?)
-    case playLoop(PackageLoopClip)
     /// Eat a random food where the actor stands or sits; the world answers with `noFood` or
     /// `eats`, or with nothing while no idle plays.
     case eat
@@ -283,6 +279,9 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return handleArrivalAtIdleMarker()
         case let .tick(delta):
             let delta = max(0, delta)
+            if state == .eating {
+                return sandbox.eats ? [] : [.eat]
+            }
             guard kind == .sandbox else { return handleTick(delta) }
             return advanceSandbox(by: delta)
         case let .acted(result):

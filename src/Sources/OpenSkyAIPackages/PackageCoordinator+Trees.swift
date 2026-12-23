@@ -112,7 +112,8 @@ extension PackageCoordinator {
         movement.forget(actor)
         seatTurns[actor] = nil
         guard let execution = executions.removeValue(forKey: actor) else { return }
-        if execution.sandboxMachine?.state == .sandboxing(.eatStanding) {
+        let eats = execution.runner.running.values.contains { $0.machine.state == .eating }
+        if eats || execution.sandboxMachine?.state == .sandboxing(.eatStanding) {
             world?.packageSandboxActivityEnded(.eatStanding, actor: actor)
         }
         if let intruder = execution.warnedIntruder {

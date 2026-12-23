@@ -2,6 +2,7 @@
 // acquire, wait, say, follow, flee, escort, use weapon, and force greet.
 
 @testable import OpenSkyAIPackages
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyPhysics
 @testable import OpenSkyWorldInterface
@@ -99,6 +100,20 @@ struct PackageProcedureKindTests {
         }
         #expect(cell.start()
             == [.act(.find(selector, center: Self.place, radius: .infinity))])
+    }
+
+    /// An Eat asks at each update until an idle plays, and never ends by itself.
+    @Test func anEatAsksUntilItsIdlePlays() {
+        var machine = Self.machine(.eat) { $0.walks = false }
+        #expect(machine.start() == [.eat])
+        #expect(machine.handle(.tick(0.1)) == [.eat])
+        #expect(machine.handle(.eats).isEmpty)
+        #expect(machine.handle(.tick(100)).isEmpty)
+        #expect(machine.state == .eating)
+        var hungry = Self.machine(.eat) { $0.walks = false }
+        _ = hungry.start()
+        _ = hungry.handle(.noFood)
+        #expect(hungry.state == .failed)
     }
 
     @Test func acquireTriesTheNextItemWhenOneFails() {

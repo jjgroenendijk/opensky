@@ -254,8 +254,6 @@ extension PackageCoordinator {
                     world?.stopPackageActor(host.mounts[actor] ?? actor)
                 case let .pace(gait):
                     movement.paces[actor] = gait
-                case .playLoop:
-                    continue
                 case let .endActivity(activity):
                     if PackageProcedureMachine.isSeatActivity(activity) {
                         host.seatTurns[actor] = nil

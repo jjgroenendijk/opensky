@@ -54,13 +54,13 @@ these systems. The parameter order of each procedure is the one on its Creation 
 for example <https://ck.uesp.net/wiki/Find_(Procedure)>. It was checked against the `BNAM`
 input names of the vanilla templates.
 
-A "near linked reference" location, and a target or a patrol start marker that is a linked reference,
-use the link of the actor's own placed record with the right keyword. A persistent reference counts as
-in memory, loaded or not, also in another cell or worldspace. A walk to it names the interior or
-worldspace of its goal, so the route goes [through load doors](npc-door-travel.md). Without a place
-the procedure fails, and `PackageTreeRunner.retryPlace` starts the tree again at each update. Meanwhile the package
-has not ended. When the reference of a running procedure is gone and the link gives no place, the
-machine gets `placeLost` and fails the same way.
+A "near linked reference" location, and a target or a patrol start marker that is a linked
+reference, use the link of the actor's own placed record with the right keyword. A persistent
+reference counts as in memory, loaded or not, also in another cell or worldspace. A walk to it names
+the interior or worldspace of its goal, so the route goes [through load doors](npc-door-travel.md).
+Without a place the procedure fails, and `PackageTreeRunner.retryPlace` starts the tree again at
+each update. Meanwhile the package has not ended. When the reference of a running procedure is gone
+and the link gives no place, the machine gets `placeLost` and fails the same way.
 
 The place of a running procedure follows its reference. `PackageCoordinator` reads the position on
 each tick and sends it to the machine as `placed` when it changed. A Travel then asks for a new path
@@ -76,7 +76,7 @@ unloaded leaves the place where it was last.
 | Wander | Pick seeded random points in a radius, wait 1 second, repeat |
 | Sandbox | Timed activities in the place, and meals ([sandbox](sandbox.md)) |
 | Sleep | Move to the target, then ask for a sleep loop |
-| Eat | Move to the target, then ask for an eat loop |
+| Eat | Where the actor is, ask for the idle of eating a random entry of the default food at each update until one plays; fail without a food. It does not end by itself. The food always counts as created: Create Fake Food is not read |
 | Sit | Move to a free seat of the target furniture, then sit; done when seated |
 | UseIdleMarker | Move to the marker, then finish; the idle marker plays as in sandbox |
 | Wait | Stay in place; with a time input, finish after it |
@@ -170,12 +170,12 @@ A scene's package action holds an actor ([scenes](../dialogue/scenes.md#package-
 it holds one, the selector picks from the action's packages, not from the actor's `PKID` list,
 and picks again at once. When the action ends, the actor picks from its own list again.
 
-A procedure's place is the package's first location input (`PLDT`). OpenSky can place
-these kinds: near a reference, in a cell (the cell reference), a reference alias of the
-scene's quest, a location alias (the marker of its location), near the actor itself, where the package started, the actor's editor location, and
-near the reference that another data input names. The `move` command goes
-to the NPC mover. The mover's arrival or give-up ends the move. A move that cannot start for
-another reason, such as no path, fails the machine.
+A procedure's place is the package's first location input (`PLDT`). OpenSky can place these kinds:
+near a reference, in a cell (the cell reference), a reference alias of the scene's quest, a location
+alias (the marker of its location), near the actor itself, where the package started, the actor's
+editor location, and near the reference that another data input names. The `move` command goes to
+the NPC mover. The mover's arrival or give-up ends the move. A move that cannot start for another
+reason, such as no path, fails the machine.
 
 At most eight actors walk a path at once, to bound the cost; this limit is OpenSky's. A move
 that finds all eight slots taken waits in a queue, asked again on each tick: scene and alias
