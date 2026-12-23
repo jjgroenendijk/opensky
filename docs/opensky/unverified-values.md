@@ -63,7 +63,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Static-pathing patrol | Points every 128 units along the curve; the closest-point distance on the ground plane; a long body steers with its end radius; a walk that cannot start is sent again | [static-pathing patrols](ai/static-pathing-patrols.md) |
 | Package departure grace | An actor missing from the resident cells keeps its package for 1 s and 120 frames | [package schedules](ai/package-schedules.md#walking-into-another-cell) |
 | Long body pivot | A capsule of radius 18 under the centre, up to the body capsule, with the probe height as its step height | [character shapes](physics/character-shapes.md#long-bodies) |
-| `GetCurrentAIProcedure` of procedures not measured | -1 | [world condition functions](scripting/condition-functions-world.md#packages) |
 | Package steps in one call | 20 deep per actor; a deeper result waits for the next tick | [package schedules](ai/package-schedules.md#procedure-tree) |
 | Random conversation answer wait | 2 s for the scene of a started quest to take the speaker | [random conversations](dialogue/random-conversations.md) |
 | Social look and reaction timing | A look lasts 10 s; a walker moves 5 units a second; watchers and finders are searched once a second | [random conversations](dialogue/random-conversations.md) |

@@ -39,6 +39,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     let fakeFollowerCommandWorld = FakeFollowerCommandWorldPort()
     let fakeHeadTracking = FakeHeadTrackingPort()
     let fakeHud = FakeHUDPort()
+    let fakeIdleWorld = FakeIdleWorldPort()
     let fakeIdles: FakeIdlePort = {
         let idles = FakeIdlePort()
         idles.furnitureResolutionValue = .empty
@@ -88,6 +89,10 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
 
     var aiWorld: any AIWorldPort {
         fakeAiWorld
+    }
+
+    var idleWorld: any IdleWorldPort {
+        fakeIdleWorld
     }
 
     var audio: any AudioPort {

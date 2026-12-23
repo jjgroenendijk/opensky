@@ -78,6 +78,12 @@ extension MagicCoordinator.CasterBridge {
         {
             coordinator.noteFavoriteUse(.spell, of: spell)
         }
+        if
+            caster == .player, let cast = coordinator.caster?.spellbook.spells.spell(key: spell),
+            cast.spellType == .spell, let delivery = cast.data?.delivery
+        {
+            coordinator.pendingCommands.append(.playerCast(delivery))
+        }
         guard caster == .player, let storyEvents = coordinator.storyEvents else { return }
         storyEvents.reportStoryEvent(.castMagic(
             caster: caster,

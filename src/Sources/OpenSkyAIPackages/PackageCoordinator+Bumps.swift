@@ -6,16 +6,15 @@ public import OpenSkyWorldInterface
 
 extension PackageCoordinator {
     /// Starts reactions for this frame's contacts and moves the running ones on. A
-    /// reacting actor is suspended; the app speaks and moves for the returned commands.
+    /// reacting actor is suspended; the app carries out the returned commands.
     public func advanceBumps(_ contacts: [BumpContact], now: Double) -> [BumpCommand] {
         let started = bumps.note(contacts, now: now, settings: settings.bump)
         for case let .speak(actor) in started {
             suspend(actor)
         }
-        let (moves, finished) = bumps.advance(now: now, settings: settings.bump)
-        for actor in finished {
+        for actor in bumps.advance(now: now) {
             resume(actor)
         }
-        return started + moves
+        return started
     }
 }

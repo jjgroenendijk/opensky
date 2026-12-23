@@ -34,7 +34,8 @@ Who speaks:
   `fAIInDialogueModeWithPlayerDistance` (500 units) that detects the player. The CK wiki calls it
   the "Maximum Distance from which NPCs will talk to the player". The acts that start one: a shout
   (`PCSH`), a melee swing out of combat (`SWMW`), a bow
-  shot out of combat (`FIWE`), and pushing a loose object (`KNOO`).
+  shot out of combat (`FIWE`), pushing a loose object (`KNOO`), a spell shot at a target
+  (`PCPS`), and a spell the player casts on itself (`PCSS`).
 
 The ambient pass runs every 15 frames. A line chosen while the delay of `fSpeechDelay` runs is
 queued; the queue is not saved.

@@ -4,9 +4,12 @@
 import Foundation
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyDialogueInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+@testable import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import OpenSkySessionTesting
 @testable import OpenSkyStoryAdapters
@@ -72,6 +75,35 @@ struct StoryFriendDeathTests {
         // A body that is known has no new witnesses, and a death with no killer has none.
         talk.witnessDeaths(among: actors(victimIsDead: true)) { _ in .player }
         #expect(loop.startCombatCalls.count == 1)
+    }
+
+    /// A near NPC that sees the player's swing picks a reaction idle. A fighter, a far NPC,
+    /// and an act with no reaction number pick none.
+    @Test func aNearWitnessReactsToAnActOfThePlayer() throws {
+        host.gameSession = FakeGameSessionPort()
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.victim, feet: SIMD3(100, 0, 0), isDead: true),
+            CombatActorObservation(key: Self.friend, feet: SIMD3(300, 0, 0)),
+            CombatActorObservation(key: Self.far, feet: SIMD3(401, 0, 0))
+        ]
+        let perception = FakePerceptionRuntimePort()
+        var seen = DetectionPairState()
+        seen.state = .detected
+        perception.stateResult = seen
+        host.fakePerception.runtime = perception
+        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
+        let talk = talk
+        talk.commentOnPlayer(.playerAction("SWMW"))
+        #expect(idles.reactCalls == [
+            ReactionMomentResolution(actor: Self.friend, action: .swing)
+        ])
+        talk.commentOnPlayer(.playerAction("PCSH"))
+        talk.commentOnPlayer(.knockOver)
+        #expect(idles.reactCalls.count == 1)
+        seen.state = .unaware
+        perception.stateResult = seen
+        talk.commentOnPlayer(.playerAction("FIWE"))
+        #expect(idles.reactCalls.count == 1)
     }
 
     @Test func aDeathByAnotherActorReadsTheReactionToThatActor() {

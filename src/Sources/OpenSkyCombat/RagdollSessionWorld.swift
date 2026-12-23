@@ -187,10 +187,4 @@ extension RagdollSessionWorld {
     public func getUpDuration(of _: ReferenceKey) -> Float? {
         nil
     }
-
-    public func startCorpseRise(
-        _: ReferenceKey, feet _: SIMD3<Float>, yaw _: Float?
-    ) -> CorpseRiseStart {
-        .unavailable
-    }
 }

@@ -5,6 +5,7 @@
 // EffectWasDualCast. See docs/skyrim/scripting/condition-functions-world.md#spells.
 
 import Foundation
+import OpenSkyActorsInterface
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -111,6 +112,7 @@ nonisolated extension ConditionFunctionsMagic {
             })
             installDisease(&registry)
             installCastStateMagic(&registry)
+            installShoutVariation(&registry)
         }
 
         private static func installDisease(_ registry: inout ConditionFunctionRegistry) {
@@ -121,6 +123,20 @@ nonisolated extension ConditionFunctionsMagic {
                         spells?.spell(key: $0)?.spellType == .disease
                     }
                     return ConditionFunctions.isTrue(sick)
+                }
+            })
+        }
+
+        /// A dead actor shouts nothing.
+        private static func installShoutVariation(
+            _ registry: inout ConditionFunctionRegistry
+        ) {
+            registry.register(ConditionFunction(
+                index: 676, name: "GetCurrentShoutVariation"
+            ) { call in
+                call.referenceKey().map { key in
+                    guard call.context.actors.state(for: key)?.isDead != true else { return -1 }
+                    return Float(call.context.magic.state(of: key)?.shoutVariation ?? -1)
                 }
             })
         }

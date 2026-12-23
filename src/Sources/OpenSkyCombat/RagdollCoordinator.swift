@@ -91,6 +91,9 @@ public final class RagdollCoordinator {
     ) -> [RagdollCommand] {
         guard let runtime else { return [] }
         clock += max(delta.isFinite ? delta : 0, 0)
+        if events.contains(RagdollGraphNames.getUpEnd) {
+            knockdowns.endGetUp(of: .player)
+        }
         runtime.retainRagdolls(in: world.residentRagdollCells)
         trackWeapons()
         let recoveries = recoverFromBleedout(delta: delta)
@@ -185,6 +188,7 @@ public final class RagdollCoordinator {
         playerDeath.reset()
         runtime?.removeRagdoll(.player)
         deathImpulses[.player] = nil
+        knockdowns.clearState(of: .player)
         if wasDown {
             world.restartPlayerGraph()
         }

@@ -36,6 +36,8 @@ public protocol IdlePort: AnyObject {
     func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func allowPreviousMarker(_ actor: ReferenceKey)
     @discardableResult func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport?
+    /// Plays the idle of a reaction to the player, if one passes its conditions.
+    func react(to moment: ReactionMomentResolution)
     /// Asks for the idle of eating `food`, or one random entry of a form list. Nil is the
     /// game's default food.
     func eat(_ actor: ReferenceKey, food: ResolvedFormID?) -> SandboxMealIdle

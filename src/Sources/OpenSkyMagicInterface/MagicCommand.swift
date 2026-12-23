@@ -34,6 +34,8 @@ nonisolated public enum MagicCommand: Equatable, Sendable {
     /// The player's shout of `words` words went off: a witness may comment on it, and
     /// the controller rumbles.
     case playerShouted(words: Int)
+    /// The player cast a spell from a hand, on itself or as a projectile.
+    case playerCast(MagicEffectDelivery)
     /// Show or hide an `EFSH`, written in `plugin`, on the actor, as Detect Life paints.
     case paintActor(ReferenceKey, shader: FormID, plugin: String, shown: Bool)
     /// A spell reached someone: its hit shaders, art, sounds, and image-space modifier.

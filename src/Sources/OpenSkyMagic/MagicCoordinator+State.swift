@@ -61,6 +61,10 @@ extension MagicCoordinator {
         var voiceLines: [ReferenceKey: [VoicePowerLine]] = [:]
         /// Seconds since the player's shout was asked for, until its last line.
         var playerVoiceClock: Float?
+        /// Seconds since the player's shout was asked for, until the shout ends.
+        var playerShoutAge: Float?
+        /// The words of the player's shout after its spell fired, until the shout ends.
+        var firedWords: Int?
     }
 
     struct RuneState {

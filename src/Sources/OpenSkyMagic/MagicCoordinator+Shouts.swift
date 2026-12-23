@@ -103,19 +103,11 @@ extension MagicCoordinator.ShoutVoice {
             let cast = coordinator.shoutState.npcVoices[actor]
             return cast.flatMap { $0.hasFired || $0.isInterrupted ? nil : $0.spell }
         }
-        guard let shout = coordinator.shoutState.voicedShout.flatMap({ coordinator.shouts[$0] })
+        guard
+            let shout = coordinator.shoutState.voicedShout.flatMap({ coordinator.shouts[$0] }),
+            let words = voicedWords(of: shout), shout.words.indices.contains(words - 1)
         else { return nil }
-        let words: Int
-        switch coordinator.shoutMachine.phase {
-        case .idle: return nil
-        case let .exhaling(count, _): words = count
-        case let .inhaling(held):
-            words = ShoutCore.words(
-                held: held, unlocked: unlockedWordCount(of: shout),
-                settings: coordinator.rules.shouts
-            )
-        }
-        return shout.words.indices.contains(words - 1) ? shout.words[words - 1].spell?.key : nil
+        return shout.words[words - 1].spell?.key
     }
 
     public func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey) {
@@ -179,6 +171,9 @@ extension MagicCoordinator.ShoutVoice {
             }
         }
         state.npcFireHeard = []
+        state.ageFiredShout(
+            by: step, isShouting: isShouting(.player), timeout: coordinator.rules.shouts.timeout
+        )
         coordinator.shoutState = state
         return coordinator.frameStep.takeCommands()
     }
@@ -321,6 +316,8 @@ extension MagicCoordinator.ShoutVoice {
         coordinator.shoutState.voicedShout = coordinator.world.shoutKnowledge.equipped
         coordinator.shoutMachine.begin()
         coordinator.shoutState.playerVoiceClock = 0
+        coordinator.shoutState.playerShoutAge = 0
+        coordinator.shoutState.firedWords = nil
         coordinator.shoutState.voiceLines[.player] = []
         return coordinator.shoutState.lastShout
     }
@@ -347,6 +344,7 @@ extension MagicCoordinator.ShoutVoice {
             recovery: shout.words[words - 1].entry.recoveryTime, multiplier: multiplier
         )
         coordinator.shoutMachine.startCooldown(cooldown)
+        coordinator.shoutState.firedWords = words
         coordinator.pendingCommands.append(.playerShouted(words: words))
         coordinator.incrementStat("Times Shouted")
         coordinator.noteFavoriteUse(.shout, of: key)

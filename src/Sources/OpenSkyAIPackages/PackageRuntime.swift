@@ -134,6 +134,11 @@ nonisolated public struct ActorPackageRuntime {
         actors[actor]?.completing = package
     }
 
+    /// Notes whether the tree of the actor's current package has ended.
+    mutating func setFinished(_ finished: Bool, actor: ReferenceKey) {
+        actors[actor]?.hasFinished = finished
+    }
+
     func completing(for actor: ReferenceKey) -> FormID? {
         actors[actor]?.completing
     }
@@ -255,6 +260,7 @@ nonisolated public struct ActorPackageRuntime {
         state.notePick(at: clock)
         actors[actor] = state
         if previous != state.current?.package.formID {
+            actors[actor]?.hasFinished = false
             onSelectionChanged?(state.readout(actor: actor))
         }
     }
@@ -269,6 +275,8 @@ nonisolated public struct ActorPackageRuntime {
         var lastEvaluationGameSeconds: Double?
         var secondsUntilPick = ActorPackageRuntime.loadedPickSeconds
         var isSuspended = false
+        /// The procedure tree of the current package has ended. A fight keeps it.
+        var hasFinished = false
         var override: PackageOverride?
         /// The scene actions whose package another one replaced.
         var replacedOwners: [PackageOverrideOwner] = []

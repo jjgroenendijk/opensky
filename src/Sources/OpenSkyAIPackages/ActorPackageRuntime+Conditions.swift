@@ -14,7 +14,8 @@ nonisolated extension ActorPackageRuntime {
         for readout in readouts() {
             guard let running = currentPackage(for: readout.actor) else { continue }
             var actorFacts = ActorPackageFacts(
-                package: running.package.formID, procedure: running.procedure,
+                package: running.package.formID,
+                step: actors[readout.actor]?.hasFinished == true ? .done : .running,
                 interruptFlags: running.package.general.interruptFlags
             )
             for input in running.package.dataInputs {

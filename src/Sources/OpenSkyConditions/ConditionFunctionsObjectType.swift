@@ -1,4 +1,5 @@
-// 432 GetIsObjectType and 487 IsCarryable, from xEdit wbDefinitionsTES5.pas. The
+// 432 GetIsObjectType, 487 IsCarryable, and 247 GetIsUsedItemType, from xEdit
+// wbDefinitionsTES5.pas. The
 // parameter is xEdit's `wbFormTypeEnum`.
 // See docs/skyrim/scripting/condition-functions-world.md#reference-state.
 
@@ -38,10 +39,28 @@ nonisolated extension ConditionFunctions.ConditionFunctionsData {
                 }
                 return baseRecordType(call).map { ConditionFunctions.isTrue($0 == wanted) }
             })
+            installUsedItemType(&registry)
             registry.register(ConditionFunction(index: 487, name: "IsCarryable") { call in
                 baseRecordType(call).flatMap { type in
                     guard type != "LIGH" else { return .failure(.unavailableData(.keyword)) }
                     return .success(ConditionFunctions.isTrue(carryableTypes.contains(type)))
+                }
+            })
+        }
+
+        /// The kind of the reference it runs on. The food of a meal is no placed reference,
+        /// so its idle choice names it.
+        private static func installUsedItemType(_ registry: inout ConditionFunctionRegistry) {
+            registry.register(ConditionFunction(
+                index: 247, name: "GetIsUsedItemType", parameter1: .integer
+            ) { call in
+                let used = call.context[resolution: UsedItemResolution.self]
+                return call.referenceKey().flatMap { key in
+                    let kind = key == used.item ? .success(used.type) : baseRecordType(call)
+                        .map(UsedItemResolution.kind)
+                    return kind.map {
+                        ConditionFunctions.isTrue($0 != nil && call.parameter1?.rawValue == $0)
+                    }
                 }
             })
         }

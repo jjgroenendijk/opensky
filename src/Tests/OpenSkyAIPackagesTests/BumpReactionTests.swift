@@ -1,5 +1,5 @@
-// A bumped NPC speaks, waits, steps away from the player, then holds before its
-// package resumes (docs/skyrim/combat/bump-reactions.md).
+// A bumped NPC speaks, plays its bump idle, and steps away from the player, then holds
+// before its package resumes (docs/skyrim/combat/bump-reactions.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsESM
@@ -10,22 +10,49 @@ import Testing
 struct BumpReactionTests {
     private let farmer = ReferenceKey.plugin(name: "test.esm", objectID: 0x100)
 
-    private func contact() -> BumpContact {
-        BumpContact(actor: farmer, actorFeet: SIMD3(100, 0, 0), playerFeet: SIMD3(60, 0, 0))
+    private func contact(isBig: Bool = false) -> BumpContact {
+        var contact = BumpContact(
+            actor: farmer, actorFeet: SIMD3(100, 0, 0), playerFeet: SIMD3(60, 0, 0)
+        )
+        contact.isBig = isBig
+        contact.direction = 90
+        return contact
     }
 
-    @Test func aBumpSpeaksThenStepsAwayThenEnds() {
+    private func reaction(isSmall: Bool) -> [BumpCommand] {
+        [
+            .speak(farmer), .react(farmer, direction: 90, isSmall: isSmall),
+            .move(farmer, to: SIMD3(225, 0, 0))
+        ]
+    }
+
+    @Test func aSmallBumpReactsAfterItsDelayThenHolds() {
         var bumps = BumpReactions()
         let settings = BumpReactionSettings.vanilla
-        #expect(bumps.note([contact()], now: 0, settings: settings) == [.speak(farmer)])
-        #expect(bumps.note([contact()], now: 0.5, settings: settings).isEmpty)
-        #expect(bumps.advance(now: 0.9, settings: settings).commands.isEmpty)
-        let moved = bumps.advance(now: 1, settings: settings)
-        #expect(moved.commands == [.move(farmer, to: SIMD3(225, 0, 0))])
-        #expect(bumps.advance(now: 3.9, settings: settings).finished.isEmpty)
-        #expect(bumps.advance(now: 4, settings: settings).finished == [farmer])
+        #expect(bumps.note([contact()], now: 0, settings: settings).isEmpty)
+        #expect(bumps.note([contact()], now: 0.9, settings: settings).isEmpty)
+        #expect(bumps.reactingActors.isEmpty)
+        #expect(bumps.note([contact()], now: 1, settings: settings) == reaction(isSmall: true))
+        #expect(bumps.note([contact()], now: 1.5, settings: settings).isEmpty)
+        #expect(bumps.reactingActors == [farmer])
+        #expect(bumps.advance(now: 3.9).isEmpty)
+        #expect(bumps.advance(now: 4) == [farmer])
         #expect(bumps.reactingActors.isEmpty)
         #expect(bumps.reactionCount == 1)
+    }
+
+    @Test func aTouchThatEndsEarlyIsForgotten() {
+        var bumps = BumpReactions()
+        _ = bumps.note([contact()], now: 0, settings: .vanilla)
+        _ = bumps.note([], now: 0.5, settings: .vanilla)
+        #expect(bumps.note([contact()], now: 1, settings: .vanilla).isEmpty)
+        #expect(bumps.reactionCount == 0)
+    }
+
+    @Test func aBigBumpReactsAtOnce() {
+        var bumps = BumpReactions()
+        let commands = bumps.note([contact(isBig: true)], now: 0, settings: .vanilla)
+        #expect(commands == reaction(isSmall: false))
     }
 
     @Test func theMoveIsNeverShorterThanTheMinimum() {
@@ -44,10 +71,10 @@ struct BumpReactionTests {
 
     @Test func cancelDropsTheReaction() {
         var bumps = BumpReactions()
-        _ = bumps.note([contact()], now: 0, settings: .vanilla)
+        _ = bumps.note([contact(isBig: true)], now: 0, settings: .vanilla)
         bumps.cancel(farmer)
-        let after = bumps.advance(now: 2, settings: .vanilla)
-        #expect(after.commands.isEmpty && after.finished.isEmpty)
+        #expect(bumps.reactingActors.isEmpty)
+        #expect(bumps.advance(now: 5).isEmpty)
     }
 }
 

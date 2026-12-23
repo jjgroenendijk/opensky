@@ -30,6 +30,31 @@ struct KnockdownTests {
         #expect(!tracker.isKnockedDown(Self.actor))
     }
 
+    @Test func theKnockStateFollowsTheFallAndTheGetUp() {
+        var tracker = KnockdownTracker()
+        let step = { (tracker: inout KnockdownTracker, isLoaded: Bool) in
+            tracker.advanceStates(isLoaded: { _ in isLoaded }, isDead: { _ in false })
+        }
+        #expect(tracker.knockedState(of: Self.actor) == .standing)
+        tracker.knockDown(Self.actor, downTime: 1)
+        #expect(tracker.knockedState(of: Self.actor) == .knocked)
+        step(&tracker, true)
+        #expect(tracker.knockedState(of: Self.actor) == .lying)
+        tracker.knockDown(Self.actor, downTime: 1)
+        #expect(tracker.knockedState(of: Self.actor) == .lying)
+        _ = tracker.advance(by: 1, getUpDuration: { _ in 2 }, isStill: { _ in false })
+        #expect(tracker.knockedState(of: Self.actor) == .rising)
+        step(&tracker, true)
+        #expect(tracker.knockedState(of: Self.actor) == .gettingUp)
+        tracker.endGetUp(of: Self.actor)
+        #expect(tracker.knockedState(of: Self.actor) == .standing)
+        tracker.knockDown(Self.actor, downTime: 1, isParalysis: true)
+        step(&tracker, true)
+        #expect(tracker.knockedState(of: Self.actor) == .paralysed)
+        step(&tracker, false)
+        #expect(tracker.knockedState(of: Self.actor) == .standing)
+    }
+
     @Test func aDownActorGetsUpWhenItsTimeRunsOut() {
         var tracker = KnockdownTracker()
         tracker.knockDown(Self.actor, downTime: 15)

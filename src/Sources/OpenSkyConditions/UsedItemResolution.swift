@@ -13,6 +13,10 @@ nonisolated public struct UsedItemResolution: Equatable, Sendable {
         "AMMO": 20, "FLOR": 21, "FURN": 22, "SLGM": 97
     ]
 
+    static func kind(of recordType: FourCC) -> UInt32? {
+        kinds[recordType]
+    }
+
     public let item: ReferenceKey?
     public let type: UInt32
 

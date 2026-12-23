@@ -28,11 +28,14 @@ struct FurnitureConditionFunctionTests {
         return evaluator.evaluate(condition)
     }
 
-    private static func seated(_ state: FurnitureUse.SitState) -> ConditionContext {
+    /// Furniture animation type 1 is a seat, and 2 a bed.
+    private static func seated(
+        _ state: FurnitureUse.SitState, type: UInt32 = 1
+    ) -> ConditionContext {
         var context = ConditionContext()
         context.furniture = FurnitureConditionResolution(
             uses: [actor: FurnitureUse(
-                sitState: state, animationType: 1, entry: 0x40000, furniture: nil
+                sitState: state, animationType: type, entry: 0x40000, furniture: nil
             )],
             isAvailable: true
         )
@@ -49,6 +52,13 @@ struct FurnitureConditionFunctionTests {
         var standing = ConditionContext()
         standing.furniture.isAvailable = true
         #expect(try Self.returns(159, value: 0, context: standing).isTrue)
+    }
+
+    @Test func aBedAnswersGetSleepingAndAChairGetSitting() throws {
+        let bed = Self.seated(.sitting, type: 2)
+        #expect(try Self.returns(49, value: 3, context: bed).isTrue)
+        #expect(try Self.returns(159, value: 0, context: bed).isTrue)
+        #expect(try Self.returns(49, value: 0, context: Self.seated(.sitting)).isTrue)
     }
 
     @Test func theMarkerTypeAndEntryMatchTheirParameter() throws {
