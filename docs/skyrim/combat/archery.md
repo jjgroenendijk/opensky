@@ -210,8 +210,21 @@ each action into a graph event. The program itself sends no bow event:
 
 So a crossbow shot needs Dawnguard. Only `magicbehavior.hkx` has a transition on
 `MRh_Equipped_Event`; `0_master.hkx` and `1hm_behavior.hkx` have none, so a bow graph ignores the
-interrupt. The archer starts the draw once its ranged-attack decision fires and its line-of-sight
-check passes. A failed action ends that attempt.
+interrupt. A failed action ends that attempt.
+
+The archer decides to shoot in this order:
+
+1. It rolls the [chance to shoot](#range-and-timing). This happens in each pass, about every 0.25 s,
+   before the tests below.
+2. The actor can attack.
+3. The target was seen in the last 3 s, or it is known and in sight now.
+4. The distance from the launch point to the aim point, both predicted, is below the weapon's range
+   plus both radii.
+5. It draws.
+
+There is no test of the facing, the movement, or a clear line before the draw. After a failed roll
+or test it waits 0.25 s and rolls again. A stagger breaks the draw off: the arrow is not shot, and
+the draw starts again after a new roll.
 
 The release can only come at full draw, `GetAttackState` 10, which the graph's `bowDrawn` sets.
 `attackRelease` goes into the graph when the archer decides; the arrow leaves later, on the graph's
@@ -225,10 +238,11 @@ hold, then the release clip up to `arrowRelease`.
 
 The aim follows these rules:
 
-1. **Lead.** The aim point is the middle of the target's capsule. Flight time is distance divided by
-   the projectile speed, and the aim moves by the target's velocity times that time. This repeats up
-   to 10 times and stops once the flight time changes by less than 0.05 s. There is no lead under 1
-   unit or over 8192 units. The target's velocity is its movement over the last combat step.
+1. **Lead.** The aim starts from a [body point](#body-points) of the target. Flight time is distance
+   divided by the projectile speed, and the aim moves by the target's velocity times that time. This
+   repeats up to 10 times and stops once the flight time changes by less than 0.05 s. There is no
+   lead under 1 unit or over 8192 units. The target's velocity is its movement over the last combat
+   step.
 2. **Noise.** Each axis of the aim point moves by a random amount up to ± variance × 16 units. The
    variance is 0.9. Both are program defaults with no record in the masters.
 3. **Arc.** The launch solves the low ballistic arc for the projectile's speed and gravity, so no
@@ -239,6 +253,8 @@ The aim follows these rules:
    centre. The direction around the line is uniform. The sine part goes to pitch and the cosine part
    to heading. Example: an NPC with Archery 40 shoots within 4 × 0.6 = 2.4 degrees of its aim. At
    Archery 100 there is no spread.
+
+### Range and timing
 
 How an NPC archer picks its range and its shots. Each value is a game
 setting that the masters do not override.
@@ -252,29 +268,34 @@ setting that the masters do not override.
 - **Preferred distance.** From the combat style: x is the defensive less the offensive multiplier.
   At x ≤ 0 the distance is Min + (Mid − Min) × (x + 1); above 0 it is Mid + (Max − Mid) × x. Min,
   Mid, and Max are `fCombatMaximumOptimalRangeMin`, `Mid`, and `Max` (1024, 1280, 1536).
-- The archer's radius is added to the minimum and the preferred distance.
+- Both actors' radii are added to the minimum and the preferred distance.
 - **Where it stands.** It does not move while the target is between the minimum less
   `fCombatOptimalRangeMinBufferDistance` (256) and the preferred distance plus
   `fCombatOptimalRangeMaxBufferDistance` (512), at most the longest shot. Farther away, it walks
-  to the preferred distance. Closer, it steps back to the minimum range. A target closer than
-  `fCombatBackoffMinDistanceMult` (0.75) × the minimum range, inside a 60-degree view, makes it
-  step back by the minimum less the distance. It keeps its path while the target's direction stays
-  within `fCombatMaintainOptimalDistanceMaxAngle` (20 degrees).
-- **Chance to shoot.** base = `fCombatRangedAttackChanceMin` (0.05) + (`Max` (1) − 0.05) ×
-  the style's offensive multiplier. To that adds `fCombatRangedAttackChanceLastAttackBonus` (0.5) ×
-  base × min(t ÷ `fCombatRangedAttackChanceLastAttackBonusTime` (10), 1), where t is the time since
-  its last attack. Distance and line of sight play no part. Example: offense 0.5 gives a base of
-  0.525, and 0.7875 once 10 seconds have passed.
+  to the preferred distance. Closer, it steps back to the minimum range. The
+  [ranged movement](ranged-movement.md) page gives the whole loop with cover, attack locations, the
+  strafe, and the 20 degree rule (`fCombatMaintainOptimalDistanceMaxAngle`). The back-off below
+  `fCombatBackoffMinDistanceMult` (0.75) belongs to
+  [melee movement](../formats/combat-style.md#close-range-movement), and no archer uses it.
+- **Chance to shoot.** base = `fCombatRangedAttackChanceMin` (0.05) + (`Max` (1) − 0.05) × the
+  style's offensive multiplier. To that adds `fCombatRangedAttackChanceLastAttackBonus` (0.5) × base
+  × min(t ÷ `fCombatRangedAttackChanceLastAttackBonusTime` (10), 1), where t is the time since its
+  last attack, counted from the release of the arrow. Distance and line of sight play no part.
+  Example: offense 0.5 gives a base of 0.525, and 0.7875 once 10 seconds have passed.
 - **Hold at full draw.** A random time from `fCombatRangedAttackHoldTimeAbsoluteMin` (0.1) up to
-  1.5 + (0.25 − 1.5) × the offensive multiplier, from `fCombatRangedAttackHoldTimeMax` and `Min`.
-  Within `fCombatRangedAttackHoldTimeMinDistance` (256) plus a size term, probably the two radii,
-  the offense counts as 1. When the target is the player and the style's group offensive multiplier
-  is below 1, the offense is scaled down by the number of the player's attackers. The hold is picked
-  at the first update after full draw, and counts from then.
-- **Release.** Once the hold has passed, the archer releases when an aim-ready check of its own
-  passes and the target is inside `fCombatRangedProjectileFiringArc` (30 degrees). Either check
-  failing, or a failed release, tries again 0.25 s later. That time is fixed, not a setting. So an
-  archer whose target leaves the arc stays at full draw.
+  1.5 − 1.25 × the offensive multiplier. The 1.5 is `fCombatRangedAttackHoldTimeMax`, and the 1.25
+  is that value less `fCombatRangedAttackHoldTimeMin` (0.25). Within
+  `fCombatRangedAttackHoldTimeMinDistance` (256) plus both radii, the offense counts as 1. When the
+  target is the player and the style's group offensive multiplier is below 1, the offense is scaled
+  down by the number of the player's attackers. The hold is picked at the first update after full
+  draw, and counts from then.
+- **Release.** Once the hold has passed, the archer releases when two checks pass. The aim must lie
+  within 15 degrees to each side of the launch direction, which is
+  `fCombatRangedProjectileFiringArc` (30 degrees) in all. And the arrow's path to the aim point must
+  be clear: a hit on the target is fine, and an ally in the way blocks it. Either check failing, or
+  a failed release, tries again 0.25 s later. That time is fixed, not a setting. So an archer whose
+  target leaves the arc, goes out of range, or is lost stays at full draw. A line blocked for more
+  than 1.5 s starts the search for an [attack location](ranged-movement.md#find-an-attack-location).
 - **Longest hold.** More than `fCombatRangedAttackMaximumHoldTime` (10 s) after full draw, facing or
   not, the archer interrupts its attack. The same interrupt follows when its ranged behaviour ends
   or aborts during the draw. The interrupt reaches no bow state of the vanilla graphs (below), so
@@ -297,10 +318,31 @@ weapon shots and spells check the flag. More rules of the aim point:
   the cosine of the launch angle, not the straight distance divided by the speed.
 - The explosion radius for the aim is the larger of the `PROJ` explosion's radius and the spell's
   area times 22. Above `fCombatAimProjectileGroundMinRadius` (128), the aim point is the target's
-  feet, not the middle of its capsule.
-- The noise also moves the point toward a second body point, by a random share (0 to 1) of the
-  variance times the gap between the two points. From the middle point, the second point is the
-  upper or the lower one at random.
+  feet first, not the body point.
+- The noise also moves the point toward a second [body point](#body-points), by a random share (0 to
+  1) of the variance times the gap between the two points.
+
+### Body points
+
+| Point | Where |
+| --- | --- |
+| Upper | The head bone, else the eye height or 0.85 × height |
+| Middle | The torso bone, else 0.5 × height |
+| Lower | 0.15 × height |
+
+For a swimmer the heights are multiplied by 0.57. The aim point is the body part that was last seen.
+When it is not known, it is the upper point. The second point of the noise is the upper or the lower
+one, at even odds, from the middle. From the other two it is the middle.
+
+### Ammunition
+
+An NPC needs one matching arrow or bolt to choose the bow. After that its arrows do not run out. It
+uses arrows up in two cases only: it is the player's teammate and the weapon is a playable one, or
+the weapon has the flag "NPCs use ammo", which no vanilla weapon has. With none left it equips other
+matching ammunition. Without any, the bow is no longer a [choice](equipment.md), so the NPC takes
+another weapon or picks up ammunition nearby.
+
+### Player and AI shots
 
 The player's shots get no spread. The game also skips the spread under an "exact aim" flag of the
 AI; what sets it was not found.

@@ -34,8 +34,9 @@ The game works out an inner and an outer advance radius for each fighter.
    The blend is a straight line on each side of 0.
 3. When x is above 0, both radii fall back to `Mid` in two cases: the fighter was last damaged
    more than `fCombatAdvanceLastDamagedThreshold`, 10 seconds, ago; or the fighter's reach and
-   the reach of the target's weapon differ by more than the inner radius.
-4. The fighter's own reach is added to both radii.
+   the reach of the target's weapon, with the radii, differ by more than the inner radius.
+4. The fighter's own `reach` is added to both radii: 0.75 × its weapon's reach + both actors' radii
+   ([distances](movement.md#distances)).
 
 | Setting | Min | Mid | Max |
 | --- | --- | --- | --- |
@@ -54,7 +55,10 @@ factor. The fighter then follows a combat path to that spot. The path ends withi
 plus the reach; inside the inner radius the speed blends down to half of the base speed at
 distance 0, so the fighter does not stop dead.
 
-- A failed search or path is tried again after 1 s. The 1 s is fixed in the program.
+- The advance picks its spot by [24 bearings](movement.md#which-place) around the target. The chase
+  uses `reach` without the inner radius.
+- A failed path of the advance is asked for again every 0.25 s, and the advance fails after 1 s. A
+  failed chase ends at once. Both times are fixed in the program.
 - When another attacker already searched on the same side of the target, within an angle sector,
   the fighter reuses that result or moves on to its next step. A chase that starts within the
   combat item's short range takes the same shortcut.
@@ -109,7 +113,8 @@ A fighter sprints when all of these hold:
 - the band allows a sprint, which means that the target is beyond the outer approach distance or
   flees;
 - the INI setting `bCombatPathSprinting` in the `Combat` section is on, which is the default;
-- the distance is above the fighter's reach plus a stop range.
+- the distance is above the fighter's greatest range, its weapon reach plus both radii, plus a stop
+  range.
 
 The stop range is `fCombatApproachTargetSprintStopRange`, 768 units. For a target that moves
 away from the fighter it is `fCombatApproachTargetSprintStopMovingRange`, 0.
