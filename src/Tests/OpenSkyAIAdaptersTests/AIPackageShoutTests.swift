@@ -55,6 +55,17 @@ struct AIPackageShoutTests {
         )
     }
 
+    /// A cast that the magic rules refuse is tried again; it does not fail its step.
+    @Test(arguments: [true, false]) func aRefusedCastIsTriedAgain(casts: Bool) throws {
+        let bridge = try #require(host.fakeScripts.bridge)
+        bridge.castSpellResult = casts
+        let result = adapter.worlds.packageAction(
+            .cast(Self.namedShout, at: Self.dragon), actor: Self.dragon
+        )
+        #expect(result == (casts ? .done : .retry(afterSeconds: 0)))
+        #expect(bridge.castSpellCalls.count == 1)
+    }
+
     @Test func theWorldsAskTheSeatingForAnActorsKeyword() {
         #expect(!adapter.worlds.furnitureActorHasKeyword(Self.dragon, FormID(0x13794)))
     }
