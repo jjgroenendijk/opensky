@@ -87,6 +87,7 @@ counted as dropped, never fatal. Light plugins map the same way.
 | Alias instance extra data | Quest alias fills |
 | Topic info said once | The line's said count |
 | Papyrus instance variables of type none, int, float, bool, string | Script variables |
+| The mark of the finished start-game pass | The same mark |
 | Papyrus instance state name | The script's active state |
 
 The player's placed reference, `Skyrim.esm` `0x14`, maps to OpenSky's player key. Created
@@ -104,6 +105,8 @@ imports to the same keys.
 | Created items: enchantments, potions, poisons | OpenSky cannot create forms |
 | Papyrus object and array values | Their ids belong to the game's VM and mean nothing to OpenSky's |
 | Running and suspended stacks | OpenSky's VM cannot resume another VM's half-run function. They are counted per script |
+| Queued story events | Their members have a type, but no name |
+| Quests that start or stop, and pending stage fragments | They belong to running Papyrus stacks |
 | Quest objectives | The two fields are unnamed |
 | Lock state | UESP does not say which lock flag bit means locked |
 | Stolen marks from ownership | Not mapped yet |

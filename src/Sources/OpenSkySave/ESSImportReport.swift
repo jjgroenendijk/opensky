@@ -40,7 +40,8 @@ nonisolated public struct ESSImportReport: Equatable, Sendable {
 
     static let categoryNames = [
         "globals", "clock", "player", "references", "inventories", "actors", "quests",
-        "aliases", "dialogue", "scripts", "created forms"
+        "aliases", "dialogue", "scripts", "created forms",
+        "story manager"
     ]
 
     init(loadOrder: ESSLoadOrderComparison) {

@@ -35,6 +35,34 @@ enum ESSImportSaveFixture {
         return records
     }
 
+    /// One priority event with a member of each size, one starting quest, no running quest,
+    /// two stopping quests, and one quest with two pending fragments.
+    static func storyManager(passDone: UInt8 = 1) -> Data {
+        ESSBytes.build { writer in
+            writer.writeUInt32(1)
+            for word: UInt32 in [7, 0x4C4C_494B, 2, 0] {
+                writer.writeUInt32(word)
+            }
+            ESSBytes.refID(kind: 1, value: 0x14, into: &writer)
+            writer.writeUInt32(3)
+            writer.writeUInt32(40)
+            writer.writeUInt32(0)
+            for quests: [UInt32] in [[0x3372B], [], [0x3372C, 0x3372D]] {
+                writer.writeUInt32(UInt32(quests.count))
+                for quest in quests {
+                    ESSBytes.refID(kind: 1, value: quest, into: &writer)
+                }
+            }
+            ESSBytes.vsval(1, into: &writer)
+            ESSBytes.refID(kind: 1, value: 0x3372C, into: &writer)
+            ESSBytes.vsval(2, into: &writer)
+            for word: UInt32 in [200, 0, 200, 1] {
+                writer.writeUInt32(word)
+            }
+            writer.writeUInt8(passDone)
+        }
+    }
+
     static func save() -> Data {
         var fixture = ESSFixture()
         fixture.plugins = ["Skyrim.esm", "Update.esm", "Missing.esp"]
@@ -43,6 +71,7 @@ enum ESSImportSaveFixture {
             (type: 1, data: playerLocation()), (type: 3, data: globals()),
             (type: 4, data: createdPotion())
         ]
+        fixture.globalData2 = [(type: 107, data: storyManager())]
         fixture.globalData3 = [(type: 1001, data: papyrus())]
         fixture.changeForms = [
             playerBase(), playerReference(), movedChange(), unmappedReference(),

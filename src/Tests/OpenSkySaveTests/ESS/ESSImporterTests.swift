@@ -169,4 +169,33 @@ struct ESSImporterTests {
         #expect(first.contents.snapshot == second.contents.snapshot)
         #expect(first.report == second.report)
     }
+
+    /// The mark keeps the next start-game pass from counting as the one of a new game.
+    @Test func theMarkOfTheStartGamePassMaps() throws {
+        let result = try Self.run()
+        let state = Self.component(StoryManagerState.self, of: .player, in: result)
+        #expect(state?.isNewGamePassDone == true)
+        let category = try #require(result.report.category("story manager"))
+        #expect(category.imported == 1)
+        #expect(category.droppedCount == 6)
+    }
+
+    @Test func aStoryManagerTableThatEndsEarlyIsReported() throws {
+        var fixture = ESSFixture()
+        fixture.globalData2 = [(type: 107, data: Fixture.storyManager().dropLast(1))]
+        let result = try ESSImporter.run(
+            ESSFile(data: fixture.build()), records: Fixture.records, appVersion: "test"
+        )
+        #expect(result.report.category("story manager")?.notDecodedCount == 1)
+        #expect(Self.component(StoryManagerState.self, of: .player, in: result) == nil)
+    }
+
+    @Test func aStoryEventMemberOfAnUnknownTypeIsRefused() throws {
+        var bytes = Fixture.storyManager()
+        bytes[16] = 9
+        var fixture = ESSFixture()
+        fixture.globalData2 = [(type: 107, data: bytes)]
+        let file = try ESSFile(data: fixture.build())
+        #expect(throws: ESSError.self) { try file.storyManager() }
+    }
 }
