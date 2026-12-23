@@ -19,6 +19,8 @@ public protocol MenuMovieLoading: AnyObject {
 /// such as a message box over the skills menu.
 public protocol MenuLayerHolder: AnyObject {
     func reclaimLayer()
+    /// Another movie opened over this one, so the running movie is not this one any more.
+    func layerCovered()
 }
 
 /// The HUD, which keeps the stack of menu movies on the menu layer. The HUD itself

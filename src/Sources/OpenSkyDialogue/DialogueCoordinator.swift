@@ -49,8 +49,10 @@ public final class DialogueCoordinator {
     var dialogueModeClock: Double?
     /// What each speaker's last conversation opened with, for talking to it again.
     public internal(set) var greetingMemory = DialogueGreetingMemory()
-    /// The seconds each speaker still stands after its conversation closed.
-    var stays: [ReferenceKey: Float] = [:]
+    /// The speakers that stand after their conversation closed, until their countdown ends.
+    var stays: Set<ReferenceKey> = []
+    /// The speaker whose response still sounded when the menu closed.
+    var unfinishedSpeaker: ReferenceKey?
     /// Set while the speaker's voice or face holds the countdown of the open conversation.
     public var holdsCountdown = false
     /// The countdown of the open conversation ran out, so its menu closes.
@@ -120,7 +122,8 @@ public final class DialogueCoordinator {
             lastOutcome = "no dialogue index loaded"
             return nil
         }
-        stays[speaker] = nil
+        stays.remove(speaker)
+        unfinishedSpeaker = nil
         dialogueMode.dialogueStarted(with: speaker, time: speechTimers.dialogueModeSeconds)
         selection = runtime.topics(for: speaker)
         return runtime

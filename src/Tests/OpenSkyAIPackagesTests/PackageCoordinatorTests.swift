@@ -356,3 +356,24 @@ extension PackageCoordinatorTests {
         #expect(target == marker)
     }
 }
+
+extension PackageCoordinatorTests {
+    /// A script's `EvaluatePackage` ends the seconds an actor stands after a conversation, but
+    /// not the conversation itself.
+    @Test func evaluatePackageReleasesOnlyAnActorThatStands() throws {
+        let (coordinator, world) = try Self.coordinator()
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
+        coordinator.advance()
+        coordinator.suspend(Self.guardKey)
+        coordinator.evaluate(Self.guardKey)
+        coordinator.endStanding(Self.guardKey)
+        #expect(coordinator.isSuspended(Self.guardKey))
+        coordinator.stand(Self.guardKey)
+        #expect(coordinator.isSuspended(Self.guardKey))
+        coordinator.evaluate(Self.guardKey)
+        #expect(!coordinator.isSuspended(Self.guardKey))
+        coordinator.stand(Self.guardKey)
+        coordinator.endStanding(Self.guardKey)
+        #expect(!coordinator.isSuspended(Self.guardKey))
+    }
+}

@@ -14,6 +14,7 @@ nonisolated public final class FakeDialogueMenuPort: DialogueMenuPort {
     public var retryHeldConversationCalls: [Float?] = []
     public var dropHeldConversationCallCount = 0
     public var closeCalls: [ConversationClose] = []
+    public var menuAboveClosedCallCount = 0
     public var isOpen = false
     public var model: DialogueMenuModel = FakeDialogueMenuModelPort()
     public var snapshotValue: DialogueControlSnapshot?
@@ -43,6 +44,10 @@ nonisolated extension FakeDialogueMenuPort {
 
     public func close(_ close: ConversationClose) {
         closeCalls.append(close)
+    }
+
+    public func menuAboveClosed() {
+        menuAboveClosedCallCount += 1
     }
 
     public var snapshot: DialogueControlSnapshot {

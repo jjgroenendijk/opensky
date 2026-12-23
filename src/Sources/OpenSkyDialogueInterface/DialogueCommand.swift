@@ -6,6 +6,9 @@ nonisolated public enum DialogueCommand: Equatable, Sendable {
     case suspendPackage(ReferenceKey)
     /// Selects a package again for the world as it is now.
     case resumePackage(ReferenceKey)
+    /// The speaker stands a few seconds before its package goes on.
+    case letStand(ReferenceKey)
+    case endStanding(ReferenceKey)
     case stopActor(ReferenceKey)
     case faceActor(ReferenceKey, towards: SIMD3<Float>)
     case releaseFacing(ReferenceKey)

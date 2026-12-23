@@ -48,6 +48,8 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var chooseResult: DialogueResult<TopicInfo?>?
     public var closeConversationCalls: [ConversationClose] = []
     public var closeConversationResult: DialogueFarewell?
+    public var lineEndedCalls: [ReferenceKey] = []
+    public var lineEndedResult: [DialogueCommand] = []
     public var holdsCountdown = false
     public var countdownRanOut = false
     public var dialogueModeValue: DialogueModeState?
@@ -229,6 +231,11 @@ nonisolated extension FakeDialoguePort {
     public func closeConversation(_ close: ConversationClose) -> DialogueFarewell? {
         closeConversationCalls.append(close)
         return closeConversationResult
+    }
+
+    public func lineEnded(by speaker: ReferenceKey) -> [DialogueCommand] {
+        lineEndedCalls.append(speaker)
+        return lineEndedResult
     }
 
     public var dialogueMode: DialogueModeState {

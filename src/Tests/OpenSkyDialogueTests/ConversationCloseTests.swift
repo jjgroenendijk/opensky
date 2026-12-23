@@ -79,12 +79,27 @@ struct ConversationCloseTests {
         let coordinator = try coordinator(flags: 0)
         #expect(coordinator.closeConversation(.leaving)
             == DialogueFarewell(info: FormID(0x230), cutsVoice: false))
-        #expect(coordinator.releaseSpeakerFocus() == [.releaseFacing(speaker)])
+        #expect(coordinator.releaseSpeakerFocus()
+            == [.releaseFacing(speaker), .letStand(speaker)])
         #expect(coordinator.dialogueMode.countdown(of: speaker) == 5)
         #expect(coordinator.speechClock.isReady(.hello, speaker: speaker, now: 1))
         #expect(coordinator.advanceDialogueMode(now: 4).isEmpty)
-        #expect(coordinator.advanceDialogueMode(now: 5) == [.resumePackage(speaker)])
+        #expect(coordinator.advanceDialogueMode(now: 5) == [.endStanding(speaker)])
         #expect(coordinator.advanceDialogueMode(now: 9).isEmpty)
+    }
+
+    /// The voice of the response goes on after the close. Its end is the end of the standing
+    /// time, and it sets the countdown to 5 seconds again.
+    @Test func theEndOfTheVoiceEndsTheStandingTime() throws {
+        let coordinator = try coordinator(flags: 0)
+        _ = coordinator.closeConversation(.leaving)
+        _ = coordinator.advanceDialogueMode(now: 3)
+        #expect(coordinator.dialogueMode.countdown(of: speaker) == 2)
+        #expect(coordinator.lineEnded(by: speaker) == [.endStanding(speaker)])
+        #expect(coordinator.dialogueMode.countdown(of: speaker) == 5)
+        _ = coordinator.advanceDialogueMode(now: 4)
+        #expect(coordinator.lineEnded(by: speaker).isEmpty)
+        #expect(coordinator.dialogueMode.countdown(of: speaker) == 4)
     }
 
     /// The walk-away line comes instead of the parting line, also before the choice list.

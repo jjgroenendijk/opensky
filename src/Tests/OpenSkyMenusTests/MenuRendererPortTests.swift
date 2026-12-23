@@ -42,6 +42,7 @@ final class ImmediateMovies: MenuMovieLoading {
 @MainActor
 private final class LayerHolder: MenuLayerHolder {
     func reclaimLayer() {}
+    func layerCovered() {}
 }
 
 @MainActor
