@@ -39,6 +39,7 @@ nonisolated public final class ESSImporter {
     ) -> ESSImportResult {
         let importer = ESSImporter(file: file, records: records)
         importer.importGlobals()
+        importer.importStoryManager()
         ESSPlayerImport(importer: importer).importPlayer()
         ESSChangeFormImport(importer: importer).importChangeForms()
         let papyrus = ESSPapyrusImport(importer: importer)
