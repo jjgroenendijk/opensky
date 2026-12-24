@@ -125,7 +125,8 @@ enum GPUGroupVisibility {
     case cpu
     /// Its bounds miss the view, so no draw is encoded.
     case skipped
-    case drawn(VisibleInstances)
+    /// `isWhole` when no instance of the group can be fading.
+    case drawn(VisibleInstances, isWhole: Bool)
 }
 
 extension Renderer {
@@ -146,10 +147,13 @@ extension Renderer {
         if let bounds = cull.groups[group].bounds, !frustum.intersects(bounds) {
             return .skipped
         }
-        return .drawn(.indirect(
-            arguments: cull.argumentAddress(group: group, view: view, slot: slot),
-            address: cull.outputAddress(group: group, view: view, slot: slot)
-        ))
+        return .drawn(
+            .indirect(
+                arguments: cull.argumentAddress(group: group, view: view, slot: slot),
+                address: cull.outputAddress(group: group, view: view, slot: slot)
+            ),
+            isWhole: cull.fadeBounds[group].isWhole
+        )
     }
 }
 

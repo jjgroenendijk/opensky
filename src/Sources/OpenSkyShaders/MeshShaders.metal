@@ -15,6 +15,13 @@ constant bool alphaTestEnabled [[function_constant(FunctionConstantAlphaTest)]];
 // Optional: only the blended static pipeline defines it. The others write alpha 1.
 constant bool alphaBlendValue [[function_constant(FunctionConstantAlphaBlend)]];
 constant bool alphaBlendEnabled = is_function_constant_defined(alphaBlendValue) && alphaBlendValue;
+// Optional: a surface that never drops a pixel. One `discard_fragment` in a pipeline stops
+// the GPU from skipping the pixels that a nearer surface hides.
+constant bool solidValue [[function_constant(FunctionConstantSolidSurface)]];
+constant bool solidSurface = is_function_constant_defined(solidValue) && solidValue;
+// Optional: a solid static surface with ordinary terms only, so the rest compiles away.
+constant bool plainValue [[function_constant(FunctionConstantPlainSurface)]];
+constant bool plainSurface = is_function_constant_defined(plainValue) && plainValue;
 
 // The game's distant terrain noise (docs/skyrim/rendering/surface-shading.md): bright texels keep
 // more of a fixed 0.37, so snow is not speckled. Generated blocks first take the Creation
@@ -294,7 +301,7 @@ static float3 litSurface(
     addPointLights(
         sums, geometry, in.worldPosition, pointLights, draw.pointLightCount, terms,
         input.pointShadows);
-    if (draw.layerCategory == RenderLayerBitActors) {
+    if (!plainSurface && draw.layerCategory == RenderLayerBitActors) {
         sums.diffuse += characterLight(normal.world, input.toEye, frame);
     }
     if (hasTerm(terms, ShadingTermHairSoftLighting)) {
@@ -349,7 +356,7 @@ static inline float4 blendOutput(
     constant FrameUniforms &frame,
     constant DrawUniforms &draw)
 {
-    if (draw.additiveBlend != 0) {
+    if (!solidSurface && draw.additiveBlend != 0) {
         float3 added = applyAdditiveFog(colour, worldPosition, frame);
         return float4(draw.additiveBlend == 1 ? added * alpha : added, alpha);
     }
@@ -362,7 +369,7 @@ static inline float4 blendOutput(
 // Drops a screen-door pixel after its quad's texture reads; mixes a blended pixel.
 static inline float4 shownPixel(float4 colour, bool hidden, float4 behind, uint additiveBlend)
 {
-    if (hidden) {
+    if (!solidSurface && hidden) {
         discard_fragment();
     }
     return alphaBlendEnabled && additiveBlend == 0 ? gammaBlend(colour, behind) : colour;
@@ -399,6 +406,9 @@ fragment float4 staticMeshFragment(
     SurfaceMaps maps = {normalMap,       glowMap,  detailMap,   environmentMap,
                         environmentMask, layerMap, backLightMap};
     uint terms = draw.materialFlags & frame.shadingTerms;
+    if (plainSurface) {
+        terms &= uint(ShadingTermSetPlain);
+    }
     float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
     // Derivatives first: they need every pixel of the quad, before any discard.
     float3x3 tangentFrame = cotangentFrame(normalize(in.normal), in.worldPosition, in.texcoord);
@@ -410,10 +420,10 @@ fragment float4 staticMeshFragment(
     }
     float4 diffuse = diffuseMap.sample(trilinear, uv);
     // The game samples a volume in this 2D slot as transparent black (docs/skyrim/formats/dds.md).
-    if ((draw.effectFlags & EffectFlagSourceVolume) != 0) {
+    if (!solidSurface && (draw.effectFlags & EffectFlagSourceVolume) != 0) {
         diffuse = float4(0.0);
     }
-    bool isEffect = (draw.effectFlags & EffectFlagEnabled) != 0;
+    bool isEffect = !solidSurface && (draw.effectFlags & EffectFlagEnabled) != 0;
     float4 effect = 0.0;
     float alpha = diffuse.a * in.color.a * draw.materialAlpha;
     if (isEffect) {
@@ -434,7 +444,7 @@ fragment float4 staticMeshFragment(
     }
     // A membrane's holes texture dissolves its target where the green is below the
     // reference (docs/skyrim/formats/effect-shaders.md#how-the-game-draws-a-membrane).
-    if (in.holes.y > 0.5) {
+    if (!solidSurface && in.holes.y > 0.5) {
         uint slot = min(uint(in.holes.y) - 1u, 3u);
         if (holesMaps[slot].sample(trilinear, in.texcoord).g < in.holes.x) {
             discard_fragment();
@@ -443,7 +453,7 @@ fragment float4 staticMeshFragment(
     // Screen-door pixels drop at the return: a discard here would break the derivatives
     // of the kept pixels in the same quad, and their textures would read the smallest mip.
     bool screenDoorHidden = false;
-    if (hasTerm(terms, ShadingTermScreenDoor)) {
+    if (!solidSurface && hasTerm(terms, ShadingTermScreenDoor)) {
         screenDoorHidden = alpha < screenDoorThreshold(in.position.xy);
         alpha = 1.0;
     }
@@ -453,8 +463,8 @@ fragment float4 staticMeshFragment(
     // An overlay directional material is a pass of its own: it keeps the shape's normal map
     // and reads every other map across its direction
     // (docs/skyrim/rendering/surface-shading.md#directional-materials).
-    uint projected = uint(draw.projectedParameters.w);
-    bool overlayPass = (projected & 3u) == 3u;
+    uint projected = plainSurface ? 0u : uint(draw.projectedParameters.w);
+    bool overlayPass = !solidSurface && (projected & 3u) == 3u;
     ProjectedLayer layer = {float3(0.0), 0.0};
     SurfaceNormal normal = {tangentFrame[2], float3(0, 0, 1), 1.0};
     if (overlayPass) {
@@ -474,7 +484,7 @@ fragment float4 staticMeshFragment(
         return shownPixel(
             debugViewColor(frame, surface), screenDoorHidden, behind, draw.additiveBlend);
     }
-    if (hasTerm(terms, ShadingTermRefraction)) {
+    if (!solidSurface && hasTerm(terms, ShadingTermRefraction)) {
         RefractionInput refraction = {in.position.xy, uv, alpha, terms};
         float3 refractedColour =
             refracted(refraction, frame, draw, normalMap, sceneColour, trilinear);
@@ -554,7 +564,7 @@ fragment float4 staticMeshFragment(
     float3 lit =
         litSurface(in, input, normal, frame, draw, pointLights, maps, trilinear, snowSpecular);
     lit += reflectionLit ? 0.0 : reflected;
-    bool opaque = !alphaBlendEnabled && draw.additiveBlend == 0;
+    bool opaque = solidSurface || (!alphaBlendEnabled && draw.additiveBlend == 0);
     bool packsSnow = opaque && draw.packsSnow != 0 && snowMask > 0.0;
     float sheen = 0.0;
     if (snowMask > 0.0 && frame.snowRim != 0) {

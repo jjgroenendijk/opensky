@@ -243,6 +243,10 @@ typedef NS_ENUM(EnumBackingType, FunctionConstantIndex)
     FunctionConstantRayShadowView = 3,
     /// Optional: the blended static pipeline, which writes the fragment's alpha.
     FunctionConstantAlphaBlend = 4,
+    /// Optional: the pipelines of surfaces that hide what is behind each of their pixels.
+    FunctionConstantSolidSurface = 5,
+    /// Optional, with the solid one: surfaces with no term outside `ShadingTermSetPlain`.
+    FunctionConstantPlainSurface = 6,
 };
 
 /// DrawUniforms.effectFlags bits. Zero draws the lit static-mesh path.
@@ -310,6 +314,13 @@ typedef NS_ENUM(EnumBackingType, ShadingTerm)
     ShadingTermSoftEffect = 1 << 29,
     /// Frame-only: effect-lit effects take the scene light.
     ShadingTermEffectLighting = 1 << 30,
+};
+
+typedef NS_ENUM(EnumBackingType, ShadingTermSet)
+{
+    /// The terms of most walls, floors, and rocks.
+    ShadingTermSetPlain = ShadingTermNormalMap | ShadingTermSpecular | ShadingTermVertexColorGamma |
+                          ShadingTermBaseAmbient,
 };
 
 /// Which channel a render-debug pipeline writes instead of the shaded surface.

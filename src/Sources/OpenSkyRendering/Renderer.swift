@@ -48,6 +48,7 @@ public final class Renderer: NSObject {
     public let skinnedAlphaTestPipeline: any MTLRenderPipelineState
     public let morphedSkinnedOpaquePipeline: any MTLRenderPipelineState
     public let morphedSkinnedAlphaTestPipeline: any MTLRenderPipelineState
+    let solidPipelines: SolidPipelines
     public let grassPipeline: any MTLRenderPipelineState
     public let terrainPipeline: any MTLRenderPipelineState
     public let waterPipeline: any MTLRenderPipelineState
@@ -413,6 +414,7 @@ public final class Renderer: NSObject {
             pipelines.morphedSkinnedOpaque, pipelines.morphedSkinnedAlphaTest
         )
         (terrainPipeline, waterPipeline) = (pipelines.terrain, pipelines.water)
+        solidPipelines = pipelines.solid
         (particlePipelines, debugPipelines, ribbonPipelines) =
             (pipelines.particles, pipelines.debug, pipelines.ribbons)
         (materialDepthStates, waterDepthState) = try Self.makeDepthStates(device: device)
