@@ -11,7 +11,8 @@ struct ShadowCasterTests {
     @Test func aSkinnedTreesShadowTakesItsBones() {
         let caster = ShadowCaster(
             cutout: .init(
-                uvOffset: SIMD2(0.25, 0.5), uvScale: SIMD2(2, 3), alphaThreshold: 0.4
+                uvOffset: SIMD2(0.25, 0.5), uvScale: SIMD2(2, 3), alphaThreshold: 0.4,
+                readsVertexAlpha: true
             ),
             bones: TreeBoneUniforms(
                 amplitude: SIMD4(0.1, 0.2, 0.3, 4), frequency: SIMD4(1, 2, 3, 0),
@@ -27,5 +28,6 @@ struct ShadowCasterTests {
         #expect(uniforms.uvOffset == SIMD2(0.25, 0.5))
         #expect(uniforms.uvScale == SIMD2(2, 3))
         #expect(uniforms.alphaThreshold == 0.4)
+        #expect(uniforms.vertexAlphaShare == 1)
     }
 }

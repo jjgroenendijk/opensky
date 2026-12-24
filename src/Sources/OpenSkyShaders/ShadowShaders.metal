@@ -124,20 +124,24 @@ fragment void shadowAlphaTestFragment(
 typedef struct
 {
     float4 position [[position]];
-    /// The forward distance: what is behind the view's plane is cut away at each pixel.
+    /// The forward distance plus 1 unit: what is further behind the plane is cut at each pixel.
     float front [[clip_distance]];
     float2 texcoord [[user(texcoord)]];
+    float alpha [[user(alpha)]];
 } ParaboloidVertexOut;
 
-static inline ParaboloidVertexOut
-paraboloidCaster(float4 world, float2 texcoord, constant ShadowDrawUniforms &draw)
+static inline ParaboloidVertexOut paraboloidCaster(
+    float4 world, float2 texcoord, float vertexAlpha, constant ShadowDrawUniforms &draw)
 {
     float3 share = (draw.lightViewProjection * world).xyz;
     float depth = length(share);
     ParaboloidVertexOut out;
     out.position = float4(share.xy / max(depth + share.z, 1e-6), depth, 1.0);
-    out.front = share.z;
+    // The matrix scales by 1 / radius, so its forward row is as long as one unit's share.
+    float4x4 shares = draw.lightViewProjection;
+    out.front = share.z + length(float3(shares[0].z, shares[1].z, shares[2].z));
     out.texcoord = texcoord * draw.uvScale + draw.uvOffset;
+    out.alpha = mix(1.0, vertexAlpha, draw.vertexAlphaShare);
     return out;
 }
 
@@ -148,7 +152,7 @@ vertex ParaboloidVertexOut paraboloidStaticVertex(
     const device InstanceTransform *instances [[buffer(BufferIndexInstanceTransforms)]])
 {
     float4 world = instances[instanceID].modelMatrix * float4(in.position, 1.0);
-    return paraboloidCaster(world, in.texcoord, draw);
+    return paraboloidCaster(world, in.texcoord, in.color.a, draw);
 }
 
 vertex ParaboloidVertexOut paraboloidSkinnedVertex(
@@ -161,7 +165,7 @@ vertex ParaboloidVertexOut paraboloidSkinnedVertex(
 {
     float4 world =
         skinnedCasterWorld(in, instances[instanceID].modelMatrix, draw, bones, bonePivots);
-    return paraboloidCaster(world, in.texcoord, draw);
+    return paraboloidCaster(world, in.texcoord, in.color.a, draw);
 }
 
 vertex ParaboloidVertexOut paraboloidMorphedSkinnedVertex(
@@ -172,12 +176,30 @@ vertex ParaboloidVertexOut paraboloidMorphedSkinnedVertex(
     const device matrix_float4x4 *bones [[buffer(BufferIndexBoneMatrices)]])
 {
     float4 world = morphedCasterWorld(in, instances[instanceID].modelMatrix, bones);
-    return paraboloidCaster(world, in.texcoord, draw);
+    return paraboloidCaster(world, in.texcoord, in.color.a, draw);
 }
 
 vertex ParaboloidVertexOut paraboloidTerrainVertex(
     StaticVertexIn in [[stage_in]],
     constant ShadowDrawUniforms &draw [[buffer(BufferIndexDrawUniforms)]])
 {
-    return paraboloidCaster(draw.modelMatrix * float4(in.position, 1.0), in.texcoord, draw);
+    return paraboloidCaster(draw.modelMatrix * float4(in.position, 1.0), in.texcoord, 1.0, draw);
+}
+
+typedef struct
+{
+    float4 position [[position]];
+    float2 texcoord [[user(texcoord)]];
+    float alpha [[user(alpha)]];
+} ParaboloidFragmentIn;
+
+fragment void paraboloidAlphaTestFragment(
+    ParaboloidFragmentIn in [[stage_in]],
+    constant ShadowDrawUniforms &draw [[buffer(BufferIndexDrawUniforms)]],
+    texture2d<float> diffuseMap [[texture(TextureIndexDiffuse)]],
+    sampler trilinear [[sampler(SamplerIndexTrilinear)]])
+{
+    if (diffuseMap.sample(trilinear, in.texcoord).a * in.alpha < draw.alphaThreshold) {
+        discard_fragment();
+    }
 }

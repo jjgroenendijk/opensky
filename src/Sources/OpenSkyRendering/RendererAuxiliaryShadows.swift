@@ -110,12 +110,12 @@ extension Renderer {
             slot: slot, base: slot * AuxiliaryShadowResources.instanceLimit,
             rings: resources.rings
         )
-        var casters = auxiliaryCasters(reaching: nil)
+        var casters = auxiliaryCasters(for: nil)
         var castersReach: ShadowReach?
         for (number, view) in views.enumerated() {
             if view.reach != castersReach {
                 castersReach = view.reach
-                casters = auxiliaryCasters(reaching: view.reach)
+                casters = auxiliaryCasters(for: view)
             }
             guard let context = auxiliaryContext(for: view, auxiliary: resources.map) else {
                 return false
@@ -189,25 +189,29 @@ extension Renderer {
         ))
     }
 
-    /// The shadow groups cut down to the instances inside `reach`; all of them without one.
-    private func auxiliaryCasters(reaching reach: ShadowReach?) -> AuxiliaryCasters {
+    /// The shadow groups cut down to the instances inside the view's reach; all of them without
+    /// one. A light has one kind of view, so its views share the list.
+    private func auxiliaryCasters(for view: AuxiliaryShadowView?) -> AuxiliaryCasters {
         let groups = AuxiliaryCasters(
             opaque: frameDrawGroups.shadowOpaqueCasters,
             alphaTested: frameDrawGroups.shadowAlphaTestedCasters
         )
-        guard let reach else { return groups }
+        guard let view, let reach = view.reach else { return groups }
+        let indices = view.paraboloid == nil
+            ? \ShadowCasterList.casters : \ShadowCasterList.lightCasters
         return AuxiliaryCasters(
-            opaque: casters(of: groups.opaque, reaching: reach),
-            alphaTested: casters(of: groups.alphaTested, reaching: reach)
+            opaque: casters(of: groups.opaque, at: indices, reaching: reach),
+            alphaTested: casters(of: groups.alphaTested, at: indices, reaching: reach)
         )
     }
 
     /// Every kept group casts, so each index is a caster.
     private func casters(
-        of list: ShadowCasterList, reaching reach: ShadowReach
+        of list: ShadowCasterList, at indices: KeyPath<ShadowCasterList, [Int]>,
+        reaching reach: ShadowReach
     ) -> ShadowCasterList {
         var kept = ShadowCasterList()
-        for index in list.casters {
+        for index in list[keyPath: indices] {
             var inside: [DrawInstance] = []
             for placed in list.groups[index].instances {
                 if let bounds = drawn(placed).bounds, !reach.touches(bounds) {

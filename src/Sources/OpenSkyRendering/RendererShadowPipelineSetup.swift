@@ -18,7 +18,7 @@ extension Renderer {
         try ShadowResources(
             pipelines: makeShadowPipelines(library: library, compiler: compiler),
             paraboloidPipelines: makeShadowPipelines(
-                library: library, compiler: compiler, vertexPrefix: "paraboloid"
+                library: library, compiler: compiler, functionPrefix: "paraboloid"
             ),
             sampler: makeShadowSampler(device: device),
             map: makeShadowMap(device: device)
@@ -31,7 +31,7 @@ extension Renderer {
     private static func makeShadowPipelines(
         library: any MTLLibrary,
         compiler: PipelineCache,
-        vertexPrefix: String = "shadow"
+        functionPrefix: String = "shadow"
     ) throws -> ShadowPipelines {
         func make(
             label: String,
@@ -42,15 +42,15 @@ extension Renderer {
         ) throws -> any MTLRenderPipelineState {
             let vertexFunction = MTL4LibraryFunctionDescriptor()
             vertexFunction.library = library
-            vertexFunction.name = vertexPrefix + vertex
+            vertexFunction.name = functionPrefix + vertex
             let descriptor = MTL4RenderPipelineDescriptor()
-            descriptor.label = vertexPrefix + label
+            descriptor.label = functionPrefix + label
             descriptor.rasterSampleCount = 1
             descriptor.vertexFunctionDescriptor = vertexFunction
             if let fragment {
                 let fragmentFunction = MTL4LibraryFunctionDescriptor()
                 fragmentFunction.library = library
-                fragmentFunction.name = fragment
+                fragmentFunction.name = functionPrefix + fragment
                 descriptor.fragmentFunctionDescriptor = fragmentFunction
             }
             // Terrain casts through the static interleaved stream (position at
@@ -71,7 +71,7 @@ extension Renderer {
             ),
             alphaTest: make(
                 label: "AlphaTest", vertex: "StaticVertex",
-                fragment: "shadowAlphaTestFragment", skinned: false
+                fragment: "AlphaTestFragment", skinned: false
             ),
             skinned: make(
                 label: "Skinned", vertex: "SkinnedVertex",
@@ -83,11 +83,11 @@ extension Renderer {
             ),
             skinnedAlphaTest: make(
                 label: "SkinnedAlphaTest", vertex: "SkinnedVertex",
-                fragment: "shadowAlphaTestFragment", skinned: true
+                fragment: "AlphaTestFragment", skinned: true
             ),
             morphedSkinnedAlphaTest: make(
                 label: "MorphedSkinnedAlphaTest", vertex: "MorphedSkinnedVertex",
-                fragment: "shadowAlphaTestFragment", skinned: true, morphed: true
+                fragment: "AlphaTestFragment", skinned: true, morphed: true
             ),
             terrain: make(
                 label: "Terrain", vertex: "TerrainVertex",

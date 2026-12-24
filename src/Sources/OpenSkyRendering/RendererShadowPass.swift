@@ -399,12 +399,7 @@ extension Renderer {
             // Same substitution the scene pass makes, so a moving body's shadow
             // travels with it (RendererDynamicPose.swift).
             let instance = drawn(placed)
-            let outside = if let bounds = instance.bounds {
-                !context.frustum.intersects(bounds)
-            } else {
-                false
-            }
-            if outside || skyStaticFade(of: instance) >= 1 || distanceFade(of: instance) == nil {
+            guard casts(instance, in: context) else {
                 state.stats.culledInstances += 1
                 continue
             }
@@ -583,7 +578,8 @@ extension Renderer {
 extension RenderMaterial {
     fileprivate var shadowCutout: ShadowCaster.Cutout {
         ShadowCaster.Cutout(
-            uvOffset: uvOffset, uvScale: uvScale, alphaThreshold: alphaTestThreshold ?? 0
+            uvOffset: uvOffset, uvScale: uvScale, alphaThreshold: alphaTestThreshold ?? 0,
+            readsVertexAlpha: !drawState.windWeighted
         )
     }
 }

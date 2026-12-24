@@ -161,3 +161,18 @@ extension Renderer {
         return resources
     }
 }
+
+extension Renderer {
+    /// Whether this frame's shadow view draws the instance.
+    func casts(_ instance: DrawInstance, in context: ShadowCascadeContext) -> Bool {
+        if let bounds = instance.bounds, !context.frustum.intersects(bounds) {
+            return false
+        }
+        // The sun ignores the fade of debris.
+        let own = context.isParaboloid ? instance.fadeOut : 0
+        return LightCasterRule.casts(
+            distance: distanceFade(of: instance), others: [skyStaticFade(of: instance), own],
+            isParaboloid: context.isParaboloid
+        )
+    }
+}
