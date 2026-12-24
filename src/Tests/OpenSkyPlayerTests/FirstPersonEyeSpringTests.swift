@@ -12,37 +12,60 @@ struct FirstPersonEyeSpringTests {
     @Test
     func aStepUpLeavesTheDecayedStepAsOffset() {
         var spring = FirstPersonEyeSpring()
-        _ = spring.follow([0, 0, 120.5], dt: Self.dt, linked: false)
-        let drawn = spring.follow([0, 0, 140.5], dt: Self.dt, linked: false)
+        _ = spring.follow(.zero, dt: Self.dt, isFading: false)
+        let first = spring.follow([0, 0, 20], dt: Self.dt, isFading: false).z
         let left = -20 * powf(0.001, Self.dt)
-        #expect(abs(spring.offset.z - left) < 1e-4)
-        #expect(abs(drawn.z - (140.5 + left)) < 1e-4)
-        // It eases in: still below the target after a frame, close after half a second.
-        #expect(drawn.z < 140.5)
-        var eye = drawn
-        for _ in 0 ..< 30 {
-            eye = spring.follow([0, 0, 140.5], dt: Self.dt, linked: false)
+        #expect(abs(first - left) < 1e-4)
+        // The next frame adds 0.6 of the trailing point's last movement, 20 + left units.
+        let second = spring.follow([0, 0, 20], dt: Self.dt, isFading: false).z
+        #expect(abs(second - (left * powf(0.001, Self.dt) + 0.6 * (left + 20))) < 1e-3)
+        for _ in 0 ..< 60 {
+            _ = spring.follow([0, 0, 20], dt: Self.dt, isFading: false)
         }
-        #expect(abs(eye.z - 140.5) < 1)
+        #expect(abs(spring.offset.z) < 0.1)
     }
 
     @Test
-    func aTeleportOrAFastMoveSnaps() {
+    func aTeleportSnaps() {
         var spring = FirstPersonEyeSpring()
-        _ = spring.follow(.zero, dt: Self.dt, linked: false)
-        #expect(spring.follow([0, 0, 400], dt: Self.dt, linked: false) == [0, 0, 400])
-        // 9 units across the ground in a 60th of a second is 540 units a second.
-        #expect(spring.follow([9, 0, 400], dt: Self.dt, linked: false) == [9, 0, 400])
+        _ = spring.follow(.zero, dt: Self.dt, isFading: false)
+        #expect(spring.follow([0, 0, 301], dt: Self.dt, isFading: false) == .zero)
+        #expect(spring.follow([0, 0, 301], dt: Self.dt, isFading: false) == .zero)
+    }
+
+    /// A frame with no time keeps the gap and forgets the movement.
+    @Test
+    func aFrameWithoutTimeKeepsTheOffset() {
+        var spring = FirstPersonEyeSpring()
+        _ = spring.follow(.zero, dt: Self.dt, isFading: false)
+        #expect(spring.follow([0, 0, 5], dt: 0, isFading: false) == [0, 0, -5])
     }
 
     @Test
-    func aVehicleLinkTurnsTheSpringOffAndItComesBackAt1Point5ASecond() {
+    func aMountOrALinkFadesTheSpringAndItComesBackAtTheSameRate() {
         var spring = FirstPersonEyeSpring()
-        _ = spring.follow(.zero, dt: Self.dt, linked: true)
-        #expect(spring.follow([0, 0, 5], dt: Self.dt, linked: true) == [0, 0, 5])
+        _ = spring.follow(.zero, dt: 0.5, isFading: true)
+        #expect(abs(spring.weight - 0.25) < 1e-5)
+        _ = spring.follow(.zero, dt: 0.5, isFading: true)
         #expect(spring.weight == 0)
-        _ = spring.follow([0, 0, 5], dt: 0.5, linked: false)
+        #expect(spring.follow([0, 0, 5], dt: Self.dt, isFading: true) == .zero)
+        _ = spring.follow([0, 0, 5], dt: 0.5, isFading: false)
         #expect(abs(spring.weight - 0.75) < 1e-5)
+    }
+
+    /// 20 units a frame is 1200 a second. The trailing point reaches that after some frames.
+    @Test
+    func aFastBodyFadesTheSpringLittleByLittle() {
+        var spring = FirstPersonEyeSpring()
+        for frame in 0 ..< 30 {
+            _ = spring.follow([Float(frame) * 20, 0, 0], dt: Self.dt, isFading: false)
+        }
+        #expect(spring.weight > 0 && spring.weight < 1)
+        #expect(spring.offset.x < 0)
+        for frame in 30 ..< 60 {
+            _ = spring.follow([Float(frame) * 20, 0, 0], dt: Self.dt, isFading: false)
+        }
+        #expect(spring.weight == 0)
     }
 
     @Test
@@ -58,11 +81,11 @@ struct FirstPersonEyeSpringTests {
     @Test
     func aResetSnapsTheEyeToTheBody() {
         var spring = FirstPersonEyeSpring()
-        _ = spring.follow(.zero, dt: Self.dt, linked: false)
-        _ = spring.follow([4, 0, 0], dt: Self.dt, linked: false)
+        _ = spring.follow(.zero, dt: Self.dt, isFading: false)
+        _ = spring.follow([4, 0, 0], dt: Self.dt, isFading: false)
         #expect(spring.offset != .zero)
         spring.reset()
         #expect(spring.offset == .zero)
-        #expect(spring.follow([40, 0, 0], dt: Self.dt, linked: false) == [40, 0, 0])
+        #expect(spring.follow([40, 0, 0], dt: Self.dt, isFading: false) == .zero)
     }
 }

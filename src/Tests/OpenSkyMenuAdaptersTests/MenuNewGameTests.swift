@@ -67,6 +67,7 @@ struct MenuNewGameTests {
         #expect(host.fakeVehicleWorld.leaveAllVehiclesCallCount == 1)
         // The ride's script left the body in the cart idle; a new player starts standing.
         #expect(locomotion.restartGraphsCallCount == 1)
+        #expect(session.motion.setThirdPersonZoomCalls.map(\.target) == [0])
     }
 
     /// The old game's conversation, idles, and package steps do not reach the new one.
@@ -144,9 +145,16 @@ struct MenuNewGameTests {
         let cells: [CellSceneLocation] = [
             .interior(FormID(0x900)), .exterior(CellCoordinate(x: 1, y: 2))
         ]
-        for cell in cells {
-            menus.restorePlayerPlace(SavePlayerPlace(cell: cell, feet: .zero, yaw: 0))
+        let session = FakeGameSessionPort()
+        let motion = FakeSessionMotionPort()
+        session.motion = motion
+        host.gameSession = session
+        let zoom = SaveCameraZoom(target: 0.5, saved: 0.25)
+        for (cell, zoom) in zip(cells, [zoom, nil]) {
+            menus.restorePlayerPlace(SavePlayerPlace(cell: cell, feet: .zero, yaw: 0, zoom: zoom))
         }
+        #expect(motion.setThirdPersonZoomCalls.map(\.target) == [0.5])
+        #expect(motion.setThirdPersonZoomCalls.map(\.saved) == [0.25])
         #expect(host.fakeMapMenu.gameLoadedCalls == [true, false])
         #expect(host.fakeStreamer.gameLoadedCalls == [true, false])
         #expect(host.fakeAgentWorld.teleportJobToSavePlayerPlaceCalls.map(\.cell) == cells)

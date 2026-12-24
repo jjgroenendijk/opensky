@@ -10,13 +10,31 @@ nonisolated public struct SavePlayerPlace: Equatable, Sendable {
     public let yaw: Float
     /// The exterior worldspace's editor ID; nil for an interior or an older save.
     public let worldspace: String?
+    /// The third-person zoom; nil for a place that is not a load, or an older save.
+    public let zoom: SaveCameraZoom?
 
     public init(
-        cell: CellSceneLocation, feet: SIMD3<Float>, yaw: Float, worldspace: String? = nil
+        cell: CellSceneLocation, feet: SIMD3<Float>, yaw: Float, worldspace: String? = nil,
+        zoom: SaveCameraZoom? = nil
     ) {
         self.cell = cell
         self.feet = feet
         self.yaw = yaw
         self.worldspace = worldspace
+        self.zoom = zoom
+    }
+}
+
+/// The third-person zoom at save time
+/// (docs/skyrim/camera/player-camera.md#toggle-pov-and-the-mouse-wheel).
+nonisolated public struct SaveCameraZoom: Equatable, Sendable {
+    /// The zoom the camera shows or glides to.
+    public let target: Float
+    /// The zoom a tap of the Toggle POV key glides out to.
+    public let saved: Float
+
+    public init(target: Float, saved: Float) {
+        self.target = target
+        self.saved = saved
     }
 }

@@ -44,7 +44,15 @@ struct OpenSkySavePlayerPlaceTests {
                 yaw: 1,
                 worldspace: "DLC2SolstheimWorld"
             ),
-            SavePlayerPlace(cell: .interior(FormID(0x1605E)), feet: SIMD3(10, -20, 64), yaw: 0.5)
+            SavePlayerPlace(cell: .interior(FormID(0x1605E)), feet: SIMD3(10, -20, 64), yaw: 0.5),
+            SavePlayerPlace(
+                cell: .interior(FormID(0x1605E)), feet: .zero, yaw: 0,
+                zoom: SaveCameraZoom(target: 0.4, saved: -0.2)
+            ),
+            SavePlayerPlace(
+                cell: .exterior(CellCoordinate(x: 7, y: 8)), feet: .zero, yaw: 0,
+                worldspace: "Tamriel", zoom: SaveCameraZoom(target: 1, saved: 0.5)
+            )
         ]
         for place in places {
             #expect(try OpenSkySaveDecoder.decode(encode(place: place)).playerPlace == place)

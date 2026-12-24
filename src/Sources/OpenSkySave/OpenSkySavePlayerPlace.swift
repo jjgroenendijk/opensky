@@ -18,8 +18,12 @@ nonisolated enum OpenSkySavePlayerPlaceWriter {
             for value in [place.feet.x, place.feet.y, place.feet.z, place.yaw] {
                 payload.writeFloat32(value)
             }
-            if let worldspace = place.worldspace {
-                payload.writeString(worldspace)
+            if place.worldspace != nil || place.zoom != nil {
+                payload.writeString(place.worldspace ?? "")
+            }
+            if let zoom = place.zoom {
+                payload.writeFloat32(zoom.target)
+                payload.writeFloat32(zoom.saved)
             }
         }
     }
@@ -34,16 +38,23 @@ nonisolated extension OpenSkySaveDecoder {
         }
         var values: [Float] = []
         for name in ["feet x", "feet y", "feet z", "yaw"] {
-            let value = try reader.float32("PLOC \(name)")
-            guard value.isFinite else {
-                throw OpenSkySaveError.invalidValue(context: "PLOC \(name) is \(value)")
-            }
-            values.append(value)
+            try values.append(finite(name, from: &reader))
         }
-        let worldspace = reader.isAtEnd ? nil : try reader.string("PLOC worldspace")
+        let worldspace = reader.isAtEnd ? "" : try reader.string("PLOC worldspace")
+        let zoom = reader.isAtEnd ? nil : try SaveCameraZoom(
+            target: finite("zoom", from: &reader), saved: finite("saved zoom", from: &reader)
+        )
         return SavePlayerPlace(
             cell: cell, feet: SIMD3(values[0], values[1], values[2]), yaw: values[3],
-            worldspace: worldspace
+            worldspace: worldspace.isEmpty ? nil : worldspace, zoom: zoom
         )
+    }
+
+    private static func finite(_ name: String, from reader: inout SaveReader) throws -> Float {
+        let value = try reader.float32("PLOC \(name)")
+        guard value.isFinite else {
+            throw OpenSkySaveError.invalidValue(context: "PLOC \(name) is \(value)")
+        }
+        return value
     }
 }

@@ -21,17 +21,26 @@ struct SeatedLookTests {
     func theYawOffsetHoldsWhereLeftAndStopsAtTheLimit() {
         var look = SeatedLook()
         let limit = SeatedLook.yawLimit(sittingAngleLimit: 2.618)
-        look.advance(
-            look: [1, 0], rules: Self.rules(true, yawLimit: limit), dt: Self.dt
-        )
-        #expect(look.yawOffset == 1)
-        for _ in 0 ..< 10 {
-            look.advance(
-                look: [1, 0], rules: Self.rules(true, yawLimit: limit), dt: Self.dt
-            )
+        // A look input of 1 turns the view on foot by 180 degrees a second.
+        let turn = SIMD2(Float.pi * Self.dt, 0)
+        look.advance(look: turn, rules: Self.rules(true, yawLimit: limit), dt: Self.dt)
+        #expect(abs(look.yawOffset - 0.1) < 1e-5)
+        for _ in 0 ..< 30 {
+            look.advance(look: turn, rules: Self.rules(true, yawLimit: limit), dt: Self.dt)
         }
         #expect(abs(look.yawOffset - 2.618) < 1e-5)
         #expect(SeatedLook.yawLimit(sittingAngleLimit: 0) == .pi / 2)
+    }
+
+    /// One mouse count is the same turn on foot at any frame rate, and twice the seated turn
+    /// at twice the frame rate.
+    @Test
+    func theSeatedGainHasNoFrameTime() {
+        let count: Float = 0.045 * Self.degree
+        let slow = SeatedLook.yawGain(turn: count, dt: 1 / 30)
+        #expect(abs(slow - 0.043 * Self.degree) < 1e-5)
+        #expect(abs(SeatedLook.yawGain(turn: count, dt: 1 / 60) - 2 * slow) < 1e-6)
+        #expect(SeatedLook.yawGain(turn: count, dt: 0) == 0)
     }
 
     @Test

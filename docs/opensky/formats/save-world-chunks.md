@@ -42,7 +42,9 @@ The cell, then float32 feet x, y, and z, and the float32 yaw in radians. The fee
 bottom of the player's capsule; in fly mode they are the camera position. Interior feet are
 local to their cell. An exterior place then has a string: the worldspace editor ID, such as
 `DLC2SolstheimWorld`. A chunk that ends after the yaw has no worldspace, and the load keeps
-the worldspace loaded at the time. A missing cell, or a value that is not finite, is
+the worldspace loaded at the time. An empty string means the same. Two float32 values may follow the
+string: the third-person target zoom, and the zoom saved for a tap of the Toggle POV key. A chunk
+without them leaves the zoom as it is. A missing cell, or a value that is not finite, is
 `invalidValue`. A load enters the worldspace and the cell, and stands the player there again,
 behind the loading screen and in walk mode. Without `PLOC`, a load leaves the player where
 they stand.

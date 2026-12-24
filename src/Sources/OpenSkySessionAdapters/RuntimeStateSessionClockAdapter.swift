@@ -113,8 +113,12 @@ extension RuntimeStateSessionClockAdapter {
         case .exterior: streamer.worldspaceEditorID
         case .interior: nil
         }
+        let motion = gameSession.motion
         return SavePlayerPlace(
-            cell: cell, feet: feet, yaw: gameSession.freeFlyCamera.yaw, worldspace: worldspace
+            cell: cell, feet: feet, yaw: gameSession.freeFlyCamera.yaw, worldspace: worldspace,
+            zoom: SaveCameraZoom(
+                target: motion.thirdPersonTargetZoom, saved: motion.thirdPersonSavedZoom
+            )
         )
     }
 }

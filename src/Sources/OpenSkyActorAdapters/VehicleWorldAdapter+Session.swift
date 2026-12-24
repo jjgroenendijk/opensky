@@ -31,6 +31,9 @@ extension VehicleWorldAdapter {
         let lookDown = MountSettings.resolve(store: stage.data.gameSettings).sittingMaximumLookDown
         let look = VehicleSeatedLook(game: game, lookDownLimit: lookDown)
         stage.gameSession.motion.seatedLookRules = { look.rules() }
+        stage.gameSession.motion.isPlayerAIDriven = { [weak self] in
+            self?.isPlayerAIDriven == true
+        }
         registerVehicles(stage: stage)
     }
 

@@ -32,8 +32,8 @@ extension GameSession.RigSteps {
 
     /// Puts the first-person eye where the game reads it: the arms rig's `Camera1st` on the
     /// body's root, or on the seat's in furniture, on a mount and in a vehicle. So a clip that
-    /// moves the bone moves the view. On foot the eye trails the body on its spring
-    /// (docs/skyrim/camera/first-person.md#anchoring-the-rig).
+    /// moves the bone moves the view. The eye trails the body on its spring, which fades out
+    /// on a mount and in a vehicle (docs/skyrim/camera/first-person.md#anchoring-the-rig).
     public func placeFirstPersonEye() {
         session.freeFlyCamera.roll = 0
         guard session.movementMode == .walk else {
@@ -48,10 +48,13 @@ extension GameSession.RigSteps {
             feetPosition: session.walkController.drawnFeetPosition,
             yaw: session.freeFlyCamera.yaw, scale: scale
         )
-        session.freeFlyCamera.position = session.motion.eyeSpring.follow(
-            FirstPersonCamera.eyePosition(root: root, cameraBone: bone),
-            dt: session.lastCameraDelta, linked: seat != nil
+        let body = SIMD3(root.columns.3.x, root.columns.3.y, root.columns.3.z)
+        let trail = session.motion.eyeSpring.follow(
+            body, dt: session.lastCameraDelta,
+            isFading: session.motion.isEyeSpringFading
         )
+        session.freeFlyCamera.position = FirstPersonCamera
+            .eyePosition(root: root, cameraBone: bone) + trail
         if let seat, isLinked {
             faceSeatedView(seat: seat, cameraBone: bone)
         }

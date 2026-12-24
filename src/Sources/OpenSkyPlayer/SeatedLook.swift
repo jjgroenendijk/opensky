@@ -38,13 +38,24 @@ nonisolated public struct SeatedLook: Equatable, Sendable {
         sittingAngleLimit > 0 ? sittingAngleLimit : defaultYawLimit
     }
 
+    /// Radians the yaw offset gains in one player update for a look input of 1.
+    static let yawGain: Float = 0.1
+    /// Radians a second the view turns on foot for a look input of 1.
+    static let freeYawSpeed: Float = .pi
+
+    /// The offset gained for a frame in which the free view would turn by `turn` radians.
+    /// The game adds it without the frame time, so a higher frame rate turns faster.
+    static func yawGain(turn: Float, dt: Float) -> Float {
+        dt > 0 ? turn / (freeYawSpeed * dt) * yawGain : 0
+    }
+
     /// One frame of look input, in radians the free view would turn. With looking off the
     /// offset runs back to 0; a pitch blend ignores pitch input.
     public mutating func advance(look: SIMD2<Float>, rules: SeatedLookRules, dt: Float) {
         let lookingEnabled = rules.lookingEnabled
         let yawLimit = Self.yawLimit(sittingAngleLimit: rules.sittingAngleLimit)
         if lookingEnabled {
-            yawOffset += look.x
+            yawOffset += Self.yawGain(turn: look.x, dt: dt)
         } else {
             let step = Self.returnRate * max(dt, 0)
             yawOffset = abs(yawOffset) <= step ? 0 : yawOffset - step * (yawOffset > 0 ? 1 : -1)

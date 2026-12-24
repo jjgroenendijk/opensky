@@ -9,6 +9,8 @@ import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyRenderCore
+import OpenSkySaveInterface
 import OpenSkySessionAdapters
 import OpenSkySessionTesting
 import OpenSkyWorldConditionFunctions
@@ -121,6 +123,25 @@ struct AudioRuntimeStateTests {
         #expect(clock.globalStore == nil)
         #expect(clock.playerPlace() == nil)
         clock.setTimeOfDay(5)
+    }
+
+    /// A save keeps both zooms of the third-person camera.
+    @Test func thePlayersPlaceHoldsTheZoom() {
+        let session = FakeGameSessionPort()
+        session.movementModeValue = .walk
+        session.freeFlyCameraValue = FreeFlyCamera(position: .zero, yaw: 0.5, pitch: 0)
+        let motion = FakeSessionMotionPort()
+        motion.thirdPersonTargetZoom = 0.4
+        motion.thirdPersonSavedZoom = 0.6
+        session.motion = motion
+        host.gameSession = session
+        host.fakeStreamer.currentCellLocation = .interior(FormID(0x50))
+        let world = RuntimeStateWorldAdapter(
+            game: host, now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        let place = world.sessionClock.playerPlace()
+        #expect(place?.zoom == SaveCameraZoom(target: 0.4, saved: 0.6))
+        #expect(place?.yaw == 0.5)
     }
 
     @Test func withoutActorValuesTheActorsAreEmpty() {
