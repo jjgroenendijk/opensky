@@ -87,11 +87,11 @@ public final class MenuSceneModel {
         let authored = simd_quatf(simd_float3x3(
             columns[0] / lengths[0], columns[1] / lengths[1], columns[2] / lengths[2]
         ))
-        guard let turned = NIFBillboard.rotation(
+        guard let turned = NIFBillboard.turn(
             mode: mode, rotation: authored.normalized, origin: origin,
             viewer: NIFBillboard.Viewer(eye: eye, forward: nil, up: up)
         ) else { return transform }
-        let basis = simd_float3x3(turned)
+        let basis = turned.scale * simd_float3x3(turned.rotation)
         return float4x4(columns: (
             SIMD4(basis.columns.0 * lengths[0], 0), SIMD4(basis.columns.1 * lengths[1], 0),
             SIMD4(basis.columns.2 * lengths[2], 0), SIMD4(origin, 1)

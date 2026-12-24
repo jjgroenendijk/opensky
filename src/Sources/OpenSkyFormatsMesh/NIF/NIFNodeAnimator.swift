@@ -35,11 +35,12 @@ nonisolated public struct NIFNodeAnimator: Sendable {
             let parent = parentTransform(of: node)
             let authored = locals[node]
             let placed = parent.composed(with: authored)
-            guard let turned = NIFBillboard.rotation(
+            guard let turned = NIFBillboard.turn(
                 mode: mode, rotation: placed.rotation, origin: placed.translation, viewer: viewer
             ) else { continue }
             var local = authored
-            local.rotation = (parent.rotation.inverse * turned).normalized
+            local.rotation = (parent.rotation.inverse * turned.rotation).normalized
+            local.scale *= turned.scale
             faced[node] = local
         }
     }

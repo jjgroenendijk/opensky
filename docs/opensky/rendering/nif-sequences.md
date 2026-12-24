@@ -49,10 +49,6 @@ loads ([the place on a path](../../skyrim/formats/nif-controllers.md#the-place-o
 OpenSky reads `mode & 7`. The menu scene has no view direction, so there modes 0 and 2 also
 turn +Z at the eye.
 
-OpenSky reads the minimised turn as the shortest rotation that takes the node's authored +Z to
-the target, so the node keeps its authored roll. The rigid turn builds the whole frame from the
-camera, with +Y toward camera up.
-
 A rigid shape of a static draw turns in the vertex shader
 ([scene drawing](scene-drawing.md#billboard-shapes)), by the same rules.
 The billboards of a placed object that a behaviour graph or a sequence door moves turn
