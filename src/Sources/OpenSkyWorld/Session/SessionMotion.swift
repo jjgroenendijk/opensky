@@ -54,7 +54,7 @@ public final class SessionMotion {
     }
 
     /// The seat idle's last `head` bone, in the seat's space. A seat idle that ended, or
-    /// one still loading, keeps the eye there.
+    /// one still loading, keeps the head there.
     var seatedHead: SIMD3<Float>?
 
     /// The seated player's head in the world; nil on foot.

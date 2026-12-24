@@ -31,39 +31,30 @@ extension GameSession.RigSteps {
     }
 
     /// Puts the first-person eye where the game reads it: the arms rig's `Camera1st` on the
-    /// body's root, so a clip that moves the bone moves the view. On foot the eye trails the
-    /// body on its spring. A seat clip that leaves the bone at rest keeps the eye on the
-    /// clip's head (docs/skyrim/camera/first-person.md#anchoring-the-rig).
+    /// body's root, or on the seat's in furniture, on a mount and in a vehicle. So a clip that
+    /// moves the bone moves the view. On foot the eye trails the body on its spring
+    /// (docs/skyrim/camera/first-person.md#anchoring-the-rig).
     public func placeFirstPersonEye() {
         session.freeFlyCamera.roll = 0
         guard session.movementMode == .walk else {
             session.motion.eyeSpring.reset()
             return
         }
-        let rig = session.rigs.playerFirstPersonRig
-        let bone = rig?.cameraBoneMatrix
+        let bone = session.rigs.playerFirstPersonRig?.cameraBoneMatrix
         let scale = session.rigs.firstPersonScale
-        if let seat = session.motion.playerSeat {
-            let moved = rig?.isCameraBoneAnimated == true
-            let eye = FirstPersonCamera.eyePosition(
-                root: seat * MatrixMath.scale(uniform: scale), cameraBone: bone
-            )
-            _ = session.motion.eyeSpring.follow(eye, dt: session.lastCameraDelta, linked: true)
-            if session.motion.seatedLookRules?() != nil {
-                faceSeatedView(seat: seat, cameraBone: bone)
-            }
-            guard session.motion.seatedHead == nil || moved else { return }
-            session.freeFlyCamera.position = eye
-            return
-        }
-        let root = PlayerBody.transform(
+        let seat = session.motion.playerSeat
+        let isLinked = seat != nil && session.motion.seatedLookRules?() != nil
+        let root = seat.map { $0 * MatrixMath.scale(uniform: scale) } ?? PlayerBody.transform(
             feetPosition: session.walkController.drawnFeetPosition,
             yaw: session.freeFlyCamera.yaw, scale: scale
         )
         session.freeFlyCamera.position = session.motion.eyeSpring.follow(
             FirstPersonCamera.eyePosition(root: root, cameraBone: bone),
-            dt: session.lastCameraDelta, linked: false
+            dt: session.lastCameraDelta, linked: seat != nil
         )
+        if let seat, isLinked {
+            faceSeatedView(seat: seat, cameraBone: bone)
+        }
     }
 
     /// Turns the view to the eye node's rotation, the seat's with the camera bone's, with
