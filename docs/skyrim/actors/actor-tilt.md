@@ -106,9 +106,9 @@ nose up).
 A long body, such as a horse ([character shapes](../physics/character-shapes.md#long-bodies)),
 measures ground heights at four probe points instead of using a normal.
 
-- The probes are at plus and minus (half the body length - end radius) along the body's forward
-  axis, and the same along its right axis. For a horse that is 63.47 units: the centres of the
-  end spheres. The probes turn and tilt with the body.
+- The probes are at plus and minus (half the body length - body radius) along the body's forward
+  axis, and the same along its right axis. For a horse that is 71.47 units. The probes turn and
+  tilt with the body.
 - A contact that passed the step rule (a step edge or a stair) sets the height of the nearer
   front or back probe and of the nearer left or right probe. Two such contacts in one update are
   averaged.
@@ -118,15 +118,15 @@ measures ground heights at four probe points instead of using a normal.
   the end of the ray.
 
 ```text
-span         = body length - 2 × end radius         (126.9 for a horse)
+span         = body length - 2 × body radius        (142.9 for a horse)
 pitch target = atan((back height - front height) / span)
 roll  target = atan((right height - left height) / span)
 ```
 
 Each target is clamped to plus or minus 47 degrees, and only an axis whose flag is set is used.
 Example: a horse whose front probe is 20 units higher than its back probe has a pitch target of
-atan(-20 / 126.9) = -0.156 rad, 8.9 degrees nose up. A horse whose left probe is 20 units
-higher than its right probe has a roll target of atan(-20 / 126.9) = -0.156 rad: the right side
+atan(-20 / 142.9) = -0.139 rad, 8.0 degrees nose up. A horse whose left probe is 20 units
+higher than its right probe has a roll target of atan(-20 / 142.9) = -0.139 rad: the right side
 goes down, so the body follows the ground. In the air the rays still look 175 units down.
 
 ## Other sources of the target

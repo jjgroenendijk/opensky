@@ -101,16 +101,23 @@ flowchart TD
   horse.
 - The test of the normal works at any height. Only the player and the dragon races have it. Other
   actors use a different kind of body and skip it.
-- The probe tests only the touched object. It is level and goes outward: the flat direction from
-  the body's axis to the contact. It has two forms:
+- The probe tests only the touched object. It is level and goes from its origin towards the contact:
+
+| Body | Origin | Height above the feet |
+| --- | --- | --- |
+| Upright | The capsule's axis | 31 |
+| Long | The outer end of the body capsule that is nearer the contact, 103.29 units ahead of or behind a horse's centre | The body radius plus 31: 62.8 for a horse |
+
+- The origin of a long body turns and tilts with it, but the 31 units go straight up. A contact at
+  the front of a horse's end capsule, 116 units ahead, lies in front of the origin, so the probe goes
+  forward. A contact on the side of the end capsule lies behind it, so the probe goes sideways or
+  back.
+- The probe has two forms:
   - **The contact names a triangle of a mesh:** a thin capsule of radius 3.5 units. It starts
-    straight above or below the contact point, 31 units above the feet, and goes 33.5 units outward.
-    It tests only that one triangle.
-  - **Any other shape:** a ray. For an upright body, it starts on the capsule's axis, 31 units above
-    the feet, and reaches the capsule radius plus 33.5 units. For a long body, it starts at the tip
-    of the end nearer the contact, at the feet plus the body radius plus 31. For a horse that is
-    62.8 units up, and the cast is about 65 units long. A hit on a part with the Stair flag still
-    gives a step.
+    straight above or below the contact point, at the height of the table, and goes 33.5 units in
+    the probe's direction. It tests only that one triangle.
+  - **Any other shape:** a ray that starts at the origin. Its length is the body's radius plus 33.5
+    units: 65.3 for a horse. A hit on a part with the Stair flag still gives a step.
 - A step is climbed through its normal. The game keeps the normal's horizontal part, sets its up
   part to 1, and makes it unit length again. So the body meets the edge as a ramp and rides up it.
   For an upright face the ramp is exactly 45 degrees. For a face that already leans, it is flatter.
