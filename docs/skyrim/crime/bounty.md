@@ -50,7 +50,9 @@ lives there. A door in the same house does not.
 - **From a container.** Only the container's own verdict counts, tested once when it opens. When the
   player may not take from it, each copy without an owner gets the container's owner as its mark,
   but gold and ammunition do not. One theft is reported for the total when the menu closes. Putting
-  an item back does not lower the total. When the player may take from it, nothing in it is a theft,
+  an item back does not lower the total. The total is the value of each copy without a mark, or with
+  the container's owner as its mark. A copy marked with another owner, or with the player, adds
+  nothing, but each take adds at least 1. When the player may take from it, nothing in it is a theft,
   also an item that is marked as somebody else's. One friend in the owner faction is [enough for
   that](#friends-let-the-player-take-cheap-things).
 - **From the world.** The player may take a thing that is the player's own, that belongs to a
@@ -69,9 +71,10 @@ at once. Horses and leveled harvests have no warning.
 ### Friends let the player take cheap things
 
 A friend lets the player take a thing of their faction that lies in the world without theft, up to a
-gold value. The base value of one item counts. The stack, tempering, and added enchantments do not.
-For a potion or another magic item without a value of its own, it is the calculated value. The limit
-comes from a friendly relationship rank toward the player:
+gold value. A value equal to the limit is still allowed. The base value of one item counts. The
+stack, tempering, and added enchantments do not. For a potion or another magic item without a value
+of its own, it is the calculated value. The limit comes from a friendly relationship rank toward the
+player:
 
 | Rank | Setting | Vanilla gold |
 | --- | --- | --- |
@@ -96,7 +99,9 @@ and it is no theft.
 The menu's steal mark on a row is a separate test. It does compare the value of one item, with
 tempering and enchantment. The owner is the item's own owner, else the container's. So in that chest
 an item worth 200 shows the mark, but taking it is no crime. The mark is not used for pickpocketing
-or for a dead body.
+or for a dead body. For an NPC owner, the mark does count the NPC's relationship with the player,
+with the same limits. So a cheap thing in the chest of a friend shows no mark, but taking it is a
+theft.
 
 For a cell owned by an NPC, the game reads the relationship itself. A `RELA` record of `Skyrim.esm`
 that says Friend or higher counts, and so does a change by a script. No record means acquaintance,
