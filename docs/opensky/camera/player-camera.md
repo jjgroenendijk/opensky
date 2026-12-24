@@ -51,22 +51,21 @@ mode, because it moves the eye out of the player's head in any mode:
 The third-person camera is pure math over the capsule pose and the look angles. It integrates
 nothing, so switching modes changes where the eye is, not where the player looks.
 
-The numbers vanilla's camera uses are not in the data. `Skyrim.esm` has no `fOverShoulder*`,
-`fVanityMode*`, or `fMouseWheelZoom*` setting, and the shipped `Skyrim_Default.ini` has no
-`[Camera]` section. Those values are in the game executable and in the user's own `My Games`
-profile, and OpenSky reads neither. So the framing comes from the capsule and the vertical field of
-view:
+The camera orbits a point above the feet. Its height is the height of the bone `Camera3rd [Cam3]`
+in the third-person skeleton, read from the pose shown in this frame: 121 units for a human, and
+132.04 for a werewolf. The actor's scale does not change the height or the offsets. Before the body
+has loaded, the human height is used. From that point the eye sits 30 units to the right and 10
+units down, turned with the view. The ray that picks a target starts at the same place.
+
+The other framing values come from the capsule and the vertical field of view:
 
 | Quantity | Value | Source |
 | --- | --- | --- |
-| Pivot height | 112 units | The capsule's eye height. The first-person eye is 8.5 units higher, on `Camera1st` |
 | Fill fraction | 0.6 | Chosen, not measured: the one taste decision, made once |
 | Orbit distance | about 167 units | `(height / 2 / fill) / tan(fov / 2)` for a 128-unit capsule at a 65 degree vertical field of view |
-| Shoulder offset | 24 units | A little wider than the 18-unit capsule radius, the shoulder line |
 | Collision radius | about 16.4 units | The distance from the eye to a corner of the 10-unit near plane at 16:9, so the near plane never cuts a wall the probe cleared |
-| Minimum distance | 24 units | The shoulder offset, so a squeezed camera still sits outside the capsule |
+| Minimum distance | 24 units | Wider than the 18-unit capsule radius, so a squeezed camera still sits outside the capsule |
 
-Sharing the pivot with first person means both modes agree on what is in the middle of the screen.
 The orbit is a sphere: pitch raises the eye and shortens its horizontal reach at the same radius.
 
 ## Pitch limits and the first-person spring
