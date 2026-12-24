@@ -272,6 +272,7 @@ static float3 emittedLight(
     return emitted;
 }
 
+// `snowSpecular` gets the point lights' specular, which the snow sheen takes.
 static float3 litSurface(
     StaticVertexOut in,
     LitInput input,
@@ -280,7 +281,8 @@ static float3 litSurface(
     constant DrawUniforms &draw,
     const device PointLightUniform *pointLights,
     SurfaceMaps maps,
-    sampler trilinear)
+    sampler trilinear,
+    thread float3 &snowSpecular)
 {
     uint terms = input.terms;
     LightGeometry geometry = {normal.world,           input.toEye,
@@ -315,9 +317,8 @@ static float3 litSurface(
             mask = maps.backLight.sample(trilinear, input.uv).r;
         }
         specular = draw.specular.rgb * mask * sums.specular;
-        // Snow drops the shape's own specular and keeps the point lights' as rim light.
-        float3 pointSpecular = sums.specular - sunSpecular;
-        specular = mix(specular, pointSpecular, input.snowMask);
+        specular *= 1.0 - input.snowMask;
+        snowSpecular = sums.specular - sunSpecular;
     }
     if (hasTerm(terms, ShadingTermSparkle)) {
         SparkleInput sparkleInput = {input.uv, normal.world, draw.multiLayer, normal.mask};
@@ -547,17 +548,23 @@ fragment float4 staticMeshFragment(
         in.worldPosition, normalize(in.normal), frame.cameraPosition, pointLights,
         draw.pointLightCount, pointShadowMap, shadowSampler, draw.receivesShadows != 0);
     LitInput input = {albedo, toEye, tangentFrame[1], uv, shadow, terms, pointShadows, snowMask};
-    float3 lit = litSurface(in, input, normal, frame, draw, pointLights, maps, trilinear);
+    float3 snowSpecular = 0.0;
+    float3 lit =
+        litSurface(in, input, normal, frame, draw, pointLights, maps, trilinear, snowSpecular);
     lit += reflectionLit ? 0.0 : reflected;
+    bool opaque = !alphaBlendEnabled && draw.additiveBlend == 0;
+    bool packsSnow = opaque && draw.packsSnow != 0 && snowMask > 0.0;
+    float sheen = 0.0;
     if (snowMask > 0.0 && frame.snowRim != 0) {
-        float shine = snowRim(toEye, normalize(in.normal), normal.world);
-        lit += shine * snowMask;
+        sheen = snowSheen(snowRim(toEye, normalize(in.normal), normal.world), snowSpecular);
+        lit = packsSnow ? lit : addSnowSheen(lit, sheen * snowMask);
     }
     float shown = alpha * (1.0 - saturate(in.dimmed));
     float4 output = blendOutput(lit, shown, in.worldPosition, frame, draw);
     output.rgb = clampLitOutput(output.rgb);
-    if (!alphaBlendEnabled && draw.additiveBlend == 0) {
-        output.a = sceneAlpha(snowMask, reflectionMask(terms, normal.mask, draw.specular.rgb));
+    if (opaque) {
+        float reflection = reflectionMask(terms, normal.mask, draw.specular.rgb);
+        output.a = packsSnow ? packSnow(snowMask, sheen) : sceneAlpha(snowMask, reflection);
     }
     return shownPixel(output, screenDoorHidden, behind, draw.additiveBlend);
 }

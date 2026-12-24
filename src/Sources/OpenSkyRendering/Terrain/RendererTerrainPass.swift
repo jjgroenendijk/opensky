@@ -124,7 +124,8 @@ extension Renderer {
             snowLayers: surfaceFeatures.improvedSnow ? item.snowLayers : 0,
             layerSpecularPowers0: item.specularPowers.layers.lowHalf,
             layerSpecularPowers1: item.specularPowers.layers.highHalf,
-            baseSpecularPower: item.specularPowers.base
+            baseSpecularPower: item.specularPowers.base,
+            packsSnow: imageSpacePass.snowSubsurface.isCollecting ? 1 : 0
         )
         unsafe drawUniformBuffer.contents().advanced(by: offset)
             .copyMemory(from: &uniforms, byteCount: MemoryLayout<TerrainDrawUniforms>.size)
