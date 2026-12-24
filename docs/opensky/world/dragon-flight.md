@@ -33,9 +33,12 @@ The goal of each step is chosen in this order:
    target. An air stage ends on a perch by the style's perch chance, else in a ground attack
    by its ground attack chance, else in another air stage. A ground attack lasts a random
    time from `fCombatGroundAttackTimeMin` up to the style's lerp.
-4. Out of a fight, the dragon's package. Each walk the package asks for becomes a flight target.
-   A patrol's Sky Marker is flown to by [the game's
-   rules](../../skyrim/world/dragon-package-flight.md#patrol). Any other point is circled at a
+4. Out of a fight, the dragon's package. A Travel, and a Patrol to an ordinary marker, walk the
+   dragon by [the game's rules](../../skyrim/world/dragon-package-flight.md#travel). In the air the
+   walk waits until the dragon has landed. Out of a perch, the dragon stands where the perch is and
+   walks from there. A patrol's Sky Marker is flown to by [the same
+   page's rules](../../skyrim/world/dragon-package-flight.md#patrol). The point of any other
+   procedure is circled at a
    radius drawn from 3,000 to 3,500 units, 1,000 above the point, and it counts as reached within
    the radius + 512 units, measured flat. A sit procedure's furniture is a perch, which the
    dragon lands on. The arrival moves the package on, as a walk's arrival does. The last target

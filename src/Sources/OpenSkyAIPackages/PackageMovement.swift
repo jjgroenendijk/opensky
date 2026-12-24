@@ -25,7 +25,7 @@ nonisolated struct PackagePace: Equatable, Sendable {
 /// a walk that ends at once reports through `settled`.
 final class PackageMovement {
     weak let world: (any PackageWorld)?
-    /// Walks that found no free mover slot, by actor.
+    /// Walks that found no free mover slot, or whose dragon is not down yet, by actor.
     var waiting: [ReferenceKey: PackagePendingMove] = [:]
     /// Where each flying actor's package sends it.
     var flights: [ReferenceKey: PackageFlight] = [:]
@@ -83,6 +83,12 @@ final class PackageMovement {
         .map { ($0.key, $0.value.points) }
     }
 
+    func queue(_ actor: ReferenceKey, along points: [SIMD3<Float>]) {
+        let ticket = waiting[actor]?.ticket ?? nextTicket
+        nextTicket = max(nextTicket, ticket + 1)
+        waiting[actor] = PackagePendingMove(points: points, ticket: ticket)
+    }
+
     /// A move that finds every mover slot taken waits in the queue. The room check comes
     /// first, because a refused move would still pay for its path search. `points` ends at
     /// the goal; the points before it are the markers of a static-pathing walk.
@@ -91,9 +97,7 @@ final class PackageMovement {
         execution: PackageOverrideExecution?, walker: ReferenceKey
     ) {
         guard let point = points.last else { return }
-        if world?.packageActorFlies(actor) == true {
-            requestFlight(actor, to: points.first ?? point, execution: execution)
-            flights[actor]?.ahead = points.dropFirst().map { Self.target(at: $0, of: execution) }
+        if world?.packageActorFlies(actor) == true, fly(actor, along: points, for: execution) {
             return
         }
         turnedAway = turnedAway || requestsLeft <= 0
@@ -116,9 +120,7 @@ final class PackageMovement {
                 ? world.movePackageActor(move) : .busy
         }
         if result == .busy {
-            let ticket = waiting[actor]?.ticket ?? nextTicket
-            nextTicket = max(nextTicket, ticket + 1)
-            waiting[actor] = PackagePendingMove(points: points, ticket: ticket)
+            queue(actor, along: points)
         } else {
             waiting[actor] = nil
             requestsLeft -= 1
@@ -126,53 +128,6 @@ final class PackageMovement {
         if result == .failed || result == nil {
             settled(actor, .giveUp)
         }
-    }
-
-    /// A sit procedure flies to its seat's furniture; any other walk to its point. A
-    /// perched dragon whose next walk ends by its perch, as a shout from the tower,
-    /// stays perched and has arrived at once.
-    private func requestFlight(
-        _ actor: ReferenceKey, to point: SIMD3<Float>, execution: PackageOverrideExecution?
-    ) {
-        let seat = execution?.runner.running.values.lazy.compactMap(\.setup.seat).first
-        if
-            seat == nil, let current = flights[actor], current.arrived,
-            let perch = current.perchFeet,
-            simd_length(SIMD2(point.x - perch.x, point.y - perch.y)) < Self.perchReach
-        {
-            settled(actor, .arrival)
-            return
-        }
-        flights[actor] = PackageFlight(
-            target: seat.map { .perch($0.furniture) } ?? Self.target(at: point, of: execution),
-            perchFeet: seat?.seat.root
-        )
-    }
-
-    /// A patrol's Sky Marker is flown to; any other point is circled.
-    private static func target(
-        at point: SIMD3<Float>, of execution: PackageOverrideExecution?
-    ) -> PackageFlightTarget {
-        let patrols = (execution?.runner.running.values.map(\.setup.setup) ?? [])
-            .filter { $0.kind == .patrol }
-        for patrol in patrols {
-            if let marker = patrol.skyMarkers.first(where: { $0.point == point }) {
-                return .skyMarker(marker, radius: patrol.radius)
-            }
-        }
-        return .point(point)
-    }
-
-    /// True the first time the flight reaches its target.
-    func arrive(_ actor: ReferenceKey) -> Bool {
-        guard flights[actor]?.arrived == false else { return false }
-        if let next = flights[actor]?.ahead.first {
-            flights[actor]?.ahead.removeFirst()
-            flights[actor]?.target = next
-            return false
-        }
-        flights[actor]?.arrived = true
-        return true
     }
 }
 

@@ -34,6 +34,8 @@ final class FakePackageWorld: PackageWorld {
     var hasRoom = true
     var holdsIdleMarker = false
     var flies = false
+    var flightPhase = DragonFlightPhase.grounded
+    var skyMarkerReferences: Set<ReferenceKey> = []
     /// The turn still left that `turnPackageActor` answers. Nil: the actor cannot turn.
     var turnLeft: Float?
     var ownedCell: CellSceneLocation?
@@ -244,10 +246,6 @@ final class FakePackageWorld: PackageWorld {
         holdsIdleMarker
     }
 
-    func packageActorFlies(_: ReferenceKey) -> Bool {
-        flies
-    }
-
     func stopPackageActor(_ actor: ReferenceKey) {
         stops.append(actor)
     }
@@ -436,5 +434,19 @@ extension FakePackageWorld: OffscreenScheduleWorld {
 
     func offscreenStopwatch() -> () -> Double {
         { self.offscreenSpent }
+    }
+}
+
+extension FakePackageWorld {
+    func packageActorFlies(_: ReferenceKey) -> Bool {
+        flies
+    }
+
+    func packageActorFlightPhase(_: ReferenceKey) -> DragonFlightPhase {
+        flightPhase
+    }
+
+    func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool {
+        skyMarkerReferences.contains(reference)
     }
 }

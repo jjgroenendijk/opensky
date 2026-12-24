@@ -287,6 +287,10 @@ public final class DragonFlightCoordinator {
         world: any DragonFlightWorld
     ) {
         let key = candidate.key
+        if let state = flights[key], walksOffPerch(candidate) {
+            world.leavePerch(key)
+            return touchDown(key, state: state, floor: state.feet.z, world: world)
+        }
         let goal = goal(for: candidate, perches: perches)
         var state = flights[key] ?? DragonFlightState(feet: candidate.feet, yaw: candidate.yaw)
         if state.phase == .grounded {

@@ -37,6 +37,14 @@ extension AIWorlds {
         packageMoves.packageActorFlies(actor)
     }
 
+    public func packageActorFlightPhase(_ actor: ReferenceKey) -> DragonFlightPhase {
+        packageMoves.packageActorFlightPhase(actor)
+    }
+
+    public func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool {
+        packageMoves.packageIsSkyMarker(reference)
+    }
+
     public func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey) {
         packageMoves.packageSandboxActivityEnded(activity, actor: actor)
     }

@@ -1,4 +1,5 @@
-// A flying actor's package walks become flights. The dragon flight reads where the
+// The walks a flying actor's package asks for become flights, or wait until it is down. The dragon
+// flight reads where the
 // package sends the actor and reports back when it got there. See
 // docs/skyrim/world/dragon-flight.md.
 
@@ -14,7 +15,9 @@ extension PackageCoordinator {
 
     /// The flight reached the target, so the procedure's walk ends there. Only once.
     public func flightArrived(_ actor: ReferenceKey) {
-        if movement.arrive(actor) {
+        if let rest = movement.takeMarkersAhead(of: actor) {
+            requestMove(actor, along: rest)
+        } else if movement.arrive(actor) {
             movementSettled(actor: actor, reason: .arrival)
         }
     }
@@ -28,11 +31,108 @@ nonisolated struct PackageFlight: Equatable, Sendable {
     var perchFeet: SIMD3<Float>?
     var arrived = false
     /// The markers still ahead on a static-pathing patrol, flown one at a time.
-    var ahead: [PackageFlightTarget] = []
+    var ahead: [SIMD3<Float>] = []
+}
+
+/// What a walk of its package makes of a flyer.
+nonisolated enum PackageFlyerOrder: Equatable, Sendable {
+    /// It flies there, and takes off first when it is down.
+    case fly
+    /// It walks there.
+    case walk
+    /// It comes down first: it lands, or leaves its perch.
+    case comeDown
+    /// It keeps the flight it has. The step asks again in the next update.
+    case wait
+
+    /// Travel and Patrol by the phase (docs/skyrim/world/dragon-package-flight.md#travel).
+    static func of(
+        _ kind: PackageProcedureKind?, toSkyMarker: Bool, in phase: DragonFlightPhase
+    ) -> Self {
+        switch (kind, phase) {
+        case (.travel, .grounded): .walk
+        case (.travel, .perched): .comeDown
+        case (.travel, _): toSkyMarker ? .wait : .comeDown
+        case (.patrol, _) where toSkyMarker: .fly
+        case (.patrol, .grounded): .walk
+        case (.patrol, .cruising), (.patrol, .hovering): .comeDown
+        case (.patrol, .takingOff), (.patrol, .landing): .wait
+        default: .fly
+        }
+    }
 }
 
 extension PackageMovement {
     func flightTarget(of actor: ReferenceKey) -> PackageFlightTarget? {
         flights[actor]?.target
+    }
+
+    /// Gives a flyer's walk to its flight. False when the flyer is to walk.
+    func fly(
+        _ actor: ReferenceKey, along points: [SIMD3<Float>],
+        for execution: PackageOverrideExecution?
+    ) -> Bool {
+        guard let world, let point = points.first else { return true }
+        let runner = execution?.runner
+        let step = runner?.mover.flatMap { runner?.running[$0]?.machine.setup }
+        let seat = runner?.running.values.lazy.compactMap(\.setup.seat).first
+        if seat == nil, staysOnPerch(actor, near: point) {
+            waiting[actor] = nil
+            settled(actor, .arrival)
+            return true
+        }
+        let marker = step?.skyMarkers.first { $0.point == point }
+        let isSkyMarker = marker != nil || step?.kind == .travel
+            && step?.placeReference.map { world.packageIsSkyMarker($0.key) } == true
+        let phase = world.packageActorFlightPhase(actor)
+        switch PackageFlyerOrder.of(step?.kind, toSkyMarker: isSkyMarker, in: phase) {
+        case .walk:
+            flights[actor] = PackageFlight(target: .ground)
+            return false
+        case .comeDown:
+            flights[actor] = PackageFlight(target: .ground)
+            queue(actor, along: points)
+        case .wait:
+            if flights[actor] == nil, step?.kind == .travel {
+                flights[actor] = world.packageActorPosition(actor)
+                    .map { PackageFlight(target: .point($0)) }
+            }
+            queue(actor, along: points)
+        case .fly:
+            waiting[actor] = nil
+            var target = PackageFlightTarget.point(point)
+            if let seat {
+                target = .perch(seat.furniture)
+            } else if let marker, let step {
+                target = .skyMarker(marker, radius: step.radius)
+            }
+            flights[actor] = PackageFlight(
+                target: target, perchFeet: seat?.seat.root, ahead: Array(points.dropFirst())
+            )
+        }
+        return true
+    }
+
+    /// A perched dragon whose next walk ends by its perch, as a shout from the tower,
+    /// stays perched and has arrived at once.
+    private func staysOnPerch(_ actor: ReferenceKey, near point: SIMD3<Float>) -> Bool {
+        guard let current = flights[actor], current.arrived, let perch = current.perchFeet
+        else { return false }
+        return simd_length(SIMD2(point.x - perch.x, point.y - perch.y)) < Self.perchReach
+    }
+
+    /// The markers after the one just reached on a static-pathing patrol.
+    func takeMarkersAhead(of actor: ReferenceKey) -> [SIMD3<Float>]? {
+        guard let flight = flights[actor], !flight.arrived, !flight.ahead.isEmpty
+        else { return nil }
+        flights[actor]?.ahead = []
+        return flight.ahead
+    }
+
+    /// True the first time the flight reaches its target.
+    func arrive(_ actor: ReferenceKey) -> Bool {
+        guard flights[actor]?.arrived == false else { return false }
+        flights[actor]?.arrived = true
+        return true
     }
 }

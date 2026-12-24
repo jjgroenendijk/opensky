@@ -35,6 +35,8 @@ nonisolated public struct PatrolMarker: Equatable, Sendable {
 /// Where a flying actor's package sends it.
 nonisolated public enum PackageFlightTarget: Equatable, Sendable {
     case point(SIMD3<Float>)
+    /// Down: it lands, or leaves its perch, and then its package walks it.
+    case ground
     /// The marker a patrol heads for, and the radius it counts as reached in.
     case skyMarker(SkyMarker, radius: Float)
     /// The furniture of a sit procedure, which for a dragon is a perch.
