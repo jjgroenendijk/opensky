@@ -30,6 +30,8 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     /// The crime faction this actor reports crimes to: its authored `CRIF`.
     /// Nil for the player and for an actor that authors none.
     public var crimeFaction: ReferenceKey?
+    /// Nil for an actor the player does not lead.
+    public var playerBond: PlayerBond?
 
     public init(
         key: ReferenceKey,
@@ -48,6 +50,12 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
         self.hostilityOverride = hostilityOverride
         self.crimeFaction = crimeFaction
     }
+}
+
+/// How an actor is led by the player (docs/skyrim/ai/hostility.md).
+nonisolated public enum PlayerBond: Equatable, Sendable {
+    case teammate
+    case commanded
 }
 
 /// Which term of the precedence list produced the answer.
@@ -79,6 +87,17 @@ nonisolated public struct HostilityDecision: Equatable, Sendable {
 
     public var isHostile: Bool {
         hostility == .hostile
+    }
+
+    /// The same decision about the player by an actor that the player leads. Its own
+    /// Aggression and the reaction do not count: only the stored mark, and for a teammate
+    /// a crime when its `aggression` is above 0.
+    public func ofFollower(_ bond: PlayerBond, aggression: ActorAggression)
+        -> HostilityDecision
+    {
+        let minds = bond == .teammate && source == .crime && aggression != .unaggressive
+        guard isHostile, !minds else { return self }
+        return HostilityDecision(hostility: .neutral, reaction: reaction, source: source)
     }
 
     public init(hostility: ActorHostility, reaction: ActorReaction, source: HostilitySource) {

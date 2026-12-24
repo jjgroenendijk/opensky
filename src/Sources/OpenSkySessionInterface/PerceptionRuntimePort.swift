@@ -6,6 +6,10 @@ public protocol PerceptionRuntimePort: AnyObject, DetectionObserving {
     func noteAttack(by target: ReferenceKey)
     func reveal(_ target: ReferenceKey, to observer: ReferenceKey)
     func noteSoundEvent(owner: ReferenceKey, level: Float, at position: SIMD3<Float>)
+    /// The sound of a swing, a shot, or a cast. It counts for 5 seconds.
+    func noteActionSound(owner: ReferenceKey, level: Float)
+    /// `level` is the casting sound level of the effect record.
+    func noteCast(by caster: ReferenceKey, level: UInt32, at feet: SIMD3<Float>)
     func noteSummon(by caster: ReferenceKey, at position: SIMD3<Float>)
     func soundEvent(of owner: ReferenceKey) -> DetectionSoundEvent?
     func observersDetecting(_ target: ReferenceKey) -> [ReferenceKey]

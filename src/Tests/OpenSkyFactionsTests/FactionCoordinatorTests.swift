@@ -40,6 +40,11 @@ struct FactionCoordinatorTests {
             nil
         }
 
+        var commanded: Set<ReferenceKey> = []
+        func isCommandedByPlayer(_ key: ReferenceKey) -> Bool {
+            commanded.contains(key)
+        }
+
         var detections: [ReferenceKey] = []
         func detectAgain(_ observer: ReferenceKey) {
             detections.append(observer)
@@ -144,6 +149,29 @@ struct FactionCoordinatorTests {
         ) -> ActorReaction? {
             answer
         }
+    }
+
+    /// Whom the player leads is hostile to it only when it is angry, or for a teammate when
+    /// a crime makes it attack.
+    @Test func aFollowerOfThePlayerIsHostileOnlyWhenItIsAngry() throws {
+        let crime = HostilityDecision(hostility: .hostile, reaction: .enemy, source: .crime)
+        #expect(crime.ofFollower(.teammate, aggression: .aggressive).isHostile)
+        #expect(!crime.ofFollower(.teammate, aggression: .unaggressive).isHostile)
+        #expect(!crime.ofFollower(.commanded, aggression: .aggressive).isHostile)
+        let faction = HostilityDecision(hostility: .hostile, reaction: .enemy, source: .faction)
+        #expect(!faction.ofFollower(.teammate, aggression: .frenzied).isHostile)
+        #expect(faction.ofFollower(.teammate, aggression: .frenzied).reaction == .enemy)
+
+        let world = FakeWorld()
+        world.residents = [Self.bandit]
+        let coordinator = try Self.wired(world)
+        coordinator.setCrimeHostility(FixedCrime(answer: .enemy))
+        #expect(coordinator.hostility(of: Self.bandit) == .hostile)
+        world.commanded = [Self.bandit]
+        #expect(coordinator.hostility(of: Self.bandit) == .neutral)
+        #expect(coordinator.conditionResolution().isHostile(Self.bandit, toward: .player) == false)
+        coordinator.setHostility(.hostile, on: Self.bandit)
+        #expect(coordinator.hostility(of: Self.bandit) == .hostile)
     }
 
     @Test func aPairKeepsItsReactionUntilTheRulesChange() throws {

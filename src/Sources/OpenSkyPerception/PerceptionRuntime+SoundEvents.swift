@@ -31,16 +31,6 @@ extension PerceptionRuntime {
         soundEvents[owner]?.event
     }
 
-    /// A cast keeps its caster's event new for as long as it lasts. The observers that
-    /// heard the cast do not react a second time.
-    func noteCastingSounds() {
-        for target in targets where target.traits.castingSound > 0 {
-            let heardBy = soundEvents[target.key]?.heardBy ?? []
-            noteSoundEvent(owner: target.key, level: target.traits.castingSound, at: target.feet)
-            soundEvents[target.key]?.heardBy = heardBy
-        }
-    }
-
     func ageSoundEvents() {
         for key in Array(soundEvents.keys) {
             soundEvents[key]?.event.age += Self.fixedStepSeconds

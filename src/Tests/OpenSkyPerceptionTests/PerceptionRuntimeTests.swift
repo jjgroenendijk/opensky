@@ -129,10 +129,10 @@ struct PerceptionRuntimeTests {
         #expect(pair().state == .detected)
 
         world.targets = [PerceptionFixture.target(feet: SIMD3(99999, 0, 0), gait: nil)]
-        advance(runtime, steps: 1)
+        advance(runtime, steps: 60)
         #expect(pair().state == .unaware)
         #expect(pair().lastKnownPosition == SIMD3(200, 0, 0))
-        advance(runtime, steps: 60 * 29)
+        advance(runtime, steps: 60 * 28)
         #expect(pair().lastKnownPosition == SIMD3(200, 0, 0))
         #expect(pair().secondsSinceDetected < 30)
         advance(runtime, steps: 61)
@@ -240,7 +240,7 @@ extension PerceptionRuntimeTests {
         advance(runtime, steps: 1)
         let impact = SIMD3<Float>(50, 0, 0)
         runtime.noteSoundEvent(owner: .player, level: 50, at: impact)
-        advance(runtime, steps: 1)
+        advance(runtime, steps: 60)
         let pair = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
         #expect(pair.state == .suspicious)
         #expect(pair.lastKnownPosition == impact)

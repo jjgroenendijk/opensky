@@ -38,6 +38,7 @@ struct ProjectileArrowImpactTests {
         #expect(played.sound == FormID(0x501))
         #expect(played.attacker == .player)
         #expect(simd_normalize(played.direction ?? .zero).x > 0.99)
+        #expect(world.sounds.map(\.shooter) == [.player])
     }
 
     /// An arrow without an impact set on a wall is silent, and on an actor it plays the blood
@@ -64,6 +65,29 @@ struct ProjectileArrowImpactTests {
         let played = try #require(world.impacts.first)
         #expect(played.isWeaponShot)
         #expect(played.target == .generated(1))
+        #expect(world.sounds.isEmpty)
+    }
+
+    /// An impact without a sound to play still makes its event. A material that the set does
+    /// not name makes none, though the set's usual impact plays there.
+    @Test(arguments: [(UInt32(1), 1), (UInt32(2), 0)])
+    func onlyANamedMaterialMakesAnEvent(material: UInt32, events: Int) throws {
+        let (runtime, world) = try ProjectileImpactFixture.runtime(impactFields: [])
+        world.wall = FakeProjectileWorld.Wall(
+            x: 300, reference: FormID(0x20), material: FormID(material)
+        )
+        _ = runtime.fire(ProjectileShot.arrow(
+            profile: ProjectileProfile(
+                speed: 1000, gravityFactor: 0, range: 4000, collisionRadius: 2
+            ),
+            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0),
+            impactDataSet: FormID(0x400)
+        ))
+        for _ in 0 ..< 60 {
+            _ = runtime.advance(by: 1.0 / 60)
+        }
+        #expect(world.impacts.isEmpty)
+        #expect(world.sounds.count == events)
     }
 }
 

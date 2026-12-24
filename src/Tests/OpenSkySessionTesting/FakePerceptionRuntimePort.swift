@@ -9,6 +9,8 @@ nonisolated public final class FakePerceptionRuntimePort: PerceptionRuntimePort 
     public var noteAttackCalls: [ReferenceKey] = []
     public var revealCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var noteSoundEventCalls: [NoteSoundEventCall] = []
+    public var noteActionSoundCalls: [(owner: ReferenceKey, level: Float)] = []
+    public var noteCastCalls: [NoteCastCall] = []
     public var noteSummonCalls: [(caster: ReferenceKey, position: SIMD3<Float>)] = []
     public var soundEventCalls: [ReferenceKey] = []
     public var soundEventResult: DetectionSoundEvent?
@@ -46,6 +48,20 @@ extension FakePerceptionRuntimePort {
             ].joined(separator: ", ")
         }
     }
+
+    nonisolated public struct NoteCastCall: CustomStringConvertible {
+        public let caster: ReferenceKey
+        public let level: UInt32
+        public let feet: SIMD3<Float>
+
+        public var description: String {
+            [
+                "caster: " + String(describing: caster),
+                "level: " + String(describing: level),
+                "feet: " + String(describing: feet)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakePerceptionRuntimePort {
@@ -63,6 +79,14 @@ nonisolated extension FakePerceptionRuntimePort {
             level: level,
             position: position
         ))
+    }
+
+    public func noteActionSound(owner: ReferenceKey, level: Float) {
+        noteActionSoundCalls.append((owner: owner, level: level))
+    }
+
+    public func noteCast(by caster: ReferenceKey, level: UInt32, at feet: SIMD3<Float>) {
+        noteCastCalls.append(NoteCastCall(caster: caster, level: level, feet: feet))
     }
 
     public func noteSummon(by caster: ReferenceKey, at position: SIMD3<Float>) {

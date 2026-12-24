@@ -15,6 +15,8 @@ public protocol FactionWorld: AnyObject {
     /// The `NPC_` record a resident actor was placed from.
     func placedActorBase(of key: ReferenceKey) -> FormID?
     func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
+    /// Whether a spell of the player commands `key`.
+    func isCommandedByPlayer(_ key: ReferenceKey) -> Bool
     /// Makes `observer` detect again at its next detection update.
     func detectAgain(_ observer: ReferenceKey)
 }

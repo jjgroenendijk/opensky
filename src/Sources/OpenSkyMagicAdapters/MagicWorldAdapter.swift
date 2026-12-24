@@ -40,8 +40,9 @@ public protocol MagicWorldHost: AnyObject, SendableMetatype {
 
 /// Answers `MagicWorld` from the session systems `game` owns.
 /// Every host a `MagicWorldAdapter` part reads, all one object.
-public typealias MagicWorldHosts = MagicArchetypeEffectsHost & MagicHeldMagicHost &
-    MagicSpellDeliveryHost & MagicSummonedActorsHost & MagicVoiceLinesHost & MagicWorldFactsHost &
+public typealias MagicWorldHosts = MagicArchetypeEffectsHost & MagicCastSoundsHost &
+    MagicHeldMagicHost & MagicSpellDeliveryHost & MagicSummonedActorsHost & MagicVoiceLinesHost &
+    MagicWorldFactsHost &
     MagicWorldHost
 
 public final class MagicWorldAdapter {
@@ -234,6 +235,10 @@ final class MagicFrameSteps {
         )
     }
 
+    var castSounds: MagicCastSoundsAdapter {
+        MagicCastSoundsAdapter(game: hosts, state: state)
+    }
+
     var summonedActors: MagicSummonedActorsAdapter {
         MagicSummonedActorsAdapter(
             game: hosts
@@ -254,6 +259,7 @@ final class MagicFrameSteps {
             guard coordinator?.effects != nil else { return }
             self?.archetypeEffects.run(coordinator?.frameStep.advanceEffects(delta: delta) ?? [])
             let hands = coordinator?.caster?.concentratingHands ?? []
+            self?.castSounds.noteHeldCasts(hands)
             self?.heldMagic.launchHeldBeams(hands)
             self?.heldMagic.launchHeldFlames(hands, delta: delta)
             self?.heldMagic.publishMagicLights()
@@ -346,5 +352,6 @@ extension MagicWorldAdapter.SpellReports {
     func noteSpellCast(_ spell: ReferenceKey, by caster: ReferenceKey) {
         let scripts = owner.game.scripts
         scripts.runtime?.queueSpellCast(spell, by: caster)
+        owner.frames.castSounds.noteCast(spell, by: caster)
     }
 }

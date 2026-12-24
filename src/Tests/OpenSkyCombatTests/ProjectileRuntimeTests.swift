@@ -209,8 +209,8 @@ struct ProjectileRuntimeTests {
 
         #expect(traces.first?.outcome == .hitStatic)
         #expect(traces.first?.material == wood)
-        // The impact also sounds for its shooter, for detection.
-        #expect(world.sounds.count == world.impacts.count)
+        // Without an impact data set the shot makes no event for detection.
+        #expect(world.sounds.isEmpty)
     }
 
     /// A cone tests only actors as it flies, so it flies on past a wall.
