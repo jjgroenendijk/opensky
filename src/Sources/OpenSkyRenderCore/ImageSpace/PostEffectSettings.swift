@@ -22,8 +22,8 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public var indirectLight = false
     /// `[Display] bScreenSpaceReflectionEnabled`: shiny lit surfaces reflect the screen.
     public var reflections = false
-    /// The game's snow subsurface pass (docs/skyrim/world/terrain.md#snow-subsurface). The player
-    /// setting turns it on by default, as in the game.
+    /// The game's snow subsurface pass after the opaque draw, not part of the composite. The
+    /// player setting turns it on by default, as in the game.
     public var snowSubsurface = false
     /// `[Display] bToggleSparkles`: the snow sparkles the composite adds after the fog.
     public var snowSparkles = false
@@ -33,7 +33,7 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     /// Whether the composite must read neighbour pixels and the scene depth.
     public var isActive: Bool {
         ambientOcclusion || volumetricLight || depthOfField || fxaa || indirectLight
-            || imageFlare || reflections || snowSubsurface || snowSparkles
+            || imageFlare || reflections || snowSparkles
     }
 
     /// The game's volumetric light grid for the quality.

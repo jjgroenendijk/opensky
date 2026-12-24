@@ -11,16 +11,23 @@ struct ScenePassCopy {
     let label: String
 }
 
+/// What one split copies, and whether the snow subsurface pass runs on the copies.
+struct ScenePassSplit {
+    let copies: [ScenePassCopy]
+    var snowSubsurface = false
+}
+
 extension Renderer {
     /// Nil when the copy or the second encoder cannot be made; the frame is then dropped.
     func splitScenePass(
         descriptor: MTL4RenderPassDescriptor,
         state: ScenePassState,
         frameOffset: Int,
-        copies: [ScenePassCopy]
+        split: ScenePassSplit
     ) -> ScenePassState? {
         state.encoder.endEncoding()
         markScenePassSegment(next: .world)
+        let copies = split.copies
         let targets = copies.compactMap {
             keptCopy(matching: $0.source, at: $0.target, label: $0.label)
         }
@@ -33,7 +40,13 @@ extension Renderer {
         for (copy, target) in zip(copies, targets) {
             blit.copy(sourceTexture: copy.source, destinationTexture: target)
         }
-        blit.barrier(afterStages: .blit, beforeQueueStages: .fragment, visibilityOptions: .device)
+        if split.snowSubsurface, let target = descriptor.colorAttachments[0].texture {
+            encodeSnowSubsurface(blit, target: target, frameOffset: frameOffset)
+        }
+        blit.barrier(
+            afterStages: [.blit, .dispatch], beforeQueueStages: .fragment,
+            visibilityOptions: .device
+        )
         blit.endEncoding()
         guard
             let encoder = commandBuffer.makeRenderCommandEncoder(

@@ -11,9 +11,11 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
     /// Texture streaming and the ray-traced shadow build.
     case setup
     case shadows
-    /// The main pass up to the scene depth copy: sky, opaque geometry, decals, and grass.
+    /// The main pass up to the scene depth copy: sky, opaque geometry, and grass.
     case opaque
-    /// The rest of the world: water, blended geometry, refraction, and particles.
+    /// The snow subsurface pass, with the scene copies it reads.
+    case snowSubsurface
+    /// The rest of the world: decals, water, blended geometry, refraction, and particles.
     case world
     /// The split image-space pass copies the scene colour and depth.
     case postCopy

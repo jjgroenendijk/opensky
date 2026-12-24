@@ -18,13 +18,14 @@ extension Renderer {
             && waterDepth.unproject != nil && !isRenderDebugActive
     }
 
-    /// The effects that need nothing but their bit.
+    /// The effects that need no values of their own.
     private var screenOnlyEffectFlags: UInt32 {
         var flags: UInt32 = 0
         if postEffects.imageFlare { flags |= UInt32(PostEffectFlag.imageFlare.rawValue) }
         if postEffects.fxaa { flags |= UInt32(PostEffectFlag.antiAliasing.rawValue) }
-        if postEffects.snowSubsurface { flags |= UInt32(PostEffectFlag.snowSubsurface.rawValue) }
-        if postEffects.snowSparkles { flags |= UInt32(PostEffectFlag.snowSparkles.rawValue) }
+        if postEffects.snowSparkles, compositeAddsSnow(fog: frameLight().fog) {
+            flags |= UInt32(PostEffectFlag.snowSparkles.rawValue)
+        }
         return flags
     }
 

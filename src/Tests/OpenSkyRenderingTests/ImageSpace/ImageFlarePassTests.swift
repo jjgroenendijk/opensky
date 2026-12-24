@@ -104,7 +104,7 @@ struct ImageFlarePassTests {
         return texture
     }
 
-    private static func submit(
+    static func submit(
         device: any MTLDevice, residency: any MTLResidencySet,
         _ body: (any MTL4ComputeCommandEncoder) -> Void
     ) throws {

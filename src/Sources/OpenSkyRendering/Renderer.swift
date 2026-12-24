@@ -152,7 +152,6 @@ public final class Renderer: NSObject {
     public var transientPointLights: [RenderPointLight] = []
     /// Nearest point lights by lighting center, valid for the current scene.
     var pointLightPicks: [PointLightPickKey: PointLightPick] = [:]
-    static let pointLightPickCacheLimit = 16384
 
     /// The scene's GPU allocations, gathered once per scene: a swap needs the old
     /// and the new list, and gathering walks every draw group.
@@ -160,6 +159,8 @@ public final class Renderer: NSObject {
 
     /// The regions the scene's `XEMI` references name, gathered once per scene.
     public private(set) lazy var emittanceRegions = scene.emittanceRegions
+    /// Whether the scene draws snow, gathered once per scene.
+    private(set) lazy var sceneDrawsSnow = scene.drawsSnow
     /// Each region's weather `Effect Lighting` colour at this hour, set once per frame.
     public var regionEmittance = RegionEmittance()
 
@@ -455,11 +456,14 @@ public final class Renderer: NSObject {
 }
 
 extension Renderer {
+    static let pointLightPickCacheLimit = 16384
+
     private func sceneChanged() {
         shadowCasters = ShadowCasterBounds(scene: scene)
         actorGroupsByOwner = DrawGroup.actorGroupsByOwner(in: scene)
         sceneAllocations = scene.residencyAllocations
         emittanceRegions = scene.emittanceRegions
+        sceneDrawsSnow = scene.drawsSnow
         gpuCull.isCurrent = false
         rayTracedShadows.isCurrent = false
         // No history reset: cells stream in every few frames, and each reset showed one raw,

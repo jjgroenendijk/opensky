@@ -448,6 +448,8 @@ typedef struct
     /// Grass light: rgb the sun colour without the image space sunlight scale, w the
     /// grass output scale (1/1.2, or 1 with no fog distance).
     vector_float4 grassLight;
+    /// 1: the game's composite runs on this frame, so snow gets its rim light.
+    unsigned int snowRim;
 } FrameUniforms;
 
 /// Per-group material scalars for one instanced static-mesh draw, shared by every
