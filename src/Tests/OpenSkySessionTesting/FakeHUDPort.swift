@@ -25,6 +25,7 @@ nonisolated public final class FakeHUDPort: HUDPort {
     public var shownBigNotices: [HUDBigNotice] = []
     public var shownModes: [HUDMode] = []
     public var shownNotifications: [String] = []
+    public var shownSneakEye: Int?
     public var showsCalls: [HUDModeClip] = []
     public var showsResult = false
     public var tickCalls: [Double] = []
