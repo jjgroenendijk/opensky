@@ -27,11 +27,13 @@ inventory item with its `FULL` name, value, and weight.
 
 OpenSky adds `XRDS` to the radius, skips a light with a dimmer below 0.05, and fades each light
 by the camera distance as above; a reference with header flag `0x10000` does not fade. An
-exterior's lights fade by its worldspace's lighting template, else by 3500 and 4000. Each draw
+exterior's lights fade by its worldspace's lighting template, else by 3500 and 4000. While the
+lighting of one room blends into the next, the two fade distances blend too. Each draw
 takes at most 7 point lights. A
 portal-strict light lights a draw only when the draw's room is the light's room or shares a
 portal with it; a draw that spans rooms takes it. A reference with flag `0x20000` adds no light
-to terrain. OpenSky draws omni lights and the three shadow light types; a shadow spotlight
+to terrain. OpenSky draws every light except one that is off by default. A negative light takes its
+colour away from the sum of a draw's lights, and the sum never goes below 0. A shadow spotlight
 lights only its cone ([point light shadows](shadows.md#point-light-shadows)). A
 light with one casts shadows, so it does not light an effect shape
 ([effect shapes](nif-materials.md#effect-shapes)).
