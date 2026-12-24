@@ -152,18 +152,18 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
         return references.compactMap { reference -> RenderPointLight? in
             let base = lights[reference.base.rawValue]
             let emitted = reference.emittance.flatMap { lights[$0.rawValue] }
-            guard let light = emitted ?? base, light.isSupportedPointLight else { return nil }
+            guard let light = emitted ?? base, light.shinesWhenPlaced else { return nil }
             // `XRDS` adds to the record's radius (docs/skyrim/formats/lighting.md).
             let radius = Float(light.radius) + (reference.lightRadius ?? 0)
-            guard radius.isFinite, radius > 0 else { return nil }
+            guard radius.isFinite else { return nil }
             let placed = reference.details.lightData
             guard Self.fade(of: light, offset: placed?.fadeOffset) >= Self.dimmestLight else {
                 return nil
             }
             var point = RenderPointLight(
                 position: reference.placement.position,
-                radius: radius,
-                color: light.color * Self.fade(of: light, offset: placed?.fadeOffset),
+                radius: radius > 0 ? radius : Self.smallestRadius,
+                color: light.addedColor * Self.fade(of: light, offset: placed?.fadeOffset),
                 falloffExponent: max(0.01, light.falloffExponent),
                 animation: RenderLightAnimation(light: light, reference: reference.formID.rawValue),
                 castsShadows: light.castsShadows,
@@ -209,6 +209,8 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
 
     /// The game skips a light whose dimmer is below this.
     nonisolated static let dimmestLight: Float = 0.05
+    /// The radius of a light whose own is 0 or less.
+    nonisolated static let smallestRadius: Float = 0.1
 
     /// The base fade plus the reference's `XLIG` offset. The flicker swing is a share of the
     /// colour, so it grows with the fade as the game's does.

@@ -295,7 +295,9 @@ nonisolated extension RecordDataUnused {
         ],
         "EncounterZone.Flags": [0x4: .noEffect],
         "Land.DataFlags": [0x8: .droppedAtLoad, 0x10: .droppedAtLoad, 0x400: .droppedAtLoad],
-        "LightRecord.Flags": [0x1: .droppedAtLoad, 0x2000: .droppedAtLoad],
+        "LightRecord.Flags": [
+            0x1: .droppedAtLoad, 0x200: .noEffect, 0x2000: .droppedAtLoad
+        ],
         "MusicType.Flags": [0x2: .noEffect],
         "NavmeshGeometry.TriangleFlags": [0x400: .noEffect, 0x800: .droppedAtLoad],
         "Package.GeneralFlags": [

@@ -26,13 +26,13 @@ struct CellSceneBuilderPreviewPlacesTests: CellSceneBuilderFixture {
         dataURL = try Self.makeDataDirectory()
     }
 
-    /// A lamp with the wall as its model: radius 256, no flags, 48 bytes of DATA.
-    private func lightRecord(formID: UInt32) -> Data {
+    /// A lamp with the wall as its model: 48 bytes of DATA.
+    private func lightRecord(formID: UInt32, radius: UInt32 = 256, flags: UInt32 = 0) -> Data {
         var data = Data()
         data.appendUInt32(UInt32(bitPattern: -1))
-        data.appendUInt32(256)
+        data.appendUInt32(radius)
         data.append(contentsOf: [255, 200, 100, 0])
-        data.appendUInt32(0)
+        data.appendUInt32(flags)
         data.appendFloat32(1)
         data.append(Data(count: 8))
         data.append(Data(count: 12))
@@ -56,6 +56,8 @@ struct CellSceneBuilderPreviewPlacesTests: CellSceneBuilderFixture {
         )
         var records = actorChainRecords(npc: 0x800)
         records["LIGH"] = lightRecord(formID: 0x700)
+            + lightRecord(formID: 0x701, radius: 0, flags: 0x4)
+            + lightRecord(formID: 0x702, flags: 0x20)
         let device = try #require(Self.device)
         return try makeBuilder(
             pluginData: plugin(
@@ -97,6 +99,17 @@ struct CellSceneBuilderPreviewPlacesTests: CellSceneBuilderFixture {
         #expect(subject.pointLights.count == 1)
         #expect(subject.pointLights.first?.position == spot.position)
         #expect(subject.pointLights.first?.radius == 256)
+    }
+
+    /// A negative light takes its colour away, and a radius of 0 becomes 0.1. A light that is
+    /// off by default makes no light.
+    @Test(.enabled(if: Self.hasDevice)) func aPlacedLightFollowsItsKind() throws {
+        let preview = try makeBuilder().previewBuilder
+        let negative = try #require(preview.previewObject(base: FormID(0x701), placement: spot))
+        #expect(negative.pointLights.first?.color.x == -1)
+        #expect(negative.pointLights.first?.radius == 0.1)
+        let off = try #require(preview.previewObject(base: FormID(0x702), placement: spot))
+        #expect(off.pointLights.isEmpty)
     }
 
     @Test(.enabled(if: Self.hasDevice)) func aMissingMeshIsAFailure() throws {

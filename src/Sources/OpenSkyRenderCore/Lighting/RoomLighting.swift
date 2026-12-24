@@ -124,7 +124,14 @@ nonisolated extension RenderLighting {
             directionalColor: mix(directionalColor, other.directionalColor),
             fog: Self.mixedFog(fog, other.fog, amount: amount)
         )
-        mixed.lightFade = amount < 0.5 ? lightFade : other.lightFade
+        mixed.lightFade = lightFade
+        if lightFade != other.lightFade {
+            let start = PointLightFade(distances: lightFade)
+            let end = PointLightFade(distances: other.lightFade)
+            mixed.lightFade = simd_mix(
+                SIMD2(start.start, start.end), SIMD2(end.start, end.end), SIMD2(repeating: amount)
+            )
+        }
         return mixed
     }
 
