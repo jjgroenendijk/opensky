@@ -211,4 +211,9 @@ terrain or object LOD.
 OpenSky applies the test when it builds a ring, not in every frame: a block that is not seen is left
 out of the ring. The ring is built again when the player's cell, a neighbour's data, or the on or
 off state of the test changes. The map camera is far above the player's cell, so the camera rule
-turns the test off on the world map.
+turns the test off on the world map. The fly movement mode keeps the test on at any
+height. The cell grid follows that camera, so the test reads the cell below it.
+
+The distant water is one mesh with a quad for each rectangle that is left after the cut. So a cut
+along many blocks is still one draw. Each cell takes the test of the terrain block that stands for
+it. Past the farthest terrain block it takes the test of its block at the highest level.
