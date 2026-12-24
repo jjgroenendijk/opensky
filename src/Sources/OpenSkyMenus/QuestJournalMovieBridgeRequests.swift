@@ -95,7 +95,7 @@ nonisolated extension QuestJournalMovieBridge {
     }
 
     /// Starts the Quests page as a tab change does: the page asks for its rows.
-    public static func startQuestsPage(runtime: SWFMovieRuntime) {
+    static func startQuestsPage(runtime: SWFMovieRuntime) {
         runtime.callMovie("startPage", atPath: pagePath)
     }
 

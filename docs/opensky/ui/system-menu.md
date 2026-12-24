@@ -63,7 +63,9 @@ Start-up order:
 
 1. Before `start()`, install the handlers the movie calls out to: trace, sound, feature queries,
    and player info.
-2. Call `SetPlatform(0)`, `InitExtensions`, `ShowMenu`, and `SwitchPageToFront(2, true)`.
+2. Call `SetPlatform(0)`, `InitExtensions`, `ShowMenu`, and `RestoreSavedSettings(2, false)`. The
+   movie then selects its System tab, and the tab opens the page. The journal opens its Quests page
+   the same way, with tab 0.
 
 Menu events become Flash key down and key up events. Cancel becomes Tab, not Escape. The movie's
 `CloseMenu` call closes the engine menu. If the movie is missing or refuses the input, the engine

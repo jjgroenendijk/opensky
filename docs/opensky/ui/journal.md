@@ -53,8 +53,8 @@ With `openskycli menu quest-journal --objective-state completed` an objective mo
 
 ### How the page asks for its data
 
-Read with `openskycli swf action-list --movie quest_journal`. OpenSky calls `startPage` when the
-journal opens on the Quests page.
+Read with `openskycli swf action-list --movie quest_journal`. OpenSky opens the Quests tab,
+and the tab calls `startPage`.
 
 OpenSky sends the FormID of the model's selected quest twice, because it
 also uses the FormID as the row's `instance`.

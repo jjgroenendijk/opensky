@@ -51,16 +51,7 @@ nonisolated public enum QuestJournalMovieBridge: Sendable {
     /// the movie's lifecycle calls; this only switches pages, so the two can be
     /// called in either order without the journal opening twice.
     public static func activate(runtime: SWFMovieRuntime) {
-        // `SwitchPageToFront` sets the bottom bar's mode from `iCurrentTab`, not from
-        // its argument, so the tab goes in first.
-        runtime.node(atPath: menuPath, from: runtime.root)?.object
-            .assign(.integer(questsTabIndex), for: "iCurrentTab")
-        runtime.callMovie(
-            "SwitchPageToFront",
-            atPath: menuPath,
-            arguments: [.integer(questsTabIndex), .boolean(true)]
-        )
-        showQuestsPage(runtime: runtime)
+        SystemMenuMovieBridge.openTab(questsTabIndex, runtime: runtime)
     }
 
     /// The tab index the movie's own `QuestJournalBase.PAGE_QUEST` constant
@@ -87,30 +78,5 @@ nonisolated public enum QuestJournalMovieBridge: Sendable {
             return false
         }
         return fader.currentFrame == index
-    }
-
-    // MARK: - Private
-
-    private static func showQuestsPage(runtime: SWFMovieRuntime) {
-        if
-            let menu = runtime.node(atPath: menuPath, from: runtime.root),
-            let page = runtime.node(atPath: pagePath, from: runtime.root),
-            let titleList = runtime.node(atPath: titleListPath, from: runtime.root)
-        {
-            // Same seeding the System page needs: the vanilla host publishes
-            // the page and tab index through a tab-button group backed by
-            // engine data, which OpenSky has none of.
-            menu.object.assign(.object(page.object), for: "TopmostPage")
-            menu.object.assign(.integer(questsTabIndex), for: "iCurrentTab")
-            runtime.focus(titleList)
-        }
-        for path in [SystemMenuMovieBridge.systemFaderPath, SystemMenuMovieBridge.statsFaderPath] {
-            runtime.callMovie("gotoAndStop", atPath: path, arguments: [.string("hide")])
-        }
-        runtime.callMovie(
-            "gotoAndStop",
-            atPath: questsFaderPath,
-            arguments: [.string("forceFade")]
-        )
     }
 }

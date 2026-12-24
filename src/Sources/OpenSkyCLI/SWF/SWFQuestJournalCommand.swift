@@ -46,14 +46,13 @@ enum SWFQuestJournalCommand {
         SystemMenuMovieBridge.prepare(runtime: runtime)
         runtime.start()
         SystemMenuMovieBridge.activate(runtime: runtime) {}
+        var model = session.model
+        let shown = model
+        QuestJournalMovieBridge.registerRequests(runtime: runtime) { shown }
         QuestJournalMovieBridge.activate(runtime: runtime)
         if let probeRows {
             printRowProbe(runtime, rows: probeRows)
         }
-        var model = session.model
-        let shown = model
-        QuestJournalMovieBridge.registerRequests(runtime: runtime) { shown }
-        QuestJournalMovieBridge.startQuestsPage(runtime: runtime)
         SystemMenuMovieBridge.showPlayerInfo(
             date: sampleDate, level: TweenMenuLevel(level: 3, progress: 0.5, levelUpReady: false),
             runtime: runtime
