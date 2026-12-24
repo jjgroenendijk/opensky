@@ -84,21 +84,39 @@ struct RendererBillboardTests {
         }
     }
 
+    /// The card's own +Y points away from the eye, or to the side after `turn` degrees.
+    @Test(
+        .enabled(if: Self.hasMetal4Device),
+        arguments: [(UInt16(0), Float(0)), (0, 90), (2, 0), (3, 0), (3, 90), (4, 0)]
+    )
+    @MainActor
+    func aBillboardCardTurnsToTheEyeInOneInstancedDraw(mode: UInt16, turn: Float) throws {
+        try Self.expectFacing(MeshBillboard(
+            pivot: .zero, rotation: simd_quatf(angle: turn * .pi / 180, axis: [0, 0, 1]),
+            mode: mode
+        ))
+    }
+
+    /// Mode 5 drops the node's quarter turn about +X, so the card stands up.
     @Test(.enabled(if: Self.hasMetal4Device))
     @MainActor
-    func aBillboardCardTurnsToTheEyeInOneInstancedDraw() throws {
-        let billboard = MeshBillboard(
-            pivot: .zero, rotation: simd_quatf(ix: 0, iy: 0, iz: 0, r: 1), mode: 4
-        )
-        let frame = try Self.render(billboard: billboard)
+    func anUprightBillboardDropsItsAuthoredTurn() throws {
+        try Self.expectFacing(MeshBillboard(
+            pivot: .zero, rotation: simd_quatf(angle: .pi / 2, axis: [1, 0, 0]), mode: 5
+        ))
+    }
+
+    @MainActor
+    private static func expectFacing(_ billboard: MeshBillboard) throws {
+        let frame = try render(billboard: billboard)
         #expect(frame.stats.drawCalls == 1)
         #expect(frame.stats.drawnInstances == 2)
         #expect(frame.stats.billboardDrawCalls == 1)
-        for point in try Self.abovePoints() {
+        for point in try abovePoints() {
             #expect(!OffscreenRendererFixture.isBackground(
                 frame.pixels,
                 at: point,
-                width: Self.width
+                width: width
             ))
         }
     }

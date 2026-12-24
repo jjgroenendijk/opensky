@@ -13,11 +13,17 @@ nonisolated public enum NIFBillboard {
         /// The view direction. Nil turns the camera-facing modes to the eye instead.
         public let forward: SIMD3<Float>?
         public let up: SIMD3<Float>
+        /// The world's +Z in the viewer's space.
+        public let vertical: SIMD3<Float>
 
-        public init(eye: SIMD3<Float>, forward: SIMD3<Float>?, up: SIMD3<Float>) {
+        public init(
+            eye: SIMD3<Float>, forward: SIMD3<Float>?, up: SIMD3<Float>,
+            vertical: SIMD3<Float> = [0, 0, 1]
+        ) {
             self.eye = eye
             self.forward = forward
             self.up = up
+            self.vertical = vertical
         }
 
         /// The same camera in the space that `placement` maps to the world.
@@ -30,7 +36,7 @@ nonisolated public enum NIFBillboard {
             let point = inverse * SIMD4(eye, 1)
             return Self(
                 eye: SIMD3(point.x, point.y, point.z), forward: forward.map(direction),
-                up: direction(up)
+                up: direction(up), vertical: direction(vertical)
             )
         }
     }
@@ -42,49 +48,81 @@ nonisolated public enum NIFBillboard {
         return UInt16(block.data[end - 2]) | UInt16(block.data[end - 1]) << 8
     }
 
-    /// The node's rotation once it faces `viewer`. `rotation` is its authored rotation and
-    /// `origin` its position, both in the viewer's space. Nil where the view is degenerate.
-    public static func rotation(
+    /// A node's turn to the camera in the viewer's space.
+    public struct Turn: Equatable, Sendable {
+        public let rotation: simd_quatf
+        /// Multiplies the node's scale: -1 mirrors the node, else 1.
+        public var scale: Float = 1
+    }
+
+    /// How the node faces `viewer`. `rotation` is its authored rotation and `origin` its
+    /// position, both in the viewer's space. Nil where the view is degenerate.
+    public static func turn(
         mode: UInt16, rotation: simd_quatf, origin: SIMD3<Float>, viewer: Viewer
-    ) -> simd_quatf? {
+    ) -> Turn? {
         let toEye = viewer.eye - origin
         // nif.xml stores the mode in the lowest 3 bits; 9 is 1 again.
-        switch mode & 0x7 {
-        case 1, 9:
+        guard mode & 0x7 != 5 else { return upright(toEye, vertical: viewer.vertical) }
+        return self.rotation(mode: mode & 0x7, rotation: rotation, toEye: toEye, viewer: viewer)
+            .map { Turn(rotation: $0) }
+    }
+
+    /// Mode 5 drops every rotation, turns about the world's +Z, and mirrors the node: with F
+    /// the flat direction to the eye, +Y goes to F and +X to Z x F. A mirror along Y is half
+    /// a turn about Y with a scale of -1.
+    private static func upright(_ toEye: SIMD3<Float>, vertical: SIMD3<Float>) -> Turn? {
+        guard let front = flattened(toEye, across: vertical) else { return nil }
+        let side = simd_cross(vertical, front)
+        return basis(x: -side, y: -front, z: -vertical).map { Turn(rotation: $0, scale: -1) }
+    }
+
+    private static func rotation(
+        mode: UInt16, rotation: simd_quatf, toEye: SIMD3<Float>, viewer: Viewer
+    ) -> simd_quatf? {
+        switch mode {
+        case 1:
             // Turns about its own +Y; +Z goes toward the eye.
             let axis = rotation.act([0, 1, 0])
             guard let front = flattened(toEye, across: axis) else { return nil }
             return basis(x: simd_cross(axis, front), y: axis, z: front)
-        case 5:
-            // Turns about its own +Z; -Y goes toward the eye.
-            let axis = rotation.act([0, 0, 1])
-            guard let front = flattened(toEye, across: axis) else { return nil }
-            return basis(x: simd_cross(-front, axis), y: -front, z: axis)
         case 0:
-            return minimised(rotation, to: viewer.forward.map { -$0 } ?? toEye)
+            return minimised(rotation, to: viewer.forward.map { -$0 } ?? toEye, viewer: viewer)
         case 2:
             return facing(viewer.forward.map { -$0 } ?? toEye, up: viewer.up)
         case 3:
-            return minimised(rotation, to: toEye)
+            guard simd_length_squared(toEye) >= nearestSquaredDistance else { return nil }
+            return minimised(rotation, to: toEye, viewer: viewer)
         default:
-            return facing(toEye, up: viewer.up)
+            return cameraTurned(to: toEye, viewer: viewer)
         }
     }
 
-    /// nif.xml "minimized rotation": the shortest turn that takes own +Z to `front`, so
-    /// the node keeps as much of its authored roll as it can.
-    private static func minimised(_ rotation: simd_quatf, to front: SIMD3<Float>) -> simd_quatf? {
-        guard simd_length(front) > 1e-6 else { return nil }
-        let from = rotation.act([0, 0, 1])
-        let to = simd_normalize(front)
-        let turn = if simd_dot(from, to) < -0.9999 {
-            // Opposite: half a turn about own +Y.
-            simd_quatf(angle: .pi, axis: rotation.act([0, 1, 0]))
-        } else {
-            simd_quatf(from: from, to: to)
-        }
-        let result = (turn * rotation).normalized
-        return result.vector.x.isFinite ? result : nil
+    /// Mode 3 does not turn a node nearer to the eye than this squared distance.
+    private static let nearestSquaredDistance: Float = 0.001
+
+    /// +Z along `front`, with the node's own +Y still up. A +Y along `front` takes the
+    /// opposite of the camera's right and up instead.
+    private static func minimised(
+        _ rotation: simd_quatf, to front: SIMD3<Float>, viewer: Viewer
+    ) -> simd_quatf? {
+        facing(front, up: rotation.act([0, 1, 0]))
+            ?? cameraTurned(to: front, viewer: viewer)
+            .map { ($0 * simd_quatf(angle: .pi, axis: [0, 0, 1])).normalized }
+    }
+
+    /// The camera's right and up, after the shortest turn that takes the opposite of the view
+    /// direction to `front`.
+    private static func cameraTurned(to front: SIMD3<Float>, viewer: Viewer) -> simd_quatf? {
+        guard let forward = viewer.forward else { return facing(front, up: viewer.up) }
+        guard
+            simd_length(front) > 1e-6, let camera = facing(-forward, up: viewer.up)
+        else { return nil }
+        let back = camera.act([0, 0, 1])
+        let front = simd_normalize(front)
+        let turn = simd_dot(back, front) < -0.9999
+            ? simd_quatf(angle: .pi, axis: camera.act([0, 1, 0]))
+            : simd_quatf(from: back, to: front)
+        return (turn * camera).normalized
     }
 
     /// +Z along `front`, +Y as near `up` as the turn allows.
