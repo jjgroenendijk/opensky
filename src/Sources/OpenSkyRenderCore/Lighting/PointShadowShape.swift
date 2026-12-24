@@ -3,15 +3,14 @@
 // docs/skyrim/rendering/shadows.md#point-light-shadows.
 
 import Foundation
-import OpenSkyFormatsCore
 public import simd
 
 /// How a shadow light casts.
 nonisolated public enum PointShadowShape: Equatable, Sendable {
-    /// Every direction.
-    case omni
-    /// The half in front of `forward`; a receiver behind it is fully lit.
-    case hemisphere(forward: SIMD3<Float>)
+    /// Every direction; the axes split it into two views.
+    case omni(PointShadowAxes)
+    /// The half in front of the forward axis; a receiver behind it is fully lit.
+    case hemisphere(PointShadowAxes)
     /// One perspective view along `forward`; nothing outside the cone is lit.
     case spot(PointShadowSpot)
 
@@ -21,10 +20,10 @@ nonisolated public enum PointShadowShape: Equatable, Sendable {
     public static let smallestFar: Float = 0.1
 
     /// The shape a `LIGH` of `kind` casts. `fieldOfView` and `fieldOfViewOffset` are in degrees;
-    /// `forward` is the light's local +X axis in the world.
+    /// `axes` are the light's own in the world.
     public init(
         kind: PointShadowKind, fieldOfView: Float, fieldOfViewOffset: Float, nearClip: Float,
-        falloffExponent: Float, forward: SIMD3<Float>
+        falloffExponent: Float, axes: PointShadowAxes
     ) {
         let spotDegrees = (fieldOfView == 0 ? 90 : fieldOfView) + fieldOfViewOffset
         let angle: Float = switch kind {
@@ -33,12 +32,11 @@ nonisolated public enum PointShadowShape: Equatable, Sendable {
         case .omni: 2 * .pi
         }
         guard angle.isFinite, angle < 2 * .pi else {
-            self = .omni
+            self = .omni(axes)
             return
         }
-        let axis = simd_length_squared(forward) > 1e-12 ? simd_normalize(forward) : SIMD3(1, 0, 0)
         guard angle < .pi else {
-            self = .hemisphere(forward: axis)
+            self = .hemisphere(axes)
             return
         }
         let half = min(
@@ -46,16 +44,9 @@ nonisolated public enum PointShadowShape: Equatable, Sendable {
             Self.spotHalfAngleRange.upperBound
         )
         self = .spot(PointShadowSpot(
-            forward: axis, halfAngle: half * .pi / 180, nearClip: nearClip,
+            forward: axes.forward, halfAngle: half * .pi / 180, nearClip: nearClip,
             edgeExponent: falloffExponent == 0 ? 1 : falloffExponent
         ))
-    }
-
-    /// The local +X axis of a light placed with the reference `rotation`, in radians.
-    public static func forward(rotation: SIMD3<Float>) -> SIMD3<Float> {
-        let turned = MatrixMath.placement(position: .zero, rotation: rotation, scale: 1)
-            * SIMD4<Float>(1, 0, 0, 0)
-        return SIMD3(turned.x, turned.y, turned.z)
     }
 }
 

@@ -82,6 +82,8 @@ nonisolated public struct ShadowPipelines: Sendable {
 /// renderer init/state stays compact.
 nonisolated public struct ShadowResources {
     public let pipelines: ShadowPipelines
+    /// The same casters, mapped to a shadow light's paraboloid view.
+    let paraboloidPipelines: ShadowPipelines
     public let sampler: any MTLSamplerState
     /// Replaced when the player picks another shadow map resolution.
     public internal(set) var map: any MTLTexture

@@ -66,7 +66,7 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     /// The `XLIG` bias as stored (docs/skyrim/rendering/shadows.md#the-depth-bias).
     public let shadowDepthBias: Float
     /// The kind of shadow view, for a light that casts shadows.
-    public var shadowShape = PointShadowShape.omni
+    public var shadowShape = PointShadowShape.omni(.world)
     /// `LIGH` flag `0x2000`: lights only objects in its room and the rooms its portals
     /// join (docs/skyrim/formats/lighting.md).
     public var portalStrict = false

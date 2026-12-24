@@ -8,13 +8,14 @@ import Testing
 
 struct PointShadowShapeTests {
     private static let east = SIMD3<Float>(1, 0, 0)
+    private static let axes = PointShadowAxes.world
 
     private static func shape(
         _ kind: PointShadowKind, fieldOfView: Float = 60, offset: Float = 0, falloff: Float = 1
     ) -> PointShadowShape {
         PointShadowShape(
             kind: kind, fieldOfView: fieldOfView, fieldOfViewOffset: offset, nearClip: 5,
-            falloffExponent: falloff, forward: east
+            falloffExponent: falloff, axes: axes
         )
     }
 
@@ -30,10 +31,10 @@ struct PointShadowShapeTests {
         let spot = try #require(Self.spot(of: Self.shape(.spot)))
         #expect(abs(spot.halfAngle - 30 * .pi / 180) < 1e-6)
         #expect(spot.nearClip == 5)
-        #expect(Self.shape(.spot, offset: 120) == .hemisphere(forward: Self.east))
-        #expect(Self.shape(.spot, offset: 300) == .omni)
-        #expect(Self.shape(.hemisphere) == .hemisphere(forward: Self.east))
-        #expect(Self.shape(.omni) == .omni)
+        #expect(Self.shape(.spot, offset: 120) == .hemisphere(Self.axes))
+        #expect(Self.shape(.spot, offset: 300) == .omni(Self.axes))
+        #expect(Self.shape(.hemisphere) == .hemisphere(Self.axes))
+        #expect(Self.shape(.omni) == .omni(Self.axes))
     }
 
     /// A field of view of 0 reads as 90; the half angle stays between 1 and 160 degrees.
@@ -81,10 +82,13 @@ struct PointShadowShapeTests {
     }
 
     /// A light placed with a heading of 90 degrees faces south: Bethesda angles turn clockwise.
-    @Test func theAxisIsTheReferencesLocalX() {
-        let forward = PointShadowShape.forward(rotation: SIMD3(0, 0, .pi / 2))
-        #expect(simd_length(forward - SIMD3(0, -1, 0)) < 1e-5)
-        #expect(simd_length(PointShadowShape.forward(rotation: .zero) - Self.east) < 1e-6)
+    @Test func theAxesAreTheReferencesLocalXAndY() {
+        let turned = PointShadowAxes(rotation: SIMD3(0, 0, .pi / 2))
+        #expect(simd_length(turned.forward - SIMD3(0, -1, 0)) < 1e-5)
+        #expect(simd_length(turned.up - SIMD3(1, 0, 0)) < 1e-5)
+        #expect(simd_length(turned.right - SIMD3(0, 0, 1)) < 1e-5)
+        #expect(PointShadowAxes(rotation: .zero) == Self.axes)
+        #expect(PointShadowAxes(rotation: SIMD3(0, .nan, 0)) == Self.axes)
     }
 
     /// A stored near clip of 0 still gives a view; the far plane stays past it.
@@ -92,5 +96,7 @@ struct PointShadowShapeTests {
         #expect(PointShadowMath.spotNear(0) == PointShadowMath.smallestSpotNear)
         #expect(PointShadowMath.spotNear(12) == 12)
         #expect(PointShadowMath.farPlane(radius: 10, near: 30) > 30)
+        #expect(PointShadowMath.farPlane(radius: 12, near: 5) == 12)
+        #expect(abs(PointShadowMath.farPlane(radius: .nan, near: 5) - 5.1) < 1e-5)
     }
 }

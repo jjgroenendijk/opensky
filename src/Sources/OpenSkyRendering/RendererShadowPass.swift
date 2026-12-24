@@ -64,6 +64,12 @@ extension Renderer {
         /// The cull view: 0 is the camera, so cascade `i` is `1 + i`. Negative culls on
         /// the CPU, for the auxiliary views the GPU cull does not know.
         let cullView: Int
+        /// The view maps to a paraboloid; `cascade.viewProjection` then holds its shares.
+        var isParaboloid = false
+
+        func pipelines(of shadow: ShadowResources) -> ShadowPipelines {
+            isParaboloid ? shadow.paraboloidPipelines : shadow.pipelines
+        }
     }
 
     /// The list and view one `encodeCasterGroups` call draws.
@@ -333,7 +339,8 @@ extension Renderer {
                 )
             else { continue }
             let pipeline = shadowPipeline(
-                group: casters.groups[index], alphaTested: pass.alphaTested
+                group: casters.groups[index], alphaTested: pass.alphaTested,
+                from: context.pipelines(of: shadow)
             )
             if boundPipeline != ObjectIdentifier(pipeline) {
                 context.encoder.setRenderPipelineState(pipeline)
@@ -477,7 +484,7 @@ extension Renderer {
                 continue
             }
             if !pipelineBound {
-                encoder.setRenderPipelineState(shadow.pipelines.terrain)
+                encoder.setRenderPipelineState(context.pipelines(of: shadow).terrain)
                 pipelineBound = true
             }
             guard
@@ -518,12 +525,13 @@ extension Renderer {
     /// Depth-only render pass targeting one cascade slice of the shadow array.
     func makeShadowEncoder(
         cascade: Int,
+        keeping: Bool = false,
         target: any MTLTexture? = nil
     ) -> any MTL4RenderCommandEncoder? {
         let descriptor = MTL4RenderPassDescriptor()
         descriptor.depthAttachment.texture = target ?? shadow.map
         descriptor.depthAttachment.slice = cascade
-        descriptor.depthAttachment.loadAction = .clear
+        descriptor.depthAttachment.loadAction = keeping ? .load : .clear
         descriptor.depthAttachment.storeAction = .store
         descriptor.depthAttachment.clearDepth = 1
         return commandBuffer.makeRenderCommandEncoder(descriptor: descriptor)
@@ -532,16 +540,16 @@ extension Renderer {
     /// A cutout keeps its holes in the shadow, skinned or not.
     private func shadowPipeline(
         group: DrawGroup,
-        alphaTested: Bool
+        alphaTested: Bool,
+        from pipelines: ShadowPipelines
     ) -> any MTLRenderPipelineState {
-        let pipelines = shadow.pipelines
         if group.faceMorph != nil {
             return alphaTested ? pipelines.morphedSkinnedAlphaTest : pipelines.morphedSkinned
         }
         if group.mesh.isSkinned {
             return alphaTested ? pipelines.skinnedAlphaTest : pipelines.skinned
         }
-        return alphaTested ? shadow.pipelines.alphaTest : shadow.pipelines.staticCaster
+        return alphaTested ? pipelines.alphaTest : pipelines.staticCaster
     }
 
     /// Writes one ShadowDrawUniforms into the shadow draw ring at

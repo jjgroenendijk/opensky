@@ -70,6 +70,7 @@ extension Renderer {
                 ),
                 shadow: pointShadows.uniform(sceneIndex: entry.index, light: light),
                 shadowAxis: PointShadowFrame.axis(of: light),
+                shadowUp: PointShadowFrame.up(of: light),
                 shadowCone: PointShadowFrame.cone(of: light, shadowDistance: pointShadowDistance)
             )
             unsafe pointLightBuffer.contents().advanced(by: (first + index) * stride)

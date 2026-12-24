@@ -164,7 +164,7 @@ struct LightingRecordDecoderTests {
         #expect(spot.edgeExponent == 1)
         #expect(spot.forward == SIMD3(1, 0, 0))
         let wide = Lighting.shadowShape(of: light, fieldOfViewOffset: 80, rotation: .zero)
-        #expect(wide == .hemisphere(forward: SIMD3(1, 0, 0)))
+        #expect(wide == .hemisphere(.world))
     }
 
     @Test func lightRejectsWrongDATASizeAndUnsupportedShapes() throws {

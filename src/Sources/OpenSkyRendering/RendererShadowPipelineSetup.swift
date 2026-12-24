@@ -17,6 +17,9 @@ extension Renderer {
     ) throws -> ShadowResources {
         try ShadowResources(
             pipelines: makeShadowPipelines(library: library, compiler: compiler),
+            paraboloidPipelines: makeShadowPipelines(
+                library: library, compiler: compiler, vertexPrefix: "paraboloid"
+            ),
             sampler: makeShadowSampler(device: device),
             map: makeShadowMap(device: device)
         )
@@ -27,7 +30,8 @@ extension Renderer {
     /// unlike the scene pipelines which carry a color attachment).
     private static func makeShadowPipelines(
         library: any MTLLibrary,
-        compiler: PipelineCache
+        compiler: PipelineCache,
+        vertexPrefix: String = "shadow"
     ) throws -> ShadowPipelines {
         func make(
             label: String,
@@ -38,9 +42,9 @@ extension Renderer {
         ) throws -> any MTLRenderPipelineState {
             let vertexFunction = MTL4LibraryFunctionDescriptor()
             vertexFunction.library = library
-            vertexFunction.name = vertex
+            vertexFunction.name = vertexPrefix + vertex
             let descriptor = MTL4RenderPipelineDescriptor()
-            descriptor.label = label
+            descriptor.label = vertexPrefix + label
             descriptor.rasterSampleCount = 1
             descriptor.vertexFunctionDescriptor = vertexFunction
             if let fragment {
@@ -62,31 +66,31 @@ extension Renderer {
 
         return try ShadowPipelines(
             staticCaster: make(
-                label: "ShadowStatic", vertex: "shadowStaticVertex",
+                label: "Static", vertex: "StaticVertex",
                 fragment: nil, skinned: false
             ),
             alphaTest: make(
-                label: "ShadowAlphaTest", vertex: "shadowStaticVertex",
+                label: "AlphaTest", vertex: "StaticVertex",
                 fragment: "shadowAlphaTestFragment", skinned: false
             ),
             skinned: make(
-                label: "ShadowSkinned", vertex: "shadowSkinnedVertex",
+                label: "Skinned", vertex: "SkinnedVertex",
                 fragment: nil, skinned: true
             ),
             morphedSkinned: make(
-                label: "ShadowMorphedSkinned", vertex: "shadowMorphedSkinnedVertex",
+                label: "MorphedSkinned", vertex: "MorphedSkinnedVertex",
                 fragment: nil, skinned: true, morphed: true
             ),
             skinnedAlphaTest: make(
-                label: "ShadowSkinnedAlphaTest", vertex: "shadowSkinnedVertex",
+                label: "SkinnedAlphaTest", vertex: "SkinnedVertex",
                 fragment: "shadowAlphaTestFragment", skinned: true
             ),
             morphedSkinnedAlphaTest: make(
-                label: "ShadowMorphedSkinnedAlphaTest", vertex: "shadowMorphedSkinnedVertex",
+                label: "MorphedSkinnedAlphaTest", vertex: "MorphedSkinnedVertex",
                 fragment: "shadowAlphaTestFragment", skinned: true, morphed: true
             ),
             terrain: make(
-                label: "ShadowTerrain", vertex: "shadowTerrainVertex",
+                label: "Terrain", vertex: "TerrainVertex",
                 fragment: nil, skinned: false
             )
         )
