@@ -160,8 +160,9 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             guard Self.fade(of: light, offset: placed?.fadeOffset) >= Self.dimmestLight else {
                 return nil
             }
+            let node = lightPlacement(of: light, on: reference)
             var point = RenderPointLight(
-                position: reference.placement.position,
+                position: SIMD3(node.columns.3.x, node.columns.3.y, node.columns.3.z),
                 radius: radius > 0 ? radius : Self.smallestRadius,
                 color: light.addedColor * Self.fade(of: light, offset: placed?.fadeOffset),
                 falloffExponent: max(0.01, light.falloffExponent),
@@ -171,12 +172,10 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             )
             point.shadowShape = Self.shadowShape(
                 of: light, fieldOfViewOffset: placed?.fieldOfViewOffset,
-                rotation: reference.placement.rotation
+                axes: PointShadowAxes(transform: node)
             )
             point.portalStrict = light.flags.contains(.portalStrict)
-            point.animation?.placement = MatrixMath.placement(
-                position: .zero, rotation: reference.placement.rotation, scale: reference.scale
-            )
+            point.animation?.placement = node
             point.lightsLandscape = !reference.lightSkipsLandscape
             point.neverFades = reference.isFullLOD
             if let region = reference.emittance, !region.isNull, lights[region.rawValue] == nil {
@@ -186,9 +185,9 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
         }
     }
 
-    /// The shadow view a light casts with, facing the reference's local +X axis.
+    /// The shadow view a light casts with, facing the +X axis of its node.
     nonisolated static func shadowShape(
-        of light: LightRecord, fieldOfViewOffset: Float?, rotation: SIMD3<Float>
+        of light: LightRecord, fieldOfViewOffset: Float?, axes: PointShadowAxes
     ) -> PointShadowShape {
         let kind: PointShadowKind? = if light.flags.contains(.shadowSpotlight) {
             .spot
@@ -199,7 +198,6 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
         } else {
             nil
         }
-        let axes = PointShadowAxes(rotation: rotation)
         guard let kind else { return .omni(axes) }
         let offset = fieldOfViewOffset.flatMap { $0.isFinite ? $0 : nil } ?? 0
         return PointShadowShape(

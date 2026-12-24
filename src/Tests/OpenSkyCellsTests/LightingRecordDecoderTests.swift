@@ -155,7 +155,7 @@ struct LightingRecordDecoderTests {
             "LIGH", formID: 0x20, data: ESMFixture.field("DATA", data)
         )))
         typealias Lighting = CellSceneBuilder.CellInteriorLighting
-        let shape = Lighting.shadowShape(of: light, fieldOfViewOffset: 20, rotation: .zero)
+        let shape = Lighting.shadowShape(of: light, fieldOfViewOffset: 20, axes: .world)
         guard case let .spot(spot) = shape else {
             Issue.record("expected a spot, got \(shape)")
             return
@@ -164,7 +164,7 @@ struct LightingRecordDecoderTests {
         #expect(spot.nearClip == 4)
         #expect(spot.edgeExponent == 1)
         #expect(spot.forward == SIMD3(1, 0, 0))
-        let wide = Lighting.shadowShape(of: light, fieldOfViewOffset: 80, rotation: .zero)
+        let wide = Lighting.shadowShape(of: light, fieldOfViewOffset: 80, axes: .world)
         #expect(wide == .hemisphere(.world))
     }
 

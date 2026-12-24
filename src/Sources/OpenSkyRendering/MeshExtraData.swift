@@ -8,7 +8,20 @@ public import OpenSkyFormatsMesh
 import OpenSkyGameData
 import OpenSkyRenderCore
 import OpenSkyRenderResources
-import simd
+public import simd
+
+/// Where a light's model hangs in a hand, and where it shines.
+nonisolated public struct LightModelNodes: Equatable, Sendable {
+    /// The skeleton node its `Prn` names.
+    public let parentBone: String?
+    /// The `AttachLight` node in the model's space; the root when the model has none.
+    public let light: float4x4
+
+    public init(parentBone: String?, light: float4x4) {
+        self.parentBone = parentBone
+        self.light = light
+    }
+}
 
 /// What a mesh carries besides its shapes: the behaviour project it names, its
 /// furniture markers, its add-on nodes, and the bone a rigid part rides.
@@ -19,6 +32,8 @@ nonisolated public final class MeshExtraData {
     /// The furniture markers of each furniture mesh read so far.
     var furnitureMarkerSets: [String: [NIFFurnitureMarker]] = [:]
     var addOnNodeSets: [String: [NIFAddOnNode]] = [:]
+    /// The nodes of each light model; nil inside means the file does not load.
+    var lightNodeSets: [String: LightModelNodes?] = [:]
 
     init(fileSystem: any GameFileSource) {
         self.fileSystem = fileSystem
@@ -70,6 +85,28 @@ nonisolated public final class MeshExtraData {
         let nodes = attempt { try fileSystem.contents(forPath: pathKey) }
             .flatMap { element in attempt { try NIFFile(data: element).addOnNodes() } } ?? []
         addOnNodeSets[pathKey] = nodes
+        return nodes
+    }
+
+    /// The nodes of a light's model, or nil for a file that does not load. Each path is read
+    /// once.
+    public func lightNodes(forPath path: String) -> LightModelNodes? {
+        guard let pathKey = attempt({ try meshKey(for: path) }) else { return nil }
+        if let known = lightNodeSets[pathKey] {
+            return known
+        }
+        let nodes = attempt { try fileSystem.contents(forPath: pathKey) }
+            .flatMap { element in attempt { try NIFFile(data: element) } }
+            .flatMap { file in
+                attempt { try file.nodeHierarchy() }.map { hierarchy in
+                    LightModelNodes(
+                        parentBone: NIFStringExtraData.parentBone(in: file),
+                        light: hierarchy.transform(ofNode: NIFNodeHierarchy.lightNodeName)
+                            ?? matrix_identity_float4x4
+                    )
+                }
+            }
+        lightNodeSets[pathKey] = .some(nodes)
         return nodes
     }
 

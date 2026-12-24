@@ -22,7 +22,7 @@ nonisolated public struct RenderLightAnimation: Equatable, Sendable {
     public let intensityAmplitude: Float
     /// In game units, before the reference's scale.
     public let movementAmplitude: Float
-    /// The reference's rotation and scale, which turn and stretch the movement.
+    /// The light node's transform; its turn and scale turn and stretch the movement.
     public var placement = matrix_identity_float4x4
 
     public init(

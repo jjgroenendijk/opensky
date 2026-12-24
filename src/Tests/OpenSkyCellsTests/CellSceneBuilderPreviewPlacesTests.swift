@@ -26,8 +26,10 @@ struct CellSceneBuilderPreviewPlacesTests: CellSceneBuilderFixture {
         dataURL = try Self.makeDataDirectory()
     }
 
-    /// A lamp with the wall as its model: 48 bytes of DATA.
-    private func lightRecord(formID: UInt32, radius: UInt32 = 256, flags: UInt32 = 0) -> Data {
+    /// A lamp, with the wall as its model unless `model` names another: 48 bytes of DATA.
+    private func lightRecord(
+        formID: UInt32, radius: UInt32 = 256, flags: UInt32 = 0, model: String = "arch\\wall.nif"
+    ) -> Data {
         var data = Data()
         data.appendUInt32(UInt32(bitPattern: -1))
         data.appendUInt32(radius)
@@ -41,13 +43,19 @@ struct CellSceneBuilderPreviewPlacesTests: CellSceneBuilderFixture {
         var fnam = Data()
         fnam.appendFloat32(1)
         return ESMFixture.record("LIGH", formID: formID, data: ESMFixture.field(
-            "MODL", ESMFixture.zstring("arch\\wall.nif")
+            "MODL", ESMFixture.zstring(model)
         ) + ESMFixture.field("DATA", data) + ESMFixture.field("FNAM", fnam))
     }
 
     private func makeBuilder() throws -> CellSceneBuilder {
         try writeLooseFile("meshes/arch/wall.nif", unitNIF())
         try writeLooseFile("meshes/torso_m.nif", unitNIF())
+        try writeLooseFile("meshes/lamp.nif", NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(children: [1])),
+            .init("NiNode", NIFFixture.niNode(prefix: NIFFixture.avObjectPrefix(
+                nameIndex: 0, translation: SIMD3(0, 8, 0)
+            )))
+        ], strings: ["AttachLight"]))
         let door = refrRecord(
             formID: 0x201, base: 0x100, position: SIMD3(-5, -5, 0),
             teleport: TeleportFixture(
@@ -58,6 +66,7 @@ struct CellSceneBuilderPreviewPlacesTests: CellSceneBuilderFixture {
         records["LIGH"] = lightRecord(formID: 0x700)
             + lightRecord(formID: 0x701, radius: 0, flags: 0x4)
             + lightRecord(formID: 0x702, flags: 0x20)
+            + lightRecord(formID: 0x703, flags: 0x408, model: "lamp.nif")
         let device = try #require(Self.device)
         return try makeBuilder(
             pluginData: plugin(
@@ -99,6 +108,27 @@ struct CellSceneBuilderPreviewPlacesTests: CellSceneBuilderFixture {
         #expect(subject.pointLights.count == 1)
         #expect(subject.pointLights.first?.position == spot.position)
         #expect(subject.pointLights.first?.radius == 256)
+    }
+
+    /// The rotation and the scale of the reference move the light, and turn its flicker.
+    @Test(.enabled(if: Self.hasDevice)) func aLightShinesFromItsModelsLightNode() throws {
+        let preview = try makeBuilder().previewBuilder
+        let turned = PlacedReference.Placement(
+            position: spot.position, rotation: SIMD3(0, 0, .pi)
+        )
+        let subject = try #require(
+            preview.previewObject(base: FormID(0x703), placement: turned, scale: 2)
+        )
+        let light = try #require(subject.pointLights.first)
+        #expect(simd_distance(light.position, SIMD3(10, 4, 30)) < 1e-4)
+        #expect(light.radius == 256)
+        let axis = try #require(light.animation?.placement.columns.1)
+        #expect(simd_distance(axis, SIMD4(0, -2, 0, 0)) < 1e-4)
+        guard case let .spot(cone) = light.shadowShape else {
+            Issue.record("expected a spot, got \(light.shadowShape)")
+            return
+        }
+        #expect(simd_distance(cone.forward, SIMD3(-1, 0, 0)) < 1e-4)
     }
 
     /// `XEMI` gives a mesh its glow and no light, and does not replace the light of a lamp.

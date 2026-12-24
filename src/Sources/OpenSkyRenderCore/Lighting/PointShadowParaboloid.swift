@@ -18,12 +18,11 @@ nonisolated public struct PointShadowAxes: Equatable, Sendable {
         self.up = up
     }
 
-    /// The axes of a light placed with the reference `rotation`, in radians.
-    public init(rotation: SIMD3<Float>) {
-        let turn = MatrixMath.placement(position: .zero, rotation: rotation, scale: 1)
-        let forward = turn * SIMD4<Float>(1, 0, 0, 0)
-        let up = turn * SIMD4<Float>(0, 1, 0, 0)
-        guard simd_length_squared(forward).isFinite, simd_length_squared(up).isFinite else {
+    /// The axes of a light that hangs on a node with the world `transform`.
+    public init(transform: float4x4) {
+        let forward = transform.columns.0
+        let up = transform.columns.1
+        guard simd_length_squared(forward).isNormal, simd_length_squared(up).isNormal else {
             self = .world
             return
         }
