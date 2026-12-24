@@ -28,6 +28,7 @@ struct GamebryoSequenceClockTests {
         #expect(first == ["start"], "a sequence just reached stands at 0")
         #expect(second.isEmpty)
         #expect(third == ["end"])
+        #expect(clock.lastPassed.isEmpty, "only the last step counts")
         #expect(fourth.isEmpty, "a clamped sequence holds its end")
     }
 
@@ -97,10 +98,13 @@ struct GamebryoSequenceClockTests {
         )
         graph.sequenceClock = GamebryoSequenceClock(timings: ["mIntro": Self.intro])
 
+        var passed: [String] = []
         for _ in 0 ..< 5 {
             graph.update(deltaTime: 1 / 60)
+            passed += graph.passedSequenceKeys
         }
 
+        #expect(passed == ["start", "end"], "the graph declares only one of them")
         #expect(graph.activeStates.last?.stateName == "mIdleState")
         #expect(graph.gamebryoSequences == ["mIdle"])
     }

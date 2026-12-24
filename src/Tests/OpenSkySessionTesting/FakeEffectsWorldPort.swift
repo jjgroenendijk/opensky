@@ -37,6 +37,7 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var renderLightCalls: [RenderLightCall] = []
     public var renderLightResult: RenderPointLight?
     public var resetHealthCuesCallCount = 0
+    public var removeWeatherEffectsCallCount = 0
     public var showMuzzleFlashCalls: [ShowMuzzleFlashCall] = []
     public var waterPushRaceCalls: [ReferenceKey] = []
     public var waterPushRaceResult: WaterPushRace?
@@ -366,6 +367,10 @@ nonisolated extension FakeEffectsWorldPort {
 
     public func resetHealthCues() {
         resetHealthCuesCallCount += 1
+    }
+
+    public func removeWeatherEffects() {
+        removeWeatherEffectsCallCount += 1
     }
 
     public func showMuzzleFlash(

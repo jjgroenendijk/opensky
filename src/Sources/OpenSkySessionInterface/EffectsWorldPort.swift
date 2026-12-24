@@ -32,6 +32,8 @@ public protocol EffectsWorldPort: AnyObject, PapyrusEffectPresenting, PapyrusTra
     func renderLight(_ key: ReferenceKey, at position: SIMD3<Float>, strength: Float)
         -> RenderPointLight?
     func resetHealthCues()
+    /// Removes the weather's art at once; the sky's weather shows its own again.
+    func removeWeatherEffects()
     func showMuzzleFlash(
         _ visuals: ProjectileVisuals,
         at position: SIMD3<Float>,

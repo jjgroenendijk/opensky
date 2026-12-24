@@ -23,6 +23,15 @@ nonisolated public struct PosedEffectModel: Sendable {
     }
 }
 
+/// Where the behaviour graph of an effect's art stands.
+nonisolated public enum EffectGraphStatus: Equatable, Sendable {
+    /// The model names no graph, or graphs are off.
+    case noGraph
+    case loading
+    /// `ended` once the graph gave the `EndAnim` event.
+    case running(ended: Bool)
+}
+
 @MainActor
 public protocol EffectModelPosing: AnyObject {
     /// Steps the models that move and returns their copies by instance id. A model left
@@ -30,6 +39,8 @@ public protocol EffectModelPosing: AnyObject {
     func pose(_ models: [VisualEffectModel], deltaTime: Float) -> [Int: PosedEffectModel]
     /// The NIF sequence the effect's graph plays now; nil without a graph or a sequence.
     func playedSequence(ofEffect id: Int) -> String?
+    /// How far the graph of the effect, which draws `model`, is.
+    func graphStatus(ofEffect id: Int, model: String) -> EffectGraphStatus
     /// Sends an event to the effect's graph; false when no graph takes it.
     func raise(_ event: String, onEffect id: Int) -> Bool
 }

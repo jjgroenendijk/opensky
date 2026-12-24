@@ -393,6 +393,11 @@ extension EffectsWorldAdapter {
         effectPlacement.resetHealthCues()
     }
 
+    public func removeWeatherEffects() {
+        state.weatherEffects = []
+        hosts.effects.removeWeatherEffects()
+    }
+
     public func fadeOutHealthCues() {
         effectPlacement.fadeOutHealthCues()
     }

@@ -66,6 +66,7 @@ public protocol EffectsPort: AnyObject {
     func particles(ofEffect id: Int) -> (origin: SIMD3<Float>, live: [(String, Int)])?
     @discardableResult func detach(_ key: ReferenceKey, from anchor: EffectAnchor) -> Int
     @discardableResult func showWeatherEffect(_ effect: FormID, shown: Bool) -> Bool
+    func removeWeatherEffects()
     @discardableResult func showCastingArt(
         _ art: FormID,
         fromPlugin plugin: String,

@@ -42,6 +42,7 @@ struct SaveSessionFlowTests {
         #expect(saves.lastSaveDate == Self.start)
         #expect(host.fakeRuntimeStateWorld.loadSessionSlotChecksLoadOrderCalls.map(\.slot)
             == ["Save 1"])
+        #expect(host.fakeEffectsWorld.removeWeatherEffectsCallCount == 1)
     }
 
     @Test func aPauseAutosaveReadsTheClock() {

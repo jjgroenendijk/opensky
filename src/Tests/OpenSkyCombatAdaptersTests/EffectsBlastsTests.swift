@@ -134,6 +134,8 @@ struct EffectsBlastsTests {
         adapter.resetHealthCues()
         adapter.fadeOutHealthCues()
         #expect(host.fakeEffects.resetHealthCuesCallCount == 2)
+        adapter.removeWeatherEffects()
+        #expect(host.fakeEffects.removeWeatherEffectsCallCount == 1)
         adapter.detonateEffectExplosion(Self.light, at: .zero)
     }
 }

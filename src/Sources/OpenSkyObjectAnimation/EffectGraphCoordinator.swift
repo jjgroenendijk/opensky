@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyActorPresentation
 import OpenSkyBehavior
+public import OpenSkyEffects
 public import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -29,6 +30,8 @@ public final class EffectGraphCoordinator {
         let instance: BehaviorGraphInstance
         var lastEvent: String?
         var takenCount = 0
+        /// The graph gave `EndAnim`; it stays set.
+        var hasEnded = false
         /// The graph's newest pose, in the bone order of `skeleton`.
         var bones: [HKABonePose] = []
         /// The attach values are set once, at the first step the actor is loaded.
@@ -47,6 +50,13 @@ public final class EffectGraphCoordinator {
             self.project = project
             self.instance = instance
             self.controlsBaseSkeleton = controlsBaseSkeleton
+        }
+
+        /// Remembers the event that ends the art
+        /// (docs/skyrim/sky/weather-events.md#how-the-effect-stops).
+        func noteEnd(in events: [String]) {
+            hasEnded = hasEnded
+                || events.contains { $0.caseInsensitiveCompare("EndAnim") == .orderedSame }
         }
 
         /// Raises the event when the graph declares it.
@@ -98,6 +108,19 @@ public final class EffectGraphCoordinator {
         return taken
     }
 
+    /// How far the graph of effect `id`, which draws `path`, is. Without an install no model
+    /// loads, so there is nothing to wait for.
+    public func status(ofEffect id: Int, model path: String) -> EffectGraphStatus {
+        if let entry = running[.effect(id)] {
+            return .running(ended: entry.hasEnded)
+        }
+        guard isEnabled, modelLoader() != nil else { return .noGraph }
+        if case .noGraph = models[path] {
+            return .noGraph
+        }
+        return .loading
+    }
+
     /// Sends an event to one effect's graph. False when it has none or does not declare it.
     public func raise(_ event: String, onEffect id: Int) -> Bool {
         running[.effect(id)]?.take(event) ?? false
@@ -143,8 +166,10 @@ public final class EffectGraphCoordinator {
             if !result.bones.isEmpty {
                 entry.bones = result.bones
             }
+            let names = result.firedEvents.compactMap(\.name) + result.unboundEvents
+            entry.noteEnd(in: names + entry.instance.passedSequenceKeys)
             guard let actor = entry.attachment.actor else { continue }
-            for name in result.firedEvents.compactMap(\.name) + result.unboundEvents {
+            for name in names {
                 world.effectGraphFired(name, from: actor)
             }
         }

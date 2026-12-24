@@ -1,6 +1,7 @@
 // Effect graphs hear their actor's animation events: a synthetic graph on an effect takes
 // a transition on an event the actor raised, and a graph that does not declare it does not.
 
+import OpenSkyEffects
 @testable import OpenSkyObjectAnimation
 import OpenSkyWorldInterface
 import Testing
@@ -35,6 +36,18 @@ struct EffectGraphCoordinatorTests {
         effects.tick(deltaTime: 0.1)
         #expect(effects.rows.first?.activeState == "Wait")
         #expect(effects.rows.first?.lastEvent == nil)
+    }
+
+    @Test func theEndEventMarksTheGraphAsEnded() {
+        let graph = Fixture.graph(events: ["StopEffect", "EndAnim"])
+        let (effects, world) = Fixture.running([(Fixture.effect(1, on: Fixture.caster), graph)])
+        defer { withExtendedLifetime(world) {} }
+        #expect(effects.status(ofEffect: 1, model: "fx.nif") == .running(ended: false))
+        #expect(effects.status(ofEffect: 2, model: "fx.nif") == .noGraph)
+        #expect(effects.raise("EndAnim", onEffect: 1))
+        effects.tick(deltaTime: 0.1)
+        effects.tick(deltaTime: 0.1)
+        #expect(effects.status(ofEffect: 1, model: "fx.nif") == .running(ended: true))
     }
 
     @Test func anEventForOneEffectReachesOnlyItsGraph() {
