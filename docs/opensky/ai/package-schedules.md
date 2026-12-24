@@ -217,6 +217,21 @@ with full collision, as an NPC's does ([static-pathing patrols](static-pathing-p
 within 40 units of the last waypoint ends the move. `MQ101` uses this after the cart ride: Scene4
 walks the player to `MQ101PlayerMoveLineMarker1`, then sets stage 75, which opens the race menu.
 
+## In a save
+
+A save keeps the running steps of each loaded actor, in the
+[`PKRN` chunk](../formats/save-actor-chunks.md#pkrn-places-in-packages). A patrol keeps its marker
+and its direction, and a Wait its seconds. After a load the actor goes on from its saved place when
+it picks the same package first, and no begin fragment runs. It starts its package again when:
+
+- the package had ended, or its tree is over;
+- a Find had filled an object list, because the list is not in the save;
+- the actor was unloaded, so it ran the cheap version;
+- a scene gave the package, because the scene gives it a moment later.
+
+A load first drops every walk of the old world without a write. A walk that ended later would put its
+actor back where it was before the load.
+
 ## Alias packages
 
 OpenSky reads the markers from the plugins, so a path can go through cells that are not loaded.

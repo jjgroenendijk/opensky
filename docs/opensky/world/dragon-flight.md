@@ -59,6 +59,11 @@ Its graph may still load then. Until the graph runs, the dragon stands still and
 event, so no `FlyStartCruise` and no `TakeOff` is lost. A dragon whose graph cannot load flies by
 the rules alone.
 
+A save keeps whether each loaded dragon flies. After a load a flying one cruises on from its saved
+place, and its graph gets the cruise start again, because the graph is not in the save. One on the
+ground makes no cruise start. A dragon that took off, landed, or perched starts as one whose 3D has
+just appeared.
+
 ## Perches
 
 The nearest-first order is OpenSky's. The forced `perch` order takes the nearest perch within the
