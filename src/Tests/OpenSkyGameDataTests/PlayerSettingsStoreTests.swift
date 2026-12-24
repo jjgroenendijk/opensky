@@ -114,4 +114,33 @@ struct PlayerSettingsStoreTests {
         #expect(catalog.definition(.compass)?.defaultValue
             == PlayerSettingsCatalog.vanilla.definition(.compass)?.defaultValue)
     }
+
+    @Test func theINITurnsGoreOffAndSetsTheSubtitleDistance() {
+        let ini = INISettings(sources: [INISettingsSource(
+            name: "Skyrim.ini",
+            file: INIFile(data: Data(
+                "[General]\nbDisableAllGore=1\n[Interface]\nfMaxSubtitleDistance=2000.0"
+                    .utf8
+            ))
+        )])
+        let vanilla = PlayerSettingsCatalog.vanilla
+        #expect(vanilla.definition(.gore)?.defaultValue == 1)
+        #expect(vanilla.maximumSubtitleDistance == 1250)
+        let catalog = vanilla.applyingINIDefaults(ini).withAudioCategories([])
+        #expect(catalog.definition(.gore)?.defaultValue == 0)
+        #expect(catalog.maximumSubtitleDistance == 2000)
+        let unchanged = vanilla.applyingINIDefaults(INISettings(sources: []))
+        #expect(unchanged.definition(.gore)?.defaultValue == 1)
+        #expect(unchanged.maximumSubtitleDistance == 1250)
+    }
+
+    /// `bDisableAllGore` and `fMaxSubtitleDistance` live in `Skyrim.ini`, not in the prefs.
+    @Test func theSettingsReadSkyrimINIOverThePrefs() {
+        let names = PlayerSettingsCatalog.iniCandidates(installURL: URL(filePath: "/game"))
+            .map(\.name)
+        #expect(names == [
+            "Skyrim/SkyrimPrefs.ini", "Skyrim.ini", "Skyrim/Skyrim.ini", "SkyrimCustom.ini",
+            "Skyrim/SkyrimCustom.ini"
+        ])
+    }
 }

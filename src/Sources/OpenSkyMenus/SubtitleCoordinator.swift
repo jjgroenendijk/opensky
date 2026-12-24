@@ -55,7 +55,10 @@ public final class SubtitleCoordinator {
 
     private func show(_ line: Line, seconds: Double, now: Double) -> Bool {
         let (text, kind, placement) = (line.text, line.kind, line.placement)
-        guard settings.shows(kind), !text.isEmpty, placement.isShown else { return false }
+        guard
+            settings.shows(kind), !text.isEmpty,
+            placement.isShown(within: settings.maximumDistance)
+        else { return false }
         if current != nil, now < shownUntil, currentPlacement.outranks(placement) {
             return false
         }

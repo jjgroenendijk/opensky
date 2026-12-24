@@ -75,4 +75,23 @@ struct SubtitleSettingsTests {
         #expect(subtitles.sayAround("Nearer.", placement: nearer, seconds: 5, now: 7))
         #expect(subtitles.current == "Nearer.")
     }
+
+    /// `fMaxSubtitleDistance` comes with the settings of the player's INI files.
+    @Test
+    func theINIDistanceDecidesHowFarALineShows() {
+        let catalog = PlayerSettingsCatalog(
+            definitions: PlayerSettingsCatalog.vanilla.definitions, audioCategories: [],
+            maximumSubtitleDistance: 2000
+        )
+        let settings = PlayerSettingsCoordinator(
+            store: PlayerSettingsStore(catalog: catalog, persistence: nil)
+        )
+        settings.store.set(.generalSubtitles, to: 1)
+        let subtitles = SubtitleCoordinator(presenter: FakeSubtitlePresenter())
+        subtitles.apply(settings.hud.subtitles)
+        let far = SubtitlePlacement(distance: 1300, forced: false)
+        #expect(subtitles.sayAround("Far.", placement: far, seconds: 5, now: 0))
+        let farther = SubtitlePlacement(distance: 2001, forced: false)
+        #expect(!subtitles.sayAround("Farther.", placement: farther, seconds: 5, now: 6))
+    }
 }

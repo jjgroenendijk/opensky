@@ -46,8 +46,9 @@ extension RagdollRemainsAdapter {
 
     /// The head part of the race's `BPTD`: part type 1, or a part marked severable. Nil
     /// when the race gives no decapitation armour for the actor's sex, as the game then
-    /// cuts nothing (docs/skyrim/animation/idle-runtime.md#playback).
+    /// cuts nothing (docs/skyrim/animation/idle-runtime.md#playback), and with gore off.
     public func severableNode(of key: ReferenceKey) -> String? {
+        guard !game.effects.hidesGore else { return nil }
         let armour = key == .player
             ? game.gameSession?.playerBody?.assembly.visual.decapitationArmour
             : game.actorPlayback(for: key)?.decapitationArmour
@@ -64,6 +65,7 @@ extension RagdollRemainsAdapter {
     public func showDecapitation(of key: ReferenceKey) {
         let effects = game.effects
         guard
+            !effects.hidesGore,
             let race = race(of: key), let plugin = loadOrderPlugin,
             let art = effects.records.resolve(race.details.decapitationEffect, fromPlugin: plugin)
         else { return }
