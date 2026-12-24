@@ -20,10 +20,11 @@ The game's rules for movies are on [the Skyrim page](../../skyrim/ui/movies.md).
 3. The video decodes on the shared asset load queue. A Bink frame builds on the one before it, so
    the decoder decodes every frame in order, and stays 3 frames ahead of the frame due.
 4. The clock starts when the first picture is ready. The sound starts on the same frame.
-5. Each frame shows the newest decoded picture that is due. When the decode falls behind, the
-   picture holds and then jumps forward; the sound never waits.
-6. After the last frame's time, or a skip, the menu closes and the waiting caller continues: the
-   title menu opens, or the `Game.PlayBink` call returns.
+5. Each frame shows at most one picture, the next one, once it is due. When the decode falls
+   behind, no picture is skipped: the late ones follow one a frame until they have caught up. The
+   sound never waits.
+6. After the last picture and its time, or a skip, the menu closes and the waiting caller
+   continues: the title menu opens, or the `Game.PlayBink` call returns.
 
 ## Drawing
 
@@ -37,6 +38,7 @@ OpenSky keeps BT.601, libavcodec's default for this decoder.
 
 Closing the window ends any movie. `openskycli game debug skipbink` ends any movie.
 
-## Decode
+## Sound
 
-A slow decode drops pictures but keeps the sound on time. The game's player is not documented.
+The master category plays 40 dB quieter while a movie mutes the audio, and each of its sounds
+pauses.
