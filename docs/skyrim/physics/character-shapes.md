@@ -68,13 +68,14 @@ is r = min(other horizontal half size, hz). When r is less than 0.75 × max(othe
 horse, the game builds three capsules:
 
 - A body capsule along the long axis, of radius r, raised to z = (max − r) + max.
-- Two short end capsules of radius max − r, about 8 units inside the ends of the body segment.
-  They reach the ground.
+- Two upright end capsules of radius max − r, about 8 units inside the ends of the body segment.
+  Each has a segment of only 2 units, so it is almost a sphere. Both ends are alike, and they
+  reach the ground.
 
 A horse gets a body capsule of radius 31.82, from 71.47 units behind its centre to 71.47 in front,
 at a height of 137.22 above its feet. So it spans heights 105.4 to 169.0. Its end capsules have
-radius 52.7 and are centred 63.47 units in front of and behind its centre, 51.7 to 53.7 units up.
-They reach about 1 unit below the feet.
+radius 52.7 and stand 63.47 units in front of and behind its centre, with a segment from 51.7 to
+53.7 units up. So both reach from 1 unit below the feet to 106.4 units up.
 
 A long body has no upright capsule. The three capsules are the whole shape:
 
@@ -85,10 +86,14 @@ A long body has no upright capsule. The three capsules are the whole shape:
 - All three capsules turn with the actor's heading.
 - A race with Tilt Front/Back pitches the whole shape with the ground, by at most 47 degrees,
   and Tilt Left/Right also rolls it ([walkable slopes](ground-and-water-contact.md#walkable-slopes)).
-  The lean comes from four probes at the end-sphere centres, 63.47 units ahead, behind, left,
-  and right of a horse's centre. Each probe's height comes from a step or stair contact near
+  The lean comes from four probes, 71.47 units ahead, behind, left, and right of a horse's centre:
+  the half length of the body segment. Each probe's height comes from a step or stair contact near
   it, or else from a ray that starts 31 units above the probe and looks 175 units down
   ([actor tilt](../actors/actor-tilt.md#the-ground-height-for-a-long-body)).
+- In one update the game first turns the shape with the new heading and the tilt it stored in the
+  last update. Then the body moves, and then the game works out the next tilt. So a change of the
+  ground reaches the shape one update later.
+- In a race without the tilt flags the stored tilt fades to 0, and the three capsules stay level.
 - A moving long body that pushes another character turns that character away for a short time
   ([touching other characters](character-contacts.md)).
 
