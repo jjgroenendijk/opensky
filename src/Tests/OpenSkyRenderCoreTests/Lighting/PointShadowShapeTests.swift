@@ -2,6 +2,7 @@
 // projection (docs/skyrim/rendering/shadows.md#point-light-shadows).
 
 import Foundation
+import OpenSkyFormatsCore
 @testable import OpenSkyRenderCore
 import simd
 import Testing
@@ -83,12 +84,14 @@ struct PointShadowShapeTests {
 
     /// A light placed with a heading of 90 degrees faces south: Bethesda angles turn clockwise.
     @Test func theAxesAreTheReferencesLocalXAndY() {
-        let turned = PointShadowAxes(rotation: SIMD3(0, 0, .pi / 2))
+        let turned = PointShadowAxes(transform: MatrixMath.placement(
+            position: SIMD3(5, 6, 7), rotation: SIMD3(0, 0, .pi / 2), scale: 3
+        ))
         #expect(simd_length(turned.forward - SIMD3(0, -1, 0)) < 1e-5)
         #expect(simd_length(turned.up - SIMD3(1, 0, 0)) < 1e-5)
         #expect(simd_length(turned.right - SIMD3(0, 0, 1)) < 1e-5)
-        #expect(PointShadowAxes(rotation: .zero) == Self.axes)
-        #expect(PointShadowAxes(rotation: SIMD3(0, .nan, 0)) == Self.axes)
+        #expect(PointShadowAxes(transform: matrix_identity_float4x4) == Self.axes)
+        #expect(PointShadowAxes(transform: float4x4()) == Self.axes)
     }
 
     /// A stored near clip of 0 still gives a view; the far plane stays past it.

@@ -15,6 +15,15 @@ nonisolated public struct NIFNodeHierarchy: Sendable {
     public var parents: [Int: Int] = [:]
     /// Each node block's child blocks, in file order.
     var children: [Int: [Int]] = [:]
+
+    /// The node of a light's model that holds the light.
+    public static let lightNodeName = "AttachLight"
+
+    /// The transform of the first node named `name`, in any case.
+    public func transform(ofNode name: String) -> float4x4? {
+        names.filter { $0.value.caseInsensitiveCompare(name) == .orderedSame }.keys.min()
+            .flatMap { worldTransforms[$0] }
+    }
 }
 
 nonisolated extension NIFFile {
