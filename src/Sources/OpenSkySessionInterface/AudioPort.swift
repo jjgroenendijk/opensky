@@ -18,7 +18,7 @@ public protocol AudioPort: AnyObject {
     var soundDirector: WorldAudioSoundDirector? { get }
     func speak(
         _ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions,
-        finished: (() -> Void)?
+        onEvent: ((SpokenLineEvent) -> Void)?
     )
     func stopSpeaking(_ speaker: ReferenceKey)
     /// Whether `speaker` is saying or loading a line.
@@ -35,6 +35,6 @@ public protocol AudioPort: AnyObject {
 /// The default arguments a protocol requirement cannot carry.
 extension AudioPort {
     public func speak(_ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions) {
-        speak(paths, speaker: speaker, options: options, finished: nil)
+        speak(paths, speaker: speaker, options: options, onEvent: nil)
     }
 }

@@ -62,7 +62,7 @@ extension AIWorlds {
     }
 
     public func sayOffscreen(_ topic: FormID, speaker: ReferenceKey) {
-        _ = packageActs.speech.respond(to: topic, speaker: speaker)
+        packageActs.speech.respondSilently(to: topic, speaker: speaker)
     }
 
     public func placeOffscreenActor(_ actor: ReferenceKey, at place: OffscreenPlace) {

@@ -58,3 +58,15 @@ nonisolated public struct SpokenLineOptions: Equatable, Sendable {
         return options
     }
 }
+
+/// What happens to a line that `speak` accepted.
+nonisolated public enum SpokenLineEvent: Equatable, Sendable {
+    /// The sound of a part started, or a part with no usable file was passed.
+    case partStarted
+    /// The last part is over.
+    case ended
+    /// The line was stopped, or dropped while its voice still loaded.
+    case cut
+    /// The last part has no usable file.
+    case failed
+}

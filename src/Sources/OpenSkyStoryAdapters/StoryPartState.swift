@@ -31,6 +31,9 @@ public final class StoryPartState {
     /// Whom each actor last spoke to, and until which scene second its own line lasts.
     var addressed: [ReferenceKey: (target: ReferenceKey, until: Double)] = [:]
 
+    /// The lines outside the menu whose end script has not run.
+    var outsideLines = OutsideLines()
+
     public init() {}
 
     func advanceSceneTime(by seconds: Float) {

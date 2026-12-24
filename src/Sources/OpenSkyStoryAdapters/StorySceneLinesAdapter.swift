@@ -27,6 +27,7 @@ import simd
 /// What `StorySceneLinesAdapter` reads from the session.
 @MainActor
 public protocol StorySceneLinesHost: AnyObject, SendableMetatype {
+    var actorWorld: any ActorWorldPort { get }
     var audio: any AudioPort { get }
     var dialogue: any DialoguePort { get }
     var dialogueWorld: any DialogueWorldPort { get }
@@ -107,9 +108,14 @@ extension StorySceneLinesAdapter {
                 of: info, voiceType: voiceType, texts: texts, speech: speech
             )
         } ?? SceneCore.lineDuration(texts: texts, speech: speech)
+        return seconds.map { $0 + padding(of: info) }
+    }
+
+    /// The seconds after the audio of the line that still belong to it.
+    func padding(of info: TopicInfo) -> Float {
         let subtype = game.dialogue.index?.topic(ofInfo: info.formID)?.subtype
         let unpadded = subtype.map(SpeechTimerSettings.unpaddedSubtypes.contains) ?? false
-        return seconds.map { unpadded ? $0 : speech.padded($0) }
+        return unpadded ? 0 : game.dialogue.speechTimers.padded(0)
     }
 
     /// Shows the line's text when the player stands near `place`, or when the line forces it.
@@ -130,7 +136,7 @@ extension StorySceneLinesAdapter {
     }
 
     /// A shared INFO (`DNAM`) says its target's text.
-    private func responseTexts(of info: TopicInfo) -> [String?] {
+    func responseTexts(of info: TopicInfo) -> [String?] {
         let info = game.dialogue.index?.responseSource(ofInfo: info.formID) ?? info
         let strings = game.dialogue.strings
         return info.responses.map { response in
@@ -244,6 +250,7 @@ extension StorySceneLinesAdapter {
         speaker: ReferenceKey,
         lookAt: ReferenceKey?,
         seconds: Float,
+        voice: ReferenceKey? = nil,
         inPlayersHead: Bool = false
     ) {
         LineStart(owner: self).startLine(
@@ -251,6 +258,7 @@ extension StorySceneLinesAdapter {
             speaker: speaker,
             lookAt: lookAt,
             seconds: seconds,
+            voice: voice,
             inPlayersHead: inPlayersHead
         )
         if let lookAt {
@@ -301,14 +309,19 @@ extension StorySceneLinesAdapter.LineStart {
         speaker: ReferenceKey,
         lookAt: ReferenceKey?,
         seconds: Float,
+        voice: ReferenceKey? = nil,
         checksRange: Bool = true,
         inPlayersHead: Bool = false
     ) {
         noteAddressed(lookAt, by: speaker, seconds: seconds)
+        var line = OutsideLine(info: id, speaker: speaker, voice: voice ?? speaker)
         guard
             let head = owner.game.dialogueWorld.headPosition(of: speaker)
             ?? owner.nonActorPosition(of: speaker)
-        else { return }
+        else {
+            owner.runSilently(line)
+            return
+        }
         let info = owner.game.dialogue.runtime?.dialogue.info(id)
         let source = owner.game.dialogue.index?.responseSource(ofInfo: id) ?? info
         owner.game.dialogue.noteSpoken(
@@ -316,13 +329,20 @@ extension StorySceneLinesAdapter.LineStart {
             greetsPlayer: owner.state.addressed[speaker]?.target == .player
         )
         var options = info.map(SpokenLineOptions.init) ?? .standard
-        options.speechDelay = Double(max(owner.game.dialogue.speechTimers.speechDelay, 0))
+        options = options.timed(
+            speechDelay: owner.game.dialogue.speechTimers.speechDelay,
+            padding: info.map(owner.padding) ?? 0
+        )
         options.checksRange = checksRange
         if inPlayersHead {
             options = options.inPlayersHead()
         }
-        owner.game.audio.speak(
-            owner.voicePaths(of: id, speaker: speaker), speaker: speaker, options: options
+        if !options.checksRange || owner.game.audio.isInVoiceRange(speaker, options: options) {
+            line.parts = owner.silentParts(of: info, seconds: seconds)
+        }
+        line.hasBody = true
+        owner.voice(
+            line, paths: owner.voicePaths(of: id, speaker: speaker), options: options
         )
         if
             let response = info?.responses.first,

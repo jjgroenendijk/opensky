@@ -56,6 +56,7 @@ extension StoryAmbientTalkAdapter {
     /// Runs the ambient pass on its interval.
     public func tickAmbientSpeech() {
         let now = sceneCast.sceneSeconds
+        sceneLines.advanceScripts()
         sceneLines.game.dialogueWorld.run(game.dialogue.advanceDialogueMode(now: now))
         if game.streamer.dynamicBodies.lastPushCount > 0 {
             commentOnPlayer(.knockOver)
@@ -145,7 +146,7 @@ extension StoryAmbientTalkAdapter {
         guard
             let runtime = game.dialogue.runtime,
             let offer = runtime.topics(subtype: subtype, speaker: speaker).offers.first,
-            attempt({ try runtime.choose(offer.info, speaker: speaker) }) != nil,
+            attempt({ try runtime.pick(offer.info, speaker: speaker) }) != nil,
             let info = runtime.dialogue.info(offer.info)
         else { return nil }
         let seconds = sceneLines.lineDuration(of: info, speaker: speaker) ?? SceneLine
