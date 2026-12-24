@@ -55,6 +55,8 @@ public protocol CellStreamerActorsPort {
     func steerRiddenActor(
         _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float, flightAngles: SIMD2<Float>?
     )
+    /// Leans a ridden mount that walks: its pitch and roll. The next steer draws it.
+    func tiltRiddenActor(_ actor: ReferenceKey, to tilt: SIMD2<Float>)
     /// The tilt an actor of a tilting race takes at once after a teleport.
     func navmeshTilt(
         of actor: ReferenceKey, at position: SIMD3<Float>, heading: Float

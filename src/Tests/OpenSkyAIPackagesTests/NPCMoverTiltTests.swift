@@ -54,7 +54,7 @@ struct NPCMoverTiltTests {
         var mover = Self.horseMover()
         let shape = try #require(LongBodyShape(halfExtents: Self.horse))
         let rise: Float = tan(0.349)
-        mover.tiltHoldSeconds = GroundTilt.holdSeconds
+        mover.tiltHold.seconds = GroundTilt.holdSeconds
         mover.updateTilt(frameTime: Self.settle, world: Self.slope(rise))
         let expected = atan(-(2 * shape.endOffset * rise) / (2 * shape.endOffset))
         #expect(abs(mover.tilt.pitch - expected) < 0.0175)
@@ -72,7 +72,7 @@ struct NPCMoverTiltTests {
             repath: { _ in .miss(.disconnected) },
             cellAt: { _ in .exterior(CellCoordinate(x: 0, y: 0)) }
         )
-        mover.tiltHoldSeconds = GroundTilt.holdSeconds
+        mover.tiltHold.seconds = GroundTilt.holdSeconds
         mover.updateTilt(frameTime: Self.settle, world: world)
         // The front and back probes stand 142.9 units apart.
         #expect(abs(mover.tilt.pitch - atanf(-25 / 142.94)) < 1e-3)
@@ -90,7 +90,11 @@ struct NPCMoverTiltTests {
             cellAt: { _ in .exterior(CellCoordinate(x: 0, y: 0)) }
         )
         let shape = try #require(LongBodyShape(halfExtents: Self.horse))
-        let heights = mover.probeHeights(shape, world: world)
+        let heights = mover.controller.probeHeights(
+            shape, yaw: 0, probes: GroundTiltProbes(
+                scale: 1, sampleGround: world.sampleGround, collisionQuery: world.collisionQuery
+            )
+        )
         #expect(heights.front == GroundTilt.probeRise - GroundTilt.probeDepth)
         #expect(heights.back == 0)
     }
@@ -99,30 +103,30 @@ struct NPCMoverTiltTests {
     /// under the actor changes. Moving again restarts the hold.
     @Test func theTiltIsHeldFiveSecondsAfterTheActorStops() {
         var mover = Self.horseMover()
-        mover.tiltHoldSeconds = GroundTilt.holdSeconds
+        mover.tiltHold.seconds = GroundTilt.holdSeconds
         // The probes turn with the body, so the lean settles over a few updates.
         for _ in 0 ..< 60 {
             mover.updateTilt(frameTime: Self.settle, world: Self.slope(0.3))
         }
         let leaning = mover.tilt
         #expect(leaning.pitch < 0)
-        #expect(mover.tiltHoldSeconds == 0)
+        #expect(mover.tiltHold.seconds == 0)
         mover.updateTilt(frameTime: Self.frame, world: Self.slope(0))
         #expect(mover.tilt == leaning)
         mover.lastStep = NPCMoveStepReadout()
         mover.lastStep?.wanted = SIMD2(2, 0)
         mover.updateTilt(frameTime: Self.frame, world: Self.slope(0))
-        #expect(mover.tiltHoldSeconds == GroundTilt.holdSeconds)
+        #expect(mover.tiltHold.seconds == GroundTilt.holdSeconds)
         #expect(abs(mover.tilt.pitch) < abs(leaning.pitch))
     }
 
     @Test func aTurnRestartsTheHold() {
         var mover = Self.horseMover()
         mover.updateTilt(frameTime: Self.frame, world: Self.slope(0.3))
-        mover.tiltHoldSeconds = 0
+        mover.tiltHold.seconds = 0
         mover.yaw = 0.5
         mover.updateTilt(frameTime: Self.frame, world: Self.slope(0.3))
-        #expect(mover.tiltHoldSeconds == GroundTilt.holdSeconds)
+        #expect(mover.tiltHold.seconds == GroundTilt.holdSeconds)
     }
 }
 
@@ -140,10 +144,10 @@ extension NPCMoverTiltTests {
         mover.updateTilt(frameTime: Self.frame, world: world)
         let target = GroundTilt.target(normal: normal, yaw: 0, frontBack: true, leftRight: false)
         #expect(abs(mover.tilt.pitch - target.pitch * GroundTilt.farShare) < 1e-5)
-        #expect(mover.tiltHoldSeconds == GroundTilt.holdSeconds)
+        #expect(mover.tiltHold.seconds == GroundTilt.holdSeconds)
         world.viewerForward = SIMD3(1, 0, 0)
         let before = mover.tilt
-        mover.tiltHoldSeconds = 0
+        mover.tiltHold.seconds = 0
         mover.updateTilt(frameTime: Self.frame, world: world)
         #expect(mover.tilt == before)
     }

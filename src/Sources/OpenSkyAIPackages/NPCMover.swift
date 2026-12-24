@@ -33,10 +33,8 @@ public struct NPCMover {
     public internal(set) var tilt = GroundTilt()
     /// The stored X and Y angles: the look pitch and the unused Y, which a walk keeps.
     let storedAngles: SIMD2<Float>
-    /// Seconds the tilt keeps updating: moving or turning sets it to `GroundTilt.holdSeconds`.
-    var tiltHoldSeconds: Float = 0
-    /// The forward vector the last tilt update saw, to tell a turn.
-    var tiltForward: SIMD2<Float>?
+    /// How long the tilt keeps updating after the last move or turn.
+    var tiltHold = GroundTiltHold()
     public var gait: LocomotionGait = .walk
     public var state: NPCMovementState = .moving
     public var repathCount = 0
@@ -151,7 +149,7 @@ public struct NPCMover {
         storedAngles = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
         controller = WalkController(
             cameraPosition: start.placement.position + SIMD3(0, 0, start.capsule.eyeHeight),
-            capsule: start.capsule,
+            capsule: start.capsule, longBody: start.longBody,
             configuration: start.configuration
         )
         if followsStaticPath {
@@ -397,7 +395,8 @@ extension NPCMover {
             let query = NPCAvoidance.solidBodies(
                 blockers, feetHeight: controller.feetPosition.z, query: ownQuery
             )
-            let (longBody, yaw) = (owner.longBody, owner.yaw)
+            let yaw = owner.yaw
+            controller.tilt = owner.tilt
             let body = owner.movementSpeeds.swimBody
             let groundSampler = Self.ground(of: body, for: controller, in: world)
             let before = controller.feetPosition
@@ -416,14 +415,6 @@ extension NPCMover {
                 let wanted = min(step.speed * state.dt, reach(remaining, from: state.feetPosition))
                 plan.horizontalDisplacement = facing(or: heading(remaining)) * wanted
                 asked.note(wanted: plan.horizontalDisplacement)
-                if let longBody {
-                    let push = longBody.largestPush(
-                        pose: (state.feetPosition, yaw), displacement: plan.horizontalDisplacement,
-                        ground: { groundSampler($0)?.height }, query: query
-                    )
-                    asked.note(push)
-                    plan.horizontalDisplacement += push.added
-                }
                 plan.swimSurfaceHeight = water.swimSurface
                 plan.swimVerticalVelocity = SwimRule.wantedVertical(
                     Self.swimRise(

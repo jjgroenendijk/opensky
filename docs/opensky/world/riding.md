@@ -21,7 +21,6 @@ the dismount. A mount that dies or unloads drops the rider at once.
 
 ## Values OpenSky chose
 
-- [INFO] The ridden mount's capsule (radius 40, height 160) is OpenSky's value.
 - [INFO] The camera eye sits the player's standing eye height above the saddle.
 - [INFO] A dragon rider locks the nearest actor within 7500 units
   ([combat assist](../../skyrim/combat/assist.md#flying-mount-lock)); Switch Target looks 60 degrees

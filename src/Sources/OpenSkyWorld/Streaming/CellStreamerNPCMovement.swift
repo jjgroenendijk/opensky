@@ -542,6 +542,10 @@ extension CellStreamer.ActorSteps {
         onNPCPosesChanged?(npcMovement.instanceDeltas())
     }
 
+    public func tiltRiddenActor(_ actor: ReferenceKey, to tilt: SIMD2<Float>) {
+        npcMovement.tiltRidden(actor, to: tilt)
+    }
+
     public func riddenHold(of actor: ReferenceKey) -> NPCRiddenHold? {
         npcMovement.riddenHold(of: actor)
     }

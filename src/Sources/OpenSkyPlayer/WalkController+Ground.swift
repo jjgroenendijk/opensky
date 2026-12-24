@@ -16,7 +16,9 @@ nonisolated extension WalkController {
     /// The world one step's vertical move touches.
     struct ContactWorld {
         let collider: CapsuleWorldCollider
+        /// Where the feet are while the body rests on the land, and the land itself.
         let sampleGround: GroundSampler
+        let sampleLand: GroundSampler
         let collisionQuery: CollisionQuery
     }
 
@@ -117,13 +119,13 @@ nonisolated extension WalkController {
     /// a steeper face pushes them out along its normal, so gravity slides them down it.
     /// A body that something holds far below the terrain, as on a cave floor, stays there.
     mutating func touchTerrain(_ world: ContactWorld, isSupported: Bool) -> GroundContact? {
-        guard let terrain = world.sampleGround(SIMD2(feetPosition.x, feetPosition.y)) else {
-            return nil
-        }
+        let spot = SIMD2(feetPosition.x, feetPosition.y)
+        guard let terrain = world.sampleGround(spot) else { return nil }
         let depth = terrain.height - feetPosition.z
         // A mesh resting the feet a hair above the terrain still leaves them on the terrain.
         guard depth >= -Self.terrainContactTolerance else { return nil }
-        let isDeep = depth > Self.landRaiseDepth
+        let land = world.sampleLand(spot)?.height ?? terrain.height
+        let isDeep = land - feetPosition.z > Self.landRaiseDepth
         guard !isDeep || !(isSupported || isGrounded && probeGround(world) != nil)
         else { return nil }
         let walkable = isWalkable(terrain.normal)
@@ -131,7 +133,7 @@ nonisolated extension WalkController {
             slide(off: terrain, depth: max(depth, 0), world: world)
             return nil
         }
-        feetPosition.z = terrain.height
+        feetPosition.z = walkable ? terrain.height : land
         guard walkable, verticalVelocity <= 0 else { return nil }
         verticalVelocity = 0
         return GroundContact(normal: terrain.normal, material: terrain.material)
@@ -167,8 +169,13 @@ nonisolated extension WalkController {
         }
         // The whole capsule first; then a thin one down the body's axis, because the
         // capsule's round bottom stops on a ledge's edge that the ground below clears.
-        let axis = PlayerCapsule(radius: 1, height: capsule.height, eyeHeight: capsule.eyeHeight)
-        for collider in [world.collider, CapsuleWorldCollider(capsule: axis)] {
+        var colliders = [world.collider]
+        if longBody == nil {
+            colliders.append(CapsuleWorldCollider(capsule: PlayerCapsule(
+                radius: 1, height: capsule.height, eyeHeight: capsule.eyeHeight
+            )))
+        }
+        for collider in colliders {
             let sweep = collider.move(
                 from: feetPosition,
                 displacement: SIMD3<Float>(0, 0, -Self.groundProbeDepth),
@@ -186,16 +193,16 @@ nonisolated extension WalkController {
     func wallOffSteepTerrain(
         _ candidate: inout SIMD2<Float>,
         from current: SIMD3<Float>,
-        sampleGround: GroundSampler
+        world: ContactWorld
     ) {
         let currentXY = SIMD2(current.x, current.y)
         guard
             candidate != currentXY,
-            let terrain = sampleGround(candidate),
+            let terrain = world.sampleGround(candidate),
             terrain.height > current.z,
             !isWalkable(terrain.normal),
             // Far below the land, as in a cave, the land above is no wall.
-            (sampleGround(currentXY)?.height ?? current.z) - current.z <= Self.landRaiseDepth
+            (world.sampleLand(currentXY)?.height ?? current.z) - current.z <= Self.landRaiseDepth
         else { return }
         let outward = SIMD2(terrain.normal.x, terrain.normal.y)
         guard simd_length_squared(outward) > .ulpOfOne else { return }

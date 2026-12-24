@@ -48,6 +48,7 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var riddenHoldCalls: [ReferenceKey] = []
     public var riddenHoldResult: NPCRiddenHold?
     public var steerRiddenActorCalls: [SteerRiddenActorCall] = []
+    public var tiltRiddenActorCalls: [(actor: ReferenceKey, tilt: SIMD2<Float>)] = []
     public var navmeshTiltCalls: [NavmeshTiltCall] = []
     public var navmeshTiltResult: SIMD2<Float> = .zero
     public var setCharacterPitchCalls: [(enabled: Bool, actor: ReferenceKey)] = []
@@ -296,6 +297,10 @@ nonisolated extension FakeCellStreamerActorsPort {
             yaw: yaw,
             flightAngles: flightAngles
         ))
+    }
+
+    public func tiltRiddenActor(_ actor: ReferenceKey, to tilt: SIMD2<Float>) {
+        tiltRiddenActorCalls.append((actor: actor, tilt: tilt))
     }
 
     public func navmeshTilt(

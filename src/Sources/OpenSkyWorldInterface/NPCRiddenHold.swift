@@ -20,6 +20,10 @@ nonisolated public struct NPCRiddenHold: Equatable, Sendable {
     /// stay until the next move that sets them; nil keeps the held tilt.
     public private(set) var flightAngles: SIMD2<Float>?
 
+    /// The lean of a mount that walks: its pitch and roll. Nil keeps the tilt it was drawn
+    /// with.
+    public var groundTilt: SIMD2<Float>?
+
     public init(
         actor: ReferenceKey, formID: FormID, placement: PlacedReference.Placement,
         scale: Float, feetPosition: SIMD3<Float>, yaw: Float

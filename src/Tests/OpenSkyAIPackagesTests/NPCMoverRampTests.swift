@@ -153,7 +153,7 @@ struct NPCMoverRampTests {
         var mover = Self.mover(toward: SIMD3(2000, 0, 0))
         mover.movementSpeeds.tiltsFrontBack = true
         mover.controller.groundNormal = simd_normalize(SIMD3<Float>(-0.3, 0, 1))
-        mover.tiltHoldSeconds = GroundTilt.holdSeconds
+        mover.tiltHold.seconds = GroundTilt.holdSeconds
         mover.updateTilt(frameTime: 0.1, world: nil)
         let full = mover.tilt
         mover.tilt = GroundTilt()
@@ -178,7 +178,7 @@ struct NPCMoverRampTests {
         var mover = Self.mover(toward: SIMD3(2000, 0, 0))
         mover.movementSpeeds.tiltsFrontBack = true
         mover.controller.groundNormal = Self.slopeUpEast
-        mover.tiltHoldSeconds = GroundTilt.holdSeconds
+        mover.tiltHold.seconds = GroundTilt.holdSeconds
         mover.updateTilt(frameTime: 0.1, world: nil)
         let transform = mover.transform
         #expect(transform.tilt.x < -0.3)
@@ -199,7 +199,7 @@ struct NPCMoverRampTests {
             var mover = Self.mover(toward: SIMD3(2000, 0, 0), tilt: held)
             mover.movementSpeeds.tiltsFrontBack = true
             mover.controller.groundNormal = Self.slopeUpEast
-            mover.tiltHoldSeconds = GroundTilt.holdSeconds
+            mover.tiltHold.seconds = GroundTilt.holdSeconds
             mover.updateTilt(frameTime: 0.1, world: nil)
             held = mover.transform.tilt
             tilts.append(held.x)

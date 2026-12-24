@@ -43,7 +43,7 @@ extension MountCoordinator {
         )
         let pose = drive.transform
         commands += [
-            .steerMount(drive.mount, feet: pose.feet, yaw: pose.yaw),
+            .steerMount(drive.mount, feet: pose.feet, yaw: pose.yaw, tilt: nil),
             .reportMountEvents(drive.mount, step.graph)
         ]
         if !foundCandidate {

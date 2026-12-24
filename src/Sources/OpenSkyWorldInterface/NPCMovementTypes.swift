@@ -33,18 +33,15 @@ nonisolated public enum NPCMovementSettleReason: String, Equatable, Sendable {
     case turn
 }
 
-/// One walk step of a mover, in world units: the move it asked for, what its long body
-/// took off, and how far its feet moved.
+/// One walk step of a mover, in world units: the move it asked for, and how far its feet
+/// moved.
 nonisolated public struct NPCMoveStepReadout: Equatable, Sendable {
     public var wanted = SIMD2<Float>.zero
-    public var bodyCorrection = SIMD2<Float>.zero
     public var moved = SIMD3<Float>.zero
     /// The speed the step planned, and the fixed steps the walk controller ran.
     public var speed: Float = 0
     public var steps = 0
     public var yaw: Float = 0
-    /// The long body part that pushed back most in the last fixed step.
-    public var bodyPush: LongBodyPush?
     /// What held the walk controller back in the last fixed step.
     public var hold: WalkHold?
 
@@ -59,11 +56,6 @@ nonisolated public struct NPCMoveStepReadout: Equatable, Sendable {
         steps += 1
     }
 
-    public mutating func note(_ push: LongBodyPush) {
-        bodyCorrection += push.added
-        bodyPush = push
-    }
-
     public func moving(by moved: SIMD3<Float>) -> NPCMoveStepReadout {
         var step = self
         step.moved = moved
@@ -72,14 +64,8 @@ nonisolated public struct NPCMoveStepReadout: Equatable, Sendable {
 
     /// One line for the agent readout.
     public var text: String {
-        var text = "wanted \(wanted) body \(bodyCorrection) moved \(moved)"
+        var text = "wanted \(wanted) moved \(moved)"
             + " speed \(speed) steps \(steps) yaw \(yaw)"
-        if let part = bodyPush?.part, let resting = bodyPush?.resting {
-            text += " part \(part) resting \(resting)"
-            if let reference = bodyPush?.reference {
-                text += " against \(reference)"
-            }
-        }
         if let hold {
             text += " held by \(hold)"
         }

@@ -100,7 +100,12 @@ struct ActorMountPlayerTests {
         #expect(mounts.fastTravellingMounts.isEmpty)
         #expect(!mounts.flyToMarker(.zero))
         #expect(mounts.riddenTravelReads() == nil)
-        mounts.run([.sayLine(Self.actor, "FMDR"), .endMountCombat(Self.actor)])
+        mounts.run([
+            .sayLine(Self.actor, "FMDR"), .endMountCombat(Self.actor),
+            .steerMount(Self.actor, feet: .zero, yaw: 0, tilt: SIMD2(-0.2, 0)),
+            .steerMount(Self.actor, feet: .zero, yaw: 0, tilt: nil)
+        ])
+        #expect(host.fakeStreamer.actors.tiltRiddenActorCalls.map(\.tilt) == [SIMD2(-0.2, 0)])
         #expect(host.fakeStoryWorld.sayTopicCalls.count == 1)
         #expect(mounts.riddenMount == nil)
         #expect(mounts.mountKind == nil)

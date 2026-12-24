@@ -16,18 +16,14 @@ player, OpenSky uses the human capsule of radius 18 and height 128.
 
 ## Long bodies
 
-In OpenSky a long body walks with three parts:
+In OpenSky the walk controller moves the game's three capsules as one rigid shape. It turns the
+shape with the heading and tilts it with the ground tilt of the last step. The end capsules carry the
+body: on the land, the feet are where the higher end rests, and on collision shapes the solver finds
+the place. The step rule starts at the tip of the body capsule
+([steps](../../skyrim/physics/ground-and-water-contact.md#steps)). A ridden horse walks with the same
+shape and leans in the same way.
 
-- A thin pivot capsule under the centre walks the ground. Its radius is the human 18 units, and it
-  reaches up to the underside of the body capsule, 105.4 units for a horse. Its step height is
-  the long body's step probe height, body radius + 31 × scale, 62.8 units for a horse.
-- Each end sphere rides that same probe height above the ground under it, so an edge below the
-  probe does not stop it, and a higher one does.
-- The body capsule is a row of balls of its radius, no more than one radius apart.
-
-Each step, the ends and the body balls slide with the planned move, and the largest push back
-changes the move. Each part first rests where the collision pushes it out, and the move starts
-there.
+A trigger volume tests the same parts. The use-key ray meets a row of balls along the body capsule.
 
 So an escort horse stops with its nose at the prisoner cart instead of walking its head through
 it, and a low beam its legs pass under stops its back. The cart's bodies are on the props layer,

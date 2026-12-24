@@ -13,7 +13,7 @@ nonisolated extension NPCRiddenHold {
                 flightAngles?.x ?? 0, flightAngles?.y ?? 0, NPCYawMath.heading(fromYaw: yaw)
             ),
             scale: scale,
-            tilt: flightAngles
+            tilt: flightAngles ?? groundTilt
                 ?? SIMD2(authoredPlacement.rotation.x, authoredPlacement.rotation.y)
         )
     }

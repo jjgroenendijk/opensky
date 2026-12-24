@@ -4,6 +4,7 @@
 import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyPhysics
 @testable import OpenSkyPlayer
 import OpenSkyRenderCore
@@ -139,17 +140,60 @@ struct MountCoordinatorTests {
         let commands = mounts.advance(
             input: CameraInput(dt: 0.1), cameraYaw: 0, weaponDrawn: false, world: Self.flat
         )
-        guard case let .steerMount(key, _, yaw) = commands.first else {
+        guard case let .steerMount(key, _, yaw, tilt) = commands.first else {
             Issue.record("no steer command")
             return
         }
-        #expect(key == Self.horse && yaw == 0)
+        #expect(key == Self.horse && yaw == 0 && tilt == .zero)
         for _ in 0 ..< Int(MountRules.phaseTimeout / 0.1) {
             _ = mounts.advance(
                 input: CameraInput(dt: 0.1), cameraYaw: 0, weaponDrawn: false, world: Self.flat
             )
         }
         #expect(mounts.phase == .riding)
+    }
+
+    /// A ridden horse walks with its own body and leans with the slope under it.
+    @Test func aRiddenHorseLeansWithTheGround() {
+        var start = PlayerMountDriveStart(
+            mount: Self.horse, kind: .horse, saddleBone: "SaddleBone", feet: .zero, yaw: 0,
+            graph: nil, pose: SkinnedPoseBuffer(), configuration: .synthetic
+        )
+        start.shape = ActorBodyShape(
+            halfExtents: SIMD3(31.82, 103.29, 84.52), sizing: .creature, scale: 1
+        )
+        start.tiltFlags = GroundTiltFlags(frontBack: true)
+        let drive = PlayerMountDrive(start)
+        #expect(drive.walk.longBody != nil)
+        drive.isSteerable = true
+        let slope = MountStepWorld(
+            sampleGround: { spot in
+                TerrainGroundSample(
+                    height: spot.x * 0.3, normal: simd_normalize(SIMD3(-0.3, 0, 1))
+                )
+            },
+            collisionQuery: { _ in [] }
+        )
+        for _ in 0 ..< 60 {
+            _ = drive.advance(
+                input: CameraInput(moveForward: 1, dt: 1.0 / 60), cameraYaw: 0,
+                weaponDrawn: false, world: slope
+            )
+        }
+        #expect(drive.tilt.pitch < -0.2 && drive.tilt.roll == 0)
+        #expect(drive.walk.feetPosition.x > 0)
+        // Standing still, the lean follows the ground for 5 seconds and then holds.
+        for _ in 0 ..< 400 {
+            _ = drive.advance(
+                input: CameraInput(dt: 1.0 / 60), cameraYaw: 0, weaponDrawn: false, world: slope
+            )
+        }
+        let held = drive.tilt
+        _ = drive.advance(
+            input: CameraInput(dt: 1.0 / 60), cameraYaw: 0, weaponDrawn: false, world: Self.flat
+        )
+        #expect(held.pitch < -0.2)
+        #expect(abs(drive.tilt.pitch) <= abs(held.pitch))
     }
 
     @Test func anOwnedHorseIsATheftOnceThePlayerSits() {

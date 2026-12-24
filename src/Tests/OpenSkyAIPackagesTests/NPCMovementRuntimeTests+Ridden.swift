@@ -36,6 +36,8 @@ extension NPCMovementRuntimeTests {
         #expect(persistence.map(\.reason) == [.cellHandoff])
         #expect(runtime.transform(for: actor)?.position == SIMD3(5000, 0, 0))
         #expect(runtime.readouts().first?.state == .ridden)
+        runtime.tiltRidden(actor, to: SIMD2(-0.2, 0.1))
+        #expect(runtime.transform(for: actor)?.tilt == SIMD2(-0.2, 0.1))
         #expect(runtime.instanceDeltas()[UInt32(1)] != nil)
 
         let released = runtime.releaseRidden(actor)

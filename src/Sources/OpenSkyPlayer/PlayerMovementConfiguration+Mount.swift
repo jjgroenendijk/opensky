@@ -2,7 +2,6 @@
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData
-public import OpenSkyPhysics
 
 nonisolated extension PlayerMovementConfiguration {
     /// The horse's own movement types: walk and run from `Horse_Default_MT`, sprint
@@ -41,7 +40,4 @@ nonisolated extension PlayerMovementConfiguration {
 nonisolated public enum MountMovementTypes: Sendable {
     public static let walking = "Horse_Default_MT"
     public static let sprinting = "Horse_Sprint_MT"
-    /// The capsule a ridden horse collides with. OpenSky's value; the horse's own
-    /// collision is a Havok shape OpenSky does not read.
-    public static let capsule = PlayerCapsule(radius: 40, height: 160, eyeHeight: 150)
 }

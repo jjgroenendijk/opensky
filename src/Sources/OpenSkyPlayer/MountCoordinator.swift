@@ -156,7 +156,10 @@ public final class MountCoordinator {
         )
         let pose = drive.transform
         var commands: [MountCommand] = [
-            .steerMount(drive.mount, feet: pose.feet, yaw: pose.yaw),
+            .steerMount(
+                drive.mount, feet: pose.feet, yaw: pose.yaw,
+                tilt: SIMD2(drive.tilt.pitch, drive.tilt.roll)
+            ),
             .reportMountEvents(drive.mount, events)
         ]
         let step = max(input.dt, 0)
