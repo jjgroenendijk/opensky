@@ -12,7 +12,7 @@ public import OpenSkyWorldState
 
 /// Stores each property and records each call to `StoryWorldPort`.
 nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
-    public var commentOnPlayerCalls: [NPCSpeechLine] = []
+    public var notePlayerActCalls: [(act: PlayerAct, object: ReferenceKey?)] = []
     public var lineDurationCalls: [(info: TopicInfo, speaker: ReferenceKey)] = []
     public var lineDurationResult: Float?
     public var questAccessCalls: [QuestAccessCall] = []
@@ -119,8 +119,8 @@ extension FakeStoryWorldPort {
 }
 
 nonisolated extension FakeStoryWorldPort {
-    public func commentOnPlayer(_ line: NPCSpeechLine) {
-        commentOnPlayerCalls.append(line)
+    public func notePlayerAct(_ act: PlayerAct, on object: ReferenceKey?) {
+        notePlayerActCalls.append((act: act, object: object))
     }
 
     public func lineDuration(of info: TopicInfo, speaker: ReferenceKey) -> Float? {

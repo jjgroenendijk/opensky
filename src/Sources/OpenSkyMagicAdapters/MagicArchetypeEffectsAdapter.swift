@@ -79,8 +79,8 @@ extension MagicArchetypeEffectsAdapter {
     /// Only a shot and a spell on the caster itself have a line subtype.
     private func commentOnCast(_ delivery: MagicEffectDelivery) {
         switch delivery {
-        case .aimed: game.storyWorld.commentOnPlayer(.playerAction("PCPS"))
-        case .selfTarget: game.storyWorld.commentOnPlayer(.playerAction("PCSS"))
+        case .aimed: game.storyWorld.notePlayerAct(.projectileSpell, on: nil)
+        case .selfTarget: game.storyWorld.notePlayerAct(.selfSpell, on: nil)
         default: break
         }
     }
@@ -106,7 +106,7 @@ extension MagicArchetypeEffectsAdapter {
             )
         case let .playerCast(delivery): commentOnCast(delivery)
         case let .playerShouted(words):
-            game.storyWorld.commentOnPlayer(.playerAction("PCSH"))
+            game.storyWorld.notePlayerAct(.shout, on: nil)
             game.controllerRumble.shout(words: words)
         default: break
         }

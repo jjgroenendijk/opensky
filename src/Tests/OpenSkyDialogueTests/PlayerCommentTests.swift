@@ -57,13 +57,46 @@ struct PlayerCommentTests {
     @Test func eachOfTheseStatesMakesAnActorUnfit() {
         #expect(Self.fit.isFit)
         let states: [WritableKeyPath<PlayerCommentWitness, Bool>] = [
-            \.isDead, \.isFighting, \.isAsleep, \.isTeammate, \.awaitsOrder, \.isTalking
+            \.isDead, \.isFighting, \.isAsleep, \.isTeammate, \.awaitsOrder, \.isTalking,
+            \.isHelpless
         ]
         for state in states {
             var witness = Self.fit
             witness[keyPath: state] = true
             #expect(!witness.isFit)
         }
+    }
+
+    @Test func aTeammateUpTo400UnitsAwayMindsTheAim() {
+        var witness = Self.fit
+        witness.isTeammate = true
+        #expect(PlayerCommentRule.mindsAim(distance: 400) { witness })
+        #expect(!PlayerCommentRule.mindsAim(distance: 400.1) { witness })
+        witness.isHelpless = true
+        #expect(!PlayerCommentRule.mindsAim(distance: 100) { witness })
+    }
+
+    @Test func anActMakesAShortWaitATenthOfASecond() throws {
+        let coordinator = try coordinator()
+        coordinator.notePlayerAct(now: 5)
+        #expect(!coordinator.isSharedReady(.knockOver, now: 5.05))
+        #expect(coordinator.isSharedReady(.knockOver, now: 5.11))
+        _ = coordinator.commentOnPlayer(.knockOver, speaker: Self.key(0x99), now: 6)
+        coordinator.notePlayerAct(now: 7)
+        #expect(!coordinator.isSharedReady(.knockOver, now: 25))
+        #expect(coordinator.isSharedReady(.knockOver, now: 26))
+    }
+
+    @Test func theCommenterStandsForFiveSecondsAtMost() throws {
+        let coordinator = try coordinator()
+        let speaker = Self.key(0x99)
+        _ = coordinator.advanceDialogueMode(now: 0)
+        #expect(coordinator.standWithPlayer(speaker) == [.letStand(speaker)])
+        #expect(coordinator.advanceDialogueMode(now: 4.9).isEmpty)
+        #expect(coordinator.advanceDialogueMode(now: 5.1) == [.endStanding(speaker)])
+        #expect(coordinator.endStay(of: speaker).isEmpty)
+        _ = coordinator.standWithPlayer(speaker)
+        #expect(coordinator.endStay(of: speaker) == [.endStanding(speaker)])
     }
 
     @Test func anActorWithoutALineForTheActGreets() throws {

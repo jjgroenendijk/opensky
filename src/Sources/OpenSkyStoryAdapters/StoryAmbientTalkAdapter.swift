@@ -41,6 +41,8 @@ public struct StoryAmbientTalkAdapter {
     public let state: StoryPartState
     public let sceneCast: StorySceneCastAdapter
     public let sceneLines: StorySceneLinesAdapter
+    public let acts: StoryPlayerActsAdapter
+    public let witnesses: StoryCommentWitnessAdapter
 
     /// How near the player a fighter must be for its detection line to be heard.
     static let detectionHearingDistance: Float = 4096
@@ -58,9 +60,8 @@ extension StoryAmbientTalkAdapter {
         let now = sceneCast.sceneSeconds
         sceneLines.advanceScripts()
         sceneLines.game.dialogueWorld.run(game.dialogue.advanceDialogueMode(now: now))
-        if game.streamer.dynamicBodies.lastPushCount > 0 {
-            commentOnPlayer(.knockOver)
-        }
+        acts.watchPlayer()
+        commentOnActs()
         state.framesSinceAmbientSpeech += 1
         guard state.framesSinceAmbientSpeech >= Self.ambientSpeechInterval else { return }
         state.framesSinceAmbientSpeech = 0

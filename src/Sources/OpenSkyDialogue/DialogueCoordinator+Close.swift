@@ -56,6 +56,18 @@ extension DialogueCoordinator {
         return endStays(of: [speaker])
     }
 
+    /// The speaker stands with the player, as after a comment on his act.
+    public func standWithPlayer(_ speaker: ReferenceKey) -> [DialogueCommand] {
+        dialogueMode.staysAfterDialogue(speaker, time: Self.staySeconds)
+        stays.insert(speaker)
+        return [.letStand(speaker)]
+    }
+
+    /// The line it stood for is over.
+    public func endStay(of speaker: ReferenceKey) -> [DialogueCommand] {
+        endStays(of: [speaker])
+    }
+
     /// The speakers in `ended` stand no longer.
     func endStays(of ended: [ReferenceKey]) -> [DialogueCommand] {
         ended.compactMap { stays.remove($0).map(DialogueCommand.endStanding) }

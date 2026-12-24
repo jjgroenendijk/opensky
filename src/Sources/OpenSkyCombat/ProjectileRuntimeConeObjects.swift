@@ -76,7 +76,9 @@ extension ProjectileAreaHits {
         ))
         projectile.coneFront = hit == nil ? front : nil
         guard let object = hit?.reference else { return }
-        world.applyProjectileDestruction(projectile.payload.destructionDamage, to: object)
+        world.applyProjectileDestruction(
+            projectile.payload.destructionDamage, to: object, by: projectile.shooter
+        )
     }
 
     /// A keyed trigger the spell lacks the keyword for is handled like any other object.

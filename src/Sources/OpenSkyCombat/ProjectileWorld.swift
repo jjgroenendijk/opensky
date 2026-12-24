@@ -191,7 +191,9 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     /// Deals destruction damage to the placed object `reference`. False when it is not
     /// destructible.
     @discardableResult
-    func applyProjectileDestruction(_ amount: Float, to reference: FormID) -> Bool
+    func applyProjectileDestruction(
+        _ amount: Float, to reference: FormID, by shooter: ReferenceKey
+    ) -> Bool
     /// Where the player's shot is aimed when a kill cam follows it, or nil when none
     /// plays. `aimTarget` is the aim help's actor.
     func projectileKillCamAim(for projectile: LiveProjectile, aimTarget: ReferenceKey?)

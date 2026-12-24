@@ -118,16 +118,17 @@ struct MagicHeldFlameTests {
     /// All four rays hit the barrel, which counts once per launch, with the full magnitude.
     @Test func aLaunchDamagesAnObjectOnceAndTheNextLaunchDamagesItAgain() throws {
         let flames = try flames()
+        let effects = host.fakeEffectsWorld
         let hand = try Self.hand()
         let payload = Self.payload(damage: 8)
         flames.launchIfDue(payload, from: hand, delta: 0.1)
-        #expect(bridge.damageDestructibleCalls.map(\.key) == [Self.barrel])
-        #expect(bridge.damageDestructibleCalls.map(\.amount) == [8])
-        #expect(bridge.damageDestructibleCalls.map(\.forced) == [false])
+        #expect(effects.applyDestructionDamageCalls.map(\.object) == [Self.barrel])
+        #expect(effects.applyDestructionDamageCalls.map(\.amount) == [8])
+        #expect(effects.applyDestructionDamageCalls.map(\.attacker) == [.player])
         flames.launchIfDue(payload, from: hand, delta: 0.1)
-        #expect(bridge.damageDestructibleCalls.count == 1)
+        #expect(effects.applyDestructionDamageCalls.count == 1)
         flames.launchIfDue(payload, from: hand, delta: 0.1)
-        #expect(bridge.damageDestructibleCalls.count == 2)
+        #expect(effects.applyDestructionDamageCalls.count == 2)
         #expect(host.fakeCombat.sweepProjectileCalls.count == 8)
         let first = try #require(host.fakeCombat.sweepProjectileCalls.first)
         #expect(simd_distance(first.first, SIMD3(-HeldFlame.startBehind, 0, 120)) < 0.01)
@@ -136,8 +137,9 @@ struct MagicHeldFlameTests {
 
     @Test func aSpellWithoutHealthDamageLaunchesNothingAndALetGoHandIsForgotten() throws {
         let flames = try flames()
+        let effects = host.fakeEffectsWorld
         try flames.launchIfDue(Self.payload(damage: 0), from: Self.hand(), delta: 0.1)
-        #expect(bridge.damageDestructibleCalls.isEmpty)
+        #expect(effects.applyDestructionDamageCalls.isEmpty)
         let slot = CastingLightSlot(caster: .player, hand: .left)
         flames.owner.state.flameTimers[slot] = 1
         try flames.owner.launchHeldFlames([Self.hand()], delta: 0.1)

@@ -147,6 +147,7 @@ public final class ExplosionRuntime {
         }
         let notices = ExplosionNotices(world: world, spec: spec, origin: origin)
         let loose = Set((impulses?.world?.impulseBodies() ?? []).map(\.key))
+        let attacker = origin.cause ?? origin.shooter
         var damaged: [ReferenceKey: Float] = [:]
         for object in world.explosionObjects(within: spec.radius, of: position) {
             let share = ExplosionFalloff.fraction(
@@ -158,7 +159,7 @@ public final class ExplosionRuntime {
                 notices.passCause(to: object.key)
             }
             let amount = damage * share
-            if amount > 0, world.applyDestructionDamage(amount, to: object.key) {
+            if amount > 0, world.applyDestructionDamage(amount, to: object.key, by: attacker) {
                 damaged[object.key] = amount
             }
         }

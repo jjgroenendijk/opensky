@@ -225,7 +225,7 @@ struct MagicDeliveryTests {
         #expect(host.fakeHUD.showNotificationCalls == ["Too heavy"])
         #expect(loop.noteStaggerCalls == [Self.foe])
         #expect(host.fakeEffectsWorld.spawnLaunchedHazardCalls.count == 1)
-        #expect(host.fakeStoryWorld.commentOnPlayerCalls.count == 1)
+        #expect(host.fakeStoryWorld.notePlayerActCalls.map(\.act) == [.shout])
         #expect(host.fakeControllerRumble.shoutCalls == [2])
     }
 }
@@ -235,8 +235,8 @@ extension MagicDeliveryTests {
         adapter.archetypeEffects.run([
             .playerCast(.aimed), .playerCast(.selfTarget), .playerCast(.touch)
         ])
-        #expect(host.fakeStoryWorld.commentOnPlayerCalls
-            == [.playerAction("PCPS"), .playerAction("PCSS")])
+        #expect(host.fakeStoryWorld.notePlayerActCalls.map(\.act)
+            == [.projectileSpell, .selfSpell])
     }
 
     @Test func anNPCsCastEventsAndFlagsReachItsGraph() {

@@ -6,6 +6,7 @@ import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
+import OpenSkyPhysics
 import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkySessionTesting
@@ -17,7 +18,8 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     DialogueAimHost, DialogueBodiesHost, DialogueCameraFocusHost, DialogueOutcomesHost,
     DialogueSpeakersHost, DialogueWorldHost,
     MiscStatsDaysHost,
-    StoryAmbientTalkHost, StorySceneCastHost, StorySceneLinesHost,
+    StoryAmbientTalkHost, StoryPlayerActsHost, StoryCommentWitnessHost, StorySceneCastHost,
+    StorySceneLinesHost,
     StorySceneFacingHost, StorySocialSearchHost,
     StoryConversationPairHost, StoryScriptedSayHost, StorySocialActsHost, StoryWorldHost,
     StoryPlayerDetectionHost,
@@ -70,6 +72,12 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     let fakePerception = FakePerceptionPort()
     let fakePerks = FakePerkPort()
     let fakePlayer = FakePlayerPort()
+    let fakePlayerGrab: FakePlayerGrabPort = {
+        let grab = FakePlayerGrabPort()
+        grab.grabReadout = PlayerGrabReadout(isEnabled: true, phase: "idle")
+        return grab
+    }()
+
     let fakeProgression = FakeProgressionPort()
     let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeScenes = FakeScenePort()
@@ -214,6 +222,10 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
 
     var perks: any PerkPort {
         fakePerks
+    }
+
+    var playerGrab: any PlayerGrabPort {
+        fakePlayerGrab
     }
 
     var player: any PlayerPort {

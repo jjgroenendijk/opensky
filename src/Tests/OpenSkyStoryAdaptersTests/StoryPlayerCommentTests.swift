@@ -2,12 +2,16 @@
 // docs/skyrim/dialogue/player-comments.md.
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyMagicInterface
 @testable import OpenSkyPerceptionInterface
+import OpenSkyPhysics
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 @testable import OpenSkyStoryAdapters
@@ -22,13 +26,13 @@ struct StoryPlayerCommentTests {
 
     private let host = StoryHost()
     private let perception = FakePerceptionRuntimePort()
-    private var talk: StoryAmbientTalkAdapter {
-        StoryWorldAdapter(
-            game: host, stage: nil, now: { Date(timeIntervalSinceReferenceDate: 0) }
-        ).ambientTalk
-    }
+    private let talk: StoryAmbientTalkAdapter
 
     init() throws {
+        talk = StoryWorldAdapter(
+            game: host, stage: nil, now: { Date(timeIntervalSinceReferenceDate: 0) }
+        ).ambientTalk
+        host.fakeStreamer.dynamicBodiesValue = DynamicBodyWorld()
         host.gameSession = FakeGameSessionPort()
         host.fakeDialogue.isSharedReadyResult = true
         host.fakeActorWorld.combatActorsResult = [
@@ -56,32 +60,41 @@ struct StoryPlayerCommentTests {
         return runtime
     }
 
+    private func act(_ act: PlayerAct, on object: ReferenceKey? = nil) {
+        talk.acts.notePlayerAct(act, on: object)
+        talk.commentOnActs()
+    }
+
+    private var speakers: [ReferenceKey] {
+        host.fakeDialogue.commentOnPlayerCalls.map(\.speaker)
+    }
+
     private var reactions: [ReactionMomentResolution] {
         (host.fakeIdleWorld.idles as? FakeIdlePort)?.reactCalls ?? []
     }
 
     @Test func onlyTheNearestFitActorReactsAndSpeaks() {
-        talk.commentOnPlayer(.playerAction("SWMW"))
+        act(.swing)
         #expect(reactions == [ReactionMomentResolution(actor: Self.near, action: .swing)])
         #expect(host.fakeDialogue.commentOnPlayerCalls.map(\.speaker) == [Self.near])
     }
 
     @Test func aShoutGetsALineButNoIdle() {
-        talk.commentOnPlayer(.playerAction("PCSH"))
+        act(.shout)
         #expect(reactions.isEmpty)
         #expect(host.fakeDialogue.commentOnPlayerCalls.count == 1)
     }
 
     @Test func withoutALineOfSightThereIsNoIdle() {
         perception.stateResult = Self.detection(lineOfSight: false)
-        talk.commentOnPlayer(.playerAction("FIWE"))
+        act(.shot)
         #expect(reactions.isEmpty)
         #expect(host.fakeDialogue.commentOnPlayerCalls.count == 1)
     }
 
     @Test func aPackageWithoutTheFlagRefuses() throws {
         host.fakePackages.runtime = try Self.packages(interruptFlags: 0x01)
-        talk.commentOnPlayer(.knockOver)
+        act(.pushObject)
         #expect(host.fakeDialogue.commentOnPlayerCalls.isEmpty)
     }
 
@@ -91,7 +104,7 @@ struct StoryPlayerCommentTests {
         state.setFlag(ScriptedStateName.playerTeammate, true)
         bridge.scriptedStateResult = state
         host.fakeScripts.bridge = bridge
-        talk.commentOnPlayer(.knockOver)
+        act(.pushObject)
         #expect(host.fakeDialogue.commentOnPlayerCalls.isEmpty)
     }
 
@@ -99,7 +112,62 @@ struct StoryPlayerCommentTests {
         let loop = FakeCombatLoopRuntimePort()
         loop.isPlayerInCombat = true
         host.fakeCombat.loop = loop
-        talk.commentOnPlayer(.playerAction("PCSH"))
+        act(.shout)
         #expect(host.fakeDialogue.commentOnPlayerCalls.isEmpty)
+    }
+
+    @Test func aSwingHasOneTryAndAShoutHasMore() {
+        host.fakeActorWorld.combatActorsResult = []
+        act(.swing)
+        act(.shout)
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.near, feet: SIMD3(100, 0, 0))
+        ]
+        talk.commentOnActs()
+        #expect(host.fakeDialogue.commentOnPlayerCalls.map(\.line) == [.playerAction("PCSH")])
+        talk.state.playerActs.remove(.shout)
+        talk.commentOnActs()
+        #expect(speakers.count == 1)
+    }
+
+    @Test func anActWaitsForTheSharedWaitAndLastsASecond() {
+        host.fakeDialogue.isSharedReadyResult = false
+        act(.shot)
+        #expect(host.fakeDialogue.notePlayerActCalls == [0])
+        #expect(speakers.isEmpty)
+        host.fakeDialogue.isSharedReadyResult = true
+        talk.state.advanceSceneTime(by: 0.5)
+        talk.commentOnActs()
+        #expect(speakers == [Self.near])
+        talk.state.advanceSceneTime(by: 0.5)
+        talk.commentOnActs()
+        #expect(speakers.count == 1)
+    }
+
+    @Test func aHelplessActorRefuses() {
+        host.fakeActorWorld.combatActorsResult.removeFirst()
+        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence(isParalysed: true)
+        act(.shout)
+        host.fakeMagic.archetypeActions.influenceResult = ActorMagicInfluence()
+        host.fakeRagdoll.knockdowns.isKnockedDownResult = true
+        talk.commentOnActs()
+        host.fakeRagdoll.knockdowns.isKnockedDownResult = false
+        host.fakeRagdoll.isDownedEssentialResult = true
+        talk.commentOnActs()
+        #expect(speakers.isEmpty)
+        host.fakeRagdoll.isDownedEssentialResult = false
+        talk.commentOnActs()
+        #expect(speakers == [Self.near])
+    }
+
+    @Test func onlyWhoMayUseThePushedObjectMindsThePush() {
+        let base = ReferenceKey.plugin(name: "base.esm", objectID: 0x41)
+        host.fakeCrime.crimeOwnerResult = .actor(base)
+        host.fakeCrime.crimeActorResult = CrimeActor()
+        act(.pushObject, on: Self.next)
+        #expect(speakers.isEmpty)
+        host.fakeCrime.crimeActorResult = CrimeActor(base: base)
+        talk.commentOnActs()
+        #expect(speakers == [Self.near])
     }
 }

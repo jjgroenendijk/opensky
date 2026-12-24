@@ -18,6 +18,9 @@ public protocol DialoguePort: AnyObject {
     ) -> AmbientLine?
     var conversationSpeaker: ReferenceKey? { get }
     func endCommentWait()
+    func notePlayerAct(now: Double)
+    func standWithPlayer(_ speaker: ReferenceKey) -> [DialogueCommand]
+    func endStay(of speaker: ReferenceKey) -> [DialogueCommand]
     func favorLine(_ subtype: FourCC, speaker: ReferenceKey) -> FormID?
     func focus(on speaker: ReferenceKey, playerEye: SIMD3<Float>) -> [DialogueCommand]
     var index: DialogueStore? { get }

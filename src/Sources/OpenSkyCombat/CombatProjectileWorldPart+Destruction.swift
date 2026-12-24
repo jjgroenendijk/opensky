@@ -4,9 +4,11 @@
 import OpenSkyFormatsESM
 
 extension CombatProjectileWorldPart {
-    func applyProjectileDestruction(_ amount: Float, to reference: FormID) -> Bool {
+    func applyProjectileDestruction(
+        _ amount: Float, to reference: FormID, by shooter: ReferenceKey
+    ) -> Bool {
         guard let key = shared.world.movement.destructibleKey(reference: reference)
         else { return false }
-        return shared.world.movement.damageDestructible(key, amount: amount)
+        return shared.world.movement.damageDestructible(key, amount: amount, by: shooter)
     }
 }

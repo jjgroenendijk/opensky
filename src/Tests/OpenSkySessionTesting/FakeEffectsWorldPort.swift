@@ -12,6 +12,8 @@ public import simd
 
 /// Stores each property and records each call to `EffectsWorldPort`.
 nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
+    public var applyDestructionDamageCalls: [ApplyDestructionDamageCall] = []
+    public var applyDestructionDamageResult = false
     public var detonateEffectExplosionCalls: [(explosion: ReferenceKey, position: SIMD3<Float>)] =
         []
     public var effectBonesCalls: [ReferenceKey] = []
@@ -79,6 +81,20 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
 }
 
 extension FakeEffectsWorldPort {
+    nonisolated public struct ApplyDestructionDamageCall: CustomStringConvertible {
+        public let amount: Float
+        public let object: ReferenceKey
+        public let attacker: ReferenceKey?
+
+        public var description: String {
+            [
+                "amount: " + String(describing: amount),
+                "object: " + String(describing: object),
+                "attacker: " + String(describing: attacker)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct KnockDownCall: CustomStringConvertible {
         public let actor: ReferenceKey
         public let source: SIMD3<Float>
@@ -269,6 +285,17 @@ extension FakeEffectsWorldPort {
 }
 
 nonisolated extension FakeEffectsWorldPort {
+    public func applyDestructionDamage(
+        _ amount: Float, to object: ReferenceKey, by attacker: ReferenceKey?
+    ) -> Bool {
+        applyDestructionDamageCalls.append(ApplyDestructionDamageCall(
+            amount: amount,
+            object: object,
+            attacker: attacker
+        ))
+        return applyDestructionDamageResult
+    }
+
     public func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>) {
         detonateEffectExplosionCalls.append((explosion: explosion, position: position))
     }

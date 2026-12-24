@@ -260,7 +260,9 @@ struct ProjectilePayloadLanding {
             projectile.payload.arrow?.options.contains(.dealsNoDamage) != true,
             let reference = impact.reference
         else { return }
-        world?.applyProjectileDestruction(projectile.payload.destructionDamage, to: reference)
+        world?.applyProjectileDestruction(
+            projectile.payload.destructionDamage, to: reference, by: projectile.shooter
+        )
     }
 }
 

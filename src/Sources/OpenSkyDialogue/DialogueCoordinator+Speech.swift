@@ -141,6 +141,12 @@ extension DialogueCoordinator {
         speechClock.endCommentWait()
     }
 
+    /// An act of the player entered the list
+    /// (docs/skyrim/dialogue/player-comments.md#the-wait).
+    public func notePlayerAct(now: Double) {
+        speechClock.noteAct(now: now)
+    }
+
     /// `speaker`, the NPC that was picked, comments on what the player just did. The shared
     /// wait starts also when it finds no line. Without a line for the act it greets.
     public func commentOnPlayer(
