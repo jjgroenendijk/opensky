@@ -45,6 +45,8 @@ public final class VehicleCoordinator {
     private var exits: [ReferenceKey: ReferenceTransformOverride?] = [:]
     /// Passengers whose exit clip has motion-table travel; they rest where it ends.
     private var travelled: Set<ReferenceKey> = []
+    /// Passengers whose exit ended since the last frame, which gravity takes from here on.
+    private var falling: Set<ReferenceKey> = []
     weak let world: (any VehicleWorld)?
     private var hasDeltas = false
 
@@ -60,6 +62,7 @@ public final class VehicleCoordinator {
         riderBodies = [:]
         exits = [:]
         travelled = []
+        falling = []
     }
 
     /// Puts `rider` in its seat on `vehicle`, as `SetVehicle` does.
@@ -119,26 +122,41 @@ public final class VehicleCoordinator {
         return [.carrierHitched(horse, at: hitched)]
     }
 
-    /// `standing` rests a passenger where its exit clip's travel ended, on the floor under
-    /// it, as the game does. An exit with no travel rests where the clip left the body.
+    /// `standing` rests a passenger where its exit clip's travel ended; it falls from there
+    /// on the next frame. An exit with no travel rests where the clip left the body.
     public func detach(_ follower: ReferenceKey, standing: Bool = false) -> [VehicleCommand] {
         guard core.links[follower] != nil else { return [] }
         let linked = linkedReferences
+        let falls = standing && travelled.contains(follower)
         let rest = lastPoses[follower].map { seat in
-            guard standing, let world else { return VehicleCore.upright(seat) }
-            let ground = { world.vehicleGround(at: $0, excluding: linked) }
-            if travelled.contains(follower) {
-                return VehicleCore.landed(seat, ground: ground)
-            }
+            guard standing, let world, !falls else { return VehicleCore.upright(seat) }
             guard let body = riderBodies[follower] else { return seat }
-            return VehicleCore.standingPose(seat: seat, body: body, ground: ground)
+            return VehicleCore.standingPose(seat: seat, body: body) {
+                world.vehicleGround(at: $0, excluding: linked)
+            }
         }
         core.detach(follower)
         lastPoses[follower] = nil
         riderBodies[follower] = nil
         exits[follower] = nil
         travelled.remove(follower)
-        return rest.map { [VehicleCommand.followerRests(follower, at: $0)] } ?? []
+        guard let rest else { return [] }
+        var commands = [VehicleCommand.followerRests(follower, at: rest)]
+        if follower == .player {
+            if standing {
+                commands.append(.turnPlayerView(heading: rest.rotation.z))
+            }
+        } else if falls {
+            falling.insert(follower)
+        }
+        return commands
+    }
+
+    /// Emptied once read. The streamer still carries a rider on the frame its exit ends, so
+    /// this goes after the carried poses of the next one.
+    private func takeFalls() -> [VehicleCommand] {
+        defer { falling = [] }
+        return falling.map(VehicleCommand.followerFalls)
     }
 
     /// Every follower and carrier, read before `core` changes so the ground port
@@ -155,6 +173,7 @@ public final class VehicleCoordinator {
             guard hasDeltas else { return [] }
             hasDeltas = false
             return [.publishVehiclePoses([:]), .publishCarriedPoses([:]), .publishLinks([:])]
+                + takeFalls()
         }
         loadWheels(world: world)
         readRiderBodies(world: world)
@@ -189,7 +208,7 @@ public final class VehicleCoordinator {
             .publishVehiclePoses(placements, unscaled: unscaled),
             .publishCarriedPoses(lastPoses.filter { $0.key != .player }),
             .publishLinks(core.ownCarts.mapValues { Set($0.compactMap(world.vehicleFormID)) })
-        ]
+        ] + takeFalls()
         hasDeltas = true
         return commands
     }

@@ -188,27 +188,45 @@ struct VehicleCoordinatorTests {
         )])
     }
 
-    /// Between the exit events nothing holds the passenger to the ground; once the exit
-    /// ends, it drops onto the floor below the cart bed (docs/skyrim/world/vehicles.md).
-    @Test func theExitHasNoGroundTestAndEndsOnTheFloor() throws {
+    /// Neither exit event places the passenger: it falls from where its clip left it, on the
+    /// frame after (docs/skyrim/world/vehicles.md).
+    @Test(arguments: [true, false])
+    func thePassengerFallsOnTheFrameAfterItsExit(anotherRiderStays: Bool) throws {
         let world = FakeVehicleWorld()
         world.poses[cart] = ReferenceTransformOverride(position: SIMD3(0, 0, 40))
         world.floor = 0
         let vehicles = VehicleCoordinator(world: world)
         #expect(vehicles.setVehicle(rider, vehicle: cart).isEmpty)
+        if anotherRiderStays {
+            vehicles.board(.player, on: cart)
+        }
         _ = vehicles.advance()
         #expect(vehicles.animationEvent("ExitCartBegin", from: rider).isEmpty)
         world.travel = VehicleRiderTravel(offset: SIMD3(0, -300, -2), yaw: 0)
         _ = vehicles.advance()
         let pose = try #require(vehicles.lastPoses[rider])
         #expect(simd_distance(pose.position, SIMD3(0, -300, 38)) < 0.01)
-        let landed = ReferenceTransformOverride(
-            position: SIMD3(0, -300, 0), rotation: pose.rotation, scale: pose.scale
-        )
-        #expect(vehicles.animationEvent("ExitCartEnd", from: rider) == [.followerRests(
-            rider,
-            at: landed
-        )])
+        #expect(vehicles.animationEvent("ExitCartEnd", from: rider)
+            == [.followerRests(rider, at: pose)])
+        #expect(vehicles.advance().last == .followerFalls(rider))
+        #expect(!vehicles.advance().contains(.followerFalls(rider)))
+    }
+
+    /// The seated yaw offset ends with the exit, so the view faces the way the clip turned
+    /// the body. `SetVehicle(None)` has no exit clip and turns nothing.
+    @Test func theExitTurnsThePlayersViewWithItsBody() throws {
+        let world = FakeVehicleWorld()
+        world.poses[cart] = ReferenceTransformOverride(position: .zero)
+        let vehicles = VehicleCoordinator(world: world)
+        vehicles.board(.player, on: cart)
+        _ = vehicles.advance()
+        _ = vehicles.animationEvent("ExitCartBegin", from: .player)
+        world.travel = VehicleRiderTravel(offset: SIMD3(0, -300, -2), yaw: 3)
+        _ = vehicles.advance()
+        let pose = try #require(vehicles.lastPoses[.player])
+        #expect(vehicles.animationEvent("ExitCartEnd", from: .player)
+            == [.followerRests(.player, at: pose), .turnPlayerView(heading: -3)])
+        #expect(!vehicles.advance().contains(.followerFalls(.player)))
     }
 
     @Test func theCartExitEndOfAnActorOnNoVehicleDoesNothing() {

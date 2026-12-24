@@ -9,6 +9,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPlayer
+import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkySessionTesting
@@ -74,6 +75,19 @@ struct ActorAdapterPartsTests {
         vehicles.placePlayer(at: ReferenceTransformOverride(position: .zero))
         vehicles.setSittingRotation(degrees: 30)
         #expect((host.fakeIdleWorld.idles as? FakeIdlePort)?.idleBoneCalls.isEmpty == true)
+    }
+
+    /// A rider off its cart falls by the actor movement, and the player's view turns north.
+    @Test func theEndOfACartExitDropsTheRiderAndTurnsTheView() {
+        let session = FakeGameSessionPort()
+        session.freeFlyCamera = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
+        host.gameSession = session
+        let vehicles = VehicleWorldAdapter(game: host, stage: nil)
+        vehicles.run([.followerFalls(Self.actor), .turnPlayerView(heading: 0)])
+        let knocks = host.fakeStreamer.actors.knockActorCalls
+        #expect(knocks.map(\.actor) == [Self.actor])
+        #expect(knocks.map(\.velocity) == [.zero])
+        #expect(abs(session.freeFlyCamera.yaw - .pi / 2) < 0.0001)
     }
 
     @Test func aScriptMoveEndsTheWalkAndPlacesTheActor() {
