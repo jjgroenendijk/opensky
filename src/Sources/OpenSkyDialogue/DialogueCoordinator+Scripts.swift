@@ -17,7 +17,7 @@ extension DialogueCoordinator {
         if let open = openResponse {
             openResponse = nil
             endedResponse = open.info
-            runtime?.endInMenu(open.info, speaker: open.speaker)
+            runtime?.runScript(.end, of: open.info, speaker: open.speaker)
         }
         return endedResponse.map { runtime?.isEndScriptRunning($0) == true } ?? false
     }
@@ -36,7 +36,7 @@ extension DialogueCoordinator {
     func runUnheardScript(of speaker: ReferenceKey) {
         guard let open = unheardResponse, open.speaker == speaker else { return }
         unheardResponse = nil
-        runtime?.endInMenu(open.info, speaker: speaker)
+        runtime?.runScript(.end, of: open.info, speaker: speaker)
         dialogueMode.staysAfterDialogue(speaker, time: Self.staySeconds)
     }
 }

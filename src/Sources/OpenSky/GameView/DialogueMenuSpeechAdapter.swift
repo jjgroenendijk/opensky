@@ -275,8 +275,10 @@ extension DialogueMenuController.SpeechAdapter {
             .map(SpokenLineOptions.init) ?? .standard)
             .timed(speechDelay: timers.speechDelay, padding: timers.padded(0))
         let path = paths[line.index]
-        game.audio.speak([path], speaker: speaker, options: options) { [weak owner] in
-            owner?.speech.voiceEnded(line)
+        game.audio.speak([path], speaker: speaker, options: options) { [weak owner] event in
+            if event == .ended {
+                owner?.speech.voiceEnded(line)
+            }
         }
     }
 

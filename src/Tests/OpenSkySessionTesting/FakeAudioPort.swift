@@ -53,7 +53,7 @@ nonisolated extension FakeAudioPort {
 
     public func speak(
         _ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions,
-        finished: (() -> Void)?
+        onEvent: ((SpokenLineEvent) -> Void)?
     ) {
         speakCalls.append(SpeakCall(paths: paths, speaker: speaker, options: options))
     }

@@ -61,8 +61,7 @@ struct SpeechChannel {
     /// Seconds the current file's audio waits after its lips: the lead and `fSpeechDelay`.
     var audioDelay: Double = 0
     var options: SpokenLineOptions
-    /// Runs when the last file played to its end, not when the line is stopped.
-    var finished: (() -> Void)?
+    var onEvent: ((SpokenLineEvent) -> Void)?
 }
 
 struct SpeechState {
@@ -78,7 +77,7 @@ extension AudioCoordinator {
     /// skipped, and the reason goes to `lastSpeechError`.
     public func speak(
         _ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions = .standard,
-        finished: (() -> Void)? = nil
+        onEvent: ((SpokenLineEvent) -> Void)? = nil
     ) {
         if options.isInPlayersHead {
             letGoOfLine(speaker)
@@ -97,12 +96,12 @@ extension AudioCoordinator {
         }
         observeVoiceCompletion(engine: engine)
         speech.channels[speaker] = SpeechChannel(
-            queue: SpeechQueue(paths: paths), options: options, finished: finished
+            queue: SpeechQueue(paths: paths), options: options, onEvent: onEvent
         )
         advanceSpeech(speaker)
     }
 
-    /// Cuts `speaker` off. Its finished callback does not run.
+    /// Cuts `speaker` off.
     public func stopSpeaking(_ speaker: ReferenceKey) {
         guard let channel = removeChannel(of: speaker) else { return }
         noteEnd("stopped", speaker: speaker, channel: channel)
@@ -110,10 +109,11 @@ extension AudioCoordinator {
             engine?.stopSource(id: playing.sourceID)
         }
         channel.lip?.cut(at: world?.audioAnimationTime ?? 0)
+        channel.onEvent?(.cut)
     }
 
-    /// Forgets the line of `speaker`, whose audio plays to its end. Its finished callback
-    /// does not run (docs/skyrim/scripting/papyrus-world-reads.md#say).
+    /// Forgets the line of `speaker`, whose audio plays to its end. Nothing
+    /// more is told about the line (docs/skyrim/scripting/papyrus-world-reads.md#say).
     func letGoOfLine(_ speaker: ReferenceKey) {
         guard let channel = speech.channels.removeValue(forKey: speaker) else { return }
         noteEnd("overlapped", speaker: speaker, channel: channel)
@@ -256,7 +256,7 @@ extension AudioCoordinator {
         if let delayed = channel.delayed {
             startDetachedAudio(delayed, options: channel.options, speaker: speaker)
         }
-        channel.finished?()
+        channel.onEvent?(.ended)
     }
 
     func speechSourceFinished(_ id: Int) {
@@ -279,8 +279,8 @@ extension AudioCoordinator {
     private func advanceSpeech(_ speaker: ReferenceKey) {
         restCreatureLips(speaker)
         guard speech.channels[speaker]?.queue.next() != nil else {
-            let finished = removeChannel(of: speaker)?.finished
-            finished?()
+            let onEvent = removeChannel(of: speaker)?.onEvent
+            onEvent?(.ended)
             return
         }
         playCurrent(speaker)
@@ -360,6 +360,7 @@ extension AudioCoordinator {
             else { return }
             speech.channels[speaker]?.playing = playback
             speech.lastError = nil
+            channel.onEvent?(.partStarted)
         } catch {
             speech.lastError = "\(AudioLabCore.shortVoiceName(path)): \(error)"
             skip(speaker)
@@ -396,9 +397,11 @@ extension AudioCoordinator {
             // The line ended on a failure, so nothing played to its end.
             if let channel = removeChannel(of: speaker) {
                 noteEnd("failed", speaker: speaker, channel: channel)
+                channel.onEvent?(.failed)
             }
             return
         }
+        speech.channels[speaker]?.onEvent?(.partStarted)
         advanceSpeech(speaker)
     }
 

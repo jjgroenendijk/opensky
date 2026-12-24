@@ -152,7 +152,7 @@ struct AudioCoordinatorTests {
         let (audio, _) = Self.makeCoordinator()
         let speaker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x1A694)
         var finished = false
-        audio.speak(["a.fuz"], speaker: speaker) { finished = true }
+        audio.speak(["a.fuz"], speaker: speaker) { _ in finished = true }
         #expect(!audio.isSpeaking(speaker))
         #expect(!finished)
         #expect(audio.lastSpeechError == "audio is off")
@@ -223,7 +223,7 @@ extension AudioCoordinatorTests {
         audio.speech.channels[timed] = Self.playingChannel(
             "b.fuz", played: 0.5, audioDelay: 0, timerDue: 4
         )
-        audio.speech.channels[timed]?.finished = { finished = true }
+        audio.speech.channels[timed]?.onEvent = { finished = $0 == .ended }
         world.audioAnimationTime = 5
         audio.drainSpeech()
         let readout = audio.speechReadout
@@ -244,7 +244,10 @@ extension AudioCoordinatorTests {
         audio.speech.channels[talker] = Self.playingChannel("c.fuz", played: 2, audioDelay: 0)
         #expect(audio.speechMoment(of: talker)?.file == 0)
         #expect(audio.speechMoment(of: talker)?.isTalking == true)
+        var events: [SpokenLineEvent] = []
+        audio.speech.channels[talker]?.onEvent = { events.append($0) }
         audio.stopSpeaking(talker)
+        #expect(events == [.cut])
         #expect(audio.speechMoment(of: talker) == nil)
         #expect(audio.speechReadout.ended.map(\.reason) == ["stopped"])
         #expect(audio.speechReadout.ended.first?.audioLength == 3)
@@ -279,7 +282,7 @@ extension AudioCoordinatorTests {
         #expect(audio.isSpeaking(talker), "a line that loads counts")
 
         var finishes = 0
-        audio.speech.channels[talker]?.finished = { finishes += 1 }
+        audio.speech.channels[talker]?.onEvent = { _ in finishes += 1 }
         audio.speak(["h.fuz"], speaker: talker, options: inHead)
         #expect(audio.speechReadout.ended.map(\.reason) == ["overlapped"])
         #expect(finishes == 0, "the end fragment of the old line does not run")
