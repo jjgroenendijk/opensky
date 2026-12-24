@@ -79,6 +79,8 @@ public protocol RendererPort: AnyObject {
     var swfOpacity: Float { get set }
     var swfRuntime: SWFMovieRuntime? { get }
     var transientPointLights: [RenderPointLight] { get set }
+    /// How far each actor near the camera is faded out, by its reference.
+    var actorCameraFadeOuts: [UInt32: Float] { get }
     var uiEnabled: Bool { get set }
     func updateSWFOverlay(_ body: (SWFMovieRuntime) -> Void) throws
     func updateSWFRuntime(_ body: (SWFMovieRuntime) -> Void) throws

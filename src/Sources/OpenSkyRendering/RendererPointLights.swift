@@ -53,8 +53,11 @@ extension Renderer {
         let first = (slot * drawUniformSlotCapacity + draw) * limit
         let book = effects.bookModel
         let transient = cover == nil
-            ? (book.isDrawing ? book.lights : transientPointLights).prefix(limit)
-            .map { (light: $0, index: Int?.none) } : []
+            ? (
+                book.isDrawing
+                    ? Array(book.lights.prefix(limit))
+                    : transientPointLights.reaching(sphere, limit: limit)
+            ).map { (light: $0, index: Int?.none) } : []
         let sceneCount = book.isDrawing ? 0 : min(pick.count, limit - transient.count)
         let scenePicks = (0 ..< sceneCount).map {
             let index = Int(pick.indices[$0])

@@ -79,7 +79,7 @@ extension EffectsFrameStep {
             do {
                 try hosts.effects.step(
                     seconds,
-                    extraModels: frameLooks.extraModels(),
+                    extraModels: frameLooks.extraModels() + heldLightModels(),
                     renderer: renderer
                 )
             } catch {
@@ -130,6 +130,16 @@ extension EffectsFrameStep {
         subsystem: "nl.jjgroenendijk.opensky",
         category: "Effects"
     )
+}
+
+extension EffectsFrameStep {
+    /// The torches and other carried lights in the actors' hands.
+    func heldLightModels() -> [VisualEffectModel] {
+        EffectsHeldLightsAdapter(
+            game: hosts, placement: EffectsEffectPlacementAdapter(game: hosts, state: state)
+        )
+        .heldLights().map(\.model)
+    }
 }
 
 extension EffectsFrameStep {

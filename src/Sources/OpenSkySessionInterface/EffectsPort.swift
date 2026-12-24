@@ -86,6 +86,8 @@ public protocol EffectsPort: AnyObject {
     func detachAll(from actor: ReferenceKey)
     /// The centre of a loaded effect model's bounds, in its own space.
     func modelCentre(of path: String) -> SIMD3<Float>?
+    /// Where the light model at `path` hangs and shines; nil when it does not load.
+    func lightNodes(ofModel path: String) -> LightModelNodes?
     func detonateAreaExplosions(of event: SpellHitEvent)
     func handleSpellHit(_ event: SpellHitEvent, imageSpace: inout ImageSpaceState)
     func showModel(

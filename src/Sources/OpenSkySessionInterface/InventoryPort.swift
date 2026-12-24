@@ -175,6 +175,8 @@ public protocol InventoryItemCardsPort: Sendable {
 /// What condition functions read from inventories.
 public protocol InventoryItemConditionsPort {
     func conditionEquipment(of key: ReferenceKey) -> ActorEquipmentFacts?
+    /// The carried light in a hand, such as a torch; nil without one.
+    func heldLight(of key: ReferenceKey) -> FormID?
     func conditionKeywordCounts(of key: ReferenceKey) -> [FormID: Int32]?
 }
 

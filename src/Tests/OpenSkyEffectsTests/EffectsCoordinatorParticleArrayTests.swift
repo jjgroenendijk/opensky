@@ -77,4 +77,8 @@ struct EffectsCoordinatorParticleArrayTests {
         effects.particleArraySettings = settings
         #expect(effects.particleArraySettings.excludedNodes == ["Node1"])
     }
+
+    @Test func aCarriedLightHasNoNodesWithoutMeshes() {
+        #expect(EffectsCoordinator().lightNodes(ofModel: "torch.nif") == nil)
+    }
 }

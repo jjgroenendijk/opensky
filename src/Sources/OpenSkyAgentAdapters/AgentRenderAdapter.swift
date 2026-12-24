@@ -29,6 +29,7 @@ public protocol AgentRenderHost: AnyObject, SendableMetatype {
     var audio: any AudioPort { get }
     var combat: any CombatPort { get }
     var effects: any EffectsPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var loadingScreens: any LoadingScreenPort { get }
     var movies: any MoviePlayerPort { get }

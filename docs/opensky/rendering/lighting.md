@@ -20,6 +20,13 @@ When one source is missing a value, OpenSky uses the other source.
 OpenSky burns the player's torch by the game's rule. It sets the full time back on equip, when
 a save loads, and when the player stops swimming.
 
+`EffectsHeldLightsAdapter` draws the light that an actor has equipped, by
+[the game's rules](../../skyrim/formats/lighting.md#a-light-in-a-hand). The model is one of the
+effect models, so its flame runs as any effect's does, and it casts no shadow. The light joins the
+lights that move. A draw takes only those that reach it, before the lights of the cell. The player
+has one held light, on the body in view. `openskycli game state frame` lists the held lights under
+`projectileVisuals.heldLights`.
+
 Flag `0x002` marks a light that can be carried, such as a torch. OpenSky lists it as an
 inventory item with its `FULL` name, value, and weight.
 

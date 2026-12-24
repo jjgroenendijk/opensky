@@ -291,6 +291,13 @@ extension AgentRenderStateReads.EffectReads {
                     "alpha": .init(beam.alpha), "age": .init(beam.elapsed)
                 ]
             }),
+            "heldLights": .array(owner.game.effectsWorld.heldLights().map { held in
+                [
+                    "holder": .string(held.holder.description),
+                    "model": .string(held.model.path),
+                    "position": .init(held.light.position), "radius": .init(held.light.radius)
+                ]
+            }),
             "transientLights": .init(
                 owner.game.gameSession?.renderer.transientPointLights
                     .count ?? 0
