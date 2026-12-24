@@ -135,7 +135,7 @@ public final class BookModelPresenter: BookModelPresenting {
                 modelPath: shown.path, phase: stage, isNote: shown.rig.isNote,
                 isFlipping: shown.rig.isFlipping, lastPageDrawn: renderer()?.lastBookPageDrawn
             )
-            readout.posedBones = shown.rig.animation.lastUpdatedBoneCount
+            readout.posedBones = shown.rig.posedBoneCount
             readout.graphState = shown.rig.stateName
             return readout
         case nil:

@@ -160,6 +160,14 @@ struct ItemDefinitionStoreTests {
         #expect(store.containers.isEmpty)
     }
 
+    /// docs/skyrim/ui/books.md#the-model: a book without inventory art has one fixed model.
+    @Test func aBookWithoutArtNamesTheDefaultModel() throws {
+        let store = try makeStore()
+        #expect(store.bookModels.isEmpty)
+        #expect(store.bookMenuModel(of: FormID(0x200))?.hasSuffix("Book01.nif") == true)
+        #expect(store.bookMenuModel(of: FormID(0x100)) == nil, "not a book")
+    }
+
     // MARK: - Fixture plugin
 
     private func makeStore() throws -> ItemDefinitionStore {
