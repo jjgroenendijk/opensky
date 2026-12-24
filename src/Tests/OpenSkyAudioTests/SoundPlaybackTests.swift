@@ -120,12 +120,24 @@ struct PlaybackRateTests {
             } else {
                 try engine.playNonPositional(buffer: tone, request: request)
             }
-            return try OfflineAudioFixture.audibleSeconds(engine, rendering: 1)
+            return try OfflineAudioFixture.audibleSeconds(engine)
         }
         let plain = try seconds(rate: 1)
         let fast = try seconds(rate: 2)
         #expect(abs(plain - 0.4) < 0.03)
         #expect(abs(fast - 0.2) < 0.03)
+    }
+
+    /// The measurement itself: a sound that starts late is still measured whole.
+    @Test func aLateToneIsMeasuredWhole() throws {
+        let engine = try OfflineAudioFixture.makeRunningEngine()
+        let request = AudioPlayRequest(
+            name: "tone", category: .effects, worldPosition: SIMD3(64, 0, 0)
+        )
+        try engine.playNonPositional(
+            buffer: OfflineAudioFixture.makeToneBuffer(seconds: 0.4, after: 0.75), request: request
+        )
+        #expect(try abs(OfflineAudioFixture.audibleSeconds(engine) - 0.4) < 0.03)
     }
 
     /// The next play of a pooled node takes its own rate.
