@@ -16,8 +16,8 @@ are checked only by an observer that tracks that NPC as a target.
 
 | Action | Level |
 | --- | --- |
-| A spell cast | The casting sound level of the spell's first effect, for as long as the cast lasts |
-| A landed projectile | The sound level of its impact data, or Normal without one |
+| A spell cast | The casting sound level of the costliest effect, once when the cast starts, at the feet of the caster |
+| A landed projectile | The sound level of the impact data that its own set names for the surface, with or without a sound to play. No set or no entry makes no event |
 | The explosion of a projectile | The explosion record's sound level, or Normal without one |
 | An explosion of a spell or a script with an owner | The same, at the blast |
 | A summon | Loud, at the place of the summon |
@@ -28,7 +28,7 @@ event](../../skyrim/ai/detection-events.md#who-checks-an-event) lets it. An obse
 counts as fighting, and an aggressive observer, one that is hostile or fighting, counts as one that
 would attack the player.
 
-- The event must be within 1,536 units, or 3,072 units for a very loud one.
+- The event must be within the distance on the Skyrim page.
 - The sound-only formula runs with the event's level as the Action sound, at the distance to
   the event. A wall between the observer's eyes and the event multiplies the sound by
   `fSneakSoundLosMult`. When the place is in view, the fixed light level adds a sight term.
@@ -37,7 +37,7 @@ would attack the player.
   [stealth points](detection.md#stealth-points) wait. The points wait once for one
   event. The observer stays suspicious for as long as the event lasts.
 - Without a heard event, the observer checks the nearest of the target's flying projectiles
-  within 1,024 units the same way, as a Normal sound at the projectile. It skips the scan for a
+  the same way, as a Normal sound at the projectile. It skips the scan for a
   target that is neither the player nor in combat.
 
 `openskycli game state actors` shows the player's live event in an actor's `detection` as
