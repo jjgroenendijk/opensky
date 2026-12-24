@@ -49,10 +49,12 @@ public final class MessageCoordinator {
     private var choiceHandlers: [UInt64: (Int) -> Void] = [:]
     /// The box the movie was last sent, so a highlight change does not resend it.
     private var movieRequest: MessageBoxRequest?
+    /// The movie could not play, so the overlay draws the open box.
+    private var drawsOverlay = false
     private let menuMode: MenuModeController
     weak let world: (any MessageWorld)?
 
-    /// Draws the box with `messagebox.swf`; the overlay stands in while it loads.
+    /// Draws the box with `messagebox.swf`. The overlay stands in when it cannot play.
     lazy var movie = MenuMovieDriver<Int>(
         movies: movies, hud: hud, label: "message box movie"
     ) { [weak self] in self?.world?.renderer }
@@ -83,6 +85,10 @@ public final class MessageCoordinator {
         frame += 1
         for row in movie.tick(now: time) where boxes.isOpen {
             choose(row: row)
+        }
+        // A movie that fails while it loads tells nobody, so the open box looks for it.
+        if boxes.isOpen, !drawsOverlay, !movie.isLoaded, movie.error != nil {
+            drawOverlay()
         }
         for entry in notifications.advance(to: time) {
             world?.showHUDNotification(entry.text)
@@ -223,16 +229,19 @@ public final class MessageCoordinator {
         guard let request = boxes.current else {
             movieRequest = nil
             movie.stop()
+            drawsOverlay = false
             world?.uiScene = .empty
             return
         }
-        world?.uiScene = movie.isLoaded ? .empty : presentation?.scene ?? .empty
+        if !movie.isLoaded, movie.session.path == nil {
+            startMovie()
+        }
         guard movie.isLoaded else {
-            if movie.session.path == nil {
-                startMovie()
-            }
+            drawOverlay()
             return
         }
+        drawsOverlay = false
+        world?.uiScene = .empty
         let selection = boxes.selection
         movie.publish { runtime in
             if movieRequest != request {
@@ -241,6 +250,12 @@ public final class MessageCoordinator {
             MessageBoxMovieBridge.highlight(row: selection, runtime: runtime)
         }
         movieRequest = request
+    }
+
+    /// Draws the open box as overlay text once the movie has failed; nothing before that.
+    private func drawOverlay() {
+        drawsOverlay = movie.error != nil
+        world?.uiScene = drawsOverlay ? presentation?.scene ?? .empty : .empty
     }
 
     private func startMovie() {
