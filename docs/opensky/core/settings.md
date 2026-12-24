@@ -13,10 +13,17 @@ that uses it at once.
 ## Storage and defaults
 
 - The values live in `~/Library/Application Support/OpenSky/Settings.json`. OpenSky never
-  writes the game's INI files.
+  writes the game's INI files. This is permanent: the install is read-only input, so an audio
+  slider, which the game stores in the `fVal` keys of `[AudioMenu]`, is stored here too.
 - A missing value uses the catalog default. The catalog takes its defaults from the
-  install's `Skyrim/SkyrimPrefs.ini` where a key has a valid value, for example
-  `fAudioMasterVolume`, `iDifficulty`, and `bCrosshairEnabled` ([INI](ini.md)).
+  install's `Skyrim/SkyrimPrefs.ini`, `Skyrim.ini`, and `SkyrimCustom.ini` where a key has a
+  valid value, for example `fAudioMasterVolume`, `iDifficulty`, and `bCrosshairEnabled`
+  ([INI](ini.md)).
+- `[General] bDisableAllGore=1` turns the gore setting off until the player changes it in
+  OpenSky. With it off, hits show no blood, no head is cut, and gory spell effects show no hit
+  shader or art.
+- `[Interface] fMaxSubtitleDistance` has no row in the settings. It goes from the INI files to
+  the subtitles.
 - The audio menu's category rows come from the sound categories, with their labels and
   defaults. Their starting values come from the 8 `[AudioMenu]` slots, matched by category
   FormID ([sound records](../audio/sound.md#menu-values-and-audiomenu)). The menu default is
