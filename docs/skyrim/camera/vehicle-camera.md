@@ -93,8 +93,20 @@ The mode is one global flag:
 The body heading follows the cart, so horizontal look is a yaw offset on top of the eye node. The
 view therefore turns with the cart.
 
-- While the looking control is on, each frame the offset gains 0.1 times the frame's horizontal
-  look input. It stays where the player leaves it; it does not spring back.
+- While the looking control is on, the offset gains 0.1 radians × look x once in each player
+  update. Look x is the same value that [turns the view on foot](player-camera.md#look-input). The
+  offset stays where the player leaves it; it does not spring back.
+- This gain has no frame time in it, so a higher frame rate turns the seated view faster. For the
+  mouse, look x is counts × sensitivity × 0.02 ÷ frame time. On foot the frame time cancels out;
+  seated it does not. The table is for one count at the default sensitivity. A stick with look x = 1
+  turns the seated view 0.1 radians a frame, 6 radians a second at 60 frames a second.
+
+| Frames a second | One mouse count on foot | One mouse count seated |
+| --- | --- | --- |
+| 30 | 0.045 degrees | 0.043 degrees |
+| 60 | 0.045 degrees | 0.086 degrees |
+| 120 | 0.045 degrees | 0.172 degrees |
+
 - While a script has the looking control off, the offset moves back to 0 at 2.0 radians a second
   (about 115 degrees a second) and stops at exactly 0.
 - Every frame the offset is clamped to the limit either way. The limit is the global
@@ -221,18 +233,27 @@ idle events, `AnimObjectUnequip`, `ExitCartBegin`, `ExitCartEnd`, the `HeadTrack
 
 ## The first-person spring
 
-On foot the first-person eye trails the body a little, so a step does not jerk the view. It runs
-only while the player has no vehicle link:
+On foot the first-person eye trails the body a little, so a step does not jerk the view. The
+third-person camera has no such spring. Between frames the game keeps three things: the trailing
+point, which is the body's position plus the last offset; the velocity of that point in the world;
+and a weight from 0 to 1. Each frame, with the frame time `dt`:
 
-| Value | Default |
-| --- | --- |
-| Leftover offset kept per second, vertical | 0.001, so each frame it is multiplied by 0.001^dt |
-| Leftover offset kept per second, horizontal | 0.0001 |
-| Velocity damping, vertical | 0.6 |
-| Velocity damping, horizontal | 0.4 |
-| Reset | An eye jump of more than 300 units |
-| Fade out | Above 500 units a second |
-| Weight rise after `ExitCartEnd` | 1.5 a second |
+```text
+gap        = trailing point - body position now
+offset.xy  = weight * (gap.xy * 0.0001^dt + 0.4 * dt * velocity.xy)
+offset.z   = weight * (gap.z  * 0.001^dt  + 0.6 * dt * velocity.z)
+eye        = world place of the camera bone + offset
+velocity   = (offset - gap) / dt          the trailing point's own movement
+```
+
+- When the gap is longer than 300 units, the offset and the velocity become 0 and the eye jumps to
+  the body. When `dt` is 0 or less, the velocity is 0.
+- The weight changes by 1.5 a second, so a full fade takes 2/3 of a second. It falls while the
+  trailing point moved faster than 500 units a second in the last frame, in all three axes together.
+  It also falls while the player rides a mount, has a vehicle link, is moved by packages after
+  `SetPlayerAIDriven(true)`, or something else overrides the camera. Otherwise it rises.
+- The weight is a part of the stored offset, so it acts again in each frame. A weight of 0.5
+  shrinks the offset to much less than half over several frames.
 
 Other camera defaults in the game program: the hold delay before Toggle POV goes to third person
 is 0.25 s (`f1st3rdSwitchDelay`), the hold time before the third-person hold mode starts is 0 s
@@ -240,9 +261,10 @@ is 0.25 s (`f1st3rdSwitchDelay`), the hold time before the third-person hold mod
 
 ## The horse
 
-A horse rider has no vehicle link, so the root sync, the cart view mode, and the rule that turns
-the spring and the collision off do not apply. The mounted pitch limits are 25 degrees up and
-`fMountedMaxLookingDown` down (30 in `Update.esm`), the second only while the rider's weapon is
-drawn or being put away, and 90 degrees otherwise. A dragon rider is held to 45 up and 70 down in
-every state. The limits are the same in first and third person
-([riding](../world/riding.md#steering)).
+A horse rider has no vehicle link, so the root sync and the cart view mode do not apply, and the
+first-person camera collision stays on. The spring's weight falls to 0 in 2/3 of a second.
+
+The mounted pitch limits are 25 degrees up and `fMountedMaxLookingDown` down (30 in `Update.esm`),
+the second only while the rider's weapon is drawn or being put away, and 90 degrees otherwise. A
+dragon rider is held to 45 up and 70 down in every state. The limits are the same in first and third
+person ([riding](../world/riding.md#steering)).
