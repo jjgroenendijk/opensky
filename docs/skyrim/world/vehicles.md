@@ -119,7 +119,7 @@ call `SetVehicle` (read on the install):
   `IdleCartPrisonerDExit`. A quick exit plays `IdleCartExitInstant` instead, but only while the
   global `CartQuickExit` is 1, and its default is 0. `0_master.hkx` declares no such event, but
   `idlebehavior.hkx` does: its state `SpecialCartExitIdle` sends `ExitCartBegin` and then
-
+  `ExitCartEnd` as it starts.
 - `CartDriverScript` is the only caller of `SetVehicle(None)`: the carriage driver leaves its seat
   with it, then plays `IdleCartDriverExit`.
 

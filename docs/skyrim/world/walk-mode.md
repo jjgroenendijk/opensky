@@ -56,7 +56,9 @@ moving. What changes that state after a landing was not found.
 Water height is `CELL` `XCLW` over the worldspace default ([sky and water](../sky/water.md)).
 Interiors report none: a vanilla interior places its water as geometry, not as a plane.
 
-The player's float level is 1.3 in first person and 1.6 in third person.
+The player's float level is 1.3 in first person and 1.6 in third person. Neither changes how it
+swims: only a float level below 0.5 does, the 0.1 of a
+[water walker](../physics/ground-and-water-contact.md#water-walkers).
 
 Worn armour weight slows the player's run and sprint, but never below the walk; the walk keeps
 its speed. The weight is the armour weight after perks.

@@ -238,15 +238,22 @@ vertical   = -S × sin(pitch)
 
 `S` is the forward speed. The new velocity is the wanted velocity at once. Example: the swim
 walk speed in the data is 80.1 units per second. Looking 30 degrees down while moving forward
-gives 69.4 forward and 40.05 down. Animation-driven motion is rotated the same way when the INI
-option that applies pitch to extracted motion is on.
+gives 69.4 forward and 40.05 down. The turn applies to all input, so a swimmer that moves
+backwards while looking down goes up. The look pitch keeps its limit of 90 degrees up and down.
+
+A swim clip that carries the body moves it the same way. For a race with the tilt flags, the clip's
+motion is first turned by the actor's ground tilt, forward and back. That option is on by default.
 
 After the velocity is set, the submersion decides the rest of the step:
 
 | Submersion | What the step does |
 | --- | --- |
-| Under 0.7, at the surface | Any upward speed becomes 0. Gravity (world gravity times the controller's gravity multiplier, 1 by default) is added. A downward speed is kept |
+| Under 0.7, at the surface | Any upward speed becomes 0. One step of gravity (world gravity times the controller's gravity multiplier, 1 by default, times the step time) is added. A downward speed is kept |
 | 0.7 or more, under water | No gravity while the multiplier is exactly 1, and no buoyancy, so a still swimmer keeps its depth |
+
+Each step builds the velocity new from the input, so the old vertical speed is not kept and gravity
+never adds up. At 60 frames a second it gives 686.6 / 60 = 11.4 units a second, which is 0.19 units
+in a frame.
 
 So a swimmer cannot rise past about 0.7 submersion, and at the surface it sinks slowly back to
 that level. For a 128-unit body the feet rest about 89.6 units under the surface. Any pitch
@@ -254,21 +261,45 @@ below level starts a dive at once. A swimmer comes back up only by looking up wh
 there is no passive rise. NPCs come up through their AI. An actor with the horse keyword has
 any downward speed set to 0, so a horse never sinks below the 0.7 level.
 
+No key swims up or down:
+
+| Control | What it does in the water |
+| --- | --- |
+| Sneak | No dive. The sneak state goes on, but a swimmer does not count as sneaking. It comes out of the water sneaking |
+| Jump, pressed | Jumps, only at the surface and only while no sprint is asked for |
+| Jump, held | Nothing more than the press |
+| Sprint | The graph stays in its swim state |
+
 A jump while at the surface, submersion under 0.7, ends swimming. Its height is
 `fJumpHeightMin` (76) × the actor's scale × `fJumpSwimmingMult` (2), 152 units at scale 1, so a
 jump at a low quay or a boat lifts the swimmer out of the water. The player may jump while
 swimming even when the animation graph refuses the jump action. A jump pressed deeper is not
-carried out.
+carried out, and it is not kept for later. Ground below the swimmer makes no difference.
 
 #### Water walkers
 
 An actor whose `WaterWalking` actor value is not 0 follows other rules. Its float level is 0.1
 (other actors have about 1.3, and the player 1.6 in one of the two views). A float level below
 0.5 picks these rules; for anyone else the float level has no effect. Its reference point is at
-the feet, less a small offset of the collision shape. While that point is more than 10 units
-under the surface, gravity pushes it up. It counts as at the surface for a jump when the point
-is within 350 units under the surface. The player is also held no lower than 10 units under the
-surface.
+the feet, less a small offset of the collision shape.
+
+- While that point is more than 10 units under the surface, gravity pushes it up: each step adds
+  gravity × step time to the upward speed. There is no spring and no damping. The speed is new in
+  each step, so the push does not add up: 0.19 units a frame at 60 frames a second.
+- After each step, the player is put back to 10 units under the surface when it is lower.
+- Above that depth no gravity and no push act on it. It moves only by its input, so with a level
+  look it keeps its depth.
+- It has no ground contact on the water. There is no plane to stand on.
+- It counts as at the surface for a jump when the point is within 350 units under the surface.
+  The jump uses `fJumpSwimmingMult` as a swimmer's does.
+
+A water walker's movement state is swimming from a submersion of 0.01, not 0.7, while it is not
+rising faster than 70 units a second. So the look pitch turns its movement too. Its animation is
+the walk; the swim animation starts only at 0.7. When the submersion falls under 0.01 with no
+ground below, the swim state ends and it falls.
+
+Example: a 128-unit player walks off a dock. The fall ends when the feet are about 1.3 units deep,
+0.01 × 128.
 
 ### Getting out onto a shore
 
