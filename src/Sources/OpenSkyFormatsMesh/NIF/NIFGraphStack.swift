@@ -4,6 +4,7 @@
 // data policy. Callers keep their own range, depth, and cycle checks.
 
 import Foundation
+public import OpenSkyFormatsCore
 public import simd
 
 /// Depth-first traversal state for a NIF block graph, ordered so that
@@ -17,6 +18,8 @@ nonisolated public struct NIFGraphStack: Sendable {
         public let depth: Int
         /// The nearest billboard node above the block, if any.
         public var billboard: Billboard?
+        /// The box of the nearest `BSMultiBoundNode` above the block, if any.
+        public var multiBound: MeshMultiBound?
     }
 
     /// A billboard node's model-space transform and nif.xml `BillboardMode`.
@@ -67,11 +70,13 @@ nonisolated public struct NIFGraphStack: Sendable {
     /// Queues `children` under the node just entered so they come back from
     /// `next()` in the order they appear in the block.
     public mutating func push(
-        children: [Int32], parent: float4x4, depth: Int, billboard: Billboard? = nil
+        children: [Int32], parent: float4x4, depth: Int, billboard: Billboard? = nil,
+        multiBound: MeshMultiBound? = nil
     ) {
         for child in children.reversed() {
             steps.append(.enter(Pending(
-                ref: child, parent: parent, depth: depth, billboard: billboard
+                ref: child, parent: parent, depth: depth, billboard: billboard,
+                multiBound: multiBound
             )))
         }
     }

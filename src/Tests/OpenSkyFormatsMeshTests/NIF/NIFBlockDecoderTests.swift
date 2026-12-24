@@ -105,6 +105,7 @@ struct NIFBlockDecoderTests {
             ))
         ]))
         #expect(file.boundHalfExtents == SIMD3(22, 14, 64))
+        #expect(file.boundCentre == SIMD3(0, 0, 64))
         let plain = try NIFFile(data: NIFFixture.file(blocks: [
             .init("NiNode", NIFFixture.niNode())
         ]))

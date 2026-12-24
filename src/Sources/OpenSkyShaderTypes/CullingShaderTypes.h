@@ -35,6 +35,9 @@ typedef struct
     /// boundsMin.w is the `ReferenceFadeCategory` raw value.
     vector_float4 boundsMin;
     vector_float4 boundsMax;
+    /// World AABB of the mesh's `BSMultiBoundNode`. multiBoundMax.w is 1 when it has one.
+    vector_float4 multiBoundMin;
+    vector_float4 multiBoundMax;
     /// Indirect-argument entry the survivor counts into.
     unsigned int group;
     /// First output slot of the group.

@@ -75,6 +75,12 @@ nonisolated public struct KeywordStore: Sendable {
         fields(of: form) { $0.bounds() }
     }
 
+    /// The model of an indexed base form, as the record writes it. Nil when it has none or is
+    /// not indexed.
+    public func modelPath(of form: ResolvedFormID) -> String? {
+        fields(of: form) { $0.model()?.path }
+    }
+
     private func fields<Value>(
         of form: ResolvedFormID, _ read: (inout RecordFields) -> Value?
     ) -> Value? {

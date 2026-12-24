@@ -84,6 +84,24 @@ struct ReadyModelLayoutTests {
         #expect(try ModelCacheCodec.decode(payload).meshes.map(\.billboard) == [billboard, nil])
     }
 
+    @Test func aMultiBoundKeepsItsNodeAndBoxInBothDecodes() throws {
+        var mesh = Self.quad(name: "Room", offset: 0)
+        mesh.multiBound = MeshMultiBound(
+            node: MatrixMath.translation([1, 2, 3]), center: [4, 5, 6], halfSize: [7, 8, 9]
+        )
+        let model = Model(
+            meshes: [mesh, Self.quad(name: "Plain", offset: 5)], materials: [.fallback],
+            skippedShapeCount: 0
+        )
+        let payload = ModelCacheCodec.encode(model)
+        #expect(try ModelCacheCodec.decodeLayout(payload).meshes.map(\.multiBound) == [
+            mesh.multiBound, nil
+        ])
+        #expect(try ModelCacheCodec.decode(payload).meshes.map(\.multiBound) == [
+            mesh.multiBound, nil
+        ])
+    }
+
     @Test func skinnedAndBrokenMeshesAreNotReady() throws {
         var broken = Self.quad(name: "Broken", offset: 0)
         broken = Mesh(

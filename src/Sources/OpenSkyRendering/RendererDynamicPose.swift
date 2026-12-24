@@ -23,6 +23,7 @@ nonisolated extension DrawInstance {
             layer: layer,
             owner: owner
         )
+        moved.multiBound = multiBound?.transformed(by: delta)
         moved.fadeOut = fadeOut
         moved.alphaFade = alphaFade
         moved.isHeldWeapon = isHeldWeapon

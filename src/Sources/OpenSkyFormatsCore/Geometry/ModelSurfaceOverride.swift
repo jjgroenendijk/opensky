@@ -303,7 +303,7 @@ nonisolated extension ModelSurfaceOverride {
     }
 
     static func mesh(_ mesh: Mesh, colors: [SIMD4<Float>], materialSlot: Int) -> Mesh {
-        Mesh(
+        var changed = Mesh(
             name: mesh.name,
             transform: mesh.transform,
             positions: mesh.positions,
@@ -317,6 +317,8 @@ nonisolated extension ModelSurfaceOverride {
             skinning: mesh.skinning,
             billboard: mesh.billboard
         )
+        changed.multiBound = mesh.multiBound
+        return changed
     }
 }
 

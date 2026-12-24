@@ -108,13 +108,11 @@ nonisolated extension NIFFile {
                         depth: visit.depth + 1,
                         billboard: NIFBillboard.mode(of: block).map {
                             NIFGraphStack.Billboard(transform: world, mode: $0)
-                        } ?? visit.billboard
+                        } ?? visit.billboard,
+                        multiBound: multiBound(of: block, node: world) ?? visit.multiBound
                     )
                 } else if Self.shapeTypes.contains(block.typeName) {
-                    try appendShape(
-                        block: block, index: index, parent: visit.parent,
-                        billboard: visit.billboard
-                    )
+                    try appendShape(block: block, index: index, below: visit)
                 }
                 // Any other type is a leaf we do not draw (collision, shader
                 // properties, controllers…): subtree ends.
@@ -127,11 +125,20 @@ nonisolated extension NIFFile {
             try NodeDraws(owner: self).drawableNode(block)
         }
 
+        /// The slot of the shape's material, added when it is new.
+        private mutating func materialSlot(_ key: FlattenerSlotKey) throws -> Int {
+            if let existing = slotIndexes[key] {
+                return existing
+            }
+            try materials.append(resolveMaterial(key: key))
+            slotIndexes[key] = materials.count - 1
+            return materials.count - 1
+        }
+
         private mutating func appendShape(
             block: NIFBlock,
             index: Int,
-            parent: float4x4,
-            billboard: NIFGraphStack.Billboard? = nil
+            below visit: NIFGraphStack.Pending
         ) throws {
             guard let shape = try file.triShape(of: block) else { return }
             guard !shape.object.isEditorMarker else {
@@ -159,16 +166,9 @@ nonisolated extension NIFFile {
                 alphaPropertyBlock: shape.alphaPropertyRef >= 0
                     ? Int(shape.alphaPropertyRef) : nil
             )
-            let slotIndex: Int
-            if let existing = slotIndexes[key] {
-                slotIndex = existing
-            } else {
-                try materials.append(resolveMaterial(key: key))
-                slotIndex = materials.count - 1
-                slotIndexes[key] = slotIndex
-            }
-            let transform = parent * shape.object.localTransform
-            let mesh = try Mesh(
+            let slotIndex = try materialSlot(key)
+            let transform = visit.parent * shape.object.localTransform
+            var mesh = try Mesh(
                 name: shape.object.name,
                 transform: transform,
                 positions: geometry.positions,
@@ -183,10 +183,11 @@ nonisolated extension NIFFile {
                 lodIndexCounts: MeshLODLevels.indexCounts(
                     triangleCounts: shape.lodTriangleCounts, indexCount: geometry.indices.count
                 ),
-                billboard: geometry.skinning == nil ? billboard.flatMap {
+                billboard: geometry.skinning == nil ? visit.billboard.flatMap {
                     MeshBillboard(node: $0.transform, shape: transform, mode: $0.mode)
                 } : nil
             )
+            mesh.multiBound = geometry.skinning == nil ? visit.multiBound : nil
             let pieces = try mesh.splitByObjectLODSegment(file.largeReferenceSegments(
                 of: block,
                 at: index

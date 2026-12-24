@@ -165,9 +165,7 @@ extension Renderer {
 extension Renderer {
     /// Whether this frame's shadow view draws the instance.
     func casts(_ instance: DrawInstance, in context: ShadowCascadeContext) -> Bool {
-        if let bounds = instance.bounds, !context.frustum.intersects(bounds) {
-            return false
-        }
+        guard instance.isInside(context.frustum) else { return false }
         // The sun ignores the fade of debris.
         let own = context.isParaboloid ? max(instance.fadeOut, instance.alphaFade) : 0
         return LightCasterRule.casts(
