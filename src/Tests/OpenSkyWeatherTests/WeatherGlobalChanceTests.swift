@@ -121,6 +121,20 @@ struct WeatherGlobalChanceTests {
         #expect(system.currentWeatherID == FormID(0x200))
     }
 
+    /// Scripts write globals all the time; only a changed chance picks a weather again.
+    @Test func aGlobalWithoutAWeatherKeepsTheWeather() throws {
+        let defaults = try Self.globalStore()
+        let system = try WeatherSystem(store: Self.weatherStore(), worldspaceFormID: 0x500)
+        let world = WorldStateStore()
+        system.setGlobalResolution(world.globalResolution(defaults: defaults))
+        let epoch = system.epoch
+        system.setGlobalResolution(world.globalResolution(defaults: defaults))
+        #expect(system.epoch == epoch)
+        world.setGlobal(100_000, formID: Self.rainChanceID, defaults: defaults)
+        system.setGlobalResolution(world.globalResolution(defaults: defaults))
+        #expect(system.epoch == epoch + 1)
+    }
+
     // MARK: - Fixtures
 
     private static func weatherStore() throws -> WeatherStore {

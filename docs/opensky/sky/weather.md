@@ -69,8 +69,9 @@ description is found.
 
 The `REGN` `RDWT` global is ignored.
 
-When a global changes, the system rerolls at once, so the weather follows it without waiting for
-the next reroll time. See [runtime state](../saves/runtime-state.md).
+When a global changes the chance of a weather in the list, the system rerolls at once, so the
+weather follows it without waiting for the next reroll time. Any other global leaves the weather
+alone. See [runtime state](../saves/runtime-state.md).
 
 ## Transitions
 

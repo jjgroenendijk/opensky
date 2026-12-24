@@ -169,16 +169,15 @@ nonisolated public final class WeatherSystem {
         beginTransition(to: weather, transition: .instant)
     }
 
-    /// Adopts new global values and, unless a weather is forced, rerolls so the
-    /// changed chances are visible immediately rather than at the next
-    /// six-game-hour boundary. That is what makes a mutated weather-chance
-    /// global observable in the running app.
+    /// Adopts new global values. When they change a weather's chance and no weather is forced,
+    /// it rerolls at once, so the change shows before the next reroll time.
     public func setGlobalResolution(
         _ resolution: GlobalResolution?,
         reroll shouldReroll: Bool = true
     ) {
+        let before = candidates
         globalResolution = resolution
-        guard shouldReroll, forced == nil else { return }
+        guard shouldReroll, forced == nil, candidates != before else { return }
         gameHoursSinceRoll = 0
         reroll(startTransition: true)
     }
@@ -213,10 +212,14 @@ nonisolated public final class WeatherSystem {
 
     /// The weathers the current regions and climate may pick, for `Weather.FindWeather`.
     public func candidateWeathers() -> [FormID] {
+        candidates.map(\.weather)
+    }
+
+    private var candidates: [WeightedWeather] {
         WeatherSelection.candidates(
             worldspace: worldspaceFormID, regionIDs: currentRegions, store: store,
             globals: globalResolution
-        ).map(\.weather)
+        )
     }
 
     /// Advances the fade and the reroll timer by `elapsedGameHours`, then resolves the
@@ -317,14 +320,8 @@ nonisolated public final class WeatherSystem {
     }
 
     func pickAutomatic() -> FormID? {
-        let pool = WeatherSelection.candidates(
-            worldspace: worldspaceFormID,
-            regionIDs: currentRegions,
-            store: store,
-            globals: globalResolution
-        )
         let seed = (UInt64(worldspaceFormID ?? 0) << 32) ^ epoch &* 0x2545_F491_4F6C_DD1D
-        return WeatherSelection.pick(from: pool, seed: seed)
+        return WeatherSelection.pick(from: candidates, seed: seed)
     }
 
     private func recomputeResolved(hour: Float) {
