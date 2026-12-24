@@ -8,17 +8,24 @@ nonisolated public struct PlayerSettingsCatalog: Sendable {
     public let definitions: [PlayerSettingDefinition]
     /// The install's `[AudioMenu]` slots, which give the category rows their start.
     public let audioMenuSlots: AudioMenuSlots
+    /// `fMaxSubtitleDistance:Interface`, in units.
+    public let maximumSubtitleDistance: Float
     /// The sound categories behind the category rows, in menu order.
     public let audioCategories: [AudioMenuCategory]
     private let index: [PlayerSettingID: Int]
 
+    /// The game's default for `fMaxSubtitleDistance`.
+    public static let vanillaSubtitleDistance: Float = 1250
+
     public init(
         definitions: [PlayerSettingDefinition], audioCategories: [AudioMenuCategory],
-        audioMenuSlots: AudioMenuSlots = AudioMenuSlots()
+        audioMenuSlots: AudioMenuSlots = AudioMenuSlots(),
+        maximumSubtitleDistance: Float = Self.vanillaSubtitleDistance
     ) {
         self.definitions = definitions
         self.audioCategories = audioCategories
         self.audioMenuSlots = audioMenuSlots
+        self.maximumSubtitleDistance = maximumSubtitleDistance
         var index: [PlayerSettingID: Int] = [:]
         for (position, definition) in definitions.enumerated() where index[definition.id] == nil {
             index[definition.id] = position
@@ -47,7 +54,8 @@ nonisolated public struct PlayerSettingsCatalog: Sendable {
             definitions: Array(others[..<master]) + categories.map(Self.categoryRow)
                 + Array(others[master...]),
             audioCategories: categories,
-            audioMenuSlots: audioMenuSlots
+            audioMenuSlots: audioMenuSlots,
+            maximumSubtitleDistance: maximumSubtitleDistance
         )
     }
 
@@ -255,8 +263,8 @@ nonisolated extension PlayerSettingID {
     public static let impactEffects = Self("rendering.impactEffects")
     /// A hit on the player splashes blood on the screen.
     public static let screenBlood = Self("rendering.screenBlood")
-    /// Effects marked Gory Visuals show their hit shader and art, as the game's
-    /// `bDisableAllGore` off.
+    /// Hits show blood, a kill can cut a head off, and effects marked Gory Visuals show their
+    /// hit shader and art, as the game's `bDisableAllGore` off.
     public static let gore = Self("rendering.gore")
     /// The screen pulses while the player's health is low, as the game's `bLowHealthIModEnabled`.
     public static let lowHealthPulse = Self("rendering.lowHealthPulse")

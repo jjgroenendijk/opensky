@@ -1,15 +1,17 @@
 // The game's own INI values become the catalog defaults, so a stored OpenSky value
 // sits over what the player set in the game. OpenSky never writes the INI files.
-// The keys were read from the install's Skyrim/SkyrimPrefs.ini.
+// Most keys were read from the install's Skyrim/SkyrimPrefs.ini.
 
 public import Foundation
 
 nonisolated extension PlayerSettingsCatalog {
-    /// `SkyrimPrefs.ini` in the install's `Skyrim` folder; the game's
-    /// Documents copy is not read, because OpenSky has no Documents folder of its own.
+    /// `SkyrimPrefs.ini` in the install's `Skyrim` folder, then `Skyrim.ini` and
+    /// `SkyrimCustom.ini`, which win over it. The game's Documents copies are not read,
+    /// because OpenSky has no Documents folder of its own.
     public static func iniCandidates(installURL: URL) -> [(name: String, url: URL)] {
         let profile = installURL.appending(path: "Skyrim", directoryHint: .isDirectory)
         return [("Skyrim/SkyrimPrefs.ini", profile.appending(path: "SkyrimPrefs.ini"))]
+            + LocalizationLanguageSettings.iniCandidates(installURL: installURL)
     }
 
     /// `fMouseHeadingSensitivity` at the slider's middle. OpenSky's mapping: the
@@ -26,6 +28,12 @@ nonisolated extension PlayerSettingsCatalog {
             {
                 overrides[entry.id] = value == 0 ? 0 : 1
             }
+        }
+        if
+            let raw = ini.string(section: "General", key: "bDisableAllGore")?.value,
+            let value = Int(raw)
+        {
+            overrides[.gore] = value == 0 ? 1 : 0
         }
         if let opacity = ini.float(section: "MAIN", key: "fHUDOpacity")?.value {
             overrides[.hudOpacity] = Double(opacity)
@@ -49,16 +57,22 @@ nonisolated extension PlayerSettingsCatalog {
         for option in GraphicsOptions.all {
             overrides[option.id] = GraphicsOptions.value(option, in: ini)
         }
-        return PlayerSettingsCatalog(definitions: definitions.map { definition in
-            guard
-                let raw = overrides[definition.id],
-                let value = definition.clamp(raw)
-            else { return definition }
-            return PlayerSettingDefinition(
-                id: definition.id, group: definition.group, kind: definition.kind,
-                title: definition.title, defaultValue: value, isApplied: definition.isApplied
-            )
-        }, audioCategories: audioCategories, audioMenuSlots: AudioMenuSlots(ini: ini))
+        let subtitleDistance = ini.float(section: "Interface", key: "fMaxSubtitleDistance")?.value
+        return PlayerSettingsCatalog(
+            definitions: definitions.map { definition in
+                guard
+                    let raw = overrides[definition.id],
+                    let value = definition.clamp(raw)
+                else { return definition }
+                return PlayerSettingDefinition(
+                    id: definition.id, group: definition.group, kind: definition.kind,
+                    title: definition.title, defaultValue: value, isApplied: definition.isApplied
+                )
+            },
+            audioCategories: audioCategories,
+            audioMenuSlots: AudioMenuSlots(ini: ini),
+            maximumSubtitleDistance: subtitleDistance ?? maximumSubtitleDistance
+        )
     }
 
     private struct INIKey {

@@ -179,7 +179,8 @@ public final class PlayerSettingsCoordinator {
             floatingMarkers: store.bool(.floatingMarkers),
             opacity: Float(store.value(.hudOpacity)),
             subtitles: SubtitleSettings(
-                dialogue: store.bool(.dialogueSubtitles), general: store.bool(.generalSubtitles)
+                dialogue: store.bool(.dialogueSubtitles), general: store.bool(.generalSubtitles),
+                maximumDistance: store.catalog.maximumSubtitleDistance
             )
         )
     }

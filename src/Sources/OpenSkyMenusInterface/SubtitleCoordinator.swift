@@ -1,4 +1,5 @@
 import Foundation
+public import OpenSkyGameData
 
 nonisolated public enum SubtitleKind: Sendable {
     /// A line in a conversation the player is in.
@@ -9,8 +10,6 @@ nonisolated public enum SubtitleKind: Sendable {
 
 /// How far the speaker of a line stands, and whether its `INFO` forces a subtitle.
 nonisolated public struct SubtitlePlacement: Equatable, Sendable {
-    /// `fMaxSubtitleDistance:Interface`. The INI can change it; OpenSky reads no `Skyrim.ini`.
-    static let maximumDistance: Float = 1250
     /// A line with no known distance, such as one in the player's own conversation.
     public static let near = Self(distance: nil, forced: false)
 
@@ -22,9 +21,9 @@ nonisolated public struct SubtitlePlacement: Equatable, Sendable {
         self.forced = forced
     }
 
-    /// A line beyond the distance shows no subtitle unless it is forced.
-    public var isShown: Bool {
-        forced || (distance ?? 0) <= Self.maximumDistance
+    /// A line beyond `maximumDistance` shows no subtitle unless it is forced.
+    public func isShown(within maximumDistance: Float) -> Bool {
+        forced || (distance ?? 0) <= maximumDistance
     }
 
     /// Forced lines come first; after that, the nearer speaker.
@@ -39,10 +38,16 @@ nonisolated public struct SubtitlePlacement: Equatable, Sendable {
 nonisolated public struct SubtitleSettings: Equatable, Sendable {
     public var dialogue: Bool
     public var general: Bool
+    /// `fMaxSubtitleDistance:Interface`, in units.
+    public var maximumDistance: Float
 
-    public init(dialogue: Bool, general: Bool) {
+    public init(
+        dialogue: Bool, general: Bool,
+        maximumDistance: Float = PlayerSettingsCatalog.vanillaSubtitleDistance
+    ) {
         self.dialogue = dialogue
         self.general = general
+        self.maximumDistance = maximumDistance
     }
 
     public func shows(_ kind: SubtitleKind) -> Bool {
