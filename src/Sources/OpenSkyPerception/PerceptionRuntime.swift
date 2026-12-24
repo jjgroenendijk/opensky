@@ -54,6 +54,7 @@ public final class PerceptionRuntime {
     /// Whole fixed steps run since construction.
     private(set) var stepCount = 0
     var records = DetectionRecords()
+    public internal(set) var sneakEye = SneakEye()
 
     private(set) weak var world: (any PerceptionWorld)?
     private var accumulator: Double = 0
@@ -170,6 +171,7 @@ public final class PerceptionRuntime {
         askedObservers = []
         revealedUntil = [:]
         records = DetectionRecords()
+        sneakEye = SneakEye()
         droppedPairCount = 0
         lineOfSightQueryCount = 0
         stepCount = 0

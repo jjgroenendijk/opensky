@@ -21,9 +21,7 @@ struct DetectionFormulaTests {
         // Every OpenSky constant says so in its own source string, which is the
         // whole point of keeping the two kinds of number apart.
         let ours = settings.report.filter { $0.setting.source == "OpenSky constant" }
-        #expect(ours.map(\.editorID) == [
-            "viewConeHalfAngleDegrees", "skillUseRange"
-        ])
+        #expect(ours.map(\.editorID) == ["viewConeHalfAngleDegrees"])
         #expect(settings.silentActionSound.value == 10)
         // The synthetic set labels the load-order half as synthetic rather than
         // claiming it came from a plugin nothing loaded.

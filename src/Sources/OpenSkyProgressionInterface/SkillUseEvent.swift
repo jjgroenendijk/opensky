@@ -40,8 +40,8 @@ nonisolated public enum SkillUseAction: Equatable, Sendable {
     /// A sneak attack that landed, credited to Sneak. The amount is the
     /// `fSneakAttackSkillUsageMelee` setting, or a twelfth of it at range.
     case sneakAttack
-    /// Time spent crouched and hidden near an observer, credited to Sneak. The
-    /// amount is `fSkillUsageSneakPerSecond` times the seconds.
+    /// Time spent sneaking unseen, credited to Sneak: `fSkillUsageSneakPerSecond` times the
+    /// seconds, and the uses for becoming hidden in combat.
     case hidden
     /// An item bought or sold, credited to Speech. The amount is one copy's value.
     case barter

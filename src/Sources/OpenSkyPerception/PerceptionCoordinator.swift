@@ -108,16 +108,15 @@ public final class PerceptionCoordinator {
         }
     }
 
-    /// - Returns: the Sneak skill uses earned by hiding during the steps run.
+    /// - Returns: the Sneak skill uses the player earned in this frame.
     public func advance(by delta: Float) -> [PerceptionCommand] {
         guard let runtime else { return [] }
         bandedRoster.waited += delta.isFinite ? max(delta, 0) : 0
         let steps = runtime.advance(by: delta)
-        guard steps > 0 else { return [] }
-        let seconds = Float(steps) * PerceptionRuntime.fixedStepSeconds
-        return runtime.hiddenSneakers().map { target in
-            .reportSneakSkillUse(runtime.settings.skillUsePerSecond.value * seconds, by: target)
-        }
+        let uses = runtime.advanceSneakEye(
+            seconds: Float(steps) * PerceptionRuntime.fixedStepSeconds
+        )
+        return uses > 0 ? [.reportSneakSkillUse(uses, by: .player)] : []
     }
 
     /// Every tracked pair plus every roster member's position, for condition

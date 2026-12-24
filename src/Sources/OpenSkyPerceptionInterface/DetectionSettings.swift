@@ -95,9 +95,6 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
     public var normalActionSound: MovementSetting
     public var loudActionSound: MovementSetting
     public var veryLoudActionSound: MovementSetting
-    /// How near an observer must be for hiding to train Sneak. UESP: "within
-    /// ~45 feet", about 960 units.
-    public var skillUseRange: MovementSetting
 
     /// Values for synthetic scenes and tests: the numbers the install carries
     /// plus OpenSky's own, stated explicitly so a test never depends on an
@@ -201,8 +198,7 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
             viewConeHalfAngleDegrees: ours(95),
             normalActionSound: engineDefault("iSoundLevelNormal", 50),
             loudActionSound: engineDefault("iSoundLevelLoud", 100),
-            veryLoudActionSound: engineDefault("iSoundLevelVeryLoud", 200),
-            skillUseRange: ours(960)
+            veryLoudActionSound: engineDefault("iSoundLevelVeryLoud", 200)
         )
     }
 }

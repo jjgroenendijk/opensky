@@ -44,8 +44,7 @@ nonisolated extension DetectionSettings {
             ("fSneakEquippedWeightBase", equippedWeightBase),
             ("fSneakEquippedWeightMult", equippedWeightMult),
             ("fJogInterpolationBetweenWalkAndRun", jogInterpolation),
-            ("viewConeHalfAngleDegrees", viewConeHalfAngleDegrees),
-            ("skillUseRange", skillUseRange)
+            ("viewConeHalfAngleDegrees", viewConeHalfAngleDegrees)
         ]
     }
 }
