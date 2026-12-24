@@ -147,5 +147,8 @@ sequence on `StopEffect`. The third has no graph:
 - A move through a door between two exteriors, or a move by a script, does not itself stop the
   effect.
 - The load of a save removes all running art at once, without `StopEffect`. A save holds the
-  running and the old effect with the state of their animation. The load builds them again and
-  plays on from that state.
+  running and the old effect: the art object, the target, the age, and the state of the animation.
+  The load builds them again, but its first sky update treats the weather as set directly. So it
+  stops the restored effects in this way, and starts a new effect of the current weather at age 0.
+  An art that had played to its end before the save plays again. When the weather names no effect
+  now, the restored one stops and no new one starts.

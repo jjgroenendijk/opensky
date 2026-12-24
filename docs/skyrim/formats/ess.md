@@ -124,8 +124,49 @@ Each entry is a `uint32` type, a `uint32` length, and that many bytes.
 | 1 | Player Location | `uint32` next object id, `refID` worldspace, `int32` cell x, `int32` cell y, `refID` worldspace or cell, vector position |
 | 3 | Global Variables | `vsval` count, then `refID` global and `float32` value |
 | 4 | Created Objects | Four lists in order: weapon enchantments, armor enchantments, potions, poisons. Each is a `vsval` count of entries: `refID` form, `uint32` times used, `vsval` count of effects. An effect is `refID` effect, `float32` magnitude, `uint32` duration, `uint32` area, `float32` price |
-| 6 | Weather | The first six `refID`s (climate, weather, previous weather, two unnamed, region weather) and three `float32`s (hour, start, transition). The rest is undocumented |
+| 6 | Weather | [Weather table](#weather-table) |
 | 1001 | Papyrus | [ESS Papyrus](ess-papyrus.md) |
+
+### Weather table
+
+The block has 63 fixed bytes, then the weather's effects. No save or form version changes it.
+
+| Offset | Type | Meaning |
+| --- | --- | --- |
+| 0 | 6 `refID` | Climate, weather, previous weather, chosen weather, override weather, region (`REGN`) |
+| 18 | 3 `float32` | Game hour, the hour the weather started, transition progress 0 to 1 |
+| 30 | `uint32` | Sky state bits |
+| 34 | `float32` | The progress at which a script asked for a faster transition, else 0 |
+| 38 | 4 `float32` | Unknown; 0 in every save read |
+| 54 | `float32` | The fog power in use |
+| 58 | `uint32` | Sky mode: 0 none, 1 no sky, 2 sky dome, 3 full sky |
+| 62 | `uint8` | 0x01 a running effect follows, 0x02 an old effect follows it |
+
+The chosen weather is the one that the climate or region picked, or that a script set without the
+override. The previous weather is null outside a transition. In the state bits, 0x02 is a weather
+set directly, 0x08 the faster transition, 0x10 a next change without a transition, 0x20 a due
+update of the moon phase, 0x100 a new sky mode, 0x200000 a new choice of weather, and 0x400000 a
+running transition.
+
+An effect has this layout:
+
+| Type | Meaning |
+| --- | --- |
+| `float32` | Length of life in seconds; the largest float for a weather's effect, which has no end |
+| `float32` | Age in seconds |
+| `uint8` | A start flag, 0 in every save read |
+| `uint32` | The number of the effect; not a form |
+| `uint8` | 1 when its time is over |
+| `refID` | The target: the player |
+| `uint8` | 0 for a weather's effect |
+| `refID` | The art object (`ARTO`) that plays |
+| `vsval`, then that many bytes | The state of the art's animation |
+| `uint32` | 0x01 attached, 0x02 first person, 0x04 `StopEffect` was sent, 0x08 `EndAnim` was seen |
+
+On a load, a form that is missing or of another type becomes empty. With no weather, the next sky
+update picks one. The game works the progress out again from the start hour; with no previous
+weather it is 1. A faster transition goes on. What happens to the effects is on the page about
+[weather events](../sky/weather-events.md#when-the-weather-lets-go).
 
 ### Story manager tables
 

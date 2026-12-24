@@ -26,7 +26,8 @@ when it declares the event. A text key that a sequence passes counts as an event
 when the graph does not declare it. While the graph still loads, the stop waits for it.
 
 The load of a save removes the art when the new world is in place. The art of the loaded weather
-then starts from its beginning.
+then starts from its beginning, also when it had ended before the save. OpenSky does not build the
+saved effect first, because the game stops it in its first update.
 
 With no transition the old art stops and the new art starts in the same frame, because `p` is
 already 1. When a new transition starts while an older old effect still runs, that one is

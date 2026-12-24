@@ -35,6 +35,7 @@ header's file time and save number come from the clock and the folder.
 | Place and facing | Player location table, and a move of the player's reference `0x14` |
 | Inventories and worn items | Each reference's inventory change: the count minus the plugin's baseline, worn items marked with extra data type 22 |
 | Globals and the clock | Global variable table. The clock writes `GameDaysPassed` and the calendar globals |
+| Weather, its transition, and its region | Weather table, without the visual effects and with a null climate |
 | Disabled and deleted references | Form flags `0x800` and `0x20` over the plugin's own record flags |
 | Moved references | A move to the reference's own cell or worldspace, and its scale |
 | Created references | A created form with the base and the place in its initial data |
@@ -61,7 +62,6 @@ table: zero counts, null ref ids, and empty lists.
 | Story Event Manager, Ingredient Shared, Menu Controls, Menu Topic Manager | No data |
 | Quest Static Data | Empty lists, and the last byte 1, which UESP says is always 1 |
 | Temp Effects, Anim Objects, Timer | No effects, animations, or timers |
-| Weather | Null climate and weather, the clock's hour, transition 1 |
 | Unknown 104 and Synchronized Animations (1004) | No bytes: UESP gives no layout |
 
 The game then rebuilds the parts it keeps for a running world, such as actor processes,

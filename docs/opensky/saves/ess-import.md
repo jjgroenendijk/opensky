@@ -76,6 +76,7 @@ counted as dropped, never fatal. Light plugins map the same way.
 | Player spells and factions, from the player's `NPC_` change | The spellbook and faction ranks |
 | Global variables | Global values, with the type the current `GLOB` declares |
 | `GameDaysPassed`, else the calendar globals | The game clock |
+| Weather table | The weather, its transition, a script's override, and the region. The visual effects start again |
 | Reference form flags | Enabled or disabled, and deleted |
 | Life state of an actor with no AI process: dying, dead, or recycle | Dead |
 | Health, magicka, and stamina damage of a living actor with no AI process | Damage taken off the maximums the actor value runtime derives, the first time it reads the actor |
