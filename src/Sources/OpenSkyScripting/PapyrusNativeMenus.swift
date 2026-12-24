@@ -71,16 +71,15 @@ extension PapyrusNativeFunctions.MenusNatives {
             menus.showTrainingMenu(trainer: trainer)
             return .returned(.none)
         })
-        // OpenSky returns at once with 0 favor points: the favor rule has no source yet.
         withReference("Actor", "ShowGiftMenu", into: &registry) { call, world, menus, key in
             let filter = objectArgument(call, at: 1).flatMap(world.referenceKey(for:))
                 .flatMap(world.formListEntries(of:))
-            menus.showGiftMenu(
+            let token = menus.showGiftMenu(
                 actor: key, giving: boolean(call, at: 0, default: true),
                 filter: filter,
                 showsStolenItems: boolean(call, at: 2, default: false)
             )
-            return .returned(.integer(0))
+            return token.map { .suspended(.external($0)) } ?? .returned(.integer(0))
         }
     }
 

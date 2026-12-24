@@ -165,8 +165,12 @@ extension MenuScreensWorldAdapter {
         giftLists.giftCategories(actor: actor, request: request)
     }
 
-    public func give(_ item: FormID, actor: ReferenceKey, giving: Bool) -> String {
-        giftLists.give(item, actor: actor, giving: giving)
+    public func give(_ row: ItemListRow, actor: ReferenceKey, giving: Bool) -> GiftMove {
+        giftLists.give(row, actor: actor, giving: giving)
+    }
+
+    public func answerGiftMenu(token: UInt64, total: Int32) {
+        giftLists.answerGiftMenu(token: token, total: total)
     }
 
     public func giftRefusal(_ item: FormID, actor: ReferenceKey, giving: Bool) -> String? {

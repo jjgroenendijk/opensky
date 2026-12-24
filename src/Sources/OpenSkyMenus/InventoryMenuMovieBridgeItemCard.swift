@@ -1,7 +1,7 @@
 // The item card half of the inventory movie: `ItemCard_mc.itemInfo`, filled through the
 // `UpdateItemCardInfo` callback the menu registers with `GameDelegate`. The field names
 // and the `ICT_` numbers were read from the installed movie's `InventoryDefines`.
-// See docs/skyrim/ui/inventory-menu.md#item-card.
+// See docs/skyrim/ui/item-card.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -34,8 +34,16 @@ nonisolated extension InventoryMenuMovieBridge {
             "type": .integer(cardType(of: card.layout)),
             "name": .string(card.name),
             "value": .integer(Int(card.value)),
-            "weight": .number(Double(card.weight))
+            "weight": .number(Double(card.weight)),
+            "stolen": .boolean(card.isStolen)
         ]
+        if let count = card.count {
+            info["count"] = .integer(Int(count))
+        }
+        if let potionType = card.potionType {
+            info["potionType"] = .integer(potionType)
+            info["spellCost"] = .integer(Int(card.value))
+        }
         if let damage = card.damage {
             info["damage"] = .integer(damage)
         }
@@ -44,6 +52,12 @@ nonisolated extension InventoryMenuMovieBridge {
         }
         if let skill = card.skillText {
             info["skillText"] = .string(skill)
+        }
+        if let warmth = card.warmth {
+            info["warmth"] = .integer(warmth)
+        }
+        if let change = card.warmthChange {
+            info["warmthChange"] = .integer(change)
         }
         switch card.layout {
         case .ingredient:
@@ -73,6 +87,8 @@ nonisolated extension InventoryMenuMovieBridge {
         lookup: (FormID) -> InventoryItemCard?
     ) -> InventoryItemCard? {
         guard let entry, var card = lookup(entry.item) else { return nil }
+        card.count = entry.count
+        card.isStolen = entry.stolenCount > 0
         if entry.copy != nil {
             card.name = entry.name
             card.value = entry.value

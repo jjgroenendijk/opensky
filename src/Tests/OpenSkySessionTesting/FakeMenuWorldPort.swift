@@ -66,6 +66,7 @@ nonisolated public final class FakeMenuWorldPort: MenuWorldPort {
     public var openInventoryCalls: [ReferenceKey] = []
     public var showTrainingMenuCalls: [ReferenceKey] = []
     public var showGiftMenuCalls: [ShowGiftMenuCall] = []
+    public var showGiftMenuResult: UInt64?
 
     public init() {}
 }
@@ -266,12 +267,13 @@ nonisolated extension FakeMenuWorldPort {
 
     public func showGiftMenu(
         actor: ReferenceKey, giving: Bool, filter: [ReferenceKey?]?, showsStolenItems: Bool
-    ) {
+    ) -> UInt64? {
         showGiftMenuCalls.append(ShowGiftMenuCall(
             actor: actor,
             giving: giving,
             filter: filter,
             showsStolenItems: showsStolenItems
         ))
+        return showGiftMenuResult
     }
 }

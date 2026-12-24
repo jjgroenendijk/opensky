@@ -1,4 +1,4 @@
-// The inventory's Charge button texts. See docs/skyrim/ui/inventory-menu.md#recharging.
+// The inventory's Charge button texts. See docs/skyrim/ui/item-card.md#recharging.
 
 public import OpenSkyGameData
 

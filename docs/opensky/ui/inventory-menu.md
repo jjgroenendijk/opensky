@@ -107,9 +107,10 @@ so every copy of the alias reference's base is a quest item while the alias hold
 
 ## Quantity
 
-Without a movie, the engine shows its own prompt with the same start and limits. Left and right
-change the count by 1, and down and up by 10, which is OpenSky's own step. Accept or R drops that
-many, and cancel drops none. A movie that ignores `DropItem` also falls back to this prompt.
+OpenSky's own prompt is permanent, because the game always has its movie and names no other
+prompt. Without a movie, the engine shows its own prompt with the same start and limits. Left and
+right change the count by 1, and down and up by 10, which is OpenSky's own step. Accept or R drops
+that many, and cancel drops none. A movie that ignores `DropItem` also falls back to this prompt.
 
 ## Favourites and hotkeys
 
@@ -118,8 +119,7 @@ A favourite is saved per player in the `FAVS` chunk
 
 ## Item card
 
-OpenSky sends the card after each change it writes to the lists. A scroll uses the potion page, The
-movie shows the same card; OpenSky sends the card after each change it writes to the lists.
+OpenSky sends the card to the movie after each change it writes to the lists.
 
 ### Recharging
 
@@ -134,16 +134,21 @@ only weapons and staves offer it. Where the game puts the title is not confirmed
 
 ## Item preview
 
-The selected row's model turns beside the list. With a movie, the movie decides when it shows: the
-last `UpdateItem3D` call shows it or hides it. Without a movie, the selected row always shows.
+The selected row's model stands beside the list. The cursor goes to the movie, which reports with
+`StartMouseRotation` and `StopMouseRotation` while the button is held on the item. OpenSky then
+turns the model with the mouse: a sideways move turns it, and a move up or down tilts it. The look
+sensitivity setting scales both, and its middle is the game's 0.0125. The invert option flips the
+tilt only. The right stick of a gamepad turns the model without a button. With a movie, the movie
+decides when it shows: the last `UpdateItem3D` call shows it or hides it. Without a movie, the
+selected row always shows.
 
 The model path is the record's `MODL`, or the male world model for armour. It is drawn unlit with
 its diffuse texture, in front of the world, through the menu scene that the [crafting
-menu](crafting-menu.md#crafting-menu) uses. It draws into a thin slice of depth near the camera, so
-the world cannot cover it. The model turns at 0.6 radians a second; the game's rate is not measured.
-A model with a `BSInvMarker` is first turned by the marker's angles, and its fit size is multiplied
-by the marker's zoom ([NIF extra data](../rendering/nif-extra-data.md#inventory-marker)). A model
-that fails to load logs its reason and draws nothing.
+menu](crafting-menu.md#crafting-menu) uses. It draws into a thin slice of depth near the camera,
+so the world cannot cover it. A model with a `BSInvMarker` is first turned by the marker's angles,
+and its fit size is multiplied by the marker's zoom ([NIF extra
+data](../rendering/nif-extra-data.md#inventory-marker)). A model that fails to load logs its
+reason and draws nothing.
 
 ## Gift menu
 
@@ -154,7 +159,10 @@ the [CK wiki](https://ck.uesp.net/wiki/ShowGiftMenu_-_Actor):
 | --- | --- | --- |
 | `apFilterList` | `None` | Shows only an item that is in the list, or that has a keyword in the list |
 | `abShowStolenItems` | `false` | Hides stolen copies unless it is true |
-| `abUseFavorPoints` | `true` | Ignored. No source says how many favour points an item is worth |
+| `abUseFavorPoints` | `true` | Ignored, as in the game |
+
+The script waits until the menu closes, and then gets the gold value of all moved items. The menu
+moves one item for each pick.
 
 The container and barter menus reuse this row list and list code, one pane per side
 ([barter](../items/barter.md)).

@@ -128,6 +128,8 @@ nonisolated extension InventoryMenuMovieBridge {
         case "ItemDrop": return .drop(count: max(1, number))
         case "QuantitySliderOpen": return .quantitySlider(open: flag)
         case "UpdateItem3D": return .item3D(visible: flag)
+        case "StartMouseRotation": return .itemHeld(true)
+        case "StopMouseRotation": return .itemHeld(false)
         case "ShowSoulGemList": return .showSoulGems
         case "ItemCardListCallback": return .chooseCardListEntry(index: number)
         default: return .close

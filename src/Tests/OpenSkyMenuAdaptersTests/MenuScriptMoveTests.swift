@@ -8,6 +8,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMenuAdapters
+import OpenSkyMenusInterface
 import OpenSkyRenderCore
 import OpenSkySaveInterface
 import OpenSkyScriptingInterface
@@ -58,6 +59,22 @@ struct MenuScriptMoveTests {
 
     private var moves: [(place: SavePlayerPlace, isShort: Bool)] {
         host.fakeAgentWorld.moveJobCalls
+    }
+
+    /// The script waits on the gift menu's token.
+    @Test func aScriptOpensTheGiftMenu() throws {
+        let actor = ReferenceKey.generated(31)
+        let item = ReferenceKey.generated(30)
+        let gift = try #require(host.fakeMenuScreens.gift as? FakeGiftMenuPort)
+        gift.openForScriptResult = 7
+        #expect(menus.showGiftMenu(
+            actor: actor, giving: true, filter: [item, nil], showsStolenItems: true
+        ) == 7)
+        let call = try #require(gift.openForScriptCalls.first)
+        #expect(call.actor == actor)
+        #expect(call.request == GiftMenuRequest(
+            giving: true, filter: [item], showsStolenItems: true
+        ))
     }
 
     @Test func theMoveRunsInTheNextFrameWithTheOffsetAndTheHeading() throws {

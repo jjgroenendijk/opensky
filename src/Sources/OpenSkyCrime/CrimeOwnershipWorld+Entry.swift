@@ -63,7 +63,7 @@ extension CrimeOwnershipWorld {
     }
 
     /// The rank a script set with an actor of `base`, else the `RELA` record's, else 0.
-    private func playerRank(withBase base: ReferenceKey) -> Int8 {
+    func playerRank(withBase base: ReferenceKey) -> Int8 {
         let scripted = runtime?.relationships(of: .player).overrides
             .filter { actorBaseKey(of: $0.other) == base }.map(\.rank).max()
         return scripted ?? authoredPlayerRank(withBase: base) ?? 0

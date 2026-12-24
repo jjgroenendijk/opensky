@@ -1,5 +1,5 @@
 // What the inventory's Charge button offers for one weapon: its charge now, and each
-// filled soul gem with what it would add. See docs/skyrim/ui/inventory-menu.md#recharging.
+// filled soul gem with what it would add. See docs/skyrim/ui/item-card.md#recharging.
 
 nonisolated public struct RechargeOffer: Equatable, Sendable {
     nonisolated public struct Gem: Equatable, Sendable {

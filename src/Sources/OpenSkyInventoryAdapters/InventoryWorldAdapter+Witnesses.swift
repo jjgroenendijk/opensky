@@ -63,6 +63,10 @@ extension InventoryWorldAdapter {
         readouts.enchantmentLine(of: item, on: owner)
     }
 
+    public func warmthKeywords(of item: FormID) -> Set<String>? {
+        vendor.warmthKeywords(of: item)
+    }
+
     public var enchantmentCacheReadout: EnchantmentCacheReadout {
         readouts.enchantmentCacheReadout
     }

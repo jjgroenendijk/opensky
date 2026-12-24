@@ -28,11 +28,15 @@ public enum AlchemyFixture {
     /// Damage Health 10, with the Poison flag.
     public static let poison = FormID(0x0000_7100)
 
+    /// A scroll of Restore Health 5.
+    public static let scroll = FormID(0x0000_7200)
+
     public static func pluginBytes() -> Data {
         InventoryBaselineFixture.pluginBytes()
             + ESMFixture.topGroup("MGEF", contents: effectRecords())
             + ESMFixture.topGroup("INGR", contents: ingredientRecords())
             + ESMFixture.topGroup("ALCH", contents: poisonRecord())
+            + ESMFixture.topGroup("SCRL", contents: scrollRecord())
     }
 
     public static func file() throws -> ESMFile {
@@ -107,6 +111,16 @@ public enum AlchemyFixture {
             )
         }
         return ESMFixture.record("INGR", formID: id.rawValue, data: fields)
+    }
+
+    private static func scrollRecord() -> Data {
+        let fields = ESMFixture.field("EDID", ESMFixture.zstring("RestoreHealthScroll"))
+            + ESMFixture.field("FULL", ESMFixture.zstring("Scroll of Healing"))
+            + ESMFixture.field("DATA", InventoryFixture.valueWeightData(value: 50, weight: 0.5))
+            + InventoryFixture.effectFields(
+                effect: restoreHealth.rawValue, magnitude: 5, area: 0, duration: 0
+            )
+        return ESMFixture.record("SCRL", formID: scroll.rawValue, data: fields)
     }
 
     private static func poisonRecord() -> Data {

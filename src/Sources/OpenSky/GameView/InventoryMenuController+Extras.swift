@@ -1,5 +1,5 @@
-// The inventory menu's favourites, hotkeys, quantity slider, item card, and turning
-// preview. R drops and Space marks a favourite, because the menu has no F binding.
+// The inventory menu's favourites, hotkeys, quantity slider, item card, and 3D
+// item. R drops and Space marks a favourite, because the menu has no F binding.
 // See docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
@@ -120,8 +120,13 @@ extension InventoryMenuController {
 
     // MARK: - Preview
 
+    func lookStick(_ stick: SIMD2<Float>) {
+        guard isOpen else { return }
+        preview.tilt(stick: stick)
+    }
+
     /// Each frame while the menu is open: steps the movie, so its slides and fades
-    /// run, and turns the selected row's model.
+    /// run, and shows the selected row's model.
     func tick(now: Double) {
         guard isOpen else { return }
         movie.advance(now: now)
@@ -129,8 +134,15 @@ extension InventoryMenuController {
         // A live movie decides through `UpdateItem3D`; without one the row shows.
         let shown = movie.loadedRenderer == nil || movieShowsItem3D
         let path = InventoryPreviewReads.modelPath(of: model.selectedEntry, game: game)
-        preview.show(shown ? path : nil)
-        preview.tick(now: now)
+        preview.show(shown ? path : nil, isLight: model.selectedEntry?.family == .light)
+        preview.tick(
+            now: now, lookSetting: settings.value(.lookSensitivity),
+            invertsTilt: settings.bool(.invertLook)
+        )
+        let turns = preview.takeTurns()
+        if turns > 0 {
+            movie.publish { InventoryMenuMovieBridge.itemRotated(turns: turns, runtime: $0) }
+        }
         if previewSource == nil {
             previewSource = InventoryPreviewReads.source(game: game)
         }

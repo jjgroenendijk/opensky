@@ -7,4 +7,5 @@ public protocol InventoryMenuPort: AnyObject {
     var snapshot: InventoryMenuControlSnapshot { get }
     func useHotkey(_ slot: Int)
     func route(_ event: MenuInputEvent)
+    func route(_ event: MenuPointerEvent)
 }

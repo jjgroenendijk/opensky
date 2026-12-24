@@ -32,6 +32,13 @@ nonisolated extension InventoryMenuMovieBridge {
         ItemCardSubMenuBridge.listsState(runtime: runtime) == ItemCardSubMenuBridge.twoPanelsState
     }
 
+    /// Tells the movie of `turns` turns of the 3D item. It then moves its zoom hint on.
+    public static func itemRotated(turns: Int, runtime: SWFMovieRuntime) {
+        for _ in 0 ..< turns {
+            runtime.callMovie("ItemRotating")
+        }
+    }
+
     /// Sends one arrow key to the movie, which owns the focus: up and down move the
     /// focused list, right opens the item panel, and left closes it. The model then
     /// takes the category and row the movie selected. False when the movie declined it.
@@ -48,7 +55,10 @@ nonisolated extension InventoryMenuMovieBridge {
 
     /// A new category refilters the rows, so the movie's row index belongs to the
     /// old rows and is not taken.
-    static func adoptSelection(into model: inout InventoryMenuModel, runtime: SWFMovieRuntime) {
+    /// The cursor selects rows too, so a menu reads the selection back after a pointer event.
+    public static func adoptSelection(
+        into model: inout InventoryMenuModel, runtime: SWFMovieRuntime
+    ) {
         if
             let category = selectedCategoryIndex(runtime: runtime),
             category != model.selectedCategoryIndex

@@ -375,6 +375,7 @@ extension GameSessionScopeBuild {
         }
         monitor.onMenuLookAxis = { [weak scope] stick in
             scope?.raceMenu.lookStick(stick)
+            scope?.inventoryMenu.lookStick(stick)
             scope?.mapMenu.steer(stick)
         }
         monitor.onMenuCursorAxis = { [weak scope] stick, aspectRatio in

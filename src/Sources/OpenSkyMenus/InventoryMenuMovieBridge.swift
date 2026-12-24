@@ -20,6 +20,8 @@ nonisolated public enum InventoryMenuAction: Equatable, Sendable {
     case quantitySlider(open: Bool)
     /// `UpdateItem3D`: show the selected row's 3D item, or hide it.
     case item3D(visible: Bool)
+    /// `StartMouseRotation` and `StopMouseRotation`: the button went down on the item, or up.
+    case itemHeld(Bool)
     /// The Charge button on an enchanted weapon below full charge.
     case showSoulGems
     /// A press on the card's list: the soul gem at this index.
@@ -78,7 +80,7 @@ nonisolated public enum InventoryMenuMovieBridge: Sendable {
     /// bring-up, so it is registered in `prepare` too, as a no-op until then.
     public static let actionHostFunctions = [
         "CloseMenu", "ItemSelect", "ItemDrop", "QuantitySliderOpen", "UpdateItem3D",
-        "ShowSoulGemList", "ItemCardListCallback"
+        "ShowSoulGemList", "ItemCardListCallback", "StartMouseRotation", "StopMouseRotation"
     ]
 
     /// Scaleform's UI-sound hook, reached as a plain `_global` function rather
@@ -184,8 +186,12 @@ nonisolated public enum InventoryMenuMovieBridge: Sendable {
                 InventoryEquipState(isEquipped: entry.isEquipped, hands: entry.hands).rawValue
             ),
             "favorite": .boolean(entry.isFavourite),
-            "enabled": .boolean(true)
+            "enabled": .boolean(true),
+            "bestInClass": .boolean(entry.isBestInClass)
         ]
+        if let isStealing = entry.isStealing {
+            fields["isStealing"] = .boolean(isStealing)
+        }
         // A field left out draws no brackets after the name.
         if entry.soul != .empty {
             fields["soulLVL"] = .string(souls.name(of: entry.soul))

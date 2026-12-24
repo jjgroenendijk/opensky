@@ -474,6 +474,8 @@ extension InventoryCoordinatorTests {
         var revealedTo: [ReferenceKey] = []
         var questItems: Set<FormID> = []
         var hidesQuestItems = false
+        /// The survival keywords of every item; nil outside survival mode.
+        var warmthKeywords: [FormID: Set<String>]?
         var teammates: Set<ReferenceKey> = []
         var deadActors: Set<ReferenceKey> = []
         var fighters: Set<ReferenceKey> = []
@@ -545,6 +547,10 @@ extension InventoryCoordinatorTests {
 
         func enchantmentLine(of _: FormID, on _: ReferenceKey) -> String? {
             nil
+        }
+
+        func warmthKeywords(of item: FormID) -> Set<String>? {
+            warmthKeywords.map { $0[item] ?? [] }
         }
 
         var enchantmentCacheReadout: EnchantmentCacheReadout {

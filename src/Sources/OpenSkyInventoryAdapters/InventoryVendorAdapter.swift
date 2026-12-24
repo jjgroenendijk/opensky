@@ -67,6 +67,19 @@ extension InventoryVendorAdapter {
         game.inventory.itemDefinitions?.definition(item)?.keywords
     }
 
+    public func warmthKeywords(of item: FormID) -> Set<String>? {
+        let survival = game.runtimeState.globalResolution()
+            .floatValue(editorID: "Survival_ModeToggle")
+        guard survival == 1 else { return nil }
+        guard
+            let store = game.worldRecords?.locationKeywords,
+            let id = store.resolvedID(item, fromPlugin: FormIDResolver.loadOrderSpaceName)
+        else { return [] }
+        return Set(ArmourWarmth.keywords.filter { name in
+            store.keyword(editorID: name).map { store.hasKeyword($0.id, on: id) == true } ?? false
+        })
+    }
+
     var unpausedSeconds: Double {
         game.storyWorld.sceneSeconds
     }

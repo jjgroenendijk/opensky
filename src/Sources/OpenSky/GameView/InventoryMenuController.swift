@@ -44,6 +44,8 @@ final class InventoryMenuController {
 
     unowned let game: any InventoryMenuHost
     let itemDetails: InventoryMenuItemDetails
+    /// Holds the look options, which also say how the mouse turns the item.
+    let settings: PlayerSettingsStore
     private(set) var isOpen = false
     var model = InventoryMenuModel.empty
     /// On by default, so play mode draws the menu. The HUD is suspended while
@@ -51,7 +53,7 @@ final class InventoryMenuController {
     private(set) var movieEnabled = true
     var lastActionText: String?
     let movie: MenuMovieSession
-    /// The turning item beside the list. Off leaves the world behind the menu bare.
+    /// The 3D item beside the list. Off leaves the world behind the menu bare.
     var previewEnabled = true
     var preview = InventoryItemPreview()
     var previewSource: InventoryItemPreviewSource?
@@ -63,8 +65,12 @@ final class InventoryMenuController {
     /// Set by a movie answer to `DropItem`, so a drop the movie ignored falls back.
     var movieAnsweredDrop = false
 
-    init(game: any InventoryMenuHost, itemDetails: InventoryMenuItemDetails) {
+    init(
+        game: any InventoryMenuHost, settings: PlayerSettingsStore,
+        itemDetails: InventoryMenuItemDetails
+    ) {
         self.game = game
+        self.settings = settings
         self.itemDetails = itemDetails
         movie = MenuMovieSession(
             movies: game.swfMovies, hud: game.hud, label: "inventory menu movie",
@@ -91,6 +97,7 @@ final class InventoryMenuController {
         model.quantity = nil
         movieQuantityOpen = false
         movieShowsItem3D = false
+        preview.isHeld = false
         game.menuMode.dismiss(Self.identifier)
         movie.stop()
         hidePreview()
@@ -120,6 +127,9 @@ final class InventoryMenuController {
             refreshed.select(model.selectedIndex)
         }
         refreshed.quantity = model.quantity
+        if let items = game.inventory.itemDefinitions {
+            refreshed.markBestInClass(BestInClass(items: items, stats: game.combat.shownGearStats))
+        }
         model = refreshed
         publishModel()
     }
@@ -164,6 +174,10 @@ final class InventoryMenuController {
     /// install-side movie.
     func route(_ event: MenuInputEvent) {
         guard isOpen else { return }
+        if case let .pointer(right, down) = event {
+            preview.drag(right: right, down: down, lookSetting: settings.value(.lookSensitivity))
+            return
+        }
         if movieQuantityOpen {
             routeMovieQuantity(event)
             return
@@ -184,6 +198,28 @@ final class InventoryMenuController {
         case .button:
             guard showsItems else { return }
             routeItemKey(event)
+        }
+    }
+
+    /// The cursor goes to the movie, whose rows select on hover and act on a press.
+    func route(_ event: MenuPointerEvent) {
+        guard isOpen else { return }
+        guard movie.isLoaded else {
+            if event.phase == .pressed {
+                route(.button(.accept))
+            }
+            return
+        }
+        movie.publish { TitleMenuMovieBridge.handle(event, runtime: $0) }
+        adoptMovieSelection()
+    }
+
+    private func adoptMovieSelection() {
+        guard isOpen, let runtime = movie.loadedRenderer?.swfRuntime else { return }
+        let before = (model.selectedCategoryIndex, model.selectedIndex)
+        InventoryMenuMovieBridge.adoptSelection(into: &model, runtime: runtime)
+        if before != (model.selectedCategoryIndex, model.selectedIndex) {
+            publishModel()
         }
     }
 
@@ -248,6 +284,7 @@ final class InventoryMenuController {
         case .close:
             close()
         case .equipSelected:
+            adoptMovieSelection()
             activateSelection()
         case let .drop(count):
             movieAnsweredDrop = true
@@ -258,48 +295,12 @@ final class InventoryMenuController {
             movieQuantityOpen = open
         case let .item3D(visible):
             movieShowsItem3D = visible
+        case let .itemHeld(held):
+            preview.isHeld = held
         case .showSoulGems:
             showSoulGems()
         case let .chooseCardListEntry(index):
             chooseSoulGem(index)
-        }
-    }
-
-    /// Activating an equipped row unequips it, as the vanilla menu does. A book opens;
-    /// the inventory closes first, because both draw on the one movie layer.
-    func activateSelection() {
-        let books = game.menuScreens.book
-        if let entry = model.selectedEntry, books.isBook(entry.item) {
-            close()
-            books.open(item: entry.item, takeOffer: nil, copy: entry.copy)
-            return
-        }
-        if let entry = model.selectedEntry, askBeforePoison(entry) {
-            return
-        }
-        perform { itemActions.use($0.item) }
-    }
-
-    /// A poison the weapon can take asks first; Yes puts it on.
-    private func askBeforePoison(_ entry: InventoryMenuEntry) -> Bool {
-        let item = entry.item
-        guard
-            let question = itemDetails.poisonQuestion(
-                item, refusal: itemActions.refusal(.consume, of: item)
-            )
-        else { return false }
-        itemDetails.ask(question) { [weak self] yes in
-            guard let self, yes, isOpen, model.selectedEntry?.item == item else { return }
-            perform { itemActions.use($0.item) }
-        }
-        lastActionText = question
-        return true
-    }
-
-    func dropSelection(count: Int32 = 1) {
-        perform { entry in
-            itemActions.refusal(.drop, of: entry.item)
-                ?? game.inventory.itemActions.dropPlayerItem(entry.item, count: count).text
         }
     }
 

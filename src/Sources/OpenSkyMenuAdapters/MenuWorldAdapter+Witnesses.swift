@@ -175,7 +175,7 @@ extension MenuWorldAdapter {
 
     public func showGiftMenu(
         actor: ReferenceKey, giving: Bool, filter: [ReferenceKey?]?, showsStolenItems: Bool
-    ) {
+    ) -> UInt64? {
         scriptMenus.showGiftMenu(
             actor: actor,
             giving: giving,

@@ -409,6 +409,10 @@ final class FakeAlchemyWorld: InventoryWorld {
         nil
     }
 
+    func warmthKeywords(of _: FormID) -> Set<String>? {
+        nil
+    }
+
     var enchantmentCacheReadout: EnchantmentCacheReadout {
         .empty
     }

@@ -33,12 +33,33 @@ extension InventoryCoordinator.ItemCards {
         )
         if definition.family == .armor {
             card.skillText = skillText(of: items.armor[item.rawValue]?.bodyTemplate?.armorType)
+            card.warmth = coordinator.world.warmthKeywords(of: item).map(ArmourWarmth.points)
+            card.warmthChange = card.warmth.map { warmthChange(of: item, points: $0) }
+        }
+        if let scroll = items.scrolls[item.rawValue], let effects = coordinator.magicEffects {
+            card.potionType = ScrollCard.potionType(actorValue: ScrollCard.mainActorValue(
+                of: scroll, effects: effects, plugin: coordinator.magicItemPlugin
+            ))
         }
         card.isQuestItem = coordinator.scriptItems.isQuestItem(item)
         if case let .inline(text)? = definition.description, !text.isEmpty {
             card.description = text
         }
         return card
+    }
+
+    /// A worn piece replaces itself, so its own change is 0.
+    private func warmthChange(of item: FormID, points: Int) -> Int {
+        guard let runtime = coordinator.runtime else { return points }
+        let armour = runtime.inventory.baselines.items.armor
+        let slots = { (piece: FormID) in armour[piece.rawValue]?.bodyTemplate?.slots ?? [] }
+        let worn = runtime.inventory.inventory(of: runtime.player).equipped.map { piece in
+            (
+                slots: slots(piece),
+                points: ArmourWarmth.points(coordinator.world.warmthKeywords(of: piece) ?? [])
+            )
+        }
+        return ArmourWarmth.change(points: points, slots: slots(item), worn: worn)
     }
 
     private func skillText(of type: ArmorType?) -> String {

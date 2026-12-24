@@ -1,5 +1,5 @@
-// The turning 3D item in the inventory menu: the selected row's ground model, drawn as
-// a menu scene in front of the world and turned about its up axis. The model is drawn
+// The 3D item in the inventory menu: the selected row's ground model, drawn as a menu
+// scene in front of the world. The player turns it with the mouse. The model is drawn
 // unlit, with its diffuse texture. See docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
@@ -11,10 +11,8 @@ public import OpenSkyRendering
 import OpenSkyRenderResources
 public import simd
 
-/// Which model the preview shows and how far it has turned. Pure, so tests drive it.
+/// Which model the preview shows and how the player has turned it. Pure, so tests drive it.
 nonisolated public struct InventoryItemPreview: Equatable, Sendable {
-    /// Radians per second. No source gives the game's rate; one turn takes about 10 s.
-    public static let turnRate: Float = 0.6
     public static let fovYRadians: Float = 40 * .pi / 180
     /// The depth share the item draws into, nearer than the first-person arms' 0.02.
     public static let depthSlice: Float = 0.005
@@ -25,25 +23,84 @@ nonisolated public struct InventoryItemPreview: Equatable, Sendable {
     static let centre = SIMD3<Float>(0.85, 0, 0)
 
     public private(set) var modelPath: String?
-    public private(set) var yaw: Float = 0
+    /// The turns since the model was shown, about axes fixed to the view.
+    public private(set) var turn = InventoryItemPreview.unturned
+    /// The button is held on the item; the movie starts and stops this.
+    public var isHeld = false
+    private var canTurn = true
     private var lastTick: Double?
+    /// Mouse counts down the screen since the last frame.
+    private var pendingTilt: Float = 0
+    private var stick = SIMD2<Float>.zero
+    private var turns = 0
+    static let unturned = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
 
     public init() {}
 
-    /// Shows `path`, a ground model under `meshes\`. A new model starts unturned.
-    public mutating func show(_ path: String?) {
+    /// Shows `path`, a ground model under `meshes\`. A new model starts unturned. A light
+    /// item, such as a torch, does not turn.
+    public mutating func show(_ path: String?, isLight: Bool = false) {
+        canTurn = !isLight
         let normalized = path.flatMap(Self.meshPath)
         guard normalized != modelPath else { return }
         modelPath = normalized
-        yaw = 0
-        lastTick = nil
+        turn = Self.unturned
+        pendingTilt = 0
     }
 
-    public mutating func tick(now: Double) {
-        defer { lastTick = now }
-        guard let lastTick, modelPath != nil else { return }
-        let step = Float(max(0, min(now - lastTick, 0.25))) * Self.turnRate
-        yaw = (yaw + step).truncatingRemainder(dividingBy: 2 * .pi)
+    /// A mouse move while the item is held, in counts to the right and down. The near side
+    /// follows. The tilt waits for `tick`, because it depends on the frame's time.
+    /// See docs/skyrim/ui/inventory-menu.md#turning.
+    public mutating func drag(right: Float, down: Float, lookSetting: Double) {
+        guard isHeld, canTurn, modelPath != nil else { return }
+        rotate(right * Self.sensitivity(lookSetting: lookSetting), about: SIMD3(0, 0, 1))
+        pendingTilt += down
+        turns += 1
+    }
+
+    /// How many turns the item made since the last call: one for each mouse move and stick
+    /// input. The movie hears of each.
+    public mutating func takeTurns() -> Int {
+        defer { turns = 0 }
+        return turns
+    }
+
+    /// The stick this frame; positive y is up. It turns the item without a held button.
+    public mutating func tilt(stick: SIMD2<Float>) {
+        self.stick = stick
+    }
+
+    /// Turns the item by the stick and the up and down moves of the frame that ends at `now`.
+    public mutating func tick(now: Double, lookSetting: Double, invertsTilt: Bool) {
+        let frame = Float(max(0, now - (lastTick ?? now)))
+        lastTick = now
+        turnByStick(frame: frame)
+        guard pendingTilt != 0 else { return }
+        let angle = pendingTilt * 50 * frame * Self.sensitivity(lookSetting: lookSetting) * 0.85
+        rotate(invertsTilt ? -angle : angle, about: SIMD3(1, 0, 0))
+        pendingTilt = 0
+    }
+
+    /// 3 radians a second at full stick, about the axis of the larger input only.
+    private mutating func turnByStick(frame: Float) {
+        defer { stick = .zero }
+        guard canTurn, modelPath != nil, stick != .zero else { return }
+        turns += 1
+        if abs(stick.x) >= abs(stick.y) {
+            rotate(stick.x * 3 * frame, about: SIMD3(0, 0, 1))
+        } else {
+            rotate(-stick.y * 3 * frame, about: SIMD3(1, 0, 0))
+        }
+    }
+
+    private mutating func rotate(_ angle: Float, about axis: SIMD3<Float>) {
+        turn = (simd_quatf(angle: angle, axis: axis) * turn).normalized
+    }
+
+    /// Radians a mouse count: the game's mouse sensitivity, 0.0125 in the middle of the
+    /// look sensitivity slider.
+    static func sensitivity(lookSetting: Double) -> Float {
+        Float(lookSetting * 2 * PlayerSettingsCatalog.mouseSensitivityAtMiddle)
     }
 
     /// An item record's MODL path is relative to `meshes\`.
@@ -58,10 +115,10 @@ nonisolated public struct InventoryItemPreview: Equatable, Sendable {
     }
 
     /// Turns the model by its `BSInvMarker`, centres and scales `bounds` (taken after
-    /// that turn) so it fits, times the marker's zoom, then turns it by `yaw`.
+    /// that turn) so it fits, times the marker's zoom, then turns it by `turn`.
     public static func placement(
         bounds: (min: SIMD3<Float>, max: SIMD3<Float>),
-        yaw: Float,
+        turn: simd_quatf,
         marker: NIFInventoryMarker? = nil
     ) -> float4x4 {
         let middle = (bounds.min + bounds.max) / 2
@@ -69,7 +126,7 @@ nonisolated public struct InventoryItemPreview: Equatable, Sendable {
         let zoom = marker.map { $0.zoom > 0 ? $0.zoom : 1 } ?? 1
         let scale = (reach > .ulpOfOne ? radius / reach : 1) * zoom
         return MatrixMath.translation(centre)
-            * float4x4(simd_quatf(angle: yaw, axis: SIMD3(0, 0, 1)))
+            * float4x4(turn)
             * MatrixMath.scale(uniform: scale)
             * MatrixMath.translation(-middle)
             * float4x4(marker?.orientation ?? simd_quatf(ix: 0, iy: 0, iz: 0, r: 1))
@@ -105,7 +162,7 @@ public final class InventoryItemPreviewSource {
             return nil
         }
         let placement = InventoryItemPreview.placement(
-            bounds: entry.bounds, yaw: preview.yaw, marker: entry.marker
+            bounds: entry.bounds, turn: preview.turn, marker: entry.marker
         )
         var scene = MenuScene(
             eye: InventoryItemPreview.eye, target: InventoryItemPreview.centre,
