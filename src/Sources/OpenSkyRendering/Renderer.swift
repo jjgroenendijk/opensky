@@ -104,7 +104,7 @@ public final class Renderer: NSObject {
     public var focusShadowCount = 0
     /// This frame's focus views, for the frame uniforms.
     var focusShadows = FocusShadowFrame()
-    /// Cube shadows from shadow-casting point lights (`RendererPointShadows.swift`).
+    /// Shadows from shadow-casting point lights (`RendererPointShadows.swift`).
     public var pointLightShadowsEnabled = true
     /// The point light face array, built on first use.
     var pointShadowMap: PointShadowResources?

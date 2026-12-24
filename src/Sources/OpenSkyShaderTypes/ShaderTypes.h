@@ -124,7 +124,7 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     /// A static's directional material: its diffuse map and the edge noise.
     TextureIndexProjectedDiffuse = 27,
     TextureIndexProjectedNoise = 28,
-    /// Cube faces of the shadow-casting point lights (depth2d_array, 6 slices a light).
+    /// The views of the shadow-casting point lights (depth2d_array, 1 slice a light).
     /// The cascade array stands in until a shadow light builds it.
     TextureIndexPointShadowMap = 29,
     /// The blurred ambient occlusion the post-effect compute passes wrote (r16Float).
@@ -214,9 +214,8 @@ typedef NS_ENUM(EnumBackingType, ShadowConstant)
     ShadowConstantAuxiliarySize = 1024,
     /// The precipitation view's side in texels: the game's 8 units a texel.
     ShadowConstantPrecipitationResolution = 512,
-    /// Shadow-casting point lights drawn at once, each with 6 cube faces.
+    /// Shadow-casting point lights drawn at once, each with a layer of its own.
     ShadowConstantPointLightCount = 4,
-    ShadowConstantPointFaceCount = 6,
 };
 
 typedef NS_ENUM(EnumBackingType, SamplerIndex)
@@ -526,11 +525,13 @@ typedef struct
     vector_float4 positionRadius;
     /// rgb radiance, w radial falloff exponent.
     vector_float4 colorFalloff;
-    /// x first slice of its views at TextureIndexPointShadowMap, or -1 for none; y near
-    /// plane; z far plane; w receiver offset along the normal, in world units.
+    /// x its slice at TextureIndexPointShadowMap, or -1 for none. For a spot: y near plane,
+    /// z far plane, w receiver offset along the normal, in world units.
     vector_float4 shadow;
     /// xyz the shadow view's axis, the light's local +X; w 0 omni, 1 hemisphere, 2 spot.
     vector_float4 shadowAxis;
+    /// xyz the light's local +Y, the up axis of a paraboloid view.
+    vector_float4 shadowUp;
     /// x tangent of a spot's half angle, y its edge exponent, z the depth bias in world
     /// units, w the shadow distance the light fades out by, 0 when it does not fade.
     vector_float4 shadowCone;

@@ -1,6 +1,6 @@
-// Shadows of the shadow-casting lights. The lights nearest the camera each draw six 90-degree
-// cube faces, or one view along a spotlight's axis, into their own slices; the scene shader
-// picks the view and compares (docs/skyrim/rendering/shadows.md#point-light-shadows).
+// Shadows of the shadow-casting lights. The lights nearest the camera each draw into a slice of
+// their own: a spot one perspective view, a hemisphere one paraboloid, an omni light two. The scene
+// shader compares (docs/skyrim/rendering/shadows.md#point-light-shadows).
 
 import Metal
 import OpenSkyRenderCore
@@ -8,38 +8,37 @@ import OpenSkyRenderResources
 import OpenSkyShaderTypes
 import simd
 
-/// The cube face array, built the first time a shadow light is in reach.
+/// One slice for each shadow light, built the first time one is in reach.
 final class PointShadowResources {
     let map: any MTLTexture
 
-    init?(device: any MTLDevice) {
+    /// `side` is the shadow map resolution setting.
+    init?(device: any MTLDevice, side: Int) {
         let descriptor = MTLTextureDescriptor()
         descriptor.textureType = .type2DArray
         descriptor.pixelFormat = .depth32Float
-        descriptor.width = PointShadowMath.resolution
-        descriptor.height = PointShadowMath.resolution
+        descriptor.width = side
+        descriptor.height = side
         descriptor.arrayLength = ShadowConstant.pointLightCount.rawValue
-            * ShadowConstant.pointFaceCount.rawValue
         descriptor.usage = [.renderTarget, .shaderRead]
         descriptor.storageMode = .private
         guard let map = device.makeTexture(descriptor: descriptor) else { return nil }
-        map.label = "PointLightShadowFaces"
+        map.label = "PointLightShadows"
         self.map = map
     }
 }
 
-/// The shadow lights one frame drew: scene light index to its first slice.
+/// The shadow lights one frame drew: scene light index to its slice.
 struct PointShadowFrame {
-    var firstSlices: [Int: Int] = [:]
+    var slices: [Int: Int] = [:]
 
     /// The `PointLightUniform.shadow` of scene light `index`; x is -1 without views.
     func uniform(sceneIndex index: Int?, light: RenderPointLight) -> SIMD4<Float> {
-        guard let index, let slice = firstSlices[index] else { return SIMD4(-1, 0, 0, 0) }
-        let near = if case let .spot(spot) = light.shadowShape {
-            PointShadowMath.spotNear(spot.nearClip)
-        } else {
-            PointShadowMath.nearPlane
+        guard let index, let slice = slices[index] else { return SIMD4(-1, 0, 0, 0) }
+        guard case let .spot(spot) = light.shadowShape else {
+            return SIMD4(Float(slice), 0, 0, 0)
         }
+        let near = PointShadowMath.spotNear(spot.nearClip)
         return SIMD4(
             Float(slice), near, PointShadowMath.farPlane(radius: light.radius, near: near),
             PointShadowMath.receiverOffset
@@ -48,11 +47,18 @@ struct PointShadowFrame {
 
     /// The `PointLightUniform.shadowAxis`: the axis and the shape code.
     static func axis(of light: RenderPointLight) -> SIMD4<Float> {
-        guard light.castsShadows else { return SIMD4(1, 0, 0, 0) }
-        return switch light.shadowShape {
-        case .omni: SIMD4(1, 0, 0, 0)
-        case let .hemisphere(forward): SIMD4(forward, 1)
-        case let .spot(spot): SIMD4(spot.forward, 2)
+        switch light.shadowShape {
+        case let .omni(axes): SIMD4(axes.forward, 0)
+        case let .hemisphere(axes): SIMD4(axes.forward, light.castsShadows ? 1 : 0)
+        case let .spot(spot): SIMD4(spot.forward, light.castsShadows ? 2 : 0)
+        }
+    }
+
+    /// The `PointLightUniform.shadowUp`; a spot's view derives its own.
+    static func up(of light: RenderPointLight) -> SIMD4<Float> {
+        switch light.shadowShape {
+        case let .omni(axes), let .hemisphere(axes): SIMD4(axes.up, 0)
+        case .spot: SIMD4(0, 0, 1, 0)
         }
     }
 
@@ -72,9 +78,9 @@ struct PointShadowFrame {
 }
 
 extension Renderer {
-    /// The shadow lights the last frame drew cubes for.
+    /// The shadow lights the last frame drew views for.
     public var pointShadowLightCount: Int {
-        pointShadows.firstSlices.count
+        pointShadows.slices.count
     }
 
     /// The shadow distance of the scene on screen: an interior has its own lighting.
@@ -83,7 +89,7 @@ extension Renderer {
             ? PointShadowMath.outdoorShadowDistance : PointShadowMath.interiorShadowDistance
     }
 
-    /// Six views for each picked shadow light; records the picks for the light uniforms.
+    /// The views of each picked shadow light; records the picks for the light uniforms.
     func pointShadowViews() -> [AuxiliaryShadowView] {
         guard pointLightShadowsEnabled, shadowRenders else { return [] }
         let lights = activePointLights
@@ -106,44 +112,48 @@ extension Renderer {
         }
         guard !picked.isEmpty, pointShadowResources() != nil else { return [] }
         var views: [AuxiliaryShadowView] = []
-        for (number, index) in picked.enumerated() {
+        for (slice, index) in picked.enumerated() {
             let light = lights[index]
-            let position = light.animated(at: animationTime, enabled: lightAnimationEnabled)
-                .position
-            let first = number * ShadowConstant.pointFaceCount.rawValue
-            pointShadows.firstSlices[index] = first
-            if case let .spot(spot) = light.shadowShape {
-                views.append(AuxiliaryShadowView(
-                    slice: first,
-                    viewProjection: spot.viewProjection(light: position, radius: light.radius),
-                    excluding: [], drawsTerrain: effects.loadingCover == nil, target: .pointLights,
-                    reach: ShadowReach(centre: position, radius: light.radius)
-                ))
-                continue
-            }
-            for face in 0 ..< PointShadowMath.faceCount {
-                views.append(AuxiliaryShadowView(
-                    slice: first + face,
-                    viewProjection: PointShadowMath.viewProjection(
-                        light: position, face: face, radius: light.radius
-                    ),
-                    excluding: [], drawsTerrain: effects.loadingCover == nil, target: .pointLights,
-                    reach: ShadowReach(centre: position, radius: light.radius)
-                ))
-            }
+            pointShadows.slices[index] = slice
+            views += pointShadowViews(of: light, slice: slice)
         }
         return views
     }
 
-    /// The face array, built and made resident on first use; nil when the device refuses it.
+    private func pointShadowViews(
+        of light: RenderPointLight, slice: Int
+    ) -> [AuxiliaryShadowView] {
+        let position = light.animated(at: animationTime, enabled: lightAnimationEnabled).position
+        func view(_ matrix: float4x4, _ paraboloid: PointShadowParaboloid?) -> AuxiliaryShadowView {
+            AuxiliaryShadowView(
+                slice: slice, viewProjection: matrix, excluding: [],
+                drawsTerrain: effects.loadingCover == nil, target: .pointLights,
+                paraboloid: paraboloid,
+                reach: ShadowReach(centre: position, radius: light.radius)
+            )
+        }
+        if case let .spot(spot) = light.shadowShape {
+            return [view(spot.viewProjection(light: position, radius: light.radius), nil)]
+        }
+        return light.shadowShape.paraboloids.map {
+            view($0.shares(light: position, radius: light.radius), $0)
+        }
+    }
+
+    /// The slices, built and made resident on first use and again when the shadow map resolution
+    /// changes; nil when the device refuses them.
     private func pointShadowResources() -> PointShadowResources? {
-        if let pointShadowMap {
+        let side = shadow.map.width
+        if let pointShadowMap, pointShadowMap.map.width == side {
             return pointShadowMap
         }
         guard !pointShadowUnavailable else { return nil }
-        guard let resources = PointShadowResources(device: device) else {
+        guard let resources = PointShadowResources(device: device, side: side) else {
             pointShadowUnavailable = true
             return nil
+        }
+        if let pointShadowMap {
+            retireAllocations([pointShadowMap.map])
         }
         residencySet.addAllocation(resources.map)
         residencySet.commit()

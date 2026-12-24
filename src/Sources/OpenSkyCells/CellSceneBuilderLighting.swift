@@ -196,13 +196,14 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
         } else {
             nil
         }
-        guard let kind else { return .omni }
+        let axes = PointShadowAxes(rotation: rotation)
+        guard let kind else { return .omni(axes) }
         let offset = fieldOfViewOffset.flatMap { $0.isFinite ? $0 : nil } ?? 0
         return PointShadowShape(
             kind: kind, fieldOfView: light.fieldOfView.isFinite ? light.fieldOfView : 0,
             fieldOfViewOffset: offset, nearClip: light.nearClip,
             falloffExponent: light.falloffExponent.isFinite ? light.falloffExponent : 1,
-            forward: PointShadowShape.forward(rotation: rotation)
+            axes: axes
         )
     }
 

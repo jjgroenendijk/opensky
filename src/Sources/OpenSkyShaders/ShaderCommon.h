@@ -62,9 +62,8 @@ static inline float3 baseAmbient(constant FrameUniforms &frame)
     return (frame.shadingTerms & uint(ShadingTermBaseAmbient)) != 0 ? frame.ambientColor : 0.0;
 }
 
-// The shadow lights' views (docs/skyrim/rendering/shadows.md#point-light-shadows). Cube face order
-// and axes match PointShadowMath.swift: +X, -X, +Y, -Y with Z up, then +Z, -Z with Y up;
-// right = cross(forward, up). A spot's view and cone match PointShadowShape.swift.
+// The shadow lights' views (docs/skyrim/rendering/shadows.md#point-light-shadows). The paraboloid
+// mapping matches PointShadowParaboloid.swift, a spot's view and cone PointShadowShape.swift.
 struct PointShadows
 {
     float4 low;
@@ -124,8 +123,32 @@ spotShadowFactor(float3 offset, PointLightUniform light, depth2d_array<float> ma
     return edge * pointShadowCompare(ndc, along, uint(light.shadow.x), light, map, compare);
 }
 
-// With `testsDepth` false, as for a draw that receives no shadows, only the spot's cone and
-// the hemisphere's half apply.
+// The game's rule reads one texel, without smoothing. A hemisphere light fully lights what is
+// behind it; an omni light has a second view there, in the lower half of its slice.
+static inline float
+paraboloidShadowFactor(float3 offset, PointLightUniform light, depth2d_array<float> map)
+{
+    float3 up = light.shadowUp.xyz;
+    float3 right = cross(light.shadowAxis.xyz, up);
+    float along = dot(offset, light.shadowAxis.xyz);
+    bool behind = along < 0.0;
+    bool omni = light.shadowAxis.w == 0.0;
+    float reach = length(offset);
+    if (light.shadow.x < 0.0 || (behind && !omni) || reach <= 0.0) {
+        return 1.0;
+    }
+    float2 across = float2(dot(offset, right) * (behind ? -1.0 : 1.0), dot(offset, up));
+    float2 uv = across / (reach + abs(along)) * float2(0.5, -0.5) + 0.5;
+    if (omni) {
+        uv.y = uv.y * 0.5 + (behind ? 0.5 : 0.0);
+    }
+    uint2 size = uint2(map.get_width(), map.get_height());
+    float stored = map.read(min(uint2(uv * float2(size)), size - 1), uint(light.shadow.x));
+    float radius = max(light.positionRadius.w, 1e-6);
+    return stored >= saturate(reach / radius) - light.shadowCone.z / radius ? 1.0 : 0.0;
+}
+
+// With `testsDepth` false, as for a draw that receives no shadows, only the spot's cone applies.
 static inline float pointShadowShapeFactor(
     float3 worldPosition,
     float3 normal,
@@ -137,41 +160,11 @@ static inline float pointShadowShapeFactor(
     if (!testsDepth) {
         light.shadow.x = -1.0;
     }
-    float3 offset = worldPosition + normal * light.shadow.w - light.positionRadius.xyz;
-    uint shape = uint(light.shadowAxis.w);
-    if (shape == 2u) {
-        return spotShadowFactor(offset, light, map, compare);
+    float3 offset = worldPosition - light.positionRadius.xyz;
+    if (light.shadowAxis.w == 2.0) {
+        return spotShadowFactor(offset + normal * light.shadow.w, light, map, compare);
     }
-    if (shape == 1u && dot(offset, light.shadowAxis.xyz) < 0.0) {
-        return 1.0;
-    }
-    if (light.shadow.x < 0.0) {
-        return 1.0;
-    }
-    float3 axis = abs(offset);
-    uint face;
-    float3 forward;
-    float3 up = float3(0.0, 0.0, 1.0);
-    if (axis.x >= axis.y && axis.x >= axis.z) {
-        face = offset.x > 0.0 ? 0u : 1u;
-        forward = float3(sign(offset.x), 0.0, 0.0);
-    } else if (axis.y >= axis.z) {
-        face = offset.y > 0.0 ? 2u : 3u;
-        forward = float3(0.0, sign(offset.y), 0.0);
-    } else {
-        face = offset.z > 0.0 ? 4u : 5u;
-        forward = float3(0.0, 0.0, sign(offset.z));
-        up = float3(0.0, 1.0, 0.0);
-    }
-    float distanceAlong = dot(offset, forward);
-    if (distanceAlong <= light.shadow.y) {
-        return 1.0;
-    }
-    float3 right = cross(forward, up);
-    float2 ndc = float2(dot(offset, right), dot(offset, up)) / distanceAlong;
-    // The game takes the bias off along the ray; a face measures depth along its axis.
-    light.shadowCone.z *= distanceAlong / length(offset);
-    return pointShadowCompare(ndc, distanceAlong, uint(light.shadow.x) + face, light, map, compare);
+    return paraboloidShadowFactor(offset, light, map);
 }
 
 // A shadow light fades out with the receiver's distance from the camera: 1 - (d / D)^16.

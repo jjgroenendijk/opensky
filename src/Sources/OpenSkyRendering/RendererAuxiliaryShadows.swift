@@ -20,7 +20,7 @@ struct AuxiliaryShadowRings {
 
 /// The auxiliary depth array and its rings. Views past the ring limits drop casters.
 final class AuxiliaryShadowResources {
-    /// Room for the point light faces too: up to 24 views in an interior.
+    /// Room for the shadow lights too: up to 8 views in an interior.
     static let instanceLimit = 32768
     static let drawLimit = 8192
     static let size = ShadowConstant.auxiliarySize.rawValue
@@ -80,7 +80,9 @@ struct AuxiliaryShadowView {
     var target = AuxiliaryShadowTarget.auxiliary
     /// The share of the slice's side the view draws into, from its top-left corner.
     var extent: Float = 1
-    /// The sphere a point light reaches. Its six faces share one caster list.
+    /// A paraboloid view of a shadow light, which draws into its part of the slice.
+    var paraboloid: PointShadowParaboloid?
+    /// The sphere a point light reaches. Its views share one caster list.
     var reach: ShadowReach?
 }
 
@@ -115,27 +117,9 @@ extension Renderer {
                 castersReach = view.reach
                 casters = auxiliaryCasters(reaching: view.reach)
             }
-            let target = view.target == .pointLights ? pointShadowMap?.map : resources.map
-            guard let target, let encoder = makeShadowEncoder(cascade: view.slice, target: target)
-            else { return false }
-            encoder.label = "Auxiliary Shadow View \(view.slice)"
-            configureShadowEncoder(encoder)
-            if view.extent < 1 {
-                let side = Double(view.extent) * Double(target.width)
-                encoder.setViewport(MTLViewport(
-                    originX: 0, originY: 0, width: side, height: side, znear: 0, zfar: 1
-                ))
+            guard let context = auxiliaryContext(for: view, auxiliary: resources.map) else {
+                return false
             }
-            let context = ShadowCascadeContext(
-                cascade: ShadowCascade(
-                    viewProjection: view.viewProjection,
-                    splitNear: 0,
-                    splitFar: 0
-                ),
-                frustum: Frustum(viewProjection: view.viewProjection),
-                encoder: encoder,
-                cullView: -1
-            )
             encodeCasterGroups(
                 casters.opaque, list: .opaque, in: context,
                 excluding: view.excluding, state: &state
@@ -147,16 +131,62 @@ extension Renderer {
             if view.drawsTerrain {
                 encodeShadowTerrain(in: context, state: &state)
             }
-            if number == views.count - 1 {
-                encoder.barrier(
+            // The lower half loads the slice that the upper half stored.
+            if number == views.count - 1 || view.paraboloid?.part == .upperHalf {
+                context.encoder.barrier(
                     afterStages: .fragment,
                     beforeQueueStages: [.vertex, .fragment],
                     visibilityOptions: .device
                 )
             }
-            encoder.endEncoding()
+            context.encoder.endEncoding()
         }
         return true
+    }
+
+    /// Opens the view's encoder on its part of the slice; nil when none can be made.
+    private func auxiliaryContext(
+        for view: AuxiliaryShadowView, auxiliary: any MTLTexture
+    ) -> ShadowCascadeContext? {
+        let target = view.target == .pointLights ? pointShadowMap?.map : auxiliary
+        guard
+            let target,
+            let encoder = makeShadowEncoder(
+                cascade: view.slice, keeping: view.paraboloid?.part == .lowerHalf, target: target
+            )
+        else { return nil }
+        encoder.label = "Auxiliary Shadow View \(view.slice)"
+        configureShadowEncoder(encoder)
+        if let paraboloid = view.paraboloid {
+            limit(encoder, to: paraboloid.rows(side: target.height), width: target.width)
+        }
+        if view.extent < 1 {
+            let side = Double(view.extent) * Double(target.width)
+            encoder.setViewport(MTLViewport(
+                originX: 0, originY: 0, width: side, height: side, znear: 0, zfar: 1
+            ))
+        }
+        return ShadowCascadeContext(
+            cascade: ShadowCascade(
+                viewProjection: view.viewProjection, splitNear: 0, splitFar: 0
+            ),
+            frustum: Frustum(viewProjection: view.viewProjection), encoder: encoder,
+            cullView: -1, isParaboloid: view.paraboloid != nil
+        )
+    }
+
+    /// A paraboloid view draws into its rows only, without the slope bias of the other views.
+    private func limit(
+        _ encoder: any MTL4RenderCommandEncoder, to rows: Range<Int>, width: Int
+    ) {
+        encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
+        encoder.setViewport(MTLViewport(
+            originX: 0, originY: Double(rows.lowerBound), width: Double(width),
+            height: Double(rows.count), znear: 0, zfar: 1
+        ))
+        encoder.setScissorRect(MTLScissorRect(
+            x: 0, y: rows.lowerBound, width: width, height: rows.count
+        ))
     }
 
     /// The shadow groups cut down to the instances inside `reach`; all of them without one.

@@ -126,28 +126,29 @@ cascades draw.
 
 ### What OpenSky draws
 
-Each frame the 4 shadow lights nearest the camera each get depth views of 512 by 512 in one depth
-array; the count of 4 and the size are OpenSky's. The distance of a light is measured to its
-sphere, so a light whose radius holds the camera counts as 0. A light casts when its sphere
-touches the camera frustum and passes the game's shadow distance cut, with a LOD factor of 1. The
-game's fade dims every shadow light that is not Never Fades. The views draw only while shadows are
-on. OpenSky picks the kind of view by
-the angle as the game does.
+Each frame the 4 shadow lights nearest the camera each get one layer of a depth array; the count
+of 4 is OpenSky's. A layer has the shadow map resolution of the settings. The distance of a light
+is measured to its sphere, so a light whose radius holds the camera counts as 0. A light casts
+when its sphere touches the camera frustum and passes the game's shadow distance cut, with a LOD
+factor of 1. The game's fade dims every shadow light that is not Never Fades. The views draw only
+while shadows are on. OpenSky picks the kind of view by the angle as the game does.
 
 - A spot draws one perspective view along its axis, with the game's half angle, the record's
   near clip, and the radius as the far plane. A near clip of 0 or less uses 0.01, because a
   perspective view needs a near plane above 0; that value is OpenSky's.
-- A hemisphere and an omni light draw six cube faces, +X, -X, +Y, -Y with Z up, then +Z, -Z
-  with Y up, in world axes. A face looks along its axis. Its right vector is
-  `cross(forward, up)`. The near plane is 8 units from the light, and the far plane is the
-  light's radius.
+- A hemisphere draws one paraboloid view and an omni light two, the second into the lower half of
+  the layer, by the game's
+  [paraboloid map](../../skyrim/rendering/shadows.md#the-paraboloid-map). The caster shaders map
+  each vertex, and the clip distance cuts what is behind the view's plane. The CPU culls with a box
+  around the half sphere.
 - Casters are the same as for the sun: opaque and alpha-test groups, skinned ones, and
   terrain. They go through the auxiliary rings, culled by each view's frustum.
-- The scene shader picks the view, moves the receiver 2 units along its normal against acne,
-  takes the depth bias off its distance along the light's ray, and compares one bilinear depth
-  sample. For an omni or hemisphere light the bias grows with the radius
-  [as in the game](../../skyrim/rendering/shadows.md#the-depth-bias). For a spot the stored value
-  counts as world units.
+- For an omni or hemisphere light the scene shader maps the receiver exactly at each pixel, reads
+  one texel, and compares with [the game's bias](../../skyrim/rendering/shadows.md#the-depth-bias).
+  The casters draw without a depth bias.
+- For a spot the scene shader moves the receiver 2 units along its normal against acne, takes the
+  depth bias off its distance along the axis, and compares one bilinear depth sample. The stored
+  bias counts as world units.
 - A spot's cone and a hemisphere's half apply also on a draw that receives no shadows, and also
   for a shadow light that got no views this frame. The factor scales only that light's term, on
   meshes and terrain.
