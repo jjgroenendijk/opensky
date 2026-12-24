@@ -1,6 +1,6 @@
 // The CPU half of filtered and blended SWF objects: which draws go into a layer's box, and the
 // quad that mixes the box into the picture. The movie is built in code: 400 by 300 pixels, with
-// one square of 50 pixels.
+// one square of 50 pixels and one text field with two glyphs.
 
 import Metal
 @testable import OpenSkyFormatsSWF
@@ -18,6 +18,9 @@ struct SWFLayerBuildTests {
     private static let square = SWFSceneItem(
         content: .shape(10), transform: .identity, colorTransform: .identity
     )
+    private static let text = SWFSceneItem(
+        content: .editText(11), transform: .identity, colorTransform: .identity
+    )
     private static let faded: SWFColorTransform = {
         var color = SWFColorTransform.identity
         color.multiply = SIMD4(0.2, 1, 1, 0.5)
@@ -30,6 +33,21 @@ struct SWFLayerBuildTests {
         return .shadow(shadow)
     }()
 
+    /// "AB" in letters of 50 pixels.
+    private static func textTag() -> SWFFixture.Tag {
+        var field = SWFEditTextBodyBuilder()
+        field.characterId = 11
+        field.bounds = SWFRect(xMin: 0, xMax: 6000, yMin: 0, yMax: 3000)
+        field.flags.hasText = true
+        field.flags.hasFont = true
+        field.flags.hasTextColor = true
+        field.fontID = 1
+        field.fontHeight = 1000
+        field.color = red
+        field.initialText = "AB"
+        return SWFFixture.Tag(code: 37, body: field.build())
+    }
+
     private static func frame(
         _ commands: [SWFSceneCommand], textureSize: Int = 1024, opacity: Float = 1
     ) throws -> SWFFrameBuilder {
@@ -38,6 +56,8 @@ struct SWFLayerBuildTests {
             SWFDisplayFixture.rectangleShapeTag(
                 characterId: 10, width: 1000, height: 1000, color: red
             ),
+            SWFFixture.Tag(code: 48, body: SWFFontBodyBuilder.abFont(fontID: 1).build()),
+            textTag(),
             SWFDisplayFixture.showFrameTag
         ])
         let resources = try SWFMovieResources(
@@ -114,6 +134,21 @@ struct SWFLayerBuildTests {
         #expect(mix.opacity == 0.5 && mix.color == SIMD4(1, 0, 0, 1))
         #expect(mix.tintMultiply == Self.faded.multiply && mix.tintAdd == .zero)
         #expect(mix.layerRect == SIMD4(0, 0, 56, 56))
+    }
+
+    @Test func aShadowedTextDrawsItsGlyphsIntoABox() throws {
+        let frame = try Self.frame([
+            Self.begin(Self.shadow), .draw(item: Self.text, clipCount: 0), .endLayer
+        ])
+
+        #expect(frame.skipped == 0 && frame.ops.count == 1 && frame.layers.count == 1)
+        let layer = try #require(frame.layers.first)
+        let op = try #require(layer.ops.first)
+        #expect(layer.ops.count == 1 && op.usesGlyphBuffer)
+        #expect(op.glyphCount == 2 && op.vertexCount == 12)
+        // The box holds the glyphs, and it is smaller than the field of 300 by 150 pixels.
+        #expect(layer.size.x > 6 && layer.size.x < 150)
+        #expect(layer.size.y > 6 && layer.size.y < 100)
     }
 
     /// The square lands 3 pixels inside its box, whatever the size of the texture.
