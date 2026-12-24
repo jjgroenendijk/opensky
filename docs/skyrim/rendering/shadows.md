@@ -92,13 +92,17 @@ The game computes a caster and a receiver in different ways:
   an edge runs from `r` -600 to `r` 600, with `f` 100 and `u` 300. Its middle is drawn at depth
   0.678, but its real depth is 0.316.
 - **Caster past the radius:** the depth is not clamped, so that part of the triangle is cut away.
-- **Caster behind the view's plane:** the forward distance runs over the triangle too, and each
-  pixel behind the plane is thrown away.
-- **Receiver:** the same formulas, exact at each pixel. An omni light picks the view by the sign of
-  the forward distance.
+- **Caster behind the view's plane:** the forward distance runs over the triangle too, in game
+  units. A pixel more than 1 unit behind the plane is thrown away. So the two views of an omni
+  light both draw a strip 2 units thick.
+- **Receiver:** the same formulas, exact at each pixel. An omni light uses the -X view only when
+  `f` is below -1. Example: a point at `f` -0.5 still reads the +X view.
+
+The limit of 1 unit does not grow with the radius.
 
 An object is skipped when its bounding sphere does not touch the light's sphere. A hemisphere light
-also skips an object that is wholly behind its plane.
+also skips an object that is wholly behind its plane; this test compares with the plane itself,
+without the 1 unit.
 
 #### What casts into a paraboloid view
 
@@ -107,9 +111,11 @@ also skips an object that is wholly behind its plane.
 - An alpha-tested shape casts with its holes: the texture's alpha times the vertex alpha is
   compared with the shape's own threshold.
 - The `Cast_Shadows` flag of the shape is not tested. A shape without the flag still casts here.
-- These cast nothing: an alpha-blended shape, a shape whose material alpha times its fade is below
-  1, a refraction shape, an effect shader shape, water, the sky, and blood splatter. A few blended
-  decals that write depth do cast, with an alpha test.
+- The land of a loaded cell casts, also with the game's setting for land shadows off.
+- These cast nothing: distant land, distant objects, distant trees, an alpha-blended shape, a shape
+  whose material alpha times its fade is below 1, a refraction shape, an effect shader shape,
+  water, the sky, and blood splatter. A few blended decals that write depth do cast, with an alpha
+  test.
 
 #### The depth bias
 
@@ -134,7 +140,7 @@ How a receiver is lit by a shadow light, before the fade below:
 | Light | Lit share |
 | --- | --- |
 | Spot | `1 - r^e`, or 0 when `r > 1` or in shadow. `r` is the tangent of the angle off the axis / the tangent of the half FOV, so the edge is a circle. `e` is the `LIGH` falloff exponent; 0 reads as 1, a linear edge. A receiver behind the spot fails the depth test: 0 |
-| Hemisphere | 1 behind the hemisphere: fully lit, no shadow. In front, the shadow test |
+| Hemisphere | Over 1 unit behind the plane 1: fully lit. Elsewhere, the shadow test |
 | Omni | The shadow test of the view it falls in |
 
 The lit share is multiplied by `1 - (d / D)^16`, where `d` is the receiver's distance from the

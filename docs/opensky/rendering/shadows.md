@@ -139,10 +139,13 @@ while shadows are on. OpenSky picks the kind of view by the angle as the game do
 - A hemisphere draws one paraboloid view and an omni light two, the second into the lower half of
   the layer, by the game's
   [paraboloid map](../../skyrim/rendering/shadows.md#the-paraboloid-map). The caster shaders map
-  each vertex, and the clip distance cuts what is behind the view's plane. The CPU culls with a box
-  around the half sphere.
-- Casters are the same as for the sun: opaque and alpha-test groups, skinned ones, and
-  terrain. They go through the auxiliary rings, culled by each view's frustum.
+  each vertex, and the clip distance cuts what is over 1 unit behind the view's
+  plane. The CPU culls with a box around the half sphere, without that unit.
+- A spot takes the casters of the sun: opaque and alpha-test groups, skinned ones, and terrain. A
+  hemisphere and an omni light pick theirs by
+  [the game's rule](../../skyrim/rendering/shadows.md#what-casts-into-a-paraboloid-view).
+  All go through the auxiliary rings, culled by each view's frustum. A billboard casts
+  from no light.
 - For an omni or hemisphere light the scene shader maps the receiver exactly at each pixel, reads
   one texel, and compares with [the game's bias](../../skyrim/rendering/shadows.md#the-depth-bias).
   The casters draw without a depth bias.
