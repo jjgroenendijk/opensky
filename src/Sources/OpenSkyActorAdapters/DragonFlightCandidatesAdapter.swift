@@ -68,6 +68,7 @@ extension DragonFlightCandidatesAdapter {
         candidate.packageFlight = game.packages.flightTarget(of: actor.key).map {
             switch $0 {
             case let .point(point): .point(point)
+            case .ground: .ground
             case let .skyMarker(marker, radius): .skyMarker(marker, radius: radius)
             case let .perch(furniture): .perch(furniture)
             }

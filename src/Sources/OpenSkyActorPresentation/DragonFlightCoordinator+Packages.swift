@@ -10,6 +10,8 @@ import simd
 /// Where the dragon's package sends it.
 nonisolated public enum DragonPackageFlight: Equatable, Sendable {
     case point(SIMD3<Float>)
+    /// Down, where the package walks it.
+    case ground
     case skyMarker(SkyMarker, radius: Float)
     case perch(ReferenceKey)
 }
@@ -43,6 +45,8 @@ extension DragonFlightCoordinator {
                 center: point + SIMD3(0, 0, Self.packageHeight),
                 radius: packageRadius(of: candidate.key, around: point)
             )
+        case .ground:
+            return .ground(nil)
         case let .skyMarker(marker, radius):
             return .marker(marker.point, radius: radius)
         case let .perch(furniture):
@@ -56,6 +60,13 @@ extension DragonFlightCoordinator {
         }
     }
 
+    /// A perched dragon whose package walks it leaves its perch without a take-off
+    /// (docs/skyrim/world/dragon-package-flight.md#travel).
+    func walksOffPerch(_ candidate: DragonFlightCandidate) -> Bool {
+        flights[candidate.key]?.phase == .perched && candidate.packageFlight == .ground
+            && candidate.target == nil && orders[candidate.key] == nil && !candidate.isDead
+    }
+
     static func reached(
         _ flight: DragonPackageFlight, state: DragonFlightState, radius: Float
     ) -> Bool {
@@ -63,6 +74,8 @@ extension DragonFlightCoordinator {
         case let .point(point):
             let flat = SIMD2(state.feet.x - point.x, state.feet.y - point.y)
             return state.phase.isFlying && simd_length(flat) < radius + packageArrivalMargin
+        case .ground:
+            return false
         case .skyMarker:
             return state.phase == .cruising && state.hasReachedMarker
         case let .perch(furniture):

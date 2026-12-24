@@ -124,10 +124,21 @@ extension AIPackageMovesAdapter {
         game.idleWorld.idles.holdsMarker(actor)
     }
 
-    /// A dragon outdoors flies its package's walks; indoors it walks them.
+    /// A dragon outdoors may fly for its package's walks; indoors it walks them.
     public func packageActorFlies(_ actor: ReferenceKey) -> Bool {
         actor != .player && game.streamer.interiorScene == nil
             && game.dragonFlightWorld.actorFliesPackages(actor)
+    }
+
+    func packageActorFlightPhase(_ actor: ReferenceKey) -> DragonFlightPhase {
+        game.dragonFlightWorld.flyingStates[actor]
+            .flatMap(DragonFlightPhase.init(rawValue:)) ?? .grounded
+    }
+
+    func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool {
+        let entry = game.streamer.referenceEntry(key: reference)
+            ?? game.streamer.pluginPlacement(of: reference)?.entry
+        return entry?.placedReference?.isSkyMarker == true
     }
 
     public func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey) {

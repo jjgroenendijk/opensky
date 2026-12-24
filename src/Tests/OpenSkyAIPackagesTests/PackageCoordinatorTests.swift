@@ -174,23 +174,6 @@ struct PackageCoordinatorTests {
         #expect(world.moves == [FakePackageWorld.patrol[1]])
     }
 
-    /// A flying actor's patrol walks nowhere: each point becomes its flight target in
-    /// turn, and the flight's arrival moves it on.
-    @Test func aFlyingPatrolSetsFlightTargets() throws {
-        let (coordinator, world) = try Self.coordinator()
-        world.flies = true
-        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
-        coordinator.advance()
-        let owner = PackageOverrideOwner(source: FormID(0x4000), slot: 0)
-        let override = PackageOverride(packages: [FormID(0x103)], owner: owner, aliasQuest: nil)
-
-        #expect(coordinator.runOverride(override, actor: Self.guardKey) == .running)
-        #expect(coordinator.flightTarget(of: Self.guardKey) == .point(FakePackageWorld.patrol[0]))
-        coordinator.flightArrived(Self.guardKey)
-        #expect(coordinator.flightTarget(of: Self.guardKey) == .point(FakePackageWorld.patrol[1]))
-        #expect(world.moves.isEmpty)
-    }
-
     /// A package replaced before it ends runs its change fragment and no end fragment.
     @Test func aReplacedPackageRunsItsChangeFragment() throws {
         let (coordinator, world) = try Self.coordinator()
@@ -252,7 +235,7 @@ struct PackageCoordinatorTests {
         #expect(coordinator.stepDepth.isEmpty)
     }
 
-    private static func coordinator() throws -> (PackageCoordinator, FakePackageWorld) {
+    static func coordinator() throws -> (PackageCoordinator, FakePackageWorld) {
         let morning = try PackageRuntimeFixture.package(
             id: 0x100,
             editorID: "Morning",
@@ -331,29 +314,6 @@ extension PackageCoordinatorTests {
         coordinator.advance(by: 0.1)
         coordinator.advance(by: 0.1)
         #expect(world.moves == [FakePackageWorld.place, far])
-    }
-}
-
-extension PackageCoordinatorTests {
-    /// A Sky Marker keeps its heading and the patrol's radius; a plain point next to it does not.
-    @Test func aFlyingPatrolKnowsItsSkyMarkers() throws {
-        let (coordinator, world) = try Self.coordinator()
-        let marker = SkyMarker(point: FakePackageWorld.patrol[1], yaw: 2)
-        world.flies = true
-        world.skyMarkers = [marker]
-        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
-        coordinator.advance()
-        let owner = PackageOverrideOwner(source: FormID(0x4000), slot: 0)
-        let override = PackageOverride(packages: [FormID(0x103)], owner: owner, aliasQuest: nil)
-
-        #expect(coordinator.runOverride(override, actor: Self.guardKey) == .running)
-        #expect(coordinator.flightTarget(of: Self.guardKey) == .point(FakePackageWorld.patrol[0]))
-        coordinator.flightArrived(Self.guardKey)
-        guard case let .skyMarker(target, _)? = coordinator.flightTarget(of: Self.guardKey) else {
-            Issue.record("the second point is no Sky Marker")
-            return
-        }
-        #expect(target == marker)
     }
 }
 

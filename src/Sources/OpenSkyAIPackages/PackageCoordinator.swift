@@ -134,6 +134,8 @@ public protocol PackageWorld: AnyObject {
     func packageActorHoldsIdleMarker(_ actor: ReferenceKey) -> Bool
     /// True for an actor that flies where its package sends it, such as a dragon.
     func packageActorFlies(_ actor: ReferenceKey) -> Bool
+    func packageActorFlightPhase(_ actor: ReferenceKey) -> DragonFlightPhase
+    func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool
     /// A sandbox activity's time ran out, so the actor lets go of its idle marker.
     func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey)
     /// The cell the actor stands in, when the actor owns it: the owner is its own `NPC_`

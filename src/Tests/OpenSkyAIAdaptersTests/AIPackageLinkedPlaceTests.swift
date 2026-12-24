@@ -164,14 +164,14 @@ struct AIPackageLinkedPlaceTests {
 
     /// A REFR of `base` at `spot`.
     private static func marker(
-        base: UInt32, isPersistent: Bool = true
+        base: UInt32, isPersistent: Bool = true, flags: UInt32 = 0
     ) throws -> RuntimeReferenceEntry {
         var placement = Data()
         for value in [spot.x, spot.y, spot.z, 0, 0, 0] {
             placement.appendFloat32(value)
         }
         let record = try PlacedReference(record: ESMFixture.parseRecord(ESMFixture.record(
-            "REFR", formID: 0x31,
+            "REFR", formID: 0x31, flags: flags,
             data: PackageRuntimeFixture.formIDField("NAME", base)
                 + ESMFixture.field("DATA", placement)
         )))
@@ -236,6 +236,18 @@ struct AIPackageLinkedPlaceTests {
             ),
             point: SIMD3(100, 0, 0), seconds: 4
         ))
+    }
+
+    @Test func theMovesReadTheFlightPhaseAndTheSkyMarkers() throws {
+        let post = PackageRuntimeFixture.key(Self.post)
+        #expect(adapter.worlds.packageActorFlightPhase(post) == .grounded)
+        host.fakeDragonFlightWorld.flyingStates = [post: 3]
+        #expect(adapter.worlds.packageActorFlightPhase(post) == .hovering)
+        #expect(!adapter.worlds.packageIsSkyMarker(post))
+        host.fakeStreamer.referenceEntryKeyResult = try Self.marker(
+            base: 0x34, flags: PlacedReference.skyMarkerFlag
+        )
+        #expect(adapter.worlds.packageIsSkyMarker(post))
     }
 
     @Test func withoutTheLinkThereIsNoPlace() {
