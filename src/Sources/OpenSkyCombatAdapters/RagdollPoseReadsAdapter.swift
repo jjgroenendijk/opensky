@@ -149,16 +149,8 @@ extension RagdollPoseReadsAdapter {
         game.gameSession?.locomotion.restartGraphs()
     }
 
-    /// The same static broadphase the player capsule queries, and the terrain.
     var ragdollStepWorld: DynamicStepWorld {
-        let streamer = game.streamer
-        return DynamicStepWorld(
-            staticCandidates: { [weak streamer] bounds in
-                guard let streamer else { return [] }
-                return streamer.collisionCandidates(overlapping: bounds)
-                    + streamer.terrainCollisionCandidates(overlapping: bounds)
-            }
-        )
+        game.streamer.surfaceStepWorld
     }
 
     public func unloadedActorHome(of key: ReferenceKey) -> CellSceneLocation? {
@@ -168,5 +160,18 @@ extension RagdollPoseReadsAdapter {
             let placement = streamer.pluginPlacement(of: key), placement.entry.placedActor != nil
         else { return nil }
         return placement.home
+    }
+}
+
+extension CellStreamerPort {
+    /// The same static broadphase the player capsule queries, and the terrain.
+    var surfaceStepWorld: DynamicStepWorld {
+        DynamicStepWorld(
+            staticCandidates: { [weak self] bounds in
+                guard let self else { return [] }
+                return collisionCandidates(overlapping: bounds)
+                    + terrainCollisionCandidates(overlapping: bounds)
+            }
+        )
     }
 }

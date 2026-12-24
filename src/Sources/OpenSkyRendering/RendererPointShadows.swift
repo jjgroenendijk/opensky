@@ -169,7 +169,7 @@ extension Renderer {
             return false
         }
         // The sun ignores the fade of debris.
-        let own = context.isParaboloid ? instance.fadeOut : 0
+        let own = context.isParaboloid ? max(instance.fadeOut, instance.alphaFade) : 0
         return LightCasterRule.casts(
             distance: distanceFade(of: instance), others: [skyStaticFade(of: instance), own],
             isParaboloid: context.isParaboloid

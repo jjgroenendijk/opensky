@@ -1,9 +1,10 @@
 // With records loaded, the adapters build their runtimes and read race flags.
 
 import Foundation
-import OpenSkyCombat
+@testable import OpenSkyCombat
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -45,7 +46,9 @@ struct CombatRecordsTests {
 
     @Test func recordsGiveTheEffectsTheirRuntimes() {
         let effects = EffectsWorldAdapter(game: host, now: Self.clock)
-        _ = effects.makeExplosions()
+        #expect(effects.makeExplosions().debrisPhysics == nil)
+        host.audioFileSystem = InMemoryFileSource()
+        #expect(effects.makeExplosions().debrisPhysics?.world() != nil)
         _ = effects.bodyImpulses.makeImpulses(world: effects)
         effects.playCollision(BodyCollision(
             body: Self.actor, position: .zero, speedLoss: 1, material: FormID(0x10)

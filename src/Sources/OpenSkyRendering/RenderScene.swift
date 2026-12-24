@@ -41,9 +41,12 @@ nonisolated public struct RenderPlacement: Sendable {
     public var emittance: EmittanceSource?
     /// A TREE's wind motion.
     public var treeMotion: TreeMotion?
-    /// How far a placement that fades on its own clock, such as debris, has faded: 0 whole,
+    /// How far a placement that fades on its own clock, such as a beam, has faded: 0 whole,
     /// 1 gone. The scene pass dissolves it with the distance fade's screen-door pattern.
     public var fadeOut: Float = 0
+    /// How much of its opacity a placement has lost through its material alpha, such as
+    /// debris: 0 whole, 1 gone. It blends smoothly.
+    public var alphaFade: Float = 0
     /// A beam's stretch: each shape grows by this along its own +Y, and no node moves
     /// (docs/skyrim/magic/lightning-beams.md).
     public var shapeStretch: Float = 1
@@ -109,14 +112,22 @@ nonisolated public struct DrawInstance: Sendable {
     var treeMotion: TreeMotion?
     /// See `RenderPlacement.fadeOut`.
     var fadeOut: Float = 0
+    /// See `RenderPlacement.alphaFade`; 0 while the material is more transparent already.
+    var alphaFade: Float = 0
     /// See `RenderPlacement.isRainRipple`.
     var isRainRipple = false
     /// See `RenderPlacement.isHeldWeapon`.
     var isHeldWeapon = false
     /// See `RenderPlacement.skyStatic`.
     var skyStatic: UInt32 = 0
-    /// A sky static's shape that blends only while the weather fades it.
-    var skyStaticChangesPass = false
+    /// A shape that blends only while its material alpha fades.
+    var fadeChangesPass = false
+
+    /// A sky static, or debris in the last second of its life.
+    var blendsWhileFading: Bool {
+        skyStatic != 0 || alphaFade > 0
+    }
+
     /// The mesh's place in its model, which is the model's depth-first shape order.
     var shapeOrder = 0
     /// Casts from hemisphere and omni lights, which do not test `Cast_Shadows`.
@@ -234,14 +245,14 @@ nonisolated public struct DrawGroup: Sendable {
             && !material.drawState.screenDoor
     }
 
-    /// The group holds sky statics that leave the alpha-test pass while they fade.
+    /// The group holds shapes that leave the alpha-test pass while they fade.
     var changesPass: Bool {
-        instances.first?.skyStaticChangesPass == true
+        instances.first?.fadeChangesPass == true
     }
 
     /// Whether the blended pass draws the group, with each sky static's fade in `skyFades`.
     func drawsBlended(skyFades: [UInt32: Float]) -> Bool {
-        guard !drawsBlended else { return true }
+        guard !drawsBlended, instances.first?.alphaFade ?? 0 <= 0 else { return true }
         guard changesPass, !skyFades.isEmpty else { return false }
         return instances.contains {
             SkyStaticPass.draws(
@@ -296,8 +307,9 @@ nonisolated public struct RenderScene: Sendable {
     /// One mesh of a placement as a draw. A see-through surface casts no sun shadow, and
     /// nor does a billboard, which only the scene pass turns to the camera.
     private static func instance(
-        of placement: RenderPlacement, mesh: RenderMesh, state: MaterialDrawState, seeThrough: Bool
+        of placement: RenderPlacement, mesh: RenderMesh, material: RenderMaterial, seeThrough: Bool
     ) -> DrawInstance {
+        let state = material.drawState
         let modelMatrix = placement.transform * mesh.localTransform
             * float4x4(diagonal: SIMD4(1, placement.shapeStretch, 1, 1))
         var instance = DrawInstance(
@@ -319,6 +331,10 @@ nonisolated public struct RenderScene: Sendable {
         instance.isRainRipple = placement.isRainRipple
         instance.isHeldWeapon = placement.isHeldWeapon
         instance.skyStatic = placement.skyStatic
+        instance.alphaFade = MaterialAlphaFade.lost(
+            fade: placement.alphaFade, materialAlpha: material.alpha
+        )
+        instance.fadeChangesPass = instance.blendsWhileFading && !seeThrough
         return instance
     }
 
@@ -359,7 +375,7 @@ nonisolated public struct RenderScene: Sendable {
                 let seeThrough = DrawGroup.drawsBlended(material)
                     || DrawGroup.drawsRefraction(material)
                 var instance = Self.instance(
-                    of: placement, mesh: mesh, state: material.drawState, seeThrough: seeThrough
+                    of: placement, mesh: mesh, material: material, seeThrough: seeThrough
                 )
                 instance.room = Self.room(of: placement, in: rooms)
                 instance.shapeOrder = shapeOrder
@@ -368,11 +384,10 @@ nonisolated public struct RenderScene: Sendable {
                         isSeeThrough: seeThrough, isDistantLOD: material.drawState.distantLOD,
                         isEffect: material.effect != nil, alpha: material.alpha
                     ).casts
-                instance.skyStaticChangesPass = placement.skyStatic != 0 && !seeThrough
                 // Blended groups ride the alpha-tested list, so culling and
                 // streaming need no third list; the scene pass draws them last. A sky static
-                // rides it too, because it blends while it fades.
-                if material.alphaTestThreshold == nil, !seeThrough, placement.skyStatic == 0 {
+                // and fading debris ride it too, because they blend while they fade.
+                if material.alphaTestThreshold == nil, !seeThrough, !instance.blendsWhileFading {
                     opaque.add(
                         mesh: mesh, material: material, faceMorph: faceMorph, instance: instance
                     )

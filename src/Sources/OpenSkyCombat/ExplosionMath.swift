@@ -3,10 +3,11 @@
 // docs/skyrim/formats/explosions.md, section "Runtime".
 
 import Foundation
-public import OpenSkyCombatInterface
+import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import simd
 
 nonisolated public enum ExplosionFalloff {
@@ -41,13 +42,11 @@ nonisolated public enum ExplosionFalloff {
     }
 }
 
-/// One debris spawn: the asked total, where it happens, the size factor, and the ground
-/// height below it, or nil when nothing is below.
+/// One debris spawn: the asked total, where it happens, and the size factor.
 nonisolated struct DebrisSpawn {
     let total: Int
     let center: SIMD3<Float>
     let scale: Float
-    let floor: Float?
 }
 
 nonisolated public enum DebrisSelection {
@@ -59,8 +58,6 @@ nonisolated public enum DebrisSelection {
     static let particleLifetime: Float = 10
     /// A particle piece's size, times the spawn's size factor.
     static let particleScale: Float = 10
-    /// Units per second squared, roughly 9.8 m/s² at 70 units per meter.
-    public static let gravity: Float = 686
 
     /// How many copies of each model one spawn of `total` makes, in record order: n =
     /// percentage × total ÷ 100 rounded down, or one copy while the running sum is below
@@ -80,8 +77,7 @@ nonisolated public enum DebrisSelection {
     }
 
     /// The copies of one spawn, each facing a random direction. A physics piece is the
-    /// spawn's scale big and falls to its floor; a particle piece is 10 × the scale with a
-    /// random roll.
+    /// spawn's scale big; a particle piece is 10 × the scale with a random roll.
     static func spawn(
         _ models: [Debris.Model],
         _ spawn: DebrisSpawn,
@@ -90,7 +86,6 @@ nonisolated public enum DebrisSelection {
         var random = SplitMix64(seed: seed)
         let factor = spawn.scale.isFinite && spawn.scale > 0 ? spawn.scale : 1
         let center = spawn.center
-        let floor = spawn.floor
         return counts(models, total: spawn.total).flatMap { entry in
             (0 ..< entry.copies).map { _ in
                 let facing = facing(&random)
@@ -104,7 +99,6 @@ nonisolated public enum DebrisSelection {
                     rotation: physics ? facing : roll * facing,
                     scale: physics ? factor : factor * particleScale,
                     isPhysics: physics,
-                    floor: physics ? floor : nil,
                     lifetime: physics ? physicsLifetime : particleLifetime,
                     fadeSeconds: physics ? physicsFade : 0
                 )
@@ -112,21 +106,14 @@ nonisolated public enum DebrisSelection {
         }
     }
 
-    /// Moves every physics piece one step down under gravity until it reaches its floor, and
-    /// drops the expired.
-    public static func step(_ pieces: [DebrisPiece], seconds: Float) -> [DebrisPiece] {
-        let dt = seconds.isFinite ? max(seconds, 0) : 0
+    /// Moves every piece one step and drops the expired.
+    static func step(
+        _ pieces: [DebrisPiece], seconds: Float, world: DynamicStepWorld?
+    ) -> [DebrisPiece] {
+        let step = seconds.isFinite ? max(seconds, 0) : 0
         return pieces.compactMap { piece in
             var piece = piece
-            piece.age += dt
-            if piece.isPhysics, let floor = piece.floor, piece.position.z > floor {
-                piece.velocity.z -= gravity * dt
-                piece.position += piece.velocity * dt
-                if piece.position.z <= floor {
-                    piece.position.z = floor
-                    piece.velocity = .zero
-                }
-            }
+            piece.advance(by: step, world: world)
             return piece.isExpired ? nil : piece
         }
     }

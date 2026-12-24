@@ -24,9 +24,10 @@ nonisolated extension DrawInstance {
             owner: owner
         )
         moved.fadeOut = fadeOut
+        moved.alphaFade = alphaFade
         moved.isHeldWeapon = isHeldWeapon
         moved.skyStatic = skyStatic
-        moved.skyStaticChangesPass = skyStaticChangesPass
+        moved.fadeChangesPass = fadeChangesPass
         moved.shapeOrder = shapeOrder
         moved.castsFromLights = castsFromLights
         return moved

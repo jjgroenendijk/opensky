@@ -12,7 +12,7 @@ public import OpenSkyCombatInterface
 public import OpenSkyEffects
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 public import OpenSkyMagicInterface
 import OpenSkyMenusInterface
 import OpenSkyPhysics
@@ -40,6 +40,7 @@ public protocol EffectsWorldHost: AnyObject, SendableMetatype {
     var ragdoll: any RagdollPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var streamer: any CellStreamerPort { get }
+    var audioFileSystem: (any GameFileSource)? { get }
 }
 
 /// Every host an `EffectsWorldAdapter` part reads, all one object.
@@ -130,6 +131,7 @@ extension EffectsWorldAdapter {
                 world: owner
             )
             explosions.impulses = owner.bodyImpulses.makeImpulses(world: owner)
+            explosions.debrisPhysics = debrisPhysics()
             if let settings = game.combatRecords?.gameSettings {
                 let swap = records.resolve(
                     ExplosionImageSpaceSwap.modifierFormID, fromPlugin: EffectsBasePlugin.name
@@ -140,6 +142,16 @@ extension EffectsWorldAdapter {
                 )
             }
             return explosions
+        }
+
+        /// Debris falls on the same surfaces a ragdoll does.
+        private func debrisPhysics() -> DebrisPhysics? {
+            owner.game.audioFileSystem.map { files in
+                DebrisPhysics(
+                    collisionModels: NIFCollisionLibrary(fileSystem: files),
+                    world: { [weak owner] in owner?.game.streamer.surfaceStepWorld }
+                )
+            }
         }
     }
 }
@@ -270,7 +282,7 @@ final class EffectsFrameLooks {
     func extraModels() -> [VisualEffectModel] {
         let debris = explosions.debris.map { piece in
             var model = VisualEffectModel(path: piece.path, transform: piece.transform)
-            model.fadeOut = 1 - piece.opacity
+            model.alphaFade = 1 - piece.opacity
             return model
         }
         let hazards = game.hazards.runtime.active.values

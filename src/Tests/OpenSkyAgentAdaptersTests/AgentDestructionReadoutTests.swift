@@ -30,7 +30,7 @@ struct AgentDestructionReadoutTests {
         host.fakeCombat.explosions.reports = [report]
         var piece = DebrisPiece(
             path: "Ice.nif", position: [0, 0, 0], rotation: simd_quatf(angle: 0, axis: [0, 0, 1]),
-            scale: 1, isPhysics: true, floor: 0, lifetime: 90, fadeSeconds: 1
+            scale: 1, isPhysics: true, lifetime: 90, fadeSeconds: 1
         )
         piece.age = 89.5
         host.fakeCombat.explosions.debris = [piece]

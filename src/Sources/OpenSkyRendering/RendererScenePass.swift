@@ -205,11 +205,11 @@ extension Renderer {
             state.stats.roomCulledInstances += 1
             return nil
         }
-        let skyFade = skyStaticFade(of: instance)
+        let alphaFade = max(skyStaticFade(of: instance), instance.alphaFade)
         guard
             !instance.isRainRipple || rainRippleStrength > 0,
             SkyStaticPass.draws(
-                fade: skyFade, changesPass: instance.skyStaticChangesPass,
+                fade: alphaFade, changesPass: instance.fadeChangesPass,
                 inBlendedPass: state.isBlendedPass
             ),
             instance.bounds.map(state.frustum.intersects) != false,
@@ -223,7 +223,7 @@ extension Renderer {
             normalMatrix: instance.normalMatrix,
             instanceColor: instance.instanceColor(regions: regionEmittance.colours),
             grassParameters: SIMD4(
-                0, 0, instance.isRainRipple ? 1 - rainRippleStrength : skyFade,
+                0, 0, instance.isRainRipple ? 1 - rainRippleStrength : alphaFade,
                 max(fadeOut(of: instance), distanceFade)
             )
         )

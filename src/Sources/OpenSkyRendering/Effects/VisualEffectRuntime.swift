@@ -91,6 +91,8 @@ nonisolated public struct VisualEffectModel: Equatable, Sendable {
     public let instanceID: Int?
     /// See `RenderPlacement.fadeOut`.
     public var fadeOut: Float = 0
+    /// See `RenderPlacement.alphaFade`.
+    public var alphaFade: Float = 0
     /// What the effect hangs on; nil for a model no effect owns.
     public var anchor: EffectAnchor?
     /// A beam's length, which stretches the model's shapes to it; nil for any other model.
