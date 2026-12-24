@@ -50,9 +50,9 @@ nonisolated public struct ActorIdentityRecords: Sendable {
     }
 
     /// The `FULL` of an actor base, after `useBaseData`, or of a race.
-    public func name(of form: FormID) -> LString? {
+    public func name(of form: FormID, roll: LeveledRoll? = nil) -> LString? {
         if templates.actors[form.rawValue] != nil {
-            return attempt { try templates.resolveName(base: form) }?.value
+            return attempt { try templates.rolling(roll).resolveName(base: form) }?.value
         }
         return races[form.rawValue]?.name
     }

@@ -56,11 +56,28 @@ struct LeveledRollSaveTests {
         #expect(file.snapshot == original)
     }
 
+    @Test func aTemporaryBaseSurvivesAnEncodeAndDecode() throws {
+        let temporary = TemporaryActorBase(base: .generated(7))
+        let placed = PlacedTemporaryBase(base: .generated(5))
+        let original = OpenSkySaveFixture.snapshot(
+            [OpenSkySaveFixture.entry(
+                key: bandit, cell: .exterior(CellCoordinate(x: 5, y: -24)),
+                components: [temporary.erased, placed.erased]
+            )],
+            bystanderCell: OpenSkySaveFixture.riverwood
+        )
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(original))
+        #expect(file.snapshot[bandit]?.component(TemporaryActorBase.self) == temporary)
+        #expect(file.snapshot[bandit]?.component(PlacedTemporaryBase.self) == placed)
+        #expect(file.snapshot == original)
+    }
+
     @Test func noFrozenLevelWritesNoChunk() {
         let data = OpenSkySaveFixture.encode(
             OpenSkySaveFixture.snapshot([], bystanderCell: OpenSkySaveFixture.riverwood)
         )
         #expect(data.range(of: Data("LVRL".utf8)) == nil)
         #expect(data.range(of: Data("LVPK".utf8)) == nil)
+        #expect(data.range(of: Data("TABS".utf8)) == nil)
     }
 }

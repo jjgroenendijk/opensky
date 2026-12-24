@@ -8,10 +8,6 @@ public import OpenSkyScriptingInterface
 import OpenSkyWorldState
 
 extension PapyrusMenuBridge {
-    public func leveledBase(of _: ReferenceKey, base: FormID) -> FormID? {
-        base
-    }
-
     public func recordShouts(ofBase _: FormID) -> [ReferenceKey] {
         []
     }
@@ -214,32 +210,7 @@ extension PapyrusNativeFunctions.MenusNatives {
 
     private static func installIdentityNatives(into registry: inout PapyrusNativeRegistry) {
         installRaceNatives(into: &registry)
-        for name in ["GetActorBase", "GetLeveledActorBase"] {
-            withReference("Actor", name, into: &registry) { _, world, menus, key in
-                var base = key == .player ? FormID(0x7) : world.baseObject(of: key)
-                if name == "GetLeveledActorBase", key != .player, let placed = base {
-                    base = menus.leveledBase(of: key, base: placed)
-                }
-                guard
-                    let base, let baseKey = world.referenceKey(forFormID: base),
-                    let handle = world.objectHandle(for: baseKey)
-                else { return .returned(.none) }
-                return .returned(.object(handle))
-            }
-        }
-        withForm("ActorBase", "GetSex", into: &registry) { _, _, menus, form in
-            .returned(.integer(Int32(menus.sex(ofBase: form) ?? -1)))
-        }
-        withForm("ActorBase", "GetRace", into: &registry) { _, world, menus, form in
-            .returned(
-                menus.race(ofBase: form)
-                    .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ??
-                    .none
-            )
-        }
-        withForm("ActorBase", "IsUnique", into: &registry) { _, _, menus, form in
-            .returned(.boolean(menus.recordFlags(ofBase: form)?.contains(.unique) == true))
-        }
+        installActorBaseNatives(into: &registry)
         // The record flag with what scripts and quest aliases changed.
         let actorFlags: [(String, ActorBase.Flags)] = [
             ("IsEssential", .essential), ("IsGhost", .ghost)
@@ -248,22 +219,6 @@ extension PapyrusNativeFunctions.MenusNatives {
             scriptState("Actor", name, into: &registry) { _, world, key in
                 .returned(.boolean(world.actorFlags(of: key)?.contains(flag) == true))
             }
-        }
-        withForm("ActorBase", "GetGiftFilter", into: &registry) { _, world, menus, form in
-            .returned(
-                menus.giftFilter(ofBase: form)
-                    .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ??
-                    .none
-            )
-        }
-        withReference("ObjectReference", "GetVoiceType", into: &registry) { _, world, menus, key in
-            let base = key == .player ? FormID(0x7) : world.baseObject(of: key)
-            return .returned(base.flatMap(menus.voiceType(ofBase:)).map {
-                PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world)
-            } ?? .none)
-        }
-        withForm("Form", "GetName", into: &registry) { _, _, menus, form in
-            .returned(.string(menus.name(of: form) ?? ""))
         }
     }
 
@@ -283,7 +238,7 @@ extension PapyrusNativeFunctions.MenusNatives {
         })
     }
 
-    private static func withReference(
+    static func withReference(
         _ script: String, _ name: String,
         into registry: inout PapyrusNativeRegistry,
         body: @escaping @MainActor (
@@ -299,29 +254,6 @@ extension PapyrusNativeFunctions.MenusNatives {
                 let receiver = call.receiver, let key = world.referenceKey(for: receiver)
             else { return failure(call, "\(name) needs the menu bridge and a reference") }
             return body(call, world, menus, key)
-        })
-    }
-
-    private static func withForm(
-        _ script: String, _ name: String,
-        into registry: inout PapyrusNativeRegistry,
-        body: @escaping @MainActor (
-            PapyrusNativeCall, PapyrusWorldStateBridge, any PapyrusMenuBridge, FormID
-        ) -> PapyrusNativeResult
-    ) {
-        registry.register(PapyrusNativeFunction(
-            scriptName: script,
-            functionName: name
-        ) { call, context in
-            guard
-                let world = context.world as? PapyrusWorldStateBridge, let menus = world.menus,
-                let receiver = call.receiver,
-                case let .plugin(plugin, objectID)? = world.referenceKey(for: receiver),
-                let form = world.formIDResolver?.localFormID(
-                    of: ResolvedFormID(plugin: plugin, objectID: objectID)
-                )
-            else { return failure(call, "\(name) needs the menu bridge and a form") }
-            return body(call, world, menus, form)
         })
     }
 }

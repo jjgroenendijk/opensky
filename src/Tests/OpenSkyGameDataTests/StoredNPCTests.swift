@@ -25,7 +25,10 @@ struct StoredNPCTests {
                 formID: 0x20, editorID: "Rolled",
                 templateFlags: ownsName ? 0 : useBaseData, template: template
             ),
-            FactionFixture.actorBase(formID: 0x30, editorID: "Named")
+            FactionFixture.actorBase(formID: 0x30, editorID: "Named"),
+            FactionFixture.actorBase(
+                formID: 0x40, editorID: "Longer", templateFlags: 0x81, template: placed.rawValue
+            )
         ]
         let entry = ESMFixture.field("LVLO", ESMFixture.words([1, 0x20, 1]))
         let list = try LeveledList(record: ESMFixture.parseRecord(ESMFixture.record(
@@ -42,6 +45,15 @@ struct StoredNPCTests {
         #expect(try Self.resolver(template: 0x30).storedNPC(of: Self.placed) == FormID(0x30))
         #expect(try Self.resolver(template: 0x30, ownsName: true).storedNPC(of: Self.placed)
             == FormID(0x20))
+    }
+
+    /// 0x40 takes its template from the placed base, so the flags of both count.
+    @Test func onlyTheFlagsOfTheWholeChainCountForAList() throws {
+        let resolver = try Self.resolver(template: 0x30)
+        #expect(resolver.leveledTemplateFlags(of: Self.placed) == .useBaseData)
+        #expect(resolver.leveledTemplateFlags(of: FormID(0x40)) == .useBaseData)
+        #expect(resolver.leveledTemplateFlags(of: FormID(0x20)) == nil)
+        #expect(resolver.leveledTemplateFlags(of: FormID(0x99)) == nil)
     }
 
     @Test func anUnrolledBaseIsStoredItself() throws {

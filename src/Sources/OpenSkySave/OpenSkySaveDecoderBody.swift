@@ -134,6 +134,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var leveledRolls: [SaveLeveledRollEntry] = []
     /// Absent `LVPK`: a reference with a frozen level picks again at that level.
     var leveledPicks: [SaveLeveledRollEntry] = []
+    /// Absent `TABS`: no script has asked for the base of a leveled actor.
+    var temporaryActorBases: [SaveTemporaryActorBaseEntry] = []
     var questDisplayNames: [SaveQuestDisplayNameEntry] = []
     /// Absent `SMST`: no event waits, and the start-game pass is not done.
     var storyManagerStates: [SaveStoryManagerStateEntry] = []

@@ -219,7 +219,7 @@ extension StoryWorldAdapter {
                 let isDead = store.component(ActorDeathState.self, for: key)?.isDead == true
                 let change = store.component(ScriptedReferenceState.self, for: key)?
                     .value(ScriptedStateName.deadCountChange) ?? 0
-                guard isDead || change != 0, let base = base(key) else { continue }
+                guard let base = store.placedTemporaryBase(of: key) ?? base(key) else { continue }
                 counts[base, default: 0] += (isDead ? 1 : 0) + Int(change)
             }
             return Set(counts.filter { $0.value != 0 }.keys)

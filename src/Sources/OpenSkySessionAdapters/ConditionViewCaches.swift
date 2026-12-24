@@ -36,12 +36,21 @@ public struct DeathView {
     /// Counts the dead of each base, and what a `Reset` of an actor changed in that count.
     init(worldState: any WorldStateStorePort, base: (ReferenceKey) -> FormID?) {
         for key in worldState.sortedDirtyKeys() {
-            let isDead = worldState.component(ActorDeathState.self, for: key)?.isDead == true
-            let change = worldState.component(ScriptedReferenceState.self, for: key)?
-                .value(ScriptedStateName.deadCountChange) ?? 0
-            guard isDead || change != 0 else { continue }
-            note(key, isDead: isDead, change: Int(change), base: base(key))
+            guard let delta = worldState.delta(for: key) else { continue }
+            note(key, delta: delta, base: base)
         }
+    }
+
+    mutating func note(
+        _ key: ReferenceKey, delta: ReferenceStateDelta, base: (ReferenceKey) -> FormID?
+    ) {
+        let isDead = delta.component(ActorDeathState.self)?.isDead == true
+        let change = delta.component(ScriptedReferenceState.self)?
+            .value(ScriptedStateName.deadCountChange) ?? 0
+        guard isDead || change != 0 else { return }
+        // A death of an actor placed with a temporary base counts for that base only.
+        let isRecord = delta.component(PlacedTemporaryBase.self) == nil
+        note(key, isDead: isDead, change: Int(change), base: isRecord ? base(key) : nil)
     }
 
     mutating func note(_ key: ReferenceKey, isDead: Bool, change: Int, base: FormID?) {

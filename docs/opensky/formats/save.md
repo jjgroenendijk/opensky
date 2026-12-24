@@ -171,6 +171,7 @@ chunk cannot read into the next.
 | `APQL` | qualities scripts gave apparatus records | below |
 | `LVRL` | player level each leveled roll froze | below |
 | `LVPK` | entries each frozen leveled roll gave | below |
+| `TABS` | temporary bases of leveled actors | below |
 | `QDNM` | display names quest aliases gave references | below |
 | `SUMM` | save list row: name, level, race, location, play time | below |
 | `THMB` | save list picture | below |
@@ -246,6 +247,11 @@ count asked of it, and a uint32 pick count. A pick is the int32 count it gives a
 uint32 FormID, level, and count, and one byte. When that byte is 1, the owner (uint32, 0 for none),
 the owner condition (uint32), and the item condition (float32) follow. A list that gave nothing
 keeps a request with no pick. Without the chunk, the lists pick again at the saved level.
+
+`TABS` is a uint32 entry count, then per entry: the key of the actor, the cell, a uint8, and the key
+of a temporary base. The uint8 is 0 for the actor's own base and 1 for the base a script placed it
+with. An actor whose base no script asked for writes no entry. See
+[the base of a leveled actor](../items/leveled-lists.md#the-base-of-a-leveled-actor).
 
 `QDNM` is a uint32 entry count, then per named reference: the key, the cell, the `MESG` as a
 uint32 load-order FormID (0 for none), the quest's load-order FormID, and the run as a uint32.

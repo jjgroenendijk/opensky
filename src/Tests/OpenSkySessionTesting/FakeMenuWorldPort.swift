@@ -5,6 +5,7 @@ public import OpenSkyAgentControl
 public import OpenSkyFormatsESM
 public import OpenSkyQuestsInterface
 public import OpenSkySaveInterface
+public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `MenuWorldPort`.
@@ -52,8 +53,8 @@ nonisolated public final class FakeMenuWorldPort: MenuWorldPort {
     public var recordShoutsResult: [ReferenceKey] = []
     public var shoutWordSlotsCallCount = 0
     public var shoutWordSlotsResult: [ReferenceKey: [ReferenceKey?]] = [:]
-    public var leveledBaseCalls: [(actor: ReferenceKey, base: FormID)] = []
-    public var leveledBaseResult: FormID?
+    public var leveledActorBaseCalls: [(actor: ReferenceKey, base: FormID)] = []
+    public var leveledActorBaseResult: LeveledActorBase?
     public var storedNPCCalls: [(actor: ReferenceKey, base: FormID)] = []
     public var storedNPCResult: FormID?
     public var voiceTypeCalls: [FormID] = []
@@ -223,9 +224,9 @@ nonisolated extension FakeMenuWorldPort {
         return shoutWordSlotsResult
     }
 
-    public func leveledBase(of actor: ReferenceKey, base: FormID) -> FormID? {
-        leveledBaseCalls.append((actor: actor, base: base))
-        return leveledBaseResult
+    public func leveledActorBase(of actor: ReferenceKey, base: FormID) -> LeveledActorBase? {
+        leveledActorBaseCalls.append((actor: actor, base: base))
+        return leveledActorBaseResult
     }
 
     public func storedNPC(of actor: ReferenceKey, base: FormID) -> FormID? {

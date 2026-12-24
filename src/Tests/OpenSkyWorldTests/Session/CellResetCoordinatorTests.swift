@@ -324,12 +324,17 @@ extension CellResetCoordinatorTests {
         let reset = coordinator { now }
         let scene = try Self.scene([Self.reference(0x10), Self.reference(0x11)])
         #expect(freeze(scene, level: 4) == [Self.key(0x10)])
+        let base = store.temporaryBase(of: Self.key(0x10), in: Self.cell)
+        #expect(store.temporaryBase(of: Self.key(0x10), in: Self.cell) == base)
+        #expect(store.actor(withTemporaryBase: base) == Self.key(0x10))
         #expect(freeze(scene, level: 9).isEmpty)
         #expect(store.frozenLeveledRoll(of: Self.key(0x10)) == Self.roll(level: 4))
         #expect(store.frozenLeveledRoll(of: Self.key(0x11)) == nil)
         reset.cellDetached(Self.cell)
         now += 240.5
         #expect(reset.cellAttached(scene) == [Self.key(0x10)])
+        #expect(store.actor(withTemporaryBase: base) == nil)
+        #expect(store.temporaryBase(of: Self.key(0x10), in: Self.cell) != base)
         #expect(freeze(scene, level: 9) == [Self.key(0x10)])
         #expect(store.frozenLeveledRoll(of: Self.key(0x10)) == Self.roll(level: 9))
     }

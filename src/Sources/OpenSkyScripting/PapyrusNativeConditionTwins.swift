@@ -109,6 +109,13 @@ extension PapyrusNativeFunctions.ConditionTwinsNatives {
     static func installConditionTwins(into registry: inout PapyrusNativeRegistry) {
         for twin in conditionTwins {
             scriptState(twin.script, twin.native, into: &registry) { call, bridge, key in
+                // A temporary base has no FormID for the condition to read.
+                if
+                    twin.native == "GetDeadCount",
+                    let dead = bridge.deadCount(ofTemporaryBase: key)
+                {
+                    return .returned(.integer(Int32(clamping: dead)))
+                }
                 guard
                     let parameter1 = twinWord(twin.parameter1, call, receiver: key, in: bridge),
                     let parameter2 = twinWord(twin.parameter2, call, receiver: key, in: bridge)

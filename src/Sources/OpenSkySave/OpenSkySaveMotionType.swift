@@ -99,6 +99,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.leveledRolls = try OpenSkySaveLeveledRollDecoder.decodeLeveledRolls(payload)
         case OpenSkySaveFormat.ChunkTag.leveledPicks:
             body.side.leveledPicks = try OpenSkySaveLeveledPicks.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.temporaryActorBases:
+            body.side.temporaryActorBases = try OpenSkySaveTemporaryActorBase.decode(payload)
         default:
             return false
         }

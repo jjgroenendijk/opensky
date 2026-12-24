@@ -370,8 +370,7 @@ nonisolated public struct ActorTemplateResolver: Sendable {
         )
     }
 
-    /// The `NPC_` the last leveled hop chose, or `base` when the chain has no leveled
-    /// list (<https://ck.uesp.net/wiki/GetLeveledActorBase_-_Actor>).
+    /// The `NPC_` the last leveled hop chose, or `base` when the chain has no leveled list.
     public func leveledBase(of base: FormID) -> FormID? {
         guard let (_, chain) = attempt({ try resolveChain(base: base) }) else { return nil }
         for link in chain.reversed() {

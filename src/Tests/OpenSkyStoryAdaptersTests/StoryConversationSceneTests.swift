@@ -137,8 +137,10 @@ struct StoryConversationSceneTests {
         store.set(ActorDeathState(isDead: true), for: .generated(3))
         store.set(ScriptedReferenceState(values: [change: -1]), for: .generated(3))
         store.set(ActorDeathState(isDead: true), for: .generated(4))
+        store.set(ActorDeathState(isDead: true), for: .generated(5))
+        store.set(PlacedTemporaryBase(base: .generated(9)), for: .generated(5))
         let dead = StoryWorldAdapter.SceneAndDeathReads.deadBases(in: store) { bases[$0] }
-        #expect(dead == [base(0x50), base(0x51)])
+        #expect(dead == [base(0x50), base(0x51), .generated(9)])
     }
 
     /// An actor whose race is not known is no large creature.

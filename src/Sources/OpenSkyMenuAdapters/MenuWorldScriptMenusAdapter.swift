@@ -19,7 +19,7 @@ public import OpenSkyQuestsInterface
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkySaveInterface
-import OpenSkyScriptingInterface
+public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldInterface
@@ -152,6 +152,30 @@ extension MenuWorldScriptMenusAdapter {
     public func leveledBase(of actor: ReferenceKey, base: FormID) -> FormID? {
         guard let templates = rolledTemplates(of: actor, base: base) else { return base }
         return templates.leveledBase(of: base)
+    }
+
+    public func leveledActorBase(of actor: ReferenceKey, base: FormID) -> LeveledActorBase? {
+        guard
+            let records = skillsRace.identityRecords,
+            records.templates.actors[base.rawValue] != nil
+        else { return nil }
+        let roll = game.worldState.leveledRoll(
+            of: actor, base: base, with: records.templates.leveling
+        )
+        guard
+            let picked = records.templates.rolling(roll).leveledBase(of: base), picked != base
+        else { return nil }
+        return LeveledActorBase(
+            placed: base,
+            sex: records.isFemale(ofBase: base, roll: roll).map { $0 ? 1 : 0 },
+            race: records.race(ofBase: base, roll: roll),
+            voiceType: records.voiceType(ofBase: base, roll: roll),
+            baseData: LeveledActorBase.BaseData(
+                name: game.mapWorld.text(records.name(of: base, roll: roll)),
+                isPicked: records.templates.leveledTemplateFlags(of: base)?
+                    .contains(.useBaseData) == true
+            )
+        )
     }
 
     /// Nil only for an actor whose template chain ends at nothing.

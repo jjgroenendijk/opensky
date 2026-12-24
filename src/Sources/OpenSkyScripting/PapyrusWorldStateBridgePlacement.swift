@@ -67,11 +67,9 @@ extension PapyrusWorldStateBridge.Placements {
         _ base: ReferenceKey, placement: PlacedReference.Placement,
         in location: CellSceneLocation, worldspace: String?
     ) -> ReferenceKey? {
-        guard
-            case let .plugin(name, objectID) = base,
-            let formID = bridge.formIDResolver?.localFormID(
-                of: ResolvedFormID(plugin: name, objectID: objectID)
-            )
+        // The new actor rolls the list of the record behind a temporary base for itself.
+        let leveled = bridge.worldState.actor(withTemporaryBase: base)
+        guard let formID = leveled.flatMap(bridge.baseObject(of:)) ?? bridge.localFormID(of: base)
         else { return nil }
         let key = bridge.worldState.allocateGeneratedKey()
         bridge.worldState.set(
@@ -80,6 +78,13 @@ extension PapyrusWorldStateBridge.Placements {
             ),
             for: key, in: location
         )
+        if let leveled {
+            bridge.worldState.set(PlacedTemporaryBase(base: base), for: key, in: location)
+            bridge.copyScriptFlags(
+                ofBase: base, of: leveled,
+                to: bridge.worldState.temporaryBase(of: key, in: location)
+            )
+        }
         return key
     }
 
