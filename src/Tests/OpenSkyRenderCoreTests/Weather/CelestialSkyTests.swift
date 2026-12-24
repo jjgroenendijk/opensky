@@ -64,6 +64,17 @@ struct CelestialSkyTests {
         #expect(simd_distance(before, after) < 0.01)
     }
 
+    /// The height is the setting's, also for one that puts the light close to the horizon.
+    @Test func aLowLightSettingIsNotRaised() throws {
+        var settings = SkySettings.vanilla
+        settings.sunZExtreme = -10
+        let morning = try sky(hour: 6.75, climate: Self.climate(), settings: settings)
+        #expect(simd_distance(
+            morning.lightDirection, simd_normalize(SIMD3(-200, -20, -10))
+        ) < 1e-4)
+        #expect(CelestialSky.lightSource(.zero) == SIMD3(0, 0, 1))
+    }
+
     @Test func glareTakesTheWeatherValue() throws {
         let climate = try Self.climate()
         let bright = try Self.weather(sunGlare: 0xFF)

@@ -45,6 +45,30 @@ static float2 skySunDiscAndGlow(float3 ray, constant FrameUniforms &frame)
     return float2(disc, glow);
 }
 
+// The opacity of the lowest rings of the game's dome, out of 255, by elevation in degrees. Every
+// ring above them is opaque.
+constant float skyLowRingElevations[4] = {0.0, 0.47, 1.48, 2.09};
+constant float skyLowRingAlphas[4] = {0.0, 56.0, 205.0, 255.0};
+
+static float skyElevation(float3 ray)
+{
+    return asin(clamp(ray.z, -1.0, 1.0)) * 57.29578;
+}
+
+// 0 at and below the horizon, where the game draws no sky.
+static float skyDomeAlpha(float elevation)
+{
+    float alpha = elevation <= 0.0 ? 0.0 : 255.0;
+    for (int ring = 0; ring < 3; ++ring) {
+        if (elevation > skyLowRingElevations[ring] && elevation <= skyLowRingElevations[ring + 1]) {
+            float along = (elevation - skyLowRingElevations[ring]) /
+                          (skyLowRingElevations[ring + 1] - skyLowRingElevations[ring]);
+            alpha = mix(skyLowRingAlphas[ring], skyLowRingAlphas[ring + 1], along);
+        }
+    }
+    return alpha / 255.0;
+}
+
 // The weights of the horizon, sky-lower, and sky-upper colours on the rings of the game's
 // dome, out of 255, by elevation in degrees (docs/skyrim/sky/celestial-sky.md).
 constant float skyRingElevations[13] = {0.0,   2.09,  3.58,  5.63, 9.67,  14.51, 18.0,
@@ -55,10 +79,8 @@ constant float3 skyRingWeights[14] = {float3(255, 0, 0),   float3(255, 0, 0),   
                                       float3(0, 120, 149), float3(0, 47, 212),  float3(0, 16, 240),
                                       float3(0, 3, 251),   float3(0, 0, 255)};
 
-// Below the horizon the horizon colour stays: the game draws no sky there.
-static float3 skyRingWeight(float3 ray)
+static float3 skyRingWeight(float elevation)
 {
-    float elevation = max(asin(clamp(ray.z, -1.0, 1.0)) * 57.29578, 0.0);
     float lower = 0.0;
     for (int ring = 0; ring < 13; ++ring) {
         float upper = ring < 12 ? skyRingElevations[ring + 1] : 90.0;
@@ -72,13 +94,15 @@ static float3 skyRingWeight(float3 ray)
 }
 
 // Weather sky: the game's dome weights of the horizon, sky-lower, and sky-upper colours,
-// with the sun disc and glow tinted by the weather sun and sun-glare colours, unless the
-// textured sun draws them (weatherSkyEnabled 2).
+// over the black the game clears to, with the sun disc and glow tinted by the weather sun and
+// sun-glare colours, unless the textured sun draws them (weatherSkyEnabled 2).
 static float4 weatherSky(float3 ray, constant FrameUniforms &frame)
 {
-    float3 weight = skyRingWeight(ray);
+    float elevation = skyElevation(ray);
+    float3 weight = skyRingWeight(max(elevation, 0.0));
     float3 color = weight.x * frame.weatherHorizonColor + weight.y * frame.weatherSkyLowerColor +
                    weight.z * frame.weatherSkyUpperColor;
+    color *= skyDomeAlpha(elevation);
     if (frame.weatherSkyEnabled == 2) {
         return float4(toLinear(color), 1.0);
     }

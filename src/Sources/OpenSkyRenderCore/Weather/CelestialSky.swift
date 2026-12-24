@@ -95,9 +95,6 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
     /// Hides the stars behind a moon, relative to `textures\`.
     public static let moonShadowTexture = "sky\\moonshadow.dds"
 
-    /// The light never comes from lower than this, so shadows stay finite at the horizon.
-    static let minimumLightElevation: Float = 10 * .pi / 180
-
     public static func resolve(
         at time: (hour: Float, daysPassed: Float),
         climate: Climate?,
@@ -138,16 +135,9 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
         )
     }
 
-    /// Kept above the horizon and above the lowest elevation, for settings that would
-    /// put the light below it.
+    /// The direction toward the light. Settings that put it at the eye light from overhead.
     static func lightSource(_ position: SIMD3<Float>) -> SIMD3<Float> {
-        var source = simd_normalize(SIMD3(position.x, position.y, abs(position.z)))
-        let horizontal = simd_length(SIMD2(source.x, source.y))
-        if source.z < sin(minimumLightElevation), horizontal > 1e-6 {
-            let scale = cos(minimumLightElevation) / horizontal
-            source = SIMD3(source.x * scale, source.y * scale, sin(minimumLightElevation))
-        }
-        return source
+        simd_length(position) > 1e-6 ? simd_normalize(position) : SIMD3(0, 0, 1)
     }
 
     /// The moon cards stand this many units from the eye.

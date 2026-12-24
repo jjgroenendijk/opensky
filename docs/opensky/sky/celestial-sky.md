@@ -34,8 +34,9 @@ from east; that reading of the flag is a guess.
 The sky gradient goes by the height of the view ray above the horizon, not by the place on the
 screen. It mixes the weather's horizon, sky-lower, and sky-upper colours with the weights of the
 [game's dome rings](../../skyrim/sky/celestial-sky.md#the-games-sky-dome), in a straight line
-between two rings. So the horizon colour meets the fogged far land at the true horizon, also when
-the camera looks down.
+between two rings. The alpha of the lowest rings blends the gradient into black, and below the
+horizon the sky is black, also when the camera looks down. The sky draws before the land, so land
+and water cover it.
 
 A star or aurora shape shades as any effect mesh does: base colour, greyscale palette, view-angle
 falloff, and vertex colour and alpha ([NIF materials](../rendering/nif-materials.md)). The stars

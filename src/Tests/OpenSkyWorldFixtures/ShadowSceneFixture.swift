@@ -5,7 +5,7 @@ import Foundation
 public import Metal
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
-import OpenSkyRenderCore
+public import OpenSkyRenderCore
 @testable public import OpenSkyRendering
 @testable import OpenSkyRenderResources
 @testable public import OpenSkyWorld
@@ -28,7 +28,7 @@ public enum ShadowSceneFixture {
 
     /// Above + south-east of the origin, looking down the shadow streak so the
     /// tower does not occlude it and the sky fills the top of the frame.
-    private static let camera = SceneCamera(
+    public static let camera = SceneCamera(
         eye: SIMD3(360, -720, 760),
         target: SIMD3(260, 0, 0),
         sunDirection: sun,
@@ -51,11 +51,21 @@ public enum ShadowSceneFixture {
         )
     }
 
+    /// The tower scene seen from the same place, looking level, so the upper half is sky.
+    public static let levelCamera = SceneCamera(
+        eye: SIMD3(360, -720, 760),
+        target: SIMD3(360, 0, 760),
+        sunDirection: sun,
+        sunColor: SIMD3(1, 1, 1),
+        ambientColor: SIMD3(0.25, 0.25, 0.28)
+    )
+
     /// The tower scene driven by a `GameSession`, for weather and clock tests.
     @MainActor
     public static func makeSession(
         device: any MTLDevice,
-        scene: RenderScene? = nil
+        scene: RenderScene? = nil,
+        camera: SceneCamera = Self.camera
     ) throws -> GameSession {
         try OffscreenRendererFixture.makeSession(
             device: device,
