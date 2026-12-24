@@ -14,7 +14,7 @@ extension CombatLoopRuntime.WeaponReadiness {
     /// a difference from the graph's own value
     /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
     func stepHandTypes(of actors: [CombatActorObservation], world: any CombatLoopWorld) {
-        var replaced: [ReferenceKey: ReplacedHandTypes] = [:]
+        var replaced = [ReferenceKey: ReplacedHandTypes](minimumCapacity: actors.count)
         defer { owner.replacedHands = replaced }
         for actor in actors where actor.key != .player && !actor.isDead {
             let key = actor.key

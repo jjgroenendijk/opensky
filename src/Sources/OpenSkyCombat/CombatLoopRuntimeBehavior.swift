@@ -124,9 +124,8 @@ extension CombatLoopRuntime {
             owner.noteCrowdedOut(max(0, candidates.count - CombatLoopRuntime.maximumEngagedActors))
             let allies = playerAllies(among: actors, player: player.key)
             let driven = candidates.prefix(CombatLoopRuntime.maximumEngagedActors).map(\.actor)
-            owner.playerListers.formIntersection(
-                owner.behaviors.filter(\.value.isEngaged).keys
-            )
+            owner.playerListers = owner.playerListers
+                .filter { owner.behaviors[$0]?.isEngaged == true }
             for actor in driven {
                 let choices = TargetChoices(
                     allies: allies, foe: foes[actor.key],
@@ -178,6 +177,8 @@ extension CombatLoopRuntime {
             of actors: [CombatActorObservation], player: ReferenceKey, world: any CombatLoopWorld
         ) -> CombatStances {
             var stances = CombatStances()
+            stances.hostility.reserveCapacity(actors.count)
+            stances.influences.reserveCapacity(actors.count)
             for actor in actors where !actor.isDead && actor.key != player {
                 stances.hostility[actor.key] = world.combatHostility(of: actor.key)
                 stances.influences[actor.key] = world.combatInfluence(of: actor.key)
@@ -192,7 +193,8 @@ extension CombatLoopRuntime {
         func playerAllies(
             among actors: [CombatActorObservation], player: ReferenceKey
         ) -> [MeleeTarget] {
-            BehaviorDrive
+            guard !owner.commanders.isEmpty else { return [] }
+            return BehaviorDrive
                 .meleeTargets(actors.filter { !$0.isDead && owner.commanders[$0.key] == player })
         }
 
@@ -209,7 +211,10 @@ extension CombatLoopRuntime {
 
         /// Retires the machines of actors that left and parks those of the dead.
         func settleRoster(_ actors: [CombatActorObservation]) {
-            let resident = Set(actors.map(\.key))
+            var resident = Set<ReferenceKey>(minimumCapacity: actors.count)
+            for actor in actors {
+                resident.insert(actor.key)
+            }
             // Over a snapshot of the keys, not the live view: retiring mutates the
             // dictionary being walked. Sorted so a run is reproducible even though
             // nothing here observes the order.
@@ -241,7 +246,10 @@ extension CombatLoopRuntime {
             if !choices.fightsPlayer, let foe = choices.foe {
                 return foe
             }
-            guard !owner.isForcedOntoPlayer(actor.key) else { return you }
+            guard
+                !owner.isForcedOntoPlayer(actor.key),
+                choices.foe != nil || !choices.allies.isEmpty
+            else { return you }
             let seen = choices.allies.filter {
                 world.combatAwareness(of: actor.key, toward: $0.key).isDetected
             }
@@ -263,9 +271,13 @@ extension CombatLoopRuntime {
             _ key: ReferenceKey, picked: MeleeTarget, choices: TargetChoices, player: MeleeAttacker
         ) -> MeleeTarget {
             let you = MeleeTarget(key: player.key, feet: player.feet, capsule: player.capsule)
-            let foe = choices.foe.map { [$0] } ?? []
-            let valid = !choices.fightsPlayer && !foe.isEmpty ? foe
-                : (choices.listsPlayer ? [you] : []) + choices.allies + foe
+            var valid = choices.foe.map { [$0] } ?? []
+            if choices.fightsPlayer || valid.isEmpty {
+                valid.insert(contentsOf: choices.allies, at: 0)
+                if choices.listsPlayer {
+                    valid.insert(you, at: 0)
+                }
+            }
             // Without a target the actor picks again as soon as it has one.
             guard valid.contains(where: { $0.key == picked.key }) else {
                 owner.targetPicks[key] = nil
@@ -373,6 +385,7 @@ extension CombatLoopRuntime {
         let kept = Set(driven)
         targetPicks = targetPicks.filter { kept.contains($0.key) }
         groupFighters = groupFighters.filter { kept.contains($0.key) }
+        playerGroup = nil
         unreachables = unreachables.filter { kept.contains($0.key) }
         holdAreas = holdAreas.filter {
             kept.contains($0.key) && behaviors[$0.key]?.isEngaged == true
