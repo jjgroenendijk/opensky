@@ -84,10 +84,13 @@ whole sphere. The spawn also takes a size factor: the reference's scale for a de
 or the actor's scale × the body part's debris scale.
 
 - With flag `0x01` a piece is physics debris. The direction sets only its heading and pitch. It
-  starts with no speed and no spin, falls under physics, and tumbles when it lands. Its size is
-  the factor. It lives 90 s and fades out over the last 1.0 s. The game caps some physics debris
-  at 25, removing the oldest, but `DEBR` pieces are not entered in that list, so the cap does not
-  limit them. The 1.0 s and the 25 are built-in game settings that no master file sets.
+  starts with no speed and no spin. Its collision layer and its motion are those of its NIF. A
+  piece whose body can move falls under physics and tumbles when it lands. A piece with a fixed
+  body, such as `IceChunk01.nif` with a mass of 0, is not moved, and neither is a piece without a
+  rigid body: it shows and has no speed. Its size is the factor. It lives 90 s and fades out over
+  the last 1.0 s. The game caps some physics debris at 25, removing the oldest, but `DEBR` pieces
+  are not entered in that list, so the cap does not limit them. The 1.0 s and the 25 are built-in
+  game settings that no master file sets.
 - The fade is linear: over the last second the piece's opacity is its remaining life ÷ 1.0, so it
   falls in a straight line from 1 to 0. The game sets it as the alpha of the material of every
   mesh of the piece. It only lowers alpha, so a material that is already more transparent keeps

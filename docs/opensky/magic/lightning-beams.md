@@ -20,6 +20,5 @@ The game's rules are on [the Skyrim page](../../skyrim/magic/lightning-beams.md)
   A model without the node is not stretched.
 - A fire-and-forget beam still flies as a projectile to carry its hit, but draws nothing. Its
   bolt is drawn from the launch point, with its length from one ray at launch.
-- The fade is a screen-door dissolve with the game's timing, as for
-  [debris](../combat/explosions.md), and the light fades with it.
+- The fade is a screen-door dissolve with the game's timing, and the light fades with it.
 - `openskycli game state frame` lists the shown beams under `projectileVisuals.beams`.
