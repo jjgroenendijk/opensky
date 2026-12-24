@@ -183,8 +183,8 @@ public struct NPCMover {
         let feet = controller.feetPosition
         let sample = world.sampleWater(feet)
         movementSpeeds = world.movementSpeeds(actor)
-        let water = movementSpeeds.walksOnWater ? nil : swimSurface(sample)
-        isSwimming = water != nil
+        let water = swimSurface(sample)
+        isSwimming = WalkReads(owner: self).playsSwim(against: water)
         followCurve()
         if hop == nil {
             pathPlace.follow(feet, countsHeight: isSwimming)
@@ -363,20 +363,6 @@ extension NPCMover {
             return min((height - feet) / dt, speed)
         }
 
-        /// A water walker stands on the water's surface where it lies above the ground.
-        static func ground(
-            of body: SwimBody, for controller: WalkController, in world: NPCMovementWorld
-        ) -> WalkController.GroundSampler {
-            let feetHeight = controller.feetPosition.z
-            let ground = WalkController.withoutCeilings(
-                world.sampleGround, head: feetHeight + controller.capsule.height
-            )
-            guard body == .waterWalker else { return ground }
-            return WalkController.waterWalkerGround(ground) { position in
-                world.sampleWater(SIMD3(position, feetHeight))?.surface
-            }
-        }
-
         func walk(
             controller: inout WalkController,
             pace: (step: NPCMoverStepPlan, frameTime: Float),
@@ -398,13 +384,12 @@ extension NPCMover {
             let yaw = owner.yaw
             controller.tilt = owner.tilt
             let body = owner.movementSpeeds.swimBody
-            let groundSampler = Self.ground(of: body, for: controller, in: world)
             let before = controller.feetPosition
             var asked = NPCMoveStepReadout(speed: step.speed, yaw: yaw)
             controller.update(
                 frameTime: frameTime,
                 yaw: yaw,
-                sampleGround: groundSampler,
+                sampleGround: world.sampleGround,
                 collisionQuery: query
             ) { state in
                 var plan = LocomotionStepPlan()
@@ -416,13 +401,13 @@ extension NPCMover {
                 plan.horizontalDisplacement = facing(or: heading(remaining)) * wanted
                 asked.note(wanted: plan.horizontalDisplacement)
                 plan.swimSurfaceHeight = water.swimSurface
-                plan.swimVerticalVelocity = SwimRule.wantedVertical(
-                    Self.swimRise(
-                        toward: waypoint.z, from: state.feetPosition.z, speed: step.speed,
-                        dt: state.dt
-                    ),
-                    body: body
+                plan.swimBody = body
+                // A water walker looks level, so it keeps its depth.
+                let rise = body == .waterWalker ? 0 : Self.swimRise(
+                    toward: waypoint.z, from: state.feetPosition.z, speed: step.speed,
+                    dt: state.dt
                 )
+                plan.swimVerticalVelocity = SwimRule.wantedVertical(rise, body: body)
                 plan.motionSource = wanted > 0 ? .configuredSpeed : .idle
                 plan.applyCurrent(
                     water.sample, state: state, configuration: configuration, race: race

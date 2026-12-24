@@ -26,15 +26,19 @@ extension LocomotionBridgeTests {
     }
 
     /// A Nord of 1.03 jumps 78.3 units instead of 76, on land and out of the water.
-    @Test(arguments: [nil, 89.9] as [Float?])
+    @Test(arguments: [nil, 89] as [Float?])
     func theJumpHeightGrowsWithTheScale(water: Float?) throws {
         func impulse(scale: Float) throws -> Float {
             let bridge = LocomotionBridge(configuration: .synthetic)
             bridge.sampleWater = { _ in water.map { WaterReading(surface: $0) } }
             bridge.jumpScale = scale
-            bridge.acceptFrame(CameraInput(jump: true, dt: Self.step))
             var state = Self.state()
             state.isGrounded = water == nil
+            // Deep enough to start to swim, then high enough to jump out.
+            state.feetPosition.z = -11
+            _ = bridge.plan(state)
+            state.feetPosition.z = 0
+            bridge.acceptFrame(CameraInput(jump: true, dt: Self.step))
             return try #require(bridge.plan(state).jumpImpulse)
         }
         let ratio = try impulse(scale: 1.03) / impulse(scale: 1)

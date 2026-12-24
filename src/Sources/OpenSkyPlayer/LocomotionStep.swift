@@ -22,4 +22,6 @@ nonisolated public struct LocomotionStepState: Equatable, Sendable {
     public var dt: Float
     /// Bounding box height times scale, for the swim rule.
     public var bodyHeight: Float = PlayerCapsule.standard.height
+    /// The front to back lean with the ground, radians, positive with the nose up.
+    public var noseUp: Float = 0
 }

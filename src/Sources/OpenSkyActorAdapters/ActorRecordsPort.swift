@@ -3,6 +3,7 @@
 
 public import OpenSkyAIPackages
 public import OpenSkyCells
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyPlayer
 public import OpenSkyWorldInterface
@@ -12,6 +13,7 @@ nonisolated public protocol ActorRecordsPort: WorldRecordsPort {
     var dragonFlightSettings: DragonFlightSettings { get }
     var idleStore: IdleStore? { get }
     var mountMovementConfiguration: PlayerMovementConfiguration { get }
+    var movementTypes: MovementTypeStore { get }
     var packageStore: PackageStore? { get }
     var scriptFileSystem: (any GameFileSource)? { get }
 }

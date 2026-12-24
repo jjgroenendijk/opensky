@@ -244,6 +244,29 @@ struct NPCMoverTraversalTests {
         #expect(NPCMover.WalkStep.swimRise(toward: 500, from: 10, speed: 80, dt: 0.05) == 80)
     }
 
+    /// The water carries a water walker at its depth, and it swims only as deep as a swimmer.
+    @Test(arguments: [(surface: Float(5), swims: false), (surface: 200, swims: true)])
+    func aWaterWalkerWalksInWater(surface: Float, swims: Bool) {
+        let path = NPCMovementRuntimeTests.path(
+            waypoints: [SIMD3(400, 0, 25)], target: SIMD3(400, 0, 25)
+        )
+        var mover = Self.mover(path: path)
+        var world = NPCMovementRuntimeTests.world()
+        world.sampleWater = { _ in WaterReading(surface: surface) }
+        world.movementSpeeds = { _ in
+            var speeds = ActorMovementSpeeds()
+            speeds.walksOnWater = true
+            return speeds
+        }
+        for _ in 0 ..< 10 {
+            _ = mover.advance(by: 0.05, world: world)
+        }
+        #expect(mover.isSwimming == swims)
+        #expect(mover.controller.isCarriedByWater)
+        #expect((mover.gait == .swim) == swims)
+        #expect(mover.controller.feetPosition.z < 5)
+    }
+
     @Test func moverWadesInShallowWater() {
         let path = NPCMovementRuntimeTests.path(
             waypoints: [SIMD3(400, 0, 0)], target: SIMD3(400, 0, 0)

@@ -12,9 +12,6 @@ nonisolated public enum SwimRule {
     public static let headUnderSubmersion: Float = 0.875
     /// A jump out of the water reaches this many times the normal jump height.
     public static let surfaceJumpHeightScale: Float = 2
-    /// A resting swimmer sinks just past the swim submersion; a jump within this much of it
-    /// still counts as at the surface (docs/opensky/unverified-values.md).
-    public static let surfaceJumpTolerance: Float = 0.01
     /// A pitch this small, in radians, leaves the swim input level.
     public static let levelPitch: Float = 0.0001
 
@@ -28,9 +25,14 @@ nonisolated public enum SwimRule {
     /// Whether the character swims in this step.
     /// Depth alone starts swimming; only shallow water with ground below ends it.
     /// A character that rises, such as after a jump out of the water, does not start.
-    public static func swims(_ contact: SwimContact) -> Bool {
+    /// The water carries a water walker in any depth, whatever the ground below.
+    public static func swims(_ contact: SwimContact, body: SwimBody = .normal) -> Bool {
+        if body == .waterWalker {
+            return contact.submersion >= inWaterSubmersion
+                && (contact.wasSwimming || contact.riseSpeed <= waterWalkerRiseSpeed)
+        }
         guard contact.wasSwimming else {
-            return !contact.isRising && contact.submersion >= swimSubmersion
+            return contact.riseSpeed <= 0 && contact.submersion >= swimSubmersion
         }
         if contact.hasGroundBelow {
             return contact.submersion >= swimSubmersion
@@ -53,20 +55,31 @@ nonisolated public enum SwimRule {
         return min(wanted, 0) - gravityStep
     }
 
-    /// Whether a jump now ends swimming: only at the surface.
-    public static func canJumpOut(submersion: Float) -> Bool {
-        submersion < swimSubmersion + surfaceJumpTolerance
+    /// Whether a jump now ends swimming: only at the surface. `depth` is how far the feet
+    /// are under it.
+    public static func canJumpOut(submersion: Float, depth: Float, body: SwimBody) -> Bool {
+        body == .waterWalker ? depth < waterWalkerJumpDepth : submersion < swimSubmersion
     }
 
-    /// A water walker's feet rest this far under the surface: deeper, gravity pushes them up.
-    public static let waterWalkerDepth: Float = 10
+    /// Whether the body swims or walks: a water walker walks until it is as deep as a
+    /// swimmer, though the water carries it from `inWaterSubmersion` on.
+    public static func playsSwim(submersion: Float, body: SwimBody) -> Bool {
+        body != .waterWalker || submersion >= swimSubmersion
+    }
 
-    /// The height a water walker stands on: the ground, or the rest depth under the surface
-    /// when that is higher. Example: a lake surface at 0 over a bed at -300 gives -10.
-    public static func waterWalkerFloor(surface: Float?, ground: Float?) -> Float? {
-        guard let surface, surface.isFinite else { return ground }
-        let floor = surface - waterWalkerDepth
-        return ground.map { max($0, floor) } ?? floor
+    /// Gravity pushes a water walker up while its feet are deeper than this.
+    public static let waterWalkerDepth: Float = 10
+    /// A water walker's feet count as at the surface for a jump while less deep than this.
+    public static let waterWalkerJumpDepth: Float = 350
+    /// The water does not catch a water walker that rises faster than this.
+    public static let waterWalkerRiseSpeed: Float = 70
+
+    /// One step of gravity pushes a water walker up below its rest depth. Above it nothing
+    /// acts, so it keeps its depth.
+    public static func waterWalkerVelocity(
+        wanted: Float, depth: Float, gravityStep: Float
+    ) -> Float {
+        depth > waterWalkerDepth ? wanted + gravityStep : wanted
     }
 
     /// The vertical speed a swimmer asks for, after its body's rule: a horse never moves
@@ -90,7 +103,7 @@ nonisolated public enum SwimRule {
 /// How an actor's body meets water, beyond the swim rule.
 nonisolated public enum SwimBody: Equatable, Sendable {
     case normal
-    /// `WaterWalking` is not 0: the actor stands on the surface and never swims.
+    /// `WaterWalking` is not 0: the water carries the actor, which walks on it.
     case waterWalker
     /// The horse keyword: a swimmer's downward speed is set to 0.
     case holdsDepth
@@ -102,12 +115,13 @@ nonisolated public struct SwimContact: Equatable, Sendable {
     public var wasSwimming: Bool
     /// Walkable ground was found by the ground search below the feet.
     public var hasGroundBelow: Bool
-    public var isRising: Bool
+    /// Vertical speed, units per second, positive up.
+    public var riseSpeed: Float
 
-    public init(submersion: Float, wasSwimming: Bool, hasGroundBelow: Bool, isRising: Bool) {
+    public init(submersion: Float, wasSwimming: Bool, hasGroundBelow: Bool, riseSpeed: Float) {
         self.submersion = submersion
         self.wasSwimming = wasSwimming
         self.hasGroundBelow = hasGroundBelow
-        self.isRising = isRising
+        self.riseSpeed = riseSpeed
     }
 }

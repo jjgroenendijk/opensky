@@ -2,6 +2,7 @@
 
 import OpenSkyActorAdapters
 import OpenSkyAIPackages
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPlayer
 import OpenSkyWorldInterface
@@ -22,6 +23,7 @@ final class FakeActorRecords: ActorRecordsPort {
     var dragonFlightSettings = DragonFlightSettings()
     var idleStore: IdleStore?
     var mountMovementConfiguration = PlayerMovementConfiguration.synthetic
+    var movementTypes = MovementTypeStore.empty
     var packageStore: PackageStore?
     var scriptFileSystem: (any GameFileSource)?
 }
