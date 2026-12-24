@@ -125,6 +125,7 @@ public final class SaveGameWorldAdapter: SaveGameService {
     public func loadGame(slot: String, acceptingChangedContent: Bool) async throws {
         do {
             try await load(slot: slot, checksLoadOrder: !acceptingChangedContent)
+            game.effectsWorld.removeWeatherEffects()
         } catch {
             throw Self.failure(error)
         }

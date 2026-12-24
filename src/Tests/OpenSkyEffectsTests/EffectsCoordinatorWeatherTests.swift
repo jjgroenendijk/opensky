@@ -19,24 +19,51 @@ struct EffectsCoordinatorWeatherTests {
         #expect(effects.visualEffects.instances.isEmpty)
     }
 
-    /// The graph takes `StopEffect`, so the art stays 3 s more; a new start plays beside it.
-    @Test func aGraphThatTakesTheStopEventKeepsTheArtForThreeSeconds() throws {
+    /// The graph takes `StopEffect`, so the art stays; a new start plays beside it.
+    @Test func aGraphThatTakesTheStopEventKeepsTheArt() throws {
         let effects = try EffectsCoordinator(records: EffectCatalogTests.records())
         let poser = StoppingEffectPoser()
         effects.posing = poser
         effects.showWeatherEffect(FormID(0x801), shown: true)
         let id = try #require(effects.visualEffects.instances.first?.id)
-        effects.visualEffects.advance(10)
         #expect(effects.showWeatherEffect(FormID(0x801), shown: false))
         #expect(poser.raised == ["StopEffect \(id)"])
         #expect(!effects.showWeatherEffect(FormID(0x801), shown: false))
-        #expect(poser.pose([], deltaTime: 0).isEmpty)
-        #expect(poser.playedSequence(ofEffect: id) == nil)
-        effects.visualEffects.advance(2.9)
+        effects.stepWeatherStops(3)
         #expect(effects.visualEffects.instances.map(\.id) == [id])
         effects.showWeatherEffect(FormID(0x801), shown: true)
         #expect(effects.visualEffects.instances.count == 2)
-        #expect(effects.visualEffects.advance(0.2) == [id])
+        effects.stepWeatherStops(0.1)
+        #expect(!effects.visualEffects.instances.map(\.id).contains(id))
+        #expect(effects.visualEffects.instances.count == 1)
+        #expect(effects.weatherStops.isEmpty)
+    }
+
+    @Test func aLoadRemovesTheArtAtOnce() throws {
+        let effects = try EffectsCoordinator(records: EffectCatalogTests.records())
+        let poser = StoppingEffectPoser()
+        effects.posing = poser
+        effects.showWeatherEffect(FormID(0x801), shown: true)
+        effects.showWeatherEffect(FormID(0x801), shown: false)
+        effects.showWeatherEffect(FormID(0x801), shown: true)
+        effects.removeWeatherEffects()
+        #expect(effects.visualEffects.instances.isEmpty)
+        #expect(effects.weatherStops.isEmpty)
+        #expect(poser.raised.count == 1)
+    }
+
+    /// An ending effect that something else removed leaves no stop behind.
+    @Test func aStopWithoutItsArtIsForgotten() throws {
+        let effects = try EffectsCoordinator(records: EffectCatalogTests.records())
+        let poser = StoppingEffectPoser()
+        effects.posing = poser
+        effects.showWeatherEffect(FormID(0x801), shown: true)
+        effects.showWeatherEffect(FormID(0x801), shown: false)
+        effects.removeAll()
+        effects.stepWeatherStops(0.1)
+        #expect(effects.weatherStops.isEmpty)
+        #expect(poser.pose([], deltaTime: 0).isEmpty)
+        #expect(poser.playedSequence(ofEffect: 1) == nil)
     }
 
     @Test func aMissingFormShowsNothing() throws {
@@ -56,6 +83,10 @@ private final class StoppingEffectPoser: EffectModelPosing {
 
     func playedSequence(ofEffect _: Int) -> String? {
         nil
+    }
+
+    func graphStatus(ofEffect _: Int, model _: String) -> EffectGraphStatus {
+        .running(ended: false)
     }
 
     func raise(_ event: String, onEffect id: Int) -> Bool {

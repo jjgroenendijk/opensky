@@ -247,6 +247,10 @@ private final class StillEffectPoser: EffectModelPosing {
         nil
     }
 
+    func graphStatus(ofEffect _: Int, model _: String) -> EffectGraphStatus {
+        .noGraph
+    }
+
     func raise(_: String, onEffect _: Int) -> Bool {
         false
     }

@@ -23,15 +23,42 @@ extension EffectsCoordinator {
         guard shown else {
             let ids = visualEffects.lasting(art, on: anchor)
             for id in ids {
-                let isHandled = posing?.raise(Self.stopEvent, onEffect: id) == true
-                visualEffects.end(id, after: isHandled ? Self.stopSeconds : 0)
+                // No longer lasting, so the same weather starts a new one beside it.
+                visualEffects.end(id, after: .infinity)
+                weatherStops[id] = WeatherEffectStop()
             }
+            stepWeatherStops(0)
             return !ids.isEmpty
         }
         return visualEffects.attach(art, to: anchor, cause: .weather, duration: nil) != nil
     }
 
-    private static let stopEvent = "StopEffect"
-    /// How long the art stays once its graph has taken the stop event.
-    private static let stopSeconds: Float = 3
+    /// Removes the running and the ending weather effects at once, as the load of a save does.
+    public func removeWeatherEffects() {
+        weatherStops = [:]
+        removeAll(cause: .weather)
+    }
+
+    /// Steps the effects whose weather let them go, and removes the ones that end.
+    func stepWeatherStops(_ seconds: Float) {
+        for (id, stop) in weatherStops {
+            var stop = stop
+            guard
+                let instance = visualEffects.instances.first(where: { $0.id == id }),
+                let model = instance.spec.artModel
+            else {
+                weatherStops[id] = nil
+                continue
+            }
+            let ends = stop.ends(
+                after: seconds, graph: posing?.graphStatus(ofEffect: id, model: model) ?? .noGraph
+            ) {
+                posing?.raise(WeatherEffectStop.stopEvent, onEffect: id) ?? false
+            }
+            weatherStops[id] = ends ? nil : stop
+            if ends {
+                visualEffects.end(id)
+            }
+        }
+    }
 }

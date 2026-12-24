@@ -49,6 +49,7 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var detachResult = 0
     public var showWeatherEffectCalls: [(effect: FormID, shown: Bool)] = []
     public var showWeatherEffectResult = false
+    public var removeWeatherEffectsCallCount = 0
     public var showCastingArtCalls: [ShowCastingArtCall] = []
     public var showCastingArtResult = false
     public var flashLights: [FlashLight] = []
@@ -431,6 +432,10 @@ nonisolated extension FakeEffectsPort {
     public func showWeatherEffect(_ effect: FormID, shown: Bool) -> Bool {
         showWeatherEffectCalls.append((effect: effect, shown: shown))
         return showWeatherEffectResult
+    }
+
+    public func removeWeatherEffects() {
+        removeWeatherEffectsCallCount += 1
     }
 
     @discardableResult

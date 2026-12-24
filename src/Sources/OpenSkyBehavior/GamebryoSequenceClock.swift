@@ -53,6 +53,8 @@ nonisolated public struct GamebryoSequenceTiming: Equatable, Sendable {
 nonisolated public struct GamebryoSequenceClock: Sendable {
     private let timings: [String: GamebryoSequenceTiming]
     private var elapsed: [String: Float] = [:]
+    /// The keys the last step passed, also those the graph declares no event for.
+    public private(set) var lastPassed: [String] = []
 
     public init(timings: [String: GamebryoSequenceTiming]) {
         var folded: [String: GamebryoSequenceTiming] = [:]
@@ -76,11 +78,17 @@ nonisolated public struct GamebryoSequenceClock: Sendable {
             passed += timing.keys(after: from, through: now)
         }
         elapsed = next
+        lastPassed = passed
         return passed
     }
 }
 
 nonisolated extension BehaviorGraphInstance {
+    /// The text keys the played sequences passed in the last update.
+    public var passedSequenceKeys: [String] {
+        sequenceClock?.lastPassed ?? []
+    }
+
     /// Raises each text key the played sequences passed; the graph takes them next update.
     func raiseSequenceKeys(step: Float) {
         guard var clock = sequenceClock else { return }

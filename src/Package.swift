@@ -894,7 +894,7 @@ targets += domain(
         "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyBehavior",
         "OpenSkyFormatsAnimation", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
         "OpenSkyFormatsMesh", "OpenSkyWorldInterface", "OpenSkyActorPresentation",
-        "OpenSkyPlayer", "OpenSkyRendering"
+        "OpenSkyEffects", "OpenSkyPlayer", "OpenSkyRendering"
     ]
 )
 targets += domain(

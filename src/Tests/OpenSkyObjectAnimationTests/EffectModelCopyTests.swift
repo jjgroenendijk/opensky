@@ -1,6 +1,7 @@
 // A posed copy of an effect model poses its own buffer over the effect's rig.
 
 import OpenSkyBehavior
+import OpenSkyEffects
 import OpenSkyFormatsAnimation
 @testable import OpenSkyObjectAnimation
 import OpenSkyPlayer
@@ -47,6 +48,7 @@ struct EffectModelCopyTests {
         )
         #expect(poser.pose([], deltaTime: 0.1).isEmpty)
         #expect(!poser.raise("StopEffect", onEffect: 1))
+        #expect(poser.graphStatus(ofEffect: 1, model: "fx.nif") == .noGraph)
         #expect(built == 0)
     }
 }

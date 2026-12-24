@@ -138,6 +138,10 @@ public final class EffectModelPoser: EffectModelPosing {
         graphs.sequences(ofEffect: id).first
     }
 
+    public func graphStatus(ofEffect id: Int, model: String) -> EffectGraphStatus {
+        graphs.status(ofEffect: id, model: model)
+    }
+
     public func raise(_ event: String, onEffect id: Int) -> Bool {
         graphs.raise(event, onEffect: id)
     }

@@ -82,6 +82,8 @@ public final class EffectsCoordinator {
     public weak let world: (any EffectsWorld)?
     public let records: EffectRecordStore
     public internal(set) var visualEffects = VisualEffectRuntime()
+    /// The weather effects that play their end, by instance id.
+    var weatherStops: [Int: WeatherEffectStop] = [:]
     public internal(set) var spellHitCount = 0
     public internal(set) var lastSpellHit = "No spell hit yet."
     /// Model paths that failed to load, so a bad path is tried once.
@@ -252,6 +254,7 @@ public final class EffectsCoordinator {
         renderer: Renderer
     ) throws {
         visualEffects.advance(seconds)
+        stepWeatherStops(seconds)
         endFinishedLooks()
         visualEffects.aim { [world] in world?.effectCentre(of: $0) }
         ageFlashLights(seconds)
