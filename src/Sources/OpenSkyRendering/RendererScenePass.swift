@@ -137,6 +137,7 @@ extension Renderer {
             effectLightingInfluence: effect?.lightingInfluence ?? 0,
             additiveBlend: UInt32(material.additiveBlend?.rawValue ?? 0),
             materialFlags: material.surface.flags,
+            packsSnow: imageSpacePass.snowSubsurface.isCollecting ? 1 : 0,
             specular: scalars.specular,
             emissive: scalars.emissive,
             lightingEffects: material.surface.lightingEffects,
@@ -438,6 +439,8 @@ extension Renderer {
 
     /// The opaque groups, the terrain, and the alpha-tested groups, in that order.
     private func encodeSceneGeometry(state: inout ScenePassState) {
+        imageSpacePass.snowSubsurface.isCollecting = imageSpacePass.snowSubsurface.runs
+        defer { imageSpacePass.snowSubsurface.isCollecting = false }
         state.cullList = .opaque
         state.materialDepth = .writes
         let rayTraced = rayTracedPipelines

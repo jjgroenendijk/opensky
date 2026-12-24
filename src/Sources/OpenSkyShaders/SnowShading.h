@@ -14,6 +14,42 @@ static inline float snowRim(float3 toEye, float3 vertexNormal, float3 normal)
     return geometry * mapped * 0.3;
 }
 
+// The grey that the game's composite adds to a snow pixel in the stored colour values, times
+// the snow share: the luminance of the rim and the point lights' specular.
+static inline float snowSheen(float rim, float3 pointSpecular)
+{
+    return dot(rim + pointSpecular, float3(0.3, 0.59, 0.11));
+}
+
+static inline float3 addSnowSheen(float3 lit, float sheen)
+{
+    return toLinear(toGamma(lit) + sheen);
+}
+
+// Until the subsurface pass, the alpha of a snow pixel holds the sheen beside the mask, as the
+// bits of a negative half float: the mask in 120 steps above 3, then 8 bits of sheen. So the
+// float is never subnormal or infinite. A sheen above 1.2 is white after the output scale.
+constant float snowSheenRange = 1.2;
+constant float snowMaskSteps = 120.0;
+
+static inline float packSnow(float mask, float sheen)
+{
+    uint share = clamp(uint(round(mask * snowMaskSteps)), 1u, uint(snowMaskSteps)) + 3u;
+    uint grey = uint(round(saturate(sheen / snowSheenRange) * 255.0));
+    return float(as_type<half>(ushort(0x8000u | (share << 8) | grey)));
+}
+
+// The mask and the sheen of a packed alpha; no snow is (0, 0).
+static inline float2 unpackSnow(float alpha)
+{
+    if (alpha >= 0.0) {
+        return 0.0;
+    }
+    uint bits = uint(as_type<ushort>(half(alpha))) & 0x7FFFu;
+    float mask = saturate((float(bits >> 8) - 3.0) / snowMaskSteps);
+    return float2(mask, float(bits & 0xFFu) / 255.0 * snowSheenRange);
+}
+
 // The sparkle noise is the 2011 webgl-noise 3D simplex noise by Ian McEwan (Ashima Arts),
 // MIT licence, as the game uses it (docs/opensky/decisions/webgl-noise.md). Copyright (C) 2011 by
 // Ashima Arts. The licence text is in that page.
@@ -87,13 +123,6 @@ static inline float snowSparkle(float3 world, float shadow, float3 camera)
     }
     sparkle *= shadow + (1.0 - shadow) * 0.25;
     return sparkle * (1.0 - smoothstep(0.0, 1000.0, distance(world, camera)));
-}
-
-// An opaque pixel stores 0 in the scene alpha where snow covers it. The game turns ambient
-// occlusion off wherever the snow mask is above zero; the occlusion pass reads this.
-static inline float snowCoverageAlpha(float snowMask)
-{
-    return snowMask > 0.0 ? -min(snowMask, 1.0) : 1.0;
 }
 
 #endif /* SnowShading_h */

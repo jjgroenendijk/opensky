@@ -171,24 +171,28 @@ fragment float4 terrainFragment(
         frame.sunColor * lambert * shadow + baseAmbient(frame) + directionalAmbient(normal, frame) +
         pointLighting(in.worldPosition, normal, pointLights, draw.pointLightCount, pointShadows);
     float3 lit = albedo * linearVertexColour(in.color.rgb, frame) * toLinear(illumination);
-    // Specular adds to the lit colour, untouched by the texture or vertex colour; snow
-    // drops the sun's part (docs/skyrim/world/terrain.md).
+    float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
+    float3 pointShine = 0.0;
     if (specularMask > 0.0) {
-        float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
+        pointShine = pointSpecular(
+            in.worldPosition, normal, toEye, specularPower, pointLights, draw.pointLightCount,
+            pointShadows);
+    }
+    // Specular adds to the lit colour, untouched by the texture or vertex colour. Snow has only
+    // the point lights' part, in its sheen (docs/skyrim/world/terrain.md#snow-ground).
+    float alpha = 1.0;
+    if (snow > 0.0) {
+        float rim = snowRim(toEye, normalize(in.normal), normal);
+        float sheen = frame.snowRim != 0 ? snowSheen(rim, specularMask * pointShine) : 0.0;
+        bool packs = draw.packsSnow != 0;
+        lit = packs ? lit : addSnowSheen(lit, sheen * snow);
+        alpha = packs ? packSnow(snow, sheen) : sceneAlpha(snow, 0.0);
+    } else if (specularMask > 0.0) {
         float3 halfVector = normalize(toEye - frame.sunDirection);
-        float sunShine = snow > 0.0 ? 0.0 : pow(saturate(dot(normal, halfVector)), specularPower);
-        float3 shine = frame.sunColor * sunShine * shadow + pointSpecular(
-                                                                in.worldPosition, normal, toEye,
-                                                                specularPower, pointLights,
-                                                                draw.pointLightCount, pointShadows);
-        lit += specularMask * toLinear(shine);
+        float sunShine = pow(saturate(dot(normal, halfVector)), specularPower);
+        lit += specularMask * toLinear(frame.sunColor * sunShine * shadow + pointShine);
     }
-    if (snow > 0.0 && frame.snowRim != 0) {
-        float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
-        float shine = snowRim(toEye, normalize(in.normal), normal);
-        lit += shine * snow;
-    }
-    return float4(clampLitOutput(applyFog(lit, in.worldPosition, frame)), snowCoverageAlpha(snow));
+    return float4(clampLitOutput(applyFog(lit, in.worldPosition, frame)), alpha);
 }
 
 // Water: WATR colors and shading over three scrolling noise layers: the record's noise

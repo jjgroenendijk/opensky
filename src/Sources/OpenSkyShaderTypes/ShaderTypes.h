@@ -447,7 +447,7 @@ typedef struct
     /// Grass light: rgb the sun colour without the image space sunlight scale, w the
     /// grass output scale (1/1.2, or 1 with no fog distance).
     vector_float4 grassLight;
-    /// 1: the game's composite runs on this frame, so snow gets its rim light.
+    /// 1: the game's composite runs on this frame, so snow gets its sheen.
     unsigned int snowRim;
 } FrameUniforms;
 
@@ -481,6 +481,8 @@ typedef struct
     unsigned int additiveBlend;
     /// ShadingTerm bits this material has.
     unsigned int materialFlags;
+    /// 1: the snow subsurface pass follows and adds the snow sheen from the scene alpha.
+    unsigned int packsSnow;
     /// rgb specular colour times strength, a glossiness.
     vector_float4 specular;
     /// rgb emissive colour, a its multiple.
@@ -574,6 +576,8 @@ typedef struct
     vector_float4 layerSpecularPowers0;
     vector_float4 layerSpecularPowers1;
     float baseSpecularPower;
+    /// As in DrawUniforms.
+    unsigned int packsSnow;
 } TerrainDrawUniforms;
 
 #include "CullingShaderTypes.h"

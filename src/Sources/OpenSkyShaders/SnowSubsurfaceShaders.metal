@@ -1,9 +1,11 @@
 #include "ShaderCommon.h"
 #include "PostEffects.h"
+#include "SnowShading.h"
 
 // The game's snow subsurface (docs/skyrim/world/terrain.md#snow-subsurface): 11 taps on a screen
 // diagonal, scaled by the linear depth, blur the snow and darken its mid tones toward a tenth
-// of the sunlight colour. It works in the game's stored colour values, before the fog.
+// of the sunlight colour. It works in the game's stored colour values, before the fog. The pass
+// then adds the snow sheen, and leaves the plain mask in the alpha.
 constant float snowSubsurfaceOffsets[5] = {0.08, 0.32, 0.72, 1.28, 2.0};
 constant float3 snowSubsurfaceWeights[5] = {
     float3(0.0793803, 0.113491, 0.0771802), float3(0.0209261, 0.0358608, 0.0821904),
@@ -29,9 +31,10 @@ kernel void snowSubsurface(
         return;
     }
     float4 pixel = scene.read(gid);
-    float mask = postSnowMask(pixel.a);
+    float2 snow = unpackSnow(pixel.a);
+    float mask = snow.x;
     float stored = depth.read(gid);
-    if (mask <= 0.00001 || stored >= 1.0) {
+    if (mask <= 0.0) {
         output.write(pixel, gid);
         return;
     }
@@ -60,6 +63,7 @@ kernel void snowSubsurface(
     float luma = dot(blur, float3(0.3, 0.59, 0.11));
     float3 dark = 0.1 * frame.grassLight.rgb;
     float3 soft = mix(max(mix(dark, c, luma), 0.0), blur, luma);
-    float3 shaded = (fogPart + mix(c, soft, mask) * keep) * litOutputScale;
-    output.write(float4(min(toLinear(shaded), 1.0), pixel.a), gid);
+    float3 lit = mix(c, soft, mask) + snow.y * mask;
+    float3 shaded = (fogPart + lit * keep) * litOutputScale;
+    output.write(float4(min(toLinear(shaded), 1.0), -mask), gid);
 }

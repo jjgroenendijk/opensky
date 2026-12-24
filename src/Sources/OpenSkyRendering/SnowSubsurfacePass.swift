@@ -13,6 +13,8 @@ final class SnowSubsurfacePass {
     private(set) var result: (any MTLTexture)?
     /// This frame runs the pass.
     var runs = false
+    /// The snow drawn now goes through the pass, so it stores its sheen for it.
+    var isCollecting = false
 
     init(library: any MTLLibrary, compiler: PipelineCache) throws {
         kernel = try PostHistoryPass.kernel("snowSubsurface", library: library, compiler: compiler)
@@ -80,8 +82,9 @@ extension Renderer {
         imageSpacePass.snowSubsurface.runs = SnowFrameRules.runsSubsurface(
             settings: postEffects, improvedSnow: surfaceFeatures.improvedSnow,
             sceneHasSnow: sceneDrawsSnow,
-            readsDepth: waterDepth.unproject != nil && !isRenderDebugActive
-                && frameInput.orthographicWidth == nil && effects.loadingCover == nil
+            readsDepth: colorPixelFormat == .rgba16Float && waterDepth.unproject != nil
+                && !isRenderDebugActive && frameInput.orthographicWidth == nil
+                && effects.loadingCover == nil
         )
     }
 
