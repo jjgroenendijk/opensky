@@ -28,8 +28,11 @@ public protocol ExplosionWorld: AnyObject {
         _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>?, model: String?
     )
     /// Places a hazard. Returns false when the session cannot.
+    /// `cause` becomes the hazard's owner when it is an actor.
     @discardableResult
-    func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool
+    func placeExplosionHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, cause: ReferenceKey?
+    ) -> Bool
     /// How far the load of the explosion's own model is. The first call starts it.
     func explosionModelState(_ path: String) -> ExplosionModelState
     /// Shows the explosion's own model at the blast for `seconds`.

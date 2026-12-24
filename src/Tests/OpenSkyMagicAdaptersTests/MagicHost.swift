@@ -20,6 +20,7 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLine
     let fakeDialogue = FakeDialoguePort()
     let fakeCombatWorld = FakeCombatWorldPort()
     let fakeControllerRumble = FakeControllerRumblePort()
+    let fakeEffects = FakeEffectsPort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeFactions = FakeFactionPort()
     let fakeHazardWorld = FakeHazardWorldPort()
@@ -73,6 +74,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLine
 
     var controllerRumble: any ControllerRumblePort {
         fakeControllerRumble
+    }
+
+    var effects: any EffectsPort {
+        fakeEffects
     }
 
     var effectsWorld: any EffectsWorldPort {

@@ -7,7 +7,7 @@ import Foundation
 public import OpenSkyAudio
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
-import OpenSkyMagicInterface
+public import OpenSkyMagicInterface
 public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkyWorldInterface
@@ -37,10 +37,8 @@ public protocol EffectsWorld: AnyObject {
     /// `magicEffect`, an `MGEF`, acts on `actor` now.
     func hasActiveEffect(_ magicEffect: ReferenceKey, on actor: ReferenceKey) -> Bool
     func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>)
-    /// Sets `explosion` off on `actor`, raised by its vertical offset, for `caster`.
-    func detonateEffectExplosion(
-        _ explosion: ReferenceKey, onActor actor: ReferenceKey, from caster: ReferenceKey
-    )
+    /// Sets an effect's explosion off on its actor, raised by its vertical offset.
+    func detonateEffectExplosion(_ blast: EffectExplosion)
 }
 
 extension EffectsWorld {
@@ -65,12 +63,10 @@ extension EffectsWorld {
     }
 
     /// Without actor heights the blast goes off at the actor's feet.
-    public func detonateEffectExplosion(
-        _ explosion: ReferenceKey, onActor actor: ReferenceKey, from _: ReferenceKey
-    ) {
-        guard let transform = effectTransform(of: actor) else { return }
+    public func detonateEffectExplosion(_ blast: EffectExplosion) {
+        guard let transform = effectTransform(of: blast.actor) else { return }
         let feet = transform.columns.3
-        detonateEffectExplosion(explosion, at: SIMD3(feet.x, feet.y, feet.z))
+        detonateEffectExplosion(blast.explosion, at: SIMD3(feet.x, feet.y, feet.z))
     }
 }
 

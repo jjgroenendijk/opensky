@@ -10,6 +10,8 @@ nonisolated public struct HazardPlacement: Equatable, Sendable {
     public let position: SIMD3<Float>
     /// What a spell launch passes; nil takes the `HAZD` values.
     public var launch: HazardLaunch?
+    /// The cause of the explosion that placed it, who then casts its spell.
+    public var creator: ReferenceKey?
     /// The placed reference's `XSCL`, which sizes the model only.
     public var scale: Float = 1
 

@@ -70,7 +70,7 @@ public final class HazardCoordinator {
         }
         runtime.place(
             spec, id: placement.id, at: placement.position, source: .spawned,
-            creator: placement.launch?.creator
+            creator: placement.launch?.creator ?? placement.creator
         )
         return true
     }
@@ -101,9 +101,13 @@ public final class HazardCoordinator {
 }
 
 extension HazardCoordinator {
-    /// A placed hazard has no creator, so a temporary caster casts its spell: OpenSky names
-    /// the `HAZD` record, which no actor is, instead of the placed reference.
+    /// The creator casts the hazard's spell. A placed hazard has none, so a temporary caster
+    /// casts it: OpenSky names the `HAZD` record, which no actor is, instead of the placed
+    /// reference.
     func caster(of hit: HazardHit) -> ReferenceKey {
+        if let creator = hit.creator {
+            return creator
+        }
         guard case .placed = runtime.active[hit.hazard]?.source else { return hit.hazard }
         return hit.spec.hazard
     }

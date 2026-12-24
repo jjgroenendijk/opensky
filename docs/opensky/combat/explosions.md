@@ -32,6 +32,15 @@ A projectile with the alternate-trigger flag also detonates in the air: when its
 reaches the `PROJ` explosion timer, or when an actor other than the shooter comes within the
 proximity distance. Such a projectile leaves no stuck arrow.
 
+A spell chooses its explosion once, when it is cast: the payload carries the choice, and the
+launch writes it into the projectile's profile with the radius and whether it hurts. An impact of a
+projectile therefore sets off only that explosion. A hit without a projectile, such as a spell
+with Target Actor delivery, sets off the main effect's explosion on the struck actor.
+
+The actor to blame travels as the origin's cause, or else its shooter. A hazard takes it as its
+creator, who casts its spell; another placed object gets it as its actor cause. An enchantment
+with no actor behind it is applied with no caster.
+
 Choices and limits:
 
 - The spawn projectile is not used. The game resolves its FormID at load and never reads it

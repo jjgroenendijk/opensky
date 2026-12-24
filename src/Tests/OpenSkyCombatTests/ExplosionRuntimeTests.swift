@@ -77,8 +77,13 @@ final class FakeExplosionWorld: ExplosionWorld {
         modifierModels.append(model)
     }
 
-    func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
+    private(set) var hazardCauses: [ReferenceKey?] = []
+
+    func placeExplosionHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, cause: ReferenceKey?
+    ) -> Bool {
         hazards.append(hazard)
+        hazardCauses.append(cause)
         return true
     }
 
@@ -203,7 +208,8 @@ struct ExplosionRuntimeTests {
         let spec = try #require(runtime.spec(for: Self.key(0x900)))
         #expect(spec.placement == .hazard(Self.key(0x901)))
         let report = runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug)
-        #expect(world.damage == [Self.npc: 37.5])
+        // The distance to the feet: 1 - (100² + 60²) / 200² = 0.66 of 50.
+        #expect(abs((world.damage[Self.npc] ?? 0) - 33) < 0.01)
         #expect(world.sounds == [Self.key(0x902)])
         #expect(world.hazards == [Self.key(0x901)])
         #expect(world.models == ["fx/blast.nif"])

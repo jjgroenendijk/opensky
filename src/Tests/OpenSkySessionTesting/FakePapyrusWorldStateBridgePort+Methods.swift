@@ -163,6 +163,10 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return actorCauseResult
     }
 
+    public func setActorCause(_ actor: ReferenceKey?, on key: ReferenceKey) {
+        setActorCauseCalls.append((actor: actor, key: key))
+    }
+
     public func localFormID(of key: ReferenceKey) -> FormID? {
         localFormIDCalls.append(key)
         return localFormIDResult

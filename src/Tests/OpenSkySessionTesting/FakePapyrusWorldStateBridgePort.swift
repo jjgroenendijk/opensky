@@ -54,6 +54,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var killActorResult = false
     public var actorCauseCalls: [ReferenceKey] = []
     public var actorCauseResult: ReferenceKey?
+    public var setActorCauseCalls: [(actor: ReferenceKey?, key: ReferenceKey)] = []
     public var localFormIDCalls: [ReferenceKey] = []
     public var localFormIDResult: FormID?
     public var lockStateCalls: [ReferenceKey] = []

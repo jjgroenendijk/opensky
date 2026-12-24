@@ -97,7 +97,9 @@ public struct EffectsDestructionAdapter {
                 )
                 explosions.detonate(
                     spec, at: centre, cause: .script,
-                    origin: ExplosionOrigin(owner: key, cause: bridge.actorCause(of: key))
+                    origin: ExplosionOrigin(
+                        rotation: transform.rotation, cause: bridge.actorCause(of: key)
+                    )
                 )
             }
         }

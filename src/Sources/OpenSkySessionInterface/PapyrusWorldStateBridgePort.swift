@@ -48,6 +48,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     var isPlayerSunGazing: Bool { get }
     @discardableResult func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool
     func actorCause(of key: ReferenceKey) -> ReferenceKey?
+    /// Stores the actor to blame for what `key` does; nil clears it.
+    func setActorCause(_ actor: ReferenceKey?, on key: ReferenceKey)
     func localFormID(of key: ReferenceKey) -> FormID?
     func lockState(for key: ReferenceKey) -> ReferenceLockState?
     func checkLocation(afterDeathOf victim: ReferenceKey)

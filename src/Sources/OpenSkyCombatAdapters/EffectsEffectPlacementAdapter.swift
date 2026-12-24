@@ -9,7 +9,7 @@ import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyMagicInterface
+public import OpenSkyMagicInterface
 import OpenSkyMenusInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -164,10 +164,8 @@ extension EffectsEffectPlacementAdapter {
     }
 
     /// The blast sits the spec's vertical offset share of the actor's height above its feet.
-    public func detonateEffectExplosion(
-        _ explosion: ReferenceKey, onActor actor: ReferenceKey, from caster: ReferenceKey
-    ) {
-        ActorBlasts(owner: self).detonate(explosion, onActor: actor, from: caster)
+    public func detonateEffectExplosion(_ blast: EffectExplosion) {
+        ActorBlasts(owner: self).detonate(blast)
     }
 
     /// An actor's model looks along +Y, and a heading turns it clockwise.
@@ -232,23 +230,32 @@ extension EffectsEffectPlacementAdapter {
 }
 
 extension EffectsEffectPlacementAdapter.ActorBlasts {
-    func detonate(
-        _ explosion: ReferenceKey, onActor actor: ReferenceKey, from caster: ReferenceKey
-    ) {
+    func detonate(_ blast: EffectExplosion) {
         let combat = owner.game.combat
         guard
-            let spec = combat.explosions.spec(for: explosion),
-            let body = actor == .player
+            var spec = combat.explosions.spec(for: blast.explosion),
+            let body = blast.actor == .player
             ? MeleeTarget(
                 key: .player, feet: combat.meleeAttacker.feet,
                 capsule: combat.meleeAttacker.capsule
             )
-            : combat.projectileTargets().first(where: { $0.key == actor })
+            : combat.projectileTargets().first(where: { $0.key == blast.actor })
         else { return }
+        spec.radius = blast.radius ?? spec.radius
+        spec.isHostile = blast.isHostile
         let lift = body.capsule.height * spec.verticalOffset
         combat.explosions.detonate(
             spec, at: body.feet + SIMD3(0, 0, lift), cause: .spell,
-            origin: ExplosionOrigin(shooter: caster)
+            origin: ExplosionOrigin(shooter: blast.caster, rotation: rotation(of: blast))
         )
+    }
+
+    /// The turn of the caster's casting node; without one the explosion has no rotation.
+    private func rotation(of blast: EffectExplosion) -> SIMD3<Float> {
+        guard
+            let node = blast.hand?.magicNode,
+            let bone = owner.effectBones(of: blast.caster)[node]
+        else { return .zero }
+        return MatrixMath.eulerAngles(of: MatrixMath.orientation(of: bone))
     }
 }

@@ -55,7 +55,9 @@ final class FakeOriginExplosionWorld: ExplosionWorld {
     func startExplosionImageSpace(
         _: ReferenceKey, strength _: Float, target _: SIMD3<Float>?, model _: String?
     ) {}
-    func placeExplosionHazard(_: ReferenceKey, at _: SIMD3<Float>) -> Bool {
+    func placeExplosionHazard(
+        _: ReferenceKey, at _: SIMD3<Float>, cause _: ReferenceKey?
+    ) -> Bool {
         true
     }
 
@@ -226,21 +228,21 @@ struct ExplosionOriginTests {
         let spec = ExplosionSpec(name: "Spawn", placement: .other(base, type: "ACTI"))
         let location = CellSceneLocation.exterior(CellCoordinate(x: 1, y: 2))
         let origin = ExplosionOrigin(
-            shooter: .player, direction: SIMD3(1, 0, 0), location: location, owner: Self.barrel
+            shooter: .player, direction: SIMD3(1, 0, 0), location: location,
+            rotation: SIMD3(0, 0, 0.5), cause: Self.npc
         )
         #expect(runtime.detonate(spec, at: .zero, cause: .spell, origin: origin).objectPlaced)
         #expect(world.placed.first?.base == base)
         #expect(world.placed.first?.location == location)
-        #expect(world.placed.first?.ownerSource == Self.barrel)
-        let heading = world.placed.first?.rotation.z ?? 0
-        #expect(abs(heading - .pi / 2) < 1e-5)
+        #expect(world.placed.first?.cause == Self.npc)
+        #expect(world.placed.first?.rotation == SIMD3(0, 0, 0.5))
 
         world.placementWorks = false
         #expect(!runtime.detonate(spec, at: .zero, cause: .spell).objectPlaced)
         #expect(runtime.skippedPlacements == 1)
     }
 
-    @Test func aPlacementWithoutAnOwnerTakesTheShootersCrimeOwner() throws {
+    @Test func aPlacementWithoutACauseBlamesTheShooter() throws {
         let world = FakeOriginExplosionWorld()
         let runtime = try Self.runtime(world)
         let base = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x720)
@@ -251,7 +253,32 @@ struct ExplosionOriginTests {
             cause: .spell,
             origin: ExplosionOrigin(shooter: Self.npc)
         )
-        #expect(world.placed.first?.ownerSource == Self.npc)
+        #expect(world.placed.first?.cause == Self.npc)
+    }
+
+    @Test func worldOrientationDropsTheRotationOfItsMaker() throws {
+        let world = FakeOriginExplosionWorld()
+        let runtime = try Self.runtime(world)
+        let base = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x720)
+        var spec = ExplosionSpec(name: "Spawn", placement: .other(base, type: "ACTI"))
+        spec.usesWorldOrientation = true
+        runtime.detonate(
+            spec, at: .zero, cause: .script, origin: ExplosionOrigin(rotation: SIMD3(0, 0, 0.5))
+        )
+        #expect(world.placed.first?.rotation == .zero)
+        #expect(world.placed.first?.cause == nil)
+    }
+
+    @Test func aHarmlessSpellsBlastDoesNoDamage() throws {
+        let world = FakeOriginExplosionWorld()
+        world.targets = [MeleeTarget(key: Self.npc, feet: .zero)]
+        world.objects = [MeleeTarget(key: Self.barrel, feet: .zero)]
+        let runtime = try Self.runtime(world)
+        var spec = Self.blast
+        spec.isHostile = false
+        runtime.detonate(spec, at: .zero, cause: .spell)
+        #expect(world.damage.isEmpty)
+        #expect(world.objectDamage.isEmpty)
     }
 
     @Test func aPlacedObjectFacesAlongTheBlast() {

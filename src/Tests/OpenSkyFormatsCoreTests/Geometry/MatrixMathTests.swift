@@ -106,6 +106,13 @@ struct MatrixMathTests {
         #expect(simd_length(SIMD3(origin.x, origin.y, origin.z) - position) < 1e-3)
     }
 
+    @Test func theOrientationOfATransformLeavesOutItsScale() {
+        let rotation = SIMD3<Float>(0.21, -0.4, 1.2)
+        let matrix = MatrixMath.placement(position: SIMD3(5, 6, 7), rotation: rotation, scale: 3)
+        let angles = MatrixMath.eulerAngles(of: MatrixMath.orientation(of: matrix))
+        #expect(simd_length(angles - rotation) < 1e-5)
+    }
+
     @Test func placementYawIsClockwiseFromAbove() {
         // Bethesda +Z angle turns clockwise viewed from +Z: quarter turn sends
         // the model's +X (east) to -Y (south). See docs/skyrim/world/coordinates.md.

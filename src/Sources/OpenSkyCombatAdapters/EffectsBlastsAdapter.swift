@@ -30,7 +30,6 @@ public protocol EffectsBlastsHost: AnyObject, SendableMetatype {
     var audio: any AudioPort { get }
     var combat: any CombatPort { get }
     var combatWorld: any CombatWorldPort { get }
-    var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var hazardWorld: any HazardWorldPort { get }
     var hazards: any HazardPort { get }
@@ -90,14 +89,20 @@ extension EffectsBlastsAdapter {
             .startExplosionImageSpace(modifier, strength: strength, target: target, model: model)
     }
 
-    public func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
+    public func placeExplosionHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, cause: ReferenceKey?
+    ) -> Bool {
         guard let spec = game.hazardWorld.hazardSpec(for: hazard) else { return false }
-        game.hazards.spawn(HazardPlacement(
-            id: state.nextHazardKey(),
-            spec: spec,
-            position: position
-        ))
+        var placement = HazardPlacement(id: state.nextHazardKey(), spec: spec, position: position)
+        placement.creator = actor(cause)
+        game.hazards.spawn(placement)
         return true
+    }
+
+    /// `key` when it is an actor. An object is nobody to blame.
+    func actor(_ key: ReferenceKey?) -> ReferenceKey? {
+        guard let key, key != .player else { return key }
+        return game.streamer.referenceEntry(key: key)?.placedActor == nil ? nil : key
     }
 
     /// A thin sphere swept along the line through the static world.
@@ -124,8 +129,8 @@ extension EffectsBlastsAdapter {
         return forms.contains { bridge.formHasKeyword($0, keyword: keyword) == true }
     }
 
-    /// A new reference at the blast, in its cell or the cell around the point, owned
-    /// as its source is.
+    /// A new reference at the blast, in its cell or the cell around the point. It blames
+    /// the explosion's cause.
     public func placeExplosionObject(_ placement: ExplosionObjectPlacement) -> Bool {
         BlastObjects(owner: self).placeExplosionObject(placement)
     }
@@ -350,8 +355,8 @@ extension EffectsBlastsAdapter {
             )
             let key = game.worldState.allocateGeneratedKey()
             game.worldState.set(spawn, for: key, in: cell)
-            if let source = placement.ownerSource, let owner = game.crime.crimeOwner(of: source) {
-                game.scripts.bridge?.setScriptedOwner(owner, of: key)
+            if let cause = owner.actor(placement.cause) {
+                game.scripts.bridge?.setActorCause(cause, on: key)
             }
             return true
         }

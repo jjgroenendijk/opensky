@@ -34,6 +34,12 @@ private final class PointWorld: EffectsWorld {
         detonations.append((explosion, position))
     }
 
+    private(set) var blasts: [EffectExplosion] = []
+
+    func detonateEffectExplosion(_ blast: EffectExplosion) {
+        blasts.append(blast)
+    }
+
     func beamAim(of _: ReferenceKey) -> SIMD3<Float>? {
         nil
     }
@@ -222,6 +228,36 @@ struct EffectsCoordinatorShellTests {
             .lastSpellHit == "Flames: 1 target(s), 0 effect(s), 0 image-space modifier(s)")
         effects.detonateAreaExplosions(of: Self.hit(links: links))
         #expect(world.detonations.isEmpty)
+    }
+
+    /// A projectile sets its own explosion off, so its hit adds none.
+    @Test func onlyAHitWithoutAProjectileSetsTheMainEffectsExplosionOff() throws {
+        let world = PointWorld()
+        let effects = try EffectsCoordinator(
+            records: EffectRecordStore(plugins: [
+                ("skyrim.esm", ESMFixture.plugin(records: []))
+            ]),
+            world: world
+        )
+        var link = SpellHitEffectLinks(plugin: "Skyrim.esm", explosion: FormID(0x52), area: 10)
+        link.isMain = true
+        var payload = Self.hit(links: []).hit.payload
+        payload.hand = .left
+        func hit() -> SpellHitEvent {
+            SpellHitEvent(
+                hit: SpellHit(payload: payload, targets: [SpellHitTarget(key: Self.target)]),
+                links: [link]
+            )
+        }
+        effects.detonateAreaExplosions(of: hit())
+        let blast = try #require(world.blasts.first)
+        #expect(blast.actor == Self.target)
+        #expect(blast.radius == 220)
+        #expect(!blast.isHostile)
+        #expect(blast.hand == .left)
+        payload.isFromProjectile = true
+        effects.detonateAreaExplosions(of: hit())
+        #expect(world.blasts.count == 1)
     }
 
     @Test func thePoserIsHandedToTheModelDrawing() {

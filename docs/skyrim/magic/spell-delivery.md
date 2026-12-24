@@ -253,10 +253,10 @@ as "a fiery explosion for 40 points of damage in a 15 foot radius"
 The game uses 22 world units a foot for both spell range and `EFIT` area radius. Only a cloak
 uses 21.333 (128/6).
 
-The `PROJ`'s explosion detonates where a projectile, an area spell, or a rune goes off: its damage,
-sounds, model, image-space modifier, and placed object
-(explosions). The spell's own effects still reach actors through
-its `EFIT` area.
+One explosion detonates where a projectile or a rune goes off: the `PROJ`'s own, or the main
+effect's ([a spell's explosion](../combat/explosions.md#a-spells-explosion)). It brings its
+damage, sounds, model, image-space modifier, and placed object. The spell's own effects still
+reach actors through its `EFIT` area.
 
 ## Resistances on a hit
 

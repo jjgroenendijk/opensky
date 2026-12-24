@@ -69,6 +69,10 @@ extension PapyrusWorldStateBridge {
         runState.actorCauses[key]?.actor
     }
 
+    public func setActorCause(_ actor: ReferenceKey?, on key: ReferenceKey) {
+        causeTracking.setActorCause(actor, on: key)
+    }
+
     /// Who caused what happens to a reference, and where that actor stood.
     struct CauseTracking {
         let bridge: PapyrusWorldStateBridge

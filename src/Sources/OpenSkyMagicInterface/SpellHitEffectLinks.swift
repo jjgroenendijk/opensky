@@ -28,6 +28,8 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
     public var isAbsorb = false
     /// The spell's main effect, the only one whose explosion goes off.
     public var isMain = false
+    /// The `MGEF` has the Hostile flag; without it the explosion does no damage.
+    public var isHostile = false
     /// `MGEF` Gory Visuals: with gore off, the hit shader and art do not start.
     public var isGory = false
     /// The effect's `RFCT` has flag 0x1: its hit art turns to face the caster.
@@ -130,6 +132,7 @@ nonisolated extension MagicEffectStore {
             links.hitEffectArtPlugin = art?.plugin
             links.isAbsorb = effect.archetype == .absorb
             links.isMain = index == main
+            links.isHostile = effect.flags.contains(.hostile)
             links.isGory = effect.flags.contains(.goryVisuals)
             links.persists = effect.flags.contains(.effectsPersist)
             links.magicEffect = resolved.key

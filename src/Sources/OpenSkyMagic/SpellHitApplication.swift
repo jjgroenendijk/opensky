@@ -65,7 +65,7 @@ public enum SpellHitApplication {
                 scaled.entries,
                 fromPlugin: hit.payload.sourcePlugin,
                 source: hit.payload.source,
-                caster: hit.payload.caster,
+                caster: hit.payload.hasNoCaster ? nil : hit.payload.caster,
                 on: holder
             )
             report.note(
