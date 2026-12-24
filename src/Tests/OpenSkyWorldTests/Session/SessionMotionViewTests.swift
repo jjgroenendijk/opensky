@@ -26,10 +26,30 @@ struct SessionMotionViewTests {
         #expect(motion.seatedYawLimit == SeatedLook.defaultYawLimit)
     }
 
-    @Test func theViewStartsAtTheFramingZoomAndTheSpringAtRest() {
+    /// A chair keeps the spring. A vehicle link and a player that packages move fade it.
+    @Test func theSpringFadesWhileThePlayerHasNoControl() {
         let motion = SessionMotion()
-        #expect(abs(motion.pointOfView.distance - ThirdPersonCamera.orbitDistance) < 1e-3)
-        #expect(motion.thirdPersonZoom == motion.thirdPersonTargetZoom)
+        motion.playerSeat = matrix_identity_float4x4
+        #expect(!motion.isEyeSpringFading)
+        motion.isPlayerAIDriven = { true }
+        #expect(motion.isEyeSpringFading)
+        motion.isPlayerAIDriven = { false }
+        #expect(!motion.isEyeSpringFading)
+        motion.seatedLookRules = {
+            SeatedLookRules(lookingEnabled: true, sittingAngleLimit: 0, lookDownLimit: 0.7)
+        }
+        #expect(motion.isEyeSpringFading)
+        motion.playerSeat = nil
+        #expect(!motion.isEyeSpringFading)
+    }
+
+    @Test func theViewStartsAtZoomZeroAndTheSpringAtRest() {
+        let motion = SessionMotion()
+        #expect(motion.thirdPersonZoom == 0 && motion.thirdPersonTargetZoom == 0)
+        #expect(motion.thirdPersonSavedZoom == 0)
+        motion.setThirdPersonZoom(target: 0.25, saved: 0.5)
+        #expect(motion.thirdPersonZoom == 0.25 && motion.thirdPersonTargetZoom == 0.25)
+        #expect(motion.thirdPersonSavedZoom == 0.5)
         #expect(!motion.isPointOfViewHeld)
         motion.pointOfView.press(in: .thirdPerson)
         #expect(motion.isPointOfViewHeld)

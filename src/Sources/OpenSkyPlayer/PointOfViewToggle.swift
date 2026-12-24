@@ -47,12 +47,15 @@ nonisolated public struct PointOfViewToggle: Equatable, Sendable {
     /// The zoom glides to the closest, then the view becomes first person.
     public private(set) var isGoingToFirstPerson = false
 
-    /// `startZoom` is the zoom a game starts with.
-    public init(startZoom: Float) {
-        let zoom = Self.clamped(startZoom)
-        self.zoom = zoom
-        targetZoom = zoom
-        savedZoom = zoom
+    /// The zoom a new game starts with, 155 units from the pivot.
+    public static let newGameZoom: Float = 0
+
+    /// A new game starts at its own zoom. A load gives the save's target zoom, which the
+    /// camera shows at once, and the zoom saved for a tap.
+    public init(targetZoom: Float = newGameZoom, savedZoom: Float = newGameZoom) {
+        zoom = Self.clamped(targetZoom)
+        self.targetZoom = zoom
+        self.savedZoom = Self.clamped(savedZoom)
     }
 
     /// The camera's distance from its pivot for the zoom it shows.
@@ -62,10 +65,6 @@ nonisolated public struct PointOfViewToggle: Equatable, Sendable {
 
     public static func distance(zoom: Float) -> Float {
         nearDistance + zoom * (farDistance - nearDistance)
-    }
-
-    public static func zoom(distance: Float) -> Float {
-        (distance - nearDistance) / (farDistance - nearDistance)
     }
 
     public var isHeld: Bool {

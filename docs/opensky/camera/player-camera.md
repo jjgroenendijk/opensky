@@ -71,8 +71,9 @@ The orbit is a sphere: pitch raises the eye and shortens its horizontal reach at
 ## Pitch limits and the first-person spring
 
 OpenSky holds a seated player's look down at `fSittingMaxLookingDown`, 40 by
-default. OpenSky's spring keeps the leftover offset by those shares, resets on a jump of more than
-300 units, and has no trail above 500 units a second across the ground.
+default. The spring runs the game's frame steps
+([the first-person spring](../../skyrim/camera/vehicle-camera.md#the-first-person-spring)). Its
+weight falls with a vehicle link, on a mount, and above 500 units a second.
 
 ## Collision zoom
 

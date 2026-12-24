@@ -29,6 +29,10 @@ public protocol SessionMotionPort: AnyObject {
     /// The third-person zoom the camera shows and the one it glides to, -0.2 to 1.
     var thirdPersonZoom: Float { get }
     var thirdPersonTargetZoom: Float { get }
+    /// The zoom a tap of the Toggle POV key glides out to.
+    var thirdPersonSavedZoom: Float { get }
+    /// Sets both zooms, as a load and a new game do. The camera shows the target at once.
+    func setThirdPersonZoom(target: Float, saved: Float)
     var isPointOfViewHeld: Bool { get }
     var magnetism: MeleeMagnetismTracker { get set }
     var playerSeat: float4x4? { get set }

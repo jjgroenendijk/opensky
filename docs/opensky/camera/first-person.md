@@ -29,10 +29,10 @@ The clip lookup must stay in the `_1stperson\animations\` folder.
 
 OpenSky does the same. Each frame the eye is the published first-person pose's `Camera1st`, on the
 body's root: the feet turned to the view's yaw on foot, or the seat's root on a vehicle, in
-furniture, or on a mount. On foot the eye then trails on the spring. The arms rig is hung from
-that eye through the bone, `eyeMatrix * cameraBone.inverse`, so the bone lands exactly on the eye
-and the look pitch tips the arms. A rig with no camera bone, or a singular one, uses the
-reference height of 120.5 units.
+furniture, or on a mount. The eye then trails on the spring, which a vehicle link, a mount, or
+`SetPlayerAIDriven(true)` fades out. The arms rig is hung from that eye through the bone,
+`eyeMatrix * cameraBone.inverse`. So the bone lands exactly on the eye and the look pitch tips the
+arms. A rig with no camera bone, or a singular one, uses the reference height of 120.5 units.
 
 The root carries the first-person scale: the player's
 [height](../../skyrim/actors/actor-resolution.md#height), but never more than 1. A Breton woman

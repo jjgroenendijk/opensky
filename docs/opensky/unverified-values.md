@@ -94,8 +94,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Driven actor stands still | Below 0.5 units per second | [riding](world/riding.md) |
 | Follower without a Morality value | Morality 3: commits no crime | [package schedules](ai/package-schedules.md) |
 | Package line time | 3 s for a line with no voice length | [package schedules](ai/package-schedules.md) |
-| Starting third-person zoom | A new game starts the zoom where the camera sits at the old fixed framing distance, about 167 units | [player camera](camera/player-camera.md#camera-modes) |
-| First-person spring fade speed | The 500 units a second is measured across the ground, so the vertical snap of a step up keeps its trail | [player camera](camera/player-camera.md) |
 | Cart tilt lag | The towed cart's up axis trails the ground plane under its wheels with a 0.2 s time constant, the middle of the docs' 0.1 to 0.3 s estimate | [camera on a vehicle](camera/vehicle-camera.md) |
 | Trigger event order across volumes | On one frame, enters from all volumes go before leaves | [trigger volumes](physics/trigger-volumes.md#enter-and-leave) |
 | Wheel climb limit | A towed cart's wheel probe starts at most 64 units above last frame's wheel plane | [cart tow rig](world/cart-tow-rig.md#what-opensky-follows) |

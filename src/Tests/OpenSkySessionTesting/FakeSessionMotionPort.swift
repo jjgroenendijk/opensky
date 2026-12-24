@@ -20,6 +20,8 @@ nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
     public var riderLookPitchRange: ClosedRange<Float>?
     public var thirdPersonZoom: Float = 0
     public var thirdPersonTargetZoom: Float = 0
+    public var thirdPersonSavedZoom: Float = 0
+    public var setThirdPersonZoomCalls: [(target: Float, saved: Float)] = []
     public var isPointOfViewHeld = false
     public var magnetismValue: MeleeMagnetismTracker?
     public var playerSeat: float4x4?
@@ -30,6 +32,10 @@ nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
 }
 
 nonisolated extension FakeSessionMotionPort {
+    public func setThirdPersonZoom(target: Float, saved: Float) {
+        setThirdPersonZoomCalls.append((target: target, saved: saved))
+    }
+
     public var magnetism: MeleeMagnetismTracker {
         get {
             guard let magnetismValue

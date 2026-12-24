@@ -1,52 +1,63 @@
-// The first-person eye trails the body on a damped spring, so a step or a small drop does
-// not jerk the view. See docs/skyrim/camera/vehicle-camera.md#the-first-person-spring.
+// The first-person eye trails the body on a spring, so a step or a small drop does not jerk
+// the view. See docs/skyrim/camera/vehicle-camera.md#the-first-person-spring.
 
 import simd
 
 nonisolated public struct FirstPersonEyeSpring: Equatable, Sendable {
-    /// The share of the leftover offset kept after one second, vertically and horizontally.
-    public static let verticalKeptPerSecond: Float = 0.001
-    public static let horizontalKeptPerSecond: Float = 0.0001
-    /// An eye jump longer than this, such as a teleport, snaps the view.
+    /// The share of the gap kept after one second, on the ground axes and up.
+    public static let keptPerSecond = SIMD3<Float>(0.0001, 0.0001, 0.001)
+    /// The share of the trailing point's last movement added to the offset.
+    public static let movementShare = SIMD3<Float>(0.4, 0.4, 0.6)
+    /// A gap longer than this, such as after a teleport, snaps the view.
     public static let resetDistance: Float = 300
-    /// A body faster than this across the ground, in units a second, has no trail. A step
-    /// up is a vertical snap, not body speed, so it keeps its trail.
+    /// Above this speed of the trailing point, in units a second, the spring fades out.
     public static let fadeSpeed: Float = 500
-    /// How fast the spring comes back after a vehicle link ends, per second.
-    public static let weightRise: Float = 1.5
+    /// How fast the weight falls and rises, per second.
+    public static let weightRate: Float = 1.5
 
     /// Where the drawn eye is, less where the body puts it.
     public private(set) var offset: SIMD3<Float> = .zero
-    /// 0 while the player has a vehicle link; rises back to 1 after it.
+    /// 1 while the spring is fully on, 0 when it is off.
     public private(set) var weight: Float = 1
-    private var lastTarget: SIMD3<Float>?
+    /// The trailing point, which is the last body position plus the offset, and its velocity.
+    private var trail: SIMD3<Float>?
+    private var velocity: SIMD3<Float> = .zero
 
     public init() {}
 
-    /// The drawn eye for the body's eye `target` after `dt` seconds. Example: a 20-unit step
-    /// up leaves `-20 * 0.001^dt` of offset after one frame.
-    public mutating func follow(_ target: SIMD3<Float>, dt: Float, linked: Bool) -> SIMD3<Float> {
-        defer { lastTarget = target }
-        weight = linked ? 0 : min(weight + Self.weightRise * max(dt, 0), 1)
-        guard let lastTarget, dt > 0 else { return target + offset * weight }
-        let moved = target - lastTarget
-        let distance = simd_length(moved)
-        let groundSpeed = simd_length(SIMD2(moved.x, moved.y)) / dt
-        guard
-            !linked, distance <= Self.resetDistance, groundSpeed <= Self.fadeSpeed
-        else {
+    /// The eye's offset for a body now at `body`, `dt` seconds after the last frame. The
+    /// spring fades out while `isFading`: on a mount and with a vehicle link.
+    public mutating func follow(
+        _ body: SIMD3<Float>, dt: Float, isFading: Bool
+    ) -> SIMD3<Float> {
+        defer { trail = body + offset }
+        let gap = (trail ?? body) - body
+        guard simd_length(gap) <= Self.resetDistance else {
             offset = .zero
-            return target
+            velocity = .zero
+            return offset
         }
-        offset -= moved
-        let horizontal = powf(Self.horizontalKeptPerSecond, dt)
-        offset *= SIMD3(horizontal, horizontal, powf(Self.verticalKeptPerSecond, dt))
-        return target + offset * weight
+        let isTooFast = simd_length(velocity) > Self.fadeSpeed
+        let change = Self.weightRate * max(dt, 0)
+        weight = min(max(weight + (isFading || isTooFast ? -change : change), 0), 1)
+        guard dt > 0 else {
+            offset = weight * gap
+            velocity = .zero
+            return offset
+        }
+        let kept = SIMD3(
+            powf(Self.keptPerSecond.x, dt), powf(Self.keptPerSecond.y, dt),
+            powf(Self.keptPerSecond.z, dt)
+        )
+        offset = weight * (gap * kept + Self.movementShare * dt * velocity)
+        velocity = (offset - gap) / dt
+        return offset
     }
 
     /// Snaps the view to the body, as a teleport does.
     public mutating func reset() {
         offset = .zero
-        lastTarget = nil
+        velocity = .zero
+        trail = nil
     }
 }

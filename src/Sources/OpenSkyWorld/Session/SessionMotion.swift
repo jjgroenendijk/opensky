@@ -90,11 +90,8 @@ public final class SessionMotion {
         seatedLookRules?().map { SeatedLook.yawLimit(sittingAngleLimit: $0.sittingAngleLimit) }
     }
 
-    /// The Toggle POV key's tap and hold, and the third-person zoom. It starts at the
-    /// framing distance, so a new game frames the player as before.
-    public var pointOfView = PointOfViewToggle(
-        startZoom: PointOfViewToggle.zoom(distance: ThirdPersonCamera.orbitDistance)
-    )
+    /// The Toggle POV key's tap and hold, and the third-person zoom.
+    public var pointOfView = PointOfViewToggle()
     public var thirdPersonZoom: Float {
         pointOfView.zoom
     }
@@ -107,7 +104,24 @@ public final class SessionMotion {
         pointOfView.targetZoom
     }
 
-    /// The first-person eye's trail behind the body on foot.
+    public var thirdPersonSavedZoom: Float {
+        pointOfView.savedZoom
+    }
+
+    public func setThirdPersonZoom(target: Float, saved: Float) {
+        pointOfView = PointOfViewToggle(targetZoom: target, savedZoom: saved)
+    }
+
+    /// Whether packages move the player, as after `SetPlayerAIDriven(true)`.
+    public var isPlayerAIDriven: (@MainActor () -> Bool)?
+    /// Whether something else than the player's own controls drives the body.
+    var isEyeSpringFading: Bool {
+        (playerSeat != nil && seatedLookRules?() != nil)
+            || playerMount?.isMountActive == true
+            || isPlayerAIDriven?() == true
+    }
+
+    /// The first-person eye's trail behind the body; it fades out with `isEyeSpringFading`.
     public var eyeSpring = FirstPersonEyeSpring()
     public var eyeSpringOffset: SIMD3<Float> {
         eyeSpring.offset

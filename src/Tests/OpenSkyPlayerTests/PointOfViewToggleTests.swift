@@ -16,7 +16,7 @@ struct PointOfViewToggleTests {
     }
 
     @Test func aTapInFirstPersonGlidesOutToTheSavedZoom() {
-        var toggle = PointOfViewToggle(startZoom: 0.5)
+        var toggle = PointOfViewToggle(targetZoom: 0.5, savedZoom: 0.5)
         toggle.press(in: .firstPerson)
         #expect(!frames(&toggle, 6, in: .firstPerson).contains(.toThirdPerson))
         #expect(toggle.release(in: .firstPerson) == .toThirdPerson)
@@ -27,7 +27,7 @@ struct PointOfViewToggleTests {
     }
 
     @Test func aHoldInFirstPersonSwitchesAtOnceAtTheClosestZoom() throws {
-        var toggle = PointOfViewToggle(startZoom: 0.5)
+        var toggle = PointOfViewToggle(targetZoom: 0.5, savedZoom: 0.5)
         toggle.press(in: .firstPerson)
         let changes = frames(&toggle, 20, in: .firstPerson)
         let first = try #require(changes.firstIndex(of: .toThirdPerson))
@@ -38,7 +38,7 @@ struct PointOfViewToggleTests {
     }
 
     @Test func aTapInThirdPersonGlidesInThenSwitches() throws {
-        var toggle = PointOfViewToggle(startZoom: 0.2)
+        var toggle = PointOfViewToggle(targetZoom: 0.2, savedZoom: 0.2)
         toggle.press(in: .thirdPerson)
         _ = frames(&toggle, 3, in: .thirdPerson)
         #expect(toggle.release(in: .thirdPerson) == .none)
@@ -51,7 +51,7 @@ struct PointOfViewToggleTests {
     }
 
     @Test func aHoldThatZoomsStaysInThirdPerson() {
-        var toggle = PointOfViewToggle(startZoom: 0.2)
+        var toggle = PointOfViewToggle(targetZoom: 0.2, savedZoom: 0.2)
         toggle.press(in: .thirdPerson)
         let orbit = toggle.advance(
             in: .thirdPerson,
@@ -66,7 +66,7 @@ struct PointOfViewToggleTests {
     }
 
     @Test func aHoldWhileMovingDoesNotZoom() {
-        var toggle = PointOfViewToggle(startZoom: 0.2)
+        var toggle = PointOfViewToggle(targetZoom: 0.2, savedZoom: 0.2)
         toggle.press(in: .thirdPerson)
         _ = toggle.advance(in: .thirdPerson, look: [0, 2], standingStill: false, dt: Self.dt)
         #expect(toggle.targetZoom == 0.2)
@@ -75,7 +75,7 @@ struct PointOfViewToggleTests {
     }
 
     @Test func theWheelZoomsAndSwitchesAtTheEnds() {
-        var toggle = PointOfViewToggle(startZoom: 0)
+        var toggle = PointOfViewToggle()
         #expect(toggle.wheel(steps: 1, in: .firstPerson) == .none)
         #expect(toggle.wheel(steps: -1, in: .firstPerson) == .toThirdPerson)
         #expect(toggle.zoom == PointOfViewToggle.closestZoom)
@@ -87,9 +87,20 @@ struct PointOfViewToggleTests {
         #expect(toggle.targetZoom == PointOfViewToggle.farthestZoom)
     }
 
+    /// The first tap of a new game glides out to 0. A load shows the saved target at once.
+    @Test func aNewGameStartsAtZoomZeroAndALoadAtItsOwn() {
+        var toggle = PointOfViewToggle()
+        #expect(toggle.distance == 155)
+        toggle.press(in: .firstPerson)
+        #expect(toggle.release(in: .firstPerson) == .toThirdPerson)
+        #expect(toggle.zoom == PointOfViewToggle.closestZoom && toggle.targetZoom == 0)
+        let loaded = PointOfViewToggle(targetZoom: 0.4, savedZoom: 5)
+        #expect(loaded.zoom == 0.4 && loaded.targetZoom == 0.4)
+        #expect(loaded.savedZoom == PointOfViewToggle.farthestZoom)
+    }
+
     @Test func theZoomGivesTheGamesDistances() {
         #expect(abs(PointOfViewToggle.distance(zoom: -0.2) - 66) < 1e-3)
         #expect(PointOfViewToggle.distance(zoom: 1) == 600)
-        #expect(abs(PointOfViewToggle.zoom(distance: 377.5) - 0.5) < 1e-5)
     }
 }

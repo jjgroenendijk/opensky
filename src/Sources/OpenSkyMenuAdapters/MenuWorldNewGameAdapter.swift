@@ -196,6 +196,9 @@ struct NewGameSessionReset {
         game.inventory.alchemyLab.registerCreatedPotions()
         if let session = game.gameSession {
             session.gameClock = GameClock.newGame(after: session.gameClock)
+            session.motion.setThirdPersonZoom(
+                target: PointOfViewToggle.newGameZoom, saved: PointOfViewToggle.newGameZoom
+            )
         }
         game.gameSession?.clearScriptScreenEffects()
         game.effectsWorld.fadeOutHealthCues()

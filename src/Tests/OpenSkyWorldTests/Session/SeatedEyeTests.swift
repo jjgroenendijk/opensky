@@ -78,4 +78,23 @@ struct SeatedEyeTests {
             session.freeFlyCamera.position, SIMD3(100, 200, 50) + bone
         ) < 0.01)
     }
+
+    /// A chair keeps the spring; the seat of a vehicle link fades it.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device), arguments: [true, false])
+    func onlyAVehicleLinkFadesTheSpring(linked: Bool) throws {
+        let session = try Self.session(bone: SIMD3(0, 0, 120.5))
+        if linked {
+            session.motion.seatedLookRules = {
+                SeatedLookRules(lookingEnabled: true, sittingAngleLimit: 0, lookDownLimit: 0.7)
+            }
+        }
+        session.motion.eyeSpring.reset()
+        session.motion.playerSeat = Self.seat
+        session.rigSteps.placeFirstPersonEye()
+        #expect((session.motion.eyeSpring.weight < 1) == linked)
+        session.motion.playerSeat = Self.seat * MatrixMath.translation(SIMD3(0, 0, 20))
+        session.rigSteps.placeFirstPersonEye()
+        #expect(session.motion.eyeSpringOffset.z < 0)
+        #expect(session.freeFlyCamera.position.z < 190.5)
+    }
 }
