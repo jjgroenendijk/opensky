@@ -60,6 +60,5 @@ struct VehicleTiltTests {
         let standing = VehicleCore.standingPose(seat: seat, body: body, ground: { _ in 0 })
         #expect(standing.rotation == SIMD3(0, 0, 1))
         #expect(VehicleCore.upright(seat).rotation == SIMD3(0, 0, 1))
-        #expect(VehicleCore.landed(seat, ground: { _ in 0 }).rotation == SIMD3(0, 0, 1))
     }
 }

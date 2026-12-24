@@ -15,9 +15,6 @@ nonisolated extension VehicleCore {
     /// The body bone whose place the exit clip moves from the seat to the ground.
     static let bodyBone = "NPC COM [COM ]"
 
-    /// The seat pose moved to where `body` stands, a bone in the rider's root frame, so
-    /// the rider stays where the exit clip left it instead of at the cart's centre.
-    /// `ground` answers the floor height under a point; without one the seat height stays.
     /// `start` moved by an exit clip's travel in its own frame (+x right, +y forward), height
     /// included, and turned by its counter-clockwise yaw. Upright, with no ground test.
     public static func travelled(
@@ -34,21 +31,9 @@ nonisolated extension VehicleCore {
         )
     }
 
-    /// `pose` dropped onto the floor under it, as gravity drops a rider once its exit ends.
-    /// Without a floor it keeps its height.
-    public static func landed(
-        _ pose: ReferenceTransformOverride,
-        ground: (SIMD3<Float>) -> Float?
-    ) -> ReferenceTransformOverride {
-        guard let floor = ground(pose.position + SIMD3(0, 0, groundSearchHeight)) else {
-            return pose
-        }
-        return ReferenceTransformOverride(
-            position: SIMD3(pose.position.x, pose.position.y, floor),
-            rotation: SIMD3(0, 0, pose.rotation.z), scale: pose.scale
-        )
-    }
-
+    /// The seat pose moved to where `body` stands, a bone in the rider's root frame, so
+    /// the rider stays where the exit clip left it instead of at the cart's centre.
+    /// `ground` answers the floor height under a point; without one the seat height stays.
     public static func standingPose(
         seat: ReferenceTransformOverride,
         body: VehicleRiderBody,

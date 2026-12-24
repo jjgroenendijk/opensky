@@ -153,6 +153,10 @@ heading only, and moves its root by the motion table's offset and turn at the cl
 time, in that pose's frame, with its height. [WARNING] No ground test runs during the clip. The
 cart is stopped by then, so the start pose does not move.
 
+At `ExitCartEnd` the rider keeps the pose its clip reached. From the next frame it falls: an NPC
+through the same movement that carries a knocked-back actor, and the player through the walk
+controller. The player's view then faces the way the clip turned the body.
+
 A rider whose exit idle plays without a live graph leaves at the same time. OpenSky reads from
 the graph which of the clip's triggers leave the state: an event that a transition of the exit
 state, or of a state that holds it, fires on, or a global wildcard in any of the actor's

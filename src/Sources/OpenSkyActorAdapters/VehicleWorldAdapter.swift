@@ -114,6 +114,9 @@ extension VehicleWorldAdapter: VehicleWorld {
             case let .placePlayer(pose): placePlayer(at: pose)
             case let .followerMoved(key, pose): vehicleFollowerMoved(key, to: pose)
             case let .followerRests(key, pose): vehicleFollowerRests(key, at: pose)
+            case let .followerFalls(key):
+                game.streamer.actors.knockActor(key, velocity: .zero)
+            case let .turnPlayerView(heading): seatView.leaveSeat(heading: heading)
             case let .spinWheels(key, turns): spinVehicleWheels(of: key, turns: turns)
             case let .carrierHitched(key, pose): hitchCarrier(key, at: pose)
             }
@@ -325,6 +328,11 @@ final class VehicleSeatView {
             return
         }
         turnSeatView()
+    }
+
+    /// Off the seat the eye node no longer turns the view, so it takes the body's heading.
+    func leaveSeat(heading: Float) {
+        game.gameSession?.freeFlyCamera.yaw = NPCYawMath.yaw(fromHeading: heading)
     }
 
     private func turnSeatView() {
