@@ -254,6 +254,7 @@ extension OffscreenStepper {
             }
             runner.running[node] = leaf
             runner.settle(node, host: &session)
+            runner.balance(host: &session)
         }
         guard !keepsWalk, let walk else { return }
         // The walk of a greeting outlives its step.

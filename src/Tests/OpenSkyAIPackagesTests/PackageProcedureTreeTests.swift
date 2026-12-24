@@ -17,6 +17,8 @@ struct FakeTreeHost: PackageTreeHost {
     /// How many things an Acquire wants.
     var wanted = 1
     var passesAll = false
+    /// The leaves that stand in their place already.
+    var arrived: Set<Int> = []
 
     func passes(_ conditions: [Condition]) -> Bool {
         passesAll || !conditions.contains { $0.functionIndex == Self.failing }
@@ -30,6 +32,7 @@ struct FakeTreeHost: PackageTreeHost {
         )
         setup.selector = Package.Target(rawKind: 2, value: 10, countOrDistance: 0)
         setup.activationCount = wanted
+        setup.walks = !arrived.contains(leaf.node)
         let list = leaf.inputIndexes.first.flatMap(\.self)
         setup.finds = list.flatMap { objectLists[$0] } ?? []
         setup.targets = setup.finds.map(\.reference)
@@ -169,6 +172,7 @@ struct PackageProcedureTreeTests {
 
     /// A failed child with nothing after its branch leaves the others running; the first
     /// success ends the branch.
+    /// Nothing follows the branch, so its finished child stays and the ones before it go on.
     @Test func aSimultaneousBranchEndsWhenOneChildSucceeds() throws {
         var runner = try Self.runner([
             Self.branch("Simultaneous", children: 3),
@@ -179,12 +183,11 @@ struct PackageProcedureTreeTests {
         var host = FakeTreeHost()
         _ = runner.start(host: &host)
         #expect(runner.runningNodes == [1, 2, 3])
-        _ = runner.handle(.movementFailed, leaf: 2, host: &host)
-        #expect(runner.runningNodes == [1, 3])
-        #expect(!runner.hasEnded)
         _ = runner.handle(.arrived, leaf: 3, host: &host)
-        #expect(runner.runningNodes.isEmpty)
+        #expect(runner.runningNodes == [1, 2, 3])
         #expect(runner.hasEnded)
+        _ = runner.handle(.movementFailed, leaf: 2, host: &host)
+        #expect(runner.runningNodes == [1], "a failed child is finished, so the next one waits")
     }
 
     @Test func aRepeatingRootStartsAgain() throws {

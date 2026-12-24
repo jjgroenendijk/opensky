@@ -132,17 +132,20 @@ struct PackageStepFailureTests {
         #expect(runner.runningNodes == [5])
     }
 
-    @Test mutating func aBranchThatEndsForgetsItsFailedChild() throws {
+    /// It runs again at each update, and only the update in which it goes on reaches the next.
+    @Test mutating func aFailedChildHoldsTheOneAfterIt() throws {
         var runner = try Self.runner([
             Tree.branch("Simultaneous", children: 2),
             Tree.procedure("UseMagic"), Tree.procedure("Travel")
         ])
         _ = runner.start(host: &host)
         fail(&runner, leaf: 1)
-        #expect(runner.runningNodes == [2])
-        _ = runner.handle(.arrived, leaf: 2, host: &host)
-        #expect(runner.hasEnded)
-        #expect(!runner.goesOn)
+        #expect(runner.runningNodes.isEmpty)
+        #expect(runner.goOn(host: &host).map(\.leaf) == [1])
+        #expect(runner.runningNodes == [1])
+        #expect(runner.handle(.tick(0), leaf: 1, host: &host)
+            == [.init(leaf: 2, command: .move(to: [2, 0, 0]))])
+        #expect(runner.runningNodes == [1, 2])
     }
 
     /// The number of casts left does not drop, and the actor does not walk again.

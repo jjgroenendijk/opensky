@@ -98,9 +98,10 @@ struct PackageTreeEndTests {
         _ = runner.handle(.arrived, leaf: 2, host: &host)
         #expect(runner.pending == [1: 1])
         _ = runner.handle(.arrived, leaf: 4, host: &host)
-        #expect(runner.pending.isEmpty)
         #expect(runner.hasEnded)
-        #expect(runner.goOn(host: &host).isEmpty)
+        #expect(runner.runningNodes == [4])
+        #expect(runner.goOn(host: &host).map(\.leaf) == [3], "the child before it goes on")
+        #expect(runner.runningNodes == [3, 4])
     }
 
     /// The step after the wait can fail or be passed over.
