@@ -281,6 +281,8 @@ extension Renderer {
             frameDriver?.prepareOffscreenFrame(deltaTime: 0, advancesWorld: false) ?? frameInput
         )
         updateAnimations(deltaTime: 0)
+        lightFrame.animations = LightAnimationState()
+        stepLightAnimations(by: animationTime)
         seekParticles(to: animationTime)
         skyClouds?.drift.seek(
             seconds: animationTime, velocities: frameInput.weather?.cloudVelocities ?? []

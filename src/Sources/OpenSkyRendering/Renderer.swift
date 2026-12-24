@@ -150,8 +150,8 @@ public final class Renderer: NSObject {
     /// Lights that move every frame, such as a spell's light. Each draw takes them
     /// before the scene's nearest lights.
     public var transientPointLights: [RenderPointLight] = []
-    /// Nearest point lights by lighting center, valid for the current scene.
-    var pointLightPicks: [PointLightPickKey: PointLightPick] = [:]
+    /// The scene's nearest-light picks and the phases of its animated lights.
+    var lightFrame = PointLightFrame()
 
     /// The scene's GPU allocations, gathered once per scene: a swap needs the old
     /// and the new list, and gathering walks every draw group.
@@ -470,7 +470,7 @@ extension Renderer {
         // jittered frame. MetalFX rejects new surfaces per pixel from depth and motion.
         mergeInstanceDeltas()
         pruneGrassMeshlets(keeping: scene.grass)
-        pointLightPicks.removeAll(keepingCapacity: true)
+        lightFrame.picks.removeAll(keepingCapacity: true)
     }
 }
 

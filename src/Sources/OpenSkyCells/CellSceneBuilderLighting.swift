@@ -174,6 +174,9 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
                 rotation: reference.placement.rotation
             )
             point.portalStrict = light.flags.contains(.portalStrict)
+            point.animation?.placement = MatrixMath.placement(
+                position: .zero, rotation: reference.placement.rotation, scale: reference.scale
+            )
             point.lightsLandscape = !reference.lightSkipsLandscape
             point.neverFades = reference.isFullLOD
             if emitted == nil, let region = reference.emittance, !region.isNull {

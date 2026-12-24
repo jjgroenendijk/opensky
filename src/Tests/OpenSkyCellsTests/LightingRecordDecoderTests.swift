@@ -106,7 +106,7 @@ struct LightingRecordDecoderTests {
         ))
         let animation = try #require(RenderLightAnimation(light: light, reference: 7))
         #expect(animation.kind == .pulse)
-        #expect(animation.period == 0.75)
+        #expect(animation.speed == 0.75)
         #expect(light.falloffExponent == 2)
         #expect(light.fieldOfView == 60)
         #expect(light.nearClip == 5)

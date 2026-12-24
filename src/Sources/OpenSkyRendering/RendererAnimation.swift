@@ -17,6 +17,7 @@ extension Renderer {
         skyClouds?.drift.advance(
             seconds: deltaTime, velocities: frameInput.weather?.cloudVelocities ?? []
         )
+        stepLightAnimations(by: deltaTime)
         let started = DispatchTime.now().uptimeNanoseconds
         var bounds: [UInt32: BoundingSphere] = [:]
         let sceneBones = if actorAnimationsEnabled {
@@ -34,6 +35,19 @@ extension Renderer {
             + (effects.bookModel.rig?.publishAnimation(enabled: actorAnimationsEnabled) ?? 0)
         lastAnimationUpdateMS =
             Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000
+    }
+
+    func stepLightAnimations(by seconds: Float) {
+        guard lightAnimationEnabled else { return }
+        lightFrame.animations.advance(
+            scene.pointLights, by: seconds,
+            player: frameInput.playerPosition ?? frameInput.view.position
+        )
+    }
+
+    /// Nil while the player's setting keeps every light steady.
+    var activeLightAnimations: LightAnimationState? {
+        lightAnimationEnabled ? lightFrame.animations : nil
     }
 
     @discardableResult
