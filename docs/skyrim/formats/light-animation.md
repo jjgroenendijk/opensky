@@ -69,6 +69,10 @@ offset = (M × cos(a), M × sin(a), M × sin(a) × cos(a))
 - The offset is in the frame of the node that holds the light. So the reference's rotation turns the
   offset, and the reference's scale multiplies it.
 
+Example: `Torch01` has fade 1.35, intensity amplitude 0.5, and movement amplitude 10. Its wave stays
+between -0.2 and 0.533. So its dimmer moves between about 0.95 and 1.19, and the light moves at most
+5 units on each axis.
+
 Example: `IceCandleLight01` pulses with period 0.3333, intensity amplitude 0.2, movement amplitude 1,
 and fade 1. So `h` is 0.1, and a full pulse takes 2π / 0.3333 = 18.85 s:
 
