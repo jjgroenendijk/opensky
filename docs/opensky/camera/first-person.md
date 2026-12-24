@@ -34,6 +34,11 @@ that eye through the bone, `eyeMatrix * cameraBone.inverse`, so the bone lands e
 and the look pitch tips the arms. A rig with no camera bone, or a singular one, uses the
 reference height of 120.5 units.
 
+The root carries the first-person scale: the player's
+[height](../../skyrim/actors/actor-resolution.md#height), but never more than 1. A Breton woman
+(0.95) looks from 114.5 units and has smaller arms. A High Elf man (1.08) looks from 120.5 units.
+The third-person body takes the full height scale.
+
 ## Which rig draws
 
 One function decides the whole table, so a mode never disagrees with itself:

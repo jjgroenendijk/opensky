@@ -75,6 +75,9 @@ leftover step time. Its settings are fixed when the renderer is set up, from the
 | Physics step | 1/120 s |
 | Longest accepted frame | 0.1 s |
 
+The walk, run, sprint, sneak, and swim speeds are multiplied by the player's height, so a player of
+0.95 runs at 351.5 units/s.
+
 Movement uses fixed steps. Frame time over 100 ms is dropped, and a remainder under one step carries
 over. Horizontal movement uses the level yaw, not the pitch. Diagonals are normalized.
 
