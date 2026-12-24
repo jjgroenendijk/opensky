@@ -153,7 +153,9 @@ public final class ScriptCoordinator {
     public func advance(delta: Float) {
         queueLocationChanges()
         bridge?.advanceFrame(by: delta)
-        _ = runtime?.scriptEvents.advance(delta: delta, gameClock: world?.gameClock)
+        _ = runtime?.scriptEvents.advance(
+            delta: PapyrusWaitRules.clockSeconds(frame: delta), gameClock: world?.gameClock
+        )
     }
 
     /// One script step after a rest ended, so game-time timers and `WaitGameTime` see the
@@ -165,7 +167,7 @@ public final class ScriptCoordinator {
 
     /// Time a menu pauses the world for. Only `WaitMenuMode` counts it.
     public func advanceMenuTime(delta: Float) {
-        runtime?.timers.advanceMenuTime(delta: delta)
+        runtime?.timers.advanceMenuTime(delta: PapyrusWaitRules.clockSeconds(frame: delta))
     }
 
     /// The scripts of the old session go first. Quest instances come next, so saved variables

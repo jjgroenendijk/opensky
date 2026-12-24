@@ -25,6 +25,10 @@ struct PapyrusWaitRulesTests {
         #expect(PapyrusWaitRules.countedSeconds(0.5) == 0.166)
         #expect(PapyrusWaitRules.countedSeconds(-1) == 0)
         #expect(PapyrusWaitRules.countedSeconds(.nan) == 0)
+        #expect(PapyrusWaitRules.clockSeconds(frame: 1 / 60) == 0.016)
+        #expect(PapyrusWaitRules.clockSeconds(frame: 0.02) == 0.02)
+        #expect(PapyrusWaitRules.clockSeconds(frame: 0.0009) == 0)
+        #expect(PapyrusWaitRules.clockSeconds(frame: .nan) == 0)
     }
 
     @Test func gameTimeCountsWholeThousandthsOfADay() {
