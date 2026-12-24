@@ -177,8 +177,24 @@ Stair flag. Marise walks up it to her stall at 8:00 with the 31-unit step height
 
 A border region is a `REGN` with record flag `0x40` (xEdit "Border Region") in the current
 worldspace. Its `RPLD` outline is the edge of the playable world: `BorderRegionSkyrim` rings
-Tamriel with 173 points. A walk step that would take the player from inside an outline to
-outside every outline does not move sideways, and the HUD shows
-`sPlayerLeavingBorderRegion` ("You cannot go that way.") once each time the edge first holds
-the player. A worldspace without border regions, and a player who is already outside, move
-freely.
+Tamriel with 173 points.
+
+The game tests the player once per player update, after the movement:
+
+- While the tested place is inside an outline, the game remembers it as the last good place, with
+  its cell or world.
+- When it is outside every outline, the game puts the actor back at the last good place. The step is
+  made and then undone. X and y always go back. The height goes back only while the actor has ground
+  support, so a player in the air keeps the height of the jump.
+- A player who is outside already goes back in the next update too. If there is no last good place
+  yet, nothing moves the player.
+- When the player enters a new cell outside the outlines, more than 2048 units from the last good
+  place or in another world, the game queues a move back to that place.
+
+While the player rides, the game tests the mount and puts the mount back, with the same result and
+the same message. A mount that flies is not tested. On the ground the normal rule holds for it.
+
+The game asks for the HUD line `sPlayerLeavingBorderRegion` ("You cannot go that way.") in every
+update outside. The HUD drops a repeat while the same line is at most 5 seconds old. So the line
+shows at once, and again about every 5 seconds while the player keeps pushing. A worldspace without
+border regions holds nobody.

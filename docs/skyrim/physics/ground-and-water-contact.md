@@ -114,7 +114,24 @@ flowchart TD
 - A step is climbed through its normal. The game keeps the normal's horizontal part, sets its up
   part to 1, and makes it unit length again. So the body meets the edge as a ramp and rides up it.
   For an upright face the ramp is exactly 45 degrees. For a face that already leans, it is flatter.
-  A step contact also counts as ground support.
+  A step contact also counts as ground support. The support normal is the sum of all supporting
+  normals, made unit length: a flat floor and a 45-degree ramp together give 22.5 degrees.
+- The climb has no speed limit of its own. An ordinary contact removes the part of the velocity that
+  goes into the surface. A step contact keeps the length of the whole velocity and turns it along
+  the ramp. The next frames lay the walk in the plane of the support at the full walk speed. When
+  the result points up, it becomes a flat velocity: its length ÷ the cosine of the support's angle.
+  The table shows a walk of 300 units a second into a 45-degree ramp, without gravity.
+
+| Support | Flat velocity before the contact | Forward | Up |
+| --- | --- | --- | --- |
+| First contact, on a flat floor | 300 | 212 | 212 |
+| Floor and step together | 325 | 230 | 230 |
+| Only the step | 424 | 300 | 300 |
+
+- So a body that rests only on the step keeps its full walk speed forward and rises on top of that.
+  On an ordinary slope the walk speed is the speed along the slope.
+- A body that moves in all three axes, as in swimming or flight, or that an animation moves, gets no
+  such stretch.
 - A wall pushes the body only along the wall's normal. The rest of the move stays, so the body
   slides along the wall. A steep face gives no support.
 

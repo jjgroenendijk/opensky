@@ -41,6 +41,12 @@ The game's Toggle POV key tells a tap from a hold. `f1st3rdSwitchDelay` is 0.25 
 the closest, to 1, the farthest. Its distance from the player is `155 + zoom * (600 - 155)`: about
 66 units at -0.2 and 600 at 1. The zoom glides toward its target at 0.8 a second.
 
+A new game starts at zoom 0, a distance of 155 units. The zoom saved for a tap is 0 too, so the
+first tap starts at -0.2 and glides out to 0. A save keeps the target zoom, the zoom saved for a
+tap, the shoulder offset, and the free turn of the camera around the player: its yaw, its pitch, and
+whether it is on. A load puts the zoom and the shoulder offset at the stored values at once, with no
+glide.
+
 From first person, while a view switch is allowed:
 
 - A tap, released before 0.25 s, goes to third person. The camera starts at the closest zoom and

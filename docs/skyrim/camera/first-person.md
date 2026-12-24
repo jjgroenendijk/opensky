@@ -37,6 +37,24 @@ across a stepped movement cycle. So vanilla's movement graph does not animate it
 The game works the other way round. It places the rig's root at the actor, or at the cart's body
 while the player rides one, and reads the eye from `Camera1st`. So a clip that moves `Camera1st` or
 `NPC Root`, such as a cart seat clip, moves the view ([camera on a vehicle](vehicle-camera.md)).
+
+Each animation event goes to both graphs of the player, and the first-person graph has its own seat
+states and clips. This is where they put `Camera1st`, from the root of the skeleton. The scale
+below applies to these numbers.
+
+| Seat | Entering | Seated | Leaving |
+| --- | --- | --- | --- |
+| Chair, from the front, left, or right | From (0, 0, 120.5) to (0, 26.56, 87.17) in 1.27 s | (0, 26.56, 87.17), still | To the front: back to (0, 0, 120.5) in 1.0 s |
+| Bar stool | The clip has no track for the bone | (0, 16.26, 125.62), still | The clip has no track for the bone |
+| A seat with the keyword `IsTable` | The clip has no track for the bone | (0, 14.74, 92.38), still | The clip has no track for the bone |
+
+- The seated chair state holds the last frame of `Chair_FrontEnterVar1.hkx`. It does not play
+  `chair_frontsit.hkx`. An instant enter goes straight to this state. The quick exits play the exit
+  clips at twice their speed.
+- Some seats have no state in the first-person graph, such as the Jarl's chair, the snow elf
+  prince's chair, and the bar counter. That graph does not know their events and keeps standing, so
+  the eye stays at (0, 0, 120.5) from the root. It follows no other bone.
+
 The game makes up no view bob, but on foot it trails the eye behind the body on a damped spring
 ([the first-person spring](vehicle-camera.md#the-first-person-spring)).
 
