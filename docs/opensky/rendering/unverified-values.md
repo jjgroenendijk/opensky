@@ -35,7 +35,6 @@ rows are used.
 | Precipitation box placement | Particles fixed in the world, wrapped into the box ahead of the camera; centre offset turned in the ground plane; rain streak twice size X wide, longer by size Y at each end; snow half size the mean of X and Y; a record in both weathers of a change drawn once at the larger density | [precipitation](../sky/precipitation.md#the-box) |
 | Strip particle order | One band through the particles in birth order | [particles](particles.md#ribbons) |
 | Mesh particle size | The particle size scales the pool mesh | [particles](particles.md#mesh-particles) |
-| Billboard minimised turn (modes 0, 3) | Shortest turn of own +Z to the target, from nif.xml's "minimized rotation" | [NIF sequences](nif-sequences.md#billboard-nodes) |
 | Billboard shadow | A rigid shape below a billboard casts no sun shadow | [scene drawing](scene-drawing.md#billboard-shapes) |
 | Image space modifier weights | Two constants; at most 16 at once | [image space](image-space.md) |
 | Radial blur shape | 8 taps reaching `strength` percent to the centre; radius as a share of centre-to-corner; centre in 0-1 screen units | [image space](../../skyrim/rendering/image-space.md#blur-effects) |

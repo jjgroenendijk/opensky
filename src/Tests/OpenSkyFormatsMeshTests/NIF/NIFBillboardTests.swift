@@ -20,9 +20,9 @@ struct NIFBillboardTests {
     private static func turned(
         mode: UInt16, rotation: simd_quatf = identity, viewer: NIFBillboard.Viewer
     ) throws -> simd_quatf {
-        try #require(NIFBillboard.rotation(
+        try #require(NIFBillboard.turn(
             mode: mode, rotation: rotation, origin: .zero, viewer: viewer
-        ))
+        )).rotation
     }
 
     @Test(arguments: [UInt16(4), 12])
@@ -41,12 +41,59 @@ struct NIFBillboardTests {
     }
 
     @Test(arguments: [UInt16(0), 3])
-    func aMinimisedModeTakesTheShortestTurnAndKeepsItsRoll(mode: UInt16) throws {
+    func aMinimisedModeKeepsItsOwnUpDirection(mode: UInt16) throws {
         let viewer = NIFBillboard.Viewer(eye: [100, 0, 0], forward: [-1, 0, 0], up: [0, 0, 1])
         let rotation = try Self.turned(mode: mode, viewer: viewer)
         Self.expectClose(rotation.act([0, 0, 1]), [1, 0, 0])
-        // The shortest turn from +Z to +X is about +Y, so +Y stays put.
         Self.expectClose(rotation.act([0, 1, 0]), [0, 1, 0])
+        // The shortest turn from +Z would tilt +Y; the game's turn keeps it level.
+        let half = Float(0.5).squareRoot()
+        let slanted = try Self.turned(mode: mode, viewer: NIFBillboard.Viewer(
+            eye: [100, 100, 0], forward: [-half, -half, 0], up: [0, 0, 1]
+        ))
+        Self.expectClose(slanted.act([0, 0, 1]), [half, half, 0])
+        Self.expectClose(slanted.act([0, 1, 0]), [-half, half, 0])
+    }
+
+    /// The node's own +Y points at the camera, so the camera's right and up take over.
+    @Test(arguments: [UInt16(0), 3])
+    func aMinimisedModeSeenAlongItsUpTakesTheCameraAxesReversed(mode: UInt16) throws {
+        let viewer = NIFBillboard.Viewer(eye: [0, 100, 0], forward: [0, -1, 0], up: [0, 0, 1])
+        let rotation = try Self.turned(mode: mode, viewer: viewer)
+        Self.expectClose(rotation.act([1, 0, 0]), [1, 0, 0])
+        Self.expectClose(rotation.act([0, 1, 0]), [0, 0, -1])
+        Self.expectClose(rotation.act([0, 0, 1]), [0, 1, 0])
+    }
+
+    @Test func aFaceCentreModeRestsWhenTheEyeIsOnIt() {
+        func turn(_ distance: Float) -> NIFBillboard.Turn? {
+            NIFBillboard.turn(
+                mode: 3, rotation: Self.identity, origin: .zero,
+                viewer: NIFBillboard.Viewer(
+                    eye: [distance, 0, 0], forward: [-1, 0, 0], up: [0, 0, 1]
+                )
+            )
+        }
+        #expect(turn(0.03) == nil)
+        #expect(turn(0.04) != nil)
+    }
+
+    /// The camera's up takes the shortest turn to the eye, so it is not level for a node seen
+    /// up and to the side. A node behind the camera takes half a turn.
+    @Test func aRigidFaceCentreModeCarriesTheCameraUpAlong() throws {
+        let third: Float = (1 / 3 as Float).squareRoot()
+        let eye = SIMD3<Float>(100, -100, 100)
+        let rotation = try Self.turned(mode: 4, viewer: NIFBillboard.Viewer(
+            eye: eye, forward: [0, 1, 0], up: [0, 0, 1]
+        ))
+        Self.expectClose(rotation.act([0, 0, 1]), [third, -third, third])
+        let lean = third * third / (1 + third)
+        Self.expectClose(rotation.act([0, 1, 0]), [-lean, third, 1 - lean])
+        let behind = try Self.turned(mode: 4, viewer: NIFBillboard.Viewer(
+            eye: [0, 100, 0], forward: [0, 1, 0], up: [0, 0, 1]
+        ))
+        Self.expectClose(behind.act([0, 0, 1]), [0, 1, 0])
+        Self.expectClose(behind.act([0, 1, 0]), [0, 0, 1])
     }
 
     @Test func modeNineTurnsLikeModeOneFromItsLowBits() throws {
@@ -66,16 +113,21 @@ struct NIFBillboardTests {
         Self.expectClose(rotation.act([0, 0, 1]), [0, 1, 0])
     }
 
-    @Test func bethesdaRotateAboutUpTurnsAboutTheOwnPlusZ() throws {
-        let viewer = NIFBillboard.Viewer(eye: [100, 0, 30], forward: nil, up: [0, 0, 1])
-        let rotation = try Self.turned(mode: 5, viewer: viewer)
-        Self.expectClose(rotation.act([0, 0, 1]), [0, 0, 1])
-        Self.expectClose(rotation.act([0, -1, 0]), [1, 0, 0])
+    /// Mode 5 drops the authored turn, stays upright, and mirrors the card.
+    @Test func bethesdaRotateAboutUpIsAnUprightMirror() throws {
+        let turn = try #require(NIFBillboard.turn(
+            mode: 5, rotation: simd_quatf(angle: 0.5, axis: [1, 0, 0]), origin: .zero,
+            viewer: NIFBillboard.Viewer(eye: [100, 0, 30], forward: nil, up: [0, 0, 1])
+        ))
+        #expect(turn.scale == -1)
+        Self.expectClose(turn.scale * turn.rotation.act([1, 0, 0]), [0, 1, 0])
+        Self.expectClose(turn.scale * turn.rotation.act([0, 1, 0]), [1, 0, 0])
+        Self.expectClose(turn.scale * turn.rotation.act([0, 0, 1]), [0, 0, 1])
     }
 
     @Test func anEyeOnTheNodeLeavesItAsAuthored() {
         let viewer = NIFBillboard.Viewer(eye: .zero, forward: nil, up: [0, 0, 1])
-        #expect(NIFBillboard.rotation(
+        #expect(NIFBillboard.turn(
             mode: 4, rotation: Self.identity, origin: .zero, viewer: viewer
         ) == nil)
     }
@@ -89,6 +141,7 @@ struct NIFBillboardTests {
         Self.expectClose(viewer.eye, [10, 0, 0])
         Self.expectClose(viewer.forward ?? .zero, [1, 0, 0])
         Self.expectClose(viewer.up, [0, 0, 1])
+        Self.expectClose(viewer.vertical, [0, 0, 1])
     }
 
     @Test func theStaticModelDrawsTheShapesUnderABillboard() throws {
@@ -161,5 +214,11 @@ struct NIFBillboardTests {
         Self.expectClose(card.rotation.act([0, 0, 1]), [1, 0, 0])
         Self.expectClose(card.rotation.act([0, 1, 0]), [0, 0, 1])
         #expect(animator.locals[1].rotation == Self.identity)
+    }
+
+    @Test func theAnimatorMirrorsAnUprightBillboard() throws {
+        var animator = try Self.animator(mode: 5)
+        animator.face(NIFBillboard.Viewer(eye: [100, 10, 50], forward: nil, up: [0, 0, 1]))
+        #expect(animator.modelTransform(of: 2).scale == -1)
     }
 }
