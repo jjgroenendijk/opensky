@@ -241,11 +241,14 @@ struct EffectsSplashesAndActors {
             )
         }
         guard let observed = game.actorWorld.combatActor(key: actor) else { return nil }
+        let isAirborne = game.streamer.actors.npcMovement.airborneActors().contains(actor)
         return ActorSplashBody(
             height: observed.capsule.height * observed.scale,
             boundRadius: observed.capsule.centreHeight * observed.scale,
-            isAirborne: game.streamer.actors.npcMovement.airborneActors().contains(actor),
-            walksOnWater: game.streamer.actors.npcMovementSpeeds?(actor).walksOnWater ?? false
+            isAirborne: isAirborne,
+            // Only a body that falls can splash, and the speeds are costly to read.
+            walksOnWater: isAirborne
+                && game.streamer.actors.npcMovementSpeeds?(actor).walksOnWater == true
         )
     }
 

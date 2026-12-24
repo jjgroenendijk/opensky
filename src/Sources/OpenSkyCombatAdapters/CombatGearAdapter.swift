@@ -67,13 +67,11 @@ extension CombatGearAdapter {
     public func equippedItems(of key: ReferenceKey) -> [(item: FormID, temperLevel: Int32)] {
         guard
             let runtime = game.inventory.runtime,
-            let equipment = game.inventory.equipment,
+            game.inventory.equipment != nil,
             let holder = key == .player ? runtime.player : game.streamer.residents
                 .inventoryHolder(of: key)
         else { return [] }
-        return equipment.equipped(on: holder).map {
-            ($0, runtime.inventory.temperLevel(of: $0, in: holder))
-        }
+        return runtime.inventory.wornItems(of: holder)
     }
 
     public func leftHand(of key: ReferenceKey) -> LeftHandHold? {

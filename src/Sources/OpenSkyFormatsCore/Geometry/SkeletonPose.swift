@@ -9,6 +9,8 @@ public import simd
 /// matches too, as a skin's `HEAD` binds to a Havok skeleton's `Head`.
 nonisolated public final class SkeletonBoneIndex: Sendable {
     public let names: [String]
+    /// For each bone, the first bone with its name: itself unless the name repeats.
+    public let firstIndices: [Int]
     private let firstIndexByName: [String: Int]
     private let firstIndexByFoldedName: [String: Int]
 
@@ -27,6 +29,7 @@ nonisolated public final class SkeletonBoneIndex: Sendable {
                 folded[key] = index
             }
         }
+        firstIndices = names.enumerated().map { indices[$1] ?? $0 }
         firstIndexByName = indices
         firstIndexByFoldedName = folded
     }

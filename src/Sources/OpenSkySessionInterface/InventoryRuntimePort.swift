@@ -39,4 +39,6 @@ public protocol InventoryRuntimePort: InventoryAccess, Sendable {
         from source: InventoryHolder,
         to destination: InventoryHolder
     ) throws
+    /// What `holder` wears, each item with the quality of its best held copy.
+    func wornItems(of holder: InventoryHolder) -> [(item: FormID, temperLevel: Int32)]
 }

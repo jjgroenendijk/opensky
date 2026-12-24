@@ -24,6 +24,7 @@ extension Renderer {
     func encodeClouds(state: inout ScenePassState) {
         guard let skyClouds, let dome = skyClouds.dome else { return }
         let layers = frameCloudLayers.filter { $0.alpha > 0.001 }
+        let lift = lightScales.skyLift
         var drawn = 0
         state.encoder.setRenderPipelineState(skyLayerPipelines.clouds)
         argumentTable.setAddress(dome.vertices.gpuAddress, index: BufferIndex.vertices.rawValue)
@@ -38,7 +39,7 @@ extension Renderer {
             var uniforms = CloudLayerUniforms(
                 colorAlpha: SIMD4(layer.color * EyeAdaptation.sceneScale, layer.alpha),
                 uvOffset: skyClouds.drift.offset(layer: layer.layer),
-                lift: lightScales.skyLift,
+                lift: lift,
                 fadeShare: fade == nil ? 0 : layer.fadeShare
             )
             unsafe skyClouds.uniforms.contents().advanced(by: offset)

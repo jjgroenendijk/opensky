@@ -16,6 +16,17 @@ extension InventoryRuntime {
         itemCopies(of: holder).bestLevel(of: item, held: count(of: item, in: holder))
     }
 
+    /// What `holder` wears, each item with its `temperLevel(of:in:)`. Reads the inventory and
+    /// the copies once, because a holder that never changed works both out on each read.
+    public func wornItems(of holder: InventoryHolder) -> [(item: FormID, temperLevel: Int32)] {
+        let inventory = inventory(of: holder)
+        guard !inventory.equipped.isEmpty else { return [] }
+        let copies = itemCopies(of: holder)
+        return inventory.equipped.map {
+            (item: $0, temperLevel: copies.bestLevel(of: $0, held: inventory.count(of: $0)))
+        }
+    }
+
     /// Each held copy of `item`, best first.
     public func copies(of item: FormID, in holder: InventoryHolder) -> [ItemCopy] {
         itemCopies(of: holder).copies(of: item, held: count(of: item, in: holder))

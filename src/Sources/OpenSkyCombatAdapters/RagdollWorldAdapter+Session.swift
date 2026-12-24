@@ -35,12 +35,12 @@ extension RagdollWorldAdapter {
         guard let stage else { return }
         registerRagdoll(stage: stage)
         let streamer = stage.streamer
-        stage.gameSession.motion.characterBodies = { [weak self, weak streamer] bounds, feet in
+        stage.gameSession.motion.characterBodies = { [weak self, weak streamer] feet in
             guard let self, let streamer else { return [] }
             let standing = streamer.actors.npcStandingActors?() ?? []
-            return characterBodies(standing: standing, overlapping: bounds) { excluded in
+            return characterBodies(standing: standing, around: feet) { excluded in
                 streamer.actors.npcMovement.characterBodies(
-                    standing: standing, feetHeight: feet, excluding: excluded
+                    standing: standing, feetHeight: feet.z, excluding: excluded
                 )
             }
         }

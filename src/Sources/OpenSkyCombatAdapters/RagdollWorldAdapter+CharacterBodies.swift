@@ -6,7 +6,6 @@
 public import OpenSkyAIPackages
 import OpenSkyCombat
 import OpenSkyConditions
-public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics
 import OpenSkySessionInterface
@@ -17,12 +16,13 @@ extension RagdollWorldAdapter {
     /// How far from the player an actor's hit bodies are posed at all, units.
     static let hitBodyReach: Float = 2048
 
-    /// The bodies within `bounds`: `controllers` gives the walls of the standing actors and
+    /// The bodies round the player at `feet`: `controllers` gives the walls of the standing actors
+    /// and
     /// walkers but those it is passed. The actors of a pair the player plays are left out:
     /// the pair places them on one mark. A seated actor's controller meets no other one, so
     /// its body stands in for it.
     public func characterBodies(
-        standing: [NPCNeighbour], overlapping bounds: ModelBounds,
+        standing: [NPCNeighbour], around feet: SIMD3<Float>,
         controllers: (Set<ReferenceKey>) -> [StaticCollisionShape]
     ) -> [StaticCollisionShape] {
         var excluded: Set<ReferenceKey> = [.player]
@@ -31,9 +31,9 @@ extension RagdollWorldAdapter {
         }
         let bodies = HitBodies(owner: self)
         let present = standing.map(\.key).filter { !excluded.contains($0) }
-        let hit = present.flatMap { bodies.posed(of: $0, near: bounds) }
+        let hit = present.flatMap { bodies.posed(of: $0, near: feet) }
         let seated = present.filter { !bodies.collision(of: $0).controllerCollides }
-        return (controllers(excluded.union(seated)) + hit).filter { $0.bounds.overlaps(bounds) }
+        return controllers(excluded.union(seated)) + hit
     }
 
     public func hitBodies(of key: ReferenceKey) -> [StaticCollisionShape] {
@@ -57,15 +57,14 @@ extension RagdollWorldAdapter {
         }
 
         /// The posed hit bodies of `actor` while they are on `L_BIPED_NO_CC`.
-        func posed(of actor: ReferenceKey, near bounds: ModelBounds) -> [StaticCollisionShape] {
+        func posed(of actor: ReferenceKey, near feet: SIMD3<Float>) -> [StaticCollisionShape] {
             guard
                 collision(of: actor).bodyLayer == ActorCollisionState.bipedNoControllerLayer,
                 let pose = owner.poseReads.ragdollPose(of: actor)
             else { return [] }
             let origin = pose.actorToWorld.columns.3
-            let centre = bounds.centre
             guard
-                simd_distance(SIMD2(origin.x, origin.y), SIMD2(centre.x, centre.y))
+                simd_distance(SIMD2(origin.x, origin.y), SIMD2(feet.x, feet.y))
                 <= RagdollWorldAdapter.hitBodyReach
             else { return [] }
             return posed(of: actor, at: pose)

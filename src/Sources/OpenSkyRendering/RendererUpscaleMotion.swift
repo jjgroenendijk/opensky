@@ -78,10 +78,12 @@ extension Renderer {
         // move the ground behind it, so it keeps the camera motion instead.
         var shown: [[(offset: Int, element: DrawInstance)]] = []
         var count = 0
-        // Plain loops: a closure in main-actor code pays an executor check per call.
+        // Plain loops: a closure in main-actor code pays an executor check per call. A test by
+        // index, because a loop variable would copy each group that does not move.
         if upscale.objectMotionEnabled {
             for list in [frameDrawGroups.opaque, frameDrawGroups.alphaTested] {
-                for group in list where group.isMoving {
+                for index in list.indices where list[index].isMoving {
+                    let group = list[index]
                     var placed: [(offset: Int, element: DrawInstance)] = []
                     for (offset, instance) in group.instances.enumerated()
                         where fadeOut(of: instance) == 0

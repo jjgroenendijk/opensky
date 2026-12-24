@@ -40,12 +40,16 @@ public final class CellStreamer {
     /// The worldspace the exterior cells come from. A door or a teleport changes it.
     public private(set) var worldspaceEditorID: String
     public var composition = CellSceneComposition() {
-        didSet { actorPoseRevision &+= 1 }
+        didSet { sceneRevision &+= 1 }
     }
 
     /// Rises on every change that can move an actor or change which actors are
-    /// resident: the composition, the interior scene, and the NPC movement state.
-    public private(set) var actorPoseRevision: UInt64 = 0
+    /// resident: the composition, the interior scene, and the poses of the NPC movement.
+    public var actorPoseRevision: UInt64 {
+        sceneRevision &+ npcMovementState.poseRevision
+    }
+
+    private var sceneRevision: UInt64 = 0
     public var core = CellStreamCore()
     public let runner: any CellBuildRunning
 
@@ -148,7 +152,7 @@ public final class CellStreamer {
 
     public var interiorScene: CellScene? {
         didSet {
-            actorPoseRevision &+= 1
+            sceneRevision &+= 1
             interiorRevision &+= 1
             interiorActorPlacements = InteriorPlacements(scene: interiorScene)
         }
@@ -196,9 +200,7 @@ public final class CellStreamer {
     /// Resident graph, repath backlog and completion sink.
     public var navigationState = CellStreamerNavigationState()
     /// Active NPC capsules, their drive, and app callbacks.
-    public var npcMovementState = CellStreamerNPCMovementState() {
-        didSet { actorPoseRevision &+= 1 }
-    }
+    public var npcMovementState = CellStreamerNPCMovementState()
 
     /// - Parameters:
     ///   - center: grid center at launch (streaming starts on FirstRenderCell).

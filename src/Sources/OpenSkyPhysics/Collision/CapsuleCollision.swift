@@ -53,44 +53,28 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
         let submove = displacement / Float(submoveCount)
         var position = start
         var unresolved = false
+        var last: SubmoveEnd?
         for _ in 0 ..< submoveCount {
             let destination = position + submove
             let bounds = contactBounds(at: position).union(contactBounds(at: destination))
             let shapes = query(bounds)
             var candidate = destination
-            unresolved = solvePenetrations(
-                position: &candidate,
-                motion: submove,
-                shapes: shapes
-            ) || unresolved
+            let end = solvePenetrations(position: &candidate, motion: submove, shapes: shapes)
+            unresolved = end.isUnresolved || unresolved
+            // The candidates cover the destination, not a place the response moved it to.
+            last = candidate == destination ? end : nil
             position = candidate
         }
-        let contacts = contacts(
+        let contacts = (last?.contacts ?? contacts(
             at: position,
             motion: displacement,
             shapes: query(contactBounds(at: position))
-        ).filter { $0.depth >= -Self.contactTolerance }
+        )).filter { $0.depth >= -Self.contactTolerance }
         return CapsuleMoveResult(
             position: position,
             contacts: contacts,
             hasUnresolvedPenetration: unresolved
         )
-    }
-
-    private func solvePenetrations(
-        position: inout SIMD3<Float>,
-        motion: SIMD3<Float>,
-        shapes: [StaticCollisionShape]
-    ) -> Bool {
-        for _ in 0 ..< Self.maximumIterations {
-            let allContacts = contacts(at: position, motion: motion, shapes: shapes)
-            let eligible = allContacts.filter { $0.depth > Self.separationSlop }
-            guard let contact = eligible.max(by: { $0.depth < $1.depth }) else { return false }
-            position += capsuleResponseNormal(contact.normal, motion: motion)
-                * (contact.depth + Self.separationSlop)
-        }
-        return contacts(at: position, motion: motion, shapes: shapes)
-            .contains { $0.depth > Self.contactTolerance }
     }
 
     private func contacts(
@@ -299,6 +283,32 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
 }
 
 nonisolated extension CapsuleWorldCollider {
+    /// What a submove left: whether a body still overlaps, and the contacts at its end.
+    private struct SubmoveEnd {
+        let isUnresolved: Bool
+        let contacts: [CapsuleCollisionContact]
+    }
+
+    private func solvePenetrations(
+        position: inout SIMD3<Float>,
+        motion: SIMD3<Float>,
+        shapes: [StaticCollisionShape]
+    ) -> SubmoveEnd {
+        for _ in 0 ..< Self.maximumIterations {
+            let allContacts = contacts(at: position, motion: motion, shapes: shapes)
+            let eligible = allContacts.filter { $0.depth > Self.separationSlop }
+            guard let contact = eligible.max(by: { $0.depth < $1.depth }) else {
+                return SubmoveEnd(isUnresolved: false, contacts: allContacts)
+            }
+            position += capsuleResponseNormal(contact.normal, motion: motion)
+                * (contact.depth + Self.separationSlop)
+        }
+        let left = contacts(at: position, motion: motion, shapes: shapes)
+        return SubmoveEnd(
+            isUnresolved: left.contains { $0.depth > Self.contactTolerance }, contacts: left
+        )
+    }
+
     private func contactBounds(at feet: SIMD3<Float>) -> ModelBounds {
         let tolerance = SIMD3<Float>(repeating: Self.contactTolerance)
         let boxes = parts.map { $0.placed(at: feet).bounds }

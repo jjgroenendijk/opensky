@@ -116,6 +116,23 @@ struct CellStreamerDoorTripTests {
         #expect(try #require(streamer.actors.npcMovementReadouts().first).feetPosition.x >= 150)
     }
 
+    /// The session caches its actor list by this number.
+    @Test func thePoseRevisionRisesOnlyWhenAPoseCanChange() throws {
+        let streamer = try streamer(Log())
+        var last = streamer.actorPoseRevision
+        streamer.actors.noteActivationDone(Self.actor)
+        streamer.actors.npcUseDoor = { _, _ in }
+        #expect(streamer.actorPoseRevision == last)
+        streamer.npcMovementState.carried[Self.actor] = .init(
+            position: .zero, rotation: .zero, scale: 1
+        )
+        #expect(streamer.actorPoseRevision != last)
+        last = streamer.actorPoseRevision
+        let started = streamer.actors.npcMovement.start(Self.start)
+        #expect(started)
+        #expect(streamer.actorPoseRevision != last)
+    }
+
     @Test func aLoadDoorSwingsOnceWhileItMoves() throws {
         let log = Log()
         let streamer = try streamer(log)
