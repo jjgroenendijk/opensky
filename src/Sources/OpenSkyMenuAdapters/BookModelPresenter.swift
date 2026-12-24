@@ -15,7 +15,7 @@ import OpenSkyRenderResources
 /// Loads, shows, and puts away the 3D book for `BookMenuCoordinator`.
 public final class BookModelPresenter: BookModelPresenting {
     private enum Phase {
-        case loading(path: String)
+        case loading(path: String, start: BookGlideStart?)
         case shown(Shown)
         case failed(path: String, reason: String)
     }
@@ -23,6 +23,7 @@ public final class BookModelPresenter: BookModelPresenting {
     private struct Shown {
         let path: String
         let rig: BookModelRig
+        let start: BookGlideStart?
         var framesSinceLoad = 0
         var glideStart: Double?
         var closeStart: Double?
@@ -50,7 +51,7 @@ public final class BookModelPresenter: BookModelPresenting {
         self.load = load
     }
 
-    public func open(modelPath: String) {
+    public func open(modelPath: String, start: BookGlideStart?) {
         hide()
         guard let path = InventoryItemPreview.meshPath(modelPath), let files = files() else {
             return
@@ -60,7 +61,7 @@ public final class BookModelPresenter: BookModelPresenting {
             loader = AssetLoader { try load(files, $0) }
         }
         loader?.prefetch(path)
-        phase = .loading(path: path)
+        phase = .loading(path: path, start: start)
     }
 
     public var isFlipping: Bool {
@@ -104,8 +105,8 @@ public final class BookModelPresenter: BookModelPresenting {
         let delta = Float(min(max(now - (lastTick ?? now), 0), BookModelPlacement.longestStep))
         lastTick = now
         switch phase {
-        case let .loading(path):
-            finishLoading(path, now: now)
+        case let .loading(path, start):
+            finishLoading(path, start: start, now: now)
         case var .shown(shown):
             step(&shown, now: now, delta: delta)
         case .failed, nil:
@@ -115,7 +116,7 @@ public final class BookModelPresenter: BookModelPresenting {
 
     public var readout: BookModelReadout? {
         switch phase {
-        case let .loading(path):
+        case let .loading(path, _):
             return BookModelReadout(
                 modelPath: path,
                 phase: .loading,
@@ -142,7 +143,7 @@ public final class BookModelPresenter: BookModelPresenting {
         }
     }
 
-    private func finishLoading(_ path: String, now: Double) {
+    private func finishLoading(_ path: String, start: BookGlideStart?, now: Double) {
         guard let loader, let renderer = renderer(), let files = files() else { return }
         loader.drain()
         switch loader.state(of: path) {
@@ -168,7 +169,7 @@ public final class BookModelPresenter: BookModelPresenting {
                 )
                 rig.send("Open")
                 try renderer.setBookModel(rig, pages: pages)
-                var shown = Shown(path: path, rig: rig)
+                var shown = Shown(path: path, rig: rig, start: start)
                 step(&shown, now: now, delta: 0)
             } catch {
                 phase = .failed(path: path, reason: String(describing: error))
@@ -185,7 +186,9 @@ public final class BookModelPresenter: BookModelPresenting {
             shown.glideStart = now
         }
         let aspectRatio = renderer.drawableAspectRatio
-        let start = BookModelPlacement.start(inventoryTurn: rig.inventoryTurn)
+        let start = BookModelPlacement.start(
+            inventoryTurn: rig.inventoryTurn, world: shown.start
+        )
         let placed = BookModelPlacement.placed(
             isNote: rig.isNote, inventoryTurn: rig.inventoryTurn, aspectRatio: aspectRatio
         )

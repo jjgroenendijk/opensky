@@ -10,6 +10,7 @@ import Testing
 struct BookModelMenuTests {
     private final class FakeBookModel: BookModelPresenting {
         var opened: [String] = []
+        var starts: [BookGlideStart?] = []
         var isFlipping = false
         var isOpening = false
         var turns: [Bool] = []
@@ -18,8 +19,9 @@ struct BookModelMenuTests {
         var ticks: [Double] = []
         var readout: BookModelReadout?
 
-        func open(modelPath: String) {
+        func open(modelPath: String, start: BookGlideStart?) {
             opened.append(modelPath)
+            starts.append(start)
             isPresent = true
         }
 
@@ -144,5 +146,15 @@ struct BookModelMenuTests {
         #expect(menu.open(item: FormID(0x10)))
         menu.route(.move(.right))
         #expect(book.turns.isEmpty)
+    }
+
+    /// A book read where it lies glides from its own turn and size.
+    @Test func aPlacedBookHandsItsTurnToTheModel() {
+        let (menu, book) = menu(model: "Clutter\\Books\\Book01.nif")
+        let start = BookGlideStart(rotation: [0, 0, 1], scale: 2)
+        #expect(menu.open(
+            item: FormID(0x10), takeOffer: BookTakeOffer(isTheft: false, start: start) {}
+        ))
+        #expect(book.starts == [start])
     }
 }

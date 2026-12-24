@@ -108,7 +108,7 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
         world?.noteBookRead(item, reference: takeOffer?.reference)
         lastResult = "Reading: \(content.title)"
         if let path = content.modelPath, let model = bookModel {
-            model.open(modelPath: path)
+            model.open(modelPath: path, start: takeOffer?.start)
         }
         openScreen()
         let source = BookTextSource(item: item, reference: takeOffer?.reference, copy: copy)

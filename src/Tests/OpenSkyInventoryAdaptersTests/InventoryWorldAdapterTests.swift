@@ -136,27 +136,6 @@ struct InventoryWorldAdapterTests {
         #expect(adapter.shownOwner(of: chest) == "Hrolf")
     }
 
-    @Test func theCrosshairAndBooksComeFromTheHUDAndTheBookMenu() throws {
-        let book = try #require(host.fakeMenuScreens.book as? FakeBookMenuPort)
-        let target = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.take))
-        host.fakeHUD.interactionTarget = target
-        book.isBookResult = true
-        #expect(adapter.crosshairInteraction == target.interaction)
-        #expect(adapter.isBook(Self.item))
-        #expect(adapter.shownOwner(of: InventoryAdapterFixture.interaction(.search)) == nil)
-        #expect(adapter.shownOwner(of: target.interaction) == nil)
-        #expect(adapter.questDisplayName(of: target.interaction) == nil)
-        host.fakeStreamer.referenceEntryFormIDResult = try InventoryAdapterFixture.referenceEntry()
-        host.fakeActorWorld.questDisplayNameResult = "Krev's Sword"
-        #expect(adapter.questDisplayName(of: target.interaction) == "Krev's Sword")
-        let names = host.fakeActorWorld.questDisplayNameCalls.map(\.baseName)
-        #expect(names == [target.interaction.name])
-        #expect(!adapter.interactions.openBook(target.interaction))
-        book.isBookResult = false
-        #expect(!adapter.interactions.openBook(target.interaction))
-        #expect(book.openCalls.isEmpty)
-    }
-
     @Test func searchingADeadActorOpensTheContainerMenuOnIt() throws {
         var corpse = InventoryAdapterFixture.interaction(.search)
         #expect(!adapter.interactions.searchCorpse(corpse))
@@ -297,5 +276,36 @@ struct InventoryWorldAdapterTests {
         #expect(adapter.questName(text, baseName: "Cup") == "Old Cup")
         #expect(host.fakeMessageWorld.textCalls.map(\.baseName) == ["Cup"])
         #expect(host.fakeMessageWorld.textCalls.map(\.name.quest) == [FormID(0x90)])
+    }
+}
+
+extension InventoryWorldAdapterTests {
+    @Test func theCrosshairAndBooksComeFromTheHUDAndTheBookMenu() throws {
+        let book = try #require(host.fakeMenuScreens.book as? FakeBookMenuPort)
+        let target = InventoryAdapterFixture.target(InventoryAdapterFixture.interaction(.take))
+        host.fakeHUD.interactionTarget = target
+        book.isBookResult = true
+        #expect(adapter.crosshairInteraction == target.interaction)
+        #expect(adapter.isBook(Self.item))
+        #expect(adapter.shownOwner(of: InventoryAdapterFixture.interaction(.search)) == nil)
+        #expect(adapter.shownOwner(of: target.interaction) == nil)
+        #expect(adapter.questDisplayName(of: target.interaction) == nil)
+        host.fakeStreamer.referenceEntryFormIDResult = try InventoryAdapterFixture.referenceEntry()
+        host.fakeActorWorld.questDisplayNameResult = "Krev's Sword"
+        #expect(adapter.questDisplayName(of: target.interaction) == "Krev's Sword")
+        let names = host.fakeActorWorld.questDisplayNameCalls.map(\.baseName)
+        #expect(names == [target.interaction.name])
+        let entry = try InventoryAdapterFixture.referenceEntry()
+        host.fakeWorldState.resolvedStateResult = ReferenceState(baseline: entry)
+        let placed = try #require(entry.placedReference)
+        #expect(adapter.interactions.glideStart(of: target.interaction.reference)
+            == BookGlideStart(rotation: placed.placement.rotation, scale: placed.scale))
+        host.fakeStreamer.referenceEntryFormIDResult = nil
+        #expect(adapter.interactions.glideStart(of: target.interaction.reference)
+            == BookGlideStart())
+        #expect(!adapter.interactions.openBook(target.interaction))
+        book.isBookResult = false
+        #expect(!adapter.interactions.openBook(target.interaction))
+        #expect(book.openCalls.isEmpty)
     }
 }

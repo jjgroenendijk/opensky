@@ -5,7 +5,8 @@ public import OpenSkyMenusInterface
 
 public protocol BookModelPresenting: AnyObject {
     /// Starts loading `modelPath`, a path under `meshes\`, and opens the book once it is in.
-    func open(modelPath: String)
+    /// `start` is the turn and scale of a book read in the world; nil for a carried one.
+    func open(modelPath: String, start: BookGlideStart?)
     /// Whether a page flip is running; the menu ignores turns, Accept, and Cancel until it ends.
     var isFlipping: Bool { get }
     /// Whether the book still glides in; the menu ignores Cancel until it is in place.
