@@ -106,13 +106,31 @@ The ambush term needs the observer's running package to have type 9 in `PKDT`. N
 turns it on: no procedure, flag, furniture, or location. The observer also gets no test that it
 stands inside the package's location.
 
-The target is the ambush target when it matches the package's target data, the same target data
-other packages use:
+The target is the ambush target when it stands in the second location of the package, the field
+`PLD2`. It holds a kind, a value, and a radius. The normal location `PLDT` and the target `PTDT` are
+not read for this. The first rule that fits decides:
 
-1. The target must be in the same interior cell, or the same worldspace, as the package target.
-2. A target spec that names a reference, an object, or an object type decides the match.
-3. Otherwise the target matches when it is inside the target's radius around the target position.
-4. A package with no target data makes every target the ambush target.
+1. A package without `PLD2` makes every target the ambush target. So does the kind "near editor
+   location" for an observer that has none.
+2. The target must be in the same interior cell as the location, or outdoors in the same worldspace.
+   Otherwise it does not match.
+3. The kind "in cell" matches every target in that interior cell.
+4. A location that is an activator with a trigger volume matches a target inside that volume.
+5. Any other location is a point, and the target matches when it is near enough to the point.
+
+| Kind | Point |
+| --- | --- |
+| Near reference | The reference |
+| Near linked reference | The linked reference of the observer |
+| Object ID, object type | The reference that the running package picked |
+| Near package start | Where the package started |
+| Near editor location | The editor location of the observer |
+
+A named reference is only a place. Any target near it matches, not only the named one.
+
+The target is near enough up to the radius of `PLD2` plus its own body radius. The height does not
+count when the point lies between 30 units below the target's feet and 30 units above its head.
+Otherwise the distance is in 3D.
 
 Nothing else changes for the ambush target. The range, the view cone, the light, and the visual
 term stay as for any target, and the visual term still needs a real line of sight.
@@ -121,7 +139,7 @@ Every package in the three masters and the DLC has type 18 or 19, and the game b
 package at run time. Vanilla ambushes, such as a draugr in a coffin, use Sleep, Sit, Sandbox, or
 Patrol packages, so they never get the term. Only a plugin's type 9 package reaches it.
 
-Worked example: an observer with Sneak 50 runs a type 9 package whose target is the player.
+Worked example: an observer with Sneak 50 runs a type 9 package without `PLD2`.
 The player, not sneaking, stands at half the range, so the attenuation is 0.5^2 = 0.25. Weight
 is 1 + 2.5 = 3.5, so the observer's part of the skill term is 0.25 *3.5* 50 = 43.75 instead
 of 12.5, before `fSneakSkillMult`.
@@ -311,7 +329,8 @@ member below it does not. For the group's best detection value of one target it 
 | Below High | Below High, closer than 4,096 units | 1, so detected |
 | Below High | Below High, farther away | None |
 
-A second step updates what the group knows about the target. There each member below High reports
+A second step, [once per second](detection-schedule.md#group-members-below-high), updates what the
+group knows about the target. There each member below High reports
 every group target closer than 4,096 units as seen, with value 100 and a clear line of sight. The
 level of the target does not matter in this step.
 

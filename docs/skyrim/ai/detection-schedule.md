@@ -17,7 +17,8 @@ when that check runs.
   [dialogue mode](../dialogue/mode.md).
 - A pass runs when the real time since the actor's last pass is over its interval. The next
   interval is random between `fDetectionUpdateTimeMin` (1 second) and `fDetectionUpdateTimeMax`
-  (2 seconds). In a [complex scene](#complex-scenes) it is between 2.5 and 5 seconds.
+  (2 seconds). In a [complex scene](#complex-scenes) it is between 2.5 and 5 seconds. A new interval
+  is drawn after each pass. A pass that the frame limit stopped draws none.
 - `iUpdateDetectionsAllowedPerFrame` (100) limits the checks in one frame. Each observer and
   target pair counts as one. Once the limit is reached, no new pass starts, and the actor tries
   again on the next frame.
@@ -62,5 +63,23 @@ A pair's check repeats at an interval that depends on who asks:
 | A group member whose own combat target is another NPC | 0.5 s | 1 s |
 | A group member whose own combat target is the player | 0.25 s | 1 s |
 
-The shortest interval any asker gives wins. Checks run only while the observer and the target
-are both within 8,192 units of the player.
+These checks do not run inside the actor's pass. The pass decides which targets the actor keeps. The
+checks come from a queue that is sorted by the time each one is due:
+
+- After each new result, every asker says how often it wants that pair. The next check is due the
+  shortest of these intervals later. A pair that nobody asks for is not checked again.
+- A combat group asks for itself, so its checks do not wait for the pass of a member.
+- A question about a pair whose result is older than the interval gets the old result and puts a new
+  check in the queue. When the result is also too old for reuse, the answer is "not detected".
+
+The observer must be within 8,192 units of the player, and the target within 8,192 units of the
+observer. Both distances are in 3D, and both pairs must be in the same interior cell or worldspace.
+Otherwise the result is "not detected", the value -1000.
+
+## Group members below High
+
+Once per second of game time, each combat group goes over its members that are below the High [process
+level](ai-process-levels.md). The first time is 0.5 s after the group is made. A member and a target
+closer than `fCombatDetectionLowDetectionDistance` (4,096 units), in the same interior cell or
+worldspace, give [a sighting](detection.md#members-below-the-high-process-level). The step does not
+test for 3D or an attached cell, so it also runs for a member in a cell that is not loaded.
