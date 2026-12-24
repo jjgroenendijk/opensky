@@ -236,6 +236,21 @@ nonisolated public struct MeshPipelineVariant: Sendable {
     }
 }
 
+nonisolated extension MeshPipelineVariant {
+    fileprivate var surfaceLabel: String {
+        if additive {
+            return "Additive"
+        }
+        if blended {
+            return "Blended"
+        }
+        if alphaTest {
+            return "AlphaTest"
+        }
+        return plain ? "Plain" : (solid ? "Solid" : "Opaque")
+    }
+}
+
 extension Renderer {
     public static func makeMeshPipeline(
         _ variant: MeshPipelineVariant,
@@ -249,10 +264,7 @@ extension Renderer {
             : (variant.skinned ? "skinnedMeshVertex" : "staticMeshVertex")
         let descriptor = MTL4RenderPipelineDescriptor()
         descriptor.label = (variant.morphed ? "MorphedSkinnedMesh"
-            : (variant.skinned ? "SkinnedMesh" : "StaticMesh"))
-            + (variant.additive ? "Additive"
-                : (variant.blended ? "Blended" : (variant.alphaTest ? "AlphaTest" : variant.plain ? "Plain"
-                    : variant.solid ? "Solid" : "Opaque")))
+            : (variant.skinned ? "SkinnedMesh" : "StaticMesh")) + variant.surfaceLabel
             + (variant.enabling.isEmpty ? "" : "RayTraced")
         descriptor.rasterSampleCount = view.sampleCount
         descriptor.vertexFunctionDescriptor = vertexFunction
