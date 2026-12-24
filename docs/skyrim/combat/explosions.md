@@ -31,13 +31,13 @@ The explosion's rotation comes from what made it:
 | --- | --- |
 | Projectile | The rotation of the projectile's model |
 | Magic effect | The world rotation of the caster's casting node, such as the hand |
-| Destruction stage | The world rotation of the explosion marker node |
+| Destruction stage | The world rotation of the blast node |
 | Exploding body part | The rotation of the body part's node |
 | `PlaceAtMe` | The rotation passed in |
 
 - A magic effect's explosion has no rotation when the caster has no casting node.
-- Each explosion marker node of a destroyed object's model gets one explosion. Without a marker
-  there is one explosion with the object's rotation.
+- Each active [blast node](../scripting/papyrus-destruction.md#blast-nodes) of a destroyed object's
+  model gets one explosion. Without one there is one explosion with the object's rotation.
 - With the Always Uses World Orientation flag (`0x2`) the rotation is zero, whatever made it. The
   explosion then lines up with the world axes.
 
