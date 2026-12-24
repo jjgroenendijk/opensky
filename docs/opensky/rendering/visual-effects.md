@@ -56,8 +56,8 @@ bone, such as `magic\absorbbeam01.nif`, and many name a graph.
 - Its bones are the bones of the graph's rig, then the moved nodes the rig does not name. Each
   bone is a root at its model-frame transform. The graph's pose sets the rig bones, and the
   node controllers set the moved nodes. A lag bone trails the effect's anchor.
-- An effect on an actor runs its graph ([effect graphs](../animation/effect-graphs.md)). An effect
-  at a point runs none, so its graph bones keep the rig's reference pose.
+- An effect runs its graph on an actor and at a point alike ([effect
+  graphs](../animation/effect-graphs.md)). Only one on an actor hears that actor's events.
 - A copy goes back to a pool when its effect ends, and the next effect of the same model takes
   it, so a model has at most as many copies as effects of it that live at once.
 - `openskycli game state effects` lists each posed effect under `posed`, with its model and
