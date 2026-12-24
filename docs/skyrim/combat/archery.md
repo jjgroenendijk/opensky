@@ -324,15 +324,9 @@ weapon shots and spells check the flag. More rules of the aim point:
 
 ### Body points
 
-| Point | Where |
-| --- | --- |
-| Upper | The head bone, else the eye height or 0.85 × height |
-| Middle | The torso bone, else 0.5 × height |
-| Lower | 0.15 × height |
-
-For a swimmer the heights are multiplied by 0.57. The aim point is the body part that was last seen.
-When it is not known, it is the upper point. The second point of the noise is the upper or the lower
-one, at even odds, from the middle. From the other two it is the middle.
+The upper, middle, and lower points are on [body points](../ai/body-points.md). The aim point is the
+one that was last seen. When it is not known, it is the upper point. The second point of the noise
+is the upper or the lower one, at even odds, from the middle. From the other two it is the middle.
 
 ### Ammunition
 

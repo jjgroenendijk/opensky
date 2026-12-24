@@ -51,7 +51,8 @@ lives there. A door in the same house does not.
   player may not take from it, each copy without an owner gets the container's owner as its mark,
   but gold and ammunition do not. One theft is reported for the total when the menu closes. Putting
   an item back does not lower the total. When the player may take from it, nothing in it is a theft,
-  also an item that is marked as somebody else's.
+  also an item that is marked as somebody else's. One friend in the owner faction is [enough for
+  that](#friends-let-the-player-take-cheap-things).
 - **From the world.** The player may take a thing that is the player's own, that belongs to a
   faction the player is in, or that a friend in the owner faction allows. An allowed take removes
   the owner.
@@ -67,8 +68,10 @@ at once. Horses and leveled harvests have no warning.
 
 ### Friends let the player take cheap things
 
-A friend lets the player take an item from their faction's property without theft, up to a gold
-value. The value comes from a friendly relationship rank toward the player:
+A friend lets the player take a thing of their faction that lies in the world without theft, up to a
+gold value. The base value of one item counts. The stack, tempering, and added enchantments do not.
+For a potion or another magic item without a value of its own, it is the calculated value. The limit
+comes from a friendly relationship rank toward the player:
 
 | Rank | Setting | Vanilla gold |
 | --- | --- | --- |
@@ -82,7 +85,18 @@ exist only for factions with the "can be owner" flag (`0x8000`). A `RELA` record
 them: only a script that sets the relationship rank between the player and an NPC does. On such a
 change the old rank is taken off, when it was Friend or higher, and the new one is added, for each
 faction the NPC is in at that moment. The **lowest** friendly rank present in the faction decides.
-So a faction with one Friend and one Lover allows 25 gold. An item worth more is theft as before.
+So a faction with one Friend and one Lover allows 25 gold. A thing in the world worth more is theft
+as before.
+
+**Containers.** The limit does not count for a container that the faction owns. The game asks for
+the gold value of the container itself, which has none. So one friend of any rank makes everything
+in it free. Example: with one Friend, the player may take an item worth 5,000 from a faction chest,
+and it is no theft.
+
+The menu's steal mark on a row is a separate test. It does compare the value of one item, with
+tempering and enchantment. The owner is the item's own owner, else the container's. So in that chest
+an item worth 200 shows the mark, but taking it is no crime. The mark is not used for pickpocketing
+or for a dead body.
 
 For a cell owned by an NPC, the game reads the relationship itself. A `RELA` record of `Skyrim.esm`
 that says Friend or higher counts, and so does a change by a script. No record means acquaintance,

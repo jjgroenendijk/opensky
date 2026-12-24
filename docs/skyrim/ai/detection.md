@@ -93,8 +93,8 @@ Visual:
 - Blindness is `(100 - observer Blindness) / 100`, and 0 for a sleeping observer.
 - Size is 0.5, 1, 1.5, or 2 for a small, normal, large, or very large target.
 - Crouching does not change Visual. Sneaking only subtracts the target's Sneaker skill in the
-  skill term. Crouching also lowers the sampled body points to 0.57 of their standing height
-  and raises the combat notice threshold from 25 to 70, and it can change the target's speed.
+  skill term. Crouching also moves the [body points](body-points.md) down, raises the combat notice
+  threshold from 25 to 70, and can change the target's speed.
 
 Rounding: a total above 0 and below 1 becomes 1. A total of 0 or below becomes a negative
 whole number; a total between -1 and 0 truncates to 0 and is stored as -1. Any other total
@@ -176,24 +176,9 @@ gives the distances, what makes an event, and the sound levels.
 
 ### Body points
 
-The game uses four fixed body heights, measured as fractions of the actor's eye height above
-its reference position (its feet): 100%, 85%, 50%, and 15%.
-
-- For a humanoid actor, eye height is the player's base eye height times the actor's scale.
-  For another creature it is 75% of the bounding height. The value is cached per actor.
-- The height is multiplied by the actor's scale. When the actor is sneaking it is multiplied
-  by 0.57. When mounted, the mount's position is used instead.
-- Detection samples light at the 50% point. It is not the eye and not the centre of the body
-  bounds. The line-of-sight sweep tries the 50%, 85% and 15% points, and the detection state
-  keeps which height it hit.
-- The default target point for spells, projectiles, combat spells, and shouts is the same
-  50% point. It is not the capsule middle and not the bounds centre.
-- One spell-casting aim path asks for the 85% point. Ranged combat aim defaults to 85%, with a
-  random scatter that chooses 85% or 15%.
-- Player auto-aim and cone-projectile targeting use whichever body point the detection
-  line-of-sight sweep recorded: 50%, then 85%, then 15%. With no fresh detection record they
-  fall back to the actor's feet.
-- A non-actor reference aims at the centre of its bounding box.
+Sight, light, and aiming use four points on the body: the eye, upper, middle, and lower [body
+points](body-points.md). Light is sampled at the middle point, and the observer's sight starts at
+its own eye point.
 
 ### GetLightLevel
 
@@ -216,8 +201,8 @@ Each observer and target pair has a detection state record, and the detection va
 recomputed directly from the formula, without accumulating.
 
 The record stores the current integer detection value, initialized to -1000, whether the target
-is in the view cone with line of sight, whether a wider line of sight succeeded, which body
-height the line-of-sight sweep hit (50%, 85% or 15%), and timestamps and positions for the last
+is in the view cone with line of sight, whether a wider line of sight succeeded, which [body
+point](body-points.md) the line-of-sight sweep hit, and timestamps and positions for the last
 line-of-sight success, the last positive detection and the last value of zero.
 
 - A positive value means the target is seen.

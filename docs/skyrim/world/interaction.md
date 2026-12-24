@@ -201,7 +201,8 @@ The game checks a press in this order, and the first case that fits ends it:
 6. The object's own use runs. The [lock](#locks) check is part of it, so a locked door still sends
    `OnActivate`.
 
-An ash pile passes the use on to its dead actor before all of these.
+An [ash pile](../scripting/papyrus-activation.md#ash-piles) passes the use on to its actor before
+all of these.
 
 ### The use of an actor
 

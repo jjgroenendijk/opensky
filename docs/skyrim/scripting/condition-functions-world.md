@@ -212,7 +212,8 @@ letter: 88 X, 89 Y, 90 Z.
 
 ## Locations
 
-- `GetDeadCount` (84) counts the deaths of one base form. A Papyrus `Reset` lowers the count of a
+- `GetDeadCount` (84) counts the deaths of one base form, the one the actors were [placed
+  with](../items/leveled-lists.md#script-changes). A Papyrus `Reset` lowers the count of a
   Unique base only ([cell reset](../world/cell-reset.md#a-script-reset-of-one-actor)).
 - `IsPlayerInRegion` (117) reads the regions of the cell the player stands in.
 - `GetMapMarkerVisible` (491) is 1 when the marker reference is visible on the map.

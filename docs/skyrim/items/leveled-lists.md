@@ -108,6 +108,22 @@ On a reset, the game puts the placed record back, deletes the temporary base, an
 new base is a new form. A save keeps the placed record, the picked record, and the changes to the
 temporary base. Loading builds the base again from the same two records, without a new roll.
 
+#### Placing an actor with a temporary base
+
+A script can pass a temporary base to `PlaceAtMe` or `PlaceActorAtMe`. A temporary base still names
+the leveled list as its template: the list at the end of the placed record's template chain, with
+the template flags that every `NPC_` of the chain has set. So the new actor rolls for itself and
+gets a temporary base of its own:
+
+1. The list is rolled for the new actor. The level argument of `PlaceActorAtMe` is the difficulty of
+   the roll. `PlaceAtMe` rolls with difficulty "none".
+2. The old temporary base is copied whole.
+3. For each template flag, that group of fields is copied from the newly picked record. A group
+   without a flag keeps the value of the old temporary base, also one that a script changed.
+
+With a count above 1, each copy rolls for itself. The record the new actor was placed with is the
+old temporary base.
+
 ## Script changes
 
 Scripts change a list in two ways. `AddForm` adds an entry with a level and, on a `LeveledItem`, a
@@ -123,7 +139,24 @@ nothing new (<https://ck.uesp.net/wiki/GetLeveledActorBase_-_Actor>):
 - It answers None only when the actor has no base, or when the base is not an `NPC_`.
 
 `ObjectReference.GetBaseObject` answers the record the actor was placed with, also for a leveled
-actor.
+actor. That record can itself be a temporary base, when a script [placed the actor with
+one](#placing-an-actor-with-a-temporary-base).
+
+**Death counts.** A death adds 1 only to the record the actor was placed with. The picked record and
+the actor's own temporary base get nothing. `GetDeadCount` looks up exactly the base it is called
+on, and a base with no deaths answers 0. The condition works the same way.
+
+Example: a leveled bandit from the plugin dies. `GetLeveledActorBase().GetDeadCount()` answers 0.
+The placed record has the count.
+
+A resurrect takes 1 off the same record. Its test for a Unique base reads the base the actor uses
+now, which is the temporary base.
+
+**A deleted base.** A script variable keeps the ID of the form, not the form. When the temporary
+base is deleted, the variable does not move to the actor's new base. A native call on it then fails,
+and the script log gets "Unable to call (function) - no native object bound to the script object, or
+object is of incorrect type". In some states the deletion is queued and happens a little later, so
+the variable may still work for that short time.
 
 ### Encounter level for scripts
 
