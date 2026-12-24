@@ -42,6 +42,7 @@ nonisolated public enum DragonFlightRules {
         )
         flight.state.phaseSeconds += deltaTime
         flight.state.hasReachedMarker = false
+        flight.state.hasFlownLap = false
         let pitch = state.pitch
         flight.advance(toward: goal)
         flight.state.pitchDelta = flight.state.phase.isFlying ? flight.state.pitch - pitch : 0
@@ -176,15 +177,7 @@ nonisolated private struct Flight {
             enter(.hovering, raising: .startHover)
         case let .circle(center, radius, facing):
             cancelLanding()
-            state.pathTarget = nil
-            if state.path?.isUsedUp != false {
-                let points = DragonFlightWaypoints.orbit(
-                    from: (state.feet, state.yaw), around: (center, facing),
-                    radii: (radius, settings.flightRadius), ground: ground
-                )
-                state.path = curve(through: Array(points.prefix(Self.curveWaypoints)))
-            }
-            follow()
+            circle((center, facing), radius: radius)
         case let .marker(point, radius):
             cancelLanding()
             fly(to: point, radius: radius)
@@ -194,12 +187,12 @@ nonisolated private struct Flight {
     private mutating func hover(_ goal: DragonFlightGoal) {
         switch goal {
         case .ground, .perch, .circle, .marker: enterCruise(raising: .stopHover)
-        case let .hover(facing):
+        case let .hover(facing, wantedHeight):
             let wanted = atan2(facing.y - state.feet.y, facing.x - state.feet.x)
             state.yaw = DragonFlightRules.turn(
                 from: state.yaw, toward: wanted, limit: settings.hoverTurnRate * deltaTime
             )
-            let height = groundHeight(at: position) + settings.hoverHeight
+            let height = wantedHeight ?? groundHeight(at: position) + settings.hoverHeight
             move(heading: state.yaw, speed: 0, height: height)
         }
     }
@@ -214,7 +207,7 @@ nonisolated private struct Flight {
     /// A curve holds at most 8 points: the dragon, the lead point, and 6 more.
     static let curveWaypoints = DragonFlightPath.maximumPoints - 2
 
-    private func curve(through waypoints: [SIMD3<Float>]) -> DragonFlightPath {
+    func curve(through waypoints: [SIMD3<Float>]) -> DragonFlightPath {
         DragonFlightPath(
             from: state.feet, forward: forward,
             lead: 2 * DragonFlightWaypoints.radius(settings.flightRadius),
@@ -381,8 +374,29 @@ nonisolated private struct Flight {
     }
 }
 
-/// The way to a Sky Marker, and the curves along a path.
+/// The circle, the way to a Sky Marker, and the curves along a path.
 nonisolated extension Flight {
+    /// Flies round a centre. A flown lap starts the next one, from where the dragon is then.
+    mutating func circle(_ center: (point: SIMD3<Float>, facing: Float), radius: Float) {
+        if state.pathTarget != nil {
+            state.pathTarget = nil
+            state.path = nil
+            state.waypoints = []
+        }
+        if state.path?.isUsedUp != false {
+            if state.waypoints.isEmpty {
+                state.hasFlownLap = state.path != nil
+                state.waypoints = DragonFlightWaypoints.orbit(
+                    from: (state.feet, state.yaw), around: center,
+                    radii: (radius, settings.flightRadius), ground: ground
+                )
+            }
+            state.path = curve(through: Array(state.waypoints.prefix(Self.curveWaypoints)))
+            state.waypoints = Array(state.waypoints.dropFirst(Self.curveWaypoints))
+        }
+        follow()
+    }
+
     /// Flies to a Sky Marker. The path is planned again at the marker, so a dragon with no
     /// other order steers back to it (docs/skyrim/world/dragon-package-flight.md#patrol).
     mutating func fly(to marker: SIMD3<Float>, radius: Float) {

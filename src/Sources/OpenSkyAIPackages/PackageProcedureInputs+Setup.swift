@@ -16,8 +16,9 @@ nonisolated extension PackageProcedureSetup {
 }
 
 extension PackageProcedureInputs {
-    /// Orbit walks this many points round its circle.
-    static let orbitPoints = 8
+    /// Orbit's radii and height without an input
+    /// (docs/skyrim/world/dragon-package-flight.md#orbit).
+    static let orbitDefaults = (inner: Float(3000), outer: Float(3500), height: Float(1000))
 
     /// An actor that already sits in the seat its procedure reserved skips the walk, so
     /// the step ends at once and the actor stays seated (docs/skyrim/world/furniture.md).
@@ -97,7 +98,7 @@ extension PackageProcedureInputs {
                 resolver.seat(in: $0, animation: FurnitureSeat.sitAnimation)
             }
             result.setup.sitsInTarget = result.seat != nil
-        case .orbit: result.setup = orbit(result.setup)
+        case .orbit: orbit(&result.setup, parameters: parameters)
         case .hover: result.setup.destination = result.setup.destination.map { $0 + height }
         case .forceGreet:
             greetSetup(&result.setup, parameters: parameters, resolver: resolver)
@@ -259,19 +260,14 @@ extension PackageProcedureInputs {
         return result
     }
 
-    /// One circle round the place at the middle of the two radii, above it by the height.
-    private func orbit(_ base: PackageProcedureSetup) -> PackageProcedureSetup {
-        var setup = base
-        let ring = max((setup.near + setup.far) / 2, setup.radius)
-        let points = (0 ..< Self.orbitPoints).map { step -> SIMD3<Float> in
-            let angle = Float(step) / Float(Self.orbitPoints) * 2 * Float.pi
-            return setup.center + SIMD3(cos(angle) * ring, sin(angle) * ring, setup.height)
-        }
-        setup.destination = points.first
-        setup.path = Array(points.dropFirst()) + points.prefix(1)
-        setup.loopStop = 1
+    private func orbit(
+        _ setup: inout PackageProcedureSetup, parameters: PackageProcedureParameters
+    ) {
+        setup.near = number(at: parameters.near) ?? Self.orbitDefaults.inner
+        setup.far = number(at: parameters.far) ?? Self.orbitDefaults.outer
+        setup.height = number(at: parameters.height) ?? Self.orbitDefaults.height
+        setup.destination = setup.center + SIMD3(0, 0, setup.height)
         setup.walks = true
-        return setup
     }
 
     /// A package with no tree: its first location input is the place, and its first
@@ -307,6 +303,9 @@ extension PackageProcedureInputs {
         }
         if leaf.kind == .sandbox {
             setup.sandbox = plainSandbox
+        }
+        if leaf.kind == .orbit {
+            orbit(&setup, parameters: PackageProcedureParameters())
         }
         var result = PackageLeafSetup(setup: setup, seat: seat)
         if leaf.kind == .patrol {

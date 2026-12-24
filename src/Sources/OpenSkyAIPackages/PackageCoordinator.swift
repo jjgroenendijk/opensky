@@ -136,6 +136,8 @@ public protocol PackageWorld: AnyObject {
     func packageActorFlies(_ actor: ReferenceKey) -> Bool
     func packageActorFlightPhase(_ actor: ReferenceKey) -> DragonFlightPhase
     func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool
+    /// The placed heading of a reference as a walk yaw, counter-clockwise from +X.
+    func packageFacing(of reference: ReferenceKey) -> Float?
     /// A sandbox activity's time ran out, so the actor lets go of its idle marker.
     func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey)
     /// The cell the actor stands in, when the actor owns it: the owner is its own `NPC_`

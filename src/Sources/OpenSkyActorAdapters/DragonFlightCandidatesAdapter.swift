@@ -65,14 +65,7 @@ extension DragonFlightCandidatesAdapter {
             candidate.flightRadius = race.flightRadius * scale
                 * (game.streamer.npcHeightScale?(actor.key) ?? 1)
         }
-        candidate.packageFlight = game.packages.flightTarget(of: actor.key).map {
-            switch $0 {
-            case let .point(point): .point(point)
-            case .ground: .ground
-            case let .skyMarker(marker, radius): .skyMarker(marker, radius: radius)
-            case let .perch(furniture): .perch(furniture)
-            }
-        }
+        candidate.packageFlight = game.packages.flightTarget(of: actor.key)
         if
             let holder = game.actorWorld.actorValueHolder(for: actor.key),
             let values = game.actorValues.runtime

@@ -15,7 +15,7 @@ struct DragonPackageWalkTests {
     )
 
     private func setUp(
-        _ flight: DragonPackageFlight
+        _ flight: PackageFlightTarget
     ) -> (DragonFlightCoordinator, FakeDragonFlightWorld) {
         let world = FakeDragonFlightWorld()
         var candidate = DragonFlightCandidate(key: Self.dragon, feet: .zero, yaw: 0)

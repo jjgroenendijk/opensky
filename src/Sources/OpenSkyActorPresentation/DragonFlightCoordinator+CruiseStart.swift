@@ -1,23 +1,36 @@
-// A dragon whose patrol starts at a Sky Marker is in the air from the start: it cruises with
-// no take-off clip. See docs/skyrim/world/dragon-package-flight.md#the-cruise-start.
+// A dragon with a patrol to a Sky Marker, an Orbit, or a Hover is in the air from the start: it
+// cruises with no take-off clip. See docs/skyrim/world/dragon-package-flight.md#the-cruise-start.
 
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 
 extension DragonFlightCoordinator {
-    /// A flyer whose 3D has just been attached, with a patrol to a Sky Marker, stands at the
-    /// marker with its heading, cruising. Its graph hears of it later.
+    /// A flyer whose 3D has just been attached, with a patrol to a Sky Marker, an Orbit, or a
+    /// Hover, is at the marker, the centre, or the hover point, cruising. Its graph hears of it
+    /// later. A Hover then starts to hover where it is.
     func startInTheAir(_ candidate: DragonFlightCandidate, world: any DragonFlightWorld) {
         guard
             flights[candidate.key] == nil,
-            case let .skyMarker(marker, _)? = candidate.packageFlight,
+            let place = Self.airPlace(of: candidate),
             goal(for: candidate).isAirborne, world.holdForFlight(candidate.key) != nil
         else { return }
         flights[candidate.key] = DragonFlightState(
-            feet: marker.point, yaw: marker.yaw, phase: .cruising
+            feet: place.point, yaw: place.yaw, phase: .cruising
         )
         dueCruises.insert(candidate.key)
         show(candidate.key, world: world)
+    }
+
+    /// The place set-up (docs/skyrim/world/dragon-package-flight.md#the-place-set-up).
+    private static func airPlace(
+        of candidate: DragonFlightCandidate
+    ) -> (point: SIMD3<Float>, yaw: Float)? {
+        switch candidate.packageFlight {
+        case let .skyMarker(marker, _): (marker.point, marker.yaw)
+        case let .orbit(orbit): (orbit.center, candidate.yaw)
+        case let .hover(point, _): (point, candidate.yaw)
+        case .point, .ground, .perch, nil: nil
+        }
     }
 
     /// A dragon without its graph does not move, and an event it cannot hear would be lost.

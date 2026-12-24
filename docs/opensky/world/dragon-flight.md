@@ -37,8 +37,9 @@ The goal of each step is chosen in this order:
    dragon by [the game's rules](../../skyrim/world/dragon-package-flight.md#travel). In the air the
    walk waits until the dragon has landed. Out of a perch, the dragon stands where the perch is and
    walks from there. A patrol's Sky Marker is flown to by [the same
-   page's rules](../../skyrim/world/dragon-package-flight.md#patrol). The point of any other
-   procedure is circled at a
+   page's rules](../../skyrim/world/dragon-package-flight.md#patrol), and an Orbit is flown by
+   [its own](../../skyrim/world/dragon-package-flight.md#orbit). For a Hover the dragon flies to
+   the hover point and hovers there. The point of any other procedure is circled at a
    radius drawn from 3,000 to 3,500 units, 1,000 above the point, and it counts as reached within
    the radius + 512 units, measured flat. A sit procedure's furniture is a perch, which the
    dragon lands on. The arrival moves the package on, as a walk's arrival does. The last target
@@ -52,8 +53,9 @@ A death asked for while the dragon flies only notes the attempt. The flight coor
 the dragon, with the player as killer, once it is on the ground. The arrival distance and the
 radius draw's seed are OpenSky's.
 
-A dragon whose 3D has just appeared, with a patrol at a Sky Marker, starts at the marker in phase
-2. Its graph may still load then. Until the graph runs, the dragon stands still and gets no
+A dragon whose 3D has just appeared, with a patrol at a Sky Marker, an Orbit, or a Hover, starts at
+the marker, the centre, or the hover point in phase 2. With a Hover it hovers from its next step on.
+Its graph may still load then. Until the graph runs, the dragon stands still and gets no
 event, so no `FlyStartCruise` and no `TakeOff` is lost. A dragon whose graph cannot load flies by
 the rules alone.
 
