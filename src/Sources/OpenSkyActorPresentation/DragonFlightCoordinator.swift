@@ -126,7 +126,9 @@ public final class DragonFlightCoordinator {
     /// The landing event each landing dragon's graph got, for the readout.
     public private(set) var landingEvents: [ReferenceKey: String] = [:]
     /// The candidates of the last tick: one missing there has just had its 3D attached.
-    private var attached: Set<ReferenceKey> = []
+    var attached: Set<ReferenceKey> = []
+    /// Whether each dragon of a loaded save flew, until the dragon is there.
+    var waitingFlights: [ReferenceKey: Bool] = [:]
     /// The perch each dragon's sit step recorded.
     private var recordedPerches: [ReferenceKey: ReferenceKey] = [:]
     /// Dragons in the air whose cruise start waits for their graph.
@@ -199,11 +201,13 @@ public final class DragonFlightCoordinator {
         let fliers = candidates.filter { !$0.isRidden }
         let perches = fliers.isEmpty ? [] : world.dragonPerches()
         landingMarkers = fliers.contains { $0.isInjured } ? world.dragonLandingMarkers() : []
-        for candidate in fliers {
+        for candidate in fliers where !waitsForLoad(candidate.key) {
             recordPerch(candidate, perches: perches, world: world)
             if !attached.contains(candidate.key) {
                 enterPerchInstantly(candidate, perches: perches, world: world)
-                startInTheAir(candidate, world: world)
+                if !resumeFlight(candidate, world: world) {
+                    startInTheAir(candidate, world: world)
+                }
             }
             guard !holdsStill(candidate.key, world: world) else { continue }
             fly(candidate, perches: perches, deltaTime: deltaTime, world: world)

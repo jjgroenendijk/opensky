@@ -71,6 +71,7 @@ extension PackageCoordinator {
         }
         absences = [:]
         packageStarts = [:]
+        waitingRuns = [:]
         services = [:]
         aliasRefreshSeconds = 0
         offscreen.reset()

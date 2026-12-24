@@ -192,6 +192,7 @@ struct NewGameSessionReset {
     /// A fresh session: empty world state, the start clock, and the start-up quests.
     func resetSession() {
         game.worldState.restore(from: .empty)
+        game.streamer.dropNPCMovement()
         teleports.endRides()
         game.inventory.alchemyLab.registerCreatedPotions()
         if let session = game.gameSession {

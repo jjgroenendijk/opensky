@@ -44,6 +44,7 @@ public protocol RuntimeStateSaveContentsHost: RuntimeStateRunningStateHost {
 /// Part of `RuntimeStateWorldAdapter`, over its own narrow host.
 public struct RuntimeStateSaveContentsAdapter {
     public let game: any RuntimeStateSaveContentsHost
+    public let actors: any RuntimeStatePackageProgressHost
     public let core: RuntimeStateCoreAdapter
     public let sessionClock: RuntimeStateSessionClockAdapter
     public let now: () -> Date
@@ -77,6 +78,7 @@ extension RuntimeStateSaveContentsAdapter {
         game.streamer.persistNPCMovementForSave()
         game.combatWorld.run(game.combat.prepareForPersistence())
         storeRuntimeExtras()
+        RuntimeStatePackageProgressSave.store(from: actors)
         return OpenSkySaveContents(
             snapshot: game.worldState.snapshot(),
             metadata: SaveCreationMetadata(

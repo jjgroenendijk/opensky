@@ -61,6 +61,76 @@ struct DragonSkyMarkerFlightTests {
         #expect(world.raised == [DragonFlightGraphNames.cruiseStart])
     }
 
+    /// A dragon that flew when the game was saved goes on from its saved place.
+    @Test func aLoadedDragonFliesOnFromItsSavedPlace() {
+        let (before, _) = setUp()
+        step(before)
+        step(before)
+        #expect(before.savedFlights() == [Self.dragon: true])
+        let (flight, world) = setUp(at: Self.second)
+        let place = SIMD3<Float>(1000, 4000, 12000)
+        world.candidates[0] = Self.moved(world.candidates[0], to: place)
+        flight.resumeFlights(before.savedFlights())
+        #expect(flight.savedFlights() == [Self.dragon: true])
+        world.graphIsStarting = true
+        step(flight)
+        #expect(world.lastMove?.feet == place)
+        #expect(flight.phase(of: Self.dragon) == .cruising)
+        world.graphIsStarting = false
+        for _ in 0 ..< 60 * 30 where world.reachedPackageTargets.isEmpty {
+            step(flight)
+        }
+        #expect(world.reachedPackageTargets == [Self.dragon])
+        #expect(world.raised == ["FlyStartCruise"])
+    }
+
+    private static func moved(
+        _ candidate: DragonFlightCandidate, to feet: SIMD3<Float>
+    ) -> DragonFlightCandidate {
+        var moved = DragonFlightCandidate(key: candidate.key, feet: feet, yaw: candidate.yaw)
+        moved.packageFlight = candidate.packageFlight
+        moved.flightRadius = candidate.flightRadius
+        return moved
+    }
+
+    /// The place set-up belongs to a cruise start, and a load makes none.
+    @Test func aDragonSavedOnTheGroundIsNotPutInTheAir() {
+        let (flight, world) = setUp()
+        flight.resumeFlights([Self.dragon: false])
+        world.graphIsStarting = true
+        step(flight)
+        #expect(flight.phase(of: Self.dragon) == .grounded)
+        #expect(world.raised.isEmpty)
+        #expect(flight.savedFlights() == [Self.dragon: false])
+    }
+
+    /// The dragon of the replaced world leaves first, and the one of the save takes the flight.
+    @Test func aLoadWaitsForTheDragonOfTheSave() {
+        let (flight, world) = setUp()
+        step(flight)
+        flight.resumeFlights([Self.dragon: true])
+        #expect(flight.flights.isEmpty)
+        step(flight)
+        #expect(flight.flights.isEmpty)
+        let dragons = world.candidates
+        world.candidates = []
+        step(flight)
+        #expect(flight.savedFlights() == [Self.dragon: true])
+        world.candidates = dragons
+        step(flight)
+        #expect(flight.phase(of: Self.dragon) == .cruising)
+        #expect(flight.waitingFlights.isEmpty)
+    }
+
+    /// The clip of a take-off is not in a save.
+    @Test func aDragonThatTakesOffIsNotSaved() {
+        let (flight, world) = setUp()
+        world.candidates[0].packageFlight = .point(SIMD3(3000, 0, 0))
+        step(flight)
+        #expect(flight.phase(of: Self.dragon) == .takingOff)
+        #expect(flight.savedFlights().isEmpty)
+    }
+
     /// A take-off order needs no graph to be given, but the action would be lost.
     @Test func aTakeOffWaitsForTheGraph() {
         let (flight, world) = setUp()

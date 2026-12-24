@@ -34,6 +34,7 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var npcTransformCalls: [ReferenceKey] = []
     public var npcTransformResult: ReferenceTransformOverride?
     public var persistNPCMovementForSaveCallCount = 0
+    public var dropNPCMovementCallCount = 0
     public var noteActivationDoneCalls: [ReferenceKey] = []
     public var swingLoadDoorCalls: [FormID] = []
     public var placeStandingActorCalls: [(
@@ -250,6 +251,10 @@ nonisolated extension FakeCellStreamerActorsPort {
 
     public func persistNPCMovementForSave() {
         persistNPCMovementForSaveCallCount += 1
+    }
+
+    public func dropNPCMovement() {
+        dropNPCMovementCallCount += 1
     }
 
     public func noteActivationDone(_ actor: ReferenceKey) {
