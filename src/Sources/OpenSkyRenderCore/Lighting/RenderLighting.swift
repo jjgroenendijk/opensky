@@ -60,7 +60,7 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     public let color: SIMD3<Float>
     public let falloffExponent: Float
     /// Flicker or pulse; nil for a steady light.
-    public let animation: RenderLightAnimation?
+    public var animation: RenderLightAnimation?
     /// A shadow-casting light lights no effect shape.
     public let castsShadows: Bool
     /// The `XLIG` bias as stored (docs/skyrim/rendering/shadows.md#the-depth-bias).
@@ -106,14 +106,12 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
         return simd_min(colour, SIMD3(repeating: 1)) * regions.transition
     }
 
-    /// Position and colour at `time` seconds; a steady light or `animated` false
-    /// gives the base values.
+    /// Position and colour this frame; a steady light or no `state` gives the base values.
     public func animated(
-        at time: Float,
-        enabled: Bool
+        by state: LightAnimationState?
     ) -> (position: SIMD3<Float>, color: SIMD3<Float>) {
-        guard enabled, let animation else { return (position, color) }
-        let sample = animation.sample(at: time)
+        guard let state, let animation else { return (position, color) }
+        let sample = animation.sample(state.phases(of: animation, radius: radius))
         return (position + sample.offset, color * sample.intensity)
     }
 }

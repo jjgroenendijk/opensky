@@ -123,7 +123,7 @@ extension Renderer {
     private func pointShadowViews(
         of light: RenderPointLight, slice: Int
     ) -> [AuxiliaryShadowView] {
-        let position = light.animated(at: animationTime, enabled: lightAnimationEnabled).position
+        let position = light.animated(by: activeLightAnimations).position
         func view(_ matrix: float4x4, _ paraboloid: PointShadowParaboloid?) -> AuxiliaryShadowView {
             AuxiliaryShadowView(
                 slice: slice, viewProjection: matrix, excluding: [],

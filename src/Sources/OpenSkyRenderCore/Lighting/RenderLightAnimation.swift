@@ -1,108 +1,98 @@
-// Flicker and pulse for placed lights. The game's exact curves are not known;
-// these are OpenSky shapes driven by the LIGH flicker values
-// (docs/skyrim/formats/lighting.md, docs/skyrim/world/interiors.md).
+// Flicker and pulse of placed lights (docs/skyrim/formats/light-animation.md).
 
 public import OpenSkyFormatsESM
-import simd
+public import simd
 
 nonisolated public struct RenderLightAnimation: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
-        /// Smooth random brightness and a small wobble of the position.
+        /// Random steps of three phases.
         case flicker
-        /// A sine wave of brightness.
+        /// One phase that grows evenly.
         case pulse
     }
 
+    /// The angles the light's brightness and place come from, in radians. The pulse uses `x`.
+    public typealias Phases = SIMD3<Float>
+
     public let kind: Kind
-    /// Seconds per cycle, after the slow flag.
-    public let period: Float
-    /// Brightness swing as a fraction of the base colour, 0 to 1.
+    /// The placed reference, which keeps its own phases.
+    public let reference: UInt32
+    /// How fast the phases grow, 0 to 1. At 0 the light stands still.
+    public let speed: Float
     public let intensityAmplitude: Float
-    /// Largest position offset, in game units.
+    /// In game units, before the reference's scale.
     public let movementAmplitude: Float
-    /// Keeps neighbouring lights out of step.
-    public let phase: Float
+    /// The reference's rotation and scale, which turn and stretch the movement.
+    public var placement = matrix_identity_float4x4
 
     public init(
         kind: Kind,
-        period: Float,
+        reference: UInt32,
+        speed: Float,
         intensityAmplitude: Float,
-        movementAmplitude: Float,
-        phase: Float
+        movementAmplitude: Float
     ) {
         self.kind = kind
-        self.period = max(period, Self.shortestPeriod)
-        self.intensityAmplitude = simd_clamp(intensityAmplitude, 0, 1)
-        self.movementAmplitude = max(movementAmplitude, 0)
-        self.phase = phase
+        self.reference = reference
+        self.speed = speed.isFinite ? simd_clamp(speed, 0, 1) : 0
+        self.intensityAmplitude = intensityAmplitude.isFinite ? intensityAmplitude : 0
+        self.movementAmplitude = movementAmplitude.isFinite ? movementAmplitude : 0
     }
 
-    /// A shorter period strobes faster than a frame can show.
-    public static let shortestPeriod: Float = 0.05
-
-    /// Brightness factor and position offset at `time` seconds.
-    public func sample(at time: Float) -> (intensity: Float, offset: SIMD3<Float>) {
-        let cycle = time / period + phase
-        switch kind {
-        case .pulse:
-            let wave = sin(cycle * 2 * .pi)
-            return (max(1 + intensityAmplitude * wave, 0), .zero)
-        case .flicker:
-            let intensity = 1 + intensityAmplitude * Self.noise(cycle, seed: 0)
-            let offset = SIMD3(
-                Self.noise(cycle, seed: 1), Self.noise(cycle, seed: 2), Self.noise(cycle, seed: 3)
-            ) * movementAmplitude
-            return (max(intensity, 0), offset)
-        }
-    }
-
-    /// Smooth value noise in -1 to 1: one random value per whole cycle, eased between.
-    static func noise(_ value: Float, seed: UInt32) -> Float {
-        let lower = value.rounded(.down)
-        let fraction = value - lower
-        let eased = fraction * fraction * (3 - 2 * fraction)
-        let index = Int32(truncatingIfNeeded: Int64(lower))
-        let from = lattice(index, seed: seed)
-        let to = lattice(index &+ 1, seed: seed)
-        return from + (to - from) * eased
-    }
-
-    private static func lattice(_ index: Int32, seed: UInt32) -> Float {
-        var hash = UInt32(bitPattern: index) &* 0x9E37_79B1 ^ seed &* 0x85EB_CA77
-        hash ^= hash >> 15
-        hash &*= 0x2C1B_3C6D
-        hash ^= hash >> 12
-        return Float(hash & 0xFFFF) / 32767.5 - 1
-    }
-}
-
-nonisolated extension RenderLightAnimation {
-    /// Seconds per cycle when the record stores none.
-    static let defaultPeriod: Float = 0.5
-
-    /// Nil for a light without a flicker or pulse flag. A slow flag doubles the
-    /// period, an OpenSky choice; `reference` puts each placed light out of step.
+    /// Nil for a steady light. Flicker wins over pulse, both pulse flags give the same pulse,
+    /// and the slow flicker flag does nothing.
     public init?(light: LightRecord, reference: UInt32) {
-        let flags = light.flags
         let kind: Kind
-        if flags.contains(.flicker) || flags.contains(.flickerSlow) {
+        if light.flags.contains(.flicker) {
             kind = .flicker
-        } else if flags.contains(.pulse) || flags.contains(.pulseSlow) {
+        } else if !light.flags.isDisjoint(with: [.pulse, .pulseSlow]) {
             kind = .pulse
         } else {
             return nil
         }
-        let slow = flags.contains(.flickerSlow) || flags.contains(.pulseSlow)
-        let flicker = light.flicker
-        let period = flicker.period.isFinite && flicker.period > 0
-            ? flicker.period : Self.defaultPeriod
         self.init(
-            kind: kind,
-            period: period * (slow ? 2 : 1),
-            intensityAmplitude: flicker.intensityAmplitude.isFinite ? flicker
-                .intensityAmplitude : 0,
-            movementAmplitude: flicker.movementAmplitude.isFinite ? flicker.movementAmplitude : 0,
-            phase: Float(reference % 997) / 997
+            kind: kind, reference: reference, speed: light.flicker.period,
+            intensityAmplitude: light.flicker.intensityAmplitude,
+            movementAmplitude: light.flicker.movementAmplitude
         )
+    }
+
+    /// The phases of a light that was just created.
+    public static func startPhases(radius: Float) -> Phases {
+        Phases(0, 0, 16 / max(radius * radius, 1))
+    }
+
+    /// The phases after `seconds`. `draws` holds a new random number from 0 to 1 per phase.
+    public func advanced(_ phases: Phases, by seconds: Float, draws: SIMD3<Float>) -> Phases {
+        let steps: SIMD3<Float> = switch kind {
+        case .flicker: Self.lowestSteps + (Self.highestSteps - Self.lowestSteps) * draws
+        case .pulse: SIMD3(1, 0, 0)
+        }
+        let grown = phases + steps * (max(seconds, 0) * speed)
+        let turn = 2 * Float.pi
+        return grown.replacing(with: grown - turn, where: grown .> turn)
+    }
+
+    /// The factor on the light's colour, with no limits, and the offset from its place.
+    public func sample(_ phases: Phases) -> (intensity: Float, offset: SIMD3<Float>) {
+        let half = intensityAmplitude / 2
+        let shape = kind == .flicker ? Self.flicker(phases) : Self.pulse(phases)
+        let moved = placement * SIMD4(shape.move * movementAmplitude, 0)
+        return (1 - half + half * shape.wave, SIMD3(moved.x, moved.y, moved.z))
+    }
+
+    private static let lowestSteps = SIMD3<Float>(1.1, 1.2, 1.3)
+    private static let highestSteps = SIMD3<Float>(13.1, 13.2, 19.3)
+
+    private static func flicker(_ phases: Phases) -> (wave: Float, move: SIMD3<Float>) {
+        let slow = (sin(1.3 * phases.y + 0.65) + 1) * (sin(1.1 * phases.x + 1.87) + 1) / 12
+        let wave = simd_clamp(slow + 0.2 * sin(3 * phases.z + 0.9), -1, 1)
+        let sines = SIMD3(sin(phases.x + 1.7), sin(phases.y + 0.5), sin(phases.z + 0.3))
+        return (wave, sines * (0.5 * sines.x * sines.y))
+    }
+
+    private static func pulse(_ phases: Phases) -> (wave: Float, move: SIMD3<Float>) {
+        let (sine, cosine) = (sin(phases.x), cos(phases.x))
+        return (cosine, SIMD3(cosine, sine, sine * cosine))
     }
 }

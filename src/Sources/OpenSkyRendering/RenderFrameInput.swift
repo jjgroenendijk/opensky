@@ -10,6 +10,8 @@ public struct RenderFrameInput {
     /// The pose every pass draws from: the player's view, or an override standing in for it.
     public var view: FreeFlyCamera
     public var movementMode = CameraMovementMode.fly
+    /// The player's feet; nil in free flight, where the view stands in for the player.
+    public var playerPosition: SIMD3<Float>?
     /// What the actor camera fade tests this frame; nil holds every fade as it is.
     public var actorCameraScene: ActorCameraFade.Scene?
     /// The actors whose magic or scripts change how solid they draw, by their reference.

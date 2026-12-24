@@ -24,6 +24,13 @@ nonisolated struct PointLightPickKey: Hashable, Sendable {
     var target: PointLightTarget
 }
 
+/// What the renderer keeps about the scene's point lights between draws and frames.
+nonisolated struct PointLightFrame {
+    /// The picks of each still draw, per scene.
+    var picks: [PointLightPickKey: PointLightPick] = [:]
+    var animations = LightAnimationState()
+}
+
 extension Renderer {
     /// Selects and writes the point lights whose sphere reaches `sphere` (xyz centre, w
     /// radius) for one draw. A cover and the 3D book are each lit by their own lights only.
@@ -58,7 +65,7 @@ extension Renderer {
             + picked.filter(\.light.castsShadows)
         for (index, entry) in ordered.enumerated() {
             let light = entry.light
-            let live = light.animated(at: animationTime, enabled: lightAnimationEnabled)
+            let live = light.animated(by: activeLightAnimations)
             let share = entry.index == nil || light.neverFades
                 ? 1 : fade.share(light: live.position, radius: light.radius, camera: camera.eye)
             var uniform = PointLightUniform(
@@ -86,18 +93,18 @@ extension Renderer {
     /// Group and terrain centers repeat every frame, so their picks are kept per scene.
     /// Moving centers, such as the player body, would grow the cache, so it has a cap.
     private func pointLightPick(_ key: PointLightPickKey, limit: Int) -> PointLightPick {
-        if let cached = pointLightPicks[key] {
+        if let cached = lightFrame.picks[key] {
             return cached
         }
-        if pointLightPicks.count >= Self.pointLightPickCacheLimit {
-            pointLightPicks.removeAll(keepingCapacity: true)
+        if lightFrame.picks.count >= Self.pointLightPickCacheLimit {
+            lightFrame.picks.removeAll(keepingCapacity: true)
         }
         let sphere = key.sphere
         let pick = scene.reachingPointLightPick(
             center: SIMD3(sphere.x, sphere.y, sphere.z), boundRadius: sphere.w, limit: limit,
             landscape: key.target.landscape, room: key.target.room
         )
-        pointLightPicks[key] = pick
+        lightFrame.picks[key] = pick
         return pick
     }
 }
