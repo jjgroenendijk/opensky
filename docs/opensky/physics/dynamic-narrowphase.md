@@ -111,6 +111,11 @@ the hull is seen along that direction. An edge axis is square to both edge direc
 the outline points can be the highest or lowest on it. A box has four outline points per
 direction, so an edge axis costs half the dot products.
 
+Most edge axes cannot win, and the search does not measure those in full. One point of each hull
+already limits the separation: the hulls are at most as far apart as those two points are along the
+axis. When that is not more than the best axis so far, the axis is skipped. The two points are the
+ones that decided the last measured axis, because the next axis is often close to it.
+
 ## Contact patches
 
 A body's contacts that share one surface, the same other body, and a normal within about 11
