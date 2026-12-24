@@ -1,12 +1,50 @@
 ---
 type: Game Behaviour
 title: Particle playback
-description: How the game builds a lightning bolt from a BSProceduralLightningController: the
-  tree, the mesh, and the time tracks.
+description: How the game bounds and culls particles, draws particle strips, and builds a lightning
+  bolt from a BSProceduralLightningController.
 tags: [rendering, particles, weather]
 ---
 
 # Particle playback
+
+## The bound
+
+The game culls a particle system by the bound of its live particles, not by the one in the file. Each
+update starts with an empty bound, and the bound modifier fills it. The bound is the sphere around a
+box: every particle's position plus and minus radius × size. For strips the box holds the trail points.
+
+The update skip spreads the measuring; it skips no frame. N is the smaller of the skip and
+(live particles / 50, rounded down) + 1, and at least 1. A skip of 65535 allows as many parts as the
+maximum particle count gives by the same rule. Each update measures every N-th particle and starts one
+further each time. The bound is the union of the last N parts. So a system with fewer than 50 live
+particles is measured whole.
+
+A system outside the view is not drawn, but its particles still move. With no live particles nothing
+is drawn.
+
+## Strips
+
+A `BSStripParticleSystem` draws one trail per particle, through the places where that particle has
+been. Particles are never joined to each other. A trail with fewer than 2 points is not drawn.
+
+**The points.** A point keeps the colour, the size, and the radius that the particle had when the
+point was made. It lives Max Point Count / 60 s. The oldest end slides along its segment as it runs
+out. When the last kept point is 1/60 s old or less, the newest point is replaced and no new one is
+added. A trail keeps at most Max Point Count + 3 points. When its particle dies, the trail gets no more
+points and shrinks to nothing. Only then is the particle removed.
+
+**The shape.** A trail is two flat ribbons that cross at 90 degrees, so its cut looks like a plus sign.
+It does not turn to the camera. The full width at a point is radius × size.
+
+- At the first segment t is the direction of travel, and u the unit vector along (0, 0.1, 1). The side
+  of the first ribbon is u × t, made unit length. The side of the second is the first side × t.
+- At each later point t is the unit sum of the direction of the new segment and that of the segment
+  before. Both sides turn by the shortest turn from the old t to the new one, so the trail does not
+  twist.
+
+**The texture.** U is 0 at the oldest point and grows by 1 / (the most points this trail has had − 1)
+per point. V is 0 on one edge and 1 on the other, on both ribbons.
 
 ## Lightning
 

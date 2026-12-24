@@ -97,7 +97,8 @@ flags and the fixed values are stored. In order:
   Aspect Flags (uint16), Speed to Aspect (3 x float32).
 - `NiPSysData`: Has Rotation Speeds (bool).
 - `BSStripPSysData` adds: Max Point Count (uint16), Start Cap Size (float32), End Cap Size
-  (float32), Do Z Prepass (bool).
+  (float32), Do Z Prepass (bool). The count is also the life of a trail point, in 1/60 s
+  ([strips](../rendering/particles.md#strips)).
 
 ### NiPSysData atlas
 
@@ -223,7 +224,7 @@ Each layout follows the modifier header. `bool` is one byte.
 | `NiPSysSpawnModifier` | uint16 generations, float32 percentage, uint16 minimum and maximum count, float32 speed variation, direction variation, life span, life span variation |
 | `NiPSysGravityModifier` | gravity object Ptr, Vector3 axis, float32 decay, strength, uint32 force type (0 planar, 1 spherical), float32 turbulence, turbulence scale, bool world aligned |
 | `NiPSysRotationModifier` | float32 speed, speed variation, angle, angle variation, bool random speed sign, bool random axis, Vector3 axis |
-| `NiPSysBoundUpdateModifier` | uint16 update skip |
+| `NiPSysBoundUpdateModifier` | uint16 update skip ([the bound](../rendering/particles.md#the-bound)) |
 | `NiPSysDragModifier` | drag object Ptr, Vector3 axis, float32 percentage, range, range falloff |
 | `BSPSysInheritVelocityModifier` | inherit object Ptr, float32 chance, multiplier, variation |
 | `BSPSysSubTexModifier` | float32 start frame, start frame fudge, end frame, loop start frame, loop start frame fudge, frame count, frame count fudge |

@@ -222,6 +222,10 @@ dither of `n / 32 - 1 / 128`, where `n` (0 to 1) comes from a noise texture that
 is source alpha over inverse source alpha. The sky takes no fog. Nothing is drawn below the
 horizon.
 
+The colour image is cleared to black at the start of the world. So the distant land, objects, and
+water that were drawn before the dome show through its low rings and below the horizon. Where none
+of them is, the picture is black.
+
 The rings, with the weights out of 255:
 
 | Elevation | Horizon | Lower | Upper | Alpha |
