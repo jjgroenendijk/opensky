@@ -4,6 +4,7 @@
 import Metal
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 @testable import OpenSkyRenderCore
 @testable import OpenSkyRendering
 @testable import OpenSkyRenderResources
@@ -28,7 +29,21 @@ struct BookModelAmbientTests {
         }
     }
 
-    private static func centre(ambient: Float) throws -> Int {
+    /// The six ambient colours of an interior cell; the face towards the camera looks along -Y.
+    private static func ambient(
+        positiveY: Float, negativeY: Float, others: Float
+    ) -> DirectionalAmbientColors {
+        let other = SIMD3<Float>(repeating: others)
+        return DirectionalAmbientColors(
+            positiveX: other, negativeX: other, positiveY: SIMD3(repeating: positiveY),
+            negativeY: SIMD3(repeating: negativeY), positiveZ: other, negativeZ: other
+        )
+    }
+
+    /// The green bytes of the picture's centre, where the model stands, and of its corner.
+    private static func bytes(
+        ambient: DirectionalAmbientColors, imageSpace: ImageSpaceParameters? = nil
+    ) throws -> (model: Int, corner: Int) {
         let device = try #require(OffscreenRendererFixture.device)
         let texture = try OffscreenRendererFixture.solidTexture(device: device)
         let material = Material(
@@ -47,10 +62,17 @@ struct BookModelAmbientTests {
         let camera = SceneCamera(
             eye: SIMD3(0, -700, 100), target: SIMD3(0, 0, 100),
             sunDirection: SceneCamera.demo.sunDirection, sunColor: SceneCamera.demo.sunColor,
-            ambientColor: SIMD3(repeating: ambient)
+            ambientColor: .zero
+        )
+        let lighting = RenderLighting(
+            ambientColor: .zero, directionalAmbient: ambient,
+            directionalDirection: SIMD3(0, 0, -1), directionalColor: SIMD3(repeating: 1), fog: nil
         )
         let renderer = try OffscreenRendererFixture.makeRenderer(
-            device: device, width: size, height: size, scene: RenderScene(instances: []),
+            device: device, width: size, height: size, scene: RenderScene(
+                instances: [],
+                lighting: lighting
+            ),
             camera: camera, shaderLibrary: ShaderLibraryFixture.library(device: device)
         )
         renderer.shadowQuality = .off
@@ -62,14 +84,44 @@ struct BookModelAmbientTests {
             ) * MatrixMath.lookAt(eye: camera.eye, target: camera.target, up: SIMD3(0, 0, 1)),
             eye: camera.eye, forward: SIMD3(0, 1, 0), right: SIMD3(1, 0, 0), up: SIMD3(0, 0, 1)
         )
+        if let imageSpace {
+            renderer.frameInput.imageSpace.baseline = BaselineImageSpace(
+                sources: [], parameters: imageSpace
+            )
+        }
         let pixels = try OffscreenRendererFixture.render(renderer, width: size, height: size)
-        return Int(pixels[(size / 2 * size + size / 2) * 4 + 1])
+        return (Int(pixels[(size / 2 * size + size / 2) * 4 + 1]), Int(pixels[1]))
+    }
+
+    /// The texture's bytes are 200. A face gets the mean of the six colours plus half the
+    /// difference of its own pair, times the texture, without the world's scale of 1/1.2.
+    /// The colours become linear with a power of 2.2 and the picture leaves that with the sRGB
+    /// curve, so the darkest value is 35, a little under 200 times 0.2.
+    @Test(
+        .enabled(if: OffscreenRendererFixture.hasMetal4Device),
+        arguments: zip([0.5, 0.8, 0.2] as [Float], [100, 160, 35])
+    )
+    func theSixAmbientColoursLightTheModel(positiveY: Float, expected: Int) throws {
+        let lit = try Self.bytes(
+            ambient: Self.ambient(positiveY: positiveY, negativeY: 1 - positiveY, others: 0.5)
+        )
+        #expect(abs(lit.model - expected) <= 2, "\(lit.model) instead of \(expected)")
     }
 
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
-    func theWorldsAmbientColoursLightTheModel() throws {
-        let dark = try Self.centre(ambient: 0)
-        let lit = try Self.centre(ambient: 1)
-        #expect(lit > dark + 40, "ambient 0 gives \(dark), ambient 1 gives \(lit)")
+    func theDirectionalLightDoesNotReachTheModel() throws {
+        #expect(try Self.bytes(ambient: .black).model == 0)
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theImageSpaceDoesNotChangeTheModel() throws {
+        let even = Self.ambient(positiveY: 0.5, negativeY: 0.5, others: 0.5)
+        var fade = ImageSpaceParameters.neutral
+        fade.contrast = 2
+        fade.fade = SIMD4(1, 1, 1, 1)
+        let plain = try Self.bytes(ambient: even)
+        let faded = try Self.bytes(ambient: even, imageSpace: fade)
+        #expect(faded.corner == 255, "the world fades to white")
+        #expect(faded.model == plain.model)
     }
 }

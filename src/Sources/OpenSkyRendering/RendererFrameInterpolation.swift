@@ -109,10 +109,10 @@ extension Renderer {
         encodeComposite(interpolation.frame, encoder: encoder, frameOffset: frameOffset)
         // The overlays draw again, sharp, instead of being interpolated.
         var overlay = ScenePassState(encoder: encoder, slot: state.slot, frustum: state.frustum)
-        encodeScreenBlood(descriptor: target, state: &overlay)
-        encodeSWF(descriptor: target, state: &overlay)
-        encodeMovie(descriptor: target, state: &overlay)
-        encodeUI(descriptor: target, state: &overlay)
+        // The interface model takes the same uniform places in both pictures, with the same data.
+        overlay.drawCursor = state.drawCursor
+        overlay.instanceCursor = state.instanceCursor
+        encodeScreenLayers(descriptor: target, state: &overlay)
         encoder.endEncoding()
         upscale.interpolation.interpolatedFrames += 1
         upscale.interpolation.lastFrameInterpolated = true

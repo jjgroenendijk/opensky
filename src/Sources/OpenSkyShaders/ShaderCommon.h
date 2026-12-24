@@ -413,9 +413,9 @@ applyBlendedFog(float3 color, float3 worldPosition, constant FrameUniforms &fram
 // (docs/skyrim/rendering/surface-shading.md).
 constant float litOutputScale = 0.8333333;
 
-static inline float3 clampLitOutput(float3 color)
+static inline float3 clampLitOutput(float3 color, float scale = litOutputScale)
 {
-    return min(color * pow(litOutputScale, 2.2), float3(1.0));
+    return min(color * pow(scale, 2.2), float3(1.0));
 }
 
 // An additive colour adds to what is behind it, which the fog already covers, so the
