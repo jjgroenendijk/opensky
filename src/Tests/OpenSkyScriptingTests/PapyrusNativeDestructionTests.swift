@@ -17,8 +17,10 @@ import Testing
 struct PapyrusNativeDestructionTests {
     private typealias Fixture = PapyrusNativeReferenceFixture
 
-    private static func stage(percent: UInt8, index: UInt8, flags: UInt8) -> Data {
-        var bytes = Data([percent, index, 0, flags])
+    private static func stage(
+        percent: UInt8, index: UInt8, modelStage: UInt8 = 0, flags: UInt8
+    ) -> Data {
+        var bytes = Data([percent, index, modelStage, flags])
         bytes.append(Data(count: 16))
         return ESMFixture.field("DSTD", bytes) + ESMFixture.field("DSTF", Data())
     }
@@ -28,7 +30,7 @@ struct PapyrusNativeDestructionTests {
         header.appendUInt32(100)
         header.append(contentsOf: [3, 0, 0, 0])
         return ESMFixture.field("DEST", header)
-            + stage(percent: 50, index: 1, flags: 0)
+            + stage(percent: 50, index: 1, modelStage: 3, flags: 0)
             + stage(percent: 0, index: 2, flags: DestructionProgress.destroy)
     }()
 
@@ -178,7 +180,12 @@ struct PapyrusNativeDestructionTests {
         #expect(bridge.reachActorDestructionStages(fixture.key, health: 40, baseHealth: 100))
         #expect(bridge.scriptedState(of: fixture.key)
             .value(ScriptedStateName.destructionStage) == 1)
-        #expect(bridge.takeDestructionChanges().count == 1)
+        #expect(bridge.takeDestructionChanges().map(\.modelDamageStage) == [3])
+        #expect(bridge.reachActorDestructionStages(fixture.key, health: 0, baseHealth: 100))
+        #expect(
+            bridge.takeDestructionChanges().map(\.modelDamageStage) == [3],
+            "a stage without a model damage stage keeps the last one"
+        )
         #expect(bridge
             .reachActorDestructionStages(.generated(99), health: 1, baseHealth: 100) == false)
     }

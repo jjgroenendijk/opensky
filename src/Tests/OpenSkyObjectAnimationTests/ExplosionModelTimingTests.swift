@@ -9,6 +9,7 @@ import OpenSkyGameData
 import OpenSkyPlayer
 @testable import OpenSkyRendering
 import OpenSkyWorldInterface
+import simd
 import Testing
 
 private struct OneModel: GameFileSource {
@@ -94,6 +95,30 @@ struct ExplosionModelTimingTests {
         AssetLoadQueue.background.sync {}
         #expect(poser.explosionModelState("fx/blast.nif") == .loaded(ExplosionModelTiming()))
         #expect(poser.explosionModelState("fx/gone.nif") == .failed)
+    }
+
+    @Test func aLoadedModelCarriesItsBlastNodes() throws {
+        var node = NIFFixture.niNode(
+            prefix: NIFFixture.avObjectPrefix(translation: SIMD3(0, 0, 10)), children: []
+        )
+        node.append(contentsOf: [1, 2, 0])
+        let root = NIFFixture.niNode(prefix: NIFFixture.avObjectPrefix(), children: [1])
+        let poser = poser(files: OneModel(
+            path: "meshes\\clutter\\barrel.nif",
+            data: NIFFixture.file(blocks: [
+                NIFFixture.Block("NiNode", root), NIFFixture.Block("BSBlastNode", node)
+            ])
+        ))
+        #expect(poser.explosionModelState("clutter/barrel.nif") == .loading)
+        AssetLoadQueue.background.sync {}
+        guard case let .loaded(model) = poser.explosionModelState("clutter/barrel.nif") else {
+            Issue.record("the model did not load")
+            return
+        }
+        let marker = try #require(model.markers.first)
+        #expect(marker.transform.columns.3.z == 10)
+        #expect((0 ... 3).filter(marker.isActive) == [1, 2])
+        #expect(model.bound == nil, "it has no shape")
     }
 
     @Test func withoutFilesNoModelLoads() {
