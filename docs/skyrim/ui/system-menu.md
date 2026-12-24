@@ -7,7 +7,7 @@ tags: [engine, ui, menu, swf, settings]
 
 # System menu
 
-The system menu is the pause menu: Resume, Quicksave, Save, Load, Installed Content, Settings,
+The system menu is the pause menu: Quicksave, Save, Load, Installed Content, Settings,
 Controls, Help, and Quit, the rows of the vanilla System page. The vanilla
 `Interface\quest_journal.swf` movie draws it.
 
@@ -31,12 +31,25 @@ Start-up order:
 
 1. Before `start()`, install the handlers the movie calls out to: trace, sound, feature queries,
    and player info.
-2. Call `SetPlatform(0)`, `InitExtensions`, `ShowMenu`, and `SwitchPageToFront(2, true)`.
-3. The game sets `TopmostPage`, `iCurrentTab`, and focus through tab buttons backed by game data.
-   The tab group's `onTabChange` is what calls `startPage` in the game, and `startPage` adds the
-   list's `itemPress` listener. Without it, accept on a row does nothing.
+2. Call `SetPlatform(0)`, `InitExtensions`, and `ShowMenu`.
+3. Call `RestoreSavedSettings(aiSavedTab, abTabsDisabled)`, a callback of the movie, with the tab to
+   open and whether the tabs are disabled. The tab is the one from the last time, or the first.
 
-The other two pages fade to `hide`. System stops at its `forceFade` label.
+`RestoreSavedSettings` does the rest. It sets `iCurrentTab`, brings that page to the front, and
+selects its tab button. The tab group then calls `onTabChange`, which calls the page's `startPage`.
+`startPage` sets the focus and adds the list's `itemPress` listener. Without it, accept on a row
+does nothing. With `abTabsDisabled` true the movie disables the `$QUESTS` and `$GENERAL STATS` tabs
+and opens `$SYSTEM`. The game sends true when a script has disabled the journal tabs through the
+call that disables player controls.
+
+The other two pages fade to `hide`. The open page stops at its `forceFade` label.
+
+The movie asks for the state of six rows with `SetSaveDisabled`, at the first show and again when
+the game sends the message to refresh the buttons:
+
+- Quicksave and Save are disabled while the game cannot save, by the same test as the quicksave
+  key: saving is switched off, or the player is dying or dead.
+- Controls and Help are never disabled; the movie enables them.
 
 Menu events are Flash key down and key up events. `SystemPage.handleInput` goes back a page on
 `NavigationCode.TAB` and ignores `ESCAPE`, as the vanilla inventory menus do. The movie's own

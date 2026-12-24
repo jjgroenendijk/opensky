@@ -157,8 +157,9 @@ invisible when both numbers are 0. The effect text shows when the card has one.
 A mark tells the card to show the [magnitude slider](enchanting.md#the-magnitude-slider-in-the-game)
 while the slider is open. The slider shows only for a weapon enchantment with a maximum above 1.
 Each change builds the preview again, so the effect text, uses, and charge follow the chosen
-strength. When one use then costs more than the full charge, `sEnchantInsufficientCharge` shows, the
-cancel sound plays, and the slider goes back to its last value.
+strength. When one use then costs more than the full charge, `sEnchantInsufficientCharge` shows,
+the sound descriptor `UIActivateFail` (`0006D1C6`) plays, and the slider goes back to its last
+value. The same sound plays for the other refused actions at the enchanter, and for a refused craft.
 
 The same check runs when a weapon enchantment or a gem is chosen. There the game first sets every
 chosen strength to 1 and tries again. Only when one use still costs more than the charge does the

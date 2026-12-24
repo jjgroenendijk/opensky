@@ -64,6 +64,50 @@ Both lists are `Shared.BSScrollingList` objects with `EntriesA` and `iSelectedIn
 | `equipState` | The equip icon: the frame `None`, `Equipped`, `LeftEquip`, `RightEquip`, or `LeftAndRightEquip` for 0 to 4 |
 | `favorite` | The favourite icon, but only when `equipState` is 0 or 1 |
 
+The inventory, container, and barter lists set `bestInClass` each time they are built. One row of
+each class gets the star:
+
+| Class | Items |
+| --- | --- |
+| One-handed | Swords, daggers, war axes, and maces |
+| Two-handed | Greatswords, battleaxes, and warhammers |
+| Ranged | Bows and crossbows |
+| Ammunition | Arrows and bolts together |
+| Armour, one class for each body slot | The lowest-numbered slot the piece covers |
+
+- Staves, fists, and all other items never get it, and neither does an item with a damage or rating
+  of 0.
+- The highest damage or armour rating wins. It is the number the menu shows for the player, rounded
+  to the nearest whole number.
+- On a tie the higher gold value wins, with tempering and enchantment included. On a full tie on the
+  same side, the first row wins. On a full tie between the sides, the player's row wins.
+- In the container and barter menus both sides are compared together, so the whole list has one star
+  for each class.
+
+Example: the player carries two iron swords worth 25, one tempered to a higher damage. Only the
+tempered one gets the star.
+
+Only the container menu sets `isStealing`, true or false on every row. True needs all of these:
+
+- The row is on the container's side.
+- The container is a living actor, or a container that is no actor and has an owner. A dead body, or
+  a container with no owner, never marks a row, even when a copy inside has its own owner.
+- The menu does not show a teammate's inventory, and no script forced it open with `OpenInventory`.
+- The player may not take the item freely.
+
+The owner is the first of these: the copy's own mark, the living actor, the container's owner. The
+item is free when the owner is the player, or a faction the player is in at any rank, or when a
+friend in the owner faction allows it, or when the owner is an NPC and its relationship rank with
+the player allows it. The rank sets a limit on the gold value of one copy, and a value equal to the
+limit is allowed:
+
+| Rank | Game setting | Limit |
+| --- | --- | --- |
+| Friend | `iFavorFriendValue` | 25 |
+| Confidant | `iFavorConfidantValue` | 50 |
+| Ally | `iFavorAllyValue` | 100 |
+| Lover | `iFavorLoverValue` | 500 |
+
 The numbers of `equipState` are the `ES_` constants of `InventoryDefines`: `ES_NONE` 0,
 `ES_EQUIPPED` 1, `ES_LEFT_EQUIPPED` 2, `ES_RIGHT_EQUIPPED` 3, and `ES_BOTH_EQUIPPED` 4. The rows
 send 2 for the item in the left hand, 4 when a second copy is in the right hand, 3 for any other
@@ -256,36 +300,8 @@ no item, or an item no longer carried, shows a notice and does nothing.
 
 ## Item card
 
-The item card describes the selected row: its name and kind, value and weight, damage or
-armour rating, its effects, and whether it is a favourite or stolen. An ingredient's unknown effect
-shows as `?`. The damage and rating are the player's own, after the weapon's or armour type's
-skill and the perks ([UESP Weapons](https://en.uesp.net/wiki/Skyrim:Weapons#overview),
-[UESP Armor](https://en.uesp.net/wiki/Skyrim:Armor)):
-
-- Damage: `round((WEAP DATA damage + tempering) × (1 + skill / 200) × Mod Attack Damage perks)`.
-- Armour: the [armour rating](../items/inventory-equipment.md#armour-rating) of the piece, with the
-  piece's perks, such as Agile Defender. The barter bar adds armour spells.
-
-The movie shows the same card. On a change of row, the menu calls `RequestItemCardInfo` through
-`GameDelegate`. The game answers through the `UpdateItemCardInfo` callback the menu registers,
-with one object that becomes `ItemCard_mc.itemInfo`. These fields and numbers were read from the
-installed `itemcard.swf` and its `InventoryDefines`:
-
-| Field | Meaning |
-| --- | --- |
-| `type` | the card page: `ICT_ARMOR` 1, `ICT_WEAPON` 2, `ICT_MISC` 3, `ICT_BOOK` 4, `ICT_FOOD` 5, `ICT_POTION` 6, `ICT_INGREDIENT` 8, `ICT_KEY` 9, `ICT_SOUL_GEMS` 12 |
-| `name`, `value`, `weight` | the header line |
-| `damage`, `armor` | the weapon and armour numbers |
-| `skillText` | on armour: the name of the skill record of its weight class, `AVLightArmor` ("Light Armor") or `AVHeavyArmor` ("Heavy Armor"); empty for clothing |
-| `effects` | the effect text of a potion, food, weapon, or armour piece; a weapon's or armour's non-empty `DESC` comes first |
-| `itemEffect0` to `itemEffect3`, `numItemEffects` | an ingredient's known effects; the movie shows `$UNKNOWN` for an index below `numItemEffects` that has no name |
-| `charge` | a weapon's charge left, in percent; the Charge button reads it |
-| `description` | a book's `CNAM` line. When it is not empty, the movie goes to its `Books_Description` frame and shows it in `BookDescriptionLabel` |
-
-### Recharging
-
-The movie's Charge button calls `AttemptChargeItem`. When the card's `charge` is below 100 it
-calls `GameDelegate` `ShowSoulGemList`.
+The card beside the list describes the selected row. Its fields, the scroll and warmth numbers, and
+recharging are on the [item card](item-card.md) page.
 
 ## Gift menu
 
@@ -334,11 +350,20 @@ near side follows a sideways move.
 | Sideways | count × sensitivity | 0.716 degrees a count |
 | Up and down | count × 50 × frame time × sensitivity × 0.85 | About 0.51 degrees a count at 60 frames a second |
 
-So the tilt depends on the frame rate and the sideways turn does not. The invert Y option flips the
-tilt.
+So the tilt depends on the frame rate and the sideways turn does not. The invert Y option flips only
+the tilt.
+
+The near side follows an up or down move too: a move up takes it up. The item never turns on its
+own.
 
 **Stick.** Only the larger of its two axes acts in each frame. The turn is 3 radians (172 degrees) a
-second at full stick. No curve and no sensitivity are used.
+second at full stick. The near side follows the stick. No curve, no sensitivity, and no invert
+option are used.
+
+After each turn that is carried out, one for each mouse move or stick input, the game calls the
+inventory movie's `ItemRotating` without arguments. A refused turn, such as one of a torch, sends
+no call. The movie then plays the clip of its zoom button hint forward. The hint shows only with a
+gamepad. The container, barter, gift, and crafting menus get no such call.
 
 ### Zoom
 

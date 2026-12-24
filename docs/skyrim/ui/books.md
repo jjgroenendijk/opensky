@@ -102,8 +102,13 @@ The model is the `STAT` that the `BOOK` record's `INAM` (inventory art) names. A
 archives hold no such file (checked on the install): their book models are under
 `Book01\Character Assets` with other names, such as `JournalBasic.nif`, and under `Book02`. The
 models are skinned, and their `BSBehaviorGraphExtraData` names the `Book01` or `Note01` behaviour
-project. The model decides book or note: when any of the nodes `Base Page1` to `Base Page4` is
-missing, the menu runs as a note. The
+project.
+
+The game uses that path only for a book without `INAM`. It is not a second try after the book's own
+model fails.
+
+The model decides book or note: when any of the nodes `Base Page1` to `Base Page4` is missing, the
+menu runs as a note. The
 `BOOK` `DATA` type byte plays no part. In vanilla data, notes name statics such as
 `Clutter\Books\Note01\Note01.nif`, and books name models under `Clutter\Books\Book01` and
 `Book02`.
