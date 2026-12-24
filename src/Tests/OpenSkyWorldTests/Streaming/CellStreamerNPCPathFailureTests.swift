@@ -267,9 +267,9 @@ struct CellStreamerNPCPathFailureTests {
         Self.fail(streamer)
         Self.step(streamer, seconds: 0.1)
         let absent = ReferenceKey.plugin(name: "movement.esm", objectID: 0x999)
-        var ledger = streamer.npcMovementState.pathFailures
-        ledger.set(PathFailureState(count: 1, place: .zero, space: nil), of: absent, in: nil)
-        streamer.npcMovementState.pathFailures = ledger
+        streamer.npcMovementState.pathFailures.set(
+            PathFailureState(count: 1, place: .zero, space: nil), of: absent, in: nil
+        )
         Self.step(streamer, seconds: 0.1)
         #expect(streamer.npcMovementState.pathFailures.tracked[absent] == false)
         streamer.npcMovementState.pathFailures.noteLoaded(absent)

@@ -44,7 +44,7 @@ public struct CellStreamerNPCMovementState {
     /// The game's `bUseVelocityObstacles` switch.
     var velocityObstaclesEnabled = true
     /// The path failures at one spot, and the moves along a fallback path.
-    var pathFailures = NPCPathFailureLedger()
+    let pathFailures = NPCPathFailureLedger()
     /// A walker pushed the player, units per second on the ground plane.
     var onPlayerPushed: ((SIMD2<Float>) -> Void)?
     /// The half size of an actor's skeleton bound (`BBX`), once it has loaded.
@@ -66,7 +66,7 @@ public struct CellStreamerNPCMovementState {
     /// Uses a door for a walker; nil leaves every door as it is.
     var useDoor: ((ReferenceKey, FormID) -> Void)?
     /// The trips through load doors. Without hooks a walker goes through at once.
-    var doorTrips = NPCDoorTrips()
+    let doorTrips = NPCDoorTrips()
     var doorTripHooks: NPCDoorTripHooks?
     /// The race's angular tolerance in degrees; nil keeps the default.
     public var angularTolerance: ((ReferenceKey) -> Float?)?
