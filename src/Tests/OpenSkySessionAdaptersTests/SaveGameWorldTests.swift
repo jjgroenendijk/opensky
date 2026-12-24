@@ -6,6 +6,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkySessionAdapters
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import Testing
 
 @MainActor
@@ -70,6 +71,44 @@ struct SaveGameWorldTests {
             host.fakeRagdoll.playerDeath.phase = phase
             #expect(saves.isSavingDisabled)
         }
+    }
+
+    @Test(arguments: [
+        (MountPhase.none, false), (.mounting(elapsed: 0), true), (.riding, false),
+        (.dismounting(elapsed: 0), true)
+    ])
+    func aPlayerGettingOnOrOffAMountCannotSave(phase: MountPhase, isDisabled: Bool) {
+        let saves = SaveGameWorldAdapter(
+            game: host,
+            now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        host.fakeMounts.phase = phase
+        #expect(saves.isSavingDisabled == isDisabled)
+    }
+
+    @Test func aPlayerInAPairedAnimationCannotSave() {
+        let saves = SaveGameWorldAdapter(
+            game: host,
+            now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        let idles = FakeIdlePort()
+        idles.pairedAnimationResult = PairedAnimationPlay(
+            lead: .player, partner: .generated(1), idle: "Kill", event: "Kill", start: 0
+        )
+        host.fakeIdleWorld.idles = idles
+        #expect(saves.isSavingDisabled)
+        #expect(idles.pairedAnimationCalls == [.player])
+    }
+
+    /// An unread list says nothing about the saves, so Load stays open until it is read.
+    @Test func anEmptySaveListDisablesLoad() async {
+        let saves = SaveGameWorldAdapter(
+            game: host,
+            now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        #expect(!saves.isLoadingDisabled)
+        await saves.refreshSaveRows()
+        #expect(saves.isLoadingDisabled == saves.saveRows.isEmpty)
     }
 
     @Test func deletingAnImportedSaveDoesNothing() async throws {

@@ -35,4 +35,12 @@ nonisolated public enum MountPhase: Equatable, Sendable {
     case mounting(elapsed: Float)
     case riding
     case dismounting(elapsed: Float)
+
+    /// The rider gets on or off.
+    public var isChangingSeat: Bool {
+        switch self {
+        case .none, .riding: false
+        case .mounting, .dismounting: true
+        }
+    }
 }

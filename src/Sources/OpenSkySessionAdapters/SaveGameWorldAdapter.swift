@@ -36,9 +36,11 @@ public protocol SaveGameWorldHost: AnyObject, SendableMetatype {
     var sessionRecords: (any SessionRecordsPort)? { get }
 }
 
-/// Tells `SaveGameWorldAdapter` whether the player is dying or dead.
+/// Tells `SaveGameWorldAdapter` what the player does that forbids a save.
 @MainActor
-public protocol SavePlayerDeathHost: AnyObject, SendableMetatype {
+public protocol SaveRefusalHost: AnyObject, SendableMetatype {
+    var idleWorld: any IdleWorldPort { get }
+    var mounts: any MountPort { get }
     var ragdoll: any RagdollPort { get }
 }
 
@@ -48,7 +50,7 @@ public final class SaveGameWorldAdapter: SaveGameService {
 
     private let game: any SaveGameWorldHost
     private let saveFiles: any SkyrimSaveExportHost & SkyrimSaveImportHost
-    private let death: any SavePlayerDeathHost
+    private let refusals: any SaveRefusalHost
     private let autosaves = AutosavePolicy()
     /// When the last save of any kind was written, for Save on Pause.
     public private(set) var lastSaveDate: Date?
@@ -65,14 +67,14 @@ public final class SaveGameWorldAdapter: SaveGameService {
 
     public init(
         game: some SaveGameWorldHost & SkyrimSaveExportHost & SkyrimSaveImportHost
-            & SavePlayerDeathHost,
+            & SaveRefusalHost,
         now: @escaping () -> Date
     ) {
         self.now = now
         sessionStart = now()
         self.game = game
         saveFiles = game
-        death = game
+        refusals = game
     }
 
     /// The OpenSky saves, without the Skyrim imports.
@@ -107,8 +109,14 @@ public final class SaveGameWorldAdapter: SaveGameService {
     }
 
     public var isSavingDisabled: Bool {
-        death.ragdoll.playerDeath.phase.isDead
+        refusals.ragdoll.playerDeath.phase.isDead
             || game.scripts.bridge?.playerControlLocks.savingDisabled ?? false
+            || refusals.idleWorld.idles.pairedAnimation(of: .player) != nil
+            || refusals.mounts.phase.isChangingSeat
+    }
+
+    public var isLoadingDisabled: Bool {
+        hasListed && saveRows.isEmpty
     }
 
     /// The summary and picture are taken now, as for an OpenSky save.

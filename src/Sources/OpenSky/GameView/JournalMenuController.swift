@@ -173,8 +173,11 @@ final class JournalMenuController {
             activationTicks: SystemMenuMovieBridge.activationTicks,
             prepare: SystemMenuMovieBridge.prepare(runtime:),
             activate: { [weak self] runtime in
-                SystemMenuMovieBridge.activate(runtime: runtime, cannotSave: { [weak self] in
-                    self?.game.saveGames.isSavingDisabled ?? false
+                SystemMenuMovieBridge.activate(runtime: runtime, rowStates: { [weak self] in
+                    SystemMenuRowStates(
+                        savingDisabled: self?.game.saveGames.isSavingDisabled ?? false,
+                        loadingDisabled: self?.game.saveGames.isLoadingDisabled ?? false
+                    )
                 }, onClose: { [weak self] in
                     self?.close()
                 })

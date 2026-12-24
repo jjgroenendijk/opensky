@@ -20,6 +20,7 @@ private final class FakeTitleWorld: TitleMenuWorld, MenuInputConsumer, SaveGameS
     var deleted: [String] = []
     var deleteError: (any Error)?
     var worldHolds = 0
+    let isLoadingDisabled = false
 
     var menuInputConsumer: (any MenuInputConsumer)? {
         self
