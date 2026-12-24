@@ -12,22 +12,27 @@ nonisolated enum DynamicBodyBroadPhase {
         admits: (Int, Int) -> Bool
     ) -> [(first: Int, second: Int)] {
         guard bodies.count > 1, bodies.contains(where: { !$0.isSleeping }) else { return [] }
-        // A body with a non-finite bound passes no sphere test, so it leaves the sweep.
-        let order = bodies.indices.filter { lowerX(bodies[$0]).isFinite }.sorted { lhs, rhs in
-            lowerX(bodies[lhs]) < lowerX(bodies[rhs])
+        // A body is a large value, so the sweep reads only what it needs.
+        let spheres = bodies.enumerated().map { index, body in
+            Sphere(
+                index: index, center: body.position, radius: body.definition.boundingRadius,
+                isSleeping: body.isSleeping
+            )
         }
+        // A body with a non-finite bound passes no sphere test, so it leaves the sweep.
+        let order = spheres.filter(\.lowerX.isFinite).sorted { $0.lowerX < $1.lowerX }
         var pairs: [(first: Int, second: Int)] = []
-        for (position, index) in order.enumerated() {
-            let body = bodies[index]
-            let upper = body.position.x + body.definition.boundingRadius
+        for (position, body) in order.enumerated() {
+            let upper = body.center.x + body.radius
             for other in order[(position + 1)...] {
-                let candidate = bodies[other]
-                guard lowerX(candidate) <= upper else { break }
-                guard !body.isSleeping || !candidate.isSleeping else { continue }
-                let reach = body.definition.boundingRadius + candidate.definition.boundingRadius
-                guard simd_distance_squared(body.position, candidate.position) <= reach * reach
+                guard other.lowerX <= upper else { break }
+                guard !body.isSleeping || !other.isSleeping else { continue }
+                let reach = body.radius + other.radius
+                guard simd_distance_squared(body.center, other.center) <= reach * reach
                 else { continue }
-                let pair = (first: min(index, other), second: max(index, other))
+                let pair = (
+                    first: min(body.index, other.index), second: max(body.index, other.index)
+                )
                 if admits(pair.first, pair.second) {
                     pairs.append(pair)
                 }
@@ -36,7 +41,19 @@ nonisolated enum DynamicBodyBroadPhase {
         return pairs.sorted { $0.first == $1.first ? $0.second < $1.second : $0.first < $1.first }
     }
 
-    private static func lowerX(_ body: DynamicBody) -> Float {
-        body.position.x - body.definition.boundingRadius
+    private struct Sphere {
+        let index: Int
+        let center: SIMD3<Float>
+        let radius: Float
+        let isSleeping: Bool
+        let lowerX: Float
+
+        init(index: Int, center: SIMD3<Float>, radius: Float, isSleeping: Bool) {
+            self.index = index
+            self.center = center
+            self.radius = radius
+            self.isSleeping = isSleeping
+            lowerX = center.x - radius
+        }
     }
 }
