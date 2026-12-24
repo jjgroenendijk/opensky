@@ -9,6 +9,8 @@ import OpenSkyWorldInterface
     mutating func changeLevel(host: inout some PackageTreeHost) -> [PackageTreeCommand] {
         mover = nil
         finishedSeats = [:]
+        running.merge(held) { live, _ in live }
+        held = [:]
         for node in runningNodes {
             guard let old = running[node] else { continue }
             let setup = old.machine.kind == .patrol
@@ -27,6 +29,7 @@ import OpenSkyWorldInterface
         for node in runningNodes {
             settle(node, host: &host)
         }
+        balance(host: &host)
         return drain()
     }
 }

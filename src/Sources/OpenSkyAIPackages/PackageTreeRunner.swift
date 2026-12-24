@@ -63,6 +63,12 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     var pending: [Int: Int] = [:]
     /// The failed steps with nothing after them. Each runs again in the next update.
     var retries: Set<Int> = []
+    /// The steps that succeeded with nothing after them. Each stays and is tested again.
+    var kept: Set<Int> = []
+    /// The steps of a last Simultaneous branch that wait behind a finished child, as they were.
+    var held: [Int: PackageRunningLeaf] = [:]
+    /// The children of that branch that wait and never ran.
+    var unentered: Set<Int> = []
     /// The children a repeating random branch ran since its last shuffle.
     var drawn: [Int: Set<Int>] = [:]
     /// Travel steps that ended with success.
@@ -105,6 +111,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
         case .skipped: retries.insert(0)
         case .succeeded, .failed: end()
         }
+        balance(host: &host)
         return drain()
     }
 
@@ -126,6 +133,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
         guard let produced = running[node]?.machine.handle(event) else { return [] }
         collect(produced, from: node)
         settle(node, host: &host)
+        balance(host: &host)
         return drain()
     }
 
@@ -199,6 +207,9 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
         guard let success = finished(leaf.node) else { return .running }
         retire(leaf.node)
         completed = completed || (success && leaf.completesPackage)
+        if success {
+            keepLast(leaf.node, host: &host)
+        }
         return success ? .succeeded : .failed
     }
 
@@ -248,15 +259,20 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     ) -> Entry {
         let children = tree.nodes[node].children
         live[node] = Set(children)
+        unentered.subtract(children)
         var hasRun = false
-        for child in children {
+        for (offset, child) in children.enumerated() {
             let result = enter(child, host: &host)
             guard result != .running else { continue }
             live[node]?.remove(child)
             guard result != .skipped else { continue }
             hasRun = true
             if !tree.nodes[node].waitsForAll {
-                stopSubtree(of: node)
+                if isFollowed(node, countsLive: false, host: &host) {
+                    stopSubtree(of: node)
+                } else {
+                    unentered.formUnion(children.dropFirst(offset + 1))
+                }
                 return .succeeded
             }
         }

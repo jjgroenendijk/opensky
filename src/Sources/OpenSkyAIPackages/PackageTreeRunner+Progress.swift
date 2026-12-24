@@ -38,10 +38,13 @@ nonisolated extension PackageTreeRunner {
     @MainActor
     mutating func settle(_ node: Int, host: inout some PackageTreeHost) {
         guard let leaf = running[node] else { return }
-        guard !hasEnded else { return settleRepeat(of: leaf) }
+        guard !kept.contains(node) else { return settleRepeat(of: leaf) }
         guard let success = finished(node) else { return }
         retire(node)
         completed = completed || (success && leaf.leaf.completesPackage)
+        if success {
+            keepLast(node, host: &host)
+        }
         propagate(from: node, success ? .succeeded : fail(node, host: &host), host: &host)
     }
 
@@ -54,9 +57,12 @@ nonisolated extension PackageTreeRunner {
         return .running
     }
 
-    /// Whether the tree goes on after `node`: with a later step, or with a repeat.
+    /// Whether the tree goes on after `node`: with a later step, or with a repeat. With
+    /// `countsLive` a branch that waits for all its children stops the search while others run.
     @MainActor
-    private func isFollowed(_ node: Int, host: inout some PackageTreeHost) -> Bool {
+    func isFollowed(
+        _ node: Int, countsLive: Bool = true, host: inout some PackageTreeHost
+    ) -> Bool {
         var child = node
         while let parent = tree.nodes[child].parent {
             let branch = tree.nodes[parent]
@@ -66,7 +72,7 @@ nonisolated extension PackageTreeRunner {
                 if later.contains(where: { isValid($0, host: &host) }) {
                     return true
                 }
-            case .branch(.simultaneous) where branch.waitsForAll:
+            case .branch(.simultaneous) where branch.waitsForAll && countsLive:
                 guard live[parent]?.subtracting([child]).isEmpty != false else { return false }
             default:
                 break
@@ -111,18 +117,12 @@ nonisolated extension PackageTreeRunner {
         }
     }
 
-    /// The tree is over. Its last step keeps its state and stays, except in a Simultaneous
-    /// branch, which stopped with it.
+    /// The tree is over. Its last step stays, also when the steps after it became invalid.
     mutating func end() {
         hasEnded = true
-        guard let lastStep, lastStep.machine.state != .failed else { return }
-        let node = lastStep.leaf.node
-        let isBesideOthers = tree.nodes.indices.contains {
-            tree.nodes[$0].content == .branch(.simultaneous) && isDescendant(node, of: $0)
-        }
-        if !isBesideOthers {
-            running[node] = lastStep
-        }
+        guard kept.isEmpty, let lastStep, lastStep.machine.state != .failed else { return }
+        running[lastStep.leaf.node] = lastStep
+        kept.insert(lastStep.leaf.node)
     }
 
     /// A repeat of the last step moves nothing on. One that failed starts anew in the next
@@ -136,6 +136,7 @@ nonisolated extension PackageTreeRunner {
         }
         if !success {
             running[node] = nil
+            kept.remove(node)
             retries.insert(node)
         }
     }
@@ -143,8 +144,8 @@ nonisolated extension PackageTreeRunner {
     /// Starts the steps and repeats that waited for this update, and the failed steps again.
     @MainActor
     mutating func goOn(host: inout some PackageTreeHost) -> [PackageTreeCommand] {
-        let failed = retries.sorted()
-        for node in pending.keys.sorted() {
+        let failed = retries.sorted().filter { !isHeld($0) }
+        for node in pending.keys.sorted() where !isHeld(node) {
             guard let first = pending.removeValue(forKey: node) else { continue }
             let entry = finish(node, run(node, from: first, host: &host), host: &host)
             propagate(from: node, entry, host: &host)
@@ -157,6 +158,8 @@ nonisolated extension PackageTreeRunner {
             }
             propagate(from: node, entry, host: &host)
         }
+        // A failed step may fail again in this update, so what waits behind it waits on.
+        balance(releases: false, host: &host)
         return drain()
     }
 
@@ -206,7 +209,9 @@ nonisolated extension PackageTreeRunner {
                 if tree.nodes[parent].waitsForAll, live[parent]?.isEmpty == false {
                     return
                 }
-                stopSubtree(of: parent)
+                if isFollowed(parent, countsLive: false, host: &host) {
+                    stopSubtree(of: parent)
+                }
             default:
                 break
             }
@@ -222,17 +227,19 @@ nonisolated extension PackageTreeRunner {
             if let stopped = running.removeValue(forKey: leaf) {
                 finishedSeats[leaf] = stopped.machine.sandbox.seat ?? stopped.setup.seat
             }
+            kept.remove(leaf)
             if mover == leaf {
                 mover = nil
             }
         }
+        held = held.filter { !isDescendant($0.key, of: node) }
         for branch in pending.keys where isDescendant(branch, of: node) {
             pending[branch] = nil
         }
         retries = retries.filter { !isDescendant($0, of: node) }
     }
 
-    private func isDescendant(_ node: Int, of ancestor: Int) -> Bool {
+    func isDescendant(_ node: Int, of ancestor: Int) -> Bool {
         var current = tree.nodes[node].parent
         while let parent = current {
             if parent == ancestor {
