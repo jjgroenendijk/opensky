@@ -8,6 +8,19 @@ static bool cullPlaneKeeps(float4 plane, float3 lower, float3 upper)
     return !(dot(plane.xyz, farthest) + plane.w < 0.0);
 }
 
+static bool cullBoxKeeps(constant CullParameters &parameters, float4 lower, float4 upper)
+{
+    if (upper.w <= 0.0) {
+        return true;
+    }
+    for (uint plane = 0; plane < 6; plane++) {
+        if (!cullPlaneKeeps(parameters.planes[plane], lower.xyz, upper.xyz)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Mirrors `ReferenceFadeDistances.step`: 0 whole, up to 1 dissolved, 2 faded out.
 static float cullFade(
     device const CullInstance &instance, constant CullParameters &parameters, device float2 &state)
@@ -85,15 +98,8 @@ kernel void cullInstances(
             return;
         }
     }
-    if (instance.boundsMax.w > 0.0) {
-        for (uint plane = 0; plane < 6; plane++) {
-            if (!cullPlaneKeeps(
-                    parameters.planes[plane], instance.boundsMin.xyz, instance.boundsMax.xyz)) {
-                return;
-            }
-        }
-    }
-    if (fade > 1.0) {
+    if (fade > 1.0 || !cullBoxKeeps(parameters, instance.boundsMin, instance.boundsMax) ||
+        !cullBoxKeeps(parameters, instance.multiBoundMin, instance.multiBoundMax)) {
         return;
     }
     uint countWord = instance.group * CullConstantArgumentWords + 1;

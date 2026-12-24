@@ -39,6 +39,7 @@ public protocol AIPackageActsHost: AnyObject, SendableMetatype {
 public struct AIPackageActsAdapter {
     public let game: any AIPackageActsHost
     let packageMoves: AIPackageMovesAdapter
+    let objectBoxes: ObjectBoxCentres
     public let navigation: AINavigationAdapter
     let shout: AIPackageShoutAdapter
     let doorLocks: OwnerDoorLocksAdapter

@@ -23,12 +23,13 @@ import simd
 
 extension AIPackageActsAdapter {
     public var references: References {
-        References(game: game, packageMoves: packageMoves)
+        References(game: game, packageMoves: packageMoves, objectBoxes: objectBoxes)
     }
 
     public struct References {
         let game: any AIPackageActsHost
         let packageMoves: AIPackageMovesAdapter
+        let objectBoxes: ObjectBoxCentres
 
         public func packageReference(
             _ target: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
@@ -65,7 +66,8 @@ extension AIPackageActsAdapter {
         }
 
         /// Where a Shout aims: an actor's upper body point, or for any other reference its place
-        /// plus the centre of its base's `OBND` box, not turned or scaled
+        /// plus the centre of its model's `BBX` box, else of its base's `OBND`, not turned or
+        /// scaled
         /// (docs/skyrim/magic/shouts.md#the-target).
         public func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>? {
             if let points = game.aiWorld.bodyPoints(of: target) {
@@ -75,9 +77,13 @@ extension AIPackageActsAdapter {
             guard
                 let keywords = game.aiRecords?.locationKeywords,
                 let base = game.streamer.referenceEntry(key: target)?.placedReference?.base,
-                let id = keywords.resolvedID(base, fromPlugin: FormIDResolver.loadOrderSpaceName),
-                let bounds = keywords.bounds(of: id), !bounds.isEmpty
+                let id = keywords.resolvedID(base, fromPlugin: FormIDResolver.loadOrderSpaceName)
             else { return position }
+            objectBoxes.start(files: game.aiRecords?.scriptFileSystem)
+            if let box = keywords.modelPath(of: id).flatMap(objectBoxes.centre(ofModel:)) {
+                return position + box
+            }
+            guard let bounds = keywords.bounds(of: id), !bounds.isEmpty else { return position }
             let centre = (SIMD3<Float>(bounds.minimum) + SIMD3<Float>(bounds.maximum)) * Self.half
             return position + centre
         }

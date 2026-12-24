@@ -188,7 +188,7 @@ extension Renderer {
                 fade: alphaFade, changesPass: instance.fadeChangesPass,
                 inBlendedPass: state.isBlendedPass
             ),
-            instance.bounds.map(state.frustum.intersects) != false,
+            instance.isInside(state.frustum),
             let distanceFade = distanceFade(of: instance)
         else {
             state.stats.culledInstances += 1

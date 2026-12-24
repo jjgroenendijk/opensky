@@ -35,12 +35,15 @@ struct RendererGPUCullingTests {
     /// moves, which must stay on the CPU path.
     private static func crateRowScene(
         device: any MTLDevice,
-        rooms: RoomPortalGraph? = nil
+        rooms: RoomPortalGraph? = nil,
+        multiBound: MeshMultiBound? = nil
     ) throws -> RenderScene {
         let texture = try OffscreenRendererFixture.solidTexture(device: device)
         func placements(height: Float, xs: [Float], reference: UInt32) throws -> [RenderPlacement] {
+            var mesh = DemoScene.boxMesh(halfWidth: 32, halfDepth: 32, height: height)
+            mesh.multiBound = multiBound
             let model = Model(
-                meshes: [DemoScene.boxMesh(halfWidth: 32, halfDepth: 32, height: height)],
+                meshes: [mesh],
                 materials: [Material.fallback],
                 skippedShapeCount: 0
             )
@@ -62,6 +65,30 @@ struct RendererGPUCullingTests {
                 + placements(height: 128, xs: [-1000], reference: 0x0001_0F00),
             rooms: rooms
         )
+    }
+
+    /// The box alone decides here: it stands in or out of the view, and the crates do not move.
+    @Test(.enabled(if: Self.hasMetal4Device), arguments: [Float(0), 100_000])
+    @MainActor
+    func bothPathsCullByTheMultiBound(height: Float) throws {
+        let device = try #require(Self.device)
+        let box = MeshMultiBound(
+            node: matrix_identity_float4x4, center: SIMD3(0, 0, height),
+            halfSize: SIMD3(repeating: 40)
+        )
+        let renderer = try OffscreenRendererFixture.makeRenderer(
+            device: device, width: Self.width, height: Self.height,
+            scene: Self.crateRowScene(device: device, multiBound: box), camera: Self.camera,
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+        renderer.gpuCullingEnabled = false
+        _ = try renderer.renderOffscreen(width: Self.width, height: Self.height)
+        let cpu = renderer.lastDrawStats
+        #expect((cpu.drawnInstances > 1) == (height == 0))
+        renderer.gpuCullingEnabled = true
+        _ = try renderer.renderOffscreen(width: Self.width, height: Self.height)
+        let visible = renderer.lastFrameGPUCullCounts().cameraVisible
+        #expect(visible + renderer.lastDrawStats.drawnInstances == cpu.drawnInstances)
     }
 
     /// The eye's room holds the west crates; the east room has no portal to it.

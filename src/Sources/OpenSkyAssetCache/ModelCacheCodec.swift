@@ -224,6 +224,7 @@ nonisolated public enum ModelCacheCodec {
         out.array(mesh.lodIndexCounts.map(UInt32.init))
         out.int(mesh.objectLODSegment ?? -1)
         encode(mesh.billboard, into: &out)
+        encode(mesh.multiBound, into: &out)
         out.bool(mesh.skinning != nil)
         guard let skinning = mesh.skinning else { return }
         out.array(skinning.weights)
@@ -261,13 +262,16 @@ nonisolated public enum ModelCacheCodec {
         let levels = try input.array(UInt32.self).map(Int.init)
         let segment = try input.int()
         let billboard = try billboard(&input)
+        let multiBound = try multiBound(&input)
         let skinning = try input.bool() ? try skinning(&input) : nil
-        return Mesh(
+        var mesh = Mesh(
             name: name, transform: transform, positions: positions, normals: normals,
             tangents: tangents, bitangents: bitangents, uvs: uvs, colors: colors, indices: indices,
             materialSlot: slot, skinning: skinning, lodIndexCounts: levels,
             objectLODSegment: segment >= 0 ? segment : nil, billboard: billboard
         )
+        mesh.multiBound = multiBound
+        return mesh
     }
 }
 

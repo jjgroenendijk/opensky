@@ -92,6 +92,8 @@ nonisolated public struct DrawInstance: Sendable {
     /// through the instance transform — shared by every mesh of the
     /// instance, so conservative per mesh. nil -> never culled.
     var bounds: ModelBounds?
+    /// The world box of the mesh's `BSMultiBoundNode`, a second cull test. Nil without one.
+    var multiBound: ModelBounds?
     let castsShadows: Bool
     let receivesPointLights: Bool
     let receivesShadows: Bool
@@ -122,6 +124,11 @@ nonisolated public struct DrawInstance: Sendable {
     var skyStatic: UInt32 = 0
     /// A shape that blends only while its material alpha fades.
     var fadeChangesPass = false
+
+    /// True when neither box of the instance lies outside a plane of `frustum`.
+    func isInside(_ frustum: Frustum) -> Bool {
+        bounds.map(frustum.intersects) != false && multiBound.map(frustum.intersects) != false
+    }
 
     /// A sky static, or debris in the last second of its life.
     var blendsWhileFading: Bool {
@@ -324,6 +331,7 @@ nonisolated public struct RenderScene: Sendable {
             layer: placement.layer,
             owner: placement.owner
         )
+        instance.multiBound = mesh.multiBound?.box(placedBy: placement.transform)
         instance.emittance = placement.emittance
         instance.treeMotion = placement.treeMotion?
             .centred(on: placement.bounds, modelMatrix: modelMatrix)

@@ -154,6 +154,8 @@ nonisolated public final class RenderMesh: Sendable {
     public let objectLODSegment: Int?
     /// See `Mesh.billboard`. The static vertex shader turns the mesh by it.
     public let billboard: MeshBillboard?
+    /// See `Mesh.multiBound`. The scene pass culls the mesh by it.
+    public let multiBound: MeshMultiBound?
     public let skinningBuffer: any MTLBuffer?
     public let boneMatrixBuffer: any MTLBuffer?
     /// Each bone's bind pivot, a float4 per bone, for the tree bone motion; nil without a
@@ -166,9 +168,6 @@ nonisolated public final class RenderMesh: Sendable {
     private let boneMatrices: Mutex<[float4x4]>
     /// The skeleton this mesh last bound to and where each palette bone reads from it.
     private let skeletonBinding = Mutex<(bones: SkeletonBoneIndex, indices: [Int])?>(nil)
-    var currentBoneMatrices: [float4x4] {
-        boneMatrices.withLock { $0 }
-    }
 
     public var isSkinned: Bool {
         skinningBuffer != nil
@@ -228,6 +227,7 @@ nonisolated public final class RenderMesh: Sendable {
         lodIndexCounts = mesh.lodIndexCounts
         objectLODSegment = mesh.objectLODSegment
         billboard = mesh.skinning == nil ? mesh.billboard : nil
+        multiBound = mesh.skinning == nil ? mesh.multiBound : nil
         skinningBuffer = skinBuffers.attributes
         boneMatrixBuffer = skinBuffers.matrices
         bonePivotBuffer = skinBuffers.pivots
@@ -255,6 +255,7 @@ nonisolated public final class RenderMesh: Sendable {
         lodIndexCounts = layout.lodIndexCounts
         objectLODSegment = layout.objectLODSegment
         billboard = layout.billboard
+        multiBound = layout.multiBound
         skinningBuffer = nil
         boneMatrixBuffer = nil
         bonePivotBuffer = nil
@@ -296,6 +297,7 @@ nonisolated public final class RenderMesh: Sendable {
         lodIndexCounts = source.lodIndexCounts
         objectLODSegment = source.objectLODSegment
         billboard = source.billboard
+        multiBound = source.multiBound
         skinningBuffer = source.skinningBuffer
         self.boneMatrixBuffer = boneMatrixBuffer
         bonePivotBuffer = source.bonePivotBuffer
@@ -434,5 +436,11 @@ nonisolated public final class RenderMesh: Sendable {
 
     public func boneMatrixOffset(slot: Int) -> Int {
         slot * boneMatrices.withLock { $0.count } * MemoryLayout<float4x4>.stride
+    }
+}
+
+nonisolated extension RenderMesh {
+    var currentBoneMatrices: [float4x4] {
+        boneMatrices.withLock { $0 }
     }
 }

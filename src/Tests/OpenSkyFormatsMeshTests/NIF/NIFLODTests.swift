@@ -127,6 +127,38 @@ struct NIFLODTests {
         }
     }
 
+    /// A shape takes the box of the nearest node, and a turned box gets an upright one around it.
+    @Test func aShapeKeepsTheBoxOfItsMultiBoundNode() throws {
+        func ref(_ index: UInt32) -> Data {
+            var data = Data()
+            data.appendUInt32(index)
+            return data
+        }
+        var box = Data()
+        // A quarter turn about Z swaps the half sizes along X and Y.
+        for value: Float in [1, 2, 3, 4, 5, 6, 0, 1, 0, -1, 0, 0, 0, 0, 1] {
+            box.appendFloat32(value)
+        }
+        let file = try NIFFile(data: NIFFixture.file(
+            blocks: [
+                .init("BSMultiBoundNode", multiBoundNode(
+                    nameIndex: 0, children: [1, 2], boundRef: 5
+                )),
+                .init("BSTriShape", shape(nameIndex: 1, shaderPropertyRef: 4)),
+                .init("BSMultiBoundNode", multiBoundNode(nameIndex: 2, children: [3])),
+                .init("BSTriShape", shape(nameIndex: 3, shaderPropertyRef: 4)),
+                .init("BSLightingShaderProperty", NIFFixture.bsLightingShaderProperty()),
+                .init("BSMultiBound", ref(6)),
+                .init("BSMultiBoundOBB", box)
+            ],
+            strings: ["room", "wall", "corner", "stone"]
+        ))
+        let bounds = try file.model().meshes.map(\.multiBound)
+        #expect(bounds.count == 2 && bounds[0] == bounds[1])
+        #expect(bounds[0]?.center == SIMD3(1, 2, 3))
+        #expect(bounds[0]?.halfSize == SIMD3(5, 4, 6))
+    }
+
     @Test func waterSubtreeIsSkipped() throws {
         let file = try NIFFile(data: NIFFixture.file(
             blocks: [

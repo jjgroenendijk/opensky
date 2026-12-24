@@ -193,8 +193,17 @@ nonisolated extension NIFFile {
 
     /// The half size of the root's `BBX` bound; nil when the model has none.
     public var boundHalfExtents: SIMD3<Float>? {
-        for case let .bound(_, halfExtents) in rootExtraData.map(\.value) {
-            return halfExtents
+        bound?.halfSize
+    }
+
+    /// The centre of the root's `BBX` bound; nil when the model has none.
+    public var boundCentre: SIMD3<Float>? {
+        bound?.centre
+    }
+
+    private var bound: (centre: SIMD3<Float>, halfSize: SIMD3<Float>)? {
+        for case let .bound(centre, halfSize) in rootExtraData.map(\.value) {
+            return (centre, halfSize)
         }
         return nil
     }

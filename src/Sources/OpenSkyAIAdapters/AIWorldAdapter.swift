@@ -120,6 +120,7 @@ final class AIFrameSteps {
     let hosts: any AIWorldHosts
     let cellPoints = InCellPointCache()
     let warnedStrangers = WarnedStrangers()
+    let objectBoxes = ObjectBoxCentres()
     let lightMemory = DetectionLightMemory()
     var lockListPursuit = CellLockListPursuitState()
 
@@ -160,22 +161,22 @@ final class AIFrameSteps {
 
     var packageActs: AIPackageActsAdapter {
         AIPackageActsAdapter(
-            game: hosts, packageMoves: packageMoves, navigation: navigation,
-            shout: AIPackageShoutAdapter(game: hosts),
+            game: hosts, packageMoves: packageMoves, objectBoxes: objectBoxes,
+            navigation: navigation, shout: AIPackageShoutAdapter(game: hosts),
             doorLocks: OwnerDoorLocksAdapter(
                 game: hosts, packageMoves: packageMoves, warned: warnedStrangers
             ),
             finder: AIPackageFindAdapter(
                 game: hosts,
                 references: AIPackageActsAdapter.References(
-                    game: hosts, packageMoves: packageMoves
+                    game: hosts, packageMoves: packageMoves, objectBoxes: objectBoxes
                 )
             ),
             greeter: AIPackageGreetAdapter(game: hosts),
             weapon: AIPackageWeaponAdapter(
                 game: hosts,
                 references: AIPackageActsAdapter.References(
-                    game: hosts, packageMoves: packageMoves
+                    game: hosts, packageMoves: packageMoves, objectBoxes: objectBoxes
                 )
             )
         )
