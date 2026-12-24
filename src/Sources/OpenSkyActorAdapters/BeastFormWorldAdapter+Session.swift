@@ -18,6 +18,9 @@ extension BeastFormWorldAdapter {
     public convenience init(game: any BeastFormWorldHost, stage: SessionStage?) {
         self.init(game: game)
         guard let stage else { return }
+        stage.gameSession.motion.isPlayerBeast = { [weak self] in
+            self?.form.isBeast == true
+        }
         registerBeastForm(stage: stage)
     }
 

@@ -70,7 +70,9 @@ extension AgentMotionAdapter {
             "pointOfView": [
                 "keyHeld": .bool(motion.isPointOfViewHeld),
                 "zoom": .init(motion.thirdPersonZoom),
-                "targetZoom": .init(motion.thirdPersonTargetZoom)
+                "targetZoom": .init(motion.thirdPersonTargetZoom),
+                "offset": .init(motion.thirdPersonViewOffset),
+                "targetOffset": .init(motion.thirdPersonTargetOffset)
             ],
             "seatedLook": seatedLookState(of: motion),
             "riderLookLimits": motion.riderLookPitchRange.map { range in

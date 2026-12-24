@@ -6,12 +6,13 @@ import simd
 
 nonisolated public enum PlayerViewRay {
     /// The pick ray for `mode`, along the view direction. First person starts at the eye.
-    /// Third person starts at the orbit pivot plus the camera's shoulder offset, without the
-    /// zoom, so the reach counts from the player and not from the camera behind them.
+    /// Third person starts at the orbit pivot plus the right and up parts of `framing`,
+    /// without the zoom, so the reach counts from the player and not from the camera.
     public static func make(
         mode: CameraMovementMode,
         camera: FreeFlyCamera,
         pivot: SIMD3<Float>,
+        framing: SIMD3<Float> = ThirdPersonFraming.weaponAway,
         reach: InteractionReach = .normal
     ) -> InteractionRay? {
         let origin: SIMD3<Float>
@@ -21,7 +22,9 @@ nonisolated public enum PlayerViewRay {
         case .walk:
             origin = camera.position
         case .thirdPerson:
-            origin = pivot + ThirdPersonCamera.shoulder(of: camera)
+            origin = pivot + ThirdPersonCamera.shoulder(
+                of: camera, framing: SIMD3(framing.x, 0, framing.z)
+            )
         }
         return InteractionRay(
             origin: origin, direction: camera.forward, maximumDistance: reach.cast,

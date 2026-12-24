@@ -1,4 +1,4 @@
-// The seated look's graph events and the water walking speed read through the bridge.
+// The camera's graph events and the water walking speed read through the bridge.
 // No game assets.
 
 import OpenSkyGameData
@@ -6,12 +6,15 @@ import OpenSkyGameData
 import Testing
 
 struct LocomotionBridgeCameraEventTests {
-    /// Only the seated look's events are kept, each handed over once.
+    /// Only the camera's events are kept, each handed over once.
     @Test
-    func theBridgeKeepsOnlyTheSeatedLookEvents() {
+    func theBridgeKeepsOnlyTheCameraEvents() {
         let bridge = LocomotionBridge(configuration: .synthetic)
-        bridge.noteCameraEvents(["FootLeft", "ZeroOutCameraPitch", "exitcartend"])
-        #expect(bridge.drainCameraEvents() == ["ZeroOutCameraPitch", "exitcartend"])
+        bridge.noteCameraEvents([
+            "FootLeft", "ZeroOutCameraPitch", "exitcartend", "BeginWeaponSheathe", "weaponDraw"
+        ])
+        #expect(bridge.drainCameraEvents()
+            == ["ZeroOutCameraPitch", "exitcartend", "weaponDraw"])
         #expect(bridge.drainCameraEvents().isEmpty)
     }
 

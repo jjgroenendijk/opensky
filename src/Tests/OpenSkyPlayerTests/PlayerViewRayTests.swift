@@ -38,7 +38,7 @@ struct PlayerViewRayTests {
     @Test
     func thirdPersonPicksADoorInFrontOfThePlayer() throws {
         let camera = Self.thirdPersonCamera()
-        let doorCenter = Self.feet + SIMD3(80, -ThirdPersonCamera.shoulderOffset, 64)
+        let doorCenter = Self.feet + SIMD3(80, -ThirdPersonFraming.weaponAway.x, 64)
         let shapes = [Self.box(Self.door, at: doorCenter, half: SIMD3(4, 48, 64))]
         let ray = try #require(PlayerViewRay.make(
             mode: .thirdPerson, camera: camera, pivot: Self.pivot

@@ -111,6 +111,10 @@ public final class SessionMotion {
         pointOfView = PointOfViewToggle(targetZoom: target, savedZoom: saved)
     }
 
+    /// The third-person eye's offset beside its orbit point.
+    var framing = ThirdPersonFraming()
+    /// Whether the player is in a beast form.
+    public var isPlayerBeast: (@MainActor () -> Bool)?
     /// Whether packages move the player, as after `SetPlayerAIDriven(true)`.
     public var isPlayerAIDriven: (@MainActor () -> Bool)?
     /// Whether something else than the player's own controls drives the body.

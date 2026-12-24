@@ -107,13 +107,17 @@ struct MountRulesTests {
     }
 
     @Test func aRiderCameraSitsAtTheRaceOffset() {
-        let level = ThirdPersonCamera.mountedOffset(yaw: 0, pitch: 0, mount: SIMD3(0, -300, 0))
-        let forward = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0).forward
-        #expect(abs(simd_dot(level, forward) + ThirdPersonCamera.orbitDistance + 300) < 0.01)
-        let down = ThirdPersonCamera.mountedOffset(
-            yaw: 0, pitch: -.pi / 2, mount: SIMD3(0, -300, 0)
+        let race = SIMD3<Float>(0, -300, 0)
+        let level = ThirdPersonCamera.idealOffset(
+            yaw: 0, pitch: 0, framing: race,
+            distance: ThirdPersonCamera.horseDistance(155, pitch: 0)
         )
-        #expect(abs(simd_length(down) - (ThirdPersonCamera.orbitDistance + 400)) < 0.01)
+        #expect(simd_distance(level, SIMD3(-455, 0, 0)) < 0.01)
+        let down = ThirdPersonCamera.idealOffset(
+            yaw: 0, pitch: -.pi / 2, framing: race,
+            distance: ThirdPersonCamera.horseDistance(155, pitch: -.pi / 2)
+        )
+        #expect(abs(simd_length(down) - 555) < 0.01)
     }
 
     @Test func aRefusalCoversKnockdownDistanceAndTheKeyword() {

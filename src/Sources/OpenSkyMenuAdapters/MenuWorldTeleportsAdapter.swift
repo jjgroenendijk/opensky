@@ -79,6 +79,9 @@ extension MenuWorldTeleportsAdapter {
         game.streamer.gameLoaded(indoors: indoors)
         if let zoom = place.zoom {
             game.gameSession?.motion.setThirdPersonZoom(target: zoom.target, saved: zoom.saved)
+            if let offset = zoom.offset {
+                game.gameSession?.motion.setThirdPersonOffset(offset)
+            }
         }
         state.coverNextTeleport = true
         movePlayer(openingRaceMenu: false) { [game] () throws(AgentFailure) in

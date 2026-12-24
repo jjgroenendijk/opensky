@@ -238,8 +238,8 @@ extension MountWorldAdapter: PlayerMountDriving {
     }
 
     public var cameraOffset: SIMD3<Float>? {
-        guard mounts.isActive, mounts.drive?.kind == .horse else { return nil }
-        return mounts.drive?.cameraOffset
+        guard mounts.isActive, let drive = mounts.drive else { return nil }
+        return drive.kind == .horse ? drive.cameraOffset : ThirdPersonFraming.flyingMount
     }
 
     public func advanceMount(

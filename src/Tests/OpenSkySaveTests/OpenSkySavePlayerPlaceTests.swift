@@ -51,7 +51,8 @@ struct OpenSkySavePlayerPlaceTests {
             ),
             SavePlayerPlace(
                 cell: .exterior(CellCoordinate(x: 7, y: 8)), feet: .zero, yaw: 0,
-                worldspace: "Tamriel", zoom: SaveCameraZoom(target: 1, saved: 0.5)
+                worldspace: "Tamriel",
+                zoom: SaveCameraZoom(target: 1, saved: 0.5, offset: SIMD3(0, -100, 20))
             )
         ]
         for place in places {

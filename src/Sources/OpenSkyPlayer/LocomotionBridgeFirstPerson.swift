@@ -62,10 +62,10 @@ nonisolated extension LocomotionBridge {
 nonisolated extension LocomotionBridge {
     func noteCameraEvents(_ names: [String]) {
         cameraEvents += graphEvents.changes.engineEvents(names)
-            .filter(SeatedLook.isCameraEvent)
+            .filter { SeatedLook.isCameraEvent($0) || ThirdPersonFraming.isFramingEvent($0) }
     }
 
-    /// The seated look's events since the last call, each graph's once.
+    /// The camera's events since the last call, each graph's once.
     public func drainCameraEvents() -> [String] {
         defer { cameraEvents = [] }
         return cameraEvents

@@ -267,7 +267,8 @@ extension PlayerGrabAdapter {
             let ray = PlayerViewRay.make(
                 mode: session.movementMode,
                 camera: session.freeFlyCamera,
-                pivot: session.rigs.thirdPersonPivot(feet: session.walkController.feetPosition)
+                pivot: session.rigs.thirdPersonPivot(feet: session.walkController.feetPosition),
+                framing: session.motion.thirdPersonOffset
             )
         else { return nil }
         return (ray.origin, ray.direction)

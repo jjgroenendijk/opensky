@@ -43,6 +43,28 @@ struct SessionMotionViewTests {
         #expect(!motion.isEyeSpringFading)
     }
 
+    /// The framing follows the graph events. In first person the offset stays at its target.
+    @Test func theFramingFollowsTheDrawnWeapon() {
+        let motion = SessionMotion()
+        #expect(motion.thirdPersonViewOffset == .zero)
+        motion.setThirdPersonOffset(ThirdPersonFraming.weaponAway)
+        #expect(motion.thirdPersonOffset == ThirdPersonFraming.weaponAway)
+        motion.advanceFraming(
+            events: ["weaponDraw"], rightHandType: 1, isThirdPerson: true, dt: 0.1
+        )
+        #expect(motion.thirdPersonTargetOffset == ThirdPersonFraming.weaponDrawn)
+        #expect(motion.thirdPersonViewOffset.y < 0 && motion.thirdPersonViewOffset.y > -100)
+        motion.advanceFraming(
+            events: ["ZeroOutCameraPitch"], rightHandType: 0, isThirdPerson: false, dt: 0.1
+        )
+        #expect(motion.thirdPersonViewOffset == ThirdPersonFraming.weaponDrawn)
+        #expect(motion.isSeatedPitchBlending)
+        motion.isPlayerBeast = { true }
+        motion.advanceFraming(events: [], rightHandType: 0, isThirdPerson: false, dt: 0.1)
+        #expect(motion.thirdPersonOffset == ThirdPersonFraming.weaponAway)
+        #expect(motion.thirdPersonDistance(pitch: -1) == 155, "only a horse pulls the view back")
+    }
+
     @Test func theViewStartsAtZoomZeroAndTheSpringAtRest() {
         let motion = SessionMotion()
         #expect(motion.thirdPersonZoom == 0 && motion.thirdPersonTargetZoom == 0)

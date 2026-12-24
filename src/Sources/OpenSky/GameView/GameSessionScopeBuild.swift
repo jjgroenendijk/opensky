@@ -280,6 +280,7 @@ struct GameSessionScopeBuild {
             pivot: gameSession.rigs.thirdPersonPivot(
                 feet: gameSession.walkController.drawnFeetPosition
             ),
+            framing: gameSession.motion.thirdPersonOffset,
             reach: reach
         )
     }
