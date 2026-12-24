@@ -126,9 +126,11 @@ ends](../../skyrim/ai/package-steps.md#when-a-package-ends)). A scene action wai
 When the tree is over, its last step stays in `running` in the state `complete`. On each tick the
 machine gets the event `repeated` with the actor's place, and does what [a repeat of its
 kind](../../skyrim/ai/package-steps.md#a-repeat-of-the-last-step) asks. A repeat does not move the
-tree on and sends no event. A Travel, Escort, UseWeapon, or UseIdleMarker counts as outside its place
-by the flat radius and the height limit of a Travel. An unloaded actor repeats Travel, Flee, and
-Find only.
+tree on and sends no event. A Simultaneous branch with nothing after it stays as a whole: the steps
+behind its first finished child move from `running` to `held` and keep their state, and `balance`
+puts them back when that child goes on. When a held step was walking, its walk is asked for again.
+A Travel, Escort, UseWeapon, or UseIdleMarker counts as outside its place by the flat radius and
+the height limit of a Travel. An unloaded actor repeats Travel, Flee, and Find only.
 
 An act that the world finishes at once feeds its result back in the same call. One actor goes at
 most 20 results deep in one call. A deeper result waits for the actor's next tick.
