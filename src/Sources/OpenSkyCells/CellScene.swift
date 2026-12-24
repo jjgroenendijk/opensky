@@ -230,7 +230,7 @@ nonisolated public struct CellLoadSummary: Equatable, Sendable {
     var grassTypeSkipCount = 0
     /// Flat water planes drawn for this cell (0 or 1).
     public var waterPlaneCount = 0
-    /// Supported LIGH/XEMI placements available to forward draws.
+    /// Placed LIGH records that are available to forward draws.
     var pointLightCount = 0
     /// Present references of the default object "Complex Scene Object".
     public var complexSceneObjectCount = 0
