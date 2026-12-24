@@ -75,10 +75,34 @@ On a new stage:
      ([DEBR](../formats/explosions.md#debr)). The full total appears at each debris marker node of
      the model whose damage-stage window holds the new stage, and at the reference's position only
      when the model has none. The pieces' size follows the reference's scale;
-   - explosion: the stage's explosion goes off at the centre of the reference's bounds, moved by a
-     random amount within the bound radius. Its source is the reference, or for a projectile, the
-     shooter and the weapon.
+   - explosion: the stage's explosion goes off once at each active [blast node](#blast-nodes) of the
+     model. Without one it goes off once, near the middle of the reference. Its source is the
+     reference, or for a projectile, the shooter and the weapon.
 4. `OnDestructionStageChanged(old, new)` fires.
+
+### Blast nodes
+
+A blast node is a `BSBlastNode` block of the `NIF`. Only the block type counts, not the node's name.
+A `BSDebrisNode` block marks a place for debris only.
+
+- The game looks in the model that the reference had before the stage change. It does not use the
+  nodes of the new `DMDL` model.
+- The node stores a minimum and a maximum stage. It is active when the current model damage stage
+  is from the minimum to the maximum, both included. The current stage is the model damage stage of
+  the `DSTD` stage that the damage reached, not its place in the list. A model damage stage of 0
+  keeps the value of the stage before it.
+- Each active node gives its own full explosion, at the node's place and with its rotation in the
+  world.
+
+With no active node there is one explosion, with the rotation of the reference. It is at the centre
+of the [bounding sphere](../rendering/actor-culling.md#bounding-spheres) of the old model, moved by
+a random amount. With R as the radius of that sphere, x and y each move by -R to R, and z moves by
+-R to 0.
+
+Example: a barrel has one blast node with the limits 1 and 2. A stage with model damage stage 2 sets
+its explosion off at that node. A stage with 3 sets it off near the middle of the barrel.
+
+### Sources of damage
 
 Damage comes from:
 

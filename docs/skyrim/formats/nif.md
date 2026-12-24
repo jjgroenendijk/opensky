@@ -130,6 +130,9 @@ the reference is at draws anyway. For example, an undamaged
 `StockadeBarricade01Activator` shows its `DamageStage0` node, and each 32 points of damage show
 the next one.
 
+A `BSBlastNode` marks where a destruction stage sets its explosion off
+([blast nodes](../scripting/papyrus-destruction.md#blast-nodes)).
+
 ## Multi-bounds
 
 `BSMultiBoundNode` names a `BSMultiBound`, whose data ref names a box around the subtree.
