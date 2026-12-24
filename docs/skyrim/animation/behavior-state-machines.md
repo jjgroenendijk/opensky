@@ -76,28 +76,37 @@ Of the candidates that can fire, the highest `m_priority` wins.
 ### Global wildcards
 
 A wildcard with `FLAG_IS_GLOBAL_WILDCARD` (`0x400`) also fires while its own machine is not
-active. Each active machine above it looks for global wildcards below its other states. When one
-can fire, that machine moves into the state that holds the nested machine. The nested machines then
-start in the states on the path, and the last one starts in the wildcard's `m_toStateId`. The
-machine checks this only when none of its own transitions fire. A wildcard with only
-`FLAG_IS_LOCAL_WILDCARD` (`0x800`) fires only while its machine is active.
+active. A wildcard with only `FLAG_IS_LOCAL_WILDCARD` (`0x800`) fires only while its machine is
+active.
 
-The rule crosses a behaviour reference. A global wildcard of a machine in a referenced file also
-moves the machines of the file that refers to it: such a machine moves into the state that holds
-the reference. The referenced file then starts, sees the same event, and takes the wildcard
-itself. The two files number their events on their own, so the event is matched by name. For
-example, the arm machines in `mt_behavior.hkx` have global wildcards on
+The game keeps one list of the global wildcards of a whole character:
+
+1. When the graph is linked, the game walks every node, active or not. It goes through every
+   referenced behaviour file, at any depth.
+2. It lists each global wildcard with the path of machines that leads to it.
+3. An event is matched by name for the whole character, because each file numbers its events on
+   its own. A file on the path does not have to declare the event.
+4. An event goes to the active nodes first. A file that does not know the event is skipped.
+5. The game searches the list only when none of them took a transition on the event. It searches
+   once for the whole graph, not once for each machine.
+6. The machine of the wildcard must be inactive. The wildcard's condition must hold, unless the
+   wildcard switches it off (`FLAG_DISABLE_CONDITION`, `0x100`).
+7. The game sets the start state of each inactive machine on the path. The first active machine
+   above them then moves into the state that leads there.
+
+For example, the arm machines in `mt_behavior.hkx` have global wildcards on
 `OffsetBoundStandingCartStart`. A prisoner's cart exit clip sends that event near its end, and
 the top machine of `0_master.hkx` then leaves `Cart_State` for the state that holds the
 locomotion file ([how an exit state ends](../world/vehicles.md#how-an-exit-state-ends)).
 
+`IdleCartExitInstant` goes one file deeper. `0_master.hkx` does not declare it. `0_master.hkx`
+refers to `mt_behavior.hkx`, and that file refers to `idlebehavior.hkx`, which holds the wildcard
+to `SpecialCartExitIdle` ([leaving a vehicle](../world/vehicles.md#leaving-a-vehicle)).
+
 Evidence from the install: in `0_master.hkx`, no `Master_Behavior` transition targets `Cart_State`.
 The `Cart` machine inside it has seven wildcards with flags `0xd00`, among them
 `IdleCartPrisonerCIdle`, `IdleCartDriverIdleStill`, and the five sway events. The other cart events
-carry `0x900`, without the global bit. The open sources name the bit but do not describe Havok's
-exact rule.
-
-Havok's exact rule is not described in the open sources.
+carry `0x900`, without the global bit.
 
 The state changes when the transition starts: `currentStateId` becomes the destination, the exit
 and enter events fire, and the effect only fades out the old pose. `FLAG_DELAY_STATE_CHANGE`
