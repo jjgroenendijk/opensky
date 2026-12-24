@@ -45,3 +45,10 @@ Choices and limits:
 - On the install, an `EXPL` placed object is a `HAZD` 4 times, an `ACTI` 11 times, an `EXPL`
   once, and another type 23 times. None is a `DEBR`. Placed objects of other types are
   counted and skipped.
+
+## Debris
+
+A physics debris piece takes its body from its model's collision, at the spawn's size. No cell
+owns the body: each piece keeps its own, which steps on the surfaces a ragdoll falls on, and no
+save holds it. The piece fades through the blended pass, as a
+[sky static](../../skyrim/sky/weather-events.md#sky-statics) does.
