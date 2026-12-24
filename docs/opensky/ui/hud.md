@@ -75,6 +75,14 @@ the modes again.
 `openskycli game debug cartmode on|off` sets cart mode. `state menu` shows `hud.cartMode` and the
 stack as `hud.modes`.
 
+## Sneak eye
+
+[Detection](../ai/detection.md) moves the shown number of the
+[sneak eye](../../skyrim/ui/hud.md#the-sneak-eye) once per frame. The HUD compares it with the
+number it showed last. A first number plays `FadeIn`, no number plays `FadeOut`, and a change to 0
+or 100 sends the text. A movie that starts again gets the present number. `state menu` shows it as
+`hud.sneakEye`, which is null while the eye does not show.
+
 ## HUD under menus
 
 OpenSky hides the HUD layer while the title menu or the title sequence is shown, and shows it
