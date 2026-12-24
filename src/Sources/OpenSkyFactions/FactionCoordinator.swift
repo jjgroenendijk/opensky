@@ -7,6 +7,7 @@ public import OpenSkyActorsInterface
 public import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyScriptingInterface
 public import OpenSkyWorldState
 
 /// The load order's faction and relationship records.
@@ -121,7 +122,16 @@ public final class FactionCoordinator {
     public func profile(of key: ReferenceKey) -> ActorSocialProfile? {
         guard let holder = world.actorValueHolder(for: key) else { return nil }
         seed(holder)
-        return runtime?.profile(of: holder)
+        var profile = runtime?.profile(of: holder)
+        profile?.playerBond = playerBond(of: key)
+        return profile
+    }
+
+    /// How the player leads `key`: as its follower first, then by a spell.
+    private func playerBond(of key: ReferenceKey) -> PlayerBond? {
+        let state = store.component(ScriptedReferenceState.self, for: key)
+        guard state?.flag(ScriptedStateName.playerTeammate) != true else { return .teammate }
+        return world.isCommandedByPlayer(key) ? .commanded : nil
     }
 
     // MARK: - Reading
@@ -163,6 +173,7 @@ public final class FactionCoordinator {
             let derivation = runtime?.derivation
         else { return nil }
         mine.hostilityOverride = nil
+        mine.playerBond = nil
         // The actor whose place the player took is the player's ally.
         let derived = mine.key == theirs.key && observer != target
             ? HostilityDecision(hostility: .neutral, reaction: .ally, source: .relationship)
@@ -180,10 +191,15 @@ public final class FactionCoordinator {
     private func decision(
         _ answer: HostilityPairAnswer, of observer: ReferenceKey, toward target: ReferenceKey
     ) -> HostilityDecision {
-        guard
-            disguise(of: target) == nil,
-            let stored = store.component(ActorCombatState.self, for: observer)?.hostility
-        else { return answer.derived }
+        guard disguise(of: target) == nil else { return answer.derived }
+        guard let stored = store.component(ActorCombatState.self, for: observer)?.hostility else {
+            guard target == .player, let bond = playerBond(of: observer) else {
+                return answer.derived
+            }
+            return answer.derived.ofFollower(
+                bond, aggression: profile(of: observer)?.aiData.aggression ?? .unaggressive
+            )
+        }
         return HostilityDecision(
             hostility: stored, reaction: answer.derived.reaction, source: .runtimeOverride
         )

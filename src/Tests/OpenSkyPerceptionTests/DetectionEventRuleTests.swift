@@ -56,6 +56,9 @@ struct DetectionEventRuleTests {
         #expect(value(100, range + 1) == settings.sneakBaseValue.value)
         #expect(value(200, 3072) == settings.sneakBaseValue.value)
         #expect(value(200, .nan) == settings.sneakBaseValue.value)
+        #expect(DetectionEventRule.veryLoudRange(isExterior: false, settings: settings) == 3072)
+        #expect(DetectionEventRule.veryLoudRange(isExterior: true, settings: settings)
+            == 3072 * settings.exteriorDistanceMult.value)
         var asleep = inputs
         asleep.observer.isSleeping = true
         #expect(
@@ -74,12 +77,12 @@ struct DetectionEventRuleTests {
         let runtime = PerceptionRuntime(settings: settings, world: world)
         advance(runtime, steps: 1)
         runtime.noteSoundEvent(owner: .player, level: 50, at: SIMD3(1600, 0, 0))
-        advance(runtime, steps: 2)
+        advance(runtime, steps: 60)
         let pair = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
         #expect(pair.state == .unaware)
         // A very loud sound at the same place is heard.
         runtime.noteSoundEvent(owner: .player, level: 200, at: SIMD3(1600, 0, 0))
-        advance(runtime, steps: 2)
+        advance(runtime, steps: 60)
         #expect(
             runtime.state(observer: PerceptionFixture.guardKey, target: .player).state
                 == .suspicious
@@ -101,22 +104,34 @@ struct DetectionEventRuleTests {
         #expect(runtime.soundEvent(of: .player) == nil)
     }
 
-    @Test func aCastKeepsItsCastersEventNewAndIsHeardOnce() {
+    /// A swing, a shot, or a cast counts in the formula for 5 seconds.
+    @Test func anActionSoundLastsFiveSeconds() {
         let world = world()
-        var traits = DetectionTargetTraits()
-        traits.castingSound = 50
-        world.targets = [PerceptionTarget(
-            key: .player, feet: SIMD3(400, 0, 0), gait: nil, isSneaking: true, traits: traits,
-            name: "Player"
-        )]
-        world.blocked = PerceptionFixture.wall(atX: 200)
         let runtime = PerceptionRuntime(settings: settings, world: world)
-        advance(runtime, steps: 120)
-        let event = runtime.soundEvent(of: .player)
-        #expect(event?.position == SIMD3(400, 0, 0))
-        #expect((event?.age ?? 1) < 0.1)
+        runtime.noteActionSound(owner: .player, level: 100)
+        runtime.noteActionSound(owner: .player, level: .nan)
+        advance(runtime, steps: 1)
         let pair = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
-        #expect(pair.lastKnownPosition == SIMD3(400, 0, 0))
-        #expect(runtime.targetTrack(of: .player).lastKnown == SIMD3(400, 0, 0))
+        #expect(pair.breakdown.soundFactor > 0)
+        advance(runtime, steps: 60 * 4)
+        #expect(runtime.actionSound(of: .player) == 100)
+        advance(runtime, steps: 60)
+        #expect(runtime.actionSound(of: .player) == 0)
+        var traits = DetectionTargetTraits()
+        traits.actionSound = 50
+        world.targets = [PerceptionTarget(key: .player, feet: .zero, traits: traits)]
+        advance(runtime, steps: 1)
+        #expect(runtime.actionSound(of: .player) == 50)
+    }
+
+    /// The silent level of a cast is 10. A level without a name sounds at 0.
+    @Test func aCastIsAnEventAndAnActionSound() {
+        let runtime = PerceptionRuntime(settings: settings)
+        for (level, sound) in [(UInt32(2), Float(10)), (9, 0)] {
+            runtime.noteCast(by: .player, level: level, at: SIMD3(1, 2, 3))
+            #expect(runtime.soundEvent(of: .player)?.level == sound)
+            #expect(runtime.soundEvent(of: .player)?.position == SIMD3(1, 2, 3))
+            #expect(runtime.actionSound(of: .player) == sound)
+        }
     }
 }

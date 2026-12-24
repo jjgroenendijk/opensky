@@ -216,6 +216,12 @@ struct ProjectilePayloadLanding {
         let material = impact.material ?? impact.target.flatMap { world.impactMaterial(of: $0) }
         let dataSet = payload.spell?.launchedImpactDataSet ?? payload.arrow?.impactDataSet
         placeImpactHazard(of: projectile, dataSet: dataSet, at: impact.position, material: material)
+        // Only the projectile's own data makes the event, with or without a sound to play.
+        if let heard = dataSet.flatMap({ impacts.namedImpact(dataSet: $0, material: material) }) {
+            world.noteProjectileSound(
+                level: heard.effect?.soundLevel, at: impact.position, by: projectile.shooter
+            )
+        }
         let played = if let arrow = payload.arrow, impact.target != nil {
             impacts.resolveHit(
                 dataSet: MeleeImpactChoice.dataSet(
@@ -234,10 +240,6 @@ struct ProjectilePayloadLanding {
         resolved.surfaceNormal = impact.normal
         resolved.direction = projectile.state.velocity
         world.playProjectileImpact(resolved, at: impact.position)
-        world.noteProjectileSound(
-            level: resolved.impact?.effect?.soundLevel, at: impact.position,
-            by: projectile.shooter
-        )
     }
 
     /// Sets off the projectile's explosion at `position`. A spell's projectile is a spell

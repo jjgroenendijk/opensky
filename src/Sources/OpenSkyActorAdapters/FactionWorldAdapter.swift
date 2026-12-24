@@ -8,27 +8,31 @@ public import OpenSkyFactions
 import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyMagicInterface
 public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 public import OpenSkyWorld
 import OpenSkyWorldInterface
 
 /// What the faction adapter reads. The streamer is a closure, because a reload
-/// replaces it; the two coordinators are, because they are built after this adapter.
+/// replaces it; the coordinators are, because they are built after this adapter.
 public struct FactionWorldDependencies {
     public let factions: () -> FactionCoordinator
     public let perception: () -> any PerceptionPort
+    public let magic: () -> any MagicPort
     public let actors: any ActorWorldPort
     public let streamer: () -> CellStreamer?
 
     public init(
         factions: @escaping () -> FactionCoordinator,
         perception: @escaping () -> any PerceptionPort,
+        magic: @escaping () -> any MagicPort,
         actors: any ActorWorldPort,
         streamer: @escaping () -> CellStreamer?
     ) {
         self.factions = factions
         self.perception = perception
+        self.magic = magic
         self.actors = actors
         self.streamer = streamer
     }
@@ -102,6 +106,10 @@ extension FactionWorldAdapter: FactionWorld {
 
     public func cellLocation(of key: ReferenceKey) -> CellSceneLocation? {
         dependencies.streamer()?.residents.cellLocation(of: key)
+    }
+
+    public func isCommandedByPlayer(_ key: ReferenceKey) -> Bool {
+        dependencies.magic().commanded.contains { $0.actor == key && $0.caster == .player }
     }
 
     public func detectAgain(_ observer: ReferenceKey) {

@@ -21,7 +21,7 @@ extension PerceptionRuntimeTests {
         #expect(runtime.state(observer: PerceptionFixture.guardKey, target: .player).hasLineOfSight)
 
         world.targets = [PerceptionFixture.target(feet: SIMD3(400, 0, 0))]
-        advance(runtime, steps: 30)
+        advance(runtime, steps: 60)
         let pair = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
         #expect(!pair.hasLineOfSight)
         #expect(abs(pair.distance - 400) < 1)
