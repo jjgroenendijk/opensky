@@ -138,6 +138,10 @@ public final class EffectModelPoser: EffectModelPosing {
         graphs.sequences(ofEffect: id).first
     }
 
+    public func raise(_ event: String, onEffect id: Int) -> Bool {
+        graphs.raise(event, onEffect: id)
+    }
+
     /// One row per posed effect, in effect order.
     public var rows: [PosedEffectRow] {
         running.keys.sorted().compactMap { id in

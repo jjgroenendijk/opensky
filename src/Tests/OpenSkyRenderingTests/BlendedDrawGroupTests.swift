@@ -95,6 +95,26 @@ struct BlendedDrawGroupTests {
         #expect(order.map { scene.alphaTested[$0].lightingCenter.x } == [900, 400, 100])
     }
 
+    /// A lit sky static has no blend of its own, so only its fade moves it to the blended pass.
+    @Test(.enabled(if: Self.hasDevice))
+    func aFadingSkyStaticDrawsBlended() throws {
+        let device = try #require(Self.device)
+        var cloud = try Self.placement(Self.material(blended: false), at: .zero, device: device)
+        cloud.skyStatic = 0x200
+        let scene = RenderScene(instances: [cloud])
+        #expect(scene.opaque.isEmpty)
+        #expect(scene.drawCount == 2)
+        let group = try #require(scene.alphaTested.first)
+        #expect(group.castsShadows)
+        let order = { Renderer.blendedDrawOrder([group], eye: .zero, skyFades: $0) }
+        #expect(order([:]).isEmpty)
+        #expect(order([0x300: 0.5]).isEmpty)
+        #expect(order([0x200: 0.5]) == [0])
+        #expect(order([0x200: 1]).isEmpty)
+        let merged = RenderScene(merging: [scene, scene])
+        #expect(merged.alphaTested.first?.instances.map(\.skyStatic) == [0x200, 0x200])
+    }
+
     /// A glow card adds light, so it draws blended even with an alpha test.
     @Test(.enabled(if: Self.hasDevice))
     func anAdditiveShapeDrawsBlendedAndCastsNoShadow() throws {

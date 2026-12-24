@@ -26,6 +26,9 @@ struct WeatherEventsTests {
         #expect(system.skyStaticFade(of: FormID(0x901)) == 0)
         system.forceWeather(FormID(Self.clear), transition: .instant)
         #expect(system.skyStaticFade(of: Self.cloud) == 0)
+        system.forceWeather(FormID(Self.cloudy), transition: .timed)
+        #expect(system.outgoingWeatherID == FormID(Self.clear))
+        #expect(system.skyStaticFade(of: Self.cloud) == system.transitionFraction)
     }
 
     /// Component 13 is black by day and orange at night.
