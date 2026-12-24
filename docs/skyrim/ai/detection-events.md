@@ -31,16 +31,16 @@ which holds the formula.
 
 | Action | Level | Position, and whose event it is |
 | --- | --- | --- |
-| A spell cast | The casting sound level of the effect, most likely the costliest one | The caster |
-| An explosion with an owner actor | The explosion record's sound level | The explosion; its owner |
+| [A spell cast](#a-spell-cast) | The casting sound level of the costliest effect | The feet of the caster; the caster |
+| An explosion with an owner actor | The explosion record's sound level, or Normal for a record without one | The explosion; its owner |
 | An explosion with damage above 0 that hits an actor | The explosion record's sound level | The hit actor; the shooter |
 | A projectile impact | The sound level of the impact data for the hit surface's material | The impact point; the shooter |
 | Summoning a creature | Loud | The summon point; the caster |
 | `ObjectReference.CreateDetectionEvent` | The level given | The reference; the owner given |
 
-- A spell cast makes no event when the perk entry point Mod Spell Casting Sound Event gives 0.
 - A projectile impact makes one event. It makes none when the projectile has no impact data set,
-  or the set has no impact data for the material it hit.
+  or the set has no impact data for the material it hit. The sound level in the projectile record
+  is never read for detection.
 - An explosion makes its event when it is set up. A spell's or a projectile's explosion is owned
   by the caster or the shooter. An explosion a script places with `PlaceAtMe` has no owner, so
   it makes no event.
@@ -51,6 +51,21 @@ which holds the formula.
 - These make no event: a weapon swing, a weapon hit, a drawn bow, a footstep, a jump, a door,
   and a trap other than through its explosion or projectile.
 
+### A spell cast
+
+The event is made when the charge is over and the cast starts, not when the charge starts.
+
+- The costs are cut to whole numbers, and the first effect wins a tie. An aimed spell skips the
+  effects that have no projectile. A spell with no usable effect makes no event.
+- Only the level of that one effect counts, not the loudest one. A level outside 0 to 3 counts as
+  the value 0. The event is still made, and it still replaces the old one.
+- A fire-and-forget spell makes one event.
+- A concentration spell makes one event at the start. With the delivery Aimed it makes more while it
+  runs. The time between them is the relaunch interval in the projectile record of the costliest
+  effect. With any other delivery it makes no more. Not known: whether the first repeat comes at
+  once or after one interval.
+- Each event asks the perk entry point Mod Spell Casting Sound Event. The result 0 stops that event.
+
 ## The action sound
 
 A second value feeds the Action part of the Sound term of the formula. It is not an event and
@@ -59,7 +74,7 @@ has no position of its own.
 - A melee swing sets it to the weapon's sound level, or to the NPC's own sound level for an
   unarmed swing. The unarmed case is not confirmed.
 - A shot from a bow or a crossbow sets it to the weapon's sound level.
-- A spell cast sets it to the casting sound level.
+- A spell cast sets it to the casting sound level, at the same moment as its event.
 - It lasts `fActorAlertSoundTimer`, 5 seconds.
 
 ## Who checks an event
@@ -68,9 +83,10 @@ Not every observer checks. An observer checks a target's event only when both of
 
 1. Its reaction to the target is not Ally or Friend.
 2. The observer is in combat, the target is in combat, or the target is the player and the
-   observer would be hostile to the player.
+   observer would be [hostile](hostility.md#teammates-and-commanded-actors) to the player.
 
-The reaction comes from the relationship rank, then the faction reactions refine it:
+The reaction comes from the relationship rank. Then each faction pair
+[merges into it](hostility.md#how-the-game-combines-rank-and-factions):
 
 | Rank | Reaction |
 | --- | --- |
@@ -78,6 +94,10 @@ The reaction comes from the relationship rank, then the faction reactions refine
 | 1 | Friend |
 | 0 or -1 | Neutral |
 | Below -1 | Enemy |
+
+There are only these four reactions. The Aggression value 3, Frenzied, and being a teammate do not
+change the reaction. They count only in the test for hostile. Example: a Frenzied observer whose
+reaction to the player is Friend never checks the player's sound.
 
 An observer would be hostile to the player when it would attack the player by its own Aggression
 and reaction, or when it has an [aggro radius](aggro-radius.md) with a
