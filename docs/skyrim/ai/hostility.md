@@ -111,6 +111,23 @@ Hostility alone does not always start a fight on sight:
   [followers](../combat/groups.md#followers).
 - Nobody attacks a teammate on sight that is 4,000 units or more from the player.
 
+### Teammates and commanded actors
+
+The leader of a teammate is the player. The leader of a commanded actor is the one who commands it.
+The test for hostile asks these questions in this order, and the first that fits gives the answer:
+
+1. The observer has Aggression -1, or it is its own target: not hostile.
+2. The observer is a teammate or is commanded. Then its own Aggression does not count, so a Frenzied
+   teammate is not hostile to everybody. This also holds when both are teammates.
+   - Toward the player, it is hostile when it carries the "angry with the player" mark. A teammate is
+     also hostile when it would attack the player for a crime and its Aggression is above 0.
+   - In every other case it is hostile only when the target is in combat, is not a child, and fights
+     the leader or the observer.
+3. The target is a teammate or is commanded: the answer is the observer's answer for the target's
+   leader. For a teammate that is the player.
+4. The observer has Aggression 3: hostile, and the reaction is not read.
+5. The reaction and the Aggression decide, as in the table above.
+
 There is no stored mark "hostile to this one actor" between two NPCs. Example: an NPC hits a neutral
 NPC, and they fight. After the fight they are not hostile the next time they meet. Only a change of
 Aggression, faction, or rank changes that. The player is different: the "angry with the player" mark
