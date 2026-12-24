@@ -137,7 +137,8 @@ static inline float3
 postOccludeUnderFog(float3 color, float occlusion, float3 world, constant FrameUniforms &frame)
 {
     float2 fog = fogAt(world, frame);
-    float3 fogPart = mix(frame.fogNearColor, frame.fogFarColor, fog.y) * fog.y;
+    // The surface scaled its fogged colour, so the fog's part carries the scale too.
+    float3 fogPart = mix(frame.fogNearColor, frame.fogFarColor, fog.y) * fog.y * litOutputScale;
     return toLinear(fogPart + max(toGamma(color) - fogPart, 0.0) * occlusion);
 }
 
