@@ -20,9 +20,68 @@ A projectile explodes only when it names an explosion and its model is loaded.
 - Without the `PROJ` flag Alt Trigger (`0x4`), it explodes at its first impact.
 - With Alt Trigger, it works as a mine (below).
 
-The explosion takes the projectile's position, rotation, shooter, and weapon. The impact normal
-becomes the explosion's direction. An explosion makes a noise for detection at its `EXPL` sound
-level.
+The explosion takes the projectile's position, shooter, and weapon. The impact normal becomes the
+explosion's direction.
+
+## Rotation
+
+The explosion's rotation comes from what made it:
+
+| Made by | Rotation |
+| --- | --- |
+| Projectile | The rotation of the projectile's model |
+| Magic effect | The world rotation of the caster's casting node, such as the hand |
+| Destruction stage | The world rotation of the explosion marker node |
+| Exploding body part | The rotation of the body part's node |
+| `PlaceAtMe` | The rotation passed in |
+
+- A magic effect's explosion has no rotation when the caster has no casting node.
+- Each explosion marker node of a destroyed object's model gets one explosion. Without a marker
+  there is one explosion with the object's rotation.
+- With the Always Uses World Orientation flag (`0x2`) the rotation is zero, whatever made it. The
+  explosion then lines up with the world axes.
+
+## The life of an explosion
+
+```mermaid
+stateDiagram-v2
+    [*] --> Created
+    Created --> Started: the model has loaded
+    Started --> Hit: the age reaches the hit time
+    Hit --> Pushed: one update later
+    Pushed --> [*]: the age passes the life
+```
+
+- **Creation.** The rotation, the owner, and the cause are set. The placed object is made now,
+  before the model has loaded.
+- **Start.** This is the first update in which the model is loaded. The age is 0. The two
+  sounds, the light, the camera shake, the model's animation, and the water splash begin. When
+  the explosion has a cause actor, that actor makes a noise at the explosion, at the `EXPL` sound
+  level. It needs no damage and no hit.
+- **Hit.** This is the first update in which the age is at or past the hit time. First the impact
+  data set plays. Then each object in reach is handled in this order: the `MNAM` image space
+  modifier on the player, the damage, the enchantment, and the knockdown.
+- **Push.** One update after the hit, the loose bodies in reach at that moment are pushed.
+- **End.** When the age is past the life, the explosion is disabled and deleted.
+
+The time of a frame is added to the age at the end of each update. So with a hit time of 0, the
+start and the hit happen in the same update.
+
+The hit time and the life come from the sequence `SpecialIdle_AreaEffect`. The root node of the
+model must hold it. Case does not matter in the name.
+
+- **Hit time.** The time of the first text key that starts with `Hit`, in any case, so `HitFrame`
+  counts too. Later keys are ignored. Without the key or the sequence the hit time is 0.
+  `explosionshock01.nif` has it at 0.133 s. `fallingdustexplosion01.nif` has five keys and uses
+  the first, at 0.067 s.
+- **Life.** 3 s, or the end time of that sequence when it is later. No other sequence counts.
+  `fireballexp01.nif` ends at 2 s and lives 3 s. `fxalduinexplosion.nif` lives 14.167 s.
+- **No model.** An explosion without a model never starts. It makes its placed object and nothing
+  else. Three explosions in the masters have no model, such as `DLC2SRieklingHavokExplosion`.
+
+The light starts at full brightness and fades in a straight line: `1 - 2 x age / life`, held
+between 0 and 1. This value replaces the light's own fade value. With a life of 3 s the light is
+at half brightness at 0.75 s and dark at 1.5 s.
 
 ## A spell's explosion
 
@@ -105,8 +164,13 @@ Example: a rune with proximity 150 lies outside. A hostile wolf comes within 240
 ## Damage
 
 An explosion hits each object inside its radius once. The falloff is `1 - (d / R)^2`, where `d`
-is the distance from the centre and `R` the explosion's [radius](explosion-effects.md#radius). It is
-0 at and past the radius.
+is the distance from the centre to the object's position, and `R` the explosion's
+[radius](explosion-effects.md#radius). It is 0 at and past the radius. A large object can touch the
+sphere and still have a falloff of 0, because only its position counts.
+
+Some references are left out fully: an NPC who owns the explosion, a ghost, and an object that is
+already destroyed or disabled. A player who owns the explosion takes no damage from it, but its
+enchantment and knockdown can still reach the player.
 
 When the source weapon has a skill, the damage is scaled by the shooter's skill:
 
@@ -121,12 +185,13 @@ NPC:    1 + 2 x skill / 100
   set. The line starts 24 units from the centre along the explosion's direction, and ends at the
   actor's centre, or at the camera for the player. When the explosion points almost straight
   down, a hit closer than 3 units to the start does not block the line.
-- The shooter never takes the explosion's damage.
 - An explosion from a spell effect that is not hostile deals no damage at all.
 - The `EXPL` enchantment is cast on every actor the explosion reaches, at full effectiveness. The
-  falloff does not scale it. The shooter casts it, so its effects count as the shooter's. When the
-  source is not an actor, the explosion casts it itself. It reaches the shooter only when it has no
-  hostile effect.
+  falloff does not scale it. The shooter casts it, so its effects count as the shooter's. It
+  reaches a player who owns the explosion only when it has no hostile effect.
+- When the source is not an actor, the enchantment has no caster actor. `OnMagicEffectApply` gets
+  None as the caster. The cast sends no `OnHit` and starts no combat and no crime. The cause of
+  the explosion is not passed on to the enchantment.
 - The radius is the `EXPL` radius, times 22 unless `DATA` flag bit `0x01` is set, times the launch
   scale. For a spell effect with an area above 0, it is the area times 22 times the scale instead.
 
@@ -158,8 +223,9 @@ race with No Knockdowns gets instead, is the same as for an attack's knockdown
 
 ## Push
 
-The push is on the [impulses](../physics/impulses.md#explosions) page. Two more rules:
+The push is on the [impulses](../physics/impulses.md#explosions) page. More rules:
 
+- The push comes one update after the damage.
 - With the `EXPL` flag Push Explosion Source Ref Only (`0x20`), only the bodies of the source
   reference are pushed.
 - A living actor that walks on a character controller is not pushed.
@@ -167,22 +233,19 @@ The push is on the [impulses](../physics/impulses.md#explosions) page. Two more 
 ## What it leaves
 
 - **Placed object.** A new reference of the `EXPL` placed object is made at the explosion's
-  position and rotation, in the same cell, with the same owner. A `DEBR` placed object becomes a
-  plain reference and throws no debris.
+  position and rotation, in the same cell. It is made at creation, before the model loads. A
+  `DEBR` placed object becomes a plain reference and throws no debris.
+- **Blame.** The placed object belongs to nobody. It takes the explosion's cause actor, the actor
+  to blame, and only when the explosion has one at creation: the actor who owns the explosion, or
+  the cause of the object that owns it. The shooter owns a projectile's explosion. An explosion
+  made with `PlaceAtMe` has no cause at creation, so its placed object gets none. A later
+  `SetActorCause` on the explosion does not reach the placed object. When the placed object is a
+  hazard, the cause actor becomes its owner and casts its spell.
 - **Vertical offset.** When a magic effect places its explosion on an actor, the explosion's
   height is the actor's height times the `EXPL` vertical offset multiplier, above the actor's
   feet.
 - **Water.** An explosion whose centre is lower than the water height minus a tenth of its radius
   makes a splash. The splash size is the radius divided by 250.
-- **Life.** An explosion starts on the first update in which its model has loaded: its sound,
-  light, image space, camera shake, and the model's area-effect animation begin then. It deals
-  its damage once, when its age reaches the time of the `Hit` text key in the model's
-  area-effect sequence, or on the start frame after the start steps when the model has no such
-  key. It lives 3 s, or the length of the model's animation sequence when that is longer. Then
-  the explosion reference is disabled and deleted.
-
-- **World orientation.** With the Always Uses World Orientation flag (`0x2`), the explosion's
-  rotation is set to zero, so it lines up with the world axes and not with the impact.
 - **Chain.** The Chain flag (`0x80`) makes a chain explosion. A chain explosion skips the spell's
   area target search. 2 `Skyrim.esm` explosions set it.
 - **Noise.** An explosion with damage above 0 that hits an actor makes a noise at that actor at the
