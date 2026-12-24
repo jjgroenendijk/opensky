@@ -3,6 +3,7 @@
 
 import OpenSkyActorsInterface
 import OpenSkyAIPackages
+import OpenSkyFactionsInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -25,11 +26,15 @@ struct AIOffscreenPathAdapter {
             let routes = game.streamer.navmeshRoutes,
             let start = navmesh(at: actor.place), let end = navmesh(at: goal)
         else { return nil }
-        let doors = DoorCheck(game: game, actor: actor.key, base: actor.base)
-        let points = routes.outline(
-            from: NavigationRouteEnd(navmesh: start, point: actor.place.point),
-            to: NavigationRouteEnd(navmesh: end, point: goal.point), passes: doors.mayPass
+        let search = OffscreenHomeCache.FailedRoute(
+            base: actor.base, start: NavigationRouteEnd(navmesh: start, point: actor.place.point),
+            goal: NavigationRouteEnd(navmesh: end, point: goal.point),
+            doors: game.worldState.revision(of: [.enableState, .lock, .inventory, .factions])
         )
+        guard schedule.cache.failedRoutes[actor.key] != search else { return nil }
+        let doors = DoorCheck(game: game, actor: actor.key, base: actor.base)
+        let points = routes.outline(from: search.start, to: search.goal, passes: doors.mayPass)
+        schedule.cache.failedRoutes[actor.key] = points == nil ? search : nil
         return points?.map { OffscreenPathPoint(place: place(of: $0), isArrival: $0.isArrival) }
     }
 

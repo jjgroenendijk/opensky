@@ -149,10 +149,15 @@ extension AIWorlds {
         packageMoves.packageNextPlace(after: reference)
     }
 
+    public func packageGuardCandidates() -> [GuardCandidate] {
+        guards.candidates()
+    }
+
     public func packageGuardSuspects(
-        of actor: ReferenceKey, matching query: GuardSuspectQuery
+        of actor: ReferenceKey, matching query: GuardSuspectQuery,
+        among candidates: [GuardCandidate]
     ) -> [GuardSuspect] {
-        guards.suspects(of: actor, matching: query)
+        guards.suspects(of: actor, matching: query, among: candidates)
     }
 
     public func packageActorIsDown(_ actor: ReferenceKey) -> Bool {

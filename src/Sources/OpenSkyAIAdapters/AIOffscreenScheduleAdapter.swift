@@ -8,6 +8,7 @@ import OpenSkyCells
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyNavigation
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
@@ -29,6 +30,17 @@ public final class OffscreenHomeCache {
     var bodyCells: [ReferenceKey: BodyCell] = [:]
     /// Whether each dead actor's zone never resets.
     var neverResets: [ReferenceKey: Bool] = [:]
+
+    /// The last search of each actor that found no route.
+    var failedRoutes: [ReferenceKey: FailedRoute] = [:]
+
+    /// A search repeats its answer while its ends and every state a door reads are the same.
+    struct FailedRoute: Equatable {
+        let base: FormID
+        let start: NavigationRouteEnd
+        let goal: NavigationRouteEnd
+        let doors: UInt64
+    }
 
     struct BodyCell {
         let location: CellSceneLocation

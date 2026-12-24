@@ -69,6 +69,22 @@ struct PackageGuardSensesTests {
         #expect(world.suspectQueries.last?.suspiciousOf?.value == 0x501)
     }
 
+    /// What every guard asks about an actor is read once in a frame, and again in the next.
+    @Test func guardsShareTheFactsOfAFrame() throws {
+        let second = PackageRuntimeFixture.key(0x502)
+        try world.residents?.append(PackageRuntimeFixture.residentActor(0x502, base: 0x610))
+        world.positions[second] = FakePackageWorld.place
+        coordinator.advance()
+        coordinator.movementSettled(actor: Self.actor, reason: .arrival)
+        coordinator.movementSettled(actor: second, reason: .arrival)
+        for _ in 0 ..< 2 {
+            let (reads, asked) = (world.candidateReads, world.suspectQueries.count)
+            coordinator.advance(by: 0.1)
+            #expect(world.suspectQueries.count == asked + 2)
+            #expect(world.candidateReads == reads + 1)
+        }
+    }
+
     /// The first suspect inside the search is chosen, not the nearest. A nearer one takes
     /// its place only once the guard warns.
     @Test func aWarningGuardTurnsToANearerSuspect() {

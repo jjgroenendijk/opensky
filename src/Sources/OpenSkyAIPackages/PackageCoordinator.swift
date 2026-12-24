@@ -30,9 +30,12 @@ public protocol PackageWorld: AnyObject {
     func packageActorEnergy(_ actor: ReferenceKey) -> Float?
     /// The interior or the worldspace the actor stands in. Nil when it is not known.
     func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace?
-    /// The actors a guard would warn if they came near, in the order it looks through them.
+    /// The player and each loaded actor that is up, in the order a guard looks through them.
+    func packageGuardCandidates() -> [GuardCandidate]
+    /// Those of `candidates` a guard would warn if they came near.
     func packageGuardSuspects(
-        of actor: ReferenceKey, matching query: GuardSuspectQuery
+        of actor: ReferenceKey, matching query: GuardSuspectQuery,
+        among candidates: [GuardCandidate]
     ) -> [GuardSuspect]
     /// Whether the actor is dead, knocked down, paralysed, or unconscious.
     func packageActorIsDown(_ actor: ReferenceKey) -> Bool
@@ -235,6 +238,8 @@ public final class PackageCoordinator {
     /// loaded reference, and a cell of new actors built one per actor in a frame.
     private var frameContext: ConditionContext?
     private var sharesFrameContext = false
+    /// Whom every guard looks through in one `advance(by:)`, read once.
+    private var frameCandidates: [GuardCandidate]?
     /// How deep each actor is in procedure steps now. An act the world finishes at once
     /// feeds its result back in the same call.
     var stepDepth: [ReferenceKey: Int] = [:]
@@ -359,6 +364,17 @@ public final class PackageCoordinator {
         return fresh
     }
 
+    func guardCandidates() -> [GuardCandidate] {
+        if let frameCandidates {
+            return frameCandidates
+        }
+        let fresh = world?.packageGuardCandidates() ?? []
+        if sharesFrameContext {
+            frameCandidates = fresh
+        }
+        return fresh
+    }
+
     /// A move the procedure asked for ended.
     public func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason) {
         let event: PackageProcedureEvent
@@ -462,6 +478,7 @@ extension PackageCoordinator {
             defer {
                 host.sharesFrameContext = false
                 host.frameContext = nil
+                host.frameCandidates = nil
             }
             let live = { host.conditionContext(clock: clock) }
             host.aliasRefreshSeconds -= delta

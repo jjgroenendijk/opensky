@@ -42,19 +42,31 @@ struct AIGuardAdapter {
     let packageMoves: AIPackageMovesAdapter
 
     /// The player first, then the loaded actors, as detection lists its targets.
-    func suspects(of guardKey: ReferenceKey, matching query: GuardSuspectQuery) -> [GuardSuspect] {
+    func candidates() -> [GuardCandidate] {
+        let actors = [.player] + game.actorWorld.combatActors().filter { !$0.isDead }.map(\.key)
+        return actors.compactMap { key in
+            guard !isDown(key) else { return nil }
+            return packageMoves.packageActorPosition(key).map { GuardCandidate(key: key, point: $0) }
+        }
+    }
+
+    func suspects(
+        of guardKey: ReferenceKey, matching query: GuardSuspectQuery,
+        among candidates: [GuardCandidate]
+    ) -> [GuardSuspect] {
         guard let loop = game.combat.loop else { return [] }
         let suspicion = suspicion(of: guardKey, query)
         let owner = query.center.flatMap { game.crime.crimeOwner(of: $0) }
-        let actors = [.player] + game.actorWorld.combatActors().filter { !$0.isDead }.map(\.key)
-        return actors.compactMap { key in
+        return candidates.compactMap { candidate in
+            let key = candidate.key
             guard
-                key != guardKey, key != query.center, matches(key, suspicion), !isDown(key),
+                key != guardKey, key != query.center, matches(key, suspicion),
                 owner.map({ game.crime.crimeActor(key).mayUse($0) }) != true,
-                loop.wouldAttack(key, observer: guardKey),
-                let point = packageMoves.packageActorPosition(key)
+                loop.wouldAttack(key, observer: guardKey)
             else { return nil }
-            return GuardSuspect(key: key, point: point, isKnown: isKnown(key, to: guardKey))
+            return GuardSuspect(
+                key: key, point: candidate.point, isKnown: isKnown(key, to: guardKey)
+            )
         }
     }
 
