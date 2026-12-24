@@ -115,6 +115,26 @@ struct CrimeAlarmTests {
         #expect(coordinator.crimeGold(of: Self.hold) == 0)
     }
 
+    /// A copy that belongs to somebody else adds nothing, but each take adds at least 1.
+    @Test func aContainerTheftValuesOnlyTheOwnersCopies() throws {
+        let world = FakeCrimeSessionWorld()
+        let coordinator = try Self.coordinator(world, witnesses: [Self.owner])
+        let cup = FormID(0x7A1)
+        let rag = FormID(0x7A2)
+        world.itemValues[cup] = 30
+        world.itemValues[rag] = 0
+        let outcome = try #require(coordinator.reporter).reportContainerTheft(
+            of: [
+                StolenStack(item: cup, count: 3, valuedCount: 1),
+                StolenStack(item: cup, count: 1, valuedCount: 0),
+                StolenStack(item: rag, count: 5)
+            ],
+            from: CrimeFixture.key(0x7B0), owner: .actor(Self.owner), by: .player
+        )
+        #expect(outcome.gold == 16, "half of 30, 1, and 1")
+        #expect(coordinator.takeCommands().contains(.incrementStat("Items Stolen", by: 9)))
+    }
+
     @Test func theOwnerWalksUpAndTakesItsItemBack() throws {
         let world = FakeCrimeSessionWorld()
         world.living = [CrimeObserver(key: Self.owner, feet: SIMD3(1000, 0, 0))]

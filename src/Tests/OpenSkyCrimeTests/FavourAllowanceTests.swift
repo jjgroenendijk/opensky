@@ -18,6 +18,8 @@ struct FavourAllowanceTests {
     private static let friend = CrimeFixture.key(CrimeFixture.Actors.resident)
     private static let stranger = CrimeFixture.key(CrimeFixture.Actors.shopkeeper)
     private static let cheap = FormID(0xA01)
+    /// A container's record has no gold value.
+    private static let container = FormID(0xA03)
     private static let dear = FormID(0xA02)
 
     /// Answers one faction-owned reference and two item values.
@@ -54,7 +56,7 @@ struct FavourAllowanceTests {
         }
 
         func crimeItemValue(of item: FormID) -> Int64 {
-            item == FavourAllowanceTests.cheap ? 25 : 26
+            [FavourAllowanceTests.cheap: 25, FavourAllowanceTests.container: 0][item] ?? 26
         }
 
         func crimeActor(_: ReferenceKey) -> CrimeActor {
@@ -172,6 +174,7 @@ struct FavourAllowanceTests {
 
         #expect(reporter.verdict(on: chest, item: Self.cheap) == .permitted(owner))
         #expect(reporter.verdict(on: chest, item: Self.dear).isTheft)
+        #expect(reporter.verdict(on: chest, item: Self.container) == .permitted(owner))
         #expect(reporter.verdict(on: chest).isTheft)
         #expect(reporter.verdict(on: chest, item: Self.cheap, by: Self.stranger).isTheft)
     }

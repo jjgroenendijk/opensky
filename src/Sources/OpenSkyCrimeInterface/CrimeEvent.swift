@@ -72,10 +72,15 @@ nonisolated public enum CrimeKind: String, CaseIterable, Equatable, Sendable, Co
 nonisolated public struct StolenStack: Equatable, Sendable {
     public let item: FormID
     public let count: Int32
+    /// The copies that count for the value of the theft. A copy marked with another owner than
+    /// the container's does not (docs/skyrim/crime/bounty.md#what-is-a-theft).
+    public let valuedCount: Int32
 
-    public init(item: FormID, count: Int32) {
+    /// Without `valuedCount`, every copy counts.
+    public init(item: FormID, count: Int32, valuedCount: Int32? = nil) {
         self.item = item
-        self.count = count
+        self.count = max(0, count)
+        self.valuedCount = max(0, valuedCount ?? count)
     }
 }
 
@@ -104,7 +109,7 @@ nonisolated public struct CrimeEvent: Equatable, Sendable {
     public let witnessed: Bool
     /// Total gold value of what was taken, before the steal multiplier. Zero
     /// for every kind but theft.
-    public let stolenValue: Int64
+    public var stolenValue: Int64
     /// How many items a theft took, for the "Items Stolen" stat.
     public var stolenCount: Int32 = 0
     /// True for riding an owned horse, which counts "Horses Stolen" instead.
