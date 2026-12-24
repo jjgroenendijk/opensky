@@ -130,7 +130,7 @@ extension RagdollPoseReadsAdapter {
         return RagdollActorPose(
             reference: .playerReference,
             cell: cell,
-            scale: 1,
+            scale: body.assembly.visual.heightScale,
             actorToWorld: body.transform,
             skeletonMeshPath: skeletonPath,
             skeleton: body.animation.skeleton,

@@ -81,8 +81,22 @@ nonisolated public final class PlayerBody {
     /// The world transform of a body at `feetPosition` facing `yaw`. Meshes face +Y and
     /// walk-mode yaw counts from +X (docs/skyrim/world/coordinates.md), so the rotation is
     /// `yaw - pi/2`.
-    public static func transform(feetPosition: SIMD3<Float>, yaw: Float) -> float4x4 {
+    public static func transform(
+        feetPosition: SIMD3<Float>, yaw: Float, scale: Float = 1
+    ) -> float4x4 {
         MatrixMath.translation(feetPosition) * MatrixMath.rotationZ(radians: yaw - .pi / 2)
+            * MatrixMath.scale(uniform: scale)
+    }
+
+    /// The drawn size: the player's height times its race's height for its sex.
+    public var scale: Float {
+        assembly.visual.heightScale
+    }
+
+    /// The first-person skeleton's size, which never grows above 1
+    /// (docs/skyrim/camera/first-person.md).
+    public var firstPersonScale: Float {
+        min(1, scale)
     }
 
     /// Moves the body. Draw groups are rebuilt only when the transform actually
@@ -91,7 +105,9 @@ nonisolated public final class PlayerBody {
         place(at: Self.transform(feetPosition: feetPosition, yaw: yaw))
     }
 
-    public func place(at wanted: float4x4) {
+    /// Puts the body's root at `root`, a pose without the body's own scale.
+    public func place(at root: float4x4) {
+        let wanted = root * MatrixMath.scale(uniform: scale)
         guard !Self.isEqual(wanted, transform) else { return }
         transform = wanted
         render = RenderScene(instances: assembly.renderPlacements(

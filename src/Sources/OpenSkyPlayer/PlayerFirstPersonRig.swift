@@ -70,11 +70,11 @@ nonisolated public final class PlayerFirstPersonRig {
     static let restTolerance: Float = 0.5
 
     /// Hangs the arms off the eye. Draw groups are rebuilt only on a real move.
-    public func place(eyePosition: SIMD3<Float>, yaw: Float, pitch: Float) {
+    public func place(eyePosition: SIMD3<Float>, yaw: Float, pitch: Float, scale: Float = 1) {
         let wanted = FirstPersonCamera.rigTransform(
             eyeMatrix: FirstPersonCamera.eyeMatrix(
                 eyePosition: eyePosition, yaw: yaw, pitch: pitch
-            ),
+            ) * MatrixMath.scale(uniform: scale),
             cameraBone: cameraBoneMatrix
         )
         guard !Self.isEqual(wanted, transform) else { return }
