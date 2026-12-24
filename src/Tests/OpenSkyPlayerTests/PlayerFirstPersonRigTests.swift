@@ -3,6 +3,7 @@
 import OpenSkyBehavior
 import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 import OpenSkyPlayer
@@ -66,5 +67,29 @@ struct PlayerFirstPersonRigTests {
         #expect(body.animation.pose === bodyPose)
         #expect(arms.animation.pose === armsPose)
         #expect(arms.cameraBoneIndex == 0)
+    }
+
+    /// The camera orbits at the `Camera3rd` bone's height in the pose now shown.
+    @Test func theBodyReadsTheOrbitHeightFromItsCameraBone() {
+        let pose = SkinnedPoseBuffer()
+        let skeleton = Self.skeleton(["NPC Root [Root]", ResolvedActorVisual.orbitNodeName])
+        let body = PlayerBody(
+            rig: PlayerRenderRig(assembly: Self.assembly()), skeleton: skeleton, pose: pose
+        )
+        #expect(body.pivotHeight == ThirdPersonCamera.humanPivotHeight, "no pose yet")
+        pose.publish([4, 128.04].map {
+            HKABonePose(transform: MatrixMath.translation(SIMD3(0, 0, $0)))
+        })
+        #expect(abs(body.pivotHeight - 132.04) < 0.001)
+    }
+
+    @Test func aRigWithoutTheBoneOrbitsAtTheSkeletonFilesNode() {
+        var assembly = Self.assembly()
+        assembly.orbitNodeHeight = 132.04
+        let body = PlayerBody(
+            rig: PlayerRenderRig(assembly: assembly),
+            skeleton: Self.skeleton(["NPC Root [Root]"]), pose: SkinnedPoseBuffer()
+        )
+        #expect(body.pivotHeight == 132.04)
     }
 }

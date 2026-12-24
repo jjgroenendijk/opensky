@@ -51,7 +51,7 @@ extension GameSession.MovementSteps {
         session.walkController.reset(cameraPosition: eye)
         session.freeFlyCamera.position = session.movementMode == .thirdPerson
             ? session.rigs.thirdPersonCamera.resolve(
-                feetPosition: feet,
+                pivot: session.rigs.thirdPersonPivot(feet: feet),
                 yaw: session.freeFlyCamera.yaw,
                 pitch: session.freeFlyCamera.pitch,
                 mountOffset: session.motion.playerMount?.cameraOffset,
@@ -364,7 +364,9 @@ extension GameSession.MovementSteps {
         // Third person pulls the eye back out to the orbit position, so the
         // look angles `WalkController.update` integrated are the ones used here.
         session.freeFlyCamera.position = session.rigs.thirdPersonCamera.resolve(
-            feetPosition: session.walkController.drawnFeetPosition,
+            pivot: session.rigs.thirdPersonPivot(
+                feet: session.walkController.drawnFeetPosition
+            ),
             yaw: session.freeFlyCamera.yaw,
             pitch: session.freeFlyCamera.pitch,
             distance: session.motion.pointOfView.distance,
@@ -385,7 +387,8 @@ extension GameSession.MovementSteps {
         frame.weaponDrawn = session.locomotion.actorState.weaponDrawn
         frame.deltaTime = delta
         let ray = PlayerViewRay.make(
-            mode: session.movementMode, camera: session.freeFlyCamera, feetPosition: feet,
+            mode: session.movementMode, camera: session.freeFlyCamera,
+            pivot: session.rigs.thirdPersonPivot(feet: feet),
             reach: InteractionReach(
                 cast: MeleeMagnetism.maximumDistance, limit: MeleeMagnetism.maximumDistance
             )

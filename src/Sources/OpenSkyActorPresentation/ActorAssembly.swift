@@ -21,6 +21,8 @@ nonisolated public protocol ActorAssetProvider {
     func loadActorSkeleton(path: String) -> Result<Skeleton, ActorAssetFailure>
     /// The half size of the skeleton file's `BBX` bound; nil when it has none.
     func boundHalfExtents(of skeleton: Skeleton) -> SIMD3<Float>?
+    /// The height of the skeleton file's node `name` at rest; nil when it has none.
+    func nodeHeight(_ name: String, of skeleton: Skeleton) -> Float?
     func loadActorModel(
         path: String,
         skeleton: Skeleton?
@@ -59,6 +61,10 @@ nonisolated public protocol ActorAssetProvider {
 
 nonisolated extension ActorAssetProvider {
     public func boundHalfExtents(of _: Skeleton) -> SIMD3<Float>? {
+        nil
+    }
+
+    public func nodeHeight(_: String, of _: Skeleton) -> Float? {
         nil
     }
 
@@ -182,6 +188,9 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
         )
         assembly.bodySize = skeleton.flatMap(provider.boundHalfExtents).map { $0 * 2 }
             ?? visual.appearance.bounds?.extent
+        assembly.orbitNodeHeight = skeleton.flatMap {
+            provider.nodeHeight(ResolvedActorVisual.orbitNodeName, of: $0)
+        }
         return assembly
     }
 

@@ -75,10 +75,10 @@ nonisolated public struct DialogueCamera: Equatable, Sendable {
     }
 
     /// How far right of the sightline the eye sits, which is what makes the
-    /// shot three-quarter rather than flat head-on. One capsule radius, and the
+    /// shot three-quarter rather than flat head-on. A little over one capsule radius, and the
     /// same side `ThirdPersonCamera` offsets to, so the player's body stays on
     /// the side of the frame it was already on when the conversation started.
-    public static let shoulderOffset = ThirdPersonCamera.shoulderOffset
+    public static let shoulderOffset: Float = 24
 
     /// How far behind the player's own eye the camera stands when the player is
     /// further from the speaker than the framing distance. The third-person

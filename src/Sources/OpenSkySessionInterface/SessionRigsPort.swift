@@ -15,4 +15,6 @@ public protocol SessionRigsPort: AnyObject {
     var firstPersonCamera: FirstPersonCamera { get set }
     var playerBody: PlayerBody? { get }
     var playerFirstPersonRig: PlayerFirstPersonRig? { get }
+    /// The point the third-person camera orbits, above the player's feet.
+    func thirdPersonPivot(feet: SIMD3<Float>) -> SIMD3<Float>
 }

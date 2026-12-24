@@ -11,6 +11,8 @@ nonisolated public final class FakeSessionRigsPort: SessionRigsPort {
     public var firstPersonCameraValue: FirstPersonCamera?
     public var playerBody: PlayerBody?
     public var playerFirstPersonRig: PlayerFirstPersonRig?
+    public var thirdPersonPivotCalls: [SIMD3<Float>] = []
+    public var thirdPersonPivotResult: SIMD3<Float> = .zero
 
     public init() {}
 }
@@ -23,5 +25,10 @@ nonisolated extension FakeSessionRigsPort {
             return firstPersonCameraValue
         }
         set { firstPersonCameraValue = newValue }
+    }
+
+    public func thirdPersonPivot(feet: SIMD3<Float>) -> SIMD3<Float> {
+        thirdPersonPivotCalls.append(feet)
+        return thirdPersonPivotResult
     }
 }

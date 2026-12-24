@@ -64,25 +64,25 @@ struct ThirdPersonCameraTests {
         )
     }
 
-    /// The pivot is the first-person eye, so switching modes does not change
-    /// what is at the centre of the screen.
+    private static let pivot = ThirdPersonCamera.pivot(feetPosition: .zero)
+
+    /// A human's `Camera3rd` bone is 121 units up, and a werewolf's is 132.04.
     @Test
-    func pivotIsTheFirstPersonEye() {
+    func thePivotIsTheSkeletonsCameraBoneAboveTheFeet() {
         let feet = SIMD3<Float>(100, -50, 20)
-        let controller = WalkController(
-            cameraPosition: feet + SIMD3(0, 0, PlayerCapsule.standard.eyeHeight)
-        )
-        #expect(ThirdPersonCamera.pivot(feetPosition: feet) == controller.cameraPosition)
+        #expect(ThirdPersonCamera.pivot(feetPosition: feet) == SIMD3(100, -50, 141))
+        let werewolf = ThirdPersonCamera.pivot(feetPosition: feet, height: 132.04)
+        #expect(abs(werewolf.z - 152.04) < 0.001)
     }
 
-    /// Looking east along +X, the eye sits behind the pivot on -X and one
-    /// shoulder offset to the camera's right, which in this basis is -Y.
+    /// Looking east along +X, the eye sits behind the pivot on -X, 30 units
+    /// to the camera's right, which in this basis is -Y, and 10 units below it.
     @Test
     func idealOffsetSitsBehindAndOffTheShoulder() {
         let offset = ThirdPersonCamera.idealOffset(yaw: 0, pitch: 0)
         #expect(abs(offset.x + ThirdPersonCamera.orbitDistance) < 0.001)
-        #expect(abs(offset.y + ThirdPersonCamera.shoulderOffset) < 0.001)
-        #expect(abs(offset.z) < 0.001)
+        #expect(abs(offset.y + 30) < 0.001)
+        #expect(abs(offset.z + 10) < 0.001)
     }
 
     /// Looking up raises the eye and shortens its horizontal reach, because the
@@ -105,10 +105,9 @@ struct ThirdPersonCameraTests {
     func openSpaceLeavesTheCameraAtTheOrbitDistance() {
         var camera = ThirdPersonCamera()
         let eye = camera.resolve(
-            feetPosition: .zero, yaw: 0, pitch: 0, collisionQuery: { _ in [] }
+            pivot: Self.pivot, yaw: 0, pitch: 0, collisionQuery: { _ in [] }
         )
-        let pivot = ThirdPersonCamera.pivot(feetPosition: .zero)
-        #expect(abs(simd_length(eye - pivot) - camera.resolvedDistance) < 0.001)
+        #expect(abs(simd_length(eye - Self.pivot) - camera.resolvedDistance) < 0.001)
         #expect(
             abs(camera.resolvedDistance - simd_length(
                 ThirdPersonCamera.idealOffset(yaw: 0, pitch: 0)
@@ -128,7 +127,7 @@ struct ThirdPersonCameraTests {
             SIMD3(wallX, 400, 400), SIMD3(wallX, -400, 400)
         )
         let eye = camera.resolve(
-            feetPosition: .zero,
+            pivot: Self.pivot,
             yaw: 0,
             pitch: 0,
             collisionQuery: DynamicBodyScene.candidateQuery([wall])
@@ -138,13 +137,12 @@ struct ThirdPersonCameraTests {
         #expect(eye.x > wallX)
         // The camera still knows where it wanted this eye, and no other one.
         let wanted = camera.wantedEye(resolvedTo: eye)
-        #expect(wanted == ThirdPersonCamera.pivot(feetPosition: .zero)
+        #expect(wanted == Self.pivot
             + ThirdPersonCamera.idealOffset(yaw: 0, pitch: 0))
         #expect(camera.wantedEye(resolvedTo: .zero) == nil)
         // Still on the orbit line, just shorter.
-        let pivot = ThirdPersonCamera.pivot(feetPosition: .zero)
         let direction = simd_normalize(ThirdPersonCamera.idealOffset(yaw: 0, pitch: 0))
-        #expect(simd_length(eye - (pivot + direction * camera.resolvedDistance)) < 0.001)
+        #expect(simd_length(eye - (Self.pivot + direction * camera.resolvedDistance)) < 0.001)
     }
 
     /// A wall at a slant to the orbit line stops the camera on the near side.
@@ -157,7 +155,7 @@ struct ThirdPersonCameraTests {
             SIMD3(340, 400, 400), SIMD3(-460, -400, 400)
         )
         let eye = camera.resolve(
-            feetPosition: .zero,
+            pivot: Self.pivot,
             yaw: 0,
             pitch: 0,
             collisionQuery: DynamicBodyScene.candidateQuery([wall])
@@ -186,7 +184,7 @@ struct ThirdPersonCameraTests {
             SIMD3(-2, 400, 400), SIMD3(-2, -400, 400)
         )
         _ = camera.resolve(
-            feetPosition: .zero,
+            pivot: Self.pivot,
             yaw: 0,
             pitch: 0,
             collisionQuery: DynamicBodyScene.candidateQuery([wall])
@@ -203,7 +201,7 @@ struct ThirdPersonCameraTests {
             SIMD3(-60, 400, 400), SIMD3(-60, -400, 400)
         )
         _ = camera.resolve(
-            feetPosition: .zero, yaw: 0, pitch: 0,
+            pivot: Self.pivot, yaw: 0, pitch: 0,
             collisionQuery: DynamicBodyScene.candidateQuery([wall])
         )
         camera.reset()

@@ -297,6 +297,23 @@ struct MeshLibraryTests {
 }
 
 extension MeshLibraryTests {
+    @Test(.enabled(if: Self.hasDevice)) func aSkeletonGivesTheRestHeightOfItsNodes() throws {
+        let device = try #require(Self.device)
+        try writeLooseFile("meshes/actors/skeleton.nif", NIFFixture.file(
+            blocks: [
+                .init("NiNode", NIFFixture.niNode(children: [1])),
+                .init("NiNode", NIFFixture.niNode(prefix: NIFFixture.avObjectPrefix(
+                    nameIndex: 0, translation: SIMD3(0, 0, 132.04)
+                )))
+            ],
+            strings: ["Camera3rd [Cam3]"]
+        ))
+        let library = try library(device: device)
+        let skeleton = try library.loadActorSkeleton(path: "actors\\skeleton.nif").get()
+        #expect(library.nodeHeight("Camera3rd [Cam3]", of: skeleton) == 132.04)
+        #expect(library.nodeHeight("Head", of: skeleton) == nil)
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func aSkeletonKeepsTheHalfSizeOfItsBound() throws {
         let device = try #require(Self.device)
         try writeLooseFile("meshes/actors/skeleton.nif", NIFFixture.file(blocks: [

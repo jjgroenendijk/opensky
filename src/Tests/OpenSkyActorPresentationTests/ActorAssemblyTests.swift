@@ -16,6 +16,7 @@ import Testing
 private struct FakeActorAssets: ActorAssetProvider {
     let failures: [String: ActorAssetFailure]
     let halfExtents: SIMD3<Float>?
+    var orbitHeight: Float?
 
     init(failures: [String: ActorAssetFailure] = [:], halfExtents: SIMD3<Float>? = nil) {
         self.failures = failures
@@ -24,6 +25,10 @@ private struct FakeActorAssets: ActorAssetProvider {
 
     func boundHalfExtents(of _: String) -> SIMD3<Float>? {
         halfExtents
+    }
+
+    func nodeHeight(_ name: String, of _: String) -> Float? {
+        name == "Camera3rd [Cam3]" ? orbitHeight : nil
     }
 
     func loadActorSkeleton(path: String) -> Result<String, ActorAssetFailure> {
@@ -64,6 +69,18 @@ struct ActorAssemblyTests {
         }
         #expect(size(FakeActorAssets(halfExtents: SIMD3(22, 14, 64))) == SIMD3(44, 28, 128))
         #expect(size(FakeActorAssets()) == SIMD3(20, 10, 90))
+    }
+
+    /// The werewolf's Havok rig has no camera bone, so the skeleton file gives the height.
+    @Test func theAssemblyKeepsTheHeightOfTheOrbitNode() throws {
+        let visual = try makeResolver().resolve(appearance: appearance(female: false))
+        let placed = try placedActor()
+        var assets = FakeActorAssets()
+        let without = ActorAssembler(provider: assets).assemble(placed: placed, visual: visual)
+        #expect(without.orbitNodeHeight == nil)
+        assets.orbitHeight = 132.04
+        let with = ActorAssembler(provider: assets).assemble(placed: placed, visual: visual)
+        #expect(with.orbitNodeHeight == 132.04)
     }
 
     @Test func keepsGenderAndInheritedAppearanceSelection() throws {
