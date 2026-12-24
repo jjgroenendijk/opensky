@@ -23,7 +23,7 @@ install with a field census.
 | --- | --- | --- |
 | `OBND` | 12 bytes | Bounds |
 | `FULL` | lstring | Name. The game keeps it; no reader is known |
-| `MODL` | model group | The blast mesh |
+| `MODL` | model group | The blast mesh. Without it only the placed object is made |
 | `EITM` | FormID | `ENCH` or `SPEL` applied to what the blast hits |
 | `MNAM` | FormID | `IMAD` |
 | `DATA` | 40 to 52 bytes | See below |
