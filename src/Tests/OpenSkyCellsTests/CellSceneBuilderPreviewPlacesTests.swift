@@ -101,6 +101,26 @@ struct CellSceneBuilderPreviewPlacesTests: CellSceneBuilderFixture {
         #expect(subject.pointLights.first?.radius == 256)
     }
 
+    /// `XEMI` gives a mesh its glow and no light, and does not replace the light of a lamp.
+    @Test(.enabled(if: Self.hasDevice)) func anEmittanceLightMakesNoPointLight() throws {
+        func placed(base: UInt32) throws -> PlacedReference {
+            var name = Data()
+            name.appendUInt32(base)
+            var emittance = Data()
+            emittance.appendUInt32(0x701)
+            return try PlacedReference(record: ESMFixture.parseRecord(ESMFixture.record(
+                "REFR", formID: 0x210, data: ESMFixture.field("NAME", name)
+                    + ESMFixture.field("DATA", Data(count: 24))
+                    + ESMFixture.field("XEMI", emittance)
+            )))
+        }
+        let lights = try makeBuilder().interiorLighting.resolvePointLights([
+            placed(base: 0x100), placed(base: 0x700)
+        ])
+        #expect(lights.map(\.radius) == [256])
+        #expect(lights.first?.emittanceRegion == nil)
+    }
+
     /// A negative light takes its colour away, and a radius of 0 becomes 0.1. A light that is
     /// off by default makes no light.
     @Test(.enabled(if: Self.hasDevice)) func aPlacedLightFollowsItsKind() throws {

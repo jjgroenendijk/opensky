@@ -1,4 +1,4 @@
-// Interior lighting: CELL XCLL over LTMP -> LGTM. LIGH/XEMI placements become point
+// Interior lighting: CELL XCLL over LTMP -> LGTM. Placed LIGH records become point
 // lights in every cell; exterior scenes keep sun and sky lighting besides them.
 
 import OpenSkyFormatsCore
@@ -150,9 +150,9 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
     ) -> [RenderPointLight] {
         let lights = lightIndexBuildingIfNeeded()
         return references.compactMap { reference -> RenderPointLight? in
-            let base = lights[reference.base.rawValue]
-            let emitted = reference.emittance.flatMap { lights[$0.rawValue] }
-            guard let light = emitted ?? base, light.shinesWhenPlaced else { return nil }
+            guard
+                let light = lights[reference.base.rawValue], light.shinesWhenPlaced
+            else { return nil }
             // `XRDS` adds to the record's radius (docs/skyrim/formats/lighting.md).
             let radius = Float(light.radius) + (reference.lightRadius ?? 0)
             guard radius.isFinite else { return nil }
@@ -179,7 +179,7 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             )
             point.lightsLandscape = !reference.lightSkipsLandscape
             point.neverFades = reference.isFullLOD
-            if emitted == nil, let region = reference.emittance, !region.isNull {
+            if let region = reference.emittance, !region.isNull, lights[region.rawValue] == nil {
                 point.emittanceRegion = region.rawValue
             }
             return point
