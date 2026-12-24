@@ -145,10 +145,17 @@ struct MenuRecordReadsTests {
         let message = Fixture.recordBytes("MESG", formID: 0x50, fields: [
             ("DESC", Fixture.zstring("Hello")), ("QNAM", Fixture.u32(0x51))
         ])
+        let art = Fixture.recordBytes("STAT", formID: 0x52, fields: [
+            ("MODL", Fixture.zstring("Magic\\Fire.nif"))
+        ])
         records.presentationRecords = try PresentationRecordStore(
-            plugins: [("base.esm", Fixture.plugin(records: [owner, message]))]
+            plugins: [("base.esm", Fixture.plugin(records: [owner, message, art]))]
         )
         host.menuRecords = records
+        let model = MenuScreensWorldAdapter(game: host).modelPath(
+            ofDisplayObject: ResolvedFormID(plugin: "base.esm", objectID: 0x52)
+        )
+        #expect(model == "Magic\\Fire.nif")
         host.fakeRuntimeState.conditionContextResult = ConditionContext()
         let messages = MessageWorldAdapter(game: host, now: { Date() })
         let built = messages.buildMessage(.plugin(name: "base.esm", objectID: 0x50), arguments: [])
@@ -160,6 +167,7 @@ struct MenuRecordReadsTests {
         let plugin = Fixture.tes4() + Fixture.topGroup("MISC", contents: Fixture.record(
             "MISC", formID: item.rawValue, data: Fixture.field("EDID", Fixture.zstring("Cup"))
                 + Fixture.field("FULL", Fixture.zstring("Cup"))
+                + Fixture.field("MODL", Fixture.zstring("Clutter\\Cup.nif"))
                 + Fixture.field("DATA", InventoryFixture.valueWeightData(value: 1, weight: 1))
         ))
         let inventory = FakeInventoryRuntimePort()
@@ -173,6 +181,9 @@ struct MenuRecordReadsTests {
         #expect(menus().name(of: item) == "Cup")
         host.fakeMapWorld.textValueKindResult = nil
         #expect(menus().name(of: FormID(0x41)) == nil)
+        let screens = MenuScreensWorldAdapter(game: host)
+        #expect(screens.previewModel(ofItem: item) == ItemPreviewModel(path: "Clutter\\Cup.nif"))
+        #expect(screens.previewModel(ofItem: FormID(0x41)) == nil)
         host.menuRecords = records
         #expect(menus().storedNPC(of: Self.actor, base: item) == item)
     }

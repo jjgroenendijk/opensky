@@ -23,7 +23,7 @@ public class MenuScreen<Event> {
     /// The movie reads the arrow keys itself, as a slider or a list does.
     let movieReadsKeys: Bool
     let menuMode: MenuModeController
-    private weak var screenWorld: (any MenuScreenWorld)?
+    private(set) weak var screenWorld: (any MenuScreenWorld)?
     let movie: MenuMovieDriver<Event>
 
     init(

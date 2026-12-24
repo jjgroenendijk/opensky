@@ -137,6 +137,15 @@ nonisolated public enum MagicCastingRecord: Sendable {
         }
     }
 
+    /// MDOB: the static that the magic menu shows, raw and relative to the authoring plugin.
+    public var menuDisplayObject: FormID? {
+        switch self {
+        case let .spell(spell): spell.header.menuDisplayObject
+        case let .scroll(scroll): scroll.header.menuDisplayObject
+        case .staff: nil
+        }
+    }
+
     public var effects: [MagicItemEffect] {
         switch self {
         case let .spell(spell): spell.effects

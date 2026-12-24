@@ -145,13 +145,17 @@ The renderer draws the model where it draws the [3D book](books.md): over the fi
 the menu movie, in a thin slice of depth near the camera, with the interface camera, the item light,
 and the world's ambient colours. A model that fails to load draws nothing.
 
+The container, barter, gift, magic, and crafting menus use the same code, with the place, the light,
+and the controls that the game gives each of them. In the magic menu, and for an effect of the
+enchanter, the model is drawn before the menu movie, so the movie covers it.
+
 C, or a press of the right stick, zooms. The menu then calls the movie's `ToggleMenuFade`, and no
 key reaches the menu until the movie's `bFadedIn` is true again, but Cancel zooms out. The wheel
 goes to the movie, which scrolls the list under the cursor, or answers with `ZoomItemModel`
 when the cursor is over the item.
 
-`openskycli game input press itemZoom` zooms, and `game state menu` shows `itemPreview`: the
-`model` on screen and its `zoom`, 0 to 1.
+`openskycli game input press itemZoom` zooms, and `game state menu` shows `itemPreview` for each of
+these menus: the `model` on screen and its `zoom`, 0 to 1.
 
 ## Gift menu
 

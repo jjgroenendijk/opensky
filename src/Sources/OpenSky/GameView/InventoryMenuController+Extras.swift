@@ -9,6 +9,7 @@ import OpenSkyGameData
 import OpenSkyInventory
 import OpenSkyInventoryInterface
 import OpenSkyMagic
+import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyRendering
@@ -124,7 +125,7 @@ extension InventoryMenuController {
 extension InventoryMenuController {
     func lookStick(_ stick: SIMD2<Float>) {
         guard isOpen else { return }
-        itemPreview.preview.tilt(stick: stick)
+        itemPreview.lookStick(stick)
     }
 
     /// Each frame while the menu is open: steps the movie, so its slides and fades
@@ -133,73 +134,21 @@ extension InventoryMenuController {
         guard isOpen else { return }
         movie.advance(now: now)
         guard previewEnabled, let renderer = game.renderer else { return }
-        // A live movie decides through `UpdateItem3D`; without one the row shows.
-        let shown = movie.loadedRenderer == nil || movieShowsItem3D
-        let path = InventoryPreviewReads.modelPath(of: model.selectedEntry, game: game)
-        itemPreview.preview.show(
-            shown ? path : nil, isLight: model.selectedEntry?.family == .light
+        itemPreview.tick(
+            now: now,
+            model: ItemPreviewReads.model(of: model.selectedEntry?.item, in: game.inventory),
+            movie: movie, renderer: renderer, reportsTurns: true
         )
-        itemPreview.preview.tick(
-            now: now, lookSetting: settings.value(.lookSensitivity),
-            invertsTilt: settings.bool(.invertLook)
-        )
-        let turns = itemPreview.preview.takeTurns()
-        if turns > 0 {
-            movie.publish { InventoryMenuMovieBridge.itemRotated(turns: turns, runtime: $0) }
-        }
-        itemPreview.draw(on: renderer)
     }
-
-    // MARK: - Zoom
 
     func switchZoom() {
-        zoom { $0.switchZoom() }
-    }
-
-    /// An accepted zoom also switches the movie's fade.
-    func zoom(_ change: (inout InventoryItemPreview) -> Bool) {
-        guard isOpen, itemPreview.isShown, change(&itemPreview.preview) else { return }
-        movie.publish { InventoryMenuMovieBridge.toggleFade(runtime: $0) }
-    }
-
-    /// True for a key the menu does not get: while the zoom moves and while the menu is
-    /// faded out. Fully zoomed in, Cancel zooms out.
-    func zoomTakes(_ event: MenuInputEvent) -> Bool {
-        if itemPreview.preview.isZooming {
-            return true
-        }
-        if itemPreview.preview.isZoomedIn {
-            if event == .button(.cancel) {
-                switchZoom()
-            }
-            return true
-        }
-        guard let runtime = movie.loadedRenderer?.swfRuntime else { return false }
-        return !InventoryMenuMovieBridge.isFadedIn(runtime: runtime)
+        guard isOpen else { return }
+        itemPreview.switchZoom(movie: movie)
     }
 
     /// The wheel goes to the movie, which scrolls a list or asks for a zoom step.
     func scroll(steps: Float) {
-        guard isOpen, !itemPreview.preview.isZooming else { return }
-        wheelRest += steps
-        let whole = wheelRest.rounded(.towardZero)
-        guard whole != 0 else { return }
-        wheelRest -= whole
-        movie.publish { InventoryMenuMovieBridge.turnWheel(steps: Int(whole), runtime: $0) }
+        guard isOpen, itemPreview.turnWheel(steps: steps, movie: movie) else { return }
         adoptMovieSelection()
-    }
-}
-
-/// The world reads behind the inventory menu's item preview.
-@MainActor
-enum InventoryPreviewReads {
-    /// A book shows its inventory art, and a weapon its first-person model.
-    /// See docs/skyrim/ui/item-preview.md#which-model.
-    static func modelPath(of entry: InventoryMenuEntry?, game: any InventoryMenuHost) -> String? {
-        guard let item = entry?.item, let runtime = game.inventory.runtime else { return nil }
-        let items = runtime.inventory.baselines.items
-        return items.bookModels[item.rawValue]
-            ?? game.inventory.equipment?.catalog.item(item)?.playerModelPath
-            ?? items.definition(item)?.modelPath
     }
 }

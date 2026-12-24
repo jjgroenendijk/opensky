@@ -169,7 +169,7 @@ final class GameSessionScope {
     }
 
     lazy var inventoryMenu = InventoryMenuController(
-        game: ports, settings: playerSettings.store,
+        game: ports, itemPreview: factories.makeItemPreview(.items),
         itemDetails: InventoryMenuItemDetails(game: ports, messages: ports.messages)
     )
     /// The quest the journal readout names and the quest changes it runs.
@@ -198,11 +198,7 @@ final class GameSessionScope {
     lazy var storyManager = factories.makeStoryManager()
     lazy var dialogueMenu = DialogueMenuController(game: ports)
     lazy var dialogueCamera = DialogueCameraController(game: ports)
-    lazy var containerMenu = ContainerMenuController(
-        game: ports, playerName: { [unowned self] in menuWorld.playerNameAndRace.name },
-        shownGearStats: { [unowned self] in combat.shownGearStats },
-        marksTheft: { [unowned self] in crime.marksTheft(of: $0, value: $1, in: $2) }
-    )
+    lazy var containerMenu = factories.makeContainerMenu()
     lazy var lockpickingMenu = LockpickingMenuController(game: ports)
     /// Notifications, help messages, and message boxes for scripts and agent control.
     lazy var messages = MessageCoordinator(

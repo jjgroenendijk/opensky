@@ -13,6 +13,7 @@ import OpenSkyWorldInterface
 /// The menus the bound keys open outside any menu.
 @MainActor
 protocol MenuHotkeyHost: AnyObject, SendableMetatype {
+    var containerMenu: any ContainerMenuPort { get }
     var followerCommands: any FollowerCommandPort { get }
     var inventory: any InventoryPort { get }
     var inventoryMenu: any InventoryMenuPort { get }
@@ -109,7 +110,10 @@ struct MenuHotkeys {
         case .placeMarker: map.placePlayerMarker()
         case .localMap: map.toggleMode()
         case .mapPlayerPosition: map.recentre()
-        case .itemZoom: game.inventoryMenu.switchZoom()
+        case .itemZoom:
+            game.inventoryMenu.switchZoom()
+            game.containerMenu.switchZoom()
+            game.menuScreens.switchItemZoom()
         case .mapJournal:
             guard map.mode != nil else { return }
             map.close()

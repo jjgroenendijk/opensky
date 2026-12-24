@@ -1,5 +1,5 @@
 import Foundation
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 
 /// One known spell as the magic menu lists it.
@@ -13,6 +13,8 @@ nonisolated public struct MagicMenuSpell: Equatable, Sendable {
     public var hands: HandSlots = []
     /// A harmful effect on the player, which the movie draws in red.
     public var isNegative = false
+    /// `MDOB`: the static whose model the menu shows for the spell or shout.
+    public var displayObject: ResolvedFormID?
 
     public init(
         name: String,

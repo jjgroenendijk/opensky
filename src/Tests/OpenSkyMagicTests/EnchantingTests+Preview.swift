@@ -60,6 +60,14 @@ extension EnchantingTests {
         #expect(choices.allowedEnchantments == 1)
     }
 
+    /// See docs/skyrim/ui/item-preview.md#which-model.
+    @Test func aChoiceCarriesTheDisplayObjectOfItsCostliestEffect() throws {
+        let trial = try session(carrying: [Records.ironSword])
+        trial.knowing([Records.twoEffectBase])
+        let choice = try #require(trial.coordinator.enchanter.enchanterChoices.enchantments.first)
+        #expect(choice.displayObject?.objectID == Records.fireDisplayObject.rawValue)
+    }
+
     @Test func aUseThatCostsMoreThanTheChargeIsNotAffordable() {
         var input = EnchantingInput(
             skill: 0, soul: .petty, bases: [EnchantingBase(cost: 100)]

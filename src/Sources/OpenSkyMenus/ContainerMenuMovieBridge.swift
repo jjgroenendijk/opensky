@@ -21,6 +21,12 @@ nonisolated public enum ContainerMenuAction: Equatable, Sendable {
     case equipSelected
     /// `QuantitySliderOpen`: an item card sub-menu opened or closed.
     case subMenu(open: Bool)
+    /// `UpdateItem3D`: show the selected row's 3D item, or hide it.
+    case item3D(visible: Bool)
+    /// `StartMouseRotation` and `StopMouseRotation`: the button went down on the item, or up.
+    case itemHeld(Bool)
+    /// `ZoomItemModel`: one step of the wheel over the item, 1 or -1.
+    case zoomStep(Int)
     case close
 }
 
@@ -88,7 +94,10 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
     /// `TakeAllItems` and `EquipItem` are in `containermenu.swf`'s pool and not
     /// in `bartermenu.swf`'s; `ItemSelect` and `CloseMenu` are in both.
     public static func actionHostFunctions(for mode: ContainerMenuModel.Mode) -> [String] {
-        let shared = ["CloseMenu", "ItemSelect", "QuantitySliderOpen"]
+        let shared = [
+            "CloseMenu", "ItemSelect", "QuantitySliderOpen", "UpdateItem3D",
+            "StartMouseRotation", "StopMouseRotation", "ZoomItemModel"
+        ]
         guard mode == .container else { return shared }
         return shared + ["ItemTransfer", "TakeAllItems", "EquipItem"]
     }

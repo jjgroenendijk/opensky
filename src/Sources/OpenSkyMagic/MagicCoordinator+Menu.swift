@@ -170,6 +170,7 @@ extension MagicCoordinator.MagicMenu {
                     card: owner.card(of: spell, caster: caster, texts: texts)
                 )
                 row.hands = book.hands(of: spell.key)
+                row.displayObject = spell.menuDisplayObject
                 return row
             }
         }

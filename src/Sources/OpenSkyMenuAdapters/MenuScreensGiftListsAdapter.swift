@@ -34,16 +34,10 @@ extension MenuScreensGiftListsAdapter {
     var magicMenuCategories: [ItemListCategory] {
         let menu = game.magic.magicMenu
         let spells = menu.magicMenuSpells.enumerated().map { index, spell in
-            (category: spell.category, row: ItemListRow(
-                tag: UInt32(index), name: spell.name, isEquipped: spell.isReadied,
-                hands: spell.hands, spellCard: spell.card
-            ))
+            (category: spell.category, row: Self.row(of: spell, tag: index))
         }
         let shouts = menu.magicMenuShouts.enumerated().map { index, shout in
-            (category: shout.category, row: ItemListRow(
-                tag: UInt32(Self.shoutTagBase + index), name: shout.name,
-                isEquipped: shout.isReadied, spellCard: shout.card
-            ))
+            (category: shout.category, row: Self.row(of: shout, tag: Self.shoutTagBase + index))
         }
         let order = menu.magicMenuCategoryOrder
         let tabs = order.compactMap { title -> ItemListCategory? in
@@ -61,6 +55,19 @@ extension MenuScreensGiftListsAdapter {
             : [ItemListCategory(label: menu.magicMenuActiveEffectsTitle, rows: effects)]
         let all = ItemListCategory(label: "All", rows: (spells + shouts).map(\.row))
         return [all] + tabs + effectsTab
+    }
+
+    private static func row(of spell: MagicMenuSpell, tag: Int) -> ItemListRow {
+        var row = ItemListRow(
+            tag: UInt32(tag), name: spell.name, isEquipped: spell.isReadied,
+            hands: spell.hands, spellCard: spell.card
+        )
+        row.displayObject = spell.displayObject
+        return row
+    }
+
+    public func modelPath(ofDisplayObject object: ResolvedFormID) -> String? {
+        game.menuRecords?.presentationRecords?.model(ofStatic: object)
     }
 
     /// Shout rows carry tags from here on, past any spell or effect row.

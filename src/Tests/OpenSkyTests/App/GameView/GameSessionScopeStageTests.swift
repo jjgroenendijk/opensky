@@ -71,11 +71,11 @@ struct GameSessionScopeStageTests {
         menu.open()
         let clock = ContinuousClock()
         let deadline = clock.now + .seconds(20)
-        while !menu.itemPreview.isShown, clock.now < deadline {
-            menu.itemPreview.preview.show("a.nif")
-            menu.itemPreview.draw(on: renderer)
+        while !menu.itemPreview.presenter.isShown, clock.now < deadline {
+            menu.itemPreview.presenter.preview.show("a.nif")
+            menu.itemPreview.presenter.draw(on: renderer)
         }
-        #expect(menu.itemPreview.isShown)
+        #expect(menu.itemPreview.presenter.isShown)
 
         let monitor = scope.menuRouter.monitor
         monitor.isEnabled = { true }
@@ -86,16 +86,23 @@ struct GameSessionScopeStageTests {
             monitor.poll(now: now, renderer: renderer, menuMode: scope.menuMode)
             for _ in 0 ... 10 {
                 now += 0.1
-                menu.itemPreview.preview.tick(now: now, lookSetting: 0.5, invertsTilt: false)
+                menu.itemPreview.presenter.preview.tick(
+                    now: now,
+                    lookSetting: 0.5,
+                    invertsTilt: false
+                )
             }
         }
         press(.rightThumb)
-        #expect(menu.itemPreview.preview.isZoomedIn)
+        #expect(menu.itemPreview.presenter.preview.isZoomedIn)
         press(.rightThumb)
-        #expect(menu.itemPreview.preview.zoom == 0)
+        #expect(menu.itemPreview.presenter.preview.zoom == 0)
         press(.rightThumb)
         press(.b)
-        #expect(menu.itemPreview.preview.zoom == 0 && menu.isOpen, "Cancel zooms out first")
+        #expect(
+            menu.itemPreview.presenter.preview.zoom == 0 && menu.isOpen,
+            "Cancel zooms out first"
+        )
         withExtendedLifetime(session) {}
     }
 }

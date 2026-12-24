@@ -28,7 +28,7 @@ extension MagicCoordinator.MagicMenu {
         let texts = coordinator.texts.magic
         let equipped = coordinator.world.shoutKnowledge.equipped
         return menuShouts.map {
-            MagicMenuSpell(
+            var row = MagicMenuSpell(
                 name: $0.shout.displayName,
                 isReadied: $0.key == equipped, category: texts.menuCategory(
                     of: .voice,
@@ -36,6 +36,8 @@ extension MagicCoordinator.MagicMenu {
                 ),
                 card: shoutCard(of: $0.shout)
             )
+            row.displayObject = $0.shout.menuDisplayObject
+            return row
         }
     }
 

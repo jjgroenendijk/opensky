@@ -73,11 +73,9 @@ struct MenuAdapterPartsTests {
         let card = MagicMenuSpellCard(kind: .activeEffect(secondsLeft: 5), effects: "Burns")
         let menu = host.fakeMagic.magicMenu
         menu.magicMenuCategoryOrder = ["DESTRUCTION", "SHOUTS"]
-        menu.magicMenuSpells = [MagicMenuSpell(
-            name: "Flames",
-            isReadied: true,
-            category: "DESTRUCTION"
-        )]
+        var flames = MagicMenuSpell(name: "Flames", isReadied: true, category: "DESTRUCTION")
+        flames.displayObject = ResolvedFormID(plugin: "Skyrim.esm", objectID: 0x50)
+        menu.magicMenuSpells = [flames]
         menu.magicMenuShouts = [MagicMenuSpell(
             name: "Force", isReadied: false, category: "SHOUTS",
             card: MagicMenuSpellCard(kind: .shout(words: []), effects: "Push")
@@ -88,6 +86,7 @@ struct MenuAdapterPartsTests {
         menu.magicMenuActiveEffectsTitle = "ACTIVE EFFECTS"
         let tabs = MenuScreensGiftListsAdapter(game: host).magicMenuCategories
         #expect(tabs.map(\.label) == ["All", "DESTRUCTION", "SHOUTS", "ACTIVE EFFECTS"])
+        #expect(tabs[1].rows.first?.displayObject == flames.displayObject)
         #expect(tabs[2].rows.first?.spellCard?.effects == "Push")
         let effect = tabs[3].rows.first
         #expect(effect?.spellCard == card)

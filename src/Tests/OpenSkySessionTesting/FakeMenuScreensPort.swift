@@ -14,6 +14,8 @@ nonisolated public final class FakeMenuScreensPort: MenuScreensPort {
     public var training: any TrainingMenuPort = FakeTrainingMenuPort()
     public var tween: any TweenMenuPort = FakeTweenMenuPort()
     public var crafting: any CraftingMenuPort = FakeCraftingMenuPort()
+    public var switchItemZoomCallCount = 0
+    public var itemPreview: InventoryMenuControlSnapshot.Preview?
     public var keyRoutes: [MenuIdentifier: (MenuInputEvent) -> Void] = [:]
 
     public init() {}
@@ -22,5 +24,9 @@ nonisolated public final class FakeMenuScreensPort: MenuScreensPort {
 nonisolated extension FakeMenuScreensPort {
     public func tick(now: Double) {
         tickCalls.append(now)
+    }
+
+    public func switchItemZoom() {
+        switchItemZoomCallCount += 1
     }
 }

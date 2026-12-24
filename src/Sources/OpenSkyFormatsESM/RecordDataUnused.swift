@@ -262,13 +262,11 @@ nonisolated public enum RecordDataUnused: Sendable {
             "BodyPartNodeData.severableDebrisScale",
             "BodyPartNodeData.severableDecalCount",
             "BodyPartNodeData.trackingMaxAngle",
-            "MagicEffect.menuDisplayObject",
             "ModelBaseDetails.TreeData.leafFlexibility",
             "ModelBaseDetails.TreeData.trunkAmplitude",
             "ModelBaseDetails.TreeData.trunkFlexibility",
             "PlacedReferenceDetails.navmeshDoor",
             "MagicEffectData.spellmakingArea",
-            "MagicItemHeader.menuDisplayObject",
             "PlacedReferenceDetails.LightData.endDistanceCap",
             "TopicInfo.favorLevel"
         ],

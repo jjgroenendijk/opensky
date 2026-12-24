@@ -54,6 +54,8 @@ nonisolated public struct EnchanterBase: Equatable, Sendable {
     public let name: String
     /// The record's own effect text, as HTML.
     public var effects = ""
+    /// The menu display object of the costliest effect.
+    public var displayObject: ResolvedFormID?
 
     public init(key: ReferenceKey, name: String) {
         self.key = key

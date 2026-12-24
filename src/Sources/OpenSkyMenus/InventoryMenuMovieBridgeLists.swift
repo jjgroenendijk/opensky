@@ -137,7 +137,7 @@ nonisolated extension InventoryMenuMovieBridge {
         }
     }
 
-    private static func wheelStep(_ arguments: [AS2Value]) -> Int {
+    static func wheelStep(_ arguments: [AS2Value]) -> Int {
         guard case let .number(delta)? = arguments.first, delta.isFinite else { return 0 }
         return delta > 0 ? 1 : delta < 0 ? -1 : 0
     }

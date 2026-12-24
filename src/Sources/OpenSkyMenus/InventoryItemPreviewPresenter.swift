@@ -8,13 +8,18 @@ public import OpenSkyRendering
 
 public final class InventoryItemPreviewPresenter {
     public var preview = InventoryItemPreview()
+    public internal(set) var style: ItemPreviewStyle
     private let files: () -> (any GameFileSource)?
     private let loadsAtOnce: Bool
     private var source: InventoryItemPreviewSource?
     private var shown: (rig: ItemModelRig, pose: BookModelPlacement.Pose)?
 
     /// `loadsAtOnce` loads a model inside the frame, for tests.
-    public init(files: @escaping () -> (any GameFileSource)?, loadsAtOnce: Bool = false) {
+    public init(
+        style: ItemPreviewStyle = .items, files: @escaping () -> (any GameFileSource)?,
+        loadsAtOnce: Bool = false
+    ) {
+        self.style = style
         self.files = files
         self.loadsAtOnce = loadsAtOnce
     }
@@ -47,9 +52,13 @@ public final class InventoryItemPreviewPresenter {
             return
         }
         let aspectRatio = renderer.drawableAspectRatio
-        let pose = ItemPreviewPlacement.pose(
-            of: rig.body, turn: preview.turn, zoom: preview.zoom, aspectRatio: aspectRatio
-        )
+        let pose = style.standsByOrigin
+            ? ItemPreviewPlacement.originPose(
+                of: rig.body, isMagicMenu: style == .magic, aspectRatio: aspectRatio
+            )
+            : ItemPreviewPlacement.pose(
+                of: rig.body, turn: preview.turn, zoom: preview.zoom, aspectRatio: aspectRatio
+            )
         rig.place(pose.matrix)
         if shown?.rig !== rig {
             do {
@@ -61,7 +70,8 @@ public final class InventoryItemPreviewPresenter {
         }
         shown = (rig, pose)
         renderer.bookModelCamera = BookModelPlacement.camera(aspectRatio: aspectRatio)
-        renderer.bookModelLights = ItemPreviewPlacement.lights
+        renderer.bookModelLights = style.lights
+        renderer.isBookModelUnderMenu = style.isUnderMenu
     }
 
     /// Takes the model off the screen. The 3D book may use the same place next.

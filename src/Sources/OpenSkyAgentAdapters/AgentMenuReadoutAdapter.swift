@@ -246,6 +246,20 @@ struct AgentMenuState {
         owner.screens
     }
 
+    /// The menus with a 3D item beside their list.
+    private static let itemMenus: Set<MenuIdentifier> = [
+        .inventoryMenu, .containerMenu, .barterMenu, .craftingMenu, MenuIdentifier("GiftMenu"),
+        MenuIdentifier("MagicMenu")
+    ]
+
+    private func itemPreview(of menu: MenuIdentifier) -> InventoryMenuControlSnapshot.Preview? {
+        switch menu {
+        case .inventoryMenu: game.inventoryMenu.snapshot.preview
+        case .containerMenu, .barterMenu: game.containerMenu.snapshot.preview
+        default: game.menuScreens.itemPreview
+        }
+    }
+
     var menuState: AgentJSON {
         var result: [String: AgentJSON] = [
             "open": .array(game.menuMode.stack.identifiers.map { .string($0.name) }),
@@ -273,8 +287,8 @@ struct AgentMenuState {
                 "skill": .init(crafting.skillBar)
             ]
         }
-        if game.menuMode.topMenu == .inventoryMenu {
-            result["itemPreview"] = game.inventoryMenu.snapshot.preview.map {
+        if let top = game.menuMode.topMenu, Self.itemMenus.contains(top) {
+            result["itemPreview"] = itemPreview(of: top).map {
                 ["model": .string($0.modelPath), "zoom": .init($0.zoom)]
             } ?? .null
         }

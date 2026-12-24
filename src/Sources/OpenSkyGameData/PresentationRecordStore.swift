@@ -69,8 +69,13 @@ nonisolated public struct PresentationRecordStore: Sendable {
 
     /// The model path a loading screen shows, or nil when its STAT is missing.
     public func model(of screen: ResolvedRecord<LoadScreen>) -> String? {
+        index.resolvedID(screen.record.model, fromPlugin: screen.sourcePlugin)
+            .flatMap(model(ofStatic:))
+    }
+
+    /// The model path of a STAT, or nil when it is missing.
+    public func model(ofStatic id: ResolvedFormID) -> String? {
         guard
-            let id = index.resolvedID(screen.record.model, fromPlugin: screen.sourcePlugin),
             case let .decoded(path, _) = index.decodeIndexed(id, using: {
                 try Self.modelPath(of: $0.record)
             })

@@ -36,6 +36,27 @@ struct SpellStoreTests {
     }
 
     @Test
+    func aSpellAndItsEffectNameTheirDisplayObjects() throws {
+        let display = MagicEffectFixture.words([0x30])
+        let effect = ESMFixture.record(
+            "MGEF", formID: 0x50, data: ESMFixture.field("MDOB", display)
+                + ESMFixture.field("DATA", MagicEffectFixture.data(baseCost: 1))
+        )
+        let spell = ESMFixture.record(
+            "SPEL", formID: 0x42, data: SpellStoreFixture.spellFields(
+                editorID: "TestFlames", name: "Flames", spit: SpellFixture.spit(baseCost: 1),
+                effects: [.init(0x50, magnitude: 1)]
+            ) + ESMFixture.field("MDOB", display)
+        )
+        let file = try ESMFixture.plugin(records: [effect, spell])
+        let store = SpellStore(plugins: [("Base.esm", file)])
+        let resolved = try #require(store.spell(editorID: "TestFlames"))
+        let art = ResolvedFormID(plugin: "Base.esm", objectID: 0x30)
+        #expect(resolved.menuDisplayObject == art)
+        #expect(resolved.effects.first?.effect?.menuDisplayObject == art)
+    }
+
+    @Test
     func manualCostFlagKeepsTheAuthoredValue() throws {
         let store = try SpellStoreFixture.store(spellFields: SpellStoreFixture.spellFields(
             editorID: "TestManual",

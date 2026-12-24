@@ -50,6 +50,19 @@ struct ItemCardSubMenuBridgeTests {
         #expect(holds == [.itemHeld(true), .itemHeld(false)])
     }
 
+    @Test func theContainerMoviesItemCallsAreTheInventorys() {
+        let calls: [(name: String, argument: AS2Value)] = [
+            ("UpdateItem3D", .boolean(false)), ("StartMouseRotation", .undefined),
+            ("StopMouseRotation", .undefined), ("ZoomItemModel", .number(1))
+        ]
+        let actions = calls.map {
+            ContainerMenuMovieBridge.action(named: $0.name, arguments: [$0.argument])
+        }
+        #expect(actions == [
+            .item3D(visible: false), .itemHeld(true), .itemHeld(false), .zoomStep(1)
+        ])
+    }
+
     @Test func containerAndBarterAnswersCarryTheAmountFirst() {
         #expect(
             ContainerMenuMovieBridge.action(

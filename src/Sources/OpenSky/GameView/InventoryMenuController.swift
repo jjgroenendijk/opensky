@@ -23,7 +23,6 @@ import OpenSkyWorld
 @MainActor
 protocol InventoryMenuHost: MenuInputConsumer, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
-    var worldData: WorldDataStores? { get }
     var mapWorld: any MapWorldPort { get }
     var magic: any MagicPort { get }
     var inventoryWorld: any InventoryWorldPort { get }
@@ -44,8 +43,6 @@ final class InventoryMenuController {
 
     unowned let game: any InventoryMenuHost
     let itemDetails: InventoryMenuItemDetails
-    /// Holds the look options, which also say how the mouse turns the item.
-    let settings: PlayerSettingsStore
     private(set) var isOpen = false
     var model = InventoryMenuModel.empty
     /// On by default, so play mode draws the menu. The HUD is suspended while
@@ -55,26 +52,19 @@ final class InventoryMenuController {
     let movie: MenuMovieSession
     /// The 3D item beside the list. Off leaves the world behind the menu bare.
     var previewEnabled = true
-    let itemPreview: InventoryItemPreviewPresenter
-    /// The part of a wheel step a trackpad has turned so far.
-    var wheelRest: Float = 0
+    let itemPreview: ItemPreviewControls
     /// The movie's own quantity slider is open, so keys go to the movie.
     var movieQuantityOpen = false
-    /// The movie's last `UpdateItem3D`: whether its item list shows the 3D item.
-    var movieShowsItem3D = false
     /// Set by a movie answer to `DropItem`, so a drop the movie ignored falls back.
     var movieAnsweredDrop = false
 
     init(
-        game: any InventoryMenuHost, settings: PlayerSettingsStore,
+        game: any InventoryMenuHost, itemPreview: ItemPreviewControls,
         itemDetails: InventoryMenuItemDetails
     ) {
         self.game = game
-        self.settings = settings
         self.itemDetails = itemDetails
-        itemPreview = InventoryItemPreviewPresenter { [unowned game] in
-            game.worldData?.scriptFileSystem
-        }
+        self.itemPreview = itemPreview
         movie = MenuMovieSession(
             movies: game.swfMovies, hud: game.hud, label: "inventory menu movie",
             logger: Self.logger
@@ -86,7 +76,9 @@ final class InventoryMenuController {
     func open() {
         guard !isOpen else { return }
         isOpen = true
-        itemPreview.preview = InventoryItemPreview()
+        itemPreview.menuOpened()
+        // The movie opens on its category list, which shows no item.
+        itemPreview.movieShowsItem = false
         refreshModel()
         game.menuMode.inputConsumer = game
         game.menuMode.present(Self.identifier)
@@ -100,10 +92,9 @@ final class InventoryMenuController {
         isOpen = false
         model.quantity = nil
         movieQuantityOpen = false
-        movieShowsItem3D = false
         game.menuMode.dismiss(Self.identifier)
         movie.stop()
-        itemPreview.hide(from: game.renderer)
+        itemPreview.menuClosed(renderer: game.renderer)
     }
 
     /// Re-reads the player's inventory. Every change calls this, so the row
@@ -178,12 +169,10 @@ final class InventoryMenuController {
     func route(_ event: MenuInputEvent) {
         guard isOpen else { return }
         if case let .pointer(right, down) = event {
-            itemPreview.preview.drag(
-                right: right, down: down, lookSetting: settings.value(.lookSensitivity)
-            )
+            itemPreview.drag(right: right, down: down)
             return
         }
-        guard !zoomTakes(event) else { return }
+        guard !itemPreview.zoomTakes(event, movie: movie) else { return }
         if movieQuantityOpen {
             routeMovieQuantity(event)
             return
@@ -209,7 +198,7 @@ final class InventoryMenuController {
 
     /// The cursor goes to the movie, whose rows select on hover and act on a press.
     func route(_ event: MenuPointerEvent) {
-        guard isOpen, !itemPreview.preview.isZooming else { return }
+        guard isOpen, !itemPreview.isZooming else { return }
         guard movie.isLoaded else {
             if event.phase == .pressed {
                 route(.button(.accept))
@@ -300,11 +289,11 @@ final class InventoryMenuController {
             movieAnsweredDrop = movieAnsweredDrop || open
             movieQuantityOpen = open
         case let .item3D(visible):
-            movieShowsItem3D = visible
+            itemPreview.movieShowsItem = visible
         case let .itemHeld(held):
-            itemPreview.preview.isHeld = held
+            itemPreview.presenter.preview.isHeld = held
         case let .zoomStep(step):
-            zoom { $0.zoom(wheelStep: step) }
+            itemPreview.zoom(wheelStep: step, movie: movie)
         case .showSoulGems:
             showSoulGems()
         case let .chooseCardListEntry(index):
@@ -319,7 +308,7 @@ final class InventoryMenuController {
             entryLines: model.entries.map(\.readoutLine),
             selectedIndex: model.selectedIndex
         )
-        snapshot.preview = itemPreview.readout
+        snapshot.preview = itemPreview.presenter.readout
         return snapshot
     }
 

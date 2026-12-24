@@ -42,6 +42,9 @@ final class FakeMenuScreenWorld: MenuScreenWorld, MenuInputConsumer {
     var craftingSkill: CraftingSkillBar?
     var itemCards: [FormID: InventoryItemCard] = [:]
 
+    var itemModels: [FormID: ItemPreviewModel] = [:]
+    var displayObjectModels: [ResolvedFormID: String] = [:]
+
     func craftingItemCard(_ item: FormID) -> InventoryItemCard? {
         itemCards[item]
     }
@@ -125,6 +128,14 @@ extension FakeMenuScreenWorld: MagicMenuWorld, GiftMenuWorld, CraftingMenuWorld,
 {
     var enchanter: any CraftingMenuEnchanter {
         self
+    }
+
+    func previewModel(ofItem item: FormID) -> ItemPreviewModel? {
+        itemModels[item]
+    }
+
+    func modelPath(ofDisplayObject object: ResolvedFormID) -> String? {
+        displayObjectModels[object]
     }
 
     var magicMenuCategories: [ItemListCategory] {

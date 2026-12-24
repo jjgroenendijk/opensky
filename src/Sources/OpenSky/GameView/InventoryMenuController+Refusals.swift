@@ -38,7 +38,7 @@ extension InventoryMenuController {
     func activateSelection() {
         let books = game.menuScreens.book
         if let entry = model.selectedEntry, books.isBook(entry.item) {
-            let start = itemPreview.glideStart
+            let start = itemPreview.presenter.glideStart
             close()
             books.open(item: entry.item, takeOffer: nil, copy: entry.copy, start: start)
             return

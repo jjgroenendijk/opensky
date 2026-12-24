@@ -2,6 +2,7 @@
 // gift menu's items. Categories hold rows; the engine owns the selection.
 
 import Foundation
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
@@ -24,6 +25,8 @@ nonisolated public struct ItemListRow: Equatable, Sendable {
     public var value: Int32 = 0
     /// The copy an item row stands for; nil when every copy is alike.
     public var copy: ItemCopy?
+    /// The menu display object of a spell or a shout, whose model the menu shows.
+    public var displayObject: ResolvedFormID?
 
     public init(
         tag: UInt32, name: String, count: Int32 = 1, isEquipped: Bool = false,

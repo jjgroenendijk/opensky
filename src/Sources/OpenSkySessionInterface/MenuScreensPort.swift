@@ -11,5 +11,9 @@ public protocol MenuScreensPort: AnyObject {
     var training: any TrainingMenuPort { get }
     var tween: any TweenMenuPort { get }
     var crafting: any CraftingMenuPort { get }
+    /// The `Item Zoom` input for the open list menu.
+    func switchItemZoom()
+    /// The 3D item of the open list menu; nil when none shows.
+    var itemPreview: InventoryMenuControlSnapshot.Preview? { get }
     var keyRoutes: [MenuIdentifier: (MenuInputEvent) -> Void] { get }
 }

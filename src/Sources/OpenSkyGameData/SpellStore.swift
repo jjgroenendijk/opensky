@@ -36,6 +36,8 @@ nonisolated public struct ResolvedSpell: Sendable {
     public internal(set) var localizedName: String?
     /// DESC from the plugin's DLSTRINGS table; nil when the record has none.
     public internal(set) var localizedDescription: String?
+    /// MDOB: the static whose model the magic menu shows.
+    public internal(set) var menuDisplayObject: ResolvedFormID?
 
     public var editorID: String? {
         record.editorID
@@ -142,6 +144,9 @@ nonisolated public struct SpellStore: Sendable {
                 spell.localizedName = names.text(decoded.name, plugin: sourcePlugin)
                 spell.localizedDescription = names.text(
                     decoded.description, plugin: sourcePlugin, kind: .dlstrings
+                )
+                spell.menuDisplayObject = index.resolvedID(
+                    decoded.menuDisplayObject, fromPlugin: sourcePlugin
                 )
                 return spell
             }
