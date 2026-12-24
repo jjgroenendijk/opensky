@@ -101,8 +101,8 @@ units or more apart. A rider picks its target within 135 units.
 The player also needs a clear line. OpenSky sends a thin ray from the top of the player's body to
 the top of the target's, against the static collision and the land.
 
-When the cone holds nobody, a cast along the swing can still hit an actor in front. The same cast
-finds destructible objects. It is a swept capsule. A swing is a blade segment moving along an arc,
+When the cone holds nobody, a cast along the swing can still hit an actor in front. It is a swept
+capsule. A swing is a blade segment moving along an arc,
 and a swept capsule is a safe outer shape for it. The arc is not rebuilt from the animation pose.
 A hit from one sampled frame of a 30 Hz clip lands wherever that frame was, and the contact frame
 is one mark, not a window. The volume uses the attacker's facing at the contact frame, which is
@@ -121,7 +121,8 @@ roughly where.
 
 ## Targets
 
-1. Only actors. The caller gives the target list, so a barrel is never in it.
+1. Only actors. The caller gives the target list, so a barrel is never in it. A swing that reaches
+   no actor, or only a ghost, [strikes a wall or an object](#walls-and-objects).
 2. Never the attacker. Matched by `ReferenceKey`, not distance. The swing starts inside the
    attacker's own capsule, so otherwise it would always be the nearest.
 3. The player hits the actor with the smallest angle from its heading, not the nearest. It may be
@@ -135,6 +136,14 @@ roughly where.
 7. At most one hit per swing per target. This is held by swing number, not time. A graph can fire
    two contact marks in one attack (the census shows `2_HitFrame` beside `HitFrame`), and it still
    lands once. The next swing can hit the same target again.
+
+## Walls and objects
+
+`SurfaceStrikes` moves the ball of a missed swing through the world, as the game does
+([rules](../../skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object)). The player and NPCs
+share it. It sends the struck object its `OnHit` event and asks for the impact with the
+`strikeSurface` command. The runtime that swung then deals the object its damage. The adapter leaves
+out the particle and the sounds that the frame time and the distance rule out.
 
 ## Stagger
 
