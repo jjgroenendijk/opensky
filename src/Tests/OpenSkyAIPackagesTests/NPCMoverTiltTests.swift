@@ -74,7 +74,8 @@ struct NPCMoverTiltTests {
         )
         mover.tiltHoldSeconds = GroundTilt.holdSeconds
         mover.updateTilt(frameTime: Self.settle, world: world)
-        #expect(mover.tilt.pitch < -0.15)
+        // The front and back probes stand 142.9 units apart.
+        #expect(abs(mover.tilt.pitch - atanf(-25 / 142.94)) < 1e-3)
     }
 
     /// A probe that finds nothing within 175 units uses the end of its ray.

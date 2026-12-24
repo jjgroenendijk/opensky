@@ -73,7 +73,7 @@ extension NPCMover {
         let speeds = movementSpeeds
         if let longBody, let world {
             return GroundTilt.target(
-                probes: probeHeights(longBody, world: world), span: 2 * longBody.endOffset,
+                probes: probeHeights(longBody, world: world), span: 2 * longBody.bodyHalfLength,
                 frontBack: speeds.tiltsFrontBack, leftRight: speeds.tiltsLeftRight
             )
         }
@@ -84,7 +84,7 @@ extension NPCMover {
         )
     }
 
-    /// The ground under the four probes at the end-sphere centres, ahead, behind, left, and
+    /// The ground under the four probes, half a body segment ahead, behind, left, and
     /// right, turned and tilted with the body. A step contact sets the nearer front or back
     /// probe and the nearer left or right one. Each other probe casts a ray from
     /// `probeRise × scale` above it, `probeDepth` down, that sees the world, loose bodies,
@@ -98,7 +98,7 @@ extension NPCMover {
         let collider = CapsuleWorldCollider(capsule: capsule)
         let rise = GroundTilt.probeRise * scale
         func height(_ axis: SIMD3<Float>) -> Float {
-            let probe = feet + axis * longBody.endOffset
+            let probe = feet + axis * longBody.bodyHalfLength
             let top = probe.z + rise
             let bottom = top - GroundTilt.probeDepth
             let spot = SIMD2(probe.x, probe.y)
