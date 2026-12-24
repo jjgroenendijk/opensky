@@ -56,12 +56,81 @@ struct DynamicConvexManifoldTests {
                 let cross = simd_cross(direction, other)
                 guard simd_length(cross) > 1e-3 else { continue }
                 let axis = simd_normalize(cross)
-                let high = hull.highest(along: axis, outlineOf: edge)
-                let low = hull.lowest(along: axis, outlineOf: edge)
+                let high = hull.farthest(along: axis, outlineOf: edge).height
+                let low = -hull.farthest(along: -axis, outlineOf: edge).height
                 #expect(abs(high - hull.highest(along: axis)) < 1e-3)
                 #expect(abs(low - hull.lowest(along: axis)) < 1e-3)
             }
         }
+    }
+
+    /// The manifold skips edge axes that cannot win, so it is checked against a search
+    /// that measures every axis over every point.
+    @Test
+    func turnedBoxesMeetOnTheAxisThatSeparatesMost() throws {
+        var random = SplitMix64(seed: 11)
+        var counts = (apart: 0, faces: 0, edges: 0)
+        for _ in 0 ..< 400 {
+            let first = try Self.turnedHull(at: .zero, using: &random)
+            let offset = SIMD3<Float>.random(in: -24 ... 24, using: &random)
+            let second = try Self.turnedHull(at: offset, using: &random)
+            let margin: Float = 0.5
+            let face = max(
+                Self.separation(along: first.planes.map(\.normal), from: first, to: second),
+                Self.separation(along: second.planes.map { -$0.normal }, from: first, to: second)
+            )
+            let crossed = first.edgeDirections.flatMap { edge in
+                second.edgeDirections.map { simd_cross(edge, $0) }
+            }
+            .filter { simd_length($0) > 1e-3 }.map { simd_normalize($0) }
+            .map { simd_dot($0, second.centre - first.centre) < 0 ? -$0 : $0 }
+            let edge = Self.separation(along: crossed, from: first, to: second)
+            let manifold = DynamicConvexManifold.manifold(
+                first: first, second: second, margin: margin
+            )
+            let winner = edge > face + DynamicConvexManifold.edgePreference ? edge : face
+            // Rounding decides a tie, so near ties are left out.
+            guard
+                abs(max(edge, face) - margin) > 0.01,
+                abs(edge - face - DynamicConvexManifold.edgePreference) > 0.01
+            else { continue }
+            if max(edge, face) > margin {
+                #expect(manifold == nil)
+                counts.apart += 1
+            } else if winner == edge {
+                let point = try #require(manifold?.points.first)
+                #expect(abs(point.separation - edge) < 0.01)
+                counts.edges += 1
+            } else {
+                #expect(manifold?.points.allSatisfy { $0.separation >= face - 0.01 } ?? true)
+                counts.faces += 1
+            }
+        }
+        #expect(counts.apart > 20 && counts.faces > 20 && counts.edges > 20)
+    }
+
+    private static func separation(
+        along axes: [SIMD3<Float>], from first: DynamicPosedHull, to second: DynamicPosedHull
+    ) -> Float {
+        axes.map { second.lowest(along: $0) - first.highest(along: $0) }
+            .max() ?? -.greatestFiniteMagnitude
+    }
+
+    private static func turnedHull(
+        at position: SIMD3<Float>, using random: inout SplitMix64
+    ) throws -> DynamicPosedHull {
+        let box = DynamicBodyScene.cube(key: .generated(1), center: .zero, half: 10)
+        let topology = try #require(box.definition.hullTopologies[0])
+        guard case let .hull(points, planes) = box.definition.volumes[0] else {
+            throw CancellationError()
+        }
+        let axis = SIMD3<Float>.random(in: -1 ... 1, using: &random) + SIMD3(0, 0, 1.01)
+        return DynamicPosedHull(
+            points: points, planes: planes, topology: topology, position: position,
+            orientation: simd_quatf(
+                angle: .random(in: 0 ... 3, using: &random), axis: simd_normalize(axis)
+            )
+        )
     }
 
     @Test

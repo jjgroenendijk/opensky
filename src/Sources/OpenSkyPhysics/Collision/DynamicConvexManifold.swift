@@ -36,20 +36,17 @@ nonisolated struct DynamicPosedHull {
         points.reduce(Float.greatestFiniteMagnitude) { min($0, simd_dot(direction, $1)) }
     }
 
-    /// `highest(along:)` for an axis square to edge direction `edge`.
-    func highest(along direction: SIMD3<Float>, outlineOf edge: Int) -> Float {
-        var best = -Float.greatestFiniteMagnitude
+    /// The farthest point along an axis square to edge direction `edge`.
+    func farthest(
+        along direction: SIMD3<Float>, outlineOf edge: Int
+    ) -> (point: SIMD3<Float>, height: Float) {
+        var best = (point: centre, height: -Float.greatestFiniteMagnitude)
         for index in topology.outlines[edge] {
-            best = max(best, simd_dot(direction, points[Int(index)]))
-        }
-        return best
-    }
-
-    /// `lowest(along:)` for an axis square to edge direction `edge`.
-    func lowest(along direction: SIMD3<Float>, outlineOf edge: Int) -> Float {
-        var best = Float.greatestFiniteMagnitude
-        for index in topology.outlines[edge] {
-            best = min(best, simd_dot(direction, points[Int(index)]))
+            let point = points[Int(index)]
+            let height = simd_dot(direction, point)
+            if height > best.height {
+                best = (point, height)
+            }
         }
         return best
     }
@@ -127,7 +124,9 @@ nonisolated enum DynamicConvexManifold {
         }
         guard
             let face = best,
-            let edge = bestEdgeAxis(first: first, second: second, margin: margin)
+            let edge = bestEdgeAxis(
+                first: first, second: second, margin: margin, above: face.1 + edgePreference
+            )
         else {
             return nil
         }
@@ -136,10 +135,14 @@ nonisolated enum DynamicConvexManifold {
 
     /// The edge pair whose cross product separates most. The axis points from `first`
     /// toward `second`. A separating pair returns nil through the caller's margin test.
+    /// An axis that separates by `floor` or less cannot win. Any one point of each hull
+    /// limits the separation from above, so two points rule most axes out.
     private static func bestEdgeAxis(
-        first: DynamicPosedHull, second: DynamicPosedHull, margin: Float
+        first: DynamicPosedHull, second: DynamicPosedHull, margin: Float, above floor: Float
     ) -> (Axis, Float)? {
         var best: (Axis, Float) = (.firstFace(0), -.greatestFiniteMagnitude)
+        var limit = min(floor, margin)
+        var gap = second.centre - first.centre
         let towardSecond = second.centre - first.centre
         for (firstIndex, firstEdge) in first.edgeDirections.enumerated() {
             for (secondIndex, secondEdge) in second.edgeDirections.enumerated() {
@@ -150,11 +153,15 @@ nonisolated enum DynamicConvexManifold {
                 if simd_dot(axis, towardSecond) < 0 {
                     axis = -axis
                 }
-                let separation = second.lowest(along: axis, outlineOf: secondIndex)
-                    - first.highest(along: axis, outlineOf: firstIndex)
+                guard simd_dot(axis, gap) > limit else { continue }
+                let top = first.farthest(along: axis, outlineOf: firstIndex)
+                let bottom = second.farthest(along: -axis, outlineOf: secondIndex)
+                gap = bottom.point - top.point
+                let separation = -bottom.height - top.height
                 guard separation <= margin else { return nil }
                 if separation > best.1 {
                     best = (.edges(axis, firstEdge, secondEdge), separation)
+                    limit = min(max(floor, separation), margin)
                 }
             }
         }
