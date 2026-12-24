@@ -76,4 +76,12 @@ nonisolated public struct MeleeImpactResolver: Sendable {
         else { return nil }
         return impacts[impactID.rawValue]
     }
+
+    /// The impact one IPDS names for `material` or its parents. A material without an entry
+    /// gives none (docs/skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object).
+    func namedImpact(dataSet dataSetID: FormID, material: FormID?) -> Impact? {
+        impactDataSets[dataSetID.rawValue]?
+            .entry(forFirstOf: materialParents.chain(from: material))
+            .flatMap { impacts[$0.rawValue] }
+    }
 }

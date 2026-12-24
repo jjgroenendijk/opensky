@@ -34,7 +34,7 @@ extension EffectsCoordinator {
         impactCount += 1
         lastImpact = (impact, decal)
         let normal = surfaceNormal(surface)
-        if impactModelsEnabled, let path = impact.modelPath {
+        if impactModelsEnabled, decal?.isAlone != true, let path = impact.modelPath {
             let axis = impact.modelAxis(normal: normal, travel: decal?.direction)
             visualEffects.attach(
                 VisualEffectSpec(name: path, artModel: path, membrane: nil),

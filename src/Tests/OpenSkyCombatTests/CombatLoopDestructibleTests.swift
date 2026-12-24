@@ -1,4 +1,5 @@
-// An NPC's swing damages a destructible object inside it, and misses one outside it.
+// An NPC's blow that reaches no actor strikes what is in front of its eyes.
+// Rules: docs/skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object.
 
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
@@ -14,21 +15,29 @@ struct CombatLoopDestructibleTests {
     private static let barrel = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x730)
 
     /// The opponent stands at +x and swings toward the player at the origin.
-    private static func fight(barrelAt feet: SIMD3<Float>) -> FakeCombatWorld {
+    private static func fight(_ setUp: (FakeCombatWorld) -> Void) -> FakeCombatWorld {
         let (runtime, world) = Fixture.session()
-        world.destructibles = [MeleeTarget(key: barrel, feet: feet)]
+        world.struckObject = barrel
+        setUp(world)
         Fixture.engage(runtime, world)
         Fixture.run(runtime, seconds: Fixture.cycleSeconds * 2)
         return world
     }
 
-    @Test func aSwingDamagesAnObjectBetweenTheFighters() {
-        let world = Self.fight(barrelAt: SIMD3(30, 0, 0))
-        #expect((world.objectDamage[Self.barrel] ?? 0) > 0)
+    @Test func aBlowThatReachesTheFoeStrikesNoObject() {
+        let world = Self.fight { _ in }
+        #expect(world.surfaceSwings.isEmpty)
+        #expect(world.objectDamage.isEmpty)
     }
 
-    @Test func aSwingMissesAnObjectBehindTheAttacker() {
-        let world = Self.fight(barrelAt: SIMD3(400, 0, 0))
-        #expect(world.objectDamage[Self.barrel] == nil)
+    @Test func aBlowAtAGhostAlsoStrikesTheObjectBehindIt() throws {
+        let world = Self.fight { $0.ghosts = [$0.player.key] }
+        #expect((world.objectDamage[Self.barrel] ?? 0) > 0)
+        let swing = try #require(world.surfaceSwings.first)
+        #expect(swing.attacker == Fixture.opponent)
+        #expect(swing.origin == Fixture.closeFeet + SIMD3(0, 0, PlayerCapsule.standard.eyeHeight))
+        #expect(swing.direction.z == 0)
+        #expect(abs(simd_length(swing.direction) - 1) < 0.0001)
+        #expect(!swing.isBash)
     }
 }

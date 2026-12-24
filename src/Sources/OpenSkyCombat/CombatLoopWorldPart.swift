@@ -325,10 +325,6 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
 }
 
 extension CombatLoopWorldPart {
-    func combatDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget] {
-        WorldReads(owner: self).combatDestructibles(within: radius, of: center)
-    }
-
     func damageCombatDestructible(_ object: ReferenceKey, amount: Float) {
         WorldReads(owner: self).damageCombatDestructible(object, amount: amount)
     }

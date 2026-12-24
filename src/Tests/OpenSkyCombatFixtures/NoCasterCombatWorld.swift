@@ -13,9 +13,9 @@ public import OpenSkyGameData
 @MainActor
 public protocol NoCasterCombatWorld: StillCombatWorld {}
 
-/// A `CombatLoopWorld` without movers or actor values.
+/// A `CombatLoopWorld` without movers, collision, or actor values.
 @MainActor
-public protocol StillCombatWorld: CombatLoopWorld {}
+public protocol StillCombatWorld: CombatLoopWorld, NoSurfaceWorld {}
 
 extension StillCombatWorld {
     public func combatSweeps(_: CombatBlow) -> Bool {

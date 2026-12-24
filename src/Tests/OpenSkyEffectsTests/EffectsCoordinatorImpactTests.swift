@@ -55,6 +55,20 @@ struct EffectsCoordinatorImpactTests {
         return try Impact(record: record)
     }
 
+    @Test func aLoneDecalShowsNoModel() throws {
+        let effects = EffectsCoordinator(world: FeetWorld())
+        var decal = Self.decal
+        for isAlone in [true, false] {
+            decal.isAlone = isAlone
+            try effects.showImpact(
+                Self.impact(model: "Impacts\\Spark.nif"), decal: decal, at: .zero,
+                on: .surface(normal: SIMD3(1, 0, 0))
+            )
+            #expect(effects.visualEffects.instances.isEmpty == isAlone)
+            #expect(effects.decalsChanged)
+        }
+    }
+
     @Test func aBlastOnAnActorGoesOffAtItsFeet() {
         let world = FeetWorld()
         world.detonateEffectExplosion(EffectExplosion(

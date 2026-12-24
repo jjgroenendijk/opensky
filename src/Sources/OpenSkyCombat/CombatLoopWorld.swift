@@ -10,7 +10,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
-public import OpenSkyPhysics
+import OpenSkyPhysics
 public import OpenSkyProgressionInterface
 import simd
 
@@ -38,7 +38,7 @@ nonisolated public struct CombatTransientCounts: Equatable, Sendable {
 
 /// Everything `CombatLoopRuntime` needs from the session around it.
 @MainActor
-public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
+public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceStriking {
     /// Where the player is standing and which way they face, this frame.
     var combatPlayer: MeleeAttacker { get }
 
@@ -365,8 +365,6 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// Looses an NPC's arrow. False when it has no arrow or nothing can fly.
     @discardableResult
     func fireCombatArrow(_ shot: CombatArrowShot) -> Bool
-    /// The resident destructible objects within `radius` of `center`, by their origin.
-    func combatDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget]
     /// Deals an NPC blow's damage to a destructible object.
     func damageCombatDestructible(_ object: ReferenceKey, amount: Float)
     /// What `key`'s combat strength is made of, or nil when the world cannot tell.
@@ -400,10 +398,6 @@ extension CombatLoopWorld {
     }
 
     public func turnCombatActor(_: ReferenceKey, toward _: SIMD3<Float>) {}
-
-    public func combatDestructibles(within _: Float, of _: SIMD3<Float>) -> [MeleeTarget] {
-        []
-    }
 
     public func combatFlies(_: ReferenceKey) -> Bool {
         false

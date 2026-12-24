@@ -98,7 +98,7 @@ extension CombatImpactEffectsAdapter {
         return keys.count { game.actorWorld.isInCombat($0) }
     }
 
-    private var slowFrame: SlowFrameRules {
+    var slowFrame: SlowFrameRules {
         SlowFrameRules(seconds: game.gameSession?.frameSeconds ?? 0)
     }
 
@@ -149,6 +149,20 @@ extension CombatImpactEffectsAdapter {
             raceFlags(of: target)?.contains(.noWeaponBlood) != true
         else { return }
         game.effects.bloodyWeapon(of: attacker)
+    }
+
+    /// The decal always comes. The particle is left out for the Unarmed weapon's set, and the
+    /// particle and the sounds on a slow frame. Returns whether the sounds play.
+    func showSurfaceStrike(_ strike: SurfaceStrikeImpact, at position: SIMD3<Float>) -> Bool {
+        let isSlow = slowFrame.seconds >= SlowFrameRules.slowSeconds
+        var decal = game.combatRecords?.footstepStore?.decal(of: strike.impact)
+        decal?.isAlone = isSlow || strike.usesUnarmedSet
+        if decal != nil || !(isSlow || strike.usesUnarmedSet) {
+            game.effects.showImpact(
+                strike.impact, decal: decal, at: position, on: .surface(normal: strike.normal)
+            )
+        }
+        return !isSlow
     }
 
     /// The decal of blood sprayed around a hit, on a world surface.

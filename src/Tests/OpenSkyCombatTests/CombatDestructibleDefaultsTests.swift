@@ -1,5 +1,5 @@
-// The combat world parts pass destructible objects through to the world, and a world
-// or a fake that knows none damages nothing.
+// The combat world parts pass an object's damage through to the world, and a world
+// or a fake that knows no objects damages nothing.
 
 @testable import OpenSkyCombat
 import OpenSkyCombatInterface
@@ -13,20 +13,14 @@ import Testing
 struct CombatDestructibleDefaultsTests {
     private static let barrel = ReferenceKey.generated(40)
 
-    private static func coordinator() -> CombatCoordinator {
-        CombatCoordinator(
+    @Test func aWorldWithoutObjectsTakesNoDamage() {
+        let coordinator = CombatCoordinator(
             world: FakeCoordinatorWorld(),
             data: CombatSessionData(combat: .synthetic, archery: .synthetic)
         )
-    }
-
-    @Test func theWorldPartsFindNoObjectsInAWorldWithoutThem() {
-        let coordinator = Self.coordinator()
-        #expect(coordinator.loopWorld.combatDestructibles(within: 100, of: .zero).isEmpty)
         coordinator.loopWorld.damageCombatDestructible(Self.barrel, amount: 5)
-        #expect(coordinator.meleeWorld.meleeDestructibles(within: 100, of: .zero).isEmpty)
         coordinator.meleeWorld.damageMeleeDestructible(Self.barrel, amount: 5)
-        #expect(FakeCoordinatorWorld().destructibleKey(reference: FormID(0x50)) == nil)
+        #expect(!FakeCoordinatorWorld().damageDestructible(Self.barrel, amount: 5))
     }
 
     @Test func aBlastWorldWithoutObjectsDamagesAndPlacesNothing() {

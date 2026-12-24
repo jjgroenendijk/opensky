@@ -12,6 +12,7 @@ final class CombatShared {
     let items: ItemDefinitionStore?
     let explosions: ExplosionRuntime
     let perks: CombatPerkTerms
+    let impacts: MeleeImpactResolver?
     var melee: MeleeCombatRuntime?
     var archery: ArcheryRuntime?
     var loop: CombatLoopRuntime?
@@ -60,6 +61,7 @@ final class CombatShared {
         self.world = world
         self.explosions = explosions
         items = data?.items
+        impacts = data?.impacts
         difficultySettings = data?.difficulty ?? .synthetic
         weaponDamage = data?.weaponDamage ?? .vanilla
         stamina = data?.stamina ?? .vanilla

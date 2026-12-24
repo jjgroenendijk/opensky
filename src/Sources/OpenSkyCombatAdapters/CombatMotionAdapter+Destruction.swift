@@ -1,24 +1,24 @@
-// The destructible objects a weapon can strike, and the hit damage they take through
-// the script bridge. See docs/skyrim/scripting/papyrus-destruction.md#in-the-game.
+// The walls and objects a weapon can strike: the hit event and damage go through the script
+// bridge. See docs/skyrim/scripting/papyrus-destruction.md#in-the-game and
+// docs/skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object.
 
+import OpenSkyAudio
 import OpenSkyCells
+import OpenSkyCombat
+public import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import OpenSkyGameData
 public import OpenSkyPhysics
+import OpenSkyRenderCore
 import OpenSkySessionInterface
 import OpenSkyWorldState
 import simd
 
 extension CombatMotionAdapter {
-    /// The resident placed objects with `DEST` data inside the radius. Actors are left out.
-    public func destructibleObjects(
-        within radius: Float, of center: SIMD3<Float>
-    ) -> [MeleeTarget] {
-        DestructibleReads(owner: self).destructibleObjects(within: radius, of: center)
-    }
-
     /// A weapon hit is external damage, so Ignore External Damage holds it.
     public func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool {
-        DestructibleReads(owner: self).damageDestructible(object, amount: amount)
+        game.scripts.bridge?.damageDestructible(object, amount: amount, forced: false) ?? false
     }
 
     public func destructibleKey(reference: FormID) -> ReferenceKey? {
@@ -35,32 +35,52 @@ extension CombatMotionAdapter {
 }
 
 extension CombatMotionAdapter {
-    /// Finds the destructible objects in a radius.
-    struct DestructibleReads {
-        let owner: CombatMotionAdapter
+    public func strikeSurface(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
+        let streamer = game.streamer
+        let shapes = streamer.collisionCandidates(overlapping: query.bounds)
+            + streamer.terrainCollisionCandidates(overlapping: query.bounds)
+        return ShapeSweeper.firstHit(
+            query: query, shapes: shapes.filter { SurfaceSwing.meets(layer: $0.layer) }
+        )
+    }
 
-        func destructibleObjects(
-            within radius: Float, of center: SIMD3<Float>
-        ) -> [MeleeTarget] {
-            let game = owner.game
-            guard radius > 0, let bridge = game.scripts.bridge else { return [] }
-            return owner.residentEntries().compactMap { entry in
-                guard let placed = entry.placedReference else { return nil }
-                let position = placed.placement.position
-                guard
-                    simd_distance(position, center) <= radius,
-                    bridge.destructionHealthLeft(of: entry.key) != nil
-                else { return nil }
-                return MeleeTarget(key: entry.key, feet: position)
-            }
+    public func objectWasHit(_ hit: ScriptHitEvent) {
+        game.scripts.runtime?.queueOnHit(hit)
+        if game.streamer.dynamicBodies.body(for: hit.target) != nil {
+            game.scripts.bridge?.setActorCause(hit.aggressor, on: hit.target)
         }
     }
-}
 
-extension CombatMotionAdapter.DestructibleReads {
-    /// A weapon hit is external damage, so Ignore External Damage holds it.
-    func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool {
-        owner.game.scripts.bridge?
-            .damageDestructible(object, amount: amount, forced: false) ?? false
+    public func isGhost(_ key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.actorFlags(of: key)?.contains(.ghost) ?? false
+    }
+
+    /// Both sounds of a strike on a surface, each inside its own maximum distance.
+    func playSounds(of strike: SurfaceStrikeImpact, at position: SIMD3<Float>) {
+        for sound in strike.sounds where isHeard(sound, at: position) {
+            playSound(sound, at: position)
+        }
+    }
+
+    func isHeard(_ sound: FormID, at position: SIMD3<Float>) -> Bool {
+        guard
+            let listener = game.gameSession?.freeFlyCamera.position,
+            let limit = maximumDistance(of: sound)
+        else { return true }
+        return SurfaceStrikeImpact.isHeard(
+            at: position, from: listener, maximumDistance: limit
+        )
+    }
+
+    /// Nil when the sound's output model does not weaken it with distance.
+    private func maximumDistance(of sound: FormID) -> Float? {
+        guard
+            let store = game.combatRecords?.soundStore,
+            let resolved = attempt({ try store.resolveAny(sound) }),
+            let model = resolved.descriptor.outputModel
+        else { return nil }
+        return game.effectsWorld.effects.records.outputModels
+            .resolve(model, fromPlugin: EffectsBasePlugin.name)
+            .flatMap { OutputModelProfile(model: $0.record).attenuation?.maximumDistance }
     }
 }

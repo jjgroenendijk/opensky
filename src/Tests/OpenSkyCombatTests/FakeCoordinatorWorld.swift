@@ -77,9 +77,7 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
         MeleeAttacker(key: .player, feet: SIMD3(), facing: 0)
     }
 
-    var playerShooter: ProjectileShooter? {
-        nil
-    }
+    var playerShooter: ProjectileShooter?
 
     var equipment: (any EquipmentAccess)? {
         nil
@@ -368,6 +366,31 @@ struct CoordinatorCallLog {
     var walkRunSpeeds: [ReferenceKey: CombatWalkRunSpeeds] = [:]
     var presentSpeeds: [ReferenceKey: Float] = [:]
     var enchantmentPayers: [ReferenceKey] = []
+    /// What a swing at a surface meets, the placed objects by record, and what it asked for.
+    var surfaceHit: ShapeSweepHit?
+    var objectKeys: [FormID: ReferenceKey] = [:]
+    var ghosts: Set<ReferenceKey> = []
+    var surfaceQueries: [ShapeSweepQuery] = []
+    var objectHits: [ScriptHitEvent] = []
+}
+
+extension FakeCoordinatorWorld {
+    func strikeSurface(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
+        calls.surfaceQueries.append(query)
+        return calls.surfaceHit
+    }
+
+    func objectWasHit(_ hit: ScriptHitEvent) {
+        calls.objectHits.append(hit)
+    }
+
+    func isGhost(_ key: ReferenceKey) -> Bool {
+        calls.ghosts.contains(key)
+    }
+
+    func destructibleKey(reference: FormID) -> ReferenceKey? {
+        calls.objectKeys[reference]
+    }
 }
 
 extension FakeCoordinatorWorld {

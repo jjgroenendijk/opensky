@@ -71,8 +71,12 @@ public protocol CombatActorMotion {
     func residentCells() -> Set<CellSceneLocation>
     /// Spawns a stuck arrow. Nil when the store refused it.
     func spawn(_ reference: ReferenceSpawnState, in location: CellSceneLocation) -> ReferenceKey?
-    /// The resident destructible objects within `radius` of `center`, by their origin.
-    func destructibleObjects(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget]
+    /// What a swing first meets: statics, the land, and every loose body.
+    func strikeSurface(_ query: ShapeSweepQuery) -> ShapeSweepHit?
+    /// Sends the object of `hit` its `OnHit` event. A movable one takes the attacker as the
+    /// actor responsible for it.
+    func objectWasHit(_ hit: ScriptHitEvent)
+    func isGhost(_ key: ReferenceKey) -> Bool
     /// Deals `amount` of hit damage to a destructible object. False when it is not one.
     @discardableResult
     func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool
@@ -136,16 +140,8 @@ extension CombatActorMotion {
 
     public func faceActor(_: ReferenceKey, toward _: SIMD3<Float>) {}
 
-    public func destructibleObjects(within _: Float, of _: SIMD3<Float>) -> [MeleeTarget] {
-        []
-    }
-
     public func damageDestructible(_: ReferenceKey, amount _: Float) -> Bool {
         false
-    }
-
-    public func destructibleKey(reference _: FormID) -> ReferenceKey? {
-        nil
     }
 
     public func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {

@@ -138,14 +138,19 @@ nonisolated public struct ImpactDataSet: Equatable, Sendable {
     }
 
     /// The impact of the first material in `chain` that the table names, so a
-    /// child material with no pair of its own takes its parent's. Else the
-    /// representative one.
-    public func impact(forFirstOf chain: [FormID]) -> FormID? {
+    /// child material with no pair of its own takes its parent's.
+    public func entry(forFirstOf chain: [FormID]) -> FormID? {
         for material in chain {
             if let match = entries.first(where: { $0.material == material }) {
                 return match.impact
             }
         }
+        return nil
+    }
+
+    /// The entry of the first material in `chain` that has one, else the representative one.
+    public func impact(forFirstOf chain: [FormID]) -> FormID? {
+        if let match = entry(forFirstOf: chain) { return match }
         var counts: [UInt32: Int] = [:]
         var best: FormID?
         var bestCount = 0

@@ -314,9 +314,11 @@ public final class MeleeCombatRuntime {
             hitSwingID = state.swingID
             hitThisSwing = []
         }
-        let attacker = world.meleeAttacker
         let hits = struckActors(world: world)
-        strikeObjects(in: strikeVolume(of: attacker), near: attacker, world: world)
+        let reached = hits.map(\.target) + [mainStrike(world: world)?.target].compactMap(\.self)
+        if reached.allSatisfy(world.isGhost) {
+            strikeSurface(world: world)
+        }
         return hits.flatMap { hit in
             strikeWeapons.enumerated().map { index, weapon in
                 landingHand = strikeHand.hand(ofWeapon: index)
@@ -325,24 +327,17 @@ public final class MeleeCombatRuntime {
         }
     }
 
-    /// A swing that reaches a destructible object deals it the same damage as an actor.
-    private func strikeObjects(
-        in volume: ShapeSweepQuery, near attacker: MeleeAttacker, world: any MeleeCombatWorld
-    ) {
-        let search = strikeReach(of: attacker) + attacker.capsule.height
-        let objects = MeleeHitDetector.hits(
-            swing: volume,
-            targets: world.meleeDestructibles(within: search, of: attacker.feet),
-            attacker: attacker.key,
-            alreadyHit: hitThisSwing
-        )
-        for object in objects {
-            hitThisSwing.insert(object.target)
-            for weapon in strikeWeapons {
-                let damage = MeleeSwingDamage(owner: self)
-                    .resolveDamage(on: object.target, weapon: weapon, world: world)
-                world.damageMeleeDestructible(object.target, amount: damage.applied)
-            }
+    /// A swing that reaches no actor, or only a ghost, strikes what the player looks at.
+    private func strikeSurface(world: any MeleeCombatWorld) {
+        guard let view = world.meleeView else { return }
+        for weapon in strikeWeapons {
+            guard let object = world.strikeSurface(SurfaceSwing(
+                attacker: world.meleeAttacker.key, origin: view.origin, direction: view.direction,
+                weapon: weapon, isBash: strikeKind.isBash
+            )) else { continue }
+            let damage = MeleeSwingDamage(owner: self)
+                .resolveDamage(on: object, weapon: weapon, world: world)
+            world.damageMeleeDestructible(object, amount: damage.applied)
         }
     }
 

@@ -9,6 +9,7 @@ import Foundation
 @testable import OpenSkyAudio
 @testable import OpenSkyBehavior
 @testable import OpenSkyCombat
+import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
@@ -235,7 +236,7 @@ struct MeleeCombatRealDataTests {
 /// vanilla graph and every world answer is a documented non-answer, because
 /// this suite is about the graph rather than about the cell.
 @MainActor
-final class GraphBackedMeleeWorld: MeleeCombatWorld {
+final class GraphBackedMeleeWorld: BareMeleeWorld {
     func damageMeleeDestructible(_: ReferenceKey, amount _: Float) {}
 
     func meleeDrawClip(after event: String) -> WeaponDrawClip {

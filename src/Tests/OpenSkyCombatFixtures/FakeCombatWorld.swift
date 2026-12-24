@@ -10,7 +10,7 @@ import Foundation
 @testable public import OpenSkyFormatsESM
 public import OpenSkyGameData
 @testable public import OpenSkyMagicInterface
-@testable public import OpenSkyPhysics
+@testable import OpenSkyPhysics
 @testable public import OpenSkyProgressionInterface
 import simd
 
@@ -120,8 +120,10 @@ public final class FakeCombatWorld: CombatLoopWorld {
 
     public init() {}
 
-    /// Destructible objects in the world, and the damage each took from a swing.
-    public var destructibles: [MeleeTarget] = []
+    /// The object each swing at a surface strikes, and the damage each object took.
+    public var struckObject: ReferenceKey?
+    public var surfaceSwings: [SurfaceSwing] = []
+    public var ghosts: Set<ReferenceKey> = []
     public private(set) var objectDamage: [ReferenceKey: Float] = [:]
 
     @discardableResult
@@ -492,13 +494,6 @@ extension FakeCombatWorld {
 
     public func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool? {
         notAttackReady.contains(actor) ? false : nil
-    }
-
-    public func combatDestructibles(
-        within radius: Float,
-        of center: SIMD3<Float>
-    ) -> [MeleeTarget] {
-        destructibles.filter { simd_distance($0.feet, center) <= radius }
     }
 
     public func damageCombatDestructible(_ object: ReferenceKey, amount: Float) {
