@@ -56,12 +56,7 @@ extension Renderer {
         bindScenePassFrameArguments(encoder: encoder, frameOffset: frameOffset)
         encoder.label = label
         encoder.setTriangleFillMode(state.fillMode)
-        var next = ScenePassState(encoder: encoder, slot: state.slot, frustum: state.frustum)
-        next.fillMode = state.fillMode
-        next.drawCursor = state.drawCursor
-        next.instanceCursor = state.instanceCursor
-        next.stats = state.stats
-        return next
+        return state.continued(in: encoder)
     }
 
     /// The kept copy when it still matches `source`, else a new one in the residency set.

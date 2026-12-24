@@ -26,6 +26,16 @@ extension MagicCoordinator.ArchetypeActions {
         coordinator.holdEffects.isGrabbed(key)
     }
 
+    public func isInvisible(_ key: ReferenceKey) -> Bool {
+        guard
+            let effects = coordinator.effects,
+            let holder = coordinator.world.actorValueHolder(for: key) else { return false }
+        return effects.active(on: holder).contains { effect in
+            !effect.isSuspended && effects.rule(of: effect)
+                == .heldFlag(actorValue: MagicArchetypeRule.invisibilityActorValue)
+        }
+    }
+
     /// Ends `key`'s Invisibility and Etherealize, because it acted. Returns how many ended.
     @discardableResult
     public func breakConcealment(of key: ReferenceKey) -> Int {

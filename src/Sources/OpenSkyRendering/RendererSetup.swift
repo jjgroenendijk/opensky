@@ -216,9 +216,7 @@ extension Renderer {
         let descriptor = MTL4ArgumentTableDescriptor()
         // Highest buffer index is the bone pivots.
         descriptor.maxBufferBindCount = BufferIndex.bonePivots.rawValue + 1
-        // The membrane holes textures are the highest slots.
-        descriptor.maxTextureBindCount = TextureIndex.membraneHoles.rawValue
-            + MembraneHolesFrame.slotCount
+        descriptor.maxTextureBindCount = TextureIndex.actorBend.rawValue + 1
         // Trilinear + shadow-compare + UI clamp + SWF repeat.
         descriptor.maxSamplerStateBindCount = 4
         return try device.makeArgumentTable(descriptor: descriptor)

@@ -59,6 +59,13 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
         return fovYRadians / cameraFactorFieldOfView
     }
 
+    /// The distance fade of a refracted actor whose sphere is `distance` from the camera: 1
+    /// near, 0 past the end (docs/skyrim/camera/actor-camera-fade.md#the-bend-image).
+    public func actorRefractionFade(distance: Float, cameraFactor: Float) -> Float {
+        let detail = distance * (actors > 0 ? cameraFactor / actors : 0.2) / 7200
+        return simd_clamp((0.030 - detail) / 0.005, 0, 1)
+    }
+
     /// A tree's level of detail value for each unit between the camera and the tree
     /// (docs/skyrim/world/trees.md#bones).
     public func treeDetailPerUnit(cameraFactor: Float) -> Float {

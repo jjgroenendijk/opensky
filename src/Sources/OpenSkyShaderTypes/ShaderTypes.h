@@ -148,6 +148,8 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     TextureIndexLocalMapFog = 40,
     /// The holes textures of effect-shader membranes, one per slot, through index 44.
     TextureIndexMembraneHoles = 41,
+    /// How far the invisible actors move the picture behind them. After the 4 holes maps.
+    TextureIndexActorBend = 45,
     /// A lit mesh binds NIF texture-set slot N at index N, over the terrain layer
     /// slots, which only terrain draws read. Every draw binds all of them.
     TextureIndexSurfaceNormal = 1,
@@ -191,11 +193,6 @@ typedef NS_ENUM(EnumBackingType, TerrainConstant)
 typedef NS_ENUM(EnumBackingType, LightingConstant)
 {
     LightingConstantMaxPointLights = 7,
-};
-
-typedef NS_ENUM(EnumBackingType, WaterConstant)
-{
-    WaterConstantMaxRipples = 8,
 };
 
 /// Cascaded sun-shadow-map config. CascadeCount also sizes the FrameUniforms

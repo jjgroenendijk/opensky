@@ -100,6 +100,7 @@ nonisolated struct NIFLightingShaderProperty: Sendable {
             && !state.distantLOD
         state.screenDoor = has(.screendoorAlphaFade)
         state.windWeighted = isTreeAnimated
+        state.neverFades = has(.noFade)
         return state
     }
 

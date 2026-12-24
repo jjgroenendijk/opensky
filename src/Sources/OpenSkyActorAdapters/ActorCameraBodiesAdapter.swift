@@ -3,6 +3,7 @@
 // alpha (docs/skyrim/camera/actor-camera-fade.md).
 
 import OpenSkyActorsInterface
+import OpenSkyCells
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -22,6 +23,7 @@ public protocol ActorCameraBodiesHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var magic: any MagicPort { get }
     var mountWorld: any MountWorldPort { get }
     var ragdoll: any RagdollPort { get }
     var scripts: any ScriptPort { get }
@@ -34,10 +36,14 @@ public final class ActorCameraBodiesAdapter {
     static let reach: Float = 300
 
     public let game: any ActorCameraBodiesHost
+    /// `fInvisibilityMaxRefraction`: how much a barely invisible actor bends the light.
+    private let maximumRefraction: Float
 
     /// Without a stage, as in a test, it registers nothing.
     public init(game: any ActorCameraBodiesHost, stage: SessionStage?) {
         self.game = game
+        maximumRefraction = stage?.data.gameSettings.number("fInvisibilityMaxRefraction")
+            ?? ActorCameraFade.Look.vanillaMaximumRefraction
         stage?.gameSession.frameSteps.register(.actorCameraBodies) { [weak self] _ in
             self?.publish()
         }
@@ -96,6 +102,11 @@ public final class ActorCameraBodiesAdapter {
         guard alpha != nil || invisibility > 0 else { return nil }
         var look = ActorCameraFade.Look()
         look.invisibility = invisibility
+        if game.magic.archetypeActions.isInvisible(key) {
+            look.refraction = ActorCameraFade.Look.refraction(
+                invisibility: invisibility, maximum: maximumRefraction
+            )
+        }
         look.scriptAlpha = alpha
         look.scriptFades = scripted?.flag(ScriptedStateName.alphaFades) == true
         return look
