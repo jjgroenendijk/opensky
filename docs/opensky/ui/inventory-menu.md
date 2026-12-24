@@ -141,9 +141,9 @@ sensitivity setting scales the turn by the mouse, and its middle is the game's 0
 movie, the movie decides when the model shows: the last `UpdateItem3D` call shows it or hides it.
 Without a movie, the selected row always shows.
 
-The renderer draws the model where it draws the [3D book](books.md): after the world, in a thin
-slice of depth near the camera, with the interface camera, the item light, and the world's ambient
-colours. A model that fails to load draws nothing.
+The renderer draws the model where it draws the [3D book](books.md): over the finished picture and
+the menu movie, in a thin slice of depth near the camera, with the interface camera, the item light,
+and the world's ambient colours. A model that fails to load draws nothing.
 
 C, or a press of the right stick, zooms. The menu then calls the movie's `ToggleMenuFade`, and no
 key reaches the menu until the movie's `bFadedIn` is true again, but Cancel zooms out. The wheel

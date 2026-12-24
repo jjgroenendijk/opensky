@@ -153,7 +153,7 @@ extension Renderer {
     /// atlas is a single shared texture; the glyph set stabilizes after a
     /// scene's first frame, so steady-state frames skip this entirely and no
     /// in-flight frame races a re-upload of identical bytes. Internal because
-    /// the SWF layer packs its glyphs into the same atlas (encodeSWF).
+    /// the SWF layer packs its glyphs into the same atlas (encodeScreenLayers).
     public func uploadUIAtlasIfNeeded() {
         let atlas = uiResources.glyphAtlas
         guard atlas.revision != uiUploadedAtlasRevision else { return }

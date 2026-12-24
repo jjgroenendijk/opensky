@@ -47,6 +47,8 @@ nonisolated public final class SWFPassResources {
     var layerTextures: SWFLayerTextures?
     /// The frames built for this picture, in drawing order.
     var preparedFrames: [SWFFrameBuilder] = []
+    /// The overlay movie's frame, drawn after the interface scene's model.
+    var preparedOverlay: SWFFrameBuilder?
     var preparedStats = SWFDrawStats()
     /// Content draws: depth always/no write, stencil pass where the value
     /// equals the active-clip count (reference set per draw).

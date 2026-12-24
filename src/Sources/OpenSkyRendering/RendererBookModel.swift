@@ -1,5 +1,5 @@
 // The renderer's half of the 3D book: the page pass before the scene pass, and the book
-// drawn after the first-person arms, in the front of the depth range, so the world never
+// drawn over the finished picture, in the front of the depth range, so the world never
 // cuts into it. See docs/skyrim/ui/books.md#the-3d-book.
 
 @preconcurrency @unsafe public import Metal
@@ -204,8 +204,8 @@ extension Renderer {
         return descriptor
     }
 
-    /// Draws the book into the front depth slice, after the first-person arms, with the
-    /// book camera and the book's lights.
+    /// Draws the book onto the finished picture, in the front depth slice, with the book
+    /// camera and the book's lights. No image space step changes it.
     func encodeBookModel(descriptor: MTL4RenderPassDescriptor, state: inout ScenePassState) {
         let layer = effects.bookModel
         guard
@@ -270,6 +270,8 @@ extension Renderer {
         uniforms.shadowsEnabled = 0
         uniforms.focusShadowCount = 0
         uniforms.screenSpaceReflections = 0
+        uniforms.snowRim = 0
+        uniforms.litOutputScale = 1
         let buffer = effects.bookModel.uniformBuffer
         unsafe buffer.contents().advanced(by: offset)
             .copyMemory(from: &uniforms, byteCount: MemoryLayout<FrameUniforms>.size)

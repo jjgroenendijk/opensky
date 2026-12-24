@@ -65,8 +65,7 @@ extension Renderer {
                 shadowCascadeMatrix(0), shadowCascadeMatrix(1), shadowCascadeMatrix(2)
             ),
             shadowCascadeSplits: shadowCascadeSplitBounds(),
-            cameraForward: frameInput.view.forward,
-            shadowsEnabled: shadowsActiveThisFrame ? 1 : 0,
+            cameraForward: frameInput.view.forward, shadowsEnabled: shadowsActiveThisFrame ? 1 : 0,
             shadowInverseResolution: 1 / Float(shadow.map.width),
             shadowSampleRadius: shadowSampleRadius,
             weatherSkyEnabled: weatherSkyMode(light),
@@ -97,7 +96,8 @@ extension Renderer {
             screenSpaceReflections: waterDepth.reflects ? 1 : 0,
             characterLight: characterLightUniform,
             grassLight: SIMD4(light.grassSunColor, grassOutputScale(fog: light.fog)),
-            snowRim: compositeAddsSnow(fog: light.fog) ? 1 : 0
+            snowRim: compositeAddsSnow(fog: light.fog) ? 1 : 0,
+            litOutputScale: EyeAdaptation.sceneScale
         )
         unsafe frameUniformBuffer.contents().advanced(by: offset)
             .copyMemory(from: &uniforms, byteCount: MemoryLayout<FrameUniforms>.size)
@@ -532,12 +532,7 @@ extension Renderer {
             else { return false }
             state = upscaled
         }
-        // SWF layer before the dev UI overlay so stats/readouts stay on top. Both draw
-        // at the frame size, also when the scene was upscaled.
-        encodeScreenBlood(descriptor: target, state: &state)
-        encodeSWF(descriptor: target, state: &state)
-        encodeMovie(descriptor: target, state: &state)
-        encodeUI(descriptor: target, state: &state)
+        encodeScreenLayers(descriptor: target, state: &state)
         lastDrawStats = state.stats
         state.encoder.endEncoding()
         return true
@@ -592,7 +587,6 @@ extension Renderer {
         encodePrecipitation(state: &state)
         encodeMenuScene(descriptor: descriptor, state: &state)
         encodeFirstPersonArms(descriptor: descriptor, state: &state)
-        encodeBookModel(descriptor: descriptor, state: &state)
         state.encoder.setTriangleFillMode(.fill)
         return true
     }

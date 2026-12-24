@@ -47,10 +47,10 @@ The shadow cascades draw first ([shadows](shadows.md)). The scene pass then draw
 3. Membranes, decals, and grass.
 4. Projected decals, water, blended groups, and weapon blood.
 5. Refraction, particles, and precipitation.
-6. The menu scene, the first-person arms, and the book model.
+6. The menu scene and the first-person arms.
 7. The [image space](image-space.md) grade and the upscale.
-8. Screen blood, the [SWF layer](../ui/swf-layer.md), and the
-   [UI overlay](../ui/screen-space-layer.md).
+8. Screen blood, the [SWF layer](../ui/swf-layer.md) with the book or item model on the menu
+   movie, and the [UI overlay](../ui/screen-space-layer.md).
 
 Metal 4 does not track hazards between encoders. So the last cascade encoder issues a producer
 barrier (`barrier(afterStages: .fragment, beforeQueueStages: .fragment, visibilityOptions:

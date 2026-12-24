@@ -449,6 +449,8 @@ typedef struct
     vector_float4 grassLight;
     /// 1: the game's composite runs on this frame, so snow gets its sheen.
     unsigned int snowRim;
+    /// The scale at the end of the surface shader: 1/1.2 in the world, 1 in the interface scene.
+    float litOutputScale;
 } FrameUniforms;
 
 /// Per-group material scalars for one instanced static-mesh draw, shared by every

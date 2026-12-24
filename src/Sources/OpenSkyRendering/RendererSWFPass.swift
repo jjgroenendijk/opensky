@@ -3,7 +3,7 @@
 // transform, fill mapping, and CXFORM. Shapes use the movie's twip-space vertex
 // buffer; text uses the glyph-quad ring. Clip layers use a counting stencil.
 
-public import Metal
+import Metal
 import MetalKit
 public import OpenSkyFormatsSWF
 import OpenSkyRenderCore
@@ -114,21 +114,29 @@ extension Renderer {
         }
     }
 
-    /// Encodes the frames `prepareSWFFrames` built into the open scene pass. Deterministic: the
-    /// same movie and viewport produce the same command stream, uniforms, and
-    /// glyph quads, so repeated frames are byte-identical.
-    public func encodeSWF(descriptor _: MTL4RenderPassDescriptor, state: inout ScenePassState) {
+    /// Draws the layers over the finished picture, at the frame size, also when the scene
+    /// was upscaled. The interface scene's model stands on the menu movie and under the
+    /// overlay movie. The dev UI comes last, so its readouts stay on top.
+    func encodeScreenLayers(descriptor: MTL4RenderPassDescriptor, state: inout ScenePassState) {
+        encodeScreenBlood(descriptor: descriptor, state: &state)
         var stats = swf.preparedStats
         for frame in swf.preparedFrames {
             encodeSWFFrame(frame, subframe: 0, state: &state, stats: &stats)
         }
+        encodeBookModel(descriptor: descriptor, state: &state)
+        if let overlay = swf.preparedOverlay {
+            encodeSWFFrame(overlay, subframe: 0, state: &state, stats: &stats)
+        }
         swf.lastDrawStats = stats
+        encodeMovie(descriptor: descriptor, state: &state)
+        encodeUI(descriptor: descriptor, state: &state)
     }
 
     /// Builds the movies of this picture and draws their filtered layers, before the scene
     /// pass that mixes them in.
     func prepareSWFFrames(target: MTL4RenderPassDescriptor, slot: Int) {
         swf.preparedFrames = []
+        swf.preparedOverlay = nil
         swf.preparedStats = SWFDrawStats()
         let texture = target.colorAttachments[0].texture
         let viewport = SIMD2<Float>(Float(texture?.width ?? 0), Float(texture?.height ?? 0))
@@ -156,6 +164,9 @@ extension Renderer {
                 frame, at: SWFRingPlace(subframe: 0, slot: slot), clears: index == 0,
                 stats: &swf.preparedStats
             )
+        }
+        if swf.overlay != nil {
+            swf.preparedOverlay = swf.preparedFrames.popLast()
         }
     }
 

@@ -561,7 +561,7 @@ fragment float4 staticMeshFragment(
     }
     float shown = alpha * (1.0 - saturate(in.dimmed));
     float4 output = blendOutput(lit, shown, in.worldPosition, frame, draw);
-    output.rgb = clampLitOutput(output.rgb);
+    output.rgb = clampLitOutput(output.rgb, frame.litOutputScale);
     if (opaque) {
         float reflection = reflectionMask(terms, normal.mask, draw.specular.rgb);
         output.a = packsSnow ? packSnow(snowMask, sheen) : sceneAlpha(snowMask, reflection);
