@@ -59,6 +59,20 @@ struct ActorValueGeneralDerivationTests {
         #expect(baselines.playerRace(chosen: nil) == nil)
     }
 
+    /// Only a race with `0x40` and without `0x800` draws in the water
+    /// (docs/skyrim/formats/race-data.md).
+    @Test func theRaceFlagsSayWhetherItDrawsInWater() throws {
+        for (flags, draws) in [(UInt32(0x40), true), (0x840, false), (0x800, false), (0, false)] {
+            let race = try Self.raceRecord(flags: flags)
+            let baselines = ActorValueBaselineResolver(resolver: ActorValueResolver(
+                templates: ActorTemplateResolver(actors: [:], leveledActors: [:]),
+                races: [race.formID.rawValue: race]
+            ))
+            #expect(baselines.playerBaseline(race: race.formID).drawsInWater == draws)
+        }
+        #expect(ActorValueBaselineResolver().playerBaseline(race: nil).drawsInWater)
+    }
+
     /// `Bow Speed Bonus` starts at `fDefaultBowSpeedBonus`, so Steady Hand has a base to lower.
     @Test func bowSpeedBonusStartsAtTheGameSetting() {
         var settings = ActorValueLevelSettings.documentedDefaults
@@ -230,14 +244,16 @@ struct ActorValueGeneralDerivationTests {
     private static func raceRecord(
         bonuses: [(actorValue: UInt8, bonus: UInt8)] = [
             (actorValue: 7, bonus: 10), (actorValue: 9, bonus: 5)
-        ]
+        ],
+        flags: UInt32 = 0
     ) throws -> Race {
         var data = Data()
         for pair in bonuses.prefix(7) {
             data.append(pair.actorValue)
             data.append(pair.bonus)
         }
-        data.append(Data(count: 0x24 - data.count))
+        data.append(Data(count: 0x20 - data.count))
+        data.appendUInt32(flags)
         for value in [Float(50), 50, 50, 300, 1] { // attributes, carry weight, mass
             data.appendUInt32(value.bitPattern)
         }

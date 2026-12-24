@@ -11,6 +11,7 @@ import OpenSkyFormatsTesting
 @testable import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
 import OpenSkyProgressionInterface
+import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -42,6 +43,26 @@ struct CombatWorldFactsTests {
         )
         #expect(adapter.damageHealth(by: 5, of: Self.foe))
         #expect(runtime.restoreKindByOnCalls.isEmpty)
+    }
+
+    /// A race that cannot draw in the water refuses the player's draw only during a swim.
+    @Test func onlyASwimmingPlayerRefusesADraw() {
+        let runtime = FakeActorValueRuntimePort()
+        var baseline = ActorValueBaseline(
+            maximums: ActorValues(repeating: 100), regenPercentPerSecond: ActorValues(repeating: 0)
+        )
+        baseline.drawsInWater = false
+        baseline.unarmedReach = 96
+        runtime.baselineResult = baseline
+        host.fakeActorValues.runtime = runtime
+        let session = FakeGameSessionPort()
+        session.freeFlyCameraValue = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
+        session.walkController.capsule = Self.foeSeen.capsule
+        host.gameSession = session
+        #expect(adapter.playerAttacker?.refusesDraw == false)
+        session.walkController.isSwimming = true
+        #expect(adapter.playerAttacker?.refusesDraw == true)
+        #expect(adapter.playerAttacker?.unarmedReach == 96)
     }
 
     /// With no faction runtime nobody belongs to a faction, so a placed rune spares nobody.

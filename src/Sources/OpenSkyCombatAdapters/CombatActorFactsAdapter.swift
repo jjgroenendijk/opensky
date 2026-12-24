@@ -54,14 +54,16 @@ public struct CombatActorFactsAdapter {
 extension CombatActorFactsAdapter {
     var playerAttacker: MeleeAttacker? {
         guard let gameSession = game.gameSession else { return nil }
+        let baseline = game.actorValues.runtime?.baseline(of: .player)
         var attacker = MeleeAttacker(
             key: .player,
             feet: gameSession.walkController.feetPosition,
             capsule: gameSession.walkController.capsule,
             facing: gameSession.freeFlyCamera.yaw,
-            unarmedReach: game.actorValues.runtime?.baseline(of: .player).unarmedReach
+            unarmedReach: baseline?.unarmedReach
         )
         attacker.isSwimming = gameSession.walkController.isSwimming
+        attacker.refusesDraw = attacker.isSwimming && baseline?.drawsInWater == false
         attacker.inKillCamera = game.cinematicCamera.isPlaying
         let isSynced = gameSession.locomotion.graph?
             .variable(named: SyncedActionRefusal.syncedVariable)?.boolValue ?? false

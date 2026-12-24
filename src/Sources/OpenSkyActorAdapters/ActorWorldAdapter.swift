@@ -495,9 +495,11 @@ extension ActorWorldAdapter.Observation {
             label: owner.displayName(of: entry.key, base: actor.base).map(ActorLabel.init)
                 ?? ActorLabel(key: entry.key, base: actor.base)
         )
-        observation.unarmedReach = owner.actorValueHolder(for: entry.key)
-            .flatMap { owner.game.actorValues.runtime?.baseline(of: $0).unarmedReach }
+        let baseline = owner.actorValueHolder(for: entry.key)
+            .flatMap { owner.game.actorValues.runtime?.baseline(of: $0) }
+        observation.unarmedReach = baseline?.unarmedReach
         observation.isSwimming = streamer.npcMovement.isSwimming(entry.key)
+        observation.refusesDraw = observation.isSwimming && baseline?.drawsInWater == false
         return observation
     }
 }

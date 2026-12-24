@@ -162,13 +162,6 @@ public final class MeleeCombatRuntime {
         pendingToggle = true
     }
 
-    /// Asks for a specific draw state rather than a toggle, which is what a
-    /// checkbox means. A request that matches the current state does nothing.
-    func setWeaponDrawn(_ drawn: Bool) {
-        guard drawn != state.drawState.isWeaponInHand else { return }
-        requestWeaponToggle()
-    }
-
     // MARK: - Graph events
 
     /// Advances the melee state by one frame's drained graph events, resolving
@@ -236,6 +229,9 @@ public final class MeleeCombatRuntime {
             return
         }
         drawOnSheathedPress(blockPressed: blocking && !wasBlocking)
+        if world.meleeAttacker.refusesDraw, !state.drawState.isWeaponInHand {
+            pendingToggle = false
+        }
         if pendingToggle {
             pendingToggle = false
             redraw = nil

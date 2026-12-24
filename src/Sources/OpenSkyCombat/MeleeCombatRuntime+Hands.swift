@@ -184,6 +184,13 @@ extension MeleeCombatRuntime {
         state.ageStagger(by: seconds, limit: staggers.maxDuration)
     }
 
+    /// Asks for a specific draw state rather than a toggle, which is what a
+    /// checkbox means. A request that matches the current state does nothing.
+    func setWeaponDrawn(_ drawn: Bool) {
+        guard drawn != state.drawState.isWeaponInHand else { return }
+        requestWeaponToggle()
+    }
+
     /// The player's graph was sent the recoil `event`.
     func beginRecoil(with event: String) {
         recoilEvent = event
