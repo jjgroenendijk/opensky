@@ -72,7 +72,8 @@ does.
 
 A single-pass layer is drawn inside the shape. OpenSky does the same as the game for the
 specular of a snow shape, by the snow mask: the sun's specular goes, and the point lights' specular
-stays, without the shape's specular colour and mask.
+becomes a grey of the [snow ground](../world/terrain.md#snow-ground), without the shape's specular
+colour and mask.
 
 ## Albedo
 
