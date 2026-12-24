@@ -212,7 +212,6 @@ feeds it. Cycle types are 0 (loop) or 2 (clamp). Common emitter sequence names a
 `Waiting`, `mBegin`, `mLoop`, and `mEnd`.
 
 A NIF does not say which sequence plays first; the effect's behaviour graph plays them.
-A NIF does not say which sequence plays first; the effect's behaviour graph plays them.
 
 ## Parameter modifiers
 
@@ -233,7 +232,8 @@ Vanilla values: gravity uses both force types and every one names an object.
 Drag percentages are 0.02 to 0.1 on the x, y, or z axis. Drag ranges are `FLT_MAX`, so the
 drag applies everywhere. Inherit chances are 50 to 100,
 multipliers 0.05 to 1. The rotation modifiers sampled set random axis, with axis (1, 0, 0).
-Every age death modifier has spawn on death off, so no vanilla particle spawns.
+Every vanilla age death modifier has spawn on death off, and the flag changes nothing: a spawn
+modifier never makes a particle in the game, neither at a death nor at a collision.
 Sub-texture examples, as start, start fudge, end, loop start, loop fudge, count, count
 fudge: (0, 4, 3, 0, 0, 30, 10) and (0, 64, 63, 0, 0, 256, 0).
 
@@ -258,8 +258,6 @@ from the sequence, as above.
 
 `NiVisController` on a particle system (an `NiSingleInterpController` with a bool
 interpolator) hides the whole system while its keys say off. `NiPSysUpdateCtlr` has only
-`NiVisController` on a particle system (an `NiSingleInterpController` with a bool
-interpolator) hides the whole system while its keys say off. `NiPSysUpdateCtlr` has only
 the time controller fields. A system whose controller chain holds no `NiPSysUpdateCtlr`
 does not step its particles.
 
@@ -277,6 +275,22 @@ bounce factor (float32), spawn on collide and die on collide (bool each), then R
 spawn modifier, the manager, the next collider, and the collider object. A planar collider
 adds width, height (float32), and its X and Y axes (Vector3 each); a spherical one adds a
 radius. The colliders of a manager form a chain by their next refs.
+
+A particle goes in a straight line from its place before the step to its place after it. Its
+velocity is v, and n is the unit normal of the surface.
+
+- The bounce gives the velocity `bounce x (v - 2 (v . n) n)`. So the factor scales all of the
+  speed, also the part along the surface. For example, (4, 0, -2) on a floor with a bounce of 0.5
+  becomes (2, 0, 1).
+- The particle goes on from the contact point with the new velocity for the rest of the step.
+- The earliest hit wins, and a particle has one bounce in a step.
+- Die on collide removes the particle at the contact. Spawn on collide does nothing.
+- A plane is hit from both sides, strictly inside half the width and half the height around the
+  origin of the collider object. An end point within 0.001 of the plane is not a hit yet. A particle
+  that starts within 0.001 of it, inside the rectangle, hits at once.
+- A sphere is hit from outside, and also from inside, so it can hold particles in. A particle that
+  starts with its squared distance to the centre within 0.001 of the squared radius does not hit.
+- The width, the height, and the radius grow with the scale of the collider object.
 
 ## Mesh particles
 
