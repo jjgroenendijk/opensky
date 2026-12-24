@@ -61,9 +61,9 @@ extension GameSession.MovementSteps {
             : eye
     }
 
-    /// Puts the body's root on a seat and the eye on the seat idle's `head` bone, in
-    /// the root's space, so the view sits in the seat. The seat holds without a head
-    /// bone too: a walking step there would drop the player out of the seat state.
+    /// Puts the body's root on a seat and the feet below the seat idle's `head` bone, given
+    /// in the root's space. The seat holds without a head bone too: a walking step there
+    /// would drop the player out of the seat state. `placeFirstPersonEye` places the eye.
     public func seatPlayer(at root: float4x4, head: SIMD3<Float>?) {
         session.motion.playerSeat = root
         session.motion.seatedHead = head.map { $0 * session.rigs.firstPersonScale }
