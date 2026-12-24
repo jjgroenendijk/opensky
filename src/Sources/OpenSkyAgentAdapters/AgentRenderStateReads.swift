@@ -107,6 +107,9 @@ struct AgentRenderStateReads {
             "actorCameraFade": .object(session.renderer.actorCameraFadeOuts.reduce(into: [:]) {
                 unsafe $0[String(format: "%08X", $1.key)] = .init($1.value)
             }),
+            "actorRefraction": .object(session.renderer.actorRefractionStrengths.reduce(into: [:]) {
+                unsafe $0[String(format: "%08X", $1.key)] = .init($1.value)
+            }),
             "fxaa": .bool(settings.fxaa),
             "hdrDisplay": [
                 "enabled": .bool(session.renderer.displayHeadroom.enabled),

@@ -19,6 +19,8 @@ nonisolated public struct MaterialDrawState: Hashable, Sendable {
     public var windWeighted = false
     /// Alpha flag 0x8000: a placed reference's `XALP` cutoff replaces the test threshold.
     public var takesPlacedAlphaCutoff = false
+    /// SLSF2 No_Fade: the shape of a refracted actor does not fade by distance.
+    public var neverFades = false
 
     public init() {}
 

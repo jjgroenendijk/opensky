@@ -6,6 +6,11 @@
 
 #include "ShaderTypes.h"
 
+typedef NS_ENUM(EnumBackingType, WaterConstant)
+{
+    WaterConstantMaxRipples = 8,
+};
+
 /// One water surface. Colors and shading decode from WATR DNAM (docs/skyrim/formats/water.md).
 typedef struct
 {

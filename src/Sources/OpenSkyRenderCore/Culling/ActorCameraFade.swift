@@ -78,10 +78,27 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
         /// The script asked for a fade; without one the drawn alpha jumps, and jumps again
         /// for each new model.
         public var scriptFades = false
+        /// How much the body bends the light behind it, above 0 to 1; nil draws it as usual.
+        /// A refracted actor is not made thin.
+        public var refraction: Float?
         /// The least alpha the actor draws with: `playerMinimumAlpha` for the player.
         public var minimumAlpha: Float = 0
 
         public init() {}
+
+        /// The strength an Invisibility effect gives; nil when it bends nothing. `maximum` is
+        /// `fInvisibilityMaxRefraction`.
+        public static func refraction(invisibility: Float, maximum: Float) -> Float? {
+            guard invisibility > 0 else { return nil }
+            let shown = 1 - simd_clamp(invisibility, 0, 100) / 100
+            let strength = leastRefraction + (maximum - leastRefraction) * shown
+            return strength > 0 ? min(strength, 1) : nil
+        }
+
+        /// `fInvisibilityMaxRefraction` in `Skyrim.esm`.
+        public static let vanillaMaximumRefraction: Float = 0.5
+        /// A game setting's built-in value that no vanilla plugin sets.
+        private static let leastRefraction: Float = 0.01
 
         var alpha: Float {
             (1 - 0.01 * simd_clamp(invisibility, 0, 100)) * simd_clamp(scriptAlpha ?? 1, 0, 1)
@@ -106,7 +123,8 @@ nonisolated public struct ActorCameraFade: Equatable, Sendable {
 
         /// Moves the drawn alpha one drawn frame towards what the amount and `look` ask for.
         mutating func follow(_ look: Look, seconds: Float) {
-            let target = max(amount * look.alpha, minimumAlpha, look.minimumAlpha)
+            let target = look.refraction != nil
+                ? 1 : max(amount * look.alpha, minimumAlpha, look.minimumAlpha)
             let jumps = look.scriptAlpha != scriptAlpha && !look.scriptFades
             scriptAlpha = look.scriptAlpha
             let move = jumps

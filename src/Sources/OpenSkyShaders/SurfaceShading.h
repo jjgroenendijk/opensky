@@ -24,7 +24,7 @@ static inline bool hasTerm(uint terms, ShadingTerm term)
 
 // Tangent along +u and bitangent along +v, from screen derivatives, so the
 // vertex layout needs no tangents. Mirrored UVs come out right by construction.
-static float3x3 cotangentFrame(float3 normal, float3 position, float2 uv)
+static inline float3x3 cotangentFrame(float3 normal, float3 position, float2 uv)
 {
     float3 dp1 = dfdx(position);
     float3 dp2 = dfdy(position);
@@ -39,7 +39,7 @@ static float3x3 cotangentFrame(float3 normal, float3 position, float2 uv)
 }
 
 // The game blends in gamma space, so both inputs go to gamma and back.
-static float3 overlayGamma(float3 base, float3 blend)
+static inline float3 overlayGamma(float3 base, float3 blend)
 {
     float3 low = 2.0 * base * blend;
     float3 high = 1.0 - 2.0 * (1.0 - base) * (1.0 - blend);
@@ -105,7 +105,7 @@ addLight(thread LightSums &sums, LightGeometry geometry, float3 toLight, float3 
     }
 }
 
-static void addPointLights(
+static inline void addPointLights(
     thread LightSums &sums,
     LightGeometry geometry,
     float3 worldPosition,
@@ -139,7 +139,7 @@ static inline float3 cubeDirection(float3 world)
 
 // sk_multilayer's inner-layer lookup: the view ray bends at the surface and
 // reaches the inner layer `thickness` texels down. The game assumes a 1024 map.
-static float2 innerLayerCoordinate(
+static inline float2 innerLayerCoordinate(
     float2 uv, float3 toEyeTangent, float3 normalTangent, constant DrawUniforms &draw, float alpha)
 {
     float3 mixedNormal =
@@ -162,7 +162,7 @@ struct SparkleInput
     float mask;
 };
 
-static float3 sparkleLight(
+static inline float3 sparkleLight(
     SparkleInput input,
     float3 lightColour,
     float3 toLight,

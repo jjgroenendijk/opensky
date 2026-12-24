@@ -115,6 +115,11 @@ struct ActorCameraBodiesAdapterTests {
         #expect(session.actorLooks[Self.formID] == look)
         look.minimumAlpha = ActorCameraFade.playerMinimumAlpha
         #expect(session.actorLooks[0x14] == look)
+
+        host.fakeMagic.archetypeActions.isInvisibleResult = true
+        adapter.publish()
+        let refraction = session.actorLooks[Self.formID]?.refraction ?? 0
+        #expect(abs(refraction - 0.304) < 1e-4)
     }
 
     @Test func aFreeCameraPublishesNothing() {

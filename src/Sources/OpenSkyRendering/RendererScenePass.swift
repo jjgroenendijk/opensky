@@ -2,44 +2,13 @@ public import Metal
 import MetalKit
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
-public import OpenSkyRenderCore
+import OpenSkyRenderCore
 import OpenSkyRenderResources
 import OpenSkyShaderTypes
 public import simd
 
 extension Renderer {
     static let alignedFrameUniformsSize = (MemoryLayout<FrameUniforms>.size + 0xFF) & -0x100
-
-    /// Mutable state threaded through one scene pass's encoders: the open
-    /// encoder + frame slot + frustum, the running cursors into the
-    /// per-draw uniform ring (visible groups) and the per-instance
-    /// transform ring (visible instances), and the accumulating draw stats.
-    public struct ScenePassState {
-        public let encoder: any MTL4RenderCommandEncoder
-        public let slot: Int
-        var frustum: Frustum
-        /// The fill mode this frame's geometry draws under — `.lines` in the
-        /// wireframe debug view. Encoded once at the top of the pass; the
-        /// billboard layer forces `.fill` and restores this value, because a
-        /// wireframed particle quad is noise rather than diagnosis.
-        var fillMode = MTLTriangleFillMode.fill
-        var drawCursor = 0
-        var instanceCursor = 0
-        public var stats = SceneDrawStats()
-        /// The scene list `encode(groups:)` draws, so the GPU-culled groups take the
-        /// indirect path. Nil for lists outside the scene.
-        var cullList: GPUCullList?
-        /// Set while a scene list draws: each group then sets its material's depth flags.
-        var materialDepth: MaterialDepthMode?
-        /// Set while `encodeBlendedGroups` draws: a fading sky static draws only then.
-        var isBlendedPass = false
-        /// Set while the blood of one weapon draws; weapon-blood groups draw only then.
-        var weaponBloodAlpha: Float?
-        /// The material textures the argument table holds during one run of group draws.
-        var boundTextures = BoundTextures()
-        /// No instance of the group that draws now is fading or cut by a membrane.
-        var drawsWhole = false
-    }
 
     /// Writes this frame's uniforms into its 256-byte-aligned slot and
     /// returns the byte offset of that slot. `viewProjection` is computed by
@@ -205,6 +174,8 @@ extension Renderer {
         // The live pose of a reference a rigid body owns, and the baked one
         // for everything else (RendererDynamicPose.swift).
         let instance = drawn(placed)
+        let bend = bending(of: instance, state: state)
+        guard bend.draws else { return nil }
         if roomCulling.visibility?.contains(room: instance.room) == false {
             state.stats.culledInstances += 1
             state.stats.roomCulledInstances += 1
@@ -228,7 +199,8 @@ extension Renderer {
             normalMatrix: instance.normalMatrix,
             instanceColor: instance.instanceColor(regions: regionEmittance.colours),
             grassParameters: SIMD4(
-                0, 0, instance.isRainRipple ? 1 - rainRippleStrength : alphaFade,
+                0, 0,
+                bend.strength ?? (instance.isRainRipple ? 1 - rainRippleStrength : alphaFade),
                 max(fadeOut(of: instance), distanceFade)
             )
         )
@@ -336,6 +308,8 @@ extension Renderer {
         state: inout ScenePassState
     ) -> VisibleInstances? {
         state.drawsWhole = true
+        state.drawsLitGroup = group.isLitSurface
+        state.groupNeverFades = group.material.drawState.neverFades
         switch gpuVisibility(
             of: index, in: state.cullList, view: (0, state.frustum), slot: state.slot
         ) {
@@ -478,6 +452,7 @@ extension Renderer {
             slot: slot,
             viewProjection: upscaleFrame?.jitteredViewProjection ?? projection * view
         )
+        collectRefractedActors()
         encodeWaterCube(frameOffset: frameOffset, slot: slot)
         target.colorAttachments[0].clearColor = sceneBackground
         let sceneTarget = upscaleFrame.map { upscaleSceneDescriptor($0, matching: target) }
@@ -488,6 +463,7 @@ extension Renderer {
             let descriptor = scenePassDescriptor(
                 sceneTarget, grade: grade,
                 storesDepth: splitsAfterOpaque || refraction.splits || drawsLocalMapLook
+                    || bendsActors()
             ),
             let encoder = commandBuffer.makeRenderCommandEncoder(
                 descriptor: withSunProbe(descriptor, slot: slot)
@@ -575,6 +551,9 @@ extension Renderer {
         encodePrecipitation(state: &state)
         encodeMenuScene(descriptor: descriptor, state: &state)
         encodeFirstPersonArms(descriptor: descriptor, state: &state)
+        guard
+            encodeActorRefraction(descriptor: descriptor, frameOffset: frameOffset, state: &state)
+        else { return false }
         state.encoder.setTriangleFillMode(.fill)
         return true
     }

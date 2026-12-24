@@ -31,4 +31,17 @@ OpenSky follows the rule, with these choices:
 - Third person starts fades; first person holds them; the free camera and a loading screen
   freeze them.
 
+## Invisible actors
+
+An actor with a running Invisibility effect publishes a refraction strength beside its numbers, and
+its drawn alpha stays at 1 ([refraction](../../skyrim/camera/actor-camera-fade.md#refraction)). The
+scene pass leaves its lit shapes out. After the first-person arms, the scene pass splits. The lit
+shapes draw into the bend image, against the depth that the scene stored, and a fullscreen draw
+reads a copy of the picture and moves it.
+
+A debug view draws an invisible actor as any other actor. `state frame` lists the strengths under
+`actorRefraction`.
+
+## State
+
 `state frame` lists the faded actors under `actorCameraFade`, with how far each is drawn faded.
