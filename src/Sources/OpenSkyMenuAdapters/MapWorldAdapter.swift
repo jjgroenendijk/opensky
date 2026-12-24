@@ -57,6 +57,10 @@ public final class MapWorldAdapter {
     let hosts: any MapWorldHosts
     let questRoutes = QuestRouteCache()
 
+    public func placeName(of reference: ReferenceKey) -> String? {
+        sites.placeName(of: reference)
+    }
+
     var calls: HostCalls {
         HostCalls(game: game)
     }
@@ -294,24 +298,6 @@ final class MapSiteReads {
         return strings
     }
 
-    /// A marker with no name of its own takes the map name of the regions around it.
-    private func placeName(at position: SIMD3<Float>) -> String {
-        let store = game.gameSession?.weather?.store
-        let world = mapWorldspace?.editorID.flatMap { store?.worldspaceByEditorID[$0] }
-        let regions = world.map { world in
-            store?.mapCandidates(
-                store?.mapRegions(at: SIMD2(position.x, position.y), worldspace: FormID(world))
-                    ?? [], text: { [weak self] in self?.text($0) }
-            ) ?? []
-        } ?? []
-        return RegionPlaceName.name(
-            of: .point(regions: regions), worldName: text(mapWorldspace?.name),
-            wilderness: game.menuRecords.map {
-                SaveTexts.resolve(store: $0.gameSettings) { [weak self] in self?.text($0) }
-            }?.wilderness ?? RegionPlaceName.wilderness
-        )
-    }
-
     private func sites() -> [MapMarkerSite] {
         guard
             let name = mapWorldspace?.editorID,
@@ -330,7 +316,7 @@ final class MapSiteReads {
             MapMarkerSite(
                 key: ReferenceKey(resolved: entry.reference),
                 name: text(entry.name).flatMap { $0.isEmpty ? nil : $0 }
-                    ?? placeName(at: entry.position),
+                    ?? placeName(at: entry.position, in: mapWorldspace),
                 position: entry.position,
                 state: MapMarkerState(record: entry.marker),
                 iconType: entry.marker.type?.rawValue ?? 0

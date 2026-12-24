@@ -18,7 +18,8 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 @MainActor
-final class AgentHost: RendererSlotHost, AgentActorReadoutHost, AgentActorsHost, AgentBehaviourHost,
+final class AgentHost: RendererSlotHost, AgentActorReadoutHost, AgentTargetPlaceHost,
+    AgentActorsHost, AgentBehaviourHost,
     AgentCaptureHost, AgentChangesHost, AgentEventsHost, AgentFrameReadoutHost, AgentInputHost,
     AgentItemsHost,
     AgentMenuReadoutHost, AgentMotionHost, AgentDestructionHost, AgentObjectsHost, AgentSocialHost,

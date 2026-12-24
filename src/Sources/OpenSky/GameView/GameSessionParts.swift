@@ -81,7 +81,7 @@ protocol SessionPortSet:
     AgentMenuReadoutHost, AgentScreensHost, AgentEventsHost, AgentPlayerReadoutHost,
     AgentGameplayReadoutHost, ActorGraphVoiceHost, CombatPainHost, MagicVoiceLinesHost,
     AIPackageShoutHost,
-    AgentFrameReadoutHost, AgentActorReadoutHost, AgentItemsHost,
+    AgentFrameReadoutHost, AgentActorReadoutHost, AgentTargetPlaceHost, AgentItemsHost,
     AgentViewHost, AgentInputHost,
     AgentCaptureHost, AgentChangesHost, ScriptActorBindingsHost, ScriptPerkBindingsHost,
     ScriptSessionBindingsHost, ScriptBodyFadeHost,
