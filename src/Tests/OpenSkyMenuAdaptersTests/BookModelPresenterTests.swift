@@ -35,7 +35,7 @@ struct BookModelPresenterTests {
         let presenter = Self.presenter(renderer)
         #expect(presenter.readout == nil)
         #expect(!presenter.isPresent)
-        presenter.open(modelPath: Self.model)
+        presenter.open(modelPath: Self.model, start: nil)
         let loading = try #require(presenter.readout)
         #expect(loading.phase == .loading)
         #expect(loading.modelPath.lowercased().hasSuffix("clutter\\books\\missing.nif"))
@@ -58,7 +58,7 @@ struct BookModelPresenterTests {
         let renderer = try #require(FakeRendererPort())
         let presenter = Self.presenter(renderer)
         presenter.close()
-        presenter.open(modelPath: Self.model)
+        presenter.open(modelPath: Self.model, start: nil)
         presenter.close()
         #expect(presenter.readout == nil)
         presenter.tick(now: 1)
@@ -68,7 +68,7 @@ struct BookModelPresenterTests {
     @Test func withoutGameDataNothingLoads() throws {
         let renderer = try #require(FakeRendererPort())
         let presenter = BookModelPresenter(renderer: { renderer }, files: { nil })
-        presenter.open(modelPath: Self.model)
+        presenter.open(modelPath: Self.model, start: nil)
         #expect(presenter.readout == nil)
     }
 
@@ -81,7 +81,7 @@ struct BookModelPresenterTests {
         let presenter = BookModelPresenter(
             renderer: { renderer }, files: { InMemoryFileSource() }, load: { _, _ in loaded }
         )
-        presenter.open(modelPath: Self.model)
+        presenter.open(modelPath: Self.model, start: BookGlideStart(scale: 2))
         Self.tickUntilLoaded(presenter)
         #expect(presenter.readout?.phase == BookModelReadout.Phase.opening)
         #expect(renderer.isBookModelShown)

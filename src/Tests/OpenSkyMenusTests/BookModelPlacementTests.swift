@@ -2,6 +2,7 @@
 // how it glides, and its two lights.
 
 import OpenSkyMenus
+import OpenSkyMenusInterface
 import OpenSkyRenderCore
 import OpenSkyRendering
 import simd
@@ -80,6 +81,19 @@ struct BookModelPlacementTests {
         let end = BookModelPlacement.blend(start, placed, eased: 1)
         #expect(simd_length(end.position - placed.position) < 0.001)
         #expect(abs(simd_dot(end.rotation.vector, placed.rotation.vector)) > 0.9999)
+    }
+
+    /// docs/skyrim/ui/books.md: a book read in the world starts with its own turn and scale.
+    @Test func aPlacedBookStartsWithItsOwnTurnAndScale() {
+        let world = BookGlideStart(rotation: SIMD3(0, 0, .pi / 2), scale: 1.5)
+        let start = BookModelPlacement.start(inventoryTurn: SIMD3(1, 0, 0), world: world)
+        #expect(start.position == SIMD3(-23, -501, 60))
+        #expect(start.scale == 1.5)
+        // A quarter turn clockwise from above takes north to east.
+        #expect(simd_distance(start.rotation.act(SIMD3(0, 1, 0)), SIMD3(1, 0, 0)) < 0.0001)
+        let flat = BookModelPlacement.start(inventoryTurn: nil, world: BookGlideStart())
+        #expect(flat.rotation.act(SIMD3(0, 1, 0)) == SIMD3(0, 1, 0))
+        #expect(flat.scale == 1)
     }
 
     @Test func theTwoLightsStandAtFixedPointsOfTheScene() {

@@ -184,6 +184,15 @@ final class InventoryInteractions {
         return true
     }
 
+    /// The turn and scale the book lies with now.
+    func glideStart(of reference: FormID) -> BookGlideStart {
+        guard let entry = game.streamer.referenceEntry(formID: reference) else {
+            return BookGlideStart()
+        }
+        let placed = hosts.worldState.resolvedState(for: entry).transform
+        return BookGlideStart(rotation: placed.rotation, scale: placed.scale)
+    }
+
     /// A book is read where it lies, as in the game; its bar offers to take it.
     func openBook(_ interaction: PlacedInteraction) -> Bool {
         let book = game.menuScreens.book
@@ -191,7 +200,8 @@ final class InventoryInteractions {
             return false
         }
         let offer = BookTakeOffer(
-            isTheft: runtime.isTheft(interaction), reference: interaction.reference
+            isTheft: runtime.isTheft(interaction), reference: interaction.reference,
+            start: glideStart(of: interaction.reference)
         ) { [game] in
             game.inventory.itemActions.take(interaction)
         }

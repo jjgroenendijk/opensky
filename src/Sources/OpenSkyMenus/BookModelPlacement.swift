@@ -2,6 +2,7 @@
 // and out, and its two lights. See docs/skyrim/ui/books.md#placement-and-lights.
 
 import OpenSkyFormatsCore
+public import OpenSkyMenusInterface
 public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import simd
@@ -109,9 +110,18 @@ nonisolated public enum BookModelPlacement {
         )
     }
 
-    /// Where the glide starts and ends, with the open turn.
-    public static func start(inventoryTurn: SIMD3<Float>?) -> Pose {
-        Pose(position: startPoint, rotation: rotation(inventoryTurn: inventoryTurn), scale: 1)
+    /// Where the glide starts and ends: with the placed book's own turn and scale for a book
+    /// read in the world, else with the open turn.
+    public static func start(
+        inventoryTurn: SIMD3<Float>?, world: BookGlideStart? = nil
+    ) -> Pose {
+        if let world {
+            let turn = MatrixMath.placement(position: .zero, rotation: world.rotation, scale: 1)
+            return Pose(position: startPoint, rotation: simd_quatf(turn), scale: world.scale)
+        }
+        return Pose(
+            position: startPoint, rotation: rotation(inventoryTurn: inventoryTurn), scale: 1
+        )
     }
 
     /// The share of a 1 s glide, eased: 0.5 × (1 − cos(π t)).
