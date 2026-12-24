@@ -33,6 +33,14 @@ struct SystemMenuSaveWorkTests {
         #expect(work.page?.mode == .load)
     }
 
+    @Test func theRowsFollowTheSaveService() {
+        let saves = FakeSaves()
+        let work = Self.work(saves)
+        #expect(work.rowStates == SystemMenuRowStates())
+        saves.isLoadingDisabled = true
+        #expect(work.rowStates == SystemMenuRowStates(loadingDisabled: true))
+    }
+
     @Test func aCharacterListAndAScreenshotEachUpdateTheMovieOnce() {
         let saves = FakeSaves()
         saves.saveRows = Self.rows

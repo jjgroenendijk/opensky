@@ -46,19 +46,22 @@ struct SystemMenuMovieCallsTests {
     }
 
     @MainActor
-    @Test func quicksaveAndSaveAreDisabledWhileTheGameCannotSave() throws {
+    @Test func theSaveRowsAndLoadAreDisabledApart() throws {
         let runtime = try MenuMovieCallLog.emptyRuntime()
         SystemMenuMovieBridge.activate(
-            runtime: runtime, buttonName: { _ in nil }, cannotSave: { true }, onClose: {}
+            runtime: runtime, buttonName: { _ in nil },
+            rowStates: { SystemMenuRowStates(savingDisabled: true) }, onClose: {}
         )
         let rows = (0 ..< 6).map { _ in runtime.runtime.makeObject() }
         let ask = rows.map(AS2Value.object) + [.boolean(false)]
         runtime.callHost("SetSaveDisabled", arguments: ask)
         let disabled = { rows.map { $0.ownProperty("disabled")?.value } }
-        #expect(disabled() == [.boolean(true), .boolean(true), nil, nil, nil, nil])
-        SystemMenuMovieBridge.registerRowStates(runtime: runtime) { false }
+        #expect(disabled() == [.boolean(true), .boolean(true), .boolean(false), nil, nil, nil])
+        SystemMenuMovieBridge.registerRowStates(runtime: runtime) {
+            SystemMenuRowStates(loadingDisabled: true)
+        }
         runtime.callHost("SetSaveDisabled", arguments: ask)
-        #expect(disabled() == [.boolean(false), .boolean(false), nil, nil, nil, nil])
+        #expect(disabled() == [.boolean(false), .boolean(false), .boolean(true), nil, nil, nil])
     }
 
     @Test func theQuitRowLearnsItRunsOnPC() throws {

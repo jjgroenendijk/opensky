@@ -70,7 +70,7 @@ protocol SessionPortSet:
     MovieWorldHost, PlayerGrabHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PerkActivationWorldHost, PlayerWorldHost,
     ProgressionWorldHost,
-    RagdollWorldHost, RuntimeStateWorldHost, SaveGameWorldHost, SavePlayerDeathHost,
+    RagdollWorldHost, RuntimeStateWorldHost, SaveGameWorldHost, SaveRefusalHost,
     ScriptWorldHost,
     SkyrimSaveExportHost, SkyrimSaveImportHost, StoryWorldHost, StoryVoiceFilesHost,
     VehicleWorldHost,

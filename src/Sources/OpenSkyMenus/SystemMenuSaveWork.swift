@@ -59,6 +59,13 @@ final class SystemMenuSaveWork {
         saves?.isSavingDisabled ?? false
     }
 
+    var rowStates: SystemMenuRowStates {
+        SystemMenuRowStates(
+            savingDisabled: isSavingDisabled,
+            loadingDisabled: saves?.isLoadingDisabled ?? false
+        )
+    }
+
     /// Writes `slot`, or a new slot for nil, unless the game cannot save now.
     func save(slot: String?, running: String = "Saving") {
         guard !isSavingDisabled else {
