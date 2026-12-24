@@ -23,12 +23,6 @@ public protocol CombatControlling: AnyObject {
     func stopCombat(_ actor: ReferenceKey) -> Bool
 }
 
-extension CombatControlling {
-    public func combatTarget(of _: ReferenceKey) -> ReferenceKey? {
-        nil
-    }
-}
-
 /// Turning an actor whose health reached zero into a dead one.
 @MainActor
 public protocol DeathReporting: AnyObject {

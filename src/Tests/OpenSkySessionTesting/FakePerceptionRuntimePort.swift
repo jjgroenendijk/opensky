@@ -24,6 +24,8 @@ nonisolated public final class FakePerceptionRuntimePort: PerceptionRuntimePort 
     public var settingsValue: DetectionSettings?
     public var stateCalls: [(observer: ReferenceKey, target: ReferenceKey)] = []
     public var stateResult: DetectionPairState?
+    public var clearSightPointCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
+    public var clearSightPointResult: ActorBodyPoint?
     public var observersWitnessingCalls: [ReferenceKey] = []
     public var observersWitnessingResult: [ReferenceKey] = []
 
@@ -107,6 +109,14 @@ nonisolated extension FakePerceptionRuntimePort {
             preconditionFailure("FakePerceptionRuntimePort.state has no result")
         }
         return stateResult
+    }
+
+    public func clearSightPoint(
+        of target: ReferenceKey,
+        by observer: ReferenceKey
+    ) -> ActorBodyPoint? {
+        clearSightPointCalls.append((target: target, observer: observer))
+        return clearSightPointResult
     }
 
     public func observersWitnessing(_ target: ReferenceKey) -> [ReferenceKey] {

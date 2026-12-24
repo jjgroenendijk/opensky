@@ -224,6 +224,10 @@ struct PapyrusWorldInventoryEventsTests {
 private final class FakeCombat: CombatControlling {
     var activity = ActorCombatActivity.notFighting
 
+    func combatTarget(of _: ReferenceKey) -> ReferenceKey? {
+        nil
+    }
+
     func activity(of _: ReferenceKey) -> ActorCombatActivity {
         activity
     }

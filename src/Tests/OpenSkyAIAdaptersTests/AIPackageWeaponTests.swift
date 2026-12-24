@@ -9,6 +9,7 @@ import OpenSkyCombatInterface
 @testable import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyPerceptionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldTesting
@@ -56,8 +57,8 @@ struct AIPackageWeaponTests {
         host.fakeStreamer.residents.inventoryHolderResult = InventoryHolder(
             key: Self.actor, owner: .actor(base: FormID(0x600))
         )
-        host.fakeActorWorld.combatActorResult = CombatActorObservation(
-            key: Self.target, feet: SIMD3(100, 0, 0), name: "target"
+        host.fakeAiWorld.bodyPointsResult = ActorBodyPoints(
+            ActorBodyPoints.Body(feet: SIMD3(100, 0, 0), eyeHeight: 118, fullHeight: 128)
         )
         host.fakeCombat.loop = loop
         items.scriptEquippedWeaponResult = .some(nil)

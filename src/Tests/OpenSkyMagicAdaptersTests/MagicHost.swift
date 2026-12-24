@@ -15,6 +15,7 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLine
     let fakeActorGraphs = FakeActorGraphPort()
     let fakeActorValues = FakeActorValuePort()
     let fakeActorWorld = FakeActorWorldPort()
+    let fakeAIWorld = FakeAIWorldPort()
     let fakeCombat = FakeCombatPort()
     let fakeDialogue = FakeDialoguePort()
     let fakeCombatWorld = FakeCombatWorldPort()
@@ -52,6 +53,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLine
 
     var actorValues: any ActorValuePort {
         fakeActorValues
+    }
+
+    var aiWorld: any AIWorldPort {
+        fakeAIWorld
     }
 
     var actorWorld: any ActorWorldPort {

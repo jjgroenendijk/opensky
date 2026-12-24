@@ -63,6 +63,12 @@ extension CombatMotionAdapter {
         game.packages.weaponDrawnActors().filter { !game.aiWorld.isAIDisabled($0) }
     }
 
+    public func combatAimPoint(
+        at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
+    ) -> SIMD3<Float>? {
+        game.aiWorld.combatAimPoint(at: target, by: shooter, aimsLow: aimsLow)
+    }
+
     public func packageHoldPlace(of key: ReferenceKey) -> CombatHoldPlace? {
         game.packages.combatHoldPlace(of: key)
     }

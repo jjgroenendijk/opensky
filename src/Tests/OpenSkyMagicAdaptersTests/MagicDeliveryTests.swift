@@ -137,8 +137,8 @@ struct MagicDeliveryTests {
     }
 
     /// A spell area of 10 is 220 units, past `fCombatAimProjectileGroundMinRadius`: the
-    /// NPC aims at the target's feet, not the middle of its capsule.
-    @Test func anNPCAimsALargeBlastAtTheFeet() {
+    /// NPC aims at the lower body point of its target.
+    @Test func anNPCAimsALargeBlastLow() {
         let archery = FakeArcheryRuntimePort()
         archery.settings = .synthetic
         host.fakeCombat.archery = archery
@@ -160,12 +160,24 @@ struct MagicDeliveryTests {
         )
 
         _ = delivery.aimedWithNoise(npc, casting: blast)
+        host.fakeAIWorld.combatAimPointResult = SIMD3(5, 0, 70)
         _ = delivery.aimedWithNoise(npc, casting: Self.payload)
 
+        #expect(host.fakeAIWorld.combatAimPointCalls.map(\.aimsLow) == [true, false])
         let points = archery.projectiles.npcSpellAimCalls.map(\.point)
-        #expect(points.first == .zero)
-        #expect(points.last.map { $0.z > 0 } == true)
-        #expect(delivery.castTarget(of: Self.foe) == points.last)
+        // Without body points, the middle of the capsule stands in.
+        #expect(points == [
+            SIMD3(0, 0, host.fakeCombat.meleeAttacker.capsule.centreHeight),
+            SIMD3(5, 0, 70)
+        ])
+    }
+
+    @Test func anNPCWithoutACombatTargetAimsAtThePlayer() {
+        let delivery = MagicSpellDeliveryAdapter(game: host)
+        host.fakeAIWorld.combatAimPointResult = SIMD3(5, 0, 70)
+        #expect(delivery.castTarget(of: Self.foe) == SIMD3(5, 0, 70))
+        #expect(host.fakeAIWorld.combatAimPointCalls.map(\.target) == [.player])
+        #expect(host.fakeAIWorld.combatAimPointCalls.map(\.shooter) == [Self.foe])
     }
 
     @Test func aWardFacesAlongTheHoldersHeading() {

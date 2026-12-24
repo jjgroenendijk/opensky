@@ -40,6 +40,12 @@ extension CombatWorldAdapter {
         motion
     }
 
+    public func combatAimPoint(
+        at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
+    ) -> SIMD3<Float>? {
+        motion.combatAimPoint(at: target, by: shooter, aimsLow: aimsLow)
+    }
+
     public func castingFacts(of key: ReferenceKey) -> CombatCastingFacts? {
         WitnessReads(owner: self).castingFacts(of: key)
     }

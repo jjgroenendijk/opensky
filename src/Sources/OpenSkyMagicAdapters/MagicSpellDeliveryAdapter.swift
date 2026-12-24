@@ -18,6 +18,7 @@ import simd
 @MainActor
 public protocol MagicSpellDeliveryHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var aiWorld: any AIWorldPort { get }
     var combat: any CombatPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var factions: any FactionPort { get }
@@ -118,22 +119,25 @@ extension MagicSpellDeliveryAdapter {
         Aiming(owner: self).actorCastOrigin(of: key)
     }
 
-    /// The middle of the target's capsule, so a miss means the target moved,
-    /// not that the caster aimed at the floor.
+    /// Where an NPC aims: at a body point of its combat target, else of the player. See
+    /// docs/skyrim/ai/body-points.md#the-aim-point-of-an-npc.
     public func castTarget(of caster: ReferenceKey) -> SIMD3<Float> {
-        castTarget(of: caster, atFeet: false)
+        castTarget(of: caster, aimsLow: false)
     }
 
-    /// The middle of the target's capsule, or its feet for a large blast.
-    func castTarget(of caster: ReferenceKey, atFeet: Bool) -> SIMD3<Float> {
+    /// As above, at the lower body point for a large blast. The middle of the capsule stands
+    /// in for a target without body points.
+    func castTarget(of caster: ReferenceKey, aimsLow: Bool) -> SIMD3<Float> {
         if
             let key = game.combat.loop?.combatTarget(of: caster), key != .player,
             let target = game.combat.combatActor(key: key)
         {
-            return target.feet + SIMD3(0, 0, atFeet ? 0 : target.capsule.centreHeight)
+            return game.aiWorld.combatAimPoint(at: key, by: caster, aimsLow: aimsLow)
+                ?? target.feet + SIMD3(0, 0, target.capsule.centreHeight)
         }
         let player = game.combat.meleeAttacker
-        return player.feet + SIMD3(0, 0, atFeet ? 0 : player.capsule.centreHeight)
+        return game.aiWorld.combatAimPoint(at: .player, by: caster, aimsLow: aimsLow)
+            ?? player.feet + SIMD3(0, 0, player.capsule.centreHeight)
     }
 
     public func keyword(editorID: String) -> ReferenceKey? {
@@ -359,11 +363,11 @@ extension MagicSpellDeliveryAdapter.Aiming {
         else { return shooter }
         let blast = owner.game.combat.explosions
             .spec(itemLink: owner.launchProfile(of: payload)?.explosion)
-        let atFeet = owner.game.combat.archery?.settings.aimsAtFeet(
+        let aimsLow = owner.game.combat.archery?.settings.aimsLow(
             explosionRadius: blast?.radius ?? 0,
             spellArea: payload.entries.map(\.area).max() ?? 0
         ) ?? false
-        let target = owner.castTarget(of: shooter.key, atFeet: atFeet)
+        let target = owner.castTarget(of: shooter.key, aimsLow: aimsLow)
         let aimed = projectiles.npcSpellAim(at: target, concentration: payload.isConcentration)
         return ProjectileShooter(
             key: shooter.key, origin: shooter.origin,

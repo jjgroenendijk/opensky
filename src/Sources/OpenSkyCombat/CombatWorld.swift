@@ -193,6 +193,10 @@ public protocol CombatWorld: AnyObject {
     /// The `IPDS` an actor's bare hands strike with: its race's `NAM5`.
     func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID?
 
+    /// The body point of `target` that `shooter` aims at; nil when not loaded.
+    func combatAimPoint(
+        at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
+    ) -> SIMD3<Float>?
     /// Where the posed node `name` of `key`'s 3D is, in any case; nil without it.
     func launchNodePoint(of key: ReferenceKey, named name: String) -> SIMD3<Float>?
     /// `key`'s level, or nil when it has no actor values.

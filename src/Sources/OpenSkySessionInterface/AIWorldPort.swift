@@ -1,5 +1,6 @@
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
+public import OpenSkyPerceptionInterface
 public import OpenSkyScriptingInterface
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
@@ -13,6 +14,13 @@ public protocol AIWorldPort: AnyObject, PapyrusFurnitureBridge {
     func furnitureSeats(of furniture: ReferenceKey) -> [FurnitureSeat]?
     func isAIDisabled(_ actor: ReferenceKey) -> Bool
     func isWithin(_ location: Package.Location, actor: ReferenceKey) -> Bool
+    /// Where the body points of a loaded actor or the player are now.
+    func bodyPoints(of actor: ReferenceKey) -> ActorBodyPoints?
+    /// Where `shooter` aims a shot or an aimed spell at the actor `target`: low for a large
+    /// blast. Nil when `target` is not loaded.
+    func combatAimPoint(
+        at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
+    ) -> SIMD3<Float>?
     /// What `GetLightLevel` returns for `actor`.
     func scriptLightLevel(of actor: ReferenceKey) -> Float
     func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult

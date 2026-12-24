@@ -172,6 +172,10 @@ extension PapyrusWorldStateBridgePortTests {
 private final class WillingCombat: CombatControlling {
     var accepts = true
 
+    func combatTarget(of _: ReferenceKey) -> ReferenceKey? {
+        nil
+    }
+
     func activity(of _: ReferenceKey) -> ActorCombatActivity {
         .notFighting
     }

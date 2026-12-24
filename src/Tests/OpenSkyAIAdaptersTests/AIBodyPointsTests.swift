@@ -127,6 +127,44 @@ struct AIBodyPointsTests {
         #expect(abs(result.lower.z - 256 * 0.15) < 1e-3)
     }
 
+    /// The aim of a spell or an arrow reads the points of a loaded actor.
+    @Test func theSessionReadsTheBodyPointsOfALoadedActor() {
+        let worlds = AIWorldAdapter(game: host, stage: nil).worlds
+        #expect(worlds.bodyPoints(of: Self.actor) == nil)
+        #expect(worlds.bodyPoints(of: .player) == nil)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: Self.feet
+        )
+        #expect(worlds.bodyPoints(of: Self.actor) == points.points(of: Self.actor, feet: Self.feet))
+    }
+
+    /// The shooter's combat target is aimed at where its newest check saw it, else in the
+    /// middle. Another actor is aimed at in the upper point, and a large blast goes low.
+    @Test func anNPCAimsByWhatItSeesOfItsCombatTarget() {
+        let worlds = AIWorldAdapter(game: host, stage: nil).worlds
+        let shooter = ReferenceKey.plugin(name: "base.esm", objectID: 0x99)
+        func aim(low: Bool = false) -> SIMD3<Float>? {
+            worlds.combatAimPoint(at: Self.actor, by: shooter, aimsLow: low)
+        }
+        #expect(aim() == nil)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: Self.feet
+        )
+        let body = points.points(of: Self.actor, feet: Self.feet)
+        let perception = FakePerceptionRuntimePort()
+        host.fakePerception.runtime = perception
+        perception.clearSightPointResult = .lower
+        #expect(aim() == body.upper)
+        let loop = FakeCombatLoopRuntimePort()
+        host.fakeCombat.loop = loop
+        loop.combatTargetResult = Self.actor
+        #expect(aim() == body.lower)
+        #expect(perception.clearSightPointCalls.last?.observer == shooter)
+        perception.clearSightPointResult = nil
+        #expect(aim() == body.middle)
+        #expect(aim(low: true) == body.lower)
+    }
+
     /// A light level of 100 stands in without a renderer: 100 × 0.5 outdoors.
     @Test func getLightLevelIsZeroForAnActorThatIsNotLoaded() {
         let adapter = AIWorldAdapter(game: host, stage: nil)

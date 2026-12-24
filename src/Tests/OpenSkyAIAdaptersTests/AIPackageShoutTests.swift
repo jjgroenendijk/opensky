@@ -10,6 +10,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import OpenSkyMagicInterface
+import OpenSkyPerceptionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -44,7 +45,12 @@ struct AIPackageShoutTests {
         host.fakeActorWorld.combatActorResult = CombatActorObservation(
             key: Self.dragon, feet: .zero, name: "dragon"
         )
+        host.fakeAiWorld.bodyPointsResult = Self.points(feet: .zero)
         adapter = AIWorldAdapter(game: host, stage: nil)
+    }
+
+    private static func points(feet: SIMD3<Float>) -> ActorBodyPoints {
+        ActorBodyPoints(ActorBodyPoints.Body(feet: feet, eyeHeight: 118, fullHeight: 128))
     }
 
     private func shout(
@@ -177,11 +183,9 @@ struct AIPackageShoutTests {
         }
     }
 
-    /// An actor target is aimed at its head: 0.85 of its 128-unit height above its feet.
+    /// An actor target is aimed at its upper body point, the head.
     @Test func anActorIsAimedAtItsHead() throws {
-        host.fakeActorWorld.combatActorResult = CombatActorObservation(
-            key: Self.dragon, feet: SIMD3(10, 20, 30), name: "dragon"
-        )
+        host.fakeAiWorld.bodyPointsResult = Self.points(feet: SIMD3(10, 20, 30))
         let aim = try #require(adapter.packageActs.references.shoutAimPoint(of: Self.dragon))
         #expect(abs(aim.z - (30 + 128 * 0.85)) < 0.001)
         #expect(aim.x == 10 && aim.y == 20)
