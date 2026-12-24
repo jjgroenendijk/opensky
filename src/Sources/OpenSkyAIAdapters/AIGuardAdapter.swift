@@ -46,7 +46,8 @@ struct AIGuardAdapter {
         let actors = [.player] + game.actorWorld.combatActors().filter { !$0.isDead }.map(\.key)
         return actors.compactMap { key in
             guard !isDown(key) else { return nil }
-            return packageMoves.packageActorPosition(key).map { GuardCandidate(key: key, point: $0) }
+            return packageMoves.packageActorPosition(key)
+                .map { GuardCandidate(key: key, point: $0) }
         }
     }
 

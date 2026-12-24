@@ -18,8 +18,7 @@ public final class Renderer: NSObject {
     /// Uniform slots are 256-byte aligned so every ring offset satisfies
     /// Metal's buffer-offset alignment requirement. The per-draw ring is
     /// shared by static and terrain draws, so its slot fits either struct.
-    static let alignedFrameUniformsSize =
-        (MemoryLayout<FrameUniforms>.size + 0xFF) & -0x100
+    static let alignedFrameUniformsSize = (MemoryLayout<FrameUniforms>.size + 0xFF) & -0x100
     public static let alignedDrawUniformsSize =
         (max(
             MemoryLayout<DrawUniforms>.size,
@@ -413,8 +412,8 @@ public final class Renderer: NSObject {
         (morphedSkinnedOpaquePipeline, morphedSkinnedAlphaTestPipeline) = (
             pipelines.morphedSkinnedOpaque, pipelines.morphedSkinnedAlphaTest
         )
-        (terrainPipeline, waterPipeline) = (pipelines.terrain, pipelines.water)
-        solidPipelines = pipelines.solid
+        (terrainPipeline, waterPipeline, solidPipelines) =
+            (pipelines.terrain, pipelines.water, pipelines.solid)
         (particlePipelines, debugPipelines, ribbonPipelines) =
             (pipelines.particles, pipelines.debug, pipelines.ribbons)
         (materialDepthStates, waterDepthState) = try Self.makeDepthStates(device: device)

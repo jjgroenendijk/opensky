@@ -135,20 +135,6 @@ final class FakePackageWorld: PackageWorld {
 
     private(set) var candidateReads = 0
 
-    func packageGuardCandidates() -> [GuardCandidate] {
-        candidateReads += 1
-        return suspects.map { GuardCandidate(key: $0, point: positions[$0] ?? feet) }
-    }
-
-    func packageGuardSuspects(
-        of _: ReferenceKey, matching query: GuardSuspectQuery, among _: [GuardCandidate]
-    ) -> [GuardSuspect] {
-        suspectQueries.append(query)
-        return suspects.map {
-            GuardSuspect(key: $0, point: positions[$0] ?? feet, isKnown: awareness != .unaware)
-        }
-    }
-
     func packageActorIsDown(_ actor: ReferenceKey) -> Bool {
         downActors.contains(actor)
     }
@@ -445,6 +431,20 @@ extension FakePackageWorld: OffscreenScheduleWorld {
 }
 
 extension FakePackageWorld {
+    func packageGuardCandidates() -> [GuardCandidate] {
+        candidateReads += 1
+        return suspects.map { GuardCandidate(key: $0, point: positions[$0] ?? feet) }
+    }
+
+    func packageGuardSuspects(
+        of _: ReferenceKey, matching query: GuardSuspectQuery, among _: [GuardCandidate]
+    ) -> [GuardSuspect] {
+        suspectQueries.append(query)
+        return suspects.map {
+            GuardSuspect(key: $0, point: positions[$0] ?? feet, isKnown: awareness != .unaware)
+        }
+    }
+
     func packageActorFlies(_: ReferenceKey) -> Bool {
         flies
     }
