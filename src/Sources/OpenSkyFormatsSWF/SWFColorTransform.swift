@@ -47,7 +47,7 @@ nonisolated public struct SWFColorTransform: Equatable, Sendable {
 
     /// The transform equivalent to applying `inner` first, then `self` — the
     /// order a parent timeline wraps a child placement.
-    func concatenating(_ inner: SWFColorTransform) -> SWFColorTransform {
+    public func concatenating(_ inner: SWFColorTransform) -> SWFColorTransform {
         SWFColorTransform(
             multiply: multiply * inner.multiply,
             add: multiply * inner.add + add

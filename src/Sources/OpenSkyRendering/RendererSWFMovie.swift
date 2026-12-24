@@ -35,6 +35,8 @@ nonisolated public final class SWFMovieResources {
         public let vertexStart: Int
         public let vertexCount: Int
         public let runs: [RunEntry]
+        /// Shape-local twips.
+        var bounds: SWFPixelBox?
     }
 
     public struct BitmapEntry {
@@ -65,6 +67,13 @@ nonisolated public final class SWFMovieResources {
     /// The current draw-command stream: frame 1 at build, then whatever the AS2
     /// runtime last produced.
     public private(set) var commands: [SWFSceneCommand]
+    /// Whether a part of the movie draws on its own first.
+    var hasLayers: Bool {
+        commands.contains { command in
+            if case .beginLayer = command { true } else { false }
+        }
+    }
+
     public let shapes: [UInt16: ShapeEntry]
     public let bitmaps: [UInt16: BitmapEntry]
     /// nil when the movie has no gradient fills (fallback ramp binds instead).
@@ -194,6 +203,11 @@ nonisolated public final class SWFMovieResources {
             switch command {
             case let .beginClip(masks), let .endClip(masks):
                 draws += masks.count
+            case .beginLayer:
+                draws += SWFFrameBuilder.layerDraws
+                glyphs += SWFFrameBuilder.layerQuads
+            case .endLayer:
+                break
             case let .draw(item, _):
                 switch item.content {
                 case let .shape(id):

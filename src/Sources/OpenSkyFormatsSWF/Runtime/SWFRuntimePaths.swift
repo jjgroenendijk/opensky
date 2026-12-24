@@ -196,6 +196,10 @@ extension SWFMovieRuntime {
                 return node.parent.map { .object($0.object) }
             case "text", "htmlText":
                 return owner.textMember(of: node, html: name == "htmlText")
+            case "filters":
+                return SWFScriptEffects(runtime: owner.runtime).array(node.effects.filters)
+            case "blendMode" where !node.isTextField:
+                return .string(SWFScriptEffects.blendName(node.effects.blendMode))
             case "scroll", "maxscroll", "bottomScroll", "numLines", "length":
                 return owner.scrollMember(name, of: node)
             case "selectable", "border":
@@ -230,6 +234,14 @@ extension SWFMovieRuntime {
                 } else {
                     owner.setText(text, of: node)
                 }
+                return true
+            case "filters":
+                node.effects.filters = SWFScriptEffects(runtime: runtime).filters(value)
+                owner.markDirty()
+                return true
+            case "blendMode" where !node.isTextField:
+                node.effects.blendMode = SWFScriptEffects(runtime: runtime).blendMode(value)
+                owner.markDirty()
                 return true
             case "scroll":
                 return owner.setTextScroll(value, of: node)

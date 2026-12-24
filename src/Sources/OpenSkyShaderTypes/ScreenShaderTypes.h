@@ -104,7 +104,62 @@ typedef struct
     vector_float4 scaleGridBounds;
     /// The sprite scale the corners undo; 0 means the draw has no grid.
     vector_float2 scaleGridScale;
+    /// SWFBlend: 0 normal, 1 multiply, 2 lighten, 3 darken, 4 add, 5 subtract.
+    unsigned int blendMode;
 } SWFDrawUniforms;
+
+/// What the second draw of a filtered SWF layer does with the layer's picture.
+typedef NS_ENUM(EnumBackingType, SWFLayerKind)
+{
+    SWFLayerKindPlain = 0,
+    SWFLayerKindShadow = 1,
+    SWFLayerKindBlur = 2,
+    SWFLayerKindBevel = 3,
+    SWFLayerKindColorMatrix = 4,
+};
+
+/// Bits of SWFLayerUniforms.flags.
+typedef NS_ENUM(EnumBackingType, SWFLayerFlag)
+{
+    SWFLayerFlagInner = 1,
+    SWFLayerFlagKnockout = 2,
+    SWFLayerFlagHidesObject = 4,
+};
+
+/// One pass over a SWF layer's box: half of its blur, or its filter and mix. It takes a slot
+/// of the same ring as SWFDrawUniforms.
+typedef struct
+{
+    /// The quad's top left and bottom right corners in clip space.
+    vector_float4 clipRect;
+    /// The layer's box in the layer textures: top left and bottom right, in pixels.
+    vector_float4 layerRect;
+    /// RGBA of a shadow, a glow, or a bevel's dark side, and of its light side. The game adds
+    /// them at full value: the alpha only covers what lies behind.
+    vector_float4 color;
+    vector_float4 highlight;
+    /// A colour matrix: one column here holds one row of the filter, 0 to 1 in and out.
+    matrix_float4x4 matrixRows;
+    vector_float4 matrixAdd;
+    /// The colour transform of the finished picture.
+    vector_float4 tintMultiply;
+    vector_float4 tintAdd;
+    /// How far a shadow or a bevel moves, in pixels.
+    vector_float2 offset;
+    float strength;
+    /// Fades the finished picture.
+    float opacity;
+    /// The blur's weights in the vertex buffer: the first vertex, how many weights from the
+    /// middle outwards, and the pixels between two samples.
+    unsigned int kernelStart;
+    unsigned int kernelCount;
+    float kernelStep;
+    /// SWFLayerKind.
+    unsigned int kind;
+    unsigned int flags;
+    /// SWFBlend.
+    unsigned int blendMode;
+} SWFLayerUniforms;
 
 /// The image-space composite (docs/skyrim/rendering/image-space.md). Colors are linear.
 typedef struct

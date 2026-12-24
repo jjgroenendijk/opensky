@@ -56,6 +56,10 @@ nonisolated public final class SWFDisplayObject {
     var clipDepth: UInt16?
     /// PlaceObject3 filters and blend mode.
     var effects = SWFSceneEffects()
+    var isTextField: Bool {
+        if case .editText = content { true } else { false }
+    }
+
     public var isVisible = true
     /// A DefineButton2 instance: its frames are its states, and its actions run
     /// on the parent timeline.

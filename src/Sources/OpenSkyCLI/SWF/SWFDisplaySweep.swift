@@ -20,6 +20,7 @@ struct SWFDisplayTally {
     var staticTextDraws = 0
     var editTextDraws = 0
     var clipRanges = 0
+    var layers = 0
     var transparentDraws = 0
     var sceneSkipped = 0
     var editTextGlyphs = 0
@@ -64,7 +65,9 @@ struct SWFDisplayTally {
             switch command {
             case .beginClip:
                 clipRanges += 1
-            case .endClip:
+            case .beginLayer:
+                layers += 1
+            case .endClip, .endLayer:
                 continue
             case let .draw(item, _):
                 // Vanilla frame 1 hides most content behind a zero-alpha
@@ -126,7 +129,8 @@ struct SWFDisplayTally {
         print(
             "[INFO] swf sweep display draws: \(shapeDraws) shapes, "
                 + "\(staticTextDraws) static texts, \(editTextDraws) edit texts, "
-                + "\(clipRanges) clip ranges, \(transparentDraws) fully transparent, "
+                + "\(clipRanges) clip ranges, \(layers) layers, "
+                + "\(transparentDraws) fully transparent, "
                 + "\(sceneSkipped) undrawable placements"
         )
         print(

@@ -1,26 +1,61 @@
-// PlaceObject3 filters and blend mode on scene draws, without an offscreen pass: a drop
-// shadow or glow draws as tinted copies under the object, a blur as faded copies of it.
-// Rules and limits: docs/opensky/ui/swf-layer.md#filters-and-blend-modes.
+// PlaceObject3 filters and blend mode on scene draws: which of them the game draws, and the
+// layers they become. Rules: docs/skyrim/formats/swf-display-list.md#filters-the-game-draws.
 
 import Foundation
 import simd
+
+/// How a draw or a layer mixes with the picture behind it. The values are the shader's
+/// `SWFBlend`.
+nonisolated public enum SWFBlend: UInt32, Equatable, Sendable {
+    case normal = 0
+    case multiply = 1
+    case lighten = 2
+    case darken = 3
+    case add = 4
+    case subtract = 5
+
+    /// The blend of a stored `BlendMode`; nil when the game draws nothing. A mode the game
+    /// does not mix in its own way draws as normal.
+    init?(mode: UInt8?) {
+        switch mode {
+        case 3: self = .multiply
+        case 5: self = .lighten
+        case 6: self = .darken
+        case 8: self = .add
+        case 9: self = .subtract
+        case 11, 12: return nil
+        default: self = .normal
+        }
+    }
+}
+
+/// A part of the scene that is drawn on its own first, then filtered and mixed as one picture.
+nonisolated public struct SWFSceneLayer: Equatable, Sendable {
+    /// nil only mixes the picture.
+    public let filter: SWFFilter?
+    public let blend: SWFBlend
+    /// The masks active around the layer.
+    public let clipCount: Int
+    /// The object's own colour transform and those of the clips around it. It changes the
+    /// finished picture, so it also tints and fades a shadow.
+    public var color = SWFColorTransform.identity
+    /// The letters of a text field, whose shadow is multiplied by its alpha.
+    public var isText = false
+
+    public init(filter: SWFFilter?, blend: SWFBlend, clipCount: Int) {
+        self.filter = filter
+        self.blend = blend
+        self.clipCount = clipCount
+    }
+}
 
 /// The filters and blend mode one display object gives the draws of its subtree.
 nonisolated struct SWFSceneEffects: Equatable, Sendable {
     var filters: [SWFFilter] = []
     var blendMode: UInt8?
 
-    static let addBlendMode: UInt8 = 8
-    /// Copies spread around a blur's radius. More copies draw a smoother edge.
-    static let blurCopies = 8
-    /// A blur below this many pixels draws one copy.
-    static let smallestBlur: Float = 1.5
-    /// The most alpha the copies of a blur add up to, so each copy stays see-through.
-    static let blurredAlpha: Float = 0.99
-    static let twipsPerPixel: Float = 20
-
     var isEmpty: Bool {
-        filters.isEmpty && blendMode != Self.addBlendMode
+        filters.isEmpty && SWFBlend(mode: blendMode) == .normal
     }
 
     mutating func update(from placement: SWFPlacement) {
@@ -28,87 +63,121 @@ nonisolated struct SWFSceneEffects: Equatable, Sendable {
         blendMode = placement.blendMode ?? blendMode
     }
 
-    /// The commands of one object's subtree, with its effects applied.
-    func apply(to commands: [SWFSceneCommand]) -> [SWFSceneCommand] {
-        let source = blendMode == Self.addBlendMode ? commands.map(Self.additive) : commands
-        var shadows: [SWFSceneCommand] = []
-        var blurred = source
-        var drawsSource = true
-        for filter in filters {
-            switch filter {
-            case let .shadow(shadow) where !shadow.isInner && !shadow.isKnockout:
-                shadows += Self.shadowCopies(of: source, shadow)
-                drawsSource = drawsSource && shadow.drawsSource
-            case let .blur(x, y):
-                blurred = Self
-                    .copies(of: blurred, blur: SIMD2(x, y), shift: .zero) { color, alpha in
-                        var faded = color
-                        faded.multiply.w *= alpha
-                        faded.add.w *= alpha
-                        return faded
-                    }
-            default:
-                continue
-            }
-        }
-        return drawsSource ? shadows + blurred : shadows
+    /// The colour the object's own draws take. The last layer of a filtered object takes it
+    /// instead, but the letters of a text field keep it.
+    func colorInside(_ color: SWFColorTransform, onText: Bool) -> SWFColorTransform {
+        onText || drawnFilters(onText: false).isEmpty ? color : .identity
     }
 
-    private static func shadowCopies(
-        of commands: [SWFSceneCommand], _ shadow: SWFShadowFilter
+    /// The filters the game draws on the object, in list order.
+    func drawnFilters(onText: Bool) -> [SWFFilter] {
+        let kept = filters.prefix(SWFFilter.limit)
+        return onText ? Self.textFilters(kept) : kept.compactMap(Self.objectFilter)
+    }
+
+    /// An object's filter as the game draws it: the strength does nothing, and a filter whose
+    /// first colour is clear is skipped.
+    private static func objectFilter(_ filter: SWFFilter) -> SWFFilter? {
+        switch filter {
+        case var .shadow(shadow):
+            shadow.strength = 1
+            return shadow.color.alpha == 0 ? nil : .shadow(shadow)
+        case let .bevel(bevel):
+            return bevel.highlight.alpha == 0 ? nil : filter
+        case let .blur(blur):
+            return blur.isDrawn ? filter : nil
+        case .colorMatrix:
+            return filter
+        case .other:
+            return nil
+        }
+    }
+
+    /// A text field uses its first shadow or glow. A glow after a shadow adds only its colour
+    /// and its blur size.
+    private static func textFilters(_ filters: ArraySlice<SWFFilter>) -> [SWFFilter] {
+        var first: SWFShadowFilter?
+        var hasGlow = false
+        return filters.compactMap { filter in
+            guard case let .shadow(shadow) = filter else {
+                if case let .blur(blur) = filter, blur.isDrawn { return filter }
+                return nil
+            }
+            guard let shown = first else {
+                first = shadow
+                hasGlow = shadow.isGlow
+                return filter
+            }
+            guard shadow.isGlow, !shown.isGlow, !hasGlow else { return nil }
+            hasGlow = true
+            var glow = SWFShadowFilter(color: shadow.color)
+            glow.blurX = shadow.blurX
+            glow.blurY = shadow.blurY
+            glow.isGlow = true
+            return .shadow(glow)
+        }
+    }
+
+    /// The commands of one object's subtree, with its effects applied. `outer` is where the
+    /// object stands: its whole colour, and the masks around it.
+    func apply(
+        to commands: [SWFSceneCommand], outer: SWFWalkState, onText: Bool = false
     ) -> [SWFSceneCommand] {
-        let tint = SIMD3(
-            Float(shadow.color.red), Float(shadow.color.green), Float(shadow.color.blue)
-        ) / 255
-        let opacity = min(1, Float(shadow.color.alpha) / 255 * shadow.strength)
-        let shift = SIMD2(cos(shadow.angle), sin(shadow.angle)) * shadow.distance * twipsPerPixel
-        let silhouette = { (color: SWFColorTransform, alpha: Float) in
-            SWFColorTransform(
-                multiply: SIMD4(0, 0, 0, color.multiply.w * opacity * alpha),
-                add: SIMD4(tint, color.add.w * opacity * alpha)
+        let clipCount = outer.clipCount
+        guard let blend = SWFBlend(mode: blendMode) else { return [] }
+        let filters = drawnFilters(onText: onText)
+        guard !filters.isEmpty else {
+            if blend == .normal {
+                return commands
+            }
+            if commands.count == 1, case .draw(var item, let clips) = commands[0] {
+                item.blend = blend
+                return [.draw(item: item, clipCount: clips)]
+            }
+            let layer = SWFSceneLayer(filter: nil, blend: blend, clipCount: clipCount)
+            return [.beginLayer(layer)] + commands + [.endLayer]
+        }
+        return filters.enumerated().reduce(commands) { inner, step in
+            let isLast = step.offset == filters.count - 1
+            var layer = SWFSceneLayer(
+                filter: onText ? step.element.tinted(by: outer.color) : step.element,
+                blend: isLast ? blend : .normal, clipCount: clipCount
             )
-        }
-        let blur = SIMD2(shadow.blurX, shadow.blurY)
-        return copies(of: commands, blur: blur, shift: shift, recolour: silhouette)
-    }
-
-    /// Copies of every draw, moved by `shift` twips plus a point on the blur's ring, with
-    /// `recolour` given each copy's alpha. Masks stay where they are.
-    private static func copies(
-        of commands: [SWFSceneCommand],
-        blur: SIMD2<Float>,
-        shift: SIMD2<Float>,
-        recolour: (SWFColorTransform, Float) -> SWFColorTransform
-    ) -> [SWFSceneCommand] {
-        let ring = max(blur.x, blur.y) < smallestBlur ? [SIMD2<Float>.zero] : (0 ..< blurCopies)
-            .map {
-                let turn = Float($0) / Float(blurCopies) * 2 * Float.pi
-                return SIMD2(cos(turn), sin(turn)) * blur / 2 * twipsPerPixel
-            }
-        let alpha = ring.count == 1 ? 1 : 1 - pow(1 - blurredAlpha, 1 / Float(ring.count))
-        return ring.flatMap { point in
-            commands.map { command in
-                guard case .draw(var item, let clipCount) = command else { return command }
-                item.transform.translateX += shift.x + point.x
-                item.transform.translateY += shift.y + point.y
-                item.colorTransform = recolour(item.colorTransform, alpha)
-                return .draw(item: item, clipCount: clipCount)
-            }
+            layer.color = isLast && !onText ? outer.color : .identity
+            layer.isText = onText
+            return [.beginLayer(layer)] + inner + [.endLayer]
         }
     }
+}
 
-    private static func additive(_ command: SWFSceneCommand) -> SWFSceneCommand {
-        guard case .draw(var item, let clipCount) = command else { return command }
-        item.isAdditive = true
-        return .draw(item: item, clipCount: clipCount)
+nonisolated extension SWFFilter {
+    /// A text field's transform changes the colour of the shadow and the letters on their own.
+    /// The shadow is made from the faded letters, so its alpha stays here.
+    func tinted(by transform: SWFColorTransform) -> SWFFilter {
+        guard case var .shadow(shadow) = self else { return self }
+        let color = shadow.color
+        let straight = SIMD4(Float(color.red), Float(color.green), Float(color.blue), 255) / 255
+        let changed = simd_clamp(
+            straight * transform.multiply + transform.add, SIMD4(repeating: 0), SIMD4(repeating: 1)
+        ) * 255
+        shadow.color = SWFColor(
+            red: UInt8(changed.x.rounded()), green: UInt8(changed.y.rounded()),
+            blue: UInt8(changed.z.rounded()), alpha: color.alpha
+        )
+        return .shadow(shadow)
     }
 }
 
 nonisolated extension [SWFSceneCommand] {
     /// Applies an object's effects to the commands its subtree added from `start` on.
-    mutating func apply(_ effects: SWFSceneEffects, from start: Int) {
+    mutating func apply(
+        _ effects: SWFSceneEffects, from start: Int, outer: SWFWalkState, onText: Bool
+    ) {
         guard !effects.isEmpty, start < count else { return }
-        replaceSubrange(start..., with: effects.apply(to: Array(self[start...])))
+        let subtree = Array(self[start...])
+        replaceSubrange(
+            start..., with: effects.apply(to: subtree, outer: outer, onText: onText)
+        )
     }
 }
 

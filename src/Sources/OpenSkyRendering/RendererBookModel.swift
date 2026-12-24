@@ -99,7 +99,8 @@ extension Renderer {
         }
         let rect = pages.textRect * Float(pages.pages[index].width)
         layer.pendingPages[index] = buildSWFFrame(
-            (movie, 1), viewport: SIMD2(rect.z, rect.w), contentScale: 1
+            (movie, 1), viewport: SIMD2(rect.z, rect.w), contentScale: 1,
+            packer: SWFLayerPacker(size: swfLayerSize(for: [movie], view: SIMD2(rect.z, rect.w)))
         )
     }
 
@@ -138,6 +139,10 @@ extension Renderer {
         _ index: Int, frame: SWFFrameBuilder, pages: BookPageTargets, slot: Int
     ) {
         let layer = effects.bookModel
+        var stats = SWFDrawStats()
+        encodeSWFLayers(
+            frame, at: SWFRingPlace(subframe: index, slot: slot), clears: true, stats: &stats
+        )
         let target = pages.pages[index]
         let descriptor = Self.bookPagePass(target: target, depthStencil: pages.depthStencil)
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
@@ -164,7 +169,6 @@ extension Renderer {
         var state = ScenePassState(
             encoder: encoder, slot: slot, frustum: Frustum(viewProjection: matrix_identity_float4x4)
         )
-        var stats = SWFDrawStats()
         encodeSWFFrame(frame, subframe: index, state: &state, stats: &stats)
         encoder.barrier(
             afterStages: .fragment,

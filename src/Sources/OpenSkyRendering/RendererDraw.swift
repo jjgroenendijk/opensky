@@ -195,5 +195,6 @@ extension Renderer {
         encodeTextureStreaming(target: target)
         encodeRayTracedShadows()
         encodeBookPages(slot: slot)
+        prepareSWFFrames(target: target, slot: slot)
     }
 }

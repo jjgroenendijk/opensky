@@ -41,8 +41,13 @@ nonisolated public struct SWFDrawStats: Equatable, Sendable {
 nonisolated public final class SWFPassResources {
     public let contentPipeline: any MTLRenderPipelineState
     public let maskPipeline: any MTLRenderPipelineState
-    /// Content drawn with blend mode add; nil draws it as normal content.
-    public var additivePipeline: (any MTLRenderPipelineState)?
+    /// The two passes over a filtered layer; without them the layers draw nothing.
+    var layerPipelines: SWFLayerPipelines?
+    /// The pictures of the filtered layers; nil until a movie has one.
+    var layerTextures: SWFLayerTextures?
+    /// The frames built for this picture, in drawing order.
+    var preparedFrames: [SWFFrameBuilder] = []
+    var preparedStats = SWFDrawStats()
     /// Content draws: depth always/no write, stencil pass where the value
     /// equals the active-clip count (reference set per draw).
     public let contentDepthState: any MTLDepthStencilState
@@ -134,9 +139,17 @@ extension Renderer {
                 device: device, pixel: [255, 255, 255, 255], label: "SWFRampFallback"
             )
         )
-        resources.additivePipeline = try makeSWFPipeline(
-            view: view, library: library, compiler: compiler,
-            function: ("swfAddFragment", "SWFContentAdd"), blendsInShader: true
+        resources.layerPipelines = try SWFLayerPipelines(
+            blur: makeSWFPipeline(
+                view: view, library: library, compiler: compiler,
+                function: ("swfLayerBlurFragment", "SWFLayerBlur"), vertex: "swfLayerVertex",
+                blendsInShader: true
+            ),
+            mix: makeSWFPipeline(
+                view: view, library: library, compiler: compiler,
+                function: ("swfLayerFragment", "SWFLayerMix"), vertex: "swfLayerVertex",
+                blendsInShader: true
+            )
         )
         return resources
     }
@@ -146,12 +159,13 @@ extension Renderer {
         library: any MTLLibrary,
         compiler: PipelineCache,
         function: (fragment: String, label: String),
+        vertex: String = "swfVertex",
         blendsInShader: Bool = false
     ) throws -> any MTLRenderPipelineState {
         let (fragment, label) = function
         let vertexFunction = MTL4LibraryFunctionDescriptor()
         vertexFunction.library = library
-        vertexFunction.name = "swfVertex"
+        vertexFunction.name = vertex
         let fragmentFunction = MTL4LibraryFunctionDescriptor()
         fragmentFunction.library = library
         fragmentFunction.name = fragment
