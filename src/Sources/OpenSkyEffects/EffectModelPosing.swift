@@ -30,6 +30,8 @@ public protocol EffectModelPosing: AnyObject {
     func pose(_ models: [VisualEffectModel], deltaTime: Float) -> [Int: PosedEffectModel]
     /// The NIF sequence the effect's graph plays now; nil without a graph or a sequence.
     func playedSequence(ofEffect id: Int) -> String?
+    /// Sends an event to the effect's graph; false when no graph takes it.
+    func raise(_ event: String, onEffect id: Int) -> Bool
 }
 
 extension EffectModelPosing {

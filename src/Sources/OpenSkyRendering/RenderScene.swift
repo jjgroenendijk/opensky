@@ -115,6 +115,8 @@ nonisolated public struct DrawInstance: Sendable {
     var isHeldWeapon = false
     /// See `RenderPlacement.skyStatic`.
     var skyStatic: UInt32 = 0
+    /// A sky static's shape that blends only while the weather fades it.
+    var skyStaticChangesPass = false
     /// The mesh's place in its model, which is the model's depth-first shape order.
     var shapeOrder = 0
 
@@ -223,6 +225,22 @@ nonisolated public struct DrawGroup: Sendable {
         material.additiveBlend != nil
             || material.alphaBlend && material.alphaTestThreshold == nil
             && !material.drawState.screenDoor
+    }
+
+    /// The group holds sky statics that leave the alpha-test pass while they fade.
+    var changesPass: Bool {
+        instances.first?.skyStaticChangesPass == true
+    }
+
+    /// Whether the blended pass draws the group, with each sky static's fade in `skyFades`.
+    func drawsBlended(skyFades: [UInt32: Float]) -> Bool {
+        guard !drawsBlended else { return true }
+        guard changesPass, !skyFades.isEmpty else { return false }
+        return instances.contains {
+            SkyStaticPass.draws(
+                fade: skyFades[$0.skyStatic] ?? 0, changesPass: true, inBlendedPass: true
+            )
+        }
     }
 
     /// A refraction shape reads the scene drawn before it, so it draws in its own pass.
@@ -338,9 +356,11 @@ nonisolated public struct RenderScene: Sendable {
                 )
                 instance.room = Self.room(of: placement, in: rooms)
                 instance.shapeOrder = shapeOrder
+                instance.skyStaticChangesPass = placement.skyStatic != 0 && !seeThrough
                 // Blended groups ride the alpha-tested list, so culling and
-                // streaming need no third list; the scene pass draws them last.
-                if material.alphaTestThreshold == nil, !seeThrough {
+                // streaming need no third list; the scene pass draws them last. A sky static
+                // rides it too, because it blends while it fades.
+                if material.alphaTestThreshold == nil, !seeThrough, placement.skyStatic == 0 {
                     opaque.add(
                         mesh: mesh, material: material, faceMorph: faceMorph, instance: instance
                     )
@@ -434,11 +454,11 @@ nonisolated public struct RenderScene: Sendable {
         return (0 ..< pick.count).map { pointLights[Int(pick.indices[$0])] }
     }
 
-    /// Per-draw uniform ring slots one frame can need: one per group +
-    /// terrain item.
+    /// Per-draw uniform ring slots one frame can need: one per group + terrain item, and a
+    /// second one for a group whose sky statics can draw both whole and fading.
     public var drawCount: Int {
-        opaque.count + alphaTested.count + terrain.count + water.count + grass.count
-            + particles.count
+        opaque.count + alphaTested.count + alphaTested.count(where: \.changesPass)
+            + terrain.count + water.count + grass.count + particles.count
     }
 
     /// Static instances across all groups — sizes the renderer's

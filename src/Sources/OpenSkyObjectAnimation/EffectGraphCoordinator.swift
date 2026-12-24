@@ -48,6 +48,14 @@ public final class EffectGraphCoordinator {
             self.instance = instance
             self.controlsBaseSkeleton = controlsBaseSkeleton
         }
+
+        /// Raises the event when the graph declares it.
+        func take(_ event: String) -> Bool {
+            guard instance.raiseEvent(named: event) else { return false }
+            lastEvent = event
+            takenCount += 1
+            return true
+        }
     }
 
     enum ModelState {
@@ -84,12 +92,15 @@ public final class EffectGraphCoordinator {
     @discardableResult
     public func deliver(_ event: String, from actor: ReferenceKey) -> Bool {
         var taken = false
-        for entry in graphs(on: actor) where entry.instance.raiseEvent(named: event) {
-            entry.lastEvent = event
-            entry.takenCount += 1
+        for entry in graphs(on: actor) where entry.take(event) {
             taken = true
         }
         return taken
+    }
+
+    /// Sends an event to one effect's graph. False when it has none or does not declare it.
+    public func raise(_ event: String, onEffect id: Int) -> Bool {
+        running[.effect(id)]?.take(event) ?? false
     }
 
     /// `Actor.SetSubGraphFloatVariable`: sets the variable on every sub-graph of the actor

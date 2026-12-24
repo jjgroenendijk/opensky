@@ -553,7 +553,8 @@ fragment float4 staticMeshFragment(
         float shine = snowRim(toEye, normalize(in.normal), normal.world);
         lit += shine * snowMask;
     }
-    float4 output = blendOutput(lit, alpha, in.worldPosition, frame, draw);
+    float shown = alpha * (1.0 - saturate(in.dimmed));
+    float4 output = blendOutput(lit, shown, in.worldPosition, frame, draw);
     output.rgb = clampLitOutput(output.rgb);
     if (!alphaBlendEnabled && draw.additiveBlend == 0) {
         output.a = sceneAlpha(snowMask, reflectionMask(terms, normal.mask, draw.specular.rgb));

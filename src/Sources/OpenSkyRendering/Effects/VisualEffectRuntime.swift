@@ -69,7 +69,7 @@ nonisolated public struct VisualEffectInstance: Equatable, Sendable {
     public let anchor: EffectAnchor
     public let cause: VisualEffectCause
     /// Seconds it lives, or nil for one that stays until it is detached.
-    public let duration: Float?
+    public internal(set) var duration: Float?
     /// The magic effect it shows, and ends with; nil for one that runs on its own time.
     public var magicEffect: ReferenceKey?
     /// What a face-target effect turns toward; nil keeps the anchor's facing.
@@ -181,6 +181,21 @@ nonisolated public struct VisualEffectRuntime: Sendable {
         let before = instances.count
         instances.removeAll { $0.spec == spec && $0.anchor == anchor }
         return before - instances.count
+    }
+
+    /// The effects of `spec` on `anchor` that no time ends, by instance id.
+    public func lasting(_ spec: VisualEffectSpec, on anchor: EffectAnchor) -> [Int] {
+        instances.filter { $0.duration == nil && $0.spec == spec && $0.anchor == anchor }.map(\.id)
+    }
+
+    /// Ends the effect `id` in `seconds` from now, or at once for zero.
+    public mutating func end(_ id: Int, after seconds: Float = 0) {
+        guard let index = instances.firstIndex(where: { $0.id == id }) else { return }
+        guard seconds > 0 else {
+            instances.remove(at: index)
+            return
+        }
+        instances[index].duration = instances[index].elapsed + seconds
     }
 
     /// Removes the looks whose magic effect no longer acts on their owner.

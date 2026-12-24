@@ -46,6 +46,7 @@ struct EffectModelCopyTests {
             }
         )
         #expect(poser.pose([], deltaTime: 0.1).isEmpty)
+        #expect(!poser.raise("StopEffect", onEffect: 1))
         #expect(built == 0)
     }
 }

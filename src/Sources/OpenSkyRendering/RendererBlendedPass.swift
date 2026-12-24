@@ -10,7 +10,10 @@ import simd
 extension Renderer {
     func encodeBlendedGroups(state: inout ScenePassState) {
         let groups = frameDrawGroups.alphaTested
-        let order = Self.blendedDrawOrder(groups, eye: frameInput.view.position)
+        let order = Self.blendedDrawOrder(
+            groups, eye: frameInput.view.position,
+            skyFades: frameInput.instancePoses.skyStaticFades
+        )
         guard !order.isEmpty else { return }
         let debug = isRenderDebugActive ? debugPipelines : nil
         let pipelines = GroupPipelines(
@@ -24,6 +27,7 @@ extension Renderer {
         let layers = effectiveRenderLayers
         state.cullList = .alphaTested
         state.materialDepth = .readOnly
+        state.isBlendedPass = true
         state.encoder.setDepthStencilState(waterDepthState)
         state.encoder.setStencilReferenceValue(MaterialDepthStates.stencilReference)
         var boundPipeline: ObjectIdentifier?
@@ -37,14 +41,17 @@ extension Renderer {
             )
         }
         state.cullList = nil
+        state.isBlendedPass = false
         endMaterialDrawState(state: &state)
     }
 
     /// Indices of the blended groups, farthest first, so a nearer surface blends
     /// over a farther one. The instances inside one group are not sorted.
-    nonisolated static func blendedDrawOrder(_ groups: [DrawGroup], eye: SIMD3<Float>) -> [Int] {
+    nonisolated static func blendedDrawOrder(
+        _ groups: [DrawGroup], eye: SIMD3<Float>, skyFades: [UInt32: Float] = [:]
+    ) -> [Int] {
         groups.indices
-            .filter { groups[$0].drawsBlended }
+            .filter { groups[$0].drawsBlended(skyFades: skyFades) }
             .map { (index: $0, distance: simd_distance_squared(groups[$0].lightingCenter, eye)) }
             .sorted { $0.distance != $1.distance ? $0.distance > $1.distance : $0.index < $1.index }
             .map(\.index)

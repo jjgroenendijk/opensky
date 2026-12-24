@@ -37,6 +37,20 @@ struct EffectGraphCoordinatorTests {
         #expect(effects.rows.first?.lastEvent == nil)
     }
 
+    @Test func anEventForOneEffectReachesOnlyItsGraph() {
+        let (effects, world) = Fixture.running([
+            (Fixture.effect(1, on: Fixture.caster), Fixture.graph(events: ["StopEffect"])),
+            (Fixture.effect(2, on: Fixture.caster), Fixture.graph(events: ["StopEffect"]))
+        ])
+        defer { withExtendedLifetime(world) {} }
+        #expect(effects.raise("StopEffect", onEffect: 2))
+        #expect(!effects.raise("Other", onEffect: 2))
+        #expect(!effects.raise("StopEffect", onEffect: 3))
+        effects.tick(deltaTime: 0.1)
+        #expect(effects.rows.map(\.activeState) == ["Wait", "Fire"])
+        #expect(effects.rows.map(\.lastEvent) == [nil, "StopEffect"])
+    }
+
     @Test func anotherActorsEventDoesNotReachTheEffect() {
         let (effects, world) = Fixture.running([
             (Fixture.effect(1, on: Fixture.caster), Fixture.graph(events: ["MLh_SpellFire_Event"])),

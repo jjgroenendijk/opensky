@@ -48,8 +48,9 @@ nonisolated extension WeatherSystem {
         let listed = { (id: FormID?) -> Float in
             id.flatMap { self.store.weather($0) }?.sky.skyStatics.contains(base) == true ? 1 : 0
         }
+        let (old, new) = (listed(outgoingWeatherID), listed(currentWeatherID))
         let share = transitionFraction
-        return (1 - share) * listed(outgoingWeatherID) + share * listed(currentWeatherID)
+        return old == new ? new : (1 - share) * old + share * new
     }
 
     /// The transition fraction a region light is scaled by: 1 when no weather fades out.

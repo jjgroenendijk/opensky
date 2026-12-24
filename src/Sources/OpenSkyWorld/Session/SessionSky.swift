@@ -44,6 +44,8 @@ public final class SessionSky {
     public internal(set) var roomLighting = RoomLightingBlend()
     /// The loaded references of sky statics with their bases, refreshed after streaming.
     public var skyStaticReferences: [UInt32: FormID] = [:]
+    /// The alpha each of them was last given.
+    var skyStaticFades = SkyStaticFades()
     /// The weather `NNAM` effects to show now; the effects step attaches them.
     public internal(set) var weatherEffects: [FormID] = []
     /// The weather sounds, the thunder rolls, and the lightning flash.

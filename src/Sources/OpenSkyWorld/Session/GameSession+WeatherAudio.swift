@@ -76,28 +76,22 @@ extension GameSession.WeatherSteps {
 }
 
 extension GameSession.WeatherSteps {
-    /// Fades each loaded sky static by its weathers; below 0.01 it is hidden.
+    /// Fades each loaded sky static by its weathers.
     func updateSkyStatics(weather: WeatherSystem) {
         guard
             session.sky.skyMode != .none,
             !session.sky.skyStaticReferences.isEmpty
         else {
+            session.sky.skyStaticFades = SkyStaticFades()
             if !session.instancePoses.skyStaticFades.isEmpty {
                 session.instancePoses.skyStaticFades = [:]
             }
             return
         }
-        var fades: [UInt32: Float] = [:]
-        var byBase: [FormID: Float] = [:]
-        for (reference, base) in session.sky.skyStaticReferences {
-            let fade = byBase[base] ?? weather.skyStaticFade(of: base)
-            byBase[base] = fade
-            if fade < 1 {
-                fades[reference] = fade < Self.skyStaticHiddenBelow ? 1 : 1 - fade
-            }
-        }
-        session.instancePoses.skyStaticFades = fades
+        session.instancePoses.skyStaticFades = session.sky.skyStaticFades.update(
+            references: session.sky.skyStaticReferences,
+            weather: weather.currentWeatherID, outgoing: weather.outgoingWeatherID,
+            fade: weather.skyStaticFade
+        )
     }
-
-    static let skyStaticHiddenBelow: Float = 0.01
 }

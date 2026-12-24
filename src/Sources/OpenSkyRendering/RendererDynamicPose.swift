@@ -26,6 +26,7 @@ nonisolated extension DrawInstance {
         moved.fadeOut = fadeOut
         moved.isHeldWeapon = isHeldWeapon
         moved.skyStatic = skyStatic
+        moved.skyStaticChangesPass = skyStaticChangesPass
         moved.shapeOrder = shapeOrder
         return moved
     }
@@ -58,10 +59,9 @@ extension Renderer {
         guard
             instance.referenceFormID != 0,
             !fades.isEmpty || !actorCameraFadeOuts.isEmpty || !bodies.isEmpty
-        else { return min(max(max(instance.fadeOut, skyStaticFade(of: instance)), 0), 1) }
+        else { return min(max(instance.fadeOut, 0), 1) }
         let faded = max(
             fades[instance.referenceFormID] ?? 0,
-            skyStaticFade(of: instance),
             bodies[instance.referenceFormID] ?? 0,
             actorCameraFadeOuts[instance.referenceFormID] ?? 0,
             instance.fadeOut

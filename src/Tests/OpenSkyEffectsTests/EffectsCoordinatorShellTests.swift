@@ -246,4 +246,8 @@ private final class StillEffectPoser: EffectModelPosing {
     func playedSequence(ofEffect _: Int) -> String? {
         nil
     }
+
+    func raise(_: String, onEffect _: Int) -> Bool {
+        false
+    }
 }

@@ -133,7 +133,7 @@ extension EffectsFrameStep {
 }
 
 extension EffectsFrameStep {
-    /// Starts the weather effects the sky wants and removes the rest at once.
+    /// Starts the weather effects the sky wants and stops the rest.
     func showWeatherEffects(_ wanted: [FormID]) {
         let wantedSet = Set(wanted)
         for effect in state.weatherEffects.subtracting(wantedSet) {

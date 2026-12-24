@@ -29,6 +29,8 @@ extension Renderer {
         var cullList: GPUCullList?
         /// Set while a scene list draws: each group then sets its material's depth flags.
         var materialDepth: MaterialDepthMode?
+        /// Set while `encodeBlendedGroups` draws: a fading sky static draws only then.
+        var isBlendedPass = false
         /// Set while the blood of one weapon draws; weapon-blood groups draw only then.
         var weaponBloodAlpha: Float?
         /// The material textures the argument table holds during one run of group draws.
@@ -202,8 +204,13 @@ extension Renderer {
             state.stats.roomCulledInstances += 1
             return nil
         }
+        let skyFade = skyStaticFade(of: instance)
         guard
             !instance.isRainRipple || rainRippleStrength > 0,
+            SkyStaticPass.draws(
+                fade: skyFade, changesPass: instance.skyStaticChangesPass,
+                inBlendedPass: state.isBlendedPass
+            ),
             instance.bounds.map(state.frustum.intersects) != false,
             let distanceFade = distanceFade(of: instance)
         else {
@@ -215,7 +222,7 @@ extension Renderer {
             normalMatrix: instance.normalMatrix,
             instanceColor: instance.instanceColor(regions: regionEmittance.colours),
             grassParameters: SIMD4(
-                0, 0, instance.isRainRipple ? 1 - rainRippleStrength : 0,
+                0, 0, instance.isRainRipple ? 1 - rainRippleStrength : skyFade,
                 max(fadeOut(of: instance), distanceFade)
             )
         )
