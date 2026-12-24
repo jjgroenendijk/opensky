@@ -31,6 +31,8 @@ nonisolated public struct OpenSkySaveFile: Equatable, Sendable {
     public let calls: PapyrusCallSnapshot
     /// Where the player stood; nil without a `PLOC` chunk.
     public let playerPlace: SavePlayerPlace?
+    /// The weather; nil without a `WTHR` chunk.
+    public let weather: SavedWeather<ReferenceKey>?
 
     public init(
         formatVersion: UInt32,
@@ -42,7 +44,8 @@ nonisolated public struct OpenSkySaveFile: Equatable, Sendable {
         scripts: [PapyrusInstanceState] = [],
         timers: [PapyrusTimerState] = [],
         calls: PapyrusCallSnapshot = .empty,
-        playerPlace: SavePlayerPlace? = nil
+        playerPlace: SavePlayerPlace? = nil,
+        weather: SavedWeather<ReferenceKey>? = nil
     ) {
         self.formatVersion = formatVersion
         self.metadata = metadata
@@ -54,6 +57,7 @@ nonisolated public struct OpenSkySaveFile: Equatable, Sendable {
         self.timers = timers
         self.calls = calls
         self.playerPlace = playerPlace
+        self.weather = weather
     }
 
     /// Checks the saved load order against the installed one. A reorder is a mismatch,

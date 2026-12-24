@@ -24,17 +24,8 @@ nonisolated public enum WeatherSelection: Sendable {
         store: WeatherStore,
         globals: GlobalResolution? = nil
     ) -> [WeightedWeather] {
-        let applicable = regionIDs
-            .compactMap { store.region($0) }
-            .filter { region in
-                guard !region.weatherList.isEmpty else { return false }
-                guard let owner = region.worldspace, !owner.isNull else { return true }
-                return worldspace == nil || owner.rawValue == worldspace
-            }
-            .sorted { ($0.weatherPriority ?? 0) > ($1.weatherPriority ?? 0) }
-
         var pool: [WeightedWeather] = []
-        if let winner = applicable.first {
+        if let winner = region(worldspace: worldspace, regionIDs: regionIDs, store: store) {
             pool = winner.weatherList
                 .map { WeightedWeather(weather: $0.weather, chance: $0.chance) }
             if !winner.weatherOverride {
@@ -44,6 +35,22 @@ nonisolated public enum WeatherSelection: Sendable {
             pool = climateCandidates(worldspace: worldspace, store: store, globals: globals)
         }
         return pool.filter { store.weather($0.weather) != nil }
+    }
+
+    /// The region of the cell that picks the weather: the one with a weather list and the
+    /// highest priority.
+    static func region(
+        worldspace: UInt32?, regionIDs: [FormID], store: WeatherStore
+    ) -> Region? {
+        regionIDs
+            .compactMap { store.region($0) }
+            .filter { region in
+                guard !region.weatherList.isEmpty else { return false }
+                guard let owner = region.worldspace, !owner.isNull else { return true }
+                return worldspace == nil || owner.rawValue == worldspace
+            }
+            .sorted { ($0.weatherPriority ?? 0) > ($1.weatherPriority ?? 0) }
+            .first
     }
 
     /// The worldspace climate's WLST entries as weighted candidates. A resolved

@@ -105,6 +105,8 @@ extension RuntimeStateSessionLoadAdapter {
         // `AVOV` keeps no temporary modifiers, so the restored effects rebuild
         // them: the player now, every other actor when its cell streams back in.
         game.magic.noteEffectsRestored()
+        // After the globals, whose change can pick another weather.
+        saveContents.loadWeather(file.weather)
         if let place = file.playerPlace {
             game.menuWorld.restorePlayerPlace(place)
         }

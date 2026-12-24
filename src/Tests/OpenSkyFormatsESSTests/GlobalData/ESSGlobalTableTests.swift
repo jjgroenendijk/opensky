@@ -108,25 +108,6 @@ struct ESSGlobalTableTests {
         #expect(objects[0].effects.map(\.price) == [40])
     }
 
-    @Test func decodesWeatherHead() throws {
-        let data = ESSBytes.build { writer in
-            for value: UInt32 in [0x0001_2345, 0x0001_2346, 0, 0, 0, 0x0001_2347] {
-                ESSBytes.refID(kind: 1, value: value, into: &writer)
-            }
-            writer.writeFloat32(13.25)
-            writer.writeFloat32(12)
-            writer.writeFloat32(0.5)
-            writer.write(Data(count: 33))
-        }
-        let weather = try ESSWeather.decode(data)
-        #expect(weather.climate == ESSRefID(kind: .default, value: 0x0001_2345))
-        #expect(weather.weather == ESSRefID(kind: .default, value: 0x0001_2346))
-        #expect(weather.regionWeather == ESSRefID(kind: .default, value: 0x0001_2347))
-        #expect(weather.previousWeather.isNull == false)
-        #expect(weather.currentHour == 13.25)
-        #expect(weather.transition == 0.5)
-    }
-
     @Test func fileFindsTablesByType() throws {
         var fixture = ESSFixture()
         let globals = ESSBytes.build { writer in

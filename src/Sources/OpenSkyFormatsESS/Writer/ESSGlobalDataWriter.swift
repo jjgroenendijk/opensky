@@ -43,23 +43,6 @@ nonisolated extension ESSGlobalVariable {
     }
 }
 
-nonisolated extension ESSWeather {
-    /// The documented prefix, then UESP's unknown fields as zero and no optional parts.
-    public func table() throws(ESSError) -> ESSGlobalData {
-        try ESSGlobalData(type: .weather) { writer in
-            let null = ESSRefID(raw: 0)
-            for ref in [climate, weather, previousWeather, null, null, regionWeather] {
-                writer.refID(ref)
-            }
-            writer.float32(currentHour)
-            writer.float32(currentHour)
-            writer.float32(transition)
-            writer.bytes(Data(count: 6 * 4 + 4 + 4))
-            writer.uint8(0)
-        }
-    }
-}
-
 nonisolated extension ESSGlobalData {
     init(
         type: ESSGlobalDataType, _ body: (inout ESSWriter) throws(ESSError) -> Void

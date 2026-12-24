@@ -9,20 +9,16 @@ nonisolated public enum ESSEmptyTable {
     public static func table(_ type: ESSGlobalDataType) throws(ESSError) -> ESSGlobalData {
         switch type {
         case .playerLocation:
-            return try ESSPlayerLocation(
+            try ESSPlayerLocation(
                 nextObjectID: 0, worldspace: ESSRefID(raw: 0), cell: .zero,
                 space: ESSRefID(raw: 0), position: .zero
             ).table()
         case .weather:
-            let null = ESSRefID(raw: 0)
-            return try ESSWeather(
-                climate: null, weather: null, previousWeather: null, regionWeather: null,
-                currentHour: 0, transition: 0
-            ).table()
+            try ESSWeather(currentHour: 0).table()
         case .papyrus:
-            return try ESSPapyrusWriter().table()
+            try ESSPapyrusWriter().table()
         default:
-            return ESSGlobalData(type: type.rawValue, data: emptyLayout(type))
+            ESSGlobalData(type: type.rawValue, data: emptyLayout(type))
         }
     }
 

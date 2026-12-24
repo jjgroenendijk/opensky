@@ -61,6 +61,33 @@ struct SaveSessionFlowTests {
         #expect(contents.metadata.creationTimestamp == UInt64(Self.start.timeIntervalSince1970))
     }
 
+    /// The save names the weather by plugin, and the session by its own form IDs.
+    @Test func theWeatherGoesIntoTheSaveAndBack() throws {
+        let contents = RuntimeStateWorldAdapter(game: host, now: { Self.start }).saveContents
+        let key = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x81A)
+        var saved = SavedWeather(
+            weather: FormID(0x81A), age: 1.5, progress: 0.5, isAccelerated: true
+        )
+        saved.previous = FormID(0x81A)
+        contents.loadWeather(saved.mapped { _ in key })
+        #expect(contents.savedWeather() == nil)
+
+        let session = FakeGameSessionPort()
+        let weather = FakeWeatherSystemPort()
+        weather.savedWeatherResult = saved
+        session.weather = weather
+        host.gameSession = session
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.referenceKeyResult = key
+        bridge.localFormIDResult = FormID(0x81A)
+        host.fakeScripts.bridge = bridge
+        let written = try #require(contents.savedWeather())
+        #expect(written == saved.mapped { _ in key })
+        contents.loadWeather(nil)
+        contents.loadWeather(written)
+        #expect(weather.loadWeatherCalls == [saved])
+    }
+
     @Test func aLoadHandsTheRunningStateBackAndClearsIt() throws {
         let actor = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0001_3BBD)
         host.fakeWorldState.sortedDirtyKeysResult = [actor]

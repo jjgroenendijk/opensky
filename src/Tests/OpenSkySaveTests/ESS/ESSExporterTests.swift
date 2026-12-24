@@ -39,6 +39,9 @@ struct ESSExporterTests {
         let cell = ResolvedFormID(plugin: "Skyrim.esm", objectID: 0x5000)
         records.add("Skyrim.esm", Fixture.movedReference, "REFR")
         records.add("Skyrim.esm", Fixture.aliasReference, "ACHR")
+        records.add("Skyrim.esm", 0x9001, "WTHR")
+        records.add("Skyrim.esm", 0x9002, "WTHR")
+        records.add("Skyrim.esm", 0x9003, "REGN")
         records.placed["skyrim.esm:\(Fixture.movedReference)"] = (flags: 0x400, space: cell)
         records.exportScripts["mq101script"] = ESSExportScript(
             name: "MQ101Script", parent: "", variables: [
@@ -78,6 +81,17 @@ struct ESSExporterTests {
                 stacks: [InventoryStack(item: sword, count: 2)], equipped: [sword]
             ))
         ])
+    }
+
+    private static var weather: SavedWeather<ReferenceKey> {
+        var weather = SavedWeather(
+            weather: skyrim(0x9001), age: 20, progress: 0.5, isAccelerated: true
+        )
+        weather.previous = skyrim(0x9002)
+        weather.chosen = skyrim(0x9001)
+        weather.override = skyrim(0x9002)
+        weather.region = skyrim(0x9003)
+        return weather
     }
 
     private static func contents() -> OpenSkySaveContents {
@@ -123,7 +137,8 @@ struct ESSExporterTests {
             )],
             playerPlace: SavePlayerPlace(
                 cell: .interior(FormID(0x5000)), feet: SIMD3(100, 200, 50), yaw: 0.5
-            )
+            ),
+            weather: weather
         )
     }
 
@@ -169,6 +184,28 @@ struct ESSExporterTests {
         #expect(imported.contents.snapshot.nextGeneratedSequence == 2)
         let days = imported.contents.clock?.projectedValue(.gameDaysPassed)
         #expect(days == Self.contents().clock?.projectedValue(.gameDaysPassed))
+    }
+
+    /// The clock stands at noon, so the start of 20 hours ago is at 16:00 the day before.
+    @Test func theWeatherComesBackEqual() throws {
+        let (exported, imported) = try Self.roundTrip()
+        let table = try #require(try ESSFile(data: exported.data).weather())
+        #expect(table.currentHour == 12 && table.startHour == 16)
+        #expect(imported.contents.weather == Self.weather)
+        #expect(imported.report.category("weather")?.imported == 5)
+    }
+
+    /// As in the game's load, a form of another type becomes empty.
+    @Test func aWeatherFormOfAnotherTypeBecomesEmpty() throws {
+        var records = Self.records
+        records.add("Skyrim.esm", 0x9002, "REGN")
+        let exported = try ESSExporter.run(Self.contents(), records: records, header: Self.header)
+        let file = try ESSFile(data: exported.data)
+        let imported = ESSImporter.run(file, records: records, appVersion: "test")
+        #expect(imported.contents.weather?.weather == Self.skyrim(0x9001))
+        #expect(imported.contents.weather?.previous == nil)
+        #expect(imported.contents.weather?.override == nil)
+        #expect(imported.report.category("weather")?.droppedCount == 2)
     }
 
     @Test func scriptVariablesComeBackWithDefaults() throws {

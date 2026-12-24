@@ -39,7 +39,7 @@ nonisolated public struct ESSImportReport: Equatable, Sendable {
     var droppedStacks: [String: Int] = [:]
 
     static let categoryNames = [
-        "globals", "clock", "player", "references", "inventories", "actors", "quests",
+        "globals", "clock", "weather", "player", "references", "inventories", "actors", "quests",
         "aliases", "dialogue", "scripts", "created forms",
         "story manager"
     ]

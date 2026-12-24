@@ -30,6 +30,8 @@ nonisolated extension OpenSkySaveDecoder {
         public var clock: GameClock?
         /// Absent `PLOC`: the load leaves the player where they stand.
         public var playerPlace: SavePlayerPlace?
+        /// Absent `WTHR`: the load leaves the weather as it is.
+        public var weather: SavedWeather<ReferenceKey>?
         /// Absent `PSCR`: every script starts from its compiled defaults.
         public var scripts: [PapyrusInstanceState] = []
         /// Absent `PTMR`: no update timer was pending.

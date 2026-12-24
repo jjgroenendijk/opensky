@@ -321,6 +321,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.scriptedStates = try OpenSkySaveStoryDecoder.decodeScriptedStates(payload)
         case OpenSkySaveFormat.ChunkTag.playerPlace:
             body.playerPlace = try decodePlayerPlace(payload)
+        case OpenSkySaveFormat.ChunkTag.weather:
+            body.weather = try decodeWeather(payload)
         default:
             if
                 try !applySceneStages(tag: tag, payload: payload, to: &body),

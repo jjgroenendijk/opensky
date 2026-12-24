@@ -4,7 +4,7 @@
 
 public import Foundation
 import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkySaveInterface
 public import OpenSkyScriptingInterface
@@ -121,6 +121,7 @@ nonisolated public struct OpenSkySaveStore: Sendable {
         summary: SaveSummary? = nil,
         thumbnail: SaveThumbnail? = nil,
         playerPlace: SavePlayerPlace? = nil,
+        weather: SavedWeather<ReferenceKey>? = nil,
         toSlot slot: String
     ) throws -> URL {
         let destination = try url(forSlot: slot)
@@ -134,7 +135,8 @@ nonisolated public struct OpenSkySaveStore: Sendable {
             calls: calls,
             summary: summary,
             thumbnail: thumbnail,
-            playerPlace: playerPlace
+            playerPlace: playerPlace,
+            weather: weather
         )
         try OpenSkySaveIO.writeAtomically(data, to: destination, backups: backupCount)
         return destination

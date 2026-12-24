@@ -19,7 +19,7 @@ nonisolated public final class WeatherSystem {
     public var transitionAcceleration = SkySettings.vanilla.weatherTransAccel
     /// `fWeatherCloudSpeedMax`: scales every cloud layer's drift.
     public var cloudSpeedMax = SkySettings.vanilla.weatherCloudSpeedMax
-    public private(set) var worldspaceFormID: UInt32?
+    public internal(set) var worldspaceFormID: UInt32?
 
     // MARK: Tuning constants (documented in docs/skyrim/sky/weather.md)
 
@@ -34,7 +34,9 @@ nonisolated public final class WeatherSystem {
     // MARK: Selection + transition state
 
     /// XCLR regions of the current exterior cell; drives region selection.
-    public private(set) var currentRegions: [FormID] = []
+    public internal(set) var currentRegions: [FormID] = []
+    /// The region of a loaded save, until the player's place names its own.
+    var loadedRegion: LoadedRegion?
     /// Forced weather override; nil = automatic selection.
     public internal(set) var forced: FormID?
     /// Reroll epoch — part of the deterministic pick seed.
@@ -150,7 +152,7 @@ nonisolated public final class WeatherSystem {
     public func setRegions(_ regions: [FormID]) {
         guard regions != currentRegions else { return }
         currentRegions = regions
-        guard forced == nil else { return }
+        guard !keepsLoadedWeather(), forced == nil else { return }
         reroll(startTransition: true)
     }
 
@@ -161,6 +163,7 @@ nonisolated public final class WeatherSystem {
         guard formID != worldspaceFormID else { return }
         worldspaceFormID = formID
         currentRegions = []
+        loadedRegion = nil
         guard forced == nil, let weather = pickAutomatic() else { return }
         gameHoursSinceRoll = 0
         beginTransition(to: weather, transition: .instant)
@@ -313,7 +316,7 @@ nonisolated public final class WeatherSystem {
         transitionMinHours + simd_clamp(delta, 0, 1) * (transitionMaxHours - transitionMinHours)
     }
 
-    private func pickAutomatic() -> FormID? {
+    func pickAutomatic() -> FormID? {
         let pool = WeatherSelection.candidates(
             worldspace: worldspaceFormID,
             regionIDs: currentRegions,

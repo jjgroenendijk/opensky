@@ -3,7 +3,7 @@
 
 public import Foundation
 import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkySaveInterface
 public import OpenSkyScriptingInterface
@@ -12,8 +12,7 @@ public import OpenSkyWorldState
 nonisolated public enum OpenSkySaveEncoder: Sendable {
     /// Serializes a snapshot, its fingerprint and header metadata, byte-deterministic:
     /// key order, ascending tags, no clock or hash seed. Only the header depends on
-    /// `metadata`. A nil `clock`, `summary`, `thumbnail`, or `playerPlace`, or empty
-    /// `scripts`, `timers`, or `calls`, writes no chunk.
+    /// `metadata`. A nil or empty part writes no chunk.
     public static func encode(
         snapshot: WorldStateSnapshot,
         fingerprint: [SavePluginFingerprint],
@@ -24,7 +23,8 @@ nonisolated public enum OpenSkySaveEncoder: Sendable {
         calls: PapyrusCallSnapshot = .empty,
         summary: SaveSummary? = nil,
         thumbnail: SaveThumbnail? = nil,
-        playerPlace: SavePlayerPlace? = nil
+        playerPlace: SavePlayerPlace? = nil,
+        weather: SavedWeather<ReferenceKey>? = nil
     ) -> Data {
         var writer = BinaryWriter()
         writeHeader(metadata: metadata, into: &writer)
@@ -85,6 +85,7 @@ nonisolated public enum OpenSkySaveEncoder: Sendable {
         if let playerPlace {
             OpenSkySavePlayerPlaceWriter.writePlayerPlace(playerPlace, into: &writer)
         }
+        OpenSkySaveWeatherWriter.write(weather, into: &writer)
         writeComponentChunks(snapshot.entries, into: &writer)
         return writer.data
     }

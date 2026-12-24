@@ -40,6 +40,20 @@ struct EffectsFrameLooksTests {
         #expect(effects.frames.state.weatherEffects == [FormID(2), FormID(3)])
     }
 
+    /// After a load the effect of the weather starts again, also one that ran before, and an
+    /// effect that the weather no longer names starts nothing.
+    @Test func aLoadStartsTheWeathersEffectAgain() {
+        let effects = adapter()
+        effects.frames.showWeatherEffects([FormID(1), FormID(2)])
+        effects.removeWeatherEffects()
+        #expect(host.fakeEffects.removeWeatherEffectsCallCount == 1)
+        host.fakeEffects.showWeatherEffectCalls = []
+        effects.frames.showWeatherEffects([FormID(1)])
+        effects.frames.showWeatherEffects([FormID(1)])
+        #expect(host.fakeEffects.showWeatherEffectCalls.map(\.effect) == [FormID(1)])
+        #expect(host.fakeEffects.showWeatherEffectCalls.map(\.shown) == [true])
+    }
+
     @Test func withoutASessionThePlayerHasNoBoneSegments() {
         #expect(adapter().effectBoneSegments(of: .player) == nil)
         #expect(adapter().effectBoneSegments(of: Self.actor) == nil)
