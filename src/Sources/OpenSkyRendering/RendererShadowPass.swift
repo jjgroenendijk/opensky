@@ -397,7 +397,7 @@ extension Renderer {
             } else {
                 false
             }
-            if outside || distanceFade(of: instance) == nil {
+            if outside || skyStaticFade(of: instance) >= 1 || distanceFade(of: instance) == nil {
                 state.stats.culledInstances += 1
                 continue
             }

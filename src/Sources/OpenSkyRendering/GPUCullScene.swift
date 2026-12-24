@@ -335,10 +335,12 @@ private struct GPUCullSceneBuilder {
             // A LOD mesh picks its detail level per instance on the CPU.
             group.mesh.lodIndexCounts.isEmpty
         else { return nil }
-        // A region's emittance changes with the hour, so it is written every frame.
+        // A region's emittance changes with the hour, and a sky static fades with the
+        // weather, so both are written every frame.
         // Plain loops here: a closure in main-actor code pays an executor check per call.
         for instance in group.instances
-            where instance.referenceFormID != 0 || instance.emittance?.region != nil
+            where instance.referenceFormID != 0 || instance.skyStatic != 0
+            || instance.emittance?.region != nil
         {
             return nil
         }

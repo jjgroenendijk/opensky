@@ -174,7 +174,8 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                     )
                 }
             }
-            return try ResolvedInstance(
+            let isSkyStatic = owner.interiorLighting.isSkyStatic(ref.base)
+            var resolved = try ResolvedInstance(
                 sortKey: attempt { try VirtualFileSystem.normalize(modelPath) } ?? modelPath,
                 formID: ref.formID.rawValue,
                 modelPath: modelPath,
@@ -189,9 +190,10 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                 ),
                 animated: animated == nil ? nil : behavior,
                 emittance: owner.interiorLighting.emittanceSource(of: ref)
-                    ?? (owner.interiorLighting.isSkyStatic(ref.base)
-                        ? .region(RegionEmittance.skyStaticsKey) : nil)
+                    ?? (isSkyStatic ? .region(RegionEmittance.skyStaticsKey) : nil)
             )
+            resolved.isSkyStatic = isSkyStatic
+            return resolved
         } catch MeshLibraryError.editorMarkerOnly {
             counts.markers += 1
         } catch {
