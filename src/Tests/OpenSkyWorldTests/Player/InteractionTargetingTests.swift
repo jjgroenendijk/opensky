@@ -1,6 +1,7 @@
 // Walk-mode targeting and engine-owned activation events over synthetic
 // streamed scenes. A nil interaction ray represents fly mode.
 
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 import OpenSkyPhysics
@@ -263,6 +264,30 @@ extension CellStreamerTests {
         streamer.update(cameraPosition: Fixture.center, interactionRay: ahead(cast: 400))
         #expect(streamer.interactionTarget?.interaction.action == .talk)
         #expect(streamer.talk.speaker == .generated(4))
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead())
+        #expect(streamer.interactionTarget == nil)
+    }
+
+    /// The drawn model counts only for an actor whose body the moving sphere met.
+    @Test
+    func aDrawnModelWithoutABodyNearTheLineIsNotPicked() {
+        let streamer = pickStreamer(shapes: [])
+        var actor = TalkCandidate(
+            key: .generated(4), reference: FormID(0x44), base: FormID(0x45),
+            feet: Fixture.center + SIMD3(100, 0, -64), name: "Horse"
+        )
+        actor.drawnShapes = [.sphere(BoundingSphere(
+            center: Fixture.center + SIMD3(100, 0, 0), radius: 40
+        ))]
+        streamer.talk.candidateSource = { _ in [actor] }
+        streamer.update(cameraPosition: Fixture.center, interactionRay: ahead())
+        #expect(streamer.interactionTarget?.interaction.reference == FormID(0x44))
+
+        actor.isOffItsController = true
+        actor.hitBodies = [Fixture.collisionShape(
+            reference: 0x44, position: Fixture.center + SIMD3(100, 90, 0)
+        )]
+        streamer.talk.candidateSource = { _ in [actor] }
         streamer.update(cameraPosition: Fixture.center, interactionRay: ahead())
         #expect(streamer.interactionTarget == nil)
     }

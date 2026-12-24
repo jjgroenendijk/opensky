@@ -87,10 +87,15 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     var renderer: (any RendererPort)?
     var worldRecords: (any WorldRecordsPort)?
     var combatRecords: (any CombatRecordsPort)?
+    var playbacks: [ReferenceKey: FakeActorAnimationPlaybackPort] = [:]
     var poses: [ReferenceKey: [String: float4x4]] = [:]
 
     var vehicles: any VehiclePort {
         fakeVehicles
+    }
+
+    func actorPlayback(for key: ReferenceKey) -> (any ActorAnimationPlaybackPort)? {
+        playbacks[key]
     }
 
     var actorValues: any ActorValuePort {

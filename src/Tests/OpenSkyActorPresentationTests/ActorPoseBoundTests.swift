@@ -79,4 +79,41 @@ struct ActorPoseBoundTests {
         let actor = try Self.playback(models: [Self.model(device: device, spheres: [])])
         #expect(actor.poseBound == nil)
     }
+
+    @Test func anActorWithoutADrawnMeshHasNothingToPick() throws {
+        let actor = try Self.playback(models: [])
+        let place = matrix_identity_float4x4
+        #expect(actor.pickShapes(placedBy: place, from: .zero, within: 180).isEmpty)
+    }
+
+    /// The pick tests a skinned mesh as a sphere, and one fixed to a bone as triangles.
+    @Test(.enabled(if: Self.device != nil))
+    func thePickTakesTheDrawnMeshesWhereTheActorStands() throws {
+        let device = try #require(Self.device)
+        let place = MatrixMath.translation(SIMD3(100, 0, 0))
+        let skinned = try Self.playback(models: [
+            Self.model(device: device, spheres: [SIMD4(0, 0, 50, 30)])
+        ])
+        guard
+            case let .sphere(sphere)? = skinned
+                .pickShapes(placedBy: place, from: .zero, within: 180).first
+        else {
+            Issue.record("a skinned mesh is tested as a sphere")
+            return
+        }
+        #expect(simd_distance(sphere.center, SIMD3(100, 0, 60)) < 1e-3)
+        #expect(skinned.pickShapes(placedBy: place, from: .zero, within: 10).isEmpty)
+
+        let fixed = try Self.playback(models: [Self.model(device: device, spheres: [])])
+        guard
+            case let .triangles(vertices, indices, transform)? = fixed
+                .pickShapes(placedBy: place, from: .zero, within: 180).first
+        else {
+            Issue.record("a mesh without a skin is tested by its triangles")
+            return
+        }
+        #expect(vertices.count == 3 && indices == [0, 1, 2])
+        #expect(simd_distance(transform.columns.3, SIMD4(100, 0, 10, 1)) < 1e-3)
+        #expect(fixed.pickShapes(placedBy: place, from: .zero, within: 10).isEmpty)
+    }
 }

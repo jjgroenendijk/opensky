@@ -4,6 +4,7 @@ public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkySessionInterface
 public import OpenSkyWorldInterface
+public import simd
 
 /// Stores each property and records each call to `ActorAnimationPlaybackPort`.
 nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPlaybackPort {
@@ -13,6 +14,8 @@ nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPla
     public var hasBoneCalls: [String] = []
     public var hasBoneResult = false
     public var lagBoneOffsets: [String: Float] = [:]
+    public var pickShapesCalls: [PickShapesCall] = []
+    public var pickShapesResult: [DrawnPickShape] = []
     public var playCalls: [PlayCall] = []
     public var skeletonPoseCalls: [Float] = []
     public var skeletonPoseResult: SkeletonPose?
@@ -23,6 +26,20 @@ nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPla
 }
 
 extension FakeActorAnimationPlaybackPort {
+    nonisolated public struct PickShapesCall: CustomStringConvertible {
+        public let place: float4x4
+        public let start: SIMD3<Float>
+        public let length: Float
+
+        public var description: String {
+            [
+                "place: " + String(describing: place),
+                "start: " + String(describing: start),
+                "length: " + String(describing: length)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct PlayCall: CustomStringConvertible {
         public let clip: ActorAnimationClip
         public let time: Float
@@ -51,6 +68,13 @@ nonisolated extension FakeActorAnimationPlaybackPort {
     public func hasBone(named bone: String) -> Bool {
         hasBoneCalls.append(bone)
         return hasBoneResult
+    }
+
+    public func pickShapes(
+        placedBy place: float4x4, from start: SIMD3<Float>, within length: Float
+    ) -> [DrawnPickShape] {
+        pickShapesCalls.append(PickShapesCall(place: place, start: start, length: length))
+        return pickShapesResult
     }
 
     public func play(
