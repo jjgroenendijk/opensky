@@ -317,16 +317,17 @@ weapon shots and spells check the flag. More rules of the aim point:
 - With gravity, the flight time for the lead is the horizontal distance divided by the speed times
   the cosine of the launch angle, not the straight distance divided by the speed.
 - The explosion radius for the aim is the larger of the `PROJ` explosion's radius and the spell's
-  area times 22. Above `fCombatAimProjectileGroundMinRadius` (128), the aim point is the target's
-  feet first, not the body point.
+  area times 22. Above `fCombatAimProjectileGroundMinRadius` (128), and while the line of fire
+  is not blocked, the aim point is the lower body point.
 - The noise also moves the point toward a second [body point](#body-points), by a random share (0 to
-  1) of the variance times the gap between the two points.
+  1) of the variance times the gap between the two points. This step is left out for a large blast,
+  and when the last check of the target had no clear line.
 
 ### Body points
 
-The upper, middle, and lower points are on [body points](../ai/body-points.md). The aim point is the
-one that was last seen. When it is not known, it is the upper point. The second point of the noise
-is the upper or the lower one, at even odds, from the middle. From the other two it is the middle.
+The upper, middle, and lower points, and which one an NPC aims at, are on [body
+points](../ai/body-points.md#the-aim-point-of-an-npc). The second point of the noise is the upper or
+the lower one, at even odds, from the middle. From the other two it is the middle.
 
 ### Ammunition
 

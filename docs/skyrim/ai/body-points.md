@@ -60,9 +60,29 @@ the feet, the middle 64, and the lower 19.2.
 - The line-of-sight sweep tries the middle, the upper, and the lower point when the target is the
   player, when the target is the observer's combat target, or when the observer is the player. For
   any other pair it tries only the upper point. The detection state keeps which point it hit.
-- Spells, projectiles, combat spells, and shouts aim at the middle point by default. One
-  spell-casting aim path asks for the upper point.
-- [Ranged combat](../combat/archery.md#body-points) aims at the upper point by default.
-- Player auto-aim and cone-projectile targeting use the point that the sweep recorded. With no fresh
-  detection record they fall back to the actor's feet.
+- An NPC aims arrows, and aimed and target-actor spells, by [its own rule](#the-aim-point-of-an-npc).
+- A projectile that is launched outside such an aim, as from a hazard, goes to the middle point.
+- Player auto-aim uses the point that the sweep recorded. With no fresh detection record it falls
+  back to the actor's feet.
+- A projectile that tracks a target in flight does so only during a kill camera. It uses the point
+  that the shooter's sweep recorded, up to 2 s old. Past 1 s the game also asks for a new check.
+  When it has no point, it uses the actor's feet.
 - An object that is not an actor is aimed at in the centre of its bounding box.
+
+## The aim point of an NPC
+
+| What the NPC aims at | Point |
+| --- | --- |
+| Its current combat target, and the newest check had a clear line | The first point that the check hit |
+| Its current combat target, and the newest check had no clear line | Middle |
+| Its current combat target, which its combat group does not count as [noticed](detection.md#keeping-a-combat-target) | Middle |
+| Another actor, and any actor when the NPC casts out of combat | Upper |
+| An object that is not an actor | The centre of its bounding box |
+| An actor, with a blast radius above 128 units, while the line of fire is not blocked | Lower |
+
+Each check replaces the point of the one before, so an older clear line does not count. The blast
+radius is the larger of the radius of the projectile's explosion and the area of the spell × 22.
+
+Example: a bandit fights the player, who steps behind a low wall. The middle point is hidden and the
+upper one is not, so the next arrow goes to the head. Behind a high wall no point is clear, and the
+arrow goes to the middle.
