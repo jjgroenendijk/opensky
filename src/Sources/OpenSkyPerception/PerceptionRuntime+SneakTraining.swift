@@ -1,24 +1,53 @@
-// Sneak trains while a crouched target stays hidden near an observer. UESP
-// "Skyrim:Leveling". See docs/skyrim/ai/detection.md.
+// The sneak eye's target, and the Sneak training of the player.
+// See docs/skyrim/ai/detection.md#sneak-training.
 
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 
 extension PerceptionRuntime {
-    /// Crouched targets that an observer within `skillUseRange` tracks and that
-    /// no observer detects, in roster order. Outside combat, an observer kept off the
-    /// stealth meter counts for nothing toward the player.
-    public func hiddenSneakers() -> [ReferenceKey] {
-        let range = settings.skillUseRange.value
-        return targets.filter(\.isSneaking).filter { target in
-            let judgesAll = target.key != .player || target.isInCombat
-            let watched = pairs.filter {
-                $0.key.target == target.key
-                    && (judgesAll || observerIndex[$0.key.observer]?.isOffStealthMeter != true)
-            }
-            return watched.contains { $0.value.distance <= range }
-                && !watched.contains { $0.value.state == .detected }
-        }.map(\.key)
+    /// The skill uses that becoming hidden in combat gives.
+    static let becomingHiddenUses: Float = 2.5
+
+    private var sneakingPlayer: PerceptionTarget? {
+        targetIndex[.player].flatMap { $0.isSneaking ? $0 : nil }
+    }
+
+    /// The pairs of the actors that count for the eye.
+    private var countedPairs: [DetectionPairState] {
+        pairs.filter {
+            $0.key.target == .player
+                && observerIndex[$0.key.observer]?.isOffStealthMeter == false
+        }.map(\.value)
+    }
+
+    /// Where the eye goes, or nil while the player does not sneak.
+    var sneakEyeTarget: Int? {
+        guard let player = sneakingPlayer else { return nil }
+        guard player.isInCombat else {
+            return countedPairs.contains { $0.breakdown.value > 0 } ? SneakEye.open : 0
+        }
+        let points = pools[.player]?.points ?? Float(SneakEye.open)
+        return max(0, SneakEye.open - Int(points))
+    }
+
+    /// Whether this moment trains Sneak: the player moves, and is nearly found.
+    var trainsSneak: Bool {
+        guard let player = sneakingPlayer, player.gait != nil else { return false }
+        guard !player.isInCombat else {
+            return (1 ..< SneakEye.open).contains(sneakEyeTarget ?? 0)
+        }
+        let counted = countedPairs
+        return counted.allSatisfy { $0.breakdown.value < 0 }
+            && counted.contains { $0.hasLineOfSight && $0.isInViewCone }
+    }
+
+    /// Moves the eye by one frame, of which `seconds` were simulated.
+    /// - Returns: the Sneak skill uses the player earned.
+    func advanceSneakEye(seconds: Float) -> Float {
+        let arrival = sneakEye.advance(toward: sneakEyeTarget)
+        let hid = arrival == .hidden && targetIndex[.player]?.isInCombat == true
+        return (trainsSneak ? settings.skillUsePerSecond.value * seconds : 0)
+            + (hid ? Self.becomingHiddenUses : 0)
     }
 }
