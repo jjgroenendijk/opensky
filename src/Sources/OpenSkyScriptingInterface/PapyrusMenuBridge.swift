@@ -32,8 +32,9 @@ public protocol PapyrusMenuBridge: AnyObject {
     /// Each shout's word slots in order: the word, or nil for a slot without both a word
     /// and a spell.
     func shoutWordSlots() -> [ReferenceKey: [ReferenceKey?]]
-    /// The base the leveled list chose for this placed actor.
-    func leveledBase(of actor: ReferenceKey, base: FormID) -> FormID?
+    /// What the temporary base of the actor placed with `base` holds. Nil when no leveled
+    /// list is in the template chain.
+    func leveledActorBase(of actor: ReferenceKey, base: FormID) -> LeveledActorBase?
     /// The NPC a quest alias stores for this actor (docs/skyrim/quests/flags.md#alias-flags).
     func storedNPC(of actor: ReferenceKey, base: FormID) -> FormID?
     /// The `VTCK` voice type after template inheritance.

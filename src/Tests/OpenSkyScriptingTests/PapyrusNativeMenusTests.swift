@@ -21,6 +21,7 @@ final class FakeMenuBridge: PapyrusMenuBridge {
     var voiceTypes: [FormID: FormID] = [:]
     var giftFilters: [FormID: FormID] = [:]
     var flags: ActorBase.Flags?
+    var leveledBases: [ReferenceKey: LeveledActorBase] = [:]
     var wordSlots: [ReferenceKey: [ReferenceKey?]] = [:]
     var shouts: [ReferenceKey] = []
 
@@ -93,6 +94,10 @@ final class FakeMenuBridge: PapyrusMenuBridge {
 
     func name(of form: FormID) -> String? {
         names[form.rawValue]
+    }
+
+    func leveledActorBase(of actor: ReferenceKey, base _: FormID) -> LeveledActorBase? {
+        leveledBases[actor]
     }
 
     func storedNPC(of _: ReferenceKey, base: FormID) -> FormID? {

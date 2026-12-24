@@ -46,6 +46,22 @@ and the difficulty.
 - Memos of derived baselines key on the base and the roll, so a new level or placement
   derives again.
 
+## The base of a leveled actor
+
+- `GetLeveledActorBase` gives a leveled actor a form key of its own (`TemporaryActorBase`) at the
+  first call. The key stays until the actor rolls again, and a save keeps it in the `TABS` chunk.
+- The key holds no copied record. `ActorBase.GetSex`, `GetRace`, and `GetName` on it read the
+  template chain of the placed record with the actor's roll, so each field follows its template
+  flag. `IsUnique` is false, and `GetGiftFilter` reads the placed record.
+- `SetEssential`, `SetProtected`, and `SetInvulnerable` on it change only that actor.
+- `PlaceAtMe` and `PlaceActorAtMe` with it spawn the placed record, so the new actor rolls for
+  itself. It gets a key of its own at once, with a copy of the script flags of the old one. The
+  `PlacedTemporaryBase` component keeps the old key: `GetBaseObject` answers it, and
+  `GetDeadCount` on it counts the deaths of these actors.
+- After a reset the old key names no actor, and a native called on it logs a failure.
+
+## Reading a roll
+
 `openskycli game state player` gives `level`. `state actors` gives each actor's `leveled`
 hops: the list, the chosen entry, the player level it rolls at, whether that level is frozen,
 the encounter level, and the difficulty.

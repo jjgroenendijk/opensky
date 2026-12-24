@@ -18,7 +18,7 @@ public import OpenSkyQuestsInterface
 import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkySaveInterface
-import OpenSkyScriptingInterface
+public import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldInterface
@@ -127,8 +127,8 @@ extension MenuWorldAdapter {
         scriptMenus.attacks(of: actor, race: race(of: actor))
     }
 
-    public func leveledBase(of actor: ReferenceKey, base: FormID) -> FormID? {
-        scriptMenus.leveledBase(of: actor, base: base)
+    public func leveledActorBase(of actor: ReferenceKey, base: FormID) -> LeveledActorBase? {
+        scriptMenus.leveledActorBase(of: actor, base: base)
     }
 
     public func storedNPC(of actor: ReferenceKey, base: FormID) -> FormID? {

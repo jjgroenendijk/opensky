@@ -55,7 +55,9 @@ extension PapyrusWorldStateBridge {
         guard
             let base = baseObject(of: key), let flags = menus?.recordFlags(ofBase: base)
         else { return }
-        let change: Float = (wasDead ? 1 : 0) - (flags.contains(.unique) ? 1 : 0)
+        // The base an actor uses now decides, and a temporary base is never Unique.
+        let isUnique = flags.contains(.unique) && leveledBase(of: key) == nil
+        let change: Float = (wasDead ? 1 : 0) - (isUnique ? 1 : 0)
         guard change != 0 else { return }
         let name = ScriptedStateName.deadCountChange
         updateScriptedState(of: key) { state in
@@ -161,6 +163,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         let isDead = death?.isDead ?? staysDead
         if target == nil || !isDead {
             store.reset(.leveledRoll, for: key)
+            store.reset(.temporaryActorBase, for: key)
         }
         if staysDead {
             liftBody(of: key, death: death)

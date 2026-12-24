@@ -185,6 +185,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let leveledRolls = "LVRL"
         /// The entries that those leveled lists gave.
         static let leveledPicks = "LVPK"
+        /// The temporary bases of leveled actors.
+        static let temporaryActorBases = "TABS"
         static let questDisplayNames = "QDNM"
         /// Playing scenes: phase, started actions, and completed actions.
         static let scenes = "SCNS"

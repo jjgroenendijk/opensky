@@ -26,9 +26,9 @@ extension PapyrusNativeFunctions.TrapNatives {
         }
         reference("GetBaseObject", into: &registry) { _, target in
             guard
-                let base = target.world.baseObject(of: target.key),
-                let key = target.world.referenceKey(forFormID: base),
-                let handle = target.world.objectHandle(for: key)
+                let world = target.world as? PapyrusWorldStateBridge,
+                let key = world.placedBase(of: target.key),
+                let handle = world.objectHandle(for: key)
             else { return .returned(.none) }
             return .returned(.object(handle))
         }

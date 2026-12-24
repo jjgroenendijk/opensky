@@ -61,7 +61,8 @@ extension PapyrusNativeFunctions.TrapWorldNatives {
     }
 
     /// `Actor PlaceActorAtMe(ActorBase akActorToPlace, int aiLevelMod = 4, EncounterZone
-    /// akZone = None)`. The level modifier and zone are not read (docs/skyrim/physics/traps.md).
+    /// akZone = None)`. The level modifier is the difficulty of the actor's roll
+    /// (docs/skyrim/items/leveled-lists.md). The zone is not read.
     private static func installPlaceActorAtMe(into registry: inout PapyrusNativeRegistry) {
         scriptState("ObjectReference", "PlaceActorAtMe", into: &registry) { call, bridge, key in
             guard
@@ -74,6 +75,10 @@ extension PapyrusNativeFunctions.TrapWorldNatives {
                 let placed = bridge.spawnReference(of: base, at: key),
                 let result = bridge.objectHandle(for: placed)
             else { return .returned(.none) }
+            if var spawn = bridge.worldState.component(ReferenceSpawnState.self, for: placed) {
+                spawn.levelModifier = integer(call, at: 1)
+                bridge.worldState.set(spawn, for: placed, in: spawn.location)
+            }
             return .returned(.object(result))
         }
     }

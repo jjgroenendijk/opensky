@@ -93,8 +93,8 @@ position, not its rotation.
 
 Any other base becomes `count` spawned references at the receiver's position and rotation, and
 the call answers the last one. A spawn is saved and built like a dropped item, so an actor base
-places an actor. `PlaceActorAtMe(base, levelMod, zone)` places one actor the same way. It does not
-read the level modifier or the encounter zone.
+places an actor. `PlaceActorAtMe(base, levelMod, zone)` places one actor the same way, and a leveled
+actor rolls with the level modifier as its difficulty. It does not read the encounter zone.
 
 ## Impulses and pushback
 

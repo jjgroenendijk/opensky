@@ -50,7 +50,7 @@ struct MenuRecordReadsTests {
         #expect(menus().skillsRace.perkSkySource != nil)
         let loading = LoadingScreenWorldAdapter(game: host, stage: nil, clock: { Date() })
         #expect(loading.assetLoaders.cameraPathLoader() != nil)
-        #expect(menus().scriptMenus.leveledBase(of: Self.actor, base: FormID(0x40)) == FormID(0x40))
+        #expect(menus().leveledActorBase(of: Self.actor, base: FormID(0x40)) == nil)
     }
 
     @Test func aTalkingActivatorHasItsRecordsVoice() throws {

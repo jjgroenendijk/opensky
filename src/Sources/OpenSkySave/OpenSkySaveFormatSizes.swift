@@ -156,6 +156,9 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumLeveledRollEntrySize = 12
     /// Smallest `LVPK` entry: the smallest key and cell (8), the level, and a request count.
     static let minimumLeveledPicksEntrySize = 16
+    /// Smallest `TABS` entry: the smallest key and cell (8), the use (1), and a plugin key with
+    /// an empty name (1 + 2 + 4).
+    static let minimumTemporaryActorBaseEntrySize = 16
     /// Smallest `LVPK` request: the list, the asked count, and a pick count (4 each).
     static let minimumLeveledPicksRequestSize = 12
     /// Smallest `LVPK` pick: four numbers (4 each) and the owner flag.

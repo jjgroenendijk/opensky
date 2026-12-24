@@ -6,6 +6,7 @@ import OpenSkyActorsInterface
 import OpenSkyFormatsESM
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
+import OpenSkyWorldState
 
 extension PapyrusWorldStateBridge.ActorValueCalls {
     static let playerBase = FormID(0x7)
@@ -28,11 +29,17 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         overrides.script(
             .notShowOnStealthMeter, own.flag(ScriptedStateName.notShowOnStealthMeter)
         )
-        if let baseKey = bridge.referenceKey(forFormID: base) {
-            let state = bridge.scriptedState(of: baseKey)
-            overrides.script(.essential, state.flag(ScriptedStateName.essential))
-            overrides.script(.protected, state.flag(ScriptedStateName.protected))
-            overrides.script(.invulnerable, state.flag(ScriptedStateName.invulnerable))
+        // A change to the temporary base of a leveled actor comes before one to its record.
+        let bases = [
+            bridge.worldState.component(TemporaryActorBase.self, for: key)?.base,
+            bridge.referenceKey(forFormID: base)
+        ].compactMap(\.self).map { bridge.scriptedState(of: $0) }
+        let baseFlags: [(ActorBase.Flags, String)] = [
+            (.essential, ScriptedStateName.essential), (.protected, ScriptedStateName.protected),
+            (.invulnerable, ScriptedStateName.invulnerable)
+        ]
+        for (flag, name) in baseFlags {
+            overrides.script(flag, bases.compactMap { $0.flag(name) }.first)
         }
         let aliasFlags = bridge.questRuntime?.aliasResolution().aliasFlags(holding: key) ?? []
         if aliasFlags.contains(.essential) {
