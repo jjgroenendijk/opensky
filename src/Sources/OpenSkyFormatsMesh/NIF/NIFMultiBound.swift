@@ -61,6 +61,12 @@ nonisolated struct NIFMultiBoundBox: Equatable, Sendable {
             : matrix_identity_float3x3
     }
 
+    /// The half size of the smallest box along the node's axes that holds this one.
+    var enclosingHalfSize: SIMD3<Float> {
+        simd_abs(rotation.columns.0) * extent.x + simd_abs(rotation.columns.1) * extent.y
+            + simd_abs(rotation.columns.2) * extent.z
+    }
+
     /// The eight corners after `transform`.
     func corners(transform: float4x4) -> [SIMD3<Float>] {
         (0 ..< 8).map { index in
@@ -71,6 +77,27 @@ nonisolated struct NIFMultiBoundBox: Equatable, Sendable {
             let point = transform * SIMD4(local, 1)
             return SIMD3(point.x, point.y, point.z)
         }
+    }
+}
+
+nonisolated extension NIFFile.Flattener {
+    /// The box around the shapes below `block`, a `BSMultiBoundNode` that `node` places in the
+    /// model. Nil for any other block and for a node without a readable box.
+    func multiBound(of block: NIFBlock, node: float4x4) -> MeshMultiBound? {
+        guard
+            block.typeName == "BSMultiBoundNode",
+            let bound = attempt({
+                try NIFMultiBoundNode(data: block.data, header: file.header).multiBoundRef
+            }).flatMap(decoded(at:)) as? Int32,
+            let box = decoded(at: bound) as? NIFMultiBoundBox
+        else { return nil }
+        return MeshMultiBound(node: node, center: box.center, halfSize: box.enclosingHalfSize)
+    }
+
+    private func decoded(at ref: Int32) -> (any Sendable)? {
+        guard ref >= 0, Int(ref) < file.blocks.count else { return nil }
+        return attempt { try NIFBlockDecoders.decode(file.blocks[Int(ref)], header: file.header) }
+            .flatMap(\.self)
     }
 }
 

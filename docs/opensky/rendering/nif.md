@@ -44,7 +44,10 @@ bone of a vanilla body. See [actor animation](../animation/actor-animation.md).
 
 ## Multi-bounds
 
-The mesh preview shows the boxes.
+Each mesh below a `BSMultiBoundNode` keeps that node's box. Every view tests it after the box of
+the whole model, on the CPU and [on the GPU](gpu-culling.md). With nested nodes the nearest one counts.
+A box with its own turn (`BSMultiBoundOBB`) becomes the smallest upright box around it. A skinned
+mesh has no box. The mesh preview shows the boxes.
 
 ## NiSwitchNode
 

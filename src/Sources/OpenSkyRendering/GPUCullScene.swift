@@ -391,7 +391,7 @@ private struct GPUCullSceneBuilder {
         group: Int,
         outputBase: Int
     ) -> CullInstance {
-        let bounds = instance.bounds
+        let (bounds, multiBound) = (instance.bounds, instance.multiBound)
         return CullInstance(
             transform: InstanceTransform(
                 modelMatrix: instance.modelMatrix,
@@ -401,6 +401,8 @@ private struct GPUCullSceneBuilder {
             ),
             boundsMin: SIMD4(bounds?.min ?? .zero, Float(instance.fadeCategory.rawValue)),
             boundsMax: SIMD4(bounds?.max ?? .zero, bounds == nil ? 0 : 1),
+            multiBoundMin: SIMD4(multiBound?.min ?? .zero, 0),
+            multiBoundMax: SIMD4(multiBound?.max ?? .zero, multiBound == nil ? 0 : 1),
             group: UInt32(group),
             outputBase: UInt32(outputBase),
             room: instance.room,

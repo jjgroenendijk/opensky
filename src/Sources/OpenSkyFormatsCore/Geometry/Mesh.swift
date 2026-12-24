@@ -34,6 +34,8 @@ nonisolated public struct Mesh: Sendable {
     public let objectLODSegment: Int?
     /// Nil unless the shape is rigid and hangs below an `NiBillboardNode`.
     public let billboard: MeshBillboard?
+    /// Nil unless the shape is rigid and hangs below a `BSMultiBoundNode`.
+    public var multiBound: MeshMultiBound?
 
     public init(
         name: String?,
