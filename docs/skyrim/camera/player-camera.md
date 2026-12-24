@@ -24,13 +24,36 @@ taller in the picture.
   the werewolf.
 - The shoulder offset is a fixed number of units, turned with the camera:
 
-| State | Right | Forward | Up |
-| --- | --- | --- | --- |
-| Normal | 30 | 0 | -10 |
-| Combat framing | 0 | -100 | 20 |
+| Camera | Weapon away: right, forward, up | Weapon drawn: right, forward, up |
+| --- | --- | --- |
+| On foot | 30, 0, -10 | 0, -100, 20 |
+| Horse | the [race's camera offset](../world/riding.md#the-camera-on-a-horse), or 0, -300, 0 without one | 0, -150, 90 |
+| Flying mount | 0, -600, 0 | 0, -150, 90 |
 
 - The distance follows [the zoom](#toggle-pov-and-the-mouse-wheel). On a flying mount it runs from
   1200 to 2400.
+
+The offset follows the weapon being drawn or put away. Combat, sneaking, sprinting, the kind of
+weapon, and aiming do not change it.
+
+- The animation event `BeginWeaponDraw` or `weaponDraw` starts the change to the drawn offset. So
+  the camera moves early in the draw. One-handed weapons, bows, staffs, bare hands, and a spell in
+  the right hand send these events.
+- The animation event `weaponSheathe` starts the change back. The earlier `BeginWeaponSheathe` does
+  not.
+- The start of the werewolf effect and of the Vampire Lord effect, and `Game.SetBeastForm(false)`,
+  also set the offset for a weapon that is away. So does a fast travel that ends a ride, and going
+  to jail while riding.
+- A rider's right hand can change from a weapon to nothing, a staff, a spell, or a torch. The game
+  then puts the weapon away and sets the offset for a weapon that is away at once, without the
+  sheathe event. The change is still a glide. The weapons are swords, daggers, war axes, maces,
+  greatswords, battleaxes, warhammers, bows, and crossbows. Only the right hand counts, and a
+  change from no weapon to a weapon sets nothing.
+- The offset on foot changes together with the mount's, so it is right after the dismount.
+- The change is a glide. In each frame each axis moves by 3 times the frame time of the way that is
+  left, or the whole way when that share is above 1. About 5% is left after one second.
+- Entering third person from first person starts at the target offset, with no glide.
+- A new game starts with the offset 0, 0, 0. It stays there until the first change.
 
 Example: a High Elf man of height 1.08 and a Breton woman of height 0.95 both have the pivot at 121.
 
@@ -43,9 +66,9 @@ the closest, to 1, the farthest. Its distance from the player is `155 + zoom * (
 
 A new game starts at zoom 0, a distance of 155 units. The zoom saved for a tap is 0 too, so the
 first tap starts at -0.2 and glides out to 0. A save keeps the target zoom, the zoom saved for a
-tap, the shoulder offset, and the free turn of the camera around the player: its yaw, its pitch, and
-whether it is on. A load puts the zoom and the shoulder offset at the stored values at once, with no
-glide.
+tap, the target of the shoulder offset, and the free turn of the camera around the player: its yaw,
+its pitch, and whether it is on. A load puts the zoom and the shoulder offset at the stored values at
+once, with no glide.
 
 From first person, while a view switch is allowed:
 

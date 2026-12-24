@@ -151,8 +151,8 @@ graph only follows: it reads the mount's speed, turn, and sprint.
 
 In third person the camera takes its offset from the race's Mount Data camera offset: for
 `HorseRace` (0, -300, 0), so no side or height offset and 300 units further back than on foot.
-On foot the camera sits 30 units to the side and 10 down out of combat. In one other mode,
-most likely with a ranged weapon drawn, a horse rider's camera uses (0, -150, 90) instead.
+With a weapon drawn the offset is (0, -150, 90) instead
+([when it changes](../camera/player-camera.md#the-third-person-pivot)).
 
 - The camera keeps its own world yaw while the horse turns: each frame it takes the horse's turn
   off its own offset from the horse's heading.
