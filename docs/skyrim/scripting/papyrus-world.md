@@ -89,6 +89,12 @@ A holder with scripts gets these events when its inventory changes:
 A script with an inventory event filter hears `OnItemAdded` and `OnItemRemoved` only for an item
 the filter names, directly or through a form list.
 
+## Placing a projectile
+
+`PlaceAtMe` with a `PROJ` base launches a real projectile from the calling reference. The heading is
+that reference's z rotation and the pitch its x rotation, and the speed is that of the record. It has
+no shooter, weapon, ammunition, or spell. The script gets the reference of the new projectile.
+
 ## Reference events
 
 - A change of the open flag queues `OnOpen(akActionRef)` or `OnClose(akActionRef)`.

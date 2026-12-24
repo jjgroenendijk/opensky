@@ -100,10 +100,42 @@ Each frame a loose body inside a box, near enough to the player, floats:
    one with B < 0 sinks.
 5. Damping: the vertical speed × e^(−4dt); the horizontal speed × e^(−2dt) above 2 H/s; the
    spin × e^(−0.75dt). The vertical damping is skipped when 0 < f < 1.2, B > 0, and the vertical
-   speed before this frame's forces is under 1.0 H/s (about 70 units per second), up or down.
+   speed before this frame's forces is under 1.0 H/s (about 70 units per second), up or down. This B
+   is the material's value with the ragdoll share, before the ramp.
 6. A current pulls each non-zero axis of the velocity toward it: v moves by (current − v) × dt.
 
 So a cup dropped in a river comes up, then drifts downstream at the river's speed.
+
+A body with several child shapes uses the plain average of B over the shapes.
+
+### A long body
+
+L is the longest and S the shortest side of the body's box in world axes. A body with L > 1.5 × S is
+long. The push of a long body acts away from its centre of mass, which tips it, when all of these
+hold:
+
+- the body has no joints and no contacts;
+- B is above 0;
+- 0.5 < f ≤ 0.75.
+
+The point is the centre of mass plus −0.1 × (L / S) H along one of the body's own axes: the one with
+the same number (x, y, or z) as the shortest world side. Above f = 0.75 the push acts at the centre
+of mass. Example: a box of 1.0 × 0.2 × 0.4 H has L / S = 5, so the point is −0.5 H along its own y.
+
+### A ragdoll
+
+Each body of a ragdoll multiplies B by a share, chosen by the body part number in the NIF. The same
+holds for bodies on the living, dead, and no-character-collision body layers.
+
+| Body part | Share |
+| --- | --- |
+| 1 to 5, 8, 11, 14: head, trunk, spine, upper arms, thighs | 1.0 |
+| 6, 7, 9, 10, 12, 13, 15, 16, 22: forearms, hands, calves, feet, wing | −0.3 |
+| 17 to 21: tail, shield, quiver, weapon, ponytail | 0 |
+| 0 and every other number | 1.0 |
+
+So the trunk floats, and the hands and feet sink. When the material's B is 0 or less, every share is
+1.0.
 
 ## Dangerous water
 

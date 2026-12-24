@@ -173,6 +173,10 @@ card.
   on the actor's root. First person, third person, and NPCs follow the same rule.
 - **Where the light shines:** from the model's node `AttachLight`, at the flame end of the torch. A
   model without that node gets the light on its root.
+- **When it shows:** from the moment it is equipped, or the actor's model is built, until it is
+  unequipped, the actor starts to swim, or the actor is reset. Drawing and sheathing change nothing,
+  so a torch burns in the hand while the weapons are away. A torch equipped during a swim shows when
+  the swim ends.
 - **Values:** the radius and the fade come from the record alone. No reference adds to them. Flag
   `0x020` does not stop a held light. The player's held light flickers by
   the same [formula](light-animation.md#brightness-and-movement).
@@ -183,7 +187,15 @@ card.
 
 ## Placed lights (REFR)
 
-A `REFR` `NAME` can point at a `LIGH` directly. Or `XEMI` can name a `LIGH` that a mesh
-emits. When both exist, `XEMI` wins. `XRDS` (float32) adds to the winning `LIGH` radius; it
-does not replace it. A light whose reference has flag `0x20000` does not light the landscape.
-The position comes from the `REFR DATA`.
+The game makes a placed light only for a `REFR` whose `NAME` is a `LIGH`. `XRDS` (float32) adds to
+the `LIGH` radius; it does not replace it. A light whose reference has flag `0x20000` does not light
+the landscape.
+
+`XEMI` never makes a light. On a mesh it gives the emissive colour of the materials with the external
+emittance flag. On a `LIGH` reference it can name a region.
+
+The light hangs on the node `AttachLight` of its record's model. Without a model or that node it
+hangs on the root, which has the reference's position, rotation, and scale. The rotations of the
+nodes count too. A spot, hemisphere, or omni shadow light takes its place and its full rotation from
+there in each frame, so the node's rotation also turns the cone, and an animated node turns it as it
+plays.

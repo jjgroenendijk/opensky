@@ -80,11 +80,18 @@ Serving:
 
 ## Skill loss
 
-UESP: "You will lose progress towards one or more skill level advancements; the longer your
-sentence, the more skills are affected ... if you serve seven days, your skill advancement will be
-cleared for every skill."
+Serving clears progress before the time of the sentence passes. The bounty decides, not the days:
 
-`fCrimeGoldSkillPenaltyMult` (0.1) is in the settings list, but no source says what it scales.
+1. N = the bounty with the jail's faction, violent and non-violent, × `fCrimeGoldSkillPenaltyMult`
+   (0.1), rounded down.
+2. N times, the skill with the lowest progress above 0 toward its next level loses all of that
+   progress. It stops early when no skill has progress left.
+
+Skill levels never drop, and nothing is random. Example: a bounty of 40 clears the 4 skills with the
+least progress. A bounty of 180 clears all 18.
+
+UESP describes the result by days: "the longer your sentence, the more skills are affected". A larger
+bounty gives a longer sentence, so both agree in direction.
 
 ## Escape
 
