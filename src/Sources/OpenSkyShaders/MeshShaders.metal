@@ -303,13 +303,15 @@ static float3 litSurface(
     }
     float3 ambient = directionalAmbient(normal.world, frame) + baseAmbient(frame);
     float3 emitted = emittedLight(in, input, draw, maps, trilinear);
-    float3 lightMask = maps.glow.sample(trilinear, input.uv).rgb;
+    float3 masked = 0.0;
+    if (hasTerm(terms, ShadingTermRimLighting) || hasTerm(terms, ShadingTermSoftLighting)) {
+        masked = (sums.rim + sums.soft) * maps.glow.sample(trilinear, input.uv).rgb;
+    }
     float3 back = 0.0;
     if (hasTerm(terms, ShadingTermBackLighting)) {
         back = sums.back * maps.backLight.sample(trilinear, input.uv).rgb;
     }
-    float3 illumination =
-        sums.diffuse + ambient + emitted + back + (sums.rim + sums.soft) * lightMask;
+    float3 illumination = sums.diffuse + ambient + emitted + back + masked;
     float3 specular = 0.0;
     if (hasTerm(terms, ShadingTermSpecular)) {
         float mask = normal.mask;

@@ -178,8 +178,12 @@ static inline float pointShadowFactor(
     sampler compare,
     bool testsDepth)
 {
-    float lit = pointShadowShapeFactor(worldPosition, normal, light, map, compare, testsDepth);
     float shadowDistance = light.shadowCone.w;
+    // Most lights: no view, no cone, and no fade, so nothing takes their light away.
+    if (light.shadow.x < 0.0 && light.shadowAxis.w != 2.0 && shadowDistance <= 0.0) {
+        return 1.0;
+    }
+    float lit = pointShadowShapeFactor(worldPosition, normal, light, map, compare, testsDepth);
     if (shadowDistance <= 0.0) {
         return lit;
     }
