@@ -96,8 +96,10 @@ or the defaults when it has none ([decals](../rendering/decals.md#decals)).
 
 What the game does with them:
 
-- `NAM1` plays in place of `SNAM` when the player is the attacker of a normal melee hit, and for the
-  player's own footsteps. Other hits and other footsteps play `SNAM`.
+- `NAM1` plays in place of `SNAM` when the player hits an actor with a melee attack that is no bash
+  and is not blocked, and for the player's own footsteps. Other hits on an actor and other footsteps
+  play `SNAM`. A hit on a wall plays both, see
+  [below](#a-melee-weapon-on-a-wall-or-an-object).
 - `NAM2` is placed at a projectile impact, with the shooter as its creator.
 - The angle threshold is in degrees. Its cosine, floored at 0.01, becomes the cosine every world
   decal shares ([decals](../rendering/decals.md#what-the-game-does)).
@@ -136,18 +138,30 @@ actor's scale does not change the length:
 
 - An NPC's line starts at eye height above its feet and is flat along its heading. The player's
   line starts at the first-person camera and follows the heading and the pitch.
-- The ball meets statics, clutter, weapons, projectiles, trees, props, ground, traps, debris,
-  portals, and actors. It does not meet water, spells, or the attacker's own body.
+- The ball meets statics, animated statics, transparent objects, clutter, weapons, projectiles,
+  trees, props, ground, terrain, traps, large debris, portals, and actors. It does not meet water,
+  spells, or the attacker's own body.
 - When the nearest hit is an actor, no wall impact plays. The player can hit that actor. An NPC hits
   it only when it is its combat target.
 - The impact comes from the weapon's `INAM` set, by the material of the struck part, or on land of
   the land texture there. Bare hands use the set of the default Unarmed weapon. A bash uses the bash
   set of the item that bashes, else the Unarmed weapon's set. No set or no entry plays nothing.
-- The decal always comes. The particle does not come from the Unarmed fallback, nor on a frame of
-  0.043 s or longer. The sound does not come on such a frame, nor from far away.
-- The object gets its `OnHit` event and destruction damage. A loose object is pushed by
-  750 x min(weapon weight + 3, 5). Below a mass of 15 the push is multiplied by mass / 15, and for a
-  body part by 5.
+- The decal always comes. The particle does not come from the Unarmed fallback. A frame of 0.043 s or
+  longer has no particle and no sound, for every attacker.
+- `SNAM` starts first, then `NAM1`, both at the contact point and for every attacker. Each has its own
+  distance test: the difference between the listener and the contact point has to be smaller than
+  the maximum distance of the sound's output model, on x, on y, and on z.
+- The object gets its `OnHit` event. The aggressor is the attacker. The source is the weapon, for a
+  bash the item that bashes, and for bare hands the default Unarmed weapon. The projectile is none.
+  The four flags are false, also for a power attack or a bash.
+- The object takes the full damage of the swing as destruction damage, with the attack's damage
+  multiplier, the attacker's perks, and a critical hit. A sneak attack, armour, and a block add
+  nothing, because there is no actor to test. A bash uses the bash damage.
+- A loose object gets one push at the contact point, along the path of the weapon in the animation.
+  Its strength is 750 x min(weapon weight + 3, 5). Below a mass of 15 it is multiplied by mass / 15,
+  and for a body part by 5. The factor to physics units is 0.0142875.
+- The order is push, `OnHit`, decal, particle, sound, damage. Just before the damage, a movable
+  object takes the attacker as the actor responsible for it.
 - The hit does not stop the swing, and it makes no detection event. Each swing, hit or miss, sets
   the attacker's sound level to that of the weapon. Bare hands use the attacker's own level.
 
