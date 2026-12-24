@@ -23,6 +23,7 @@ import simd
 public protocol AIPackageActsHost: AnyObject, SendableMetatype {
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var actorWorld: any ActorWorldPort { get }
+    var aiWorld: any AIWorldPort { get }
     var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
     var headTracking: any HeadTrackingPort { get }

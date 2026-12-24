@@ -100,6 +100,15 @@ extension CombatLoopWorldPart {
             )
         }
 
+        /// The point the shot aims at before the lead. The middle of the capsule stands in
+        /// for a target without body points.
+        func aimedPoint(of shot: CombatArrowShot, aimsLow: Bool) -> SIMD3<Float> {
+            let target = shot.target
+            return shot.aim ?? owner.shared.world.combatAimPoint(
+                at: target.key, by: shot.shooter.key, aimsLow: aimsLow
+            ) ?? target.feet + SIMD3(0, 0, target.capsule.centreHeight)
+        }
+
         func fireCombatArrow(_ shot: CombatArrowShot) -> Bool {
             let key = shot.shooter.key
             let gear = owner.shared.world.gearReads
@@ -117,13 +126,12 @@ extension CombatLoopWorldPart {
                 arrow.profile.isFlyable,
                 gear.removeOne(arrow.item, from: key) else { return false }
             let origin = launchOrigin(of: shot.shooter, hand: shot.bow.handType)
-            let atFeet = archery.settings.aimsAtFeet(
+            let aimsLow = archery.settings.aimsLow(
                 explosionRadius: owner.shared.explosions.spec(itemLink: arrow.profile.explosion)?
                     .radius ?? 0,
                 spellArea: 0
             )
-            let centre = shot.aim ?? shot.target.feet
-                + SIMD3(0, 0, atFeet ? 0 : shot.target.capsule.height / 2)
+            let centre = aimedPoint(of: shot, aimsLow: aimsLow)
             var random = owner.shared.archeryRandom
             let launch = Self.launch(
                 (origin, centre), velocity: shot.targetVelocity,

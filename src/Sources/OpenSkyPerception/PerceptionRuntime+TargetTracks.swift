@@ -2,7 +2,7 @@
 // docs/skyrim/ai/detection.md#keeping-a-combat-target.
 
 public import OpenSkyFormatsESM
-import OpenSkyPerceptionInterface
+public import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import simd
 
@@ -38,6 +38,13 @@ extension PerceptionRuntime {
         if let feet {
             tracks[target, default: CombatTargetTrack()].notice(at: feet)
         }
+    }
+
+    public func clearSightPoint(
+        of target: ReferenceKey, by observer: ReferenceKey
+    ) -> ActorBodyPoint? {
+        guard targetTrack(of: target).phase == .noticed else { return nil }
+        return state(observer: observer, target: target).sightPoint
     }
 
     /// The record hostile observers share of `target`.

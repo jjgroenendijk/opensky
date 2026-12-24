@@ -128,4 +128,6 @@ When the game checks a pair, and the limits OpenSky puts on the pass, are on the
 `openskycli gmst detection` prints every setting with its source, and
 `openskycli gmst list <s>` prints any group of game settings ([CLI](../tools/cli.md)).
 
-A spell aims at the middle of its target's capsule.
+Arrows and aimed spells of an NPC use the [aim
+point](../../skyrim/ai/body-points.md#the-aim-point-of-an-npc) of its target. A target without body
+points is aimed at in the middle of its capsule.

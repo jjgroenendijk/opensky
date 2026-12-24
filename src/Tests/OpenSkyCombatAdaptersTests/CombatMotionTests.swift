@@ -41,6 +41,14 @@ struct CombatMotionTests {
         #expect(adapter.movement.packageIgnoresCombat(Self.foe))
     }
 
+    @Test func theAimPointComesFromTheBodyPointsOfTheTarget() {
+        #expect(adapter.combatAimPoint(at: .player, by: Self.foe, aimsLow: false) == nil)
+        host.fakeAiWorld.combatAimPointResult = SIMD3(1, 2, 3)
+        #expect(adapter.combatAimPoint(at: .player, by: Self.foe, aimsLow: true)
+            == SIMD3(1, 2, 3))
+        #expect(host.fakeAiWorld.combatAimPointCalls.map(\.aimsLow) == [false, true])
+    }
+
     @Test func aPackageHoldsTheWeaponDrawnUnlessAIIsOff() {
         host.fakePackages.weaponDrawnActorsResult = [Self.foe]
         #expect(adapter.movement.packageWeaponDrawnActors() == [Self.foe])

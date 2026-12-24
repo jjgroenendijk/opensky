@@ -16,6 +16,8 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var activityCalls: [ReferenceKey] = []
     public var activityResult: ActorCombatActivity?
     public var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:]
+    public var combatTargetCalls: [ReferenceKey] = []
+    public var combatTargetResult: ReferenceKey?
     public var commanders: [ReferenceKey: ReferenceKey] = [:]
     public var commandCalls: [(actor: ReferenceKey, commander: ReferenceKey)] = []
     public var equipBestWeaponCalls: [ReferenceKey] = []
@@ -74,6 +76,11 @@ nonisolated extension FakeCombatLoopRuntimePort {
             preconditionFailure("FakeCombatLoopRuntimePort.activity has no result")
         }
         return activityResult
+    }
+
+    public func combatTarget(of key: ReferenceKey) -> ReferenceKey? {
+        combatTargetCalls.append(key)
+        return combatTargetResult
     }
 
     public func command(_ actor: ReferenceKey, by commander: ReferenceKey) {

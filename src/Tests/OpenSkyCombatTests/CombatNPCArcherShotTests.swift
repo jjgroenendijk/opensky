@@ -68,6 +68,28 @@ struct CombatNPCArcherShotTests {
         #expect(world.spentAmmunition.count == 1)
     }
 
+    /// The archer aims at the body point the world names, and at the middle of the capsule
+    /// of an actor without body points.
+    @Test func theArrowIsAimedAtTheBodyPointOfTheTarget() {
+        let world = FakeCoordinatorWorld()
+        let coordinator = CombatCoordinator(
+            world: world, data: CombatSessionData(combat: .synthetic, archery: .synthetic)
+        )
+        let shots = CombatLoopWorldPart.ArcheryShots(owner: coordinator.loopWorld)
+        let feet = SIMD3<Float>(1000, 0, 0)
+        var shot = CombatArrowShot(
+            shooter: CombatActorObservation(key: Self.foe, feet: .zero),
+            target: MeleeTarget(key: .player, feet: feet), targetVelocity: .zero, bow: .unarmed
+        )
+        #expect(shots.aimedPoint(of: shot, aimsLow: false)
+            == SIMD3(1000, 0, shot.target.capsule.centreHeight))
+        world.aimPoints[.player] = SIMD3(1000, 0, 19)
+        #expect(shots.aimedPoint(of: shot, aimsLow: false) == SIMD3(1000, 0, 19))
+        #expect(shots.aimedPoint(of: shot, aimsLow: true) == feet)
+        shot.aim = SIMD3(1, 2, 3)
+        #expect(shots.aimedPoint(of: shot, aimsLow: false) == SIMD3(1, 2, 3))
+    }
+
     /// A hunting bow, an iron arrow, and the arrow's flyable projectile.
     private static func archerItems() throws -> ItemDefinitionStore {
         var bowFields = ESMFixture.field("EDID", ESMFixture.zstring("HuntingBow"))

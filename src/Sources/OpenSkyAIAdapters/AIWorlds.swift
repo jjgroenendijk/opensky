@@ -6,7 +6,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyNavigation
 import OpenSkyPerception
-import OpenSkyPerceptionInterface
+public import OpenSkyPerceptionInterface
 public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 public import OpenSkyWorldInterface
@@ -108,6 +108,16 @@ public final class AIWorlds {
 
     public func setSittingRotation(degrees: Float) {
         seating.setSittingRotation(degrees: degrees)
+    }
+
+    public func bodyPoints(of actor: ReferenceKey) -> ActorBodyPoints? {
+        perceptionSense.points(of: actor)
+    }
+
+    public func combatAimPoint(
+        at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
+    ) -> SIMD3<Float>? {
+        perceptionSense.combatAimPoint(at: target, by: shooter, aimsLow: aimsLow)
     }
 
     public func scriptLightLevel(of actor: ReferenceKey) -> Float {

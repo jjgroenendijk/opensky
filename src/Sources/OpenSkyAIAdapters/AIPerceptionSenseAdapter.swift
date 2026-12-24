@@ -210,11 +210,27 @@ extension AIPerceptionSenseAdapter {
 extension AIPerceptionSenseAdapter {
     /// What `GetLightLevel` returns for `key`: 0 for an actor that is not loaded.
     func scriptLightLevel(of key: ReferenceKey) -> Float {
-        let middle = key == .player
+        points(of: key).map { detectionSense.scriptLightLevel(of: key, middle: $0.middle) } ?? 0
+    }
+
+    /// The body points of the player or of a loaded actor.
+    func points(of key: ReferenceKey) -> ActorBodyPoints? {
+        key == .player
             ? (game.gameSession?.locomotion.status).map { bodyPoints.playerPoints(status: $0) }
             : game.actorWorld.combatActor(key: key).map {
                 bodyPoints.points(of: key, feet: $0.feet)
             }
-        return middle.map { detectionSense.scriptLightLevel(of: key, middle: $0.middle) } ?? 0
+    }
+
+    /// The current combat target is aimed at where the shooter sees it now, else in the
+    /// middle. See docs/skyrim/ai/body-points.md#the-aim-point-of-an-npc.
+    func combatAimPoint(
+        at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
+    ) -> SIMD3<Float>? {
+        guard let points = points(of: target) else { return nil }
+        guard !aimsLow else { return points.lower }
+        guard game.combat.loop?.combatTarget(of: shooter) == target else { return points.upper }
+        let seen = game.perception.runtime?.clearSightPoint(of: target, by: shooter)
+        return points[seen ?? .middle]
     }
 }

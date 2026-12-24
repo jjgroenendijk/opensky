@@ -2,6 +2,7 @@
 
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
+public import OpenSkyPerceptionInterface
 public import OpenSkySessionInterface
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
@@ -21,6 +22,10 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var isAIDisabledResult = false
     public var isWithinCalls: [(location: Package.Location, actor: ReferenceKey)] = []
     public var isWithinResult = false
+    public var bodyPointsCalls: [ReferenceKey] = []
+    public var bodyPointsResult: ActorBodyPoints?
+    public var combatAimPointCalls: [CombatAimPointCall] = []
+    public var combatAimPointResult: SIMD3<Float>?
     public var scriptLightLevelCalls: [ReferenceKey] = []
     public var scriptLightLevelResult: Float = 0
     public var moveActorCalls: [(actor: ReferenceKey, point: SIMD3<Float>)] = []
@@ -47,6 +52,20 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
 }
 
 extension FakeAIWorldPort {
+    nonisolated public struct CombatAimPointCall: CustomStringConvertible {
+        public let target: ReferenceKey
+        public let shooter: ReferenceKey
+        public let aimsLow: Bool
+
+        public var description: String {
+            [
+                "target: " + String(describing: target),
+                "shooter: " + String(describing: shooter),
+                "aimsLow: " + String(describing: aimsLow)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct IsFurnitureInUseCall: CustomStringConvertible {
         public let furniture: ReferenceKey
         public let marker: Int?
@@ -98,6 +117,22 @@ nonisolated extension FakeAIWorldPort {
     public func isWithin(_ location: Package.Location, actor: ReferenceKey) -> Bool {
         isWithinCalls.append((location: location, actor: actor))
         return isWithinResult
+    }
+
+    public func bodyPoints(of actor: ReferenceKey) -> ActorBodyPoints? {
+        bodyPointsCalls.append(actor)
+        return bodyPointsResult
+    }
+
+    public func combatAimPoint(
+        at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
+    ) -> SIMD3<Float>? {
+        combatAimPointCalls.append(CombatAimPointCall(
+            target: target,
+            shooter: shooter,
+            aimsLow: aimsLow
+        ))
+        return combatAimPointResult
     }
 
     public func scriptLightLevel(of actor: ReferenceKey) -> Float {

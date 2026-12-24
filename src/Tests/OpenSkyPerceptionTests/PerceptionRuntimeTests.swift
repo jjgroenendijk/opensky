@@ -275,9 +275,13 @@ extension PerceptionRuntimeTests {
         #expect(runtime.state(observer: PerceptionFixture.guardKey, target: .player).state
             == .detected)
 
+        #expect(runtime.clearSightPoint(of: .player, by: PerceptionFixture.guardKey) == .middle)
+
+        // A check without a clear line leaves no point, though the target stays noticed.
         world.blocked = PerceptionFixture.wall(atX: 200)
         world.targets = [PerceptionFixture.target(feet: SIMD3(300, 0, 0), gait: nil)]
         advance(runtime, steps: 60 * 5)
+        #expect(runtime.clearSightPoint(of: .player, by: PerceptionFixture.guardKey) == nil)
         let kept = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
         #expect(kept.state == .detected)
         #expect(kept.lastKnownPosition == SIMD3(300, 0, 0))

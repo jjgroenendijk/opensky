@@ -199,11 +199,11 @@ struct NPCArcheryAimTests {
     @Test func aLargeBlastIsAimedAtTheFeet() {
         var settings = ArcherySettings.resolve(store: GameSettingStore(plugins: []))
         #expect(settings.groundAimMinimumRadius == 128)
-        #expect(settings.aimsAtFeet(explosionRadius: 0, spellArea: 10))
-        #expect(settings.aimsAtFeet(explosionRadius: 200, spellArea: 0))
-        #expect(!settings.aimsAtFeet(explosionRadius: 128, spellArea: 5))
-        #expect(!settings.aimsAtFeet(explosionRadius: .nan, spellArea: 0))
+        #expect(settings.aimsLow(explosionRadius: 0, spellArea: 10))
+        #expect(settings.aimsLow(explosionRadius: 200, spellArea: 0))
+        #expect(!settings.aimsLow(explosionRadius: 128, spellArea: 5))
+        #expect(!settings.aimsLow(explosionRadius: .nan, spellArea: 0))
         settings.groundAimMinimumRadius = 300
-        #expect(!settings.aimsAtFeet(explosionRadius: 200, spellArea: 10))
+        #expect(!settings.aimsLow(explosionRadius: 200, spellArea: 10))
     }
 }

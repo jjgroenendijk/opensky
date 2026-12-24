@@ -20,4 +20,7 @@ public protocol PerceptionRuntimePort: AnyObject, DetectionObserving {
     var askedActorPairs: Set<DetectionPairKey> { get }
     var settings: DetectionSettings { get }
     func state(observer: ReferenceKey, target: ReferenceKey) -> DetectionPairState
+    /// The body point the newest check of `observer` had a clear line to. Nil without one,
+    /// and while the fighters that hunt `target` do not count it as noticed.
+    func clearSightPoint(of target: ReferenceKey, by observer: ReferenceKey) -> ActorBodyPoint?
 }

@@ -73,10 +73,10 @@ nonisolated public struct ArcherySettings: Equatable, Sendable {
         return settings
     }
 
-    /// Whether an NPC aims a shot at the target's feet instead of the middle of its
-    /// capsule. The blast is the larger of the explosion radius and the largest spell
+    /// Whether an NPC aims a shot at the lower body point of its target. The blast is the larger of
+    /// the explosion radius and the largest spell
     /// area times 22. Example: a spell area of 10 gives 220, past the vanilla 128.
-    public func aimsAtFeet(explosionRadius: Float, spellArea: UInt32) -> Bool {
+    public func aimsLow(explosionRadius: Float, spellArea: UInt32) -> Bool {
         let radius = max(explosionRadius.isFinite ? explosionRadius : 0, Float(spellArea) * 22)
         return radius > groundAimMinimumRadius
     }
