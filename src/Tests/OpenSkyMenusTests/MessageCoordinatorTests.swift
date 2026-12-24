@@ -13,9 +13,7 @@ import Testing
 
 @MainActor
 final class FakeMessageWorld: MessageWorld, MenuInputConsumer {
-    var renderer: (any RendererPort)? {
-        nil
-    }
+    var renderer: (any RendererPort)?
 
     var viewCamera: FreeFlyCamera? {
         nil
