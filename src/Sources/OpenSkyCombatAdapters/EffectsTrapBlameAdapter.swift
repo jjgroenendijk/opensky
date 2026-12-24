@@ -17,6 +17,7 @@ public protocol EffectsTrapBlameHost: AnyObject, SendableMetatype {
     var combat: any CombatPort { get }
     var crime: any CrimePort { get }
     var factions: any FactionPort { get }
+    var inventory: any InventoryPort { get }
     var perception: any PerceptionPort { get }
     var scripts: any ScriptPort { get }
 }
@@ -47,10 +48,15 @@ struct EffectsTrapBlameAdapter {
         }
     }
 
-    /// The player's weapon with the "Non-hostile" flag makes no enemy, even through a trap.
+    /// A weapon with the "Non-hostile" flag in the right hand makes no enemy, even through a
+    /// trap.
     private func holdsNonHostileWeapon(_ cause: ReferenceKey) -> Bool {
-        cause == .player
-            && game.combat.playerWeapon()?.moreFlags.contains(.nonHostile) == true
+        let held = cause == .player
+            ? game.combat.playerWeapon()
+            : game.inventory.scriptItems.scriptEquippedWeapon(on: cause, leftHand: false)
+            .flatMap(\.self)
+            .flatMap { game.combat.items?.weapon($0) }
+        return held?.moreFlags.contains(.nonHostile) == true
     }
 
     /// A dead victim, a ghost, and one whose AI is off do nothing.

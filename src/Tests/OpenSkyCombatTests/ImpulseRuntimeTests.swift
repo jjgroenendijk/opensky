@@ -117,7 +117,9 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
         nil
     }
 
-    func applyExplosionDamage(_: Float, to _: ReferenceKey) -> Bool {
+    func applyExplosionDamage(
+        _: Float, to _: ReferenceKey, from _: ReferenceKey?
+    ) -> Bool {
         false
     }
 

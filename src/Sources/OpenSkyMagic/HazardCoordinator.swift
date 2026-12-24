@@ -19,11 +19,17 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
     func actor(_ actor: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool
     /// The plugins' spacing and spawn interval settings for a launched hazard.
     var hazardLaunchSettings: HazardLaunchSettings { get }
+    /// The actor a script set as the cause of a hazard, who then owns the hazard.
+    func hazardCause(of hazard: ReferenceKey) -> ReferenceKey?
 }
 
 extension HazardWorld {
     public var hazardLaunchSettings: HazardLaunchSettings {
         HazardLaunchSettings()
+    }
+
+    public func hazardCause(of _: ReferenceKey) -> ReferenceKey? {
+        nil
     }
 }
 
@@ -101,11 +107,11 @@ public final class HazardCoordinator {
 }
 
 extension HazardCoordinator {
-    /// The creator casts the hazard's spell. A placed hazard has none, so a temporary caster
-    /// casts it: OpenSky names the `HAZD` record, which no actor is, instead of the placed
-    /// reference.
+    /// The cause a script set casts the hazard's spell, or else its creator. A placed hazard
+    /// has none, so a temporary caster casts it: OpenSky names the `HAZD` record, which no
+    /// actor is, instead of the placed reference.
     func caster(of hit: HazardHit) -> ReferenceKey {
-        if let creator = hit.creator {
+        if let creator = world?.hazardCause(of: hit.hazard) ?? hit.creator {
             return creator
         }
         guard case .placed = runtime.active[hit.hazard]?.source else { return hit.hazard }

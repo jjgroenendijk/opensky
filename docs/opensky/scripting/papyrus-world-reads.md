@@ -80,7 +80,10 @@ to interrupt.
 
 ### SetActorCause
 
-OpenSky stores the same three values. When `ProcessTrapHit` lands and the trap has a cause, that
+OpenSky stores the actor and its position on the reference, and a save keeps them. The cause of a
+hazard or an explosion is not saved, because no save keeps these.
+
+When `ProcessTrapHit` lands and the trap has a cause, that
 actor is the attacker for the victim's reaction, and the hit goes to the crime rules as an assault.
 The damage itself keeps no attacker. With the player as the cause, `GetFriendHit` counts the hit
 and the friend and ally allowances apply. An NPC as the cause gets no allowance and no bounty; the
@@ -88,7 +91,8 @@ alarm decides who fights it.
 
 A shot of `Weapon.Fire` carries no cause, so nobody answers for its hit. When the shot explodes, the
 explosion reads the cause of the object that fired it at that moment. An explosion of `PlaceAtMe`
-has none, and one of a destruction stage takes that of the broken object. The hits of an explosion
+has the one that the script sets on it before the hit, and one of a destruction stage takes that of
+the broken object. A hazard with a cause is cast by that actor. The hits of an explosion
 then follow the same rules, and its sounds are the cause's detection events. `OnHit` never gets the
 trap ([traps](../../skyrim/physics/traps.md#the-cause-of-a-trap)).
 

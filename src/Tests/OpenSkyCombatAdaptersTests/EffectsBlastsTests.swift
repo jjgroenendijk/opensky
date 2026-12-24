@@ -39,10 +39,29 @@ struct EffectsBlastsTests {
         #expect(!adapter.isKillCamPlaying)
         host.fakeCinematicCamera.isPlaying = true
         #expect(adapter.isKillCamPlaying)
-        #expect(adapter.applyExplosionDamage(10, to: Self.actor))
+        #expect(adapter.applyExplosionDamage(10, to: Self.actor, from: .player))
+        #expect(adapter.applyExplosionDamage(10, to: Self.actor, from: Self.light))
+        #expect(host.fakeCombat.applyHealthDamageCalls.map(\.attacker) == [.player, nil])
         #expect(!adapter.placeExplosionHazard(Self.light, at: .zero, cause: nil))
         adapter.playExplosionSound(Self.light, at: .zero)
         adapter.startExplosionImageSpace(Self.light, strength: 1, target: nil, model: nil)
+    }
+
+    /// An object that made the blast is no aggressor and no cause.
+    @Test func anExplosionsHitGoesToTheScripts() {
+        let runtime = FakePapyrusWorldRuntimePort()
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.runtime = runtime
+        host.fakeScripts.bridge = bridge
+        adapter.queueExplosionHit(ScriptHitEvent(target: Self.actor, aggressor: .player))
+        adapter.queueExplosionHit(ScriptHitEvent(target: Self.actor, aggressor: Self.light))
+        #expect(runtime.queueOnHitCalls.map(\.scriptAggressor) == [.player, nil])
+        adapter.passExplosionCause(.player, to: Self.light)
+        adapter.passExplosionCause(Self.light, to: Self.light)
+        #expect(bridge.setActorCauseCalls.map(\.actor) == [.player])
+        #expect(adapter.causeSet(on: .generated(1)) == nil)
+        bridge.actorCauseResult = .player
+        #expect(adapter.causeSet(on: .generated(1)) == .player)
     }
 
     /// Only an actor becomes the hazard's creator.
@@ -194,6 +213,38 @@ struct EffectsBlastsTests {
         adapter.detonateEffectExplosion(blast)
         let rotation = explosions.detonateCalls.first?.origin.rotation ?? .zero
         #expect(simd_distance(rotation, turn) < 1e-5, "the casting hand turns the explosion")
+    }
+
+    /// A script holds the last explosion it placed, and can set a cause on it.
+    @Test func placeAtMeAnswersTheLastExplosion() throws {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        let explosions = host.fakeCombat.explosions
+        explosions.specForResult = ExplosionSpec(name: "Blast")
+        explosions.detonateResult = ExplosionReport(
+            name: "Blast", cause: .script, position: .zero, damaged: [:], soundsPlayed: 0,
+            imageSpaceStrength: nil, hazardPlaced: false
+        )
+        bridge.referenceStateResult = try Self.placedState()
+        let placed = adapter.placeAtMe(Self.light, at: Self.actor, count: 2)
+        #expect(placed != nil)
+        let made = explosions.detonateCalls.map(\.origin.reference)
+        #expect(made.count == 2)
+        #expect(made.last == placed)
+        #expect(made.first != made.last)
+    }
+
+    private static func placedState() throws -> ReferenceState {
+        var name = Data()
+        name.appendUInt32(0x70)
+        let fields = ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+        let actor = try PlacedActor(record: ESMFixture.parseRecord(
+            ESMFixture.record("ACHR", formID: 0x20, data: fields)
+        ))
+        return ReferenceState(baseline: RuntimeReferenceEntry(
+            key: Self.actor, formID: FormID(0x20),
+            isPersistent: true, record: .actor(actor)
+        ))
     }
 
     @Test func healthCuesResetTheEffects() {

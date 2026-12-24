@@ -258,8 +258,22 @@ extension EffectsWorldAdapter {
         game.cinematicCamera.isPlaying
     }
 
-    public func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
-        blasts.applyExplosionDamage(amount, to: target)
+    public func applyExplosionDamage(
+        _ amount: Float, to target: ReferenceKey, from owner: ReferenceKey?
+    ) -> Bool {
+        blasts.applyExplosionDamage(amount, to: target, from: owner)
+    }
+
+    public func queueExplosionHit(_ hit: ScriptHitEvent) {
+        blasts.queueExplosionHit(hit)
+    }
+
+    public func passExplosionCause(_ cause: ReferenceKey, to object: ReferenceKey) {
+        blasts.passExplosionCause(cause, to: object)
+    }
+
+    public func causeSet(on explosion: ReferenceKey) -> ReferenceKey? {
+        blasts.causeSet(on: explosion)
     }
 
     public func castExplosionEnchantment(

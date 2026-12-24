@@ -4,20 +4,7 @@
 import Foundation
 public import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
-
-/// The cause `SetActorCause` stores on a reference: the actor, where it stood, and a
-/// running number. A trap hit reads it as the attacker; no native reads it back.
-nonisolated public struct PapyrusActorCause: Equatable, Sendable {
-    public let actor: ReferenceKey
-    public let position: SIMD3<Float>
-    public let serial: UInt32
-
-    public init(actor: ReferenceKey, position: SIMD3<Float>, serial: UInt32) {
-        self.actor = actor
-        self.position = position
-        self.serial = serial
-    }
-}
+import OpenSkyWorldState
 
 extension PapyrusNativeFunctions.CasterCauseNatives {
     static func install(into registry: inout PapyrusNativeRegistry) {
@@ -66,7 +53,8 @@ extension PapyrusWorldStateBridge {
     /// The actor `SetActorCause` stored on a reference. The explosion of its
     /// projectile copies it.
     public func actorCause(of key: ReferenceKey) -> ReferenceKey? {
-        runState.actorCauses[key]?.actor
+        worldState.component(ReferenceActorCause.self, for: key)?.actor
+            ?? runState.passingCauses[key]
     }
 
     public func setActorCause(_ actor: ReferenceKey?, on key: ReferenceKey) {
@@ -86,15 +74,17 @@ extension PapyrusWorldStateBridge {
 extension PapyrusWorldStateBridge.CauseTracking {
     /// Stores the cause with the actor's position now; nil clears it.
     func setActorCause(_ actor: ReferenceKey?, on key: ReferenceKey) {
-        guard let actor else {
-            bridge.runState.actorCauses[key] = nil
+        guard bridge.referenceState(for: key) != nil else {
+            bridge.runState.passingCauses[key] = actor
             return
         }
-        bridge.runState.lastActorCauseSerial &+= 1
-        bridge.runState.actorCauses[key] = PapyrusActorCause(
-            actor: actor,
-            position: livePosition(of: actor) ?? .zero,
-            serial: bridge.runState.lastActorCauseSerial
+        guard let actor else {
+            bridge.worldState.reset(.actorCause, for: key)
+            return
+        }
+        bridge.write(
+            ReferenceActorCause(actor: actor, position: livePosition(of: actor) ?? .zero).erased,
+            for: key
         )
     }
 }

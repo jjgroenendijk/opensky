@@ -5,13 +5,15 @@
 import Foundation
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import OpenSkyRendering
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
+import OpenSkyWorldState
 import simd
 import Testing
 
@@ -47,6 +49,38 @@ struct EffectsDestructionWitnessTests {
         #expect(bridge.damageDestructibleCalls.count == 2)
         #expect(adapter.explosionObjects(within: 100, of: .zero).isEmpty)
         #expect(adapter.explosionObjects(within: 0, of: .zero).isEmpty)
+    }
+
+    /// A destroyed or a disabled object takes no hit.
+    @Test func aBlastFindsTheObjectsThatAreStillThere() throws {
+        var name = Data()
+        name.appendUInt32(0x70)
+        let fields = ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+        let placed = try PlacedReference(record: ESMFixture.parseRecord(
+            ESMFixture.record("REFR", formID: 0x50, data: fields)
+        ))
+        let entry = RuntimeReferenceEntry(
+            key: Self.barrel, formID: FormID(0x50), isPersistent: true, record: .reference(placed)
+        )
+        let scene = FakeCellScenePort()
+        scene.referencesValue = RuntimeReferenceIndex(entries: [entry])
+        host.fakeStreamer.interiorScene = scene
+        var state = ReferenceState(baseline: entry)
+        bridge.referenceStateResult = state
+        bridge.scriptedStateResult = ScriptedReferenceState()
+        let found = { (radius: Float) in
+            adapter.explosionObjects(within: radius, of: SIMD3(50, 0, 0)).map(\.key)
+        }
+        #expect(found(100) == [Self.barrel])
+        #expect(found(10).isEmpty, "out of reach")
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.destroyed: true]
+        )
+        #expect(found(100).isEmpty, "destroyed")
+        bridge.scriptedStateResult = ScriptedReferenceState()
+        state.enableState = .disabled
+        bridge.referenceStateResult = state
+        #expect(found(100).isEmpty, "disabled")
     }
 
     @Test func anUnknownPlacedObjectIsNotMade() {

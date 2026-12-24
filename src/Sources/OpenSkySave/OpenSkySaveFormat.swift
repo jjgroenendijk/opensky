@@ -179,6 +179,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let removalLocks = "EQLK"
         /// The combat styles set on placed actors.
         static let combatStyles = "CMST"
+        /// The actors to blame for what references do.
+        static let actorCauses = "ACAU"
         /// The qualities scripts gave apparatus records.
         static let apparatusQualities = "APQL"
         /// The player level each placed actor and container froze for its leveled lists.

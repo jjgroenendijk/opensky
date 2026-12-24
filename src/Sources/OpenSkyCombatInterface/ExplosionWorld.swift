@@ -41,6 +41,8 @@ nonisolated public struct ExplosionSpec: Equatable, Sendable {
     public var usesWorldOrientation = false
     /// False for the explosion of a magic effect that is not hostile: it does no damage.
     public var isHostile = true
+    /// The `EXPL` record, which `OnHit` names as the source without a weapon.
+    public var form: FormID?
     /// `EITM`: cast at full strength on each actor the blast reaches.
     public var enchantment: ReferenceKey?
 
@@ -84,6 +86,10 @@ nonisolated public struct ExplosionOrigin: Equatable, Sendable {
     /// The cause copied from the reference that made the blast; it is the attacker for the
     /// reactions, and the source of the sounds.
     public var cause: ReferenceKey?
+    /// The weapon that fired the projectile, which `OnHit` names as the source.
+    public var weapon: FormID?
+    /// The explosion as a script holds it, so the script can set a cause on it.
+    public var reference: ReferenceKey?
 
     public init(
         shooter: ReferenceKey? = nil,

@@ -58,8 +58,26 @@ extension EffectsBlastsAdapter {
         state.cameraPosition
     }
 
-    public func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
-        game.combat.applyHealthDamage(amount, to: target, attacker: nil)
+    func applyExplosionDamage(
+        _ amount: Float, to target: ReferenceKey, from owner: ReferenceKey?
+    ) -> Bool {
+        game.combat.applyHealthDamage(amount, to: target, attacker: actor(owner))
+    }
+
+    /// An object that made the blast is no aggressor.
+    func queueExplosionHit(_ hit: ScriptHitEvent) {
+        var hit = hit
+        hit.isFromNobody = hit.isFromNobody || actor(hit.aggressor) == nil
+        game.scripts.runtime?.queueOnHit(hit)
+    }
+
+    func passExplosionCause(_ cause: ReferenceKey, to object: ReferenceKey) {
+        guard let cause = actor(cause) else { return }
+        game.scripts.bridge?.setActorCause(cause, on: object)
+    }
+
+    func causeSet(on explosion: ReferenceKey) -> ReferenceKey? {
+        actor(game.scripts.bridge?.actorCause(of: explosion))
     }
 
     /// An actor is the owner of its blast, so only an object hands on a cause.
@@ -325,14 +343,20 @@ extension EffectsBlastsAdapter {
             let entries = streamer.interiorScene.map { $0.references.sortedEntries() }
                 ?? streamer.composition.cells.values.flatMap { $0.references.sortedEntries() }
             return entries.compactMap { entry in
-                guard let placed = entry.placedReference else { return nil }
-                let position = placed.placement.position
                 guard
-                    simd_distance(position, center) <= radius,
-                    bridge.destructionHealthLeft(of: entry.key) != nil
+                    let position = entry.placedReference?.placement.position,
+                    simd_distance(position, center) <= radius, !isGone(entry.key, bridge)
                 else { return nil }
                 return MeleeTarget(key: entry.key, feet: position)
             }
+        }
+
+        /// A destroyed or a disabled object takes no hit.
+        private func isGone(
+            _ key: ReferenceKey, _ bridge: some PapyrusWorldStateBridgePort
+        ) -> Bool {
+            bridge.scriptedState(of: key).flag(ScriptedStateName.destroyed) == true
+                || bridge.referenceState(for: key)?.isVisible == false
         }
 
         func placeExplosionObject(_ placement: ExplosionObjectPlacement) -> Bool {

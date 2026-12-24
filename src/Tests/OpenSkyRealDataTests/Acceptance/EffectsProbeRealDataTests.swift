@@ -194,7 +194,9 @@ private final class ProbeExplosionWorld: ExplosionWorld {
         nil
     }
 
-    func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
+    func applyExplosionDamage(
+        _ amount: Float, to target: ReferenceKey, from _: ReferenceKey?
+    ) -> Bool {
         true
     }
 

@@ -169,6 +169,7 @@ chunk cannot read into the next.
 | `RDLK` | doors random doors linked to | below |
 | `EQLK` | worn items scripts locked on with prevent removal | below |
 | `CMST` | combat styles set on placed actors | below |
+| `ACAU` | actors to blame for what references do | below |
 | `APQL` | qualities scripts gave apparatus records | below |
 | `LVRL` | player level each leveled roll froze | below |
 | `LVPK` | entries each frozen leveled roll gave | below |
@@ -229,6 +230,10 @@ that ends before this second list still loads. See
 `EQLK` is a uint32 entry count, then per actor: the key, the cell, a uint32 item count, and
 one uint32 FormID per item that `EquipItem` locked on with `abPreventRemoval`. An actor with
 no lock writes no entry ([armour, equip rule](../../skyrim/formats/armor.md#equip-rule)).
+
+`ACAU` is a uint32 entry count, then per reference: the key, the cell, the key of the actor, and its
+position as three float32 values. A reference without a cause writes no entry. See
+[SetActorCause](../scripting/papyrus-world-reads.md#setactorcause).
 
 `CMST` is a uint32 entry count, then per actor: the key, the cell, and the key of the `CSTY` record
 set on that actor. An actor without a style of its own writes no entry. A style whose record is

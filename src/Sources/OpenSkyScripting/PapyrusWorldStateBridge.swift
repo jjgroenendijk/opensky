@@ -535,9 +535,8 @@ extension PapyrusWorldStateBridge {
         public var translations: [ReferenceKey: PapyrusTranslation] = [:]
         /// Moves a save kept whose reference no resident cell holds yet.
         public var pendingTranslations: [ReferenceKey: PapyrusTranslation] = [:]
-        /// What `SetActorCause` stored on each reference.
-        public var actorCauses: [ReferenceKey: PapyrusActorCause] = [:]
-        var lastActorCauseSerial: UInt32 = 0
+        /// The causes of hazards and explosions, which no save keeps.
+        var passingCauses: [ReferenceKey: ReferenceKey] = [:]
         /// The game hour of each location's last boss check for a quest's location fill.
         var clearCheckHours: [ResolvedFormID: Int] = [:]
     }

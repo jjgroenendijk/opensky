@@ -298,21 +298,20 @@ extension GameSessionScopeFactories {
     }
 
     func makeHazardWorld() -> HazardWorldAdapter {
-        HazardWorldAdapter(
-            HazardWorldDependencies(
-                hazards: { [unowned scope] in scope.hazards },
-                combat: scope.combat,
-                magic: { [unowned scope] in scope.magic },
-                spellHits: { [unowned scope] in scope.magicWorld },
-                gameSession: { [unowned scope] in scope.gameSession },
-                now: scope.simulationClock.dateNow,
-                projectileProfile: { [unowned scope] key in
-                    scope.effects.records.loadOrderFormID(key)
-                        .flatMap { scope.combat.items?.projectileProfile($0) }
-                }
-            ),
-            stage: scope.stage
+        var dependencies = HazardWorldDependencies(
+            hazards: { [unowned scope] in scope.hazards },
+            combat: scope.combat,
+            magic: { [unowned scope] in scope.magic },
+            spellHits: { [unowned scope] in scope.magicWorld },
+            gameSession: { [unowned scope] in scope.gameSession },
+            now: scope.simulationClock.dateNow,
+            projectileProfile: { [unowned scope] key in
+                scope.effects.records.loadOrderFormID(key)
+                    .flatMap { scope.combat.items?.projectileProfile($0) }
+            }
         )
+        dependencies.actorCause = { [unowned scope] in scope.scripts.bridge?.actorCause(of: $0) }
+        return HazardWorldAdapter(dependencies, stage: scope.stage)
     }
 
     func makeTrapControl() -> TrapControlAdapter {

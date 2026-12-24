@@ -28,6 +28,8 @@ public struct HazardWorldDependencies {
     public let now: () -> Date
     /// The flight profile of a `PROJ`, for a cell's `PGRE` trap runes.
     public let projectileProfile: (ReferenceKey) -> ProjectileProfile?
+    /// The actor `SetActorCause` stored on a reference.
+    public var actorCause: (ReferenceKey) -> ReferenceKey? = { _ in nil }
 
     public init(
         hazards: @escaping () -> HazardCoordinator,
@@ -157,6 +159,12 @@ extension HazardWorldAdapter: HazardWorld {
 
     public func actor(_ actor: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool {
         dependencies.magic().actor(actor, hasSpell: spell)
+    }
+}
+
+extension HazardWorldAdapter {
+    public func hazardCause(of hazard: ReferenceKey) -> ReferenceKey? {
+        dependencies.actorCause(hazard)
     }
 }
 

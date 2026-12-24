@@ -46,7 +46,26 @@ final class FakeOriginExplosionWorld: ExplosionWorld {
         nil
     }
 
-    func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
+    private(set) var owners: [ReferenceKey?] = []
+    private(set) var contacts: [ScriptHitEvent] = []
+    private(set) var causesPassed: [(cause: ReferenceKey, object: ReferenceKey)] = []
+
+    func queueExplosionHit(_ hit: ScriptHitEvent) {
+        contacts.append(hit)
+    }
+
+    func passExplosionCause(_ cause: ReferenceKey, to object: ReferenceKey) {
+        causesPassed.append((cause, object))
+    }
+
+    func causeSet(on explosion: ReferenceKey) -> ReferenceKey? {
+        objectCauses[explosion]
+    }
+
+    func applyExplosionDamage(
+        _ amount: Float, to target: ReferenceKey, from owner: ReferenceKey?
+    ) -> Bool {
+        owners.append(owner)
         damage[target, default: 0] += amount
         return true
     }
@@ -92,14 +111,14 @@ struct ExplosionOriginTests {
     static let npc = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x700)
     static let barrel = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x710)
 
-    private static func runtime(_ world: FakeOriginExplosionWorld) throws -> ExplosionRuntime {
+    static func runtime(_ world: FakeOriginExplosionWorld) throws -> ExplosionRuntime {
         try ExplosionRuntime(
             records: ExplosionRuntimeTests.records(), itemPlugin: ExplosionRuntimeTests.plugin,
             world: world
         )
     }
 
-    private static let blast = ExplosionSpec(
+    static let blast = ExplosionSpec(
         name: "Blast", damage: 40, radius: 200, model: "fx/blast.nif"
     )
 
@@ -295,5 +314,13 @@ struct ExplosionOriginTests {
 struct ExplosionWorldDefaultTests {
     @Test func aWorldWithoutACinematicCameraPlaysNoKillCam() {
         #expect(!FakeOriginExplosionWorld().isKillCamPlaying)
+    }
+
+    @Test func aWorldWithoutScriptsKnowsNoCauses() {
+        let world = FakeImpulseWorld()
+        world.queueExplosionHit(ScriptHitEvent(target: .player, aggressor: .player))
+        world.passExplosionCause(.player, to: .generated(1))
+        #expect(world.causeSet(on: .generated(1)) == nil)
+        #expect(world.objectCause(of: .generated(1)) == nil)
     }
 }
