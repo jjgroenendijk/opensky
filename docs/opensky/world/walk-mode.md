@@ -71,12 +71,17 @@ leftover step time. Its settings are fixed when the renderer is set up, from the
 | Gravity | 686.6 units/s² (9.81 Havok units); 1.35 times while falling ([falling](../../skyrim/physics/ground-and-water-contact.md#falling-and-jumping)) |
 | Largest walkable slope | 47 degrees, on the surface the body touches |
 | Ground search | 69.99 units (1 physics unit) below the feet |
-| Step height | 31 units for the player. An NPC uses 31 × its scale, or 0.75 × its capsule radius when that is more ([steps](../../skyrim/physics/ground-and-water-contact.md#steps)) |
+| Step height | 31 units, or 0.75 × the capsule radius when that is more ([steps](../../skyrim/physics/ground-and-water-contact.md#steps)) |
 | Physics step | 1/120 s |
 | Longest accepted frame | 0.1 s |
 
 The walk, run, sprint, sneak, and swim speeds are multiplied by the player's height, so a player of
 0.95 runs at 351.5 units/s.
+
+The table is for a person. The player and the NPCs share one [size
+rule](../../skyrim/physics/character-shapes.md#size-and-scale): the capsule and the step height of a
+creature, such as a Vampire Lord, grow with its full scale, and a person's do not. The walk
+controller takes the new shape in the first step after a race change, and the feet stay in place.
 
 Movement uses fixed steps. Frame time over 100 ms is dropped, and a remainder under one step carries
 over. Horizontal movement uses the level yaw, not the pitch. Diagonals are normalized.
