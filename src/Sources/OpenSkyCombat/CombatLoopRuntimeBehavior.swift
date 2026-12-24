@@ -301,14 +301,6 @@ extension CombatLoopRuntime {
             return picked
         }
 
-        /// Calm "lowers the Aggression" and Paralysis stops all movement: an actor in a
-        /// fight leaves it and stands where it is.
-        func holdStill(_ key: ReferenceKey, world: any CombatLoopWorld) {
-            guard let machine = owner.behaviors[key], machine.phase != .idle else { return }
-            owner.parkBehavior(of: key)
-            world.stopCombatMovement(of: key)
-        }
-
         /// What the actor's machine is told this step.
         func behaviorInputs(
             of fight: (actor: CombatActorObservation, target: MeleeTarget),
@@ -390,5 +382,15 @@ extension CombatLoopRuntime {
         holdAreas = holdAreas.filter {
             kept.contains($0.key) && behaviors[$0.key]?.isEngaged == true
         }
+    }
+}
+
+extension CombatLoopRuntime.BehaviorDrive {
+    /// Calm "lowers the Aggression" and Paralysis stops all movement: an actor in a
+    /// fight leaves it and stands where it is.
+    func holdStill(_ key: ReferenceKey, world: any CombatLoopWorld) {
+        guard let machine = owner.behaviors[key], machine.phase != .idle else { return }
+        owner.parkBehavior(of: key)
+        world.stopCombatMovement(of: key)
     }
 }

@@ -8,6 +8,8 @@ import OpenSkyShaderTypes
 public import simd
 
 extension Renderer {
+    static let alignedFrameUniformsSize = (MemoryLayout<FrameUniforms>.size + 0xFF) & -0x100
+
     /// Mutable state threaded through one scene pass's encoders: the open
     /// encoder + frame slot + frustum, the running cursors into the
     /// per-draw uniform ring (visible groups) and the per-instance

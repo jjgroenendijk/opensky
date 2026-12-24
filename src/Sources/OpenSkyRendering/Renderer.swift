@@ -18,7 +18,6 @@ public final class Renderer: NSObject {
     /// Uniform slots are 256-byte aligned so every ring offset satisfies
     /// Metal's buffer-offset alignment requirement. The per-draw ring is
     /// shared by static and terrain draws, so its slot fits either struct.
-    static let alignedFrameUniformsSize = (MemoryLayout<FrameUniforms>.size + 0xFF) & -0x100
     public static let alignedDrawUniformsSize =
         (max(
             MemoryLayout<DrawUniforms>.size,
