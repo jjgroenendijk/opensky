@@ -416,3 +416,17 @@ extension AgentReadoutTests {
         #expect(firstPerson["armModels"] == .init(1))
     }
 }
+
+extension AgentReadoutTests {
+    @Test func theInventoryShowsItsItemPreview() throws {
+        host.fakeMenuMode.topMenu = .inventoryMenu
+        var snapshot = InventoryMenuControlSnapshot(entryLines: ["Iron Sword"], selectedIndex: 0)
+        host.fakeInventoryMenu.snapshotValue = snapshot
+        #expect(try object(world.query(.menu))["itemPreview"] == .null)
+        snapshot.preview = .init(modelPath: "meshes\\sword.nif", zoom: 1)
+        host.fakeInventoryMenu.snapshotValue = snapshot
+        let readout = try object(object(world.query(.menu))["itemPreview"] ?? .null)
+        #expect(readout["model"] == .string("meshes\\sword.nif"))
+        #expect(readout["zoom"] == .number(1))
+    }
+}

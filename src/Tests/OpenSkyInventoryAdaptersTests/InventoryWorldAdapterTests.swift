@@ -299,10 +299,10 @@ extension InventoryWorldAdapterTests {
         host.fakeWorldState.resolvedStateResult = ReferenceState(baseline: entry)
         let placed = try #require(entry.placedReference)
         #expect(adapter.interactions.glideStart(of: target.interaction.reference)
-            == BookGlideStart(rotation: placed.placement.rotation, scale: placed.scale))
+            == .placed(rotation: placed.placement.rotation, scale: placed.scale))
         host.fakeStreamer.referenceEntryFormIDResult = nil
         #expect(adapter.interactions.glideStart(of: target.interaction.reference)
-            == BookGlideStart())
+            == .unplaced)
         #expect(!adapter.interactions.openBook(target.interaction))
         book.isBookResult = false
         #expect(!adapter.interactions.openBook(target.interaction))

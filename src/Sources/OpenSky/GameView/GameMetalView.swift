@@ -132,7 +132,7 @@ final class GameMetalView: MTKView {
         }
         dispatcher.apply(action, .press)
         if
-            inMenu, !action.isMapKey,
+            inMenu, !action.isMenuCommand,
             bindings.action(forMacKey: event.keyCode, inMenu: false) == .activate
         {
             dispatcher.apply(.activate, .press)

@@ -134,21 +134,24 @@ only weapons and staves offer it. Where the game puts the title is not confirmed
 
 ## Item preview
 
-The selected row's model stands beside the list. The cursor goes to the movie, which reports with
-`StartMouseRotation` and `StopMouseRotation` while the button is held on the item. OpenSky then
-turns the model with the mouse: a sideways move turns it, and a move up or down tilts it. The look
-sensitivity setting scales both, and its middle is the game's 0.0125. The invert option flips the
-tilt only. The right stick of a gamepad turns the model without a button. With a movie, the movie
-decides when it shows: the last `UpdateItem3D` call shows it or hides it. Without a movie, the
-selected row always shows.
+The selected row's model stands beside the list, as the [game's
+rules](../../skyrim/ui/item-preview.md) say. The cursor goes to the movie, which reports with
+`StartMouseRotation` and `StopMouseRotation` while the button is held on the item. The look
+sensitivity setting scales the turn by the mouse, and its middle is the game's 0.0125. With a
+movie, the movie decides when the model shows: the last `UpdateItem3D` call shows it or hides it.
+Without a movie, the selected row always shows.
 
-The model path is the record's `MODL`, or the male world model for armour. It is drawn unlit with
-its diffuse texture, in front of the world, through the menu scene that the [crafting
-menu](crafting-menu.md#crafting-menu) uses. It draws into a thin slice of depth near the camera,
-so the world cannot cover it. A model with a `BSInvMarker` is first turned by the marker's angles,
-and its fit size is multiplied by the marker's zoom ([NIF extra
-data](../rendering/nif-extra-data.md#inventory-marker)). A model that fails to load logs its
-reason and draws nothing.
+The renderer draws the model where it draws the [3D book](books.md): after the world, in a thin
+slice of depth near the camera, with the interface camera, the item light, and the world's ambient
+colours. A model that fails to load draws nothing.
+
+C, or a press of the right stick, zooms. The menu then calls the movie's `ToggleMenuFade`, and no
+key reaches the menu until the movie's `bFadedIn` is true again, but Cancel zooms out. The wheel
+goes to the movie, which scrolls the list under the cursor, or answers with `ZoomItemModel`
+when the cursor is over the item.
+
+`openskycli game input press itemZoom` zooms, and `game state menu` shows `itemPreview`: the
+`model` on screen and its `zoom`, 0 to 1.
 
 ## Gift menu
 

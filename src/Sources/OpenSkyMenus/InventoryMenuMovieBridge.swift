@@ -22,6 +22,8 @@ nonisolated public enum InventoryMenuAction: Equatable, Sendable {
     case item3D(visible: Bool)
     /// `StartMouseRotation` and `StopMouseRotation`: the button went down on the item, or up.
     case itemHeld(Bool)
+    /// `ZoomItemModel`: the wheel turned over the item, up positive.
+    case zoomStep(Int)
     /// The Charge button on an enchanted weapon below full charge.
     case showSoulGems
     /// A press on the card's list: the soul gem at this index.
@@ -80,7 +82,8 @@ nonisolated public enum InventoryMenuMovieBridge: Sendable {
     /// bring-up, so it is registered in `prepare` too, as a no-op until then.
     public static let actionHostFunctions = [
         "CloseMenu", "ItemSelect", "ItemDrop", "QuantitySliderOpen", "UpdateItem3D",
-        "ShowSoulGemList", "ItemCardListCallback", "StartMouseRotation", "StopMouseRotation"
+        "ShowSoulGemList", "ItemCardListCallback", "StartMouseRotation", "StopMouseRotation",
+        "ZoomItemModel"
     ]
 
     /// Scaleform's UI-sound hook, reached as a plain `_global` function rather

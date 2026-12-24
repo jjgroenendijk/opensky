@@ -16,6 +16,8 @@ nonisolated public enum GameInputAction: String, CaseIterable, Sendable {
     /// The map's `LocalMap`, `Journal`, and `PlayerPosition` keys: switch the view, leave
     /// for the journal, or put the view back on the player.
     case localMap, mapJournal, mapPlayerPosition
+    /// The item menus' `Item Zoom` key.
+    case itemZoom
     case menuUp, menuDown, menuLeft, menuRight, menuAccept, menuCancel
     case hotkey1, hotkey2, hotkey3, hotkey4, hotkey5, hotkey6, hotkey7, hotkey8
     /// The Tween menu key (Tab) and the favourites key (Q).
@@ -23,10 +25,10 @@ nonisolated public enum GameInputAction: String, CaseIterable, Sendable {
     /// Auto-Move and Toggle Always Run flip a state, as Sneak does.
     case autoMove, toggleAlwaysRun
 
-    /// A key only the open map reads; it runs as a command on press.
-    public var isMapKey: Bool {
+    /// A key only one open menu reads, such as the map; it runs as a command on press.
+    public var isMenuCommand: Bool {
         switch self {
-        case .placeMarker, .localMap, .mapJournal, .mapPlayerPosition: true
+        case .placeMarker, .localMap, .mapJournal, .mapPlayerPosition, .itemZoom: true
         default: false
         }
     }
@@ -191,7 +193,7 @@ public struct GameInputDispatcher {
             onRefused?(action == .quicksave ? .quickSaveWhilePaused : .quickLoadWhilePaused)
             return .swallowed
         }
-        if action.isMapKey {
+        if action.isMenuCommand {
             if phase == .press {
                 onCommand?(action)
             }

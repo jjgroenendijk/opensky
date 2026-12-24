@@ -117,12 +117,14 @@ extension InventoryMenuController {
             return
         }
     }
+}
 
-    // MARK: - Preview
-
+/// The 3D item beside the list: how the player turns and zooms it, and its frame.
+/// See docs/skyrim/ui/item-preview.md.
+extension InventoryMenuController {
     func lookStick(_ stick: SIMD2<Float>) {
         guard isOpen else { return }
-        preview.tilt(stick: stick)
+        itemPreview.preview.tilt(stick: stick)
     }
 
     /// Each frame while the menu is open: steps the movie, so its slides and fades
@@ -134,42 +136,70 @@ extension InventoryMenuController {
         // A live movie decides through `UpdateItem3D`; without one the row shows.
         let shown = movie.loadedRenderer == nil || movieShowsItem3D
         let path = InventoryPreviewReads.modelPath(of: model.selectedEntry, game: game)
-        preview.show(shown ? path : nil, isLight: model.selectedEntry?.family == .light)
-        preview.tick(
+        itemPreview.preview.show(
+            shown ? path : nil, isLight: model.selectedEntry?.family == .light
+        )
+        itemPreview.preview.tick(
             now: now, lookSetting: settings.value(.lookSensitivity),
             invertsTilt: settings.bool(.invertLook)
         )
-        let turns = preview.takeTurns()
+        let turns = itemPreview.preview.takeTurns()
         if turns > 0 {
             movie.publish { InventoryMenuMovieBridge.itemRotated(turns: turns, runtime: $0) }
         }
-        if previewSource == nil {
-            previewSource = InventoryPreviewReads.source(game: game)
-        }
-        let scene = previewSource?.scene(for: preview, device: renderer.device)
-        guard scene != nil || previewShown else { return }
-        previewShown = scene != nil
-        renderer.setMenuScene(scene)
+        itemPreview.draw(on: renderer)
     }
 
-    func hidePreview() {
-        preview.show(nil)
-        guard previewShown else { return }
-        previewShown = false
-        game.renderer?.setMenuScene(nil)
+    // MARK: - Zoom
+
+    func switchZoom() {
+        zoom { $0.switchZoom() }
+    }
+
+    /// An accepted zoom also switches the movie's fade.
+    func zoom(_ change: (inout InventoryItemPreview) -> Bool) {
+        guard isOpen, itemPreview.isShown, change(&itemPreview.preview) else { return }
+        movie.publish { InventoryMenuMovieBridge.toggleFade(runtime: $0) }
+    }
+
+    /// True for a key the menu does not get: while the zoom moves and while the menu is
+    /// faded out. Fully zoomed in, Cancel zooms out.
+    func zoomTakes(_ event: MenuInputEvent) -> Bool {
+        if itemPreview.preview.isZooming {
+            return true
+        }
+        if itemPreview.preview.isZoomedIn {
+            if event == .button(.cancel) {
+                switchZoom()
+            }
+            return true
+        }
+        guard let runtime = movie.loadedRenderer?.swfRuntime else { return false }
+        return !InventoryMenuMovieBridge.isFadedIn(runtime: runtime)
+    }
+
+    /// The wheel goes to the movie, which scrolls a list or asks for a zoom step.
+    func scroll(steps: Float) {
+        guard isOpen, !itemPreview.preview.isZooming else { return }
+        wheelRest += steps
+        let whole = wheelRest.rounded(.towardZero)
+        guard whole != 0 else { return }
+        wheelRest -= whole
+        movie.publish { InventoryMenuMovieBridge.turnWheel(steps: Int(whole), runtime: $0) }
+        adoptMovieSelection()
     }
 }
 
 /// The world reads behind the inventory menu's item preview.
 @MainActor
 enum InventoryPreviewReads {
+    /// A book shows its inventory art, and a weapon its first-person model.
+    /// See docs/skyrim/ui/item-preview.md#which-model.
     static func modelPath(of entry: InventoryMenuEntry?, game: any InventoryMenuHost) -> String? {
-        entry.flatMap {
-            game.inventory.runtime?.inventory.baselines.items.definition($0.item)?.modelPath
-        }
-    }
-
-    static func source(game: any InventoryMenuHost) -> InventoryItemPreviewSource? {
-        game.worldData?.scriptFileSystem.map { InventoryItemPreviewSource(fileSystem: $0) }
+        guard let item = entry?.item, let runtime = game.inventory.runtime else { return nil }
+        let items = runtime.inventory.baselines.items
+        return items.bookModels[item.rawValue]
+            ?? game.inventory.equipment?.catalog.item(item)?.playerModelPath
+            ?? items.definition(item)?.modelPath
     }
 }

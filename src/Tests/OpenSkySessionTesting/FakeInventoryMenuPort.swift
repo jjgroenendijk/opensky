@@ -11,6 +11,7 @@ nonisolated public final class FakeInventoryMenuPort: InventoryMenuPort {
     public var useHotkeyCalls: [Int] = []
     public var routeEventMenuInputEventCalls: [MenuInputEvent] = []
     public var routeEventMenuPointerEventCalls: [MenuPointerEvent] = []
+    public var switchZoomCallCount = 0
 
     public init() {}
 }
@@ -43,5 +44,9 @@ nonisolated extension FakeInventoryMenuPort {
 
     public func route(_ event: MenuPointerEvent) {
         routeEventMenuPointerEventCalls.append(event)
+    }
+
+    public func switchZoom() {
+        switchZoomCallCount += 1
     }
 }

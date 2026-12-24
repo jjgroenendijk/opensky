@@ -374,6 +374,9 @@ extension GameSessionScopeBuild {
         monitor.onMenuZoom = { [weak scope] pull in
             scope?.mapMenu.zoom(steps: pull, gamepad: true)
         }
+        monitor.onMenuItemZoom = { [weak scope] in
+            scope?.inventoryMenu.switchZoom()
+        }
         monitor.onMenuLookAxis = { [weak scope] stick in
             scope?.raceMenu.lookStick(stick)
             scope?.inventoryMenu.lookStick(stick)

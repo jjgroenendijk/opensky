@@ -92,7 +92,8 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
 
     @discardableResult
     public func open(
-        item: FormID, takeOffer: BookTakeOffer? = nil, copy: ItemCopy? = nil
+        item: FormID, takeOffer: BookTakeOffer? = nil, copy: ItemCopy? = nil,
+        start: BookGlideStart = .noPreview
     ) -> Bool {
         guard !isOpen else { return false }
         guard let content = world?.bookContent(item) else {
@@ -108,7 +109,7 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
         world?.noteBookRead(item, reference: takeOffer?.reference)
         lastResult = "Reading: \(content.title)"
         if let path = content.modelPath, let model = bookModel {
-            model.open(modelPath: path, start: takeOffer?.start)
+            model.open(modelPath: path, start: start)
         }
         openScreen()
         let source = BookTextSource(item: item, reference: takeOffer?.reference, copy: copy)

@@ -220,7 +220,8 @@ struct GameInputDispatcherTests {
         #expect(dispatcher.apply(.mapJournal, .press) == .swallowed)
         #expect(dispatcher.apply(.mapPlayerPosition, .press) == .swallowed)
         #expect(dispatcher.apply(.localMap, .release) == .swallowed)
-        #expect(commands == [.localMap, .mapJournal, .mapPlayerPosition])
+        #expect(dispatcher.apply(.itemZoom, .press) == .swallowed)
+        #expect(commands == [.localMap, .mapJournal, .mapPlayerPosition, .itemZoom])
     }
 
     @Test func quickKeysInAMenuAreRefused() {

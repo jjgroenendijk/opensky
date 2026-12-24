@@ -13,6 +13,8 @@ nonisolated public struct NIFNodeHierarchy: Sendable {
     public let names: [Int: String]
     /// Each node block's parent node block, where the walk first met it.
     public var parents: [Int: Int] = [:]
+    /// Each node block's child blocks, in file order.
+    var children: [Int: [Int]] = [:]
 }
 
 nonisolated extension NIFFile {
@@ -26,6 +28,7 @@ nonisolated extension NIFFile {
             worldTransforms: builder.worldTransforms, names: builder.names
         )
         hierarchy.parents = builder.parents
+        hierarchy.children = builder.children
         return hierarchy
     }
 
@@ -45,6 +48,7 @@ nonisolated extension NIFFile {
         var worldTransforms: [Int: float4x4] = [:]
         var names: [Int: String] = [:]
         var parents: [Int: Int] = [:]
+        var children: [Int: [Int]] = [:]
 
         mutating func walk(from root: Int32) throws {
             var stack = NIFGraphStack(
@@ -78,6 +82,7 @@ nonisolated extension NIFFile {
                 if let name = node.object.name {
                     names[index] = name
                 }
+                children[index] = node.children.filter { $0 >= 0 }.map { Int($0) }
                 for child in node.children where child >= 0 && parents[Int(child)] == nil {
                     parents[Int(child)] = index
                 }

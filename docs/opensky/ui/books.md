@@ -38,8 +38,9 @@ bar. Once it is in:
   movie as a bitmap exported under its `img://` name, which the `<img>` tag draws.
 - The book scene uses its own coordinates, as described above. The renderer draws the book
   after the first-person arms, in the front 0.005 of the depth range, so the world never cuts
-  into it. Its draws use the interface camera, no sun, no ambient light, no shadow, and no fog,
-  and only the two book lights. The world's draws never take those lights. It casts no shadow.
+  into it. Its draws use the interface camera, the world's ambient colours, no sun, no shadow, and
+  no fog, and only the two book lights. The world's draws never take those lights. It casts no
+  shadow.
 - The graph steps on the wall clock, because the world clock stops while a menu is open.
 - A turn sends `PageForward` or `PageBack` when the movie's left page changed, which is
   exactly when `TurnPage` returns true; the return value does not come back through

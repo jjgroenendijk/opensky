@@ -90,6 +90,9 @@ struct NIFBlockDecoderTests {
         #expect(file.bsxFlags == .addon)
         let up = marker.orientation.act(SIMD3(0, 0, 1))
         #expect(simd_distance(up, SIMD3(0, 1, 0)) < 1e-3)
+        // About Z first, then about X: north goes east, and X leaves it there.
+        let both = NIFInventoryMarker(rotation: SIMD3(.pi / 2, 0, .pi / 2), zoom: 1)
+        #expect(simd_distance(both.orientation.act(SIMD3(0, 1, 0)), SIMD3(1, 0, 0)) < 1e-5)
     }
 
     @Test func theRootsBoundGivesItsHalfSize() throws {

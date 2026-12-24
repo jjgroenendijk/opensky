@@ -7,8 +7,8 @@ public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import simd
 
-/// The book scene: its own coordinates, with the camera at the origin looking along -Y
-/// with +Z up, so screen right is -X. Pure, so tests drive it.
+/// The book in the interface scene, which has its own coordinates, with the camera at the
+/// origin looking along -Y with +Z up, so screen right is -X. Pure, so tests drive it.
 nonisolated public enum BookModelPlacement {
     /// The view ray runs through this point of the screen, 0 to 1 with y down.
     static let screenPoint = SIMD2<Float>(0.5, 0.445)
@@ -110,18 +110,16 @@ nonisolated public enum BookModelPlacement {
         )
     }
 
-    /// Where the glide starts and ends: with the placed book's own turn and scale for a book
-    /// read in the world, else with the open turn.
-    public static func start(
-        inventoryTurn: SIMD3<Float>?, world: BookGlideStart? = nil
-    ) -> Pose {
-        if let world {
-            let turn = MatrixMath.placement(position: .zero, rotation: world.rotation, scale: 1)
-            return Pose(position: startPoint, rotation: simd_quatf(turn), scale: world.scale)
+    /// Where the glide starts and ends: at the fixed point for a book read in the world,
+    /// else where the item preview stood.
+    public static func pose(startingAt start: BookGlideStart) -> Pose {
+        switch start {
+        case let .placed(rotation, scale):
+            let turn = MatrixMath.placement(position: .zero, rotation: rotation, scale: 1)
+            return Pose(position: startPoint, rotation: simd_quatf(turn), scale: scale)
+        case let .preview(origin, turn, scale):
+            return Pose(position: origin, rotation: turn, scale: scale)
         }
-        return Pose(
-            position: startPoint, rotation: rotation(inventoryTurn: inventoryTurn), scale: 1
-        )
     }
 
     /// The share of a 1 s glide, eased: 0.5 × (1 − cos(π t)).
@@ -139,17 +137,16 @@ nonisolated public enum BookModelPlacement {
         )
     }
 
-    /// The two lights, at fixed points of the book scene.
-    public static let lights: [RenderPointLight] = {
-        let colour = SIMD3<Float>(0.98, 0.95, 0.83)
-        let placed: [(position: SIMD3<Float>, dimmer: Float)] = [
-            (SIMD3(100, -350, 100), 1.75), (SIMD3(10, -75, 10), 1)
-        ]
-        return placed.map { light in
-            RenderPointLight(
-                position: light.position, radius: 400, color: colour * light.dimmer,
-                falloffExponent: 1
-            )
-        }
-    }()
+    /// The light every item in the interface scene gets.
+    static let itemLight = light(at: SIMD3(100, -350, 100), dimmer: 1.75)
+
+    /// The two lights, at fixed points of the interface scene.
+    public static let lights = [itemLight, light(at: SIMD3(10, -75, 10), dimmer: 1)]
+
+    private static func light(at position: SIMD3<Float>, dimmer: Float) -> RenderPointLight {
+        RenderPointLight(
+            position: position, radius: 400, color: SIMD3(0.98, 0.95, 0.83) * dimmer,
+            falloffExponent: 1
+        )
+    }
 }

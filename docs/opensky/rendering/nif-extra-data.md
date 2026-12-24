@@ -13,8 +13,8 @@ a block whose bytes are not used up exactly.
 
 ## Inventory marker
 
-OpenSky's inventory preview turns the model by the marker before it measures the model's
-bounds, then fits and centres it, scales by the zoom, and spins it by the menu's yaw.
+OpenSky's [item preview](../ui/inventory-menu.md#item-preview) and [3D book](../ui/books.md) turn
+the model by the marker. The preview also scales it by the marker's zoom.
 
 ## Add-on nodes
 

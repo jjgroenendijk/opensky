@@ -21,12 +21,14 @@ extension FakeBookMenuPort {
         public let item: FormID
         public let takeOffer: BookTakeOffer?
         public let copy: ItemCopy?
+        public let start: BookGlideStart
 
         public var description: String {
             [
                 "item: " + String(describing: item),
                 "takeOffer: " + String(describing: takeOffer),
-                "copy: " + String(describing: copy)
+                "copy: " + String(describing: copy),
+                "start: " + String(describing: start)
             ].joined(separator: ", ")
         }
     }
@@ -39,8 +41,10 @@ nonisolated extension FakeBookMenuPort {
     }
 
     @discardableResult
-    public func open(item: FormID, takeOffer: BookTakeOffer?, copy: ItemCopy?) -> Bool {
-        openCalls.append(OpenCall(item: item, takeOffer: takeOffer, copy: copy))
+    public func open(
+        item: FormID, takeOffer: BookTakeOffer?, copy: ItemCopy?, start: BookGlideStart
+    ) -> Bool {
+        openCalls.append(OpenCall(item: item, takeOffer: takeOffer, copy: copy, start: start))
         return openResult
     }
 }

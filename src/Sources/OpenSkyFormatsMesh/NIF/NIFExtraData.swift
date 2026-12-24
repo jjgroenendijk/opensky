@@ -63,12 +63,12 @@ nonisolated public struct NIFInventoryMarker: Equatable, Sendable {
         self.zoom = zoom
     }
 
-    /// The marker's turn for column vectors. NIF matrices act on row vectors, so
-    /// the angles turn the other way (docs/skyrim/formats/nif-extra-data.md).
+    /// The marker's turn: Z first, then Y, then X, each the other way from a plain rotation
+    /// (docs/skyrim/formats/nif-extra-data.md).
     public var orientation: simd_quatf {
-        simd_quatf(angle: -rotation.z, axis: SIMD3(0, 0, 1))
+        simd_quatf(angle: -rotation.x, axis: SIMD3(1, 0, 0))
             * simd_quatf(angle: -rotation.y, axis: SIMD3(0, 1, 0))
-            * simd_quatf(angle: -rotation.x, axis: SIMD3(1, 0, 0))
+            * simd_quatf(angle: -rotation.z, axis: SIMD3(0, 0, 1))
     }
 }
 
