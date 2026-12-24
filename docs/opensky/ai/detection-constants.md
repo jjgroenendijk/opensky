@@ -16,34 +16,24 @@ detection](detection.md) page.
 `openskycli gmst detection` prints each value with its source: a plugin name, or `CK wiki default`
 for a game default.
 
-## Game settings OpenSky uses as constants
+The attenuation exponent, the weight base, and the weight multiplier of the movement noise are such
+defaults: no record in the vanilla masters sets them, but a plugin can.
 
-The game defines these settings with defaults, and `Skyrim.esm` sets no record for them.
-OpenSky keeps them as constants.
+## Constants
 
 | Name | Value | Meaning |
 | --- | --- | --- |
-| `distanceAttenuationExponent` | 2 | The attenuation exponent |
-| `equippedWeightBase` | 12 | Noise with nothing equipped |
-| `equippedWeightMult` | 0.5 | Noise per point of equipped weight |
 | `viewConeHalfAngleDegrees` | 95 | Half the view cone angle; the game's cone is 190 degrees in total |
 | `fullLightLuminance` | 1 | Light luminance that reads as light level 100 |
 
-UESP names three more game settings: `fSneakDistanceAttenuationExponent`,
-`fSneakEquippedWeightBase`, and `fSneakEquippedWeightMult`. The game defines them with defaults
-2, 12 and 0.5, and the install has no `Skyrim.esm` record that sets them.
-
 ## OpenSky's own constants
 
-These values come from OpenSky's detection model, not from a game setting. The game has no
-crouch or sneak movement-noise factor and no separate sprint factor. It has no per-pair
+These values come from OpenSky's detection model, not from a game setting. The game has no per-pair
 awareness meter; it recomputes an integer detection value and uses the combat stealth pool
 ([detection](../../skyrim/ai/detection.md#detection-state)).
 
 | Name | Value | Meaning |
 | --- | --- | --- |
-| `sneakMovementMult` | 0.75 | Movement noise while sneaking |
-| `sprintMovementMult` | 3 | Movement noise while sprinting |
 | `fullDetectionValue` | 25 | Value at which the level climbs at full speed |
 | `gainPerSecond` | 100 | Level gained per second at full speed |
 | `decayPerSecond` | 20 | Level lost per second when nothing is noticed |

@@ -22,8 +22,7 @@ struct DetectionFormulaTests {
         // whole point of keeping the two kinds of number apart.
         let ours = settings.report.filter { $0.setting.source == "OpenSky constant" }
         #expect(ours.map(\.editorID) == [
-            "distanceAttenuationExponent", "equippedWeightBase", "equippedWeightMult",
-            "sneakMovementMult", "sprintMovementMult", "viewConeHalfAngleDegrees",
+            "viewConeHalfAngleDegrees",
             "fullLightLuminance", "fullDetectionValue", "gainPerSecond",
             "decayPerSecond", "suspiciousLevel", "detectedLevel", "skillUseRange"
         ])
@@ -81,16 +80,16 @@ struct DetectionFormulaTests {
             ),
             settings: settings
         ) == 32)
-        // Running doubles it, sprinting trebles it, sneaking cuts it.
+        // Running and sprinting double it, and sneaking has no factor.
         #expect(DetectionFormula.soundFactor(
             inputs: DetectionInputs(distance: 0, gait: .run), settings: settings
         ) == 24)
         #expect(DetectionFormula.soundFactor(
             inputs: DetectionInputs(distance: 0, gait: .sprint), settings: settings
-        ) == 36)
+        ) == 24)
         #expect(DetectionFormula.soundFactor(
             inputs: DetectionInputs(distance: 0, gait: .sneak), settings: settings
-        ) == 9)
+        ) == 12)
         // A Mod Detection Movement perk leaves the sound alone and scales the Moving
         // term of sight.
         let perked = DetectionInputs(
@@ -241,8 +240,8 @@ struct DetectionFormulaTests {
         #expect(standing.isPerceiving)
         #expect(sneaking.isPerceiving)
         #expect(sneaking.value < standing.value)
-        // The sneak walk is quieter; what is seen stays the same.
-        #expect(sneaking.soundFactor < standing.soundFactor)
+        // A sneak walk is as loud as a walk; the skill makes the difference.
+        #expect(sneaking.soundFactor == standing.soundFactor)
         // Sound 12, sight 40.1, and skill 7.5, at 0.64 of full strength, less the base 15.
         #expect(standing.value == 23)
     }
@@ -259,9 +258,10 @@ struct DetectionFormulaTests {
         }
         #expect(blocked(.walk).visualFactor == 0)
         #expect(!blocked(.walk).isPerceiving)
-        // A sprint through the same wall at the same range is loud enough to
-        // notice, which is what makes the gait multiplier worth having.
-        #expect(blocked(.sprint).isPerceiving)
+        // A sprint is as loud as a run, and at 0.92 of full strength it stays below the
+        // base of -15 too: (24 * 0.3 + 7.5) * 0.92 - 15.
+        #expect(blocked(.sprint) == blocked(.run))
+        #expect(blocked(.sprint).value == -1)
     }
 
     // MARK: - Noise radius
@@ -275,7 +275,7 @@ struct DetectionFormulaTests {
         #expect(radius(.sneak) == 0)
         #expect(radius(.walk) > 0)
         #expect(radius(.walk) < radius(.run))
-        #expect(radius(.run) < radius(.sprint))
+        #expect(radius(.run) == radius(.sprint))
         // Outdoors every radius grows with the range it attenuates over.
         #expect(DetectionFormula.noiseRadius(
             gait: .walk, settings: settings, isExterior: true

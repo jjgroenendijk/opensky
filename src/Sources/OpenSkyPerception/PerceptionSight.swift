@@ -9,7 +9,8 @@ import simd
 
 nonisolated enum PerceptionSight: Sendable {
     /// Whether `target` lies in the yaw cone of half-angle `cosine` about the
-    /// observer's heading. Height is ignored, because no actor here pitches its head.
+    /// observer's heading, its edge left out. Height is ignored, because no actor here
+    /// pitches its head.
     /// A target with zero horizontal offset is inside every cone.
     static func isInViewCone(
         observer: PerceptionObserver,
@@ -21,7 +22,7 @@ nonisolated enum PerceptionSight: Sendable {
         guard length.isFinite else { return false }
         guard length > Float.ulpOfOne else { return true }
         let heading = observer.heading
-        return simd_dot(offset / length, heading) >= cosine
+        return simd_dot(offset / length, heading) > cosine
     }
 
     /// From this angle off the facing the range of a sight line starts to shrink.

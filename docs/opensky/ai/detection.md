@@ -36,7 +36,7 @@ it attacks on sight, within 4096 units, as the combat loop finds them once a sec
 ([NPC foes](../combat/loop.md#npc-foes)). Past the cap of 64 pairs, the player's pairs come first.
 An NPC target is seen standing still, so it makes no movement noise.
 
-The view cone is 190 degrees wide: 95 degrees on each side of the facing.
+The view cone is 190 degrees wide: 95 degrees on each side of the facing, its edge left out.
 
 ### Light level
 
@@ -48,17 +48,12 @@ times 100, is the value. The game also scales one linear light unit as level 100
 weighting, the 8-light cap and the falloff shape are OpenSky's. There is no shadow test and no
 facing term. So a target in the shade of a wall at noon still counts as lit.
 
-### Gait multipliers
+### Movement
 
-| Gait | Multiplier | Source |
-| --- | --- | --- |
-| Standing still | 0 | Vanilla rule |
-| Sneak | `sneakMovementMult` = 0.75 | OpenSky |
-| Walk, swim | 1 | Vanilla base |
-| Run | `fSneakRunningMult` = 2 | `Skyrim.esm` |
-| Sprint | `sprintMovementMult` = 3 | OpenSky |
-
-Sneak and sprint use OpenSky multipliers. Swimming uses the walking value.
+The player's movement comes from its present horizontal speed, sneaking or not. It stands still
+below 5 units a second. It runs from 82.5% of the way between the walk and run speeds of its
+movement type, the same share that [combat](../combat/loop.md) uses. An NPC target is seen standing
+still.
 
 ### Noise radius
 

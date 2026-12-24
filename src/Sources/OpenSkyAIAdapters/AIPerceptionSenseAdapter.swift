@@ -110,9 +110,7 @@ extension AIPerceptionSenseAdapter {
     /// The player, then each NPC that another NPC attacks on sight.
     public func perceptionTargets() -> [PerceptionTarget] {
         guard let gameSession = game.gameSession else { return [] }
-        let status = gameSession.locomotion.status
-        let isMoving = simd_length_squared(status.lastPlan.horizontalDisplacement) > 0
-        var targets = [playerTarget(status: status, isMoving: isMoving)] + actorTargets()
+        var targets = [playerTarget(gameSession.locomotion)] + actorTargets()
         let flying = Dictionary(grouping: game.combat.liveProjectiles, by: \.shooter)
         for index in targets.indices {
             let key = targets[index].key
@@ -158,15 +156,26 @@ extension AIPerceptionSenseAdapter {
             }
     }
 
-    private func playerTarget(
-        status: any LocomotionStatusPort,
-        isMoving: Bool
-    ) -> PerceptionTarget {
-        PerceptionTarget(
+    /// The player's gait for detection, from its present speed.
+    private func playerGait(_ locomotion: any LocomotionBridgePort) -> LocomotionGait? {
+        let speed = simd_length(locomotion.status.horizontalVelocity)
+        guard speed >= DetectionGait.movingSpeed else { return nil }
+        let settings = game.perception.runtime?.settings ?? .synthetic
+        let speeds = locomotion.walkRunSpeeds
+        return DetectionGait.gait(
+            of: locomotion.status.gait, speed: speed,
+            isRunning: CombatWalkRunSpeeds(walk: speeds.walk, run: speeds.run)
+                .isRunning(at: speed, share: settings.runningShare)
+        )
+    }
+
+    private func playerTarget(_ locomotion: any LocomotionBridgePort) -> PerceptionTarget {
+        let status = locomotion.status
+        return PerceptionTarget(
             key: .player,
             feet: status.feetPosition,
             eye: status.feetPosition + SIMD3(0, 0, PlayerCapsule.standard.eyeHeight),
-            gait: isMoving ? status.gait : nil,
+            gait: playerGait(locomotion),
             isSneaking: status.gait == .sneak,
             traits: detectionSense.playerDetectionTraits(
                 at: status.feetPosition, eyeHeight: PlayerCapsule.standard.eyeHeight

@@ -97,7 +97,7 @@ extension PerceptionRuntime {
                 from: observer.eye, to: event.position + (target.eye - target.feet)
             ),
             isInViewCone: length <= Float.ulpOfOne
-                || simd_dot(offset / length, observer.heading) >= settings.viewConeCosine
+                || simd_dot(offset / length, observer.heading) > settings.viewConeCosine
         )
         let value = DetectionEventRule.value(
             of: event, sight: sight, inputs: inputs, settings: settings
