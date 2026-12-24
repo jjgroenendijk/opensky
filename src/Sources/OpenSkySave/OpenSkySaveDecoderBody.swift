@@ -123,6 +123,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     /// Absent `RLOC`: every reference is in its plugin cell.
     var relocations: [SaveRelocationEntry] = []
     var pathFailures: [SavePathFailureEntry] = []
+    /// Absent `PKRN`: every actor starts its package again.
+    var packageProgress: [SavePackageProgressEntry] = []
     var motionTypes: [SaveMotionTypeEntry] = []
     var damageModels: [SaveDamageModelEntry] = []
     var doorLinks: [SaveDoorLinkEntry] = []

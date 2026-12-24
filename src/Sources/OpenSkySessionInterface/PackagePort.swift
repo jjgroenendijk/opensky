@@ -1,6 +1,7 @@
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
+public import OpenSkyWorldState
 
 /// What the world adapters use of `PackageCoordinator`.
 public protocol PackagePort: AnyObject {
@@ -48,6 +49,10 @@ public protocol PackagePort: AnyObject {
     func releaseCommanded(_ actor: ReferenceKey)
     /// A loaded save or a new game replaced the world.
     func sessionReplaced()
+    /// Where each loaded actor is in its package, for a save.
+    func savedRuns() -> [ReferenceKey: SavedPackageRun]
+    /// Gives each actor of a loaded save its place in its package, after `sessionReplaced()`.
+    func resumeRuns(_ runs: [ReferenceKey: SavedPackageRun])
     func resume(_ actor: ReferenceKey)
     func runOverride(_ override: PackageOverride, actor: ReferenceKey) -> PackageOverrideProgress
     /// Another override took the place of the one `owner` gave the actor.

@@ -137,6 +137,9 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `PTHF` entry: the smallest key and cell (8), the count, the place (12), the
     /// space byte, and the move byte.
     static let minimumPathFailureEntrySize = 23
+    /// Smallest `PKRN` entry: the smallest key and cell (8), the flight byte, and the package
+    /// byte.
+    static let minimumPackageProgressEntrySize = 10
     /// Smallest `RMOT` entry: the smallest key and cell (8) and the motion byte.
     static let minimumMotionTypeEntrySize = 9
     /// Smallest `RDMG` entry: the smallest key and cell (8) and an empty path (2).

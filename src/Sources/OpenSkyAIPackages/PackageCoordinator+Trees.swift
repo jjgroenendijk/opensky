@@ -77,10 +77,12 @@ extension PackageCoordinator {
         leaveExecution(of: actor)
         let fromSchedule = runtime.hold(for: actor) == nil
         let paused = resumedSteps(of: actor, package: current.package.formID)
-        let kept = offscreen.release(actor, package: current.package.formID) ?? paused
-        var execution = kept ?? PackageOverrideExecution(
+        let left = offscreen.release(actor, package: current.package.formID) ?? paused
+        let fresh = PackageOverrideExecution(
             package: current, fromSchedule: fromSchedule, speeds: settings.speeds
         )
+        let kept = resumedExecution(of: actor, as: fresh, host: &session) ?? left
+        var execution = kept ?? fresh
         updateMount(actor, rides: execution.ridesHorse)
         let commands = kept == nil
             ? execution.runner.start(host: &session)

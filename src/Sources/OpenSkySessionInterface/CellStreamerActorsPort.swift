@@ -43,6 +43,8 @@ public protocol CellStreamerActorsPort {
     func setVehiclePose(_ pose: float4x4, for formID: FormID)
     func npcTransform(for actor: ReferenceKey) -> ReferenceTransformOverride?
     func persistNPCMovementForSave()
+    /// A load or a new game replaced the world state: every actor stands where that puts it.
+    func dropNPCMovement()
     /// The activate action of an actor reached its `ActivationDone` event.
     func noteActivationDone(_ actor: ReferenceKey)
     /// Opens a load door with its animation, for an NPC that uses it.

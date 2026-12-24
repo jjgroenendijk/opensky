@@ -59,6 +59,26 @@ struct NPCMovementRuntimeTests {
         ])
     }
 
+    /// A load has written the actor's place already, so the walk of the old world writes none.
+    @Test func aReplacedWorldDropsEveryWalkWithoutAWrite() {
+        let path = Self.path(
+            waypoints: [SIMD3(0, 0, 0), SIMD3(100, 0, 0)], target: SIMD3(100, 0, 0)
+        )
+        var persistence: [NPCMovementPersistence] = []
+        var drives: [NPCLocomotionDriveUpdate] = []
+        var runtime = NPCMovementRuntime()
+        runtime.onPersist = { persistence.append($0) }
+        #expect(runtime.start(Self.start(actor: actor, path: path)))
+        runtime.onDrive = { drives.append($0) }
+        runtime.dropAll()
+        #expect(drives.count == 1, "the walk clip stops")
+        #expect(runtime.activeMoverCount == 0)
+        #expect(runtime.readouts().isEmpty)
+        #expect(runtime.transform(for: actor) == nil)
+        runtime.persistForSave()
+        #expect(persistence.isEmpty)
+    }
+
     @Test
     func aStuckWalkFailsAtOnceAndSaveWritesOnce() throws {
         let path = Self.path(

@@ -141,7 +141,7 @@ public struct NPCMovementRuntime {
     /// Actors turning on the spot. Not counted against the mover
     /// cap: a turn runs no path, no collision sweep and no repath, so the CPU
     /// budget the cap protects does not apply to it.
-    private var facings: [ReferenceKey: NPCFacingHold] = [:]
+    var facings: [ReferenceKey: NPCFacingHold] = [:]
     /// Mounts the player rides. Nothing else moves or turns them.
     var ridden: [ReferenceKey: NPCRiddenHold] = [:]
     /// Standing actors a push slides. A walking actor takes the push on its own mover.

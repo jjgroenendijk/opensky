@@ -50,9 +50,9 @@ public protocol RuntimeStateSessionLoadHost: AnyObject, SendableMetatype {
 
 /// What the actors of a replaced game were doing.
 @MainActor
-public protocol RuntimeStateActorResetHost: AnyObject, SendableMetatype {
+public protocol RuntimeStateActorResetHost: RuntimeStatePackageProgressHost {
     var dialogueMenu: any DialogueMenuPort { get }
-    var packages: any PackagePort { get }
+    var streamer: any CellStreamerPort { get }
 }
 
 /// Part of `RuntimeStateWorldAdapter`, over its own narrow host.
@@ -82,6 +82,7 @@ extension RuntimeStateSessionLoadAdapter {
         // Before the first change, so the old session stays whole while the files are read.
         await game.scripts.loadScripts(of: file.scripts, calls: file.calls)
         game.worldState.restore(from: file.snapshot)
+        actors.streamer.dropNPCMovement()
         RuntimeStateRunningStateSave.markStartGamePass(in: game.worldState)
         // No plugin holds a brewed potion, so the save's own list goes in the item index.
         game.inventory.alchemyLab.registerCreatedPotions()
@@ -99,6 +100,7 @@ extension RuntimeStateSessionLoadAdapter {
         game.questNotices.reset()
         actors.dialogueMenu.dropHeldConversation()
         actors.packages.sessionReplaced()
+        RuntimeStatePackageProgressSave.restore(into: actors)
         game.ragdoll.resetForLoad()
         // A load reloads the player's 3D, which drops a script's eye texture.
         game.player.eyeTextureSet = nil

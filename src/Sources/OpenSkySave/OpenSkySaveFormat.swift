@@ -169,6 +169,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let relocations = "RLOC"
         /// How often an actor's path failed at one spot.
         static let pathFailures = "PTHF"
+        /// Where each loaded actor is in its package.
+        static let packageProgress = "PKRN"
         /// Motion types scripts set with `SetMotionType`.
         static let motionTypes = "RMOT"
         /// Models destruction stages swapped in.
