@@ -107,7 +107,9 @@ nonisolated public enum InCellPoint {
             guard case let .reference(reference) = placement.record else { return nil }
             switch location {
             case .interior:
-                guard records.cell(placement.formID) == cell else { return nil }
+                guard
+                    placement.mayBeHeld(by: cell), records.cell(placement.formID) == cell
+                else { return nil }
             case let .exterior(grid):
                 guard
                     CellCoordinate(containing: reference.placement.position) == grid,

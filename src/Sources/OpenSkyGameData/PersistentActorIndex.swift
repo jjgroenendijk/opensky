@@ -25,12 +25,20 @@ nonisolated public struct PersistentPlacement: Sendable {
     public var location: ResolvedFormID?
     /// The worldspace whose persistent cell holds it; nil in an interior.
     public var worldspace: ResolvedFormID?
+    /// The CELL whose persistent children group holds it, as the plugin spelled it.
+    public var cell: FormID?
 
     var links: [String: FormID] {
         switch record {
         case let .reference(reference): reference.details.links
         case let .actor(actor): actor.details.links
         }
+    }
+
+    /// False when `cell`, a load-order FormID, surely does not hold it, without a record
+    /// lookup. The low 12 bits of a FormID are the same in each load order.
+    public func mayBeHeld(by cell: FormID) -> Bool {
+        self.cell.map { ($0.rawValue ^ cell.rawValue) & 0xFFF == 0 } ?? true
     }
 
     public var position: SIMD3<Float> {
@@ -59,7 +67,7 @@ nonisolated public enum PersistentActorIndex {
         for plugin in plugins {
             for type: FourCC in ["CELL", "WRLD"] {
                 guard let top = plugin.file.topGroup(of: type) else { continue }
-                visit(top, depth: 0, world: nil) { record, world in
+                visit(top, depth: 0, world: nil) { record, cell, world in
                     guard
                         var placement = placement(record, plugin: plugin.name, index: index)
                     else { return }
@@ -69,6 +77,7 @@ nonisolated public enum PersistentActorIndex {
                     placement.worldspace = world.flatMap {
                         index.resolvedID(FormID($0), fromPlugin: plugin.name)
                     }
+                    placement.cell = cell
                     byKey[placement.key] = placement
                 }
             }
@@ -129,7 +138,7 @@ nonisolated public enum PersistentActorIndex {
 
     /// `world` is the label of the enclosing world children group, the worldspace's FormID.
     private static func visit(
-        _ group: ESMGroup, depth: Int, world: UInt32?, _ body: (ESMRecord, UInt32?) -> Void
+        _ group: ESMGroup, depth: Int, world: UInt32?, _ body: (ESMRecord, FormID, UInt32?) -> Void
     ) {
         guard depth < maximumDepth, let children = attempt({ try group.children() }) else { return }
         let world = group.kind == .worldChildren ? group.header.label : world
@@ -137,7 +146,7 @@ nonisolated public enum PersistentActorIndex {
             switch child {
             case let .record(record):
                 if group.kind == .cellPersistentChildren, !record.isDeleted {
-                    body(record, world)
+                    body(record, FormID(group.header.label), world)
                 }
             case let .group(inner):
                 if inner.kind != .cellTemporaryChildren {
