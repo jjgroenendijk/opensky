@@ -28,7 +28,7 @@ import simd
 
 // MARK: - Melee
 
-extension CombatAcceptanceChain: MeleeCombatWorld {
+extension CombatAcceptanceChain: BareMeleeWorld {
     func damageMeleeDestructible(_: ReferenceKey, amount _: Float) {}
 
     func meleeDrawClip(after event: String) -> WeaponDrawClip {

@@ -29,6 +29,8 @@ nonisolated public struct ImpactDecal: Equatable, Sendable {
     public var direction: SIMD3<Float>?
     /// Only the impact's model shows, turned by `direction`.
     public var isLeftOut = false
+    /// Only the decal shows, without the impact's model.
+    public var isAlone = false
     /// Blood of the player's own hit: no limit but the one per actor holds it back.
     public var isForced = false
     /// The texture set's `TX04` height map, which gives a lit decal parallax.

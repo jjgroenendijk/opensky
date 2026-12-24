@@ -83,11 +83,21 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
         targets
     }
 
-    public var destructibles: [MeleeTarget] = []
+    public var meleeView: (origin: SIMD3<Float>, direction: SIMD3<Float>)? =
+        (SIMD3(0, 0, 112), SIMD3(1, 0, 0))
+    public var ghosts: Set<ReferenceKey> = []
+    /// The object each swing at a surface strikes.
+    public var struckObject: ReferenceKey?
+    public private(set) var surfaceSwings: [SurfaceSwing] = []
     public private(set) var objectDamage: [ReferenceKey: Float] = [:]
 
-    public func meleeDestructibles(within _: Float, of _: SIMD3<Float>) -> [MeleeTarget] {
-        destructibles
+    public func strikeSurface(_ swing: SurfaceSwing) -> ReferenceKey? {
+        surfaceSwings.append(swing)
+        return struckObject
+    }
+
+    public func isGhost(_ key: ReferenceKey) -> Bool {
+        ghosts.contains(key)
     }
 
     public func damageMeleeDestructible(_ object: ReferenceKey, amount: Float) {

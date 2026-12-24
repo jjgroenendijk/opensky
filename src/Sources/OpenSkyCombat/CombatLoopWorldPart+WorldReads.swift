@@ -145,10 +145,6 @@ extension CombatLoopWorldPart {
             owner.shared.world.movement.resumePackage(for: key)
         }
 
-        func combatDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget] {
-            owner.shared.world.movement.destructibleObjects(within: radius, of: center)
-        }
-
         func damageCombatDestructible(_ object: ReferenceKey, amount: Float) {
             owner.shared.world.movement.damageDestructible(object, amount: amount)
         }

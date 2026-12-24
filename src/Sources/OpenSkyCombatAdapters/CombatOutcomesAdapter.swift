@@ -73,7 +73,7 @@ extension CombatOutcomesAdapter {
             case let .setCombatMusic(active): game.audio.musicDirector?.setCombatActive(active)
             case let .playerAttackedOutsideCombat(use):
                 game.storyWorld.commentOnPlayer(.playerAction(use == .swing ? "SWMW" : "FIWE"))
-            case .drewBlood, .muzzleFlash, .placeBloodDecal, .beamLaunched:
+            case .drewBlood, .muzzleFlash, .placeBloodDecal, .beamLaunched, .strikeSurface:
                 showImpact(command)
             case .incrementStat, .playerUsedWeapon: countStat(command)
             case .weaponFired, .rangedKillCam, .playerBowShot: runShot(command)
@@ -132,6 +132,10 @@ extension CombatOutcomesAdapter {
         case let .drewBlood(hit, target): impactEffects.drewBlood(hit, target: target)
         case let .placeBloodDecal(impact, position, normal):
             impactEffects.placeBloodDecal(impact, at: position, normal: normal)
+        case let .strikeSurface(strike, position):
+            if impactEffects.showSurfaceStrike(strike, at: position) {
+                motion.playSounds(of: strike, at: position)
+            }
         case let .muzzleFlash(visuals, position, direction):
             game.effectsWorld.showMuzzleFlash(visuals, at: position, along: direction)
         case let .beamLaunched(visuals, shooter, position, direction, length):

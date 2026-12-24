@@ -10,6 +10,8 @@ nonisolated public enum CombatCommand: Equatable, Sendable {
     case showSoundNotification(String, sound: String)
     /// The impact sound and visual effect of a melee or projectile hit.
     case playImpact(ResolvedMeleeImpact, at: SIMD3<Float>)
+    /// The impact of a swing on a wall or an object.
+    case strikeSurface(SurfaceStrikeImpact, at: SIMD3<Float>)
     /// A projectile of `owner` landed or exploded: observers near it may hear it.
     /// `level` is the record's sound level: 0 loud, 1 normal, 2 silent, 3 very loud.
     case detectionEvent(owner: ReferenceKey, level: UInt32?, at: SIMD3<Float>)

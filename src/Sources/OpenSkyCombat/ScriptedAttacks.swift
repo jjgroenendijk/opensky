@@ -256,7 +256,7 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
             owner.swings.landingHand = hands.hand(ofWeapon: index)
             guard let target = target(of: use) else {
                 CombatLoopRuntime.BehaviorStrikes.ObjectStrikes(strikes: strikes)
-                    .strike(actor: actor, weapon: weapon, toward: use.aim, world: world)
+                    .strike(actor: actor, weapon: weapon, world: world)
                 continue
             }
             if use.options.contains(.alwaysHits) {

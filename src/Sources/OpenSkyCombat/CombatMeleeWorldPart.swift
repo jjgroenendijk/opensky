@@ -67,8 +67,12 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         AttackTravel.radius(forwardHalfSize: shared.world.flatHalfSize(of: key)?.y, scale: scale)
     }
 
-    func meleeDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget] {
-        shared.world.movement.destructibleObjects(within: radius, of: center)
+    var meleeView: (origin: SIMD3<Float>, direction: SIMD3<Float>)? {
+        guard let shooter = shared.world.playerShooter else { return nil }
+        guard !shooter.isFirstPerson else { return (shooter.origin, shooter.aim) }
+        let attacker = shared.meleeAttacker
+        let eyes = SIMD3(0, 0, attacker.capsule.eyeHeight)
+        return (attacker.feet + eyes, shooter.aim)
     }
 
     func damageMeleeDestructible(_ object: ReferenceKey, amount: Float) {
