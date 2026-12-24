@@ -100,11 +100,17 @@ the actors that the player commands, and actors with the
 under 1, the eye jumps to the target. So the speed is per frame, not per second. Example, from 0 to
 100: 30, 51, 65, 75, and so on. From 100 to 0 takes 12 updates.
 
-**The movie.** The eye clip goes to the frame whose number is the whole part of the shown value ×
-1.01. The game sends the text `$HIDDEN` when the moving value reaches 0, and `$DETECTED` when it
-reaches 100. Each plays the clip's `Start` animation, and the words come from the interface
-translation files. Between 0 and 100 no new text is sent, so the HUD has no "CAUTION" text.
-`Skyrim.esm` holds the settings `sSneakHidden` "[HIDDEN]", `sSneakCaution` "[CAUTION]",
+**The movie.** `/HUDMovieBaseInstance/StealthMeterInstance` holds the eye clip `SneakAnimInstance`
+and the text clip `SneakTextHolder`. The text field is `SneakTextInstance`, in the clip
+`SneakTextClip` of the text clip. `StealthMeterInstance` has the labels `FadeIn` and `FadeOut`, and
+the text clip has the label `Start`. The eye clip has 120 frames. The frames 1 to 101 are the eye,
+with the label `invisible` on frame 1 and `visible` on frame 100.
+
+The eye clip goes to the frame whose number is the whole part of the shown value × 1.01. The game
+sends the text `$HIDDEN` when the moving value reaches 0, and `$DETECTED` when it reaches 100. Each
+plays the clip's `Start` animation, and the words come from the interface translation files. Between
+0 and 100 no new text is sent, so the HUD has no "CAUTION" text. `Skyrim.esm` holds the settings
+`sSneakHidden` "[HIDDEN]", `sSneakCaution` "[CAUTION]",
 `sSneakDetected` "[DETECTED]", and `sSneakDanger` "[DANGER]". Nothing is known that uses them.
 
 ## HUD under menus
