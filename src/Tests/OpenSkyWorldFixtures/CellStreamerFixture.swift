@@ -48,17 +48,20 @@ public enum CellStreamerFixture {
         stateSequence: UInt64 = 0,
         dynamicBodies: [DynamicBodyPlacement] = [],
         navmeshes: [Navmesh] = [],
-        terrainHeightField: TerrainHeightField? = nil
+        terrainHeightField: TerrainHeightField? = nil,
+        complexSceneObjects: Int = 0
     ) -> CellScene {
-        CellScene(
+        var summary = CellLoadSummary(
+            cellName: "test", gridX: 0, gridY: 0,
+            totalRefCount: 0, drawnRefCount: 0,
+            unsupportedBaseSkipCount: 0, markerSkipCount: 0,
+            modelFailureSkipCount: 0, malformedRefSkipCount: 0,
+            modelCount: 0, textureCount: 0, missingTextureCount: 0
+        )
+        summary.complexSceneObjectCount = complexSceneObjects
+        return CellScene(
             renderScene: RenderScene(instances: []),
-            summary: CellLoadSummary(
-                cellName: "test", gridX: 0, gridY: 0,
-                totalRefCount: 0, drawnRefCount: 0,
-                unsupportedBaseSkipCount: 0, markerSkipCount: 0,
-                modelFailureSkipCount: 0, malformedRefSkipCount: 0,
-                modelCount: 0, textureCount: 0, missingTextureCount: 0
-            ),
+            summary: summary,
             bounds: bounds,
             location: location,
             doors: doors,

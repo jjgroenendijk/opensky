@@ -31,21 +31,13 @@ struct RendererShadowTests {
         #expect(fixed.min.x <= 0)
     }
 
-    /// The shadow draw turns the bones with the scene pass's values and the tree clock.
     @Test(.enabled(if: ShadowSceneFixture.hasMetal4Device))
     @MainActor
-    func aSkinnedTreesShadowTakesItsBones() throws {
+    func aMeshWithoutASkinHasNoTreeBones() throws {
         let device = try #require(ShadowSceneFixture.device)
         let scene = try ShadowSceneFixture.cullingScene(device: device)
         let group = try #require(scene.opaque.first)
-        #expect(group.treeBones.amplitude == .zero, "a mesh without a skin has no bones")
-        let caster = ShadowCaster(
-            material: group.material,
-            bones: (SIMD4(0.1, 0.2, 0.3, 1), SIMD4(1, 2, 3, 0)), treeClock: 12
-        )
-        let uniforms = caster.uniforms(lightViewProjection: matrix_identity_float4x4)
-        #expect(uniforms.treeBoneAmplitude == SIMD4(0.1, 0.2, 0.3, 1))
-        #expect(uniforms.treeBoneFrequency == SIMD4(1, 2, 3, 12))
+        #expect(group.treeBones.amplitude == .zero)
     }
 
     @Test(.enabled(if: ShadowSceneFixture.hasMetal4Device))

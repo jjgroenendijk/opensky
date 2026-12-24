@@ -27,6 +27,21 @@ struct OutdoorWorldspaceTests {
         #expect(outdoors.last == "Tamriel")
     }
 
+    /// Every loaded cell counts, and none before the first cell arrives.
+    @Test func theComplexSceneObjectsOfTheLoadedCellsAddUp() {
+        let runner = ManualCellBuildRunner()
+        let streamer = CellStreamerFixture.makeStreamer(runner: runner)
+        streamer.update(cameraPosition: CellStreamerFixture.center)
+        #expect(streamer.complexSceneObjects == 0)
+        runner.complete(
+            CellStreamerFixture.coordinate(0, 0),
+            with: .success(CellStreamerFixture.cellScene(complexSceneObjects: 2))
+        )
+        streamer.update(cameraPosition: CellStreamerFixture.center)
+        streamer.update(cameraPosition: CellStreamerFixture.center)
+        #expect(streamer.complexSceneObjects == 2)
+    }
+
     @Test func aDoorBuildGetsTheWorldThePlayerStoodIn() {
         let runner = ManualCellBuildRunner()
         let streamer = CellStreamerFixture.makeStreamer(runner: runner)
