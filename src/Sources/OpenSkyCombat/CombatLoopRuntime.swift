@@ -73,6 +73,7 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:] {
         didSet { playerGroup = nil }
     }
+
     /// Hostile living actors the cap refused a machine at the last step.
     private(set) var crowdedOutCount = 0
     /// Blows the player has taken, oldest first.
@@ -105,6 +106,7 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var targets: [ReferenceKey: ReferenceKey] = [:] {
         didSet { playerGroup = nil }
     }
+
     /// The hand of each actor's swing in progress, and how many swings it started.
     public internal(set) var strikes: [ReferenceKey: NPCStrikes] = [:]
     /// The places booked around each target, keyed by target.
