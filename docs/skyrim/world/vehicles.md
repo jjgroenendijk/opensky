@@ -147,8 +147,11 @@ plays the seat's exit idle at once.
 
 `0_master.hkx` does not declare this event. It reaches a rider in `Cart_State` as a
 [global wildcard](../animation/behavior-state-machines.md#global-wildcards) two file references
-down: `mt_behavior.hkx`, then `idlebehavior.hkx`. The top machine leaves `Cart_State`, and the rider
-ends in the state `SpecialCartExitIdle`.
+down: `mt_behavior.hkx`, then `idlebehavior.hkx`. The top machine leaves `Cart_State` with a blend
+of 0.033 s. The selector `MT_Idle_MSG` on the path picks its child by `i1stPerson`. That variable is
+0 in the graph of every NPC and in the player's third-person graph, and there the rider enters the
+state `SpecialCartExitIdle`. In the player's first-person graph it is 1, so that graph ends in the
+plain idle and sends neither of the two events below.
 
 That state sends `ExitCartBegin` and then `ExitCartEnd`, both in the update in which it is entered.
 It sends nothing when it is left. Its clip is the normal standing idle, so there is no exit
@@ -177,10 +180,10 @@ the clips and in `meshes\animationdatasinglefile.txt`.
 For the driver, `CartExit` is a plain transition from `Cart_State` to `Root`. For a prisoner,
 the trigger is an event of the arm layers in `mt_behavior.hkx`: the machines
 `CarryLeftArmBehavior` and `CarryRightArmBehavior` have wildcard transitions on it to their
-bound standing states. These transitions are global wildcards (transition flags 0xd00). A
-global wildcard also acts on every state machine above it: the top machine leaves the state it
-is in, here `Cart_State`, for the state that holds the target. So the same event that binds the
-arms takes the prisoner out of the cart state.
+bound standing states. These transitions are global wildcards (transition flags 0xd00). While the
+rider sits, those machines are inactive. The first active machine above them is the top machine, so
+it leaves `Cart_State` for the state that leads to the arms. So the same event that binds the arms
+takes the prisoner out of the cart state.
 
 The same rule is the only way into `Cart_State`: the top machine has no transition to it. The
 `Cart` machine's wildcards on `IdleCartPrisonerCIdle`, the four `IdleCartPrisoner?Sway` events,

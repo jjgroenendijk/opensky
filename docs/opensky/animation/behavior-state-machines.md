@@ -24,8 +24,10 @@ At equal priority, the state's own
 transition beats a wildcard. After that, array order wins. No source consulted documents Havok's
 own tie-break, so this order is a choice. A total order keeps two instances stepping the same way.
 
-The path rule for global wildcards above is OpenSky's, and it is what makes the player's seat idle reach
-`Cart_State`.
+The root graph searches the global wildcards at the start of its update, before any machine moves.
+It finds an active machine by its last update. The events that a referenced graph raised for its
+next update are searched too. OpenSky makes one instance of a file for each graph that refers to it,
+so a file that two others refer to has two.
 
 The random transition draw is `u / 2^32` from the generator
 `u' = u * 1664525 + 1013904223`. Each instance has its own
