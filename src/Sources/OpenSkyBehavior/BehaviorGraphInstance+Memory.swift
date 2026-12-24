@@ -12,10 +12,13 @@ nonisolated extension BehaviorGraphInstance {
         /// Parsed transition conditions, keyed by the condition object. The
         /// optional is stored so a string that will not parse is parsed once.
         var conditionCache: [HKXPointerTarget: BehaviorConditionExpression?] = [:]
-        /// Global wildcard routes per machine, built on first reach.
-        var globalWildcardRouteCache: [HKXPointerTarget: [BehaviorGlobalWildcardRoute]] = [:]
-        /// The same routes indexed by event, per machine.
-        var globalWildcardTables: [HKXPointerTarget: BehaviorGlobalWildcardTable] = [:]
+        /// The character's global wildcards; only the root graph lists them.
+        var globalWildcards: BehaviorGlobalWildcardList?
+        /// The start states a global wildcard's path gave to inactive machines. Each stays
+        /// until its machine starts.
+        var nextStartStates: [HKXPointerTarget: BehaviorNextStartState] = [:]
+        /// The global wildcards each active machine takes in this update, in list order.
+        var wildcardEntries: [HKXPointerTarget: [BehaviorGlobalWildcardEntry]] = [:]
         /// The state machines' own random source, for random start states and transitions.
         var stateMachineRandom = BehaviorStateMachineRandom()
     }
@@ -64,6 +67,8 @@ nonisolated extension BehaviorGraphInstance {
         var raisedInUpdate: [String: Int] = [:]
         /// The events that started a transition since they were last raised by name.
         var handledEventIDs: Set<Int> = []
+        /// The same for events only a referenced graph declares, by lowercased name.
+        var handledUndeclaredEvents: Set<String> = []
         /// When each state tagging generator started.
         var stateTags = BehaviorStateTagMemory()
     }

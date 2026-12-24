@@ -26,8 +26,8 @@ nonisolated extension BehaviorObjectSource {
 /// What graphs over one behavior file can build once for all of them. Not `Sendable`:
 /// its owner keeps it on one actor, as `SharedBehaviorObjectSource` does.
 nonisolated public final class BehaviorFileCaches {
-    /// Global wildcard routes per machine, built by the first graph that needs them.
-    var globalWildcardTables: [BehaviorGlobalWildcardTableKey: BehaviorGlobalWildcardTable] = [:]
+    /// The global wildcards below a root, listed by the first graph that needs them.
+    var globalWildcards: [BehaviorGlobalWildcardKey: BehaviorGlobalWildcardList] = [:]
     /// The lowercased event names of every file this one references, found once.
     var referencedEventNames: Set<String>?
 
@@ -500,6 +500,7 @@ extension BehaviorGraphInstance {
                 owner.eventLastSeen[event.id] = owner.tally.updatesRun
             }
             owner.time += step
+            owner.searchGlobalWildcards()
 
             let previouslyReached = owner.reachedThisUpdate
             owner.reachedThisUpdate = []

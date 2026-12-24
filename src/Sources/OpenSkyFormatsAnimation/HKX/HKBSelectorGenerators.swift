@@ -136,8 +136,10 @@ nonisolated public struct HKBBehaviorReferenceGenerator: HKBClass, Equatable, Se
 nonisolated public struct HKBBlendingTransitionEffect: HKBClass, Equatable, Sendable {
     public let node: HKBNodeHeader
     /// `hkbTransitionEffect::SelfTransitionMode`: what happens when a state
-    /// transitions to itself (0 continue, 1 reset, 2 blend).
+    /// transitions to itself (0 continue a cyclic state and blend another, 1 continue,
+    /// 2 reset, 3 blend).
     public let selfTransitionMode: Int
+    public static let resetsOnSelfTransition = 2
     /// `hkbTransitionEffect::EventMode`: whether events fire during the blend.
     public let eventMode: Int
     /// Blend length in seconds.

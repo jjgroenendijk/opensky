@@ -53,9 +53,9 @@ struct BehaviorReferenceWildcardTests {
             }
             #expect(graph.activeStates.map(\.stateName) == ["Walk", "Bound"])
         }
-        #expect(caches.globalWildcardTables.count == 1)
-        let routes = caches.globalWildcardTables.values.first?.routes ?? []
-        #expect(routes.map(\.holderPath) == [["child.hkx"]])
+        #expect(caches.globalWildcards.count == 1)
+        let routes = caches.globalWildcards.values.first?.routes ?? []
+        #expect(routes.map { $0.steps.map(\.holderPath) } == [[[], ["child.hkx"]]])
     }
 
     // MARK: - Graphs

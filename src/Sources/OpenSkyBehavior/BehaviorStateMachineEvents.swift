@@ -31,6 +31,7 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
     /// while keeping `currentStateId` for `m_startStateMode` 2.
     func noteMachineDeactivation(of machine: HKBStateMachine, at target: HKXPointerTarget) {
         guard var state = graph.machineMemory.machineStates[target], state.isEntered else { return }
+        graph.machineMemory.wildcardEntries[target] = nil
         raiseNotifyEvents(of: state.currentStateId, machine: machine, entering: false)
         state.isEntered = false
         state.transition = nil

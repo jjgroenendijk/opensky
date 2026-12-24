@@ -26,6 +26,14 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         graph.deactivateNodes(stale)
     }
 
+    /// Deactivates every running node of a state that is entered again.
+    func restartGenerator(ofState stateId: Int, machine: HKBStateMachine) {
+        guard let generator = stateInfo(of: machine, id: stateId)?.info.generator else { return }
+        var restarted: Set<HKXPointerTarget> = []
+        collectSubtree(at: generator, depth: 0, into: &restarted)
+        graph.deactivateNodes(restarted.filter { graph.nodeStates[$0] != nil })
+    }
+
     private func collectSubtree(
         at target: HKXPointerTarget, depth: Int, into targets: inout Set<HKXPointerTarget>
     ) {

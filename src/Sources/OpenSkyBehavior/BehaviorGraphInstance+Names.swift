@@ -43,6 +43,9 @@ nonisolated extension BehaviorGraphInstance {
         if let id = events.index(of: name), nodeMemory.handledEventIDs.contains(id) {
             return true
         }
+        if nodeMemory.handledUndeclaredEvents.contains(name.lowercased()) {
+            return true
+        }
         return referencedGraphs.values
             .contains { $0?.isActive == true && $0?.handles(name) == true }
     }
@@ -51,6 +54,7 @@ nonisolated extension BehaviorGraphInstance {
         if let id = events.index(of: name) {
             nodeMemory.handledEventIDs.remove(id)
         }
+        nodeMemory.handledUndeclaredEvents.remove(name.lowercased())
         for child in referencedGraphs.values {
             child?.forgetHandled(name)
         }
@@ -58,6 +62,14 @@ nonisolated extension BehaviorGraphInstance {
 
     func noteHandled(eventID id: Int) {
         nodeMemory.handledEventIDs.insert(id)
+    }
+
+    func noteHandled(name: String) {
+        if let id = events.index(of: name) {
+            noteHandled(eventID: id)
+        } else {
+            nodeMemory.handledUndeclaredEvents.insert(name.lowercased())
+        }
     }
 
     /// Whether the root or a referenced graph declares the event `raiseEvent` would raise.
