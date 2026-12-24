@@ -145,21 +145,22 @@ public final class MoviePlayerCoordinator {
             return
         }
         let elapsed = now - startedAt
-        if current.clock.hasEnded(at: elapsed) {
-            playback = current
+        let next = current.shown.map { $0 + 1 } ?? 0
+        if next == current.clock.frameCount, current.clock.hasEnded(at: elapsed) {
             finish(.finished)
             return
         }
-        let due = current.clock.frame(at: elapsed)
-        if let newest = current.ready.keys.filter({ $0 <= due }).max() {
-            if case let .some(.some(picture)) = current.ready[newest] {
+        // Every picture shows, one a frame. A late one is not skipped; the next ones follow at
+        // once until they have caught up.
+        if next <= current.clock.frame(at: elapsed), let decoded = current.ready[next] {
+            if let picture = decoded {
                 world?.showMoviePicture(picture, letterbox: current.request.letterbox)
             }
-            current.shown = newest
-            current.ready = current.ready.filter { $0.key > newest }
+            current.shown = next
+            current.ready[next] = nil
         }
         playback = current
-        requestFrames(through: due)
+        requestFrames(through: current.shown ?? 0)
     }
 
     public var readout: MoviePlaybackReadout {
@@ -173,10 +174,10 @@ public final class MoviePlayerCoordinator {
         )
     }
 
-    /// Keeps the worker `lookahead` frames past the one due, in frame order.
-    private func requestFrames(through due: Int) {
+    /// Keeps the worker `lookahead` frames past the one shown, in frame order.
+    private func requestFrames(through shown: Int) {
         guard var current = playback else { return }
-        let last = min(due + Self.lookahead, current.clock.frameCount - 1)
+        let last = min(shown + Self.lookahead, current.clock.frameCount - 1)
         while current.nextRequest <= last {
             current.worker.submit(current.nextRequest, priority: .needed)
             current.nextRequest += 1

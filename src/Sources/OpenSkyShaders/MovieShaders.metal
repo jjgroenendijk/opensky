@@ -1,8 +1,8 @@
 #include "ShaderCommon.h"
 
 // A movie picture over the whole frame (docs/skyrim/ui/movies.md). The CPU builds one
-// full-screen quad in clip space; its uv runs past 0 to 1 where the picture is
-// letterboxed, and those pixels draw black. color.r is 1 for full-range levels.
+// full-screen quad in clip space; its uv runs past 0 to 1 outside the
+// picture, and those pixels draw black. color.r is 1 for full-range levels.
 
 typedef struct
 {
