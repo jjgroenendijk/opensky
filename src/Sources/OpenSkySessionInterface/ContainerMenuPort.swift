@@ -17,6 +17,7 @@ public protocol ContainerMenuPort: AnyObject {
     @discardableResult func openPickpocket(of actor: ReferenceKey) -> Bool
 
     func route(_ event: MenuInputEvent)
+    func route(_ event: MenuPointerEvent)
 
     var vendor: Vendor? { get }
     /// The `Item Zoom` input: runs the 3D item's zoom all the way in, or out.

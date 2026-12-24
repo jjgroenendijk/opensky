@@ -7,6 +7,10 @@ import OpenSkyMenus
 import OpenSkyMenusInterface
 
 extension ContainerMenuController {
+    func route(_ event: MenuPointerEvent) {
+        ContainerMenuMouse(owner: self).route(event)
+    }
+
     /// Opens the movie's quantity slider at `count`. False without a movie.
     func showMovieQuantity(_ count: Int32) -> Bool {
         movie.publish { ItemCardSubMenuBridge.showQuantity(maximum: Int(count), runtime: $0) }

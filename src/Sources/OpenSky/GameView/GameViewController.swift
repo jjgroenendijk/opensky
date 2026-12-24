@@ -266,6 +266,9 @@ extension GameViewController {
         gameView.onMenuScroll = { [weak self] steps in
             self?.session?.mapMenu.zoom(steps: steps, gamepad: false)
             self?.session?.inventoryMenu.scroll(steps: steps)
+            if let menu = self?.session?.containerMenu {
+                ContainerMenuMouse(owner: menu).scroll(steps: steps)
+            }
             self?.session?.menuScreens.scroll(steps: steps)
         }
         gameView.onMapTurnHeld = { [weak self] held in

@@ -44,7 +44,8 @@ final class MenuRouter {
     static let cursorMenus: [MenuIdentifier] = [
         TitleMenuCoordinator.identifier, RaceMenuCoordinator.identifier,
         MessageCoordinator.identifier, SystemMenuCoordinator.identifier,
-        InventoryMenuController.identifier
+        InventoryMenuController.identifier,
+        ContainerMenuController.containerIdentifier, ContainerMenuController.barterIdentifier
     ] + MenuScreens.cursorMenus
 
     /// A script opens the race menu during play, while look holds the cursor.
