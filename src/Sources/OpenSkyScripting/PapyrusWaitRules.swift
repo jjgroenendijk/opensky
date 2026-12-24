@@ -38,6 +38,13 @@ nonisolated enum PapyrusWaitRules {
         return milliseconds / 1000
     }
 
+    /// What a frame adds to the script clock: its time cut to whole milliseconds, so the
+    /// clock runs a little slow.
+    static func clockSeconds(frame delta: Float) -> Float {
+        guard delta.isFinite, delta > 0 else { return 0 }
+        return (delta * 1000).rounded(.towardZero) / 1000
+    }
+
     /// The real time one update adds to the waits: never below 0, never above 166 ms.
     static func countedSeconds(_ delta: Double) -> Double {
         guard delta.isFinite, delta > 0 else { return 0 }

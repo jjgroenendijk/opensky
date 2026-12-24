@@ -59,6 +59,28 @@ struct ScriptCoordinatorTests {
         #expect(runtime.scheduler.tickCount == 0)
     }
 
+    /// The 36 s of waits behind the opening titles: at 60 frames a second each frame adds
+    /// 16 ms, so they take 37.5 s.
+    @Test func theScriptClockLosesTheFractionsOfAMillisecond() throws {
+        let (coordinator, runtime) = try whole()
+        var frames = 0
+        while runtime.scheduler.tickCount < 36 * 30, frames < 3000 {
+            coordinator.advance(delta: 1 / 60)
+            frames += 1
+        }
+        #expect((2250 ... 2251).contains(frames))
+    }
+
+    /// Menu time follows the same clock, which only `WaitMenuMode` counts.
+    @Test func menuTimeRunsOnTheSameClock() throws {
+        let (coordinator, runtime) = try whole()
+        for _ in 0 ..< 251 {
+            coordinator.advanceMenuTime(delta: 1 / 60)
+        }
+        #expect(runtime.scheduler.menuAwareTickCount == 120)
+        #expect(runtime.scheduler.tickCount == 0)
+    }
+
     /// The VM's registry owns the bridge, so the initializer closes the loop with a
     /// weak link from the bridge back to the VM.
     @Test func theInitializerLinksTheBridgeToTheVM() throws {
