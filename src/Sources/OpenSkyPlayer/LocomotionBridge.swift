@@ -119,6 +119,8 @@ nonisolated public final class LocomotionBridge {
     /// True on the step that raises a requested idle, whose start may move the player.
     private var idleStartsThisStep = false
     private var pendingJump = false
+    /// The actor's full scale, which its jump height follows.
+    public var jumpScale: Float = 1
     /// An idle the graph has not taken yet, because its current state has no
     /// transition for it, such as a landing, and the state the idle enters.
     var pendingIdle: (event: String, state: String?)?
@@ -315,11 +317,16 @@ nonisolated public final class LocomotionBridge {
         guard let swimSurface else {
             guard state.isGrounded else { return nil }
             isAirborneFromJump = true
-            return configuration.jumpTakeoffSpeed.value
+            return takeoffSpeed
         }
         let impulse = swimJumpImpulse(state: state, surface: swimSurface)
         isAirborneFromJump = impulse != nil
         return impulse
+    }
+
+    /// The takeoff grows with the root of the scale, so the jump height grows with the scale.
+    var takeoffSpeed: Float {
+        configuration.jumpTakeoffSpeed.value * jumpScale.squareRoot()
     }
 
     /// The step's horizontal displacement and where it came from.

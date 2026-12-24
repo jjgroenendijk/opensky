@@ -2,6 +2,7 @@
 // and speeds the walker reads, and the hand-off between cells.
 
 import OpenSkyActorPresentation
+import OpenSkyActorsInterface
 import OpenSkyAIPackages
 import OpenSkyCells
 import OpenSkyCombatInterface
@@ -28,6 +29,7 @@ protocol NPCMovementHooks {
     var npcMovementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)? { get nonmutating set }
     var npcBodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)? { get nonmutating set }
     var npcHeightScale: ((ReferenceKey) -> Float)? { get nonmutating set }
+    var npcBodySizing: ((ReferenceKey) -> ActorBodySizing)? { get nonmutating set }
     var npcIsImmobile: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcNeverOpensDoors: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcAvoidsRoads: ((ReferenceKey) -> Bool)? { get nonmutating set }
@@ -87,6 +89,20 @@ struct AINPCMovementSteps {
         }
     }
 
+    /// Which parts of an actor's shape grow with its scale: a creature's all do, and so do a
+    /// player's in a beast form.
+    static func bodySizing(hosts: any AIWorldHosts) -> (ReferenceKey) -> ActorBodySizing {
+        { [weak hosts] actor in
+            guard let hosts, let holder = hosts.actorWorld.actorValueHolder(for: actor) else {
+                return .creature
+            }
+            return ActorBodySizing(
+                isPerson: hosts.magicWorld.actorHasKeyword(ActorTypeKeyword.npc, on: holder),
+                isChildRace: hosts.effectsWorld.race(of: actor)?.flags.contains(.child) == true
+            )
+        }
+    }
+
     private func registerMovementTypes(on streamer: any NPCMovementHooks) {
         let settings = hosts.aiRecords.map { MovementSpeedSettings.resolve(store: $0.gameSettings) }
             ?? .vanilla
@@ -103,6 +119,7 @@ struct AINPCMovementSteps {
         }
         registerBodyShapes(on: streamer)
         registerHeights(on: streamer)
+        streamer.npcBodySizing = Self.bodySizing(hosts: hosts)
         DoorChecks.register(on: streamer, hosts: hosts)
         DoorTrips.register(on: streamer, hosts: hosts)
         RaceRules.register(on: streamer, hosts: hosts)

@@ -316,6 +316,19 @@ extension GameSession.MovementSteps {
         )
     }
 
+    /// Gives the walk controller the shape of the player's body, when a new body or a race
+    /// change made another one.
+    private func resizePlayer() {
+        guard let assembly = session.rigs.playerBody?.assembly else { return }
+        let shape = ActorBodyShape(
+            halfExtents: assembly.bodySize.map { $0 / 2 },
+            sizing: session.motion.playerBodySizing?() ?? .person, scale: session.rigs.playerScale
+        )
+        guard shape != session.motion.playerShape else { return }
+        session.motion.playerShape = shape
+        session.walkController.resize(to: shape, from: session.locomotion.configuration)
+    }
+
     /// One input frame of simulated player movement, shared by `.walk` and
     /// `.thirdPerson`: the same capsule, the same locomotion bridge, and the
     /// same behavior graph. Only where the eye ends up differs.
@@ -328,6 +341,8 @@ extension GameSession.MovementSteps {
         session.locomotion.acceptFrame(frameInput)
         session.locomotion.movement = session.motion.playerMovement?() ?? ActorMovementSpeeds()
         session.locomotion.movement.multiplier *= session.rigs.playerScale
+        session.locomotion.jumpScale = session.rigs.playerScale
+        resizePlayer()
         session.walkController.carryVelocity = session.motion.characterCarry?(
             session.walkController.capsule, session.walkController.feetPosition
         ) ?? .zero

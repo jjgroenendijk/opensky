@@ -3,6 +3,7 @@
 @testable import OpenSkyBehavior
 import OpenSkyPhysics
 @testable import OpenSkyPlayer
+import OpenSkyRenderCore
 import OpenSkyWorldInterface
 import simd
 import Testing
@@ -22,6 +23,22 @@ extension LocomotionBridgeTests {
         #expect(plan.motionSource == .configuredSpeed)
         let walk = PlayerMovementConfiguration.synthetic.walkSpeed.value * Self.step
         #expect(abs(simd_length(plan.horizontalDisplacement) - walk) < 1e-4)
+    }
+
+    /// A Nord of 1.03 jumps 78.3 units instead of 76, on land and out of the water.
+    @Test(arguments: [nil, 89.9] as [Float?])
+    func theJumpHeightGrowsWithTheScale(water: Float?) throws {
+        func impulse(scale: Float) throws -> Float {
+            let bridge = LocomotionBridge(configuration: .synthetic)
+            bridge.sampleWater = { _ in water.map { WaterReading(surface: $0) } }
+            bridge.jumpScale = scale
+            bridge.acceptFrame(CameraInput(jump: true, dt: Self.step))
+            var state = Self.state()
+            state.isGrounded = water == nil
+            return try #require(bridge.plan(state).jumpImpulse)
+        }
+        let ratio = try impulse(scale: 1.03) / impulse(scale: 1)
+        #expect(abs(ratio * ratio - 1.03) < 1e-4)
     }
 
     /// A sneaking player has the speeds of the sneak type, everyone else the default ones.

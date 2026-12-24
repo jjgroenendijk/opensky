@@ -21,6 +21,7 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var moveStandingActorCalls: [MoveStandingActorCall] = []
     public var npcBodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)?
     public var npcHeightScale: ((ReferenceKey) -> Float)?
+    public var npcBodySizing: ((ReferenceKey) -> ActorBodySizing)?
     public var npcMovement: NPCMovementRuntime = FakeNPCMovementRuntimePort()
     public var npcMovementReadoutsCallCount = 0
     public var npcMovementReadoutsResult: [NPCMovementReadout] = []

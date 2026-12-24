@@ -99,6 +99,7 @@ struct CellStreamerPortForwardersTests {
         actors.npcMovementSpeeds = { _ in ActorMovementSpeeds() }
         actors.npcBodyHalfExtents = { _ in SIMD3(1, 1, 1) }
         actors.npcHeightScale = { _ in 1.1 }
+        actors.npcBodySizing = { _ in .child }
         actors.npcWaterPushRace = { _ in .normal }
         let pose = TriggerActorPose(key: Self.actor, feet: .zero, yaw: 0, scale: 1)
         actors.npcTriggerActors = { [pose] }
@@ -109,6 +110,7 @@ struct CellStreamerPortForwardersTests {
         #expect(actors.npcMovementSpeeds?(Self.actor) == ActorMovementSpeeds())
         #expect(actors.npcBodyHalfExtents?(Self.actor) == SIMD3(1, 1, 1))
         #expect(actors.npcHeightScale?(Self.actor) == 1.1)
+        #expect(actors.npcBodySizing?(Self.actor) == .child)
         #expect(actors.npcWaterPushRace?(Self.actor) == .normal)
         #expect(actors.cellStreamer === streamer)
     }
@@ -133,6 +135,25 @@ struct CellStreamerPortForwardersTests {
         #expect(personBody.parts.count == 1)
         #expect(horseBody.bounds.max.x - horseBody.bounds.min.x
             > personBody.bounds.max.x - personBody.bounds.min.x)
+    }
+}
+
+extension CellStreamerPortForwardersTests {
+    /// A person placed at scale 2 keeps the human capsule; a creature's grows.
+    @Test func onlyACreaturesBodyGrowsWithItsScale() {
+        let actors = streamer.actors
+        actors.npcMovementConfiguration = .synthetic
+        actors.npcBodyHalfExtents = { _ in SIMD3(22, 14, 64) }
+        actors.npcBodySizing = { _ in .person }
+        let person = actors.movers.moverBody(Self.actor, scale: 2)
+        #expect(person.capsule.radius == 18)
+        #expect(person.capsule.height == 128)
+        #expect(person.configuration.stepHeight.value == 31)
+        actors.npcBodySizing = { _ in .creature }
+        let creature = actors.movers.moverBody(Self.actor, scale: 2)
+        #expect(creature.capsule.radius == 36)
+        #expect(creature.capsule.height == 256)
+        #expect(creature.configuration.stepHeight.value == 62)
     }
 }
 

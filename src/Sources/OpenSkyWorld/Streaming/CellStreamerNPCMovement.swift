@@ -51,6 +51,8 @@ public struct CellStreamerNPCMovementState {
     public var bodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)?
     /// The actor's height times its race's height; nil counts as 1.
     public var heightScale: ((ReferenceKey) -> Float)?
+    /// Which parts of the actor's shape grow with its scale; nil counts as a creature.
+    public var bodySizing: ((ReferenceKey) -> ActorBodySizing)?
     /// The actor's race cannot move; nil counts as false.
     public var isImmobile: ((ReferenceKey) -> Bool)?
     /// The actor's race never opens doors; nil counts as false.
@@ -174,6 +176,11 @@ extension CellStreamer.ActorSteps {
     public var npcHeightScale: ((ReferenceKey) -> Float)? {
         get { streamer.npcMovementState.heightScale }
         nonmutating set { streamer.npcMovementState.heightScale = newValue }
+    }
+
+    public var npcBodySizing: ((ReferenceKey) -> ActorBodySizing)? {
+        get { streamer.npcMovementState.bodySizing }
+        nonmutating set { streamer.npcMovementState.bodySizing = newValue }
     }
 
     public var npcAngularTolerance: ((ReferenceKey) -> Float?)? {

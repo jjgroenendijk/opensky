@@ -32,8 +32,8 @@ nonisolated public struct WalkController: Sendable {
     /// How far below the feet the ground search looks while on the ground: 1 physics unit.
     static let groundProbeDepth: Float = 69.99
 
-    public let capsule: PlayerCapsule
-    public let configuration: PlayerMovementConfiguration
+    public private(set) var capsule: PlayerCapsule
+    public private(set) var configuration: PlayerMovementConfiguration
     public internal(set) var feetPosition: SIMD3<Float>
     /// Whether a step may go from the first point to the second; nil moves freely.
     public var mayMove: (@Sendable (SIMD2<Float>, SIMD2<Float>) -> Bool)?
@@ -98,6 +98,12 @@ nonisolated public struct WalkController: Sendable {
         self.configuration = configuration
         feetPosition = cameraPosition - SIMD3<Float>(0, 0, capsule.eyeHeight)
         previousFeetPosition = feetPosition
+    }
+
+    /// Takes the shape of a new body, such as a beast form's. The feet stay where they are.
+    public mutating func resize(to shape: ActorBodyShape, from base: PlayerMovementConfiguration) {
+        capsule = shape.capsule
+        configuration = shape.configuration(from: base)
     }
 
     public mutating func reset(cameraPosition: SIMD3<Float>) {
