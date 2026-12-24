@@ -63,16 +63,9 @@ nonisolated public final class ActorAnimationClip: Sendable {
     /// same condition `namedWorldTransforms(at:)` returns nil on.
     public func orderedWorldTransforms(at time: Float) -> [float4x4]? {
         guard let pose = worldPose(at: time) else { return nil }
-        // Read only for a bone the clip does not pose: working it out walks the skeleton.
-        lazy var bind = bindWorldMatrices
-        return boneIndex.names.indices.map { index in
-            // A repeated name poses as its first bone, as skinning reads it.
-            let source = boneIndex.firstIndices[index]
-            if source < pose.matrices.count {
-                return pose.matrices[source]
-            }
-            return bind.indices.contains(index) ? bind[index] : matrix_identity_float4x4
-        }
+        // A repeated name poses as its first bone, as skinning reads it. The skeleton parser
+        // guarantees one pose for each name.
+        return boneIndex.firstIndices.map { pose.matrices[$0] }
     }
 
     public func namedWorldTransforms(at time: Float) -> [String: float4x4]? {
