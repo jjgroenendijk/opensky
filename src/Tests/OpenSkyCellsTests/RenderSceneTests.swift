@@ -45,7 +45,9 @@ struct RenderSceneTests {
         )
     }
 
-    private static func material(alphaTest: Float? = nil) -> Material {
+    private static func material(
+        alphaTest: Float? = nil, shading: SurfaceShading = .plain
+    ) -> Material {
         Material(
             diffuseTexture: nil,
             normalTexture: nil,
@@ -57,7 +59,8 @@ struct RenderSceneTests {
             specularStrength: 1,
             doubleSided: false,
             alphaBlend: false,
-            alphaTestThreshold: alphaTest
+            alphaTestThreshold: alphaTest,
+            shading: shading
         )
     }
 
@@ -158,34 +161,6 @@ struct RenderSceneTests {
             RenderPlacement(model: render, transform: matrix_identity_float4x4)
         ])
         #expect(scene.drawCount == 0)
-    }
-
-    @Test(.enabled(if: Self.hasDevice)) func terrainItemsCountedAndResident() throws {
-        let device = try #require(Self.device)
-        let mesh = try RenderMesh(device: device, mesh: Self.mesh(slot: 0))
-        let weights = try #require(device.makeBuffer(
-            length: 3 * 2 * MemoryLayout<SIMD4<Float>>.stride,
-            options: .storageModeShared
-        ))
-        let base = try Self.texture(device: device)
-        let layers = try [Self.texture(device: device), Self.texture(device: device)]
-        let material = RenderMaterial(material: Self.material()) { _, _ in base }
-        let item = TerrainDrawItem(
-            mesh: mesh,
-            weightsBuffer: weights,
-            material: material,
-            layerTextures: layers,
-            normals: TerrainNormalMaps(base: base, layers: layers),
-            modelMatrix: matrix_identity_float4x4,
-            normalMatrix: matrix_identity_float4x4,
-            bounds: nil
-        )
-        let scene = RenderScene(instances: [], terrain: [item])
-        #expect(scene.drawCount == 1)
-        #expect(scene.terrain[0].layerTextures.count == 2)
-        // vertex + index + weights buffers, base diffuse, 2 layer textures; the
-        // normal maps reuse those textures here.
-        #expect(scene.residencyAllocations.count == 6)
     }
 
     @Test(.enabled(if: Self.hasDevice)) func mergesConcatenatingDrawListsAndResidency() throws {
@@ -335,5 +310,58 @@ extension RenderSceneTests {
         #expect(held.flatMap(\.instances).map(\.isHeldWeapon) == [true])
         #expect(held.first?.instances.first?.moved(by: matrix_identity_float4x4)
             .isHeldWeapon == true)
+    }
+}
+
+extension RenderSceneTests {
+    @Test(.enabled(if: Self.hasDevice)) func terrainItemsCountedAndResident() throws {
+        let device = try #require(Self.device)
+        let mesh = try RenderMesh(device: device, mesh: Self.mesh(slot: 0))
+        let weights = try #require(device.makeBuffer(
+            length: 3 * 2 * MemoryLayout<SIMD4<Float>>.stride,
+            options: .storageModeShared
+        ))
+        let base = try Self.texture(device: device)
+        let layers = try [Self.texture(device: device), Self.texture(device: device)]
+        let material = RenderMaterial(material: Self.material()) { _, _ in base }
+        let item = TerrainDrawItem(
+            mesh: mesh,
+            weightsBuffer: weights,
+            material: material,
+            layerTextures: layers,
+            normals: TerrainNormalMaps(base: base, layers: layers),
+            modelMatrix: matrix_identity_float4x4,
+            normalMatrix: matrix_identity_float4x4,
+            bounds: nil,
+            snowLayers: 2
+        )
+        let scene = RenderScene(instances: [], terrain: [item])
+        #expect(scene.drawsSnow)
+        #expect(scene.drawCount == 1)
+        #expect(scene.terrain[0].layerTextures.count == 2)
+        // vertex + index + weights buffers, base diffuse, 2 layer textures; the
+        // normal maps reuse those textures here.
+        #expect(scene.residencyAllocations.count == 6)
+    }
+
+    @Test(.enabled(if: Self.hasDevice)) func aSnowMeshMakesASceneOfSnow() throws {
+        let device = try #require(Self.device)
+        let texture = try Self.texture(device: device)
+        var shading = SurfaceShading.plain
+        #expect(try !Self.scene(shading, device: device, texture: texture).drawsSnow)
+        shading.terms = [.snow]
+        #expect(try Self.scene(shading, device: device, texture: texture).drawsSnow)
+    }
+
+    private static func scene(
+        _ shading: SurfaceShading, device: any MTLDevice, texture: any MTLTexture
+    ) throws -> RenderScene {
+        let model = Model(
+            meshes: [mesh(slot: 0)], materials: [material(shading: shading)], skippedShapeCount: 0
+        )
+        return try RenderScene(instances: [RenderPlacement(
+            model: RenderModel(device: device, model: model) { _, _ in texture },
+            transform: matrix_identity_float4x4
+        )])
     }
 }

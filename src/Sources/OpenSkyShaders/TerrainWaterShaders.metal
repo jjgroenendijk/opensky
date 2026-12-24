@@ -183,7 +183,7 @@ fragment float4 terrainFragment(
                                                                 draw.pointLightCount, pointShadows);
         lit += specularMask * toLinear(shine);
     }
-    if (snow > 0.0) {
+    if (snow > 0.0 && frame.snowRim != 0) {
         float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
         float shine = snowRim(toEye, normalize(in.normal), normal);
         lit += shine * snow;

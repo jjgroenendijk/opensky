@@ -46,9 +46,9 @@ extension Renderer {
         guard
             let split = splitScenePass(
                 descriptor: descriptor, state: state, frameOffset: frameOffset,
-                copies: [
+                split: ScenePassSplit(copies: [
                     ScenePassCopy(source: colour, target: \.refraction.copy, label: "Refraction")
-                ]
+                ])
             )
         else { return false }
         state = split

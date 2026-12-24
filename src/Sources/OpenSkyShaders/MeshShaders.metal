@@ -549,7 +549,7 @@ fragment float4 staticMeshFragment(
     LitInput input = {albedo, toEye, tangentFrame[1], uv, shadow, terms, pointShadows, snowMask};
     float3 lit = litSurface(in, input, normal, frame, draw, pointLights, maps, trilinear);
     lit += reflectionLit ? 0.0 : reflected;
-    if (snowMask > 0.0) {
+    if (snowMask > 0.0 && frame.snowRim != 0) {
         float shine = snowRim(toEye, normalize(in.normal), normal.world);
         lit += shine * snowMask;
     }

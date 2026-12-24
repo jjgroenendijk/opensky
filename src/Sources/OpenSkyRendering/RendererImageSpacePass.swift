@@ -43,6 +43,7 @@ public final class ImageSpacePassResources {
     let depthOfField: QuarterBlurPass
     let screenBlur: QuarterBlurPass
     let localMap: LocalMapLookPass
+    let snowSubsurface: SnowSubsurfacePass
 
     static let uniformStride = (MemoryLayout<ImageSpaceUniforms>.size + 0xFF) & -0x100
     static let postUniformStride = (MemoryLayout<PostEffectUniforms>.size + 0xFF) & -0x100
@@ -73,6 +74,7 @@ public final class ImageSpacePassResources {
         bloom = try QuarterBlurPass(.bloom, library: library, compiler: compiler)
         depthOfField = try QuarterBlurPass(.depthOfField, library: library, compiler: compiler)
         screenBlur = try QuarterBlurPass(.screenBlur, library: library, compiler: compiler)
+        snowSubsurface = try SnowSubsurfacePass(library: library, compiler: compiler)
         localMap = try LocalMapLookPass(
             device: device, library: library, compiler: compiler, pixelFormat: pixelFormat
         )

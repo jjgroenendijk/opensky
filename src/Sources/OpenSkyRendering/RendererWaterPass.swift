@@ -23,6 +23,8 @@ public struct WaterDepthState {
     /// `bScreenSpaceReflectionEnabled`: the water reflects the scene drawn before it.
     public var screenSpaceReflections = false
     var colorCopy: any MTLTexture?
+    /// The scene colour after this frame's snow subsurface pass; nil when it did not run.
+    var snowColour: (any MTLTexture)?
     /// This frame's water reflects the colour copy.
     var reflects = false
     /// This frame copies the colour, for the refraction and the reflection.
@@ -52,6 +54,12 @@ extension Renderer {
             || perspective && (softEffectsInView() || projectedDecalsDraw)
         waterDepth.reflects = waterDepth.waterReads && waterDepth.screenSpaceReflections
         waterDepth.copiesColour = waterDepth.waterReads
+        planSnowSubsurface()
+    }
+
+    /// The scene pass splits after the opaque draw, for the depth copy or the snow.
+    var splitsAfterOpaque: Bool {
+        waterDepth.copies || imageSpacePass.snowSubsurface.runs
     }
 
     /// `FrameUniforms.sceneDepthUnproject`.
@@ -134,15 +142,15 @@ extension Renderer {
         return offset
     }
 
-    /// When this frame copies the scene depth, splits the pass so the water and the
+    /// Splits the pass so the snow subsurface pass can run, and so the water and the
     /// blended effects after it can read the depth drawn so far. False when the split
     /// cannot open its second encoder; the frame is then dropped.
-    func copySceneDepth(
+    func splitAfterOpaque(
         descriptor: MTL4RenderPassDescriptor,
         frameOffset: Int,
         state: inout ScenePassState
     ) -> Bool {
-        guard waterDepth.copies else { return true }
+        guard splitsAfterOpaque else { return true }
         guard
             let split = splitForSceneDepth(
                 descriptor: descriptor, state: state, frameOffset: frameOffset
@@ -252,20 +260,23 @@ extension Renderer {
             return nil
         }
         var copies = [ScenePassCopy(source: depth, target: \.waterDepth.copy, label: "Water")]
-        if waterDepth.copiesColour {
+        waterDepth.snowColour = nil
+        let snow = imageSpacePass.snowSubsurface.runs
+        if waterDepth.copiesColour || snow {
             copies.append(
                 ScenePassCopy(source: colour, target: \.waterDepth.colorCopy, label: "Water")
             )
         }
         let split = splitScenePass(
-            descriptor: descriptor, state: state, frameOffset: frameOffset, copies: copies
+            descriptor: descriptor, state: state, frameOffset: frameOffset,
+            split: ScenePassSplit(copies: copies, snowSubsurface: snow)
         )
         if let copy = waterDepth.copy {
             argumentTable.setTexture(copy.gpuResourceID, index: TextureIndex.sceneDepth.rawValue)
         }
-        if waterDepth.copiesColour, let colorCopy = waterDepth.colorCopy {
+        if waterDepth.copiesColour, let colour = waterDepth.snowColour ?? waterDepth.colorCopy {
             argumentTable.setTexture(
-                colorCopy.gpuResourceID, index: TextureIndex.sceneColor.rawValue
+                colour.gpuResourceID, index: TextureIndex.sceneColor.rawValue
             )
         }
         return split

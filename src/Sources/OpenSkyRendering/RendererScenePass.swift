@@ -58,8 +58,7 @@ extension Renderer {
             fogFarColor: light.fog.farColor,
             fogDistances: light.fog.distances,
             fogEnabled: light.fog.enabled,
-            timeOfDayHours: frameInput.timeOfDay,
-            animationTime: animationTime,
+            timeOfDayHours: frameInput.timeOfDay, animationTime: animationTime,
             shadowViewProjections: (
                 shadowCascadeMatrix(0), shadowCascadeMatrix(1), shadowCascadeMatrix(2)
             ),
@@ -95,7 +94,8 @@ extension Renderer {
             focusShadowBias: focusShadows.bias,
             screenSpaceReflections: waterDepth.reflects ? 1 : 0,
             characterLight: characterLightUniform,
-            grassLight: SIMD4(light.grassSunColor, grassOutputScale(fog: light.fog))
+            grassLight: SIMD4(light.grassSunColor, grassOutputScale(fog: light.fog)),
+            snowRim: compositeAddsSnow(fog: light.fog) ? 1 : 0
         )
         unsafe frameUniformBuffer.contents().advanced(by: offset)
             .copyMemory(from: &uniforms, byteCount: MemoryLayout<FrameUniforms>.size)
@@ -489,7 +489,7 @@ extension Renderer {
         guard
             let descriptor = scenePassDescriptor(
                 sceneTarget, grade: grade,
-                storesDepth: waterDepth.copies || refraction.splits || drawsLocalMapLook
+                storesDepth: splitsAfterOpaque || refraction.splits || drawsLocalMapLook
             ),
             let encoder = commandBuffer.makeRenderCommandEncoder(
                 descriptor: withSunProbe(descriptor, slot: slot)
@@ -557,12 +557,13 @@ extension Renderer {
         bindMembraneHoles()
         encodeSceneGeometry(state: &state)
         encodeSunProbe(state: &state)
+        encodeGrass(groups: scene.grass, state: &state)
+        // The split replaces the encoder, so later layers use `state.encoder`. It also runs the
+        // snow subsurface pass, so nothing that blends draws before it.
+        guard splitAfterOpaque(descriptor: descriptor, frameOffset: frameOffset, state: &state)
+        else { return false }
         encodeMembranes(state: &state)
         encodeDecals(state: &state)
-        encodeGrass(groups: scene.grass, state: &state)
-        // The depth split replaces the encoder, so later layers use `state.encoder`.
-        guard copySceneDepth(descriptor: descriptor, frameOffset: frameOffset, state: &state)
-        else { return false }
         encodeProjectedDecals(state: &state)
         encodeWater(items: drawnWater, state: &state)
         encodeBlendedGroups(state: &state)
