@@ -4,7 +4,7 @@
 import Foundation
 import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyRendering
+public import OpenSkyRendering
 public import OpenSkyWorldInterface
 import simd
 
@@ -63,6 +63,10 @@ extension EffectsCoordinator {
         if let key = flash.light {
             addFlashLight(FlashLight(light: key, position: position, duration: flash.duration))
         }
+    }
+
+    public func lightNodes(ofModel path: String) -> LightModelNodes? {
+        meshes?.extraData.lightNodes(forPath: path)
     }
 
     func ageFlashLights(_ seconds: Float) {

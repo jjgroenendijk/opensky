@@ -62,6 +62,8 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var detachAllCalls: [ReferenceKey] = []
     public var modelCentreCalls: [String] = []
     public var modelCentreResult: SIMD3<Float>?
+    public var lightNodesCalls: [String] = []
+    public var lightNodesResult: LightModelNodes?
     public var detonateAreaExplosionsCalls: [SpellHitEvent] = []
     public var handleSpellHitCalls: [(event: SpellHitEvent, imageSpace: ImageSpaceState)] = []
     public var showModelCalls: [ShowModelCall] = []
@@ -469,6 +471,11 @@ nonisolated extension FakeEffectsPort {
     public func modelCentre(of path: String) -> SIMD3<Float>? {
         modelCentreCalls.append(path)
         return modelCentreResult
+    }
+
+    public func lightNodes(ofModel path: String) -> LightModelNodes? {
+        lightNodesCalls.append(path)
+        return lightNodesResult
     }
 
     public func detonateAreaExplosions(of event: SpellHitEvent) {

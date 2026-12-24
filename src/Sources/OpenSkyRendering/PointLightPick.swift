@@ -45,6 +45,17 @@ nonisolated extension RenderScene {
     }
 }
 
+nonisolated extension [RenderPointLight] {
+    /// The first `limit` lights whose sphere reaches a draw's bound sphere (xyz centre, w
+    /// radius).
+    func reaching(_ sphere: SIMD4<Float>, limit: Int) -> [RenderPointLight] {
+        let center = SIMD3(sphere.x, sphere.y, sphere.z)
+        return Array(lazy.filter {
+            simd_distance($0.position, center) - Swift.max(sphere.w, 0) < $0.radius
+        }.prefix(Swift.max(limit, 0)))
+    }
+}
+
 nonisolated extension RenderScene {
     /// The lights whose sphere reaches a draw's bound sphere, as the game tests them
     /// (docs/skyrim/rendering/surface-shading.md#the-games-lit-surface). OpenSky's draws group

@@ -96,7 +96,7 @@ protocol SessionPortSet:
     CombatGearHost, CombatMotionHost, CombatOutcomesHost, MagicArchetypeEffectsHost,
     MagicSpellDeliveryHost, MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost,
     EffectsBodyImpulsesHost, EffectsDestructionHost, EffectsLocatorHost, EffectsTrapBlameHost,
-    EffectsTrapControlHost,
+    EffectsTrapControlHost, EffectsHeldLightsHost,
     EffectsBlastsHost,
     EffectsEffectPlacementHost,
     RagdollRecoveryHost, RagdollRemainsHost, RagdollPlayerFallHost, RagdollPoseReadsHost,

@@ -45,7 +45,7 @@ struct ActorConditionReads {
 
     /// The player's graph tracks its draw state; an NPC's follows its fight, through
     /// the combat loop. A shield comes out only with a drawn weapon, so a sheathed or
-    /// peaceful actor holds nothing out. OpenSky draws no torch.
+    /// peaceful actor holds nothing out.
     func actorConditionState(
         holder: ActorValueHolder,
         values: any ActorValueRuntimePort,

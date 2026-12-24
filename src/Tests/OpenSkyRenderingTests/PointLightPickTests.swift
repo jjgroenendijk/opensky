@@ -57,6 +57,15 @@ struct PointLightPickTests {
         #expect((0 ..< pick.count).map { Int(pick.indices[$0]) } == [2, 1])
     }
 
+    /// A moving light far away leaves the places of a draw to the lights that reach it.
+    @Test func onlyMovingLightsThatReachTheDrawTakeAPlace() {
+        let lights = Self.scene([SIMD3(250, 0, 0), SIMD3(120, 0, 0), SIMD3(60, 0, 0)]).pointLights
+        let sphere = SIMD4<Float>(0, 0, 0, 50)
+        #expect(lights.reaching(sphere, limit: 7).map(\.position.x) == [120, 60])
+        #expect(lights.reaching(sphere, limit: 1).map(\.position.x) == [120])
+        #expect(lights.reaching(sphere, limit: -1).isEmpty)
+    }
+
     @Test func theLightsThatCoverMostComeFirst() {
         let lights = [
             RenderPointLight(

@@ -3,6 +3,7 @@ public import OpenSkyGameData
 public import OpenSkyMagicInterface
 public import OpenSkyPhysics
 public import OpenSkyRenderCore
+public import OpenSkyRendering
 public import OpenSkyScriptingInterface
 public import simd
 
@@ -17,6 +18,8 @@ public protocol EffectsWorldPort: AnyObject, PapyrusEffectPresenting, PapyrusTra
     func knockDown(_ actor: ReferenceKey, from source: SIMD3<Float>, magnitude: Float) -> Bool
     func knockDownActor(_ actor: ReferenceKey, awayFrom source: ReferenceKey, magnitude: Float)
         -> Bool
+    /// The carried lights that actors hold out now, with their models.
+    func heldLights() -> [HeldLight]
     func nextHazardKey() -> ReferenceKey
     func placeAtMe(_ base: ReferenceKey, at anchor: ReferenceKey, count: Int) -> ReferenceKey?
     /// Places a spell's `HAZD` at a point with what its launch passes. False when none.

@@ -61,6 +61,7 @@ public final class FakeRendererPort: RendererPort {
     public var swfOpacity: Float = 1
     public var swfRuntime: SWFMovieRuntime?
     public var transientPointLights: [RenderPointLight] = []
+    public var actorCameraFadeOuts: [UInt32: Float] = [:]
     public var uiEnabled = true
     public var frameInput =
         RenderFrameInput(view: FreeFlyCamera(framing: FakeRendererPort.startCamera))

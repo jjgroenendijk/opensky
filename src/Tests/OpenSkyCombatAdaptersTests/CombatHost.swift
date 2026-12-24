@@ -17,7 +17,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     CombatSpellCastsHost, CombatWorldHost, EffectsBlastsHost, EffectsBodyImpulsesHost,
     EffectsDestructionHost,
     EffectsEffectPlacementHost, EffectsLocatorHost, EffectsTrapBlameHost,
-    EffectsTrapControlHost, EffectsWorldHost,
+    EffectsTrapControlHost, EffectsHeldLightsHost, EffectsWorldHost,
     RagdollDeathsHost, RagdollPlayerFallHost, RagdollPoseReadsHost, RagdollRecoveryHost,
     RagdollRemainsHost, RagdollWorldHost
 {

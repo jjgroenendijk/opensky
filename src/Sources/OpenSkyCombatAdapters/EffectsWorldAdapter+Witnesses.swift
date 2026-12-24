@@ -316,6 +316,11 @@ extension EffectsWorldAdapter {
 
     public func projectileAndFlashLights() -> [RenderPointLight] {
         blasts.projectileAndFlashLights() + frames.frameLooks.runeLights()
+            + heldLights().map(\.light)
+    }
+
+    public func heldLights() -> [HeldLight] {
+        EffectsHeldLightsAdapter(game: hosts, placement: effectPlacement).heldLights()
     }
 
     public func renderLight(

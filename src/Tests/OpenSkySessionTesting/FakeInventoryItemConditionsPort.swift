@@ -8,6 +8,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeInventoryItemConditionsPort: InventoryItemConditionsPort {
     public var conditionEquipmentCalls: [ReferenceKey] = []
     public var conditionEquipmentResult: ActorEquipmentFacts?
+    public var heldLightCalls: [ReferenceKey] = []
+    public var heldLightResult: FormID?
     public var conditionKeywordCountsCalls: [ReferenceKey] = []
     public var conditionKeywordCountsResult: [FormID: Int32]?
 
@@ -18,6 +20,11 @@ nonisolated extension FakeInventoryItemConditionsPort {
     public func conditionEquipment(of key: ReferenceKey) -> ActorEquipmentFacts? {
         conditionEquipmentCalls.append(key)
         return conditionEquipmentResult
+    }
+
+    public func heldLight(of key: ReferenceKey) -> FormID? {
+        heldLightCalls.append(key)
+        return heldLightResult
     }
 
     public func conditionKeywordCounts(of key: ReferenceKey) -> [FormID: Int32]? {
