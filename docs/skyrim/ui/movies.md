@@ -26,6 +26,15 @@ touches it. So a frame on screen has the colours of the decoded file.
 With `abLetterbox` true the movie fits the screen width and is centred from top to bottom. With
 it false the movie fits the screen height and is centred from side to side.
 
+### A late picture
+
+The movie loop asks the Bink library whether the next picture is due. When it is not, the loop waits
+1 ms and asks again. When it is, the loop decodes exactly one picture and draws it.
+
+The game never skips a picture, and it never pauses or moves the sound for one. A picture that
+decodes too late is still shown. The next ones follow at once, with no wait, until the pictures have
+caught up with the sound. The movie ends after its last picture, not at the end of its sound.
+
 ## Sound
 
 The movie's sound plays at the file's own level. No volume slider, category, or mute changes it,

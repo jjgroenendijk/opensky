@@ -89,17 +89,36 @@ the node so a local axis points at the camera. The mode names come from NifTools
 
 | Mode | nif.xml name | What turns |
 | --- | --- | --- |
-| 0 | `ALWAYS_FACE_CAMERA` | +Z against the view direction by the shortest turn |
+| 0 | `ALWAYS_FACE_CAMERA` | +Z against the view direction; keeps the authored roll |
 | 2 | `RIGID_FACE_CAMERA` | +Z against the view direction, +Y toward camera up |
-| 3 | `ALWAYS_FACE_CENTER` | +Z at the eye by the shortest turn |
+| 3 | `ALWAYS_FACE_CENTER` | +Z at the eye; keeps the authored roll |
 | 4 | `RIGID_FACE_CENTER` | +Z at the eye, +Y toward camera up |
 | 1, 9 | `ROTATE_ABOUT_UP`, `ROTATE_ABOUT_UP2` | about the node's own +Y; +Z toward the eye |
-| 5 | `BSROTATE_ABOUT_UP` | about the node's own +Z; -Y toward the eye |
+| 5 | `BSROTATE_ABOUT_UP` | about the world's +Z; the card's flat side toward the eye |
 
 nif.xml keeps the mode in the lowest 3 bits, so 9 turns like 1, and 8, 10, 11, and 12 like
 0, 2, 3, and 4.
 
 nif.xml calls modes 0 and 3 "minimized rotation" and modes 2 and 4 "non-minimized".
+
+Modes 0 and 3 start from the node's normal world rotation, its parents' times its own. F is the face
+direction: in mode 0 the opposite of the view direction, in mode 3 the unit vector from the node to
+the eye.
+
+- +Z goes to F.
+- +Y goes to the node's own world +Y from before the turn, projected on the plane square to F and
+  made unit length. +X = Y × Z. So the node's own +Y stays its up direction.
+- When that projection is at most 0.000001 long, +X is the opposite of camera right and +Y the
+  opposite of camera up. In mode 3 both first take the shortest turn from the opposite of the view
+  direction to F.
+- Mode 3 does not turn while the squared distance to the eye is below 0.001.
+
+Modes 2 and 4 ignore the authored roll. In mode 2, +X is camera right and +Y camera up. Mode 4 gives
+these two the shortest turn from the opposite of the view direction to F.
+
+Mode 5 drops the rotation of the node and of its parents. With (x, y) the flat unit vector to the
+eye, local +X goes to (−y, x), local +Y to (x, y), and +Z stays the world's +Z. This is a mirror
+image. A flat card in the XZ plane looks the same as with −Y to the eye.
 
 How the axes were confirmed:
 
@@ -110,8 +129,7 @@ How the axes were confirmed:
 - The window glow `effects\ambient\fxglowfillrndlitbrt.nif` uses mode 4. Its card lies
   flat in the node's XY plane, 2.2 units along +Z.
 - The torch flames of `clutter\common\torchsconce01.nif` use mode 5. Each card lies in
-  the node's XZ plane with its length along +Z, so the card turns about +Z. The glow
-  card's normals point along -Y, so -Y is the face that turns to the eye.
+  the node's XZ plane with its length along +Z, so the card turns about +Z.
 
 On the install, the glow, light, candle, torch, and flame meshes use modes 0 to 5. None
 of them uses 9.

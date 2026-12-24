@@ -47,8 +47,19 @@ The other two pages fade to `hide`. The open page stops at its `forceFade` label
 The movie asks for the state of six rows with `SetSaveDisabled`, at the first show and again when
 the game sends the message to refresh the buttons:
 
-- Quicksave and Save are disabled while the game cannot save, by the same test as the quicksave
-  key: saving is switched off, or the player is dying or dead.
+- Quicksave and Save are disabled together while the game cannot save. Any of these is enough:
+  - the save system is not ready, or saving is switched off;
+  - the player is dying or dead;
+  - `Game.SetInChargen` disabled saving;
+  - VATS is active;
+  - the player gets on or off a mount, or takes part in a paired animation such as a kill move;
+  - the camera is in the furniture state, also when that state waits below another one, in the
+    animated state, or changes between first and third person;
+  - a menu on the stack does not allow saving. Every open menu must allow it.
+- Load is disabled while the player is in a vehicle such as the opening cart, while an open menu
+  forbids loading, and when the list of saves is empty.
+- Installed Content, Settings, and Quit are never disabled at the first show. At a later refresh they
+  are disabled together while the save system still works on a save or a load.
 - Controls and Help are never disabled; the movie enables them.
 
 Menu events are Flash key down and key up events. `SystemPage.handleInput` goes back a page on

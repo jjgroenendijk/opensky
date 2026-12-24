@@ -108,6 +108,11 @@ Argonians in the game show scales, so a one-entry list swaps nothing, and the ga
 weight-slider flags; UESP: one unknown uint32), `0x06` uint8 detection sound value, `0x07`
 unused, `0x08` float32 weapon adjust.
 
+The weapon adjust feeds the behaviour graph variable `weapAdj`, which the game writes each time it
+builds the worn models: clamp(actor weight / 100 × 0.5 + the sum of the weapon adjust of the worn
+armour's `ARMA` records, 0, 1). The `ARMA` of the naked skin adds nothing. Example: weight 100 and a
+cuirass with 0.3 give 0.8.
+
 Priority is a draw order, not a rule to hide parts. The Creation Kit wiki says priority "is
 used to determine the order of the ArmorAddons. The base naked body (for all parts) is
 always 0." The install confirms it. `OrcishCuirassAA` covers slots `0x114` (body, forearms,

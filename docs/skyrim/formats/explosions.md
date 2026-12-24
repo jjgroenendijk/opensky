@@ -84,7 +84,9 @@ whole sphere. The spawn also takes a size factor: the reference's scale for a de
 or the actor's scale × the body part's debris scale.
 
 - With flag `0x01` a piece is physics debris. The direction sets only its heading and pitch. It
-  starts with no speed and no spin. Its collision layer and its motion are those of its NIF. A
+  starts with no speed and no spin. Its collision layer and its motion are those of its NIF. The
+  spawn adds no group that would make the pieces of one burst, or the broken object, ignore each
+  other. All copies start at the same point. A
   piece whose body can move falls under physics and tumbles when it lands. A piece with a fixed
   body, such as `IceChunk01.nif` with a mass of 0, is not moved, and neither is a piece without a
   rigid body: it shows and has no speed. Its size is the factor. It lives 90 s and fades out over

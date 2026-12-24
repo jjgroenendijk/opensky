@@ -57,12 +57,24 @@ Example: minimum 2, maximum 4, and pauses of 1 to 3 s give 2 or 3 swings, then a
 | Do No Damage? | Melee: a hit with 0 damage and 0 stagger. Projectile: the hit is left out completely |
 | Hold when Blocked? | No attack while another living actor is nearer than the target and within 10 degrees of the aim, or within 250 units and 90 degrees. There is no time-out |
 | Aim Only, Don't Fire? | A bow stays drawn and never fires. A melee attacker never swings |
-| Always Power Attack? | Only power attacks; when none fits, the generic power attack |
+| Always Power Attack? | Only power attacks ([below](#only-power-attacks)) |
 | Headtrack Target? | The head follows the target in look slot 5; the slot ends with a hold of 5 s |
 | Crouch to Reload? | Never read |
 
 Always Hit and Do No Damage work only outside combat. One more input after these is a percent chance
 to block when the target actor swings. No vanilla package fills it.
+
+### Only power attacks
+
+The list holds the race's power attacks that are no bash and no left-hand attack, have a chance above
+0, and can be paid: stamina above 0, or no stamina cost.
+
+- **An empty list:** the actor performs the action `ActionRightPowerAttack` without an attack record.
+  The idle tree then picks the animation. The angle of the strike is not tested. An actor with 0
+  stamina gets here too, when each of its power attacks costs stamina.
+- **A list in which no attack passes its angle test:** nothing starts, and the actor asks again on
+  the next update.
+- **A refused action:** the actor also asks again on the next update.
 
 ## The target
 

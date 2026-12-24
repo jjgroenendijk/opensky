@@ -157,7 +157,11 @@ actor's scale does not change the length:
 - The object takes the full damage of the swing as destruction damage, with the attack's damage
   multiplier, the attacker's perks, and a critical hit. A sneak attack, armour, and a block add
   nothing, because there is no actor to test. A bash uses the bash damage.
-- A loose object gets one push at the contact point, along the path of the weapon in the animation.
+- A loose object gets one push at the contact point. Its direction runs from the origin of the
+  weapon's attach node at the event `preHitFrame` to that origin at `HitFrame`. The node is `WEAPON`
+  for the right hand; the left hand has its own. So the path is that of the grip, not of the blade.
+  When the two places are at most 0.000001 units apart, there is no push. Only `preHitFrame` stores
+  the first place, so a clip without that event uses the place that an earlier swing left.
   Its strength is 750 x min(weapon weight + 3, 5). Below a mass of 15 it is multiplied by mass / 15,
   and for a body part by 5. The factor to physics units is 0.0142875.
 - The order is push, `OnHit`, decal, particle, sound, damage. Just before the damage, a movable

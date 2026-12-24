@@ -323,6 +323,30 @@ weapon shots and spells check the flag. More rules of the aim point:
   1) of the variance times the gap between the two points. This step is left out for a large blast,
   and when the last check of the target had no clear line.
 
+### The line of fire
+
+The line is tested each time the shot asks whether it may fire, so also while it is held, and only
+after the angle test passed. The path runs from the start point of the shot to the aim point:
+
+- With gravity it is the arc, cut into 4 straight pieces of equal horizontal length. The drop is 0.5
+  × gravity × (horizontal distance / (speed × cos pitch))². Without gravity it is one straight line.
+- A ball with the projectile's collision radius moves along it. Below a radius of 5 a thin ray is
+  tested too. The projectile's own collision layers count, without triggers, traps, zones, and wards.
+
+The first hit decides:
+
+| First hit | Line |
+| --- | --- |
+| Nothing, or the target | Clear |
+| Another actor that is also a target of the shooter's combat group | Clear |
+| Any other actor | Blocked |
+| The world or an object, no blast | Blocked |
+| The world or an object, with a blast | Clear when the hit point is nearer to the aim point than the blast radius, and a ray from just before it to the target's middle is free |
+
+The blast radius is the explosion radius for the aim, above. A line that is blocked for more than
+1.5 s without a break sets the blocked state, and one clear test ends it. The state belongs to one
+shot, and each new shot starts without it. A change of target does not reset it.
+
 ### Body points
 
 The upper, middle, and lower points, and which one an NPC aims at, are on [body

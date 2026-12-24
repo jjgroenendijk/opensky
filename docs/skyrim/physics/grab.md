@@ -26,8 +26,11 @@ nothing. Then:
 - Its root body's physics mass must be 100 or less. The game also has a running limit of 50, but
   no rule was found that reads it.
 - A living actor can be grabbed only when the "grab the living" control option is on, which it
-  is not by default, or through the grab-actor or telekinesis effects. Otherwise the actor must
-  be dead or dying.
+  is not by default, or through the grab-actor effect. Otherwise the actor must be dead or dying.
+- Telekinesis holds no actor, living or dead. Its target needs a body on the clutter or weapon layer
+  that is not fixed or keyframed, and its base must not be a container.
+- The hand holds an actor by the body that was hit, the grab-actor effect by the body of one named
+  skeleton node. The grab itself never makes a living actor limp.
 - A non-actor body that is keyframed or fixed is let go at once.
 
 The grab most likely reaches as far as the crosshair activation pick.
@@ -75,10 +78,15 @@ stateDiagram-v2
     Empty --> Holding: Activate held 0.2 s on a grabbable object
     Holding --> Empty: Activate pressed and released again
     Holding --> Empty: target point more than 96 from the held point
-    Holding --> Empty: more than 10 away, and the heaviest touching body is over 4 × the object's mass
+    Holding --> Empty: more than 10 away, and the heaviest touching body is over 4 × the held body's mass
     Holding --> Empty: object, its 3D, or its physics world gone
     Holding --> Empty: player state reset, such as a load
 ```
+
+The held body is the one on the spring, not the whole object or ragdoll. A body touches when the held
+body has a contact with it. A fixed body counts with mass 0, so it never causes a let-go. The limit
+of 96 is for the hand only, not for the magic effects. The hold also ends when the held body is the
+one that carries the player.
 
 Releasing the Activate key that started the grab keeps the object held. On letting go, the spring
 is removed and the object keeps its speed. Grab has no throw. It was not found whether opening a
