@@ -217,11 +217,11 @@ space and multiplies the gamma albedo by the sum.
 ## Output clamp
 
 After fog, the game's lighting shader multiplies the colour by a fixed scene scale of 1/1.2 and
-clamps each channel to at most 1. The scale does
-not depend on the hour, the weather, or the image space. The sky takes the same scale with its
-sky scale ([light scales](image-space.md#bloom-and-light-scales)). The clamp comes
-before any frame-wide step, so a surface brighter than 1 after lighting cannot get brighter on
-screen.
+clamps each channel to at most 1. The scale is 1 while the game draws its menus, so an item in a
+menu does not take it. It does not depend on the hour, the weather, or the image space. The sky
+takes the same scale with its sky scale ([light scales](image-space.md#bloom-and-light-scales)).
+The clamp comes before any frame-wide step, so a surface brighter than 1 after lighting cannot get
+brighter on screen.
 
 ## Grass
 
