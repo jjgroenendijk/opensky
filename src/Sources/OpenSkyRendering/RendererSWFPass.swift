@@ -115,15 +115,22 @@ extension Renderer {
     }
 
     /// Draws the layers over the finished picture, at the frame size, also when the scene
-    /// was upscaled. The interface scene's model stands on the menu movie and under the
-    /// overlay movie. The dev UI comes last, so its readouts stay on top.
+    /// was upscaled. The interface scene's model stands on the menu movie, or under it in the
+    /// magic menu, and always under the overlay movie. The dev UI comes last, so its
+    /// readouts stay on top.
     func encodeScreenLayers(descriptor: MTL4RenderPassDescriptor, state: inout ScenePassState) {
         encodeScreenBlood(descriptor: descriptor, state: &state)
         var stats = swf.preparedStats
-        for frame in swf.preparedFrames {
+        let coveringMenu = effects.bookModel.isUnderMenu ? swf.preparedMenuIndex : nil
+        for (index, frame) in swf.preparedFrames.enumerated() {
+            if index == coveringMenu {
+                encodeBookModel(descriptor: descriptor, state: &state)
+            }
             encodeSWFFrame(frame, subframe: 0, state: &state, stats: &stats)
         }
-        encodeBookModel(descriptor: descriptor, state: &state)
+        if coveringMenu == nil {
+            encodeBookModel(descriptor: descriptor, state: &state)
+        }
         if let overlay = swf.preparedOverlay {
             encodeSWFFrame(overlay, subframe: 0, state: &state, stats: &stats)
         }
@@ -137,6 +144,7 @@ extension Renderer {
     func prepareSWFFrames(target: MTL4RenderPassDescriptor, slot: Int) {
         swf.preparedFrames = []
         swf.preparedOverlay = nil
+        swf.preparedMenuIndex = nil
         swf.preparedStats = SWFDrawStats()
         let texture = target.colorAttachments[0].texture
         let viewport = SIMD2<Float>(Float(texture?.width ?? 0), Float(texture?.height ?? 0))
@@ -146,6 +154,7 @@ extension Renderer {
             movies.append((hud, swf.opacity))
         }
         if !drawsMenuMovieToBookPages, let menu = swf.movie {
+            swf.preparedMenuIndex = movies.count
             movies.append((menu, 1))
         }
         if let overlay = swf.overlay?.movie {

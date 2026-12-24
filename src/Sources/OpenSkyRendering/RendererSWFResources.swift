@@ -47,6 +47,8 @@ nonisolated public final class SWFPassResources {
     var layerTextures: SWFLayerTextures?
     /// The frames built for this picture, in drawing order.
     var preparedFrames: [SWFFrameBuilder] = []
+    /// The menu movie's place in `preparedFrames`; nil while none draws.
+    var preparedMenuIndex: Int?
     /// The overlay movie's frame, drawn after the interface scene's model.
     var preparedOverlay: SWFFrameBuilder?
     var preparedStats = SWFDrawStats()
@@ -210,7 +212,7 @@ extension Renderer {
         stencil.stencilFailureOperation = .keep
         stencil.depthFailureOperation = .keep
         stencil.depthStencilPassOperation = .keep
-        stencil.readMask = 0x7F
+        stencil.readMask = 0x3F
         stencil.writeMask = 0x00
         descriptor.frontFaceStencil = stencil
         descriptor.backFaceStencil = stencil
@@ -235,8 +237,8 @@ extension Renderer {
         stencil.stencilFailureOperation = .keep
         stencil.depthFailureOperation = .keep
         stencil.depthStencilPassOperation = increment ? .incrementClamp : .decrementClamp
-        stencil.readMask = 0x7F
-        stencil.writeMask = 0x7F
+        stencil.readMask = 0x3F
+        stencil.writeMask = 0x3F
         descriptor.frontFaceStencil = stencil
         descriptor.backFaceStencil = stencil
         guard let state = device.makeDepthStencilState(descriptor: descriptor) else {

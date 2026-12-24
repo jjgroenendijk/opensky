@@ -175,6 +175,7 @@ public final class FakeRendererPort: RendererPort {
     }
 
     public var isBookModelShown = false
+    public var isBookModelUnderMenu = false
     public var bookModelLights: [RenderPointLight] = []
     public var bookModelCamera: BookModelCamera?
     public private(set) var bookPagesAsked: [Int] = []
@@ -200,6 +201,7 @@ public final class FakeRendererPort: RendererPort {
 
     public func setBookModel(_ rig: (any RenderRig)?, pages _: BookPageTargets?) throws {
         isBookModelShown = rig != nil
+        isBookModelUnderMenu = isBookModelUnderMenu && isBookModelShown
     }
 
     public func drawBookPage(_ index: Int) {
