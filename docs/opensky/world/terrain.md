@@ -58,11 +58,17 @@ Ray-traced shadows still test the vertex normal.
 
 ## Snow ground
 
-OpenSky runs the pass in the screen composite, with the sunlight colour of mode 2. It keeps the
+OpenSky runs the pass as a compute step right after the opaque draw and the grass, with the
+sunlight colour of mode 2. The scene pass splits there: it copies the colour and the depth, the
+step changes the snow, and a second encoder draws the decals, the water, and the blended shapes
+over the result. A scene with no snow land and no snow material skips the step. OpenSky keeps the
 mask in the scene colour's alpha: an opaque pixel with snow stores minus its mask, and any
-alpha below 0.5 means snow. OpenSky fogs each surface in its own shader, so the pass first takes
-the pixel's fog out, then puts it back. The launcher's "Snow subsurface" switch
-turns it off, and `state frame` reports it under `postEffects` as `snowSubsurface`.
+alpha below 0.5 means snow. OpenSky fogs and scales each surface in its own shader, so the pass
+first takes the pixel's fog and scale out, then puts them back. The launcher's "Snow subsurface"
+switch turns it off, and `state frame` reports it under `postEffects` as `snowSubsurface`.
+
+Each surface shader adds the rim itself, and the screen composite adds the sparkles. A frame with
+neither fog nor ambient occlusion gets neither of them.
 
 OpenSky uses the same webgl-noise function, so the sparkles fall in the same places
 as the game's, at the same density. OpenSky adds them in the screen composite too, after the

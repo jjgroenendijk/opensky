@@ -113,7 +113,8 @@ frame schedule times every step by its phase name.
 
 The GPU stages hang under one `gpu` root, one per `GPUPass`. The pass timer reads a frame's pass
 times a few frames after it ran, so a GPU stage belongs to a frame a few frames back. The same holds
-for the frame's GPU time. The image-space pass splits into `postCopy`, `volumetricLight`,
+for the frame's GPU time. The main pass splits into `opaque`,
+`snowSubsurface`, and `world`. The image-space pass splits into `postCopy`, `volumetricLight`,
 `postSurface`, `ambientOcclusion`, `ambientOcclusionBlur`, `indirectLight`, `indirectLightBlur`,
 `reflection`, `volumetricLightApply`, `volumetricLightBlur`, `imageFlare`, `depthOfField`, `bloom`,
 `screenBlur`, and the composite, `imageSpace`; a step that is off does not appear. A benchmark tour
