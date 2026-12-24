@@ -74,6 +74,6 @@ nonisolated extension LocomotionBridge {
         guard SwimRule.canJumpOut(submersion: submersion) else {
             return nil
         }
-        return configuration.jumpTakeoffSpeed.value * SwimRule.surfaceJumpHeightScale.squareRoot()
+        return takeoffSpeed * SwimRule.surfaceJumpHeightScale.squareRoot()
     }
 }

@@ -40,6 +40,10 @@ public final class SessionMotion {
     public var actorWater: [ReferenceKey: ActorWaterBreath] = [:]
     /// The player's speed adjustments this frame; nil moves at full speed.
     public var playerMovement: (@MainActor () -> ActorMovementSpeeds)?
+    /// Which parts of the player's shape grow with its scale; nil counts as a person.
+    public var playerBodySizing: (@MainActor () -> ActorBodySizing)?
+    /// The shape the walk controller has now; nil until the player's body has loaded.
+    var playerShape: ActorBodyShape?
     /// The vehicle pose the player rides at, where the body's root goes; nil on foot.
     public var playerSeat: float4x4? {
         didSet {

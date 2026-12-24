@@ -45,7 +45,8 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
     public static let gameStepHeight: Float = 31
 
     /// Nil for an upright body, and for a long one thick enough for one capsule.
-    public init?(halfExtents: SIMD3<Float>, scale: Float = 1) {
+    /// `stepScale` scales the step height alone; nil uses `scale`.
+    public init?(halfExtents: SIMD3<Float>, scale: Float = 1, stepScale: Float? = nil) {
         let factor: Float = scale > 0 && scale.isFinite ? scale : 1
         let size = halfExtents * factor
         let long = max(size.x, size.y)
@@ -60,7 +61,7 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
         bodyRadius = radius
         bodyHeight = thickest - radius + thickest
         bodyHalfLength = max(long - radius, 0)
-        stepLift = radius + Self.gameStepHeight * factor
+        stepLift = radius + Self.gameStepHeight * (stepScale ?? factor)
     }
 
     /// The thin capsule under the centre that walks the ground for a long body: as tall

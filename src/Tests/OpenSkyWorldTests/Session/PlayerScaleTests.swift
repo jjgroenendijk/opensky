@@ -6,6 +6,7 @@ import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
@@ -20,7 +21,7 @@ import Testing
 struct PlayerScaleTests {
     /// A session in `mode` whose player has `scale`; nil leaves it without a body.
     private static func session(
-        scale: Float?, mode: CameraMovementMode = .walk
+        scale: Float?, bodySize: SIMD3<Float>? = nil, mode: CameraMovementMode = .walk
     ) throws -> GameSession {
         let canvas = OffscreenCanvas(width: 64, height: 48, shaders: .packageFixture)
         let (device, library) = try canvas.resources()
@@ -30,11 +31,11 @@ struct PlayerScaleTests {
             shaderLibrary: library
         )
         session.movementSteps.setMovementMode(mode)
-        try session.rigSteps.setPlayerBody(scale.map(body))
+        try session.rigSteps.setPlayerBody(scale.map { body(scale: $0, size: bodySize) })
         return session
     }
 
-    private static func body(scale: Float) -> PlayerBody {
+    fileprivate static func body(scale: Float, size: SIMD3<Float>? = nil) -> PlayerBody {
         let base = FormID(0x7)
         var visual = ResolvedActorVisual(
             appearance: ResolvedActorAppearanceFixture.bare(base: base),
@@ -50,11 +51,13 @@ struct PlayerScaleTests {
                 translation: .zero, rotation: simd_quatf(ix: 0, iy: 0, iz: 0, r: 1), scale: .one
             )]
         )
+        var assembly = ActorAssembly<ActorRenderAsset>(
+            actor: base, visual: visual, transform: matrix_identity_float4x4,
+            models: [], skips: []
+        )
+        assembly.bodySize = size
         return PlayerBody(
-            assembly: ActorAssembly(
-                actor: base, visual: visual, transform: matrix_identity_float4x4,
-                models: [], skips: []
-            ),
+            assembly: assembly,
             animation: SkinnedPosePlayback(skeleton: skeleton, models: [])
         )
     }
@@ -81,6 +84,27 @@ struct PlayerScaleTests {
         #expect(abs(session.freeFlyCamera.position.z - feet.z - height) < 0.01)
     }
 
+    /// A male Vampire Lord's bound of (44, 28, 145) at 1.08 grows, and a race change back
+    /// brings the human capsule again.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theCapsuleFollowsTheBodyAndTheRace() throws {
+        let session = try Self.session(scale: 1.08, bodySize: SIMD3(44, 28, 145))
+        session.motion.playerBodySizing = { .creature }
+        session.movementSteps.advanceCamera()
+        #expect(abs(session.walkController.capsule.radius - 19.44) < 0.001)
+        #expect(abs(session.walkController.capsule.height - 156.6) < 0.001)
+        #expect(abs(session.walkController.configuration.stepHeight.value - 33.48) < 0.001)
+        #expect(session.locomotion.jumpScale == 1.08)
+
+        session.motion.playerBodySizing = { .person }
+        try session.rigSteps.setPlayerBody(Self.body(scale: 1.03, size: SIMD3(44, 28, 128)))
+        session.movementSteps.advanceCamera()
+        #expect(session.walkController.capsule.radius == 18)
+        #expect(session.walkController.capsule.height == 128)
+        #expect(session.walkController.configuration.stepHeight.value == 31)
+        #expect(session.locomotion.jumpScale == 1.03)
+    }
+
     /// The seat idle's `head` bone is in the unscaled root's space.
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
     func aSeatedHeadTakesTheFirstPersonScale() throws {
@@ -96,5 +120,23 @@ struct PlayerScaleTests {
     func theThirdPersonPivotIgnoresTheScale() throws {
         let session = try Self.session(scale: 0.95, mode: .thirdPerson)
         #expect(session.rigs.thirdPersonPivot(feet: .zero).z == ThirdPersonCamera.humanPivotHeight)
+    }
+}
+
+@Suite(.tags(.gpu), .unlessPlanSkips(.gpu))
+@MainActor
+struct SessionRigsScaleTests {
+    /// The body has the full scale, the first-person view at most 1, and the camera's node
+    /// is not scaled.
+    @Test func theRigsReadTheScaleFromTheBody() {
+        let rigs = SessionRigs()
+        #expect(rigs.playerScale == 1)
+        #expect(rigs.firstPersonScale == 1)
+        rigs.playerBody = PlayerScaleTests.body(scale: 1.08)
+        #expect(rigs.playerScale == 1.08)
+        #expect(rigs.firstPersonScale == 1)
+        rigs.playerBody = PlayerScaleTests.body(scale: 0.95)
+        #expect(rigs.firstPersonScale == 0.95)
+        #expect(rigs.thirdPersonPivot(feet: SIMD3(1, 2, 3)) == SIMD3(1, 2, 124))
     }
 }

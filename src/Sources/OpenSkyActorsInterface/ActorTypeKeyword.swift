@@ -4,4 +4,6 @@
 nonisolated public enum ActorTypeKeyword {
     public static let dragon = "ActorTypeDragon"
     public static let horse = "ActorTypeHorse"
+    /// A person, not a creature.
+    public static let npc = "ActorTypeNPC"
 }

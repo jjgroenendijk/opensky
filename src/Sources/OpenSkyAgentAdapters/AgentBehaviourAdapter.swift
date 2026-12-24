@@ -280,8 +280,14 @@ struct AgentPackageReadout {
             * (game.streamer.npcHeightScale?(key) ?? 1)
         let factor = scale * (movement?.multiplier ?? 1)
         let bounds = game.streamer.npcBodyHalfExtents?(key)
-        let capsule = bounds.flatMap { PlayerCapsule.upright(halfExtents: $0, scale: scale) }
-        let long = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: scale) }
+        let shape = bounds.map {
+            ActorBodyShape(
+                halfExtents: $0,
+                sizing: game.streamer.actors.npcBodySizing?(key) ?? .creature, scale: scale
+            )
+        }
+        let long = shape?.longBody
+        let capsule = long == nil ? shape?.capsule : nil
         return [
             "type": name.map(AgentJSON.string) ?? .null,
             "walk": speeds.map { .init($0.forwardWalk * factor) } ?? .null,

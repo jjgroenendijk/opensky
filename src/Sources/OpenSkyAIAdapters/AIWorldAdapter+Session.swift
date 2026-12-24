@@ -87,6 +87,8 @@ extension AIWorldAdapter {
             gameSession?.walkController.takeCharacterPush(velocity)
         }
         AINPCMovementSteps(hosts: game).register(on: streamer.actors)
+        let sizing = AINPCMovementSteps.bodySizing(hosts: game)
+        gameSession.motion.playerBodySizing = { sizing(.player) }
         gameSession.motion.playerFurniture = furnitureWorlds
         frames.registerAIPackages(stage: stage)
         frames.registerAIPerception(stage: stage)

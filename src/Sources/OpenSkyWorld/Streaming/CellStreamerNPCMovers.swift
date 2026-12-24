@@ -145,23 +145,14 @@ extension CellNPCMovers {
         let bounds = streamer.npcMovementState.bodyHalfExtents?(actor)
         let height = streamer.npcMovementState.heightScale?(actor) ?? 1
         let size = scale * height
-        let longBody = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: size) }
-        let capsule = longBody?.pivotCapsule
-            ?? bounds.flatMap { .upright(halfExtents: $0, scale: size) } ?? .standard
-        let configuration = streamer.actors.npcMovementConfiguration.stepping(
-            longBody.map {
-                MovementSetting(value: $0.stepLift, source: "long body step probe height")
-            } ?? MovementSetting(
-                value: PlayerMovementConfiguration.uprightStepHeight(
-                    scale: size, radius: capsule.radius
-                ),
-                source: "the game's upright step height"
-            ),
-            scale: size
+        let shape = ActorBodyShape(
+            halfExtents: bounds,
+            sizing: streamer.npcMovementState.bodySizing?(actor) ?? .creature, scale: size
         )
         return MoverBody(
-            capsule: capsule, configuration: configuration,
-            longBody: longBody, heightScale: height,
+            capsule: shape.capsule,
+            configuration: shape.configuration(from: streamer.actors.npcMovementConfiguration),
+            longBody: shape.longBody, heightScale: height,
             halfSize: bounds.map { SIMD2($0.x, $0.y) * size },
             boxHeight: bounds.map { 2 * $0.z * size } ?? 128
         )

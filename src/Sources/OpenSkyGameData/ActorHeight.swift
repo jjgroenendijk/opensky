@@ -1,6 +1,6 @@
 // An actor's height: its own `NPC_` `NAM6` share times its race's height for its sex
-// (`RACE` `DATA`). It scales the drawn model, the walk speeds, and the collision shape.
-// See docs/skyrim/actors/actor-resolution.md#height.
+// (`RACE` `DATA`). It scales the drawn model, the walk speeds, and the jump, and the collision
+// shape of some actors. See docs/skyrim/actors/actor-resolution.md#height.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

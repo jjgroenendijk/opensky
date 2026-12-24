@@ -30,6 +30,7 @@ struct AINPCMovementStepsTests {
         var npcMovementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)?
         var npcBodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)?
         var npcHeightScale: ((ReferenceKey) -> Float)?
+        var npcBodySizing: ((ReferenceKey) -> ActorBodySizing)?
         var npcIsImmobile: ((ReferenceKey) -> Bool)?
         var npcNeverOpensDoors: ((ReferenceKey) -> Bool)?
         var npcAvoidsRoads: ((ReferenceKey) -> Bool)?
@@ -157,6 +158,28 @@ struct AINPCMovementStepsTests {
             accelerationTime: 1, decelerationTime: 2, angularAccelerationTime: 4
         ))
         #expect(speeds.brakingRamp?.decelerationTime == 0.4)
+    }
+
+    /// The keyword `ActorTypeNPC` marks a person; without it every size grows.
+    @Test func theKeywordPicksHowABodyGrows() throws {
+        #expect(hooks.npcBodySizing?(Self.actor) == .creature, "an actor that is not loaded")
+        host.fakeActorWorld.actorValueHolderResult = ActorValueHolder(
+            key: Self.actor, subject: .actor(base: FormID(0x20)), cell: nil
+        )
+        #expect(hooks.npcBodySizing?(Self.actor) == .creature)
+        host.fakeMagicWorld.actorHasKeywordResult = true
+        #expect(hooks.npcBodySizing?(Self.actor) == .person)
+        #expect(host.fakeMagicWorld.actorHasKeywordCalls.last?.editorID == "ActorTypeNPC")
+        var data = Data(count: 0x20)
+        data.appendUInt32(0x0000_0004)
+        data.append(Data(count: 128 - data.count))
+        host.fakeEffectsWorld.raceResult = try Race(
+            record: ESMFixture.parseRecord(ESMFixture.record(
+                "RACE", formID: 0x13746, data: ESMFixture.field("DATA", data)
+            )),
+            localized: false
+        )
+        #expect(hooks.npcBodySizing?(Self.actor) == .child)
     }
 
     @Test func everyMovementHookIsHung() {
