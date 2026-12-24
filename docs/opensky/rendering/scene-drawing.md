@@ -21,6 +21,25 @@ or shown, so a lower alpha would turn a lit pixel pure white, and alpha 0 would 
 Vanilla meshes need this: the ground skirt of `MountainCliffSlope.nif` has vertex alpha from 0 to
 0.5 and no `NiAlphaProperty`, because the game fades it into the terrain.
 
+## Solid surfaces
+
+An Apple GPU can skip the shading of a pixel that a nearer surface covers. It cannot do this for a
+pipeline whose fragment function may drop a pixel (`discard_fragment`), because the surface behind
+might still show. The lit-mesh shader drops pixels for screen-door fades, membrane holes, fire
+refraction, and overlay materials, so it has three opaque pipelines. The renderer picks one for each
+draw from the draw's uniforms:
+
+| Pipeline | Used for |
+| --- | --- |
+| Opaque | Groups that may drop a pixel, and groups with an instance that fades or is cut |
+| Solid | Everything else |
+| Plain | Solid static meshes with only a normal map and specular light; the other terms are left out when the shader compiles, so it is smaller |
+
+The GPU culling kernel steps the fades of large groups itself. The CPU does not read them back. It
+follows the slowest fade an instance of the group can still have, and uses the solid pipeline once
+that fade is over. A material that gets a new term in the shader needs that term in
+`ShadingTermSetPlain`, or its draws use the solid pipeline.
+
 ## Blended shapes
 
 A shape whose `NiAlphaProperty` blends and does not alpha-test draws in its own pass,

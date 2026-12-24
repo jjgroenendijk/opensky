@@ -86,6 +86,9 @@ public final class GPUCullScene {
     let fadeStates: any MTLBuffer
     /// The reference fade the next `encode` writes into each view's parameters.
     var fade = CullFade(distances: .off, viewer: .zero, seconds: 0, cameraFactor: 1)
+    /// Per group, whether its instances can still be fading.
+    private(set) var fadeBounds: [GroupFadeBound]
+    private let fadeShapes: [(category: ReferenceFadeCategory, radius: Float)]
     let instanceCount: Int
     let groups: [GPUCullGroup]
     /// The GPU group of each `scene.opaque` group, nil for a CPU group.
@@ -108,6 +111,8 @@ public final class GPUCullScene {
         guard !builder.instances.isEmpty else { return nil }
         instanceCount = builder.instances.count
         groups = builder.groups
+        fadeShapes = builder.fadeShapes
+        fadeBounds = Array(repeating: GroupFadeBound(), count: builder.groups.count)
         argumentTemplate = builder.arguments
         countedGroups = Array(
             repeating: Array(repeating: [], count: Self.viewCount), count: framesInFlight
@@ -221,6 +226,7 @@ public final class GPUCullScene {
     ) -> Bool {
         let (frustums, roomVisibility) = views
         guard let encoder = commandBuffer.makeComputeCommandEncoder() else { return false }
+        advanceFadeBounds()
         countedGroups[slot] = Array(repeating: [], count: Self.viewCount)
         encoder.label = "GPU Culling"
         encoder.setComputePipelineState(resources.pipeline)
@@ -267,6 +273,16 @@ public final class GPUCullScene {
         )
         encoder.endEncoding()
         return true
+    }
+
+    /// Beside the kernel's own step, with the same seconds.
+    private func advanceFadeBounds() {
+        for (index, group) in groups.enumerated() {
+            let instances = group.firstInstance ..< group.firstInstance + group.instanceCount
+            fadeBounds[index].advance(fade, bounds: group.bounds) {
+                fadeShapes[instances]
+            }
+        }
     }
 
     /// Zeroes the slot's counter and writes the bitset; returns the words the kernel reads.
@@ -327,6 +343,7 @@ private struct GPUCullSceneBuilder {
     var instances: [CullInstance] = []
     var groups: [GPUCullGroup] = []
     var arguments: [MTLDrawIndexedPrimitivesIndirectArguments] = []
+    var fadeShapes: [(category: ReferenceFadeCategory, radius: Float)] = []
 
     /// Adds the group and returns its GPU index, or nil when it stays on the CPU.
     mutating func add(_ group: DrawGroup) -> Int? {
@@ -353,6 +370,10 @@ private struct GPUCullSceneBuilder {
             } else {
                 bounds = nil
             }
+            fadeShapes.append((
+                instance.fadeCategory,
+                instance.bounds.map { simd_length($0.max - $0.min) * 0.5 } ?? 0
+            ))
             instances.append(Self.cullInstance(instance, group: index, outputBase: first))
         }
         groups.append(GPUCullGroup(

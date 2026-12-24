@@ -38,6 +38,7 @@ nonisolated public struct RenderPipelines: Sendable {
     public let skinnedAlphaTest: any MTLRenderPipelineState
     public let morphedSkinnedOpaque: any MTLRenderPipelineState
     public let morphedSkinnedAlphaTest: any MTLRenderPipelineState
+    public let solid: SolidPipelines
     public let grass: any MTLRenderPipelineState
     public let terrain: any MTLRenderPipelineState
     public let water: any MTLRenderPipelineState
@@ -293,6 +294,7 @@ extension Renderer {
             morphedSkinnedAlphaTest: makeVariant(
                 alphaTest: true, skinned: true, morphed: true
             ),
+            solid: SolidPipelines(library: library, compiler: compiler, view: view),
             grass: makeGrassPipeline(library: library, compiler: compiler, view: view),
             terrain: makeTerrainPipeline(library: library, compiler: compiler, view: view),
             water: makeWaterPipeline(library: library, compiler: compiler, view: view),

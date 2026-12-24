@@ -364,7 +364,7 @@ extension Renderer {
         switch visibility {
         case .skipped:
             return nil
-        case let .drawn(visible):
+        case let .drawn(visible, _):
             return visible
         case .cpu:
             let run = writeVisibleShadowInstances(of: group, in: context, state: &state)

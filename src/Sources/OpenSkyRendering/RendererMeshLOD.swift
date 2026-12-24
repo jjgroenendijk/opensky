@@ -41,6 +41,8 @@ extension Renderer {
                 )
             )
             levels[fade.drawnLevel].append(transform)
+            state.drawsWhole = state.drawsWhole && fade.fading == nil
+                && SolidSurfaceRule.allows(transform)
             if let change = fade.fading {
                 var copy = transform
                 copy.grassParameters.w = max(copy.grassParameters.w, change.dissolve)

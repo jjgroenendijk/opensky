@@ -35,6 +35,8 @@ extension Renderer {
         var weaponBloodAlpha: Float?
         /// The material textures the argument table holds during one run of group draws.
         var boundTextures = BoundTextures()
+        /// No instance of the group that draws now is fading or cut by a membrane.
+        var drawsWhole = false
     }
 
     /// Writes this frame's uniforms into its 256-byte-aligned slot and
@@ -112,7 +114,7 @@ extension Renderer {
         group: DrawGroup,
         pointLightCount: Int,
         alphaScale: Float
-    ) -> Int {
+    ) -> (offset: Int, surface: SurfaceClass) {
         let (slot, draw) = cursor
         let offset = Self.alignedDrawUniformsSize * (slot * drawUniformSlotCapacity + draw)
         let material = group.material
@@ -158,7 +160,7 @@ extension Renderer {
         )
         unsafe drawUniformBuffer.contents().advanced(by: offset)
             .copyMemory(from: &uniforms, byteCount: MemoryLayout<DrawUniforms>.size)
-        return offset
+        return (offset, SolidSurfaceRule.surfaceClass(uniforms))
     }
 
     /// Writes the group's frustum-surviving instance transforms tightly
@@ -182,6 +184,7 @@ extension Renderer {
                 transforms.grassParameters.x = cut.x
                 transforms.grassParameters.y = cut.y
             }
+            state.drawsWhole = state.drawsWhole && SolidSurfaceRule.allows(transforms)
             unsafe instanceTransformBuffer.contents()
                 .advanced(by: (base + written) * stride)
                 .copyMemory(from: &transforms, byteCount: MemoryLayout<InstanceTransform>.size)
@@ -234,6 +237,8 @@ extension Renderer {
         let staticMesh: any MTLRenderPipelineState
         let skinned: any MTLRenderPipelineState
         let morphedSkinned: any MTLRenderPipelineState
+        /// Replaces the others for the groups that `SolidSurfaceRule` accepts.
+        var solid: SolidPipelines?
 
         /// Debug channels replace the shaded surface for every geometry path at
         /// once, so the shipping set is swapped here rather than at each caller.
@@ -245,8 +250,11 @@ extension Renderer {
             )
         }
 
-        func pipeline(for group: DrawGroup) -> any MTLRenderPipelineState {
-            group.faceMorph != nil ? morphedSkinned
+        func pipeline(for group: DrawGroup, surface: SurfaceClass) -> any MTLRenderPipelineState {
+            if surface != .any, let solid {
+                return solid.pipeline(for: group, isPlain: surface == .plain)
+            }
+            return group.faceMorph != nil ? morphedSkinned
                 : (group.mesh.isSkinned ? skinned : staticMesh)
         }
     }
@@ -292,11 +300,6 @@ extension Renderer {
             !group.isWeaponBlood || state.weaponBloodAlpha != nil,
             let visible = visibleInstances(of: group, at: index, state: &state)
         else { return }
-        let pipeline = pipelines.pipeline(for: group)
-        if boundPipeline != ObjectIdentifier(pipeline) {
-            state.encoder.setRenderPipelineState(pipeline)
-            boundPipeline = ObjectIdentifier(pipeline)
-        }
         // Running visible-group cursor indexes the uniform ring:
         // visible groups <= scene.drawCount <= ring capacity.
         let lightOffset = group.instances.first?.receivesPointLights == true
@@ -307,7 +310,7 @@ extension Renderer {
                 draw: state.drawCursor
             )
             : PointLightRange()
-        let uniformOffset = updateDrawUniforms(
+        let (uniformOffset, surface) = updateDrawUniforms(
             at: (state.slot, state.drawCursor),
             group: group,
             // An effect shape takes no light from a shadow-casting light.
@@ -315,6 +318,11 @@ extension Renderer {
                 ? lightOffset.count : lightOffset.unshadowedCount,
             alphaScale: state.weaponBloodAlpha ?? 1
         )
+        let pipeline = pipelines.pipeline(for: group, surface: state.drawsWhole ? surface : .any)
+        if boundPipeline != ObjectIdentifier(pipeline) {
+            state.encoder.setRenderPipelineState(pipeline)
+            boundPipeline = ObjectIdentifier(pipeline)
+        }
         state.drawCursor += 1
         state.stats.drawCalls += 1
         if group.mesh.billboard != nil {
@@ -352,12 +360,14 @@ extension Renderer {
         at index: Int,
         state: inout ScenePassState
     ) -> VisibleInstances? {
+        state.drawsWhole = true
         switch gpuVisibility(
             of: index, in: state.cullList, view: (0, state.frustum), slot: state.slot
         ) {
         case .skipped:
             return nil
-        case let .drawn(visible):
+        case let .drawn(visible, isWhole):
+            state.drawsWhole = isWhole
             return visible
         case .cpu:
             let isTree = group.instances.first?.treeMotion != nil
@@ -450,7 +460,8 @@ extension Renderer {
             groups: frameDrawGroups.opaque,
             pipelines: GroupPipelines(
                 staticMesh: rayTraced?.opaque ?? opaquePipeline, skinned: skinnedOpaquePipeline,
-                morphedSkinned: morphedSkinnedOpaquePipeline
+                morphedSkinned: morphedSkinnedOpaquePipeline,
+                solid: rayTraced == nil ? solidPipelines : nil
             ),
             state: &state
         )

@@ -219,6 +219,10 @@ nonisolated public struct MeshPipelineVariant: Sendable {
     public var blended = false
     /// With `blended`: the colour adds to the frame. The fragment applies the source factor.
     public var additive = false
+    /// For groups that `SolidSurfaceRule` accepts: the fragment drops no pixel.
+    public var solid = false
+    /// With `solid`: for groups that `SolidSurfaceRule.isPlain` accepts.
+    public var plain = false
     /// Optional constants the variant defines as true.
     public var enabling: [FunctionConstantIndex] = []
 
@@ -247,7 +251,8 @@ extension Renderer {
         descriptor.label = (variant.morphed ? "MorphedSkinnedMesh"
             : (variant.skinned ? "SkinnedMesh" : "StaticMesh"))
             + (variant.additive ? "Additive"
-                : (variant.blended ? "Blended" : (variant.alphaTest ? "AlphaTest" : "Opaque")))
+                : (variant.blended ? "Blended" : (variant.alphaTest ? "AlphaTest" : variant.plain ? "Plain"
+                    : variant.solid ? "Solid" : "Opaque")))
             + (variant.enabling.isEmpty ? "" : "RayTraced")
         descriptor.rasterSampleCount = view.sampleCount
         descriptor.vertexFunctionDescriptor = vertexFunction
@@ -255,6 +260,8 @@ extension Renderer {
             "staticMeshFragment", library: library, debugView: false,
             alphaTest: variant.alphaTest,
             enabling: variant.enabling + (variant.blended ? [.alphaBlend] : [])
+                + (variant.solid ? [.solidSurface] : [])
+                + (variant.plain ? [.plainSurface] : [])
         )
         descriptor.vertexDescriptor = variant.morphed ? MorphVertexLayout.vertexDescriptor()
             : (variant.skinned
