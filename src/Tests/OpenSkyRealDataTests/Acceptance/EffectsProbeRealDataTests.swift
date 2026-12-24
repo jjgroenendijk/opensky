@@ -14,6 +14,7 @@ import OpenSkyCombatInterface
 @testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import OpenSkyTagsTesting
+import OpenSkyWorldInterface
 import simd
 import Testing
 
@@ -56,7 +57,7 @@ struct EffectsProbeRealDataTests {
             .compactMap { projectile in
                 explosions.spec(itemLink: projectile.explosion).map { (projectile, $0) }
             }
-            .first { $0.1.damage > 0 && !$0.1.sounds.isEmpty }
+            .first { $0.1.damage > 0 && !$0.1.sounds.isEmpty && $0.1.model != nil }
         let (projectile, spec) = try #require(found, "no PROJ names an EXPL with damage and sound")
         let report = withExtendedLifetime(world) {
             explosions.detonate(spec, at: SIMD3(0, 0, 60), cause: .projectile)
@@ -210,7 +211,11 @@ private final class ProbeExplosionWorld: ExplosionWorld {
         return true
     }
 
-    func showExplosionModel(_ path: String, at position: SIMD3<Float>) {}
+    func explosionModelState(_: String) -> ExplosionModelState {
+        .loaded(ExplosionModelTiming())
+    }
+
+    func showExplosionModel(_: String, at _: SIMD3<Float>, seconds _: Float) {}
 }
 
 /// One actor standing in the hazard; records each landed hit.

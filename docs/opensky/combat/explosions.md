@@ -12,26 +12,21 @@ The record layouts and the game's rules are on [the Skyrim page](../../skyrim/fo
 ## Runtime
 
 The game's own rules are on the
-[explosions](../../skyrim/combat/explosions.md) page. On detonation OpenSky:
+[explosions](../../skyrim/combat/explosions.md) page. The explosion runtime keeps a list of live
+explosions and runs each one once a frame:
 
-1. Damages every actor but the shooter whose capsule axis is within the radius. A wall between
-   the blast and the actor shields it, unless the record has Ignore LOS. Damage is the full
-   `DATA` damage times `1 - (d / R)^2`, at distance `d` in radius `R`
-   ([impulses](../../skyrim/physics/impulses.md#explosions)). It also grows with the shooter's
-   skill: times `1 + 0.5 x skill / 100` for the player, `1 + 2 x skill / 100` for an NPC.
-2. Plays sound 1 and sound 2 at the center.
-3. Shows the `MODL` model at the center for 2 s.
-4. Starts the `MNAM` image-space modifier when step 1 reached the player. Its strength is
-   `1 - (d / r)^2`, 0 at the image-space radius `r`, measured to the player's feet.
-5. Casts the `EITM` enchantment on every actor it reached, from the shooter. The
-   shooter can be one of them, unless the enchantment is hostile
-   ([explosions in the game](../../skyrim/combat/explosions.md#damage)).
-6. Places the placed object at the center, with the explosion's rotation: a `HAZD` spawns a
-   hazard and a `PROJ` is launched as one projectile along that rotation, with no shooter. A
-   `DEBR` becomes a plain reference and throws no pieces, as in the game.
-7. Lights the blast with the `DATA` light for the same 2 s, fading out linearly.
-8. Plays the `DATA` impact data set at the center, as an impact on the ground with no
-   material: its model, decal, and sound.
+1. **Creation.** The placed object is made: a `HAZD` spawns a hazard, and a `PROJ` is launched as
+   one projectile along the explosion's rotation, with no shooter. A `DEBR` becomes a plain
+   reference. The first update runs at once, in the same frame.
+2. **Start.** The effect model poser loads the `MODL` model off the main actor and reads the hit
+   time and the life from it. When the model is loaded, the sounds, the model, the light, the
+   splash, and the fixed image space swap begin. The model is shown for the explosion's life.
+3. **Hit.** The impact data set plays as an impact on the ground with no material. Then the `MNAM`
+   modifier, the damage, the enchantment, the knockdown, and the destruction damage follow.
+4. **Push.** The loose bodies are pushed one update later.
+
+`state destruction` lists the newest explosions. The report of an explosion is made at creation and
+is filled in while the explosion runs.
 
 A projectile with the alternate-trigger flag also detonates in the air: when its flight time
 reaches the `PROJ` explosion timer, or when an actor other than the shooter comes within the
@@ -41,7 +36,8 @@ Choices and limits:
 
 - The spawn projectile is not used. The game resolves its FormID at load and never reads it
   again, so it changes nothing there either.
-- The light's 2 s and its fade, and the impact on no material, are OpenSky's choices.
+- The impact on no material is OpenSky's choice.
+- When the model's file is missing or broken, the explosion never starts, as without a model.
 - On the install, an `EXPL` placed object is a `HAZD` 4 times, an `ACTI` 11 times, an `EXPL`
   once, and another type 23 times. None is a `DEBR`. Placed objects of other types are
   counted and skipped.

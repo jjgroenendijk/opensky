@@ -20,7 +20,7 @@ nonisolated public struct ExplosionSpec: Equatable, Sendable {
     public let imageSpaceModifier: ReferenceKey?
     public let placement: ExplosionPlacement?
     public let model: String?
-    /// `DATA` light, shown at the blast for as long as the model.
+    /// `DATA` light, which burns out over the first half of the explosion's life.
     public var light: ReferenceKey?
     /// `DATA` impact data set, played on the surface under the blast.
     public var impactDataSet: ReferenceKey?
@@ -101,6 +101,13 @@ nonisolated public struct ExplosionOrigin: Equatable, Sendable {
     }
 }
 
+extension ExplosionOrigin {
+    /// An NPC is left out of its own blast. The player only takes no damage from one.
+    public func spares(_ actor: ReferenceKey) -> Bool {
+        actor == shooter && actor != .player
+    }
+}
+
 /// The new reference an explosion places: its base, where, in which cell, turned how,
 /// and whose owner it takes.
 nonisolated public struct ExplosionObjectPlacement: Equatable, Sendable {
@@ -138,17 +145,19 @@ nonisolated public struct ExplosionObjectPlacement: Equatable, Sendable {
     }
 }
 
-/// One detonation, kept for the readout.
+/// One explosion, kept for the readout and filled in as it runs.
 nonisolated public struct ExplosionReport: Equatable, Sendable {
     public let name: String
     public let cause: ExplosionCause
     public let position: SIMD3<Float>
+    /// Counts the explosions of the session, from 1.
+    public var serial = 0
     /// Health taken off each actor in the radius, after falloff.
-    public let damaged: [ReferenceKey: Float]
-    public let soundsPlayed: Int
+    public var damaged: [ReferenceKey: Float]
+    public var soundsPlayed: Int
     /// The modifier strength at the viewer, or nil when none started.
-    public let imageSpaceStrength: Float?
-    public let hazardPlaced: Bool
+    public var imageSpaceStrength: Float?
+    public var hazardPlaced: Bool
     /// Whether the fixed swap modifier started.
     public var swapApplied = false
     /// Actors in the radius a wall kept the blast from.
@@ -164,10 +173,10 @@ nonisolated public struct ExplosionReport: Equatable, Sendable {
         name: String,
         cause: ExplosionCause,
         position: SIMD3<Float>,
-        damaged: [ReferenceKey: Float],
-        soundsPlayed: Int,
-        imageSpaceStrength: Float?,
-        hazardPlaced: Bool
+        damaged: [ReferenceKey: Float] = [:],
+        soundsPlayed: Int = 0,
+        imageSpaceStrength: Float? = nil,
+        hazardPlaced: Bool = false
     ) {
         self.name = name
         self.cause = cause

@@ -41,6 +41,18 @@ struct EffectsBlastsTests {
         adapter.startExplosionImageSpace(Self.light, strength: 1, target: nil, model: nil)
     }
 
+    @Test func aGhostIsNoTargetAndThePlayerAlwaysIs() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.actorFlagsResult = [.ghost]
+        host.fakeScripts.bridge = bridge
+        host.fakeHazardWorld.hazardCandidatesResult = [
+            MeleeTarget(key: Self.actor, feet: .zero), MeleeTarget(key: .player, feet: .zero)
+        ]
+        #expect(adapter.explosionTargets().map(\.key) == [.player])
+        bridge.actorFlagsResult = []
+        #expect(adapter.explosionTargets().map(\.key) == [Self.actor, .player])
+    }
+
     @Test func withoutARaceANewMembraneReplacesTheOld() {
         #expect(!adapter.stacksMembranes(on: Self.actor))
     }
@@ -53,11 +65,15 @@ struct EffectsBlastsTests {
     }
 
     @Test func modelsAndLightsGoToTheEffects() {
-        adapter.showExplosionModel("Effects/Blast.nif", at: SIMD3(1, 2, 3))
-        adapter.showExplosionLight(Self.light, at: .zero)
+        host.fakeEffects.explosionModelStateResult = .loading
+        #expect(adapter.explosionModelState("Effects/Blast.nif") == .loading)
+        adapter.showExplosionModel("Effects/Blast.nif", at: SIMD3(1, 2, 3), seconds: 3)
+        adapter.showExplosionLight(Self.light, at: .zero, seconds: 1.5)
         adapter.showMuzzleFlash(ProjectileVisuals(), at: .zero, along: SIMD3(1, 0, 0))
         #expect(host.fakeEffects.showModelCalls.count == 1)
-        #expect(host.fakeEffects.addFlashLightCalls.count == 1)
+        let flash = host.fakeEffects.addFlashLightCalls.first
+        #expect(flash?.duration == 1.5)
+        #expect(flash?.replacesFade == true)
         #expect(host.fakeEffects.showMuzzleFlashCalls.count == 1)
     }
 

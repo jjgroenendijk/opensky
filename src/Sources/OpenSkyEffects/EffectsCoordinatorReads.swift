@@ -13,7 +13,7 @@ import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRenderResources
 import OpenSkyShaderTypes
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import simd
 
 extension EffectsWorld {
@@ -184,5 +184,10 @@ extension EffectsCoordinator {
     /// The centre of a model's bounds, in the model's own space.
     public func modelCentre(of path: String) -> SIMD3<Float>? {
         meshes?.bounds(forPath: path)?.centre
+    }
+
+    /// Without a poser no effect model loads.
+    public func explosionModelState(_ path: String) -> ExplosionModelState {
+        posing?.explosionModelState(path) ?? .failed
     }
 }

@@ -4,6 +4,7 @@
 
 public import OpenSkyRenderCore
 public import OpenSkyRendering
+public import OpenSkyWorldInterface
 public import simd
 
 /// One effect drawn as its own copy, posed by `animation` each frame.
@@ -43,6 +44,8 @@ public protocol EffectModelPosing: AnyObject {
     func graphStatus(ofEffect id: Int, model: String) -> EffectGraphStatus
     /// Sends an event to the effect's graph; false when no graph takes it.
     func raise(_ event: String, onEffect id: Int) -> Bool
+    /// How far the load of an explosion's model is, with its times. The first call starts it.
+    func explosionModelState(_ path: String) -> ExplosionModelState
 }
 
 extension EffectModelPosing {

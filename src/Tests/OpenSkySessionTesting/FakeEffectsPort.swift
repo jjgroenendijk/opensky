@@ -55,7 +55,9 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var flashLights: [FlashLight] = []
     public var beams: [LightningBeam] = []
     public var showBeamCalls: [LightningBeam] = []
-    public var addFlashLightCalls: [AddFlashLightCall] = []
+    public var addFlashLightCalls: [FlashLight] = []
+    public var explosionModelStateCalls: [String] = []
+    public var explosionModelStateResult: ExplosionModelState?
     public var attachLastingCalls: [(links: [SpellHitEffectLinks], actor: ReferenceKey)] = []
     public var detachAllCalls: [ReferenceKey] = []
     public var modelCentreCalls: [String] = []
@@ -178,20 +180,6 @@ extension FakeEffectsPort {
                 "plugin: " + String(describing: plugin),
                 "anchor: " + String(describing: anchor),
                 "shown: " + String(describing: shown)
-            ].joined(separator: ", ")
-        }
-    }
-
-    nonisolated public struct AddFlashLightCall: CustomStringConvertible {
-        public let light: ReferenceKey
-        public let position: SIMD3<Float>
-        public let duration: Float
-
-        public var description: String {
-            [
-                "light: " + String(describing: light),
-                "position: " + String(describing: position),
-                "duration: " + String(describing: duration)
             ].joined(separator: ", ")
         }
     }
@@ -458,12 +446,16 @@ nonisolated extension FakeEffectsPort {
         showBeamCalls.append(beam)
     }
 
-    public func addFlashLight(_ light: ReferenceKey, at position: SIMD3<Float>, duration: Float) {
-        addFlashLightCalls.append(AddFlashLightCall(
-            light: light,
-            position: position,
-            duration: duration
-        ))
+    public func addFlashLight(_ flash: FlashLight) {
+        addFlashLightCalls.append(flash)
+    }
+
+    public func explosionModelState(_ path: String) -> ExplosionModelState {
+        explosionModelStateCalls.append(path)
+        guard let explosionModelStateResult else {
+            preconditionFailure("FakeEffectsPort.explosionModelState has no result")
+        }
+        return explosionModelStateResult
     }
 
     public func attachLasting(_ links: [SpellHitEffectLinks], to actor: ReferenceKey) {

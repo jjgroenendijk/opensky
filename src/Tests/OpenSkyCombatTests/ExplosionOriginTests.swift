@@ -8,6 +8,7 @@ import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkyPhysics
+import OpenSkyWorldInterface
 import simd
 import Testing
 
@@ -58,7 +59,11 @@ final class FakeOriginExplosionWorld: ExplosionWorld {
         true
     }
 
-    func showExplosionModel(_: String, at _: SIMD3<Float>) {}
+    func explosionModelState(_: String) -> ExplosionModelState {
+        .loaded(ExplosionModelTiming())
+    }
+
+    func showExplosionModel(_: String, at _: SIMD3<Float>, seconds _: Float) {}
 
     func explosionObstruction(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Float? {
         sightLines.append((start, end))
@@ -92,7 +97,9 @@ struct ExplosionOriginTests {
         )
     }
 
-    private static let blast = ExplosionSpec(name: "Blast", damage: 40, radius: 200)
+    private static let blast = ExplosionSpec(
+        name: "Blast", damage: 40, radius: 200, model: "fx/blast.nif"
+    )
 
     /// A trap's blast names the trap's cause for the reactions and the sounds.
     @Test func theCopiedCauseIsBlamedForEachVictim() throws {

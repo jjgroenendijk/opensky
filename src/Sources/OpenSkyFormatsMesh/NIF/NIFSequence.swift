@@ -3,6 +3,7 @@
 // Layout: docs/skyrim/formats/nif-sequences.md.
 
 import Foundation
+import OpenSkyFormatsCore
 public import simd
 
 /// One named animation of a mesh: its timing, its text keys, and its tracks.
@@ -129,5 +130,29 @@ nonisolated extension NIFFile {
         try blocks.indices
             .filter { blocks[$0].typeName == NIFFile.ControllerSequenceDecoder.sequenceType }
             .map { try NIFFile.SequenceDecoder(file: self).sequence(blocks[$0]) }
+    }
+
+    /// The sequences of the controller manager on the root node, in the manager's order.
+    public func rootSequences() throws -> [NIFSequence] {
+        guard let root = roots.first.flatMap({ block(at: $0) }) else { return [] }
+        var reader = BinaryReader(root.data)
+        var next = try NIFObjectNET(reader: &reader, header: header).controllerRef
+        var visited: Set<Int32> = []
+        while let controller = block(at: next), visited.insert(next).inserted {
+            var reader = BinaryReader(controller.data)
+            guard controller.typeName == NIFControllerManager.typeName else {
+                next = try NIFTimeController(reader: &reader).nextControllerRef
+                continue
+            }
+            return try NIFControllerManager(reader: &reader).sequenceRefs
+                .compactMap { block(at: $0) }
+                .filter { $0.typeName == NIFFile.ControllerSequenceDecoder.sequenceType }
+                .map { try NIFFile.SequenceDecoder(file: self).sequence($0) }
+        }
+        return []
+    }
+
+    private func block(at ref: Int32) -> NIFBlock? {
+        blocks.indices.contains(Int(ref)) ? blocks[Int(ref)] : nil
     }
 }

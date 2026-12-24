@@ -230,6 +230,8 @@ struct EffectsCoordinatorShellTests {
         effects.posing = poser
         #expect(effects.posing === poser)
         #expect(effects.drawing.posing === poser)
+        #expect(effects.explosionModelState("fx/blast.nif") == .loading)
+        #expect(EffectsCoordinator().explosionModelState("fx/blast.nif") == .failed)
     }
 
     @Test func anEffectWithoutDrawnParticlesHasNoParticleRead() {
@@ -253,5 +255,9 @@ private final class StillEffectPoser: EffectModelPosing {
 
     func raise(_: String, onEffect _: Int) -> Bool {
         false
+    }
+
+    func explosionModelState(_: String) -> ExplosionModelState {
+        .loading
     }
 }

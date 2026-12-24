@@ -218,7 +218,7 @@ values](rendering/unverified-values.md).
 | Follower place after a load door | 64 units apart beside the player | [follower commands](ai/follower-commands.md#load-doors) |
 | External alias and the dead and disabled flags | "Allow Dead" and "Allow Disabled" do not apply | [quest state](quests/state.md#what-does-not-fill-yet) |
 | Projectile model facing and lights | `PROJ` model +Y along the velocity; flight light at full colour; muzzle flash light fades linearly over the flash duration | [spell delivery](magic/spell-delivery.md#what-a-projectile-shows) |
-| Explosion light and impact | `EXPL` light for 2 s, fading linearly; impact data set played on no material | [explosions](combat/explosions.md#runtime) |
+| Explosion impact | Impact data set played on no material | [explosions](combat/explosions.md#runtime) |
 | Casting light position | In front of the caster's eye, where a held Light spell floats | [spellcasting](magic/spellcasting.md) |
 | Creature loop reach and count | Loops play for the nearest 8 actors within 3000 units | [creature sounds](audio/actor-sounds.md#loops) |
 | Creature conscious loop state | Stops while the actor is unconscious | [creature sounds](audio/actor-sounds.md#loops) |

@@ -2,7 +2,7 @@
 // See docs/skyrim/magic/spell-delivery.md#what-a-projectile-shows.
 
 import Foundation
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyRendering
 public import OpenSkyWorldInterface
@@ -42,9 +42,9 @@ extension EffectsCoordinator {
         beams.removeAll(where: \.isGone)
     }
 
-    public func addFlashLight(_ light: ReferenceKey, at position: SIMD3<Float>, duration: Float) {
-        guard duration.isFinite, duration > 0 else { return }
-        flashLights.append(FlashLight(light: light, position: position, duration: duration))
+    public func addFlashLight(_ flash: FlashLight) {
+        guard flash.duration.isFinite, flash.duration > 0 else { return }
+        flashLights.append(flash)
         if flashLights.count > Self.flashLightLimit {
             flashLights.removeFirst(flashLights.count - Self.flashLightLimit)
         }
@@ -61,7 +61,7 @@ extension EffectsCoordinator {
             )
         }
         if let key = flash.light {
-            addFlashLight(key, at: position, duration: flash.duration)
+            addFlashLight(FlashLight(light: key, position: position, duration: flash.duration))
         }
     }
 

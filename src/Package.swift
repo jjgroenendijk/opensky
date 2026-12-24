@@ -695,7 +695,7 @@ targets += feature(
         "OpenSkyFormatsESM", "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyMagicInterface", "OpenSkyPerceptionInterface",
         "OpenSkyPhysics", "OpenSkyProgressionInterface", "OpenSkyRenderCore", "OpenSkyWorldState",
-        "OpenSkyEngineTesting"
+        "OpenSkyEngineTesting", "OpenSkyWorldInterface"
     ]
 )
 targets += feature(
@@ -894,7 +894,7 @@ targets += domain(
         "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyBehavior",
         "OpenSkyFormatsAnimation", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
         "OpenSkyFormatsMesh", "OpenSkyWorldInterface", "OpenSkyActorPresentation",
-        "OpenSkyEffects", "OpenSkyPlayer", "OpenSkyRendering"
+        "OpenSkyEffects", "OpenSkyGameData", "OpenSkyPlayer", "OpenSkyRendering"
     ]
 )
 targets += domain(

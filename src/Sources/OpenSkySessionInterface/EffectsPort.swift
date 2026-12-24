@@ -79,7 +79,9 @@ public protocol EffectsPort: AnyObject {
 
     func showBeam(_ beam: LightningBeam)
 
-    func addFlashLight(_ light: ReferenceKey, at position: SIMD3<Float>, duration: Float)
+    func addFlashLight(_ flash: FlashLight)
+    /// How far the load of an explosion's model is, with its times. The first call starts it.
+    func explosionModelState(_ path: String) -> ExplosionModelState
     func attachLasting(_ links: [SpellHitEffectLinks], to actor: ReferenceKey)
     func detachAll(from actor: ReferenceKey)
     /// The centre of a loaded effect model's bounds, in its own space.
