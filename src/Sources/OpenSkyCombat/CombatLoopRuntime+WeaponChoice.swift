@@ -11,11 +11,10 @@ import simd
 extension CombatLoopRuntime.WeaponReadiness {
     /// One fixed step of every fighter's equipment choice. A new set is equipped at once. With
     /// the weapon out, the graph plays the change and nothing is put away.
-    func stepWeaponChoices(world: any CombatLoopWorld) {
-        let actors = Dictionary(
-            world.combatActors().map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first }
-        )
-        for key in owner.weaponChoices.keys.sorted()
+    func stepWeaponChoices(
+        among actors: [ReferenceKey: CombatActorObservation], world: any CombatLoopWorld
+    ) {
+        for key in owner.weaponChoices.keys
             where owner.targets[key] == nil || actors[key] == nil
         {
             owner.weaponChoices[key] = nil

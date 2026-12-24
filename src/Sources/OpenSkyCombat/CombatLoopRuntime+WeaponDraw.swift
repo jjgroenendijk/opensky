@@ -13,10 +13,10 @@ extension CombatLoopRuntime.WeaponReadiness {
     /// hold, sheathed or drawn: a new graph, a loaded 3D, and an equipment change all show as
     /// a difference from the graph's own value
     /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
-    func stepHandTypes(world: any CombatLoopWorld) {
+    func stepHandTypes(of actors: [CombatActorObservation], world: any CombatLoopWorld) {
         var replaced: [ReferenceKey: ReplacedHandTypes] = [:]
         defer { owner.replacedHands = replaced }
-        for actor in world.combatActors() where actor.key != .player && !actor.isDead {
+        for actor in actors where actor.key != .player && !actor.isDead {
             let key = actor.key
             guard
                 let right = world.combatActorVariable(
@@ -26,11 +26,12 @@ extension CombatLoopRuntime.WeaponReadiness {
                 let left = world.combatActorVariable(named: CombatGraphNames.leftHandType, on: key)
             else { continue }
             let hands = WeaponDrawGraph().handTypes(of: key, world: world)
-            replaced[key] = owner.replacedHands[key] ?? ReplacedHandTypes()
-            replaced[key]?.note(
+            var noted = owner.replacedHands[key] ?? ReplacedHandTypes()
+            noted.note(
                 left: hands.left ?? .handToHand, right: hands.right,
                 isOut: owner.drawState(of: key)?.isWeaponInHand == true
             )
+            replaced[key] = noted
             guard
                 right.intValue != hands.right.rawValue
                 || left.intValue != (hands.left?.rawValue ?? 0)
@@ -44,14 +45,16 @@ extension CombatLoopRuntime.WeaponReadiness {
     /// hears each draw and sheathe, so it enters the weapon states a kill move starts from. A
     /// kill move keeps the weapon out to its end, because a sheathe would pull the graph out
     /// of the paired clip.
-    func stepWeaponDraws(world: any CombatLoopWorld) {
+    func stepWeaponDraws(
+        among actors: [ReferenceKey: CombatActorObservation], world: any CombatLoopWorld
+    ) {
         let byPackage = world.combatPackageWeaponDrawnActors()
         let followers = followersMatchingPlayer(world: world)
         let keys = Set(owner.behaviors.keys).union(owner.weaponDraws.keys).union(byPackage)
             .union(followers).union(owner.scriptedAttacks.keys)
         for key in keys.sorted() where key != .player {
             // A dead actor's graph plays its death; a sheathe would pull it out.
-            guard world.combatActor(key: key)?.isDead != true else {
+            guard actors[key]?.isDead != true else {
                 if owner.weaponDraws.removeValue(forKey: key) != nil {
                     WeaponDrawGraph().writeDrawnHands(of: key, drawn: false, world: world)
                 }
@@ -68,7 +71,7 @@ extension CombatLoopRuntime.WeaponReadiness {
             // (docs/skyrim/formats/packages.md#weapon-flags).
             guard
                 !before.isSettled || !world.combatUsesFurniture(key),
-                before != .sheathed || world.combatActor(key: key)?.refusesDraw != true
+                before != .sheathed || actors[key]?.refusesDraw != true
             else { continue }
             if wantsDrawn, !fighting, !isScripted, before == .sheathed {
                 equipBestWeapon(of: key, world: world)

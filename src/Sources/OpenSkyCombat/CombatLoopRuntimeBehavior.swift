@@ -119,13 +119,11 @@ extension CombatLoopRuntime {
                         hasFoe: foes[actor.key] != nil
                     ) && !ignoring.contains(actor.key)
                 }
-                .sorted {
-                    (simd_distance($0.feet, player.feet), $0.key)
-                        < (simd_distance($1.feet, player.feet), $1.key)
-                }
+                .map { (actor: $0, distance: simd_distance($0.feet, player.feet)) }
+                .sorted { ($0.distance, $0.actor.key) < ($1.distance, $1.actor.key) }
             owner.noteCrowdedOut(max(0, candidates.count - CombatLoopRuntime.maximumEngagedActors))
             let allies = playerAllies(among: actors, player: player.key)
-            let driven = candidates.prefix(CombatLoopRuntime.maximumEngagedActors)
+            let driven = candidates.prefix(CombatLoopRuntime.maximumEngagedActors).map(\.actor)
             owner.playerListers.formIntersection(
                 owner.behaviors.filter(\.value.isEngaged).keys
             )
@@ -138,6 +136,7 @@ extension CombatLoopRuntime {
                 driveFighter(actor, choices: choices, player: player, world: world)
             }
             owner.keepTargetPicks(of: driven.map(\.key))
+            guard !owner.commanders.isEmpty else { return hostility }
             owner.driveAllies(
                 among: actors,
                 engaging: (
@@ -214,7 +213,7 @@ extension CombatLoopRuntime {
             // Over a snapshot of the keys, not the live view: retiring mutates the
             // dictionary being walked. Sorted so a run is reproducible even though
             // nothing here observes the order.
-            for key in owner.behaviors.keys.sorted() where !resident.contains(key) {
+            for key in owner.behaviors.keys.filter({ !resident.contains($0) }).sorted() {
                 owner.retireBehavior(of: key)
             }
             for actor in actors where actor.isDead {
