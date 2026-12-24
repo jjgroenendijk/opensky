@@ -7,6 +7,8 @@ public import OpenSkyWorldInterface
 /// What the world adapters use of `MapWorldAdapter`.
 public protocol MapWorldPort: AnyObject {
     func mapMarkerSites() -> [MapMarkerSite]
+    /// The general name of the place a reference is in, loaded or not.
+    func placeName(of reference: ReferenceKey) -> String?
     var mapViewPose: CinematicCameraPose? { get }
     var questTargets: [QuestTargetMarker] { get }
     var records: MenuRecordData? { get }

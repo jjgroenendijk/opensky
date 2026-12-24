@@ -11,6 +11,9 @@ public import OpenSkyWorldState
 /// Stores each property and records each call to `CellScenePort`.
 nonisolated public final class FakeCellScenePort: CellScenePort {
     public typealias CellLoadSummary = FakeCellLoadSummaryPort
+    public var cellName: LString?
+    public var worldspaceName: LString?
+    public var placeName: String?
     public var doors: [PlacedDoor] = []
     public var localMapHidePlanes: [LocalMapHidePlane] = []
     public var encounterZone: FormID?

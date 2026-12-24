@@ -11,6 +11,8 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeMapWorldPort: MapWorldPort {
     public var mapMarkerSitesCallCount = 0
     public var mapMarkerSitesResult: [MapMarkerSite] = []
+    public var placeNameCalls: [ReferenceKey] = []
+    public var placeNameResult: String?
     public var mapViewPose: CinematicCameraPose?
     public var questTargets: [QuestTargetMarker] = []
     public var records: MenuRecordData?
@@ -30,6 +32,11 @@ nonisolated extension FakeMapWorldPort {
     public func mapMarkerSites() -> [MapMarkerSite] {
         mapMarkerSitesCallCount += 1
         return mapMarkerSitesResult
+    }
+
+    public func placeName(of reference: ReferenceKey) -> String? {
+        placeNameCalls.append(reference)
+        return placeNameResult
     }
 
     public func settingTexts<Key: GameSettingTextKey>(_: Key.Type) -> GameSettingTexts<Key> {

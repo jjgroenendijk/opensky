@@ -156,6 +156,11 @@ nonisolated extension PlacedRecordLookup {
         return cell?.encounterZone ?? worldspaceRecord(world)?.encounterZone
     }
 
+    /// The `FULL` name of a cell, loaded or not.
+    public func name(ofCell formID: FormID) -> LString? {
+        cellRecord(formID)?.name
+    }
+
     func cellRecord(_ formID: FormID) -> Cell? {
         guard let found = index.record(withFormID: formID), found.record.type == "CELL" else {
             return nil
