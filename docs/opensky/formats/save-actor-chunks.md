@@ -3,7 +3,7 @@ type: Save Format
 title: OpenSky save chunks — actors
 description: Payload layouts of the AVAL, AVDM, AVOV, DETH, CBTS, DLGS, DLGT, AEFF, ECHG, SPLB, PRKS,
   PLVL, PLGD, PTRN, FCTN, RELS, RELF, CRIM, STOL, TMPR, ICPY, CRVG, CPOT, INGK, FAVS,
-  and ENCK chunks in an .osav save.
+  ENCK, and PKRN chunks in an .osav save.
 tags: [format, save, world-state, actors, magic, crime]
 ---
 
@@ -269,6 +269,24 @@ minus this value. An older build skips `CRVG` and reads all gold as non-violent.
 with a violent part are written. A violent part above the total is cut to the total, and a
 row for a faction with no `CRIM` row is dropped. Sizes: 11 bytes minimum per entry, 11 per
 row.
+
+## PKRN: places in packages
+
+Key, cell, a uint8 flight (0 for an actor that does not fly, 1 for a dragon on the ground, 2 for one
+in the air), and a uint8 package flag. When the flag is 1 the package follows: its uint32 `PACK`
+FormID and three lists, each with a uint32 count first.
+
+| List | Row |
+| --- | --- |
+| running steps | uint32 tree node, uint32 patrol marker, uint8 walks back, uint8 waits, uint8 timer flag, float32 seconds when the flag is 1 |
+| branches that go on in the next update | uint32 tree node, uint32 child |
+| failed steps that run again | uint32 tree node |
+
+Tree nodes count from 0 in the order of the package record. The place is used only when the actor
+picks the same package after the load
+([packages in a save](../ai/package-schedules.md#in-a-save)). A save without this chunk starts every
+package again. Sizes: 10 bytes minimum per entry, 11 minimum per step, 8 per branch, 4 per failed
+step.
 
 ## CPOT: created potions
 
