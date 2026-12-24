@@ -223,6 +223,17 @@ search as walking. The difference between the two rules keeps a swimmer at the e
 water from switching every update. A swimmer that is lifted clear of the water with no ground
 under it falls.
 
+### What the hands do in the water
+
+- A [carried light](../formats/lighting.md), such as a torch, comes off when the swimming state
+  starts and returns when it ends.
+- A drawn weapon stays drawn, and after the swim the actor is ready to attack at once.
+- A cast in progress is interrupted when swimming starts.
+- A new draw is refused while the actor swims, unless its race has the flag `0x40` (swims) and not
+  the flag `0x800` ([race flags](../formats/race-data.md)). Readying a spell counts as a draw.
+  `NordRace` and `ArgonianRace` have both flags, so they cannot draw in the water.
+- Putting a weapon away is never refused.
+
 ### Swimming depth
 
 The swimmer's look pitch turns its swim input. No pitch threshold, game setting, or INI value
