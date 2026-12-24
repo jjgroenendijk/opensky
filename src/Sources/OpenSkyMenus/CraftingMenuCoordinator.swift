@@ -9,6 +9,7 @@ import OpenSkyFormatsSWF
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
 public import OpenSkyMenusInterface
+import OpenSkyRendering
 
 /// One recipe of the open station.
 nonisolated public struct CraftingMenuRecipe: Equatable, Sendable {
@@ -85,6 +86,15 @@ public protocol CraftingMenuWorld: MenuScreenWorld {
     func confirm(_ text: String, answer: @escaping (Bool) -> Void)
     /// A message box with one OK button.
     func inform(_ text: String)
+}
+
+extension CraftingMenuWorld {
+    /// Tells the player why a choice does nothing: a notice and the menu's failure sound.
+    /// See docs/skyrim/items/crafting.md.
+    func showRefusal(_ text: String) {
+        showHUDNotification(text)
+        renderer?.swfSoundPlayer?("UIActivateFail")
+    }
 }
 
 /// What the crafting menu needs from the app at an arcane enchanter.
@@ -253,7 +263,7 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
     ) -> String {
         guard recipe.canMake else {
             let refusal = world.craft(recipe.id)
-            world.showHUDNotification(refusal)
+            world.showRefusal(refusal)
             return refusal
         }
         let texts = world.craftingButtonTexts
