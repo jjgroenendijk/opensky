@@ -125,3 +125,68 @@ struct TalkTargetingTests {
         #expect(flank.distance < 100)
     }
 }
+
+/// The exact test against the drawn model
+/// (docs/skyrim/world/interaction.md#the-test-against-the-drawn-model).
+struct DrawnActorPickTests {
+    private func actor(_ shapes: [DrawnPickShape]?) -> TalkCandidate {
+        var candidate = TalkCandidate(
+            key: .generated(1), reference: FormID(1), base: FormID(2), feet: SIMD3(100, 0, 0),
+            name: "Horse"
+        )
+        candidate.drawnShapes = shapes
+        return candidate
+    }
+
+    private func ray() throws -> InteractionRay {
+        try #require(InteractionRay(origin: SIMD3(0, 0, 64), direction: SIMD3(1, 0, 0)))
+    }
+
+    /// The hit lies at the centre of the sphere, not at its surface.
+    @Test func aSkinnedShapeIsHitAtItsSpheresCentre() throws {
+        let sphere = BoundingSphere(center: SIMD3(100, 0, 94), radius: 40)
+        let hit = try #require(try actor([.sphere(sphere)]).exactHit(along: ray()))
+        #expect(hit.position == sphere.center)
+        #expect(abs(hit.distance - simd_length(SIMD3<Float>(100, 0, 30))) < 1.0e-3)
+    }
+
+    @Test(arguments: [
+        // Beside the line, and with its centre behind the start.
+        BoundingSphere(center: SIMD3(100, 0, 110), radius: 40),
+        BoundingSphere(center: SIMD3(-10, 0, 64), radius: 40)
+    ])
+    func aSphereOffTheLineIsNoHit(sphere: BoundingSphere) throws {
+        #expect(try actor([.sphere(sphere)]).exactHit(along: ray()) == nil)
+    }
+
+    @Test func aRayThatStartsInsideTheSphereHits() throws {
+        let sphere = BoundingSphere(center: SIMD3(10, 0, 64), radius: 40)
+        #expect(try actor([.sphere(sphere)]).exactHit(along: ray())?.distance == 10)
+    }
+
+    /// A sword has no skin. The ray hits either side of its triangles, and the nearest shape
+    /// of the actor counts.
+    @Test(arguments: [[0, 1, 2], [2, 1, 0]] as [[UInt32]])
+    func aShapeWithoutASkinIsHitOnBothSides(indices: [UInt32]) throws {
+        let sword = DrawnPickShape.triangles(
+            vertices: [SIMD3(0, -20, -20), SIMD3(0, 20, -20), SIMD3(0, 0, 20)], indices: indices,
+            transform: MatrixMath.translation(SIMD3(60, 0, 64))
+        )
+        let body = DrawnPickShape.sphere(BoundingSphere(center: SIMD3(100, 0, 64), radius: 40))
+        let hit = try #require(try actor([body, sword]).exactHit(along: ray()))
+        #expect(abs(hit.distance - 60) < 1.0e-3)
+    }
+
+    /// Without a drawn model the bodies stand in; a drawn model out of reach gives no hit.
+    @Test func onlyAnActorWithoutADrawnModelIsHitByItsBodies() throws {
+        #expect(try actor(nil).exactHit(along: ray()) != nil)
+        #expect(try actor([]).exactHit(along: ray()) == nil)
+    }
+
+    @Test func aCastLeavesOutEmptyAndFarSpheres() {
+        let near = BoundingSphere(center: SIMD3(200, 0, 0), radius: 20)
+        #expect(near.isPickable(from: .zero, within: 180))
+        #expect(!near.isPickable(from: .zero, within: 179))
+        #expect(!BoundingSphere(center: .zero, radius: 0).isPickable(from: .zero, within: 180))
+    }
+}

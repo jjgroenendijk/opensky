@@ -76,7 +76,7 @@ extension DialogueSpeakersAdapter {
             )
             candidate.isDead = observation.isDead
             let race = game.effectsWorld.race(of: observation.key)
-            bodies.fill(&candidate, from: observation, race: race)
+            bodies.fill(&candidate, from: observation, race: race, along: ray)
             candidate.isExtraLarge = race?.details.properties?.size
                 == SocialLimits.largeCreatureRaceSize
             guard !observation.isDead else { return candidate }

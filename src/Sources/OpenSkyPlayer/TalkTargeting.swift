@@ -2,7 +2,7 @@
 // trees, so each candidate brings its own shapes for the two tests of `ActivationPick`.
 // See docs/opensky/world/interaction.md.
 
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 public import OpenSkyGameData
@@ -67,6 +67,8 @@ nonisolated public struct TalkCandidate: Sendable {
     public var bodyParts: [TalkBodyPart] = []
     /// The posed hit bodies of its skeleton, such as a horse's head and legs.
     public var hitBodies: [StaticCollisionShape] = []
+    /// Its drawn meshes at their present pose, for the thin ray; nil when none are known.
+    public var drawnShapes: [DrawnPickShape]?
     /// It sits, sleeps, or is dead, so its controller body is no longer where it stands.
     public var isOffItsController = false
     /// An extra large race, which may be used from farther away.
@@ -95,7 +97,28 @@ nonisolated public struct TalkCandidate: Sendable {
         self.name = name
     }
 
-    /// What the thin ray meets: the hit bodies, or the controller of an actor without any.
+    /// Where the thin ray meets the actor: its drawn model, or its bodies without one.
+    public func exactHit(along ray: InteractionRay) -> InteractionRayHit? {
+        guard let drawnShapes else {
+            return InteractionRaycaster.nearestHit(ray: ray, shapes: exactShapes)
+        }
+        return drawnShapes.compactMap { shape -> InteractionRayHit? in
+            switch shape {
+            case let .sphere(sphere):
+                sphere.pickDistance(from: ray.origin, along: ray.direction).map {
+                    InteractionRayHit(reference: reference, position: sphere.center, distance: $0)
+                }
+            case let .triangles(vertices, indices, transform):
+                InteractionRaycaster.hit(ray: ray, shape: StaticCollisionShape(
+                    reference: reference, transform: transform,
+                    geometry: .triangleSoup(vertices: vertices, indices: indices),
+                    bounds: ray.bounds
+                ))
+            }
+        }.min { $0.distance < $1.distance }
+    }
+
+    /// The bodies a sight ray meets: the hit bodies, or the controller of an actor without any.
     public var exactShapes: [StaticCollisionShape] {
         hitBodies.isEmpty ? controllerShapes : hitBodies
     }

@@ -39,7 +39,8 @@ the cast gets longer.
 
 `ActivationPick` holds the rules, without any state. The streamer gives it two hits:
 
-- The exact hit is the nearest thing on the thin ray.
+- The exact hit is the nearest thing on the thin ray. On an actor's skinned mesh, that is the centre
+  of its sphere.
 - The fuzzy hit comes from a 16-unit sphere that moves along the ray. Each shape gives the point
   where the sphere first touches it. The touch nearest to the ray wins, if a sight ray to it is
   free.
@@ -63,8 +64,14 @@ right under rotation and uneven scale. Equal distances go to the lower `REFR` Fo
 Actors are not in the collision trees. Each actor near the ray brings its own shapes: the upright
 capsule, the capsules of a long body from its skeleton's `BBX` bound
 ([character shapes](../physics/character-shapes.md)), and its hit bodies at the drawn pose. So a
-horse can be picked at its head and legs. The thin ray tests the hit bodies, and the capsules only
-for an actor without hit bodies. A ragdoll gives its own bodies. Only an actor near the ray gets its
+horse can be picked at its head and legs. The moving sphere and the sight ray use these shapes. A
+ragdoll gives its own bodies.
+
+The thin ray tests the [drawn model](../../skyrim/world/interaction.md#the-test-against-the-drawn-model)
+of each actor that the moving sphere met. `ActorAnimationPlayback.pickShapes` gives it: the posed
+bone sphere of a skinned mesh, and the triangles of a mesh fixed to one bone, such as a sword.
+Hidden nodes are left out when the model is built. An actor without a playback is tested by its
+bodies. Only an actor near the ray gets its
 prompt worked out, such as `sRide`. A picked actor becomes a normal target with the action "Talk"
 ([dialogue menu](../ui/dialogue-menu.md)).
 
