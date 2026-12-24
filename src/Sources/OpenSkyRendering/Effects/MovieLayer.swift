@@ -1,4 +1,4 @@
-// A movie picture over the whole frame, letterboxed on black, after the SWF menus and
+// A movie picture on black over the whole frame, after the SWF menus and
 // before the dev UI. The planes upload into one texture set per frame slot, so an upload
 // never touches a picture the GPU still reads. See docs/skyrim/ui/movies.md.
 
@@ -32,7 +32,7 @@ public final class MovieLayer {
     let vertexBuffer: any MTLBuffer
     /// The picture to show; nil draws nothing.
     public internal(set) var picture: MoviePicture?
-    /// False stretches the picture over the whole frame.
+    /// True fits the picture to the frame's width, false to its height.
     var letterbox = true
     var pictureSerial = 0
     var slots: [MoviePlaneTextures?] = Array(repeating: nil, count: GPUFactory.maxFramesInFlight)
@@ -68,12 +68,13 @@ public final class MovieLayer {
         vertexBuffer = buffer
     }
 
-    /// One quad over the whole target. Outside the letterboxed picture the uv leaves 0 to 1.
+    /// One quad over the whole target. The picture keeps its shape and is centred. Outside it
+    /// the uv leaves 0 to 1; a part that does not fit is cut off.
     nonisolated static func vertices(
         picture: SIMD2<Float>, target: SIMD2<Float>, fullRange: Bool, letterbox: Bool = true
     ) -> [UIVertex] {
-        let fit = min(target.x / picture.x, target.y / picture.y)
-        let shown = letterbox ? picture * fit / target : SIMD2<Float>(repeating: 1)
+        let fit = letterbox ? target.x / picture.x : target.y / picture.y
+        let shown = picture * fit / target
         let reach = 1 / max(shown, SIMD2(repeating: 1e-6))
         let low = 0.5 - reach / 2
         let high = 0.5 + reach / 2
