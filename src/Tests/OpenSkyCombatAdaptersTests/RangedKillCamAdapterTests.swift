@@ -67,7 +67,7 @@ struct RangedKillCamAdapterTests {
     @Test func aWorldWithoutAScriptBridgeHasNoObjectsToDamage() {
         let adapter = CombatWorldAdapter(game: host)
         #expect(!adapter.movement.isGhost(Self.foe))
-        #expect(!adapter.movement.damageDestructible(Self.foe, amount: 5))
+        #expect(!adapter.movement.damageDestructible(Self.foe, amount: 5, by: .player))
         #expect(adapter.movement.destructibleKey(reference: FormID(0x20)) == nil)
     }
 }

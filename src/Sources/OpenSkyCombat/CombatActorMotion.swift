@@ -79,7 +79,9 @@ public protocol CombatActorMotion {
     func isGhost(_ key: ReferenceKey) -> Bool
     /// Deals `amount` of hit damage to a destructible object. False when it is not one.
     @discardableResult
-    func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool
+    func damageDestructible(
+        _ object: ReferenceKey, amount: Float, by attacker: ReferenceKey?
+    ) -> Bool
     /// The key of the resident placed object `reference`, or nil.
     func destructibleKey(reference: FormID) -> ReferenceKey?
     /// Ragdoll and dynamic-body counts. The projectile fields stay zero.
@@ -140,7 +142,9 @@ extension CombatActorMotion {
 
     public func faceActor(_: ReferenceKey, toward _: SIMD3<Float>) {}
 
-    public func damageDestructible(_: ReferenceKey, amount _: Float) -> Bool {
+    public func damageDestructible(
+        _: ReferenceKey, amount _: Float, by _: ReferenceKey?
+    ) -> Bool {
         false
     }
 

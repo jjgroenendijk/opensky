@@ -356,8 +356,10 @@ extension EffectsWorldAdapter {
         blasts.formsHaveKeyword(forms, keyword: keyword)
     }
 
-    public func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool {
-        blasts.applyDestructionDamage(amount, to: object)
+    public func applyDestructionDamage(
+        _ amount: Float, to object: ReferenceKey, by attacker: ReferenceKey?
+    ) -> Bool {
+        blasts.applyDestructionDamage(amount, to: object, by: attacker)
     }
 
     public func placeExplosionObject(_ placement: ExplosionObjectPlacement) -> Bool {
@@ -365,7 +367,7 @@ extension EffectsWorldAdapter {
     }
 
     public func applyPhysicsDestruction(_ amount: Float, to object: ReferenceKey) -> Bool {
-        blasts.applyDestructionDamage(amount, to: object)
+        blasts.applyDestructionDamage(amount, to: object, by: nil)
     }
 
     public var effectCamera: VisualEffectRuntime.CameraPose? {

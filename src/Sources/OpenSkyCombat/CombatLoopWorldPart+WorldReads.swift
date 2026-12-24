@@ -146,7 +146,7 @@ extension CombatLoopWorldPart {
         }
 
         func damageCombatDestructible(_ object: ReferenceKey, amount: Float) {
-            owner.shared.world.movement.damageDestructible(object, amount: amount)
+            owner.shared.world.movement.damageDestructible(object, amount: amount, by: nil)
         }
 
         func writeCombatActorVariable(

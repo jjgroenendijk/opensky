@@ -35,6 +35,7 @@ public protocol EffectsBlastsHost: AnyObject, SendableMetatype {
     var hazards: any HazardPort { get }
     var perception: any PerceptionPort { get }
     var scripts: any ScriptPort { get }
+    var storyWorld: any StoryWorldPort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
 }
@@ -133,8 +134,11 @@ extension EffectsBlastsAdapter {
         BlastObjects(owner: self).explosionObjects(within: radius, of: center)
     }
 
-    public func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool {
-        game.scripts.bridge?.damageDestructible(object, amount: amount, forced: false) ?? false
+    public func applyDestructionDamage(
+        _ amount: Float, to object: ReferenceKey, by attacker: ReferenceKey?
+    ) -> Bool {
+        ObjectDamage(scripts: game.scripts, story: game.storyWorld)
+            .deal(amount, to: object, by: attacker)
     }
 
     /// The spell targets whose collision overlaps `bounds`, then the trigger volumes.

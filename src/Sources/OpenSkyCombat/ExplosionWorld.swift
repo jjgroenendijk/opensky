@@ -61,7 +61,9 @@ public protocol ExplosionWorld: AnyObject {
     func formsHaveKeyword(_ forms: [ReferenceKey], keyword: ReferenceKey) -> Bool
     /// Deals `amount` destruction damage to `object`. False when it is not destructible.
     @discardableResult
-    func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool
+    func applyDestructionDamage(
+        _ amount: Float, to object: ReferenceKey, by attacker: ReferenceKey?
+    ) -> Bool
     /// Puts the new reference in the world. False when it cannot.
     @discardableResult
     func placeExplosionObject(_ placement: ExplosionObjectPlacement) -> Bool
@@ -119,7 +121,9 @@ extension ExplosionWorld {
         false
     }
 
-    public func applyDestructionDamage(_: Float, to _: ReferenceKey) -> Bool {
+    public func applyDestructionDamage(
+        _: Float, to _: ReferenceKey, by _: ReferenceKey?
+    ) -> Bool {
         false
     }
 

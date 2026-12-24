@@ -13,6 +13,8 @@ nonisolated public struct PlayerCommentWitness: Equatable, Sendable {
     /// It waits for an order of the player.
     public var awaitsOrder = false
     public var isTalking = false
+    /// Paralysed, knocked down, unconscious, or bleeding out.
+    public var isHelpless = false
     /// Its package has the `PKDT` interrupt flag 0x10.
     public var packageAllowsReaction = false
 
@@ -20,7 +22,12 @@ nonisolated public struct PlayerCommentWitness: Equatable, Sendable {
 
     public var isFit: Bool {
         detectsPlayer && packageAllowsReaction && !isDead && !isFighting && !isAsleep
-            && !isTeammate && !awaitsOrder && !isTalking
+            && !isTeammate && !awaitsOrder && !isTalking && !isHelpless
+    }
+
+    /// Whether it may comment on the bow that points at it. A teammate may too.
+    public var isFitToBeAimedAt: Bool {
+        packageAllowsReaction && !isDead && !isFighting && !isAsleep && !isTalking && !isHelpless
     }
 }
 
@@ -29,6 +36,8 @@ nonisolated public enum PlayerCommentRule {
     static let nearestCount = 10
     /// An NPC this far away is already too far.
     static let distance: Float = 350
+    /// The player's aim is noticed up to and including this distance.
+    public static let aimDistance: Float = 400
 
     /// The nearest fit NPC, or nil.
     public static func commenter(
@@ -40,5 +49,12 @@ nonisolated public enum PlayerCommentRule {
             .prefix(nearestCount)
             .prefix { $0.value < distance }
             .first { witness($0.key).isFit }?.key
+    }
+
+    /// Whether the actor under the crosshair comments on the bow zoom.
+    public static func mindsAim(
+        distance: Float, witness: () -> PlayerCommentWitness
+    ) -> Bool {
+        distance <= aimDistance && witness().isFitToBeAimedAt
     }
 }

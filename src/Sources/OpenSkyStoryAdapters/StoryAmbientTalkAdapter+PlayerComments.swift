@@ -5,10 +5,11 @@ import OpenSkyActorPresentation
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
 import OpenSkyConditions
-public import OpenSkyDialogueInterface
-import OpenSkyFormatsCore
+import OpenSkyCrimeInterface
+import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyPerceptionInterface
+import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
@@ -16,62 +17,133 @@ import OpenSkyWorldInterface
 import simd
 
 extension StoryAmbientTalkAdapter {
-    /// `PKDT` interrupt flag 0x10: the package allows a reaction to the player's acts.
-    static let playerReactionFlag: UInt16 = 0x10
+    /// From this many units a second an NPC is stopped before its reaction idle.
+    private static let walkingSpeed: Float = 5
 
-    /// The player's acts that make the NPC pick a reaction idle, by their line subtype.
-    static let reactionActions: [FourCC: ReactionPlayerAction] = [
-        "SWMW": .swing, "PCPS": .projectileSpell, "FIWE": .bowShot
+    /// The player's acts that make the NPC pick a reaction idle.
+    static let reactionActions: [PlayerAct: ReactionPlayerAction] = [
+        .swing: .swing, .projectileSpell: .projectileSpell, .shot: .bowShot
     ]
 
-    /// One NPC near the player reacts to `line`, such as a shout or a bow shot. An act in a
-    /// fight of the player counts for nothing.
-    public func commentOnPlayer(_ line: NPCSpeechLine) {
+    /// At most one NPC comments on the newest act. A swing gets one try once the shared wait is
+    /// over, and any other act is tried again while it is in the list.
+    func commentOnActs() {
         let now = sceneCast.sceneSeconds
-        guard
-            game.dialogue.isSharedReady(line, now: now),
-            game.combat.loop?.isPlayerInCombat != true,
-            let player = game.gameSession?.walkController.feetPosition
-        else { return }
+        endStands()
+        guard let act = state.playerActs.newest(now: now), isDue(act.act, now: now) else {
+            return
+        }
+        if act.act == .swing {
+            state.playerActs.remove(.swing)
+        }
+        if let speaker = act.act == .zoom ? aimedAt() : commenter(on: act) {
+            comment(on: act.act, by: speaker, now: now)
+        }
+    }
+
+    /// An aim at an NPC does not wait for the shared time.
+    private func isDue(_ act: PlayerAct, now: Double) -> Bool {
+        act == .zoom || game.dialogue.isSharedReady(act.line, now: now)
+    }
+
+    private func comment(on act: PlayerAct, by speaker: ReferenceKey, now: Double) {
+        let walks = isWalking(speaker)
+        let hasStopped = playReaction(to: act, by: speaker, isWalking: walks)
+        let said = game.dialogue.commentOnPlayer(act.line, speaker: speaker, now: now)
+        if let said {
+            sayAmbient(said)
+        }
+        if let said, stands(speaker, for: said, isWalking: walks) {
+            state.commenters.insert(speaker)
+            sceneLines.game.dialogueWorld.run(
+                [.stopActor(speaker)] + game.dialogue.standWithPlayer(speaker)
+            )
+        } else if hasStopped {
+            sceneLines.game.dialogueWorld.run([.resumePackage(speaker)])
+        }
+    }
+
+    private func commenter(on entry: PlayerActs.Entry) -> ReferenceKey? {
+        guard let player = game.gameSession?.walkController.feetPosition else { return nil }
+        if entry.act.needsCrosshair, entry.object.map(acts.isUnderCrosshair) != true {
+            return nil
+        }
+        let owned = entry.act.needsOwner ? entry.object : nil
         let actors = Dictionary(
             game.actorWorld.combatActors().map { ($0.key, $0) }
         ) { first, _ in first }
-        let speaker = PlayerCommentRule.commenter(
+        return PlayerCommentRule.commenter(
             among: actors.mapValues { simd_distance($0.feet, player) }
         ) { key in
-            commentWitness(key, isDead: actors[key]?.isDead ?? true)
-        }
-        guard let speaker else { return }
-        playReaction(to: line, by: speaker)
-        if let said = game.dialogue.commentOnPlayer(line, speaker: speaker, now: now) {
-            sayAmbient(said)
+            guard acts.mayUse(owned, key) else {
+                return PlayerCommentWitness()
+            }
+            return witnesses.witness(key, isDead: actors[key]?.isDead ?? true)
         }
     }
 
-    private func commentWitness(_ actor: ReferenceKey, isDead: Bool) -> PlayerCommentWitness {
-        let scripted = game.scripts.bridge?.scriptedState(of: actor)
-        let flags = game.packages.runtime?.currentPackage(for: actor)?
-            .package.general.interruptFlags ?? 0
-        var witness = PlayerCommentWitness()
-        witness.isDead = isDead
-        witness.isFighting = game.combat.loop?.phase(of: actor)?.isEngaged ?? false
-        witness.isAsleep = sceneLines.game.idles.furnitureResolution.isAsleep(actor)
-        witness.detectsPlayer = game.perception.runtime?
-            .state(observer: actor, target: .player).state == .detected
-        witness.isTeammate = scripted?.flag(ScriptedStateName.playerTeammate) == true
-        witness.awaitsOrder = scripted?.flag(ScriptedStateName.doingFavor) == true
-        witness.isTalking = sceneLines.game.audio.isSpeaking(actor)
-        witness.packageAllowsReaction = flags & Self.playerReactionFlag != 0
-        return witness
-    }
-
-    /// The idle needs a line of sight, which the line does not.
-    private func playReaction(to line: NPCSpeechLine, by actor: ReferenceKey) {
+    /// The actor the zoomed bow points at, when it minds that.
+    private func aimedAt() -> ReferenceKey? {
         guard
-            case let .playerAction(subtype) = line, let action = Self.reactionActions[subtype],
+            let session = game.gameSession,
+            let actor = acts.actorUnderCrosshair(
+                within: PlayerCommentRule.aimDistance + simd_distance(
+                    session.freeFlyCamera.position, session.walkController.feetPosition
+                )
+            ),
+            let body = game.actorWorld.combatActor(key: actor)
+        else { return nil }
+        let distance = simd_distance(body.feet, session.walkController.feetPosition)
+        let minds = PlayerCommentRule.mindsAim(distance: distance) {
+            witnesses.witness(actor, isDead: body.isDead)
+        }
+        return minds ? actor : nil
+    }
+
+    /// The idle needs a line of sight, which the line does not. A walker stops for it.
+    /// - Returns: whether it stopped a walker.
+    private func playReaction(
+        to act: PlayerAct, by actor: ReferenceKey, isWalking: Bool
+    ) -> Bool {
+        guard
+            let action = Self.reactionActions[act],
             game.perception.runtime?.state(observer: actor, target: .player)
                 .hasLineOfSight == true
-        else { return }
+        else { return false }
+        if isWalking {
+            sceneLines.game.dialogueWorld.run([.stopActor(actor)])
+        }
         game.idleWorld.idles.react(to: ReactionMomentResolution(actor: actor, action: action))
+        return isWalking
+    }
+
+    private func isWalking(_ actor: ReferenceKey) -> Bool {
+        (game.streamer.npcMovement.pathAhead(of: actor)?.speed ?? 0) >= Self.walkingSpeed
+    }
+}
+
+extension StoryAmbientTalkAdapter {
+    /// A free NPC that does not sit stays with the player until its line ends. A walker goes on
+    /// when the line allows it.
+    private func stands(
+        _ speaker: ReferenceKey, for line: AmbientLine, isWalking: Bool
+    ) -> Bool {
+        let info = game.dialogue.runtime?.dialogue.info(line.info)
+        let goesOn = isWalking && info?.flags.contains(.canMoveWhileGreeting) == true
+        return !goesOn && !game.scenes.actorsInScenes().contains(speaker)
+            && !game.storyManager.social.isWatchingCombat(speaker)
+            && sceneLines.game.idles.furnitureResolution.uses[speaker] == nil
+    }
+
+    /// Lets go of each NPC whose comment is over.
+    private func endStands() {
+        let ended = state.commenters.filter { speaker in
+            !sceneLines.game.audio.isSpeaking(speaker)
+                && !state.outsideLines.lines.values.contains { $0.speaker == speaker }
+        }
+        state.commenters.subtract(ended)
+        for speaker in ended.sorted() {
+            sceneLines.game.dialogueWorld.run(game.dialogue.endStay(of: speaker))
+        }
     }
 }

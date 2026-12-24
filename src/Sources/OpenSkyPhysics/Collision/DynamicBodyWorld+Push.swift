@@ -11,7 +11,7 @@ nonisolated extension DynamicBodyWorld {
         feetPosition: SIMD3<Float>,
         velocity: SIMD3<Float>
     ) {
-        lastPushCount = 0
+        lastPushed = []
         let horizontal = SIMD3<Float>(velocity.x, velocity.y, 0)
         let speed = simd_length(horizontal)
         guard speed > Float.ulpOfOne else { return }
@@ -42,7 +42,7 @@ nonisolated extension DynamicBodyWorld {
             )
             guard factor > 0 else { continue }
             bodies[index].applyImpulse(direction * push * factor, at: near)
-            lastPushCount += 1
+            lastPushed.append(body.key)
         }
     }
 }

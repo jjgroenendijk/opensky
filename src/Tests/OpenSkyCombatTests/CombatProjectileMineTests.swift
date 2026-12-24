@@ -89,6 +89,6 @@ struct CombatProjectileMineTests {
         #expect(part.projectileIsOutdoors == !world.isInInterior)
         #expect(part.explosiveShotSkill(of: .player) == 40)
         #expect(part.explosiveShotSkill(of: Self.wolf) == nil)
-        #expect(!part.applyProjectileDestruction(5, to: FormID(0x50)))
+        #expect(!part.applyProjectileDestruction(5, to: FormID(0x50), by: .player))
     }
 }

@@ -15,6 +15,8 @@ nonisolated public struct NPCSpeechClock: Equatable, Sendable {
         case playerComment
     }
 
+    private static let actSeconds = 0.1
+
     private var readyAt: [Slot: Double] = [:]
 
     public init() {}
@@ -44,6 +46,13 @@ nonisolated public struct NPCSpeechClock: Equatable, Sendable {
         if let sharedWait {
             readyAt[Self.sharedSlot(of: line)] = now + max(0, sharedWait)
         }
+    }
+
+    /// The player did something: with less than 0.1 seconds left, the wait becomes 0.1.
+    public mutating func noteAct(now: Double) {
+        readyAt[.playerComment] = max(
+            readyAt[.playerComment] ?? -.infinity, now + Self.actSeconds
+        )
     }
 
     /// The next act of the player gets a comment without a wait.
