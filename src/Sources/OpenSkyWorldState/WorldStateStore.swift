@@ -366,9 +366,8 @@ public final class WorldStateStore {
 
     // MARK: - Snapshot
 
-    /// Deterministic view of the current state, in `ReferenceKey` order. The only
-    /// part that crosses threads; its `sequence` lets a built cell be checked later.
-    public func snapshot() -> WorldStateSnapshot {
+    /// Builds what `snapshot()` keeps.
+    func makeSnapshot() -> WorldStateSnapshot {
         // Plain loops: a closure in main-actor code pays an executor check per call.
         var entries: [WorldStateSnapshotEntry] = []
         for key in sortedDirtyKeys() {

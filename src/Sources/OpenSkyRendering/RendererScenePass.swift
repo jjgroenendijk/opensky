@@ -267,7 +267,9 @@ extension Renderer {
         // Pipeline bound lazily: an all-culled list encodes nothing. Model
         // ordering is retained, so switch only when rigid/skinned kind does.
         var boundPipeline: ObjectIdentifier?
-        for (index, group) in groups.enumerated() where layers.contains(group.layer) {
+        // By index, because a loop variable would copy each group of another layer.
+        for index in groups.indices where layers.contains(groups[index].layer) {
+            let group = groups[index]
             guard !skippingBlended || !(group.drawsBlended || group.drawsRefraction) else {
                 continue
             }

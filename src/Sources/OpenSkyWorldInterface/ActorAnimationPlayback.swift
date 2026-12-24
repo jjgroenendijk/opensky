@@ -30,6 +30,10 @@ nonisolated public final class ActorAnimationClip: Sendable {
     public let skeletonMeshPath: String
     /// The skeleton's bone names, indexed once so skinning can map to bone order.
     public let boneIndex: SkeletonBoneIndex
+    /// The newest sampled pose. Perception, head points, and ragdolls all read an actor's
+    /// pose at the same frame time.
+    private let newestPose = Mutex<(time: Float, pose: SkeletonPose)?>(nil)
+    private let newestNamed = Mutex<(time: Float, pose: [String: float4x4])?>(nil)
 
     public init(
         skeleton: HKASkeleton,
@@ -59,10 +63,11 @@ nonisolated public final class ActorAnimationClip: Sendable {
     /// same condition `namedWorldTransforms(at:)` returns nil on.
     public func orderedWorldTransforms(at time: Float) -> [float4x4]? {
         guard let pose = worldPose(at: time) else { return nil }
-        let bind = bindWorldMatrices
-        return skeleton.boneNames.indices.map { index in
+        // Read only for a bone the clip does not pose: working it out walks the skeleton.
+        lazy var bind = bindWorldMatrices
+        return boneIndex.names.indices.map { index in
             // A repeated name poses as its first bone, as skinning reads it.
-            let source = boneIndex.index(of: skeleton.boneNames[index]) ?? index
+            let source = boneIndex.firstIndices[index]
             if source < pose.matrices.count {
                 return pose.matrices[source]
             }
@@ -71,12 +76,20 @@ nonisolated public final class ActorAnimationClip: Sendable {
     }
 
     public func namedWorldTransforms(at time: Float) -> [String: float4x4]? {
-        worldPose(at: time)?.named
+        if let newest = newestNamed.withLock({ $0 }), newest.time == time {
+            return newest.pose
+        }
+        guard let named = worldPose(at: time)?.named else { return nil }
+        newestNamed.withLock { $0 = (time, named) }
+        return named
     }
 
     /// The pose at `time` in skeleton bone order. Nil where the clip cannot be sampled.
     public func worldPose(at time: Float) -> SkeletonPose? {
         guard animation.duration > 0 else { return nil }
+        if let newest = newestPose.withLock({ $0 }), newest.time == time {
+            return newest.pose
+        }
         let sampleTime = time.truncatingRemainder(dividingBy: animation.duration)
         guard
             let samples = attempt({
@@ -92,6 +105,8 @@ nonisolated public final class ActorAnimationClip: Sendable {
                 )
             })
         else { return nil }
-        return SkeletonPose(bones: boneIndex, matrices: world)
+        let pose = SkeletonPose(bones: boneIndex, matrices: world)
+        newestPose.withLock { $0 = (time, pose) }
+        return pose
     }
 }

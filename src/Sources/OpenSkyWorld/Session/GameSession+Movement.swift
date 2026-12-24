@@ -366,14 +366,14 @@ extension GameSession.MovementSteps {
         ) ?? .zero
         let feetBefore = session.walkController.feetPosition
         let worldQuery = session.motion.collisionQuery ?? { _ in [] }
-        let bodies = session.motion.characterBodies
+        let bodies = session.motion.characterBodies?(feetBefore) ?? []
         session.walkController.update(
             camera: &session.freeFlyCamera,
             input: frameInput,
             sampleGround: session.motion.terrainSampler ?? { _ in nil },
-            collisionQuery: bodies.map { bodies in
-                { bounds in worldQuery(bounds) + bodies(bounds, feetBefore.z) }
-            } ?? worldQuery,
+            collisionQuery: { bounds in
+                worldQuery(bounds) + bodies.filter { $0.bounds.overlaps(bounds) }
+            },
             plan: { [locomotion = session.locomotion] state in locomotion.plan(state) }
         )
         applyMagnetism(frameInput, feetBefore: feetBefore)

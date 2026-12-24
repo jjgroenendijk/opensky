@@ -30,14 +30,12 @@ struct CharacterBodiesTests {
     @Test func theWalkMeetsAStandingActorsController() {
         let standing = [NPCNeighbour(key: Self.actor, position: SIMD2(0, 0), radius: 20)]
         let movement = NPCMovementRuntime()
-        func bodies(_ bounds: ModelBounds) -> [StaticCollisionShape] {
-            adapter.characterBodies(standing: standing, overlapping: bounds) { excluded in
-                movement.characterBodies(standing: standing, feetHeight: 0, excluding: excluded)
-            }
+        let bodies = adapter.characterBodies(standing: standing, around: .zero) { excluded in
+            movement.characterBodies(standing: standing, feetHeight: 0, excluding: excluded)
         }
-        #expect(!bodies(ModelBounds(min: SIMD3(-50, -50, 0), max: SIMD3(50, 50, 100))).isEmpty)
-        #expect(bodies(ModelBounds(min: SIMD3(5000, 5000, 0), max: SIMD3(5100, 5100, 100)))
-            .isEmpty)
+        #expect(!bodies.isEmpty)
+        let near = ModelBounds(min: SIMD3(-50, -50, 0), max: SIMD3(50, 50, 100))
+        #expect(bodies.allSatisfy { $0.bounds.overlaps(near) })
     }
 
     /// A seated actor's controller is no wall, and its body moves to `BIPED_NO_CC`.
@@ -47,8 +45,7 @@ struct CharacterBodiesTests {
         var excluded: Set<ReferenceKey> = []
         func walk() {
             _ = adapter.characterBodies(
-                standing: standing,
-                overlapping: ModelBounds(min: SIMD3(-50, -50, 0), max: SIMD3(50, 50, 100))
+                standing: standing, around: .zero
             ) {
                 excluded = $0
                 return []

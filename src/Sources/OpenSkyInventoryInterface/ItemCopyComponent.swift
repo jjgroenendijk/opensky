@@ -157,7 +157,8 @@ nonisolated public struct ItemCopyState: WorldStateComponent, Sendable {
     }
 
     public func bestLevel(of item: FormID, held: Int32) -> Int32 {
-        bestCopy(of: item, held: held)?.level ?? 0
+        // A plain copy has level 0.
+        copies[item.rawValue] == nil ? 0 : bestCopy(of: item, held: held)?.level ?? 0
     }
 
     /// This state with the first held copy of `item` that `matches` changed by `edit`.

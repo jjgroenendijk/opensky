@@ -202,6 +202,7 @@ public final class AssetLoader<Key: Hashable & Sendable, Value: Sendable> {
     @discardableResult
     public func drain() -> [Key] {
         let finished = worker.takeFinished()
+        guard !finished.isEmpty else { return [] }
         for completion in finished {
             inFlight.remove(completion.key)
             switch completion.result {

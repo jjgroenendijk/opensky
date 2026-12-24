@@ -35,6 +35,8 @@ public final class FakeInventoryRuntimePort: InventoryRuntimePort {
     public var temperLevelResult: Int32 = 0
     public var transferCalls: [TransferCall] = []
     public var transferError: (any Error)?
+    public var wornItemsCalls: [InventoryHolder] = []
+    public var wornItemsResult: [(item: FormID, temperLevel: Int32)] = []
     public var copiesCalls: [(item: FormID, holder: InventoryHolder)] = []
     public var copiesResult: [ItemCopy] = []
     public var valueCalls: [(item: FormID, copy: ItemCopy)] = []
@@ -252,6 +254,11 @@ extension FakeInventoryRuntimePort {
         if let transferError {
             throw transferError
         }
+    }
+
+    public func wornItems(of holder: InventoryHolder) -> [(item: FormID, temperLevel: Int32)] {
+        wornItemsCalls.append(holder)
+        return wornItemsResult
     }
 
     public func copies(of item: FormID, in holder: InventoryHolder) -> [ItemCopy] {

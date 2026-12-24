@@ -14,7 +14,12 @@ public import OpenSkyWorldState
 public import simd
 
 public struct CellStreamerNPCMovementState {
-    var runtime = NPCMovementRuntime()
+    /// Rises on every write that can move an actor. The other members hold no pose.
+    private(set) var poseRevision: UInt64 = 0
+    var runtime = NPCMovementRuntime() {
+        didSet { poseRevision &+= 1 }
+    }
+
     public var swimBreadcrumbs = SwimBreadcrumbs()
     /// The front/back tilt a graph event switched on or off, over the race flag.
     var characterPitch: [ReferenceKey: Bool] = [:]
@@ -79,7 +84,10 @@ public struct CellStreamerNPCMovementState {
     /// move would else write into a runtime copy that the mutation then overwrites.
     public var heldRests: [NPCMovementPersistence]?
     /// Where a vehicle carries each actor riding one this frame.
-    public var carried: [ReferenceKey: ReferenceTransformOverride] = [:]
+    public var carried: [ReferenceKey: ReferenceTransformOverride] = [:] {
+        didSet { poseRevision &+= 1 }
+    }
+
     /// The live pose of each vehicle follower, which its collision moves to.
     public var vehiclePoses: [FormID: float4x4] = [:]
     /// The carriers and riders of every vehicle link. Their own walks do not collide

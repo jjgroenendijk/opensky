@@ -23,6 +23,21 @@ extension WorldStateStore {
         derivedCache.value(type, from: source, build: build)
     }
 
+    /// Deterministic view of the current state, in `ReferenceKey` order. The only
+    /// part that crosses threads; its `sequence` lets a built cell be checked later.
+    /// Kept until something changes, because many readers ask in each frame.
+    public func snapshot() -> WorldStateSnapshot {
+        // The journal does not move on a restore, the revision on a global write, nor either
+        // of them on a new generated key.
+        let key = SIMD3(deltaRevision, nextJournalSequence, nextGeneratedSequence)
+        if let latest = derivedCache.latestSnapshot, latest.key == key {
+            return latest.value
+        }
+        let value = makeSnapshot()
+        derivedCache.latestSnapshot = (key, value)
+        return value
+    }
+
     /// Drops every delta in the store. Journal sequence numbering continues,
     /// because these resets did happen.
     public func resetAll() {
@@ -53,6 +68,7 @@ final class WorldStateDerivedCache {
     private(set) var restoreRevision: UInt64 = 0
     private var kindRevisions: [WorldStateComponentKind: UInt64] = [:]
     private var values: [Key: (revision: UInt64, value: Any)] = [:]
+    var latestSnapshot: (key: SIMD3<UInt64>, value: WorldStateSnapshot)?
 
     /// `kind` is the slot written, or nil for a restore, which replaces every slot.
     func invalidate(_ kind: WorldStateComponentKind?) {
