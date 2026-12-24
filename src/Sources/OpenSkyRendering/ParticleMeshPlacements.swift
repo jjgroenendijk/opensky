@@ -5,6 +5,13 @@
 import OpenSkyRenderCore
 import simd
 
+nonisolated extension RenderScene {
+    /// The meshes that the placed mesh particle systems draw now.
+    public var meshParticlePlacements: [RenderPlacement] {
+        particles.flatMap { $0.meshPlacements() }
+    }
+}
+
 nonisolated extension ParticlePlayback {
     /// One placement of the pool's meshes per live particle; empty for a billboard system.
     public func meshPlacements() -> [RenderPlacement] {

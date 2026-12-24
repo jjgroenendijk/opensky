@@ -50,14 +50,14 @@ nonisolated struct ParticleForceField {
         }
         let start = particle.position
         var end = start + particle.velocity * deltaTime
-        for collider in colliders {
-            switch collider.hit(from: start, to: end, velocity: particle.velocity) {
-            case .none: continue
-            case .dies: return false
-            case let .bounces(position, velocity):
-                particle.velocity = velocity
-                end = position
-            }
+        // The earliest hit wins, and a particle bounces once in a step.
+        let hits = colliders.compactMap { collider in
+            collider.contact(from: start, to: end).map { (collider, $0) }
+        }
+        if let (collider, contact) = hits.min(by: { $0.1.time < $1.1.time }) {
+            guard !collider.diesOnCollide else { return false }
+            particle.velocity = collider.bounced(particle.velocity, off: contact.normal)
+            end = contact.position + particle.velocity * (deltaTime * (1 - contact.time))
         }
         particle.position = recycleBounds.isEmpty ? end : wrapped(end)
         return true

@@ -1,5 +1,5 @@
 // Emitters that ride moved nodes, the inherit object's velocity, the spin axis of mesh
-// particles, sequence switches, and the ribbon shapes: strips and rain streaks.
+// particles, and sequence switches.
 
 @testable import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
@@ -97,21 +97,6 @@ struct ParticleNodeAndRibbonTests {
         #expect(axes.count > 2)
         #expect(axes.allSatisfy { abs(simd_length($0) - 1) < 1e-4 })
         #expect(Set(axes.map { Int($0.x * 1000) }).count > 1)
-    }
-
-    @Test func aStripJoinsItsParticlesFromOldestToNewest() {
-        let particles = [3, 1, 2].map { age in
-            SimulatedParticle(
-                position: SIMD3(Float(age), 0, 0), velocity: .zero,
-                initialColor: SIMD4(repeating: 1), color: SIMD4(repeating: 1),
-                initialRadius: 1, radius: 1, age: Float(age), lifetime: 10, atlasIndex: 0
-            )
-        }
-        let bands = ParticleRibbons.strip(particles)
-        #expect(bands.count == 2)
-        #expect(bands.first?.start == SIMD3(3, 0, 0))
-        #expect(bands.last?.end == SIMD3(1, 0, 0))
-        #expect(bands.last?.along == SIMD2(0.5, 1))
     }
 
     @Test func aSpinAngleWrapsAsInTheGame() {

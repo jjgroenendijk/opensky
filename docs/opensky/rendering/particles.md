@@ -46,10 +46,8 @@ The simulation is deterministic for a seed and a sequence of fixed steps.
 - A rotation modifier sets each particle's start angle and spin speed, with their variations.
 - An inherit velocity modifier adds a share of the emitter's velocity to a new particle in a
   world-space system.
-- Drag slows a particle. A particle collider makes it bounce or die where its path crosses the
-  collider.
-- An age death modifier with a spawn modifier spawns children when a particle dies, up to the
-  spawn's generation count.
+- Drag slows a particle. A particle collider makes it bounce, or removes it when it dies on
+  collision, where its path first meets a collider.
 
 An emitter with an `NiPSysEmitterCtlr` births at the keyed rate, sampled linearly at the
 controller's time. The time loops, reverses, or clamps between the start and stop times. While
@@ -85,8 +83,9 @@ repeat.
 The CPU uploads the center, radius, color, and texture rectangle of each live particle. The vertex
 shader builds six corners around each center from the camera's right and up vectors, so there is no
 vertex or index buffer. Particles test depth against opaque geometry and never write depth. A
-system whose live particles lie outside the view is not drawn. Its simulation still runs, so it
-looks the same when it comes back into view.
+system is not drawn when [the bound](../../skyrim/rendering/particles.md#the-bound) of its live
+particles lies outside the view. Its simulation still runs, so it looks the same when it comes back
+into view.
 
 The fragment shader shades a particle like an effect shape that faces the eye
 ([effect shapes](nif-materials.md#effect-shapes)): the system's base color, palette,
@@ -130,20 +129,19 @@ particle systems: they draw last, through the same pipelines ([precipitation](..
 
 ## Ribbons
 
-Some systems draw bands instead of squares. A band joins two points. Its width is set at each
-end, and it turns about its own length to face the eye. A [lightning](#lightning) bolt uses the
-same bands with a fixed side direction. The bands use the same effect shading,
-blend pipelines, and depth rules as the squares, and the same instance layout: the start point
-and width, the end point and width, the colour, and the texture coordinate along the band.
+Some systems draw bands instead of squares. A band joins two points. The bands use the same effect
+shading, blend pipelines, and depth rules as the squares, and the same instance layout.
 
 | System | Bands |
 | --- | --- |
-| `BSStripParticleSystem` | One band through its particles in birth order, oldest first |
+| `BSStripParticleSystem` | Two crossed ribbons along the trail of each particle |
+| [Lightning](#lightning) | Two crossed ribbons along each bolt |
 | Rain | Each drop as a streak along its velocity, in one texture cell ([precipitation](../sky/precipitation.md#drawing)) |
 
-A strip's texture runs from its oldest end, U 0, to its newest, U 1. A rain streak's
-texture cell runs along the band in V, because the rain textures are tall. A strip
-system's particles are not sorted, because the band joins them in birth order.
+Only a rain streak turns to the eye. The particle keeps its own [trail](../../skyrim/rendering/particles.md#strips),
+so a trail moves with a system that is not in world space. The buffer holds one instance per trail
+point and ribbon: the place, the width, the side, the colour, and U. The vertex shader reads the
+next instance as the other end of the band.
 
 ## Lightning
 
@@ -168,7 +166,8 @@ OpenSky's own choices here:
 An `NiMeshParticleSystem` draws the meshes of its pool node at each live particle, as an
 effect placement, instead of a square. Each particle turns by its rotation angle about its
 own axis: the rotation modifier's axis, or with random axis set, a random axis chosen at
-birth. The particle size scales the mesh.
+birth. The particle size scales the mesh. The systems of effects and those placed in a cell
+draw this way.
 
 ## Emitters on moving nodes
 

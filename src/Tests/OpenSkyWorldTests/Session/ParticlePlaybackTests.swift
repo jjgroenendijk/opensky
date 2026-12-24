@@ -153,14 +153,13 @@ struct ParticlePlaybackTests {
             texture: whiteTexture(device: device),
             seed: 7
         )
-        #expect(playback.liveBounds == nil)
+        #expect(playback.simulator.bound.sphere == nil)
         for _ in 0 ..< 20 {
             playback.advance(deltaTime: 0.05, wind: .calm, emissionScale: 1)
         }
-        let bounds = try #require(playback.liveBounds)
+        let bound = try #require(playback.simulator.bound.sphere)
         for particle in playback.simulator.particles {
-            #expect(all(particle.position - particle.radius .>= bounds.min))
-            #expect(all(particle.position + particle.radius .<= bounds.max))
+            #expect(simd_distance(particle.position, bound.centre) <= bound.radius)
         }
         let projection = MatrixMath.perspective(
             fovYRadians: 1, aspectRatio: 1, nearZ: 1, farZ: 10000
@@ -170,8 +169,10 @@ struct ParticlePlaybackTests {
                 eye: eye, target: target, up: SIMD3(0, 0, 1)
             ))
         }
-        #expect(frustum(eye: SIMD3(-500, 0, 0), target: .zero).intersects(bounds))
-        #expect(!frustum(eye: SIMD3(-500, 0, 0), target: SIMD3(-1000, 0, 0)).intersects(bounds))
+        #expect(playback.isInside(frustum(eye: SIMD3(-500, 0, 0), target: .zero)))
+        #expect(!playback.isInside(
+            frustum(eye: SIMD3(-500, 0, 0), target: SIMD3(-1000, 0, 0))
+        ))
     }
 
     private static let device: (any MTLDevice)? = {

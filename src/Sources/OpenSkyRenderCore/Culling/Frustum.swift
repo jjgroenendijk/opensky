@@ -77,6 +77,13 @@ nonisolated public struct Frustum: Sendable {
         return !(simd_dot(normal, pVertex) + plane.w < 0)
     }
 
+    /// A sphere is outside when it lies wholly behind one plane.
+    public func intersects(centre: SIMD3<Float>, radius: Float) -> Bool {
+        [left, right, bottom, top, near, far].allSatisfy {
+            simd_dot(simd_make_float3($0), centre) + $0.w >= -radius
+        }
+    }
+
     /// Convenience overload for `ModelBounds` (Rendering/MeshLibrary.swift) so
     /// callers with a model-space-derived world AABB don't have to unpack
     /// min/max by hand. The core test stays decoupled from `ModelBounds`.

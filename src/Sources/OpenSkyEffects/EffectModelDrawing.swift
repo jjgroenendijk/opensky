@@ -35,7 +35,9 @@ final class EffectModelDrawing {
     }
 
     /// Hands the renderer this frame's models: the effects' own, posed where a graph runs
-    /// them, then `models.extra`, the debris and hazard models other runtimes own.
+    /// them, then `models.extra`, the debris and hazard models other runtimes own, and the meshes
+    /// of
+    /// the mesh particle systems, the placed ones too.
     func draw(
         _ models: (effects: [VisualEffectModel], extra: [VisualEffectModel]),
         seconds: Float, renderer: Renderer
@@ -45,8 +47,8 @@ final class EffectModelDrawing {
         try syncParticles(all, posed: posed, renderer: renderer)
         let meshParticles = particles.keys.sorted()
             .flatMap { particles[$0]?.playbacks ?? [] }
-            .flatMap { $0.meshPlacements() }
-        guard !all.isEmpty || drewModels else { return }
+            .flatMap { $0.meshPlacements() } + renderer.scene.meshParticlePlacements
+        guard !all.isEmpty || !meshParticles.isEmpty || drewModels else { return }
         let placements = models.effects.compactMap { model -> RenderPlacement? in
             if let id = model.instanceID, let copy = posed[id] {
                 return RenderPlacement(
@@ -59,7 +61,7 @@ final class EffectModelDrawing {
         try renderer.setEffectPlacements(
             placements, animations: posed.keys.sorted().compactMap { posed[$0]?.animation }
         )
-        drewModels = !all.isEmpty
+        drewModels = !all.isEmpty || !meshParticles.isEmpty
     }
 
     private func placement(_ model: VisualEffectModel) -> RenderPlacement? {
