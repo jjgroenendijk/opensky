@@ -25,7 +25,7 @@ extension GameSession.DialogueCameraSteps {
         )
         var scene = ActorCameraFade.Scene(
             camera: session.movementMode == .thirdPerson ? .startsFades : .holdsFades,
-            eye: eye, pivot: ThirdPersonCamera.pivot(feetPosition: feet),
+            eye: eye, pivot: session.rigs.thirdPersonPivot(feet: feet),
             actors: session.actorCameraBodies, target: target
         )
         // The blocker only decides which actor fades, so with no actor near it is not looked for.

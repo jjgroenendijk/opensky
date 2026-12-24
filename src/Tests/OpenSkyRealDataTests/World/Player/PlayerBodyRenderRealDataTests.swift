@@ -233,7 +233,7 @@ struct PlayerBodyRenderRealDataTests {
         )
         gameSession.movementSteps.setMovementMode(.thirdPerson)
         gameSession.freeFlyCamera.position = gameSession.rigs.thirdPersonCamera.resolve(
-            feetPosition: feet,
+            pivot: gameSession.rigs.thirdPersonPivot(feet: feet),
             yaw: gameSession.freeFlyCamera.yaw,
             pitch: gameSession.freeFlyCamera.pitch,
             collisionQuery: { _ in [] }

@@ -8,7 +8,7 @@ public import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyWeather
 public import OpenSkyWorldInterface
-import simd
+public import simd
 
 /// The player body, the first-person arms, and the camera states that frame them.
 public final class SessionRigs {
@@ -33,6 +33,14 @@ public final class SessionRigs {
     public var firstPersonCamera = FirstPersonCamera()
     /// Toggle for the arms, so a capture can tell an arm fault from a world fault.
     public var firstPersonArmsEnabled = true
+
+    /// The point the third-person camera orbits, at the camera bone of the player's skeleton.
+    public func thirdPersonPivot(feet: SIMD3<Float>) -> SIMD3<Float> {
+        ThirdPersonCamera.pivot(
+            feetPosition: feet,
+            height: playerBody?.pivotHeight ?? ThirdPersonCamera.humanPivotHeight
+        )
+    }
 
     public init() {}
 }

@@ -13,6 +13,8 @@ nonisolated public struct ActorAssembly<Asset> {
     /// The full size of the skeleton's `BBX` box, else of the base record's `OBND`, before
     /// scale. Worn meshes do not change it.
     public var bodySize: SIMD3<Float>?
+    /// The rest height of the skeleton file's `ResolvedActorVisual.orbitNodeName`, before scale.
+    public var orbitNodeHeight: Float?
 
     public var isRenderable: Bool {
         !models.isEmpty

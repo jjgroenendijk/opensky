@@ -276,7 +276,9 @@ struct GameSessionScopeBuild {
         PlayerViewRay.make(
             mode: gameSession.movementMode,
             camera: gameSession.freeFlyCamera,
-            feetPosition: gameSession.walkController.drawnFeetPosition,
+            pivot: gameSession.rigs.thirdPersonPivot(
+                feet: gameSession.walkController.drawnFeetPosition
+            ),
             reach: reach
         )
     }

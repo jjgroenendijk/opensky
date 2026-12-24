@@ -1,11 +1,11 @@
 // The third-person orbit camera. Skyrim.esm has no `fOverShoulder*` or `fVanityMode*`
-// GMST and the shipped INI has no `[Camera]` section, so framing is derived from the
-// player capsule and the vertical FOV. The camera is a pure function of the capsule's feet
+// GMST and the shipped INI has no `[Camera]` section, so the framing distance is derived from
+// the player capsule and the vertical FOV. The camera is a pure function of its pivot
 // and the shared look angles. See docs/skyrim/camera/player-camera.md, "Third-person framing".
 
 import OpenSkyFormatsCore
 public import OpenSkyPhysics
-import OpenSkyRenderCore
+public import OpenSkyRenderCore
 import OpenSkyRendering
 import simd
 
@@ -23,11 +23,9 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     /// character into the scene.
     public static let framingFillFraction: Float = 0.6
 
-    /// The point the camera orbits: the capsule's own eye height above the
-    /// feet, which is exactly where `.walk` puts the first-person eye. Sharing
-    /// the pivot with first person is what makes the two modes agree about what
-    /// is at the centre of the screen.
-    public static let pivotHeight = PlayerCapsule.standard.eyeHeight
+    /// The height of `ResolvedActorVisual.orbitNodeName` in the human skeleton, for a player
+    /// with no body yet.
+    public static let humanPivotHeight: Float = 121
 
     /// Distance from the pivot at which a capsule-tall subject fills
     /// `framingFillFraction` of the view height:
@@ -37,9 +35,9 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         (PlayerCapsule.standard.height / 2 / framingFillFraction)
             / tanf(fovYRadians / 2)
 
-    /// How far right of the spine axis the eye sits, about the shoulder line, so the
-    /// body sits left of frame and the crosshair looks past it.
-    public static let shoulderOffset: Float = 24
+    /// How far right of the pivot and how far below it the eye sits, turned with the view.
+    public static let shoulderOffset: Float = 30
+    public static let shoulderDrop: Float = 10
 
     /// The radius the zoom sweep collides with: the distance from the eye to a
     /// corner of the near plane at 16:9, so no wall the probe clears can cut the view.
@@ -51,9 +49,9 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     }()
 
     /// How close the eye may be pulled before third person is no longer worth
-    /// the name. Set to the shoulder offset so a fully collapsed camera still
-    /// sits outside the capsule's own silhouette rather than inside the head.
-    public static let minimumDistance = shoulderOffset
+    /// the name. Wider than the capsule, so a fully collapsed camera still
+    /// sits outside its silhouette rather than inside the head.
+    public static let minimumDistance: Float = 24
 
     /// The distance the last resolve settled on, after collision. Kept so the
     /// readout can report a camera that is being squeezed by geometry, and so a
@@ -77,13 +75,22 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         lastEye.flatMap { $0.resolved == eye ? $0.wanted : nil }
     }
 
-    /// The point the camera orbits for a capsule standing at `feetPosition`.
-    public static func pivot(feetPosition: SIMD3<Float>) -> SIMD3<Float> {
-        feetPosition + SIMD3<Float>(0, 0, pivotHeight)
+    /// The point the camera orbits for a player standing at `feetPosition`. The height is
+    /// `PlayerBody.pivotHeight`, which the actor's scale does not change.
+    public static func pivot(
+        feetPosition: SIMD3<Float>, height: Float = humanPivotHeight
+    ) -> SIMD3<Float> {
+        feetPosition + SIMD3<Float>(0, 0, height)
+    }
+
+    /// The part of the offset that the zoom does not change: right and down in the view.
+    public static func shoulder(of camera: FreeFlyCamera) -> SIMD3<Float> {
+        let up = simd_cross(camera.right, camera.forward)
+        return camera.right * shoulderOffset - up * shoulderDrop
     }
 
     /// Where the eye would sit with nothing in the way: back along the view
-    /// direction by `orbitDistance`, then right by `shoulderOffset`.
+    /// direction by `orbitDistance`, then to the shoulder.
     ///
     /// The offset is built from the same `FreeFlyCamera` basis the view matrix
     /// uses, so the resolved eye and the resolved forward vector cannot drift
@@ -92,7 +99,7 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         yaw: Float, pitch: Float, distance: Float = orbitDistance
     ) -> SIMD3<Float> {
         let camera = FreeFlyCamera(position: .zero, yaw: yaw, pitch: pitch)
-        return camera.right * shoulderOffset - camera.forward * distance
+        return shoulder(of: camera) - camera.forward * distance
     }
 
     /// The farthest looking down pulls a rider's camera back, at 90 degrees down.
@@ -121,14 +128,13 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     /// in the way. It uses the controller's `CapsuleWorldCollider`, so camera and player
     /// see the same shapes.
     public mutating func resolve(
-        feetPosition: SIMD3<Float>,
+        pivot: SIMD3<Float>,
         yaw: Float,
         pitch: Float,
         mountOffset: SIMD3<Float>? = nil,
         distance: Float = orbitDistance,
         collisionQuery: WalkController.CollisionQuery
     ) -> SIMD3<Float> {
-        let pivot = Self.pivot(feetPosition: feetPosition)
         let offset = mountOffset.map { Self.mountedOffset(yaw: yaw, pitch: pitch, mount: $0) }
             ?? Self.idealOffset(yaw: yaw, pitch: pitch, distance: distance)
         let result = Self.collisionProbe.resolve(

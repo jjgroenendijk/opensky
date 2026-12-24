@@ -12,6 +12,7 @@ import Testing
 
 struct PlayerViewRayTests {
     private static let feet = SIMD3<Float>(1000, 2000, 50)
+    private static let pivot = ThirdPersonCamera.pivot(feetPosition: feet)
     private static let door = FormID(0x0001_3A6F)
     private static let bucket = FormID(0x0001_3A70)
 
@@ -29,7 +30,7 @@ struct PlayerViewRayTests {
     /// A camera as third person places it: behind the player at the orbit distance.
     private static func thirdPersonCamera(pitch: Float = 0) -> FreeFlyCamera {
         var camera = FreeFlyCamera(position: .zero, yaw: 0, pitch: pitch)
-        camera.position = ThirdPersonCamera.pivot(feetPosition: feet)
+        camera.position = pivot
             + ThirdPersonCamera.idealOffset(yaw: 0, pitch: pitch)
         return camera
     }
@@ -40,7 +41,7 @@ struct PlayerViewRayTests {
         let doorCenter = Self.feet + SIMD3(80, -ThirdPersonCamera.shoulderOffset, 64)
         let shapes = [Self.box(Self.door, at: doorCenter, half: SIMD3(4, 48, 64))]
         let ray = try #require(PlayerViewRay.make(
-            mode: .thirdPerson, camera: camera, feetPosition: Self.feet
+            mode: .thirdPerson, camera: camera, pivot: Self.pivot
         ))
         let hit = try #require(InteractionRaycaster.nearestHit(ray: ray, shapes: shapes))
         #expect(hit.reference == Self.door)
@@ -57,7 +58,7 @@ struct PlayerViewRayTests {
         let pitch = -Float.pi / 4
         let camera = Self.thirdPersonCamera(pitch: pitch)
         let ray = try #require(PlayerViewRay.make(
-            mode: .thirdPerson, camera: camera, feetPosition: Self.feet
+            mode: .thirdPerson, camera: camera, pivot: Self.pivot
         ))
         let bucketCenter = ray.origin + camera.forward * 100
         let shapes = [Self.box(Self.bucket, at: bucketCenter, half: SIMD3(repeating: 8))]
@@ -69,12 +70,12 @@ struct PlayerViewRayTests {
     func firstPersonStartsAtTheEyeAndFlyPicksNothing() throws {
         let camera = FreeFlyCamera(position: SIMD3(1, 2, 3), yaw: 0.5, pitch: 0.1)
         let ray = try #require(PlayerViewRay.make(
-            mode: .walk, camera: camera, feetPosition: .zero,
+            mode: .walk, camera: camera, pivot: .zero,
             reach: InteractionReach(cast: 800, limit: 180)
         ))
         #expect(ray.origin == camera.position)
         #expect(ray.maximumDistance == 800 && ray.limit == 180)
         #expect(simd_distance(ray.direction, camera.forward) < 1e-5)
-        #expect(PlayerViewRay.make(mode: .fly, camera: camera, feetPosition: .zero) == nil)
+        #expect(PlayerViewRay.make(mode: .fly, camera: camera, pivot: .zero) == nil)
     }
 }

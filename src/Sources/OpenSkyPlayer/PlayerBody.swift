@@ -4,6 +4,7 @@
 // through `RenderScene(instances:)` when the transform changes.
 
 public import Metal
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyRendering
@@ -37,6 +38,19 @@ nonisolated public final class PlayerBody {
     /// The cape's cloth, when the body wears the cape armour.
     public let cloth: ClothPlayback?
 
+    private let pivotBoneIndex: Int?
+
+    /// The height of the node the third-person camera orbits, before the actor's scale. A rig
+    /// with the bone gives it for the pose now shown. The werewolf rig has none, so its
+    /// skeleton file gives the node's rest height.
+    public var pivotHeight: Float {
+        guard
+            let pivotBoneIndex, let bones = animation.animatedBoneMatrices,
+            bones.indices.contains(pivotBoneIndex)
+        else { return assembly.orbitNodeHeight ?? ThirdPersonCamera.humanPivotHeight }
+        return bones[pivotBoneIndex].columns.3.z
+    }
+
     /// Where the body stands, rebuilt from the capsule every frame.
     public private(set) var transform = matrix_identity_float4x4
     /// The draw lists for the current transform.
@@ -52,6 +66,8 @@ nonisolated public final class PlayerBody {
         self.animation = animation
         self.faceMorphs = faceMorphs
         self.cloth = cloth
+        pivotBoneIndex = animation.skeleton.boneNames
+            .firstIndex(of: ResolvedActorVisual.orbitNodeName)
         face = faceMorphs.isEmpty ? nil : FaceMorphPlayback(
             actor: Self.actorFormID, bindings: faceMorphs, pairedPaths: [], misses: []
         )

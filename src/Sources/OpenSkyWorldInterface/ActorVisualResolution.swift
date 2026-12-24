@@ -31,6 +31,9 @@ nonisolated public struct ResolvedActorVisual: Equatable, Sendable {
     public var headCut: DismemberCut?
     /// The race's decapitation armour for this look's sex; nil when the actor cannot be cut.
     public var decapitationArmour: FormID?
+    /// The skeleton node the third-person camera orbits.
+    public static let orbitNodeName = "Camera3rd [Cam3]"
+
     /// The actor's height times its race's height, over its reference scale.
     public var heightScale: Float = 1
 

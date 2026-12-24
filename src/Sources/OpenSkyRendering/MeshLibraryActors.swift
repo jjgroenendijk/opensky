@@ -40,6 +40,10 @@ nonisolated extension MeshLibrary {
         skeleton.halfExtents
     }
 
+    public func nodeHeight(_ name: String, of skeleton: ActorSkeletonAsset) -> Float? {
+        skeleton.skeleton.transform(forBoneNamed: name)?.columns.3.z
+    }
+
     public func loadActorModel(
         path: String,
         skeleton: ActorSkeletonAsset?
