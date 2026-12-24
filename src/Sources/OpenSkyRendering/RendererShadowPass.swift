@@ -431,7 +431,8 @@ extension Renderer {
                 state: state,
                 lightViewProjection: context.cascade.viewProjection,
                 caster: ShadowCaster(
-                    material: group.material, bones: group.treeBones, treeClock: treeClock.seconds
+                    cutout: group.material.shadowCutout, bones: group.treeBones,
+                    treeClock: treeClock.seconds
                 )
             )
         else { return }
@@ -483,7 +484,10 @@ extension Renderer {
                 let uniformOffset = writeShadowDrawUniforms(
                     state: state,
                     lightViewProjection: context.cascade.viewProjection,
-                    caster: ShadowCaster(modelMatrix: item.modelMatrix, material: item.material)
+                    caster: ShadowCaster(
+                        modelMatrix: item.modelMatrix, cutout: item.material.shadowCutout,
+                        bones: (.zero, .zero), treeClock: treeClock.seconds
+                    )
                 )
             else { return }
             state.drawCursor += 1
@@ -558,5 +562,23 @@ extension Renderer {
         unsafe buffer.contents().advanced(by: offset)
             .copyMemory(from: &uniforms, byteCount: MemoryLayout<ShadowDrawUniforms>.size)
         return offset
+    }
+}
+
+extension RenderMaterial {
+    fileprivate var shadowCutout: ShadowCaster.Cutout {
+        ShadowCaster.Cutout(
+            uvOffset: uvOffset, uvScale: uvScale, alphaThreshold: alphaTestThreshold ?? 0
+        )
+    }
+}
+
+extension DrawGroup {
+    /// The bone motion of a skinned tree; zero for any other group.
+    var treeBones: TreeBoneUniforms {
+        TreeMotion.boneUniforms(
+            instances.first?.treeMotion,
+            skinned: mesh.bonePivotBuffer != nil && faceMorph == nil
+        )
     }
 }
