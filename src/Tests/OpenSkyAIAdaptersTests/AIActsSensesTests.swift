@@ -101,7 +101,6 @@ struct AIActsSensesTests {
         ]
         let session = FakeGameSessionPort()
         session.locomotion.status.gaitValue = ScriptPathWaits.gait(forSpeed: 0)
-        session.locomotion.status.lastPlanValue = LocomotionStepPlan()
         host.gameSession = session
         let targets = adapter.perceptionWorlds.perceptionTargets()
         #expect(targets.map(\.key) == [.player, Self.other])

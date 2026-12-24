@@ -1,7 +1,7 @@
 // The numbers detection resolves its formula from, resolved once at setup, each
 // naming its source. GMSTs come from the load order, with install-observed
-// fallbacks (UESP's `fSneakDistanceAttenuationExponent` does not exist). Values
-// no record documents, such as the view cone, are marked "OpenSky constant".
+// fallbacks. Values with no named setting, such as the view cone, are marked
+// "OpenSky constant".
 // See docs/skyrim/ai/detection.md.
 
 import Foundation
@@ -76,28 +76,19 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
     public var ambushTargetMod: MovementSetting
     public var ambushNonTargetMod: MovementSetting
 
-    // MARK: - OpenSky's own
-
-    /// The exponent the distance attenuation is raised to. UESP names an
-    /// `fSneakDistanceAttenuationExponent` of 2; no GMST of that editor ID
-    /// exists on the install, so the exponent is ours and says so.
+    /// `fSneakDistanceAttenuationExponent`: the exponent of the distance attenuation.
     public var distanceAttenuationExponent: MovementSetting
-    /// The `fSneakEquippedWeightBase` term of the movement-noise formula — what
-    /// a target counts as wearing before anything is equipped. UESP names it as
-    /// a setting; the install carries no GMST by that editor ID.
+    /// `fSneakEquippedWeightBase` and `fSneakEquippedWeightMult`: movement noise is
+    /// `base + mult * equipped weight`.
     public var equippedWeightBase: MovementSetting
-    /// The `fSneakEquippedWeightMult` term, noise per point of equipped weight,
-    /// on the same terms.
     public var equippedWeightMult: MovementSetting
-    /// What movement noise is multiplied by while the target is sneaking.
-    /// Vanilla's movement term has no crouch factor, but the sneak walk is
-    /// slower and softer than a walk, so it is quieter here too.
-    public var sneakMovementMult: MovementSetting
-    /// The same for a sprinting target, one step above `fSneakRunningMult`.
-    public var sprintMovementMult: MovementSetting
-    /// Half-angle of an observer's view cone, degrees off its facing. 90 makes
-    /// the cone a forward hemisphere: a target directly beside an observer is on
-    /// the edge of sight and one behind it is not seen at all.
+    /// `fJogInterpolationBetweenWalkAndRun`: how far a jog lies from walk to run.
+    public var jogInterpolation: MovementSetting
+
+    // MARK: - Not in the load order
+
+    /// Half of the 190-degree view cone, degrees off the observer's facing. A target
+    /// exactly on this angle is outside the cone.
     public var viewConeHalfAngleDegrees: MovementSetting
     /// The action sounds of the other three sound levels. `Skyrim.esm` sets only the
     /// silent level; these are the game's own defaults (docs/skyrim/ai/detection-events.md).
@@ -158,6 +149,11 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
         }
     }
 
+    /// A target runs from this share of the way from its walk speed to its run speed.
+    public var runningShare: Float {
+        (1 + jogInterpolation.value) / 2
+    }
+
     /// The cosine the view-cone test compares a facing dot against, computed
     /// once here rather than per pair per step.
     public var viewConeCosine: Float {
@@ -214,11 +210,10 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
             combatMod: engineDefault("fSneakCombatMod", -0.4),
             ambushTargetMod: engineDefault("fSneakAmbushTargetMod", 2.5),
             ambushNonTargetMod: vanilla("fSneakAmbushNonTargetMod", 0),
-            distanceAttenuationExponent: ours(2),
-            equippedWeightBase: ours(12),
-            equippedWeightMult: ours(0.5),
-            sneakMovementMult: ours(0.75),
-            sprintMovementMult: ours(3),
+            distanceAttenuationExponent: engineDefault("fSneakDistanceAttenuationExponent", 2),
+            equippedWeightBase: engineDefault("fSneakEquippedWeightBase", 12),
+            equippedWeightMult: engineDefault("fSneakEquippedWeightMult", 0.5),
+            jogInterpolation: engineDefault("fJogInterpolationBetweenWalkAndRun", 0.65),
             viewConeHalfAngleDegrees: ours(95),
             normalActionSound: engineDefault("iSoundLevelNormal", 50),
             loudActionSound: engineDefault("iSoundLevelLoud", 100),

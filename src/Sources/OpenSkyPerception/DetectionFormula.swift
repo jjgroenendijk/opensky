@@ -61,19 +61,16 @@ nonisolated public enum DetectionFormula: Sendable {
         return powf(linear, max(0, settings.distanceAttenuationExponent.value))
     }
 
-    /// What movement at `gait` multiplies the target's noise by. Only the running
-    /// multiplier is vanilla's; sneak and sprint are ours (`DetectionSettings`).
-    /// Swimming uses walking's.
+    /// What movement at `gait` multiplies the target's noise by. A sprint counts as
+    /// running, and sneaking has no factor of its own.
     static func movementMultiplier(
         gait: LocomotionGait?,
         settings: DetectionSettings
     ) -> Float {
         switch gait {
         case .none: 0
-        case .sneak: max(0, settings.sneakMovementMult.value)
-        case .walk, .swim: 1
-        case .run: max(0, settings.runningMult.value)
-        case .sprint: max(0, settings.sprintMovementMult.value)
+        case .sneak, .walk, .swim: 1
+        case .run, .sprint: max(0, settings.runningMult.value)
         }
     }
 
