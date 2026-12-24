@@ -84,6 +84,11 @@ nonisolated public struct Race: Sendable {
         public static let notPushable = Flags(rawValue: 0x0000_0400)
         /// With `swims`, the race swims in a fight only while it flees.
         public static let swimsOnlyWhenFleeing = Flags(rawValue: 0x0000_0800)
+        /// Whether a swimming actor may draw a weapon (docs/skyrim/formats/race-data.md).
+        public var drawsInWater: Bool {
+            contains(.swims) && !contains(.swimsOnlyWhenFleeing)
+        }
+
         /// The body tilts front and back, or left and right, to the ground under it.
         public static let tiltsFrontBack = Flags(rawValue: 0x0000_0008)
         public static let tiltsLeftRight = Flags(rawValue: 0x0000_0010)

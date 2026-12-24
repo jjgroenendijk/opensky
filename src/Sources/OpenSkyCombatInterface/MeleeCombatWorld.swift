@@ -25,6 +25,8 @@ nonisolated public struct MeleeAttacker: Equatable, Sendable {
     public var bodyRadius: Float?
     public var isMounted = false
     public var isSwimming = false
+    /// It swims, and its race cannot draw a weapon in the water.
+    public var refusesDraw = false
     /// Sneaking, which no unarmed power attack starts from.
     public var isSneaking = false
 

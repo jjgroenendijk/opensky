@@ -320,4 +320,21 @@ extension CombatLoopWeaponDrawTests {
         runtime.equipBestWeapon(of: Fixture.opponent)
         #expect(world.carriedWeapons[Fixture.opponent]?.last?.isEquipped == true)
     }
+
+    /// Its race cannot draw in the water, so it draws when it leaves the water. A weapon
+    /// that is out stays out in the water.
+    @Test func aRefusedSwimmerDrawsAfterItsSwim() throws {
+        let (runtime, world) = Fixture.session()
+        let index = try #require(world.actors.firstIndex { $0.key == Fixture.opponent })
+        world.packageWeaponDrawn = [Fixture.opponent]
+        world.actors[index].refusesDraw = true
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
+        world.actors[index].refusesDraw = false
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
+        world.actors[index].refusesDraw = true
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
+    }
 }

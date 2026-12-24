@@ -112,4 +112,23 @@ struct ActorRecordsTests {
         #expect(host.fakeMessageWorld.questDisplayNameCalls.last?.baseName.isEmpty == true)
         #expect(actors.questDisplayName(of: key, baseName: "Krev") == "Krev the Wise")
     }
+
+    /// A race that cannot draw in the water refuses a draw only while its actor swims.
+    @Test func onlyASwimmingActorRefusesADraw() {
+        let runtime = FakeActorValueRuntimePort()
+        var baseline = ActorValueBaseline(
+            maximums: ActorValues(repeating: 100), regenPercentPerSecond: ActorValues(repeating: 0)
+        )
+        baseline.drawsInWater = false
+        runtime.baselineResult = baseline
+        host.fakeActorValues.runtime = runtime
+        host.fakeStreamer.residents.residentActorPlacementResult = ResidentActorPlacement(
+            base: FormID(0x30), cell: nil
+        )
+        let actors = ActorWorldAdapter(game: host, stage: nil)
+        let key = PackageRuntimeFixture.key(0x20)
+        #expect(actors.combatActor(key: key)?.refusesDraw == false)
+        host.fakeStreamer.actors.npcMovement.isSwimmingResult = true
+        #expect(actors.combatActor(key: key)?.refusesDraw == true)
+    }
 }

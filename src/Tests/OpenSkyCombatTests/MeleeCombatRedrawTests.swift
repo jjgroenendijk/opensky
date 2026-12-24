@@ -92,4 +92,34 @@ extension MeleeCombatRuntimeTests {
         #expect(runtime.actionFacts.replacedHands.itemType(source: 0) == -1)
         #expect(runtime.actionFacts.replacedHands.itemType(source: 1) == -1)
     }
+
+    /// A swimmer whose race cannot draw in the water draws once it is out of it
+    /// (docs/skyrim/formats/race-data.md).
+    @Test func aRefusedSwimmerDrawsOnlyOnLand() {
+        let world = FakeMeleeWorld()
+        let runtime = Self.runtime(world: world, damage: 10)
+        world.attacker.refusesDraw = true
+        runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
+        runtime.acceptFrame(MeleeIntent(attack: true))
+        world.attacker.refusesDraw = false
+        runtime.acceptFrame(MeleeIntent())
+        #expect(world.raised.isEmpty, "the refused presses are spent")
+        runtime.acceptFrame(MeleeIntent(toggleWeaponDrawn: true))
+        #expect(world.raised == [CombatGraphNames.weapEquip])
+    }
+
+    @Test func aRefusedSwimmerCanStillSheathe() {
+        let world = FakeMeleeWorld()
+        let runtime = Self.runtime(world: world, damage: 10)
+        runtime.finishDraw()
+        world.attacker.refusesDraw = true
+        runtime.acceptFrame(MeleeIntent())
+        #expect(runtime.state.drawState == .drawn)
+        runtime.setWeaponDrawn(true)
+        runtime.acceptFrame(MeleeIntent())
+        #expect(world.raised.isEmpty, "the weapon is out already")
+        runtime.setWeaponDrawn(false)
+        runtime.acceptFrame(MeleeIntent())
+        #expect(world.raised.last == CombatGraphNames.unequip)
+    }
 }

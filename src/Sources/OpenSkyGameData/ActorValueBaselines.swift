@@ -73,6 +73,8 @@ nonisolated public struct ActorValueBaseline: Equatable, Sendable {
     public var injuredHealthPercent: Float = 0
     /// The race skips `fCombatHealthRegenRateMult` (docs/skyrim/progression/actor-value-store.md).
     public var regeneratesHealthInCombat = false
+    /// Whether the actor may draw a weapon while it swims. True without a race.
+    public var drawsInWater = true
     /// The race's unarmed reach in world units, before scale. Nil without a race.
     public var unarmedReach: Float?
     /// `NPC_` `NAM8`: the noise of an attack no weapon gives one. A value above 4 is 1.
@@ -254,6 +256,7 @@ nonisolated public struct ActorValueBaselineResolver: Sendable {
         )
         baseline.raceKeywords = race.details.keywords
         baseline.unarmedReach = race.details.properties?.unarmedReach
+        baseline.drawsInWater = race.flags.drawsInWater
         let record = resolver.templates.actors[Self.playerRecord.rawValue]
         baseline.soundLevel = Self.soundLevel(record?.details.soundLevel)
         baseline.footprintRadius = record?.details.bounds?.radius2D ?? 0
@@ -290,6 +293,7 @@ nonisolated public struct ActorValueBaselineResolver: Sendable {
         baseline.regeneratesHealthInCombat = race?.flags
             .contains(.regeneratesHealthInCombat) ?? false
         baseline.unarmedReach = race?.details.properties?.unarmedReach
+        baseline.drawsInWater = race?.flags.drawsInWater ?? true
         // The sound level is a Traits field: it comes from the record the race came from.
         let traits = actor.map(\.race.source) ?? base
         baseline.soundLevel = Self.soundLevel(

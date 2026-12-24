@@ -66,7 +66,10 @@ extension CombatLoopRuntime.WeaponReadiness {
             let before = draw.state
             // In furniture the weapon stays as it is
             // (docs/skyrim/formats/packages.md#weapon-flags).
-            guard !before.isSettled || !world.combatUsesFurniture(key) else { continue }
+            guard
+                !before.isSettled || !world.combatUsesFurniture(key),
+                before != .sheathed || world.combatActor(key: key)?.refusesDraw != true
+            else { continue }
             if wantsDrawn, !fighting, !isScripted, before == .sheathed {
                 equipBestWeapon(of: key, world: world)
             }
