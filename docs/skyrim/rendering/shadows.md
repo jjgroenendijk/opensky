@@ -46,18 +46,70 @@ So a spotlight whose FOV plus offset reaches 180 degrees casts as a hemisphere.
 
 - Every view faces the light node's local +X axis. For a light the game places, that is the
   reference's +X after its rotation; a light node inside a model adds its own rotation. An omni
-  light's second view faces -X, with its up axis flipped.
+  light's second view looks along -X.
 - A spot view is square and symmetric. Its half-angle is FOV / 2, clamped to 1 to 160 degrees.
   Its near plane is the base `LIGH` near-clip value as stored, with no minimum and no fallback;
   `XLIG` does not change it. Its far plane is the light's current radius (base or `XRDS`), at
   least 0.1, read again each frame.
-- A paraboloid view has no near plane. It stores distance / radius, clamped to 0 to 1. Fragments
-  behind the half being drawn are thrown away.
+- A paraboloid view has no near plane. It stores distance / radius
+  ([the paraboloid map](#the-paraboloid-map)).
 - All views of one light share one layer of the shadow-map array, of the shadow-map resolution
   setting (default 2048). A hemisphere uses the whole layer; an omni light uses two halves, each
-  the full width and half the height.
+  the full width and half the height. The upper half looks along +X, the lower half along -X.
 - The `XLIG` shadow depth bias (default 1.0) is scaled and then subtracted in the depth compare
   ([the depth bias](#the-depth-bias)).
+
+#### The paraboloid map
+
+A paraboloid map shows half of all directions in one disc. The centre of the disc is the light's
+forward axis, and the rim is the plane at right angles to it. Take the vector from the light to a
+point, in the light's own axes: `f` forward (local +X), `u` up (local +Y), and `r` right (local
++Z). `d` is the length of that vector.
+
+```text
+x     = (r / d) / (1 + f / d)       -1 to 1 on the front half
+y     = (u / d) / (1 + f / d)
+depth = d / radius
+```
+
+The second view of an omni light uses `-f` for `f` and `-r` for `r`, as a viewer who looks
+backwards sees it. Up stays up. The place in the light's layer, with `v` going down:
+
+| View | u | v |
+| --- | --- | --- |
+| Hemisphere | `0.5 + x / 2` | `0.5 - y / 2` |
+| Omni, +X | `0.5 + x / 2` | `(0.5 - y / 2) / 2` |
+| Omni, -X | `0.5 + x / 2` | `0.5 + (0.5 - y / 2) / 2` |
+
+Example: the radius is 1000 and the point is at `f` 300, `r` 300, `u` 100. Then `d` is 435.9 and
+the depth 0.436. `x` is 0.408 and `y` 0.136. In a hemisphere map that is `u` 0.704, `v` 0.432. In
+an omni map it is `u` 0.704, `v` 0.216.
+
+The game computes a caster and a receiver in different ways:
+
+- **Caster:** `x`, `y`, and the depth are computed at each vertex, then run in a straight line over
+  the triangle. So a large triangle near the light gets a wrong shape, place, and depth. Example:
+  an edge runs from `r` -600 to `r` 600, with `f` 100 and `u` 300. Its middle is drawn at depth
+  0.678, but its real depth is 0.316.
+- **Caster past the radius:** the depth is not clamped, so that part of the triangle is cut away.
+- **Caster behind the view's plane:** the forward distance runs over the triangle too, and each
+  pixel behind the plane is thrown away.
+- **Receiver:** the same formulas, exact at each pixel. An omni light picks the view by the sign of
+  the forward distance.
+
+An object is skipped when its bounding sphere does not touch the light's sphere. A hemisphere light
+also skips an object that is wholly behind its plane.
+
+#### What casts into a paraboloid view
+
+- A skinned actor casts, with the skin applied before the mapping. A tree casts with its wind
+  movement.
+- An alpha-tested shape casts with its holes: the texture's alpha times the vertex alpha is
+  compared with the shape's own threshold.
+- The `Cast_Shadows` flag of the shape is not tested. A shape without the flag still casts here.
+- These cast nothing: an alpha-blended shape, a shape whose material alpha times its fade is below
+  1, a refraction shape, an effect shader shape, water, the sky, and blood splatter. A few blended
+  decals that write depth do cast, with an alpha test.
 
 #### The depth bias
 
@@ -70,7 +122,8 @@ bias           = bias value * 0.00025
 lit when         stored depth >= receiver depth - bias
 ```
 
-The test reads one point of the shadow map, with no smoothing. So the bias in world units grows with
+The test reads one point of the shadow map, with no smoothing. Drawing the casters adds no bias of
+its own. So the bias in world units grows with
 the radius. Example: the default of 1.0 with a radius of 1000 gives 0.25 units along the light's
 ray.
 
@@ -82,7 +135,7 @@ How a receiver is lit by a shadow light, before the fade below:
 | --- | --- |
 | Spot | `1 - r^e`, or 0 when `r > 1` or in shadow. `r` is the tangent of the angle off the axis / the tangent of the half FOV, so the edge is a circle. `e` is the `LIGH` falloff exponent; 0 reads as 1, a linear edge. A receiver behind the spot fails the depth test: 0 |
 | Hemisphere | 1 behind the hemisphere: fully lit, no shadow. In front, the shadow test |
-| Omni | The shadow test of the half it falls in |
+| Omni | The shadow test of the view it falls in |
 
 The lit share is multiplied by `1 - (d / D)^16`, where `d` is the receiver's distance from the
 camera and `D` the shadow distance setting: 8000 outdoors and 3000 indoors by default. Each frame
