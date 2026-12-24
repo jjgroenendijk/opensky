@@ -179,6 +179,8 @@ public final class SystemMenuCoordinator {
                 self?.settings.buttonName(
                     forUserEvent: event, gamepad: (self?.renderer?.swfGamepadCount ?? 0) > 0
                 )
+            }, cannotSave: { [weak self] in
+                self?.saving.isSavingDisabled ?? false
             }, onClose: { [weak self] in
                 self?.close()
             })

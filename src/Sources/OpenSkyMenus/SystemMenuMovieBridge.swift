@@ -31,7 +31,7 @@ nonisolated public enum SystemMenuMovieBridge: Sendable {
     public static let sinkHostFunctions = [
         "myLog", "PlaySound", "PlayOKSound", "RememberCurrentTabIndex",
         "RequestPlayerInfo", "ShouldShowKinectTunerOption", "ModManager", showModCall,
-        // The list asks this whenever it refreshes its rows, such as after `SetShowMod`.
+        // `activate` answers this one; a list that refreshes earlier asks it too.
         "SetSaveDisabled"
     ]
     public static let falseHostFunctions = ["GetIsRemoteDevice"]
@@ -85,14 +85,15 @@ nonisolated public enum SystemMenuMovieBridge: Sendable {
 
     /// Opens the journal movie directly on its System page. Runs after
     /// `start()` because `InitExtensions` and `ShowMenu` are installed by the
-    /// placed `QuestJournalBase` instance.
+    /// placed `QuestJournalBase` instance. The movie asks for the state of its rows while
+    /// the tab opens, so `cannotSave` is there first.
     ///
-    /// Nothing here throws. A movie that does not match the measured contract
-    /// leaves entries in the missing-API tally, which the readout reports.
     public static func activate(
         runtime: SWFMovieRuntime,
+        cannotSave: @escaping @MainActor @Sendable () -> Bool = { false },
         onClose: @escaping @MainActor @Sendable () -> Void
     ) {
+        registerRowStates(runtime: runtime, cannotSave: cannotSave)
         runtime.registerHostFunction("CloseMenu") { _ in
             MainActor.assumeIsolated {
                 onClose()
@@ -112,10 +113,26 @@ nonisolated public enum SystemMenuMovieBridge: Sendable {
     static func activate(
         runtime: SWFMovieRuntime,
         buttonName: @escaping @MainActor @Sendable (String) -> String?,
+        cannotSave: @escaping @MainActor @Sendable () -> Bool,
         onClose: @escaping @MainActor @Sendable () -> Void
     ) {
-        activate(runtime: runtime, onClose: onClose)
+        activate(runtime: runtime, cannotSave: cannotSave, onClose: onClose)
         MenuMovieButtonArt.register(runtime: runtime, buttonName: buttonName)
+    }
+
+    /// `SetSaveDisabled` hands over the row objects, Quicksave and Save first. The state of
+    /// the others is not known, so they stay as they are.
+    /// See docs/skyrim/ui/system-menu.md.
+    static func registerRowStates(
+        runtime: SWFMovieRuntime, cannotSave: @escaping @MainActor @Sendable () -> Bool
+    ) {
+        runtime.registerHostFunction("SetSaveDisabled") { call in
+            let isDisabled = MainActor.assumeIsolated { cannotSave() }
+            for case let .object(row) in call.arguments.prefix(2) {
+                row.assign(.boolean(isDisabled), for: "disabled")
+            }
+            return .undefined
+        }
     }
 
     /// Routes the toolkit-free engine menu event into the Flash key model.

@@ -45,6 +45,22 @@ struct SystemMenuMovieCallsTests {
         #expect(log.arguments(of: "RestoreSavedSettings") == [.integer(0), .boolean(false)])
     }
 
+    @MainActor
+    @Test func quicksaveAndSaveAreDisabledWhileTheGameCannotSave() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        SystemMenuMovieBridge.activate(
+            runtime: runtime, buttonName: { _ in nil }, cannotSave: { true }, onClose: {}
+        )
+        let rows = (0 ..< 6).map { _ in runtime.runtime.makeObject() }
+        let ask = rows.map(AS2Value.object) + [.boolean(false)]
+        runtime.callHost("SetSaveDisabled", arguments: ask)
+        let disabled = { rows.map { $0.ownProperty("disabled")?.value } }
+        #expect(disabled() == [.boolean(true), .boolean(true), nil, nil, nil, nil])
+        SystemMenuMovieBridge.registerRowStates(runtime: runtime) { false }
+        runtime.callHost("SetSaveDisabled", arguments: ask)
+        #expect(disabled() == [.boolean(false), .boolean(false), nil, nil, nil, nil])
+    }
+
     @Test func theQuitRowLearnsItRunsOnPC() throws {
         let runtime = try SWFRuntimeFixture.started(tags: [SWFDisplayFixture.showFrameTag])
         SystemMenuMovieBridge.prepare(runtime: runtime)

@@ -4,6 +4,7 @@
 public import Foundation
 import Metal
 import OpenSkyCells
+import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -35,12 +36,19 @@ public protocol SaveGameWorldHost: AnyObject, SendableMetatype {
     var sessionRecords: (any SessionRecordsPort)? { get }
 }
 
+/// Tells `SaveGameWorldAdapter` whether the player is dying or dead.
+@MainActor
+public protocol SavePlayerDeathHost: AnyObject, SendableMetatype {
+    var ragdoll: any RagdollPort { get }
+}
+
 @MainActor
 public final class SaveGameWorldAdapter: SaveGameService {
     static let thumbnailSize = (width: 192, height: 108)
 
     private let game: any SaveGameWorldHost
     private let saveFiles: any SkyrimSaveExportHost & SkyrimSaveImportHost
+    private let death: any SavePlayerDeathHost
     private let autosaves = AutosavePolicy()
     /// When the last save of any kind was written, for Save on Pause.
     public private(set) var lastSaveDate: Date?
@@ -56,13 +64,15 @@ public final class SaveGameWorldAdapter: SaveGameService {
     private var autosavesDisabled = false
 
     public init(
-        game: some SaveGameWorldHost & SkyrimSaveExportHost & SkyrimSaveImportHost,
+        game: some SaveGameWorldHost & SkyrimSaveExportHost & SkyrimSaveImportHost
+            & SavePlayerDeathHost,
         now: @escaping () -> Date
     ) {
         self.now = now
         sessionStart = now()
         self.game = game
         saveFiles = game
+        death = game
     }
 
     /// The OpenSky saves, without the Skyrim imports.
@@ -97,7 +107,8 @@ public final class SaveGameWorldAdapter: SaveGameService {
     }
 
     public var isSavingDisabled: Bool {
-        game.scripts.bridge?.playerControlLocks.savingDisabled ?? false
+        death.ragdoll.playerDeath.phase.isDead
+            || game.scripts.bridge?.playerControlLocks.savingDisabled ?? false
     }
 
     /// The summary and picture are taken now, as for an OpenSky save.

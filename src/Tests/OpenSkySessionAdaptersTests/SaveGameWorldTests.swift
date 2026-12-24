@@ -1,6 +1,7 @@
 // The save world names slots, maps file errors to save failures, and guards Skyrim imports.
 
 import Foundation
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkySessionAdapters
@@ -56,6 +57,19 @@ struct SaveGameWorldTests {
         saves.resetPlayTime()
         #expect(saves.lastSaveDate == nil)
         #expect(saves.saveRows.isEmpty)
+    }
+
+    @Test func aDyingPlayerCannotSave() {
+        let saves = SaveGameWorldAdapter(
+            game: host,
+            now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        host.fakeRagdoll.playerDeath.phase = .bleedingOut(seconds: 1)
+        #expect(!saves.isSavingDisabled)
+        for phase in [PlayerDeathPhase.dead(seconds: 0), .reloading] {
+            host.fakeRagdoll.playerDeath.phase = phase
+            #expect(saves.isSavingDisabled)
+        }
     }
 
     @Test func deletingAnImportedSaveDoesNothing() async throws {

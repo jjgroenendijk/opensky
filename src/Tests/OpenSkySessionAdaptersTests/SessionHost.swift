@@ -2,6 +2,7 @@
 
 import Foundation
 import OpenSkyAudio
+import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyDialogueInterface
 import OpenSkyGameData
@@ -19,7 +20,8 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     RuntimeStateInventoryFactsHost, RuntimeStateLiveSeamsHost, RuntimeStateReferenceMotionHost,
     RuntimeStateSurroundingsHost,
     RuntimeStateSaveContentsHost, RuntimeStateSessionClockHost, RuntimeStateSessionLoadHost,
-    RuntimeStateWorldHost, SaveGameWorldHost, SkyrimSaveExportHost, SkyrimSaveImportHost
+    RuntimeStateWorldHost, SaveGameWorldHost, SavePlayerDeathHost, SkyrimSaveExportHost,
+    SkyrimSaveImportHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
     let fakeActorValues = FakeActorValuePort()
@@ -77,7 +79,12 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     let fakePlayerSettings = FakePlayerSettingsPort()
     let fakeProgression = FakeProgressionPort()
     let fakeQuestNotices = FakeQuestNoticePort()
-    let fakeRagdoll = FakeRagdollPort()
+    let fakeRagdoll: FakeRagdollPort = {
+        let fake = FakeRagdollPort()
+        fake.playerDeath.phase = .alive
+        return fake
+    }()
+
     let fakeRuntimeState = FakeRuntimeStatePort()
     /// A save names its place from the condition data, so it starts empty.
     let fakeRuntimeStateWorld = {
