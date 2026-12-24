@@ -49,6 +49,15 @@ struct MapHostCallsTests {
         #expect(session.uiSceneValue != nil)
     }
 
+    @Test func theMapReadsTheFieldOfViewOfTheSession() {
+        let map = MapWorldAdapter(game: host)
+        #expect(map.mapFieldOfView == 1)
+        let session = FakeGameSessionPort()
+        session.sessionFOVYRadians = 0.5
+        host.gameSession = session
+        #expect(map.mapFieldOfView == 0.5)
+    }
+
     /// The other actors get the real seconds of the walk, and the clock its game time.
     @Test func aFastTravelPassesItsTimeToTheActors() throws {
         let session = FakeGameSessionPort()
