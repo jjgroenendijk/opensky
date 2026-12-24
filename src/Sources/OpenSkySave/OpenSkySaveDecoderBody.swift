@@ -130,6 +130,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var removalLocks: [SaveRemovalLockEntry] = []
     /// Absent `CMST`: no actor has a style of its own.
     var combatStyles: [SaveCombatStyleEntry] = []
+    /// Absent `ACAU`: nobody is to blame for what a reference does.
+    var actorCauses: [SaveActorCauseEntry] = []
     /// Absent `APQL`: every apparatus has the quality of its record.
     var apparatusQualities: [SaveApparatusQualityEntry] = []
     /// Absent `LVRL`: every reference rolls at the live player level.

@@ -19,8 +19,17 @@ public protocol ExplosionWorld: AnyObject {
     func explosionViewer() -> SIMD3<Float>?
     /// The swap effect is then measured from the camera instead of the player.
     var isKillCamPlaying: Bool { get }
+    /// `owner` made the explosion; it is the attacker when it is an actor.
     @discardableResult
-    func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool
+    func applyExplosionDamage(
+        _ amount: Float, to target: ReferenceKey, from owner: ReferenceKey?
+    ) -> Bool
+    /// Tells the scripts of what the blast reached. Nobody reacts to it.
+    func queueExplosionHit(_ hit: ScriptHitEvent)
+    /// The movable `object` that the blast hit takes over the blast's cause.
+    func passExplosionCause(_ cause: ReferenceKey, to object: ReferenceKey)
+    /// The cause a script set on the explosion itself.
+    func causeSet(on explosion: ReferenceKey) -> ReferenceKey?
     func playExplosionSound(_ sound: ReferenceKey, at position: SIMD3<Float>)
     /// `target` is the blast's place and `model` the explosion's model there. A use-target
     /// radial blur centres on the model's bounds. Nil for the fixed swap modifier.
@@ -43,7 +52,7 @@ public protocol ExplosionWorld: AnyObject {
     func playExplosionImpact(_ dataSet: ReferenceKey, at position: SIMD3<Float>)
     /// How far along the line from `start` to `end` the first wall is, or nil when clear.
     func explosionObstruction(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Float?
-    /// The resident destructible objects within `radius` of `center`, by their origin.
+    /// The resident placed objects within `radius` of `center`, by their origin.
     func explosionObjects(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget]
     /// The resident placed objects a cone treats on its own whose collision overlaps
     /// `bounds`: spell targets and trigger volumes. Actors and loose bodies are left out.
@@ -78,6 +87,14 @@ extension ExplosionWorld {
     }
 
     public func noteTrapHit(on _: ReferenceKey, by _: ReferenceKey, damage _: Float) {}
+
+    public func queueExplosionHit(_: ScriptHitEvent) {}
+
+    public func passExplosionCause(_: ReferenceKey, to _: ReferenceKey) {}
+
+    public func causeSet(on _: ReferenceKey) -> ReferenceKey? {
+        nil
+    }
 
     public func objectCause(of _: ReferenceKey) -> ReferenceKey? {
         nil

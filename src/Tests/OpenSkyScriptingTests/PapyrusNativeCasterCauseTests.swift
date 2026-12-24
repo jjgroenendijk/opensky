@@ -8,6 +8,7 @@ import OpenSkyFormatsESM
 import OpenSkyScriptingFixtures
 @testable import OpenSkyScriptingInterface
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -30,21 +31,30 @@ private final class FakeController: PapyrusControllerBridge {
 struct PapyrusNativeCasterCauseTests {
     private typealias Fixture = PapyrusNativeReferenceFixture
 
-    @Test func anActorCauseKeepsTheActorWhereItStoodAndARunningNumber() throws {
+    @Test func anActorCauseKeepsTheActorWhereItStood() throws {
         let fixture = try Fixture.make()
         #expect(fixture.call("SetActorCause", arguments: [.object(fixture.receiver)])
             == .returned(.none))
-        let cause = fixture.session.bridge.runState.actorCauses[fixture.key]
+        let store = fixture.session.bridge.worldState
+        let cause = store.component(ReferenceActorCause.self, for: fixture.key)
         #expect(cause?.actor == fixture.key)
         #expect(cause?.position == SIMD3(1, 2, 3))
-        #expect(cause?.serial == 1)
-        _ = fixture.call("SetActorCause", arguments: [.object(fixture.receiver)])
-        #expect(fixture.session.bridge.runState.actorCauses[fixture.key]?.serial == 2)
         #expect(fixture.session.bridge.actorCause(of: fixture.key) == fixture.key)
         fixture.session.bridge.setActorCause(.player, on: fixture.key)
         #expect(fixture.session.bridge.actorCause(of: fixture.key) == .player)
         _ = fixture.call("SetActorCause", arguments: [.none])
-        #expect(fixture.session.bridge.runState.actorCauses[fixture.key] == nil)
+        #expect(fixture.session.bridge.actorCause(of: fixture.key) == nil)
+    }
+
+    /// A hazard is no reference of a cell, so its cause stays out of the save.
+    @Test func theCauseOfAHazardIsNotStoredInTheWorldState() throws {
+        let bridge = try Fixture.make().session.bridge
+        let hazard = ReferenceKey.generated(0x8000_0000_0000_0001)
+        bridge.setActorCause(.player, on: hazard)
+        #expect(bridge.actorCause(of: hazard) == .player)
+        #expect(bridge.worldState.component(ReferenceActorCause.self, for: hazard) == nil)
+        bridge.setActorCause(nil, on: hazard)
+        #expect(bridge.actorCause(of: hazard) == nil)
     }
 
     @Test func interruptCastReachesTheVoice() throws {

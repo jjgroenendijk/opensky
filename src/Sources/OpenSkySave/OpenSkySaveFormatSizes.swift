@@ -148,6 +148,8 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `CMST` entry: the smallest key and cell (8) and a plugin key with an
     /// empty name (1 + 2 + 4).
     static let minimumCombatStyleEntrySize = 15
+    /// Smallest `ACAU` entry: that of `CMST` and a position (12).
+    static let minimumActorCauseEntrySize = 27
     /// Smallest `EQLK` entry: the smallest key and cell (8) and an item count (4).
     static let minimumRemovalLockEntrySize = 12
     /// Smallest `APQL` entry: the smallest key and cell (8) and an item count (4).

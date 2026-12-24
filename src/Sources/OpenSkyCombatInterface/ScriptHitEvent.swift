@@ -41,6 +41,8 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     /// (docs/skyrim/physics/traps.md#the-aggressor-of-a-traps-hit), or a UseWeapon package
     /// attacks without starting a fight. Scripts see no aggressor.
     public var isFromNobody = false
+    /// The hit of an explosion, which no weapon in a hand made.
+    public var isBlast = false
 
     public init(
         target: ReferenceKey,

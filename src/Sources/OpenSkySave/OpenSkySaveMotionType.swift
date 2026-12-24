@@ -79,6 +79,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.removalLocks = try OpenSkySaveRemovalLockDecoder.decodeRemovalLocks(payload)
         case OpenSkySaveFormat.ChunkTag.combatStyles:
             body.side.combatStyles = try OpenSkySaveCombatStyle.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.actorCauses:
+            body.side.actorCauses = try OpenSkySaveActorCause.decode(payload)
         case OpenSkySaveFormat.ChunkTag.apparatusQualities:
             body.side.apparatusQualities = try OpenSkySaveApparatusQuality.decode(payload)
         case OpenSkySaveFormat.ChunkTag.storyManagerState:

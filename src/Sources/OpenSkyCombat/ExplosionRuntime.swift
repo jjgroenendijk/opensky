@@ -132,21 +132,32 @@ public final class ExplosionRuntime {
         debris = DebrisSelection.step(debris, seconds: seconds, world: debrisPhysics?.world())
     }
 
-    /// Destruction damage on each destructible object in the radius: the blast's damage
-    /// times its falloff and the shooter's skill.
+    /// `OnHit` for each object in the radius, then destruction damage on a destructible one:
+    /// the blast's damage times its falloff and the shooter's skill.
     func damageObjects(
         _ spec: ExplosionSpec, at position: SIMD3<Float>, origin: ExplosionOrigin
     ) -> [ReferenceKey: Float] {
-        guard spec.isHostile, spec.damage > 0, spec.radius > 0, let world else { return [:] }
+        guard spec.radius > 0, let world else { return [:] }
         let scale = ExplosionSkill.scale(skill: origin.skill, isPlayer: origin.shooter == .player)
-        projectiles?.pendingBlasts.append(
-            ProjectileBlast(position: position, radius: spec.radius, damage: spec.damage * scale)
-        )
+        let damage = spec.isHostile ? spec.damage * scale : 0
+        if damage > 0 {
+            projectiles?.pendingBlasts.append(
+                ProjectileBlast(position: position, radius: spec.radius, damage: damage)
+            )
+        }
+        let notices = ExplosionNotices(world: world, spec: spec, origin: origin)
+        let loose = Set((impulses?.world?.impulseBodies() ?? []).map(\.key))
         var damaged: [ReferenceKey: Float] = [:]
         for object in world.explosionObjects(within: spec.radius, of: position) {
-            let amount = ExplosionFalloff.damage(
-                spec.damage, radius: spec.radius, distance: simd_distance(object.feet, position)
-            ) * scale
+            let share = ExplosionFalloff.fraction(
+                radius: spec.radius, distance: simd_distance(object.feet, position)
+            )
+            guard share > 0 else { continue }
+            notices.reach(object.key)
+            if loose.contains(object.key) {
+                notices.passCause(to: object.key)
+            }
+            let amount = damage * share
             if amount > 0, world.applyDestructionDamage(amount, to: object.key) {
                 damaged[object.key] = amount
             }
@@ -257,6 +268,7 @@ public final class ExplosionRuntime {
         spec.isChain = (data?.flags ?? 0) & Self.chainFlag != 0
         spec.usesWorldOrientation = (data?.flags ?? 0) & Self.worldOrientationFlag != 0
         spec.enchantment = records.resolve(explosion.enchantment, from: resolved)
+        spec.form = records.loadOrderFormID(key)
         return spec
     }
 

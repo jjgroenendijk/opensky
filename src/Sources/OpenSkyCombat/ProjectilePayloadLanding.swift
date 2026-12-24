@@ -239,13 +239,15 @@ struct ProjectilePayloadLanding {
         let skill = projectile.payload.arrow == nil
             ? nil : world?.explosiveShotSkill(of: projectile.shooter)
         let cause = explosions.world?.objectCause(of: projectile.shooter)
+        var origin = ExplosionOrigin(
+            shooter: projectile.shooter, skill: skill, direction: impact.normal,
+            location: projectile.location, struck: impact.reference,
+            rotation: projectile.modelRotation, cause: cause
+        )
+        origin.weapon = projectile.payload.arrow?.weapon
         _ = explosions.detonate(
             spec, at: position, cause: projectile.payload.spell == nil ? .projectile : .spell,
-            origin: ExplosionOrigin(
-                shooter: projectile.shooter, skill: skill, direction: impact.normal,
-                location: projectile.location, struck: impact.reference,
-                rotation: projectile.modelRotation, cause: cause
-            )
+            origin: origin
         )
         world?.noteProjectileSound(
             level: spec.soundLevel, at: position, by: cause ?? projectile.shooter

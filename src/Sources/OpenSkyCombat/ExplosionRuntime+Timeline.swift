@@ -89,7 +89,11 @@ extension ExplosionRuntime {
     }
 
     private func hit(_ explosion: LiveExplosion) {
-        let (spec, position, origin) = (explosion.spec, explosion.position, explosion.origin)
+        let (spec, position) = (explosion.spec, explosion.position)
+        var origin = explosion.origin
+        if let reference = origin.reference {
+            origin.cause = world?.causeSet(on: reference)
+        }
         if let dataSet = spec.impactDataSet {
             world?.playExplosionImpact(dataSet, at: position)
         }

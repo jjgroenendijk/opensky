@@ -165,14 +165,14 @@ extension EffectsTrapControlAdapter {
             count: count
         ) }
         let rotation = game.scripts.bridge?.referenceState(for: anchor)?.transform.rotation
+        var last: ReferenceKey?
         for _ in 0 ..< max(1, count) {
-            game.combat.explosions.detonate(
-                spec, at: position, cause: .script,
-                origin: ExplosionOrigin(rotation: rotation ?? .zero)
-            )
+            var origin = ExplosionOrigin(rotation: rotation ?? .zero)
+            origin.reference = state.nextHazardKey()
+            game.combat.explosions.detonate(spec, at: position, cause: .script, origin: origin)
+            last = origin.reference
         }
-        // An explosion leaves no reference a script can hold.
-        return nil
+        return last
     }
 
     /// How far above the actor the search for the ground starts, and how far below it ends

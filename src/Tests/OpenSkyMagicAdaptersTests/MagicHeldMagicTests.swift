@@ -103,11 +103,15 @@ struct MagicHeldMagicTests {
 
     @Test func theHazardClockStepsOnlyWhileTheWorldRuns() {
         var now = Date(timeIntervalSinceReferenceDate: 100)
-        let hazards = HazardWorldAdapter(HazardWorldDependencies(
+        var dependencies = HazardWorldDependencies(
             hazards: { HazardCoordinator() }, combat: host.fakeCombat,
             magic: { preconditionFailure("not read") }, spellHits: { adapter },
             gameSession: { nil }, now: { now }
-        ))
+        )
+        #expect(HazardWorldAdapter(dependencies).hazardCause(of: Self.actor) == nil)
+        dependencies.actorCause = { _ in .player }
+        let hazards = HazardWorldAdapter(dependencies)
+        #expect(hazards.hazardCause(of: Self.actor) == .player)
         hazards.tick(paused: false)
         now += 1
         hazards.tick(paused: false)

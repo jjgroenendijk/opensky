@@ -57,7 +57,9 @@ final class FakeExplosionWorld: ExplosionWorld {
         viewer
     }
 
-    func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
+    func applyExplosionDamage(
+        _ amount: Float, to target: ReferenceKey, from _: ReferenceKey?
+    ) -> Bool {
         damage[target, default: 0] += amount
         return true
     }

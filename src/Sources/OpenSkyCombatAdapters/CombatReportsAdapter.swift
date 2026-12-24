@@ -113,7 +113,8 @@ extension CombatReportsAdapter {
     /// The player's own weapon blow shakes the controller with the weapon's Rumble tab.
     private func rumbleWeapon(for hit: ScriptHitEvent) {
         guard
-            hit.aggressor == .player, hit.delivery == .melee || hit.delivery == .ranged,
+            hit.aggressor == .player, !hit.isBlast,
+            hit.delivery == .melee || hit.delivery == .ranged,
             let source = hit.source,
             let weapon = game.combatRecords?.inventoryBaselines?.items.weapon(source)
         else { return }

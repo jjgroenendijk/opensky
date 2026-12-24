@@ -102,5 +102,6 @@ private final class PlainHazardWorld: HazardWorld {
 struct HazardWorldDefaultsTests {
     @Test func aWorldWithoutSettingsUsesTheDefaults() {
         #expect(PlainHazardWorld().hazardLaunchSettings == HazardLaunchSettings())
+        #expect(PlainHazardWorld().hazardCause(of: .generated(1)) == nil)
     }
 }

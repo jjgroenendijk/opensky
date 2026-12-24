@@ -193,8 +193,41 @@ struct HazardRuntimeTests {
         #expect(hits.map(coordinator.caster) == [Self.npc])
     }
 
+    /// `SetActorCause` on a hazard makes that actor its caster.
+    @MainActor
+    @Test func theCauseSetOnAHazardCastsItsSpell() {
+        let world = CauseHazardWorld()
+        let coordinator = HazardCoordinator(world: world)
+        let hit = HazardHit(hazard: Self.id(1), spec: Self.spec(), targets: [], creator: Self.npc)
+        #expect(coordinator.caster(of: hit) == .player)
+        withExtendedLifetime(world) {}
+    }
+
     @Test func aZeroIntervalIsRaisedToTheMinimum() {
         #expect(Self.spec(interval: 0).targetInterval == HazardSpec.minimumInterval)
+    }
+}
+
+@MainActor
+private final class CauseHazardWorld: HazardWorld {
+    func hazardCause(of _: ReferenceKey) -> ReferenceKey? {
+        .player
+    }
+
+    func hazardCandidates() -> [MeleeTarget] {
+        []
+    }
+
+    func hazardPayload(spell _: ReferenceKey, hazard _: ReferenceKey) -> SpellPayload? {
+        nil
+    }
+
+    func actor(_: ReferenceKey, hasSpell _: ReferenceKey) -> Bool {
+        false
+    }
+
+    func applySpellHit(_: SpellHit) -> SpellHitReport {
+        SpellHitReport()
     }
 }
 

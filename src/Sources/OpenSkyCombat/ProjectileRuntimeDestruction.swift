@@ -69,14 +69,13 @@ extension ProjectileRuntime {
         guard let explosions else { return }
         let position = projectile.position
         if let spec = explosions.spec(itemLink: stage.explosion) {
-            explosions.detonate(
-                spec, at: position, cause: .projectile,
-                origin: ExplosionOrigin(
-                    shooter: projectile.shooter, location: projectile.location,
-                    rotation: projectile.modelRotation,
-                    cause: explosions.world?.objectCause(of: projectile.shooter)
-                )
+            var origin = ExplosionOrigin(
+                shooter: projectile.shooter, location: projectile.location,
+                rotation: projectile.modelRotation,
+                cause: explosions.world?.objectCause(of: projectile.shooter)
             )
+            origin.weapon = projectile.payload.arrow?.weapon
+            explosions.detonate(spec, at: position, cause: .projectile, origin: origin)
         }
         if
             stage.debrisCount > 0,
