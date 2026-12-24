@@ -163,7 +163,8 @@ which hold the new spread. A back clip runs the other way.
 
 The book is not in the world. It sits in a separate interface scene, which has its own camera
 and its own lights, and it draws in its own pass over the paused world. The world keeps drawing
-behind it, without a blur or darkening, and the HUD switches to its `BookMode`.
+behind it, without a blur or darkening, and the HUD switches to its `BookMode`. The [item
+preview](item-preview.md) and other menus use the same scene and camera.
 
 The interface camera:
 
@@ -204,6 +205,9 @@ the book. Both have colour (0.98, 0.95, 0.83) times a dimmer, and radius 400:
 | 1 | (100, -350, 100): 350 ahead, 100 to the screen's left, 100 up, behind the book | 1.75 |
 | 2 | (10, -75, 10): between the camera and the book | 1 |
 
+The ambient colours of the current weather or interior cell are added, for six directions. Up in the
+world is also up for the book. No directional light and no shadows reach it.
+
 ### Animation
 
 The game plays no NIF controller sequence on the model. It sends behaviour graph events instead,
@@ -242,9 +246,10 @@ The game moves the book itself:
 
 - The model loads at the start pose. Read from a book in the world, the start is the fixed scene
   point (-23, -501, 60), with the world reference's own turn and scale. At 16:9 that is above the
-  top edge of the screen. Read from the inventory or a container, the start is the inventory
-  preview's transform. A world reference with no 3D gives no turn and scale 1. A preview with no
-  model loaded gives the place (0, 0, 0), no turn, and scale 1.
+  top edge of the screen. Read from the inventory or a container, the start is the current
+  transform of the [item preview](item-preview.md): the place of the model's origin, its turn, and
+  its full scale, with the player's turn and zoom. A world reference with no 3D gives no turn and
+  scale 1. A preview with no model loaded gives the place (0, 0, 0), no turn, and scale 1.
 - 5 frames after the model loads, the book glides from the start to its rest over 1 s. The place
   moves in a straight line, the turn takes the shorter way, the scale goes to 1, and the centring
   weight goes from 0 to 1.

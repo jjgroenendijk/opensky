@@ -332,40 +332,4 @@ Example: the player gives two gems worth 100 each and a dagger worth 10. The nat
 
 ## Item preview
 
-The player can turn and zoom the model of the selected item.
-
-### Turning
-
-- The item turns around the centre of the model's bounds. The two axes are fixed to the view.
-- Sideways input turns it about the vertical axis. Up and down input tilts it about the sideways
-  axis.
-- There are no limits, and the turns add up.
-- Light items, such as torches, do not turn.
-
-**Mouse.** It works only while the button is held on the item; the movie starts and stops this. The
-near side follows a sideways move.
-
-| Move | Turn in radians | At the default sensitivity, 0.0125 |
-| --- | --- | --- |
-| Sideways | count × sensitivity | 0.716 degrees a count |
-| Up and down | count × 50 × frame time × sensitivity × 0.85 | About 0.51 degrees a count at 60 frames a second |
-
-So the tilt depends on the frame rate and the sideways turn does not. The invert Y option flips only
-the tilt.
-
-The near side follows an up or down move too: a move up takes it up. The item never turns on its
-own.
-
-**Stick.** Only the larger of its two axes acts in each frame. The turn is 3 radians (172 degrees) a
-second at full stick. The near side follows the stick. No curve, no sensitivity, and no invert
-option are used.
-
-After each turn that is carried out, one for each mouse move or stick input, the game calls the
-inventory movie's `ItemRotating` without arguments. A refused turn, such as one of a torch, sends
-no call. The movie then plays the clip of its zoom button hint forward. The hint shows only with a
-gamepad. The container, barter, gift, and crafting menus get no such call.
-
-### Zoom
-
-The zoom runs from 0 to 1, at 1.5 a second, so it takes 0.67 s. At 1 the item stands at x 0, y −500,
-z 0, with scale 2.25.
+The model of the selected item stands beside the list ([item preview](item-preview.md)).
