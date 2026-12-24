@@ -58,7 +58,7 @@ extension CombatLoopRuntime {
 
     /// The mover took or refused `key`'s advance path.
     func noteAdvance(of key: ReferenceKey, reached: Bool) {
-        behaviors[key]?.noteAdvance(reached: reached)
+        keepingPlayerGroup { behaviors[key]?.noteAdvance(reached: reached) }
     }
 
     func asksAdvancePath(of key: ReferenceKey) -> Bool {
@@ -69,7 +69,7 @@ extension CombatLoopRuntime {
     }
 
     func skipAdvance(of key: ReferenceKey) {
-        behaviors[key]?.skipAdvance()
+        keepingPlayerGroup { behaviors[key]?.skipAdvance() }
     }
 }
 

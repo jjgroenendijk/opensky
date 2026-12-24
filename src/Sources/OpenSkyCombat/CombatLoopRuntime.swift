@@ -70,7 +70,9 @@ public final class CombatLoopRuntime: CombatControlling {
 
     public private(set) var state = CombatLoopState.calm
     /// One machine per actor that is fighting or has fought, keyed by actor.
-    public internal(set) var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:]
+    public internal(set) var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:] {
+        didSet { playerGroup = nil }
+    }
     /// Hostile living actors the cap refused a machine at the last step.
     private(set) var crowdedOutCount = 0
     /// Blows the player has taken, oldest first.
@@ -100,7 +102,9 @@ public final class CombatLoopRuntime: CombatControlling {
     /// The living actors under Frenzy at the last step.
     var frenzied: Set<ReferenceKey> = []
     /// Who each engaged actor fought at the last step.
-    public internal(set) var targets: [ReferenceKey: ReferenceKey] = [:]
+    public internal(set) var targets: [ReferenceKey: ReferenceKey] = [:] {
+        didSet { playerGroup = nil }
+    }
     /// The hand of each actor's swing in progress, and how many swings it started.
     public internal(set) var strikes: [ReferenceKey: NPCStrikes] = [:]
     /// The places booked around each target, keyed by target.
@@ -127,6 +131,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var aggroFleers: Set<ReferenceKey> = []
     /// What the group on the player is counted from, one entry per driven fighter.
     var groupFighters: [ReferenceKey: CombatGroupFighter] = [:]
+    /// The group on the player, until a step, a machine, or a target changes it.
+    var playerGroup: CombatPlayerGroup?
     /// The pairs each NPC's own detection pass found, by observer.
     var scannedFoes: [ReferenceKey: Set<CombatFoePair>] = [:]
     /// Seconds until each NPC's next detection pass.
@@ -303,14 +309,6 @@ public final class CombatLoopRuntime: CombatControlling {
     /// The bash pick found nothing for `key`'s machine.
     func cancelBash(of key: ReferenceKey) {
         behaviors[key]?.cancelBash()
-    }
-
-    /// The actor fights `target` from now on. A new target ends its move under way.
-    func setTarget(_ target: ReferenceKey, of key: ReferenceKey) {
-        if let old = targets[key], old != target {
-            behaviors[key]?.changeTarget()
-        }
-        targets[key] = target
     }
 
     public func parkBehavior(of key: ReferenceKey) {
@@ -502,7 +500,11 @@ extension CombatLoopRuntime {
             CombatLoopRuntime.MachineSetup(owner: owner).retune(&machine, of: key)
             let wasEngaged = machine.isEngaged
             let step = machine.step(seconds: CombatLoopRuntime.fixedStepSeconds, inputs: inputs)
+            let group = owner.playerGroup
             owner.behaviors[key] = machine
+            if wasEngaged == machine.isEngaged {
+                owner.playerGroup = group
+            }
             if !wasEngaged, machine.isEngaged, let world = owner.world {
                 CombatFightJoining(owner: owner).noteEnteredCombat(
                     key,

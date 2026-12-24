@@ -13,12 +13,21 @@ extension CombatLoopRuntime.BehaviorInputReads {
         world: any CombatLoopWorld
     ) {
         let (actor, target) = fight
-        owner.groupFighters[actor.key] = CombatGroupFighter(
+        let player = world.combatPlayer
+        let now = owner.stepSeconds
+        let known = owner.groupFighters[actor.key]
+        let fighter = CombatGroupFighter(
             feet: actor.feet, reach: inputs.reach,
-            seenAt: inputs.awareness.isDetected
-                ? owner.stepSeconds : owner.groupFighters[actor.key]?.seenAt
+            seenAt: inputs.awareness.isDetected ? now : known?.seenAt
         )
-        inputs.groupSize = groupSize(on: target, player: world.combatPlayer.key)
+        owner.groupFighters[actor.key] = fighter
+        if
+            fighter.counts(against: player.feet, now: now)
+            != (known?.counts(against: player.feet, now: now) ?? false)
+        {
+            owner.playerGroup = nil
+        }
+        inputs.groupSize = groupSize(on: target, player: player.key)
         CombatLoopRuntime.BehaviorStrikes(owner: owner).track(MeleeTarget(
             key: actor.key, feet: actor.feet, capsule: actor.capsule
         ))
@@ -54,13 +63,36 @@ extension CombatLoopRuntime.BehaviorInputReads {
     /// counts one.
     private func groupSize(on target: MeleeTarget, player: ReferenceKey) -> Int {
         guard target.key == player else { return 1 }
-        return owner.groupFighters.count(where: { key, fighter in
+        let now = owner.stepSeconds
+        if let kept = owner.playerGroup, kept.step == now, kept.feet == target.feet {
+            return kept.size
+        }
+        let size = owner.groupFighters.count(where: { key, fighter in
             // The machine is a large value, so the cheap tests come first.
             owner.targets[key] == player
                 && fighter.counts(against: target.feet, now: owner.stepSeconds)
                 && owner.behaviors[key]?.isEngaged == true
         })
+        owner.playerGroup = CombatPlayerGroup(step: now, feet: target.feet, size: size)
+        return size
     }
+}
+
+extension CombatLoopRuntime {
+    /// Runs a change to a machine that starts and ends no fight.
+    func keepingPlayerGroup(_ change: () -> Void) {
+        let group = playerGroup
+        change()
+        playerGroup = group
+    }
+}
+
+/// How many fighters press the player, counted once for all of them.
+nonisolated struct CombatPlayerGroup: Equatable, Sendable {
+    let step: Double
+    /// Where the player stood when they were counted.
+    let feet: SIMD3<Float>
+    let size: Int
 }
 
 /// When a fighter last saw its target, and from where it can strike.

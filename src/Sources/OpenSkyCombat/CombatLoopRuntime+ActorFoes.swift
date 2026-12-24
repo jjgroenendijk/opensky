@@ -32,20 +32,26 @@ extension CombatFightJoining {
     /// on both sides.
     func scanFoes(_ actors: [CombatActorObservation], world: any CombatLoopWorld) {
         let player = world.combatPlayer.key
+        let commanded = !owner.commanders.isEmpty
         let living = actors.filter {
-            !$0.isDead && $0.key != player && owner.commanders[$0.key] != player
+            !$0.isDead && $0.key != player
+                && !(commanded && owner.commanders[$0.key] == player)
         }
-        let keys = Set(living.map(\.key))
+        var keys = Set<ReferenceKey>(minimumCapacity: living.count)
+        // Rebuilt instead of changed in place, so each wait costs one read and one write.
+        var waits = [ReferenceKey: Float](minimumCapacity: living.count)
+        defer { owner.foeScanWaits = waits }
         for observer in living {
+            keys.insert(observer.key)
             let wait = (owner.foeScanWaits[observer.key] ?? 0) - CombatLoopRuntime.fixedStepSeconds
             guard wait <= 0 else {
-                owner.foeScanWaits[observer.key] = wait
+                waits[observer.key] = wait
                 continue
             }
             let isFrenzied = world.combatInfluence(of: observer.key).isFrenzied
             let range = Self.foeScanSeconds
             let unit = Float(owner.foeScanRandom.next() % 1001) / 1000
-            owner.foeScanWaits[observer.key] = range
+            waits[observer.key] = range
                 .lowerBound + (range.upperBound - range.lowerBound) * unit
             owner.scannedFoes[observer.key] = Set(living.compactMap { target in
                 guard
@@ -56,12 +62,7 @@ extension CombatFightJoining {
                 return CombatFoePair(observer: observer.key, target: target.key)
             })
         }
-        for key in owner.foeScanWaits.keys where !keys.contains(key) {
-            owner.foeScanWaits[key] = nil
-        }
-        for key in owner.scannedFoes.keys where !keys.contains(key) {
-            owner.scannedFoes[key] = nil
-        }
+        owner.scannedFoes = owner.scannedFoes.filter { !$0.value.isEmpty && keys.contains($0.key) }
         owner.aggroFoePairs = owner.aggroFoePairs.filter {
             keys.contains($0.observer) && keys.contains($0.target)
         }
@@ -122,9 +123,10 @@ extension CombatFightJoining {
                 seen.insert(pair)
             }
             var attacked: Set<ReferenceKey> = []
-            for (attacker, victim) in owner.targets.sorted(by: { $0.key < $1.key }) {
+            let fights = owner.targets.filter { living[$0.value] != nil }
+            for (attacker, victim) in fights.sorted(by: { $0.key < $1.key }) {
                 guard
-                    let attacking = living[attacker], living[victim] != nil,
+                    let attacking = living[attacker],
                     owner.behaviors[attacker]?.isEngaged == true,
                     world.combatReaction(of: victim, toward: attacker).map(\.isFriendly) != true
                     || world.combatInfluence(of: attacker).isFrenzied

@@ -98,9 +98,10 @@ extension CombatLoopRuntime.BehaviorStrikes {
     /// and the age of a shot its graph plays.
     private func note(_ actor: ReferenceKey, fighting target: ReferenceKey) {
         owner.setTarget(target, of: actor)
-        owner.archers.graphShots[actor] = owner.archers.graphShots[actor]?
-            .aged(by: CombatLoopRuntime.fixedStepSeconds)
-        if !owner.isRecoiling(actor) {
+        if let shot = owner.archers.graphShots[actor] {
+            owner.archers.graphShots[actor] = shot.aged(by: CombatLoopRuntime.fixedStepSeconds)
+        }
+        if owner.recoilers[actor] != nil, !owner.isRecoiling(actor) {
             owner.recoilers.removeValue(forKey: actor)
         }
     }
@@ -197,10 +198,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
     /// Notes where `target` stands this step; a second actor in the same step reads the
     /// same two points.
     func track(_ target: MeleeTarget) {
-        var track = owner.archers.targetTracks[target.key] ?? TargetTrack(
-            feet: target.feet,
-            step: owner.stepSeconds
-        )
+        let known = owner.archers.targetTracks[target.key]
+        guard known?.step != owner.stepSeconds else { return }
+        var track = known ?? TargetTrack(feet: target.feet, step: owner.stepSeconds)
         track.note(
             target.feet,
             step: owner.stepSeconds,

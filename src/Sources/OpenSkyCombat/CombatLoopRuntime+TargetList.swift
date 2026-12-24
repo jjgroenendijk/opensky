@@ -5,6 +5,16 @@ import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 
 extension CombatLoopRuntime {
+    /// The actor fights `target` from now on. A new target ends its move under way.
+    func setTarget(_ target: ReferenceKey, of key: ReferenceKey) {
+        let old = targets[key]
+        guard old != target else { return }
+        if old != nil {
+            behaviors[key]?.changeTarget()
+        }
+        targets[key] = target
+    }
+
     /// The player joins the list by detection, a blow, a joined fight, or a direct start of
     /// combat, and stays on it while the fight lasts.
     func listsPlayer(

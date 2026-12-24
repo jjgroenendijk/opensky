@@ -105,9 +105,10 @@ extension CombatLoopRuntime {
 
         /// A fighter that lost `Health` had a combat event.
         func noteCombatEvents(world: any CombatLoopWorld, seconds: Float) {
-            var health: [ReferenceKey: Float] = [:]
-            var since: [ReferenceKey: Float] = [:]
-            for key in owner.behaviors.keys where owner.behaviors[key]?.phase.isEngaged == true {
+            let count = owner.behaviors.count
+            var health = [ReferenceKey: Float](minimumCapacity: count)
+            var since = [ReferenceKey: Float](minimumCapacity: count)
+            for (key, machine) in owner.behaviors where machine.phase.isEngaged {
                 let now = world.combatHealth(of: key)
                 health[key] = now
                 let lost = owner.musicState.lastHealth[key].map { now < $0 } ?? false
@@ -120,7 +121,9 @@ extension CombatLoopRuntime {
 
         /// The cached strength of every fighter, measured again once a second.
         func refreshStrengths(world: any CombatLoopWorld, seconds: Float) {
-            var kept: [ReferenceKey: (strength: Float, age: Float)] = [:]
+            var kept = [ReferenceKey: (strength: Float, age: Float)](
+                minimumCapacity: owner.behaviors.count
+            )
             for (key, machine) in owner.behaviors where machine.phase.isEngaged {
                 if
                     let cached = owner.musicState.strengths[key],
