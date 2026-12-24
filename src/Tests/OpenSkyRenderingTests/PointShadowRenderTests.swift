@@ -28,14 +28,14 @@ struct PointShadowRenderTests {
         sunColor: .zero, ambientColor: .zero
     )
 
-    private static func scene(_ shape: PointShadowShape, device: any MTLDevice) throws
-        -> RenderScene
-    {
+    private static func scene(
+        _ shape: PointShadowShape, box looks: BoxLook, device: any MTLDevice
+    ) throws -> RenderScene {
         let texture = try OffscreenRendererFixture.solidTexture(device: device)
-        func model(_ mesh: Mesh) throws -> (render: RenderModel, bounds: ModelBounds) {
-            let source = Model(
-                meshes: [mesh], materials: [Material.fallback], skippedShapeCount: 0
-            )
+        func model(
+            _ mesh: Mesh, _ material: Material = .fallback
+        ) throws -> (render: RenderModel, bounds: ModelBounds) {
+            let source = Model(meshes: [mesh], materials: [material], skippedShapeCount: 0)
             return try (
                 RenderModel(device: device, model: source) { _, _ in texture },
                 #require(ModelBounds.containing(model: source))
@@ -52,7 +52,7 @@ struct PointShadowRenderTests {
         }
         // Small tiles: the map bends at the vertices only.
         let tile = try model(DemoScene.planeMesh(halfSize: 25, uvRepeat: 1))
-        let box = try model(DemoScene.boxMesh(halfWidth: 40, halfDepth: 40, height: 80))
+        let box = try model(looks.mesh, looks.material)
         let floor = (0 ..< 400).map { index in
             place(tile, at: SIMD3(
                 Float(index % 20) * 50 - 475, Float(index / 20) * 50 - 475, 0
@@ -64,7 +64,7 @@ struct PointShadowRenderTests {
         )
         lamp.shadowShape = shape
         return RenderScene(
-            instances: floor + boxes.map { place(box, at: $0) },
+            instances: floor + (looks.places ?? boxes).map { place(box, at: $0) },
             lighting: RenderLighting(
                 ambientColor: SIMD3(repeating: 0.05), directionalAmbient: .black,
                 directionalDirection: SIMD3(0, 0, -1), directionalColor: .zero, fog: nil
@@ -74,13 +74,15 @@ struct PointShadowRenderTests {
     }
 
     /// The brightness lost to the light's shadow at each point, 0 to 1.
-    private static func lost(_ shape: PointShadowShape, at points: [SIMD3<Float>]) throws
-        -> [Float]
-    {
+    private static func lost(
+        _ shape: PointShadowShape, box: BoxLook = BoxLook(),
+        camera: SceneCamera = PointShadowRenderTests.camera,
+        at points: [SIMD3<Float>]
+    ) throws -> [Float] {
         let (device, library) = try canvas.resources()
         let renderer = try OffscreenRendererFixture.makeRenderer(
             device: device, width: canvas.width, height: canvas.height,
-            scene: scene(shape, device: device), camera: camera, shaderLibrary: library
+            scene: scene(shape, box: box, device: device), camera: camera, shaderLibrary: library
         )
         let shaded = try canvas.render(renderer)
         #expect(renderer.pointShadowLightCount == 1)
@@ -112,10 +114,72 @@ struct PointShadowRenderTests {
         #expect(abs(lost[2]) < 0.05 && abs(lost[3]) < 0.05)
     }
 
+    /// The `Cast_Shadows` flag counts for the sun only.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aBoxWithoutTheFlagStillCasts() throws {
+        let lost = try Self.lost(.omni(.world), box: BoxLook(castsShadows: false), at: Self.shadows)
+        #expect(lost.allSatisfy { $0 > 0.5 })
+    }
+
+    /// The texture is opaque, so only the vertex alpha of 0.3 falls below the threshold.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theVertexAlphaCutsTheShadow() throws {
+        let cut = BoxLook(vertexAlpha: 0.3, threshold: 0.5)
+        #expect(try Self.lost(.omni(.world), box: cut, at: Self.shadows).allSatisfy {
+            abs($0) < 0.05
+        })
+        let kept = BoxLook(vertexAlpha: 0.7, threshold: 0.5)
+        #expect(try Self.lost(.omni(.world), box: kept, at: Self.shadows).allSatisfy { $0 > 0.5 })
+    }
+
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
     func whatIsBehindAHemisphereLightIsFullyLit() throws {
         let away = PointShadowAxes(forward: SIMD3(0, 0, 1), up: SIMD3(0, 1, 0))
         let lost = try Self.lost(.hemisphere(away), at: Self.shadows + Self.open)
         #expect(lost.allSatisfy { abs($0) < 0.05 })
+    }
+
+    /// The light looks along +X, so a floor point's X is its distance in front of the plane.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theShadowReachesOneUnitBehindTheLightsPlane() throws {
+        let near = SceneCamera(
+            eye: SIMD3(-1, 60, 12), target: SIMD3(-1, 80, 0), sunDirection: SIMD3(0, 0, -1),
+            sunColor: .zero, ambientColor: .zero
+        )
+        let lost = try Self.lost(
+            .hemisphere(.world), box: BoxLook(places: [SIMD3(0, 50, 110)]), camera: near,
+            at: [SIMD3(-0.5, 80, 0), SIMD3(-1.5, 80, 0)]
+        )
+        #expect(lost[0] > 0.5)
+        #expect(abs(lost[1]) < 0.05)
+    }
+}
+
+/// How the boxes of the scene are made.
+private struct BoxLook {
+    /// Nil hangs the boxes of the suite.
+    var places: [SIMD3<Float>]?
+    var castsShadows = true
+    var vertexAlpha: Float = 1
+    var threshold: Float?
+
+    var mesh: Mesh {
+        let box = DemoScene.boxMesh(halfWidth: 40, halfDepth: 40, height: 80)
+        return Mesh(
+            name: box.name, transform: box.transform, positions: box.positions,
+            normals: box.normals, tangents: [], bitangents: [], uvs: box.uvs,
+            colors: box.positions.map { _ in SIMD4(1, 1, 1, vertexAlpha) },
+            indices: box.indices, materialSlot: 0
+        )
+    }
+
+    var material: Material {
+        var state = MaterialDrawState()
+        state.castsShadows = castsShadows
+        return Material(
+            diffuseTexture: nil, normalTexture: nil, uvOffset: .zero, uvScale: SIMD2(1, 1),
+            alpha: 1, glossiness: 80, specularColor: .zero, specularStrength: 0,
+            doubleSided: false, alphaBlend: false, alphaTestThreshold: threshold, drawState: state
+        )
     }
 }

@@ -123,22 +123,23 @@ spotShadowFactor(float3 offset, PointLightUniform light, depth2d_array<float> ma
     return edge * pointShadowCompare(ndc, along, uint(light.shadow.x), light, map, compare);
 }
 
-// The game's rule reads one texel, without smoothing. A hemisphere light fully lights what is
-// behind it; an omni light has a second view there, in the lower half of its slice.
+// The game's rule reads one texel, without smoothing. More than 1 unit behind the light's plane
+// a hemisphere light lights fully, and an omni light has a second view in the lower half.
 static inline float
 paraboloidShadowFactor(float3 offset, PointLightUniform light, depth2d_array<float> map)
 {
     float3 up = light.shadowUp.xyz;
     float3 right = cross(light.shadowAxis.xyz, up);
     float along = dot(offset, light.shadowAxis.xyz);
-    bool behind = along < 0.0;
+    bool behind = along < -1.0;
     bool omni = light.shadowAxis.w == 0.0;
     float reach = length(offset);
     if (light.shadow.x < 0.0 || (behind && !omni) || reach <= 0.0) {
         return 1.0;
     }
     float2 across = float2(dot(offset, right) * (behind ? -1.0 : 1.0), dot(offset, up));
-    float2 uv = across / (reach + abs(along)) * float2(0.5, -0.5) + 0.5;
+    float2 place = across / max(reach + (behind ? -along : along), 1e-6);
+    float2 uv = saturate(place * float2(0.5, -0.5) + 0.5);
     if (omni) {
         uv.y = uv.y * 0.5 + (behind ? 0.5 : 0.0);
     }

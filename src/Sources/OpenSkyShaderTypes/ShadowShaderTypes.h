@@ -17,6 +17,8 @@ typedef struct
     vector_float2 uvOffset;
     vector_float2 uvScale;
     float alphaThreshold;
+    /// 1 when a paraboloid view's alpha test takes the vertex alpha, 0 when it leaves it out.
+    float vertexAlphaShare;
     /// As DrawUniforms.treeBoneAmplitude.
     vector_float4 treeBoneAmplitude;
     /// As DrawUniforms.treeBoneFrequency, with the tree clock in w.

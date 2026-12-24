@@ -122,17 +122,19 @@ struct FrameDrawGroups {
 nonisolated struct JoinedDrawGroups {
     private(set) var groups: [DrawGroup] = []
     private(set) var casters: [Int] = []
+    private(set) var lightCasters: [Int] = []
     private var sources: [[DrawGroup]] = []
 
     var casterList: ShadowCasterList {
-        ShadowCasterList(groups: groups, casters: casters)
+        ShadowCasterList(groups: groups, casters: casters, lightCasters: lightCasters)
     }
 
     mutating func refresh(_ next: [[DrawGroup]]) {
         guard !Self.sameStorage(sources, next) else { return }
         sources = next
         groups = Self.joined(next)
-        casters = ShadowCasterList.casterIndices(of: groups)
+        casters = groups.indices.filter { groups[$0].castsShadows }
+        lightCasters = groups.indices.filter { groups[$0].castsFromLights }
     }
 
     /// The first source shares its storage when nothing joins it.
@@ -169,17 +171,11 @@ nonisolated struct JoinedDrawGroups {
     }
 }
 
-/// A draw-group list and the indices of its groups that cast shadows. The indices
-/// point into `groups`, because the GPU cull numbers the groups of the same list.
+/// A draw-group list and the indices of its groups that cast shadows: `casters` from the sun
+/// and spotlights, `lightCasters` from hemisphere and omni lights. The indices point into
+/// `groups`, because the GPU cull numbers the groups of the same list.
 nonisolated struct ShadowCasterList {
     var groups: [DrawGroup] = []
     var casters: [Int] = []
-
-    static func casterIndices(of groups: [DrawGroup]) -> [Int] {
-        var result: [Int] = []
-        for index in groups.indices where groups[index].castsShadows {
-            result.append(index)
-        }
-        return result
-    }
+    var lightCasters: [Int] = []
 }

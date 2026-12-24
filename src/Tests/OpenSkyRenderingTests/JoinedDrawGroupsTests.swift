@@ -97,6 +97,7 @@ struct JoinedDrawGroupsTests {
         let expected = joined.groups.indices.filter { joined.groups[$0].castsShadows }
         #expect(joined.casters == expected)
         #expect(joined.casters.count == 3)
+        #expect(joined.casterList.lightCasters == joined.casters)
         #expect(joined.casterList.groups.count == 5)
     }
 }

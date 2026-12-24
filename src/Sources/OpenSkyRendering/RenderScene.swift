@@ -119,6 +119,8 @@ nonisolated public struct DrawInstance: Sendable {
     var skyStaticChangesPass = false
     /// The mesh's place in its model, which is the model's depth-first shape order.
     var shapeOrder = 0
+    /// Casts from hemisphere and omni lights, which do not test `Cast_Shadows`.
+    var castsFromLights = false
 
     /// The `InstanceTransform.instanceColor` of a static, with this frame's region colours.
     func instanceColor(regions: [UInt32: SIMD3<Float>]) -> SIMD4<Float> {
@@ -197,6 +199,11 @@ nonisolated public struct DrawGroup: Sendable {
 
     var castsShadows: Bool {
         instances.first?.castsShadows == true
+    }
+
+    /// See `DrawInstance.castsFromLights`.
+    var castsFromLights: Bool {
+        instances.first?.castsFromLights == true
     }
 
     var receivesShadows: Bool {
@@ -356,6 +363,11 @@ nonisolated public struct RenderScene: Sendable {
                 )
                 instance.room = Self.room(of: placement, in: rooms)
                 instance.shapeOrder = shapeOrder
+                instance.castsFromLights = placement.castsShadows && mesh.billboard == nil
+                    && LightCasterShape(
+                        isSeeThrough: seeThrough, isDistantLOD: material.drawState.distantLOD,
+                        isEffect: material.effect != nil, alpha: material.alpha
+                    ).casts
                 instance.skyStaticChangesPass = placement.skyStatic != 0 && !seeThrough
                 // Blended groups ride the alpha-tested list, so culling and
                 // streaming need no third list; the scene pass draws them last. A sky static

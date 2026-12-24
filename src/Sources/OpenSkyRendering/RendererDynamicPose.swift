@@ -28,6 +28,7 @@ nonisolated extension DrawInstance {
         moved.skyStatic = skyStatic
         moved.skyStaticChangesPass = skyStaticChangesPass
         moved.shapeOrder = shapeOrder
+        moved.castsFromLights = castsFromLights
         return moved
     }
 }

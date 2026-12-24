@@ -9,6 +9,7 @@ nonisolated struct GroupAccumulator {
     /// The instance flags a group shares, so one draw can hold all its instances.
     private struct Flags: Hashable {
         let castsShadows: Bool
+        let castsFromLights: Bool
         let receivesPointLights: Bool
         let receivesShadows: Bool
         let layer: RenderLayer
@@ -16,6 +17,7 @@ nonisolated struct GroupAccumulator {
 
         init(_ instance: DrawInstance) {
             castsShadows = instance.castsShadows
+            castsFromLights = instance.castsFromLights
             receivesPointLights = instance.receivesPointLights
             receivesShadows = instance.receivesShadows
             layer = instance.layer

@@ -24,6 +24,8 @@ struct ShadowCaster {
         let uvScale: SIMD2<Float>
         /// 0 cuts nothing.
         let alphaThreshold: Float
+        /// The vertex alpha is opacity, not the wind weight of a leaf.
+        let readsVertexAlpha: Bool
     }
 
     func uniforms(lightViewProjection: float4x4) -> ShadowDrawUniforms {
@@ -35,6 +37,7 @@ struct ShadowCaster {
             uvOffset: cutout.uvOffset,
             uvScale: cutout.uvScale,
             alphaThreshold: cutout.alphaThreshold,
+            vertexAlphaShare: cutout.readsVertexAlpha ? 1 : 0,
             treeBoneAmplitude: bones.amplitude,
             treeBoneFrequency: frequency,
             treeBoneShare: bones.share(detailPerUnit: trees.detailPerUnit),
