@@ -178,8 +178,8 @@ fragment float4 terrainFragment(
             in.worldPosition, normal, toEye, specularPower, pointLights, draw.pointLightCount,
             pointShadows);
     }
-    // Specular adds to the lit colour, untouched by the texture or vertex colour. Snow has only
-    // the point lights' part, in its sheen (docs/skyrim/world/terrain.md#snow-ground).
+    // Specular adds to the stored lit colour, untouched by the texture or vertex colour. Snow
+    // has only the point lights' part, in its sheen (docs/skyrim/world/terrain.md#snow-ground).
     float alpha = 1.0;
     if (snow > 0.0) {
         float rim = snowRim(toEye, normalize(in.normal), normal);
@@ -190,7 +190,8 @@ fragment float4 terrainFragment(
     } else if (specularMask > 0.0) {
         float3 halfVector = normalize(toEye - frame.sunDirection);
         float sunShine = pow(saturate(dot(normal, halfVector)), specularPower);
-        lit += specularMask * toLinear(frame.sunColor * sunShine * shadow + pointShine);
+        float3 shine = frame.sunColor * sunShine * shadow + pointShine;
+        lit = toLinear(toGamma(lit) + specularMask * shine);
     }
     return float4(clampLitOutput(applyFog(lit, in.worldPosition, frame)), alpha);
 }
