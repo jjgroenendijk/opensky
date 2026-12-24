@@ -206,7 +206,7 @@ vehicle](../camera/vehicle-camera.md#looking-around-while-seated)).
 ## Titles and the road
 
 The opening titles ([main menu](../ui/main-menu.md#new-game)) end at a fixed place on the cart's
-road.:
+road:
 
 | Seconds after the titles open | Event | Road distance from the start |
 | --- | --- | --- |
@@ -216,7 +216,11 @@ road.:
 | 29.4 | `Fader Menu` closes: the 14 s of black and the 15 s fade in are done | 4,165 |
 | 37.0 to 37.7 | `TitleSequence Menu` closes, near (22,030, -89,795) | 5,340 to 5,453 |
 
-The script's waits add up to 36 s, and the game takes 1.0 to 1.7 s more. A frozen world
+The script's waits add up to 36 s, and the game takes 1.0 to 1.7 s more. No fixed number makes
+up the difference. The script clock runs slow, because each frame adds its time cut to whole
+milliseconds, and a timer ends in the first script update where the clock has reached its end
+([title timing](../ui/main-menu.md#title-timing)). At a steady 60 frames a second the clock adds
+16 ms for each 16.67 ms, so 36 s of script time take 37.5 s. A frozen world
 does not show this timing: `tfc 1` stops the cart and the script timers, and a message box
 pauses both.
 

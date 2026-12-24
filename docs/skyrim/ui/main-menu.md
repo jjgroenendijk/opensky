@@ -123,6 +123,17 @@ A wait of 0 or fewer hours returns at once.
 
 Example: `WaitGameTime(1)` on day 3.0004 ends at trunc(3,042.07) = 3,042, so at day 3.042.
 
+A timer ends in the first script update where the clock has reached its end. Its end is set from
+the clock at the moment the script registers it. So the 36 s of waits behind the titles take 37.5 s
+at a steady 60 frames a second:
+
+| Script wait | Frames at 60 a second |
+| --- | --- |
+| 4 s | 250 |
+| 5 s, twice | 313 each |
+| 12 s | 750 |
+| 10 s | 625 |
+
 So a title card's timer and the cart ride both stop in pausing menus, but drift apart when a frame
 takes longer than 1/6 s, when the time multiplier is not 1, through the 166 ms cap, or through the
 script clock's lost fractions of a millisecond ([the frame time](#the-frame-time)).
@@ -147,7 +158,7 @@ The titles and the fade have their own clocks:
 | `Sequence3` | 166 | not read | frame 111 | 5.5 s |
 | `Sequence4` | 166 | not read | frame 120 | 5.5 s |
 
-In seconds from the moment the titles open:
+In seconds of script time from the moment the titles open:
 
 ```mermaid
 gantt
