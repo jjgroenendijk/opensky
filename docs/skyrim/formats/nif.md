@@ -108,7 +108,7 @@ After the shared fields:
 
 `BSFadeNode`, `BSLeafAnimNode`, and `BSOrderedNode` use the same layout.
 `BSMultiBoundNode` adds a tail (see [LOD](lod.md)).
-`NiLODNode` picks one child by distance.
+The game cannot create a `NiLODNode`: a file that holds one does not load.
 
 ## Node subclasses
 
@@ -138,6 +138,20 @@ A `BSBlastNode` marks where a destruction stage sets its explosion off
 `BSMultiBoundNode` names a `BSMultiBound`, whose data ref names a box around the subtree.
 `BSMultiBoundAABB` is a centre and a half size (float32 x 3 each). `BSMultiBoundOBB` adds a
 `Matrix33` rotation, stored like the node rotation ([LOD](lod.md)).
+
+The game culls in this order:
+
+1. The node's sphere against the view planes. It is made from the box: the box centre, and half the
+   box diagonal as the radius. A node without a box uses the union of its children's spheres.
+2. The box against the view planes, once per frame. It fails when all 8 corners lie outside one plane,
+   and then nothing below the node is drawn.
+3. Each child by its own sphere, as usual.
+
+Of the culling mode on the node only 1 has an effect: when the box passes, everything below it is
+drawn with no more tests. The values 0, 2, 3, and 4 do nothing.
+
+The box moves with the node. Its centre takes the node's rotation, scale, and position. Its half size
+takes the scale, and its axes swap only for turns of 90 degrees. Any other turn does not turn it.
 
 ## NiSwitchNode
 

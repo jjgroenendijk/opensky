@@ -178,6 +178,7 @@ These flags change how a shape draws, not how it is lit. The first set of rows c
 | SLSF2 bit 7 `Assume_Shadowmask` | Takes the sun shadow too. The game reads it from its screen shadow mask |
 | SLSF2 bits 1, 2, 31 LOD | Terrain and object LOD: no shadows and no point lights |
 | SLSF1 bit 19 `Screendoor_Alpha_Fade` | Alpha becomes a 4 x 4 dither of whole pixels instead of a blend |
+| SLSF2 bit 3 `No_Fade` | On a lit shape: no distance fade of its refraction, and none of a decal shape. It does not stop the [object fade](../rendering/object-fade.md) |
 | SLSF1 bit 3 `Vertex_Alpha` | Without it the vertex alpha is ignored |
 | SLSF2 bit 5 `Vertex_Colors` | Without it the vertex colour is ignored |
 | SLSF1 bit 15 `Refraction` | Drawn in the refraction pass: the scene behind, bent by the slot 0 normal map |
@@ -262,6 +263,21 @@ The threshold (0 to 255) is compared with the sampled alpha. Foliage cutouts use
 with a threshold. For example, the thatch roof of `farmhouse01.nif` is double-sided with
 alpha test at 0.5.
 
+An effect shape can use only these pairs of blend modes. The numbers are source and destination:
+
+| In the file | Drawn as |
+| --- | --- |
+| 6, 7 (`SRC_ALPHA`, `INV_SRC_ALPHA`) | The same |
+| 6, 0 (`SRC_ALPHA`, `ONE`) | The same |
+| 0, 0 (`ONE`, `ONE`) | `SRC_ALPHA`, `ONE` |
+| 6, 9 (`SRC_ALPHA`, `INV_DEST_ALPHA`) | `SRC_ALPHA`, `ONE` |
+| 4, 1 (`DEST_COLOR`, `ZERO`) and 1, 2 (`ZERO`, `SRC_COLOR`) | `DEST_COLOR`, `ZERO` |
+| 4, 7 (`DEST_COLOR`, `INV_SRC_ALPHA`) | The same |
+| Any other pair | The blend mode of the draw before it stays |
+
+With blending off, a total alpha below 1 is drawn as `SRC_ALPHA`, `INV_SRC_ALPHA`, and an alpha of 1
+is opaque.
+
 ## Effect shapes
 
 A mesh shape with an effect shader, such as a smoke disc, a fire card, or waterfall foam,
@@ -313,6 +329,17 @@ The emittance regions, such as `FXLightRegionInvertWindowWhiterun`, lie in
 `FXLightWorldSpace`. Each of its 13 vanilla regions lists one weather at 100%, such as
 `FXWthrInvertWindowsWhiterun`. That worldspace is never the player's, so such a region's
 weather is never the active one.
+
+Each region keeps one current weather:
+
+- When its colour is needed and it has none, the game rolls one from the region's `RDWT` list. The
+  chances are the weights in the list, or the value of the global that an entry names. Without a
+  result the region gets the default weather, `WTHR` `0x00015E`.
+- Each time the active weather changes, the game visits every region. A region whose list holds the
+  new active weather takes it. Every other region rolls again from its own list.
+- The colour is worked out in each frame from that one weather, by its `Effect Lighting` colour and
+  the time of day. Two weathers of a region never blend, so a change shows at once.
+- A lightning flash adds the flash colour of the active sky times its strength, limited to 1.
 
 The Whiterun window glow follows the weather time key:
 

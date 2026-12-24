@@ -71,8 +71,13 @@ uses indices 5, 6, 71, and 74.
 
 ## What uses the rest
 
-- `BSBound` is the bound the game uses for a skeleton or a creature.
-- `BSDistantObjectLargeRefExtraData` marks a model the game may draw as a large
-  reference in distant cells.
-- `BSDecalPlacementVectorExtraData` lists where blood decals may go on a model.
+- `BSBound`, with the extra data name `BBX`, is the object box of any reference whose model has it:
+  the centre minus and plus the half size. Without it the box is the base record's `OBND`. Body
+  height, body radius, the water depth on a body, and the body points use this box.
+- `BSDistantObjectLargeRefExtraData` belongs to object LOD. A shape whose flag is not 0 switches off
+  the segment of a cell while the game shows real large references there. It does not choose the
+  large references.
+- `BSDecalPlacementVectorExtraData` has the name `DVPG`, and at most 8 blocks of at most 8 vectors.
+  The first list holds points and the second unit directions. The game never reads them to place a
+  decal. It only keeps the block on a worn model and moves it to the skeleton node `Weapon`.
 - `BSBoneLODExtraData` gives the camera distance at which each bone stops animating.
