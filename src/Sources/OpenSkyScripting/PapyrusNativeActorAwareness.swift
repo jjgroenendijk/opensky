@@ -30,15 +30,12 @@ extension PapyrusNativeFunctions.ActorAwarenessNatives {
                 .flatMap(bridge.objectHandle(for:))
             return .returned(handle.map { .object($0) } ?? .none)
         }
-        // Detection's light is this value over 100 (docs/skyrim/ai/detection.md#light-level).
+        // docs/skyrim/ai/detection.md#getlightlevel
         withActorBridge("GetLightLevel", into: &registry) { call, bridge, actor in
-            guard
-                let light = bridge.natives.perception.lightLevel,
-                let feet = PapyrusNativeFunctions.WorldPlaceNatives.position(of: actor, bridge)
-            else {
-                return failure(call, "GetLightLevel needs the renderer and the actor's position")
+            guard let light = bridge.natives.perception.lightLevel?(actor) else {
+                return failure(call, "GetLightLevel needs a running session")
             }
-            return .returned(.float(light(feet) * 100))
+            return .returned(.float(light))
         }
         // The `PKCU` template package, or None for a package built without one.
         scriptState("Package", "GetTemplate", into: &registry) { call, bridge, key in

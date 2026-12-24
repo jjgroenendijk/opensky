@@ -21,8 +21,8 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var isAIDisabledResult = false
     public var isWithinCalls: [(location: Package.Location, actor: ReferenceKey)] = []
     public var isWithinResult = false
-    public var lightLevelCalls: [SIMD3<Float>] = []
-    public var lightLevelResult: Float = 0
+    public var scriptLightLevelCalls: [ReferenceKey] = []
+    public var scriptLightLevelResult: Float = 0
     public var moveActorCalls: [(actor: ReferenceKey, point: SIMD3<Float>)] = []
     public var moveActorResult: NPCMoveCommandResult?
     public var movePackageActorCalls: [PackageMove] = []
@@ -100,9 +100,9 @@ nonisolated extension FakeAIWorldPort {
         return isWithinResult
     }
 
-    public func lightLevel(at position: SIMD3<Float>) -> Float {
-        lightLevelCalls.append(position)
-        return lightLevelResult
+    public func scriptLightLevel(of actor: ReferenceKey) -> Float {
+        scriptLightLevelCalls.append(actor)
+        return scriptLightLevelResult
     }
 
     public func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult {

@@ -13,7 +13,8 @@ public protocol AIWorldPort: AnyObject, PapyrusFurnitureBridge {
     func furnitureSeats(of furniture: ReferenceKey) -> [FurnitureSeat]?
     func isAIDisabled(_ actor: ReferenceKey) -> Bool
     func isWithin(_ location: Package.Location, actor: ReferenceKey) -> Bool
-    func lightLevel(at position: SIMD3<Float>) -> Float
+    /// What `GetLightLevel` returns for `actor`.
+    func scriptLightLevel(of actor: ReferenceKey) -> Float
     func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult
     func movePackageActor(_ move: PackageMove) -> PackageMoveResult
     func packageActorActivity(_ actor: ReferenceKey) -> PackageActorActivity

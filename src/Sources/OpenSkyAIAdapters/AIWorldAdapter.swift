@@ -50,7 +50,8 @@ public protocol AIWorldHost: AnyObject, SendableMetatype {
 }
 
 /// Every host an `AIWorldAdapter` part reads, all one object.
-public typealias AIWorldHosts = AIBumpsHost & AIDetectionSenseHost & AIGuardHost &
+public typealias AIWorldHosts = AIBodyPointsHost & AIBumpsHost & AIDetectionSenseHost &
+    AIGuardHost &
     AINavigationHost &
     AIPackageActsHost & AIPackageFindHost & AIPackageFoodHost &
     AIPackageGreetHost & AIPackageMovesHost & AIPackageShoutHost &
@@ -119,6 +120,7 @@ final class AIFrameSteps {
     let hosts: any AIWorldHosts
     let cellPoints = InCellPointCache()
     let warnedStrangers = WarnedStrangers()
+    let lightMemory = DetectionLightMemory()
     var lockListPursuit = CellLockListPursuitState()
 
     init(hosts: any AIWorldHosts) {
@@ -130,11 +132,14 @@ final class AIFrameSteps {
     }
 
     var detectionSense: AIDetectionSenseAdapter {
-        AIDetectionSenseAdapter(game: hosts)
+        AIDetectionSenseAdapter(game: hosts, light: lightMemory)
     }
 
     var perceptionSense: AIPerceptionSenseAdapter {
-        AIPerceptionSenseAdapter(game: hosts, detectionSense: detectionSense)
+        AIPerceptionSenseAdapter(
+            game: hosts, detectionSense: detectionSense,
+            bodyPoints: AIBodyPointsAdapter(game: hosts)
+        )
     }
 
     var navigation: AINavigationAdapter {

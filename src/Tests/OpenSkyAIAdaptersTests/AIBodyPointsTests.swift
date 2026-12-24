@@ -1,0 +1,142 @@
+// Where the AI adapters find the body points of the player and of an NPC.
+// Rules: docs/skyrim/ai/body-points.md.
+
+import Foundation
+import OpenSkyActorsInterface
+@testable import OpenSkyAIAdapters
+import OpenSkyCombatInterface
+import OpenSkyEngineTesting
+@testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+import OpenSkyGameData
+import OpenSkyPerceptionInterface
+import OpenSkySessionTesting
+import OpenSkyWorldState
+import simd
+import Testing
+
+@MainActor
+struct AIBodyPointsTests {
+    private static let actor = ReferenceKey.plugin(name: "Skyrim.esm", objectID: 0x41)
+    private static let feet = SIMD3<Float>(100, 0, 0)
+
+    private let host = AIHost()
+    private let points: AIBodyPointsAdapter
+
+    init() {
+        points = AIBodyPointsAdapter(game: host)
+    }
+
+    private func place() throws {
+        let fields = ESMFixture.field("NAME", Data([0x40, 0, 0, 0]))
+            + ESMFixture.field("DATA", Data(count: 24))
+        let actor = try PlacedActor(record: ESMFixture.parseRecord(
+            ESMFixture.record("ACHR", formID: 0x41, data: fields)
+        ))
+        host.fakeStreamer.referenceEntryKeyResult = RuntimeReferenceEntry(
+            key: Self.actor, formID: FormID(0x41), isPersistent: true, record: .actor(actor)
+        )
+        host.fakeStreamer.actors.npcTransformResult = ReferenceTransformOverride(
+            position: Self.feet, rotation: .zero, scale: 2
+        )
+    }
+
+    /// The default record, whose head and torso parts name a bone each.
+    private func loadBodyParts() throws {
+        func part(_ node: String, type: UInt8) -> Data {
+            ESMFixture.field("BPNN", ESMFixture.zstring("Other"))
+                + ESMFixture.field("BPNT", ESMFixture.zstring(node))
+                + ESMFixture.field("BPND", Data([0, 0, 0, 0, 0, type]) + Data(count: 78))
+        }
+        let file = try ESMFixture.plugin(records: [ESMFixture.record(
+            "BPTD", formID: 0x1D, data: part("Spine2", type: 0) + part("Head", type: 1)
+        )])
+        let records = FakeAIRecords()
+        records.presentationRecords = PresentationRecordStore(plugins: [("Skyrim.esm", file)])
+        records.actorValueBaselines = ActorValueBaselineResolver(resolver: ActorValueResolver(
+            templates: ActorTemplateResolver(actors: [:], leveledActors: [:]), races: [:],
+            pluginName: "Skyrim.esm"
+        ))
+        host.aiRecords = records
+    }
+
+    private static func bone(at position: SIMD3<Float>) -> float4x4 {
+        var matrix = matrix_identity_float4x4
+        matrix.columns.3 = SIMD4(position, 1)
+        return matrix
+    }
+
+    @Test func anActorWithoutItsModelUsesTheHumanBox() {
+        let body = points.points(of: Self.actor, feet: Self.feet)
+        #expect(body.eye == Self.feet + SIMD3(0, 0, 118))
+        #expect(body.middle == Self.feet + SIMD3(0, 0, 64))
+    }
+
+    @Test func theSkeletonBoxAndTheScaleSetTheHeights() throws {
+        try place()
+        host.fakeStreamer.actors.skeletonHalfExtentsResult = SIMD3(20, 20, 50)
+        #expect(points.points(of: Self.actor, feet: Self.feet).middle.z == 100)
+        #expect(points.points(of: Self.actor, feet: Self.feet).eye.z == 236)
+        host.fakeActorWorld.isSneakingResult = true
+        #expect(abs(points.points(of: Self.actor, feet: Self.feet).middle.z - 57) < 1e-3)
+    }
+
+    @Test func thePoseGivesTheHeadAndTheTorso() throws {
+        try place()
+        try loadBodyParts()
+        host.poses[Self.actor] = [
+            "Head": Self.bone(at: SIMD3(0, 0, 60)), "Spine2": Self.bone(at: SIMD3(0, 0, 40))
+        ]
+        let body = points.points(of: Self.actor, feet: Self.feet)
+        #expect(simd_distance(body.eye, SIMD3(100, 0, 120)) < 1e-3)
+        #expect(simd_distance(body.upper, SIMD3(100, 0, 120)) < 1e-3)
+        #expect(simd_distance(body.middle, SIMD3(100, 0, 80)) < 1e-3)
+    }
+
+    /// The third-person pivot is the eye height, and sneaking lowers it.
+    @Test func thePlayerWithoutABodyModelUsesItsPivotHeight() {
+        let session = FakeGameSessionPort()
+        session.rigs.thirdPersonPivotResult = Self.feet + SIMD3(0, 0, 121)
+        host.gameSession = session
+        let status = session.locomotion.status
+        status.feetPosition = Self.feet
+        status.gaitValue = NamedGait.gait("walk")
+        #expect(points.playerPoints(status: status).eye == Self.feet + SIMD3(0, 0, 121))
+        #expect(points.playerPoints(status: status).middle == Self.feet + SIMD3(0, 0, 64))
+        status.gaitValue = NamedGait.gait("sneak")
+        #expect(abs(points.playerPoints(status: status).eye.z - 121 * 0.57) < 1e-3)
+    }
+
+    @Test func thePlayersBodyGivesItsBonesAndItsScale() throws {
+        try loadBodyParts()
+        let body = FakePlayerBodyPort()
+        var toWorld = matrix_identity_float4x4 * 2
+        toWorld.columns.3 = SIMD4(Self.feet, 1)
+        body.transform = toWorld
+        body.animation.animatedBonesByName = [
+            "Head": Self.bone(at: SIMD3(0, 0, 60)), "Spine2": Self.bone(at: SIMD3(0, 0, 40))
+        ]
+        let session = FakeGameSessionPort()
+        session.rigs.playerBody = body
+        session.locomotion.status.feetPosition = Self.feet
+        session.locomotion.status.gaitValue = NamedGait.gait("walk")
+        host.gameSession = session
+        let result = points.playerPoints(status: session.locomotion.status)
+        #expect(result.eye == Self.feet + SIMD3(0, 0, 120))
+        #expect(result.middle == Self.feet + SIMD3(0, 0, 80))
+        #expect(abs(result.lower.z - 256 * 0.15) < 1e-3)
+    }
+
+    /// A light level of 100 stands in without a renderer: 100 × 0.5 outdoors.
+    @Test func getLightLevelIsZeroForAnActorThatIsNotLoaded() {
+        let adapter = AIWorldAdapter(game: host, stage: nil)
+        #expect(adapter.worlds.scriptLightLevel(of: Self.actor) == 0)
+        #expect(adapter.worlds.scriptLightLevel(of: .player) == 0)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: Self.feet
+        )
+        #expect(adapter.worlds.scriptLightLevel(of: Self.actor) == 50)
+        host.gameSession = FakeGameSessionPort()
+        #expect(adapter.worlds.scriptLightLevel(of: .player) == 50)
+    }
+}

@@ -42,13 +42,18 @@ The view cone is 190 degrees wide: 95 degrees on each side of the facing, its ed
 
 ### Light level
 
-OpenSky samples the stored light value itself. It is sampled at half the target's eye height
-from the light the scene pass shades it with: the ambient colour, the sun (or the cell's
-directional light indoors), and the 8 nearest point lights with the shader's
-`(1 - d / r) ^ falloff`. The Rec. 709 luminance of that sum, divided by `fullLightLuminance`,
-times 100, is the value. The game also scales one linear light unit as level 100; the Rec. 709
-weighting, the 8-light cap and the falloff shape are OpenSky's. There is no shadow test and no
-facing term. So a target in the shade of a wall at noon still counts as lit.
+The level follows the game's [rules](../../skyrim/ai/detection.md#light-level). It is sampled at the
+target's middle [body point](../../skyrim/ai/body-points.md) from the light of the loaded scene: the
+ambient colour, the sun (or the cell's directional light indoors), and every active point light. The
+player's sample is kept for 0.5 seconds and any other actor's for 2 seconds, on the renderer's
+clock. There is no shadow test, so a target in the shade of a wall at noon still counts as lit.
+Without a renderer every actor has level 100.
+
+### Body points
+
+A bone counts while the scene has a pose for the actor. The player's bones come from the
+third-person body, in the first-person view too. An actor with neither a skeleton box nor object
+bounds is 128 units high.
 
 ### Movement
 
@@ -123,5 +128,4 @@ When the game checks a pair, and the limits OpenSky puts on the pass, are on the
 `openskycli gmst detection` prints every setting with its source, and
 `openskycli gmst list <s>` prints any group of game settings ([CLI](../tools/cli.md)).
 
-OpenSky samples light at half the player's eye height. A spell aims at the middle of its
-target's capsule ([body points](../../skyrim/ai/detection.md#body-points)).
+A spell aims at the middle of its target's capsule.

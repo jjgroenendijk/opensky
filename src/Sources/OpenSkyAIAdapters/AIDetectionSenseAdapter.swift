@@ -30,9 +30,22 @@ public protocol AIDetectionSenseHost: AnyObject, SendableMetatype {
     var renderer: (any RendererPort)? { get }
 }
 
+/// The cached light of every actor, shared by the adapters built each frame.
+public final class DetectionLightMemory {
+    var cache = DetectionLightCache()
+
+    public init() {}
+}
+
 /// Part of `AIWorldAdapter`, over its own narrow host.
 public struct AIDetectionSenseAdapter {
     public let game: any AIDetectionSenseHost
+    let light: DetectionLightMemory
+
+    public init(game: any AIDetectionSenseHost, light: DetectionLightMemory) {
+        self.game = game
+        self.light = light
+    }
 }
 
 extension AIDetectionSenseAdapter {
@@ -41,8 +54,6 @@ extension AIDetectionSenseAdapter {
     private static let invisibilityIndex: Int32 = 54
     private static let blindnessIndex: Int32 = 84
     private static let movementNoiseMultIndex: Int32 = 92
-    /// Point lights the sample sums; the nearest ones carry nearly all the light.
-    private static let sampledPointLights = 8
 
     public func sneakSkill(of actor: ReferenceKey) -> Float {
         actorValue(Self.sneakIndex, of: actor) ?? DetectionTargetTraits.startingSkill
@@ -71,33 +82,56 @@ extension AIDetectionSenseAdapter {
     /// 100 times the largest channel of an interior's ambient colour. Infinite outdoors.
     private func interiorLightCap() -> Float {
         guard let ambient = game.renderer?.scene.lighting?.ambientColor else { return .infinity }
-        return Self.lightLevelScale * max(ambient.x, ambient.y, ambient.z)
+        return Self.fullLight * max(ambient.x, ambient.y, ambient.z)
     }
 
-    private static let lightLevelScale: Float = 100
+    /// The light level of a linear light of 1, and of a target without a renderer.
+    private static let fullLight: Float = 100
+
+    /// The light the middle point of `actor` stands in, and its perks on that light for an
+    /// observer without and with Night Eye.
+    private func addLight(
+        to traits: inout DetectionTargetTraits, of actor: ReferenceKey, middle: SIMD3<Float>
+    ) {
+        let settings = game.perception.runtime?.settings ?? .synthetic
+        let cap = interiorLightCap()
+        let level = cachedLight(of: actor, middle: middle)
+        let offset = DetectionLightRule.offset(
+            isExterior: isExterior, cap: cap, settings: settings
+        )
+        func perked(hasNightEye: Bool) -> Float {
+            perk(
+                DetectionLightRule.adjusted(
+                    level, hasNightEye: hasNightEye, offset: offset, settings: settings
+                ),
+                at: .modDetectionLight, of: actor
+            )
+        }
+        traits.lightLevel = level
+        traits.interiorLightCap = cap
+        traits.perkedLight = DetectionPerkedLight(
+            plain: perked(hasNightEye: false), withNightEye: perked(hasNightEye: true)
+        )
+    }
+
+    private var isExterior: Bool {
+        game.renderer?.scene.lighting == nil
+    }
 
     /// The player's detection perks apply once a frame, with no observer bound:
     /// no vanilla perk at these entry points tests the observer tab.
-    public func playerDetectionTraits(
-        at feet: SIMD3<Float>,
-        eyeHeight: Float
-    ) -> DetectionTargetTraits {
+    public func playerDetectionTraits(middle: SIMD3<Float>) -> DetectionTargetTraits {
         var traits = DetectionTargetTraits(
             equippedWeight: game.inventory.armourWeights.playerWornArmourWeight,
-            lightLevel: perk(
-                lightLevel(at: feet + SIMD3(0, 0, PlayerCapsule.torsoHeight(eyeHeight: eyeHeight))),
-                at: .modDetectionLight,
-                of: .player
-            ),
             muffle: actorValue(Self.movementNoiseMultIndex, of: .player) ?? 0,
             actionSound: sound.playerActionSound(),
             sneakSkill: sneakSkill(of: .player),
             isInvisible: (actorValue(Self.invisibilityIndex, of: .player) ?? 0) > 0,
             movementMultiplier: perk(1, at: .modDetectionMovement, of: .player)
         )
+        addLight(to: &traits, of: .player, middle: middle)
         traits.castingSound = sound.playerCastingSound()
         traits.effectiveSneakSkill = playerEffectiveSneak()
-        traits.interiorLightCap = interiorLightCap()
         if let size = game.effectsWorld.race(of: .player)?.details.properties?.size {
             traits.sizeFactor = DetectionTargetTraits.sizeFactor(raceSize: Int(size))
         }
@@ -119,18 +153,19 @@ extension AIDetectionSenseAdapter {
 
     /// An NPC as a target, with its own stealth perks. Its armour weight is left out,
     /// because a target is seen standing still.
-    public func actorDetectionTraits(of actor: ReferenceKey, torso: SIMD3<Float>)
+    public func actorDetectionTraits(of actor: ReferenceKey, middle: SIMD3<Float>)
         -> DetectionTargetTraits
     {
-        DetectionTargetTraits(
+        var traits = DetectionTargetTraits(
             equippedWeight: 0,
-            lightLevel: perk(lightLevel(at: torso), at: .modDetectionLight, of: actor),
             muffle: actorValue(Self.movementNoiseMultIndex, of: actor) ?? 0,
             actionSound: 0,
             sneakSkill: perk(sneakSkill(of: actor), at: .modDetectionSneakSkill, of: actor),
             isInvisible: (actorValue(Self.invisibilityIndex, of: actor) ?? 0) > 0,
             movementMultiplier: perk(1, at: .modDetectionMovement, of: actor)
         )
+        addLight(to: &traits, of: actor, middle: middle)
+        return traits
     }
 
     private func actorValue(_ index: Int32, of actor: ReferenceKey) -> Float? {
@@ -141,30 +176,36 @@ extension AIDetectionSenseAdapter {
         return runtime.value(at: index, on: holder)
     }
 
-    /// The same ambient, directional, and point light the scene pass shades with.
-    public func lightLevel(at position: SIMD3<Float>) -> Float {
-        guard
-            let renderer = game.renderer, let gameSession = game.gameSession,
-            let settings = game.perception.runtime?.settings
-        else {
-            return 1
+    /// What `GetLightLevel` returns for an actor whose middle point is `middle`.
+    func scriptLightLevel(of actor: ReferenceKey, middle: SIMD3<Float>) -> Float {
+        DetectionLightRule.scriptLevel(
+            cachedLight(of: actor, middle: middle), isExterior: isExterior,
+            cap: interiorLightCap(), settings: game.perception.runtime?.settings ?? .synthetic
+        )
+    }
+
+    private func cachedLight(of actor: ReferenceKey, middle: SIMD3<Float>) -> Float {
+        light.cache.level(of: actor, at: game.renderer?.animationTime ?? 0) {
+            sceneLight(at: middle)
+        }
+    }
+
+    /// The ambient, directional, and every active point light of the scene.
+    private func sceneLight(at position: SIMD3<Float>) -> Float {
+        guard let renderer = game.renderer, let gameSession = game.gameSession else {
+            return Self.fullLight
         }
         let scene = renderer.scene
         let interior = scene.lighting
         let weather = interior == nil ? gameSession.currentResolvedWeather : nil
-        let sample = DetectionLightSample(
+        return DetectionLightSample(
             ambient: weather?.ambientColor ?? interior?.ambientColor
                 ?? renderer.camera.ambientColor,
             directional: weather?.sunlightColor ?? interior?.directionalColor
                 ?? renderer.camera.sunColor,
-            pointLights: scene.nearestPointLights(to: position, limit: Self.sampledPointLights)
-                .map {
-                    DetectionPointLight(
-                        position: $0.position, radius: $0.radius, colour: $0.color,
-                        falloffExponent: $0.falloffExponent
-                    )
-                }
-        )
-        return sample.level(at: position, fullLuminance: settings.fullLightLuminance.value)
+            pointLights: scene.pointLights.map {
+                DetectionPointLight(position: $0.position, radius: $0.radius, colour: $0.color)
+            }
+        ).level(at: position)
     }
 }

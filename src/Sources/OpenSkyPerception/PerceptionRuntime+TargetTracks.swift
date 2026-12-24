@@ -33,7 +33,7 @@ extension PerceptionRuntime {
         let feet = targetIndex[target]?.feet
         pairs[key] = (pairs[key] ?? .unaware).revealed(at: feet)
         store(pairs[key], for: key)
-        revealedUntil[key] = stepCount + Int(Self.revealedSeconds / Self.fixedStepSeconds)
+        revealedUntil[key] = stepCount + Self.steps(in: Self.revealedSeconds)
         detectedPairs.insert(key)
         if let feet {
             tracks[target, default: CombatTargetTrack()].notice(at: feet)
@@ -101,7 +101,7 @@ extension PerceptionRuntime {
             sighting.value < 0, let track = tracks[target.key], track.isListed,
             track.phase != .noticed, let lastKnown = track.lastKnown
         else { return }
-        let height = target.eye - target.feet
+        let height = target.body.upper - target.feet
         for observer in keys.compactMap({ observerIndex[$0.observer] })
             where simd_distance(observer.feet, lastKnown) <= CombatTargetTrack.lastKnownCheckRadius
         {

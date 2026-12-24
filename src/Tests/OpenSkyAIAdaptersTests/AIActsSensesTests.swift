@@ -142,7 +142,6 @@ struct AIActsSensesTests {
         #expect(allFlying)
         #expect(!candidates.contains { $0.hasPackage })
         #expect(adapter.perceptionWorlds.perceptionTargets().isEmpty)
-        #expect(adapter.worlds.lightLevel(at: .zero) == 1)
     }
 
     /// A placement's heading is clockwise from north, so heading 0 looks along +Y.

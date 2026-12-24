@@ -28,7 +28,7 @@ struct ScriptNativesTests {
     @Test func actorNativesAnswerFromTheirPorts() {
         host.fakeRuntimeStateWorld.conditionDataResult = .empty
         host.fakePerception.perceptionResolutionResult = .empty
-        host.fakeAIWorld.lightLevelResult = 0.25
+        host.fakeAIWorld.scriptLightLevelResult = 25
         host.fakePackages.templateResult = FormID(0x50)
         adapter.actorBindings.fillActorNatives(bridge: bridge)
         let natives = bridge.natives.actor
@@ -47,7 +47,7 @@ struct ScriptNativesTests {
         _ = bridge.natives.perception.detection?()
         #expect(bridge.natives.session.currentPackage?(Self.actor) == nil)
         #expect(bridge.natives.session.packageTemplate?(FormID(0x40)) == FormID(0x50))
-        #expect(bridge.natives.perception.lightLevel?(.zero) == 0.25)
+        #expect(bridge.natives.perception.lightLevel?(.player) == 25)
         #expect(bridge.natives.perception.livePosition?(.player) == nil)
         #expect(bridge.natives.perception.livePosition?(Self.actor) == nil)
         #expect(host.fakeRuntimeStateWorld.conditionDataCallCount == 1)

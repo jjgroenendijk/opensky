@@ -93,7 +93,7 @@ extension PerceptionRuntime {
         let sight = DetectionEventSight(
             distance: distance,
             hasLineOfSight: world.perceptionHasLineOfSight(
-                from: observer.eye, to: event.position + (target.eye - target.feet)
+                from: observer.eye, to: event.position + (target.body.upper - target.feet)
             ),
             isInViewCone: length <= Float.ulpOfOne
                 || simd_dot(offset / length, observer.heading) > settings.viewConeCosine

@@ -22,8 +22,7 @@ struct DetectionFormulaTests {
         // whole point of keeping the two kinds of number apart.
         let ours = settings.report.filter { $0.setting.source == "OpenSky constant" }
         #expect(ours.map(\.editorID) == [
-            "viewConeHalfAngleDegrees",
-            "fullLightLuminance", "skillUseRange"
+            "viewConeHalfAngleDegrees", "skillUseRange"
         ])
         #expect(settings.silentActionSound.value == 10)
         // The synthetic set labels the load-order half as synthetic rather than
@@ -209,10 +208,14 @@ struct DetectionFormulaTests {
             )
         }
         // Outdoors: level * fSneakLightExteriorMult + fDetectionSneakLightMod.
-        #expect(visual(DetectionTargetTraits(lightLevel: 0.25)) == 27.5)
+        #expect(visual(DetectionTargetTraits(lightLevel: 25)) == 27.5)
         #expect(visual(DetectionTargetTraits(lightLevel: 0)) == 15)
         // iLightLevelMax caps the level at 300.
-        #expect(visual(DetectionTargetTraits(lightLevel: 4)) == 165)
+        #expect(visual(DetectionTargetTraits(lightLevel: 400)) == 165)
+        // The adapter's perks replace the level, and half a level rounds up.
+        var perked = DetectionTargetTraits()
+        perked.perkedLight = DetectionPerkedLight(plain: 24.5, withNightEye: 90)
+        #expect(visual(perked) == 27.5)
         #expect(visual(DetectionTargetTraits(isInvisible: true)) == 0)
         // Invisible, but still heard.
         #expect(DetectionFormula.soundFactor(

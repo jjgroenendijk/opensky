@@ -123,26 +123,28 @@ nonisolated public enum DetectionFormula: Sendable {
         return min(max((100 - points) / 100, 0), 1)
     }
 
-    /// The target's light level: its 0...1 light times 100, times 3 for an observer
-    /// with Night Eye, less the indoor offset, held in 0...`iLightLevelMax`. The offset
-    /// is `iLightLevelInteriorMod`, or the cell's ambient light when that is smaller.
+    /// The target's light level for this observer, after the target's perks and rounded
+    /// half up.
     static func lightLevel(inputs: DetectionInputs, settings: DetectionSettings) -> Float {
-        let cap = inputs.traits.interiorLightCap
-        let interior = inputs.isExterior ? 0 : min(
-            settings.lightLevelInteriorMod.value, cap.isNaN ? .infinity : max(0, cap)
+        let traits = inputs.traits
+        let hasNightEye = inputs.observer.hasNightEye
+        let perked = traits.perkedLight.map { hasNightEye ? $0.withNightEye : $0.plain }
+        let level = perked ?? DetectionLightRule.adjusted(
+            traits.lightLevel, hasNightEye: hasNightEye,
+            offset: DetectionLightRule.offset(
+                isExterior: inputs.isExterior, cap: traits.interiorLightCap, settings: settings
+            ),
+            settings: settings
         )
-        let seen = inputs.observer.hasNightEye ? nightEyeLightFactor : 1
-        let level = finiteNonNegative(inputs.traits.lightLevel) * 100 * seen - interior
-        return min(max(0, level), max(0, settings.lightLevelMax.value)).rounded()
+        return level.isFinite ? (level + 0.5).rounded(.down) : 0
     }
-
-    static let nightEyeLightFactor: Float = 3
 
     /// `light level * multiplier + fDetectionSneakLightMod`. The multiplier is
     /// `fSneakLightMult` indoors and `fSneakLightExteriorMult` outdoors.
     static func lightFactor(inputs: DetectionInputs, settings: DetectionSettings) -> Float {
-        let multiplier = inputs.isExterior ? settings.lightExteriorMult.value
-            : settings.lightMult.value
+        let multiplier = DetectionLightRule.multiplier(
+            isExterior: inputs.isExterior, settings: settings
+        )
         return max(
             0, lightLevel(inputs: inputs, settings: settings) * multiplier + settings.lightMod.value
         )

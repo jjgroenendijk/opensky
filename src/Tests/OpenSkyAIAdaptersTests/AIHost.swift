@@ -2,13 +2,17 @@
 
 import OpenSkyActorPresentation
 import OpenSkyAIAdapters
+import OpenSkyEngineTesting
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkySessionTesting
+import simd
 
 @MainActor
-final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFindHost,
+final class AIHost: AIBodyPointsHost, AIBumpsHost, AIDetectionSenseHost, AIGuardHost,
+    AIPackageFindHost,
     AIPackageFoodHost, AIPackageGreetHost, AIPackageWeaponHost,
     AINavigationHost,
     AIPackageActsHost,
@@ -54,9 +58,22 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AIGuardHost, AIPackageFin
     let fakeMountWorld = FakeMountWorldPort()
     let fakeWorldState = FakeWorldStateStorePort()
     var animationClips: ActorClipLoader?
-    var gameSession: (any GameSessionPort)?
+    /// A session whose test sets no gait and no speeds gets a walking player.
+    var gameSession: (any GameSessionPort)? {
+        didSet {
+            guard let locomotion = (gameSession as? FakeGameSessionPort)?.locomotion else { return }
+            locomotion.status.gaitValue = locomotion.status.gaitValue ?? NamedGait.gait("walk")
+            locomotion.walkRunSpeedsValue = locomotion.walkRunSpeedsValue ?? (walk: 80, run: 370)
+        }
+    }
+
     var renderer: (any RendererPort)?
     var aiRecords: (any AIRecordsPort)?
+    var poses: [ReferenceKey: [String: float4x4]] = [:]
+
+    func animatedPose(for key: ReferenceKey) -> [String: float4x4]? {
+        poses[key]
+    }
 
     var menuScreens: any MenuScreensPort {
         fakeMenuScreens

@@ -126,9 +126,8 @@ extension ScriptActorBindingsAdapter {
         ) {
             bridge.natives.perception
                 .detection = { [weak game] in game?.perception.perceptionResolution() }
-            bridge.natives.perception.lightLevel = { [weak game] feet in
-                let body = SIMD3<Float>(0, 0, PlayerCapsule.standard.torsoHeight)
-                return game?.aiWorld.lightLevel(at: feet + body) ?? 1
+            bridge.natives.perception.lightLevel = { [weak game] actor in
+                game?.aiWorld.scriptLightLevel(of: actor)
             }
             bridge.natives.perception.livePosition = { [weak game] key in
                 guard let game else { return nil }
