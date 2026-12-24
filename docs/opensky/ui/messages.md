@@ -36,6 +36,11 @@ turns the view.
 OpenSky calls the movie's callbacks in the order on the Skyrim page. The keys stay with OpenSky,
 which moves the movie's focus to the highlighted button so the movie draws the highlight.
 
+The movie always draws the box when it can play. While it loads, nothing shows. When it cannot
+play, because there is no install or the movie fails, OpenSky draws the box as overlay text. This
+fallback is permanent: a script that waits for a button must always get a box the player can
+answer.
+
 ## Help topics
 
 OpenSky answers `GetButtonFromUserEvent(event)` with the key bound to that control.
