@@ -20,18 +20,22 @@ enum OfflineAudioFixture {
         return engine
     }
 
-    /// A mono 440 Hz tone at half scale.
-    static func makeToneBuffer(seconds: Double = 0.25) throws -> AVAudioPCMBuffer {
+    /// A mono 440 Hz tone at half scale, after `silence` seconds of nothing.
+    static func makeToneBuffer(
+        seconds: Double = 0.25, after silence: Double = 0
+    ) throws -> AVAudioPCMBuffer {
         let format = try #require(
             AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)
         )
-        let frameCount = AVAudioFrameCount(seconds * sampleRate)
+        let lead = Int(silence * sampleRate)
+        let frameCount = AVAudioFrameCount(lead + Int(seconds * sampleRate))
         let buffer = try #require(
             AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount)
         )
         let channel = unsafe try #require(buffer.floatChannelData?[0])
         for frame in 0 ..< Int(frameCount) {
-            unsafe channel[frame] = sinf(2 * .pi * 440 * Float(frame) / Float(sampleRate)) * 0.5
+            let phase = 2 * .pi * 440 * Float(frame - lead) / Float(sampleRate)
+            unsafe channel[frame] = frame < lead ? 0 : sinf(phase) * 0.5
         }
         buffer.frameLength = frameCount
         return buffer
@@ -58,26 +62,29 @@ enum OfflineAudioFixture {
         return sums.map { sqrtf($0 / Float(max(frames, 1))) }
     }
 
-    /// Renders `seconds` and returns the time from the first to the last audible sample.
-    static func audibleSeconds(
-        _ engine: WorldAudioEngine, rendering seconds: Double
-    ) throws -> Double {
+    /// Renders until the sound has ended and returns the time from its first to its last
+    /// audible sample. A node can start some render cycles late, so a fixed length can cut
+    /// the end off its sound.
+    static func audibleSeconds(_ engine: WorldAudioEngine) throws -> Double {
         let format = engine.engine.manualRenderingFormat
         let chunk = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096))
-        var audible: [Int] = []
+        let silenceAfter = Int(format.sampleRate / 4)
+        let started = ContinuousClock.now
+        var (first, last): (Int?, Int) = (nil, 0)
         var frames = 0
-        while Double(frames) < seconds * format.sampleRate {
+        while first == nil || frames - last < silenceAfter {
+            try #require(started.duration(to: .now) < .seconds(20), "the sound does not end")
             let status = try engine.engine.renderOffline(4096, to: chunk)
             try #require(status == .success)
             let channel = unsafe try #require(chunk.floatChannelData?[0])
             for frame in 0 ..< Int(chunk.frameLength) {
                 let sample = unsafe channel[frame]
-                if abs(sample) > 0.005 { audible.append(frames + frame) }
+                guard abs(sample) > 0.005 else { continue }
+                first = first ?? frames + frame
+                last = frames + frame
             }
             frames += Int(chunk.frameLength)
         }
-        let first = try #require(audible.first)
-        let last = try #require(audible.last)
-        return Double(last - first) / format.sampleRate
+        return try Double(last - #require(first)) / format.sampleRate
     }
 }
