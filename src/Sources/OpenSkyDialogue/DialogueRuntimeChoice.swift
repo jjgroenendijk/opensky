@@ -21,8 +21,8 @@ extension DialogueRuntime {
         var unrun = 0
     }
 
-    /// Applies a response said outside the menu: records it as said, runs both of its
-    /// scripts, and returns the topics it leads to.
+    /// Applies a response that is said without a sound: records it as said, runs both of its
+    /// scripts, and returns the topics it leads to. A line that is heard uses `pick`.
     /// - Parameter speaker: the actor the follow-up selection is evaluated against.
     /// - Throws: `DialogueError.unknownInfo` or `DialogueError.unresolvedInfoKey`;
     ///   nothing is written then.
@@ -39,6 +39,27 @@ extension DialogueRuntime {
         )
     }
 
+    /// Records a response as said for a line outside the menu. Its scripts run with its voice
+    /// (docs/skyrim/dialogue/response-scripts.md#outside-the-menu).
+    public func pick(_ id: FormID, speaker: ReferenceKey) throws {
+        try record(declared(id), speaker: speaker)
+    }
+
+    /// Runs one script of a response that `pick` or `chooseInMenu` recorded. The end script
+    /// comes with the time the line was said, which is written again.
+    public func runScript(
+        _ phase: TopicInfoFragmentPhase, of id: FormID, speaker: ReferenceKey
+    ) {
+        guard let response = attempt({ try declared(id) }) else { return }
+        if
+            phase == .end, !response.info.flags.contains(.infoRefusal),
+            let day = saidDay(of: response.info)
+        {
+            store.set(saidState(of: id).heard(by: speaker, onDay: day), for: response.key)
+        }
+        _ = run(phase, of: response, speaker: speaker)
+    }
+
     /// A choice of the dialogue menu, which runs only the begin script. Only a choice in the
     /// menu marks the response in its topic's round of "do all before repeating", and it does
     /// so before the follow-up topics are picked.
@@ -53,16 +74,6 @@ extension DialogueRuntime {
             dispatchedFragments: begin.functions,
             unrunFragmentCount: begin.unrun
         )
-    }
-
-    /// The last part of a response of the menu ended: the time it was said is written again,
-    /// and its end script runs.
-    func endInMenu(_ id: FormID, speaker: ReferenceKey) {
-        guard let response = attempt({ try declared(id) }) else { return }
-        if !response.info.flags.contains(.infoRefusal), let day = saidDay(of: response.info) {
-            store.set(saidState(of: id).heard(by: speaker, onDay: day), for: response.key)
-        }
-        _ = run(.end, of: response, speaker: speaker)
     }
 
     /// Whether the end script of the response is not over yet.
@@ -89,16 +100,19 @@ extension DialogueRuntime {
             : info.resetHours > 0 ? currentDay : nil
     }
 
-    private func start(_ response: Response, speaker: ReferenceKey) -> ScriptRun {
+    /// A refusal is not marked as said, so it stays on offer.
+    private func record(_ response: Response, speaker: ReferenceKey) {
         let info = response.info
-        // A refusal is not marked as said, so it stays on offer.
-        if !info.flags.contains(.infoRefusal) {
-            store.set(
-                saidState(of: info.formID).said(by: speaker, onDay: saidDay(of: info)),
-                for: response.key
-            )
-            noteBranch(ofSaid: info.formID, speaker: speaker)
-        }
+        guard !info.flags.contains(.infoRefusal) else { return }
+        store.set(
+            saidState(of: info.formID).said(by: speaker, onDay: saidDay(of: info)),
+            for: response.key
+        )
+        noteBranch(ofSaid: info.formID, speaker: speaker)
+    }
+
+    private func start(_ response: Response, speaker: ReferenceKey) -> ScriptRun {
+        record(response, speaker: speaker)
         return run(.begin, of: response, speaker: speaker)
     }
 

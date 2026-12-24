@@ -85,7 +85,7 @@ struct AIWorldReadsTests {
         return runtime
     }
 
-    /// The scripts of the line run in both cases. Only a loaded speaker has a voice.
+    /// Without a voice the scripts of the line run at once.
     @Test func anUnloadedSpeakerRunsItsLineWithoutAVoice() throws {
         let runtime = try answer(with: [Self.line])
         adapter.worlds.sayOffscreen(Self.topic, speaker: Self.actor)
@@ -96,6 +96,8 @@ struct AIWorldReadsTests {
             .say(topic: Self.topic, to: Self.chair), actor: Self.actor
         )
         #expect(result == .lasts(seconds: PackageActionResult.unvoicedLineSeconds))
+        #expect(runtime.pickCalls.map(\.id) == [Self.line])
+        #expect(runtime.chooseCalls.count == 1, "its scripts follow the voice")
         #expect(host.fakeStoryWorld.speakCalls.map(\.id) == [Self.line])
     }
 

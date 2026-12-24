@@ -168,14 +168,15 @@ extension AIPackageActsAdapter {
 }
 
 extension AIPackageActsAdapter.Speech {
-    /// Picks one line of the topic and runs its script parts, with no sound.
-    func respond(to topic: FormID, speaker: ReferenceKey) -> FormID? {
-        guard
-            let runtime = game.dialogue.runtime,
-            let offer = runtime.topics(linked: [topic], speaker: speaker).offers.first,
-            attempt({ try runtime.choose(offer.info, speaker: speaker) }) != nil
-        else { return nil }
-        return offer.info
+    /// Picks one line of the topic and runs its scripts, with no sound.
+    func respondSilently(to topic: FormID, speaker: ReferenceKey) {
+        guard let runtime = game.dialogue.runtime, let line = line(of: topic, speaker: speaker)
+        else { return }
+        _ = attempt { try runtime.choose(line, speaker: speaker) }
+    }
+
+    private func line(of topic: FormID, speaker: ReferenceKey) -> FormID? {
+        game.dialogue.runtime?.topics(linked: [topic], speaker: speaker).offers.first?.info
     }
 
     /// One line of the topic, chosen as a scene chooses it, voiced and subtitled.
@@ -183,8 +184,10 @@ extension AIPackageActsAdapter.Speech {
         _ topic: FormID?, speaker: ReferenceKey, to target: ReferenceKey?
     ) -> PackageActionResult {
         guard
-            let topic, let line = respond(to: topic, speaker: speaker),
-            let info = game.dialogue.runtime?.dialogue.info(line)
+            let topic, let line = line(of: topic, speaker: speaker),
+            let runtime = game.dialogue.runtime,
+            attempt({ try runtime.pick(line, speaker: speaker) }) != nil,
+            let info = runtime.dialogue.info(line)
         else { return .failed }
         let seconds = game.storyWorld.lineDuration(of: info, speaker: speaker)
             ?? PackageActionResult.unvoicedLineSeconds

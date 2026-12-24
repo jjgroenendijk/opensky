@@ -7,6 +7,8 @@ public import OpenSkyGameData
 /// What the world adapters use of `DialogueRuntime`.
 public protocol DialogueRuntimePort: DialogueAccess {
     @discardableResult func choose(_ id: FormID, speaker: ReferenceKey) throws -> DialogueChoice
+    func pick(_ id: FormID, speaker: ReferenceKey) throws
+    func runScript(_ phase: TopicInfoFragmentPhase, of id: FormID, speaker: ReferenceKey)
     var dialogue: DialogueStore { get }
     func topics(for speaker: ReferenceKey) -> DialogueSelection
     func topics(subtype: FourCC, speaker: ReferenceKey) -> DialogueSelection

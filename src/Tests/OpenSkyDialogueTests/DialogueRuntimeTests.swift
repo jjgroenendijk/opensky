@@ -252,6 +252,25 @@ struct DialogueRuntimeTests {
         #expect(dispatcher.phases == [.begin, .end])
     }
 
+    /// Outside the menu the scripts follow the voice, so each one is asked for on its own.
+    @Test func aPickedResponseRunsNoScriptUntilItIsAskedFor() throws {
+        let store = WorldStateStore()
+        let dispatcher = RecordingDialogueDispatcher()
+        let runtime = try DialogueRuntimeFixture.runtime(store: store, fragments: dispatcher)
+        let id = FormID(DialogueRuntimeFixture.ordinaryInfo)
+        dispatcher.onDispatch = { [store] key in
+            store.component(DialogueRuntimeState.self, for: key)?.saidCount ?? 0
+        }
+        try runtime.pick(id, speaker: DialogueRuntimeFixture.speakerKey)
+        #expect(dispatcher.phases.isEmpty)
+        runtime.runScript(.begin, of: id, speaker: DialogueRuntimeFixture.speakerKey)
+        runtime.runScript(.end, of: id, speaker: DialogueRuntimeFixture.speakerKey)
+        #expect(dispatcher.phases == [.begin, .end])
+        #expect(dispatcher.observedCounts == [1, 1], "it was said once")
+        runtime.runScript(.end, of: FormID(0xDEAD), speaker: DialogueRuntimeFixture.speakerKey)
+        #expect(dispatcher.phases.count == 2)
+    }
+
     /// Said-state is written before the result runs, so a result script that
     /// re-enters selection cannot be offered the line it is running.
     @Test func saidStateIsWrittenBeforeTheResultRuns() throws {

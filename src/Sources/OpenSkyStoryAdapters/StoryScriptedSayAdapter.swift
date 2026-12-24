@@ -50,10 +50,10 @@ struct StoryScriptedSayAdapter {
             maySpeak(speaker, kind: kind),
             let runtime = game.dialogue.runtime,
             let offer = runtime.topics(linked: [topic], speaker: voice).offers.first,
-            attempt({ try runtime.choose(offer.info, speaker: voice) }) != nil,
+            attempt({ try runtime.pick(offer.info, speaker: voice) }) != nil,
             let info = runtime.dialogue.info(offer.info)
         else { return false }
-        deliver(info, by: speaker, kind: kind, inPlayersHead: inPlayersHead)
+        deliver(info, by: speaker, as: voice, kind: kind, inPlayersHead: inPlayersHead)
         return true
     }
 
@@ -71,28 +71,37 @@ struct StoryScriptedSayAdapter {
     /// The flag has no effect on a near actor, which speaks with its own mouth. An actor far
     /// away is silent without it, and only the fragments of its line run.
     func deliver(
-        _ info: TopicInfo, by speaker: ReferenceKey, kind: Speaker, inPlayersHead: Bool
+        _ info: TopicInfo, by speaker: ReferenceKey, as voice: ReferenceKey? = nil, kind: Speaker,
+        inPlayersHead: Bool
     ) {
         if case let .awayActor(base) = kind {
-            guard inPlayersHead else { return }
+            guard inPlayersHead else {
+                sceneLines.runScripts([.begin, .end], of: info.formID, speaker: voice ?? speaker)
+                return
+            }
             game.dialogue.noteSpoken(info.responses, by: speaker, greetsPlayer: false)
-            let voice = game.menuWorld.voiceType(ofBase: base)
+            let voiceType = game.menuWorld.voiceType(ofBase: base)
                 .flatMap { game.dialogue.index?.voiceType($0)?.editorID }
-            game.audio.speak(
-                sceneLines.voicePaths(of: info.formID, voiceType: voice), speaker: speaker,
+            let seconds = sceneLines.spokenSeconds(of: info, voiceType: voiceType)
+                ?? SceneLine.defaultSeconds
+            sceneLines.voice(
+                OutsideLine(
+                    info: info.formID, speaker: speaker, voice: voice ?? speaker,
+                    parts: sceneLines.silentParts(of: info, seconds: seconds)
+                ),
+                paths: sceneLines.voicePaths(of: info.formID, voiceType: voiceType),
                 options: SpokenLineOptions(info).inPlayersHead()
+                    .timed(speechDelay: 0, padding: sceneLines.padding(of: info))
             )
             sceneLines.showSubtitle(
-                of: info, from: game.aiWorld.packageActorPosition(speaker),
-                seconds: sceneLines.spokenSeconds(of: info, voiceType: voice)
-                    ?? SceneLine.defaultSeconds
+                of: info, from: game.aiWorld.packageActorPosition(speaker), seconds: seconds
             )
             return
         }
         let seconds = sceneLines.lineDuration(of: info, speaker: speaker) ?? SceneLine
             .defaultSeconds
         sceneLines.startLine(
-            info: info.formID, speaker: speaker, lookAt: nil, seconds: seconds,
+            info: info.formID, speaker: speaker, lookAt: nil, seconds: seconds, voice: voice,
             inPlayersHead: inPlayersHead && kind == .thing
         )
     }

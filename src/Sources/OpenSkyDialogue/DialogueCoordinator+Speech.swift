@@ -19,13 +19,13 @@ extension DialogueCoordinator {
     /// says it and the menu does not open (<https://ck.uesp.net/wiki/Dialogue_Branch>).
     public func forcedGoodbye(for speaker: ReferenceKey) -> FormID? {
         guard let runtime, let info = runtime.forcedGoodbye(for: speaker) else { return nil }
-        return attempt { try runtime.choose(info, speaker: speaker) } == nil ? nil : info
+        return attempt { try runtime.pick(info, speaker: speaker) } == nil ? nil : info
     }
 
     func sayAlone(_ selection: DialogueSelection?, speaker: ReferenceKey) -> FormID? {
         guard
             let runtime, let offer = selection?.offers.first,
-            attempt({ try runtime.choose(offer.info, speaker: speaker) }) != nil
+            attempt({ try runtime.pick(offer.info, speaker: speaker) }) != nil
         else { return nil }
         return offer.info
     }
@@ -168,7 +168,7 @@ extension DialogueCoordinator {
     private func greetingLine(of speaker: ReferenceKey, in runtime: DialogueRuntime) -> FormID? {
         guard
             let info = runtime.greeting(for: speaker)?.info,
-            attempt({ try runtime.choose(info, speaker: speaker) }) != nil
+            attempt({ try runtime.pick(info, speaker: speaker) }) != nil
         else { return nil }
         return info
     }

@@ -12,6 +12,9 @@ nonisolated public final class FakeDialogueRuntimePort: DialogueRuntimePort {
     public var chooseCalls: [(id: FormID, speaker: ReferenceKey)] = []
     public var chooseError: (any Error)?
     public var chooseResult: DialogueChoice?
+    public var pickCalls: [(id: FormID, speaker: ReferenceKey)] = []
+    public var pickError: (any Error)?
+    public var runScriptCalls: [RunScriptCall] = []
     public var dialogueValue: DialogueStore?
     public var topicsForCalls: [ReferenceKey] = []
     public var topicsForResult: DialogueSelection?
@@ -29,6 +32,22 @@ nonisolated public final class FakeDialogueRuntimePort: DialogueRuntimePort {
     public init() {}
 }
 
+extension FakeDialogueRuntimePort {
+    nonisolated public struct RunScriptCall: CustomStringConvertible {
+        public let phase: TopicInfoFragmentPhase
+        public let id: FormID
+        public let speaker: ReferenceKey
+
+        public var description: String {
+            [
+                "phase: " + String(describing: phase),
+                "id: " + String(describing: id),
+                "speaker: " + String(describing: speaker)
+            ].joined(separator: ", ")
+        }
+    }
+}
+
 nonisolated extension FakeDialogueRuntimePort {
     @discardableResult
     public func choose(_ id: FormID, speaker: ReferenceKey) throws -> DialogueChoice {
@@ -40,6 +59,17 @@ nonisolated extension FakeDialogueRuntimePort {
             preconditionFailure("FakeDialogueRuntimePort.choose has no result")
         }
         return chooseResult
+    }
+
+    public func pick(_ id: FormID, speaker: ReferenceKey) throws {
+        pickCalls.append((id: id, speaker: speaker))
+        if let pickError {
+            throw pickError
+        }
+    }
+
+    public func runScript(_ phase: TopicInfoFragmentPhase, of id: FormID, speaker: ReferenceKey) {
+        runScriptCalls.append(RunScriptCall(phase: phase, id: id, speaker: speaker))
     }
 
     public var dialogue: DialogueStore {
