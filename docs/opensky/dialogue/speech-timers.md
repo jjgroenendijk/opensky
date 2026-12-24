@@ -30,9 +30,12 @@ Who speaks:
   waits the same seeded idle-line time before it looks again; that wait is OpenSky's choice.
   No hello and no idle line plays while the player is in a conversation.
 - A taunt comes from any fighting NPC that is free, with no head turn.
-- A comment on the player follows [the game's rule](../../skyrim/dialogue/player-comments.md). The
-  acts that start one are a shout, a melee swing, a bow shot, a push of a loose object, a spell shot
-  at a target, and a spell the player casts on himself.
+- A comment on the player follows [the game's rule](../../skyrim/dialogue/player-comments.md). Each
+  frame the game loop looks at what the player holds, pushes, stands on, aims at, and looks at, and
+  puts a new act in the list. The same act on the same object enters the list once, and only lasts
+  longer while it goes on. The furniture he stands on is the first body under his feet.
+- An NPC that comments stands by the same 5 second countdown as after a closed conversation, and its
+  own line ends the stand.
 
 The ambient pass runs every 15 frames. A line chosen while the delay of `fSpeechDelay` runs is
 queued; the queue is not saved.
