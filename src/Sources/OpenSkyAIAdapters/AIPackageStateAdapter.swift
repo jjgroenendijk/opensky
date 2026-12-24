@@ -98,7 +98,7 @@ extension AIPackageStateAdapter {
     func packageActorAwareness(
         of actor: ReferenceKey, toward target: ReferenceKey
     ) -> AggroAwareness {
-        switch game.perception.runtime?.state(observer: actor, target: target).state {
+        switch game.perception.runtime?.state(observer: actor, target: target).noticed {
         case .detected: .detected
         case .suspicious: .noticed
         case .unaware, nil: .unaware

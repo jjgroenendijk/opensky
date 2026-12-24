@@ -41,9 +41,8 @@ nonisolated public enum ConditionFunctionsDetection {
         })
 
         // "Returns whether the calling actor has detected the target actor."
-        // (<https://ck.uesp.net/wiki/GetDetected>) The full-level state only:
-        // a suspicious observer has not detected anything yet, it has somewhere
-        // to go and look.
+        // (<https://ck.uesp.net/wiki/GetDetected>) True for a value above 0: a value
+        // of 0 is a noticed sound, not a detected target.
         registry.register(ConditionFunction(
             index: 45,
             name: "GetDetected",

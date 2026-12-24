@@ -44,9 +44,8 @@ struct PapyrusNativeActorAwarenessTests {
     ) {
         var map: [DetectionPairKey: DetectionPairState] = [:]
         for entry in entries {
-            var state = DetectionPairState()
+            var state = DetectionPairState(value: entry.detected ? 1 : 0)
             state.hasLineOfSight = entry.sees
-            state.state = entry.detected ? .detected : .suspicious
             map[DetectionPairKey(observer: entry.observer, target: entry.target)] = state
         }
         fixture.session.bridge.natives.perception.detection = { DetectionResolution(pairs: map) }

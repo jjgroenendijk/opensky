@@ -1,6 +1,6 @@
 // The perception pass end to end: the wall, the
-// cone, the accumulation rates, the decay schedule, the investigate position,
-// the caps and the overlay.
+// cone, the value of each check, how long a lost target is remembered, the caps and
+// the overlay.
 //
 // The acceptance gate for 16.6 is exactly these behaviours over synthetic
 // geometry, so each `@Test` below names one of its clauses.
@@ -42,7 +42,7 @@ struct PerceptionRuntimeTests {
         #expect(pair.isInViewCone)
         #expect(pair.breakdown.visualFactor == 0)
         #expect(pair.state == .unaware)
-        #expect(pair.level == 0)
+        #expect(pair.breakdown.value < 0)
         // The same pose without the wall is detected outright, so the wall is
         // what made the difference rather than the distance.
         world.blocked = { _, _ in false }
@@ -64,8 +64,7 @@ struct PerceptionRuntimeTests {
         #expect(!pair.isInViewCone)
         #expect(pair.hasLineOfSight)
         #expect(pair.breakdown.visualFactor == 0)
-        // Sprinting behind a guard's back is loud enough to notice, which is
-        // the hearing half of the pass doing the work on its own.
+        // Sprinting behind a guard's back is loud enough to notice without sight.
         #expect(pair.breakdown.soundFactor > 0)
         #expect(pair.state != .unaware)
     }
@@ -89,10 +88,10 @@ struct PerceptionRuntimeTests {
         #expect(inCone(SIMD3(0, 0, 200)))
     }
 
-    // MARK: - Accumulation and decay
+    // MARK: - Values and memory
 
-    @Test func sneakingChangesTheAccumulationRateAgainstStandingUp() {
-        func level(after steps: Int, sneaking: Bool) -> Float {
+    @Test func sneakingLowersTheValueOfTheSamePlace() {
+        func value(sneaking: Bool) -> Float {
             let world = FakePerceptionWorld(
                 observers: [PerceptionFixture.observer(feet: SIMD3(0, 0, 0))],
                 targets: [PerceptionFixture.target(
@@ -102,43 +101,43 @@ struct PerceptionRuntimeTests {
                 )]
             )
             let runtime = PerceptionRuntime(settings: settings, world: world)
-            advance(runtime, steps: steps)
-            return runtime.state(observer: PerceptionFixture.guardKey, target: .player).level
+            advance(runtime, steps: 1)
+            return runtime.state(observer: PerceptionFixture.guardKey, target: .player)
+                .breakdown.value
         }
-        let standing = level(after: 12, sneaking: false)
-        let sneaking = level(after: 12, sneaking: true)
+        let standing = value(sneaking: false)
+        let sneaking = value(sneaking: true)
         #expect(standing > 0)
         #expect(sneaking > 0)
         #expect(sneaking < standing)
     }
 
-    @Test func decayLosesAVanishedTargetOnSchedule() {
+    /// The first check with a value above 0 detects the target, and the first one below 0
+    /// ends that. The place it was last seen stays for 30 seconds.
+    @Test func aVanishedTargetIsLostAtOnceAndRememberedForThirtySeconds() {
         let world = FakePerceptionWorld(
             observers: [PerceptionFixture.observer(feet: SIMD3(0, 0, 0))],
             targets: [PerceptionFixture.target(feet: SIMD3(200, 0, 0))]
         )
         let runtime = PerceptionRuntime(settings: settings, world: world)
-        advance(runtime, steps: 120)
-        #expect(runtime.state(observer: PerceptionFixture.guardKey, target: .player)
-            .state == .detected)
+        func pair() -> DetectionPairState {
+            runtime.state(observer: PerceptionFixture.guardKey, target: .player)
+        }
+        #expect(pair().breakdown.value == -1000)
+        advance(runtime, steps: 1)
+        #expect(pair().isDetected)
+        #expect(pair().state == .detected)
 
-        // The target steps out of the world entirely, so nothing is perceived
-        // and only decay runs. At 20 a second from a full 100 the level crosses
-        // back under the suspicious threshold at 3.75 s and empties at 5 s.
         world.targets = [PerceptionFixture.target(feet: SIMD3(99999, 0, 0), gait: nil)]
-        advance(runtime, steps: 180) // 3 s
-        let partway = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
-        #expect(partway.level > settings.suspiciousLevel.value)
-        #expect(partway.state == .suspicious)
-
-        advance(runtime, steps: 60) // 4 s total
-        #expect(runtime.state(observer: PerceptionFixture.guardKey, target: .player)
-            .state == .unaware)
-
-        advance(runtime, steps: 120) // 6 s total, past the 5 s empty point
-        let emptied = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
-        #expect(emptied.level == 0)
-        #expect(emptied.lastKnownPosition == nil)
+        advance(runtime, steps: 1)
+        #expect(pair().state == .unaware)
+        #expect(pair().lastKnownPosition == SIMD3(200, 0, 0))
+        advance(runtime, steps: 60 * 29)
+        #expect(pair().lastKnownPosition == SIMD3(200, 0, 0))
+        #expect(pair().secondsSinceDetected < 30)
+        advance(runtime, steps: 61)
+        #expect(pair().lastKnownPosition == nil)
+        #expect(pair().secondsSinceDetected == .infinity)
     }
 
     /// The clock starts when the observer loses its target.
@@ -170,9 +169,9 @@ struct PerceptionRuntimeTests {
         let runtime = PerceptionRuntime(settings: settings, world: world)
         advance(runtime, steps: 120)
         world.targets = [PerceptionFixture.target(feet: SIMD3(99999, 0, 0), gait: nil)]
-        advance(runtime, steps: 240) // 4 s: the level is gone, the alert wait is not
+        advance(runtime, steps: 240) // 4 s: it sees nothing, but the target stays noticed
         let pair = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
-        #expect(pair.levelState == .unaware)
+        #expect(!pair.isDetected)
         #expect(pair.state == .detected)
         advance(runtime, steps: 420) // 11 s: the pool refills and the observer searches
         #expect(runtime.state(observer: PerceptionFixture.guardKey, target: .player)
@@ -198,10 +197,10 @@ struct PerceptionRuntimeTests {
         advance(runtime, steps: 60)
         let pair = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
         #expect(pair.lastKnownPosition == seenAt)
-        #expect(pair.state != .unaware)
+        #expect(pair.state == .unaware)
     }
 
-    @Test func theSameInputsProduceTheSameLevelsTwice() {
+    @Test func theSameInputsProduceTheSameValuesTwice() {
         func run() -> [Float] {
             let world = FakePerceptionWorld(
                 observers: [
@@ -217,7 +216,7 @@ struct PerceptionRuntimeTests {
             )
             let runtime = PerceptionRuntime(settings: settings, world: world)
             advance(runtime, steps: 37)
-            return runtime.readout().pairs.map(\.level)
+            return runtime.readout().pairs.map(\.detectionValue)
         }
         #expect(run() == run())
     }
@@ -311,5 +310,54 @@ extension PerceptionRuntimeTests {
         let kept = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
         #expect(kept.isDetected)
         #expect(kept.lastKnownPosition == SIMD3(300, 0, 0))
+    }
+    /// A told observer keeps the value 100 until its next check, a second later or as soon
+    /// as it has to look again. An observer that is not hostile then loses the target.
+    @Test func aRevealedValueLastsUntilTheNextCheck() {
+        let world = FakePerceptionWorld(
+            observers: [PerceptionFixture.observer(feet: SIMD3(0, 0, 0))],
+            targets: [PerceptionFixture.target(feet: SIMD3(300, 0, 0), gait: nil, isSneaking: true)]
+        )
+        world.blocked = PerceptionFixture.wall(atX: 200)
+        let runtime = PerceptionRuntime(settings: settings, world: world)
+        func pair() -> DetectionPairState {
+            runtime.state(observer: PerceptionFixture.guardKey, target: .player)
+        }
+        advance(runtime, steps: 1)
+        runtime.reveal(.player, to: PerceptionFixture.guardKey)
+        advance(runtime, steps: 59)
+        #expect(pair().breakdown.value == 100)
+        #expect(pair().hasLineOfSight)
+        #expect(runtime.observersWitnessing(.player) == [PerceptionFixture.guardKey])
+        advance(runtime, steps: 1)
+        #expect(!pair().isDetected)
+        #expect(runtime.observersWitnessing(.player).isEmpty)
+
+        runtime.reveal(.player, to: PerceptionFixture.guardKey)
+        runtime.detectAgain(PerceptionFixture.guardKey)
+        advance(runtime, steps: 1)
+        #expect(!pair().isDetected)
+    }
+
+    /// `GetDetected` reads the value alone, while combat waits for the stealth points: a
+    /// sneaking target needs a value above 70, or its points used up.
+    @Test func aggressiveObserversWaitForTheStealthPointsAndConditionsDoNot() {
+        var observer = PerceptionFixture.observer(feet: SIMD3(0, 0, 0))
+        observer.isAggressive = true
+        let world = FakePerceptionWorld(
+            observers: [observer],
+            targets: [PerceptionFixture.target(feet: SIMD3(300, 0, 0), gait: nil, isSneaking: true)]
+        )
+        let runtime = PerceptionRuntime(settings: settings, world: world)
+        advance(runtime, steps: 1)
+        let pair = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
+        #expect(pair.isDetected)
+        #expect(pair.state == .suspicious)
+        #expect(runtime.observersDetecting(.player).isEmpty)
+        let resolved = runtime.resolution()
+            .pair(observer: PerceptionFixture.guardKey, target: .player)
+        #expect(resolved?.isDetected == true)
+        advance(runtime, steps: 60 * 3)
+        #expect(runtime.observersDetecting(.player) == [PerceptionFixture.guardKey])
     }
 }

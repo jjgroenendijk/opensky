@@ -1,18 +1,16 @@
-// What one observer makes of one target: a level that climbs while it perceives
-// and decays while it does not, read as three states. A level, not a boolean, so
-// the eye opens gradually and a clipped doorway does not flicker (UESP
-// "Skyrim:Sneak"). The rates are ours, on `DetectionSettings`. `advance(by:)` is
-// pure, so stepping a pair every eighth step gives the same answer as every step.
-// See docs/skyrim/ai/detection.md.
+// What one observer makes of one target: the whole-number value of the last check, when
+// and where the target was last noticed, and the state its stealth points leave for
+// combat. See docs/skyrim/ai/detection.md#detection-state.
 
 import Foundation
 import simd
 
 /// How aware one observer is of one target.
 nonisolated public enum DetectionState: String, Equatable, Sendable, CaseIterable {
-    /// Nothing perceived, or everything perceived has decayed away.
+    /// A value below 0: nothing noticed.
     case unaware
-    /// Something was perceived and there is a position worth investigating.
+    /// A sound event or a projectile was noticed, or the target was seen while its stealth
+    /// points still last. There is a place to search.
     case suspicious
     /// The observer has the target.
     case detected
@@ -20,36 +18,44 @@ nonisolated public enum DetectionState: String, Equatable, Sendable, CaseIterabl
 
 /// One observer's regard for one target, and the evidence behind it.
 nonisolated public struct DetectionPairState: Equatable, Sendable {
-    /// Accumulated awareness, 0 through `detectedLevel`.
-    public var level: Float = 0
-    /// The state the target's stealth points leave: detected only once the pool
-    /// runs out or a value passes the instant threshold, else `levelState` below it.
+    /// What combat acts on: for an aggressive observer the target's stealth points decide
+    /// between suspicious and detected, for any other it is `noticed`.
     public var state: DetectionState = .unaware
-    /// `level` read against the two thresholds. Crime witnesses read this: stealth
-    /// points apply only to combat detection (CK wiki "Stealth Points").
-    public var levelState: DetectionState = .unaware
-    /// The detection value the last evaluation produced, with its terms.
-    public var breakdown: DetectionBreakdown = .none
-    /// Distance at the last evaluation, world units.
+    /// The detection value of the last check, with its terms.
+    public var breakdown: DetectionBreakdown
+    /// Distance at the last check, world units.
     public var distance: Float = 0
-    /// Whether static collision left the sight line clear at the last
-    /// evaluation.
+    /// Whether static collision left the sight line clear at the last check.
     public var hasLineOfSight = false
-    /// Whether the target was inside the view cone at the last evaluation.
+    /// Whether the target was inside the view cone at the last check.
     public var isInViewCone = false
-    /// Where the target was when it was last perceived — the investigate
-    /// position. Held while the observer is suspicious or worse and dropped when
-    /// the level decays to nothing, so a stale position can never be walked to.
-    /// This is what 16.7 sends an actor to, and what the searching combat state
-    /// derives from.
+    /// Where the target, or its sound, was when it was last noticed. A searching actor
+    /// goes there. It is dropped `expireSeconds` after the last notice.
     public var lastKnownPosition: SIMD3<Float>?
-    /// Simulated time since the observer last had the target detected.
+    /// Simulated time since the last value above 0.
     public var secondsSinceDetected: Float = .infinity
+    /// Simulated time since the last value of 0 or more.
+    public var secondsSinceNoticed: Float = .infinity
 
     public static let unaware = DetectionPairState()
 
-    /// Whether the observer has detected the target outright.
+    /// A pair whose last check gave `value`, with nothing else known.
+    public init(value: Float = DetectionBreakdown.uncheckedValue) {
+        breakdown = DetectionBreakdown(soundFactor: 0, visualFactor: 0, value: value)
+        state = noticed
+    }
+
+    /// What the last check's value alone says, without stealth points: above 0 the target
+    /// is detected, and 0 is a sound event.
+    public var noticed: DetectionState {
+        if breakdown.isPerceiving {
+            return .detected
+        }
+        return breakdown.value == 0 ? .suspicious : .unaware
+    }
+
+    /// Whether the last check gave a value above 0, which `GetDetected` answers with.
     public var isDetected: Bool {
-        state == .detected
+        breakdown.isPerceiving
     }
 }

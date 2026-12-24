@@ -220,7 +220,7 @@ extension AgentActorReadoutAdapter {
         let event = game.perception.runtime?.soundEvent(of: .player)
         return .object([
             "soundEvent": event.map { ["level": .init($0.level), "age": .init($0.age)] } ?? .null,
-            "level": .init(pair.level),
+            "state": .string(pair.state.rawValue),
             "value": .init(pair.breakdown.value),
             "sound": .init(pair.breakdown.soundFactor),
             "sight": .init(pair.breakdown.visualFactor),

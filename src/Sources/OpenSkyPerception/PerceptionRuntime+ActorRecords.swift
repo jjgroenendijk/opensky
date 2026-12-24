@@ -74,7 +74,7 @@ extension PerceptionRuntime {
     func recordPlayerDetects(_ target: ReferenceKey) {
         let key = DetectionPairKey(observer: .player, target: target)
         records.answers[key] = DetectionRecord(
-            value: settings.detectedLevel.value, step: stepCount
+            value: Self.revealedValue, step: stepCount
         )
     }
 
@@ -82,14 +82,7 @@ extension PerceptionRuntime {
     var playerPairs: [DetectionPairKey: DetectionPairState] {
         records.answers
             .filter { $0.key.observer == .player && stepCount - $0.value.step <= recordSteps }
-            .mapValues { _ in
-                var pair = DetectionPairState.unaware
-                pair.level = settings.detectedLevel.value
-                pair.state = .detected
-                pair.levelState = .detected
-                pair.secondsSinceDetected = 0
-                return pair
-            }
+            .mapValues { _ in DetectionPairState.unaware.revealed(at: nil) }
     }
 
     /// The pairs that wait for a check.
@@ -97,8 +90,8 @@ extension PerceptionRuntime {
         Set(records.asked.keys)
     }
 
-    func store(_ state: DetectionPairState, for key: DetectionPairKey) {
-        guard key.target != .player else { return }
+    func store(_ state: DetectionPairState?, for key: DetectionPairKey) {
+        guard key.target != .player, let state else { return }
         records.answers[key] = DetectionRecord(
             value: state.breakdown.value,
             step: stepCount

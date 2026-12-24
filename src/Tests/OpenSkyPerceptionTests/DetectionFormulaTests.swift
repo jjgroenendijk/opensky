@@ -23,8 +23,7 @@ struct DetectionFormulaTests {
         let ours = settings.report.filter { $0.setting.source == "OpenSky constant" }
         #expect(ours.map(\.editorID) == [
             "viewConeHalfAngleDegrees",
-            "fullLightLuminance", "fullDetectionValue", "gainPerSecond",
-            "decayPerSecond", "suspiciousLevel", "detectedLevel", "skillUseRange"
+            "fullLightLuminance", "skillUseRange"
         ])
         #expect(settings.silentActionSound.value == 10)
         // The synthetic set labels the load-order half as synthetic rather than

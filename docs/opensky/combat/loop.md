@@ -47,10 +47,9 @@ Hostility is how an actor feels. Starting to fight is a separate step, with thre
 | --- | --- |
 | The player struck it | It is angered and staggered. It is in the fight for the step it takes to turn around |
 | A script called `StartCombat` | It fights at once, without needing to perceive anything |
-| It perceived the player | A hostile actor whose detection level reaches `detected` starts fighting, unhit |
+| It perceived the player | A hostile actor whose detection [state](../ai/detection.md#value-and-state) is detected starts fighting, unhit |
 
-Being suspicious is not enough. A level between the two thresholds means something to investigate,
-not a target.
+Being suspicious is not enough. A noticed sound is something to investigate, not a target.
 
 ## Combat state is derived
 

@@ -98,19 +98,6 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
     /// The luminance of the light that reads as light level 100, a lit day outdoors
     /// (CK wiki "GetLightLevel").
     public var fullLightLuminance: MovementSetting
-    /// Detection value at which the level climbs at its full rate. A stronger
-    /// signal than this does not climb faster.
-    public var fullDetectionValue: MovementSetting
-    /// Detection level gained per second at a full-rate signal, out of 100.
-    public var gainPerSecond: MovementSetting
-    /// Detection level lost per second while nothing is perceived.
-    public var decayPerSecond: MovementSetting
-    /// Level at or above which an observer is suspicious and has somewhere to
-    /// investigate.
-    public var suspiciousLevel: MovementSetting
-    /// Level at which an observer has detected the target outright. The top of
-    /// the scale, so "detected" and "certain" are the same state.
-    public var detectedLevel: MovementSetting
     /// How near an observer must be for hiding to train Sneak. UESP: "within
     /// ~45 feet", about 960 units.
     public var skillUseRange: MovementSetting
@@ -219,11 +206,6 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
             loudActionSound: engineDefault("iSoundLevelLoud", 100),
             veryLoudActionSound: engineDefault("iSoundLevelVeryLoud", 200),
             fullLightLuminance: ours(1),
-            fullDetectionValue: ours(25),
-            gainPerSecond: ours(100),
-            decayPerSecond: ours(20),
-            suspiciousLevel: ours(25),
-            detectedLevel: ours(100),
             skillUseRange: ours(960)
         )
     }

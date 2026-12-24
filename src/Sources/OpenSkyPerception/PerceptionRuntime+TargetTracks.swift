@@ -21,21 +21,19 @@ extension PerceptionRuntime {
     }
 
     /// `observer` detects `target` outright, as the target of a caught pickpocket does.
-    /// The level then decays as usual, and the shared record holds a hostile observer
-    /// on the target while it stays noticed. The player as `observer` gets a stored record.
+    /// The value then stays for the time between two checks, and the shared record holds
+    /// a hostile observer on the target while it stays noticed. The player as `observer`
+    /// gets a stored record.
     public func reveal(_ target: ReferenceKey, to observer: ReferenceKey) {
         guard observer != .player else {
             recordPlayerDetects(target)
             return
         }
         let key = DetectionPairKey(observer: observer, target: target)
-        var pair = pairs[key] ?? .unaware
-        pair.level = max(pair.level, settings.detectedLevel.value)
-        pair.levelState = .detected
-        pair.state = .detected
         let feet = targetIndex[target]?.feet
-        pair.lastKnownPosition = feet ?? pair.lastKnownPosition
-        pairs[key] = pair
+        pairs[key] = (pairs[key] ?? .unaware).revealed(at: feet)
+        store(pairs[key], for: key)
+        revealedUntil[key] = stepCount + Int(Self.revealedSeconds / Self.fixedStepSeconds)
         detectedPairs.insert(key)
         if let feet {
             tracks[target, default: CombatTargetTrack()].notice(at: feet)
@@ -55,13 +53,13 @@ extension PerceptionRuntime {
             let keys = order.filter {
                 $0.target == target.key && observerIndex[$0.observer]?.isAggressive == true
             }
-            let values = keys.map { pairs[$0]?.breakdown.value ?? 0 }
+            let values = keys.compactMap { pairs[$0]?.breakdown.value }
             let highest = values.max() ?? 0
             let threshold = stealthPoints.threshold(isSneaking: target.isSneaking)
             var pool = pools[target.key] ?? StealthPointPool(settings: stealthPoints)
             var track = tracks[target.key] ?? CombatTargetTrack()
             let wasLost = track.phase == .lost
-            let isOver = values.contains { $0 >= threshold }
+            let isOver = values.contains { $0 > threshold }
             var sighting = CombatTargetSighting(
                 value: highest, counts: isOver || (highest > 0 && pool.points <= 0),
                 position: target.feet
@@ -116,17 +114,18 @@ extension PerceptionRuntime {
     }
 
     /// One observer's state: detected over the threshold, or while the target is noticed
-    /// and the observer perceives it or detected it before.
+    /// and the observer perceives it or detected it before. A target seen while its points
+    /// still last is suspicious.
     private func apply(_ track: CombatTargetTrack, threshold: Float, to key: DetectionPairKey) {
         guard var pair = pairs[key] else { return }
         let value = pair.breakdown.value
         let keeps = track.phase == .noticed && (value > 0 || detectedPairs.contains(key))
-        if value >= threshold || keeps {
+        if value > threshold || keeps {
             detectedPairs.insert(key)
             pair.state = .detected
         } else {
             detectedPairs.remove(key)
-            pair.state = pair.levelState == .detected ? .suspicious : pair.levelState
+            pair.state = pair.isDetected ? .suspicious : pair.noticed
         }
         if track.isListed, let lastKnown = track.lastKnown {
             pair.lastKnownPosition = lastKnown

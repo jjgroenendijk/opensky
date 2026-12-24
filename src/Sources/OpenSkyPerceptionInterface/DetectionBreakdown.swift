@@ -145,8 +145,8 @@ nonisolated public struct DetectionTargetTraits: Equatable, Sendable {
 nonisolated public struct DetectionBreakdown: Equatable, Sendable {
     public let soundFactor: Float
     public let visualFactor: Float
-    /// The detection value itself. Positive means the observer is picking the
-    /// target up right now; zero or negative means it is not.
+    /// The detection value itself. Above 0 the observer detects the target, 0 is a sound
+    /// event or a projectile it noticed, and below 0 it notices nothing.
     public let value: Float
 
     /// Whether anything is being perceived at all this instant.
@@ -154,10 +154,13 @@ nonisolated public struct DetectionBreakdown: Equatable, Sendable {
         value > 0
     }
 
+    /// The value of a pair that no check has judged yet.
+    public static let uncheckedValue: Float = -1000
+
     public static let none = DetectionBreakdown(
         soundFactor: 0,
         visualFactor: 0,
-        value: 0
+        value: uncheckedValue
     )
 
     public init(

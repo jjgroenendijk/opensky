@@ -26,20 +26,6 @@ defaults: no record in the vanilla masters sets them, but a plugin can.
 | `viewConeHalfAngleDegrees` | 95 | Half the view cone angle; the game's cone is 190 degrees in total |
 | `fullLightLuminance` | 1 | Light luminance that reads as light level 100 |
 
-## OpenSky's own constants
-
-These values come from OpenSky's detection model, not from a game setting. The game has no per-pair
-awareness meter; it recomputes an integer detection value and uses the combat stealth pool
-([detection](../../skyrim/ai/detection.md#detection-state)).
-
-| Name | Value | Meaning |
-| --- | --- | --- |
-| `fullDetectionValue` | 25 | Value at which the level climbs at full speed |
-| `gainPerSecond` | 100 | Level gained per second at full speed |
-| `decayPerSecond` | 20 | Level lost per second when nothing is noticed |
-| `suspiciousLevel` | 25 | Level at which the observer has a place to check |
-| `detectedLevel` | 100 | Level at which the observer has the target |
-
 ## Inputs
 
 | Input | Source |

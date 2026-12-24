@@ -17,8 +17,8 @@ limits keep it bounded, and each reports what it cut:
 
 - At most 64 pairs. The nearest pairs win, and a counter shows how many were dropped. A silent cut
   would read as "nothing else was near".
-- At most 8 pairs evaluated per step, in turn, in a fixed order. A pair gets the time since
-  its last evaluation. So slicing changes when a level is computed, not where it ends up.
+- At most 8 pairs evaluated per step, in turn, in a fixed order. The value of a check does
+  not depend on the time since the last one.
 - An observer whose stored reactions were cleared goes first: the next step checks all its pairs,
   before its usual 8 and on top of them. The session's facts about it are read again too, even when
   its [update band](../core/update-bands.md) would wait.
@@ -28,4 +28,4 @@ limits keep it bounded, and each reports what it cut:
 - At most 8 steps per frame, like combat and actor values.
 
 The list of actors is refreshed once per frame and sorted by `ReferenceKey`. Every change is a
-pure function of the elapsed time. So two runs with the same inputs give the same levels.
+pure function of the elapsed time. So two runs with the same inputs give the same values.

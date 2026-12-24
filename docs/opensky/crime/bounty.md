@@ -90,9 +90,8 @@ changes scripts made. When the session has none of them, it reads the record's o
 
 Successfully sneaking while committing a crime will prevent you from being detected." The
 [perception pass](../ai/detection.md) already answers that every step. So crime does not compute
-detection again. It takes the observer pairs that reached "detected", and drops dead observers.
-A suspicious observer has not seen a crime. Charging on suspicion would make sneaking pay off at
-random.
+detection again. It takes the observer pairs whose [value](../ai/detection.md#value-and-state) is
+above 0, and drops dead observers.
 
 Picking up an owned item, picking a lock, and the werewolf change ask the narrower stealth meter
 test. `StealthTestWitnesses` answers it: the crime counts as seen only when an actor on the meter,
