@@ -40,11 +40,11 @@ light with one casts shadows, so it does not light an effect shape
 
 ## Light animation
 
-OpenSky reads the period as seconds per cycle, and a slow flag doubles it. A flickering light
-gets smooth random brightness and moves by up to the movement amplitude. A pulsing light follows
-a sine wave. The brightness swings by the intensity amplitude, clamped to 0 to 1. [WARNING] The
-curve shapes, the period unit, and the slow factor are OpenSky choices, not checked against the
-game. The game clamps the stored period to 0 to 1, so seconds per cycle is likely wrong.
+Flickering and pulsing lights follow [the game's rules](../../skyrim/formats/light-animation.md).
+The renderer keeps the phases of every animated light in the scene and steps them once per frame. A
+light that leaves the scene starts again when it comes back. In free flight the camera stands in for
+the player. A render at a fixed time starts every phase again and takes one step of that length, so
+two such renders give the same light.
 
 The light animation is the player setting `rendering.lightAnimation`, also on the launcher's
 Graphics page.

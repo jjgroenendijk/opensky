@@ -78,7 +78,6 @@ rows are used.
 | Lens flare pattern | 5 ghosts, strength 0.6 times sun alpha and weather Sun Glare, 9 visibility taps | [post effects](../../skyrim/rendering/post-effects.md#lens-flare) |
 | Water UV density | 2 quads per repeat | [scene drawing](scene-drawing.md) |
 | Clear colour under water | OpenSky's choice | [Metal 4 renderer](metal4-renderer.md) |
-| Light flicker curves, period unit, slow factor | OpenSky's values | [lighting](lighting.md) |
 | Texture scroll rate with no period | OpenSky's rate | [NIF materials](nif-materials.md) |
 | Controller threshold | 0.5 | [NIF controllers](nif-controllers.md) |
 | Path bank sign and bend measure | Rolls with the turn's sign; bend is heading change per unit length | [NIF controllers](nif-controllers.md#node-controller-rules) |
