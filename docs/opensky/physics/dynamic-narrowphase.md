@@ -73,6 +73,13 @@ samples. So moving a few samples through one inverse matrix is cheaper than movi
 through the forward one. The placement is a rotation and translation with uniform scale, so lengths
 convert back exactly.
 
+### Triangle blocks
+
+A room's mesh can hold thousands of triangles, and a jug stands near a few of them. The boxes of
+every 16 triangles in a row are worked out once for each mesh. A body then skips a whole block with
+one test. The blocks keep the order of the mesh, so the result is the same as a test of every
+triangle.
+
 ## Body against body
 
 Two moving bodies are tested one volume pair at a time. Each pair kind has its own test, so a

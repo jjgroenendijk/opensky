@@ -23,6 +23,7 @@ nonisolated public struct DynamicContactScratch: Sendable {
     /// The static shapes near each body, kept for one step.
     var staticShapes = DynamicStaticShapes(bodyCount: 0)
     /// Shape-major: the answers of shape `s` start at `s * sampleCount`.
+    private var blocks = DynamicTriangleBlockCache()
     fileprivate var answers: [DynamicSampleAnswer] = []
     fileprivate var nearestFace: [Float] = []
     fileprivate var nearest: [(distance: Float, penetration: DynamicPenetration?)?] = []
@@ -134,12 +135,40 @@ nonisolated extension DynamicContactScratch {
         shape: StaticCollisionShape,
         from base: Int
     ) {
-        let vertices = soup.vertices
-        let indices = soup.indices
-        let end = indices.count - indices.count % 3
+        let (vertices, indices) = soup
         nearest.removeAll(keepingCapacity: true)
         nearest.append(contentsOf: repeatElement(nil, count: local.points.count))
-        for offset in stride(from: 0, to: end, by: 3) {
+        let near = blocks.ranges(
+            vertices: vertices, indices: indices, lower: local.lower, upper: local.upper
+        )
+        for range in near {
+            Self.accumulate(soup: soup, range: range, local: local, into: &nearest)
+        }
+        let scale = DynamicCollisionMath.maximumScale(of: shape.transform)
+        for index in nearest.indices {
+            guard let best = nearest[index] else { continue }
+            guard let hit = best.penetration else {
+                answers[base + index].outsideDistance = best.distance * scale
+                continue
+            }
+            let direction = shape.transform * SIMD4<Float>(hit.normal, 0)
+            let world = SIMD3(direction.x, direction.y, direction.z)
+            guard simd_length_squared(world) > Float.ulpOfOne else { continue }
+            answers[base + index].hit = DynamicPenetration(
+                normal: simd_normalize(world), depth: hit.depth * scale
+            )
+            answers[base + index].hitDistance = best.distance * scale
+        }
+    }
+
+    /// The triangles of one index range that touch the samples' box.
+    private static func accumulate(
+        soup: (vertices: [SIMD3<Float>], indices: [UInt32]), range: Range<Int>,
+        local: DynamicLocalSamples,
+        into nearest: inout [(distance: Float, penetration: DynamicPenetration?)?]
+    ) {
+        let (vertices, indices) = soup
+        for offset in stride(from: range.lowerBound, to: range.upperBound, by: 3) {
             let first = Int(indices[offset])
             let second = Int(indices[offset + 1])
             let third = Int(indices[offset + 2])
@@ -159,22 +188,7 @@ nonisolated extension DynamicContactScratch {
                     orientation: local.orientation
                 )
             else { continue }
-            Self.accumulate(surface: surface, local: local, into: &nearest)
-        }
-        let scale = DynamicCollisionMath.maximumScale(of: shape.transform)
-        for index in nearest.indices {
-            guard let best = nearest[index] else { continue }
-            guard let hit = best.penetration else {
-                answers[base + index].outsideDistance = best.distance * scale
-                continue
-            }
-            let direction = shape.transform * SIMD4<Float>(hit.normal, 0)
-            let world = SIMD3(direction.x, direction.y, direction.z)
-            guard simd_length_squared(world) > Float.ulpOfOne else { continue }
-            answers[base + index].hit = DynamicPenetration(
-                normal: simd_normalize(world), depth: hit.depth * scale
-            )
-            answers[base + index].hitDistance = best.distance * scale
+            accumulate(surface: surface, local: local, into: &nearest)
         }
     }
 
