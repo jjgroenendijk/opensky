@@ -2,6 +2,7 @@
 // the FOV policy. The renderer's half is `RendererFirstPersonArms.swift`.
 
 import Metal
+import OpenSkyFormatsCore
 public import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
@@ -41,9 +42,12 @@ extension GameSession.RigSteps {
         }
         let rig = session.rigs.playerFirstPersonRig
         let bone = rig?.cameraBoneMatrix
+        let scale = session.rigs.firstPersonScale
         if let seat = session.motion.playerSeat {
             let moved = rig?.isCameraBoneAnimated == true
-            let eye = FirstPersonCamera.eyePosition(root: seat, cameraBone: bone)
+            let eye = FirstPersonCamera.eyePosition(
+                root: seat * MatrixMath.scale(uniform: scale), cameraBone: bone
+            )
             _ = session.motion.eyeSpring.follow(eye, dt: session.lastCameraDelta, linked: true)
             if session.motion.seatedLookRules?() != nil {
                 faceSeatedView(seat: seat, cameraBone: bone)
@@ -53,7 +57,8 @@ extension GameSession.RigSteps {
             return
         }
         let root = PlayerBody.transform(
-            feetPosition: session.walkController.drawnFeetPosition, yaw: session.freeFlyCamera.yaw
+            feetPosition: session.walkController.drawnFeetPosition,
+            yaw: session.freeFlyCamera.yaw, scale: scale
         )
         session.freeFlyCamera.position = session.motion.eyeSpring.follow(
             FirstPersonCamera.eyePosition(root: root, cameraBone: bone),
@@ -87,7 +92,8 @@ extension GameSession.RigSteps {
         playerFirstPersonRig.place(
             eyePosition: session.freeFlyCamera.position,
             yaw: session.freeFlyCamera.yaw,
-            pitch: session.freeFlyCamera.pitch
+            pitch: session.freeFlyCamera.pitch,
+            scale: session.rigs.firstPersonScale
         )
     }
 

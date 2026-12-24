@@ -66,7 +66,8 @@ extension GameSession.MovementSteps {
     /// bone too: a walking step there would drop the player out of the seat state.
     public func seatPlayer(at root: float4x4, head: SIMD3<Float>?) {
         session.motion.playerSeat = root
-        session.motion.seatedHead = head ?? session.motion.seatedHead
+        session.motion.seatedHead = head.map { $0 * session.rigs.firstPersonScale }
+            ?? session.motion.seatedHead
         guard let head = session.motion.seatedHead else {
             let origin = root.columns.3
             placePlayerFeet(at: SIMD3(origin.x, origin.y, origin.z))
@@ -326,6 +327,7 @@ extension GameSession.MovementSteps {
         )
         session.locomotion.acceptFrame(frameInput)
         session.locomotion.movement = session.motion.playerMovement?() ?? ActorMovementSpeeds()
+        session.locomotion.movement.multiplier *= session.rigs.playerScale
         session.walkController.carryVelocity = session.motion.characterCarry?(
             session.walkController.capsule, session.walkController.feetPosition
         ) ?? .zero

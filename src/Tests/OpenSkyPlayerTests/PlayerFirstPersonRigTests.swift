@@ -24,13 +24,16 @@ struct PlayerFirstPersonRigTests {
         )
     }
 
-    private static func assembly() -> ActorAssembly<ActorRenderAsset> {
+    private static func assembly(
+        heightScale: Float = 1
+    ) -> ActorAssembly<ActorRenderAsset> {
         let base = FormID(0x7)
-        let visual = ResolvedActorVisual(
+        var visual = ResolvedActorVisual(
             appearance: ResolvedActorAppearanceFixture.bare(base: base),
             skeletonPath: nil, skin: base, equippedSlots: [], parts: [], attachments: [],
             usesRuntimeEquipment: false, faceGenMeshPath: nil, faceGenTintPath: nil, skips: []
         )
+        visual.heightScale = heightScale
         return ActorAssembly(
             actor: base, visual: visual, transform: matrix_identity_float4x4, models: [],
             skips: []
@@ -91,5 +94,32 @@ struct PlayerFirstPersonRigTests {
             skeleton: Self.skeleton(["NPC Root [Root]"]), pose: SkinnedPoseBuffer()
         )
         #expect(body.pivotHeight == 132.04)
+    }
+
+    /// A High Elf man (1.08) grows the body only; a Breton woman (0.95) shrinks both views.
+    @Test(arguments: [(1.08, 1), (0.95, 0.95)] as [(Float, Float)])
+    func theBodyTakesTheFullScaleAndTheFirstPersonAtMostOne(full: Float, firstPerson: Float) {
+        let body = PlayerBody(
+            rig: PlayerRenderRig(assembly: Self.assembly(heightScale: full)),
+            skeleton: Self.skeleton(["NPC Root [Root]"]), pose: SkinnedPoseBuffer()
+        )
+        #expect(body.firstPersonScale == firstPerson)
+        body.place(feetPosition: SIMD3(10, 20, 30), yaw: .pi / 2)
+        let head = body.transform * SIMD4(0, 0, 100, 1)
+        #expect(simd_length(head - SIMD4(10, 20, 30 + 100 * full, 1)) < 0.001)
+        body.place(at: MatrixMath.translation(SIMD3(0, 0, 50)))
+        #expect(abs((body.transform * SIMD4(0, 0, 100, 1)).z - (50 + 100 * full)) < 0.001)
+    }
+
+    /// The smaller arms still hang from the eye.
+    @Test func aScaledRigKeepsItsCameraBoneOnTheEye() {
+        let rig = Self.rig(bones: [FirstPersonCamera.cameraBoneName])
+        rig.animation.pose.publish([
+            HKABonePose(transform: MatrixMath.translation(SIMD3(0, 0, 120.5)))
+        ])
+        rig.place(eyePosition: SIMD3(5, 6, 200), yaw: 0.3, pitch: 0, scale: 0.95)
+        let eye = rig.transform * SIMD4(0, 0, 120.5, 1)
+        #expect(simd_length(eye - SIMD4(5, 6, 200, 1)) < 0.001)
+        #expect(abs(rig.transform.columns.3.z - (200 - 120.5 * 0.95)) < 0.001)
     }
 }
