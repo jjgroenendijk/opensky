@@ -41,6 +41,7 @@ final class FakeSaves: SaveGameService {
     var deleted: [String] = []
     var exports = 0
     var framePicture: SaveSlotPicture?
+    var isLoadingDisabled = false
 
     func refreshSaveRows() async -> [SaveSlotRow] {
         saveRows

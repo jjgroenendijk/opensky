@@ -20,7 +20,7 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     RuntimeStateInventoryFactsHost, RuntimeStateLiveSeamsHost, RuntimeStateReferenceMotionHost,
     RuntimeStateSurroundingsHost,
     RuntimeStateSaveContentsHost, RuntimeStateSessionClockHost, RuntimeStateSessionLoadHost,
-    RuntimeStateWorldHost, SaveGameWorldHost, SavePlayerDeathHost, SkyrimSaveExportHost,
+    RuntimeStateWorldHost, SaveGameWorldHost, SaveRefusalHost, SkyrimSaveExportHost,
     SkyrimSaveImportHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
@@ -72,6 +72,12 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
 
     let fakeMenuWorld = FakeMenuWorldPort()
     let fakeMessages = FakeMessageCoordinatorPort()
+    let fakeMounts: FakeMountPort = {
+        let fake = FakeMountPort()
+        fake.phase = .none
+        return fake
+    }()
+
     let fakeMountWorld = FakeMountWorldPort()
     let fakePackages = FakePackagePort()
     let fakePerception = FakePerceptionPort()
@@ -228,6 +234,10 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
 
     var messages: any MessageCoordinatorPort {
         fakeMessages
+    }
+
+    var mounts: any MountPort {
+        fakeMounts
     }
 
     var mountWorld: any MountWorldPort {

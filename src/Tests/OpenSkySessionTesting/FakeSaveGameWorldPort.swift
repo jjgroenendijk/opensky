@@ -6,6 +6,7 @@ public import OpenSkySessionInterface
 /// Stores each property and records each call to `SaveGameWorldPort`.
 nonisolated public final class FakeSaveGameWorldPort: SaveGameWorldPort {
     public var isSavingDisabled = false
+    public var isLoadingDisabled = false
     public var autosaveCalls: [AutosaveTrigger] = []
     public var quickloadCallCount = 0
     public var requestSaveCalls: [Bool] = []

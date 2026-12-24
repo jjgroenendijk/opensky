@@ -6,6 +6,22 @@ import Foundation
 public import OpenSkyFormatsSWF
 public import OpenSkyMenusInterface
 
+/// Which rows of the System page cannot be chosen now.
+nonisolated public struct SystemMenuRowStates: Equatable, Sendable {
+    let savingDisabled: Bool
+    let loadingDisabled: Bool
+
+    public init(savingDisabled: Bool = false, loadingDisabled: Bool = false) {
+        self.savingDisabled = savingDisabled
+        self.loadingDisabled = loadingDisabled
+    }
+
+    /// In the order of the movie's rows: Quicksave, Save, and Load.
+    var disabled: [Bool] {
+        [savingDisabled, savingDisabled, loadingDisabled]
+    }
+}
+
 nonisolated public enum SystemMenuMovieBridge: Sendable {
     public static let moviePath = "interface\\quest_journal.swf"
     /// Ticks the top-level fade needs to settle after `ShowMenu`, measured
@@ -86,14 +102,13 @@ nonisolated public enum SystemMenuMovieBridge: Sendable {
     /// Opens the journal movie directly on its System page. Runs after
     /// `start()` because `InitExtensions` and `ShowMenu` are installed by the
     /// placed `QuestJournalBase` instance. The movie asks for the state of its rows while
-    /// the tab opens, so `cannotSave` is there first.
-    ///
+    /// the tab opens, so `rowStates` is there first.
     public static func activate(
         runtime: SWFMovieRuntime,
-        cannotSave: @escaping @MainActor @Sendable () -> Bool = { false },
+        rowStates: @escaping @MainActor @Sendable () -> SystemMenuRowStates = { .init() },
         onClose: @escaping @MainActor @Sendable () -> Void
     ) {
-        registerRowStates(runtime: runtime, cannotSave: cannotSave)
+        registerRowStates(runtime: runtime, rowStates: rowStates)
         runtime.registerHostFunction("CloseMenu") { _ in
             MainActor.assumeIsolated {
                 onClose()
@@ -113,22 +128,23 @@ nonisolated public enum SystemMenuMovieBridge: Sendable {
     static func activate(
         runtime: SWFMovieRuntime,
         buttonName: @escaping @MainActor @Sendable (String) -> String?,
-        cannotSave: @escaping @MainActor @Sendable () -> Bool,
+        rowStates: @escaping @MainActor @Sendable () -> SystemMenuRowStates,
         onClose: @escaping @MainActor @Sendable () -> Void
     ) {
-        activate(runtime: runtime, cannotSave: cannotSave, onClose: onClose)
+        activate(runtime: runtime, rowStates: rowStates, onClose: onClose)
         MenuMovieButtonArt.register(runtime: runtime, buttonName: buttonName)
     }
 
-    /// `SetSaveDisabled` hands over the row objects, Quicksave and Save first. The state of
-    /// the others is not known, so they stay as they are.
+    /// `SetSaveDisabled` hands over the row objects, Quicksave, Save, and Load first. The
+    /// others stay as they are.
     /// See docs/skyrim/ui/system-menu.md.
     static func registerRowStates(
-        runtime: SWFMovieRuntime, cannotSave: @escaping @MainActor @Sendable () -> Bool
+        runtime: SWFMovieRuntime,
+        rowStates: @escaping @MainActor @Sendable () -> SystemMenuRowStates
     ) {
         runtime.registerHostFunction("SetSaveDisabled") { call in
-            let isDisabled = MainActor.assumeIsolated { cannotSave() }
-            for case let .object(row) in call.arguments.prefix(2) {
+            let states = MainActor.assumeIsolated { rowStates() }
+            for case let (.object(row), isDisabled) in zip(call.arguments, states.disabled) {
                 row.assign(.boolean(isDisabled), for: "disabled")
             }
             return .undefined
