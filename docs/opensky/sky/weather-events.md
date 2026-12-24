@@ -22,8 +22,11 @@ and casts no shadow.
 ## Visual effect
 
 To stop the art, OpenSky raises `StopEffect` on the art's graph. The graph counts as handling it
-when it declares the event. The art then stays the full 3 s. Without a graph, or while the graph
-still loads, the art goes at once.
+when it declares the event. A text key that a sequence passes counts as an event of the graph, also
+when the graph does not declare it. While the graph still loads, the stop waits for it.
+
+The load of a save removes the art when the new world is in place. The art of the loaded weather
+then starts from its beginning.
 
 With no transition the old art stops and the new art starts in the same frame, because `p` is
 already 1. When a new transition starts while an older old effect still runs, that one is
