@@ -149,12 +149,14 @@ public final class ScriptCoordinator {
         bridge?.world?.scriptEvents.queueSleepStop(interrupted: interrupted)
     }
 
-    /// The renderer gates `delta`, so a menu-paused frame advances nothing.
-    public func advance(delta: Float) {
+    /// The renderer gates `delta`, so a menu-paused frame advances nothing. `realTime` is
+    /// the frame's time without a slowed world, which the script clock counts.
+    public func advance(delta: Float, realTime: Float? = nil) {
         queueLocationChanges()
         bridge?.advanceFrame(by: delta)
         _ = runtime?.scriptEvents.advance(
-            delta: PapyrusWaitRules.clockSeconds(frame: delta), gameClock: world?.gameClock
+            delta: PapyrusWaitRules.clockSeconds(frame: realTime ?? delta),
+            gameClock: world?.gameClock
         )
     }
 

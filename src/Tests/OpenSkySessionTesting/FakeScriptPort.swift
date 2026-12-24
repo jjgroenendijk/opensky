@@ -7,7 +7,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeScriptPort: ScriptPort {
     public typealias PapyrusWorldRuntime = FakePapyrusWorldRuntimePort
     public typealias PapyrusWorldStateBridge = FakePapyrusWorldStateBridgePort
-    public var advanceCalls: [Float] = []
+    public var advanceCalls: [(delta: Float, realTime: Float?)] = []
     public var advanceRestStepCallCount = 0
     public var bridge: PapyrusWorldStateBridge?
     public var reportSleepStartCalls: [(start: Double, end: Double)] = []
@@ -39,8 +39,8 @@ extension FakeScriptPort {
 }
 
 nonisolated extension FakeScriptPort {
-    public func advance(delta: Float) {
-        advanceCalls.append(delta)
+    public func advance(delta: Float, realTime: Float?) {
+        advanceCalls.append((delta: delta, realTime: realTime))
     }
 
     public func advanceRestStep() {

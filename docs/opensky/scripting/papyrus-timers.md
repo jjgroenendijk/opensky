@@ -48,8 +48,8 @@ A real-time interval is the seconds times 1,000, cut to whole milliseconds, from
 86,400,000 ms (one day). An interval of 0 or less, or one that is not finite, becomes 33 ms. The
 timer counts on the script clock that `Utility.Wait` uses: each frame adds the smoothed frame time,
 cut to whole milliseconds, at most 166. So at 60 frames a second the clock runs about 4% slow, as
-[the game's does](../../skyrim/ui/main-menu.md#title-timing). Nothing is added while scripts are
-frozen or a pausing menu is open.
+[the game's does](../../skyrim/ui/main-menu.md#title-timing). Slow Time and a kill camera do not
+slow it. Nothing is added while scripts are frozen or a pausing menu is open.
 
 Example: `RegisterForSingleUpdate(0.01)` fires after 33 ms of script time.
 

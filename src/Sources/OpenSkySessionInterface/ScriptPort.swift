@@ -4,7 +4,7 @@ public import OpenSkyScriptingInterface
 public protocol ScriptPort: AnyObject {
     associatedtype PapyrusWorldRuntime: PapyrusWorldRuntimePort
     associatedtype PapyrusWorldStateBridge: PapyrusWorldStateBridgePort
-    func advance(delta: Float)
+    func advance(delta: Float, realTime: Float?)
     func advanceRestStep()
     var bridge: PapyrusWorldStateBridge? { get }
     func reportSleepStart(start: Double, end: Double)

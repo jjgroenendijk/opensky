@@ -66,6 +66,8 @@ public final class GameSession: RenderFrameDriver {
     /// Menu-mode pause gate. True freezes the per-frame time advance while the frame and
     /// UI still draw. Clocks keep their marks fresh while paused, so resume has no jump.
     public var worldSimPaused = false
+    /// The time of the running world tick before any slowing: what script waits count.
+    public internal(set) var tickRealSeconds: Float = 0
     /// Slows animation, particles, and the world sim, not the camera. A kill cam sets it below 1.
     public var worldTimeScale: Float = 1
     /// A Slow Time effect's share of normal speed for the world, on top of `worldTimeScale`.
