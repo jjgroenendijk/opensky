@@ -57,7 +57,7 @@ Bit 4 says the model holds add-on nodes. The condition function `CanHaveFlames` 
 three angles as uint16 values, in thousandths of a radian: vanilla values are at most 6283,
 which is 2 pi in thousandths. The game turns each axis the opposite way from a plain rotation
 and combines them as X times Y times Z, so a model's point turns about Z first, then Y, then X.
-The result replaces the model's own turn. The inventory preview and the
+The result replaces the model's own turn. The [item preview](../ui/item-preview.md) and the
 [3D book](../ui/books.md#placement-and-lights) use the same turn; the book adds its lean.
 The zoom multiplies the size the menu fits the model to.
 
