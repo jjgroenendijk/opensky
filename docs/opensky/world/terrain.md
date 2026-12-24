@@ -67,8 +67,13 @@ alpha below 0.5 means snow. OpenSky fogs and scales each surface in its own shad
 first takes the pixel's fog and scale out, then puts them back. The launcher's "Snow subsurface"
 switch turns it off, and `state frame` reports it under `postEffects` as `snowSubsurface`.
 
-Each surface shader adds the rim itself, and the screen composite adds the sparkles. A frame with
-neither fog nor ambient occlusion gets neither of them.
+The pass also adds the grey of the rim and the point lights' specular, times the mask, before it
+puts the fog back. The surface shader passes that grey to it in the same alpha: the bits of the
+half float hold the mask in 120 steps and the grey in 8 bits. The pass leaves the plain mask.
+
+When the pass does not run, and on a blended shape, the surface shader adds that grey itself, also
+to the stored colour value and before the fog. The screen composite adds the sparkles. A frame with
+neither fog nor ambient occlusion gets none of them.
 
 OpenSky uses the same webgl-noise function, so the sparkles fall in the same places
 as the game's, at the same density. OpenSky adds them in the screen composite too, after the
