@@ -389,18 +389,13 @@ extension GameSessionScopeBuild {
 }
 
 extension GameSessionScopeBuild {
-    /// The worldspace's border regions hold the player inside them.
+    /// The worldspace's border regions hold the player inside them. A new worldspace has no
+    /// last good place yet.
     private static func holdAtBorders(of editorID: String, in gameSession: GameSession) {
         guard let store = gameSession.weather?.store else { return }
         let outlines: [[SIMD2<Float>]] = store.worldspaceByEditorID[editorID]
             .map { store.borderOutlines(worldspace: $0) } ?? []
-        guard !outlines.isEmpty else {
-            gameSession.motion.borderCheck = nil
-            return
-        }
-        gameSession.motion.borderCheck = { @Sendable from, to in
-            BorderRegionRule.allows(from: from, to: to, outlines: outlines)
-        }
+        gameSession.motion.border = outlines.isEmpty ? nil : BorderHold(outlines: outlines)
     }
 }
 

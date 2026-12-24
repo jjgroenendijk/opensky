@@ -1,4 +1,4 @@
-// Static mesh horizontal response + bounded step-offset helpers.
+// Static mesh horizontal response, and the ramp a step contact turns into.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -7,6 +7,9 @@ import OpenSkyRenderCore
 import simd
 
 nonisolated extension WalkController {
+    /// Slides along walls and climbs steps. A step's contact normal keeps its flat part and
+    /// gets an up part of 1, so the body meets the edge as a ramp
+    /// (docs/skyrim/physics/ground-and-water-contact.md#steps).
     mutating func moveHorizontal(
         from start: SIMD3<Float>,
         displacement: SIMD3<Float>,
@@ -15,60 +18,29 @@ nonisolated extension WalkController {
     ) -> HorizontalMove {
         stepContact = nil
         let direct = collider.move(from: start, displacement: displacement, query: collisionQuery)
-        let maintained = maintainedStepSupport(
-            from: start,
-            displacement: displacement,
-            collider: collider,
-            collisionQuery: collisionQuery
-        )
-        let blocked = isHorizontallyBlocked(direct, start: start, desired: displacement)
-        // A tread that still holds the feet keeps them there, unless the next riser blocks
-        // the move: then the step up below is tried.
-        if let maintained, !blocked {
-            return HorizontalMove(result: direct, support: maintained)
+        let steps = CapsuleCollisionContact.steps(among: direct.contacts)
+        guard let first = steps.first else { return HorizontalMove(result: direct, support: nil) }
+        let left = displacement - (direct.position - start)
+        let blocked = Self.alongWalls(SIMD2(left.x, left.y), contacts: direct.contacts)
+        let lifts = steps.map { ($0, Self.rampLift($0, blocking: blocked)) }
+        let (step, lift) = lifts.max { $0.1 < $1.1 } ?? (first, 0)
+        let support = step.point.map {
+            CapsuleStepSupport(height: $0.z, material: step.material)
         }
-        guard
-            isGrounded, blocked,
-            let support = stepSupport(
-                from: start,
-                displacement: displacement,
-                collider: collider,
-                collisionQuery: collisionQuery
-            ) else { return HorizontalMove(result: direct, support: maintained) }
-        let rise = max(configuration.stepHeight.value, support.height - start.z)
+        // A body that already rises fast enough does not touch the ramp.
+        let rise = lift - max(verticalVelocity, 0) * stepTime
+        guard rise > 0 else { return HorizontalMove(result: direct, support: support) }
+        stepContact = step.point
         let raised = collider.move(
-            from: start,
-            displacement: SIMD3<Float>(0, 0, rise),
-            query: collisionQuery
+            from: direct.position, displacement: SIMD3(0, 0, rise), query: collisionQuery
         )
-        guard raised.position.z >= start.z + rise - 0.05 else {
-            return HorizontalMove(result: direct, support: maintained)
-        }
         let across = collider.move(
-            from: raised.position,
-            displacement: displacement,
-            query: collisionQuery
-        )
-        guard horizontalProgress(across.position - start, along: displacement) > 0 else {
-            return HorizontalMove(result: direct, support: maintained)
-        }
-        var steppedPosition = across.position
-        steppedPosition.z = support.height
-        let flat = SIMD2(displacement.x, displacement.y)
-        let ahead = simd_length(flat) > 0 ? simd_normalize(flat) * collider.capsule.radius : .zero
-        stepContact = SIMD3(
-            steppedPosition.x + ahead.x,
-            steppedPosition.y + ahead.y,
-            support.height
+            from: raised.position, displacement: SIMD3(blocked, 0), query: collisionQuery
         )
         return HorizontalMove(
             result: CapsuleMoveResult(
-                position: steppedPosition,
-                contacts: [CapsuleCollisionContact(
-                    normal: SIMD3(0, 0, 1),
-                    depth: 0,
-                    material: support.material
-                )],
+                position: across.position,
+                contacts: across.contacts,
                 hasUnresolvedPenetration: raised.hasUnresolvedPenetration
                     || across.hasUnresolvedPenetration
             ),
@@ -76,77 +48,22 @@ nonisolated extension WalkController {
         )
     }
 
-    func maintainedStepSupport(
-        from start: SIMD3<Float>,
-        displacement: SIMD3<Float>,
-        collider: CapsuleWorldCollider,
-        collisionQuery: CollisionQuery
-    ) -> CapsuleStepSupport? {
-        guard let activeStepSupport else { return nil }
-        let center = SIMD2<Float>(start.x + displacement.x, start.y + displacement.y)
-        let centerSupport = collider.stepSupport(
-            at: center,
-            minimumHeight: activeStepSupport.height - 0.1,
-            maximumHeight: activeStepSupport.height + 0.1,
-            query: collisionQuery
-        )
-        if let centerSupport {
-            return centerSupport
+    /// `move` without the parts that go into the walls among `contacts`.
+    static func alongWalls(
+        _ move: SIMD2<Float>, contacts: [CapsuleCollisionContact]
+    ) -> SIMD2<Float> {
+        var result = move
+        for wall in contacts where wall.isSteep && !wall.isStep {
+            guard let away = wall.flatDirection else { continue }
+            result -= min(simd_dot(result, away), 0) * away
         }
-        // Just after a step up the centre is not over the tread yet; the tread ahead holds it.
-        if
-            let ahead = stepProbePoint(from: start, displacement: displacement),
-            let held = collider.stepSupport(
-                at: ahead,
-                minimumHeight: activeStepSupport.height - 0.1,
-                maximumHeight: activeStepSupport.height + 0.1,
-                query: collisionQuery
-            )
-        {
-            return held
-        }
-        return stepSupport(
-            from: start,
-            displacement: displacement,
-            collider: collider,
-            collisionQuery: collisionQuery
-        )
+        return result
     }
 
-    /// A tread ahead that the step rule lets the feet climb onto: one up to the step height,
-    /// or one of a stair material up to `stairReach`
-    /// (docs/skyrim/physics/ground-and-water-contact.md#steps).
-    func stepSupport(
-        from start: SIMD3<Float>,
-        displacement: SIMD3<Float>,
-        collider: CapsuleWorldCollider,
-        collisionQuery: CollisionQuery
-    ) -> CapsuleStepSupport? {
-        guard let point = stepProbePoint(from: start, displacement: displacement) else {
-            return nil
-        }
-        let stepHeight = configuration.stepHeight.value
-        guard
-            let support = collider.stepSupport(
-                at: point,
-                minimumHeight: start.z + 0.05,
-                maximumHeight: start.z + max(stepHeight, Self.stairReach),
-                query: collisionQuery
-            )
-        else { return nil }
-        let isStair = support.material.map(configuration.stairMaterials.contains) ?? false
-        return support.height <= start.z + stepHeight || isStair ? support : nil
-    }
-
-    /// Above this height over the feet, an edge is never a step, even of a stair material.
-    static let stairReach: Float = 41.3
-
-    /// Just past the capsule's front edge after this move.
-    func stepProbePoint(from start: SIMD3<Float>, displacement: SIMD3<Float>) -> SIMD2<Float>? {
-        let horizontal = SIMD2<Float>(displacement.x, displacement.y)
-        let length = simd_length(horizontal)
-        guard length > Float.ulpOfOne else { return nil }
-        return SIMD2(start.x, start.y) + horizontal / length * (capsule.radius + length)
+    /// How far the ramp of `step` lifts a body whose flat move `blocked` goes into it.
+    static func rampLift(_ step: CapsuleCollisionContact, blocking blocked: SIMD2<Float>) -> Float {
+        let away = SIMD2(step.normal.x, step.normal.y)
+        return max(-simd_dot(blocked, away), 0)
     }
 
     func isHorizontallyBlocked(

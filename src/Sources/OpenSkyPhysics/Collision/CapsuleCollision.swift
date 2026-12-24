@@ -35,6 +35,8 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
     private static let maximumIterations = 8
 
     public let capsule: PlayerCapsule
+    /// Tells the steps among the steep contacts; nil finds walls only.
+    public let stepRule: CapsuleStepRule?
 
     public func move(
         from start: SIMD3<Float>,
@@ -71,12 +73,6 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
         )
     }
 
-    private func contactBounds(at feet: SIMD3<Float>) -> ModelBounds {
-        let bounds = capsuleBounds(at: feet)
-        let tolerance = SIMD3<Float>(repeating: Self.contactTolerance)
-        return ModelBounds(min: bounds.min - tolerance, max: bounds.max + tolerance)
-    }
-
     private func solvePenetrations(
         position: inout SIMD3<Float>,
         motion: SIMD3<Float>,
@@ -100,8 +96,13 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
     ) -> [CapsuleCollisionContact] {
         let segment = capsuleSegment(at: feet)
         return shapes.flatMap { shape in
-            contacts(segment: segment, motion: motion, shape: shape)
-                .map { $0.naming(shape) }
+            contacts(segment: segment, motion: motion, shape: shape).map { contact in
+                var named = contact.naming(shape)
+                named.isStep = stepRule?.isStep(
+                    named, on: shape, feet: feet, radius: capsule.radius
+                ) ?? false
+                return named
+            }
         }
     }
 
@@ -232,6 +233,7 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
             normal = oriented
         }
         return CapsuleCollisionContact(normal: normal, depth: capsule.radius - distance)
+            .touching(closest.surface, triangle: triangle)
     }
 
     private func sphereContact(
@@ -281,14 +283,39 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
             normal = motionLength > Float.ulpOfOne ? -motion / motionLength : SIMD3(0, 0, 1)
         }
         return CapsuleCollisionContact(normal: normal, depth: combinedRadius - distance)
+            .touching(capsulePoint - normal * (distance - (combinedRadius - capsule.radius)))
     }
 
-    public init(capsule: PlayerCapsule) {
+    public init(capsule: PlayerCapsule, stepRule: CapsuleStepRule? = nil) {
         self.capsule = capsule
+        self.stepRule = stepRule
     }
 }
 
 nonisolated extension CapsuleWorldCollider {
+    private func contactBounds(at feet: SIMD3<Float>) -> ModelBounds {
+        let bounds = capsuleBounds(at: feet)
+        let tolerance = SIMD3<Float>(repeating: Self.contactTolerance)
+        return ModelBounds(min: bounds.min - tolerance, max: bounds.max + tolerance)
+    }
+
+    /// Whether a thin capsule from `start` to `end` touches `triangle`.
+    static func touches(
+        _ triangle: CollisionTriangle, from start: SIMD3<Float>, to end: SIMD3<Float>,
+        radius: Float
+    ) -> Bool {
+        let closest = closestSegmentTriangle((start, end), triangle)
+        return simd_distance(closest.segment, closest.surface) <= radius
+    }
+
+    /// Whether a ray from `start` to `end` touches `shape`.
+    static func touches(
+        _ shape: StaticCollisionShape, from start: SIMD3<Float>, to end: SIMD3<Float>
+    ) -> Bool {
+        let line = CapsuleWorldCollider(capsule: .ball(radius: 0))
+        return !line.contacts(segment: (start, end), motion: end - start, shape: shape).isEmpty
+    }
+
     static func closestSegmentTriangle(
         _ segment: (SIMD3<Float>, SIMD3<Float>),
         _ triangle: CollisionTriangle

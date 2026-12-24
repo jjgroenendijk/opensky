@@ -34,6 +34,11 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
     /// the ends ride this far above the ground
     /// (docs/skyrim/physics/ground-and-water-contact.md#steps).
     public let stepLift: Float
+    /// An edge higher than this above the feet is a wall: the step height plus a third,
+    /// and the body radius.
+    public var stepReach: Float {
+        bodyRadius + (stepLift - bodyRadius) * 4 / 3
+    }
 
     /// The half size the game uses for a skeleton without a `BBX` bound.
     public static let missingBoundHalfExtents = SIMD3<Float>(repeating: 25)

@@ -2,6 +2,7 @@
 // the world-space triangle both capsule and dynamic-body queries test against.
 
 public import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
 import simd
 
 nonisolated public struct CapsuleCollisionContact: Sendable {
@@ -12,6 +13,12 @@ nonisolated public struct CapsuleCollisionContact: Sendable {
     public let material: FormID?
     /// The placed reference whose shape this is, so a readout can name what blocks a walk.
     public let reference: FormID?
+    /// Where the surface is touched, and the triangle when the shape is a triangle mesh. The
+    /// step rule probes from them.
+    public private(set) var point: SIMD3<Float>?
+    private(set) var triangle: CollisionTriangle?
+    /// The step rule found a step the body climbs, not a wall.
+    public internal(set) var isStep = false
 
     public init(
         normal: SIMD3<Float>, depth: Float, material: FormID? = nil, reference: FormID? = nil
@@ -22,15 +29,31 @@ nonisolated public struct CapsuleCollisionContact: Sendable {
         self.reference = reference
     }
 
+    /// The same contact with the place it touches.
+    func touching(
+        _ point: SIMD3<Float>, triangle: CollisionTriangle? = nil
+    ) -> CapsuleCollisionContact {
+        var copy = self
+        copy.point = point
+        copy.triangle = triangle
+        return copy
+    }
+
     /// The same contact attributed to a shape's material and reference. Narrowphase
     /// works in geometry and has no shape to ask, so both are attached once, where the
     /// shape is still in hand.
     /// A character controller's contact loses its vertical part, so it pushes only sideways.
     func naming(_ shape: StaticCollisionShape) -> CapsuleCollisionContact {
-        CapsuleCollisionContact(
+        var named = CapsuleCollisionContact(
             normal: shape.isCharacterController ? Self.flattened(normal) : normal,
             depth: depth, material: shape.material, reference: shape.reference
         )
+        named.point = point
+        // Only a mesh names the triangle it was touched on.
+        if case .triangleSoup = shape.geometry {
+            named.triangle = triangle
+        }
+        return named
     }
 
     /// `normal` with z set to 0 and made unit length again. A straight up or down normal has
@@ -74,7 +97,7 @@ nonisolated public struct CollisionTriangle: Sendable {
 
 /// What held a walk back in its last fixed step, for the movement readout.
 nonisolated public enum WalkHold: Equatable, Sendable, CustomStringConvertible {
-    /// The edge rule refused the move.
+    /// The move left the border regions and was undone.
     case edge
     /// Terrain too steep to climb turned the move aside.
     case steepTerrain

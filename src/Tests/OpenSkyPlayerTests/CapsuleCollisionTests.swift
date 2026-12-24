@@ -126,13 +126,13 @@ struct CapsuleCollisionTests {
     @Test
     func groundedControllerClimbsLowStepButBlocksHighStep() {
         let floor = DynamicBodyScene.floor(extent: 200)
-        let lowStep = DynamicBodyScene.box(center: SIMD3(70, 0, 8), half: SIMD3(30, 100, 8))
+        let lowStep = DynamicBodyScene.box(center: SIMD3(140, 0, 8), half: SIMD3(100, 100, 8))
         var lowCamera = Self.camera(feet: .zero)
         var low = WalkController(cameraPosition: lowCamera.position)
         Self.drive(
             controller: &low,
             camera: &lowCamera,
-            frames: 60,
+            frames: 80,
             query: DynamicBodyScene.candidateQuery([floor, lowStep])
         )
         #expect(low.feetPosition.x > 80)
@@ -145,7 +145,7 @@ struct CapsuleCollisionTests {
         Self.drive(
             controller: &high,
             camera: &highCamera,
-            frames: 60,
+            frames: 80,
             query: DynamicBodyScene.candidateQuery([floor, highStep])
         )
         #expect(high.feetPosition.x < 23)
@@ -198,7 +198,7 @@ struct CapsuleCollisionTests {
 
     @Test
     func crossesTerrainToMeshSeamAndFilteredWallIsAbsent() {
-        let platform = DynamicBodyScene.box(center: SIMD3(70, 0, 8), half: SIMD3(30, 100, 8))
+        let platform = DynamicBodyScene.box(center: SIMD3(140, 0, 8), half: SIMD3(100, 100, 8))
         let filteredWall = DynamicBodyScene.quad(
             SIMD3(20, -100, -10), SIMD3(20, 100, -10),
             SIMD3(20, 100, 200), SIMD3(20, -100, 200)
@@ -212,7 +212,7 @@ struct CapsuleCollisionTests {
         // player-solid filter does.
         let query = DynamicBodyScene.candidateQuery([platform])
         #expect(filteredWall.bounds.min.x == 20)
-        for _ in 0 ..< 60 {
+        for _ in 0 ..< 80 {
             controller.update(
                 camera: &camera,
                 input: CameraInput(moveForward: 1, dt: WalkController.fixedTimeStep),

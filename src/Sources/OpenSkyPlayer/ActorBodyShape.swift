@@ -28,7 +28,7 @@ nonisolated public struct ActorBodyShape: Equatable, Sendable {
     public func configuration(
         from base: PlayerMovementConfiguration
     ) -> PlayerMovementConfiguration {
-        base.stepping(
+        var stepping = base.stepping(
             MovementSetting(
                 value: stepHeight,
                 source: longBody == nil
@@ -36,5 +36,9 @@ nonisolated public struct ActorBodyShape: Equatable, Sendable {
             ),
             scale: scale
         )
+        if let longBody {
+            stepping.stepReach = longBody.stepReach
+        }
+        return stepping
     }
 }

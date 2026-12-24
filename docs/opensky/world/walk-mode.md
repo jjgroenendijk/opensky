@@ -155,9 +155,10 @@ request is dropped, not queued, so a held key cannot jump again on landing. The 
 when the graph accepts the Jump action, not on a later graph event. Takeoff replaces the vertical
 velocity, keeps the horizontal velocity, clears grounded and step support, and raises `JumpUp`.
 
-In the air the horizontal velocity follows the game's rule on the Skyrim page. `JumpFall` is raised
-when the capsule leaves the ground without jumping, and `JumpLand` when the controller reports
-ground again.
+In the air the horizontal velocity follows the game's rule on the Skyrim page. The share of control
+is taken once per frame, in the first fixed step of that frame, and never once per fixed step.
+`JumpFall` is raised when the capsule leaves the ground without jumping, and `JumpLand` when the
+controller reports ground again.
 
 After a landing the character graph stands, even with `Speed` held at 200. It drops a `moveStart`
 that comes before its landing clip ends. So on the step after the graph fires `JumpLandEnd`, the
@@ -201,7 +202,7 @@ with no material. Three paths set it, one for each way the capsule becomes groun
 - A walkable capsule contact: the material of the flattest walkable contact. A floor and the wall
   beside it can both touch the capsule, and only the floor is stood on. A contact with no material
   is skipped, so a decoration with no material does not silence the step.
-- Step support: the material the step probe landed on, so a wooden stair sounds like wood.
+- Step support: the material of the step contact, so a wooden stair sounds like wood.
 
 [Footstep sounds](../audio/footstep-sounds.md) read it once per frame.
 
@@ -222,11 +223,16 @@ The rest of the motion stays, so the capsule slides along a wall. Steep normals 
 Walkable normals ground the capsule. A downward contact stops falling, and an upward one stops
 rising.
 
-A blocked grounded move gets one step attempt. A probe looks ahead and down for a surface no
-steeper than the slope limit, so a riser cannot count as support. The controller checks for the
-clearance up to the tread, at least the step height, moves over the obstacle, and keeps the tread
-as support until the capsule's center reaches it. A low ceiling fails the check, and the wall
-response wins. The same probe crosses from terrain to a mesh stair.
+A contact steeper than the slope limit goes through the game's [step
+rule](../../skyrim/physics/ground-and-water-contact.md#steps). The game gives a step contact to its
+solver as a ramp. OpenSky's collision has no such solver, so it does this in three moves: the move
+that the edge blocks, a lift by the height of the ramp, and the rest of the move at the new height.
+A low ceiling stops the lift, and the edge then stays a wall. While a step is touched, it holds the
+feet where they are.
+
+A flat wall has several triangles, and the probe tests only the touched one. So a triangle that ends
+low would count as a step in the middle of a wall. OpenSky drops a step contact when a wall contact
+has the same flat direction.
 
 A door or the first scene placement resets the whole controller state before the next step. Moving
 bodies collide through the same query ([dynamic bodies](../physics/dynamic-bodies.md)).

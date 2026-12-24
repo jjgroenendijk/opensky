@@ -45,11 +45,12 @@ nonisolated extension WalkController {
 
     mutating func resolveVerticalMovement(dt: Float, slopeDrop: Float, world: ContactWorld) {
         if let support = activeStepSupport {
-            feetPosition.z = support.height
             verticalVelocity = 0
-            isGrounded = true
-            groundNormal = SIMD3(0, 0, 1)
-            groundMaterial = support.material
+            isGroundedByProbe = false
+            land(
+                on: touchTerrain(world, isSupported: true)
+                    ?? GroundContact(normal: SIMD3(0, 0, 1), material: support.material)
+            )
             return
         }
         if holdWedged(dt: dt) {
@@ -67,7 +68,7 @@ nonisolated extension WalkController {
         feetPosition = result.position
         hasUnresolvedPenetration = hasUnresolvedPenetration || result.hasUnresolvedPenetration
         stopFall(requested: fall, achieved: achieved, dt: dt)
-        var ground = walkableGround(result.contacts)
+        var ground = walkableGround(result.contacts) ?? stepGround(result.contacts)
         let hitCeiling = result.contacts.contains { $0.normal.z < -0.1 }
         if ground != nil, verticalVelocity <= 0 {
             verticalVelocity = 0
@@ -102,6 +103,14 @@ nonisolated extension WalkController {
                 .max(by: { $0.normal.z < $1.normal.z })
         else { return nil }
         return GroundContact(normal: flattest.normal, material: walkableMaterial(contacts))
+    }
+
+    /// The step a body that does not rise comes to rest on.
+    private func stepGround(_ contacts: [CapsuleCollisionContact]) -> GroundContact? {
+        guard verticalVelocity <= 0 else { return nil }
+        return CapsuleCollisionContact.steps(among: contacts).first.map {
+            GroundContact(normal: SIMD3(0, 0, 1), material: $0.material)
+        }
     }
 
     /// Keeps the feet out of the terrain. Walkable terrain under the feet holds them up;

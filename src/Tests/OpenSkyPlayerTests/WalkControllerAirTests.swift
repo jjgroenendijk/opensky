@@ -8,6 +8,14 @@
 import simd
 import Testing
 
+struct AirFrames: Sendable {
+    let frames: Int
+    let seconds: Float
+    let speed: Float
+    /// The speed left after the frames, with no input.
+    let left: Float
+}
+
 struct WalkControllerAirTests {
     @Test
     func aJumpKeepsMostOfItsSpeedWhenTheInputStops() {
@@ -23,9 +31,31 @@ struct WalkControllerAirTests {
         Self.walk(&controller, &camera, forward: 0, steps: 2)
         let airSteps = controller.feetPosition.x - start
 
-        // Each 1/120 s closes 1 - 0.7^0.5 of the gap to zero, so two steps keep
-        // 0.7^0.5 + 0.7 of one ground step.
-        #expect(abs(airSteps / groundStep - (Float(0.7).squareRoot() + 0.7)) < 0.01)
+        // Each frame closes 30 % of the gap to zero, so two frames keep 0.7 + 0.49 of one
+        // ground step.
+        #expect(abs(airSteps / groundStep - 1.19) < 0.01)
+    }
+
+    /// The share belongs to the frame, whatever its length: a frame of two physics steps
+    /// takes it once, two frames of half a step take it twice, and a frame over 0.05 s
+    /// counts as two updates while the character moves.
+    @Test(arguments: [
+        AirFrames(frames: 1, seconds: 1.0 / 60, speed: 300, left: 210),
+        AirFrames(frames: 2, seconds: 1.0 / 240, speed: 300, left: 147),
+        AirFrames(frames: 1, seconds: 0.06, speed: 300, left: 147),
+        AirFrames(frames: 1, seconds: 0.06, speed: 20, left: 14),
+        AirFrames(frames: 1, seconds: 0, speed: 300, left: 300)
+    ])
+    func aFrameTakesTheAirControlShareOnce(_ run: AirFrames) {
+        var camera = FreeFlyCamera(position: SIMD3(0, 0, 5000), yaw: 0, pitch: 0)
+        var controller = WalkController(cameraPosition: camera.position)
+        controller.airVelocity = SIMD2(run.speed, 0)
+        for _ in 0 ..< run.frames {
+            controller.update(
+                camera: &camera, input: CameraInput(dt: run.seconds), sampleGround: { _ in nil }
+            )
+        }
+        #expect(abs(controller.airVelocity.x - run.left) < 0.1)
     }
 
     @Test

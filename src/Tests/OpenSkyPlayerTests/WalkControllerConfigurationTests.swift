@@ -18,7 +18,7 @@ struct WalkControllerConfigurationTests {
             SIMD3(-200, -200, 0), SIMD3(200, -200, 0),
             SIMD3(200, 200, 0), SIMD3(-200, 200, 0)
         )
-        let step = DynamicBodyScene.box(center: SIMD3(70, 0, 10), half: SIMD3(30, 100, 10))
+        let step = DynamicBodyScene.box(center: SIMD3(140, 0, 10), half: SIMD3(100, 100, 10))
         var lowCamera = camera()
         var highCamera = camera()
         var low = WalkController(
@@ -39,7 +39,7 @@ struct WalkControllerConfigurationTests {
     }
 
     @Test
-    func aRiserAboveTheStepHeightClimbsOnlyAsAStair() {
+    func aRiserAboveTheStepHeightClimbsOnlyAsAStairOfAnyHeight() {
         let stair = FormID(0x5)
         let floor = DynamicBodyScene.quad(
             SIMD3(-200, -200, 0), SIMD3(200, -200, 0),
@@ -49,7 +49,7 @@ struct WalkControllerConfigurationTests {
         stairs.stairMaterials = [stair]
         func reach(_ riser: Float, material: FormID?) -> SIMD3<Float> {
             let step = DynamicBodyScene.box(
-                center: SIMD3(70, 0, riser / 2), half: SIMD3(30, 100, riser / 2),
+                center: SIMD3(140, 0, riser / 2), half: SIMD3(100, 100, riser / 2),
                 material: material
             )
             var camera = camera()
@@ -66,7 +66,8 @@ struct WalkControllerConfigurationTests {
         let stairTop = reach(34, material: stair)
         #expect(stairTop.x > 80)
         #expect(abs(stairTop.z - 34) < 0.1)
-        #expect(reach(44, material: stair).x < 23)
+        // The Stair flag has no height limit.
+        #expect(reach(44, material: stair).x > 80)
     }
 
     private func drive(
@@ -74,7 +75,7 @@ struct WalkControllerConfigurationTests {
         camera: inout FreeFlyCamera,
         query: @escaping WalkController.CollisionQuery
     ) {
-        for _ in 0 ..< 60 {
+        for _ in 0 ..< 100 {
             controller.update(
                 camera: &camera,
                 input: CameraInput(moveForward: 1, dt: WalkController.fixedTimeStep),

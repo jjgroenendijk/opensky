@@ -79,6 +79,26 @@ struct SeatedEyeTests {
         ) < 0.01)
     }
 
+    /// A player that leaves the border region is back at its last good place after the frame.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aBorderRegionPutsThePlayerBack() throws {
+        let session = try Self.session(bone: SIMD3(0, 0, 120.5))
+        session.motion.border = BorderHold(outlines: [[
+            SIMD2(0, 0), SIMD2(100, 0), SIMD2(100, 100), SIMD2(0, 100)
+        ]])
+        var notices = 0
+        session.motion.onBorderReached = { notices += 1 }
+        session.movementSteps.placePlayerFeet(at: SIMD3(50, 60, 0))
+        session.movementSteps.advanceCamera()
+        #expect(notices == 0)
+        session.movementSteps.placePlayerFeet(at: SIMD3(150, 60, 0))
+        session.movementSteps.advanceCamera()
+        let feet = session.walkController.feetPosition
+        #expect(SIMD2(feet.x, feet.y) == SIMD2(50, 60))
+        #expect(session.walkController.isHeldAtEdge)
+        #expect(notices == 1)
+    }
+
     /// A chair keeps the spring; the seat of a vehicle link fades it.
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device), arguments: [true, false])
     func onlyAVehicleLinkFadesTheSpring(linked: Bool) throws {
