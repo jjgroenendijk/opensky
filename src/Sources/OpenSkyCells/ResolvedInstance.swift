@@ -35,4 +35,6 @@ nonisolated public struct ResolvedInstance {
     public var treeMotion: TreeMotion?
     /// The rain ripple mesh of a water activator, drawn as strong as the rain.
     public var isRainRipple = false
+    /// The base is in a weather's `TNAM` list, so the weather fades this reference.
+    var isSkyStatic = false
 }

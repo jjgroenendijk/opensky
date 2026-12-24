@@ -25,6 +25,7 @@ nonisolated extension DrawInstance {
         )
         moved.fadeOut = fadeOut
         moved.isHeldWeapon = isHeldWeapon
+        moved.skyStatic = skyStatic
         moved.shapeOrder = shapeOrder
         return moved
     }
@@ -53,21 +54,25 @@ extension Renderer {
     /// How far `instance` has faded out this frame: its reference fade or its own.
     func fadeOut(of instance: DrawInstance) -> Float {
         let fades = frameInput.instancePoses.fades
-        let skyStatics = frameInput.instancePoses.skyStaticFades
         let bodies = frameInput.instancePoses.bodyFades
         guard
             instance.referenceFormID != 0,
-            !fades.isEmpty || !actorCameraFadeOuts.isEmpty || !skyStatics.isEmpty
-            || !bodies.isEmpty
-        else { return min(max(instance.fadeOut, 0), 1) }
+            !fades.isEmpty || !actorCameraFadeOuts.isEmpty || !bodies.isEmpty
+        else { return min(max(max(instance.fadeOut, skyStaticFade(of: instance)), 0), 1) }
         let faded = max(
             fades[instance.referenceFormID] ?? 0,
-            skyStatics[instance.referenceFormID] ?? 0,
+            skyStaticFade(of: instance),
             bodies[instance.referenceFormID] ?? 0,
             actorCameraFadeOuts[instance.referenceFormID] ?? 0,
             instance.fadeOut
         )
         return min(max(faded, 0), 1)
+    }
+
+    /// How much of a sky static its weathers take away: 0 whole, 1 hidden.
+    func skyStaticFade(of instance: DrawInstance) -> Float {
+        guard instance.skyStatic != 0 else { return 0 }
+        return frameInput.instancePoses.skyStaticFades[instance.skyStatic] ?? 0
     }
 
     /// A vehicle follower wins over a walking pose, because a rider does not walk. A

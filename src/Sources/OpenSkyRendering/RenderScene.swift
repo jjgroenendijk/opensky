@@ -51,6 +51,9 @@ nonisolated public struct RenderPlacement: Sendable {
     public var isRainRipple = false
     /// A weapon an actor holds or wears sheathed: a weapon membrane covers only these.
     public var isHeldWeapon = false
+    /// The REFR of a sky static, or zero: a weather's `TNAM` list fades it
+    /// (docs/skyrim/sky/weather-events.md#sky-statics).
+    public var skyStatic: UInt32 = 0
 
     public init(
         model: RenderModel,
@@ -110,6 +113,8 @@ nonisolated public struct DrawInstance: Sendable {
     var isRainRipple = false
     /// See `RenderPlacement.isHeldWeapon`.
     var isHeldWeapon = false
+    /// See `RenderPlacement.skyStatic`.
+    var skyStatic: UInt32 = 0
     /// The mesh's place in its model, which is the model's depth-first shape order.
     var shapeOrder = 0
 
@@ -152,7 +157,7 @@ nonisolated public struct DrawGroup: Sendable {
         }
     }
 
-    fileprivate mutating func append(_ instance: DrawInstance) {
+    mutating func append(_ instance: DrawInstance) {
         instances.append(instance)
         let origin = instance.modelMatrix.columns.3
         let point = SIMD3(origin.x, origin.y, origin.z)
@@ -164,7 +169,7 @@ nonisolated public struct DrawGroup: Sendable {
     }
 
     /// Adds in the same order as one `append` each, so the lighting center is bit-equal.
-    fileprivate mutating func append(contentsOf added: [DrawInstance]) {
+    mutating func append(contentsOf added: [DrawInstance]) {
         instances.reserveCapacity(instances.count + added.count)
         for instance in added {
             append(instance)
@@ -230,93 +235,6 @@ nonisolated public struct DrawGroup: Sendable {
     }
 }
 
-/// Ordered mesh+material grouping: first appearance fixes group order so
-/// composed scenes stay deterministic across recompositions.
-nonisolated private struct GroupAccumulator {
-    private struct Key: Hashable {
-        let mesh: ObjectIdentifier
-        let diffuse: ObjectIdentifier
-        let castsShadows: Bool
-        let receivesPointLights: Bool
-        let receivesShadows: Bool
-        let faceMorph: ObjectIdentifier?
-        let layer: RenderLayer
-        let alphaBlend: Bool
-        let isEffect: Bool
-    }
-
-    private var indexByKey: [Key: Int] = [:]
-    private(set) var groups: [DrawGroup] = []
-
-    mutating func add(
-        mesh: RenderMesh,
-        material: RenderMaterial,
-        faceMorph: FaceMorphBuffer?,
-        instance: DrawInstance
-    ) {
-        let key = Key(
-            mesh: ObjectIdentifier(mesh),
-            diffuse: ObjectIdentifier(material.diffuse),
-            castsShadows: instance.castsShadows,
-            receivesPointLights: instance.receivesPointLights,
-            receivesShadows: instance.receivesShadows,
-            faceMorph: faceMorph.map(ObjectIdentifier.init),
-            layer: instance.layer,
-            alphaBlend: material.alphaBlend,
-            isEffect: material.effect != nil
-        )
-        if let index = indexByKey[key] {
-            groups[index].append(instance)
-        } else {
-            indexByKey[key] = groups.count
-            groups.append(DrawGroup(
-                mesh: mesh, material: material, faceMorph: faceMorph, instances: [instance]
-            ))
-        }
-    }
-
-    /// A group built by an accumulator shares one key, so it is looked up once. A
-    /// group that mixes flags falls back to one lookup per instance.
-    mutating func add(group: DrawGroup) {
-        guard
-            let first = group.instances.first,
-            group.instances.allSatisfy({ Self.sharesKey($0, first) })
-        else {
-            for instance in group.instances {
-                add(
-                    mesh: group.mesh,
-                    material: group.material,
-                    faceMorph: group.faceMorph,
-                    instance: instance
-                )
-            }
-            return
-        }
-        let key = Key(
-            mesh: ObjectIdentifier(group.mesh),
-            diffuse: ObjectIdentifier(group.material.diffuse),
-            castsShadows: first.castsShadows,
-            receivesPointLights: first.receivesPointLights,
-            receivesShadows: first.receivesShadows,
-            faceMorph: group.faceMorph.map(ObjectIdentifier.init),
-            layer: first.layer,
-            alphaBlend: group.material.alphaBlend,
-            isEffect: group.material.effect != nil
-        )
-        if let index = indexByKey[key] {
-            groups[index].append(contentsOf: group.instances)
-        } else {
-            indexByKey[key] = groups.count
-            groups.append(group)
-        }
-    }
-
-    private static func sharesKey(_ lhs: DrawInstance, _ rhs: DrawInstance) -> Bool {
-        lhs.castsShadows == rhs.castsShadows && lhs.receivesPointLights == rhs.receivesPointLights
-            && lhs.receivesShadows == rhs.receivesShadows && lhs.layer == rhs.layer
-    }
-}
-
 /// Draw lists for one frame. Placements become instances grouped by mesh and material,
 /// opaque before alpha-tested. Terrain draws once per patch through the splat pipeline.
 nonisolated public struct RenderScene: Sendable {
@@ -375,6 +293,7 @@ nonisolated public struct RenderScene: Sendable {
         instance.fadeOut = placement.fadeOut
         instance.isRainRipple = placement.isRainRipple
         instance.isHeldWeapon = placement.isHeldWeapon
+        instance.skyStatic = placement.skyStatic
         return instance
     }
 
