@@ -82,7 +82,8 @@ The aggressor that `OnHit` gets is an actor or None. It is never the trap:
 | Contact with a moving trap body | None |
 | A magic projectile | The actor who caused it, else None |
 | A magic effect that starts on the target | Its caster, or the actor blamed for it. With no such actor, or when it is the target itself, `OnHit` is not sent |
-| An explosion | The actor set as its cause, by [`SetActorCause`](../scripting/papyrus-world-reads.md#setactorcause) or by the actor's own projectile, else None |
+| An explosion, first event | The actor set as its cause, by [`SetActorCause`](../scripting/papyrus-world-reads.md#setactorcause) or by the actor's own projectile, else None |
+| An explosion, [second event](../combat/explosions.md#the-onhit-events) on an actor | The owner of the explosion when that is an actor, else None |
 
 ### The cause of a trap
 
@@ -101,7 +102,10 @@ a trap is something else: it only stands in for a missing attacker when the vict
   arrow or dart: no combat, no alarm, no crime, no killer, and no kill count. When a script sets a
   cause on the flying projectile itself, the victim does react to that cause.
 - When the projectile explodes, the explosion copies the cause that the trap has at that moment.
-- An explosion that `PlaceAtMe` places has no cause until a script sets one on it.
+- `PlaceAtMe` copies no cause, whatever it places. An explosion, a hazard, or another object that it
+  places has no cause until a script sets one on it.
+- The object that an explosion places gets the cause of the explosion
+  ([what it leaves](../combat/explosions.md#what-it-leaves)).
 - The cause of a swinging body is read from the trap after the damage.
 
 A death from a cause alone has no killer: `OnDying` and `OnDeath` get None, there is no murder, and
@@ -115,9 +119,13 @@ wait for their trap. A `PGRE` places a rune that waits on the ground until an ac
 
 In the game a placed hazard has no time limit and counts toward no limit. Every target interval,
 while the cell is attached, the game gives the spell to every actor in high process within the
-radius by 3D distance to its position, and skips one that already has the spell. A temporary
-caster casts it, not the hazard, and `HAZD` flag `0x10` drops the hazard to the ground when its
-model first loads ([hazard records](../formats/hazards.md#phzd-and-pgre)).
+radius by 3D distance to its position, and skips one that already has the spell. `HAZD` flag `0x10`
+drops the hazard to the ground when its model first loads
+([hazard records](../formats/hazards.md#phzd-and-pgre)).
+
+The owner of the hazard casts the spell. That is the actor to blame when an explosion placed the
+hazard, or the actor that `SetActorCause` sets on it. Without an owner a temporary caster casts it,
+not the hazard.
 
 ## Activate parents
 

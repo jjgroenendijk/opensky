@@ -195,7 +195,29 @@ NPC:    1 + 2 x skill / 100
 - The radius is the `EXPL` radius, times 22 unless `DATA` flag bit `0x01` is set, times the launch
   scale. For a spell effect with an area above 0, it is the area times 22 times the scale instead.
 
-Example: damage 50, a final radius of 200 units, an object 100 units away. The falloff is
+### The OnHit events
+
+An explosion sends `OnHit` before it takes health:
+
+1. Every object with a falloff above 0 gets the first event, actors and other objects. It comes
+   before the test of the line, so a wall does not stop it. It also comes when the damage is 0, when
+   the explosion is not hostile, and to a player who owns the explosion. The aggressor is the
+   [cause](../physics/traps.md#the-cause-of-a-trap) of the explosion, or None. The source is the
+   weapon that fired the projectile, else the `EXPL`. It is never the spell.
+2. An actor that goes on to the damage gets a second event, also when the damage is 0. It needs a
+   clear line and a hostile explosion, and it is not for the owner. The aggressor is the owner when
+   that is an actor, else None. The source is the weapon, else the `WEAP` "Unarmed" (`0x1F4`).
+
+The projectile is None in both, and in the first one all four flags are false.
+
+An explosion with a cause also passes it to every movable object it hits.
+
+Example: a trap with the player as its cause shoots a fireball at a guard. The guard's scripts get
+one `OnHit` with the player and one with None.
+
+### Falloff example
+
+Damage 50, a final radius of 200 units, an object 100 units away. The falloff is
 `1 - 0.25 = 0.75`, so a barrel there takes 37.5 destruction damage.
 
 ## Knockdown

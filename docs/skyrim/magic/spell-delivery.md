@@ -304,4 +304,5 @@ Skyrim has no spell reflect. Reflect Damage (actor value 163) reflects melee dam
 Only a hostile spell angers. Every arrow does. Healing a follower at range must not start a fight
 with them. A projectile that ended in the air angers nobody, because it reached nobody.
 
-A spell hit also raises `OnHit` on the target's scripts, with the `PROJ` named.
+A spell hit also raises `OnHit` on the target's scripts, with the `PROJ` named. The events of its
+explosion name no projectile ([the OnHit events](../combat/explosions.md#the-onhit-events)).
