@@ -11,6 +11,11 @@ import simd
 nonisolated public struct CapsuleStepSupport: Equatable, Sendable {
     public let height: Float
     public let material: FormID?
+
+    public init(height: Float, material: FormID?) {
+        self.height = height
+        self.material = material
+    }
 }
 
 nonisolated extension CapsuleWorldCollider {

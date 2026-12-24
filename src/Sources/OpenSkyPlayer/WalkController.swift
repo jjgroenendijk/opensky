@@ -35,9 +35,7 @@ nonisolated public struct WalkController: Sendable {
     public private(set) var capsule: PlayerCapsule
     public private(set) var configuration: PlayerMovementConfiguration
     public internal(set) var feetPosition: SIMD3<Float>
-    /// Whether a step may go from the first point to the second; nil moves freely.
-    public var mayMove: (@Sendable (SIMD2<Float>, SIMD2<Float>) -> Bool)?
-    /// The last update held the player back at a `mayMove` edge.
+    /// The body was put back at a border region after the last update.
     public private(set) var isHeldAtEdge = false
     /// What held the last fixed step back, or nil when it moved as planned.
     public internal(set) var lastHold: WalkHold?
@@ -56,8 +54,8 @@ nonisolated public struct WalkController: Sendable {
     public internal(set) var isSwimming = false
     /// The normal of the walkable ground the last step found; nil off the ground.
     public internal(set) var groundNormal: SIMD3<Float>?
-    /// Where the last move stepped up a step edge or a stair, nil when it took none. A
-    /// long body's tilt reads its height (docs/skyrim/actors/actor-tilt.md).
+    /// Where the body touched the step it climbed in the last move, nil when it climbed
+    /// none. A long body's tilt reads its height (docs/skyrim/actors/actor-tilt.md).
     public internal(set) var stepContact: SIMD3<Float>?
     /// The MATT material of whatever the capsule is currently standing on:
     /// the terrain texture under the feet, or the material of the
@@ -71,11 +69,14 @@ nonisolated public struct WalkController: Sendable {
     public var stepTime = PhysicsStep.fixedTimeStep
     /// The feet one fixed step before `feetPosition`; drawing blends from here.
     var previousFeetPosition: SIMD3<Float>
+    /// The step contact that holds the feet up, which counts as ground.
     public var activeStepSupport: CapsuleStepSupport?
     /// The highest feet height of the current fall; nil on the ground and in water.
     var fallPeakZ: Float?
     /// The character's own horizontal velocity, which air control steers.
     var airVelocity = SIMD2<Float>()
+    /// Controller updates since the last fixed step, which air control has not applied yet.
+    var pendingAirUpdates = 0
     /// Seconds in the air at the highest point, and where a wedged character stands.
     var secondsWedged: Float = 0
     var wedgedAt: SIMD3<Float>?
@@ -123,6 +124,7 @@ nonisolated public struct WalkController: Sendable {
         fallPeakZ = nil
         landing = nil
         airVelocity = SIMD2<Float>()
+        pendingAirUpdates = 0
         secondsWedged = 0
         wedgedAt = nil
         isGroundedByProbe = false
@@ -142,6 +144,7 @@ nonisolated public struct WalkController: Sendable {
         camera.applyLook(lookRight: input.lookRight, lookUp: input.lookUp)
         let clampedTime = min(max(input.dt, 0), Self.maximumFrameTime)
         accumulatedTime += clampedTime
+        countAirUpdates(frameTime: input.dt)
         isHeldAtEdge = false
         // `StepWorld` stores the two queries, which needs them escaping; the
         // callers' closures are not, and none of them outlives this call, so
@@ -185,11 +188,9 @@ nonisolated public struct WalkController: Sendable {
         var candidateXY = currentXY + airControlled(plan, dt: dt) * dt + pushStep(dt: dt)
         let planned = candidateXY
         plannedVelocity = SIMD3((planned - currentXY) / dt, verticalVelocity)
-        holdAtEdge(&candidateXY, from: currentXY)
-        let afterEdge = candidateXY
         wallOffSteepTerrain(&candidateXY, from: currentPosition, sampleGround: sampleGround)
-        lastHold = afterEdge != planned ? .edge : candidateXY != afterEdge ? .steepTerrain : nil
-        let collider = CapsuleWorldCollider(capsule: capsule)
+        lastHold = candidateXY != planned ? .steepTerrain : nil
+        let collider = CapsuleWorldCollider(capsule: capsule, stepRule: configuration.stepRule)
         let horizontal = SIMD3<Float>(candidateXY - currentXY, 0)
         let horizontalMove = moveHorizontal(
             from: currentPosition,
@@ -198,10 +199,12 @@ nonisolated public struct WalkController: Sendable {
             collisionQuery: collisionQuery
         )
         let horizontalResult = horizontalMove.result
-        noteWallHold(horizontalResult, start: currentPosition, desired: horizontal)
+        if horizontalMove.support == nil {
+            noteWallHold(horizontalResult, start: currentPosition, desired: horizontal)
+        }
         stopAirVelocity(against: horizontalResult.contacts)
         feetPosition = horizontalResult.position
-        activeStepSupport = plan.isSwimming ? nil : horizontalMove.support
+        activeStepSupport = plan.isSwimming || verticalVelocity > 0 ? nil : horizontalMove.support
         hasUnresolvedPenetration = horizontalResult.hasUnresolvedPenetration
 
         if let impulse = plan.jumpImpulse, impulse > 0 {
@@ -268,11 +271,12 @@ nonisolated extension WalkController {
         return plan
     }
 
-    /// A step `mayMove` refuses keeps the feet where they are.
-    private mutating func holdAtEdge(_ candidate: inout SIMD2<Float>, from current: SIMD2<Float>) {
-        guard let mayMove, candidate != current, !mayMove(current, candidate) else { return }
-        candidate = current
+    /// Undoes a move that left the border regions. The body keeps its speed and support.
+    public mutating func putBack(to place: SIMD3<Float>) {
+        feetPosition = place
+        previousFeetPosition = place
         isHeldAtEdge = true
+        lastHold = .edge
     }
 
     /// Where to draw the feet: between the last two steps, by the time left

@@ -95,6 +95,22 @@ struct MountCoordinatorTests {
         #expect(mounts.mount(Self.horse) == [.refused(.alreadyRiding)])
     }
 
+    /// A border region undoes the mount's move, not the rider's.
+    @Test func aBorderPutsTheMountBack() throws {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        _ = mounts.mount(Self.horse)
+        _ = mounts.handleRiderEvents(["pairedStop"])
+        var step = Self.flat
+        step.heldPlace = { feet, _ in SIMD3(7, 8, feet.z) }
+        _ = mounts.advance(
+            input: CameraInput(dt: 1.0 / 30), cameraYaw: 0, weaponDrawn: false, world: step
+        )
+        let drive = try #require(mounts.drive)
+        #expect(drive.walk.isHeldAtEdge)
+        #expect(SIMD2(drive.transform.feet.x, drive.transform.feet.y) == SIMD2(7, 8))
+    }
+
     @Test func dismountingEndsOnTheExitEventBesideTheMount() {
         let world = world()
         let mounts = MountCoordinator(world: world)

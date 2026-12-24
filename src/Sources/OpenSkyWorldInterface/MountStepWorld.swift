@@ -5,6 +5,11 @@ public import OpenSkyRenderCore
 public struct MountStepWorld {
     public let sampleGround: (SIMD2<Float>) -> TerrainGroundSample?
     public let collisionQuery: CapsuleWorldCollider.CandidateQuery
+    /// Asked after a mount on the ground moved: where a border region puts it back, given its
+    /// feet and whether the ground supports it. Nil leaves it there.
+    public var heldPlace: (_ feet: SIMD3<Float>, _ isSupported: Bool) -> SIMD3<Float>? = { _, _ in
+        nil
+    }
 
     public init(
         sampleGround: @escaping (SIMD2<Float>) -> TerrainGroundSample?,

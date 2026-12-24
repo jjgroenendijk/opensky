@@ -347,6 +347,25 @@ struct RiddenDragonTests {
 }
 
 extension RiddenDragonTests {
+    /// A dragon in the air passes a border region; one on the ground is put back.
+    @Test func aBorderHoldsOnlyADragonOnTheGround() {
+        let (mounts, world) = seated()
+        defer { withExtendedLifetime(world) {} }
+        var tested: [Bool] = []
+        var step = Self.flat
+        step.heldPlace = { feet, isSupported in
+            tested.append(isSupported)
+            return SIMD3(50, 60, feet.z)
+        }
+        let drive = mounts.drive
+        _ = drive?.fly(toward: .ground(nil), deltaTime: 1.0 / 30, world: step)
+        #expect(tested == [true])
+        #expect(drive.map { SIMD2($0.transform.feet.x, $0.transform.feet.y) } == SIMD2(50, 60))
+        fly(mounts, seconds: 6)
+        _ = drive?.fly(toward: .ground(nil), deltaTime: 1.0 / 30, world: step)
+        #expect(tested == [true])
+    }
+
     /// A world-map travel while the dragon flies: it flies to the marker, says it arrived,
     /// and then circles it as its home.
     @Test func aFlyingDragonFliesToAMapMarkerAndSaysItArrived() {

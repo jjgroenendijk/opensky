@@ -29,11 +29,10 @@ public final class SessionMotion {
     public var terrainSampler: WalkController.GroundSampler?
     /// The land height a player that fell under the land is put back on, nil indoors.
     public var landHeight: ((SIMD2<Float>) -> Float?)?
-    /// Whether the player may walk from one point to the next: the border regions.
-    public var borderCheck: (@Sendable (SIMD2<Float>, SIMD2<Float>) -> Bool)?
-    /// Runs once each time a border region first holds the player back.
+    /// The border regions of the loaded worldspace; nil when it has none.
+    public var border: BorderHold?
+    /// Shows the line for a player outside the border regions.
     public var onBorderReached: (@MainActor () -> Void)?
-    var wasAtBorder = false
     /// The player's breath under water (docs/skyrim/world/walk-mode.md).
     public var breath = PlayerBreath()
     /// Each actor's breath and water timers while it is wet; the player's gasp timer too.

@@ -136,6 +136,9 @@ public final class PlayerMountDrive {
             collisionQuery: world.collisionQuery,
             plan: { [bridge] state in bridge.plan(state) }
         )
+        if let place = world.heldPlace(walk.feetPosition, walk.isGrounded) {
+            walk.putBack(to: place)
+        }
         let travel = walk.feetPosition - start
         motion = MountMotion(
             speed: deltaTime > 0 ? simd_length(SIMD2(travel.x, travel.y)) / deltaTime : 0,
@@ -177,6 +180,10 @@ public final class PlayerMountDrive {
         )
         let previousHeading = heading
         state = result.state
+        if !state.phase.isFlying, let place = world.heldPlace(state.feet, true) {
+            state.feet = place
+            walk.putBack(to: place)
+        }
         flight = state
         heading = state.yaw
         let travel = state.feet - start

@@ -26,9 +26,14 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     /// side or back; nil moves at the forward speed in every direction.
     public var walkingTypeSpeeds: MovementType.Speeds?
     public var sneakingTypeSpeeds: MovementType.Speeds?
-    /// The `MATT` materials whose edges climb as steps at any height up to
-    /// `WalkController.stairReach`.
+    /// The `MATT` materials whose edges climb as steps at any height.
     public var stairMaterials: Set<FormID> = []
+    /// An edge higher than this above the feet is a wall, unless on a stair: a third more
+    /// than the step height, without a long body's radius.
+    public var stepReach: Float
+    /// Whether the body takes the underside of a leaning face for a step, as every actor but
+    /// the player does.
+    public var climbsUndersides = false
 
     /// Sneak, sprint and swim default to ratios of walk and run, so a synthetic scene or
     /// benchmark still builds a full configuration. `resolve` sets every field.
@@ -45,6 +50,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         self.walkSpeed = walkSpeed
         self.runSpeed = runSpeed
         self.stepHeight = stepHeight
+        stepReach = stepHeight.value * Self.stepReachShare
         self.sprintSpeed = sprintSpeed
             ?? MovementSetting(value: runSpeed.value * 1.35, source: "derived from run speed")
         self.sneakSpeed = sneakSpeed
@@ -71,6 +77,8 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         actors.walkingTypeSpeeds = walkingTypeSpeeds
         actors.sneakingTypeSpeeds = sneakingTypeSpeeds
         actors.stairMaterials = stairMaterials
+        actors.stepReach = stepReach
+        actors.climbsUndersides = true
         return actors
     }
 
@@ -92,6 +100,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         copy.walkingTypeSpeeds = walkingTypeSpeeds
         copy.sneakingTypeSpeeds = sneakingTypeSpeeds
         copy.stairMaterials = stairMaterials
+        copy.climbsUndersides = climbsUndersides
         return copy
     }
 
@@ -109,6 +118,17 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     /// The step height at scale 1, a fixed value in the game's program, not a setting
     /// (docs/skyrim/physics/ground-and-water-contact.md#steps).
     public static let gameStepHeight: Float = 31
+
+    /// How much higher than the step height a contact may be and still be a step.
+    static let stepReachShare: Float = 4 / 3
+
+    /// What the walk controller's collision needs to tell a step from a wall.
+    public var stepRule: CapsuleStepRule {
+        CapsuleStepRule(
+            probeHeight: stepHeight.value, reach: stepReach, stairMaterials: stairMaterials,
+            climbsUndersides: climbsUndersides
+        )
+    }
 
     /// An upright body's step height: the game's height times its scale, or 0.75 of its
     /// capsule radius when that is more.

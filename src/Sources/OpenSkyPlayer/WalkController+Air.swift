@@ -10,8 +10,10 @@ nonisolated extension WalkController {
     /// The share of the gap to the wanted velocity closed per controller update in the
     /// air: `fJumpMoveMult` × 1 + `fJumpMoveBase`, built-in 0.3 and 0.
     static let airControlShare: Float = 0.3
-    /// One controller update, the rate the air control share is given for.
-    static let airControlInterval: Float = 1 / 60
+    /// A frame longer than this counts as two controller updates for a moving character.
+    static let singleUpdateSeconds: Float = 0.05
+    /// The ground speed, in units a second, below which a long frame stays one update.
+    static let splitUpdateSpeed: Float = 25
     /// Seconds in the air, still at the highest point, before a wedged character stands.
     static let wedgedSeconds: Float = 1
     /// How far below its highest point a wedged character may be and still stand.
@@ -19,15 +21,25 @@ nonisolated extension WalkController {
     /// A wedged character falls again after moving this far: 0.9144 Havok units.
     static let wedgedRelease: Float = 0.9144 * PhysicsStep.havokToGameUnits
 
+    /// Counts the controller updates of one frame, which the next step's air control takes.
+    /// The game updates a character once a frame, not once a physics step.
+    mutating func countAirUpdates(frameTime: Float) {
+        guard frameTime > 0 else { return }
+        let isSplit = frameTime > Self.singleUpdateSeconds
+            && simd_length(airVelocity) >= Self.splitUpdateSpeed
+        pendingAirUpdates += isSplit ? 2 : 1
+    }
+
     /// This step's own horizontal velocity. On the ground it is the wanted velocity; in
-    /// the air it closes 30 % of the gap per 1/60 s, so a jump keeps its run speed.
+    /// the air it closes 30 % of the gap per controller update, so a jump keeps its run speed.
     mutating func airControlled(_ plan: LocomotionStepPlan, dt: Float) -> SIMD2<Float> {
+        defer { pendingAirUpdates = 0 }
         let wanted = dt > 0 ? plan.horizontalDisplacement / dt : SIMD2<Float>()
         guard !isGrounded, !plan.isSwimming, activeStepSupport == nil else {
             airVelocity = wanted
             return wanted
         }
-        let share = 1 - powf(1 - Self.airControlShare, dt / Self.airControlInterval)
+        let share = 1 - powf(1 - Self.airControlShare, Float(pendingAirUpdates))
         airVelocity += (wanted - airVelocity) * share
         return airVelocity
     }
@@ -35,7 +47,7 @@ nonisolated extension WalkController {
     /// Removes the part of the air velocity that went into a wall this step.
     mutating func stopAirVelocity(against contacts: [CapsuleCollisionContact]) {
         guard !isGrounded else { return }
-        for contact in contacts where abs(contact.normal.z) < 0.7 {
+        for contact in contacts where abs(contact.normal.z) < 0.7 && !contact.isStep {
             let wall = SIMD2(contact.normal.x, contact.normal.y)
             let length = simd_length(wall)
             guard length > .ulpOfOne else { continue }

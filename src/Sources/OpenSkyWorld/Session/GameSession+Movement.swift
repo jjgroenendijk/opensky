@@ -297,10 +297,11 @@ extension GameSession.MovementSteps {
             kind: session.motion.playerMount?.mountKind ?? .horse
         )
         session.locomotion.acceptFrame(rider)
-        let world = MountStepWorld(
+        var world = MountStepWorld(
             sampleGround: session.motion.terrainSampler ?? { _ in nil },
             collisionQuery: session.motion.collisionQuery ?? { _ in [] }
         )
+        world.heldPlace = heldPlace
         let step = session.motion.playerMount?.advanceMount(
             input: frameInput, cameraYaw: session.freeFlyCamera.yaw,
             weaponDrawn: session.locomotion.actorState.weaponDrawn, world: world
@@ -329,6 +330,21 @@ extension GameSession.MovementSteps {
         session.walkController.resize(to: shape, from: session.locomotion.configuration)
     }
 
+    /// Where a border region puts the player or its mount back after this frame's move. An
+    /// interior has coordinates of its own and no border.
+    private func heldPlace(feet: SIMD3<Float>, isSupported: Bool) -> SIMD3<Float>? {
+        guard
+            session.sky.imageSpaceLinks?.interior == nil,
+            let check = session.motion.border?.check(
+                feet: feet, isSupported: isSupported, dt: session.lastCameraDelta
+            )
+        else { return nil }
+        if check.showsNotice {
+            session.motion.onBorderReached?()
+        }
+        return check.place
+    }
+
     /// One input frame of simulated player movement, shared by `.walk` and
     /// `.thirdPerson`: the same capsule, the same locomotion bridge, and the
     /// same behavior graph. Only where the eye ends up differs.
@@ -346,7 +362,6 @@ extension GameSession.MovementSteps {
         session.walkController.carryVelocity = session.motion.characterCarry?(
             session.walkController.capsule, session.walkController.feetPosition
         ) ?? .zero
-        session.walkController.mayMove = session.motion.borderCheck
         let feetBefore = session.walkController.feetPosition
         let worldQuery = session.motion.collisionQuery ?? { _ in [] }
         let bodies = session.motion.characterBodies
@@ -370,11 +385,12 @@ extension GameSession.MovementSteps {
         applyMagnetism(frameInput, feetBefore: feetBefore)
         let feet = session.walkController.feetPosition
         session.walkController.raiseToLand(session.motion.landHeight?(SIMD2(feet.x, feet.y)))
-        let atBorder = session.walkController.isHeldAtEdge
-        if atBorder, !session.motion.wasAtBorder {
-            session.motion.onBorderReached?()
+        let controller = session.walkController
+        if let place = heldPlace(
+            feet: controller.feetPosition, isSupported: controller.isGrounded
+        ) {
+            session.walkController.putBack(to: place)
         }
-        session.motion.wasAtBorder = atBorder
         // The view follows the drawn capsule, blended between steps.
         session.freeFlyCamera.position = session.walkController.drawnCameraPosition
         guard session.movementMode == .thirdPerson else { return }

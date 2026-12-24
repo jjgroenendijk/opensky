@@ -60,5 +60,7 @@ struct PlayerMovementConfigurationTests {
         let stepping = base.stepping(MovementSetting(value: 40, source: "test"))
         #expect(stepping.stairMaterials == [FormID(0x123)])
         #expect(base.forActors.stairMaterials == [FormID(0x123)])
+        #expect(!base.stepRule.climbsUndersides)
+        #expect(base.forActors.stepRule.climbsUndersides)
     }
 }
