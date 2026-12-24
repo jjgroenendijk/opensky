@@ -82,6 +82,40 @@ struct CellStreamerDoorTripTests {
         #expect(feet() >= 150)
     }
 
+    /// The conditions of the activate action read live poses, and a body may fade at once.
+    @Test func theHooksOfATripReachTheMovementState() throws {
+        let streamer = try streamer(Log())
+        var poses = 0
+        func readPose() {
+            poses += streamer.actors.npcTransform(for: Self.actor) == nil ? 0 : 1
+        }
+        streamer.actors.npcDoorTrips = NPCDoorTripHooks(
+            isAutomatic: { _ in
+                readPose()
+                return false
+            },
+            act: { actor, _ in
+                readPose()
+                streamer.actors.noteActivationDone(actor)
+                return nil
+            },
+            use: { _, _ in readPose() },
+            fadeOut: { _, end in
+                readPose()
+                end()
+                return false
+            },
+            fadeBackIn: { _ in readPose() }, leaderRoom: { _, _ in nil }
+        )
+        let started = streamer.actors.npcMovement.start(Self.start)
+        #expect(started)
+        for _ in 0 ..< 200 {
+            streamer.actors.advanceNPCMovement(frameTime: 1.0 / 60)
+        }
+        #expect(poses >= 4)
+        #expect(try #require(streamer.actors.npcMovementReadouts().first).feetPosition.x >= 150)
+    }
+
     @Test func aLoadDoorSwingsOnceWhileItMoves() throws {
         let log = Log()
         let streamer = try streamer(log)

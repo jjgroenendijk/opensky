@@ -62,8 +62,9 @@ public struct NPCDoorTripFrame {
     }
 }
 
-/// The trips of all loaded actors through load doors.
-public struct NPCDoorTrips {
+/// The trips of all loaded actors through load doors. A class, because a hook can read the
+/// owner of the trips while `advance` runs.
+public final class NPCDoorTrips {
     /// The fade of an automatic door starts this far before it.
     nonisolated static let automaticFadeDistance: Float = 150
     /// An actor this near to a door that just opened uses it at once.
@@ -88,19 +89,19 @@ public struct NPCDoorTrips {
     public init() {}
 
     /// The `ActivationDone` event of the activate action: the door is used at the next update.
-    public mutating func activationDone(_ actor: ReferenceKey) {
+    public func activationDone(_ actor: ReferenceKey) {
         guard case .acting = trips[actor]?.step else { return }
         trips[actor]?.step = .acting(secondsLeft: 0)
     }
 
     /// The body is gone, so the actor moves at the next update.
-    public mutating func faded(_ actor: ReferenceKey) {
+    public func faded(_ actor: ReferenceKey) {
         guard trips[actor]?.step == .fading else { return }
         trips[actor]?.step = .faded
     }
 
     /// Returns the actors that move now.
-    public mutating func advance(
+    public func advance(
         _ approaches: [NPCLoadDoorApproach], by seconds: Float, frame: NPCDoorTripFrame
     ) -> [(actor: ReferenceKey, door: FormID)] {
         dropLeft(approaches, hooks: frame.hooks)
@@ -129,7 +130,7 @@ public struct NPCDoorTrips {
         return moving
     }
 
-    private mutating func begin(
+    private func begin(
         _ approach: NPCLoadDoorApproach, justOpened: Set<FormID>, frame: NPCDoorTripFrame
     ) {
         let (actor, door) = (approach.actor, approach.door)
@@ -148,7 +149,7 @@ public struct NPCDoorTrips {
         }
     }
 
-    private mutating func use(_ approach: NPCLoadDoorApproach, frame: NPCDoorTripFrame) {
+    private func use(_ approach: NPCLoadDoorApproach, frame: NPCDoorTripFrame) {
         frame.hooks.use(approach.actor, approach.door)
         // The use of a door that stands open closes it, and nothing opens.
         if frame.isOpening(approach.door) {
@@ -157,7 +158,7 @@ public struct NPCDoorTrips {
         fade(approach.actor, at: approach.door, frame: frame)
     }
 
-    private mutating func fade(
+    private func fade(
         _ actor: ReferenceKey, at door: FormID, frame: NPCDoorTripFrame
     ) {
         let fades = frame.hooks.fadeOut(actor) { frame.onFaded(actor) }
@@ -165,7 +166,7 @@ public struct NPCDoorTrips {
     }
 
     /// An actor that got another path, stopped, or left the loaded world makes no move.
-    private mutating func dropLeft(_ approaches: [NPCLoadDoorApproach], hooks: NPCDoorTripHooks) {
+    private func dropLeft(_ approaches: [NPCLoadDoorApproach], hooks: NPCDoorTripHooks) {
         let doors = Dictionary(uniqueKeysWithValues: approaches.map { ($0.actor, $0.door) })
         for (actor, trip) in trips.sorted(by: { $0.key < $1.key }) where doors[actor] != trip.door {
             trips[actor] = nil

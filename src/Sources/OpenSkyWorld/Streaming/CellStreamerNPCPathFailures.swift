@@ -11,8 +11,9 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
-/// What the streamer keeps of failed paths between frames.
-struct NPCPathFailureLedger {
+/// What the streamer keeps of failed paths between frames. A class, because a hook can read
+/// the streamer's movement state while a state is set.
+final class NPCPathFailureLedger {
     /// Nil without a session: the counts then live only here.
     var hooks: NPCPathFallbackHooks?
     private var counts: [ReferenceKey: PathFailureState] = [:]
@@ -31,7 +32,7 @@ struct NPCPathFailureLedger {
         hooks.map { $0.failures(actor) } ?? counts[actor]
     }
 
-    mutating func set(
+    func set(
         _ state: PathFailureState?, of actor: ReferenceKey, in cell: CellSceneLocation?
     ) {
         counts[actor] = state
@@ -41,23 +42,23 @@ struct NPCPathFailureLedger {
     }
 
     /// The zone goes into one request only.
-    mutating func takeZone(of actor: ReferenceKey) -> NavigationAvoidZone? {
+    func takeZone(of actor: ReferenceKey) -> NavigationAvoidZone? {
         zones.removeValue(forKey: actor)
     }
 
     /// After a load only the states of the save count.
-    mutating func adoptLoaded() {
+    func adoptLoaded() {
         guard let loaded = hooks?.takeLoaded() else { return }
         zones = [:]
         moves = loaded.compactMapValues(\.move)
         tracked = loaded.mapValues { _ in false }
     }
 
-    mutating func noteLoaded(_ actor: ReferenceKey) {
+    func noteLoaded(_ actor: ReferenceKey) {
         tracked[actor] = true
     }
 
-    mutating func wait(_ actor: ReferenceKey, seconds: Float) {
+    func wait(_ actor: ReferenceKey, seconds: Float) {
         moves[actor]?.seconds += max(seconds, 0)
     }
 }
