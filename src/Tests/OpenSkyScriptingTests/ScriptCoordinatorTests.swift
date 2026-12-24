@@ -71,6 +71,15 @@ struct ScriptCoordinatorTests {
         #expect((2250 ... 2251).contains(frames))
     }
 
+    /// A second of real time while Slow Time runs the world at a tenth.
+    @Test func aSlowedWorldLeavesTheScriptClockAlone() throws {
+        let (coordinator, runtime) = try whole()
+        for _ in 0 ..< 50 {
+            coordinator.advance(delta: 0.002, realTime: 0.02)
+        }
+        #expect((29 ... 30).contains(runtime.scheduler.tickCount))
+    }
+
     /// Menu time follows the same clock, which only `WaitMenuMode` counts.
     @Test func menuTimeRunsOnTheSameClock() throws {
         let (coordinator, runtime) = try whole()

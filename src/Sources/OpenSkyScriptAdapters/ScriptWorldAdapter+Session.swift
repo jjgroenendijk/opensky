@@ -81,7 +81,7 @@ extension ScriptWorldAdapter {
             self?.soundBindings.answerSoundWaits()
             self?.nodeBindings.answerPathWaits()
             self?.bodyFades.advance(by: delta)
-            self?.game.scripts.advance(delta: delta)
+            self?.game.scripts.advance(delta: delta, realTime: gameSession?.tickRealSeconds)
             let menuTime = gameSession?.clockSteps.consumeMenuTime() ?? 0
             if menuTime > 0 {
                 self?.game.scripts.advanceMenuTime(delta: menuTime)

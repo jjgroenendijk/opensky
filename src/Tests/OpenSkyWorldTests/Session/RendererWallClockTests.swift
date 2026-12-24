@@ -64,6 +64,8 @@ struct RendererWallClockTests {
         gameSession.worldTimeScale = 0.5
         gameSession.clockSteps.measureFrameTime()
         #expect(abs(gameSession.frameSeconds - 0.025) < 1e-6, "slow motion shortens it")
+        gameSession.clockSteps.updateWorldSimFromWallClock()
+        #expect(abs(gameSession.tickRealSeconds - 0.05) < 1e-6, "script waits count this")
     }
 
     @Test(.enabled(if: ShadowSceneFixture.hasMetal4Device))

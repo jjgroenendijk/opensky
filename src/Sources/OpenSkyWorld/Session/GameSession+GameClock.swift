@@ -56,7 +56,7 @@ extension GameSession.ClockSteps {
         let delta = session.worldSimClock.advance(
             to: session.renderer.wallClock.now, paused: session.worldSimPaused
         )
-        updateWorldSim(deltaTime: delta * session.effectiveWorldTimeScale)
+        updateWorldSim(deltaTime: delta * session.effectiveWorldTimeScale, realTime: delta)
     }
 
     /// Seconds of menu pause since the last call; zero while the world runs.
@@ -70,7 +70,8 @@ extension GameSession.ClockSteps {
     /// Times only the world callback, excluding the renderer clock advance.
     /// Both the live and offscreen loops use this seam so the fly benchmark
     /// measures the same Papyrus VM work the shipping frame loop performs.
-    public func updateWorldSim(deltaTime: Float) {
+    public func updateWorldSim(deltaTime: Float, realTime: Float? = nil) {
+        session.tickRealSeconds = realTime ?? deltaTime
         session.renderer.profiler.measure("assetDrains") { session.assetDrains(()) }
         guard !session.worldTick.isEmpty else {
             session.lastScriptUpdateMS = 0
