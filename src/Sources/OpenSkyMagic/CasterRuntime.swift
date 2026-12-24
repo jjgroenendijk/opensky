@@ -170,6 +170,8 @@ public final class CasterRuntime {
     /// True while a dual cast's effects are being applied, so a self delivery can
     /// mark its effects as dual cast.
     public private(set) var isApplyingDualCast = false
+    /// The hand whose spell is released now.
+    var castingHand: SpellHand?
     /// Casts a release completed since the coordinator last took them, newest last.
     private(set) var completedCasts: [CompletedCast] = []
     /// The staffs held in hands and their charge. Nil casts no staff.
@@ -384,6 +386,8 @@ public final class CasterRuntime {
         // UESP: "Dual-casting a spell gives the same experience per cast as one-handed cast."
         noteSkillUse(of: spell, amount: baseSkillUseAmount(of: spell), caster: caster)
         world?.spellWasCast(spell.key, by: caster.key)
+        castingHand = hand
+        defer { castingHand = nil }
         let stored = apply(spell, caster: caster, dual: state.isDualCast)
         notePowerSpent(spell, caster: caster)
         tally.noteCast()
@@ -397,14 +401,8 @@ public final class CasterRuntime {
         ))
     }
 
-    /// Delivers one application of `spell`. Self delivery applies to the caster; the
-    /// other deliveries live in `CasterRuntimeDelivery.swift`.
-    /// - Returns: how many timed effects were stored.
-    public func apply(_ spell: ResolvedSpell, caster: ActorValueHolder) -> Int {
-        apply(spell, caster: caster, dual: false)
-    }
-
-    /// One application, with a dual cast's scaled entries when `dual` is set.
+    /// One application, with a dual cast's scaled entries when `dual` is set. The deliveries
+    /// away from the caster live in `CasterRuntimeDelivery.swift`.
     public func apply(_ spell: ResolvedSpell, caster: ActorValueHolder, dual: Bool) -> Int {
         guard let world else { return 0 }
         let delivery = spell.data?.delivery ?? .selfTarget
@@ -412,7 +410,8 @@ public final class CasterRuntime {
         let entries = dual ? dualCastEntries(of: spell) : spell.record.effects
         isApplyingDualCast = dual
         defer { isApplyingDualCast = false }
-        let payload = spell.payload(caster: caster.key).dualCast(dual ? entries : nil)
+        var payload = spell.payload(caster: caster.key).dualCast(dual ? entries : nil)
+        payload.hand = castingHand
         guard delivery != .selfTarget else {
             return world.applyFromSelf(payload, spell: spell, caster: caster)
         }

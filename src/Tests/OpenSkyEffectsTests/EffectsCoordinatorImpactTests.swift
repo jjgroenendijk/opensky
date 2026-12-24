@@ -6,6 +6,7 @@ import Foundation
 @testable import OpenSkyEffects
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
+import OpenSkyMagicInterface
 @testable import OpenSkyRenderCore
 @testable import OpenSkyRendering
 import OpenSkyWorldInterface
@@ -56,7 +57,9 @@ struct EffectsCoordinatorImpactTests {
 
     @Test func aBlastOnAnActorGoesOffAtItsFeet() {
         let world = FeetWorld()
-        world.detonateEffectExplosion(.player, onActor: .player, from: .player)
+        world.detonateEffectExplosion(EffectExplosion(
+            explosion: .player, actor: .player, caster: .player
+        ))
         #expect(world.blasts == [SIMD3(10, 20, -5)])
     }
 

@@ -125,7 +125,9 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
     func startExplosionImageSpace(
         _: ReferenceKey, strength _: Float, target _: SIMD3<Float>?, model _: String?
     ) {}
-    func placeExplosionHazard(_: ReferenceKey, at _: SIMD3<Float>) -> Bool {
+    func placeExplosionHazard(
+        _: ReferenceKey, at _: SIMD3<Float>, cause _: ReferenceKey?
+    ) -> Bool {
         false
     }
 

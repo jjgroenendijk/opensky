@@ -265,7 +265,9 @@ extension EffectsWorldAdapter {
     public func castExplosionEnchantment(
         _ enchantment: ReferenceKey, from shooter: ReferenceKey?, on targets: [ReferenceKey]
     ) -> [ReferenceKey] {
-        hosts.magicWorld.castEnchantment(enchantment, from: shooter, on: targets)
+        hosts.magicWorld.castEnchantment(
+            enchantment, from: blasts.actor(shooter), on: targets
+        )
     }
 
     public func playExplosionSound(_ sound: ReferenceKey, at position: SIMD3<Float>) {
@@ -282,8 +284,10 @@ extension EffectsWorldAdapter {
         blasts.startExplosionImageSpace(modifier, strength: strength, target: target, model: model)
     }
 
-    public func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
-        blasts.placeExplosionHazard(hazard, at: position)
+    public func placeExplosionHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, cause: ReferenceKey?
+    ) -> Bool {
+        blasts.placeExplosionHazard(hazard, at: position, cause: cause)
     }
 
     public func explosionModelState(_ path: String) -> ExplosionModelState {
@@ -391,10 +395,8 @@ extension EffectsWorldAdapter {
         effectPlacement.detonateEffectExplosion(explosion, at: position)
     }
 
-    public func detonateEffectExplosion(
-        _ explosion: ReferenceKey, onActor actor: ReferenceKey, from caster: ReferenceKey
-    ) {
-        effectPlacement.detonateEffectExplosion(explosion, onActor: actor, from: caster)
+    public func detonateEffectExplosion(_ blast: EffectExplosion) {
+        effectPlacement.detonateEffectExplosion(blast)
     }
 
     public func resetHealthCues() {

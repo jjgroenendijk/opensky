@@ -26,7 +26,7 @@ extension ProjectileAreaHits {
                 distance: 0, position: projectile.position, target: nil, reference: nil
             )
         }
-        guard profile.explosion != nil else { return nil }
+        guard profile.explosion != nil || profile.explosionRecord != nil else { return nil }
         let timerFired = profile.explosionTimer > 0 && projectile.state.age >= profile
             .explosionTimer
         let reach = profile.explosionProximity

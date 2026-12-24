@@ -45,7 +45,7 @@ extension ExplosionRuntime {
         _ spec: ExplosionSpec, reached: [MeleeTarget], at position: SIMD3<Float>,
         origin: ExplosionOrigin
     ) -> [ReferenceKey: Float] {
-        guard spec.damage > 0, let world else { return [:] }
+        guard spec.isHostile, spec.damage > 0, let world else { return [:] }
         let scale = ExplosionSkill.scale(skill: origin.skill, isPlayer: origin.shooter == .player)
         var damaged: [ReferenceKey: Float] = [:]
         for target in reached where target.key != origin.shooter {

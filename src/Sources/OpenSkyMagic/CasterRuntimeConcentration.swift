@@ -112,6 +112,8 @@ extension CasterRuntime {
         var state = state(of: hand, on: caster.key)
         state.noteApplied()
         casts[slot(hand, caster)] = state
+        castingHand = hand
+        defer { castingHand = nil }
         _ = apply(spell, caster: caster, dual: state.isDualCast)
         tally.noteConcentrationSecond()
     }

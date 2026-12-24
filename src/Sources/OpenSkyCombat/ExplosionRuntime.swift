@@ -21,6 +21,8 @@ public final class ExplosionRuntime {
     static let chainFlag: UInt32 = 0x80
     /// `EXPL` `DATA` flag 0x01: both radii are in game units; clear, they are in feet.
     static let unitsFlag: UInt32 = 0x01
+    /// The explosion lines up with the world axes.
+    static let worldOrientationFlag: UInt32 = 0x02
     /// `fBSUnitsPerFoot`.
     static let unitsPerFoot: Float = 22
     /// How far below its spawn point a physics debris piece looks for the ground.
@@ -60,6 +62,17 @@ public final class ExplosionRuntime {
         records.resolve(id, fromPlugin: itemPlugin).flatMap(spec(for:))
     }
 
+    /// The explosion a projectile carries, with the size its launch gave it.
+    public func spec(of profile: ProjectileProfile) -> ExplosionSpec? {
+        guard
+            var spec = profile.explosionRecord.flatMap(spec(for:))
+            ?? spec(itemLink: profile.explosion)
+        else { return nil }
+        spec.radius = (profile.explosionRadius ?? spec.radius) * profile.explosionScale
+        spec.isHostile = profile.isExplosionHostile
+        return spec
+    }
+
     public func spec(for key: ReferenceKey) -> ExplosionSpec? {
         guard let resolved = records.explosions.record(key) else { return nil }
         return Self.spec(resolved, key: key, records: records)
@@ -77,7 +90,7 @@ public final class ExplosionRuntime {
         detonationTotal += 1
         var report = ExplosionReport(name: spec.name, cause: cause, position: position)
         report.serial = detonationTotal
-        report.hazardPlaced = placeHazard(spec, at: position)
+        report.hazardPlaced = placeHazard(spec, at: position, origin: origin)
         report.objectPlaced = placeObject(spec, at: position, origin: origin)
         reports.append(report)
         if reports.count > Self.reportLimit {
@@ -126,7 +139,7 @@ public final class ExplosionRuntime {
     func damageObjects(
         _ spec: ExplosionSpec, at position: SIMD3<Float>, origin: ExplosionOrigin
     ) -> [ReferenceKey: Float] {
-        guard spec.damage > 0, spec.radius > 0, let world else { return [:] }
+        guard spec.isHostile, spec.damage > 0, spec.radius > 0, let world else { return [:] }
         let scale = ExplosionSkill.scale(skill: origin.skill, isPlayer: origin.shooter == .player)
         projectiles?.pendingBlasts.append(
             ProjectileBlast(position: position, radius: spec.radius, damage: spec.damage * scale)
@@ -150,8 +163,8 @@ public final class ExplosionRuntime {
         guard case let .other(base, _) = spec.placement else { return false }
         let placement = ExplosionObjectPlacement(
             base: base, position: position, location: origin.location,
-            rotation: ExplosionObjectPlacement.rotation(facing: origin.direction),
-            ownerSource: origin.owner ?? origin.shooter
+            rotation: spec.usesWorldOrientation ? .zero : origin.rotation,
+            cause: origin.cause ?? origin.shooter
         )
         guard world?.placeExplosionObject(placement) == true else {
             skippedPlacements += 1
@@ -197,9 +210,13 @@ public final class ExplosionRuntime {
         world?.explosionTargets().first { $0.key == .player }?.feet
     }
 
-    private func placeHazard(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Bool {
+    private func placeHazard(
+        _ spec: ExplosionSpec, at position: SIMD3<Float>, origin: ExplosionOrigin
+    ) -> Bool {
         guard case let .hazard(key) = spec.placement else { return false }
-        return world?.placeExplosionHazard(key, at: position) ?? false
+        return world?.placeExplosionHazard(
+            key, at: position, cause: origin.cause ?? origin.shooter
+        ) ?? false
     }
 
     static func spec(
@@ -240,6 +257,7 @@ public final class ExplosionRuntime {
         spec.ignoresLineOfSight = (data?.flags ?? 0) & Self.ignoreLineOfSightFlag != 0
         spec.verticalOffset = Self.clean(data?.verticalOffsetMultiplier)
         spec.isChain = (data?.flags ?? 0) & Self.chainFlag != 0
+        spec.usesWorldOrientation = (data?.flags ?? 0) & Self.worldOrientationFlag != 0
         spec.enchantment = records.resolve(explosion.enchantment, from: resolved)
         return spec
     }

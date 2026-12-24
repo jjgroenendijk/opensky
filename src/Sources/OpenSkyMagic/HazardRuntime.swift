@@ -14,6 +14,8 @@ nonisolated public struct HazardHit: Equatable, Sendable {
     public let hazard: ReferenceKey
     public let spec: HazardSpec
     public let targets: [SpellHitTarget]
+    /// Who made the hazard, as in `ActiveHazard`.
+    public var creator: ReferenceKey?
 }
 
 nonisolated public struct HazardRuntime: Equatable, Sendable {
@@ -121,7 +123,9 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
             }
             if !targets.isEmpty {
                 hazard.tickCount += 1
-                hits.append(HazardHit(hazard: id, spec: hazard.spec, targets: targets))
+                hits.append(HazardHit(
+                    hazard: id, spec: hazard.spec, targets: targets, creator: hazard.creator
+                ))
             }
             active[id] = hazard
         }

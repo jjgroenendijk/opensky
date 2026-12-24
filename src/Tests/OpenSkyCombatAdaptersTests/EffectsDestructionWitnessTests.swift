@@ -88,7 +88,9 @@ struct EffectsDestructionWitnessTests {
     }
 
     @Test func aBlastOnAnActorWithoutASpecDoesNothing() {
-        adapter.detonateEffectExplosion(Self.barrel, onActor: Self.actor, from: .player)
+        adapter.detonateEffectExplosion(EffectExplosion(
+            explosion: Self.barrel, actor: Self.actor, caster: .player
+        ))
         #expect(host.fakeCombat.explosions.detonateCalls.isEmpty)
     }
 
@@ -103,8 +105,18 @@ struct EffectsDestructionWitnessTests {
             key: Self.actor,
             feet: SIMD3(1, 2, 3)
         )]
-        adapter.detonateEffectExplosion(Self.barrel, onActor: Self.actor, from: .player)
+        var blast = EffectExplosion(
+            explosion: Self.barrel, actor: Self.actor, caster: .player
+        )
+        adapter.detonateEffectExplosion(blast)
+        blast.radius = 220
+        blast.isHostile = false
+        blast.hand = .right
+        adapter.detonateEffectExplosion(blast)
         #expect(fake.detonateCalls.first?.origin.shooter == .player)
+        #expect(fake.detonateCalls.map(\.spec.radius) == [100, 220])
+        #expect(fake.detonateCalls.map(\.spec.isHostile) == [true, false])
+        #expect(fake.detonateCalls.last?.origin.rotation == .zero, "the caster has no node")
     }
 
     @Test func aRuneWithoutItemDataShowsNothing() {

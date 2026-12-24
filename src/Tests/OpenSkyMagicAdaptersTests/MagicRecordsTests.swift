@@ -125,7 +125,8 @@ struct MagicRecordsTests {
         #expect(reached == [Self.target])
         #expect(host.fakeMagic.applySpellHitCalls.map(\.payload.caster) == [.player])
         _ = adapter.castEnchantment(blast, from: nil, on: [Self.target])
-        #expect(host.fakeMagic.applySpellHitCalls.last?.payload.caster == Self.target)
+        #expect(host.fakeMagic.applySpellHitCalls.map(\.payload.hasNoCaster) == [false, true])
+        #expect(host.fakeMagic.applySpellHitCalls.last?.payload.caster == blast)
         let missing = ReferenceKey.plugin(name: "base.esm", objectID: 0x44)
         #expect(adapter.castEnchantment(missing, from: .player, on: [Self.target]).isEmpty)
     }

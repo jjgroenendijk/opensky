@@ -179,6 +179,20 @@ struct HazardRuntimeTests {
         #expect(coordinator.caster(of: hit(Self.id(2))) == Self.id(2))
     }
 
+    /// The cause of the explosion that placed a hazard owns it and casts its spell.
+    @MainActor
+    @Test func theCreatorOfAHazardCastsItsSpell() {
+        let coordinator = HazardCoordinator()
+        var placement = HazardPlacement(id: Self.id(1), spec: Self.spec(), position: .zero)
+        placement.creator = Self.npc
+        coordinator.spawn(placement)
+        #expect(coordinator.runtime.active[Self.id(1)]?.creator == Self.npc)
+        var hazards = coordinator.runtime
+        let hits = hazards.step(0.1, candidates: [Self.actor(.player, x: 50)])
+        #expect(hits.map(\.creator) == [Self.npc])
+        #expect(hits.map(coordinator.caster) == [Self.npc])
+    }
+
     @Test func aZeroIntervalIsRaisedToTheMinimum() {
         #expect(Self.spec(interval: 0).targetInterval == HazardSpec.minimumInterval)
     }

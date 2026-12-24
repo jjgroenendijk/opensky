@@ -44,7 +44,7 @@ extension CombatLoopWorldPart {
                 let explosions = projectiles.explosions
             else { return [] }
             return projectiles.live.compactMap { shot in
-                guard let spec = explosions.spec(itemLink: shot.profile.explosion)
+                guard let spec = explosions.spec(of: shot.profile)
                 else { return nil }
                 return DangerRule.threat(
                     id: shot.id, source: shot.shooter,

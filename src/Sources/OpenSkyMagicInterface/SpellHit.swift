@@ -68,6 +68,15 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     /// The damage a destructible object takes when this spell's projectile strikes it. It
     /// comes from the record, so a dual cast, a skill, or a perk does not change it.
     public var destructionDamage: Float = 0
+    /// The explosion its projectile carries.
+    public var explosion = SpellExplosion()
+    /// A projectile landed it, so that projectile's explosion is the only one.
+    public var isFromProjectile = false
+    /// The hand it left; nil for a shout, a script's cast, and an object's cast.
+    public var hand: SpellHand?
+    /// No actor cast it, as for the enchantment of an explosion that no actor owns. The
+    /// effects then get no caster, and `caster` names the record.
+    public var hasNoCaster = false
 
     public var source: ActiveEffectSource {
         ActiveEffectSource(kind: .spell, record: spell)
@@ -92,9 +101,9 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
         isDualCast ? dualCastArt?.impactDataSet ?? impactDataSet : impactDataSet
     }
 
-    /// The `EXPL` a landing sets off, given the `PROJ`'s own.
-    public func explosion(projectileExplosion: FormID?) -> FormID? {
-        isDualCast ? dualCastArt?.explosion ?? projectileExplosion : projectileExplosion
+    /// The `EXPL` of a dual cast's `DUAL`, which replaces the one the spell chose.
+    public var dualCastExplosion: FormID? {
+        isDualCast ? dualCastArt?.explosion : nil
     }
 
     /// The size of the projectile: the dual-cast scale for a dual cast, unless a `DUAL`

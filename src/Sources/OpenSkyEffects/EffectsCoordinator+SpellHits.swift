@@ -104,9 +104,11 @@ extension EffectsCoordinator {
         spec.membrane?.hitDuration ?? instantArtDuration
     }
 
-    /// The main effect's explosion at the struck actor. One impact sets off one explosion;
-    /// the other effects still reach the targets, each by its own conditions.
+    /// The main effect's explosion at the struck actor. One impact sets off one explosion:
+    /// a projectile sets its own off. The other effects still reach the targets, each by its
+    /// own conditions.
     public func detonateAreaExplosions(of event: SpellHitEvent) {
+        guard !event.hit.payload.isFromProjectile else { return }
         for link in event.links where link.isMain {
             detonateAreaExplosion(link, hit: event.hit)
         }
@@ -118,6 +120,14 @@ extension EffectsCoordinator {
             let explosion = records.resolve(link.explosion, fromPlugin: link.plugin),
             let struck = hit.targets.first(where: \.isDirect) ?? hit.targets.first
         else { return }
-        world?.detonateEffectExplosion(explosion, onActor: struck.key, from: hit.payload.caster)
+        let payload = hit.payload
+        var blast = EffectExplosion(
+            explosion: explosion, actor: struck.key, caster: payload.caster
+        )
+        blast.radius = MagicAreaSettings.documentedDefaults.radius(ofArea: link.area)
+            * payload.explosionScale
+        blast.isHostile = link.isHostile
+        blast.hand = payload.hand
+        world?.detonateEffectExplosion(blast)
     }
 }

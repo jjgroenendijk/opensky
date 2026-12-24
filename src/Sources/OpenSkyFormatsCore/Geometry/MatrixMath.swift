@@ -136,6 +136,14 @@ nonisolated public enum MatrixMath: Sendable {
             * Self.scale(uniform: scale)
     }
 
+    /// The turn of `transform` without its scale.
+    public static func orientation(of transform: float4x4) -> simd_quatf {
+        let axes = [transform.columns.0, transform.columns.1, transform.columns.2].map {
+            simd_normalize(SIMD3($0.x, $0.y, $0.z))
+        }
+        return simd_quatf(float3x3(axes))
+    }
+
     /// The euler triple whose `Rx(-x) * Ry(-y) * Rz(-z)` reproduces `orientation`,
     /// so a rigid body's quaternion can persist as record euler angles.
     /// Y comes back in `-pi/2 ... pi/2`; at gimbal lock X is pinned to zero.

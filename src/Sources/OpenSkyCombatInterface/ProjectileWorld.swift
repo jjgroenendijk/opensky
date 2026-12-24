@@ -89,6 +89,14 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
         state.position
     }
 
+    /// The placement angles of its model, which faces along the flight. A shot that lies
+    /// still keeps the way it was fired.
+    public var modelRotation: SIMD3<Float> {
+        let isMoving = simd_length_squared(state.velocity) > 1e-6
+        return ExplosionObjectPlacement
+            .rotation(facing: isMoving ? state.velocity : launchDirection)
+    }
+
     public init(
         id: Int,
         shooter: ReferenceKey,

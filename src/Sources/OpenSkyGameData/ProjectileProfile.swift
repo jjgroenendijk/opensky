@@ -24,6 +24,13 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     public let collisionRadius: Float
     /// PROJ `explosion`, spelled in the item plugin. Nil on a projectile that does not explode.
     public var explosion: FormID?
+    /// The spell's own choice of explosion, which wins over `explosion`.
+    public var explosionRecord: ReferenceKey?
+    /// The radius a spell's area sets, world units before `explosionScale`; nil keeps the
+    /// record's.
+    public var explosionRadius: Float?
+    /// False for the explosion of a spell that is not hostile, which does no damage.
+    public var isExplosionHostile = true
     /// With the alternate trigger: an actor this close detonates it. Zero is off.
     public var explosionProximity: Float = 0
     /// With the alternate trigger: seconds of flight that detonate it. Zero is off.

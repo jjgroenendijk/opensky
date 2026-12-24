@@ -1,5 +1,6 @@
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 
 /// What the world adapters use of `ExplosionRuntime`.
 public protocol ExplosionRuntimePort: AnyObject {
@@ -13,6 +14,8 @@ public protocol ExplosionRuntimePort: AnyObject {
         _ key: ReferenceKey, at position: SIMD3<Float>, scale: Float, count: Int
     ) -> Int
     func spec(itemLink id: FormID?) -> ExplosionSpec?
+    /// The explosion a projectile carries, with the size its launch gave it.
+    func spec(of profile: ProjectileProfile) -> ExplosionSpec?
     func spec(for key: ReferenceKey) -> ExplosionSpec?
 
     func advance(_ seconds: Float)

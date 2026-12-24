@@ -164,8 +164,12 @@ extension EffectsTrapControlAdapter {
             at: anchor,
             count: count
         ) }
+        let rotation = game.scripts.bridge?.referenceState(for: anchor)?.transform.rotation
         for _ in 0 ..< max(1, count) {
-            game.combat.explosions.detonate(spec, at: position, cause: .script)
+            game.combat.explosions.detonate(
+                spec, at: position, cause: .script,
+                origin: ExplosionOrigin(rotation: rotation ?? .zero)
+            )
         }
         // An explosion leaves no reference a script can hold.
         return nil

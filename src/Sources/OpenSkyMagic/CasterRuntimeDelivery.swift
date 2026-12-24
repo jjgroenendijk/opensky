@@ -12,6 +12,12 @@ public import OpenSkyMagicInterface
 import OpenSkyPhysics
 
 extension CasterRuntime {
+    /// Delivers one application of `spell`.
+    /// - Returns: how many timed effects were stored.
+    public func apply(_ spell: ResolvedSpell, caster: ActorValueHolder) -> Int {
+        apply(spell, caster: caster, dual: false)
+    }
+
     /// One application of a spell whose delivery takes it away from the caster.
     ///
     /// - Returns: how many timed effects were stored, which is zero for a

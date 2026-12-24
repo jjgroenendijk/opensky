@@ -97,6 +97,7 @@ struct CasterDeliveryTests {
 
         let payload = try #require(harness.world.firedProjectiles.first)
         #expect(payload.caster == .player)
+        #expect(payload.hand == .right)
         #expect(payload.spell == SpellbookFixture.key(SpellbookFixture.Spell.firebolt))
         #expect(payload.entries.count == 1)
         #expect(payload.entries.first?.magnitude == 50)

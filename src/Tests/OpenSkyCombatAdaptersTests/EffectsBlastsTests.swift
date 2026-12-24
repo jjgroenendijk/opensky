@@ -4,12 +4,16 @@ import Foundation
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyEngineTesting
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyRendering
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import simd
 import Testing
 
@@ -36,9 +40,40 @@ struct EffectsBlastsTests {
         host.fakeCinematicCamera.isPlaying = true
         #expect(adapter.isKillCamPlaying)
         #expect(adapter.applyExplosionDamage(10, to: Self.actor))
-        #expect(!adapter.placeExplosionHazard(Self.light, at: .zero))
+        #expect(!adapter.placeExplosionHazard(Self.light, at: .zero, cause: nil))
         adapter.playExplosionSound(Self.light, at: .zero)
         adapter.startExplosionImageSpace(Self.light, strength: 1, target: nil, model: nil)
+    }
+
+    /// Only an actor becomes the hazard's creator.
+    @Test func aPlacedHazardTakesTheActorToBlame() {
+        host.fakeHazardWorld.hazardSpecResult = HazardSpec(
+            hazard: Self.light, name: "Fire", spell: nil, radius: 100, lifetime: 0,
+            targetInterval: 1, limit: 0, affectsPlayerOnly: false
+        )
+        #expect(adapter.placeExplosionHazard(Self.light, at: .zero, cause: .player))
+        #expect(adapter.placeExplosionHazard(Self.light, at: .zero, cause: Self.actor))
+        #expect(host.fakeHazards.spawnCalls.map(\.creator) == [.player, nil])
+    }
+
+    @Test func aPlacedObjectBlamesTheCauseAndHasNoOwner() throws {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        host.fakeWorldState.allocateGeneratedKeyResult = .generated(7)
+        host.fakeEffects.recordsValue = try EffectRecordStore(plugins: [
+            ("base.esm", ESMFixture.plugin(records: []))
+        ])
+        var placement = ExplosionObjectPlacement(
+            base: Self.light, position: .zero, rotation: SIMD3(0, 0, 0.5), cause: .player
+        )
+        #expect(adapter.placeExplosionObject(placement))
+        placement.cause = nil
+        #expect(adapter.placeExplosionObject(placement))
+        #expect(bridge.setActorCauseCalls.map(\.actor) == [.player])
+        #expect(bridge.setActorCauseCalls.map(\.key) == [.generated(7)])
+        #expect(bridge.setScriptedOwnerCalls.isEmpty)
+        let spawn = host.fakeWorldState.setCalls.first?.component as? ReferenceSpawnState
+        #expect(spawn?.placement.rotation == SIMD3(0, 0, 0.5))
     }
 
     @Test func aGhostIsNoTargetAndThePlayerAlwaysIs() {
@@ -144,6 +179,21 @@ struct EffectsBlastsTests {
         host.gameSession = session
         let bones = adapter.effectBones(of: .player)
         #expect(bones["NPC R MagicNode [RMag]"]?.columns.3 == SIMD4(10, 0, 1, 1))
+
+        let turn = SIMD3<Float>(0, 0, 0.5)
+        arms.transform = MatrixMath.placement(position: .zero, rotation: turn, scale: 2)
+        let explosions = host.fakeCombat.explosions
+        explosions.specForResult = ExplosionSpec(name: "Blast")
+        explosions.detonateResult = ExplosionReport(
+            name: "Blast", cause: .spell, position: .zero, damaged: [:], soundsPlayed: 0,
+            imageSpaceStrength: nil, hazardPlaced: false
+        )
+        host.fakeCombat.projectileTargetsResult = [MeleeTarget(key: Self.actor, feet: .zero)]
+        var blast = EffectExplosion(explosion: Self.light, actor: Self.actor, caster: .player)
+        blast.hand = .right
+        adapter.detonateEffectExplosion(blast)
+        let rotation = explosions.detonateCalls.first?.origin.rotation ?? .zero
+        #expect(simd_distance(rotation, turn) < 1e-5, "the casting hand turns the explosion")
     }
 
     @Test func healthCuesResetTheEffects() {

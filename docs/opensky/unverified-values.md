@@ -268,7 +268,6 @@ values](rendering/unverified-values.md).
 | Wider kill cam target search | With no aim help target, an actor counts when the aim line passes within its capsule radius plus 32 units | [kill cam](../skyrim/camera/kill-cam.md#bow-and-spell-kill-cams-in-the-game) |
 | Physics impact reach on objects | A fast body checks the destructible objects whose origin is within its bounding radius plus 128 units | [destruction](scripting/papyrus-destruction.md) |
 | Placed explosion object rotation | Pitch tips it along the flight's rise and the heading turns clockwise from north to the flight; there is no roll | [explosions](../skyrim/combat/explosions.md) |
-| Placed explosion object owner | The crime owner of the explosion's source: the destroyed reference, or else the shooter | [explosions](../skyrim/combat/explosions.md) |
 | Stage explosion offset | A uniform random direction, times a uniform random share of the bound radius | [destruction](../skyrim/scripting/papyrus-destruction.md#in-the-game) |
 | Spell kill cam damage | The release check sums the spell's harmful Health value modifiers, before resistance | [kill cam](../skyrim/camera/kill-cam.md#bow-and-spell-kill-cams-in-the-game) |
 | Damage stage node range | A `BSDamageStage` node shows from its minimum to its maximum stage, both included | [NIF](rendering/nif.md) |

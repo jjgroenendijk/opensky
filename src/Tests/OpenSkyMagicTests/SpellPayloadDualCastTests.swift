@@ -37,7 +37,7 @@ struct SpellPayloadDualCastTests {
         #expect(payload.projectileScale == 1)
         #expect(payload.explosionScale == 1)
         #expect(payload.launchedProjectile == FormID(0x900))
-        #expect(payload.explosion(projectileExplosion: FormID(0x903)) == FormID(0x903))
+        #expect(payload.dualCastExplosion == nil)
     }
 
     @Test func aDualCastGrowsByTheScale() {
@@ -59,7 +59,7 @@ struct SpellPayloadDualCastTests {
         )
         payload = payload.dualCast(payload.entries)
         #expect(payload.launchedProjectile == FormID(0x901))
-        #expect(payload.explosion(projectileExplosion: FormID(0x903)) == FormID(0x902))
+        #expect(payload.dualCastExplosion == FormID(0x902))
         #expect(payload.projectileScale == 1)
         #expect(payload.explosionScale == 2)
     }

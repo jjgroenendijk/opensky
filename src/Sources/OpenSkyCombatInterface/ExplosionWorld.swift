@@ -37,6 +37,10 @@ nonisolated public struct ExplosionSpec: Equatable, Sendable {
     public var verticalOffset: Float = 0
     /// `DATA` flag `0x80`: a chain explosion, which a spell's area search skips.
     public var isChain = false
+    /// `DATA` flag `0x02`: the explosion has no rotation, whatever made it.
+    public var usesWorldOrientation = false
+    /// False for the explosion of a magic effect that is not hostile: it does no damage.
+    public var isHostile = true
     /// `EITM`: cast at full strength on each actor the blast reaches.
     public var enchantment: ReferenceKey?
 
@@ -75,9 +79,8 @@ nonisolated public struct ExplosionOrigin: Equatable, Sendable {
     public var location: CellSceneLocation?
     /// The reference a projectile struck, which takes `fExplosionSourceRefMult` more push.
     public var struck: FormID?
-    /// The reference whose owner a placed object takes, such as a destroyed barrel; nil
-    /// falls back to the shooter.
-    public var owner: ReferenceKey?
+    /// What turned the explosion, as placement angles; its placed object takes it.
+    public var rotation: SIMD3<Float>
     /// The cause copied from the reference that made the blast; it is the attacker for the
     /// reactions, and the source of the sounds.
     public var cause: ReferenceKey?
@@ -88,10 +91,10 @@ nonisolated public struct ExplosionOrigin: Equatable, Sendable {
         direction: SIMD3<Float>? = nil,
         location: CellSceneLocation? = nil,
         struck: FormID? = nil,
-        owner: ReferenceKey? = nil,
+        rotation: SIMD3<Float> = .zero,
         cause: ReferenceKey? = nil
     ) {
-        self.owner = owner
+        self.rotation = rotation
         self.cause = cause
         self.struck = struck
         self.shooter = shooter
@@ -109,24 +112,25 @@ extension ExplosionOrigin {
 }
 
 /// The new reference an explosion places: its base, where, in which cell, turned how,
-/// and whose owner it takes.
+/// and whom it blames.
 nonisolated public struct ExplosionObjectPlacement: Equatable, Sendable {
     public var base: ReferenceKey
     public var position: SIMD3<Float>
     public var location: CellSceneLocation?
     /// Euler angles in radians, as a placement stores them.
     public var rotation: SIMD3<Float>
-    public var ownerSource: ReferenceKey?
+    /// The actor to blame for what the object does; a key that is no actor blames nobody.
+    public var cause: ReferenceKey?
 
     public init(
         base: ReferenceKey, position: SIMD3<Float>, location: CellSceneLocation? = nil,
-        rotation: SIMD3<Float> = .zero, ownerSource: ReferenceKey? = nil
+        rotation: SIMD3<Float> = .zero, cause: ReferenceKey? = nil
     ) {
         self.base = base
         self.position = position
         self.location = location
         self.rotation = rotation
-        self.ownerSource = ownerSource
+        self.cause = cause
     }
 
     /// The rotation that turns a placed object to face along `direction`: a heading

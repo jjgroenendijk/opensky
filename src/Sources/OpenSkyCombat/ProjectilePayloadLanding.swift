@@ -146,8 +146,8 @@ struct ProjectilePayloadLanding {
         impact: ProjectileImpact
     ) -> SpellHitReport? {
         guard var payload = projectile.payload.spell, let world else { return nil }
-        payload.skipsAreaSearch = explosions?.spec(itemLink: projectile.profile.explosion)?
-            .isChain == true
+        payload.isFromProjectile = true
+        payload.skipsAreaSearch = explosions?.spec(of: projectile.profile)?.isChain == true
         let targets = SpellHitTargeting.targets(
             of: payload,
             landing: (impact.position, impact.target),
@@ -234,9 +234,8 @@ struct ProjectilePayloadLanding {
         let position = impact.position
         guard
             let explosions,
-            var spec = explosions.spec(itemLink: projectile.profile.explosion)
+            let spec = explosions.spec(of: projectile.profile)
         else { return }
-        spec.radius *= projectile.profile.explosionScale
         let skill = projectile.payload.arrow == nil
             ? nil : world?.explosiveShotSkill(of: projectile.shooter)
         let cause = explosions.world?.objectCause(of: projectile.shooter)
@@ -245,7 +244,7 @@ struct ProjectilePayloadLanding {
             origin: ExplosionOrigin(
                 shooter: projectile.shooter, skill: skill, direction: impact.normal,
                 location: projectile.location, struck: impact.reference,
-                cause: cause
+                rotation: projectile.modelRotation, cause: cause
             )
         )
         world?.noteProjectileSound(

@@ -23,10 +23,13 @@ nonisolated public enum MainMagicEffect {
 
     /// The main one of `effects`. An unresolved effect, one with flag bit 24, and for a
     /// concentration spell one with no projectile, are skipped. The cost is the stored
-    /// cost, before perks.
-    public static func index(of effects: [ResolvedSpellEffect], concentration: Bool) -> Int? {
+    /// cost, before perks. `allowed` narrows the choice.
+    public static func index(
+        of effects: [ResolvedSpellEffect], concentration: Bool,
+        where allowed: (ResolvedSpellEffect) -> Bool = { _ in true }
+    ) -> Int? {
         let skipped = effects.map { effect in
-            guard let data = effect.effect?.effect.data else { return true }
+            guard let data = effect.effect?.effect.data, allowed(effect) else { return true }
             return data.flags.rawValue & notMainFlag != 0
                 || (concentration && data.projectile == nil)
         }

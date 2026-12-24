@@ -87,7 +87,7 @@ public final class MagicWorldAdapter {
         SpellReports(owner: self).applySpellHit(hit)
     }
 
-    /// Without a caster each target casts it on itself, so nobody is blamed.
+    /// Without a caster the effects get none, so nobody is blamed.
     @discardableResult
     public func castEnchantment(
         _ enchantment: ReferenceKey, from caster: ReferenceKey?, on targets: [ReferenceKey]
@@ -321,7 +321,8 @@ extension MagicWorldAdapter.SpellReports {
         return report
     }
 
-    /// Without a caster each target casts it on itself, so nobody is blamed.
+    /// Without a caster the effects get none, and the cast sends no hit event and blames
+    /// nobody (docs/skyrim/combat/explosions.md#damage).
     func castEnchantment(
         _ enchantment: ReferenceKey, from caster: ReferenceKey?, on targets: [ReferenceKey]
     ) -> [ReferenceKey] {
@@ -331,7 +332,8 @@ extension MagicWorldAdapter.SpellReports {
         else { return [] }
         var reached: [ReferenceKey] = []
         for target in targets {
-            let payload = spell.payload(caster: caster ?? target)
+            var payload = spell.payload(caster: caster ?? enchantment)
+            payload.hasNoCaster = caster == nil
             if target == caster, payload.isHostile {
                 continue
             }

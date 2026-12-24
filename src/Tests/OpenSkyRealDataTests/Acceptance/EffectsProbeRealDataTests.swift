@@ -206,7 +206,9 @@ private final class ProbeExplosionWorld: ExplosionWorld {
         _: ReferenceKey, strength _: Float, target _: SIMD3<Float>?, model _: String?
     ) {}
 
-    func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
+    func placeExplosionHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, cause _: ReferenceKey?
+    ) -> Bool {
         hazards.append(hazard)
         return true
     }

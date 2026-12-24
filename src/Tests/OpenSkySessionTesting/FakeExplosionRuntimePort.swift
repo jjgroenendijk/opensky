@@ -2,6 +2,7 @@
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `ExplosionRuntimePort`.
@@ -12,6 +13,8 @@ nonisolated public final class FakeExplosionRuntimePort: ExplosionRuntimePort {
     public var throwDebrisResult = 0
     public var specItemLinkCalls: [FormID?] = []
     public var specItemLinkResult: ExplosionSpec?
+    public var specOfCalls: [ProjectileProfile] = []
+    public var specOfResult: ExplosionSpec?
     public var specForCalls: [ReferenceKey] = []
     public var specForResult: ExplosionSpec?
     public var advanceCalls: [Float] = []
@@ -92,6 +95,11 @@ nonisolated extension FakeExplosionRuntimePort {
     public func spec(itemLink id: FormID?) -> ExplosionSpec? {
         specItemLinkCalls.append(id)
         return specItemLinkResult
+    }
+
+    public func spec(of profile: ProjectileProfile) -> ExplosionSpec? {
+        specOfCalls.append(profile)
+        return specOfResult
     }
 
     public func spec(for key: ReferenceKey) -> ExplosionSpec? {

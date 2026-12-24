@@ -20,6 +20,7 @@ public protocol MagicSpellDeliveryHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var aiWorld: any AIWorldPort { get }
     var combat: any CombatPort { get }
+    var effects: any EffectsPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var factions: any FactionPort { get }
     var gameSession: (any GameSessionPort)? { get }
@@ -269,7 +270,15 @@ struct MagicRuneReads {
             let link = payload.launchedProjectile,
             var profile = game.combat.items?.projectileProfile(link)
         else { return nil }
-        profile.explosion = payload.explosion(projectileExplosion: profile.explosion)
+        if let dual = payload.dualCastExplosion {
+            profile.explosion = dual
+        } else if case let .effect(link, plugin) = payload.explosion.source {
+            profile.explosion = nil
+            profile.explosionRecord = game.effects.records.resolve(link, fromPlugin: plugin)
+        }
+        profile.explosionRadius = payload.explosion.area
+            .map(MagicAreaSettings.documentedDefaults.radius)
+        profile.isExplosionHostile = payload.explosion.isHostile
         profile.visuals.scale = payload.projectileScale
         profile.explosionScale = payload.explosionScale
         return profile
@@ -280,9 +289,8 @@ struct MagicRuneReads {
         let explosions = game.combat.explosions
         guard
             let profile = launchProfile(of: payload),
-            var spec = explosions.spec(itemLink: profile.explosion)
+            let spec = explosions.spec(of: profile)
         else { return }
-        spec.radius *= profile.explosionScale
         explosions.detonate(
             spec, at: position, cause: .spell, origin: ExplosionOrigin(shooter: payload.caster)
         )
@@ -361,8 +369,9 @@ extension MagicSpellDeliveryAdapter.Aiming {
             owner.game.effectsWorld.race(of: shooter.key)?.flags
                 .contains(.aimsFromMagicNode) != true
         else { return shooter }
-        let blast = owner.game.combat.explosions
-            .spec(itemLink: owner.launchProfile(of: payload)?.explosion)
+        let blast = owner.launchProfile(of: payload).flatMap {
+            owner.game.combat.explosions.spec(of: $0)
+        }
         let aimsLow = owner.game.combat.archery?.settings.aimsLow(
             explosionRadius: blast?.radius ?? 0,
             spellArea: payload.entries.map(\.area).max() ?? 0
