@@ -109,10 +109,19 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         return child
     }
 
+    /// Hands the running referenced graphs the current variables, so a condition there can be
+    /// tested before their own update.
+    func refreshVariables() {
+        for case let child? in graph.referencedGraphs.values where child.isActive {
+            pushVariables(into: child)
+            child.childGraphs.refreshVariables()
+        }
+    }
+
     /// Copies every variable the child declares and the parent also declares.
     /// Names the child alone declares keep whatever its own file initialized
     /// them to, which is what a sub-behavior's private state is.
-    private func pushVariables(into child: BehaviorGraphInstance) {
+    func pushVariables(into child: BehaviorGraphInstance) {
         for name in child.variables.names {
             guard let name, let value = graph.variables.value(of: name) else { continue }
             child.setVariable(value, named: name)

@@ -30,6 +30,20 @@ struct CartExitNotifyRealDataTests {
         }
     }
 
+    /// The quick exit ends the ride as its state starts
+    /// (docs/skyrim/world/vehicles.md#the-quick-exit).
+    @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
+    func theQuickExitSendsBothEventsOnEntry() throws {
+        let clip = try #require(
+            Self.masterIndex().clip(
+                forEvent: "IdleCartExitInstant", behaviorFile: "0_master.hkx"
+            )
+        )
+        #expect(clip.stateName == "SpecialCartExitIdle")
+        #expect(clip.notify.enter == ["ExitCartBegin", "ExitCartEnd"])
+        #expect(clip.notify.exit.isEmpty)
+    }
+
     /// Each exit clip's trigger near its end is the event that takes the graph out of the
     /// cart state, read from the graph's transitions (docs/skyrim/world/vehicles.md).
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))

@@ -2,7 +2,7 @@
 // flight. The state changes at once; the blend only fades the old pose.
 // `FLAG_DELAY_STATE_CHANGE` (14 of 3,769 vanilla transitions) is tallied. Order:
 // highest `m_priority`, state transitions before wildcards, then array order. That
-// tie-break is ours, and a global wildcard below another state comes after both
+// tie-break is ours. A global wildcard that an inactive machine takes comes before both
 // (docs/skyrim/animation/behavior-state-machines.md).
 
 import Foundation
@@ -20,6 +20,13 @@ nonisolated struct BehaviorTransitionCandidate: Sendable {
     }
 }
 
+/// A move of a machine: the transition whose flags and priority it has, and its blend.
+nonisolated struct BehaviorStateMove {
+    let info: HKBStateMachineTransitionInfo
+    let stateId: Int
+    let effect: BehaviorTransition?
+}
+
 nonisolated extension BehaviorGraphInstance.StateMachines {
     /// Runs one state machine: enter, step the crossfade, pick a transition,
     /// then pose the current state and whatever is still blending out.
@@ -31,9 +38,15 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         let (target, bound, depth) = (visit.target, visit.bound, visit.depth)
         var state = graph.machineMemory.machineStates[target] ?? BehaviorMachineState()
         if !state.isEntered {
-            enterStartState(&state, machine: machine, bound: bound)
+            enterStartState(&state, machine: machine, at: target, bound: bound)
         }
-        selectTransition(&state, machine: machine, at: target)
+        if let entries = graph.machineMemory.wildcardEntries.removeValue(forKey: target) {
+            for entry in entries {
+                take(entry, in: &state, machine: machine)
+            }
+        } else {
+            selectTransition(&state, machine: machine)
+        }
         // The clock runs after selection, so a transition that starts this
         // update already shows one step of its crossfade rather than a frame of
         // the pose it is leaving, and one that reaches its duration is dropped
@@ -55,10 +68,12 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
 
     /// Places a newly active machine on its start state. Mode 0 uses `m_startStateId`
     /// (with bindings), mode 1 `m_syncVariableIndex`, mode 2 a random state by
-    /// `m_probability`. A transition into a nested state overrides all three.
+    /// `m_probability`. The state a transition into a nested state or the path of a global
+    /// wildcard names overrides all three.
     private func enterStartState(
         _ state: inout BehaviorMachineState,
         machine: HKBStateMachine,
+        at target: HKXPointerTarget,
         bound: [String: BehaviorVariableValue]
     ) {
         var stateId = bound.int("startStateId", or: machine.startStateId)
@@ -74,9 +89,13 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         {
             stateId = picked
         }
+        let next = graph.machineMemory.nextStartStates.removeValue(forKey: target)
         if let nested = graph.pendingNestedStateIds.first {
             stateId = nested
             graph.pendingNestedStateIds.removeFirst()
+        } else if let next {
+            stateId = next.stateId
+            graph.pendingNestedStateIds = next.nestedStateId.map { [$0] } ?? []
         }
         // A missing or disabled start state falls back to the first enabled state.
         if stateInfo(of: machine, id: stateId) == nil, let first = firstEnabledStateId(machine) {
@@ -171,16 +190,13 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
     /// Picks and starts at most one transition per update.
     private func selectTransition(
         _ state: inout BehaviorMachineState,
-        machine: HKBStateMachine,
-        at target: HKXPointerTarget
+        machine: HKBStateMachine
     ) {
         if let transition = state.transition, transition.isUninterruptibleWhilePlaying {
             return
         }
         guard let choice = bestCandidate(machine: machine, state: state) else {
-            if !selectGlobalWildcard(&state, machine: machine, at: target) {
-                selectMachineEventTransition(&state, machine: machine)
-            }
+            selectMachineEventTransition(&state, machine: machine)
             return
         }
         if let transition = state.transition, transition.refuses(choice.info) {
@@ -236,10 +252,17 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         machine: HKBStateMachine,
         state: BehaviorMachineState
     ) -> Bool {
-        let info = candidate.info
-        guard
-            info.flags & BehaviorTransitionFlag.disabled == 0,
-            graph.events.isActive(id: info.eventId) else { return false }
+        graph.events.isActive(id: candidate.info.eventId)
+            && isOpenToFire(candidate.info, machine: machine, state: state)
+    }
+
+    /// Whether the transition may start from `state`, apart from its event.
+    func isOpenToFire(
+        _ info: HKBStateMachineTransitionInfo,
+        machine: HKBStateMachine,
+        state: BehaviorMachineState
+    ) -> Bool {
+        guard info.flags & BehaviorTransitionFlag.disabled == 0 else { return false }
         let isSelf = info.toStateId == state.currentStateId
         let allowsSelf = info.flags & BehaviorTransitionFlag.allowSelfTransition != 0
         guard
@@ -258,24 +281,31 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
     ) {
         let info = candidate.info
         graph.noteHandled(eventID: info.eventId)
-        let running = state.transition
-        guard var effect = effect(for: info) else {
-            // A transition with no effect ends every blend and switches at once.
-            switchState(&state, to: info.toStateId, machine: machine, transition: nil)
-            notePendingNested(info)
-            return
+        start(
+            BehaviorStateMove(info: info, stateId: info.toStateId, effect: effect(for: info)),
+            in: &state, machine: machine
+        )
+        notePendingNested(info)
+    }
+
+    /// Moves the machine with the flags and the priority of `info`. A transition with no
+    /// effect ends every blend and switches at once.
+    func start(
+        _ move: BehaviorStateMove, in state: inout BehaviorMachineState, machine: HKBStateMachine
+    ) {
+        let (info, stateId) = (move.info, move.stateId)
+        guard var effect = move.effect else {
+            return switchState(&state, to: stateId, machine: machine, transition: nil)
         }
         effect.priority = info.priority
-        effect.interrupted = running.map { [$0] } ?? []
+        effect.interrupted = state.transition.map { [$0] } ?? []
         effect.trim(to: machine.maxSimultaneousTransitions)
-        if info.flags & BehaviorTransitionFlag.delayStateChange != 0 {
-            effect.fromStateId = state.currentStateId
-            effect.delayedStateId = info.toStateId
-            state.transition = effect
-        } else {
-            switchState(&state, to: info.toStateId, machine: machine, transition: effect)
+        guard info.flags & BehaviorTransitionFlag.delayStateChange != 0 else {
+            return switchState(&state, to: stateId, machine: machine, transition: effect)
         }
-        notePendingNested(info)
+        effect.fromStateId = state.currentStateId
+        effect.delayedStateId = stateId
+        state.transition = effect
     }
 
     private func notePendingNested(_ info: HKBStateMachineTransitionInfo) {
