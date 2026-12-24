@@ -302,3 +302,30 @@ struct NIFParticleTests {
         #expect(try file.particleSystems().isEmpty)
     }
 }
+
+extension NIFParticleTests {
+    @Test func aStripSystemKeepsItsPointCount() throws {
+        let tail = NIFParticleFixture.StripTail(
+            maxPointCount: 64, startCap: 1, endCap: 2, zPrepass: true
+        )
+        let file = try NIFFile(data: NIFFixture.file(
+            blocks: [
+                NIFFixture.Block("NiNode", NIFFixture.niNode(
+                    prefix: NIFFixture.avObjectPrefix(), children: [1]
+                )),
+                NIFFixture.Block("BSStripParticleSystem", NIFParticleFixture.particleSystemSSE(
+                    prefix: NIFFixture.avObjectPrefix(),
+                    shaderPropertyRef: -1, alphaPropertyRef: -1,
+                    dataRef: 2, worldSpace: true, modifierRefs: []
+                )),
+                NIFFixture.Block("BSStripPSysData", NIFParticleFixture.psysData(
+                    maxParticles: 16, stripTail: tail
+                ))
+            ],
+            roots: [0]
+        ))
+        let system = try #require(file.particleSystems().first)
+        #expect(system.isStrip)
+        #expect(system.trailPointCount == 64)
+    }
+}

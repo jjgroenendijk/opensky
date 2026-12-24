@@ -1,5 +1,4 @@
-// Particle birth: where and how a new particle starts, and the children a dying
-// particle spawns. Modifier semantics and what OpenSky infers:
+// Particle birth: where and how a new particle starts. Modifier semantics and what OpenSky infers:
 // docs/skyrim/formats/nif-particles.md#parameter-modifiers.
 
 import OpenSkyFormatsCore
@@ -145,47 +144,6 @@ nonisolated extension ParticleSimulator {
                 break
             }
         }
-    }
-
-    /// The spawn of the active age death modifier, nil when death spawns nothing.
-    private var deathSpawn: ParticleSpawn? {
-        for modifier in activeModifiers {
-            if case let .ageDeath(spawn?) = modifier.kind {
-                return spawn
-            }
-        }
-        return nil
-    }
-
-    /// The children `parent` spawns as it dies. A particle spawns while its generation
-    /// is at most the spawn's generation count, so a count of 0 spawns once.
-    mutating func spawned(from parent: SimulatedParticle) -> [SimulatedParticle] {
-        guard
-            let spawn = deathSpawn, parent.generation <= spawn.generations,
-            random.unit() < spawn.percentage
-        else { return [] }
-        let spread = Int(spawn.maximumCount - spawn.minimumCount)
-        let count = Int(spawn.minimumCount) + min(Int(random.unit() * Float(spread + 1)), spread)
-        return (0 ..< count).map { _ in child(of: parent, spawn: spawn) }
-    }
-
-    private mutating func child(
-        of parent: SimulatedParticle,
-        spawn: ParticleSpawn
-    ) -> SimulatedParticle {
-        var child = parent
-        let speed = simd_length(parent.velocity)
-        let direction = speed > .ulpOfOne ? parent.velocity / speed : randomDirection()
-        let turned = direction + randomDirection() * sin(spawn.directionVariation) * random.unit()
-        let length = simd_length(turned)
-        child.velocity = (length > .ulpOfOne ? turned / length : direction)
-            * speed * max(1 + random.signed() * spawn.speedVariation, 0)
-        child.age = 0
-        child.lifetime = max(spawn.lifeSpan + random.signed() * spawn.lifeSpanVariation, 0.01)
-        child.color = parent.initialColor
-        child.radius = parent.initialRadius
-        child.generation = min(parent.generation, .max - 1) + 1
-        return child
     }
 }
 

@@ -1,5 +1,5 @@
 // The particle simulation with the gravity, drag, rotation, sub-texture, inherit
-// velocity, and spawn modifiers, on engine values.
+// velocity, and age death modifiers, on engine values.
 
 @testable import OpenSkyFormatsMesh
 @testable import OpenSkyRenderCore
@@ -80,19 +80,16 @@ struct ParticleModifierSimulationTests {
         }
     }
 
-    @Test func aDyingParticleSpawnsOneGenerationOfChildren() {
+    @Test func aDyingParticleLeavesNoChildren() {
         let spawn = ParticleSpawn(
-            generations: 0, percentage: 1, minimumCount: 1, maximumCount: 1, speedVariation: 0,
+            generations: 1, percentage: 1, minimumCount: 1, maximumCount: 1, speedVariation: 0,
             directionVariation: 0, lifeSpan: 5, lifeSpanVariation: 0
         )
         var simulator = simulator(modifiers: [modifier(.ageDeath(spawn: spawn))], lifeSpan: 0.1)
         for _ in 0 ..< 10 {
             simulator.advance(deltaTime: 0.05, wind: .calm, emissionScale: 1)
         }
-        let children = simulator.particles.filter { $0.generation == 1 }
-        #expect(!children.isEmpty)
-        #expect(children.allSatisfy { $0.lifetime == 5 })
-        #expect(!simulator.particles.contains { $0.generation > 1 })
+        #expect(simulator.particles.allSatisfy { $0.lifetime == 0.1 })
     }
 
     private func modifier(_ kind: ParticleModifier.Kind) -> ParticleModifier {

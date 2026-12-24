@@ -181,6 +181,7 @@ nonisolated extension NIFFile {
                     from: system.object.controllerRef, file: file
                 )
             )
+            definition.trailPointCount = data?.maxPointCount ?? 0
             definition.sequenceControllers = try NIFFile.ParticleControllerDecoder
                 .sequenceControllers(from: system.object.controllerRef, file: file)
             return definition

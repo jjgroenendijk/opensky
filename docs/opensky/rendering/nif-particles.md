@@ -77,10 +77,10 @@ items marked "inferred" are OpenSky's reading, not confirmed against the game:
   percent, the inherit object's velocity times the multiplier plus or minus the variation.
   The object is a node; when a controller or graph moves it, such as a weapon tip, its own
   speed counts. Without an object, the system's velocity is used.
-- Age death and spawn. A particle dies at the end of its life. With spawn on death set, it
-  first spawns children that start at its place and speed. A particle spawns while its
-  generation is at most the generation count, so a count of 0 spawns once (inferred).
-- Bound update. The skip count is read and shown in the mesh preview.
+- Age death and spawn. A particle dies at the end of its life. The spawn modifier makes no
+  particle, so only the mesh preview shows it.
+- Bound update. The skip count spreads the measuring of the bound over several steps
+  ([drawing](particles.md#drawing)). A system without this modifier is measured whole.
 - `NiPSysGravityStrengthCtlr` sets the gravity strength, and `NiPSysInitialRotSpeedCtlr`
   sets the rotation speed of new particles.
 
@@ -97,8 +97,8 @@ the system's space, and the simulation moves it to the world with the system. Se
   pushes away from the point, cylindrical away from the axis line, planar along the axis
   on each side. The push fades with no decay (1), linear decay (`1 - d / decay`), or
   exponential decay (`exp(-d / decay)`).
-- Collider: a particle that crosses the plane rectangle, or enters the sphere, either dies
-  or stops at the surface. Its speed into the surface turns back, times the bounce factor.
+- Collider: a particle that hits it dies or bounces, by the game's
+  [rules](../../skyrim/formats/nif-particles.md#force-modifiers).
 - Recycle bound: a particle that leaves the box comes back in on the other side, so a
   system that follows the camera keeps the view filled. OpenSky reads the offset as the
   box's lowest corner and the extent as its full size, measured from the bound object.
