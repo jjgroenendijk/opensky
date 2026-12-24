@@ -77,6 +77,12 @@ static inline float pointShadowAt(PointShadows shadows, uint index)
     return index < 4 ? shadows.low[index] : shadows.high[min(index, 7u) - 4];
 }
 
+// Past its radius a light adds nothing, so its shadow and its highlight are not worked out.
+static inline bool isPastRadius(PointLightUniform light, float distanceToLight)
+{
+    return distanceToLight >= light.positionRadius.w;
+}
+
 // Depth runs 0 at the near plane to 1 at the far one; the bias is taken off the distance.
 static inline float pointShadowCompare(
     float2 ndc,
@@ -178,6 +184,9 @@ static inline float pointShadowFactor(
     sampler compare,
     bool testsDepth)
 {
+    if (isPastRadius(light, distance(worldPosition, light.positionRadius.xyz))) {
+        return 1.0;
+    }
     float shadowDistance = light.shadowCone.w;
     // Most lights: no view, no cone, and no fade, so nothing takes their light away.
     if (light.shadow.x < 0.0 && light.shadowAxis.w != 2.0 && shadowDistance <= 0.0) {
@@ -225,6 +234,9 @@ static inline float3 pointLighting(
     for (uint index = 0; index < count; ++index) {
         float3 toLight = lights[index].positionRadius.xyz - worldPosition;
         float distanceToLight = length(toLight);
+        if (isPastRadius(lights[index], distanceToLight)) {
+            continue;
+        }
         float radius = max(lights[index].positionRadius.w, 0.0001);
         float reach = saturate(distanceToLight / radius);
         float attenuation = 1.0 - reach * reach;

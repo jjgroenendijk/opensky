@@ -117,6 +117,9 @@ static void addPointLights(
     for (uint index = 0; index < count; ++index) {
         float3 toLight = lights[index].positionRadius.xyz - worldPosition;
         float distanceToLight = length(toLight);
+        if (isPastRadius(lights[index], distanceToLight)) {
+            continue;
+        }
         float radius = max(lights[index].positionRadius.w, 0.0001);
         float reach = saturate(distanceToLight / radius);
         float attenuation = 1.0 - reach * reach;
