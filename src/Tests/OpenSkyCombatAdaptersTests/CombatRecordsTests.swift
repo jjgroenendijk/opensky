@@ -83,6 +83,9 @@ struct CombatRecordsTests {
         let call = try #require(host.fakeEffects.attachCalls.first)
         #expect(call.key == .plugin(name: "base.esm", objectID: 0x400))
         #expect(call.placement.duration == 5)
+        host.fakeEffects.hidesGore = true
+        RagdollWorldAdapter(game: host).showDecapitation(of: Self.actor)
+        #expect(host.fakeEffects.attachCalls.count == 1, "with gore off the cut shows no blood")
     }
 
     @Test func aRaceWithNoDecapitationEffectShowsNoBlood() {

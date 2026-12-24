@@ -116,6 +116,17 @@ struct CombatBodyPartsTests {
         #expect(combat.struckBodyPart(of: Self.actor, closestTo: .zero) == nil)
     }
 
+    /// `bDisableAllGore` stops the cut, so no node comes off.
+    @Test func withGoreOffNoHeadCanBeCut() {
+        let playback = FakeActorAnimationPlaybackPort()
+        playback.decapitationArmour = FormID(0x600)
+        host.playbacks[Self.actor] = playback
+        let ragdolls = RagdollWorldAdapter(game: host)
+        #expect(ragdolls.severableNode(of: Self.actor) == "NPC Head")
+        host.fakeEffects.hidesGore = true
+        #expect(ragdolls.severableNode(of: Self.actor) == nil)
+    }
+
     @Test func aMarkOfAProjectileKeepsItsModelFarFromTheCamera() throws {
         let combat = CombatWorldAdapter(game: host)
         let file = try ESMFixture.plugin(records: [

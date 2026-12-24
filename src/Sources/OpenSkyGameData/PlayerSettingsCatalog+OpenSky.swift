@@ -98,7 +98,7 @@ nonisolated extension PlayerSettingsCatalog {
         row(
             ("rendering.gore", .opensky),
             .toggle,
-            "Blood of hits and gory spell effects",
+            "Blood of hits, cut heads, and gory spell effects",
             1,
             applied: true
         ),
