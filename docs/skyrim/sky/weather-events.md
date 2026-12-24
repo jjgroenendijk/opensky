@@ -128,7 +128,8 @@ flowchart TD
   wait -- yes --> gone
 ```
 
-The three vanilla arts share one graph, which plays the `AutoFadeOut` sequence on `StopEffect`:
+Three vanilla weathers have art. Two of the arts share one graph, which plays the `AutoFadeOut`
+sequence on `StopEffect`. The third has no graph:
 
 | Weather | Model | `AutoFadeOut` | `EndAnim` key |
 | --- | --- | --- | --- |
