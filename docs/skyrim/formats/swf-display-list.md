@@ -52,14 +52,16 @@ size) (spec pp. 42-47).
 | 0 | drop shadow | RGBA, `BlurX` FIXED, `BlurY` FIXED, `Angle` FIXED, `Distance` FIXED, `Strength` FIXED8, flags |
 | 1 | blur | `BlurX` FIXED, `BlurY` FIXED, `Passes` UB[5], 3 reserved bits |
 | 2 | glow | RGBA, `BlurX` FIXED, `BlurY` FIXED, `Strength` FIXED8, flags |
-| 3 | bevel | 27 bytes |
+| 3 | bevel | highlight RGBA, shadow RGBA, then as the drop shadow |
 | 4, 7 | gradient glow, gradient bevel | `NumColors` UI8, then 5 bytes a colour and 19 more |
 | 5 | convolution | `MatrixX` UI8, `MatrixY` UI8, then FLOATs and a flag byte |
-| 6 | colour matrix | 20 FLOATs |
+| 6 | colour matrix | 20 FLOATs, four rows of five |
 
 The flags byte of a drop shadow, MSB to LSB: `InnerShadow`, `Knockout`, `CompositeSource`, then
 `Passes` UB[5]. A glow has `InnerGlow`, `Knockout`, `CompositeSource`, and `Passes` the same way.
-`Angle` is in radians and the blur and distance in pixels.
+A bevel has `InnerShadow`, `Knockout`, `CompositeSource`, `OnTop`, and `Passes` UB[4]. The game
+ignores `OnTop`. `Angle` is in radians and the blur and distance in pixels. The object is hidden
+when `CompositeSource` is clear.
 
 ### Filters the game draws
 
@@ -68,9 +70,97 @@ The flags byte of a drop shadow, MSB to LSB: `InnerShadow`, `Knockout`, `Composi
 - Blur is drawn only when `BlurX` or `BlurY` is above 1.
 - An object keeps at most 4 filters.
 - `Passes` runs from 1 to 15, and 0 counts as 1.
-- Drop shadow, glow, and bevel follow the inner, knockout, and hide-object flags.
+- Drop shadow and glow follow the inner, knockout, and hide-object flags. A bevel follows them in
+  part, as the tables below say.
+- On an object, a shadow, glow, or bevel whose first colour has alpha 0 is skipped.
 - On a text field only blur, drop shadow, and glow work. The first shadow or glow is used. A glow
   after a shadow adds only its colour and its blur size.
+
+### How a filter draws
+
+The filters run in the order of the list. Each one works on the result of the one before.
+
+- The blur is a box filter (spec p. 43): each pixel becomes the mean of the pixels in a `BlurX` by
+  `BlurY` box. It runs `Passes` times, and three passes come close to a Gaussian blur. The box is
+  measured in screen pixels and cut to a whole number, at least 1. Example: 2.5 gives the same as 2.
+  The box is centred. An even width `n` covers `n + 1` pixels: the two at the ends weigh
+  `1 / (2n)`, and the others `1 / n`. Example: width 4 gives 1/8, 1/4, 1/4, 1/4, 1/8.
+- A drop shadow blurs only the alpha of the object and moves it by `Distance` along `Angle` (spec
+  p. 44). Angle 0 puts the shadow on the right of the object. A glow has no angle and no distance.
+- Blur and distance grow with the movie on the screen.
+- `Strength` does nothing on the shadow, glow, or bevel of an object.
+- A row of the colour matrix makes one channel of red, green, blue, and alpha. The first four
+  numbers are the parts of the old channels, and the fifth is added, 0 to 255.
+
+In the tables, `object` is the object's colour times its alpha, and `a` is its alpha. `A` is the
+blurred alpha at the pixel minus the offset, and `B` the one at the pixel plus the offset. The
+offset is `(cos(Angle), sin(Angle)) × Distance`, with y pointing down.
+
+A drop shadow or a glow of colour `C`:
+
+| Flags | Result |
+| --- | --- |
+| none | `object + C × A × (1 - a)` |
+| knockout | the line above, times `(1 - a)` |
+| inner | `a × (object × A + C × (1 - A))` |
+| inner and knockout | `a × C × (1 - A)` |
+| object hidden | `C × A` |
+
+A bevel of highlight `H` and shadow `S`:
+
+| Flags | Result |
+| --- | --- |
+| none | `object + (H × A + S × B) × (1 - a)` |
+| knockout | the line above, times `(1 - a)` |
+| inner, with or without knockout | `a × (object × (1 - h - s) + H × h + S × s)` |
+| object hidden | `H × A` |
+
+Here `h = (1 - A) - 0.5 × (1 - B)` and `s = (1 - B) - 0.5 × (1 - A)`, each kept between 0 and 1.
+Example: at an angle of 45 degrees, an outer bevel has its highlight at the bottom right, and an
+inner bevel at the top left.
+
+On an object, `C`, `H`, and `S` go in at full value. They are not multiplied by their own alpha,
+which only says how much of the background they cover: in normal blending, the new background is
+`result colour + old background × (1 - result alpha)`. Example: a white shadow with 50% alpha adds
+full white and is brighter than in a normal mix. A black shadow looks normal.
+
+### Colour transform of a filtered object
+
+The filters see the object without its own colour transform and without those of the clips around
+it. The whole colour transform changes the result of the last filter. So an object at 50% alpha
+fades together with its shadow, and a tint also changes the colour of the shadow.
+
+When a colour matrix is the last filter, the red, green, and blue multipliers go before the matrix.
+The added values and the alpha multiplier go after it.
+
+A text field is different. The shadow is drawn first and the letters on top of it. The colour
+transform changes the shadow and the letters separately.
+
+### ActionScript
+
+A script reads and sets both as members of a clip. The names and defaults are those of the
+[ActionScript 2.0 Language Reference](https://open-flash.github.io/mirrors/as2-language-reference/MovieClip.html).
+
+- `filters` is an array of filter objects. Reading it gives a copy, so a change to that array shows
+  only after the script sets `filters` again.
+- `blendMode` is a name, or a number from 1 to 14. The names in that order: `normal`, `layer`,
+  `multiply`, `screen`, `lighten`, `darken`, `difference`, `add`, `subtract`, `invert`, `alpha`,
+  `erase`, `overlay`, `hardlight`.
+
+The classes lie in `flash.filters`. Each has a `clone()` method. The table gives the constructor's
+parameters in order, with their defaults. `quality` is the number of passes, and angles are in
+degrees.
+
+| Class | Parameters |
+| --- | --- |
+| `BlurFilter` | `blurX` 4, `blurY` 4, `quality` 1 |
+| `DropShadowFilter` | `distance` 4, `angle` 45, `color` 0, `alpha` 1, `blurX` 4, `blurY` 4, `strength` 1, `quality` 1, `inner`, `knockout`, `hideObject` false |
+| `GlowFilter` | `color` `0xFF0000`, `alpha` 1, `blurX` 6, `blurY` 6, `strength` 2, `quality` 1, `inner`, `knockout` false |
+| `BevelFilter` | `distance` 4, `angle` 45, `highlightColor` `0xFFFFFF`, `highlightAlpha` 1, `shadowColor` 0, `shadowAlpha` 1, `blurX` 4, `blurY` 4, `strength` 1, `quality` 1, `type` `"inner"`, `knockout` false |
+| `ColorMatrixFilter` | `matrix`, an array of 20 numbers |
+
+The `type` of a bevel is `"inner"`, `"outer"`, or `"full"`. In the game, `"full"` and any other text
+draw the same as `"outer"`.
 
 ## Blend modes
 
