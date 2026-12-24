@@ -15,7 +15,7 @@ import OpenSkyRenderResources
 /// Loads, shows, and puts away the 3D book for `BookMenuCoordinator`.
 public final class BookModelPresenter: BookModelPresenting {
     private enum Phase {
-        case loading(path: String, start: BookGlideStart?)
+        case loading(path: String, start: BookGlideStart)
         case shown(Shown)
         case failed(path: String, reason: String)
     }
@@ -23,7 +23,7 @@ public final class BookModelPresenter: BookModelPresenting {
     private struct Shown {
         let path: String
         let rig: BookModelRig
-        let start: BookGlideStart?
+        let start: BookGlideStart
         var framesSinceLoad = 0
         var glideStart: Double?
         var closeStart: Double?
@@ -51,7 +51,7 @@ public final class BookModelPresenter: BookModelPresenting {
         self.load = load
     }
 
-    public func open(modelPath: String, start: BookGlideStart?) {
+    public func open(modelPath: String, start: BookGlideStart) {
         hide()
         guard let path = InventoryItemPreview.meshPath(modelPath), let files = files() else {
             return
@@ -143,7 +143,7 @@ public final class BookModelPresenter: BookModelPresenting {
         }
     }
 
-    private func finishLoading(_ path: String, start: BookGlideStart?, now: Double) {
+    private func finishLoading(_ path: String, start: BookGlideStart, now: Double) {
         guard let loader, let renderer = renderer(), let files = files() else { return }
         loader.drain()
         switch loader.state(of: path) {
@@ -186,9 +186,7 @@ public final class BookModelPresenter: BookModelPresenting {
             shown.glideStart = now
         }
         let aspectRatio = renderer.drawableAspectRatio
-        let start = BookModelPlacement.start(
-            inventoryTurn: rig.inventoryTurn, world: shown.start
-        )
+        let start = BookModelPlacement.pose(startingAt: shown.start)
         let placed = BookModelPlacement.placed(
             isNote: rig.isNote, inventoryTurn: rig.inventoryTurn, aspectRatio: aspectRatio
         )

@@ -186,7 +186,7 @@ extension AgentInputAdapter {
         }
         dispatcher.apply(action, .press)
         if
-            inMenu, !action.isMapKey,
+            inMenu, !action.isMenuCommand,
             settings.action(forScanCode: code, inMenu: false, inMap: false) == .activate
         {
             dispatcher.apply(.activate, .press)

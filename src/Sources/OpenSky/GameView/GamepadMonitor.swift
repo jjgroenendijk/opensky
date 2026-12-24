@@ -35,6 +35,8 @@ final class GamepadMonitor {
     var onCapturedButton: ((UInt32) -> Bool)?
     /// The map's `Zoom In` and `Zoom Out`: how far the triggers are pulled, positive in.
     var onMenuZoom: ((Float) -> Void)?
+    /// The right stick went down in a menu: the item menus' `Item Zoom`.
+    var onMenuItemZoom: (() -> Void)?
     /// The right stick while a menu is open, for the race menu's head and the map camera.
     var onMenuLookAxis: ((SIMD2<Float>) -> Void)?
     /// The left stick and the view's aspect ratio; true when it moves a menu's cursor.
@@ -86,6 +88,9 @@ final class GamepadMonitor {
         if fresh.contains(where: { onCapturedButton?($0.controlMapCode) == true }) {
             _ = input.events(for: snapshot)
             return
+        }
+        if fresh.contains(.rightThumb) {
+            onMenuItemZoom?()
         }
         for event in input.events(for: snapshot) {
             _ = menuMode.routeMenuInput(event)

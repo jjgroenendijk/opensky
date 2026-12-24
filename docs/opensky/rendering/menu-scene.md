@@ -27,9 +27,8 @@ tells the game to draw its children in their stored order. The stars and lines a
 after the dome, so they always show in front of it.
 
 A scene can instead set a front depth slice. It then draws over the world into the front of the
-depth range, from 0 to the slice, and tests and writes depth among its own shapes. The inventory
-item preview uses a slice of 0.005, so the parts of a turning item cover each other in the right
-order.
+depth range, from 0 to the slice, and tests and writes depth among its own shapes. The lock
+of the lockpicking menu does this, so its parts cover each other in the right order.
 
 ## Materials
 

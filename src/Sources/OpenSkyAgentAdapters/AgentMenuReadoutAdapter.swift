@@ -273,6 +273,11 @@ struct AgentMenuState {
                 "skill": .init(crafting.skillBar)
             ]
         }
+        if game.menuMode.topMenu == .inventoryMenu {
+            result["itemPreview"] = game.inventoryMenu.snapshot.preview.map {
+                ["model": .string($0.modelPath), "zoom": .init($0.zoom)]
+            } ?? .null
+        }
         if let book = game.menuScreens.book.bookModelReadout {
             result["bookModel"] = [
                 "model": .string(book.modelPath), "phase": .string(book.phase.rawValue),

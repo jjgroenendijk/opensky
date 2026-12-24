@@ -5,9 +5,12 @@ public import OpenSkyMenusInterface
 /// What the world adapters use of `BookMenuCoordinator`.
 public protocol BookMenuPort: AnyObject {
     func isBook(_ item: FormID) -> Bool
-    /// `copy` is the copy of the menu row the book was opened from.
+    /// `copy` is the copy of the menu row the book was opened from, and `start` is where
+    /// its 3D model glides in from.
     @discardableResult
-    func open(item: FormID, takeOffer: BookTakeOffer?, copy: ItemCopy?) -> Bool
+    func open(
+        item: FormID, takeOffer: BookTakeOffer?, copy: ItemCopy?, start: BookGlideStart
+    ) -> Bool
     /// The 3D book's state; nil while none shows.
     var bookModelReadout: BookModelReadout? { get }
 }
@@ -16,11 +19,6 @@ public protocol BookMenuPort: AnyObject {
 extension BookMenuPort {
     @discardableResult
     public func open(item: FormID) -> Bool {
-        open(item: item, takeOffer: nil, copy: nil)
-    }
-
-    @discardableResult
-    public func open(item: FormID, takeOffer: BookTakeOffer?) -> Bool {
-        open(item: item, takeOffer: takeOffer, copy: nil)
+        open(item: item, takeOffer: nil, copy: nil, start: .noPreview)
     }
 }

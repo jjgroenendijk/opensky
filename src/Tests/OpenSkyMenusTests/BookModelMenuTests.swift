@@ -19,7 +19,7 @@ struct BookModelMenuTests {
         var ticks: [Double] = []
         var readout: BookModelReadout?
 
-        func open(modelPath: String, start: BookGlideStart?) {
+        func open(modelPath: String, start: BookGlideStart) {
             opened.append(modelPath)
             starts.append(start)
             isPresent = true
@@ -151,9 +151,9 @@ struct BookModelMenuTests {
     /// A book read where it lies glides from its own turn and size.
     @Test func aPlacedBookHandsItsTurnToTheModel() {
         let (menu, book) = menu(model: "Clutter\\Books\\Book01.nif")
-        let start = BookGlideStart(rotation: [0, 0, 1], scale: 2)
+        let start = BookGlideStart.placed(rotation: [0, 0, 1], scale: 2)
         #expect(menu.open(
-            item: FormID(0x10), takeOffer: BookTakeOffer(isTheft: false, start: start) {}
+            item: FormID(0x10), takeOffer: BookTakeOffer(isTheft: false) {}, start: start
         ))
         #expect(book.starts == [start])
     }

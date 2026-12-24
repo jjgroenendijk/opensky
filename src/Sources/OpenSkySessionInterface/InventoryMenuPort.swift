@@ -8,4 +8,6 @@ public protocol InventoryMenuPort: AnyObject {
     func useHotkey(_ slot: Int)
     func route(_ event: MenuInputEvent)
     func route(_ event: MenuPointerEvent)
+    /// The `Item Zoom` input: runs the preview's zoom all the way in, or out.
+    func switchZoom()
 }

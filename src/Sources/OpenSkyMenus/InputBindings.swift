@@ -156,6 +156,8 @@ nonisolated public struct InputBindings: Equatable, Sendable {
         ("PlayerPosition", .mapPlayerPosition)
     ]
     static let mapMenuContext = "Map Menu"
+    /// The item menus' `Item Zoom` keys by scan code, C in the vanilla file.
+    public private(set) var itemZoomKeys: Set<UInt32> = [0x2E]
 
     public init(controlMap: ControlMapFile? = nil) {
         var defaults = Self.builtInDefaults
@@ -191,6 +193,7 @@ nonisolated public struct InputBindings: Equatable, Sendable {
             }
             references = Self.menuReferences(in: controlMap) ?? references
             mapMenuKeys = Self.mapMenuKeys(in: controlMap) ?? mapMenuKeys
+            itemZoomKeys = Self.itemZoomKeys(in: controlMap) ?? itemZoomKeys
         }
         defaults.merge(Self.macOverrides) { _, mac in mac }
         for key in Self.macUnbound {
@@ -244,6 +247,9 @@ nonisolated public struct InputBindings: Equatable, Sendable {
         }
         if let map = mapMenuKeys[code] {
             return map
+        }
+        if itemZoomKeys.contains(code) {
+            return .itemZoom
         }
         return world == .pause ? .menuCancel : nil
     }
@@ -358,6 +364,12 @@ nonisolated extension InputBindings {
             file.codes(of: entry.event, in: map, device: .keyboard).map { ($0, entry.action) }
         }
         return Dictionary(pairs) { first, _ in first }
+    }
+
+    private static func itemZoomKeys(in file: ControlMapFile) -> Set<UInt32>? {
+        file.contexts.firstIndex { $0.name == itemMenusContext }.map {
+            Set(file.codes(of: "Item Zoom", in: $0, device: .keyboard))
+        }
     }
 
     private static func references(_ event: ControlMapEvent?) -> [String] {

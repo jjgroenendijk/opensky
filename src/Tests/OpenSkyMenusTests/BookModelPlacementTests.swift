@@ -72,7 +72,7 @@ struct BookModelPlacementTests {
     }
 
     @Test func theGlideStartsFarAboveAndEasesIn() {
-        let start = BookModelPlacement.start(inventoryTurn: nil)
+        let start = BookModelPlacement.pose(startingAt: .unplaced)
         #expect(start.position == SIMD3(-23, -501, 60))
         let placed = BookModelPlacement.placed(isNote: false, inventoryTurn: nil, aspectRatio: 1)
         #expect(BookModelPlacement.ease(0.25) > 0.14 && BookModelPlacement.ease(0.25) < 0.15)
@@ -85,15 +85,26 @@ struct BookModelPlacementTests {
 
     /// docs/skyrim/ui/books.md: a book read in the world starts with its own turn and scale.
     @Test func aPlacedBookStartsWithItsOwnTurnAndScale() {
-        let world = BookGlideStart(rotation: SIMD3(0, 0, .pi / 2), scale: 1.5)
-        let start = BookModelPlacement.start(inventoryTurn: SIMD3(1, 0, 0), world: world)
+        let start = BookModelPlacement.pose(
+            startingAt: .placed(rotation: SIMD3(0, 0, .pi / 2), scale: 1.5)
+        )
         #expect(start.position == SIMD3(-23, -501, 60))
         #expect(start.scale == 1.5)
         // A quarter turn clockwise from above takes north to east.
         #expect(simd_distance(start.rotation.act(SIMD3(0, 1, 0)), SIMD3(1, 0, 0)) < 0.0001)
-        let flat = BookModelPlacement.start(inventoryTurn: nil, world: BookGlideStart())
+        let flat = BookModelPlacement.pose(startingAt: .unplaced)
         #expect(flat.rotation.act(SIMD3(0, 1, 0)) == SIMD3(0, 1, 0))
         #expect(flat.scale == 1)
+    }
+
+    @Test func aBookFromAMenuStartsWhereThePreviewStood() {
+        let turn = simd_quatf(angle: 1, axis: SIMD3(0, 0, 1))
+        let start = BookModelPlacement.pose(
+            startingAt: .preview(origin: SIMD3(-29, -500, 12), turn: turn, scale: 0.7)
+        )
+        #expect(start == .init(position: SIMD3(-29, -500, 12), rotation: turn, scale: 0.7))
+        let none = BookModelPlacement.pose(startingAt: .noPreview)
+        #expect(none.position == .zero && none.scale == 1)
     }
 
     @Test func theTwoLightsStandAtFixedPointsOfTheScene() {

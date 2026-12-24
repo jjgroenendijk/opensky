@@ -8,6 +8,7 @@ public import OpenSkySessionInterface
 /// Stores each property and records each call to `EquipmentRuntimePort`.
 public final class FakeEquipmentRuntimePort: EquipmentRuntimePort {
     public typealias InventoryRuntime = FakeInventoryRuntimePort
+    public var catalogValue: EquipmentCatalog?
     public var equippedCalls: [InventoryHolder] = []
     public var equippedResult: [FormID] = []
     public var inventory: InventoryRuntime = FakeInventoryRuntimePort()
@@ -48,6 +49,15 @@ extension FakeEquipmentRuntimePort {
 }
 
 extension FakeEquipmentRuntimePort {
+    public var catalog: EquipmentCatalog {
+        get {
+            guard let catalogValue
+            else { preconditionFailure("FakeEquipmentRuntimePort.catalog is unset") }
+            return catalogValue
+        }
+        set { catalogValue = newValue }
+    }
+
     public func equipped(on holder: InventoryHolder) -> [FormID] {
         equippedCalls.append(holder)
         return equippedResult

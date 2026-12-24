@@ -77,8 +77,8 @@ struct MenuHotkeys {
         switch action {
         case .map:
             game.mapMenu.open()
-        case .placeMarker, .localMap, .mapJournal, .mapPlayerPosition:
-            runMapKey(action)
+        case .placeMarker, .localMap, .mapJournal, .mapPlayerPosition, .itemZoom:
+            runOpenMenuKey(action)
         case .skills:
             guard !game.inventory.isCrafting else { return }
             game.skillsMenu.openByKey()
@@ -102,13 +102,14 @@ struct MenuHotkeys {
         }
     }
 
-    /// The open map's own keys; each does nothing while the map is closed.
-    private func runMapKey(_ action: GameInputAction) {
+    /// The open map's and the inventory's own keys; each does nothing while its menu is closed.
+    private func runOpenMenuKey(_ action: GameInputAction) {
         let map = game.mapMenu
         switch action {
         case .placeMarker: map.placePlayerMarker()
         case .localMap: map.toggleMode()
         case .mapPlayerPosition: map.recentre()
+        case .itemZoom: game.inventoryMenu.switchZoom()
         case .mapJournal:
             guard map.mode != nil else { return }
             map.close()

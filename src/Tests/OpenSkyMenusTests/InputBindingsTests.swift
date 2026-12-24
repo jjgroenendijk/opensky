@@ -35,6 +35,8 @@ struct InputBindingsTests {
         #expect(bindings.action(forMacKey: 35, inMenu: false) == .magic, "P")
         #expect(bindings.action(forMacKey: 37, inMenu: true) == .localMap, "L")
         #expect(bindings.action(forMacKey: 38, inMenu: true) == .mapJournal, "J")
+        #expect(bindings.action(forMacKey: 8, inMenu: true) == .itemZoom, "C")
+        #expect(bindings.action(forMacKey: 8, inMenu: false) == .sneak, "C")
         #expect(bindings.action(forMacKey: 14, inMenu: true) == .menuAccept, "E")
         #expect(bindings.action(forMacKey: 14, inMenu: true, inMap: true) == .mapPlayerPosition)
     }

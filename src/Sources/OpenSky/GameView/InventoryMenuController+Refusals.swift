@@ -14,6 +14,21 @@ import OpenSkySessionInterface
 import OpenSkyWorld
 
 extension InventoryMenuController {
+    func perform(_ action: (InventoryMenuEntry) -> String) {
+        guard let entry = model.selectedEntry else {
+            lastActionText = "No row selected."
+            return
+        }
+        if let inventory = game.inventory.runtime?.inventory {
+            lastActionText = inventory.acting(on: entry.copy, of: entry.item, in: .player) {
+                action(entry)
+            }
+        } else {
+            lastActionText = action(entry)
+        }
+        refreshModel()
+    }
+
     var itemActions: InventoryItemActions {
         InventoryItemActions(game: game)
     }
@@ -23,8 +38,9 @@ extension InventoryMenuController {
     func activateSelection() {
         let books = game.menuScreens.book
         if let entry = model.selectedEntry, books.isBook(entry.item) {
+            let start = itemPreview.glideStart
             close()
-            books.open(item: entry.item, takeOffer: nil, copy: entry.copy)
+            books.open(item: entry.item, takeOffer: nil, copy: entry.copy, start: start)
             return
         }
         if let entry = model.selectedEntry, askBeforePoison(entry) {

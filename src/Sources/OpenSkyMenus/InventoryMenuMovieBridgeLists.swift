@@ -130,10 +130,16 @@ nonisolated extension InventoryMenuMovieBridge {
         case "UpdateItem3D": return .item3D(visible: flag)
         case "StartMouseRotation": return .itemHeld(true)
         case "StopMouseRotation": return .itemHeld(false)
+        case "ZoomItemModel": return .zoomStep(wheelStep(arguments))
         case "ShowSoulGemList": return .showSoulGems
         case "ItemCardListCallback": return .chooseCardListEntry(index: number)
         default: return .close
         }
+    }
+
+    private static func wheelStep(_ arguments: [AS2Value]) -> Int {
+        guard case let .number(delta)? = arguments.first, delta.isFinite else { return 0 }
+        return delta > 0 ? 1 : delta < 0 ? -1 : 0
     }
 
     /// Left and right switch category in a vanilla inventory, so they are

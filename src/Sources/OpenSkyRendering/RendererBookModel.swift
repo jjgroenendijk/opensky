@@ -237,9 +237,11 @@ extension Renderer {
                 staticMesh: alphaTestPipeline, skinned: skinnedAlphaTestPipeline,
                 morphedSkinned: morphedSkinnedAlphaTestPipeline
             ),
+            skippingBlended: true,
             state: &state
         )
         endMaterialDrawState(state: &state)
+        encodeBlendedShapes(of: rig.render.alphaTested, eye: camera.eye, state: &state)
         layer.isDrawing = false
         state.frustum = worldFrustum
         argumentTable.setAddress(
@@ -251,8 +253,8 @@ extension Renderer {
         ))
     }
 
-    /// Copies this frame's uniforms for the book: the book camera, and no sun, ambient,
-    /// shadow, fog, or reflection, because the book scene has only its own lights.
+    /// Copies this frame's uniforms for the book: the book camera, and no sun, shadow, fog,
+    /// or reflection. The world's ambient colours stay, because they light this scene too.
     /// Returns the world's offset, to bind back after the book.
     private func bindBookFrameUniforms(_ camera: BookModelCamera, slot: Int) -> Int {
         let offset = Self.alignedFrameUniformsSize * slot
@@ -264,13 +266,6 @@ extension Renderer {
         uniforms.cameraRight = camera.right
         uniforms.cameraUp = camera.up
         uniforms.sunColor = .zero
-        uniforms.ambientColor = .zero
-        uniforms.directionalAmbientPositiveX = .zero
-        uniforms.directionalAmbientNegativeX = .zero
-        uniforms.directionalAmbientPositiveY = .zero
-        uniforms.directionalAmbientNegativeY = .zero
-        uniforms.directionalAmbientPositiveZ = .zero
-        uniforms.directionalAmbientNegativeZ = .zero
         uniforms.fogEnabled = 0
         uniforms.shadowsEnabled = 0
         uniforms.focusShadowCount = 0

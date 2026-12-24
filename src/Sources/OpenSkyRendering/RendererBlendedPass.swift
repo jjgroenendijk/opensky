@@ -9,11 +9,20 @@ import simd
 
 extension Renderer {
     func encodeBlendedGroups(state: inout ScenePassState) {
-        let groups = frameDrawGroups.alphaTested
-        let order = Self.blendedDrawOrder(
-            groups, eye: frameInput.view.position,
-            skyFades: frameInput.instancePoses.skyStaticFades
+        state.cullList = .alphaTested
+        encodeBlendedShapes(
+            of: frameDrawGroups.alphaTested, eye: frameInput.view.position,
+            skyFades: frameInput.instancePoses.skyStaticFades, state: &state
         )
+        state.cullList = nil
+    }
+
+    /// The blended shapes among `groups`, farthest from `eye` first.
+    func encodeBlendedShapes(
+        of groups: [DrawGroup], eye: SIMD3<Float>, skyFades: [UInt32: Float] = [:],
+        state: inout ScenePassState
+    ) {
+        let order = Self.blendedDrawOrder(groups, eye: eye, skyFades: skyFades)
         guard !order.isEmpty else { return }
         let debug = isRenderDebugActive ? debugPipelines : nil
         let pipelines = GroupPipelines(
@@ -25,7 +34,6 @@ extension Renderer {
             morphedSkinned: additivePipelines.morphed
         ).resolved(debug: debug)
         let layers = effectiveRenderLayers
-        state.cullList = .alphaTested
         state.materialDepth = .readOnly
         state.isBlendedPass = true
         state.encoder.setDepthStencilState(waterDepthState)
@@ -40,7 +48,6 @@ extension Renderer {
                 boundPipeline: &boundPipeline, state: &state
             )
         }
-        state.cullList = nil
         state.isBlendedPass = false
         endMaterialDrawState(state: &state)
     }

@@ -55,9 +55,9 @@ final class InventoryMenuController {
     let movie: MenuMovieSession
     /// The 3D item beside the list. Off leaves the world behind the menu bare.
     var previewEnabled = true
-    var preview = InventoryItemPreview()
-    var previewSource: InventoryItemPreviewSource?
-    var previewShown = false
+    let itemPreview: InventoryItemPreviewPresenter
+    /// The part of a wheel step a trackpad has turned so far.
+    var wheelRest: Float = 0
     /// The movie's own quantity slider is open, so keys go to the movie.
     var movieQuantityOpen = false
     /// The movie's last `UpdateItem3D`: whether its item list shows the 3D item.
@@ -72,6 +72,9 @@ final class InventoryMenuController {
         self.game = game
         self.settings = settings
         self.itemDetails = itemDetails
+        itemPreview = InventoryItemPreviewPresenter { [unowned game] in
+            game.worldData?.scriptFileSystem
+        }
         movie = MenuMovieSession(
             movies: game.swfMovies, hud: game.hud, label: "inventory menu movie",
             logger: Self.logger
@@ -83,6 +86,7 @@ final class InventoryMenuController {
     func open() {
         guard !isOpen else { return }
         isOpen = true
+        itemPreview.preview = InventoryItemPreview()
         refreshModel()
         game.menuMode.inputConsumer = game
         game.menuMode.present(Self.identifier)
@@ -97,10 +101,9 @@ final class InventoryMenuController {
         model.quantity = nil
         movieQuantityOpen = false
         movieShowsItem3D = false
-        preview.isHeld = false
         game.menuMode.dismiss(Self.identifier)
         movie.stop()
-        hidePreview()
+        itemPreview.hide(from: game.renderer)
     }
 
     /// Re-reads the player's inventory. Every change calls this, so the row
@@ -175,9 +178,12 @@ final class InventoryMenuController {
     func route(_ event: MenuInputEvent) {
         guard isOpen else { return }
         if case let .pointer(right, down) = event {
-            preview.drag(right: right, down: down, lookSetting: settings.value(.lookSensitivity))
+            itemPreview.preview.drag(
+                right: right, down: down, lookSetting: settings.value(.lookSensitivity)
+            )
             return
         }
+        guard !zoomTakes(event) else { return }
         if movieQuantityOpen {
             routeMovieQuantity(event)
             return
@@ -203,7 +209,7 @@ final class InventoryMenuController {
 
     /// The cursor goes to the movie, whose rows select on hover and act on a press.
     func route(_ event: MenuPointerEvent) {
-        guard isOpen else { return }
+        guard isOpen, !itemPreview.preview.isZooming else { return }
         guard movie.isLoaded else {
             if event.phase == .pressed {
                 route(.button(.accept))
@@ -214,7 +220,7 @@ final class InventoryMenuController {
         adoptMovieSelection()
     }
 
-    private func adoptMovieSelection() {
+    func adoptMovieSelection() {
         guard isOpen, let runtime = movie.loadedRenderer?.swfRuntime else { return }
         let before = (model.selectedCategoryIndex, model.selectedIndex)
         InventoryMenuMovieBridge.adoptSelection(into: &model, runtime: runtime)
@@ -296,7 +302,9 @@ final class InventoryMenuController {
         case let .item3D(visible):
             movieShowsItem3D = visible
         case let .itemHeld(held):
-            preview.isHeld = held
+            itemPreview.preview.isHeld = held
+        case let .zoomStep(step):
+            zoom { $0.zoom(wheelStep: step) }
         case .showSoulGems:
             showSoulGems()
         case let .chooseCardListEntry(index):
@@ -304,28 +312,15 @@ final class InventoryMenuController {
         }
     }
 
-    func perform(_ action: (InventoryMenuEntry) -> String) {
-        guard let entry = model.selectedEntry else {
-            lastActionText = "No row selected."
-            return
-        }
-        if let inventory = game.inventory.runtime?.inventory {
-            lastActionText = inventory.acting(on: entry.copy, of: entry.item, in: .player) {
-                action(entry)
-            }
-        } else {
-            lastActionText = action(entry)
-        }
-        refreshModel()
-    }
-
     // MARK: - Readout
 
     var snapshot: InventoryMenuControlSnapshot {
-        InventoryMenuControlSnapshot(
+        var snapshot = InventoryMenuControlSnapshot(
             entryLines: model.entries.map(\.readoutLine),
             selectedIndex: model.selectedIndex
         )
+        snapshot.preview = itemPreview.readout
+        return snapshot
     }
 
     private static let logger = EngineLogger(
