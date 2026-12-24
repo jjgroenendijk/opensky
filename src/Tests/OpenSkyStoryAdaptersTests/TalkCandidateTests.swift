@@ -74,6 +74,18 @@ struct TalkCandidateTests {
         #expect(adapter.speakers.talkCandidates(along: ray).first?.isRefused == true)
     }
 
+    /// The candidate brings its drawn meshes at the place it stands, for the length of the ray.
+    @Test func aDrawnActorBringsItsMeshes() throws {
+        try placeSpeaker(isDead: false)
+        let ray = try #require(InteractionRay(origin: .zero, direction: SIMD3(0, 1, 0)))
+        #expect(adapter.speakers.talkCandidates(along: ray).first?.drawnShapes == nil)
+        let playback = FakeActorAnimationPlaybackPort()
+        playback.pickShapesResult = [.sphere(BoundingSphere(center: .zero, radius: 5))]
+        host.playbacks[Self.speaker] = playback
+        #expect(adapter.speakers.talkCandidates(along: ray).first?.drawnShapes?.count == 1)
+        #expect(playback.pickShapesCalls.first?.length == ray.maximumDistance)
+    }
+
     /// A hostile actor is offered as any other. One without a use is offered without words.
     @Test func hostilityChangesNoPrompt() throws {
         try placeSpeaker(isDead: false)

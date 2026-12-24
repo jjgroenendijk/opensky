@@ -109,8 +109,7 @@ static inline float3x3 treeBoneTurn(
 
 /// How many bones of the tree's list move, the first ones: `amplitude.w` is the length of the
 /// list, `share` the draw's treeBoneShare.
-static inline uint treeMovingBones(
-    float4 amplitude, float4 share, float4x4 model, float3 camera)
+static inline uint treeMovingBones(float4 amplitude, float4 share, float4x4 model, float3 camera)
 {
     float3 center = (model * float4(share.xyz, 1.0)).xyz;
     float detail = distance(center, camera) * share.w;

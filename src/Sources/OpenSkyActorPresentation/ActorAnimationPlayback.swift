@@ -400,4 +400,11 @@ nonisolated extension ActorAnimationPlayback {
         }
         return merged
     }
+
+    /// The drawn meshes that a cast of `length` from `start` tests, with the actor at `place`.
+    public func pickShapes(
+        placedBy place: float4x4, from start: SIMD3<Float>, within length: Float
+    ) -> [DrawnPickShape] {
+        meshes.compactMap { $0.pickShape(placedBy: place, from: start, within: length) }
+    }
 }
