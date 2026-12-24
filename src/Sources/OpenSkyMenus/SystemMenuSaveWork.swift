@@ -55,9 +55,13 @@ final class SystemMenuSaveWork {
         save(slot: AutosavePolicy.quicksaveSlot, running: texts.quickSaving)
     }
 
-    /// Writes `slot`, or a new slot for nil, unless `SetInChargen` turned saving off.
+    var isSavingDisabled: Bool {
+        saves?.isSavingDisabled ?? false
+    }
+
+    /// Writes `slot`, or a new slot for nil, unless the game cannot save now.
     func save(slot: String?, running: String = "Saving") {
-        guard saves?.isSavingDisabled != true else {
+        guard !isSavingDisabled else {
             report(texts.cannotSaveNow)
             return
         }

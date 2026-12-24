@@ -16,7 +16,8 @@ public protocol SaveGameService: AnyObject {
     func exportSkyrimSave() async throws -> String
     /// The words the save pages and progress lines use.
     var saveTexts: SaveTexts { get }
-    /// `SetInChargen` turned saving off.
+    /// The game cannot save now: `SetInChargen` turned saving off, or the player is dying
+    /// or dead. See docs/skyrim/ui/system-menu.md.
     var isSavingDisabled: Bool { get }
     /// Loads `slot` even though the load order changed since it was written, after the
     /// player answered `sSaveGameContentIsMissing`.

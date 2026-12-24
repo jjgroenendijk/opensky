@@ -34,10 +34,7 @@ nonisolated public struct PlayerDeath: Equatable, Sendable {
     }
 
     public var isDead: Bool {
-        switch phase {
-        case .dead, .reloading: true
-        case .alive, .bleedingOut: false
-        }
+        phase.isDead
     }
 
     public var isBleedingOut: Bool {

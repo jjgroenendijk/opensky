@@ -6,6 +6,14 @@ nonisolated public enum PlayerDeathPhase: Equatable, Sendable {
     case dead(seconds: Float)
     /// The reload was asked for; the next load sets the phase back to `alive`.
     case reloading
+
+    /// From the fatal hit to the next load.
+    public var isDead: Bool {
+        switch self {
+        case .dead, .reloading: true
+        case .alive, .bleedingOut: false
+        }
+    }
 }
 
 /// What one step of the player's death asks of the app.

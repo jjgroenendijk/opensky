@@ -33,6 +33,7 @@ protocol JournalMenuHost: MenuInputConsumer, Sendable, SendableMetatype {
     var menuWorld: any MenuWorldPort { get }
     var menuMode: any MenuModePort { get }
     var renderer: (any RendererPort)? { get }
+    var saveGames: any SaveGameWorldPort { get }
     var scripts: any ScriptPort { get }
     var swfMovies: any SWFMovieSourcePort { get }
     var worldState: any WorldStateStorePort { get }
@@ -172,9 +173,11 @@ final class JournalMenuController {
             activationTicks: SystemMenuMovieBridge.activationTicks,
             prepare: SystemMenuMovieBridge.prepare(runtime:),
             activate: { [weak self] runtime in
-                SystemMenuMovieBridge.activate(runtime: runtime) { [weak self] in
+                SystemMenuMovieBridge.activate(runtime: runtime, cannotSave: { [weak self] in
+                    self?.game.saveGames.isSavingDisabled ?? false
+                }, onClose: { [weak self] in
                     self?.close()
-                }
+                })
                 // The page asks for its rows as the tab opens, and only once.
                 self?.registerMovieCalls(runtime: runtime)
                 QuestJournalMovieBridge.activate(runtime: runtime)
