@@ -16,8 +16,9 @@ forward run.
 
 Jump takeoff is derived: `fJumpHeightMin` (76 units in `Skyrim.esm`, 64 built in) is a height, and
 reaching height `h` under gravity `g` needs `sqrt(2 g h)`. So the top of the jump stays at the
-written height if either value changes. The height is multiplied by the actor's scale (the reference
-scale times the NPC height), and by `fJumpSwimmingMult` (2) while swimming. No run or sprint bonus
+written height if either value changes. The height is multiplied by the actor's [full
+scale](../actors/actor-resolution.md#height), and by `fJumpSwimmingMult` (2) while swimming at the
+surface. A Nord jumps 78.3 units and a male Wood Elf 74.5. No run or sprint bonus
 applies, and `fJumpDoubleMult` is never read. The world gravity is a constant of the program, the
 same in every worldspace and interior.
 

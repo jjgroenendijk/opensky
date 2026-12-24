@@ -28,6 +28,7 @@ field group. The sources are the UESP NPC_ `ACBS` notes and the Creation Kit pag
   `CRIF`. We group it with the memberships because both answer one question: is the actor a
   guard, and for whom? On the vanilla install, every NPC_ in `IsGuardFaction` has a `CRIF`
   that names a faction it is also a member of. 465 bases resolve to a crime faction.
+- Spell list (`0x0008`): the spells and the perks.
 - AI data (`0x0010`): the whole `AIDT` struct. Factions and AI data resolve in one walk,
   each on its own flag, because the hostility check reads both
   ([combat](../combat/loop.md)).
@@ -164,13 +165,50 @@ An actor's height is its own `NPC_` `NAM6` value times its race's height for its
 `RACE` `DATA` ([actors format](../formats/actors.md)). `NAM6` is a Traits-tab field, so it follows
 the `useTraits` template link like the face. A missing or zero value counts as 1.
 
-Example: a Nord man with `NAM6` 1.05 and the `NordRace` male height 1.0 has height 1.05. Over a
-reference scale of 1, he draws 5% taller than a Nord of height 1.
-The height multiplies three things, on top of the reference scale:
+```text
+full scale = reference scale x NAM6 height x race height for the sex
+```
+
+The reference scale is held between 0.01 and 10. The full scale has no limit of its own.
+
+Example: a Nord man with `NAM6` 1.05 and the `NordRace` male height 1.03 has height 1.0815. Over a
+reference scale of 1, he draws 5 % taller than a Nord with `NAM6` 1.
+
+The full scale multiplies these things:
 
 - The drawn model, so the skeleton, the body, the head, and what the actor wears grow together.
 - The walk and run speeds, so a taller actor walks faster by the same factor.
-- The collision shape from the skeleton's bound ([character shapes](../physics/character-shapes.md)).
+- The jump height, for every actor.
+- The collision shape and the step height of some actors only. An adult person keeps the plain shape
+  ([size and scale](../physics/character-shapes.md#size-and-scale)).
+
+### The player
+
+The player follows the same rules as an NPC. The player record has height 1, so the race decides:
+
+| Race | Male | Female |
+| --- | --- | --- |
+| Nord | 1.03 | 1.03 |
+| High Elf | 1.08 | 1.08 |
+| Orc | 1.045 | 1.045 |
+| Wood Elf | 0.98 | 1.0 |
+| Breton, Khajiit | 1.0 | 0.95 |
+| Argonian | 1.01 | 1.0 |
+| Redguard | 1.005 | 1.0 |
+| Imperial, Dark Elf | 1.0 | 1.0 |
+| `DLC1VampireBeastRace` | 1.08 | 1.0 |
+| `WerewolfBeastRace` | 1.13 | 1.0 |
+
+The third-person model gets the full scale each time it is loaded. A race change loads the new
+race's model with its new scale. So does picking a race or a sex in the race menu.
+
+A separate step sets the scale of both skeletons and builds the movement capsule again. It runs
+after the load of a `SetRace` call, on a move of the weight slider, and when the race menu takes off
+the player's clothes and puts them back. It is the only step that scales the [first-person
+skeleton](../camera/first-person.md#anchoring-the-rig).
+
+The [third-person camera](../camera/player-camera.md#the-third-person-pivot) does not follow the
+scale.
 
 ## Armour texture swaps
 

@@ -87,8 +87,26 @@ For the first four, the rule replaces the "all levels" flag of the list, also in
 encounter level, with its zone rules, is on [alias
 fills](../quests/alias-fills.md#create-reference-to-object).
 
-The game makes a new base record for each placed leveled actor, and keeps what it rolled
-until the cell resets.
+The game makes a temporary actor base for each placed leveled actor, and keeps what it rolled
+until the cell resets:
+
+1. When the actor is set up and its base takes a leveled list as its template, the game rolls the
+   list.
+2. It makes a new base and copies the whole placed record into it.
+3. For each [template flag](../actors/actor-resolution.md#template-chain) on the placed record, it
+   copies that group of fields from the picked record. Without the flag, the placed record's own
+   value stays. A picked record with a template of its own is filled in first.
+
+So the name, which follows "use base data", and the race, which follows "use traits", can come from
+different records.
+
+The temporary base is a form of its own, with an ID from the counter for forms made during play. It
+is neither the placed record nor the picked record. The low 24 bits of the ID run from 0x800 to
+0x3FFFFE and then start again at 0x800. IDs in use are skipped.
+
+On a reset, the game puts the placed record back, deletes the temporary base, and rolls again. The
+new base is a new form. A save keeps the placed record, the picked record, and the changes to the
+temporary base. Loading builds the base again from the same two records, without a new roll.
 
 ## Script changes
 
@@ -96,8 +114,16 @@ Scripts change a list in two ways. `AddForm` adds an entry with a level and, on 
 count. `GlobalVariable.SetValue` changes the global an `LVLG` names. An added entry comes after the
 plugin entries.
 
-Papyrus `GetLeveledActorBase` answers the `NPC_` the last leveled hop of the actor's chain
-chose (<https://ck.uesp.net/wiki/GetLeveledActorBase_-_Actor>).
+Papyrus `GetLeveledActorBase` answers the actor base that the actor uses at this moment, and makes
+nothing new (<https://ck.uesp.net/wiki/GetLeveledActorBase_-_Actor>):
+
+- For a leveled actor, that is its [temporary base](#leveled-actors). A comparison with a plugin
+  record is always false. Each call answers the same form until the actor is rolled again.
+- For any other actor, it is the normal `NPC_` record, such as the placed one.
+- It answers None only when the actor has no base, or when the base is not an `NPC_`.
+
+`ObjectReference.GetBaseObject` answers the record the actor was placed with, also for a leveled
+actor.
 
 ### Encounter level for scripts
 

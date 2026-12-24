@@ -9,8 +9,8 @@ tags: [engine, physics, actors, collision]
 
 The game builds a character's collision shape from the `BBX` bound of its skeleton model, a
 `BSBound` extra data block on the root ([NIF extra data](../formats/nif-extra-data.md)). The bound
-is a centre and a half size on each axis, times the actor's scale. The bounds below were read
-from the install.
+is a centre and a half size on each axis. Only some actors [scale it](#size-and-scale). The bounds
+below were read from the install.
 
 | Skeleton | Centre | Half size |
 | --- | --- | --- |
@@ -29,6 +29,27 @@ other characters' controllers collide with
 ([character contacts](character-contacts.md)). While an actor sits, its hit bodies are on that layer
 whatever its race ([sitting](../world/furniture.md#sitting-down-and-standing-up)).
 
+## Size and scale
+
+The keyword `ActorTypeNPC`, on the actor's base or on its current race, decides what the [full
+scale](../actors/actor-resolution.md#height) changes. A child race is one with the child flag. The
+player and NPCs use the same rules.
+
+| Actor | Shape width | Shape height | Step height |
+| --- | --- | --- | --- |
+| Has `ActorTypeNPC`, not a child race | Not scaled | Not scaled | 31 |
+| Has `ActorTypeNPC`, child race | Not scaled | × full scale | 31 |
+| Does not have `ActorTypeNPC` | × full scale | × full scale | 31 × full scale |
+
+The full scale includes the reference scale, so an adult human with reference scale 2 still has the
+normal capsule. The [step rule](ground-and-water-contact.md#steps) uses the step height.
+
+All playable races and their vampire versions have the keyword. So a player of any playable race has
+radius 18, height 128, and step height 31. The Vampire Lord and the werewolf do not have it.
+
+Example: a male Vampire Lord has full scale 1.08. His capsule has radius 18 × 1.08 = 19.4 and height
+145 × 1.08 = 156.6, and his step height is 33.5.
+
 ## Upright bodies
 
 When the height half size, hz, is at least both horizontal half sizes, the shape is an upright
@@ -39,9 +60,6 @@ selects the capsule. Only a debug console command switches to the prism.
 
 A skeleton with no bound gets the game's half size of 25 on every axis, so an upright capsule of
 radius 25 and height 50.
-
-The bound is scaled by the reference scale times the actor's height
-([actor resolution](../actors/actor-resolution.md#height)).
 
 ## Long bodies
 

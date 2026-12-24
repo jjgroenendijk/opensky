@@ -66,8 +66,10 @@ collision move the body up or down.
 
 ## Steps
 
-The step height is 31 units times the actor's scale. It is a fixed value in the program, not a
-game setting. An upright body uses the larger of that and 0.75 times its capsule radius.
+The step height is 31 units. It is a fixed value, not a game setting. It grows with the actor's
+scale only for an actor without the keyword `ActorTypeNPC` ([size and
+scale](character-shapes.md#size-and-scale)). An upright body uses the larger of the step height and
+0.75 times its capsule radius.
 
 A contact flatter than the slope limit is ground. Every contact steeper than 47 degrees goes
 through the step rule:
