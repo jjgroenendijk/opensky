@@ -192,8 +192,8 @@ nonisolated public struct FreeFlyCamera: Sendable {
     public mutating func face(forward sight: SIMD3<Float>, up wanted: SIMD3<Float>) {
         yaw = atan2f(sight.y, sight.x)
         pitch = Self.clampPitch(asinf(min(max(sight.z, -1), 1)))
-        roll = 0
-        let level = up
+        // With no roll, `up` is world up, which is not square to a pitched view.
+        let level = simd_normalize(simd_cross(right, forward))
         roll = atan2f(simd_dot(wanted, right), simd_dot(wanted, level))
     }
 

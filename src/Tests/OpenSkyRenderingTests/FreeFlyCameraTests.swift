@@ -178,4 +178,15 @@ struct FreeFlyCameraTests {
         camera.face(forward: SIMD3(0, 1, 0), up: tilted)
         #expect(abs(camera.roll - 0.2) < 1e-3)
     }
+
+    @Test
+    func facingAPitchedViewKeepsItsRoll() {
+        var rolled = FreeFlyCamera(position: .zero, yaw: 0.4, pitch: .pi / 6)
+        rolled.roll = .pi / 9
+        var camera = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
+        camera.roll = 1
+        camera.face(forward: rolled.forward, up: rolled.up)
+        #expect(abs(camera.pitch - .pi / 6) < 1e-4)
+        #expect(abs(camera.roll - .pi / 9) < 1e-4)
+    }
 }
