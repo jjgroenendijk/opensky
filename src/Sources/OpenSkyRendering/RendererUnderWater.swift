@@ -14,10 +14,11 @@ extension Renderer {
         return (look != nil, look?.underwaterImageSpace)
     }
 
-    /// The look of the water whose surface is over the camera, or nil above water.
+    /// The look of the water whose surface is over the camera, or nil above water. The distant
+    /// water leaves a hole at the camera, which its bounds do not show, so it never counts.
     var waterAboveCamera: WaterLook? {
         let camera = frameInput.view.position
-        for item in scene.water {
+        for item in scene.water where !item.isDistant {
             guard let bounds = item.bounds else { continue }
             let inside = camera.x >= bounds.min.x && camera.x <= bounds.max.x
                 && camera.y >= bounds.min.y && camera.y <= bounds.max.y

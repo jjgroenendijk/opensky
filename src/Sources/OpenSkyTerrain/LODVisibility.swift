@@ -116,6 +116,10 @@ nonisolated public struct LODCellVisibility: Equatable, Sendable {
         guard visits(path) else { return false }
         return !isLand || path.last.map { seen($0, from: own) } ?? true
     }
+
+    func draws(_ block: DistantLODBlock) -> Bool {
+        draws(level: block.level, blockOrigin: block.origin, isLand: block.kind == .terrain)
+    }
 }
 
 /// The `TVDT` of the player's cell and its 8 neighbours, gathered where the cells are known. A

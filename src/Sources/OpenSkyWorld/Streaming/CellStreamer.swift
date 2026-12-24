@@ -106,6 +106,8 @@ public final class CellStreamer {
     var hasSeededCamera = false
     /// The camera position of the last update; far NPC work runs less often.
     var viewerPosition: SIMD3<Float>?
+    /// The fly camera is in use. The game then tests the distant LOD from any height.
+    public var isFreeFly = false
     var outdoors = OutdoorWorldspace()
     /// The way the camera looked at the last update, from its interaction ray.
     private(set) var viewerForward: SIMD3<Float>?

@@ -43,6 +43,21 @@ struct LODWaterLayoutTests {
         #expect(cells(rectangles).count == 63)
     }
 
+    /// Two hidden blocks on a diagonal cut the area into runs that never cover a cell twice.
+    @Test func unseenBlocksAreCutOut() {
+        let blocks = [
+            Rectangle(origin: CellCoordinate(x: -4, y: -4), width: 4, height: 4),
+            Rectangle(origin: CellCoordinate(x: 0, y: 0), width: 4, height: 4)
+        ]
+        let unseen = Set(blocks.flatMap(\.cells))
+        let rectangles = LODWaterLayout.rectangles(area: area, hidden: [], unseen: unseen)
+        #expect(rectangles == [
+            Rectangle(origin: CellCoordinate(x: 0, y: -4), width: 4, height: 4),
+            Rectangle(origin: CellCoordinate(x: -4, y: 0), width: 4, height: 4)
+        ])
+        #expect(LODWaterLayout.rectangles(area: area, hidden: [], unseen: Set(area.cells)).isEmpty)
+    }
+
     @Test func loadedCellsOutsideTheAreaAreIgnored() {
         let hidden: Set<CellCoordinate> = [CellCoordinate(x: 40, y: 40)]
         #expect(LODWaterLayout.rectangles(area: area, hidden: hidden) == [area])

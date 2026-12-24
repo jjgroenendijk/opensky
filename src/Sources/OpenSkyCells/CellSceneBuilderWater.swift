@@ -9,6 +9,7 @@ import OpenSkyGameData
 import OpenSkyRenderCore
 public import OpenSkyRendering
 import OpenSkyRenderResources
+import OpenSkyTerrain
 import simd
 
 nonisolated public struct WaterBuild {
@@ -43,6 +44,38 @@ nonisolated enum WaterMeshBuilder: Sendable {
             indices: [0, 1, 2, 0, 2, 3],
             materialSlot: 0
         )
+    }
+
+    /// One flat mesh with a quad for each rectangle, in units from the corner of cell
+    /// `corner`; nil without a rectangle. So any cut of the distant water is one draw.
+    static func plane(
+        over rectangles: [LODWaterLayout.Rectangle], from corner: CellCoordinate
+    ) -> (mesh: Mesh, bounds: ModelBounds)? {
+        let quad = cellPlane()
+        var positions: [SIMD3<Float>] = []
+        for rectangle in rectangles {
+            let start = SIMD3(
+                Float(rectangle.origin.x - corner.x), Float(rectangle.origin.y - corner.y), 0
+            )
+            let size = SIMD3(Float(rectangle.width), Float(rectangle.height), 0)
+            positions += quad.positions.map { start * TerrainMeshBuilder.cellSize + $0 * size }
+        }
+        guard var low = positions.first else { return nil }
+        var high = low
+        for position in positions {
+            low = simd_min(low, position)
+            high = simd_max(high, position)
+        }
+        let mesh = Mesh(
+            name: "distant-water", transform: matrix_identity_float4x4, positions: positions,
+            normals: rectangles.flatMap { _ in quad.normals }, tangents: [], bitangents: [],
+            uvs: rectangles.flatMap { _ in quad.uvs }, colors: [],
+            indices: rectangles.indices.flatMap { index in
+                quad.indices.map { $0 + numericCast(index * quad.positions.count) }
+            },
+            materialSlot: 0
+        )
+        return (mesh, ModelBounds(min: low, max: high))
     }
 }
 
