@@ -175,7 +175,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Weather global meaning | OpenSky's reading | [weather format](sky/weather-records.md) |
 | Location tie rule | Inferred | [locations](world/locations.md) |
 | Terrain with no height | No guessed height | [terrain](world/terrain.md) |
-| Swim jump at rest | A jump counts as at the surface up to submersion 0.71, as a resting swimmer sinks just past 0.7 | [ground and water](physics/ground-and-water-contact.md#swimming-depth) |
 | Current push speed cap | The swim speed while swimming, else the run speed | [water physics](../skyrim/physics/water-physics.md#actors-in-a-current) |
 | Cell water box floor | The lowest land height of the cell; 4096 units deep without land | [water physics](../skyrim/physics/water-physics.md#where-the-boxes-come-from) |
 | Shaped current positions | Read as Havok units | [water physics](../skyrim/physics/water-physics.md#current-lists) |
@@ -239,7 +238,6 @@ values](rendering/unverified-values.md).
 | Clip playing backwards | Outside ping-pong mode, it raises no triggers and no annotations | [behaviour clips](animation/behavior-clips.md#clips) |
 | Player shove efficiency | 0.175 of the player's momentum, before the game's mass and layer factor | [dynamic bodies](physics/dynamic-bodies.md#the-players-shove) |
 | Contact warm start | A contact within 2 units of last substep's starts with 90% of its impulse; passes alternate direction | [dynamic contacts](physics/dynamic-narrowphase.md#warm-starting) |
-| Swim settle | A rising swimmer stops at the 10-unit rest depth; above it, gravity pulls the float point back down | [walk mode](world/walk-mode.md#gaits-jump-and-swim) |
 | Swim breadcrumb trail | A point every 128 units, the last 64 kept; joined within 1,024 units, serves targets within 512 of its end | [navigation](ai/navigation.md#swimming-after-the-player) |
 | Already-known tome notice | `sAlreadyKnown`, a space, the spell name, and a full stop | [spellcasting](magic/spellcasting.md#reading-a-tome) |
 | Alchemy craft button | Shown with two or more chosen ingredients, whether or not they share an effect | [crafting](ui/crafting-menu.md#buttons-and-questions) |

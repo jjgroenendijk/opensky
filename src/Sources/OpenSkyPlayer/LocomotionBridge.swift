@@ -166,7 +166,8 @@ nonisolated public final class LocomotionBridge {
         if jumpImpulse != nil {
             swim = nil
         }
-        let gait = resolveGait(swimming: swim != nil)
+        let swims = playsSwim(against: swim, at: state)
+        let gait = resolveGait(swimming: swims)
         let direction = intentDirection(yaw: state.yaw)
         let moving = direction != SIMD2<Float>()
 
@@ -177,7 +178,7 @@ nonisolated public final class LocomotionBridge {
             self.pendingIdle = nil
         }
         raiseEdgeEvents(
-            moving: moving, gait: gait, swimming: swim != nil || gait == .swim,
+            moving: moving, gait: gait, swimming: swims || gait == .swim,
             footing: (jumping: jumpImpulse != nil, grounded: state.isGrounded)
         )
         let rootMotion = advanceGraph(deltaTime: state.dt)
@@ -193,13 +194,7 @@ nonisolated public final class LocomotionBridge {
         )
         plan.horizontalDisplacement = resolved.displacement
         plan.motionSource = resolved.source
-        if swim != nil, resolved.source == .configuredSpeed {
-            plan.turnSwimInput(yaw: state.yaw, pitch: actorState.cameraPitch, dt: state.dt)
-        }
-        plan.applyCurrent(water, state: state, configuration: configuration, race: waterPushRace)
-        plan.swimVerticalVelocity = SwimRule.wantedVertical(
-            plan.swimVerticalVelocity, body: movement.swimBody
-        )
+        meetWater(&plan, water: water, at: state)
 
         previousYaw = state.yaw
         // The graph leaves its movement states for the fall and stands when the landing
@@ -208,7 +203,7 @@ nonisolated public final class LocomotionBridge {
         wasSprinting = gait == .sprint && !graphLandingEnded
         wasSneaking = isSneakingNow
         wasSwimming = swim != nil
-        wasGraphSwimming = swim != nil || gait == .swim
+        wasGraphSwimming = swims || gait == .swim
         wasGrounded = state.isGrounded
         hasGroundSample = hasGroundSample || state.isGrounded
         status.update(gait: gait, plan: plan, state: state, waterSurface: swim)

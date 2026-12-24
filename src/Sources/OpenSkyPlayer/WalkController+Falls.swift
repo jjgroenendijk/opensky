@@ -20,7 +20,7 @@ nonisolated extension WalkController {
     }
 
     private mutating func trackFall(wasGrounded: Bool, speed: Float) {
-        guard !isSwimming else {
+        guard !isCarriedByWater else {
             fallPeakZ = nil
             return
         }

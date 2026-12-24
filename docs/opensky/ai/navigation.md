@@ -99,7 +99,7 @@ long frame is clamped to 100 ms, so it cannot jump.
   point. The arc peaks 32 units above the higher end. It takes the horizontal distance over the
   run speed, between 0.35 and 1.2 seconds. The controller starts again at the landing.
 - In water, the mover swims by the player's rule ([ground and water
-  contact](../../skyrim/physics/ground-and-water-contact.md#water)), with float level 1.6. It walks
+  contact](../../skyrim/physics/ground-and-water-contact.md#water)). It walks
   out where the ground rises under it. A swimmer uses the swim gait and the swim speed, and reaches
   a waypoint on the bed below it.
 - Other actors' bodies are solid to a walker: the player and every actor, each an upright capsule of

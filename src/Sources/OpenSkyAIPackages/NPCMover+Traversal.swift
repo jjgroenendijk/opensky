@@ -326,18 +326,31 @@ extension NPCMover {
         }
 
         func swimSurface(_ water: WaterReading?) -> Float? {
-            let capsule = owner.capsule
             guard let surface = water?.surface, surface.isFinite else { return nil }
+            let body = owner.movementSpeeds.swimBody
             let contact = SwimContact(
-                submersion: SwimRule.submersion(
-                    surface: surface, feetHeight: owner.controller.feetPosition.z,
-                    bodyHeight: capsule.height
-                ),
-                wasSwimming: owner.isSwimming,
+                submersion: submersion(under: surface),
+                wasSwimming: body == .waterWalker
+                    ? owner.controller.isCarriedByWater : owner.isSwimming,
                 hasGroundBelow: owner.controller.isGrounded,
-                isRising: owner.controller.verticalVelocity > 0
+                riseSpeed: owner.controller.verticalVelocity
             )
-            return SwimRule.swims(contact) ? surface : nil
+            return SwimRule.swims(contact, body: body) ? surface : nil
+        }
+
+        /// Whether the actor swims against `surface` with a swim animation.
+        func playsSwim(against surface: Float?) -> Bool {
+            guard let surface else { return false }
+            return SwimRule.playsSwim(
+                submersion: submersion(under: surface), body: owner.movementSpeeds.swimBody
+            )
+        }
+
+        private func submersion(under surface: Float) -> Float {
+            SwimRule.submersion(
+                surface: surface, feetHeight: owner.controller.feetPosition.z,
+                bodyHeight: owner.capsule.height
+            )
         }
     }
 }

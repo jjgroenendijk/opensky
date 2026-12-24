@@ -17,6 +17,10 @@ nonisolated public struct LocomotionStepPlan: Equatable, Sendable {
     /// Vertical speed the swimmer is asking for, units per second, positive up.
     /// Ignored out of water.
     public var swimVerticalVelocity: Float = 0
+    /// How the body meets the water of `swimSurfaceHeight`.
+    public var swimBody = SwimBody.normal
+    /// The player, as a water walker, never ends a step below its rest depth.
+    public var holdsRestDepth = false
     /// Where `horizontalDisplacement` came from, for readouts and tests.
     public var motionSource: LocomotionMotionSource = .idle
     /// The water over the feet, or nil on dry land.

@@ -57,6 +57,8 @@ nonisolated public struct WalkController: Sendable {
     /// True while the last step resolved in water deep enough to swim. Buoyancy
     /// replaces gravity there, and step support is suspended.
     public internal(set) var isSwimming = false
+    /// The water carries the body: a swimmer, or a water walker, which walks on it.
+    public internal(set) var isCarriedByWater = false
     /// The normal of the walkable ground the last step found; nil off the ground.
     public internal(set) var groundNormal: SIMD3<Float>?
     /// Where the body touched the step it climbed in the last move, nil when it climbed
@@ -124,6 +126,7 @@ nonisolated public struct WalkController: Sendable {
         isGrounded = false
         hasUnresolvedPenetration = false
         isSwimming = false
+        isCarriedByWater = false
         groundNormal = nil
         groundMaterial = nil
         accumulatedTime = 0
@@ -193,7 +196,8 @@ nonisolated public struct WalkController: Sendable {
             isGrounded: isGrounded,
             yaw: yaw,
             dt: dt,
-            bodyHeight: capsule.height
+            bodyHeight: capsule.height,
+            noseUp: -tilt.pitch
         )) ?? Self.plan(input: input, yaw: yaw, dt: dt, configuration: configuration)
 
         let currentXY = SIMD2<Float>(currentPosition.x, currentPosition.y)
@@ -225,13 +229,10 @@ nonisolated public struct WalkController: Sendable {
             groundMaterial = nil
             activeStepSupport = nil
         }
-        isSwimming = plan.isSwimming
+        isCarriedByWater = plan.isSwimming
+        isSwimming = plan.isSwimming && plan.swimBody != .waterWalker
         if let surface = plan.swimSurfaceHeight {
-            swim(
-                SwimStep(surface: surface, wantedVelocity: plan.swimVerticalVelocity),
-                dt: dt,
-                world: contact
-            )
+            swim(plan, surface: surface, dt: dt, world: contact)
             return
         }
         resolveVerticalMovement(

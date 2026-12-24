@@ -62,16 +62,18 @@ struct SwimRuleTests {
 
     @Test
     func onlyASwimmerAtTheSurfaceJumpsOut() {
-        #expect(SwimRule.canJumpOut(submersion: 0.69))
-        #expect(SwimRule.canJumpOut(submersion: 0.705))
-        #expect(!SwimRule.canJumpOut(submersion: 0.75))
+        #expect(SwimRule.canJumpOut(submersion: 0.69, depth: 88, body: .normal))
+        #expect(!SwimRule.canJumpOut(submersion: 0.7, depth: 89.6, body: .normal))
+        #expect(SwimRule.canJumpOut(submersion: 1, depth: 349, body: .waterWalker))
+        #expect(!SwimRule.canJumpOut(submersion: 1, depth: 350, body: .waterWalker))
     }
 
     static func contact(
         _ submersion: Float, swimming: Bool, ground: Bool, rising: Bool = false
     ) -> SwimContact {
         SwimContact(
-            submersion: submersion, wasSwimming: swimming, hasGroundBelow: ground, isRising: rising
+            submersion: submersion, wasSwimming: swimming, hasGroundBelow: ground,
+            riseSpeed: rising ? 1 : 0
         )
     }
 }
@@ -87,6 +89,65 @@ struct WalkControllerSwimTests {
         // Under water a still swimmer keeps its depth; nothing lifts it.
         #expect(controller.isSwimming)
         #expect(abs(controller.feetPosition.z + 120) < 0.5)
+    }
+
+    /// Gravity gives one step of sinking and never adds up, so the swimmer does not bob.
+    @Test
+    func aStillSwimmerAboveTheLineSinksSlowlyToIt() {
+        let drive = SwimDrive()
+        let rest = SwimRule.restingFeetHeight(surface: 0, bodyHeight: PlayerCapsule.standard.height)
+        var camera = CapsuleCollisionTests.camera(feet: SIMD3(0, 0, rest - 1))
+        var controller = WalkController(cameraPosition: camera.position)
+        drive.look(pitch: Float.pi / 3)
+        drive.run(&controller, camera: &camera, input: SwimDrive.forward, steps: 60)
+        let start = controller.feetPosition.z
+        #expect(abs(start - rest) < 1.5)
+        for _ in 0 ..< 240 {
+            let before = controller.feetPosition.z
+            drive.run(&controller, camera: &camera, input: CameraInput(), steps: 1)
+            #expect(before - controller.feetPosition.z < 0.06)
+        }
+        #expect(controller.isSwimming)
+        #expect(abs(controller.feetPosition.z - rest) < 0.1)
+    }
+
+    /// Sneak does not dive, and a jump under the line is dropped, not kept.
+    @Test
+    func noKeySwimsUpOrDown() {
+        let drive = SwimDrive()
+        var camera = CapsuleCollisionTests.camera(feet: SIMD3(0, 0, -200))
+        var controller = WalkController(cameraPosition: camera.position)
+        var keys = CameraInput(dt: WalkController.fixedTimeStep)
+        keys.sneak = true
+        keys.jump = true
+        drive.run(&controller, camera: &camera, input: keys, steps: 120)
+        #expect(controller.isSwimming)
+        #expect(controller.feetPosition.z == -200)
+    }
+
+    /// A swim clip's own motion turns by the look pitch as the input does, after the lean of
+    /// a race that tilts.
+    @Test
+    func aSwimClipsMotionTurnsByThePitch() {
+        let drive = SwimDrive()
+        drive.look(pitch: -Float.pi / 6)
+        var state = LocomotionStepState(
+            feetPosition: SIMD3(0, 0, -200), verticalVelocity: 0, isGrounded: false, yaw: 0, dt: 1
+        )
+        var plan = LocomotionStepPlan()
+        plan.swimSurfaceHeight = 0
+        plan.horizontalDisplacement = SIMD2(80, 0)
+        plan.motionSource = .rootMotion
+        var turned = plan
+        drive.bridge.meetWater(&turned, water: nil, at: state)
+        #expect(abs(turned.horizontalDisplacement.x - 69.28) < 0.01)
+        #expect(abs(turned.swimVerticalVelocity + 40) < 0.01)
+
+        state.noseUp = Float.pi / 6
+        var level = plan
+        drive.bridge.meetWater(&level, water: nil, at: state)
+        #expect(abs(level.horizontalDisplacement.x - 80) < 0.01)
+        #expect(abs(level.swimVerticalVelocity) < 0.01)
     }
 
     @Test
@@ -168,12 +229,20 @@ struct WalkControllerSwimTests {
         let rest = SwimRule.restingFeetHeight(surface: 0, bodyHeight: PlayerCapsule.standard.height)
         var camera = CapsuleCollisionTests.camera(feet: SIMD3(-30, 0, rest + 1))
         var controller = WalkController(cameraPosition: camera.position)
+        drive.look(pitch: Float.pi / 6)
         drive.run(&controller, camera: &camera, input: SwimDrive.forward, steps: 120)
         #expect(controller.isSwimming)
         #expect(controller.feetPosition.x < 30)
 
+        // The press is dropped while a sprint is asked for.
         var jump = SwimDrive.forward
         jump.jump = true
+        jump.sprint = true
+        drive.rise(&controller, camera: &camera, above: rest)
+        drive.run(&controller, camera: &camera, input: jump, steps: 1)
+        #expect(controller.isSwimming)
+        jump.sprint = false
+        drive.rise(&controller, camera: &camera, above: rest)
         drive.run(&controller, camera: &camera, input: jump, steps: 1)
         #expect(!controller.isSwimming)
         drive.run(&controller, camera: &camera, input: SwimDrive.forward, steps: 120)
@@ -229,6 +298,15 @@ struct SwimDrive {
     /// Turns the swimmer's look, positive up.
     func look(pitch: Float) {
         bridge.actorState.setCamera(position: .zero, forward: SIMD3(1, 0, 0), pitch: pitch)
+    }
+
+    /// Swims on until the feet are over the line, where a jump counts as at the surface.
+    func rise(
+        _ controller: inout WalkController, camera: inout FreeFlyCamera, above line: Float
+    ) {
+        for _ in 0 ..< 10 where controller.feetPosition.z < line + 0.1 {
+            run(&controller, camera: &camera, input: Self.forward, steps: 1)
+        }
     }
 
     func run(

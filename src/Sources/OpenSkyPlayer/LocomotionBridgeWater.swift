@@ -52,18 +52,52 @@ nonisolated extension LocomotionBridge {
     func swimSurface(
         _ water: WaterReading?, at state: LocomotionStepState, wasSwimming: Bool
     ) -> Float? {
-        guard
-            !movement.walksOnWater, let surface = water?.surface, surface.isFinite
-        else { return nil }
+        guard let surface = water?.surface, surface.isFinite else { return nil }
         let contact = SwimContact(
             submersion: SwimRule.submersion(
                 surface: surface, feetHeight: state.feetPosition.z, bodyHeight: state.bodyHeight
             ),
             wasSwimming: wasSwimming,
             hasGroundBelow: state.isGrounded,
-            isRising: state.verticalVelocity > 0
+            riseSpeed: state.verticalVelocity
         )
-        return SwimRule.swims(contact) ? surface : nil
+        return SwimRule.swims(contact, body: movement.swimBody) ? surface : nil
+    }
+
+    /// Whether the player swims against `surface` with a swim animation.
+    func playsSwim(against surface: Float?, at state: LocomotionStepState) -> Bool {
+        guard let surface else { return false }
+        return SwimRule.playsSwim(
+            submersion: SwimRule.submersion(
+                surface: surface, feetHeight: state.feetPosition.z, bodyHeight: state.bodyHeight
+            ),
+            body: movement.swimBody
+        )
+    }
+
+    /// Adds what the water does to a step: the look pitch turns a swimmer's motion, a
+    /// current pushes it, and its body limits it. A clip's motion first follows the lean of
+    /// a race that tilts, which turns about the same axis.
+    func meetWater(
+        _ plan: inout LocomotionStepPlan, water: WaterReading?, at state: LocomotionStepState
+    ) {
+        if plan.isSwimming {
+            let lean = plan.motionSource == .rootMotion ? state.noseUp : 0
+            plan.turnSwimInput(
+                yaw: state.yaw, pitch: actorState.cameraPitch + lean, dt: state.dt
+            )
+        }
+        plan.applyCurrent(water, state: state, configuration: configuration, race: waterPushRace)
+        plan.swimBody = movement.swimBody
+        plan.holdsRestDepth = isPlayerGraph && plan.isSwimming
+        plan.swimVerticalVelocity = SwimRule.wantedVertical(
+            plan.swimVerticalVelocity, body: plan.swimBody
+        )
+    }
+
+    /// A swimmer that asks for a sprint does not jump.
+    private var asksForSprint: Bool {
+        intent.sprint && isSprintAllowed && intent.moveForward > 0
     }
 
     /// The takeoff of a jump out of the water, twice as high as on land, or nil under water.
@@ -71,9 +105,13 @@ nonisolated extension LocomotionBridge {
         let submersion = SwimRule.submersion(
             surface: surface, feetHeight: state.feetPosition.z, bodyHeight: state.bodyHeight
         )
-        guard SwimRule.canJumpOut(submersion: submersion) else {
-            return nil
-        }
+        let depth = surface - state.feetPosition.z
+        guard
+            !asksForSprint,
+            SwimRule.canJumpOut(
+                submersion: submersion, depth: depth, body: movement.swimBody
+            )
+        else { return nil }
         return takeoffSpeed * SwimRule.surfaceJumpHeightScale.squareRoot()
     }
 }

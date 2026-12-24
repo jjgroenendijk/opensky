@@ -15,7 +15,7 @@ import simd
 struct ActorWaterFrame {
     var delta: Float
     var breathSeconds: Float
-    /// The swim speed before the actor's scale and `SpeedMult`.
+    /// The swim speed of a race without a swim movement type, before scale and `SpeedMult`.
     var swimSpeed: Float
     /// The player's head is under water.
     var playerUnderWater: Bool
@@ -49,11 +49,28 @@ struct ActorWaterReactionsStep {
                 continue
             }
             if !input.isUnderWater, states[actor.key] == nil { continue }
+            guard hasAIProcess(actor.key) else {
+                states[actor.key] = nil
+                continue
+            }
             advance(input, frame: frame, states: &states)
         }
         for key in states.keys where !seen.contains(key) {
             states[key] = nil
         }
+    }
+
+    /// An actor the package runtime drives has an AI process.
+    private func hasAIProcess(_ actor: ReferenceKey) -> Bool {
+        game.packages.readout(for: actor) != nil
+    }
+
+    /// The forward walk speed of the race's swim movement type, walking or running.
+    private func swimSpeed(of race: Race?, frame: ActorWaterFrame) -> Float {
+        let types = game.actorRecords?.movementTypes
+        let type = race?.details.baseMovementType("SWMV").flatMap { types?.type(formID: $0) }
+        return type.flatMap { ActorMovementSpeeds.speeds(of: $0, race: race?.details) }?
+            .forwardWalk ?? frame.swimSpeed
     }
 
     struct Input {
@@ -75,7 +92,8 @@ struct ActorWaterReactionsStep {
         let under = PlayerBreath.isSubmerged(
             feetZ: actor.feet.z, bodyHeight: height, waterSurface: water?.surface
         )
-        let flags = game.effectsWorld.race(of: actor.key)?.flags ?? []
+        let race = game.effectsWorld.race(of: actor.key)
+        let flags = race?.flags ?? []
         let onlySwims = flags.contains(.swims) && !flags.contains(.walks)
             && !flags.contains(.flies)
         let actorHolder = holder(actor.key)
@@ -92,7 +110,8 @@ struct ActorWaterReactionsStep {
             key: actor.key, isUnderWater: under,
             keepsBreath: onlySwims || (value("Water Breathing") ?? 0) > 0,
             depth: surface - actor.feet.z,
-            swimSpeed: frame.swimSpeed * actor.scale * (speedMult == 0 ? 1 : speedMult / 100),
+            swimSpeed: swimSpeed(of: race, frame: frame) * actor.scale
+                * (speedMult == 0 ? 1 : speedMult / 100),
             mayStartSurfacing: !onlySwims,
             surfacePoint: SIMD3(actor.feet.x, actor.feet.y, surface + ActorWaterBreath.surfaceLift)
         )
