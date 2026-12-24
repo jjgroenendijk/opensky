@@ -16,6 +16,9 @@ public protocol WeatherSystemPort: AnyObject {
     func forceWeather(_ weather: FormID?, transition: WeatherTransition)
     var forced: FormID? { get }
     func resumeAutomatic()
+    /// The weather for a saved game; nil when there is none.
+    func savedWeather() -> SavedWeather<FormID>?
+    func loadWeather(_ saved: SavedWeather<FormID>)
     /// Whether `hour` lies from the weather's sunrise begin to its sunset end.
     func isSunHours(hour: Float) -> Bool
     func setGlobalResolution(_ resolution: GlobalResolution?, reroll shouldReroll: Bool)

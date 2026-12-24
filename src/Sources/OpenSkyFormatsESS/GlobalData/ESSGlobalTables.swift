@@ -127,48 +127,6 @@ nonisolated public struct ESSCreatedObject: Equatable, Sendable {
     }
 }
 
-/// The leading, documented part of the weather table. The rest is undocumented.
-nonisolated public struct ESSWeather: Equatable, Sendable {
-    public let climate: ESSRefID
-    public let weather: ESSRefID
-    /// Null outside a transition.
-    public let previousWeather: ESSRefID
-    public let regionWeather: ESSRefID
-    /// The in-game hour.
-    public let currentHour: Float
-    /// How far the transition to `weather` has gone, 0 to 1.
-    public let transition: Float
-
-    public init(
-        climate: ESSRefID, weather: ESSRefID, previousWeather: ESSRefID,
-        regionWeather: ESSRefID, currentHour: Float, transition: Float
-    ) {
-        self.climate = climate
-        self.weather = weather
-        self.previousWeather = previousWeather
-        self.regionWeather = regionWeather
-        self.currentHour = currentHour
-        self.transition = transition
-    }
-
-    static func decode(_ data: Data) throws(ESSError) -> Self {
-        var reader = ESSReader(data)
-        let climate = try reader.refID("climate")
-        let weather = try reader.refID("weather")
-        let previous = try reader.refID("previous weather")
-        _ = try reader.refID("weather 4")
-        _ = try reader.refID("weather 5")
-        let region = try reader.refID("region weather")
-        let hour = try reader.float32("weather hour")
-        _ = try reader.float32("weather start")
-        let transition = try reader.float32("weather transition")
-        return Self(
-            climate: climate, weather: weather, previousWeather: previous,
-            regionWeather: region, currentHour: hour, transition: transition
-        )
-    }
-}
-
 nonisolated extension ESSFile {
     func miscStats() throws(ESSError) -> [ESSMiscStat] {
         guard let table = globalData(.miscStats) else { return [] }
@@ -195,7 +153,7 @@ nonisolated extension ESSFile {
         return try ESSPapyrus(data: table.data)
     }
 
-    func weather() throws(ESSError) -> ESSWeather? {
+    public func weather() throws(ESSError) -> ESSWeather? {
         guard let table = globalData(.weather) else { return nil }
         return try ESSWeather.decode(table.data)
     }

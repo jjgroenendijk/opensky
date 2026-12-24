@@ -13,7 +13,8 @@ public import OpenSkyScriptingInterface
 nonisolated extension ESSPluginIndex {
     /// The record types the import checks a form against.
     static let indexedTypes: Set<FourCC> = [
-        "GLOB", "QUST", "INFO", "RACE", "SPEL", "FACT", "CELL", "WRLD", "CONT", "NPC_"
+        "GLOB", "QUST", "INFO", "RACE", "SPEL", "FACT", "CELL", "WRLD", "CONT", "NPC_",
+        "WTHR", "REGN"
     ]
     private static let walkedTopGroups = indexedTypes.union(["DIAL"])
 

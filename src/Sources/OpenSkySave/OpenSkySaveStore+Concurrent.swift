@@ -35,6 +35,7 @@ nonisolated extension OpenSkySaveStore {
             summary: contents.summary,
             thumbnail: contents.thumbnail,
             playerPlace: contents.playerPlace,
+            weather: contents.weather,
             toSlot: slot
         )
     }

@@ -89,8 +89,21 @@ extension RuntimeStateSaveContentsAdapter {
             calls: game.scripts.runtime?.callStates() ?? .empty,
             summary: summary,
             thumbnail: thumbnail,
-            playerPlace: sessionClock.playerPlace()
+            playerPlace: sessionClock.playerPlace(), weather: savedWeather()
         )
+    }
+
+    func savedWeather() -> SavedWeather<ReferenceKey>? {
+        guard let bridge = game.scripts.bridge else { return nil }
+        return game.gameSession?.weather?.savedWeather()?
+            .mapped(bridge.referenceKey(forFormID:))
+    }
+
+    /// Puts the weather of a save back; its visual effect then starts again at the beginning
+    /// (docs/skyrim/sky/weather-events.md#when-the-weather-lets-go).
+    func loadWeather(_ saved: SavedWeather<ReferenceKey>?) {
+        guard let saved, let bridge = game.scripts.bridge else { return }
+        game.gameSession?.weather?.loadWeather(saved.mapped(bridge.localFormID(of:)))
     }
 
     /// An imported Skyrim save is written as an ordinary slot, so it loads through

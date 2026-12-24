@@ -16,6 +16,9 @@ nonisolated public final class FakeWeatherSystemPort: WeatherSystemPort {
     public var forceWeatherCalls: [(weather: FormID?, transition: WeatherTransition)] = []
     public var forced: FormID?
     public var resumeAutomaticCallCount = 0
+    public var savedWeatherCallCount = 0
+    public var savedWeatherResult: SavedWeather<FormID>?
+    public var loadWeatherCalls: [SavedWeather<FormID>] = []
     public var isSunHoursCalls: [Float] = []
     public var isSunHoursResult = false
     public var setGlobalResolutionCalls: [(resolution: GlobalResolution?, shouldReroll: Bool)] = []
@@ -35,6 +38,15 @@ nonisolated extension FakeWeatherSystemPort {
 
     public func resumeAutomatic() {
         resumeAutomaticCallCount += 1
+    }
+
+    public func savedWeather() -> SavedWeather<FormID>? {
+        savedWeatherCallCount += 1
+        return savedWeatherResult
+    }
+
+    public func loadWeather(_ saved: SavedWeather<FormID>) {
+        loadWeatherCalls.append(saved)
     }
 
     public func isSunHours(hour: Float) -> Bool {

@@ -1,4 +1,5 @@
 import Foundation
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyScriptingInterface
 public import OpenSkyWorldState
@@ -14,6 +15,7 @@ nonisolated public struct OpenSkySaveContents: Sendable {
     public let summary: SaveSummary?
     public let thumbnail: SaveThumbnail?
     public let playerPlace: SavePlayerPlace?
+    public let weather: SavedWeather<ReferenceKey>?
 
     public init(
         snapshot: WorldStateSnapshot,
@@ -24,7 +26,8 @@ nonisolated public struct OpenSkySaveContents: Sendable {
         calls: PapyrusCallSnapshot = .empty,
         summary: SaveSummary? = nil,
         thumbnail: SaveThumbnail? = nil,
-        playerPlace: SavePlayerPlace? = nil
+        playerPlace: SavePlayerPlace? = nil,
+        weather: SavedWeather<ReferenceKey>? = nil
     ) {
         self.snapshot = snapshot
         self.metadata = metadata
@@ -35,5 +38,6 @@ nonisolated public struct OpenSkySaveContents: Sendable {
         self.summary = summary
         self.thumbnail = thumbnail
         self.playerPlace = playerPlace
+        self.weather = weather
     }
 }

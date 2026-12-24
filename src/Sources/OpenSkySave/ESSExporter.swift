@@ -120,11 +120,7 @@ nonisolated public final class ESSExporter {
         ).table()
         table1[3] = try ESSGlobalVariable.table(globals)
         if let clock = contents.clock {
-            let null = ESSRefID(raw: 0)
-            table1[6] = try ESSWeather(
-                climate: null, weather: null, previousWeather: null, regionWeather: null,
-                currentHour: clock.hourOfDay, transition: 1
-            ).table()
+            table1[6] = try weatherTable(hour: clock.hourOfDay).table()
         }
         table3[1] = try papyrus.table()
         let picture = screenshot()

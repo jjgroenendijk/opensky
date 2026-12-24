@@ -36,7 +36,8 @@ nonisolated public enum OpenSkySaveDecoder: Sendable {
             scripts: body.scripts,
             timers: body.timers,
             calls: body.calls,
-            playerPlace: body.playerPlace
+            playerPlace: body.playerPlace,
+            weather: body.weather
         )
     }
 

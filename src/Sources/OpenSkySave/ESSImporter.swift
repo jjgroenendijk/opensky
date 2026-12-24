@@ -25,6 +25,7 @@ nonisolated public final class ESSImporter {
     var components: [ReferenceKey: [WorldStateComponentValue]] = [:]
     var globals: [WorldStateGlobalSnapshotEntry] = []
     var clock: GameClock?
+    var weather: SavedWeather<ReferenceKey>?
     var scripts: [PapyrusInstanceState] = []
     var placement: ESSImportedPlacement?
     /// Created forms in the order first met, so one save always imports the same keys.
@@ -41,6 +42,7 @@ nonisolated public final class ESSImporter {
         importer.importGlobals()
         importer.importStoryManager()
         ESSPlayerImport(importer: importer).importPlayer()
+        importer.importWeather()
         ESSChangeFormImport(importer: importer).importChangeForms()
         let papyrus = ESSPapyrusImport(importer: importer)
         papyrus.importPapyrus()
@@ -188,7 +190,7 @@ nonisolated public final class ESSImporter {
             clock: clock,
             scripts: scripts.sorted { $0.key < $1.key },
             summary: ESSSaveFolder.summary(of: file.header),
-            thumbnail: ESSSaveFolder.thumbnail(of: file.screenshot)
+            thumbnail: ESSSaveFolder.thumbnail(of: file.screenshot), weather: weather
         )
         return ESSImportResult(contents: contents, report: report, placement: placement)
     }
