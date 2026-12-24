@@ -133,8 +133,15 @@ final class FakePackageWorld: PackageWorld {
     var downActors: Set<ReferenceKey> = []
     private(set) var suspectQueries: [GuardSuspectQuery] = []
 
+    private(set) var candidateReads = 0
+
+    func packageGuardCandidates() -> [GuardCandidate] {
+        candidateReads += 1
+        return suspects.map { GuardCandidate(key: $0, point: positions[$0] ?? feet) }
+    }
+
     func packageGuardSuspects(
-        of _: ReferenceKey, matching query: GuardSuspectQuery
+        of _: ReferenceKey, matching query: GuardSuspectQuery, among _: [GuardCandidate]
     ) -> [GuardSuspect] {
         suspectQueries.append(query)
         return suspects.map {

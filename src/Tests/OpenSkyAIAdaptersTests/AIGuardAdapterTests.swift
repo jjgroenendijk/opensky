@@ -69,7 +69,7 @@ struct AIGuardAdapterTests {
             suspiciousOf: kind
                 .map { Package.Target(rawKind: $0, value: value, countOrDistance: 0) },
             center: center, aliasQuest: nil
-        )).map(\.key)
+        ), among: adapter.worlds.packageGuardCandidates()).map(\.key)
     }
 
     @Test func anInputWithoutAFormIsAnyActorButTheGuard() {
@@ -120,7 +120,7 @@ struct AIGuardAdapterTests {
             host.fakePerception.runtime = runtime
             return adapter.worlds.packageGuardSuspects(of: Self.guardKey, matching: .init(
                 suspiciousOf: nil, center: nil, aliasQuest: nil
-            )).first?.isKnown
+            ), among: adapter.worlds.packageGuardCandidates()).first?.isKnown
         }
         var pair = DetectionPairState()
         #expect(isKnown(pair) == false)

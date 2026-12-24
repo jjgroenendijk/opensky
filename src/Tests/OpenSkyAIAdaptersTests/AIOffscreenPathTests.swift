@@ -151,15 +151,29 @@ struct AIOffscreenPathTests {
     @Test func aLockWithoutAKeyOrAnUnknownDoorStopsThePath() {
         host.fakeStreamer.navmeshRoutes = Self.routes(door: Self.locked)
         #expect(path() == nil)
+        host.fakeWorldState.revisionResult += 1
         host.fakeStreamer.navmeshRoutes = Self.routes(door: 0x1399)
         #expect(path() == nil)
+        host.fakeWorldState.revisionResult += 1
         host.fakeStreamer.navmeshRoutes = Self.routes(door: Self.closed)
         #expect(path() != nil, "a door without a lock is open to all")
+    }
+
+    /// The search is not run again until a door, a key, or a faction may have changed.
+    @Test func aFailedSearchIsRepeatedOnlyAfterAChange() {
+        host.fakeStreamer.navmeshRoutes = Self.routes(door: Self.locked)
+        #expect(path() == nil)
+        host.fakeStreamer.navmeshRoutes = Self.routes(door: Self.closed)
+        #expect(path() == nil, "the routes changed without a door change, so nothing searched")
+        host.fakeWorldState.revisionResult += 1
+        #expect(path() != nil)
+        #expect(path() != nil)
     }
 
     @Test func aKeyInTheInventoryOpensTheLock() {
         host.fakeStreamer.navmeshRoutes = Self.routes(door: Self.keyed)
         #expect(path() == nil)
+        host.fakeWorldState.revisionResult += 1
         var context = ConditionContext()
         context.inventory = InventoryConditionResolution(
             counts: [Self.actorKey: [FormID(Self.doorKey): 1]]

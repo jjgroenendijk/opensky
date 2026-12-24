@@ -25,6 +25,17 @@ nonisolated public struct GuardSuspectQuery: Equatable, Sendable {
     }
 }
 
+/// What is the same about an actor for every guard that looks at it.
+nonisolated public struct GuardCandidate: Equatable, Sendable {
+    public let key: ReferenceKey
+    public let point: SIMD3<Float>
+
+    public init(key: ReferenceKey, point: SIMD3<Float>) {
+        self.key = key
+        self.point = point
+    }
+}
+
 /// An actor that a guard would warn if it came near enough.
 nonisolated public struct GuardSuspect: Equatable, Sendable {
     public let key: ReferenceKey
@@ -55,7 +66,7 @@ extension PackageCoordinator.CommandSteps {
         let suspects = world.packageGuardSuspects(of: actor, matching: GuardSuspectQuery(
             suspiciousOf: machine.setup.suspect, center: machine.placeReference?.key,
             aliasQuest: session.aliasQuest
-        ))
+        ), among: host.guardCandidates())
         senses.suspects = suspects.map(\.key)
         let present = presentIntruder(of: machine, world: world)
         senses.intruder = machine.chosenIntruder(
