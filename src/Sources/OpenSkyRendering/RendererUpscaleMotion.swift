@@ -86,7 +86,7 @@ extension Renderer {
                     let group = list[index]
                     var placed: [(offset: Int, element: DrawInstance)] = []
                     for (offset, instance) in group.instances.enumerated()
-                        where fadeOut(of: instance) == 0
+                        where fadeOut(of: instance) == 0 && !bends(instance)
                     {
                         placed.append((offset, instance))
                     }

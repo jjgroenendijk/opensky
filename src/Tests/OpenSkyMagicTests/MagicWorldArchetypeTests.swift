@@ -136,6 +136,16 @@ struct MagicWorldArchetypeTests {
         #expect(world.commandedBy.map(\.caster) == [Self.rival])
     }
 
+    @Test func aRunningInvisibilityMakesItsHolderInvisible() throws {
+        typealias Archetype = ActiveEffectFixture.Archetype
+        let coordinator = try makeCoordinator()
+        Self.cast(Archetype.frenzy, on: Self.victim, duration: 30, coordinator)
+        #expect(!coordinator.archetypeActions.isInvisible(Self.victim))
+        Self.cast(Archetype.invisibility, on: Self.victim, duration: 30, coordinator)
+        #expect(coordinator.archetypeActions.isInvisible(Self.victim))
+        #expect(!coordinator.archetypeActions.isInvisible(Self.rival))
+    }
+
     // MARK: - Race and feeding
 
     @Test func werewolfChangesTheRaceOnce() throws {

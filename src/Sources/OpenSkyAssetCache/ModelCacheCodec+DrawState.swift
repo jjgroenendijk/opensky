@@ -1,4 +1,4 @@
-// The draw state of a cached material: its nine flags, in field order.
+// The draw state of a cached material: its ten flags, in field order.
 
 import OpenSkyFormatsCore
 
@@ -7,7 +7,7 @@ nonisolated extension ModelCacheCodec {
         for flag in [
             state.depthTest, state.depthWrite, state.decal, state.castsShadows,
             state.receivesShadows, state.distantLOD, state.screenDoor, state.windWeighted,
-            state.takesPlacedAlphaCutoff
+            state.takesPlacedAlphaCutoff, state.neverFades
         ] {
             out.bool(flag)
         }
@@ -24,6 +24,7 @@ nonisolated extension ModelCacheCodec {
         state.screenDoor = try input.bool()
         state.windWeighted = try input.bool()
         state.takesPlacedAlphaCutoff = try input.bool()
+        state.neverFades = try input.bool()
         return state
     }
 }

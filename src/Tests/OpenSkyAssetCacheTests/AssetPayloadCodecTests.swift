@@ -118,9 +118,9 @@ struct AssetPayloadCodecTests {
         (state.depthTest, state.depthWrite, state.decal) = (false, false, true)
         (state.castsShadows, state.receivesShadows) = (false, false)
         (state.distantLOD, state.screenDoor, state.windWeighted) = (true, true, true)
-        state.takesPlacedAlphaCutoff = true
+        (state.takesPlacedAlphaCutoff, state.neverFades) = (true, true)
         #expect(
-            Mirror(reflecting: state).children.count == 9,
+            Mirror(reflecting: state).children.count == 10,
             "a new MaterialDrawState field needs the cache codec and a mesh version bump"
         )
         var out = CachePayloadWriter()

@@ -35,6 +35,14 @@ extension Renderer {
         )
     }
 
+    /// The whole target, with depth in the near slice.
+    func setArmsViewport(on encoder: any MTL4RenderCommandEncoder, target: any MTLTexture) {
+        encoder.setViewport(MTLViewport(
+            originX: 0, originY: 0, width: Double(target.width), height: Double(target.height),
+            znear: 0, zfar: Double(FirstPersonCamera.depthSlice)
+        ))
+    }
+
     /// Encodes the arms into the near depth slice, then restores the full
     /// viewport so everything encoded after them (the SWF layer, the dev UI)
     /// is unaffected.
@@ -49,10 +57,7 @@ extension Renderer {
         else { return }
         let width = Double(target.width)
         let height = Double(target.height)
-        state.encoder.setViewport(MTLViewport(
-            originX: 0, originY: 0, width: width, height: height,
-            znear: 0, zfar: Double(FirstPersonCamera.depthSlice)
-        ))
+        setArmsViewport(on: state.encoder, target: target)
         state.materialDepth = .writes
         encode(
             groups: rig.render.opaque,

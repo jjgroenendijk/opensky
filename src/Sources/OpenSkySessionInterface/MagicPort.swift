@@ -207,6 +207,8 @@ public protocol MagicArchetypeActionsPort {
     func influence(of key: ReferenceKey) -> ActorMagicInfluence
     /// Whether a running Grab Actor holds `key`.
     func isGrabbed(_ key: ReferenceKey) -> Bool
+    /// Whether an Invisibility effect runs on `key`.
+    func isInvisible(_ key: ReferenceKey) -> Bool
     /// Ends `key`'s Invisibility and Etherealize, because it acted. Returns how many ended.
     @discardableResult func breakConcealment(of key: ReferenceKey) -> Int
 }

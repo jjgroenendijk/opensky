@@ -42,6 +42,18 @@ struct ReferenceFadeTests {
         #expect(unset.gridReach == fades.gridReach)
     }
 
+    /// The refraction of an actor fades from 180 to 216 units for each unit of the actor fade.
+    @Test
+    func aRefractedActorFadesByTheActorDistance() {
+        let near = ReferenceFadeDistances(actors: 6, items: 0, objects: 0)
+        #expect(near.actorRefractionFade(distance: 1000, cameraFactor: 1) == 1)
+        #expect(abs(near.actorRefractionFade(distance: 1188, cameraFactor: 1) - 0.5) < 1e-3)
+        #expect(abs(near.actorRefractionFade(distance: 594, cameraFactor: 2) - 0.5) < 1e-3)
+        #expect(near.actorRefractionFade(distance: 1300, cameraFactor: 1) == 0)
+        let off = ReferenceFadeDistances.off
+        #expect(abs(off.actorRefractionFade(distance: 990, cameraFactor: 3) - 0.5) < 1e-3)
+    }
+
     /// A wider view fades nearer: the distance is multiplied by the camera factor.
     @Test
     func theFieldOfViewScalesTheDistance() {

@@ -83,6 +83,8 @@ extension Renderer {
         guard !effects.membranes.isEmpty, !isRenderDebugActive else { return }
         state.encoder.setDepthStencilState(effects.depthState)
         state.encoder.setDepthBias(-1, slopeScale: -1, clamp: 0)
+        state.refractedActors = .covers
+        defer { state.refractedActors = .leavesOut }
         for (index, membrane) in effects.membranes.prefix(EffectLayer.membraneLimit).enumerated() {
             let groups = membraneGroups(for: membrane)
             let instances = groups.reduce(0) { $0 + $1.instances.count }
