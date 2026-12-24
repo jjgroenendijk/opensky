@@ -159,7 +159,9 @@ public struct NPCMover {
             )
         }
         startTurn = .unchecked
-        advancePastReachedWaypoints()
+        // A door at the start waits for the first step, which can report it.
+        var emissions = NPCMoverEmissions()
+        advancePastReachedWaypoints(crossesDoors: false, emissions: &emissions)
     }
 
     public mutating func advance(
@@ -174,7 +176,7 @@ public struct NPCMover {
         guard state == .moving || state == .awaitingRepath else {
             return NPCMoverAdvanceOutcome(emissions: emissions, isFinished: true)
         }
-        advancePastReachedWaypoints()
+        advancePastReachedWaypoints(emissions: &emissions)
         guard waypointIndex < path.waypoints.count else {
             finish(.arrived, reason: .arrival, emissions: &emissions)
             return NPCMoverAdvanceOutcome(emissions: emissions, isFinished: true)
@@ -237,13 +239,8 @@ public struct NPCMover {
         )
     }
 
-    private mutating func advancePastReachedWaypoints() {
-        var emissions = NPCMoverEmissions()
-        advancePastReachedWaypoints(emissions: &emissions)
-    }
-
     mutating func advancePastReachedWaypoints(
-        emissions: inout NPCMoverEmissions
+        crossesDoors: Bool = true, emissions: inout NPCMoverEmissions
     ) {
         while waypointIndex < path.waypoints.count, hop == nil {
             let waypoint = path.waypoints[waypointIndex]
@@ -258,7 +255,7 @@ public struct NPCMover {
                     $0.waypointIndex == waypointIndex
                 })
             {
-                guard !waitsAtLoadDoors else { break }
+                guard crossesDoors, !waitsAtLoadDoors else { break }
                 cross(crossing, emissions: &emissions)
             } else {
                 waypointIndex += 1

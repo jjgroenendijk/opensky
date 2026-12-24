@@ -221,6 +221,28 @@ struct NPCMoverLoadDoorTests {
         #expect(runtime.readouts().first?.state == .arrived)
     }
 
+    /// A walk may start on the marker in front of its door. The door still counts as used.
+    @Test func aWalkThatStartsAtItsDoorReportsTheDoor() {
+        var runtime = NPCMovementRuntime()
+        var doors: [FormID] = []
+        runtime.onDoorCrossing = { doors.append($1) }
+        let started = runtime.start(NPCMovementRuntimeTests.start(
+            actor: Self.actor, path: NPCMovementRuntimeTests.path(
+                waypoints: [.zero, SIMD3(1000, 0, 0), SIMD3(1100, 0, 0)],
+                target: SIMD3(1100, 0, 0),
+                door: NavigationDoorCrossing(door: Self.door, waypointIndex: 0)
+            )
+        ))
+        #expect(started)
+        #expect(Self.feet(runtime) == 0)
+        let world = NPCMovementRuntimeTests.world()
+        for _ in 0 ..< 200 {
+            runtime.advance(by: 0.05, world: world)
+        }
+        #expect(doors == [Self.door])
+        #expect(runtime.readouts().first?.state == .arrived)
+    }
+
     /// An automatic door fades its walker on the way, so the walker can pass before the door.
     /// A leader lands along its path, or along the marker's heading when the path is short.
     @Test(arguments: [(Float(1200), SIMD3<Float>(1100, 0, 0)), (1050, SIMD3(1000, 100, 0))])
