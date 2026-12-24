@@ -1,3 +1,4 @@
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsSWF
 import OpenSkyGameData
@@ -91,6 +92,29 @@ struct CraftingMenuEnchantingTests {
         _ = enchanting.choose(tabs[0].rows[0], alternate: false, world: world) {}
         #expect(world.questions.isEmpty)
         #expect(world.hudLines == [EnchantingMenuText.alreadyKnown.fallback])
+    }
+
+    /// Every refusal shows its line with the menu's failure sound; an accepted value is silent.
+    @Test func aRefusalPlaysTheFailureSound() throws {
+        let world = world()
+        let renderer = try #require(FakeRendererPort())
+        var sounds: [String?] = []
+        renderer.swfSoundPlayer = { sounds.append($0) }
+        world.renderer = renderer
+        world.enchantingSliderOffer = EnchanterSlider(maximum: 10, step: 1, value: 10)
+        var enchanting = CraftingMenuEnchanting()
+        let tabs = try enchanting.categories(
+            #require(world.enchanterChoices),
+            texts: world.enchantingTexts
+        )
+        _ = enchanting.choose(tabs[1].rows[0], alternate: false, world: world) {}
+        _ = enchanting.choose(tabs[2].rows[0], alternate: false, world: world) {}
+        _ = enchanting.slide(to: 4, accepted: nil, world: world)
+        #expect(sounds.isEmpty)
+        world.enchantRefusalText = EnchantingMenuText.mustChoose.fallback
+        #expect(enchanting.choose(tabs[1].rows[0], alternate: true, world: world) {}
+            == EnchantingMenuText.mustChoose.fallback)
+        #expect(sounds == ["UIActivateFail"])
     }
 
     @Test func leavingWithAChoiceAsksFirst() throws {

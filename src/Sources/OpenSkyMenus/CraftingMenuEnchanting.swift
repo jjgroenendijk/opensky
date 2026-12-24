@@ -92,8 +92,9 @@ struct CraftingMenuEnchanting {
         case let .destroy(item):
             let texts = world.enchanter.enchantingTexts
             guard !known.contains(item) else {
-                world.showHUDNotification(texts[.alreadyKnown])
-                return texts[.alreadyKnown]
+                let refusal = texts[.alreadyKnown]
+                world.showRefusal(refusal)
+                return refusal
             }
             world.confirm(texts[.confirmDisenchant]) { yes in
                 guard yes else { return }
@@ -101,7 +102,7 @@ struct CraftingMenuEnchanting {
                 if answer.done {
                     world.inform(answer.text)
                 } else {
-                    world.showHUDNotification(answer.text)
+                    world.showRefusal(answer.text)
                 }
                 changed()
             }
@@ -124,7 +125,7 @@ struct CraftingMenuEnchanting {
             slider = sliderBefore
             sliderRequested = false
             let refusal = world.enchanter.enchantingTexts[.insufficientCharge]
-            world.showHUDNotification(refusal)
+            world.showRefusal(refusal)
             return refusal
         }
         return "Chose \(row.name)"
@@ -166,7 +167,7 @@ struct CraftingMenuEnchanting {
             selection = probe
         } else if accepted == nil, !enchanter.preview(of: probe).isAffordable {
             let refusal = enchanter.enchantingTexts[.insufficientCharge]
-            world.showHUDNotification(refusal)
+            world.showRefusal(refusal)
             goBack(current)
             return refusal
         }
@@ -213,7 +214,7 @@ struct CraftingMenuEnchanting {
         changed: @escaping () -> Void
     ) -> String {
         if let refusal = world.enchanter.enchantRefusal(selection) {
-            world.showHUDNotification(refusal)
+            world.showRefusal(refusal)
             return refusal
         }
         let chosen = selection
@@ -223,7 +224,7 @@ struct CraftingMenuEnchanting {
             guard yes else { return }
             let answer = world.enchanter.enchant(chosen)
             if !answer.done {
-                world.showHUDNotification(answer.text)
+                world.showRefusal(answer.text)
             }
             changed()
         }
