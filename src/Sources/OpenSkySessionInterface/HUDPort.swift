@@ -22,6 +22,7 @@ public protocol HUDPort: AnyObject, MenuLayerOwner {
     var shownBigNotices: [HUDBigNotice] { get }
     var shownModes: [HUDMode] { get }
     var shownNotifications: [String] { get }
+    var shownSneakEye: Int? { get }
     func shows(_ clip: HUDModeClip) -> Bool
     func tick(now: Double)
     func update(_ change: (inout HUDSettings) -> Void)

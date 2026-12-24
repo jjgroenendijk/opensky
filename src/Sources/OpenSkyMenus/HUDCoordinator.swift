@@ -76,10 +76,6 @@ public final class HUDCoordinator {
     /// The stack the movie holds, bottom first.
     public private(set) var shownModes: [HUDMode] = []
 
-    public var isCartMode: Bool {
-        modeInputs.cart
-    }
-
     public func setCartMode(_ enabled: Bool) {
         var inputs = modeInputs
         inputs.cart = enabled
@@ -126,10 +122,6 @@ public final class HUDCoordinator {
         if let shownSubtitle {
             HUDMovieBridge.setSubtitleText(shownSubtitle, runtime: runtime)
         }
-    }
-
-    public func shows(_ clip: HUDModeClip) -> Bool {
-        HUDModeRules.shows(clip, under: shownModes)
     }
 
     private var layerVisible: Bool {
@@ -230,6 +222,9 @@ public final class HUDCoordinator {
 
     public private(set) var shownSubtitle: String?
 
+    /// How open the sneak eye is, 0 to 100; nil while it does not show.
+    public internal(set) var shownSneakEye: Int?
+
     /// The help message text last sent to the movie; nil once it is hidden.
     public private(set) var shownHelpMessage: String?
 
@@ -293,6 +288,9 @@ public final class HUDCoordinator {
                 )
                 shownDoorLine = nil
                 publishPrompt(runtime: runtime)
+                if let shownSneakEye {
+                    HUDMovieBridge.setSneakEye(shownSneakEye, after: nil, runtime: runtime)
+                }
             } else {
                 HUDMovieBridge.setCompassMarkers(markers, runtime: runtime)
                 publishPrompt(runtime: runtime)
@@ -348,6 +346,14 @@ extension HUDCoordinator {
 }
 
 extension HUDCoordinator {
+    public var isCartMode: Bool {
+        modeInputs.cart
+    }
+
+    public func shows(_ clip: HUDModeClip) -> Bool {
+        HUDModeRules.shows(clip, under: shownModes)
+    }
+
     public func setActivateLocked(_ locked: Bool) {
         guard locked != isActivateLocked else { return }
         let oldPrompt = effectivePrompt
