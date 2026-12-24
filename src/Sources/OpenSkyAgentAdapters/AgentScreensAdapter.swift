@@ -209,6 +209,7 @@ extension AgentScreensAdapter {
             "modes": .array(game.hud.shownModes.map { .string($0.rawValue) }),
             "activatePrompt": .init(game.hud.effectivePrompt),
             "activateLocked": .bool(game.hud.isActivateLocked),
+            "sneakEye": game.hud.shownSneakEye.map { .init($0) } ?? .null,
             "notifications": .array(game.hud.shownNotifications.map { .string($0) }),
             "bigNotices": .array(game.hud.shownBigNotices.map { notice in
                 .string("\(notice.title) | \(notice.status)")

@@ -148,6 +148,12 @@ struct AgentReadoutTests {
         }
     }
 
+    @Test func theMenuStateShowsTheSneakEye() throws {
+        #expect(try object(#require(object(world.query(.menu))["hud"]))["sneakEye"] == .null)
+        host.fakeHud.shownSneakEye = 60
+        #expect(try object(#require(object(world.query(.menu))["hud"]))["sneakEye"] == .number(60))
+    }
+
     /// New asks first, so a script sees the question instead of a lost accept.
     @Test func anOpenTitleMenuShowsTheQuestionItAsks() throws {
         host.fakeTitleMenu.isOpen = true

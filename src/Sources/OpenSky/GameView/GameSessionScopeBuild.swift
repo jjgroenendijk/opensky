@@ -23,6 +23,8 @@ import OpenSkyMagicAdapters
 import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyPerception
+import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyProgression
@@ -190,6 +192,7 @@ struct GameSessionScopeBuild {
             scope.progressionWorld.training.run(scope.progression.takeCommands())
             scope.updateQuestNotices()
             scope.hud.updatePlayerModes(hudModeInputs(gameSession))
+            scope.hud.updateSneakEye(scope.perception.runtime?.sneakEye.shown)
             scope.hud.setActivateLocked(scope.playerControlLocks.disabled.contains(.activate))
             if
                 let crosshair = scope.followerCommandWorld.crosshair(
