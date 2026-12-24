@@ -361,3 +361,20 @@ nonisolated extension DynamicBodySolver {
         }
     }
 }
+
+nonisolated extension DynamicBody {
+    /// Steps a body that no `DynamicBodyWorld` holds, alone, in whole fixed steps. `carry`
+    /// keeps the time left over for the next frame.
+    public mutating func advance(
+        by frameTime: Float, carry: inout Float, world: DynamicStepWorld
+    ) {
+        guard frameTime.isFinite else { return }
+        carry += min(max(frameTime, 0), PhysicsStep.maximumFrameTime)
+        var bodies = [self]
+        while carry + Float.ulpOfOne >= PhysicsStep.fixedTimeStep {
+            DynamicBodySolver.step(bodies: &bodies, world: world, dt: PhysicsStep.fixedTimeStep)
+            carry -= PhysicsStep.fixedTimeStep
+        }
+        self = bodies[0]
+    }
+}

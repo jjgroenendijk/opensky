@@ -72,6 +72,7 @@ final class EffectModelDrawing {
                 layer: .particles
             )
             placement.fadeOut = model.fadeOut
+            placement.alphaFade = model.alphaFade
             placement.shapeStretch = stretch(of: model, meshes: meshes)
             return placement
         } catch {

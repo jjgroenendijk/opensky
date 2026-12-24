@@ -1,48 +1,110 @@
 // Debris from a destruction stage: the copies each piece makes, physics pieces that fall and
 // fade, and particle pieces that stay.
 
+import Foundation
 @testable import OpenSkyCombat
 import OpenSkyCombatInterface
+import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyPhysics
 import simd
 import Testing
 
 @MainActor
 struct ExplosionDebrisTests {
-    private static let spawn = DebrisSpawn(total: 6, center: .zero, scale: 1, floor: nil)
+    private static let spawn = DebrisSpawn(total: 6, center: .zero, scale: 1)
 
-    /// A physics piece falls to the ground below it, fades over its last second, and goes at
-    /// 90 s; a particle piece stays put, is ten times bigger, and goes at 10 s.
-    @Test func debrisPiecesFollowTheirCollisionFlag() throws {
-        let world = FakeOriginExplosionWorld()
-        world.wallDistance = 50
+    private static func runtime(physics: DebrisPhysics? = nil) throws -> ExplosionRuntime {
         let runtime = try ExplosionRuntime(
-            records: ExplosionRuntimeTests.records(),
-            itemPlugin: ExplosionRuntimeTests.plugin,
-            world: world
+            records: ExplosionRuntimeTests.records(), itemPlugin: ExplosionRuntimeTests.plugin
         )
-        #expect(runtime.throwDebris(
-            ExplosionRuntimeTests.key(0x911),
-            at: SIMD3(0, 0, 100),
-            scale: 2,
-            count: 6
-        ) == 5)
+        runtime.debrisPhysics = physics
+        return runtime
+    }
+
+    private static func throwPieces(_ runtime: ExplosionRuntime, scale: Float) -> Int {
+        runtime.throwDebris(
+            ExplosionRuntimeTests.key(0x911), at: SIMD3(0, 0, 300), scale: scale, count: 6
+        )
+    }
+
+    /// A box of 0.3 Havok units, with the motion and the mass given.
+    private static func rock(motionSystem: UInt8, mass: Float) -> Data {
+        var dynamics = NIFCollisionFixture.Dynamics()
+        dynamics.mass = mass
+        dynamics.friction = 0.6
+        dynamics.maxLinearVelocity = 100
+        dynamics.maxAngularVelocity = 30
+        return NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(prefix: NIFFixture.avObjectPrefix(collisionRef: 1))),
+            .init("bhkCollisionObject", NIFCollisionFixture.collisionObject(body: 2)),
+            .init("bhkRigidBody", NIFCollisionFixture.rigidBody(
+                shape: 3, motionSystem: motionSystem, dynamics: dynamics
+            )),
+            .init("bhkBoxShape", NIFCollisionFixture.box(SIMD3(repeating: 0.3)))
+        ])
+    }
+
+    private static func physics(motionSystem: UInt8, mass: Float) -> DebrisPhysics {
+        let files = InMemoryFileSource(files: [
+            "meshes\\rock01.nif": rock(motionSystem: motionSystem, mass: mass)
+        ])
+        let floor = DynamicStepWorld(
+            staticCandidates: DynamicBodyScene.query([DynamicBodyScene.floor(z: 50)])
+        )
+        return DebrisPhysics(collisionModels: NIFCollisionLibrary(fileSystem: files)) { floor }
+    }
+
+    /// A physics piece fades over its last second and goes at 90 s; a particle piece stays
+    /// put, is ten times bigger, and goes at 10 s.
+    @Test func debrisPiecesFollowTheirCollisionFlag() throws {
+        let runtime = try Self.runtime()
+        #expect(Self.throwPieces(runtime, scale: 2) == 5)
         let physics = runtime.debris.filter(\.isPhysics)
         let particles = runtime.debris.filter { !$0.isPhysics }
-        #expect(physics.count == 4 && physics.allSatisfy { $0.scale == 2 && $0.floor == 50 })
+        #expect(physics.count == 4 && physics.allSatisfy { $0.scale == 2 })
         #expect(particles.count == 1 && particles.allSatisfy { $0.scale == 20 })
-        #expect(runtime.debris.allSatisfy { $0.velocity == .zero })
-        runtime.advance(1)
-        #expect(runtime.debris.filter(\.isPhysics).allSatisfy { $0.position.z == 50 })
-        #expect(runtime.debris.filter { !$0.isPhysics }.allSatisfy { $0.position.z == 100 })
-        runtime.advance(9.5)
+        runtime.advance(10.5)
         #expect(runtime.debris.count == 4)
         runtime.advance(79)
         #expect(runtime.debris.allSatisfy { abs($0.opacity - 0.5) < 1e-3 })
+        #expect(runtime.debris.allSatisfy { $0.position == SIMD3(0, 0, 300) })
         runtime.advance(1)
         #expect(runtime.debris.isEmpty)
-        withExtendedLifetime(world) {}
+    }
+
+    @Test func aPieceWithAMovableBodyFallsTumblesAndComesToRest() throws {
+        let runtime = try Self.runtime(physics: Self.physics(motionSystem: 3, mass: 8))
+        #expect(Self.throwPieces(runtime, scale: 1) == 5)
+        let start = runtime.debris
+        #expect(start.map { $0.body != nil } == start.map(\.isPhysics))
+        #expect(start.compactMap(\.body).allSatisfy {
+            $0.linearVelocity == .zero && $0.angularVelocity == .zero
+        })
+        for _ in 0 ..< 900 {
+            runtime.advance(1 / 100)
+        }
+        for (first, last) in zip(start, runtime.debris) {
+            guard last.isPhysics else {
+                #expect(last.position == first.position)
+                continue
+            }
+            #expect(last.body?.isSleeping == true)
+            #expect(last.position.z > 50 && last.position.z < 100, "it lies on the floor")
+            #expect(abs(simd_dot(last.rotation, first.rotation)) < 0.999, "it turned over")
+        }
+    }
+
+    /// Some of the game's debris models have a fixed body without mass: they hang in the air.
+    @Test func aPieceWithAFixedBodyStaysWhereItIs() throws {
+        let runtime = try Self.runtime(physics: Self.physics(motionSystem: 5, mass: 0))
+        #expect(Self.throwPieces(runtime, scale: 1) == 5)
+        runtime.advance(0.1)
+        #expect(runtime.debris.allSatisfy {
+            $0.body == nil && $0.position == SIMD3(0, 0, 300)
+        })
     }
 
     /// The copies per piece: percentage × total ÷ 100 rounded down, or one copy while the
@@ -63,7 +125,8 @@ struct ExplosionDebrisTests {
     @Test func debrisFacingIsSeeded() throws {
         let models = try ExplosionRuntimeTests.records().debris.records.first?.record.models ?? []
         let first = DebrisSelection.spawn(models, Self.spawn, seed: 7)
-        #expect(first == DebrisSelection.spawn(models, Self.spawn, seed: 7))
+        let second = DebrisSelection.spawn(models, Self.spawn, seed: 7)
+        #expect(first.map(\.rotation.vector) == second.map(\.rotation.vector))
         #expect(Set(first.map(\.rotation.vector)).count == first.count)
     }
 }

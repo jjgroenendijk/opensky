@@ -23,8 +23,6 @@ public final class ExplosionRuntime {
     static let unitsFlag: UInt32 = 0x01
     /// `fBSUnitsPerFoot`.
     static let unitsPerFoot: Float = 22
-    /// How far below its spawn point a physics debris piece looks for the ground.
-    static let groundReach: Float = 4096
 
     public weak let world: (any ExplosionWorld)?
     /// The load-order effect records. Empty without game data.
@@ -38,6 +36,8 @@ public final class ExplosionRuntime {
     /// The push settings and the readout log. Nil pushes nothing.
     public var impulses: ImpulseRuntime?
     public var imageSpaceSwap = ExplosionImageSpaceSwap()
+    /// What physics debris moves with. Nil leaves every piece where it spawned.
+    public var debrisPhysics: DebrisPhysics?
     /// The projectiles in flight, which a blast can break. Weak: they own this runtime.
     weak var projectiles: ProjectileRuntime?
     /// Placed objects the session could not put into the world.
@@ -130,21 +130,19 @@ public final class ExplosionRuntime {
     ) -> Int {
         guard let record = records.debris.record(key)?.record else { return 0 }
         seed &+= 1
-        let below = position - SIMD3(0, 0, Self.groundReach)
-        let floor = world?.explosionObstruction(from: position, to: below).map { position.z - $0 }
         let pieces = DebrisSelection.spawn(
             record.models,
-            DebrisSpawn(total: count, center: position, scale: scale, floor: floor),
+            DebrisSpawn(total: count, center: position, scale: scale),
             seed: seed
         )
-        debris += pieces
+        debris += pieces.map { debrisPhysics?.embodied($0) ?? $0 }
         return pieces.count
     }
 
     /// Advances the debris and drops the pieces whose time ran out.
     public func advance(_ seconds: Float) {
         guard !debris.isEmpty else { return }
-        debris = DebrisSelection.step(debris, seconds: seconds)
+        debris = DebrisSelection.step(debris, seconds: seconds, world: debrisPhysics?.world())
     }
 
     /// Destruction damage on each destructible object in the radius: the blast's damage

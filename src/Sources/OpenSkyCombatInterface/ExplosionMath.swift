@@ -2,23 +2,24 @@ import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+public import OpenSkyPhysics
 public import simd
 
-/// One debris copy. A physics piece falls to the ground below it and fades out at the
-/// end; a particle piece stays where it spawned. See docs/skyrim/formats/explosions.md#debr.
-nonisolated public struct DebrisPiece: Equatable, Sendable {
+/// One debris copy. A physics piece with a body falls and tumbles, and fades out at the end;
+/// any other piece stays where it spawned. See docs/skyrim/formats/explosions.md#debr.
+nonisolated public struct DebrisPiece: Sendable {
     public let path: String
-    public var position: SIMD3<Float>
-    public var velocity: SIMD3<Float> = .zero
-    public let rotation: simd_quatf
+    public private(set) var position: SIMD3<Float>
+    public private(set) var rotation: simd_quatf
     public let scale: Float
     public let isPhysics: Bool
-    /// The ground height a physics piece stops at, or nil when nothing is below it.
-    public let floor: Float?
     public var age: Float = 0
     public let lifetime: Float
     /// Seconds a physics piece fades out over at the end of its life.
     public let fadeSeconds: Float
+    /// The moving body of the piece's model; nil where nothing in the model can move.
+    public private(set) var body: DynamicBody?
+    private var carriedTime: Float = 0
 
     public var isExpired: Bool {
         age >= lifetime
@@ -43,7 +44,6 @@ nonisolated public struct DebrisPiece: Equatable, Sendable {
         rotation: simd_quatf,
         scale: Float,
         isPhysics: Bool,
-        floor: Float?,
         lifetime: Float,
         fadeSeconds: Float
     ) {
@@ -52,8 +52,25 @@ nonisolated public struct DebrisPiece: Equatable, Sendable {
         self.rotation = rotation
         self.scale = scale
         self.isPhysics = isPhysics
-        self.floor = floor
         self.lifetime = lifetime
         self.fadeSeconds = fadeSeconds
+    }
+
+    /// Gives the piece the body its model describes, at rest where the piece is.
+    public mutating func give(_ definition: DynamicBodyDefinition) {
+        body = DynamicBody(
+            key: .generated(0), reference: FormID(0), cell: .exterior(CellCoordinate(x: 0, y: 0)),
+            definition: definition, originPosition: position, orientation: rotation
+        )
+    }
+
+    /// Ages the piece, and moves it with its body in `world`.
+    public mutating func advance(by seconds: Float, world: DynamicStepWorld?) {
+        age += seconds
+        guard let world, body?.isSleeping == false else { return }
+        body?.advance(by: seconds, carry: &carriedTime, world: world)
+        guard let body else { return }
+        position = body.originPosition
+        rotation = body.orientation
     }
 }

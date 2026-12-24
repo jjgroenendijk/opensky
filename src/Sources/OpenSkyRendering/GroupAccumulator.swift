@@ -14,6 +14,7 @@ nonisolated struct GroupAccumulator {
         let receivesShadows: Bool
         let layer: RenderLayer
         let isSkyStatic: Bool
+        let fadesByAlpha: Bool
 
         init(_ instance: DrawInstance) {
             castsShadows = instance.castsShadows
@@ -22,6 +23,7 @@ nonisolated struct GroupAccumulator {
             receivesShadows = instance.receivesShadows
             layer = instance.layer
             isSkyStatic = instance.skyStatic != 0
+            fadesByAlpha = instance.alphaFade > 0
         }
     }
 

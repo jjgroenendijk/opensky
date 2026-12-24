@@ -18,3 +18,12 @@ struct SkyStaticPassTests {
         #expect(!SkyStaticPass.draws(fade: 1, changesPass: false, inBlendedPass: true))
     }
 }
+
+struct MaterialAlphaFadeTests {
+    @Test(arguments: [
+        (Float(0), Float(1), Float(0)), (0.5, 1, 0.5), (1, 1, 1), (0.25, 0.5, 0), (0.75, 0.5, 0.5)
+    ])
+    func aFadeOnlyLowersTheMaterialsAlpha(fade: Float, alpha: Float, lost: Float) {
+        #expect(MaterialAlphaFade.lost(fade: fade, materialAlpha: alpha) == lost)
+    }
+}

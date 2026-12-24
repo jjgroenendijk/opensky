@@ -119,12 +119,13 @@ struct EffectsDestructionWitnessTests {
     @Test func aFadingDebrisPieceDrawsHalfFaded() {
         var piece = DebrisPiece(
             path: "shard.nif", position: .zero, rotation: simd_quatf(ix: 0, iy: 0, iz: 0, r: 1),
-            scale: 1, isPhysics: true, floor: nil, lifetime: 90, fadeSeconds: 1
+            scale: 1, isPhysics: true, lifetime: 90, fadeSeconds: 1
         )
         piece.age = 89.5
         host.fakeCombat.explosions.debris = [piece]
         let models = adapter.frameLooks.extraModels()
         #expect(models.map(\.path) == ["shard.nif"])
-        #expect(abs((models.first?.fadeOut ?? 0) - 0.5) < 0.001)
+        #expect(abs((models.first?.alphaFade ?? 0) - 0.5) < 0.001)
+        #expect(models.first?.fadeOut == 0)
     }
 }

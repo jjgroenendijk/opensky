@@ -115,6 +115,19 @@ struct BlendedDrawGroupTests {
         #expect(merged.alphaTested.first?.instances.map(\.skyStatic) == [0x200, 0x200])
     }
 
+    /// Whole debris keeps its own pass, and shares no group with a piece that fades.
+    @Test(.enabled(if: Self.hasDevice))
+    func fadingDebrisDrawsBlended() throws {
+        let device = try #require(Self.device)
+        let whole = try Self.placement(Self.material(blended: false), at: .zero, device: device)
+        var fading = whole
+        fading.alphaFade = 0.5
+        let scene = RenderScene(instances: [whole, fading])
+        #expect(scene.opaque.flatMap(\.instances).map(\.alphaFade) == [0])
+        #expect(scene.alphaTested.flatMap(\.instances).map(\.alphaFade) == [0.5])
+        #expect(Renderer.blendedDrawOrder(scene.alphaTested, eye: .zero) == [0])
+    }
+
     /// A glow card adds light, so it draws blended even with an alpha test.
     @Test(.enabled(if: Self.hasDevice))
     func anAdditiveShapeDrawsBlendedAndCastsNoShadow() throws {

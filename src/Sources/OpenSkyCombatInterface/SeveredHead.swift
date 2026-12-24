@@ -65,14 +65,7 @@ nonisolated public struct SeveredHead: Sendable {
 
     /// Steps the body in whole fixed steps, as dynamic bodies do.
     public mutating func advance(by frameTime: Float, world: DynamicStepWorld) {
-        guard frameTime.isFinite else { return }
-        accumulatedTime += min(max(frameTime, 0), PhysicsStep.maximumFrameTime)
-        var bodies = [body]
-        while accumulatedTime + Float.ulpOfOne >= PhysicsStep.fixedTimeStep {
-            DynamicBodySolver.step(bodies: &bodies, world: world, dt: PhysicsStep.fixedTimeStep)
-            accumulatedTime -= PhysicsStep.fixedTimeStep
-        }
-        body = bodies[0]
+        body.advance(by: frameTime, carry: &accumulatedTime, world: world)
     }
 
     /// Where the head lies, for the death state.
