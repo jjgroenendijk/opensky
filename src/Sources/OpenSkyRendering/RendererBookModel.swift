@@ -61,6 +61,7 @@ extension Renderer {
         if rig == nil {
             layer.lights = []
             layer.camera = nil
+            layer.isUnderMenu = false
         }
         try growRings(
             drawCount: scene.drawCount + rigDrawCount + effects.scene.drawCount,
@@ -84,6 +85,11 @@ extension Renderer {
     public var bookModelCamera: BookModelCamera? {
         get { effects.bookModel.camera }
         set { effects.bookModel.camera = newValue }
+    }
+
+    public var isBookModelUnderMenu: Bool {
+        get { effects.bookModel.isUnderMenu }
+        set { effects.bookModel.isUnderMenu = effects.bookModel.rig != nil && newValue }
     }
 
     /// Builds the menu movie as it stands now for page target `index`; the frame draws it

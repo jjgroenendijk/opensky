@@ -76,6 +76,8 @@ public final class BookModelLayer {
     /// The book's own lights. Only the book's draws take them.
     var lights: [RenderPointLight] = []
     var camera: BookModelCamera?
+    /// The menu movie draws over the model instead of under it.
+    var isUnderMenu = false
     /// True while the book's draws encode, so they take the book's lights only.
     var isDrawing = false
     /// The frame uniforms of the book's draws, one slot per frame in flight.

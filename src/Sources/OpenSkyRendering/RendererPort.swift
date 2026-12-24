@@ -69,6 +69,8 @@ public protocol RendererPort: AnyObject {
     func setBookModel(_ rig: (any RenderRig)?, pages: BookPageTargets?) throws
     var bookModelLights: [RenderPointLight] { get set }
     var bookModelCamera: BookModelCamera? { get set }
+    /// Whether the menu movie covers the book or item model, as in the magic menu.
+    var isBookModelUnderMenu: Bool { get set }
     func drawBookPage(_ index: Int)
     var lastBookPageDrawn: Int? { get }
     func setMoviePicture(_ picture: MoviePicture?, letterbox: Bool)

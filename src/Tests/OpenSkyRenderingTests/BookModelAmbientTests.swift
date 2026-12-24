@@ -5,6 +5,8 @@ import Metal
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+@testable import OpenSkyFormatsSWF
+import OpenSkyFormatsTesting
 @testable import OpenSkyRenderCore
 @testable import OpenSkyRendering
 @testable import OpenSkyRenderResources
@@ -44,6 +46,21 @@ struct BookModelAmbientTests {
     private static func bytes(
         ambient: DirectionalAmbientColors, imageSpace: ImageSpaceParameters? = nil
     ) throws -> (model: Int, corner: Int) {
+        let renderer = try makeRenderer(ambient: ambient)
+        if let imageSpace {
+            renderer.frameInput.imageSpace.baseline = BaselineImageSpace(
+                sources: [], parameters: imageSpace
+            )
+        }
+        return try bytes(of: renderer)
+    }
+
+    private static func bytes(of renderer: Renderer) throws -> (model: Int, corner: Int) {
+        let pixels = try OffscreenRendererFixture.render(renderer, width: size, height: size)
+        return (Int(pixels[(size / 2 * size + size / 2) * 4 + 1]), Int(pixels[1]))
+    }
+
+    private static func makeRenderer(ambient: DirectionalAmbientColors) throws -> Renderer {
         let device = try #require(OffscreenRendererFixture.device)
         let texture = try OffscreenRendererFixture.solidTexture(device: device)
         let material = Material(
@@ -84,13 +101,7 @@ struct BookModelAmbientTests {
             ) * MatrixMath.lookAt(eye: camera.eye, target: camera.target, up: SIMD3(0, 0, 1)),
             eye: camera.eye, forward: SIMD3(0, 1, 0), right: SIMD3(1, 0, 0), up: SIMD3(0, 0, 1)
         )
-        if let imageSpace {
-            renderer.frameInput.imageSpace.baseline = BaselineImageSpace(
-                sources: [], parameters: imageSpace
-            )
-        }
-        let pixels = try OffscreenRendererFixture.render(renderer, width: size, height: size)
-        return (Int(pixels[(size / 2 * size + size / 2) * 4 + 1]), Int(pixels[1]))
+        return renderer
     }
 
     /// The texture's bytes are 200. A face gets the mean of the six colours plus half the
@@ -123,5 +134,28 @@ struct BookModelAmbientTests {
         let faded = try Self.bytes(ambient: even, imageSpace: fade)
         #expect(faded.corner == 255, "the world fades to white")
         #expect(faded.model == plain.model)
+    }
+
+    /// See docs/skyrim/ui/item-preview.md#in-each-menu.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theMagicMenusMovieCoversTheModel() throws {
+        let renderer = try Self.makeRenderer(
+            ambient: Self.ambient(positiveY: 0.5, negativeY: 0.5, others: 0.5)
+        )
+        var plate = SWFDisplayFixture.Place2()
+        plate.depth = 1
+        plate.characterId = 1
+        try renderer.setSWFMovie(SWFMovieScene(movie: SWFDisplayFixture.movie(tags: [
+            SWFDisplayFixture.rectangleShapeTag(
+                characterId: 1, width: 20000, height: 20000,
+                color: SWFColor(red: 0, green: 200, blue: 0, alpha: 255)
+            ),
+            SWFDisplayFixture.placeObject2Tag(plate), SWFDisplayFixture.showFrameTag
+        ])))
+        #expect(try abs(Self.bytes(of: renderer).model - 100) <= 2, "the model covers the movie")
+        renderer.isBookModelUnderMenu = true
+        #expect(try abs(Self.bytes(of: renderer).model - 200) <= 2)
+        try renderer.setBookModel(nil, pages: nil)
+        #expect(!renderer.isBookModelUnderMenu)
     }
 }
