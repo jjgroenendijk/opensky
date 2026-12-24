@@ -19,7 +19,8 @@ Entering picks the start state. The first match wins:
 
 1. The state ID a parent's transition named with `FLAG_TO_NESTED_STATE_ID_IS_VALID`. This is how a
    parent machine sends the machine inside its destination state to a chosen state, instead of that
-   machine's own start state.
+   machine's own start state. A start state set by the path of a [global
+   wildcard](#global-wildcards) has the same place.
 2. For `m_startStateMode` 2, a random enabled state, drawn by `m_probability`. 121 of the 1,963
    machines in the vanilla player graph use that mode.
 3. For `m_startStateMode` 1, the value of the variable at `m_syncVariableIndex`.
@@ -79,20 +80,47 @@ A wildcard with `FLAG_IS_GLOBAL_WILDCARD` (`0x400`) also fires while its own mac
 active. A wildcard with only `FLAG_IS_LOCAL_WILDCARD` (`0x800`) fires only while its machine is
 active.
 
-The game keeps one list of the global wildcards of a whole character:
+The game keeps one list of the global wildcards of a whole character. It makes the list when the
+graph is linked:
 
-1. When the graph is linked, the game walks every node, active or not. It goes through every
-   referenced behaviour file, at any depth.
-2. It lists each global wildcard with the path of machines that leads to it.
-3. An event is matched by name for the whole character, because each file numbers its events on
-   its own. A file on the path does not have to declare the event.
-4. An event goes to the active nodes first. A file that does not know the event is skipped.
-5. The game searches the list only when none of them took a transition on the event. It searches
+1. It walks every node, active or not, depth first from the root, through every referenced
+   behaviour file at any depth. The children go in file order: the states of a machine in array
+   order, disabled ones too, the children of a selector or blender in array order, and the default
+   child of a bone switch first.
+2. It visits each node once. A character has one instance of each behaviour file, however many
+   nodes refer to it. So a machine is in the list with the first path that leads to it, and a
+   later reference adds nothing.
+3. One machine keeps one global wildcard for each event: the one with the highest priority, and
+   the first on a tie. When its condition fails, the machine's others are not tried.
+
+An event is matched by name for the whole character, because each file numbers its events on its
+own. A file on the path does not have to declare the event. For each event:
+
+1. The event goes to the active nodes first. A file that does not know the event is skipped.
+2. The game searches the list only when none of them took a transition on the event. It searches
    once for the whole graph, not once for each machine.
-6. The machine of the wildcard must be inactive. The wildcard's condition must hold, unless the
-   wildcard switches it off (`FLAG_DISABLE_CONDITION`, `0x100`).
-7. The game sets the start state of each inactive machine on the path. The first active machine
-   above them then moves into the state that leads there.
+3. A wildcard fires when its own machine is inactive and its condition, if it has one, holds. The
+   disabled flag and the intervals are not tested. Every wildcard that matches fires, in list
+   order. Priorities are not compared between machines.
+4. The target becomes the next start state of the wildcard's machine. Going up the path, each
+   inactive machine gets the state that leads down the path as its next start state. This start
+   state wins over the start mode and over a binding on the start state.
+5. The first active machine above makes a transition into its state on the path. It is the only
+   one that does: the machines above it do not change.
+
+That transition has rules of its own:
+
+- The machine also makes it when it is in that state already. It leaves the state and enters it
+  again, with the exit and the enter events. An effect whose self-transition mode is "reset" starts
+  the contents of the state from the beginning. With another effect they keep running.
+- It uses the effect and the flags of the wildcard. When the active machine has a usable
+  transition of its own to the same state with a higher priority, it uses that one's.
+- It starts even when the running blend refuses other transitions.
+
+Selectors, blenders, and variables do not change. So a selector on the path can keep the wildcard's
+machine hidden. The event then still counts as taken, and the active machine above still enters
+its state again, but the target is not entered and sends no events. The start state stays stored
+and is used once, the next time that machine becomes active.
 
 For example, the arm machines in `mt_behavior.hkx` have global wildcards on
 `OffsetBoundStandingCartStart`. A prisoner's cart exit clip sends that event near its end, and
@@ -100,8 +128,9 @@ the top machine of `0_master.hkx` then leaves `Cart_State` for the state that ho
 locomotion file ([how an exit state ends](../world/vehicles.md#how-an-exit-state-ends)).
 
 `IdleCartExitInstant` goes one file deeper. `0_master.hkx` does not declare it. `0_master.hkx`
-refers to `mt_behavior.hkx`, and that file refers to `idlebehavior.hkx`, which holds the wildcard
-to `SpecialCartExitIdle` ([leaving a vehicle](../world/vehicles.md#leaving-a-vehicle)).
+refers to `mt_behavior.hkx` in 14 places, and the path goes through the first, `MT_H2H_State`. That
+file refers to `idlebehavior.hkx`, which holds the wildcard to `SpecialCartExitIdle` ([the quick
+exit](../world/vehicles.md#the-quick-exit)).
 
 Evidence from the install: in `0_master.hkx`, no `Master_Behavior` transition targets `Cart_State`.
 The `Cart` machine inside it has seven wildcards with flags `0xd00`, among them
