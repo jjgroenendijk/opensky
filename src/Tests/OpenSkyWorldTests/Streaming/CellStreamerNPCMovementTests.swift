@@ -251,7 +251,8 @@ struct CellStreamerNPCMovementTests {
         streamer.actors.steerRiddenActor(
             Self.actor, to: SIMD3(60, 30, 0), yaw: 0.5, flightAngles: SIMD2(-0.2, 0)
         )
-        #expect(streamer.actors.riddenHold(of: Self.actor) != nil)
+        streamer.actors.tiltRiddenActor(Self.actor, to: SIMD2(-0.1, 0))
+        #expect(streamer.actors.riddenHold(of: Self.actor)?.groundTilt == SIMD2(-0.1, 0))
     }
 
     private static func tilt(in streamer: CellStreamer) throws -> SIMD2<Float> {

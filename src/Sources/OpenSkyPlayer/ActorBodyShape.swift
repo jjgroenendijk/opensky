@@ -6,6 +6,7 @@ public import OpenSkyPhysics
 
 /// The upright capsule or the long body of one actor, and its step height.
 nonisolated public struct ActorBodyShape: Equatable, Sendable {
+    /// The upright capsule, or the measures of the long body.
     public let capsule: PlayerCapsule
     public let longBody: LongBodyShape?
     public let stepHeight: Float
@@ -18,8 +19,8 @@ nonisolated public struct ActorBodyShape: Equatable, Sendable {
         let size = halfExtents.map { sizing.halfExtents($0, scale: full) }
         let step = sizing.stepScale(full)
         longBody = size.flatMap { LongBodyShape(halfExtents: $0, stepScale: step) }
-        capsule = longBody?.pivotCapsule ?? size.flatMap { .upright(halfExtents: $0) } ?? .standard
-        stepHeight = longBody?.stepLift
+        capsule = longBody?.measures ?? size.flatMap { .upright(halfExtents: $0) } ?? .standard
+        stepHeight = longBody?.stepProbeHeight
             ?? PlayerMovementConfiguration.uprightStepHeight(scale: step, radius: capsule.radius)
         self.scale = full
     }

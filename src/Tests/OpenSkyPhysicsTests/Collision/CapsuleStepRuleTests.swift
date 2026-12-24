@@ -85,7 +85,8 @@ struct CapsuleStepRuleTests {
         #expect(CapsuleCollisionContact.steps(among: Self.contacts(body)).isEmpty)
         #expect(!Self.rule.isStep(
             CapsuleCollisionContact(normal: SIMD3(-1, 0, 0), depth: 0),
-            on: Self.riser(from: 0, to: 20), feet: .zero, radius: 18
+            on: Self.riser(from: 0, to: 20), feet: .zero,
+            probe: StepProbeOrigin(.standard)
         ))
         #expect(CapsuleCollisionContact(normal: SIMD3(0, 0, 1), depth: 0).flatDirection == nil)
     }
@@ -93,7 +94,7 @@ struct CapsuleStepRuleTests {
     /// A long body's radius counts in its reach: 73.1 units for a horse.
     @Test func aHorseReachesHigher() throws {
         let horse = try #require(LongBodyShape(halfExtents: SIMD3(31.82, 103.29, 84.52)))
-        #expect(abs(horse.stepLift - 62.8) < 0.1)
+        #expect(abs(horse.stepProbeHeight - 62.8) < 0.1)
         #expect(abs(horse.stepReach - 73.1) < 0.1)
     }
 }

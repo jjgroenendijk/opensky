@@ -115,6 +115,43 @@ nonisolated public struct GroundTilt: Equatable, Sendable {
     }
 }
 
+/// The axes a race leans on: the `RACE` `DATA` flags Tilt Front/Back and Tilt Left/Right.
+nonisolated public struct GroundTiltFlags: Equatable, Sendable {
+    public var frontBack: Bool
+    public var leftRight: Bool
+
+    public init(frontBack: Bool = false, leftRight: Bool = false) {
+        self.frontBack = frontBack
+        self.leftRight = leftRight
+    }
+}
+
+/// How long an actor's tilt still follows the ground: 5 seconds after its last move or turn.
+nonisolated public struct GroundTiltHold: Equatable, Sendable {
+    public var seconds: Float = 0
+    /// The facing at the last update, which a turn is measured from.
+    private var forward: SIMD2<Float>?
+
+    public init() {}
+
+    /// Wanting to move, moving, or turning restarts the hold; else it counts down.
+    public mutating func note(
+        yaw: Float, wantedSpeed: Float, isMoving: Bool, frameTime: Float
+    ) {
+        let facing = SIMD2(cos(yaw), sin(yaw))
+        let turned = forward.map { previous in
+            let change = abs(facing - previous)
+            return max(change.x, change.y) > GroundTilt.turnThreshold
+        } ?? false
+        forward = facing
+        if wantedSpeed > GroundTilt.wantedSpeedThreshold || isMoving || turned {
+            seconds = GroundTilt.holdSeconds
+        } else {
+            seconds = max(seconds - max(frameTime, 0), 0)
+        }
+    }
+}
+
 /// The ground height under each of a long body's four probes.
 nonisolated public struct LongBodyProbeHeights: Equatable, Sendable {
     public var front: Float

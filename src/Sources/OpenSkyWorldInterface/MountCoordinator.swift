@@ -12,7 +12,8 @@ nonisolated public enum MountCommand: Equatable, Sendable {
     /// Stands the player at `feet`, facing walk yaw `yaw`.
     case placePlayer(feet: SIMD3<Float>, yaw: Float)
     case raiseOnPlayer(String)
-    case steerMount(ReferenceKey, feet: SIMD3<Float>, yaw: Float)
+    /// `tilt` is the lean of a mount that walks: its pitch and roll. Nil keeps the last one.
+    case steerMount(ReferenceKey, feet: SIMD3<Float>, yaw: Float, tilt: SIMD2<Float>?)
     case reportMountEvents(ReferenceKey, [String])
     /// Gives the mount back to its packages and its graph runner.
     case releaseMount(ReferenceKey)

@@ -28,7 +28,7 @@ struct TriggerBodyTests {
         let box = try #require(Self.box(at: SIMD3(95, 0, 110), halfExtents: SIMD3(repeating: 10)))
         let long = TriggerBody.long(shape, feet: .zero, yaw: 0)
         #expect(long.intersects(box))
-        let centre = TriggerBody.upright(shape.pivotCapsule, feet: .zero)
+        let centre = TriggerBody.upright(shape.measures, feet: .zero)
         #expect(!centre.intersects(box))
         let turned = TriggerBody.long(shape, feet: .zero, yaw: .pi / 2)
         #expect(!turned.intersects(box), "a horse facing +Y does not reach a box on +X")

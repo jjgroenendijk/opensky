@@ -26,18 +26,12 @@ nonisolated public struct TriggerBody: Sendable {
     /// The body capsule along the long axis and the two end capsules that reach the ground.
     /// `yaw` is counter-clockwise from +X.
     public static func long(_ shape: LongBodyShape, feet: SIMD3<Float>, yaw: Float) -> TriggerBody {
-        let balls = shape.bodyBallFeet(at: feet, yaw: yaw)
-        let lift = SIMD3<Float>(0, 0, shape.bodyRadius)
-        var parts: [TriggerCapsuleQuery] = []
-        if let first = balls.first, let last = balls.last {
-            parts.append(TriggerCapsuleQuery(
-                segment: (first + lift, last + lift), radius: shape.bodyRadius
-            ))
-        }
-        for end in shape.endFeet(at: feet, yaw: yaw, lift: 0) {
-            parts.append(TriggerCapsuleQuery(capsule: shape.endCapsule, feetPosition: end))
-        }
-        return TriggerBody(parts: parts)
+        TriggerBody(parts: shape.capsules(axes: BodyAxes(yaw: yaw)).map { part in
+            let placed = part.placed(at: feet)
+            return TriggerCapsuleQuery(
+                segment: (placed.first, placed.second), radius: placed.radius
+            )
+        })
     }
 
     /// How far the game grows an actor's box for a box with no rotation: about 0.2 Havok units.

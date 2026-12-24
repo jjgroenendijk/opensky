@@ -4,6 +4,7 @@
 
 public import OpenSkyBehavior
 public import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyPhysics
 public import OpenSkyRenderCore
 import OpenSkyRendering
@@ -24,6 +25,12 @@ public struct PlayerMountDriveStart {
     public let configuration: PlayerMovementConfiguration
     /// The race's angular acceleration time, in seconds (`HorseRace` 0.25).
     public var angularAccelerationTime: Float = 1
+    /// The mount's own body, its scale, and how it leans when the ride starts.
+    public var shape = ActorBodyShape(halfExtents: nil, sizing: .creature, scale: 1)
+    public var scale: Float = 1
+    public var tilt = GroundTilt()
+    /// The axes the mount's race leans on.
+    public var tiltFlags = GroundTiltFlags()
     /// The race's mount camera offset (`HorseRace` (0, -300, 0)).
     public var cameraOffset = SIMD3<Float>(0, -300, 0)
     /// The race's flight radius times the mount's scale (`DragonRace` 400); 0 for none.
@@ -66,6 +73,12 @@ public final class PlayerMountDrive {
     /// A dragon's flight; nil for a horse.
     public private(set) var flight: DragonFlightState?
     public var flightSettings = DragonFlightSettings.standard
+    /// The lean of the walking mount to the ground.
+    public private(set) var tilt: GroundTilt
+    private var tiltHold = GroundTiltHold()
+    private let tiltFlags: GroundTiltFlags
+    private let shape: ActorBodyShape
+    private let scale: Float
     let events: LocomotionGraphEventQueue.Consumer
     let configuration: PlayerMovementConfiguration
     let angularAccelerationTime: Float
@@ -78,10 +91,12 @@ public final class PlayerMountDrive {
         kind = start.kind
         saddleBone = start.saddleBone
         heading = start.yaw
+        shape = start.shape
+        scale = start.scale
+        tilt = start.tilt
+        tiltFlags = start.tiltFlags
         walk = WalkController(
-            cameraPosition: start.feet + SIMD3(0, 0, MountMovementTypes.capsule.eyeHeight),
-            capsule: MountMovementTypes.capsule,
-            configuration: start.configuration
+            feet: start.feet, shape: start.shape, configuration: start.configuration
         )
         bridge = LocomotionBridge(
             configuration: start.configuration, graph: start.graph, pose: start.pose
@@ -131,6 +146,7 @@ public final class PlayerMountDrive {
         }
         raiseStance(weaponDrawn)
         bridge.acceptFrame(mountInput)
+        walk.tilt = tilt
         walk.update(
             frameTime: input.dt, yaw: heading, sampleGround: world.sampleGround,
             collisionQuery: world.collisionQuery,
@@ -145,7 +161,27 @@ public final class PlayerMountDrive {
             turnDelta: remainder(heading - previousHeading, 2 * Float.pi),
             isSprinting: bridge.status.gait == .sprint && throttle > 0
         )
+        lean(wantsMove: throttle > 0, deltaTime: deltaTime, world: world)
         return bridge.graphEvents.drain(events)
+    }
+
+    /// A ridden mount leans with the ground as it does with no rider
+    /// (docs/skyrim/actors/actor-tilt.md#when-the-tilt-updates).
+    private func lean(wantsMove: Bool, deltaTime: Float, world: MountStepWorld) {
+        guard tiltFlags != GroundTiltFlags() || tilt != GroundTilt() else { return }
+        tiltHold.note(
+            yaw: heading, wantedSpeed: wantsMove ? .infinity : 0, isMoving: motion.speed > 0,
+            frameTime: deltaTime
+        )
+        guard tiltHold.seconds > 0 else { return }
+        let target = walk.groundTilt(
+            yaw: heading, flags: tiltFlags,
+            probes: GroundTiltProbes(
+                scale: scale, sampleGround: world.sampleGround,
+                collisionQuery: world.collisionQuery
+            )
+        )
+        tilt.approach(target, frameTime: deltaTime)
     }
 
     /// The movement type's turn rate while moving: rotate while moving run, else rotate
@@ -193,10 +229,7 @@ public final class PlayerMountDrive {
             pitch: state.phase.isFlying ? state.pitch : 0
         )
         if result.events.contains(.landed) {
-            walk = WalkController(
-                cameraPosition: state.feet + SIMD3(0, 0, MountMovementTypes.capsule.eyeHeight),
-                capsule: MountMovementTypes.capsule, configuration: configuration
-            )
+            walk = WalkController(feet: state.feet, shape: shape, configuration: configuration)
         }
         bridge.advanceFlying(
             deltaTime: step, body: (state.feet, motion),

@@ -22,7 +22,8 @@ Each part follows the rules on the Skyrim page:
 - the root turns a paired clip adds;
 - the `EnableCharacterPitch` and `DisableCharacterPitch` graph events, which switch an actor's
   front/back tilt over its race flag;
-- the riders and passengers.
+- the riders and passengers;
+- a horse the player rides, which leans as it does without a rider.
 
 `openskycli game state packages <ref>` shows the `angles`: `lookPitch`, `angleY`, `heading`,
 `tiltPitch`, and `tiltRoll`. `openskycli game debug angle` turns a reference as `SetAngle` does.

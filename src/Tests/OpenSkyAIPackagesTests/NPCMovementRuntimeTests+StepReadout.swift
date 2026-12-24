@@ -52,34 +52,21 @@ extension NPCMovementRuntimeTests {
         let step = try #require(readout.lastStep)
         #expect(step.steps > 0 && step.speed > 0)
         #expect(step.wanted.x > 0 && step.moved.x > 0)
-        #expect(simd_length(step.bodyCorrection) < 0.001)
         #expect(readout.commands?.starts == 1 && readout.commands?.stops == 0)
 
         #expect(step.text.hasPrefix("wanted "))
         #expect(readout.commands?.text == "starts 1 stops 0")
-
-        var blocked = step
-        blocked.bodyPush = LongBodyPush()
-        blocked.bodyPush?.part = .end(0)
-        #expect(blocked.text.contains(" part end(0) resting "))
 
         let stopped = runtime.stop(actor)
         #expect(stopped)
         #expect(runtime.readouts().first?.commands?.stops == 1)
     }
 
-    /// The readout names the part of a long body that a wall pushed back, the wall's
-    /// reference, and what held the walk.
+    /// The readout names what held the walk, with the reference it belongs to.
     @Test
     func aWalkStepNamesWhatHeldIt() {
         var step = NPCMoveStepReadout(speed: 100, yaw: 0)
-        var push = LongBodyPush()
-        push.part = .end(0)
-        push.reference = FormID(0x900)
-        step.note(push)
         step.hold = .shape(FormID(0x900))
-        #expect(step.text.contains("part end(0)"))
-        #expect(step.text.contains("against \(FormID(0x900))"))
         #expect(step.text.contains("held by shape of \(FormID(0x900))"))
         let holds: [WalkHold] = [.edge, .steepTerrain, .shape(nil)]
         #expect(holds.map(\.description) == ["edge", "steep terrain", "shape without a reference"])

@@ -177,11 +177,11 @@ public final class MountWorldAdapter {
             game.gameSession?.placePlayerFeet(at: feet)
             game.gameSession?.freeFlyCamera.yaw = yaw
         case let .raiseOnPlayer(event): game.gameSession?.locomotion.raise(event)
-        case let .steerMount(mount, feet, yaw): game.streamer.steerRiddenActor(
-                mount,
-                to: feet,
-                yaw: yaw
-            )
+        case let .steerMount(mount, feet, yaw, tilt):
+            if let tilt {
+                game.streamer.actors.tiltRiddenActor(mount, to: tilt)
+            }
+            game.streamer.steerRiddenActor(mount, to: feet, yaw: yaw)
         case let .reportMountEvents(mount, events):
             game.actorGraphWorld.graphs.report(events, from: mount)
         case let .releaseMount(mount):
@@ -294,6 +294,16 @@ struct MountCandidateReads {
             yaw: hold.yaw, graph: loan?.instance, pose: loan?.pose ?? SkinnedPoseBuffer(),
             configuration: candidateHost.actorRecords?.mountMovementConfiguration ?? .synthetic
         )
+        start.shape = bodyShape(of: key, scale: hold.scale)
+        start.scale = hold.scale
+        if let speeds = game.streamer.actors.npcMovementSpeeds?(key) {
+            start.tiltFlags = GroundTiltFlags(
+                frontBack: speeds.tiltsFrontBack, leftRight: speeds.tiltsLeftRight
+            )
+        }
+        if let tilt = game.streamer.npcTransform(for: key)?.tilt {
+            start.tilt = GroundTilt(pitch: tilt.x, roll: tilt.y)
+        }
         if
             let properties = MountDismountReads(game: game, candidateHost: candidateHost)
                 .race(of: key)?.details.properties
@@ -305,6 +315,16 @@ struct MountCandidateReads {
             }
         }
         return start
+    }
+
+    /// The body the mount walks with, the same as when no one rides it.
+    private func bodyShape(of key: ReferenceKey, scale: Float) -> ActorBodyShape {
+        let actors = game.streamer.actors
+        return ActorBodyShape(
+            halfExtents: actors.npcBodyHalfExtents?(key),
+            sizing: actors.npcBodySizing?(key) ?? .creature,
+            scale: scale * (actors.npcHeightScale?(key) ?? 1)
+        )
     }
 }
 

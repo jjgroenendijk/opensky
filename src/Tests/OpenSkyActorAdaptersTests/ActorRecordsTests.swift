@@ -5,6 +5,7 @@ import OpenSkyActorAdapters
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyPlayer
 import OpenSkyQuestsInterface
 import OpenSkySessionTesting
@@ -69,9 +70,24 @@ struct ActorRecordsTests {
             placement: PlacedReference.Placement(position: .zero, rotation: .zero),
             scale: 1, feetPosition: .one, yaw: 0.5
         )
+        let bound = SIMD3<Float>(31.82, 103.29, 84.52)
+        host.fakeStreamer.actors.npcBodyHalfExtents = { _ in bound }
+        host.fakeStreamer.actors.npcMovementSpeeds = { _ in
+            var speeds = ActorMovementSpeeds()
+            speeds.tiltsFrontBack = true
+            return speeds
+        }
+        var place = ReferenceTransformOverride(
+            placement: PlacedReference.Placement(position: .zero, rotation: .zero), scale: 1
+        )
+        place.tilt = SIMD2(-0.3, 0)
+        host.fakeStreamer.actors.npcTransformResult = place
         let start = mounts.takeMount(key, kind: .horse, saddleBone: "SaddleBone")
         #expect(start?.feet == .one)
         #expect(start?.yaw == 0.5)
+        #expect(start?.shape == ActorBodyShape(halfExtents: bound, sizing: .creature, scale: 1))
+        #expect(start?.tiltFlags == GroundTiltFlags(frontBack: true))
+        #expect(start?.tilt == GroundTilt(pitch: -0.3))
     }
 
     @Test func thePlayerRigAndGraphReadTheRecords() {

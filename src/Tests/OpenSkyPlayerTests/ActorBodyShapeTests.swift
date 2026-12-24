@@ -44,8 +44,8 @@ struct ActorBodyShapeTests {
         let shape = ActorBodyShape(halfExtents: bound, sizing: .creature, scale: 1.1)
         let long = try #require(shape.longBody)
         #expect(long == LongBodyShape(halfExtents: bound, scale: 1.1))
-        #expect(shape.capsule == long.pivotCapsule)
-        #expect(shape.stepHeight == long.stepLift)
+        #expect(shape.capsule == long.measures)
+        #expect(shape.stepHeight == long.stepProbeHeight)
         let base = PlayerMovementConfiguration.synthetic
         #expect(shape.configuration(from: base).stepHeight.source.contains("long body"))
     }

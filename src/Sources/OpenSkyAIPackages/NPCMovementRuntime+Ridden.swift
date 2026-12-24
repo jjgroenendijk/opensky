@@ -20,6 +20,11 @@ extension NPCMovementRuntime {
         }
     }
 
+    /// Leans a ridden mount that walks. The next steer draws it.
+    public mutating func tiltRidden(_ actor: ReferenceKey, to tilt: SIMD2<Float>) {
+        ridden[actor]?.groundTilt = tilt
+    }
+
     /// Parks a ridden actor where the player left it.
     @discardableResult
     public mutating func releaseRidden(_ actor: ReferenceKey) -> Bool {

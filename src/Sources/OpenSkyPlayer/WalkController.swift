@@ -32,7 +32,12 @@ nonisolated public struct WalkController: Sendable {
     /// How far below the feet the ground search looks while on the ground: 1 physics unit.
     static let groundProbeDepth: Float = 69.99
 
+    /// The upright capsule, or the measures of a long body.
     public private(set) var capsule: PlayerCapsule
+    /// The three capsules of a body longer than it is tall; nil for an upright one.
+    public private(set) var longBody: LongBodyShape?
+    /// The lean of the body, which turns a long body's shape.
+    public var tilt = GroundTilt()
     public private(set) var configuration: PlayerMovementConfiguration
     public internal(set) var feetPosition: SIMD3<Float>
     /// The body was put back at a border region after the last update.
@@ -95,9 +100,11 @@ nonisolated public struct WalkController: Sendable {
     public init(
         cameraPosition: SIMD3<Float>,
         capsule: PlayerCapsule = .standard,
+        longBody: LongBodyShape? = nil,
         configuration: PlayerMovementConfiguration = .synthetic
     ) {
         self.capsule = capsule
+        self.longBody = longBody
         self.configuration = configuration
         feetPosition = cameraPosition - SIMD3<Float>(0, 0, capsule.eyeHeight)
         previousFeetPosition = feetPosition
@@ -106,6 +113,7 @@ nonisolated public struct WalkController: Sendable {
     /// Takes the shape of a new body, such as a beast form's. The feet stay where they are.
     public mutating func resize(to shape: ActorBodyShape, from base: PlayerMovementConfiguration) {
         capsule = shape.capsule
+        longBody = shape.longBody
         configuration = shape.configuration(from: base)
     }
 
@@ -172,8 +180,12 @@ nonisolated public struct WalkController: Sendable {
     ) {
         let collisionQuery = world.collisionQuery
         let currentPosition = feetPosition
-        let sampleGround = Self.remembering(
-            Self.withoutCeilings(world.sampleGround, head: currentPosition.z + capsule.height)
+        let land = Self.withoutCeilings(world.sampleGround, head: feetPosition.z + capsule.height)
+        let collider = collider(yaw: yaw)
+        let contact = ContactWorld(
+            collider: collider,
+            sampleGround: Self.remembering(Self.supporting(collider.parts, on: land)),
+            sampleLand: Self.remembering(land), collisionQuery: collisionQuery
         )
         let plan = world.plan?(LocomotionStepState(
             feetPosition: currentPosition,
@@ -188,9 +200,8 @@ nonisolated public struct WalkController: Sendable {
         var candidateXY = currentXY + airControlled(plan, dt: dt) * dt + pushStep(dt: dt)
         let planned = candidateXY
         plannedVelocity = SIMD3((planned - currentXY) / dt, verticalVelocity)
-        wallOffSteepTerrain(&candidateXY, from: currentPosition, sampleGround: sampleGround)
+        wallOffSteepTerrain(&candidateXY, from: currentPosition, world: contact)
         lastHold = candidateXY != planned ? .steepTerrain : nil
-        let collider = CapsuleWorldCollider(capsule: capsule, stepRule: configuration.stepRule)
         let horizontal = SIMD3<Float>(candidateXY - currentXY, 0)
         let horizontalMove = moveHorizontal(
             from: currentPosition,
@@ -215,9 +226,6 @@ nonisolated public struct WalkController: Sendable {
             activeStepSupport = nil
         }
         isSwimming = plan.isSwimming
-        let contact = ContactWorld(
-            collider: collider, sampleGround: sampleGround, collisionQuery: collisionQuery
-        )
         if let surface = plan.swimSurfaceHeight {
             swim(
                 SwimStep(surface: surface, wantedVelocity: plan.swimVerticalVelocity),
