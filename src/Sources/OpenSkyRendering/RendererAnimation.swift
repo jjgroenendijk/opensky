@@ -40,7 +40,7 @@ extension Renderer {
     func stepLightAnimations(by seconds: Float) {
         guard lightAnimationEnabled else { return }
         lightFrame.animations.advance(
-            scene.pointLights, by: seconds,
+            scene.pointLights + transientPointLights, by: seconds,
             player: frameInput.playerPosition ?? frameInput.view.position
         )
     }

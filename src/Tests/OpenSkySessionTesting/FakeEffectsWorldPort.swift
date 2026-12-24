@@ -5,6 +5,7 @@ public import OpenSkyGameData
 public import OpenSkyMagicInterface
 public import OpenSkyPhysics
 public import OpenSkyRenderCore
+public import OpenSkyRendering
 public import OpenSkySessionInterface
 public import OpenSkyWorldState
 public import simd
@@ -22,6 +23,8 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var knockDownResult = false
     public var knockDownActorCalls: [KnockDownActorCall] = []
     public var knockDownActorResult = false
+    public var heldLightsCallCount = 0
+    public var heldLightsResult: [HeldLight] = []
     public var nextHazardKeyCallCount = 0
     public var nextHazardKeyResult: ReferenceKey?
     public var placeAtMeCalls: [PlaceAtMeCall] = []
@@ -305,6 +308,11 @@ nonisolated extension FakeEffectsWorldPort {
             magnitude: magnitude
         ))
         return knockDownActorResult
+    }
+
+    public func heldLights() -> [HeldLight] {
+        heldLightsCallCount += 1
+        return heldLightsResult
     }
 
     public func nextHazardKey() -> ReferenceKey {

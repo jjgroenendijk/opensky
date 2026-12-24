@@ -12,7 +12,7 @@ nonisolated public struct LightAnimationState: Sendable {
 
     public init() {}
 
-    /// One frame of the scene's lights. A light past the reach keeps its phases, and a light
+    /// One frame of the animated lights. A light past the reach keeps its phases, and a light
     /// that left the scene starts again when it comes back.
     public mutating func advance(
         _ lights: [RenderPointLight], by seconds: Float, player: SIMD3<Float>

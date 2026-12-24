@@ -17,6 +17,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -117,6 +118,29 @@ struct AgentSweepTests {
         }
         #expect(!handles(.setQuestStage(quest: "NoSuchQuest", stage: 10)))
         #expect(!handles(.profile(on: true, out: nil)))
+    }
+
+    @Test func aHeldLightShowsItsHolderPlaceAndRadius() throws {
+        host.fakeEffectsWorld.heldLightsResult = [HeldLight(
+            holder: .player,
+            model: VisualEffectModel(path: "torch.nif", transform: matrix_identity_float4x4),
+            light: RenderPointLight(
+                position: SIMD3(1, 2, 3), radius: 512, color: SIMD3(repeating: 1),
+                falloffExponent: 1
+            )
+        )]
+        guard
+            case let .object(fields) = try world.query(.frame),
+            case let .object(visuals) = fields["projectileVisuals"]
+        else {
+            Issue.record("no projectile visuals")
+            return
+        }
+        let expected: AgentJSON = .array([.object([
+            "holder": .string(ReferenceKey.player.description), "model": .string("torch.nif"),
+            "position": .init(SIMD3<Float>(1, 2, 3)), "radius": .init(Float(512))
+        ])])
+        #expect(visuals["heldLights"] == expected)
     }
 }
 

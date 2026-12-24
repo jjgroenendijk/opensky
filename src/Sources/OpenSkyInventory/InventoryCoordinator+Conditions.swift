@@ -50,6 +50,15 @@ extension InventoryCoordinator.ItemConditions {
         )
     }
 
+    /// The equipped carried light, such as a torch. Nil without one or without a holder.
+    public func heldLight(of key: ReferenceKey) -> FormID? {
+        guard
+            let equipment = coordinator.equipment, let runtime = coordinator.runtime,
+            let holder = coordinator.scriptItems.scriptHolder(key) else { return nil }
+        let items = runtime.inventory.baselines.items
+        return equipment.equipped(on: holder).first { items.definition($0)?.family == .light }
+    }
+
     /// How many items of each KWDA keyword the holder carries. Nil without a holder.
     public func conditionKeywordCounts(of key: ReferenceKey) -> [FormID: Int32]? {
         guard
