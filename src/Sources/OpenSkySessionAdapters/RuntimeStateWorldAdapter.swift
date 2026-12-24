@@ -87,6 +87,7 @@ public final class RuntimeStateWorldAdapter {
     public var saveContents: RuntimeStateSaveContentsAdapter {
         RuntimeStateSaveContentsAdapter(
             game: hosts,
+            actors: hosts,
             core: core,
             sessionClock: sessionClock,
             now: now

@@ -78,6 +78,7 @@ struct MenuNewGameTests {
         #expect(idles.restoreIdlePlaysCalls == [[:]])
         #expect(host.fakeDialogueMenu.dropHeldConversationCallCount == 1)
         #expect(host.fakePackages.sessionReplacedCallCount == 1)
+        #expect(host.fakeStreamer.actors.dropNPCMovementCallCount == 1)
     }
 
     /// The weekday goes on from the days of the game before.

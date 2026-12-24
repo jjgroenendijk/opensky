@@ -20,6 +20,9 @@ nonisolated public final class FakeDragonFlightPort: DragonFlightPort {
     public var holdsDeathCalls: [ReferenceKey] = []
     public var holdsDeathResult = false
     public var tickCalls: [Float] = []
+    public var savedFlightsCallCount = 0
+    public var savedFlightsResult: [ReferenceKey: Bool] = [:]
+    public var resumeFlightsCalls: [[ReferenceKey: Bool]] = []
 
     public init() {}
 }
@@ -50,5 +53,14 @@ nonisolated extension FakeDragonFlightPort {
 
     public func tick(deltaTime: Float) {
         tickCalls.append(deltaTime)
+    }
+
+    public func savedFlights() -> [ReferenceKey: Bool] {
+        savedFlightsCallCount += 1
+        return savedFlightsResult
+    }
+
+    public func resumeFlights(_ flights: [ReferenceKey: Bool]) {
+        resumeFlightsCalls.append(flights)
     }
 }

@@ -537,6 +537,13 @@ extension CellStreamer.ActorSteps {
         movers.persistPathFallbacks()
     }
 
+    /// A load or a new game replaced the world state: every actor stands where that puts it.
+    public func dropNPCMovement() {
+        npcMovement.dropAll()
+        streamer.npcMovementState.unbakedRests = [:]
+        onNPCPosesChanged?(npcMovement.instanceDeltas())
+    }
+
     func advanceNPCMovement(frameTime: Float) {
         movers.advanceNPCMovement(frameTime: frameTime)
     }

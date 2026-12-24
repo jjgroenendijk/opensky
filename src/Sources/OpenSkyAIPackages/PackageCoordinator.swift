@@ -259,6 +259,8 @@ public final class PackageCoordinator {
     var instantEntries = PackageInstantEntries()
     /// Seats whose package ended while the actor sat in them, for the next package.
     var keptSeats: [ReferenceKey: PackageSeat] = [:]
+    /// The places of a loaded save in the packages of actors that have not come yet.
+    var waitingRuns: [ReferenceKey: SavedPackageRun] = [:]
     /// Where each actor stood when its current package was picked.
     var packageStarts: [ReferenceKey: PackageStart] = [:]
 
@@ -552,6 +554,9 @@ extension PackageCoordinator {
                 host.registeredActors.removeValue(forKey: actor)
                 let start = host.packageStarts.removeValue(forKey: actor)
                 if let execution = host.executions.removeValue(forKey: actor) {
+                    if host.instantEntries.awaitsSession {
+                        host.keepRun(of: actor, from: execution)
+                    }
                     goesOn.append(OffscreenDeparture(
                         actor: actor, execution: execution, start: start, runtime: left
                     ))

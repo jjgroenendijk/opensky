@@ -71,6 +71,10 @@ extension CellStreamerPort {
         actors.persistNPCMovementForSave()
     }
 
+    public func dropNPCMovement() {
+        actors.dropNPCMovement()
+    }
+
     public func placeStandingActor(
         _ actor: ReferenceKey,
         at transform: ReferenceTransformOverride

@@ -49,7 +49,7 @@ extension DragonFlightCoordinator {
         return false
     }
 
-    private func show(_ actor: ReferenceKey, world: any DragonFlightWorld) {
+    func show(_ actor: ReferenceKey, world: any DragonFlightWorld) {
         guard let state = flights[actor] else { return }
         let inputs = DragonFlightGraphNames.inputs(state, settings: settings)
         world.moveFlying(actor, state: state, inputs: inputs)

@@ -4,6 +4,7 @@ public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkySessionInterface
 public import OpenSkyWorldInterface
+public import OpenSkyWorldState
 
 /// Stores each property and records each call to `PackagePort`.
 nonisolated public final class FakePackagePort: PackagePort {
@@ -54,6 +55,9 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var recordMoveCalls: [(result: NPCMoveCommandResult, actor: ReferenceKey)] = []
     public var releaseCommandedCalls: [ReferenceKey] = []
     public var sessionReplacedCallCount = 0
+    public var savedRunsCallCount = 0
+    public var savedRunsResult: [ReferenceKey: SavedPackageRun] = [:]
+    public var resumeRunsCalls: [[ReferenceKey: SavedPackageRun]] = []
     public var resumeCalls: [ReferenceKey] = []
     public var runOverrideCalls: [(override: PackageOverride, actor: ReferenceKey)] = []
     public var runOverrideResult: PackageOverrideProgress?
@@ -214,6 +218,15 @@ nonisolated extension FakePackagePort {
 
     public func sessionReplaced() {
         sessionReplacedCallCount += 1
+    }
+
+    public func savedRuns() -> [ReferenceKey: SavedPackageRun] {
+        savedRunsCallCount += 1
+        return savedRunsResult
+    }
+
+    public func resumeRuns(_ runs: [ReferenceKey: SavedPackageRun]) {
+        resumeRunsCalls.append(runs)
     }
 
     public func resume(_ actor: ReferenceKey) {
