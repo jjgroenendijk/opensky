@@ -36,14 +36,14 @@ struct RendererWeatherTests {
     func inactiveWeatherMatchesProceduralBaseline() throws {
         let device = try #require(ShadowSceneFixture.device)
 
-        let baseline = try ShadowSceneFixture.makeSession(device: device)
+        let baseline = try Self.makeSession(device: device)
         let baselinePixels = try ShadowSceneFixture.readPixels(
             texture: baseline.renderer.renderOffscreen(width: Self.width, height: Self.height)
         )
 
         // A weather system pinned to a worldspace with no candidates resolves
         // to nil -> the sky must be byte-identical to the never-weather render.
-        let withInactive = try ShadowSceneFixture.makeSession(device: device)
+        let withInactive = try Self.makeSession(device: device)
         withInactive.weather = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x999)
         let inactivePixels = try ShadowSceneFixture.readPixels(
             texture: withInactive.renderer.renderOffscreen(width: Self.width, height: Self.height)
@@ -61,12 +61,12 @@ struct RendererWeatherTests {
     func forcedWeatherRepaintsSky() throws {
         let device = try #require(ShadowSceneFixture.device)
 
-        let baseline = try ShadowSceneFixture.makeSession(device: device)
+        let baseline = try Self.makeSession(device: device)
         let baselinePixels = try ShadowSceneFixture.readPixels(
             texture: baseline.renderer.renderOffscreen(width: Self.width, height: Self.height)
         )
 
-        let forced = try ShadowSceneFixture.makeSession(device: device)
+        let forced = try Self.makeSession(device: device)
         forced.weather = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
         forced.weather?.forceWeather(FormID(0x100), transition: .instant)
         let forcedPixels = try ShadowSceneFixture.readPixels(
@@ -80,11 +80,35 @@ struct RendererWeatherTests {
         #expect(skyDifferences > 100, "forced weather left the sky unchanged (\(skyDifferences))")
     }
 
+    /// The dome fades in over its lowest rings, and nothing draws below the horizon.
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func theWeatherSkyFadesToBlackAtTheHorizon() throws {
+        let device = try #require(ShadowSceneFixture.device)
+        let gameSession = try Self.makeSession(
+            device: device, scene: RenderScene(instances: [], sky: SkyParameters())
+        )
+        gameSession.weather = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
+        gameSession.weather?.forceWeather(FormID(0x100), transition: .instant)
+        let pixels = try ShadowSceneFixture.readPixels(
+            texture: gameSession.renderer.renderOffscreen(width: Self.width, height: Self.height)
+        )
+        // At 65 degrees over 240 rows a row near the middle spans about 0.3 degrees.
+        func blue(row: Int) -> Int { Int(pixels[(row * Self.width + Self.width / 2) * 4]) }
+        let horizon = Self.height / 2
+        let whole = blue(row: horizon - 12)
+        #expect(whole > 40)
+        #expect(blue(row: horizon + 1) < whole / 10)
+        #expect(blue(row: Self.height - 1) < whole / 10)
+        #expect(blue(row: horizon - 1) < whole / 4)
+        #expect((whole / 2 ..< whole).contains(blue(row: horizon - 5)))
+    }
+
     @Test(.enabled(if: Self.hasMetal4Device))
     @MainActor
     func disabledWeatherRestoresProceduralSkyAndCalmWind() throws {
         let device = try #require(ShadowSceneFixture.device)
-        let gameSession = try ShadowSceneFixture.makeSession(device: device)
+        let gameSession = try Self.makeSession(device: device)
         let renderer = gameSession.renderer
         gameSession.weather = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
         gameSession.weather?.forceWeather(FormID(0x100), transition: .instant)
@@ -106,7 +130,7 @@ struct RendererWeatherTests {
         let device = try #require(ShadowSceneFixture.device)
 
         func skyPixels(weather: UInt32) throws -> [UInt8] {
-            let gameSession = try ShadowSceneFixture.makeSession(device: device)
+            let gameSession = try Self.makeSession(device: device)
             let renderer = gameSession.renderer
             gameSession.weather = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
             gameSession.weather?.forceWeather(FormID(weather), transition: .instant)
@@ -129,7 +153,7 @@ struct RendererWeatherTests {
     @MainActor
     func theWorldMapSkyForcesItsWeatherAndPutsTheOldOneBack() throws {
         let device = try #require(ShadowSceneFixture.device)
-        let gameSession = try ShadowSceneFixture.makeSession(device: device)
+        let gameSession = try Self.makeSession(device: device)
         gameSession.weather = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
         gameSession.weather?.forceWeather(FormID(0x100), transition: .instant)
         gameSession.showsWorldMapSky = true
@@ -144,6 +168,16 @@ struct RendererWeatherTests {
     }
 
     // MARK: - Fixtures
+
+    /// Looks level, because the game draws no sky below the horizon.
+    @MainActor
+    private static func makeSession(device: any MTLDevice, scene: RenderScene? = nil) throws
+        -> GameSession
+    {
+        try ShadowSceneFixture.makeSession(
+            device: device, scene: scene, camera: ShadowSceneFixture.levelCamera
+        )
+    }
 
     private static func store() throws -> WeatherStore {
         try WeatherStore(file: ESMFile(data: plugin()))
