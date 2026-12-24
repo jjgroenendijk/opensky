@@ -25,8 +25,10 @@ nonisolated public struct DetectionPairState: Equatable, Sendable {
     public var breakdown: DetectionBreakdown
     /// Distance at the last check, world units.
     public var distance: Float = 0
-    /// Whether static collision left the sight line clear at the last check.
+    /// Whether static collision left a sight line clear at the last check.
     public var hasLineOfSight = false
+    /// The body point that sight line reached.
+    public var sightPoint: ActorBodyPoint?
     /// Whether the target was inside the view cone at the last check.
     public var isInViewCone = false
     /// Where the target, or its sound, was when it was last noticed. A searching actor

@@ -72,8 +72,8 @@ nonisolated public struct BodyPart: Equatable, Sendable {
     var poseMatching: String?
     /// BPNN, the skeleton node this part sits on.
     public var nodeName: String?
-    /// BPNT, the VATS target node.
-    var vatsTarget: String?
+    /// BPNT, the VATS target node. Body points use it too.
+    public var vatsTarget: String?
     /// BPNI, the IK start node.
     var ikStartNode: String?
     public var nodeData: BodyPartNodeData?

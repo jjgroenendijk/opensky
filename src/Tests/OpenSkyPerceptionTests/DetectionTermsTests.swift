@@ -12,17 +12,17 @@ struct DetectionTermsTests {
 
     @Test func anInteriorTakesItsLightModOffTheLevel() {
         let inside = DetectionInputs(
-            distance: 0, isExterior: false, traits: DetectionTargetTraits(lightLevel: 0.5)
+            distance: 0, isExterior: false, traits: DetectionTargetTraits(lightLevel: 50)
         )
         #expect(DetectionFormula.lightLevel(inputs: inside, settings: settings) == 25)
         let visual = DetectionFormula.visualFactor(inputs: inside, settings: settings)
         #expect(abs(visual - (25 * 0.33 + 15)) < 1e-4)
-        let outside = DetectionInputs(distance: 0, traits: DetectionTargetTraits(lightLevel: 0.5))
+        let outside = DetectionInputs(distance: 0, traits: DetectionTargetTraits(lightLevel: 50))
         #expect(DetectionFormula.lightLevel(inputs: outside, settings: settings) == 50)
         #expect(DetectionFormula.visualFactor(inputs: outside, settings: settings) == 40)
         // A dark room still leaves the fixed part of the light term.
         let dark = DetectionInputs(
-            distance: 0, isExterior: false, traits: DetectionTargetTraits(lightLevel: 0.1)
+            distance: 0, isExterior: false, traits: DetectionTargetTraits(lightLevel: 10)
         )
         #expect(DetectionFormula.visualFactor(inputs: dark, settings: settings) == 15)
     }
@@ -136,7 +136,7 @@ struct DetectionTermsTests {
     /// docs/skyrim/ai/detection.md, "The formula" and "Light level".
     @Test func sizeNightEyeAndTheAmbientCapChangeTheVisualTerm() {
         func inputs(cap: Float = 10, size: Int = 1, nightEye: Bool = false) -> DetectionInputs {
-            var traits = DetectionTargetTraits(lightLevel: 0.5)
+            var traits = DetectionTargetTraits(lightLevel: 50)
             traits.interiorLightCap = cap
             traits.sizeFactor = DetectionTargetTraits.sizeFactor(raceSize: size)
             var inputs = DetectionInputs(distance: 0, isExterior: false, traits: traits)

@@ -13,7 +13,7 @@ nonisolated public struct PerceptionObserver: Equatable, Sendable {
     public let key: ReferenceKey
     /// Capsule bottom, world space.
     public let feet: SIMD3<Float>
-    /// The point sight is traced from: the capsule's eye height above `feet`.
+    /// The point sight is traced from: the head bone, or the eye height above `feet`.
     public let eye: SIMD3<Float>
     /// Facing yaw in radians, in the locomotion bridge's convention. The view
     /// cone is centred on it.
@@ -95,9 +95,8 @@ nonisolated public struct PerceptionTarget: Equatable, Sendable {
     public let key: ReferenceKey
     /// Capsule bottom, world space.
     public let feet: SIMD3<Float>
-    /// The point sight is traced to. Tracing to the eye rather than to the feet
-    /// is what makes a target behind a waist-high wall still visible.
-    public let eye: SIMD3<Float>
+    /// The points sight is traced to.
+    public let body: ActorBodyPoints
     /// How the target is moving right now, or nil when it is standing still. A
     /// still target makes no movement noise at all, which is vanilla's own rule
     /// ("This value is simply set to 0 when not moving").
@@ -117,7 +116,7 @@ nonisolated public struct PerceptionTarget: Equatable, Sendable {
     public init(
         key: ReferenceKey,
         feet: SIMD3<Float>,
-        eye: SIMD3<Float>? = nil,
+        body: ActorBodyPoints? = nil,
         gait: LocomotionGait? = nil,
         isSneaking: Bool = false,
         traits: DetectionTargetTraits = .neutral,
@@ -125,7 +124,10 @@ nonisolated public struct PerceptionTarget: Equatable, Sendable {
     ) {
         self.key = key
         self.feet = feet
-        self.eye = eye ?? (feet + SIMD3(0, 0, PlayerCapsule.standard.eyeHeight))
+        self.body = body ?? ActorBodyPoints(ActorBodyPoints.Body(
+            feet: feet, eyeHeight: PlayerCapsule.standard.eyeHeight,
+            fullHeight: PlayerCapsule.standard.height
+        ))
         self.gait = gait
         self.isSneaking = isSneaking
         self.traits = traits

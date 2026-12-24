@@ -21,6 +21,7 @@ final class FakeAIRecords: AIRecordsPort {
     var miscStatSources = MiscStatSources()
     var movementTypes = MovementTypeStore.empty
     var packageStore: PackageStore?
+    var presentationRecords: PresentationRecordStore?
     var scriptFileSystem: (any GameFileSource)? = InMemoryFileSource()
     var shoutStore: ShoutStore?
 }

@@ -284,40 +284,10 @@ public final class PerceptionRuntime {
         // A share of the range works as a longer distance in the same formula.
         let distance = PerceptionSight.distance(observer: observer, target: target)
             / DetectionEventRule.rangeShare(observer: observer, target: target.key)
-        // The ray is the expensive half, so it is skipped outright for a pair
-        // already past the range where either sense could reach. The formula
-        // would multiply everything by a zero attenuation anyway.
-        let hasLineOfSight: Bool
-        if
-            DetectionFormula.isInRange(
-                distance: distance, settings: settings, isExterior: observer.isExterior,
-                isFlying: observer.isFlying
-            )
-        {
-            // The range of a sight line is shorter to the sides and behind the observer.
-            let share = PerceptionSight.sightRangeShare(
-                degreesOffFacing: PerceptionSight.degreesOffFacing(
-                    observer: observer, target: target
-                ),
-                isExterior: observer.isExterior
-            )
-            let reach = DetectionFormula.maximumDistance(
-                settings: settings, isExterior: observer.isExterior, isFlying: observer.isFlying
-            ) * share
-            if distance < reach {
-                lineOfSightQueryCount += 1
-                hasLineOfSight = world.perceptionHasLineOfSight(
-                    from: observer.eye, to: target.eye
-                )
-            } else {
-                hasLineOfSight = false
-            }
-        } else {
-            hasLineOfSight = false
-        }
+        let seenPoint = sightPoint(of: target, from: observer, distance: distance, world: world)
         var inputs = DetectionInputs(
             distance: distance,
-            hasLineOfSight: hasLineOfSight,
+            hasLineOfSight: seenPoint != nil,
             isInViewCone: PerceptionSight.isInViewCone(
                 observer: observer, target: target, cosine: settings.viewConeCosine
             ),
@@ -335,9 +305,33 @@ public final class PerceptionRuntime {
             after: Float(elapsedSteps) * Self.fixedStepSeconds,
             settings: settings
         )
+        pairs[key]?.sightPoint = seenPoint
         lastEvaluatedStep[key] = stepCount
         checkSoundEvent(key: key, observer: observer, target: target, inputs: inputs)
         store(pairs[key], for: key)
+    }
+
+    /// The first body point the observer has a clear line to. The rays are the expensive
+    /// half, so a target past the range costs none.
+    private func sightPoint(
+        of target: PerceptionTarget, from observer: PerceptionObserver, distance: Float,
+        world: any PerceptionWorld
+    ) -> ActorBodyPoint? {
+        // The range of a sight line is shorter to the sides and behind the observer.
+        let share = PerceptionSight.sightRangeShare(
+            degreesOffFacing: PerceptionSight.degreesOffFacing(observer: observer, target: target),
+            isExterior: observer.isExterior
+        )
+        let reach = DetectionFormula.maximumDistance(
+            settings: settings, isExterior: observer.isExterior, isFlying: observer.isFlying
+        ) * share
+        guard distance < reach else { return nil }
+        let isFull = target.key == .player || observer.key == .player
+            || observer.combatTarget == target.key
+        return ActorBodyPoints.sweep(isFull: isFull).first { point in
+            lineOfSightQueryCount += 1
+            return world.perceptionHasLineOfSight(from: observer.eye, to: target.body[point])
+        }
     }
 
     private static func observerState(

@@ -110,8 +110,8 @@ public final class AIWorlds {
         seating.setSittingRotation(degrees: degrees)
     }
 
-    public func lightLevel(at position: SIMD3<Float>) -> Float {
-        perceptionSense.lightLevel(at: position)
+    public func scriptLightLevel(of actor: ReferenceKey) -> Float {
+        perceptionSense.scriptLightLevel(of: actor)
     }
 
     public func perceptionHasLineOfSight(

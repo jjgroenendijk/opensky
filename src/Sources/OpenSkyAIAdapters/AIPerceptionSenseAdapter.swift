@@ -49,6 +49,7 @@ public protocol AIPerceptionSenseHost: AnyObject, SendableMetatype {
 public struct AIPerceptionSenseAdapter {
     public let game: any AIPerceptionSenseHost
     public let detectionSense: AIDetectionSenseAdapter
+    let bodyPoints: AIBodyPointsAdapter
 }
 
 extension AIPerceptionSenseAdapter {
@@ -73,7 +74,7 @@ extension AIPerceptionSenseAdapter {
             var observer = PerceptionObserver(
                 key: actor.key,
                 feet: actor.feet,
-                eye: actor.feet + SIMD3(0, 0, actor.capsule.eyeHeight * max(actor.scale, 0)),
+                eye: bodyPoints.points(of: actor.key, feet: actor.feet).eye,
                 facing: actor.yaw,
                 isExterior: isExterior,
                 label: actor.label,
@@ -144,12 +145,12 @@ extension AIPerceptionSenseAdapter {
         return game.actorWorld.combatActors()
             .filter { wanted.contains($0.key) && !$0.isDead }
             .map { actor in
-                let eye = actor.capsule.eyeHeight * max(actor.scale, 0)
+                let body = bodyPoints.points(of: actor.key, feet: actor.feet)
                 return PerceptionTarget(
-                    key: actor.key, feet: actor.feet, eye: actor.feet + SIMD3(0, 0, eye),
+                    key: actor.key, feet: actor.feet, body: body,
+                    isSneaking: game.actorWorld.isSneaking(actor.key),
                     traits: detectionSense.actorDetectionTraits(
-                        of: actor.key,
-                        torso: actor.feet + SIMD3(0, 0, PlayerCapsule.torsoHeight(eyeHeight: eye))
+                        of: actor.key, middle: body.middle
                     ),
                     name: actor.name
                 )
@@ -171,15 +172,14 @@ extension AIPerceptionSenseAdapter {
 
     private func playerTarget(_ locomotion: any LocomotionBridgePort) -> PerceptionTarget {
         let status = locomotion.status
+        let body = bodyPoints.playerPoints(status: status)
         return PerceptionTarget(
             key: .player,
             feet: status.feetPosition,
-            eye: status.feetPosition + SIMD3(0, 0, PlayerCapsule.standard.eyeHeight),
+            body: body,
             gait: playerGait(locomotion),
             isSneaking: status.gait == .sneak,
-            traits: detectionSense.playerDetectionTraits(
-                at: status.feetPosition, eyeHeight: PlayerCapsule.standard.eyeHeight
-            ),
+            traits: detectionSense.playerDetectionTraits(middle: body.middle),
             name: "Player"
         )
     }
@@ -208,7 +208,13 @@ extension AIPerceptionSenseAdapter {
 }
 
 extension AIPerceptionSenseAdapter {
-    func lightLevel(at position: SIMD3<Float>) -> Float {
-        detectionSense.lightLevel(at: position)
+    /// What `GetLightLevel` returns for `key`: 0 for an actor that is not loaded.
+    func scriptLightLevel(of key: ReferenceKey) -> Float {
+        let middle = key == .player
+            ? (game.gameSession?.locomotion.status).map { bodyPoints.playerPoints(status: $0) }
+            : game.actorWorld.combatActor(key: key).map {
+                bodyPoints.points(of: key, feet: $0.feet)
+            }
+        return middle.map { detectionSense.scriptLightLevel(of: key, middle: $0.middle) } ?? 0
     }
 }

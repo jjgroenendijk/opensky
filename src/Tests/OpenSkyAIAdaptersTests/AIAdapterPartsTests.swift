@@ -47,15 +47,16 @@ struct AIAdapterPartsTests {
     @Test func anNPCsOwnPerksChangeItsDetectionTraits() {
         host.fakePerks.modifiedValueAtOnGivenResult = 0.25
 
-        let traits = AIDetectionSenseAdapter(game: host)
-            .actorDetectionTraits(of: Self.actor, torso: .zero)
+        let traits = AIDetectionSenseAdapter(game: host, light: DetectionLightMemory())
+            .actorDetectionTraits(of: Self.actor, middle: .zero)
 
-        #expect(traits.lightLevel == 0.25)
+        #expect(traits.lightLevel == 100)
+        #expect(traits.perkedLight == DetectionPerkedLight(plain: 0.25, withNightEye: 0.25))
         #expect(traits.sneakSkill == 0.25)
         #expect(traits.movementMultiplier == 0.25)
         let calls = host.fakePerks.modifiedValueAtOnGivenCalls
         #expect(calls.map(\.entryPoint) == [
-            .modDetectionLight, .modDetectionSneakSkill, .modDetectionMovement
+            .modDetectionSneakSkill, .modDetectionMovement, .modDetectionLight, .modDetectionLight
         ])
         #expect(calls.allSatisfy { $0.key == Self.actor })
     }
@@ -120,7 +121,7 @@ struct AIAdapterPartsTests {
     }
 
     @Test func aPlayerAtRestMakesNoActionSound() {
-        let traits = adapter.frames.detectionSense.playerDetectionTraits(at: .zero, eyeHeight: 120)
+        let traits = adapter.frames.detectionSense.playerDetectionTraits(middle: .zero)
         #expect(traits.actionSound == 0)
         #expect(traits.sizeFactor == 1)
         #expect(traits.interiorLightCap == .infinity)

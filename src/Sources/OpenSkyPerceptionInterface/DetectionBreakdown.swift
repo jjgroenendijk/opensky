@@ -92,7 +92,7 @@ nonisolated public struct DetectionTargetTraits: Equatable, Sendable {
 
     /// Combined weight of the armour the target wears.
     public var equippedWeight: Float
-    /// How lit the target is, as `GetLightLevel` over 100: 0 is dark, 1 a lit day.
+    /// The cached light level at the target: 0 is dark, and a linear light of 1 is 100.
     public var lightLevel: Float
     /// The summed Muffle magnitude, the `Movement Noise Mult` actor value.
     /// 1 or more silences the armour.
@@ -112,6 +112,9 @@ nonisolated public struct DetectionTargetTraits: Equatable, Sendable {
     /// Indoors, 100 times the largest channel of the cell's ambient colour. The light
     /// offset is never larger than this.
     public var interiorLightCap: Float = .infinity
+    /// The adjusted light level after the target's Mod Detection Light perks. Nil: the
+    /// formula works the level out from `lightLevel`.
+    public var perkedLight: DetectionPerkedLight?
     /// The player's skill after the player rule and the sneak skill perks. Nil: the
     /// formula works it out from `sneakSkill`.
     public var effectiveSneakSkill: Float?
@@ -123,7 +126,7 @@ nonisolated public struct DetectionTargetTraits: Equatable, Sendable {
 
     public init(
         equippedWeight: Float = 0,
-        lightLevel: Float = 1,
+        lightLevel: Float = 100,
         muffle: Float = 0,
         actionSound: Float = 0,
         sneakSkill: Float = startingSkill,
@@ -137,6 +140,17 @@ nonisolated public struct DetectionTargetTraits: Equatable, Sendable {
         self.sneakSkill = sneakSkill
         self.isInvisible = isInvisible
         self.movementMultiplier = movementMultiplier
+    }
+}
+
+/// A target's light level after its perks, for an observer without and with Night Eye.
+nonisolated public struct DetectionPerkedLight: Equatable, Sendable {
+    public var plain: Float
+    public var withNightEye: Float
+
+    public init(plain: Float, withNightEye: Float) {
+        self.plain = plain
+        self.withNightEye = withNightEye
     }
 }
 

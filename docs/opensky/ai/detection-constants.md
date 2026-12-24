@@ -24,7 +24,6 @@ defaults: no record in the vanilla masters sets them, but a plugin can.
 | Name | Value | Meaning |
 | --- | --- | --- |
 | `viewConeHalfAngleDegrees` | 95 | Half the view cone angle; the game's cone is 190 degrees in total |
-| `fullLightLuminance` | 1 | Light luminance that reads as light level 100 |
 
 ## Inputs
 

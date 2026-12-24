@@ -95,9 +95,6 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
     public var normalActionSound: MovementSetting
     public var loudActionSound: MovementSetting
     public var veryLoudActionSound: MovementSetting
-    /// The luminance of the light that reads as light level 100, a lit day outdoors
-    /// (CK wiki "GetLightLevel").
-    public var fullLightLuminance: MovementSetting
     /// How near an observer must be for hiding to train Sneak. UESP: "within
     /// ~45 feet", about 960 units.
     public var skillUseRange: MovementSetting
@@ -205,7 +202,6 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
             normalActionSound: engineDefault("iSoundLevelNormal", 50),
             loudActionSound: engineDefault("iSoundLevelLoud", 100),
             veryLoudActionSound: engineDefault("iSoundLevelVeryLoud", 200),
-            fullLightLuminance: ours(1),
             skillUseRange: ours(960)
         )
     }

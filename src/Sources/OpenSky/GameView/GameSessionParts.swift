@@ -89,7 +89,7 @@ protocol SessionPortSet:
     AIGuardHost, AIPackageFindHost, AIPackageFoodHost, AIPackageGreetHost,
     AIPackageWeaponHost,
     AINavigationHost, AIPackageMovesHost, AIPackageStateHost, AIPackageActsHost,
-    AIPackageSituationsHost, AIBumpsHost,
+    AIPackageSituationsHost, AIBodyPointsHost, AIBumpsHost,
     OwnerDoorLocksHost,
     CombatSpellCastsHost, CombatImpactEffectsHost, CombatReportsHost, CombatActorFactsHost,
     CombatGearHost, CombatMotionHost, CombatOutcomesHost, MagicArchetypeEffectsHost,

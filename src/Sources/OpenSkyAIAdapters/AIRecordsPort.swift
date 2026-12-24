@@ -10,6 +10,7 @@ public import OpenSkyGameData
 nonisolated public protocol AIRecordsPort: WorldRecordsPort {
     var movementTypes: MovementTypeStore { get }
     var packageStore: PackageStore? { get }
+    var presentationRecords: PresentationRecordStore? { get }
     var scriptFileSystem: (any GameFileSource)? { get }
     var shoutStore: ShoutStore? { get }
 }

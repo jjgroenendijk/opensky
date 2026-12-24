@@ -99,19 +99,18 @@ struct PapyrusNativeActorAwarenessTests {
         #expect(result == .suspended(.realSecondsWithMenus(2)))
     }
 
-    @Test func lightLevelScalesTheDetectionLevel() throws {
+    @Test func lightLevelIsWhatTheSessionReadsOfTheActor() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         guard case .failed = call(fixture, "GetLightLevel") else {
-            Issue.record("GetLightLevel answered without the renderer")
+            Issue.record("GetLightLevel answered without a session")
             return
         }
-        var sampled: SIMD3<Float>?
-        fixture.session.bridge.natives.perception.lightLevel = { feet in
-            sampled = feet
-            return 0.25
+        var asked: ReferenceKey?
+        fixture.session.bridge.natives.perception.lightLevel = { actor in
+            asked = actor
+            return 25
         }
         #expect(call(fixture, "GetLightLevel") == .returned(.float(25)))
-        #expect(sampled == fixture.session.bridge.referenceState(for: fixture.key)?.transform
-            .position)
+        #expect(asked == fixture.key)
     }
 }

@@ -25,8 +25,8 @@ public struct PapyrusPlayerNatives {
 public struct PapyrusPerceptionNatives {
     /// What perception knows about pairs of actors, for `HasLOS` and `IsDetectedBy`.
     public var detection: (() -> DetectionResolution?)?
-    /// The 0...1 light detection reads on an actor whose feet are here.
-    public var lightLevel: ((SIMD3<Float>) -> Float)?
+    /// What `GetLightLevel` returns for an actor, 0 when it is not loaded.
+    public var lightLevel: ((ReferenceKey) -> Float?)?
     /// Whether the viewer sees the target now, for the `RegisterForLOS` family.
     /// See docs/skyrim/scripting/papyrus-registrations.md#line-of-sight.
     public var seesTarget: ((ReferenceKey, ReferenceKey) -> Bool?)?

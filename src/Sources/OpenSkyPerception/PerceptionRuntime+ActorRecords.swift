@@ -27,12 +27,17 @@ extension PerceptionRuntime {
     static let recordSeconds: Float = 2
 
     private var recordSteps: Int {
-        Int(Self.recordSeconds / Self.fixedStepSeconds)
+        Self.steps(in: Self.recordSeconds)
     }
 
     /// An unused record goes after this long
     /// (docs/skyrim/ai/detection.md#detection-state).
     static let expireSeconds: Float = 30
+
+    /// The whole steps in `seconds`. The step time is inexact, so 1 s divides to 59.99.
+    static func steps(in seconds: Float) -> Int {
+        Int((seconds / fixedStepSeconds).rounded())
+    }
 
     /// Whether the last check of the pair found `target`. False without a fresh record.
     public func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
@@ -106,7 +111,7 @@ extension PerceptionRuntime {
     func dropOldRecords() {
         records.answers = records.answers.filter { stepCount - $0.value.step <= recordSteps }
         records.asked = records.asked.filter { stepCount - $0.value <= recordSteps }
-        let expireSteps = Int(Self.expireSeconds / Self.fixedStepSeconds)
+        let expireSteps = Self.steps(in: Self.expireSeconds)
         records.lastDetected = records.lastDetected.filter { stepCount - $0.value <= expireSteps }
     }
 }

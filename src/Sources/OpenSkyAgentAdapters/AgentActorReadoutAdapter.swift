@@ -225,6 +225,7 @@ extension AgentActorReadoutAdapter {
             "sound": .init(pair.breakdown.soundFactor),
             "sight": .init(pair.breakdown.visualFactor),
             "lineOfSight": .bool(pair.hasLineOfSight),
+            "sightPoint": pair.sightPoint.map { .string($0.rawValue) } ?? .null,
             "inViewCone": .bool(pair.isInViewCone)
         ])
     }

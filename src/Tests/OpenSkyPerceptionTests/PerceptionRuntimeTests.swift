@@ -291,7 +291,8 @@ extension PerceptionRuntimeTests {
     }
 
     /// A revealed target is detected at once, and a hostile observer keeps it
-    /// through the shared record although it perceives nothing.
+    /// through the shared record although it perceives nothing. `GetDetected` reads the
+    /// value, which is below 0 again after the next check.
     @Test func aRevealedTargetStaysDetectedByAHostileObserver() {
         var observer = PerceptionFixture.observer(feet: SIMD3(0, 0, 0))
         observer.isAggressive = true
@@ -308,9 +309,12 @@ extension PerceptionRuntimeTests {
         #expect(runtime.state(observer: PerceptionFixture.guardKey, target: .player).isDetected)
         advance(runtime, steps: 60 * 5)
         let kept = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
-        #expect(kept.isDetected)
+        #expect(kept.state == .detected)
+        #expect(runtime.observersDetecting(.player) == [PerceptionFixture.guardKey])
+        #expect(!kept.isDetected)
         #expect(kept.lastKnownPosition == SIMD3(300, 0, 0))
     }
+
     /// A told observer keeps the value 100 until its next check, a second later or as soon
     /// as it has to look again. An observer that is not hostile then loses the target.
     @Test func aRevealedValueLastsUntilTheNextCheck() {
