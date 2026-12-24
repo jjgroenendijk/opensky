@@ -55,8 +55,10 @@ extension CombatLoopRuntime.BehaviorInputReads {
     private func groupSize(on target: MeleeTarget, player: ReferenceKey) -> Int {
         guard target.key == player else { return 1 }
         return owner.groupFighters.count(where: { key, fighter in
-            owner.behaviors[key]?.isEngaged == true && owner.targets[key] == player
+            // The machine is a large value, so the cheap tests come first.
+            owner.targets[key] == player
                 && fighter.counts(against: target.feet, now: owner.stepSeconds)
+                && owner.behaviors[key]?.isEngaged == true
         })
     }
 }

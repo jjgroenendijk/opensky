@@ -56,8 +56,12 @@ extension CombatFightJoining {
                 return CombatFoePair(observer: observer.key, target: target.key)
             })
         }
-        owner.foeScanWaits = owner.foeScanWaits.filter { keys.contains($0.key) }
-        owner.scannedFoes = owner.scannedFoes.filter { keys.contains($0.key) }
+        for key in owner.foeScanWaits.keys where !keys.contains(key) {
+            owner.foeScanWaits[key] = nil
+        }
+        for key in owner.scannedFoes.keys where !keys.contains(key) {
+            owner.scannedFoes[key] = nil
+        }
         owner.aggroFoePairs = owner.aggroFoePairs.filter {
             keys.contains($0.observer) && keys.contains($0.target)
         }

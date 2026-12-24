@@ -19,15 +19,16 @@ extension CombatFightJoining {
         world: any CombatLoopWorld
     ) {
         owner.allyWatchPairs = []
+        let player = world.combatPlayer.key
+        let helpers = actors.filter { actor in
+            !actor.isDead && actor.key != player && owner.commanders[actor.key] == nil
+                && hostility[actor.key] == .neutral
+                && owner.behaviors[actor.key]?.isEngaged != true
+        }
+        guard !helpers.isEmpty else { return }
         let fighting = actors.filter { !$0.isDead && owner.behaviors[$0.key]?.isEngaged == true }
         guard !fighting.isEmpty else { return }
-        let player = world.combatPlayer.key
-        for actor in actors {
-            guard
-                !actor.isDead, actor.key != player, owner.commanders[actor.key] == nil,
-                hostility[actor.key] == .neutral,
-                owner.behaviors[actor.key]?.isEngaged != true
-            else { continue }
+        for actor in helpers {
             let near = fighting.filter { other in
                 other.key != actor.key
                     && simd_distance(other.feet, actor.feet) <= Self.assistRadius

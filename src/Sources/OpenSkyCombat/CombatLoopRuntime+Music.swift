@@ -121,7 +121,7 @@ extension CombatLoopRuntime {
         /// The cached strength of every fighter, measured again once a second.
         func refreshStrengths(world: any CombatLoopWorld, seconds: Float) {
             var kept: [ReferenceKey: (strength: Float, age: Float)] = [:]
-            for key in owner.behaviors.keys where owner.behaviors[key]?.phase.isEngaged == true {
+            for (key, machine) in owner.behaviors where machine.phase.isEngaged {
                 if
                     let cached = owner.musicState.strengths[key],
                     cached.age + seconds < CombatMusicState.strengthSeconds

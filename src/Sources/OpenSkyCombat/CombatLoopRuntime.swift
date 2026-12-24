@@ -359,9 +359,13 @@ public final class CombatLoopRuntime: CombatControlling {
         stepSeconds += Double(Self.fixedStepSeconds)
         dropRefusedRecoils(world: world)
         let hostility = driveBehaviors(world: world)
-        WeaponReadiness(owner: self).stepWeaponChoices(world: world)
-        WeaponReadiness(owner: self).stepHandTypes(world: world)
-        WeaponReadiness(owner: self).stepWeaponDraws(world: world)
+        let roster = world.combatActors()
+        let actors = Dictionary(
+            roster.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first }
+        )
+        WeaponReadiness(owner: self).stepWeaponChoices(among: actors, world: world)
+        WeaponReadiness(owner: self).stepHandTypes(of: roster, world: world)
+        WeaponReadiness(owner: self).stepWeaponDraws(among: actors, world: world)
         ScriptedAttackSteps(owner: self, world: world).step()
         state = CombatLoopState.derive(
             actors: world.combatActors(),

@@ -47,6 +47,13 @@ extension CombatFightJoining {
             world: any CombatLoopWorld
         ) {
             let player = world.combatPlayer
+            let watchers = actors.filter { actor in
+                hostility[actor.key] == .neutral && owner.commanders[actor.key] != player.key
+                    && !actor.isDead
+            }
+            guard
+                !watchers.isEmpty || !owner.aggroWatches.isEmpty || !owner.aggroFleers.isEmpty
+            else { return }
             var targets = [AggroTarget(key: player.key, feet: player.feet)]
             for actor in actors where !actor.isDead {
                 let playerSide = owner.commanders[actor.key] == player.key
@@ -58,9 +65,7 @@ extension CombatFightJoining {
             }
             var live: [ReferenceKey: AggroWatch] = [:]
             var attackers: Set<ReferenceKey> = []
-            for actor in actors where hostility[actor.key] == .neutral
-                && owner.commanders[actor.key] != player.key && !actor.isDead
-            {
+            for actor in watchers {
                 guard let seen = aggroTarget(of: actor, among: targets, world: world)
                 else { continue }
                 var watch = owner.aggroWatches[actor.key] ?? AggroWatch()
