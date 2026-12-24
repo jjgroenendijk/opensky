@@ -4,6 +4,7 @@
 @testable import OpenSkyEffects
 import OpenSkyFormatsESM
 @testable import OpenSkyRendering
+import OpenSkyWorldInterface
 import Testing
 
 @MainActor
@@ -83,6 +84,10 @@ private final class StoppingEffectPoser: EffectModelPosing {
 
     func playedSequence(ofEffect _: Int) -> String? {
         nil
+    }
+
+    func explosionModelState(_: String) -> ExplosionModelState {
+        .loading
     }
 
     func graphStatus(ofEffect _: Int, model _: String) -> EffectGraphStatus {

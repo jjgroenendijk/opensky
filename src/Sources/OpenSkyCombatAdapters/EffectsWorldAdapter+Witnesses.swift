@@ -20,7 +20,7 @@ import OpenSkyRenderResources
 public import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorld
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 public import OpenSkyWorldState
 public import simd
 
@@ -286,8 +286,14 @@ extension EffectsWorldAdapter {
         blasts.placeExplosionHazard(hazard, at: position)
     }
 
-    public func showExplosionModel(_ path: String, at position: SIMD3<Float>) {
-        blasts.showExplosionModel(path, at: position)
+    public func explosionModelState(_ path: String) -> ExplosionModelState {
+        hosts.effects.explosionModelState(path)
+    }
+
+    public func showExplosionModel(
+        _ path: String, at position: SIMD3<Float>, seconds: Float
+    ) {
+        blasts.showExplosionModel(path, at: position, seconds: seconds)
     }
 
     public func projectileAndFlashLights() -> [RenderPointLight] {
@@ -306,8 +312,10 @@ extension EffectsWorldAdapter {
         blasts.showMuzzleFlash(visuals, at: position, along: direction)
     }
 
-    public func showExplosionLight(_ light: ReferenceKey, at position: SIMD3<Float>) {
-        blasts.showExplosionLight(light, at: position)
+    public func showExplosionLight(
+        _ light: ReferenceKey, at position: SIMD3<Float>, seconds: Float
+    ) {
+        blasts.showExplosionLight(light, at: position, seconds: seconds)
     }
 
     public func playExplosionImpact(_ dataSet: ReferenceKey, at position: SIMD3<Float>) {

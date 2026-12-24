@@ -84,7 +84,41 @@ struct NIFSequenceTests {
         #expect(try NIFFile(data: Self.file()).autoplayAlpha() == nil)
     }
 
-    private static func file() -> Data {
+    @Test func onlyTheManagerOnTheRootNodeHoldsRootSequences() throws {
+        #expect(try NIFFile(data: Self.file()).rootSequences().isEmpty)
+        #expect(try NIFFile(data: Self.file(rootController: 10)).rootSequences().map(\.name)
+            == ["Glow"])
+        // A chain that leads back to itself ends.
+        #expect(try NIFFile(data: Self.file(rootController: 12)).rootSequences().isEmpty)
+        #expect(try NIFFile(data: NIFFixture.file(blocks: [], strings: [])).rootSequences()
+            .isEmpty)
+    }
+
+    /// Blocks 10 to 12 follow the sequence: a controller before the manager, the manager,
+    /// and a controller that names itself as the next one.
+    private static func managerBlocks() -> [NIFFixture.Block] {
+        var manager = NIFBlockFixture.timeController(flags: 0x28)
+        manager.append(0)
+        manager.append(NIFBlockFixture.uint32(2))
+        manager.appendRef(9)
+        manager.appendRef(-1)
+        manager.appendRef(-1)
+        return [
+            NIFFixture.Block(
+                "NiTransformController", NIFBlockFixture.interpolatedController(
+                    next: 11, interpolator: -1
+                )
+            ),
+            NIFFixture.Block("NiControllerManager", manager),
+            NIFFixture.Block(
+                "NiTransformController", NIFBlockFixture.interpolatedController(
+                    next: 12, interpolator: -1
+                )
+            )
+        ]
+    }
+
+    private static func file(rootController: Int32 = -1) -> Data {
         let invalid = NIFFloat.invalid
         var transform = Data()
         for value in [invalid, invalid, invalid, invalid, invalid, invalid, invalid, invalid] {
@@ -114,7 +148,8 @@ struct NIFSequenceTests {
         }
         return NIFFixture.file(blocks: [
             NIFFixture.Block("NiNode", NIFFixture.niNode(
-                prefix: NIFFixture.avObjectPrefix(nameIndex: 0), children: [1]
+                prefix: NIFFixture.avObjectPrefix(nameIndex: 0, controllerRef: rootController),
+                children: [1]
             )),
             NIFFixture.Block("NiNode", NIFFixture.niNode(
                 prefix: NIFFixture.avObjectPrefix(nameIndex: 1, translation: [1, 2, 3])
@@ -127,7 +162,7 @@ struct NIFSequenceTests {
             NIFFixture.Block("NiTextKeyExtraData", textKeys()),
             NIFFixture.Block("NiAlphaProperty", NIFFixture.niAlphaProperty(flags: 0, threshold: 0)),
             NIFFixture.Block("NiControllerSequence", sequence())
-        ], strings: strings)
+        ] + managerBlocks(), strings: strings)
     }
 
     /// `NiTimeController`, the interpolator ref, then the controlled variable (alpha).

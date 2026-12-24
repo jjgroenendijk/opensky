@@ -14,15 +14,20 @@ public import OpenSkyRendering
 public import OpenSkyWorldInterface
 import simd
 
-/// The node controllers of an effect model, read off the main actor.
+/// The node controllers and the explosion times of an effect model, read off the main actor.
 nonisolated struct LoadedEffectNodes: Sendable {
-    let rig: NodeControllerRig?
+    /// A rig that fails leaves the model still; its times count all the same.
+    let rig: Result<NodeControllerRig?, any Error>
+    let timing: ExplosionModelTiming
 
     static func load(_ files: any GameFileSource) -> @Sendable (String) throws -> Self {
         { path in
             let file = try NIFFile(data: files.contents(forPath: EffectModelPoser.meshKey(path)))
             let lagOnly = NIFBehaviorGraphExtraData.projectPath(in: file) != nil
-            return try Self(rig: NodeControllerRig(file: file, lagOnly: lagOnly))
+            return try Self(
+                rig: Result { try NodeControllerRig(file: file, lagOnly: lagOnly) },
+                timing: ExplosionModelTiming(sequences: file.rootSequences())
+            )
         }
     }
 }
@@ -57,7 +62,8 @@ public final class EffectModelPoser: EffectModelPosing {
 
     enum RigState {
         case loading
-        case ready(NodeControllerRig?)
+        /// The timing is nil when the model did not load.
+        case ready(NodeControllerRig?, ExplosionModelTiming?)
     }
 
     private let files: () -> (any GameFileSource)?
@@ -146,6 +152,15 @@ public final class EffectModelPoser: EffectModelPosing {
         graphs.raise(event, onEffect: id)
     }
 
+    public func explosionModelState(_ path: String) -> ExplosionModelState {
+        drainLoads()
+        return switch nodeRig(forModel: path) {
+        case .loading: .loading
+        case let .ready(_, timing): timing.map(ExplosionModelState.loaded) ?? .failed
+        case nil: .failed
+        }
+    }
+
     /// One row per posed effect, in effect order.
     public var rows: [PosedEffectRow] {
         running.keys.sorted().compactMap { id in
@@ -182,7 +197,7 @@ public final class EffectModelPoser: EffectModelPosing {
             return known
         }
         guard
-            case let .ready(nodes) = nodeRig(forModel: path),
+            case let .ready(nodes, _) = nodeRig(forModel: path),
             let graph = graphs.graphSkeleton(forModel: path)
         else { return nil }
         let rig = EffectPoseRig(nodes: nodes, graph: graph)
@@ -241,7 +256,9 @@ public final class EffectModelPoser: EffectModelPosing {
     private func drainLoads() {
         guard let loader else { return }
         for completion in loader.takeFinished() {
-            nodeRigs[completion.key] = .ready(attempt { try completion.result.get() }?.rig)
+            let nodes = attempt { try completion.result.get() }
+            let rig = attempt { try nodes?.rig.get() }
+            nodeRigs[completion.key] = .ready(rig.flatMap(\.self), nodes?.timing)
         }
     }
 }

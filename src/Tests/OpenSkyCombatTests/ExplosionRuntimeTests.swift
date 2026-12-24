@@ -11,6 +11,7 @@ import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
+import OpenSkyWorldInterface
 import simd
 import Testing
 
@@ -81,12 +82,22 @@ final class FakeExplosionWorld: ExplosionWorld {
         return true
     }
 
-    func showExplosionModel(_ path: String, at position: SIMD3<Float>) {
-        models.append(path)
+    var modelState = ExplosionModelState.loaded(ExplosionModelTiming())
+    private(set) var modelSeconds: [Float] = []
+    private(set) var lightSeconds: [Float] = []
+
+    func explosionModelState(_: String) -> ExplosionModelState {
+        modelState
     }
 
-    func showExplosionLight(_ light: ReferenceKey, at position: SIMD3<Float>) {
+    func showExplosionModel(_ path: String, at position: SIMD3<Float>, seconds: Float) {
+        models.append(path)
+        modelSeconds.append(seconds)
+    }
+
+    func showExplosionLight(_ light: ReferenceKey, at position: SIMD3<Float>, seconds: Float) {
         lights.append(light)
+        lightSeconds.append(seconds)
     }
 
     func playExplosionImpact(_ dataSet: ReferenceKey, at position: SIMD3<Float>) {
@@ -105,7 +116,7 @@ struct ExplosionDetectionEventTests {
     @Test func onlyAnOwnedBlastThatNoProjectileMadeIsAnEvent() {
         let world = FakeExplosionWorld()
         let runtime = ExplosionRuntime(world: world)
-        let spec = ExplosionSpec(name: "Blast", damage: 0, radius: 100)
+        let spec = ExplosionSpec(name: "Blast", damage: 0, radius: 100, model: "fx/blast.nif")
         let owner = ReferenceKey.generated(7)
         runtime.detonate(spec, at: .zero, cause: .script)
         runtime.detonate(
@@ -144,6 +155,7 @@ struct ExplosionRuntimeTests {
             explosion(0x910, placed: 0x911),
             Fixture.recordBytes("EXPL", formID: 0x920, fields: [
                 ("EDID", Fixture.zstring("TestFeetBlast")),
+                ("MODL", Fixture.zstring("fx/blast.nif")),
                 ("EITM", Fixture.u32(0x921)),
                 (
                     "DATA",
@@ -197,9 +209,9 @@ struct ExplosionRuntimeTests {
         #expect(world.models == ["fx/blast.nif"])
         #expect(world.lights == [Self.key(0x903)])
         #expect(world.impacts == [Self.key(0x904)])
-        // The player stands outside the radius of 200, so no screen effect starts.
-        #expect(world.modifiers.isEmpty)
-        #expect(report.imageSpaceStrength == nil)
+        // The player stands outside the radius of 200, inside the image-space radius of 1000.
+        #expect(world.modifiers.map(\.0) == [Self.key(0x950)])
+        #expect(report.imageSpaceStrength.map { $0 > 0.18 && $0 < 0.19 } == true)
         #expect(report.hazardPlaced)
         #expect(!report.swapApplied)
         #expect(runtime.detonationTotal == 1)
@@ -214,11 +226,12 @@ struct ExplosionRuntimeTests {
 
     @Test func aBlastInFeetCastsItsEnchantmentOnEveryActorItReaches() throws {
         let world = FakeExplosionWorld()
-        let shooter = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x701)
+        let shooter = ReferenceKey.player
+        let far = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x701)
         world.targets = [
             MeleeTarget(key: shooter, feet: SIMD3(50, 0, 0)),
             MeleeTarget(key: Self.npc, feet: SIMD3(200, 0, 0)),
-            MeleeTarget(key: .player, feet: SIMD3(300, 0, 0))
+            MeleeTarget(key: far, feet: SIMD3(300, 0, 0))
         ]
         let runtime = try Self.runtime(world: world)
         let spec = try #require(runtime.spec(for: Self.key(0x920)))
@@ -377,7 +390,9 @@ struct ExplosionScreenEffectTests {
         #expect(world.modifierTargets.first == SIMD3<Float>())
         #expect(world.modifierModels.first == "fx/blast.nif")
         // A blast with no damage and no enchantment still has targets.
-        spec = ExplosionSpec(name: "Flash", radius: 200, imageSpaceModifier: Blast.key(0x950))
+        spec = ExplosionSpec(
+            name: "Flash", radius: 200, imageSpaceModifier: Blast.key(0x950), model: "fx/blast.nif"
+        )
         #expect(runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug)
             .imageSpaceStrength == 1)
     }

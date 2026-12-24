@@ -6,6 +6,7 @@ import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyPhysics
+import OpenSkyWorldInterface
 import simd
 import Testing
 
@@ -128,7 +129,11 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
         false
     }
 
-    func showExplosionModel(_: String, at _: SIMD3<Float>) {}
+    func explosionModelState(_: String) -> ExplosionModelState {
+        .loaded(ExplosionModelTiming())
+    }
+
+    func showExplosionModel(_: String, at _: SIMD3<Float>, seconds _: Float) {}
 
     func showWaterRipple(at position: SIMD3<Float>, strength _: Float) {
         ripples.append(position)
@@ -339,8 +344,11 @@ struct ImpulseRuntimeTests {
         world.surface = 100
         world.bodies = [body(at: SIMD3(100, 0, 10))]
         world.actors = [MeleeTarget(key: .player, feet: SIMD3(0, 50, 0))]
-        var spec = ExplosionSpec(name: "Test", radius: 320, force: 6)
+        var spec = ExplosionSpec(name: "Test", radius: 320, force: 6, model: "fx/blast.nif")
         explosions.detonate(spec, at: SIMD3(0, 0, 20), cause: .debug)
+        #expect(world.impulses.isEmpty, "the push comes one update after the hit")
+        explosions.advance(0.1)
+        explosions.advance(0.1)
         #expect(world.impulses.count == 1)
         #expect(world.downs.isEmpty)
         spec.knockdown = .always

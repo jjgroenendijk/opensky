@@ -7,6 +7,7 @@ public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyPhysics
+public import OpenSkyWorldInterface
 import simd
 
 /// Everything an explosion needs from the session around it.
@@ -29,10 +30,12 @@ public protocol ExplosionWorld: AnyObject {
     /// Places a hazard. Returns false when the session cannot.
     @discardableResult
     func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool
-    /// Shows the explosion's own model briefly at the blast.
-    func showExplosionModel(_ path: String, at position: SIMD3<Float>)
-    /// Lights the blast briefly with a `LIGH`.
-    func showExplosionLight(_ light: ReferenceKey, at position: SIMD3<Float>)
+    /// How far the load of the explosion's own model is. The first call starts it.
+    func explosionModelState(_ path: String) -> ExplosionModelState
+    /// Shows the explosion's own model at the blast for `seconds`.
+    func showExplosionModel(_ path: String, at position: SIMD3<Float>, seconds: Float)
+    /// Lights the blast with a `LIGH` that fades from full to dark over `seconds`.
+    func showExplosionLight(_ light: ReferenceKey, at position: SIMD3<Float>, seconds: Float)
     /// Plays an `IPDS` on the surface under the blast.
     func playExplosionImpact(_ dataSet: ReferenceKey, at position: SIMD3<Float>)
     /// How far along the line from `start` to `end` the first wall is, or nil when clear.
@@ -77,7 +80,7 @@ extension ExplosionWorld {
         nil
     }
 
-    public func showExplosionLight(_: ReferenceKey, at _: SIMD3<Float>) {}
+    public func showExplosionLight(_: ReferenceKey, at _: SIMD3<Float>, seconds _: Float) {}
     public func playExplosionImpact(_: ReferenceKey, at _: SIMD3<Float>) {}
 
     public func explosionObstruction(from _: SIMD3<Float>, to _: SIMD3<Float>) -> Float? {

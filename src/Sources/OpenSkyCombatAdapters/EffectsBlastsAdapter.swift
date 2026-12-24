@@ -47,8 +47,12 @@ public struct EffectsBlastsAdapter {
 }
 
 extension EffectsBlastsAdapter {
+    /// A ghost NPC is left out. The player always counts.
     public func explosionTargets() -> [MeleeTarget] {
-        game.hazardWorld.hazardCandidates()
+        game.hazardWorld.hazardCandidates().filter { target in
+            target.key == .player
+                || game.scripts.bridge?.actorFlags(of: target.key)?.contains(.ghost) != true
+        }
     }
 
     public func explosionViewer() -> SIMD3<Float>? {
@@ -126,8 +130,10 @@ extension EffectsBlastsAdapter {
         BlastObjects(owner: self).placeExplosionObject(placement)
     }
 
-    public func showExplosionModel(_ path: String, at position: SIMD3<Float>) {
-        BlastSenses(owner: self).showExplosionModel(path, at: position)
+    public func showExplosionModel(
+        _ path: String, at position: SIMD3<Float>, seconds: Float
+    ) {
+        game.effects.showModel(path, at: .point(position), cause: .explosion, duration: seconds)
     }
 
     /// Above every visual effect instance id, so a projectile keeps its own particles.
@@ -184,7 +190,9 @@ extension EffectsBlastsAdapter {
             }
         }
         let flashes = game.effects.flashLights.compactMap {
-            renderLight($0.light, at: $0.position, strength: $0.strength)
+            renderLight(
+                $0.light, at: $0.position, strength: $0.strength, replacesFade: $0.replacesFade
+            )
         }
         let beams = game.effects.beams.compactMap { beam in
             beam.light.flatMap {
@@ -197,9 +205,11 @@ extension EffectsBlastsAdapter {
         return flying + flashes + beams
     }
 
-    /// One `LIGH` at `position`, its colour scaled by `strength`; nil for a dark light.
+    /// One `LIGH` at `position`, its colour scaled by `strength`, and by its own fade value
+    /// unless `replacesFade`; nil for a dark light.
     public func renderLight(
-        _ key: ReferenceKey, at position: SIMD3<Float>, strength: Float
+        _ key: ReferenceKey, at position: SIMD3<Float>, strength: Float,
+        replacesFade: Bool = false
     ) -> RenderPointLight? {
         guard
             case let .plugin(name, objectID) = key,
@@ -209,7 +219,7 @@ extension EffectsBlastsAdapter {
         else { return nil }
         return RenderPointLight(
             position: position, radius: Float(record.radius),
-            color: record.color * max(0, record.fade) * max(0, strength),
+            color: record.color * (replacesFade ? 1 : max(0, record.fade)) * max(0, strength),
             falloffExponent: max(Self.flattestFalloff, record.falloffExponent)
         )
     }
@@ -228,12 +238,12 @@ extension EffectsBlastsAdapter {
         game.effects.showMuzzleFlash(flash, at: position, along: direction)
     }
 
-    public func showExplosionLight(_ light: ReferenceKey, at position: SIMD3<Float>) {
-        game.effects.addFlashLight(
-            light,
-            at: position,
-            duration: EffectsCoordinator.instantArtDuration
-        )
+    public func showExplosionLight(
+        _ light: ReferenceKey, at position: SIMD3<Float>, seconds: Float
+    ) {
+        var flash = FlashLight(light: light, position: position, duration: seconds)
+        flash.replacesFade = true
+        game.effects.addFlashLight(flash)
     }
 
     /// The blast's `IPDS` on the ground below it, as an impact with no material.
@@ -288,10 +298,6 @@ extension EffectsBlastsAdapter {
                 center: start, radius: Self.sightProbeRadius, direction: offset / length,
                 maximumDistance: length
             ))?.distance
-        }
-
-        func showExplosionModel(_ path: String, at position: SIMD3<Float>) {
-            owner.game.effects.showModel(path, at: .point(position), cause: .explosion)
         }
     }
 

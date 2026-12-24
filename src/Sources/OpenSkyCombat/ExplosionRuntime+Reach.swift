@@ -7,21 +7,21 @@ import OpenSkyPhysics
 import simd
 
 extension ExplosionRuntime {
-    /// The actors inside the radius that no wall shields, the shooter among them. A wall
+    /// The actors inside the radius that no wall shields. The distance counts from the
+    /// actor's position. A player who made the blast is among them, an NPC is not. A wall
     /// shields nobody when the blast ignores line of sight.
     func reach(
         _ spec: ExplosionSpec, at position: SIMD3<Float>, origin: ExplosionOrigin
     ) -> (reached: [MeleeTarget], shielded: [ReferenceKey]) {
         guard
-            spec.damage > 0 || spec.enchantment != nil || spec.imageSpaceModifier != nil,
-            let world
+            spec.damage > 0 || spec.enchantment != nil, let world
         else { return ([], []) }
         let start = ExplosionSight.start(center: position, direction: origin.direction)
         var reached: [MeleeTarget] = []
         var shielded: [ReferenceKey] = []
-        for target in world.explosionTargets() {
+        for target in world.explosionTargets() where !origin.spares(target.key) {
             let share = ExplosionFalloff.fraction(
-                radius: spec.radius, distance: Self.distance(position, target)
+                radius: spec.radius, distance: simd_distance(position, target.feet)
             )
             guard share > 0 else { continue }
             if !spec.ignoresLineOfSight {
@@ -50,7 +50,7 @@ extension ExplosionRuntime {
         var damaged: [ReferenceKey: Float] = [:]
         for target in reached where target.key != origin.shooter {
             let amount = ExplosionFalloff.damage(
-                spec.damage, radius: spec.radius, distance: Self.distance(position, target)
+                spec.damage, radius: spec.radius, distance: simd_distance(position, target.feet)
             ) * scale
             guard amount > 0 else { continue }
             if world.applyExplosionDamage(amount, to: target.key) {

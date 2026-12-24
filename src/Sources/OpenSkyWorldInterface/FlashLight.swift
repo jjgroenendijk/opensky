@@ -6,8 +6,10 @@ nonisolated public struct FlashLight: Equatable, Sendable {
     public let position: SIMD3<Float>
     public let duration: Float
     public var elapsed: Float = 0
+    /// The strength stands in for the fade value of the `LIGH`, as for an explosion's light.
+    public var replacesFade = false
 
-    /// 1 at the start, 0 at the end; OpenSky's fade.
+    /// 1 at the start, 0 at the end. For a muzzle flash it is OpenSky's fade.
     public var strength: Float {
         duration > 0 ? max(0, 1 - elapsed / duration) : 0
     }

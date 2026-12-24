@@ -156,7 +156,8 @@ struct ProjectileWorldDefaultsTests {
             world: world
         )
         runtime.detonate(
-            ExplosionSpec(name: "Blast", damage: 40, radius: 200), at: .zero, cause: .script,
+            ExplosionSpec(name: "Blast", damage: 40, radius: 200, model: "fx/blast.nif"),
+            at: .zero, cause: .script,
             origin: ExplosionOrigin(cause: .player)
         )
         #expect(world.damage[ExplosionOriginTests.npc] != nil)

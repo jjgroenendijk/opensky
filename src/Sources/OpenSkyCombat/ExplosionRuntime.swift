@@ -1,5 +1,5 @@
 // Detonates explosions: damage with falloff, both sounds, the image-space
-// modifier when the blast reaches the player, and a placed hazard. One
+// modifier when the player is near, and a placed hazard. One
 // entry point serves projectiles, area spells, and agent control.
 // See docs/skyrim/formats/explosions.md, section "Runtime".
 
@@ -31,7 +31,9 @@ public final class ExplosionRuntime {
     public let records: EffectRecordStore
     /// The plugin raw item links (a PROJ's explosion) are written in.
     public let itemPlugin: String
-    public private(set) var reports: [ExplosionReport] = []
+    public internal(set) var reports: [ExplosionReport] = []
+    /// The explosions that have not ended, oldest first.
+    var live: [LiveExplosion] = []
     public private(set) var debris: [DebrisPiece] = []
     public private(set) var detonationTotal = 0
     var seed: UInt64 = 0x0E5D_1A57
@@ -63,7 +65,8 @@ public final class ExplosionRuntime {
         return Self.spec(resolved, key: key, records: records)
     }
 
-    /// Detonates `spec` at `position` and returns what it did.
+    /// Makes the explosion `spec` at `position` with its placed object, and runs its first
+    /// update. Returns what it did so far; `reports` follows the rest.
     @discardableResult
     public func detonate(
         _ spec: ExplosionSpec,
@@ -72,54 +75,24 @@ public final class ExplosionRuntime {
         origin: ExplosionOrigin = ExplosionOrigin()
     ) -> ExplosionReport {
         detonationTotal += 1
-        let radius = spec.radius
-        let (reached, shielded) = reach(spec, at: position, origin: origin)
-        let damaged = damage(spec, reached: reached, at: position, origin: origin)
-        var enchanted: [ReferenceKey] = []
-        if let enchantment = spec.enchantment, !reached.isEmpty {
-            enchanted = world?.castExplosionEnchantment(
-                enchantment, from: origin.shooter, on: reached.map(\.key)
-            ) ?? []
-        }
-        let broken = damageObjects(spec, at: position, origin: origin)
-        for sound in spec.sounds {
-            world?.playExplosionSound(sound, at: position)
-        }
-        // A projectile's blast is its shooter's event already; a spell's or a script's
-        // blast is one only when it has an owner (docs/skyrim/ai/detection-events.md).
-        if cause != .projectile, let owner = origin.cause ?? origin.shooter {
-            world?.noteExplosionSound(owner: owner, level: spec.soundLevel, at: position)
-        }
-        if let model = spec.model {
-            world?.showExplosionModel(model, at: position)
-        }
-        if let light = spec.light {
-            world?.showExplosionLight(light, at: position)
-        }
-        if let dataSet = spec.impactDataSet {
-            world?.playExplosionImpact(dataSet, at: position)
-        }
-        push(spec, radius: radius, at: position, source: origin.struck)
-        let strength = reached.contains { $0.key == .player }
-            ? startImageSpace(spec, at: position) : nil
-        let swapped = startImageSpaceSwap(spec, at: position)
-        let hazard = placeHazard(spec, at: position)
-        let objectPlaced = placeObject(spec, at: position, origin: origin)
-        var report = ExplosionReport(
-            name: spec.name, cause: cause, position: position, damaged: damaged,
-            soundsPlayed: world == nil ? 0 : spec.sounds.count, imageSpaceStrength: strength,
-            hazardPlaced: hazard
-        )
-        report.swapApplied = swapped
-        report.shielded = shielded
-        report.objectsDamaged = broken
-        report.objectPlaced = objectPlaced
-        report.enchanted = enchanted
+        var report = ExplosionReport(name: spec.name, cause: cause, position: position)
+        report.serial = detonationTotal
+        report.hazardPlaced = placeHazard(spec, at: position)
+        report.objectPlaced = placeObject(spec, at: position, origin: origin)
         reports.append(report)
         if reports.count > Self.reportLimit {
             reports.removeFirst(reports.count - Self.reportLimit)
         }
-        return report
+        // Without a model the explosion never starts.
+        guard let model = spec.model else { return report }
+        let created = LiveExplosion(
+            serial: report.serial, spec: spec, model: model, position: position,
+            cause: cause, origin: origin
+        )
+        if let running = update(created) {
+            live.append(running)
+        }
+        return reports.last { $0.serial == report.serial } ?? report
     }
 
     /// Spawns the copies of one DEBR record at `position` for an asked total of `count`,
@@ -141,15 +114,16 @@ public final class ExplosionRuntime {
         return pieces.count
     }
 
-    /// Advances the debris and drops the pieces whose time ran out.
+    /// Advances the live explosions and the debris, and drops what ran out of time.
     public func advance(_ seconds: Float) {
+        advanceLive(seconds)
         guard !debris.isEmpty else { return }
         debris = DebrisSelection.step(debris, seconds: seconds)
     }
 
     /// Destruction damage on each destructible object in the radius: the blast's damage
     /// times its falloff and the shooter's skill.
-    private func damageObjects(
+    func damageObjects(
         _ spec: ExplosionSpec, at position: SIMD3<Float>, origin: ExplosionOrigin
     ) -> [ReferenceKey: Float] {
         guard spec.damage > 0, spec.radius > 0, let world else { return [:] }
@@ -186,11 +160,12 @@ public final class ExplosionRuntime {
         return true
     }
 
-    /// The explosion's own modifier, for a blast that reached the player. Its strength
-    /// is measured to the player's feet, in the kill cam too.
-    private func startImageSpace(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Float? {
-        guard let modifier = spec.imageSpaceModifier, let world else { return nil }
-        let viewer = playerFeet ?? world.explosionViewer() ?? position
+    /// The explosion's own modifier. Its strength is measured to the player's feet, in the
+    /// kill cam too. The damage radius does not limit it.
+    func startImageSpace(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Float? {
+        guard let modifier = spec.imageSpaceModifier, let world, let viewer = playerFeet else {
+            return nil
+        }
         let strength = ExplosionFalloff.imageSpaceStrength(
             radius: spec.imageSpaceRadius, distance: simd_distance(viewer, position)
         )
@@ -203,7 +178,7 @@ public final class ExplosionRuntime {
 
     /// The fixed modifier at full strength when the blast is close enough to the player,
     /// or to the camera while the kill cam plays.
-    private func startImageSpaceSwap(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Bool {
+    func startImageSpaceSwap(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Bool {
         guard imageSpaceSwap.modifier != nil, let world else { return false }
         let player = world.isKillCamPlaying ? nil : playerFeet
         let viewer = player ?? world.explosionViewer() ?? position
@@ -225,15 +200,6 @@ public final class ExplosionRuntime {
     private func placeHazard(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Bool {
         guard case let .hazard(key) = spec.placement else { return false }
         return world?.placeExplosionHazard(key, at: position) ?? false
-    }
-
-    /// From the blast center to the nearest point of the target's capsule axis.
-    static func distance(_ center: SIMD3<Float>, _ target: MeleeTarget) -> Float {
-        let (first, second) = target.segment
-        let axis = second - first
-        let length = simd_length_squared(axis)
-        let along = length > 0 ? min(max(simd_dot(center - first, axis) / length, 0), 1) : 0
-        return simd_distance(center, first + axis * along)
     }
 
     static func spec(
