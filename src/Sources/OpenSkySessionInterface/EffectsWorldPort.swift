@@ -8,6 +8,10 @@ public import simd
 
 /// What the world adapters use of `EffectsWorldAdapter`.
 public protocol EffectsWorldPort: AnyObject, PapyrusEffectPresenting, PapyrusTrapWorldBridge {
+    /// False when the object is not destructible. NPCs notice what the player destroys.
+    func applyDestructionDamage(
+        _ amount: Float, to object: ReferenceKey, by attacker: ReferenceKey?
+    ) -> Bool
     func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>)
     /// The actor's posed bones in world space, by name; empty when it has no pose.
     func effectBones(of actor: ReferenceKey) -> [String: float4x4]

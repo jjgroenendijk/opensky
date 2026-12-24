@@ -48,9 +48,10 @@ extension MagicHeldMagicAdapter {
                 from: origin - aim * HeldFlame.startBehind, along: aim,
                 range: profile.range, caster: hand.caster
             )
+            let effects = owner.game.effectsWorld
             for key in Set(struck.compactMap { bridge.referenceKey(forFormID: $0) }).sorted() {
-                _ = bridge.damageDestructible(
-                    key, amount: payload.destructionDamage, forced: false
+                _ = effects.applyDestructionDamage(
+                    payload.destructionDamage, to: key, by: hand.caster
                 )
             }
         }

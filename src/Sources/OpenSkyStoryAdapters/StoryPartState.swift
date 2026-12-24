@@ -33,6 +33,11 @@ public final class StoryPartState {
 
     /// The lines outside the menu whose end script has not run.
     var outsideLines = OutsideLines()
+    var playerActs = PlayerActs()
+    /// What the player does now that the list keeps or loses by an end.
+    var ongoingActs: [PlayerAct: ReferenceKey?] = [:]
+    /// The NPCs that stand for their comment.
+    var commenters: Set<ReferenceKey> = []
 
     public init() {}
 

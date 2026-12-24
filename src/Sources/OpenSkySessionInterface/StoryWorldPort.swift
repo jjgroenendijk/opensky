@@ -9,7 +9,8 @@ public import OpenSkyWorldState
 
 /// What the world adapters use of `StoryWorldAdapter`.
 public protocol StoryWorldPort: AnyObject, PapyrusStoryBridge {
-    func commentOnPlayer(_ line: NPCSpeechLine)
+    /// The player did something that an NPC near him may comment on.
+    func notePlayerAct(_ act: PlayerAct, on object: ReferenceKey?)
     func lineDuration(of info: TopicInfo, speaker: ReferenceKey) -> Float?
     /// The quest runtime the Papyrus `Quest` natives read and write, over `store`.
     func questAccess(

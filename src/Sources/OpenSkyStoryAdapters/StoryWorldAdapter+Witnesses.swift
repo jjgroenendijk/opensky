@@ -31,8 +31,8 @@ import simd
 
 /// Witnesses that forward to the narrow parts of `StoryWorldAdapter`.
 extension StoryWorldAdapter {
-    public func commentOnPlayer(_ line: NPCSpeechLine) {
-        ambientTalk.commentOnPlayer(line)
+    public func notePlayerAct(_ act: PlayerAct, on object: ReferenceKey?) {
+        frames.playerActs.notePlayerAct(act, on: object)
     }
 
     public func sayOwnLine(_ line: NPCSpeechLine, speaker: ReferenceKey) {

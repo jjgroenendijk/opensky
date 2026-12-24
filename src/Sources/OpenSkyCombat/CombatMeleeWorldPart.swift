@@ -76,7 +76,7 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     }
 
     func damageMeleeDestructible(_ object: ReferenceKey, amount: Float) {
-        shared.world.movement.damageDestructible(object, amount: amount)
+        shared.world.movement.damageDestructible(object, amount: amount, by: .player)
     }
 
     func meleeBlock(of target: ReferenceKey) -> MeleeBlockKind? {

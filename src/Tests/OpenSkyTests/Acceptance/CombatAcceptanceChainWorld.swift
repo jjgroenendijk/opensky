@@ -121,7 +121,7 @@ extension CombatAcceptanceChain: ProjectileWorld {
         true
     }
 
-    func applyProjectileDestruction(_: Float, to _: FormID) -> Bool {
+    func applyProjectileDestruction(_: Float, to _: FormID, by _: ReferenceKey) -> Bool {
         false
     }
 

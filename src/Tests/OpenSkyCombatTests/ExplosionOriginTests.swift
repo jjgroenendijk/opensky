@@ -95,7 +95,9 @@ final class FakeOriginExplosionWorld: ExplosionWorld {
         objects.filter { simd_distance($0.feet, center) <= radius }
     }
 
-    func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool {
+    func applyDestructionDamage(
+        _ amount: Float, to object: ReferenceKey, by _: ReferenceKey?
+    ) -> Bool {
         objectDamage[object, default: 0] += amount
         return true
     }

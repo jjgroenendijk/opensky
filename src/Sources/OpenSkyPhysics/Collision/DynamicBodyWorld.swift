@@ -97,7 +97,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// from how far it walked. Nil before the first walk-mode frame.
     public var lastPushFeetPosition: SIMD3<Float>?
     /// Bodies the player's last shove moved, which a witness may comment on.
-    public internal(set) var lastPushCount = 0
+    public internal(set) var lastPushed: [ReferenceKey] = []
     public var isFrozen = false
     public private(set) var lastStats = DynamicStepStats()
 

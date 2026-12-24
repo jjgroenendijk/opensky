@@ -155,9 +155,9 @@ struct StorySceneTalkTests {
         adapter.say(FormID(0x91), speaker: Self.speaker)
         #expect(adapter.sayTopic("TRES", speaker: Self.speaker, lookAt: .player) == nil)
         adapter.sayOwnLine(.knockOver, speaker: Self.speaker)
-        adapter.commentOnPlayer(.knockOver)
+        adapter.notePlayerAct(.pushObject, on: nil)
         #expect(host.fakeDialogue.npcLineCalls.count == 1)
-        #expect(host.fakeDialogue.isSharedReadyCalls.count == 1)
+        #expect(host.fakeDialogue.notePlayerActCalls == [0])
         #expect(host.fakeAudio.speakCalls.isEmpty)
     }
 

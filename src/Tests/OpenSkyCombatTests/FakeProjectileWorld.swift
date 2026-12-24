@@ -115,7 +115,9 @@ final class FakeProjectileWorld: ProjectileWorld {
         killCamAim
     }
 
-    func applyProjectileDestruction(_ amount: Float, to object: FormID) -> Bool {
+    func applyProjectileDestruction(
+        _ amount: Float, to object: FormID, by _: ReferenceKey
+    ) -> Bool {
         objectDamage[object, default: 0] += amount
         return true
     }

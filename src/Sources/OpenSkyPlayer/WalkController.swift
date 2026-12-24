@@ -30,7 +30,7 @@ nonisolated public struct WalkController: Sendable {
     static let fixedTimeStep = PhysicsStep.fixedTimeStep
     public static let maximumFrameTime = PhysicsStep.maximumFrameTime
     /// How far below the feet the ground search looks while on the ground: 1 physics unit.
-    static let groundProbeDepth: Float = 69.99
+    public static let groundProbeDepth: Float = 69.99
 
     /// The upright capsule, or the measures of a long body.
     public private(set) var capsule: PlayerCapsule

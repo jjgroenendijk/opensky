@@ -72,7 +72,7 @@ extension CombatOutcomesAdapter {
                 noteSoundEvent(owner: owner, level: level, at: position)
             case let .setCombatMusic(active): game.audio.musicDirector?.setCombatActive(active)
             case let .playerAttackedOutsideCombat(use):
-                game.storyWorld.commentOnPlayer(.playerAction(use == .swing ? "SWMW" : "FIWE"))
+                game.storyWorld.notePlayerAct(use == .swing ? .swing : .shot, on: nil)
             case .drewBlood, .muzzleFlash, .placeBloodDecal, .beamLaunched, .strikeSurface:
                 showImpact(command)
             case .incrementStat, .playerUsedWeapon: countStat(command)

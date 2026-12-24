@@ -44,11 +44,22 @@ struct EffectsDestructionWitnessTests {
 
     @Test func objectDamageGoesToTheScriptBridge() {
         bridge.damageDestructibleResult = true
-        #expect(adapter.applyDestructionDamage(5, to: Self.barrel))
+        #expect(adapter.applyDestructionDamage(5, to: Self.barrel, by: nil))
         #expect(adapter.applyPhysicsDestruction(6, to: Self.barrel))
         #expect(bridge.damageDestructibleCalls.count == 2)
         #expect(adapter.explosionObjects(within: 100, of: .zero).isEmpty)
         #expect(adapter.explosionObjects(within: 0, of: .zero).isEmpty)
+    }
+
+    /// The bridge fake answers one state, so an object that is destroyed already is no new act.
+    @Test func onlyAFreshDestructionIsAnActOfThePlayer() {
+        var state = ScriptedReferenceState()
+        bridge.scriptedStateResult = state
+        #expect(!adapter.applyDestructionDamage(5, to: Self.barrel, by: .player))
+        state.setFlag(ScriptedStateName.destroyed, true)
+        bridge.scriptedStateResult = state
+        #expect(!adapter.applyDestructionDamage(5, to: Self.barrel, by: .player))
+        #expect(host.fakeStoryWorld.notePlayerActCalls.isEmpty)
     }
 
     /// A destroyed or a disabled object takes no hit.

@@ -17,8 +17,10 @@ import simd
 
 extension CombatMotionAdapter {
     /// A weapon hit is external damage, so Ignore External Damage holds it.
-    public func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool {
-        game.scripts.bridge?.damageDestructible(object, amount: amount, forced: false) ?? false
+    public func damageDestructible(
+        _ object: ReferenceKey, amount: Float, by attacker: ReferenceKey?
+    ) -> Bool {
+        game.effectsWorld.applyDestructionDamage(amount, to: object, by: attacker)
     }
 
     public func destructibleKey(reference: FormID) -> ReferenceKey? {

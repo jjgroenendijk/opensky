@@ -50,7 +50,7 @@ struct CombatOutcomesTests {
         #expect(host.fakeHud.showNotificationCalls == ["You are being attacked"])
         #expect(host.fakeHud.showNoticeCalls.map(\.sound) == ["UISneakAttack"])
         #expect(host.fakeWorldState.resetKeyCalls == [Self.foe])
-        #expect(host.fakeStoryWorld.commentOnPlayerCalls.count == 1)
+        #expect(host.fakeStoryWorld.notePlayerActCalls.map(\.act) == [.swing])
     }
 
     @Test func aStatCommandCountsAndAWeaponUseJoinsTheFavourites() {
