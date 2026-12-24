@@ -84,6 +84,14 @@ When the menu closes while the voice goes on, the coordinator keeps the response
 The result also carries the goodbye flag ("this response ends the conversation") and a count of
 fragments nothing ran. So a declared fragment that did not run shows as a number, not silence.
 
+## Scripts outside the menu
+
+A line outside the menu is recorded with `pick`, which sends no script. `StorySceneLinesAdapter`
+follows the line in `OutsideLines`. The audio layer reports a `SpokenLineEvent` for each part that
+starts, and for the end, a cut, or a file that does not play. Without a sound the parts run by the
+length of their text. Each frame the adapter looks for speakers that died or were unloaded, and cuts
+their lines. `choose` runs both scripts at once, for lines that nobody hears.
+
 ## Pacing in the menu
 
 The menu moves on when the speaker's speech timer runs out: the audio length plus
