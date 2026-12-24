@@ -22,6 +22,8 @@ nonisolated public struct ResolvedMagicEffect: Equatable, Sendable {
     public internal(set) var hitVisuals: VisualEffect?
     /// The plugin that wrote the `RFCT`, which its links are relative to.
     public internal(set) var hitVisualsPlugin: String?
+    /// The static that the enchanting menu shows for the effect.
+    public internal(set) var menuDisplayObject: ResolvedFormID?
 
     /// Runtime identity of this record, which is how an active effect names its MGEF.
     public var key: ReferenceKey {
@@ -81,6 +83,9 @@ nonisolated public struct MagicEffectStore: Sendable {
                 )
                 resolved.dualCastArt = dual?.record.art
                 resolved.dualCastPlugin = dual?.plugin
+                resolved.menuDisplayObject = index.resolvedID(
+                    effect.menuDisplayObject, fromPlugin: plugin
+                )
                 let visuals = Self.linked(
                     effect.data?.hitVisuals, fromPlugin: plugin, index: index,
                     decode: VisualEffect.init(record:)

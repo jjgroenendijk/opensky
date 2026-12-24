@@ -4,13 +4,15 @@
 
 import Foundation
 import OpenSkyFormatsSWF
-import OpenSkyMenusInterface
+public import OpenSkyMenusInterface
 
 public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
     private(set) var model = ItemListMenuModel(categories: [])
     let moviePath: String
     let title: String
     let hint: String
+    /// The 3D item beside the list; nil for a list without one.
+    private let itemPreview: ItemPreviewControls?
     var layout: ItemListMovieLayout {
         .inventory
     }
@@ -20,8 +22,10 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
         movie: ItemListScreenMovie,
         menuMode: MenuModeController,
         layer: (movies: (any MenuMovieLoading)?, hud: (any MenuLayerOwner)?),
-        world: (any MenuScreenWorld)?
+        world: (any MenuScreenWorld)?,
+        itemPreview: ItemPreviewControls? = nil
     ) {
+        self.itemPreview = itemPreview
         moviePath = movie.path
         title = movie.title
         hint = movie.hint
@@ -32,6 +36,7 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
     }
 
     func presentList() {
+        itemPreview?.menuOpened()
         model = ItemListMenuModel(categories: loadCategories())
         present(
             path: moviePath,
@@ -46,6 +51,67 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
     func reload() {
         model.replace(loadCategories())
         publish()
+    }
+
+    override func close() {
+        super.close()
+        itemPreview?.menuClosed(renderer: screenWorld?.renderer)
+    }
+
+    // MARK: - The 3D item
+
+    override public func tick(now: Double) {
+        super.tick(now: now)
+        guard isOpen, let itemPreview, let renderer = screenWorld?.renderer else { return }
+        itemPreview.tick(
+            now: now, model: previewModel(), movie: movie.session, renderer: renderer
+        )
+    }
+
+    /// The mouse turns the held item, and a zoomed item keeps the keys.
+    override public func route(_ event: MenuInputEvent) {
+        guard isOpen, let itemPreview else { return super.route(event) }
+        if case let .pointer(right, down) = event {
+            itemPreview.drag(right: right, down: down)
+        } else if !itemPreview.zoomTakes(event, movie: movie.session) {
+            super.route(event)
+        }
+    }
+
+    override public func route(_ event: MenuPointerEvent) {
+        guard itemPreview?.isZooming != true else { return }
+        super.route(event)
+    }
+
+    public func lookStick(_ stick: SIMD2<Float>) {
+        guard isOpen else { return }
+        itemPreview?.lookStick(stick)
+    }
+
+    public func switchZoom() {
+        guard isOpen else { return }
+        itemPreview?.switchZoom(movie: movie.session)
+    }
+
+    /// The wheel goes to the movie, which scrolls a list or asks for a zoom step.
+    public func scroll(steps: Float) {
+        guard isOpen, itemPreview?.turnWheel(steps: steps, movie: movie.session) == true else {
+            return
+        }
+        adoptMovieRow()
+    }
+
+    /// The model on screen and its zoom; nil while the menu is closed or shows none.
+    public var previewReadout: InventoryMenuControlSnapshot.Preview? {
+        isOpen ? itemPreview?.presenter.readout : nil
+    }
+
+    private func handleItemCall(_ event: ItemListMovieEvent) {
+        switch event {
+        case let .itemHeld(held): itemPreview?.presenter.preview.isHeld = held
+        case let .zoomStep(step): itemPreview?.zoom(wheelStep: step, movie: movie.session)
+        default: return
+        }
     }
 
     override func handleKey(_ event: MenuInputEvent) {
@@ -65,13 +131,7 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
     override func handle(_ event: ItemListMovieEvent) {
         switch event {
         case .select:
-            var row: Int?
-            movie.publish { [layout] in
-                row = ItemListMenuMovieBridge.selectedRow(layout: layout, runtime: $0)
-            }
-            if let row {
-                model.selectRow(row)
-            }
+            adoptMovieRow()
             chooseSelected(alternate: false)
         case .close:
             requestClose()
@@ -82,6 +142,19 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
         case let .sliderClosed(value, accepted):
             lastResult = slider(value, accepted: accepted)
             reload()
+        case .itemHeld, .zoomStep:
+            handleItemCall(event)
+        }
+    }
+
+    /// The row that the movie's list has selected becomes the engine's.
+    private func adoptMovieRow() {
+        var row: Int?
+        movie.publish { [layout] in
+            row = ItemListMenuMovieBridge.selectedRow(layout: layout, runtime: $0)
+        }
+        if let row {
+            model.selectRow(row)
         }
     }
 
@@ -130,6 +203,11 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
 
     func loadCategories() -> [ItemListCategory] {
         []
+    }
+
+    /// The model of the selected row; nil shows none.
+    func previewModel() -> ItemPreviewModel? {
+        nil
     }
 
     /// The third button's action; nil when the screen has none.

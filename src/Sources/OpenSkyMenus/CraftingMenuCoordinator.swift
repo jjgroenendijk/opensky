@@ -56,7 +56,7 @@ nonisolated public struct CraftingMenuIngredient: Equatable, Sendable {
 }
 
 /// What the crafting menu needs from the app.
-public protocol CraftingMenuWorld: MenuScreenWorld {
+public protocol CraftingMenuWorld: ItemPreviewWorld {
     /// The open station's name, or nil when no station is open.
     var craftingStationName: String? { get }
     var craftingStation: CraftingStationInfo? { get }
@@ -131,7 +131,8 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
         menuMode: MenuModeController,
         movies: (any MenuMovieLoading)? = nil,
         hud: (any MenuLayerOwner)? = nil,
-        world: (any CraftingMenuWorld)? = nil
+        world: (any CraftingMenuWorld)? = nil,
+        itemPreview: ItemPreviewControls? = nil
     ) {
         self.world = world
         super.init(
@@ -139,7 +140,8 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
             movie: ItemListScreenMovie(
                 path: CraftingMenuMovieBridge.moviePath, title: "Crafting", hint: Self.hint
             ),
-            menuMode: menuMode, layer: (movies, hud), world: world
+            menuMode: menuMode, layer: (movies, hud), world: world,
+            itemPreview: itemPreview
         )
     }
 
@@ -157,6 +159,10 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
 
     override var layout: ItemListMovieLayout {
         CraftingMenuMovieBridge.layout
+    }
+
+    override func previewModel() -> ItemPreviewModel? {
+        CraftingMenuPreview(owner: self).model()
     }
 
     /// Opens the menu on the station the world has open.
@@ -275,33 +281,6 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
         return "Asked to make \(recipe.name)"
     }
 
-    var mode: CraftingMenuMode {
-        if world?.enchanter.enchanterChoices != nil {
-            return .enchanting
-        }
-        if world?.alchemyIngredients != nil {
-            return .alchemy
-        }
-        return world?.craftingStation?.improves == true ? .improve : .create
-    }
-
-    var buttons: CraftingMenuButtons {
-        let mode = mode
-        var state = CraftingMenuButtons.State(mode: mode, hasRow: model.selected != nil)
-        switch mode {
-        case .alchemy:
-            state.rowIsMarked = model.selected?.isEquipped == true
-            state.chosenCount = ingredients.count { $0.isChosen }
-        case .enchanting:
-            state.rowIsMarked = model.selected.map(enchanting.isDestroyRow) ?? false
-            state.onDisenchantTab = model.selectedCategory == 0
-            state.canRename = enchanting.selection.isComplete
-        case .create, .improve:
-            break
-        }
-        return CraftingMenuButtons.make(state, texts: world?.craftingButtonTexts ?? .vanilla)
-    }
-
     override func slider(_ value: Int, accepted: Bool?) -> String {
         guard let world, mode == .enchanting else { return "No slider" }
         isSliderOpen = accepted == nil
@@ -394,6 +373,35 @@ public final class CraftingMenuCoordinator: ItemListMenuScreen {
         ingredients = []
         enchanting = CraftingMenuEnchanting()
         world?.closeCraftingStation()
+    }
+}
+
+extension CraftingMenuCoordinator {
+    var mode: CraftingMenuMode {
+        if world?.enchanter.enchanterChoices != nil {
+            return .enchanting
+        }
+        if world?.alchemyIngredients != nil {
+            return .alchemy
+        }
+        return world?.craftingStation?.improves == true ? .improve : .create
+    }
+
+    var buttons: CraftingMenuButtons {
+        let mode = mode
+        var state = CraftingMenuButtons.State(mode: mode, hasRow: model.selected != nil)
+        switch mode {
+        case .alchemy:
+            state.rowIsMarked = model.selected?.isEquipped == true
+            state.chosenCount = ingredients.count { $0.isChosen }
+        case .enchanting:
+            state.rowIsMarked = model.selected.map(enchanting.isDestroyRow) ?? false
+            state.onDisenchantTab = model.selectedCategory == 0
+            state.canRename = enchanting.selection.isComplete
+        case .create, .improve:
+            break
+        }
+        return CraftingMenuButtons.make(state, texts: world?.craftingButtonTexts ?? .vanilla)
     }
 }
 

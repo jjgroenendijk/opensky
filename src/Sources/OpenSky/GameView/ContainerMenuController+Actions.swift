@@ -153,10 +153,12 @@ extension ContainerMenuController {
     // MARK: - Readout
 
     var snapshot: ContainerMenuControlSnapshot {
-        ContainerMenuControlSnapshot(
+        var snapshot = ContainerMenuControlSnapshot(
             entryLines: model.active.entries.map(\.readoutLine),
             selectedIndex: model.active.selectedIndex
         )
+        snapshot.preview = itemPreview.presenter.readout
+        return snapshot
     }
 }
 

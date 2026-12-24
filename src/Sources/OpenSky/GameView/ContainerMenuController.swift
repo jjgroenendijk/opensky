@@ -12,6 +12,7 @@ import OpenSkyFormatsSWF
 import OpenSkyGameData
 import OpenSkyInventory
 import OpenSkyInventoryInterface
+import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyRendering
@@ -77,6 +78,8 @@ final class ContainerMenuController {
     /// the movie holds the single SWF layer.
     private(set) var movieEnabled = true
     let movie: MenuMovieSession
+    /// The 3D item beside the list. See docs/skyrim/ui/item-preview.md.
+    let itemPreview: ItemPreviewControls
 
     var deals: ContainerMenuDeals {
         ContainerMenuDeals(game: game)
@@ -90,11 +93,13 @@ final class ContainerMenuController {
     fileprivate let marksTheft: (ItemOwner?, Int32, ReferenceKey) -> Bool
 
     init(
-        game: any ContainerMenuHost, playerName: @escaping () -> String,
+        game: any ContainerMenuHost, itemPreview: ItemPreviewControls,
+        playerName: @escaping () -> String,
         shownGearStats: @escaping () -> ShownGearStats,
         marksTheft: @escaping (ItemOwner?, Int32, ReferenceKey) -> Bool
     ) {
         self.game = game
+        self.itemPreview = itemPreview
         self.playerName = playerName
         self.shownGearStats = shownGearStats
         self.marksTheft = marksTheft
@@ -122,6 +127,7 @@ final class ContainerMenuController {
         isOpen = true
         // Each opening starts on the container's first tab.
         model = .empty
+        itemPreview.menuOpened()
         if mode == .container, let container {
             game.inventory.containerTrade.visitBegan(on: container)
         }
@@ -154,6 +160,7 @@ final class ContainerMenuController {
         movieSubMenuOpen = false
         game.menuMode.dismiss(activeIdentifier)
         movie.stop()
+        itemPreview.menuClosed(renderer: game.renderer)
         game.inventory.containerTrade.visitEnded()
         if let containerInteraction {
             game.inventory.containerTrade.menuClosed(on: containerInteraction)
@@ -267,6 +274,11 @@ final class ContainerMenuController {
 
     func route(_ event: MenuInputEvent) {
         guard isOpen else { return }
+        if case let .pointer(right, down) = event {
+            itemPreview.drag(right: right, down: down)
+            return
+        }
+        guard !itemPreview.zoomTakes(event, movie: movie) else { return }
         if movieSubMenuOpen {
             routeMovieSubMenu(event)
             return
@@ -326,27 +338,6 @@ final class ContainerMenuController {
             movie.record(error)
         }
     }
-
-    private func apply(_ action: ContainerMenuAction) {
-        switch action {
-        case .close:
-            close()
-        case let .transfer(count):
-            transferFromMovie(count: Int32(clamping: count))
-        case .takeAll:
-            takeAll()
-        case .equipSelected:
-            equipSelection()
-        case let .subMenu(open):
-            movieSubMenuOpen = open
-        }
-    }
-
-    private func equipSelection() {
-        guard let entry = model.selectedEntry else { return }
-        noteAction(deals.toggleEquip(entry))
-        refreshModel()
-    }
 }
 
 /// The container menu's log, which takes the outcome lines the vanilla menus do not show.
@@ -362,9 +353,52 @@ enum ContainerMenuLog {
 }
 
 extension ContainerMenuController {
+    private func apply(_ action: ContainerMenuAction) {
+        switch action {
+        case .close:
+            close()
+        case let .transfer(count):
+            transferFromMovie(count: Int32(clamping: count))
+        case .takeAll:
+            takeAll()
+        case .equipSelected:
+            equipSelection()
+        case let .subMenu(open):
+            movieSubMenuOpen = open
+        case let .item3D(visible):
+            itemPreview.movieShowsItem = visible
+        case let .itemHeld(held):
+            itemPreview.presenter.preview.isHeld = held
+        case let .zoomStep(step):
+            itemPreview.zoom(wheelStep: step, movie: movie)
+        }
+    }
+
+    private func equipSelection() {
+        guard let entry = model.selectedEntry else { return }
+        noteAction(deals.toggleEquip(entry))
+        refreshModel()
+    }
+
     func tick(now: Double) {
         guard isOpen else { return }
         movie.advance(now: now)
+        guard let renderer = game.renderer else { return }
+        itemPreview.tick(
+            now: now,
+            model: ItemPreviewReads.model(of: model.selectedEntry?.item, in: game.inventory),
+            movie: movie, renderer: renderer
+        )
+    }
+
+    func lookStick(_ stick: SIMD2<Float>) {
+        guard isOpen else { return }
+        itemPreview.lookStick(stick)
+    }
+
+    func switchZoom() {
+        guard isOpen else { return }
+        itemPreview.switchZoom(movie: movie)
     }
 }
 

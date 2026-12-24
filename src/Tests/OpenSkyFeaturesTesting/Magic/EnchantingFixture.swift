@@ -13,6 +13,10 @@ public enum EnchantingFixture {
     public static let magickaBase = FormID(0x73)
     /// A weapon base whose cost the effects give, with a fraction.
     public static let fireAutoBase = FormID(0x74)
+    /// Its second effect, of fire, costs the most.
+    public static let twoEffectBase = FormID(0x75)
+    /// The menu display object of the fire effect.
+    public static let fireDisplayObject = FormID(0x90)
 
     public static let fireSword = FormID(0x0000_0800)
     public static let ironSword = FormID(0x0000_0801)
@@ -65,6 +69,11 @@ public enum EnchantingFixture {
                 formID: fireAutoBase.rawValue, editorID: "EnchWeaponFireAutoBase",
                 name: "Fire Damage", enit: EnchantmentFixture.enit(),
                 effects: [.init(0x60, magnitude: 10)]
+            ),
+            EnchantmentFixture.record(
+                formID: twoEffectBase.rawValue, editorID: "EnchTwoEffectBase", name: "Both",
+                enit: EnchantmentFixture.enit(cost: 10, flags: manual),
+                effects: [.init(0x61, magnitude: 5), .init(0x60, magnitude: 10)]
             ),
             apparelBase(healthBase, "EnchArmorFortifyHealthBase", "Fortify Health", magnitude: 30),
             apparelBase(
@@ -124,6 +133,7 @@ public enum EnchantingFixture {
             "MGEF", formID: id,
             data: ESMFixture.field("EDID", ESMFixture.zstring(editorID))
                 + ESMFixture.field("FULL", ESMFixture.zstring(editorID))
+                + InventoryFixture.formIDField("MDOB", id + 0x30)
                 + ESMFixture.field("DATA", MagicEffectFixture.data(
                     castingType: cast, delivery: delivery, baseCost: 1, flags: flags
                 ))

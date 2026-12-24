@@ -19,6 +19,7 @@ nonisolated public final class FakeContainerMenuPort: ContainerMenuPort {
     public var openPickpocketResult = false
     public var routeCalls: [MenuInputEvent] = []
     public var vendor: Vendor?
+    public var switchZoomCallCount = 0
     public var tickCalls: [Double] = []
 
     public init() {}
@@ -90,6 +91,10 @@ nonisolated extension FakeContainerMenuPort {
 
     public func route(_ event: MenuInputEvent) {
         routeCalls.append(event)
+    }
+
+    public func switchZoom() {
+        switchZoomCallCount += 1
     }
 
     public func tick(now: Double) {

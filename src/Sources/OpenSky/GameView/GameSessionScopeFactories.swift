@@ -99,6 +99,29 @@ extension GameSessionScopeFactories {
         )
     }
 
+    /// The 3D item of one item menu.
+    func makeItemPreview(_ style: ItemPreviewStyle) -> ItemPreviewControls {
+        let store = scope.playerSettingsStore
+        return ItemPreviewControls(
+            presenter: InventoryItemPreviewPresenter(style: style) { [unowned scope] in
+                scope.worldData?.scriptFileSystem
+            }
+        ) {
+            ItemPreviewLook(
+                sensitivity: store.value(.lookSensitivity), invertsTilt: store.bool(.invertLook)
+            )
+        }
+    }
+
+    func makeContainerMenu() -> ContainerMenuController {
+        ContainerMenuController(
+            game: scope.ports, itemPreview: makeItemPreview(.items),
+            playerName: { [unowned scope] in scope.menuWorld.playerNameAndRace.name },
+            shownGearStats: { [unowned scope] in scope.combat.shownGearStats },
+            marksTheft: { [unowned scope] in scope.crime.marksTheft(of: $0, value: $1, in: $2) }
+        )
+    }
+
     func makeMenuScreenCoordinators() -> MenuScreenCoordinators {
         let (mode, movies, hud, world) = (
             scope.menuMode, scope.swfMovies, scope.hud, scope.menuScreensWorld
@@ -124,13 +147,17 @@ extension GameSessionScopeFactories {
                 hud: hud,
                 world: world
             ),
-            magic: MagicMenuCoordinator(menuMode: mode, movies: movies, hud: hud, world: world),
-            gift: GiftMenuCoordinator(menuMode: mode, movies: movies, hud: hud, world: world),
+            magic: MagicMenuCoordinator(
+                menuMode: mode, movies: movies, hud: hud, world: world,
+                itemPreview: makeItemPreview(.magic)
+            ),
+            gift: GiftMenuCoordinator(
+                menuMode: mode, movies: movies, hud: hud, world: world,
+                itemPreview: makeItemPreview(.items)
+            ),
             crafting: CraftingMenuCoordinator(
-                menuMode: mode,
-                movies: movies,
-                hud: hud,
-                world: world
+                menuMode: mode, movies: movies, hud: hud, world: world,
+                itemPreview: makeItemPreview(.crafting)
             ),
             textEntry: TextEntryMenuCoordinator(
                 menuMode: mode,

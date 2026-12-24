@@ -142,6 +142,14 @@ extension MenuScreensWorldAdapter {
         giftLists.magicMenuCategories
     }
 
+    public func modelPath(ofDisplayObject object: ResolvedFormID) -> String? {
+        giftLists.modelPath(ofDisplayObject: object)
+    }
+
+    public func previewModel(ofItem item: FormID) -> ItemPreviewModel? {
+        ItemPreviewReads.model(of: item, in: giftLists.game.inventory)
+    }
+
     public func readySpell(at index: Int, leftHand: Bool) -> String {
         giftLists.readySpell(at: index, leftHand: leftHand)
     }

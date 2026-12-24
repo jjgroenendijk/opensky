@@ -6,6 +6,8 @@
 import OpenSkyCrime
 import OpenSkyFormatsESM
 import OpenSkyMenuAdapters
+import OpenSkyMenus
+import OpenSkyMenusInterface
 import OpenSkyWorldFixtures
 import OpenSkyWorldTesting
 import Testing
@@ -62,6 +64,19 @@ struct GameSessionScopeTests {
         _ = scope.systemMenu
         _ = scope.raceMenu
         _ = scope.menuScreens
+    }
+
+    @Test func aClosedItemMenuIgnoresTheZoomAndTheStick() {
+        let scope = Self.scope()
+        scope.containerMenu.switchZoom()
+        scope.menuScreens.switchItemZoom()
+        scope.containerMenu.lookStick(SIMD2(1, 0))
+        scope.menuScreens.lookStick(SIMD2(1, 0))
+        scope.containerMenu.tick(now: 1)
+        scope.menuScreens.scroll(steps: 1)
+        #expect(scope.containerMenu.snapshot.preview == nil)
+        #expect(scope.menuScreens.itemPreview == nil)
+        #expect(!scope.containerMenu.itemPreview.isZooming)
     }
 
     @Test func crimeReportsStoryEventsToTheScopesStoryWorld() {

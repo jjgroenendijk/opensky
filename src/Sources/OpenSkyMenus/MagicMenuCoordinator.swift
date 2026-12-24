@@ -7,7 +7,7 @@ public import OpenSkyMenusInterface
 import OpenSkyRendering
 
 /// What the magic menu needs from the app.
-public protocol MagicMenuWorld: MenuScreenWorld {
+public protocol MagicMenuWorld: ItemPreviewWorld {
     /// The known spells, grouped by the tabs the menu shows.
     var magicMenuCategories: [ItemListCategory] { get }
     /// Readies the known spell at `index`; the outcome text.
@@ -27,7 +27,8 @@ public final class MagicMenuCoordinator: ItemListMenuScreen {
         menuMode: MenuModeController,
         movies: (any MenuMovieLoading)? = nil,
         hud: (any MenuLayerOwner)? = nil,
-        world: (any MagicMenuWorld)? = nil
+        world: (any MagicMenuWorld)? = nil,
+        itemPreview: ItemPreviewControls? = nil
     ) {
         self.world = world
         super.init(
@@ -35,7 +36,8 @@ public final class MagicMenuCoordinator: ItemListMenuScreen {
             movie: ItemListScreenMovie(
                 path: ItemListMenuMovieBridge.magicMoviePath, title: "Magic", hint: Self.hint
             ),
-            menuMode: menuMode, layer: (movies, hud), world: world
+            menuMode: menuMode, layer: (movies, hud), world: world,
+            itemPreview: itemPreview
         )
     }
 
@@ -49,6 +51,13 @@ public final class MagicMenuCoordinator: ItemListMenuScreen {
 
     override func loadCategories() -> [ItemListCategory] {
         world?.magicMenuCategories ?? []
+    }
+
+    /// The menu display object of the selected spell or shout.
+    override func previewModel() -> ItemPreviewModel? {
+        model.selected?.displayObject
+            .flatMap { world?.modelPath(ofDisplayObject: $0) }
+            .map { ItemPreviewModel(path: $0) }
     }
 
     /// The left-hand key on a shout unlocks its next word instead.

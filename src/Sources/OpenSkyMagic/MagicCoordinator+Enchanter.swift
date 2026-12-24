@@ -43,6 +43,8 @@ extension MagicCoordinator.Enchanter {
                 base.effects = coordinator.magicMenu.text(
                     of: record.effects, values: record.effects.map(\.item)
                 )
+                base.displayObject = record.effects.max { $0.cost < $1.cost }?
+                    .effect?.menuDisplayObject
                 return base
             }
         }

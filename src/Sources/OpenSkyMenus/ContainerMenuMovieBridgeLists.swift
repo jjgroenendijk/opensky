@@ -117,6 +117,11 @@ nonisolated extension ContainerMenuMovieBridge {
         case "EquipItem": return .equipSelected
         case "QuantitySliderOpen":
             return .subMenu(open: arguments.first == .boolean(true))
+        case "UpdateItem3D": return .item3D(visible: arguments.first == .boolean(true))
+        case "StartMouseRotation": return .itemHeld(true)
+        case "StopMouseRotation": return .itemHeld(false)
+        case "ZoomItemModel":
+            return .zoomStep(InventoryMenuMovieBridge.wheelStep(arguments))
         default: return .close
         }
     }

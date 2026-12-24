@@ -62,6 +62,7 @@ public enum ShoutPluginFixture {
     private static func shoutRecord(firstWord: UInt32) -> Data {
         var fields = ESMFixture.field("EDID", ESMFixture.zstring("FireBreath"))
         fields += ESMFixture.field("FULL", ESMFixture.zstring("Fire Breath"))
+        fields += InventoryFixture.formIDField("MDOB", 0x0C01)
         fields += ESMFixture.field("DESC", ESMFixture.zstring("Your voice is fire."))
         for entry in [
             ShoutFixture.WordSpec(word: firstWord, spell: Form.spell1, recovery: 20),

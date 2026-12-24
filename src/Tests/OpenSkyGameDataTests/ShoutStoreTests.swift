@@ -17,6 +17,8 @@ struct ShoutStoreTests {
         let shout = try #require(store.shout(editorID: "FireBreath"))
         #expect(shout.displayName == "Fire Breath")
         #expect(shout.words.count == 3)
+        #expect(shout.menuDisplayObject
+            == ResolvedFormID(plugin: "Base.esm", objectID: 0x0C01))
         #expect(shout.words[0].word?.editorID == "FireBreathWord1")
         #expect(shout.words[0].wordName == "Y3")
         #expect(shout.words[0].spell?.editorID == "FireBreathSpell1")

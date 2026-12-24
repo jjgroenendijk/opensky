@@ -429,4 +429,20 @@ extension AgentReadoutTests {
         #expect(readout["model"] == .string("meshes\\sword.nif"))
         #expect(readout["zoom"] == .number(1))
     }
+
+    @Test func theOtherItemMenusShowTheirItemPreview() throws {
+        var container = ContainerMenuControlSnapshot(entryLines: [], selectedIndex: 0)
+        container.preview = .init(modelPath: "meshes\\bow.nif", zoom: 0)
+        host.fakeContainerMenu.snapshotValue = container
+        host.fakeMenuScreens.itemPreview = .init(modelPath: "meshes\\fire.nif", zoom: 0)
+        let models: [(menu: MenuIdentifier, model: String)] = [
+            (.containerMenu, "bow"), (.barterMenu, "bow"), (MenuIdentifier("MagicMenu"), "fire"),
+            (MenuIdentifier("GiftMenu"), "fire")
+        ]
+        for (menu, model) in models {
+            host.fakeMenuMode.topMenu = menu
+            let readout = try object(object(world.query(.menu))["itemPreview"] ?? .null)
+            #expect(readout["model"] == .string("meshes\\\(model).nif"))
+        }
+    }
 }

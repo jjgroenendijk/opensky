@@ -47,6 +47,8 @@ final class MenuScreens {
     let textEntry: TextEntryMenuCoordinator
     let mapMovie: MapMenuMovieScreen
     private let routes: [MenuScreenRoute]
+    /// The menus with a 3D item. Only the open one answers.
+    private let itemMenus: [ItemListMenuScreen]
 
     init(game: any MenuScreensHost, screens: MenuScreenCoordinators) {
         sleepWait = screens.sleepWait
@@ -59,6 +61,7 @@ final class MenuScreens {
         textEntry = screens.textEntry
         screens.crafting.nameEntry = screens.textEntry
         mapMovie = screens.mapMovie
+        itemMenus = [screens.magic, screens.gift, screens.crafting]
         routes = [
             Self.route(screens.sleepWait), Self.route(screens.training), Self.route(screens.book),
             Self.route(screens.tutorial), Self.route(screens.magic), Self.route(screens.gift),
@@ -82,6 +85,28 @@ final class MenuScreens {
             route.tick(now)
         }
         mapMovie.tick(now: now)
+    }
+
+    func switchItemZoom() {
+        for menu in itemMenus {
+            menu.switchZoom()
+        }
+    }
+
+    func lookStick(_ stick: SIMD2<Float>) {
+        for menu in itemMenus {
+            menu.lookStick(stick)
+        }
+    }
+
+    func scroll(steps: Float) {
+        for menu in itemMenus {
+            menu.scroll(steps: steps)
+        }
+    }
+
+    var itemPreview: InventoryMenuControlSnapshot.Preview? {
+        itemMenus.lazy.compactMap(\.previewReadout).first
     }
 
     /// Each screen takes the keys while it is on top.

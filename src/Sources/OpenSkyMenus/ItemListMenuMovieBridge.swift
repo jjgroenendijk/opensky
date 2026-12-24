@@ -16,6 +16,10 @@ nonisolated public enum ItemListMovieEvent: Equatable, Sendable {
     case sliderMoved(Int)
     /// The enchanting slider closed at this value; `accepted` is false on cancel.
     case sliderClosed(Int, accepted: Bool)
+    /// `StartMouseRotation` and `StopMouseRotation`: the button went down on the item, or up.
+    case itemHeld(Bool)
+    /// `ZoomItemModel`: one step of the wheel over the item, 1 or -1.
+    case zoomStep(Int)
 }
 
 /// Where a list movie keeps its category list and its item list.
@@ -38,9 +42,8 @@ nonisolated public enum ItemListMenuMovieBridge: Sendable {
     public static let giftMoviePath = "interface\\giftmenu.swf"
     /// Calls the two movies make that change nothing in OpenSky.
     static let sinkHostFunctions = [
-        "ZoomItemModel", "StartMouseRotation", "StopMouseRotation", "SaveIndices",
-        "QuantitySliderOpen", "DisabledItemSelect", "ShowTweenMenu", "CloseTweenMenu",
-        "ShowShoutFail"
+        "SaveIndices", "QuantitySliderOpen", "DisabledItemSelect", "ShowTweenMenu",
+        "CloseTweenMenu", "ShowShoutFail"
     ]
 
     static func prepare(
@@ -58,6 +61,30 @@ nonisolated public enum ItemListMenuMovieBridge: Sendable {
         runtime.registerHostFunction("CloseMenu") { _ in
             MainActor.assumeIsolated { onEvent(.close) }
             return .undefined
+        }
+        registerItemCalls(runtime: runtime, onEvent: onEvent)
+    }
+
+    /// The movie's calls about the 3D item. `UpdateItem3D` stays a sink: the engine moves
+    /// these lists, so the selected row always shows its model.
+    static func registerItemCalls(
+        runtime: SWFMovieRuntime,
+        onEvent: @escaping @MainActor @Sendable (ItemListMovieEvent) -> Void
+    ) {
+        for name in ["StartMouseRotation", "StopMouseRotation", "ZoomItemModel"] {
+            runtime.registerHostFunction(name) { call in
+                let event: ItemListMovieEvent? = switch InventoryMenuMovieBridge.action(
+                    named: name, arguments: call.arguments
+                ) {
+                case let .itemHeld(held): .itemHeld(held)
+                case let .zoomStep(step): .zoomStep(step)
+                default: nil
+                }
+                if let event {
+                    MainActor.assumeIsolated { onEvent(event) }
+                }
+                return .undefined
+            }
         }
     }
 

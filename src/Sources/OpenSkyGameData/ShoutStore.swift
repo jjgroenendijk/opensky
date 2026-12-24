@@ -73,6 +73,8 @@ nonisolated public struct ResolvedShout: Sendable {
     public internal(set) var localizedName: String?
     /// DESC from the plugin's string table, when the store had the tables.
     public internal(set) var localizedDescription: String?
+    /// MDOB: the static whose model the magic menu shows.
+    public internal(set) var menuDisplayObject: ResolvedFormID?
 
     /// The description the magic menu's card shows; empty when there is none.
     public var descriptionText: String {
@@ -151,6 +153,9 @@ nonisolated public struct ShoutStore: Sendable {
                     localizedName: names.text(shout.name, plugin: sourcePlugin),
                     localizedDescription: names.text(
                         shout.description, plugin: sourcePlugin, kind: .dlstrings
+                    ),
+                    menuDisplayObject: index.resolvedID(
+                        shout.menuDisplayObject, fromPlugin: sourcePlugin
                     )
                 )
             }

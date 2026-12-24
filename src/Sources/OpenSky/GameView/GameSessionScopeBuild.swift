@@ -376,10 +376,14 @@ extension GameSessionScopeBuild {
         }
         monitor.onMenuItemZoom = { [weak scope] in
             scope?.inventoryMenu.switchZoom()
+            scope?.containerMenu.switchZoom()
+            scope?.menuScreens.switchItemZoom()
         }
         monitor.onMenuLookAxis = { [weak scope] stick in
             scope?.raceMenu.lookStick(stick)
             scope?.inventoryMenu.lookStick(stick)
+            scope?.containerMenu.lookStick(stick)
+            scope?.menuScreens.lookStick(stick)
             scope?.mapMenu.steer(stick)
         }
         monitor.onMenuCursorAxis = { [weak scope] stick, aspectRatio in

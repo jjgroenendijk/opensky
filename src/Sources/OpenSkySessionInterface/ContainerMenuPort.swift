@@ -19,6 +19,8 @@ public protocol ContainerMenuPort: AnyObject {
     func route(_ event: MenuInputEvent)
 
     var vendor: Vendor? { get }
+    /// The `Item Zoom` input: runs the 3D item's zoom all the way in, or out.
+    func switchZoom()
     /// Steps the open menu's movie, so its highlights, slides and fades run.
     func tick(now: Double)
 }

@@ -52,5 +52,7 @@ struct PresentationRecordStoreTests {
         let pointsAtAMessage = try #require(screens[0x11])
         #expect(store.model(of: shown) == "Clutter\\Book.nif")
         #expect(store.model(of: pointsAtAMessage) == nil)
+        let model = store.model(ofStatic: ResolvedFormID(plugin: "Base.esm", objectID: 0x20))
+        #expect(model == "Clutter\\Book.nif")
     }
 }

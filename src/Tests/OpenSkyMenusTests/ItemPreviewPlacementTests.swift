@@ -47,6 +47,26 @@ struct ItemPreviewPlacementTests {
         #expect(abs(full.scale - 2.25) < 1e-6)
     }
 
+    /// docs/skyrim/ui/item-preview.md#place-by-the-models-own-origin
+    @Test func theOriginStandsAtTheScreensPoint() {
+        func expect(
+            _ isMagicMenu: Bool, _ aspectRatio: Float, place: SIMD3<Float>, scale: Float
+        ) {
+            let marker = NIFInventoryMarker(rotation: .zero, zoom: -2)
+            let pose = ItemPreviewPlacement.originPose(
+                of: ItemPreviewBody(sphere: Self.sphere, marker: marker),
+                isMagicMenu: isMagicMenu, aspectRatio: aspectRatio
+            )
+            #expect(pose.position == place)
+            #expect(abs(pose.scale - scale) < 1e-5)
+        }
+        expect(true, Self.wide, place: SIMD3(26, -500, 6), scale: 3.5)
+        expect(true, 4 / 3, place: SIMD3(34.7, -500, 8), scale: 3.74)
+        expect(true, 32 / 9, place: SIMD3(26, -500, 6), scale: 1.75)
+        expect(false, Self.wide, place: SIMD3(-29, -500, 12), scale: 3)
+        expect(false, 4 / 3, place: SIMD3(-38, -500, 16), scale: 3.74)
+    }
+
     @Test func aModelWithoutARadiusKeepsTheBaseScale() {
         let body = ItemPreviewBody(sphere: BoundingSphere(center: .zero, radius: 0))
         #expect(Self.pose(body).scale == 1.5)

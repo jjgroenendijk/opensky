@@ -17,12 +17,10 @@ nonisolated public enum CraftingMenuMovieBridge: Sendable {
     static let additionalDescriptionPath =
         "\(menuPath)/ItemInfoHolder/AdditionalDescriptionHolder/AdditionalDescription"
     static let bottomBarPath = "\(menuPath)/BottomBarInfo"
-    /// Calls that change nothing in OpenSky: the 3D item view and the movie's own
-    /// rename field.
+    /// Calls that change nothing in OpenSky, such as the movie's own rename field.
     static let sinkHostFunctions = [
         "PlaySound", "myLog", "SetSelectedItem", "SetSelectedCategory", "ChooseItem",
-        "ShowItem3D", "StartMouseRotation", "StopMouseRotation",
-        "CanFadeItemInfo", "EndItemRename"
+        "ShowItem3D", "CanFadeItemInfo", "EndItemRename"
     ]
 
     static func prepare(
@@ -32,6 +30,7 @@ nonisolated public enum CraftingMenuMovieBridge: Sendable {
         for name in sinkHostFunctions {
             runtime.registerHostFunction(name) { _ in .undefined }
         }
+        ItemListMenuMovieBridge.registerItemCalls(runtime: runtime, onEvent: onEvent)
         for name in ["CraftSelectedItem", "CraftButtonPress"] {
             runtime.registerHostFunction(name) { _ in
                 MainActor.assumeIsolated { onEvent(.select) }

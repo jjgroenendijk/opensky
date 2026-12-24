@@ -129,6 +129,8 @@ protocol GameSessionParts {
     func makeSystemMenu() -> SystemMenuCoordinator
     func makeRaceMenu() -> RaceMenuCoordinator
     func makeMenuScreenCoordinators() -> MenuScreenCoordinators
+    func makeItemPreview(_ style: ItemPreviewStyle) -> ItemPreviewControls
+    func makeContainerMenu() -> ContainerMenuController
     func makeSequenceDoors() -> SequenceDoorCoordinator
     func makeNodeControllers() -> NodeControllerCoordinator
     func makeMenuWorld() -> MenuWorldAdapter

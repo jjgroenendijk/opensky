@@ -7,7 +7,7 @@ import OpenSkyFormatsSWF
 public import OpenSkyMenusInterface
 
 /// What the gift menu needs from the app.
-public protocol GiftMenuWorld: MenuScreenWorld {
+public protocol GiftMenuWorld: ItemPreviewWorld {
     /// The giver's items: the player's when giving, else the actor's.
     func giftCategories(actor: ReferenceKey, request: GiftMenuRequest) -> [ItemListCategory]
     /// Moves one item of `row` from the giver to the receiver.
@@ -49,7 +49,8 @@ public final class GiftMenuCoordinator: ItemListMenuScreen {
         menuMode: MenuModeController,
         movies: (any MenuMovieLoading)? = nil,
         hud: (any MenuLayerOwner)? = nil,
-        world: (any GiftMenuWorld)? = nil
+        world: (any GiftMenuWorld)? = nil,
+        itemPreview: ItemPreviewControls? = nil
     ) {
         self.world = world
         super.init(
@@ -57,7 +58,8 @@ public final class GiftMenuCoordinator: ItemListMenuScreen {
             movie: ItemListScreenMovie(
                 path: ItemListMenuMovieBridge.giftMoviePath, title: "Gift", hint: Self.hint
             ),
-            menuMode: menuMode, layer: (movies, hud), world: world
+            menuMode: menuMode, layer: (movies, hud), world: world,
+            itemPreview: itemPreview
         )
     }
 
@@ -94,6 +96,10 @@ public final class GiftMenuCoordinator: ItemListMenuScreen {
     override func loadCategories() -> [ItemListCategory] {
         guard let actor else { return [] }
         return world?.giftCategories(actor: actor, request: request) ?? []
+    }
+
+    override func previewModel() -> ItemPreviewModel? {
+        model.selected.flatMap { world?.previewModel(ofItem: FormID($0.tag)) }
     }
 
     override func choose(_ row: ItemListRow, alternate _: Bool) -> String {

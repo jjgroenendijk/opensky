@@ -13,7 +13,8 @@ import Testing
 
 @MainActor
 struct InventoryItemPreviewPresenterTests {
-    private static func presenter() -> InventoryItemPreviewPresenter {
+    /// Holds the models `a.nif`, `b.nif`, and a `broken.nif` that cannot load.
+    static func presenter(style: ItemPreviewStyle = .items) -> InventoryItemPreviewPresenter {
         let item = NIFFixture.file(blocks: [
             .init("NiNode", NIFFixture.niNode(children: [1])),
             .init("BSTriShape", NIFFixture.staticTriangleShape())
@@ -21,7 +22,9 @@ struct InventoryItemPreviewPresenterTests {
         let files = InMemoryFileSource(files: [
             "meshes\\a.nif": item, "meshes\\b.nif": item, "meshes\\broken.nif": Data([1])
         ])
-        return InventoryItemPreviewPresenter(files: { files }, loadsAtOnce: true)
+        return InventoryItemPreviewPresenter(
+            style: style, files: { files }, loadsAtOnce: true
+        )
     }
 
     @Test func theModelShowsWithTheInterfaceCameraAndItsLight() throws {
