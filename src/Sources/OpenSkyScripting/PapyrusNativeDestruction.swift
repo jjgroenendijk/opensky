@@ -105,16 +105,15 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
         var change = DestructionStageChange(
             reference: key,
             stages: passed.map { stage in
-                var change = DestructionStageChange.Stage(
+                DestructionStageChange.Stage(
                     model: stage.model?.path,
                     selfDamagePerSecond: Float(stage.selfDamagePerSecond),
                     explosion: resolve(stage.explosion), debris: resolve(stage.debris),
                     debrisCount: Int(stage.debrisCount)
                 )
-                change.modelDamageStage = Int(stage.modelDamageStage)
-                return change
             }
         )
+        change.modelDamageStage = modelDamageStage(of: key, base: base)
         if let bounds = bridge.stores.keywordStore?.bounds(of: base), !bounds.isEmpty {
             let low = SIMD3<Float>(bounds.minimum)
             let high = SIMD3<Float>(bounds.maximum)
@@ -122,6 +121,13 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
             change.boundRadius = simd_length(high - low) / 2
         }
         bridge.runState.destructionChanges.append(change)
+    }
+
+    private func modelDamageStage(of key: ReferenceKey, base: ResolvedFormID) -> Int {
+        let stages = bridge.stores.keywordStore?.destructible(of: base)?.stages ?? []
+        let index = destruction(of: key).stage
+        let reached = stages.lastIndex { Int($0.index) == index }.map { stages[...$0] } ?? []
+        return Int(reached.last { $0.modelDamageStage != 0 }?.modelDamageStage ?? 0)
     }
 
     func destruction(of key: ReferenceKey) -> DestructionProgress {

@@ -8,8 +8,6 @@ nonisolated public struct DestructionStageChange: Equatable, Sendable {
     nonisolated public struct Stage: Equatable, Sendable {
         /// The stage's `DMDL` model, which replaces the reference's own.
         public let model: String?
-        /// The `BSDamageStage` nodes a stage without a model shows in the reference's mesh.
-        public var modelDamageStage = 0
         public let selfDamagePerSecond: Float
         public let explosion: ReferenceKey?
         public let debris: ReferenceKey?
@@ -30,9 +28,12 @@ nonisolated public struct DestructionStageChange: Equatable, Sendable {
     public let reference: ReferenceKey
     /// The stages passed, in record order.
     public let stages: [Stage]
+    /// The model damage stage shown after the change. A `DSTD` stage that gives 0 keeps the one
+    /// of the stage before it.
+    public var modelDamageStage = 0
     /// The centre of the base's `OBND` box, in the reference's own frame.
     public var boundsCentre: SIMD3<Float> = .zero
-    /// Half the box's diagonal: how far a stage's explosion may move from the centre.
+    /// Half the box's diagonal. An explosion uses the box for an object without a model.
     public var boundRadius: Float = 0
 
     public init(reference: ReferenceKey, stages: [Stage]) {

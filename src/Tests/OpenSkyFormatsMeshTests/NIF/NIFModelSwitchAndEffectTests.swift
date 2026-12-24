@@ -6,6 +6,7 @@ import OpenSkyFormatsCore
 @testable import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 import OpenSkyTagsTesting
+import simd
 import Testing
 
 @Suite(.tags(.parser))
@@ -59,6 +60,49 @@ struct NIFModelSwitchAndEffectTests {
         #expect(try file.model(damageStage: 1).meshes.count == 1)
         #expect(try file.model(damageStage: 2).meshes.count == 1)
         #expect(try file.model(damageStage: 3).meshes.isEmpty)
+    }
+
+    /// A hidden blast node and one below a switch count; a damage stage node is none.
+    @Test func blastNodesKeepTheirStagesAndTheirPlace() throws {
+        func range(_ low: UInt8, _ high: UInt8, atZ height: Float, children: [Int32]) -> Data {
+            var data = NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(
+                    flags: 0xF, translation: SIMD3(0, 0, height)
+                ),
+                children: children
+            )
+            data.append(contentsOf: [low, high, 0])
+            return data
+        }
+        let file = try NIFFile(data: NIFFixture.file(blocks: [
+            .init("NiSwitchNode", NIFFixture.niSwitchNode(children: [1, 2], activeIndex: 0)),
+            .init("BSDamageStage", range(0, 1, atZ: 5, children: [])),
+            .init("BSBlastNode", range(1, 2, atZ: 10, children: [3])),
+            .init("BSBlastNode", range(3, 3, atZ: 1, children: []))
+        ]))
+        let nodes = try file.blastSites().nodes
+        #expect(nodes.map(\.minimumStage) == [1, 3])
+        #expect(nodes.map(\.maximumStage) == [2, 3])
+        #expect(nodes.map(\.transform.columns.3.z) == [10, 11])
+    }
+
+    /// Two shapes at x 0 and x 30, each with radius 10; the one with radius 0 is left out.
+    @Test func theModelsSphereHoldsTheSpheresOfItsShapes() throws {
+        func shape(atX place: Float, radius: Float) -> Data {
+            NIFFixture.bsTriShape(
+                center: SIMD3(place, 0, 0), radius: radius, attributes: 0, strideDwords: 0
+            )
+        }
+        let file = try NIFFile(data: NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(), children: [1, 2, 3, 0]
+            )),
+            .init("BSTriShape", shape(atX: 0, radius: 10)),
+            .init("BSTriShape", shape(atX: 30, radius: 10)),
+            .init("BSTriShape", shape(atX: 900, radius: 0))
+        ]))
+        let bound = try file.blastSites().bound
+        #expect(bound == BoundingSphere(center: SIMD3(15, 0, 0), radius: 25))
     }
 
     @Test func waterShaderShapeGetsTheWaterSurfaceMaterial() throws {

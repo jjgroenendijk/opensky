@@ -24,9 +24,18 @@ nonisolated struct LoadedEffectNodes: Sendable {
         { path in
             let file = try NIFFile(data: files.contents(forPath: EffectModelPoser.meshKey(path)))
             let lagOnly = NIFBehaviorGraphExtraData.projectPath(in: file) != nil
-            return try Self(
+            var timing = try ExplosionModelTiming(sequences: file.rootSequences())
+            let sites = try file.blastSites()
+            timing.bound = sites.bound
+            timing.markers = sites.nodes.map {
+                ExplosionMarker(
+                    minimumStage: $0.minimumStage, maximumStage: $0.maximumStage,
+                    transform: $0.transform
+                )
+            }
+            return Self(
                 rig: Result { try NodeControllerRig(file: file, lagOnly: lagOnly) },
-                timing: ExplosionModelTiming(sequences: file.rootSequences())
+                timing: timing
             )
         }
     }
