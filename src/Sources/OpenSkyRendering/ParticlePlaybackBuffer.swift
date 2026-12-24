@@ -1,5 +1,5 @@
 // Fills a particle system's slot of its instance buffer each frame: square billboards,
-// or ribbon bands for strips, rain streaks, and lightning (docs/skyrim/rendering/particles.md).
+// or ribbon bands for trails and lightning (docs/skyrim/rendering/particles.md).
 
 import Metal
 import OpenSkyFormatsCore
@@ -12,7 +12,8 @@ nonisolated public struct ParticleGPUInstance: Sendable {
     let positionSize: SIMD4<Float>
     let color: SIMD4<Float>
     let uvRect: SIMD4<Float>
-    /// The cosine and sine of the billboard turn in x and y; a ribbon's end point and width.
+    /// The cosine and sine of the billboard turn in x and y; a ribbon's end point and width,
+    /// or the side of a trail's ribbon.
     let rotation: SIMD4<Float>
 }
 
@@ -21,9 +22,9 @@ nonisolated extension ParticlePlayback {
     /// depends on order gets its particles far to near.
     func prepareBuffer(slot: Int, viewer: SIMD3<Float>? = nil) -> (offset: Int, count: Int) {
         let simulator = simulator
-        let offset = slot * max(capacity, 1) * MemoryLayout<ParticleGPUInstance>.stride
+        let offset = slot * instanceCapacity * MemoryLayout<ParticleGPUInstance>.stride
         guard simulator.isVisible, meshModel == nil else { return (offset, 0) }
-        let instances = Array(instances(simulator, viewer: viewer).prefix(max(capacity, 1)))
+        let instances = Array(instances(simulator, viewer: viewer).prefix(instanceCapacity))
         guard !instances.isEmpty else { return (offset, 0) }
         instances.withUnsafeBytes { bytes in
             guard let base = bytes.baseAddress else { return }
@@ -42,11 +43,11 @@ nonisolated extension ParticlePlayback {
             let model = simulator.placementTransform * simulator.definition.worldTransform
             return lightningQuads.map { $0.instance(model: model) }
         }
+        if simulator.definition.isStrip {
+            return simulator.particles.flatMap { $0.trail?.instances ?? [] }
+        }
         var particles = simulator.particles.map(Self.faded)
         guard !particles.isEmpty else { return [] }
-        if simulator.definition.isStrip {
-            return ParticleRibbons.strip(particles).map { $0.instance(alongTextureV: false) }
-        }
         if let viewer, blendMode.dependsOnOrder {
             particles = ParticleDrawOrder.backToFront(particles, viewer: viewer, at: \.position)
         }
@@ -76,21 +77,15 @@ nonisolated extension ParticlePlayback {
         return SIMD3(moved.x, moved.y, moved.z)
     }
 
-    /// The box around the live particles and their radii, nil with none alive. Mesh
-    /// bounds are not used, because mod meshes often store wrong ones.
-    var liveBounds: ModelBounds? {
+    /// Whether the view can hold a live particle, or the bolt. The bound in the file is not
+    /// used, as in the game.
+    func isInside(_ frustum: Frustum) -> Bool {
         if let lightning {
-            return lightningBounds(lightning.parameters)
+            return frustum.intersects(lightningBounds(lightning.parameters))
         }
-        let particles = simulator.particles
-        guard let first = particles.first else { return nil }
-        var lower = first.position - first.radius
-        var upper = first.position + first.radius
-        for particle in particles.dropFirst() {
-            lower = simd_min(lower, particle.position - particle.radius)
-            upper = simd_max(upper, particle.position + particle.radius)
-        }
-        return ModelBounds(min: lower, max: upper)
+        return simulator.bound.sphere.map {
+            frustum.intersects(centre: $0.centre, radius: $0.radius)
+        } ?? false
     }
 
     /// The reach of a bolt: its length along +Y, widened by its bend and width.

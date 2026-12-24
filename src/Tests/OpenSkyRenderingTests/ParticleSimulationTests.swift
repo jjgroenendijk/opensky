@@ -37,6 +37,25 @@ struct ParticleSimulationTests {
         #expect(!field.move(&doomed, deltaTime: 0.1, random: &random))
     }
 
+    /// The nearer wall wins, and the rest of the step goes on with the new velocity.
+    @Test func aBounceKeepsTheRestOfTheStep() {
+        let walls = [Float(-3), -1].map { height in
+            ParticleCollider(
+                bounce: 0.5, diesOnCollide: false, shape: .plane(
+                    center: SIMD3(0, 0, height), halfX: SIMD3(9, 0, 0), halfY: SIMD3(0, 9, 0)
+                )
+            )
+        }
+        let field = ParticleForceField(
+            modifiers: [modifier(.colliders(walls))], modelTransform: matrix_identity_float4x4
+        )
+        var random = ParticleRandom(seed: 1)
+        var bouncing = particle(at: .zero, velocity: SIMD3(0, 0, -4))
+        #expect(field.move(&bouncing, deltaTime: 1, random: &random))
+        #expect(simd_distance(bouncing.velocity, SIMD3(0, 0, 2)) < 1e-5)
+        #expect(simd_distance(bouncing.position, SIMD3(0, 0, 0.5)) < 1e-5)
+    }
+
     @Test func aSystemWithoutAnUpdateControllerStandsStill() {
         for updates in [true, false] {
             var simulator = ParticleSimulator(

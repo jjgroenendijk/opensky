@@ -46,8 +46,10 @@ nonisolated public struct ParticleSystemDefinition: Equatable, Sendable {
     public var ancestorNodes: [String] = []
     /// The node whose children are the meshes an `NiMeshParticleSystem` draws, or -1.
     public var meshPool: Int32 = -1
-    /// A `BSStripParticleSystem`: its particles draw as one ribbon in birth order.
+    /// A `BSStripParticleSystem`: each particle draws the trail it leaves.
     public var isStrip = false
+    /// `BSStripPSysData` max point count, also a trail point's life in 1/60 s.
+    public var trailPointCount = 0
     /// The bolt of a lightning controller; such a definition has no emitters.
     public var lightning: ParticleLightning?
     /// The controllers as each named sequence feeds them, by lowercased sequence name; an

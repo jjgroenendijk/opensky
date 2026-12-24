@@ -85,7 +85,7 @@ nonisolated public struct ParticleCollider: Equatable, Sendable {
         case sphere(center: SIMD3<Float>, radius: Float)
     }
 
-    /// The share of the speed into the surface that a particle keeps, turned back.
+    /// The share of its whole speed that a particle keeps.
     public let bounce: Float
     public let diesOnCollide: Bool
     public let shape: Shape
@@ -123,49 +123,64 @@ nonisolated public struct ParticleCollider: Equatable, Sendable {
         }
     }
 
-    /// What happens to a particle that moves from `start` to `end` this step.
-    public enum Hit: Equatable, Sendable {
-        case none
-        case dies
-        /// The particle stops at `position` with the bounced `velocity`.
-        case bounces(position: SIMD3<Float>, velocity: SIMD3<Float>)
+    /// Where a step first meets the surface.
+    public struct Contact: Equatable, Sendable {
+        /// The part of the step before the contact, 0 to 1.
+        public let time: Float
+        public let position: SIMD3<Float>
+        public let normal: SIMD3<Float>
     }
 
-    public func hit(from start: SIMD3<Float>, to end: SIMD3<Float>, velocity: SIMD3<Float>) -> Hit {
-        guard let contact = contact(from: start, to: end) else { return .none }
-        if diesOnCollide {
-            return .dies
-        }
-        let inward = simd_dot(velocity, contact.normal)
-        let bounced = velocity - contact.normal * inward * (1 + bounce)
-        return .bounces(position: contact.position, velocity: bounced)
+    /// How near to a surface a particle counts as on it.
+    private static let tolerance: Float = 0.001
+
+    /// The velocity after a hit: mirrored at the surface, then all of it times the bounce.
+    public func bounced(_ velocity: SIMD3<Float>, off normal: SIMD3<Float>) -> SIMD3<Float> {
+        (velocity - normal * (2 * simd_dot(velocity, normal))) * bounce
     }
 
-    /// Where the step first crosses the surface, and the normal facing the start.
-    private func contact(
-        from start: SIMD3<Float>, to end: SIMD3<Float>
-    ) -> (position: SIMD3<Float>, normal: SIMD3<Float>)? {
+    /// Both sides of a plane collide, and a sphere also from inside.
+    public func contact(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Contact? {
         switch shape {
         case let .plane(center, halfX, halfY):
             let normal = simd_cross(halfX, halfY)
             guard simd_length_squared(normal) > 1e-12 else { return nil }
             let unit = simd_normalize(normal)
+            func inside(_ point: SIMD3<Float>) -> Bool {
+                abs(simd_dot(point - center, halfX)) < simd_length_squared(halfX)
+                    && abs(simd_dot(point - center, halfY)) < simd_length_squared(halfY)
+            }
             let before = simd_dot(start - center, unit)
+            if abs(before) <= Self.tolerance, inside(start) {
+                return Contact(time: 0, position: start, normal: unit)
+            }
             let after = simd_dot(end - center, unit)
-            guard before * after < 0 || (before != 0 && after == 0) else { return nil }
-            let point = start + (end - start) * (before / (before - after))
-            let local = point - center
-            guard
-                abs(simd_dot(local, halfX)) <= simd_length_squared(halfX),
-                abs(simd_dot(local, halfY)) <= simd_length_squared(halfY)
-            else { return nil }
-            return (point, before > 0 ? unit : -unit)
+            guard before * after < 0, abs(after) > Self.tolerance else { return nil }
+            let time = before / (before - after)
+            let point = start + (end - start) * time
+            return inside(point) ? Contact(time: time, position: point, normal: unit) : nil
         case let .sphere(center, radius):
-            let wasOutside = simd_distance(start, center) >= radius
-            guard wasOutside, simd_distance(end, center) < radius else { return nil }
-            let normal = simd_normalize(start - center)
-            return (center + normal * radius, normal)
+            guard let time = Self.sphereTime(from: start - center, along: end - start, radius)
+            else { return nil }
+            let point = start + (end - start) * time
+            return Contact(time: time, position: point, normal: (point - center) / radius)
         }
+    }
+
+    /// When a path meets the sphere around the origin: the near side from outside, the far
+    /// side from inside. A start on the surface never hits.
+    private static func sphereTime(
+        from start: SIMD3<Float>, along path: SIMD3<Float>, _ radius: Float
+    ) -> Float? {
+        let outside = simd_length_squared(start) - radius * radius
+        let length = simd_length_squared(path)
+        let towards = simd_dot(start, path)
+        let root = towards * towards - length * outside
+        guard
+            abs(outside) > tolerance, length > 0, root >= 0,
+            outside < 0 || towards < 0 else { return nil }
+        let time = (-towards + (outside > 0 ? -root.squareRoot() : root.squareRoot())) / length
+        return time <= 1 ? time : nil
     }
 }
 

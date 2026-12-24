@@ -42,19 +42,35 @@ struct NIFParticleForceTests {
         #expect(colliders?.last?.diesOnCollide == true)
     }
 
-    @Test func planarColliderBouncesAndSphereKills() {
+    @Test func aPlaneCollidesFromBothSidesInsideItsRectangle() throws {
         let plane = ParticleCollider(
             bounce: 0.5, diesOnCollide: false,
             shape: .plane(center: .zero, halfX: SIMD3(1, 0, 0), halfY: SIMD3(0, 1, 0))
         )
-        let hit = plane.hit(from: SIMD3(0, 0, 1), to: SIMD3(0, 0, -1), velocity: SIMD3(0, 0, -2))
-        #expect(hit == .bounces(position: .zero, velocity: SIMD3(0, 0, 1)))
-        #expect(plane.hit(from: SIMD3(5, 0, 1), to: SIMD3(5, 0, -1), velocity: .zero) == .none)
+        for side: Float in [1, -1] {
+            let hit = try #require(plane.contact(from: [0, 0, side], to: [0, 0, -3 * side]))
+            #expect(hit.time == 0.25)
+            #expect(hit.position == .zero)
+            // The bounce takes half of the whole velocity, also along the surface.
+            #expect(plane.bounced([4, 0, -2 * side], off: hit.normal) == [2, 0, side])
+        }
+        #expect(plane.contact(from: [1, 0, 1], to: [1, 0, -1]) == nil, "on the edge")
+        #expect(plane.contact(from: [0, 0, 1], to: [0, 0, -0.0005]) == nil, "not through yet")
+        #expect(plane.contact(from: [0, 0, 0.0005], to: [0, 0, 1])?.time == 0, "starts on it")
+    }
 
+    @Test func aSphereCollidesFromOutsideAndFromInside() throws {
         let sphere = ParticleCollider(
             bounce: 0, diesOnCollide: true, shape: .sphere(center: .zero, radius: 1)
         )
-        #expect(sphere.hit(from: SIMD3(2, 0, 0), to: SIMD3(0.5, 0, 0), velocity: .zero) == .dies)
+        let entering = try #require(sphere.contact(from: [2, 0, 0], to: [0, 0, 0]))
+        #expect(entering.time == 0.5 && entering.normal == [1, 0, 0])
+        let leaving = try #require(sphere.contact(from: .zero, to: [0, 4, 0]))
+        #expect(leaving.time == 0.25 && leaving.normal == [0, 1, 0])
+        #expect(sphere.contact(from: [2, 0, 0], to: [3, 0, 0]) == nil)
+        #expect(sphere.contact(from: [2, 2, 0], to: [-2, 2, 0]) == nil, "it passes by")
+        #expect(sphere.contact(from: .zero, to: [0.5, 0, 0]) == nil, "it stays inside")
+        #expect(sphere.contact(from: [1, 0, 0], to: .zero) == nil, "it starts on the surface")
     }
 
     @Test func bombDecayAndSymmetry() {

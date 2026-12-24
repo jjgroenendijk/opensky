@@ -39,6 +39,9 @@ nonisolated struct LightningQuad: Equatable, Sendable {
 nonisolated enum RibbonMode {
     /// The band keeps its own side direction, held in the instance colour with an alpha.
     static let fixedSide: Float = 2
+    /// The instance is one point of a trail, joined to the next instance unless its
+    /// `uvRect.w` is 1. Its side is in `rotation`.
+    static let trailPoint: Float = 4
 }
 
 /// A lightning bolt from its controller's fields and tracks.

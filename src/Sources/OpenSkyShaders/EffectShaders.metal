@@ -39,9 +39,29 @@ vertex ParticleVertexOut particleVertex(
 
 // A ribbon band (docs/opensky/rendering/particles.md#ribbons): positionSize holds the start point
 // and width, rotation the end point and width, uvRect.xy the coordinate along the band, and
-// uvRect.z the kind. 0 and 1 face the eye with U or V along the band; 2 is a lightning piece
-// (side in color.xyz, alphas in color.w and uvRect.w); 3 is a rain streak in one texture
-// cell (origin uvRect.xy, height uvRect.w, width rotation.w, band width positionSize.w).
+// uvRect.z the kind. 2 is a lightning piece (side in color.xyz, alphas in color.w and
+// uvRect.w); 3 is a rain streak in one texture cell (origin uvRect.xy, height uvRect.w, width
+// rotation.w, band width positionSize.w). 4 is a point of a trail, which joins to the next
+// instance unless uvRect.w is 1 (U in uvRect.x, side in rotation.xyz).
+static float3 trailEdge(const device ParticleInstance &point, float across)
+{
+    return point.positionSize.xyz + point.rotation.xyz * (across * point.positionSize.w * 0.5);
+}
+
+static ParticleVertexOut trailVertex(
+    const device ParticleInstance *points, uint index, float2 corner, constant FrameUniforms &frame)
+{
+    const device ParticleInstance &start = points[index];
+    const device ParticleInstance &next = points[start.uvRect.w > 0.5 ? index : index + 1];
+    float3 world = mix(trailEdge(start, corner.x), trailEdge(next, corner.x), corner.y);
+    ParticleVertexOut out;
+    out.position = frame.viewProjectionMatrix * float4(world, 1.0);
+    out.worldPosition = world;
+    out.texcoord = float2(mix(start.uvRect.x, next.uvRect.x, corner.y), corner.x * 0.5 + 0.5);
+    out.color = mix(start.color, next.color, corner.y);
+    return out;
+}
+
 vertex ParticleVertexOut ribbonVertex(
     uint vertexID [[vertex_id]],
     uint instanceID [[instance_id]],
@@ -52,36 +72,33 @@ vertex ParticleVertexOut ribbonVertex(
                                    float2(-1, 1), float2(1, 0), float2(1, 1)};
     const device ParticleInstance &band = particles[instanceID];
     float2 corner = corners[vertexID];
+    if (band.uvRect.z > 3.5) {
+        return trailVertex(particles, instanceID, corner, frame);
+    }
     float3 start = band.positionSize.xyz;
     float3 end = band.rotation.xyz;
     float3 point = mix(start, end, corner.y);
-    bool cellStreak = band.uvRect.z > 2.5;
-    float width =
-        cellStreak ? band.positionSize.w : mix(band.positionSize.w, band.rotation.w, corner.y);
-    bool fixedSide = band.uvRect.z > 1.5 && !cellStreak;
+    float acrossUV = corner.x * 0.5 + 0.5;
     float3 side;
-    if (fixedSide) {
-        side = band.color.xyz;
-    } else {
-        float3 along = end - start;
-        float3 toEye = frame.cameraPosition - point;
-        side = cross(along, toEye);
+    float width;
+    ParticleVertexOut out;
+    if (band.uvRect.z > 2.5) {
+        side = cross(end - start, frame.cameraPosition - point);
         float sideLength = length(side);
         side = sideLength > 1e-5 ? side / sideLength : frame.cameraRight;
-    }
-    float3 world = point + side * (corner.x * width * 0.5);
-    ParticleVertexOut out;
-    out.position = frame.viewProjectionMatrix * float4(world, 1.0);
-    out.worldPosition = world;
-    float alongUV = mix(band.uvRect.x, band.uvRect.y, corner.y);
-    float acrossUV = corner.x * 0.5 + 0.5;
-    out.texcoord = band.uvRect.z > 0.5 ? float2(acrossUV, alongUV) : float2(alongUV, acrossUV);
-    if (cellStreak) {
+        width = band.positionSize.w;
         out.texcoord =
             band.uvRect.xy + float2(acrossUV, corner.y) * float2(band.rotation.w, band.uvRect.w);
+        out.color = band.color;
+    } else {
+        side = band.color.xyz;
+        width = mix(band.positionSize.w, band.rotation.w, corner.y);
+        out.texcoord = float2(acrossUV, mix(band.uvRect.x, band.uvRect.y, corner.y));
+        out.color = float4(1.0, 1.0, 1.0, mix(band.color.w, band.uvRect.w, corner.y));
     }
-    out.color =
-        fixedSide ? float4(1.0, 1.0, 1.0, mix(band.color.w, band.uvRect.w, corner.y)) : band.color;
+    float3 world = point + side * (corner.x * width * 0.5);
+    out.position = frame.viewProjectionMatrix * float4(world, 1.0);
+    out.worldPosition = world;
     return out;
 }
 

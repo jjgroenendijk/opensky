@@ -11,46 +11,6 @@ import OpenSkyShaderTypes
 public import simd
 import Synchronization
 
-nonisolated public enum ParticleBlendMode: Equatable, Hashable, Sendable {
-    /// Source alpha over destination (SRC_ALPHA / INV_SRC_ALPHA).
-    case alpha
-    /// Emissive accumulation (SRC_ALPHA / ONE).
-    case additive
-    /// Full-color emissive accumulation (ONE / ONE).
-    case additiveOne
-    /// Destination modulation (DEST_COLOR / ZERO).
-    case multiply
-
-    /// The blend adds to the frame, so fog takes the added light away instead.
-    var addsLight: Bool {
-        self == .additive || self == .additiveOne
-    }
-
-    /// Additive blends sum, so their draw order does not change the image.
-    var dependsOnOrder: Bool {
-        self == .alpha || self == .multiply
-    }
-
-    public init(alpha: NIFAlphaProperty?) {
-        guard let alpha, alpha.blendEnabled else {
-            self = .alpha
-            return
-        }
-        self.init(blend: NIFBlend(
-            source: alpha.sourceBlendMode, destination: alpha.destinationBlendMode
-        ))
-    }
-
-    public init(blend: NIFBlend) {
-        switch (blend.source, blend.destination) {
-        case (6, 0): self = .additive
-        case (0, 0): self = .additiveOne
-        case (4, 1): self = .multiply
-        default: self = .alpha
-        }
-    }
-}
-
 /// One active particle, wholly CPU-owned. Position + velocity are world-space
 /// after birth, so static placed emitters need no later transform work.
 nonisolated public struct SimulatedParticle: Equatable, Sendable {
@@ -69,10 +29,10 @@ nonisolated public struct SimulatedParticle: Equatable, Sendable {
     /// The axis a mesh particle spins about, unit length. A billboard turns in the screen
     /// plane and ignores it.
     var axis = SIMD3<Float>(0, 0, 1)
-    /// The number of spawns before this particle.
-    var generation: UInt16 = 0
     /// The sub-texture start frame, loop start frame, and frame count this particle drew.
     var frames = SIMD3<Float>.zero
+    /// The way it has come, of a strip system's particle.
+    var trail: ParticleTrail?
 }
 
 /// Pure simulation. An emitter with a `NiPSysEmitterCtlr` births at its keyed rate.
@@ -84,7 +44,9 @@ nonisolated public struct ParticleSimulator: Sendable {
     public let definition: ParticleSystemDefinition
     public private(set) var placementTransform: float4x4
     public let capacity: Int
-    public private(set) var particles: [SimulatedParticle] = []
+    public internal(set) var particles: [SimulatedParticle] = []
+    /// The measured box around the live particles.
+    private(set) var bound = ParticleBound()
     /// Seconds simulated since the last reset or sequence switch; the controllers' clock.
     public private(set) var elapsed: Float = 0
     /// The controllers that play now: the default sequence's, or the played sequence's.
@@ -123,6 +85,7 @@ nonisolated public struct ParticleSimulator: Sendable {
 
     public mutating func reset(seed: UInt64) {
         particles.removeAll(keepingCapacity: true)
+        bound = ParticleBound()
         random = ParticleRandom(seed: seed)
         birthAccumulator = 0
         controlledAccumulators.removeAll()
@@ -165,7 +128,9 @@ nonisolated public struct ParticleSimulator: Sendable {
             let velocity = change * SIMD4(particles[index].velocity, 0)
             particles[index].position = SIMD3(position.x, position.y, position.z)
             particles[index].velocity = SIMD3(velocity.x, velocity.y, velocity.z)
+            particles[index].trail?.move(by: change)
         }
+        bound.restart(with: particles)
     }
 
     public mutating func advance(deltaTime: Float, wind: WindState, emissionScale: Float) {
@@ -191,6 +156,8 @@ nonisolated public struct ParticleSimulator: Sendable {
                 scale: max(emissionScale, 0)
             )
         }
+        startTrails()
+        bound.measure(particles, modifiers: activeModifiers, capacity: capacity)
     }
 
     /// The keyed birth rate of the controller that names this emitter. A file with
@@ -237,66 +204,6 @@ nonisolated public struct ParticleSimulator: Sendable {
         return simd_clamp(Float(capacity) * 0.25 / averageLife, 6, 60)
     }
 
-    private mutating func updateExisting(deltaTime: Float, wind: WindState) {
-        let windVector = SIMD3(wind.direction.x * wind.speed, wind.direction.y * wind.speed, 0)
-        let field = ParticleForceField(
-            modifiers: activeModifiers,
-            modelTransform: placementTransform * definition.worldTransform
-        )
-        // A local array: an element of `particles` passed inout to a method of `self`
-        // made Swift copy the whole simulator and its particles for each particle.
-        var live = particles
-        particles = []
-        var children: [SimulatedParticle] = []
-        var dead = RangeSet<Int>()
-        for index in live.indices.reversed() {
-            live[index].age += deltaTime
-            if live[index].age >= live[index].lifetime {
-                children += spawned(from: live[index])
-                dead.insert(index, within: live)
-                continue
-            }
-            live[index].rotation = ParticleSpin.advanced(
-                live[index].rotation, by: live[index].rotationSpeed * deltaTime
-            )
-            for modifier in activeModifiers {
-                apply(modifier, to: &live[index], wind: windVector * deltaTime)
-            }
-            if !field.move(&live[index], deltaTime: deltaTime, random: &random) {
-                dead.insert(index, within: live)
-            }
-        }
-        live.removeSubranges(dead)
-        live += children.prefix(max(capacity - live.count, 0))
-        particles = live
-    }
-
-    /// Applies a modifier that changes a live particle by its age. `wind` is this step's push.
-    private func apply(
-        _ modifier: ParticleModifier,
-        to particle: inout SimulatedParticle,
-        wind: SIMD3<Float>
-    ) {
-        let fraction = particle.age / particle.lifetime
-        switch modifier.kind {
-        case let .wind(strength):
-            particle.velocity += wind * strength
-        case let .simpleColour(ramp):
-            particle.color = particle.initialColor * ramp.colour(at: fraction)
-        case let .scale(scales):
-            particle.radius = scaledRadius(
-                initial: particle.initialRadius, scales: scales, fraction: fraction
-            )
-        case let .subTex(subTexture):
-            particle.atlasIndex = subTexture.frame(
-                at: fraction, drawn: particle.frames,
-                frameTotal: definition.subtextureOffsets.count
-            )
-        default:
-            break
-        }
-    }
-
     /// The active emitters, with their parameter controllers applied now.
     public var currentEmitters: [ParticleEmitter] {
         definition.emitters
@@ -336,17 +243,6 @@ nonisolated public struct ParticleSimulator: Sendable {
             }
         }
         return nil
-    }
-
-    private func scaledRadius(initial: Float, scales: [Float], fraction: Float) -> Float {
-        guard let first = scales.first else { return initial }
-        guard scales.count > 1 else { return max(initial * first, 0.01) }
-        let position = simd_clamp(fraction, 0, 1) * Float(scales.count - 1)
-        let lower = min(Int(position), scales.count - 1)
-        let upper = min(lower + 1, scales.count - 1)
-        let scale = scales[lower] * (1 - position.truncatingRemainder(dividingBy: 1))
-            + scales[upper] * position.truncatingRemainder(dividingBy: 1)
-        return max(initial * scale, 0.01)
     }
 }
 
@@ -407,6 +303,8 @@ nonisolated public final class ParticlePlayback: Sendable {
     /// One `ParticleEffectUniforms` per frame in flight.
     let effectBuffer: any MTLBuffer
     public let capacity: Int
+    /// The instances one frame can hold: a trail takes one per point of each ribbon.
+    let instanceCapacity: Int
     /// The bolt of a lightning controller; nil for a particle system.
     let lightning: LightningBolt?
     /// The `ADDN` node index of the shared master particle system this emitter belongs to.
@@ -451,8 +349,10 @@ nonisolated public final class ParticlePlayback: Sendable {
         )
         lightning = definition.lightning.map { LightningBolt(parameters: $0, seed: seed) }
         capacity = lightning?.maxQuads ?? simulator.capacity
+        instanceCapacity = max(capacity, 1) * (definition.isStrip
+            ? ParticleTrail.instanceLimit(pointCount: definition.trailPointCount) : 1)
         state = Mutex(State(simulator: simulator))
-        let count = max(capacity, 1) * GPUFactory.maxFramesInFlight
+        let count = instanceCapacity * GPUFactory.maxFramesInFlight
         guard
             let buffer = device.makeBuffer(
                 length: count * MemoryLayout<ParticleGPUInstance>.stride,
