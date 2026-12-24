@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Player camera
-description: The first-person and third-person camera modes, the Toggle POV key and the mouse wheel, the look pitch limits, and how the mouse and the stick turn the view.
+description: The first-person and third-person camera modes, the third-person pivot, the Toggle POV key and the mouse wheel, the look pitch limits, and how the mouse and the stick turn the view.
 tags: [engine, camera, player, rendering, locomotion]
 ---
 
@@ -11,6 +11,28 @@ tags: [engine, camera, player, rendering, locomotion]
 
 The game's first-person eye is the `Camera1st [Cam1]` node of the first-person skeleton, not a
 capsule eye height ([first person](first-person.md#anchoring-the-rig)).
+
+### The third-person pivot
+
+The third-person camera looks at the player from a pivot, a point above the feet. Nothing here
+follows the player's [scale](../actors/actor-resolution.md#the-player), so a tall player looks
+taller in the picture.
+
+- The pivot height is the height of the node `Camera3rd [Cam3]` inside the third-person skeleton,
+  before scale, read in each frame. It is added to the world place of the model's root.
+- The meshes give 121.0 for the human male, human female, and Vampire Lord skeletons, and 132.04 for
+  the werewolf.
+- The shoulder offset is a fixed number of units, turned with the camera:
+
+| State | Right | Forward | Up |
+| --- | --- | --- | --- |
+| Normal | 30 | 0 | -10 |
+| Combat framing | 0 | -100 | 20 |
+
+- The distance follows [the zoom](#toggle-pov-and-the-mouse-wheel). On a flying mount it runs from
+  1200 to 2400.
+
+Example: a High Elf man of height 1.08 and a Breton woman of height 0.95 both have the pivot at 121.
 
 ### Toggle POV and the mouse wheel
 

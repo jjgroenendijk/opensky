@@ -40,10 +40,26 @@ while the player rides one, and reads the eye from `Camera1st`. So a clip that m
 The game makes up no view bob, but on foot it trails the eye behind the body on a damped spring
 ([the first-person spring](vehicle-camera.md#the-first-person-spring)).
 
+The scale of this skeleton is the smaller of 1 and the player's [full
+scale](../actors/actor-resolution.md#the-player). So a small player gets a smaller rig, and a tall
+one does not get a larger one. The eye at rest is 120.5 × that scale above the feet:
+
+| Player | Full scale | Eye at rest |
+| --- | --- | --- |
+| Nord | 1.03 | 120.5 |
+| High Elf | 1.08 | 120.5 |
+| Male Wood Elf | 0.98 | 118.1 |
+| Female Breton | 0.95 | 114.5 |
+| Male Vampire Lord | 1.08 | 120.5 |
+
+A newly loaded skeleton starts at scale 1, and a [separate
+step](../actors/actor-resolution.md#the-player) sets its scale.
+
 ## Depth
 
-The arms sit 15 to 45 units in front of the eye, but the capsule radius is 24. So a player against a
-wall has world geometry nearer than their own hands.
+The arms sit 15 to 45 units in front of the eye, but the [capsule
+radius](../physics/character-shapes.md#size-and-scale) is 18. So a player against a wall has world
+geometry nearer than their own hands.
 
 ## Field of view
 
