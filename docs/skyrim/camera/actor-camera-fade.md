@@ -177,8 +177,21 @@ The image is cleared to (0.5, 0.5, 0, 0). A pixel of the actor writes:
   fixed direction (1, 1, 1), turned by the bone and the camera.
 - A refraction shape of a mesh that is not an actor has no limits on T and Nc, and its T is
   `1.8 × (t - 0.5)`.
-- The distance fade takes blue from full to 0 over about 750 to 900 units, and past the end the actor
-  is not drawn. A shape with the "no fade" flag skips this.
+- The distance fade is one value for the whole actor in a frame. It falls in a straight line from 1
+  at the start distance to 0 at the end: `(end - distance) / (end - start)`. It does not change over
+  time.
+- `start = 180 × M / V` and `end = 216 × M / V`. M is the player's actor fade multiplier, 6 when
+  nothing sets it (the presets give 5, 7, 9, and 15). V is the world field of view in degrees
+  divided by 80. With an M of 0 or less, start is 900 and end 1080 at any field of view.
+- The distance runs from the camera to the centre of the sphere around the actor's whole model. The
+  first-person body has no distance fade.
+- Past the end, the refracted shapes draw nowhere: not in the bend image and not in the normal pass.
+  A shape with the "no fade" flag skips the fade and this cut.
+- An effect shader's membrane on the actor is still drawn over the refracted shape, up to the same
+  end distance.
+
+Example: with M 6 and V 1, a camera 1188 units away gives a fade of 0.5. A strength of 0.4 then writes
+a blue of 0.2.
 
 ### The bent picture
 
