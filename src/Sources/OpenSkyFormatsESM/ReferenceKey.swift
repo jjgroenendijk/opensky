@@ -52,10 +52,21 @@ nonisolated extension ReferenceKey {
     public func hash(into hasher: inout Hasher) {
         switch self {
         case let .plugin(name, objectID):
-            hasher.combine(objectID)
-            hasher.combine(name.utf8.count)
+            hasher.combine(UInt64(objectID) | UInt64(name.utf8.count) << 32)
         case let .generated(sequence):
             hasher.combine(sequence)
+        }
+    }
+
+    /// The object ID nearly always decides, so it is compared before the name.
+    public static func == (lhs: ReferenceKey, rhs: ReferenceKey) -> Bool {
+        switch (lhs, rhs) {
+        case let (.plugin(leftName, leftObject), .plugin(rightName, rightObject)):
+            leftObject == rightObject && leftName == rightName
+        case let (.generated(left), .generated(right)):
+            left == right
+        default:
+            false
         }
     }
 }
