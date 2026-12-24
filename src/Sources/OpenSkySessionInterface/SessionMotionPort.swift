@@ -33,6 +33,13 @@ public protocol SessionMotionPort: AnyObject {
     var thirdPersonSavedZoom: Float { get }
     /// Sets both zooms, as a load and a new game do. The camera shows the target at once.
     func setThirdPersonZoom(target: Float, saved: Float)
+    /// The third-person eye's offset on foot beside its orbit point, right, forward, and up:
+    /// the one the camera shows, the one it glides to, and the view's own, a mount's included.
+    var thirdPersonOffset: SIMD3<Float> { get }
+    var thirdPersonTargetOffset: SIMD3<Float> { get }
+    var thirdPersonViewOffset: SIMD3<Float> { get }
+    /// Sets the offset, as a load and a new game do. The camera shows it at once.
+    func setThirdPersonOffset(_ offset: SIMD3<Float>)
     var isPointOfViewHeld: Bool { get }
     var magnetism: MeleeMagnetismTracker { get set }
     var playerSeat: float4x4? { get set }

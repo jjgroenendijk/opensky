@@ -54,8 +54,8 @@ extension GameSession.MovementSteps {
                 pivot: session.rigs.thirdPersonPivot(feet: feet),
                 yaw: session.freeFlyCamera.yaw,
                 pitch: session.freeFlyCamera.pitch,
-                mountOffset: session.motion.playerMount?.cameraOffset,
-                distance: session.motion.pointOfView.distance,
+                framing: session.motion.thirdPersonViewOffset,
+                distance: session.motion.thirdPersonDistance(pitch: session.freeFlyCamera.pitch),
                 collisionQuery: session.motion.collisionQuery ?? { _ in [] }
             )
             : eye
@@ -114,6 +114,11 @@ extension GameSession.MovementSteps {
         session.dialogueCameraSteps.steerDialogueTurn(&frameInput)
         advancePointOfView(&frameInput)
         session.motion.riderLookPitchRange = nil
+        session.motion.advanceFraming(
+            events: session.locomotion.drainCameraEvents(),
+            rightHandType: session.locomotion.actorState.rightHandType,
+            isThirdPerson: session.movementMode == .thirdPerson, dt: session.lastCameraDelta
+        )
         switch session.movementMode {
         case .fly:
             session.freeFlyCamera.update(frameInput)
@@ -208,9 +213,6 @@ extension GameSession.MovementSteps {
     /// A cart seat turns the seated look's offset and pitch, which `placeFirstPersonEye`
     /// puts on the eye node; any other seat turns the free view.
     private func advanceSeatedLook(_ frameInput: CameraInput) {
-        for name in session.locomotion.drainCameraEvents() {
-            session.motion.seatedLook.hear(name)
-        }
         guard session.movementMode == .walk, let rules = session.motion.seatedLookRules?() else {
             session.freeFlyCamera.applyLook(
                 lookRight: frameInput.lookRight, lookUp: frameInput.lookUp
@@ -402,7 +404,8 @@ extension GameSession.MovementSteps {
             ),
             yaw: session.freeFlyCamera.yaw,
             pitch: session.freeFlyCamera.pitch,
-            distance: session.motion.pointOfView.distance,
+            framing: session.motion.thirdPersonViewOffset,
+            distance: session.motion.thirdPersonDistance(pitch: session.freeFlyCamera.pitch),
             collisionQuery: session.motion.collisionQuery ?? { _ in [] }
         )
     }
@@ -422,6 +425,7 @@ extension GameSession.MovementSteps {
         let ray = PlayerViewRay.make(
             mode: session.movementMode, camera: session.freeFlyCamera,
             pivot: session.rigs.thirdPersonPivot(feet: feet),
+            framing: session.motion.thirdPersonOffset,
             reach: InteractionReach(
                 cast: MeleeMagnetism.maximumDistance, limit: MeleeMagnetism.maximumDistance
             )

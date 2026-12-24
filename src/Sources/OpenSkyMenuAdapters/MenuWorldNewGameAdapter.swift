@@ -199,6 +199,7 @@ struct NewGameSessionReset {
             session.motion.setThirdPersonZoom(
                 target: PointOfViewToggle.newGameZoom, saved: PointOfViewToggle.newGameZoom
             )
+            session.motion.setThirdPersonOffset(.zero)
         }
         game.gameSession?.clearScriptScreenEffects()
         game.effectsWorld.fadeOutHealthCues()

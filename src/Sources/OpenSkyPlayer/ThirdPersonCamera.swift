@@ -35,10 +35,6 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         (PlayerCapsule.standard.height / 2 / framingFillFraction)
             / tanf(fovYRadians / 2)
 
-    /// How far right of the pivot and how far below it the eye sits, turned with the view.
-    public static let shoulderOffset: Float = 30
-    public static let shoulderDrop: Float = 10
-
     /// The radius the zoom sweep collides with: the distance from the eye to a
     /// corner of the near plane at 16:9, so no wall the probe clears can cut the view.
     public static let collisionRadius: Float = {
@@ -83,38 +79,36 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         feetPosition + SIMD3<Float>(0, 0, height)
     }
 
-    /// The part of the offset that the zoom does not change: right and down in the view.
-    public static func shoulder(of camera: FreeFlyCamera) -> SIMD3<Float> {
+    /// The part of the offset that the zoom does not change: `framing` right, forward, and up
+    /// in the view.
+    public static func shoulder(
+        of camera: FreeFlyCamera, framing: SIMD3<Float>
+    ) -> SIMD3<Float> {
         let up = simd_cross(camera.right, camera.forward)
-        return camera.right * shoulderOffset - up * shoulderDrop
+        return camera.right * framing.x + camera.forward * framing.y + up * framing.z
     }
 
     /// Where the eye would sit with nothing in the way: back along the view
-    /// direction by `orbitDistance`, then to the shoulder.
+    /// direction by `distance`, then to the shoulder.
     ///
     /// The offset is built from the same `FreeFlyCamera` basis the view matrix
     /// uses, so the resolved eye and the resolved forward vector cannot drift
     /// apart.
     public static func idealOffset(
-        yaw: Float, pitch: Float, distance: Float = orbitDistance
+        yaw: Float, pitch: Float, framing: SIMD3<Float> = ThirdPersonFraming.weaponAway,
+        distance: Float = orbitDistance
     ) -> SIMD3<Float> {
         let camera = FreeFlyCamera(position: .zero, yaw: yaw, pitch: pitch)
-        return shoulder(of: camera) - camera.forward * distance
+        return shoulder(of: camera, framing: framing) - camera.forward * distance
     }
 
     /// The farthest looking down pulls a rider's camera back, at 90 degrees down.
     public static let lookDownPullBack: Float = 100
 
-    /// A rider's eye offset: the race's mount camera offset in place of the shoulder
-    /// offset, so `HorseRace` (0, -300, 0) sits 300 units further back and centred.
-    /// Looking below level pulls it back by up to `lookDownPullBack`.
-    public static func mountedOffset(yaw: Float, pitch: Float, mount: SIMD3<Float>)
-        -> SIMD3<Float>
-    {
-        let camera = FreeFlyCamera(position: .zero, yaw: yaw, pitch: pitch)
-        let down = min(max(-pitch, 0) / (.pi / 2), 1)
-        let back = orbitDistance - mount.y + lookDownPullBack * down
-        return camera.right * mount.x - camera.forward * back + SIMD3(0, 0, mount.z)
+    /// The camera's distance on a horse: looking below level pulls it back by up to
+    /// `lookDownPullBack`.
+    public static func horseDistance(_ distance: Float, pitch: Float) -> Float {
+        distance + lookDownPullBack * min(max(-pitch, 0) / (.pi / 2), 1)
     }
 
     /// The swept probe this camera pulls in with. Shared with the dialogue camera, so the
@@ -131,12 +125,13 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         pivot: SIMD3<Float>,
         yaw: Float,
         pitch: Float,
-        mountOffset: SIMD3<Float>? = nil,
+        framing: SIMD3<Float> = ThirdPersonFraming.weaponAway,
         distance: Float = orbitDistance,
         collisionQuery: WalkController.CollisionQuery
     ) -> SIMD3<Float> {
-        let offset = mountOffset.map { Self.mountedOffset(yaw: yaw, pitch: pitch, mount: $0) }
-            ?? Self.idealOffset(yaw: yaw, pitch: pitch, distance: distance)
+        let offset = Self.idealOffset(
+            yaw: yaw, pitch: pitch, framing: framing, distance: distance
+        )
         let result = Self.collisionProbe.resolve(
             pivot: pivot,
             offset: offset,

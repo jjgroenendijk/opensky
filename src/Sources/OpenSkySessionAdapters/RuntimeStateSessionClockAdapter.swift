@@ -117,7 +117,8 @@ extension RuntimeStateSessionClockAdapter {
         return SavePlayerPlace(
             cell: cell, feet: feet, yaw: gameSession.freeFlyCamera.yaw, worldspace: worldspace,
             zoom: SaveCameraZoom(
-                target: motion.thirdPersonTargetZoom, saved: motion.thirdPersonSavedZoom
+                target: motion.thirdPersonTargetZoom, saved: motion.thirdPersonSavedZoom,
+                offset: motion.thirdPersonTargetOffset
             )
         )
     }
