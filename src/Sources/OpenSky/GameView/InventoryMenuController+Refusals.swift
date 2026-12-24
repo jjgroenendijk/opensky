@@ -1,4 +1,4 @@
-// The inventory actions the game refuses with a notice, through `ItemRefusalRule`.
+// The inventory's item actions, and the ones the game refuses with a notice.
 // See docs/skyrim/ui/inventory-menu.md#refused-actions.
 
 import OpenSkyActorsInterface
@@ -16,6 +16,44 @@ import OpenSkyWorld
 extension InventoryMenuController {
     var itemActions: InventoryItemActions {
         InventoryItemActions(game: game)
+    }
+
+    /// Activating an equipped row unequips it, as the vanilla menu does. A book opens;
+    /// the inventory closes first, because both draw on the one movie layer.
+    func activateSelection() {
+        let books = game.menuScreens.book
+        if let entry = model.selectedEntry, books.isBook(entry.item) {
+            close()
+            books.open(item: entry.item, takeOffer: nil, copy: entry.copy)
+            return
+        }
+        if let entry = model.selectedEntry, askBeforePoison(entry) {
+            return
+        }
+        perform { itemActions.use($0.item) }
+    }
+
+    /// A poison the weapon can take asks first; Yes puts it on.
+    private func askBeforePoison(_ entry: InventoryMenuEntry) -> Bool {
+        let item = entry.item
+        guard
+            let question = itemDetails.poisonQuestion(
+                item, refusal: itemActions.refusal(.consume, of: item)
+            )
+        else { return false }
+        itemDetails.ask(question) { [weak self] yes in
+            guard let self, yes, isOpen, model.selectedEntry?.item == item else { return }
+            perform { itemActions.use($0.item) }
+        }
+        lastActionText = question
+        return true
+    }
+
+    func dropSelection(count: Int32 = 1) {
+        perform { entry in
+            itemActions.refusal(.drop, of: entry.item)
+                ?? game.inventory.itemActions.dropPlayerItem(entry.item, count: count).text
+        }
     }
 }
 

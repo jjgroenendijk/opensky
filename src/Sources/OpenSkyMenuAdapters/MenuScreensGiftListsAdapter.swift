@@ -6,6 +6,7 @@ import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
 public import OpenSkyMenus
 public import OpenSkyMenusInterface
+import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 
 /// What `MenuScreensGiftListsAdapter` reads from the session.
@@ -18,6 +19,7 @@ public protocol MenuScreensGiftListsHost: AnyObject, SendableMetatype {
     var streamer: any CellStreamerPort { get }
     var menuRecords: (any MenuRecordsPort)? { get }
     var mapWorld: any MapWorldPort { get }
+    var scripts: any ScriptPort { get }
 }
 
 /// Part of `MenuScreensWorldAdapter`, over its own narrow host.
@@ -131,23 +133,29 @@ extension MenuScreensGiftListsAdapter {
         return game.mapWorld.settingTexts(TeammateTradeText.self)[.itemTooHeavy]
     }
 
-    public func give(_ item: FormID, actor: ReferenceKey, giving: Bool) -> String {
+    public func give(_ row: ItemListRow, actor: ReferenceKey, giving: Bool) -> GiftMove {
         guard
             let runtime = game.inventory.runtime?.inventory,
             let other = game.streamer.residents.inventoryHolder(of: actor)
-        else { return "No inventory" }
+        else { return GiftMove(text: "No inventory", moved: false) }
+        let item = FormID(row.tag)
         let name = game.inventory.name(of: item)
+        let giver = giving ? InventoryHolder.player : other
         let worn = runtime.inventory(of: other).equipped
         do {
-            try runtime.transfer(
-                item, count: 1, from: giving ? .player : other, to: giving ? other : .player
-            )
+            try runtime.acting(on: row.copy, of: item, in: giver) {
+                try runtime.transfer(item, count: 1, from: giver, to: giving ? other : .player)
+            }
             game.inventory.teammateTrades.giftMoved(
                 item, with: other, giving: giving, wornBefore: worn
             )
-            return giving ? "Gave \(name)" : "Received \(name)"
+            return GiftMove(text: giving ? "Gave \(name)" : "Received \(name)", moved: true)
         } catch {
-            return "Not moved: \(error)"
+            return GiftMove(text: "Not moved: \(error)", moved: false)
         }
+    }
+
+    public func answerGiftMenu(token: UInt64, total: Int32) {
+        game.scripts.runtime?.scheduler.answer(token, returning: .integer(total))
     }
 }

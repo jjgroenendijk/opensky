@@ -9,7 +9,8 @@ nonisolated public final class FakeInventoryMenuPort: InventoryMenuPort {
     public var openCallCount = 0
     public var snapshotValue: InventoryMenuControlSnapshot?
     public var useHotkeyCalls: [Int] = []
-    public var routeCalls: [MenuInputEvent] = []
+    public var routeEventMenuInputEventCalls: [MenuInputEvent] = []
+    public var routeEventMenuPointerEventCalls: [MenuPointerEvent] = []
 
     public init() {}
 }
@@ -37,6 +38,10 @@ nonisolated extension FakeInventoryMenuPort {
     }
 
     public func route(_ event: MenuInputEvent) {
-        routeCalls.append(event)
+        routeEventMenuInputEventCalls.append(event)
+    }
+
+    public func route(_ event: MenuPointerEvent) {
+        routeEventMenuPointerEventCalls.append(event)
     }
 }

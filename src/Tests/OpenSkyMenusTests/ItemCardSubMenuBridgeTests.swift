@@ -44,6 +44,10 @@ struct ItemCardSubMenuBridgeTests {
             InventoryMenuMovieBridge.action(named: "UpdateItem3D", arguments: [.boolean(false)])
                 == .item3D(visible: false)
         )
+        let holds = ["StartMouseRotation", "StopMouseRotation"].map {
+            InventoryMenuMovieBridge.action(named: $0, arguments: [])
+        }
+        #expect(holds == [.itemHeld(true), .itemHeld(false)])
     }
 
     @Test func containerAndBarterAnswersCarryTheAmountFirst() {

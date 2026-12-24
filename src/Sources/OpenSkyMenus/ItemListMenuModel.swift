@@ -3,6 +3,7 @@
 
 import Foundation
 public import OpenSkyGameData
+public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
 
 nonisolated public struct ItemListRow: Equatable, Sendable {
@@ -18,6 +19,11 @@ nonisolated public struct ItemListRow: Equatable, Sendable {
     public var spellCard: MagicMenuSpellCard?
     /// Drawn in the movie's warning colour, such as a harmful effect on the player.
     public var isNegative: Bool
+
+    /// The gold value of one item; 0 for a row that is no item.
+    public var value: Int32 = 0
+    /// The copy an item row stands for; nil when every copy is alike.
+    public var copy: ItemCopy?
 
     public init(
         tag: UInt32, name: String, count: Int32 = 1, isEquipped: Bool = false,

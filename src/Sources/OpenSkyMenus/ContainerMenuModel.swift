@@ -126,6 +126,19 @@ nonisolated public struct ContainerMenuModel: Equatable, Sendable {
         return side == .container ? playerGold >= price : containerGold >= price
     }
 
+    /// Marks the container's rows that `isTheft` names; the player's own rows are never one.
+    public mutating func markTheft(_ isTheft: (InventoryMenuEntry) -> Bool) {
+        container.markTheft(isTheft)
+        player.markTheft { _ in false }
+    }
+
+    /// Gives one star for each gear class over both sides together.
+    public mutating func markBestInClass(_ rule: BestInClass) {
+        let marks = rule.marks(container: container.allEntries, player: player.allEntries)
+        container.setBestInClass(marks.container)
+        player.setBestInClass(marks.player)
+    }
+
     /// Drops the rows of the other side, for a barter partner with no vendor faction.
     /// Tabs, weight, and gold stay.
     public mutating func clearContainerRows() {

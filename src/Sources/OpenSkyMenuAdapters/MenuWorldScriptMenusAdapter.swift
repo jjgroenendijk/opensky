@@ -249,12 +249,12 @@ extension MenuWorldScriptMenusAdapter {
 
     public func showGiftMenu(
         actor: ReferenceKey, giving: Bool, filter: [ReferenceKey?]?, showsStolenItems: Bool
-    ) {
+    ) -> UInt64? {
         let request = GiftMenuRequest(
             giving: giving, filter: filter.map { Set($0.compactMap(\.self)) },
             showsStolenItems: showsStolenItems
         )
-        game.menuScreens.gift.open(actor: actor, request: request)
+        return game.menuScreens.gift.openForScript(actor: actor, request: request)
     }
 }
 

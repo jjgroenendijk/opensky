@@ -119,10 +119,13 @@ final class FakeMenuBridge: PapyrusMenuBridge {
         calls.append("training(\(trainer))")
     }
 
+    var giftToken: UInt64?
+
     func showGiftMenu(
         actor: ReferenceKey, giving: Bool, filter: [ReferenceKey?]?, showsStolenItems: Bool
-    ) {
+    ) -> UInt64? {
         calls.append("gift(\(actor), \(giving), \(filter == nil), \(showsStolenItems))")
+        return giftToken
     }
 }
 
@@ -203,10 +206,16 @@ struct PapyrusNativeMenusTests {
             "Actor", "ShowGiftMenu", receiver: fixture.receiver,
             arguments: [.boolean(false)], returnType: .integer
         ))
+        menus.giftToken = 9
+        let waiting = fixture.registry.invoke(PapyrusWorldFixture.methodCall(
+            "Actor", "ShowGiftMenu", receiver: fixture.receiver, returnType: .integer
+        ))
+        #expect(waiting == .suspended(.external(9)))
         #expect(trainer == .returned(.none))
         #expect(gift == .returned(.integer(0)))
         #expect(menus.calls == [
-            "training(\(fixture.key))", "gift(\(fixture.key), false, true, false)"
+            "training(\(fixture.key))", "gift(\(fixture.key), false, true, false)",
+            "gift(\(fixture.key), true, true, false)"
         ])
     }
 

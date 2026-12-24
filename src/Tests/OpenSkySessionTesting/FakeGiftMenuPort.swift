@@ -8,6 +8,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeGiftMenuPort: GiftMenuPort {
     public var openCalls: [(actor: ReferenceKey, request: GiftMenuRequest)] = []
     public var openResult = false
+    public var openForScriptCalls: [(actor: ReferenceKey, request: GiftMenuRequest)] = []
+    public var openForScriptResult: UInt64?
 
     public init() {}
 }
@@ -17,5 +19,10 @@ nonisolated extension FakeGiftMenuPort {
     public func open(actor: ReferenceKey, request: GiftMenuRequest) -> Bool {
         openCalls.append((actor: actor, request: request))
         return openResult
+    }
+
+    public func openForScript(actor: ReferenceKey, request: GiftMenuRequest) -> UInt64? {
+        openForScriptCalls.append((actor: actor, request: request))
+        return openForScriptResult
     }
 }

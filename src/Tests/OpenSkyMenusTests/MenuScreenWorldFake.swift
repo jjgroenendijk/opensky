@@ -13,9 +13,7 @@ import OpenSkyRendering
 
 @MainActor
 final class FakeMenuScreenWorld: MenuScreenWorld, MenuInputConsumer {
-    var renderer: (any RendererPort)? {
-        nil
-    }
+    var renderer: (any RendererPort)?
 
     var viewCamera: FreeFlyCamera? {
         nil
@@ -31,6 +29,9 @@ final class FakeMenuScreenWorld: MenuScreenWorld, MenuInputConsumer {
 
     var books: [FormID: BookContent] = [:]
     var bookNotice: String?
+
+    var giftMoves = true
+    var giftAnswers: [UInt64: Int32] = [:]
 
     var topics: [String: HelpTopic] = [:]
 
@@ -148,9 +149,13 @@ extension FakeMenuScreenWorld: MagicMenuWorld, GiftMenuWorld, CraftingMenuWorld,
         categories
     }
 
-    func give(_ item: FormID, actor: ReferenceKey, giving: Bool) -> String {
-        actions.append("give \(item.rawValue) \(giving)")
-        return "Gave"
+    func give(_ row: ItemListRow, actor: ReferenceKey, giving: Bool) -> GiftMove {
+        actions.append("give \(row.tag) \(giving)")
+        return GiftMove(text: "Gave", moved: giftMoves)
+    }
+
+    func answerGiftMenu(token: UInt64, total: Int32) {
+        giftAnswers[token] = total
     }
 
     func giftRefusal(_: FormID, actor _: ReferenceKey, giving _: Bool) -> String? {

@@ -74,16 +74,25 @@ struct GearScoreTests {
             inventory: Self.inventory(),
             references: FakeWorldReferences(entries: [], cell: WorldItemRuntimeTests.cell)
         )
+        let world = InventoryCoordinatorTests.FakeWorld()
         let coordinator = InventoryCoordinator(
-            world: InventoryCoordinatorTests.FakeWorld(), lockWorld: FakeLockWorld(),
-            data: InventorySessionData(items: items)
+            world: world, lockWorld: FakeLockWorld(), data: InventorySessionData(items: items)
         )
+        #expect(coordinator.itemCards.itemCard(for: Self.light)?.warmthChange == nil)
         let skill = { (item: FormID) in coordinator.itemCards.itemCard(for: item)?.skillText }
         #expect(skill(Self.light) == "Light Armor")
         #expect(skill(Self.heavy) == "Heavy Armor")
         #expect(skill(Self.robes)?.isEmpty == true, "clothing has no skill")
         #expect(skill(Self.sword) == nil)
         #expect(coordinator.world.skillName(at: -1).isEmpty)
+        #expect(coordinator.itemCards.itemCard(for: Self.light)?.warmth == nil)
+        world.warmthKeywords = [Self.light: ["ArmorBoots"], Self.heavy: ["ArmorCuirass"]]
+        #expect(coordinator.itemCards.itemCard(for: Self.light)?.warmth == 13)
+        #expect(coordinator.itemCards.itemCard(for: Self.light)?.warmthChange == 13)
+        items.inventory.equip(Self.heavy, on: .player)
+        #expect(coordinator.itemCards.itemCard(for: Self.light)?.warmthChange == 13 - 27)
+        #expect(coordinator.itemCards.itemCard(for: Self.heavy)?.warmthChange == 0)
+        #expect(coordinator.itemCards.itemCard(for: Self.sword)?.warmth == nil)
     }
 
     @Test func armourScoresItsTemperTheSkillAndThePerks() throws {

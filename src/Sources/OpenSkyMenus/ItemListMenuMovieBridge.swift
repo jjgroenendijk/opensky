@@ -67,6 +67,11 @@ nonisolated public enum ItemListMenuMovieBridge: Sendable {
         InventoryMenuMovieBridge.focusItemList(runtime: runtime)
     }
 
+    /// The gift menu's title. The game sends false for its favour points on every open.
+    static func setGiftInfo(giving: Bool, runtime: SWFMovieRuntime) {
+        runtime.callMovie("SetMenuInfo", arguments: [.boolean(giving), .boolean(false)])
+    }
+
     /// The row the movie's item list has selected, or nil before it has one.
     static func selectedRow(
         layout: ItemListMovieLayout = .inventory, runtime: SWFMovieRuntime

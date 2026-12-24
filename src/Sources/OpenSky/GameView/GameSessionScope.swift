@@ -168,9 +168,9 @@ final class GameSessionScope {
         self?.renderer
     }
 
-    /// Inventory menu row list + presentation state.
     lazy var inventoryMenu = InventoryMenuController(
-        game: ports, itemDetails: InventoryMenuItemDetails(game: ports, messages: ports.messages)
+        game: ports, settings: playerSettings.store,
+        itemDetails: InventoryMenuItemDetails(game: ports, messages: ports.messages)
     )
     /// The quest the journal readout names and the quest changes it runs.
     lazy var journal = JournalCoordinator(world: journalMenu)
@@ -198,10 +198,10 @@ final class GameSessionScope {
     lazy var storyManager = factories.makeStoryManager()
     lazy var dialogueMenu = DialogueMenuController(game: ports)
     lazy var dialogueCamera = DialogueCameraController(game: ports)
-    /// Container and barter menu two-pane list, merchant nomination and presentation state.
     lazy var containerMenu = ContainerMenuController(
         game: ports, playerName: { [unowned self] in menuWorld.playerNameAndRace.name },
-        shownGearStats: { [unowned self] in combat.shownGearStats }
+        shownGearStats: { [unowned self] in combat.shownGearStats },
+        marksTheft: { [unowned self] in crime.marksTheft(of: $0, value: $1, in: $2) }
     )
     lazy var lockpickingMenu = LockpickingMenuController(game: ports)
     /// Notifications, help messages, and message boxes for scripts and agent control.

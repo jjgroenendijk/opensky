@@ -21,14 +21,22 @@ nonisolated public struct InventoryItemCard: Equatable, Sendable {
     public var armourRating: Float?
     /// The skill of an armour piece's weight class, such as "Light Armor"; empty for clothing.
     public var skillText: String?
+    /// How warm an armour piece is; nil outside survival mode.
+    public var warmth: Int?
+    /// `warmth` less the warmth of the worn pieces it would replace.
+    public var warmthChange: Int?
     /// One line per effect, or "?" for an ingredient effect the player does not know.
     public let effects: [String]
     /// The enchantment and its charge, for a worn or held piece.
     public let enchantment: String?
-    public let isStolen: Bool
+    public var isStolen: Bool
     public let hotkey: Int?
     public let isFavourite: Bool
     public var isQuestItem = false
+    /// How many the shown row holds; nil when no row shows the card.
+    public var count: Int32?
+    /// On a scroll: the movie's number for what its main effect changes.
+    public var potionType: Int?
     /// A book's description line, or nil.
     public var description: String?
 

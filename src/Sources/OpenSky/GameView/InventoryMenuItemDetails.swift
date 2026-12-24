@@ -1,6 +1,6 @@
 // What the inventory menu shows and asks about the selected item: its card and charge, the
 // question before a poison goes on a weapon, and the Charge button's list of filled soul
-// gems. See docs/skyrim/ui/inventory-menu.md#recharging.
+// gems. See docs/skyrim/ui/item-card.md#recharging.
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

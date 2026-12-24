@@ -42,6 +42,10 @@ nonisolated public struct InventoryMenuEntry: Equatable, Sendable {
     public var isMiscPotion = false
     /// The soul in a soul gem: the copy's own, else the record's. Empty for anything else.
     public var soul = SoulLevel.empty
+    /// The best of its gear class in the list, which the row shows with a star.
+    public var isBestInClass = false
+    /// Taking it is a theft, which draws the name in red. Only the container menu sets it.
+    public var isStealing: Bool?
     /// The copy this row stands for when the item's copies differ, one row per kind as
     /// the game shows them; nil when every copy is alike. A row action acts on it.
     public var copy: ItemCopy?
@@ -191,6 +195,23 @@ nonisolated public struct InventoryMenuModel: Equatable, Sendable {
         guard !items.isEmpty else { return }
         for index in allEntries.indices where items.contains(allEntries[index].item) {
             allEntries[index].isQuestItem = true
+        }
+    }
+
+    mutating func markTheft(_ isTheft: (InventoryMenuEntry) -> Bool) {
+        for index in allEntries.indices {
+            allEntries[index].isStealing = isTheft(allEntries[index])
+        }
+    }
+
+    /// Gives the star to the best row of each gear class.
+    public mutating func markBestInClass(_ rule: BestInClass) {
+        setBestInClass(rule.marks(allEntries))
+    }
+
+    mutating func setBestInClass(_ marked: Set<Int>) {
+        for index in allEntries.indices {
+            allEntries[index].isBestInClass = marked.contains(index)
         }
     }
 

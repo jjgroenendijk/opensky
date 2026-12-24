@@ -2,6 +2,7 @@
 
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryAdapters
 import OpenSkyInventoryInterface
@@ -26,6 +27,31 @@ struct InventoryVendorAdapterTests {
         #expect(adapter.placedOwner(of: Self.key) == .actor(base: Self.base))
         host.fakeStreamer.referenceEntryKeyResult = try InventoryAdapterFixture.referenceEntry()
         #expect(adapter.placedOwner(of: Self.key) == .container(base: Self.base))
+    }
+
+    /// The keywords count only while the survival global is exactly 1.
+    @Test func warmthKeywordsNeedSurvivalMode() throws {
+        func survival(_ value: Float) throws -> GlobalResolution {
+            try GlobalResolution(defaults: GlobalFixture.store(GlobalFixture.record(
+                formID: 0x20, editorID: "Survival_ModeToggle", type: .float, value: value
+            )))
+        }
+        let boots = FormID(0x500)
+        host.fakeRuntimeState.globalResolutionResult = try survival(0)
+        #expect(adapter.warmthKeywords(of: boots) == nil)
+        host.fakeRuntimeState.globalResolutionResult = try survival(1)
+        #expect(adapter.warmthKeywords(of: boots)?.isEmpty == true)
+        let records = FakeWorldRecords()
+        let file = try ESMFixture.plugin(records: [
+            KeywordFixture.recordBytes(formID: 0x40, editorID: "ArmorBoots"),
+            KeywordFixture.recordBytes(formID: 0x41, editorID: "ArmorHelmet"),
+            ESMFixture.record("ARMO", formID: 0x500, data: InventoryFixture.keywordFields([0x40]))
+        ])
+        records.locationKeywords = KeywordStore(index: RecordIndex(
+            plugins: [("Skyrim.esm", file)], recordTypes: RecordIndex.referenceRecordTypes
+        ))
+        host.worldRecords = records
+        #expect(adapter.warmthKeywords(of: boots) == ["ArmorBoots"])
     }
 
     @Test func membershipsAndCellsComeFromTheirPorts() {

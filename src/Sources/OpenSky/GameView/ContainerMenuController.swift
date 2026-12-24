@@ -4,6 +4,7 @@
 // See docs/skyrim/items/barter.md.
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyCombat
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -85,14 +86,18 @@ final class ContainerMenuController {
     let shownGearStats: () -> ShownGearStats
     /// The player's name, for the first tab of the player's block.
     fileprivate let playerName: () -> String
+    /// Whether a copy with this owner and value in this container shows its name in red.
+    fileprivate let marksTheft: (ItemOwner?, Int32, ReferenceKey) -> Bool
 
     init(
         game: any ContainerMenuHost, playerName: @escaping () -> String,
-        shownGearStats: @escaping () -> ShownGearStats
+        shownGearStats: @escaping () -> ShownGearStats,
+        marksTheft: @escaping (ItemOwner?, Int32, ReferenceKey) -> Bool
     ) {
         self.game = game
         self.playerName = playerName
         self.shownGearStats = shownGearStats
+        self.marksTheft = marksTheft
         movie = MenuMovieSession(
             movies: game.swfMovies, hud: game.hud, label: "container menu movie",
             logger: ContainerMenuLog.logger
@@ -427,6 +432,16 @@ extension ContainerMenuTransfers {
         let souls = owner.game.inventory.itemCards.menuTexts.souls
         refreshed.container.soulTexts = souls
         refreshed.player.soulTexts = souls
+        if let items = owner.game.inventory.itemDefinitions {
+            refreshed.markBestInClass(BestInClass(items: items, stats: owner.shownGearStats()))
+        }
+        if owner.mode == .container {
+            let death = owner.game.worldState.component(ActorDeathState.self, for: container.key)
+            let neverMarks = owner.teammateTarget != nil || death?.isDead == true
+            refreshed.markTheft { entry in
+                !neverMarks && owner.marksTheft(entry.copy?.owner, entry.value, container.key)
+            }
+        }
         refreshed.restore(from: owner.model)
         owner.model = refreshed
         owner.publishModel()

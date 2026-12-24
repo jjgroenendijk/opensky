@@ -32,6 +32,8 @@ public protocol InventoryWorld: AnyObject {
     func theftBounty(of item: FormID, from reference: ReferenceKey) -> Int32
     /// The enchantment `item` carries, as worn by `owner`.
     func enchantmentLine(of item: FormID, on owner: ReferenceKey) -> String?
+    /// The names in `ArmourWarmth.keywords` that `item` has; nil outside survival mode.
+    func warmthKeywords(of item: FormID) -> Set<String>?
     var enchantmentCacheReadout: EnchantmentCacheReadout { get }
     /// Game days passed, which a harvest records. Nil without a clock.
     var gameDaysPassed: Float? { get }

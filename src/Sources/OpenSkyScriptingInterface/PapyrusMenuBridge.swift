@@ -48,8 +48,9 @@ public protocol PapyrusMenuBridge: AnyObject {
     /// Opens the container menu on the actor's inventory, as a follower's trade does.
     func openInventory(of actor: ReferenceKey)
     func showTrainingMenu(trainer: ReferenceKey)
-    /// `filter` holds the form list's entries; nil shows every item.
+    /// `filter` holds the form list's entries; nil shows every item. Returns the token that
+    /// is answered with the moved gold value once the menu closes, or nil when none opened.
     func showGiftMenu(
         actor: ReferenceKey, giving: Bool, filter: [ReferenceKey?]?, showsStolenItems: Bool
-    )
+    ) -> UInt64?
 }

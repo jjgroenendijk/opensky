@@ -1,5 +1,5 @@
 // The inventory's Charge button: one carried weapon, the player's choice of filled
-// gem. See docs/skyrim/ui/inventory-menu.md#recharging.
+// gem. See docs/skyrim/ui/item-card.md#recharging.
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

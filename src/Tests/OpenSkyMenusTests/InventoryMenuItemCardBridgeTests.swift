@@ -2,6 +2,7 @@
 
 import OpenSkyFormatsESM
 import OpenSkyFormatsSWF
+import OpenSkyGameData
 import OpenSkyInventoryInterface
 @testable import OpenSkyMenus
 import Testing
@@ -44,6 +45,26 @@ struct InventoryMenuItemCardBridgeTests {
         #expect(info["effects"] == .string(""))
     }
 
+    @Test func aScrollsCardSendsTheRowAndThePotionFields() {
+        var scroll = InventoryItemCard(
+            layout: .potion, name: "Scroll", kind: "Scroll", value: 50, weight: 0.5
+        )
+        #expect(InventoryMenuMovieBridge.itemCardInfo(scroll)["count"] == nil)
+        #expect(InventoryMenuMovieBridge.itemCardInfo(scroll)["potionType"] == nil)
+        scroll.potionType = 1
+        let row = InventoryMenuEntry(
+            item: FormID(0x10), name: "Scroll", count: 3, weight: 0.5, value: 50,
+            isEquipped: false, family: .scroll, stolenCount: 1
+        )
+        let info = InventoryMenuMovieBridge.card(for: row) { _ in scroll }
+            .map(InventoryMenuMovieBridge.itemCardInfo)
+        #expect(info?["type"] == .integer(6))
+        #expect(info?["count"] == .integer(3))
+        #expect(info?["stolen"] == .boolean(true))
+        #expect(info?["spellCost"] == .integer(50))
+        #expect(info?["potionType"] == .integer(1))
+    }
+
     @Test func anArmourCardSendsItsSkill() {
         var card = InventoryItemCard(
             layout: .armour, name: "Hide Armor", kind: "Armor", value: 50, weight: 5
@@ -51,6 +72,11 @@ struct InventoryMenuItemCardBridgeTests {
         #expect(InventoryMenuMovieBridge.itemCardInfo(card)["skillText"] == nil)
         card.skillText = "Light Armor"
         #expect(InventoryMenuMovieBridge.itemCardInfo(card)["skillText"] == .string("Light Armor"))
+        #expect(InventoryMenuMovieBridge.itemCardInfo(card)["warmth"] == nil)
+        card.warmth = 27
+        #expect(InventoryMenuMovieBridge.itemCardInfo(card)["warmth"] == .integer(27))
+        card.warmthChange = -5
+        #expect(InventoryMenuMovieBridge.itemCardInfo(card)["warmthChange"] == .integer(-5))
     }
 
     @Test func anIngredientCardLeavesUnknownEffectsToTheMovie() {

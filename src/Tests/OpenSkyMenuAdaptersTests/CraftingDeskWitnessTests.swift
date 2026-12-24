@@ -164,5 +164,9 @@ struct CraftingDeskWitnessTests {
         #expect(screens.unlockShout(at: MenuScreensGiftListsAdapter.shoutTagBase)
             .text == "Unlocked")
         #expect(screens.giftRefusal(FormID(1), actor: .player, giving: false) == nil)
+        let gem = ItemListRow(tag: 1, name: "Gem")
+        #expect(screens.give(gem, actor: .player, giving: true)
+            == GiftMove(text: "No inventory", moved: false))
+        screens.answerGiftMenu(token: 1, total: 5)
     }
 }
