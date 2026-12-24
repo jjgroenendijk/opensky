@@ -38,8 +38,7 @@ nonisolated public struct SWFSceneItem: Equatable, Sendable {
     public var textImages: [SWFInlineImage] = []
     /// The `<font>` and `<p>` styles of the `textOverride`.
     public var textStyles = SWFTextStyles.none
-    /// Blend mode add: the draw adds its colour to what lies under it.
-    public var isAdditive = false
+    public var blend = SWFBlend.normal
 }
 
 /// Ordered render commands for one frame. Masks carry the geometry items the
@@ -50,6 +49,9 @@ nonisolated public enum SWFSceneCommand: Equatable, Sendable {
     case beginClip(masks: [SWFSceneItem])
     case endClip(masks: [SWFSceneItem])
     case draw(item: SWFSceneItem, clipCount: Int)
+    /// The commands up to the matching `endLayer` make one picture.
+    case beginLayer(SWFSceneLayer)
+    case endLayer
 }
 
 /// The flattened frame: commands in paint order plus skip accounting.
@@ -123,14 +125,15 @@ nonisolated private struct SceneBuilder {
                 active.append((placement.clipDepth ?? placement.depth, masks))
             } else {
                 let start = commands.count
-                emit(
-                    placement: placement,
-                    state: SWFWalkState(
-                        transform: transform, color: color,
-                        clipCount: parent.clipCount + active.count, spriteDepth: parent.spriteDepth
-                    )
+                let onText = movie.editText(placement.characterId) != nil
+                let outer = SWFWalkState(
+                    transform: transform, color: color,
+                    clipCount: parent.clipCount + active.count, spriteDepth: parent.spriteDepth
                 )
-                commands.apply(placement.effects, from: start)
+                var state = outer
+                state.color = placement.effects.colorInside(color, onText: onText)
+                emit(placement: placement, state: state)
+                commands.apply(placement.effects, from: start, outer: outer, onText: onText)
             }
         }
         for entry in active.reversed() {

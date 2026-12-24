@@ -54,11 +54,17 @@ nonisolated extension SWFMovieRuntime {
                 }
                 let transform = parent.transform
                     .concatenating(SWFTransform(matrix: child.matrix))
-                let color = parent.color.concatenating(child.colorTransform)
+                let outer = SWFWalkState(
+                    transform: transform, color: parent.color.concatenating(child.colorTransform),
+                    clipCount: parent.clipCount + active.count, spriteDepth: parent.spriteDepth
+                )
+                let color = child.effects.colorInside(outer.color, onText: child.isTextField)
                 let start = commands.count
                 defer {
                     if child.clipDepth == nil {
-                        commands.apply(child.effects, from: start)
+                        commands.apply(
+                            child.effects, from: start, outer: outer, onText: child.isTextField
+                        )
                     }
                 }
                 if let clipDepth = child.clipDepth {
@@ -80,14 +86,9 @@ nonisolated extension SWFMovieRuntime {
                     }
                     append(item, clipCount: parent.clipCount + active.count)
                 } else {
-                    emit(
-                        node: child,
-                        state: SWFWalkState(
-                            transform: transform, color: color,
-                            clipCount: parent.clipCount + active.count,
-                            spriteDepth: parent.spriteDepth
-                        )
-                    )
+                    var state = outer
+                    state.color = color
+                    emit(node: child, state: state)
                 }
             }
             for entry in active.reversed() {

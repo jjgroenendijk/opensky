@@ -59,7 +59,8 @@ nonisolated extension SWFMovieResources {
                     ))
                 }
                 shapes[id] = SWFMovieResources.ShapeEntry(
-                    vertexStart: start, vertexCount: mesh.vertices.count, runs: runs
+                    vertexStart: start, vertexCount: mesh.vertices.count, runs: runs,
+                    bounds: SWFPixelBox.around(mesh.vertices)
                 )
             }
         }

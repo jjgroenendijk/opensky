@@ -89,22 +89,32 @@ the fragment shader at little cost, and the layer draws with one sample per pixe
 
 ## Filters and blend modes
 
-A `PlaceObject3` filter list and blend mode apply to every draw of the object's subtree. The layer
-has no offscreen pass, so it draws each effect as extra copies of those draws:
+A filter needs the finished picture of an object, and a blend mode needs it for an object with more
+than one draw. So the scene marks these objects as layers. The rules are in the
+[filters](../../skyrim/formats/swf-display-list.md#filters) section.
 
-- A drop shadow or glow draws copies under the object. Each copy has the colour transform's red,
-  green, and blue multipliers set to zero and the filter colour added, so it is a flat silhouette.
-  Its alpha is the object's alpha times the filter alpha times the strength, at most 1.
-- A drop shadow moves its copies by the distance, along the angle: an angle of 45 degrees points
-  down and to the right. The distance is in stage pixels, 20 twips each.
-- A blur of 1.5 pixels or more spreads 8 copies on an ellipse whose radii are half the blur on each
-  axis. Each copy is faded so that the 8 together reach 0.99 alpha where they all overlap. A blur
-  filter does this to the object itself; a shadow or glow does it to its silhouette.
-- A shadow with `CompositeSource` clear draws only the shadow, not the object.
-- Blend mode 8, add, draws with a shader that adds the colour times its alpha to the target
-  instead of blending over it.
+- An object with a blend mode and one draw needs no layer. That draw mixes itself.
+- Each filter of an object is one layer around the draws before it. The last layer also has the
+  object's blend mode and its colour transform.
+- The letters of a text field keep their colour transform. Its shadow takes the red, green, and
+  blue of the same transform.
+- An object with the blend mode alpha or erase is left out of the scene.
 
-Masks inside the subtree stay where they are: a moved copy is cut by the same mask as the object.
+A layer draws in three steps:
+
+- Its draws go into a box of a content texture, before the scene pass starts. There is one content
+  texture for layers at an even depth and one for an odd depth, because a pass cannot read the
+  texture it draws into.
+- A blur, shadow, glow, or bevel then gets the horizontal half of its blur in a third texture.
+- One quad in the picture around it does the vertical half, applies the filter, and mixes the
+  result with the blend mode. The masks around the object cut this quad.
+
+The weights of a blur come from repeating the box `Passes` times on the CPU. They go into the glyph
+vertex buffer. A blur that needs more than 71 weights on a side takes its samples further apart.
+
+The layer textures are made for the first movie that has a layer, 2048 by 2048 pixels. When a layer
+finds no room, its object draws without the effect for that frame, and the textures grow for the
+next one.
 
 Vanilla frame 1 places 234 drop shadows and 4 blurs, and no other filter. Every shadow is an outer
 one that draws its object, with a blur of at most 2 pixels and a distance of at most 3. It sets

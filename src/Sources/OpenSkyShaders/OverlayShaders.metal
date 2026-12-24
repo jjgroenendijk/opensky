@@ -204,6 +204,43 @@ static float4 swfStraightColor(
     return saturate(straight * draw.colorMultiply + draw.colorAdd);
 }
 
+/// Mixes a straight colour into the target by blend mode, in gamma values
+/// (docs/skyrim/formats/swf-display-list.md#blend-modes). The target holds linear values. A mode
+/// that only takes light away adds no coverage.
+static float4 swfBlend(float4 source, float4 target, uint mode)
+{
+    if (source.a <= 0.0) {
+        return target;
+    }
+    float3 below = toGamma(saturate(target.rgb));
+    float3 faded = mix(float3(1.0), source.rgb, source.a);
+    float3 mixed = source.rgb * source.a + below * (1.0 - source.a);
+    float alpha = source.a + target.a * (1.0 - source.a);
+    switch (mode) {
+    case 1:
+        mixed = below * faded;
+        alpha = target.a;
+        break;
+    case 2:
+        mixed = max(source.rgb, below);
+        break;
+    case 3:
+        mixed = min(faded, below);
+        alpha = target.a;
+        break;
+    case 4:
+        mixed = below + source.rgb * source.a;
+        break;
+    case 5:
+        mixed = below - source.rgb * source.a;
+        alpha = target.a;
+        break;
+    default:
+        break;
+    }
+    return float4(toLinear(saturate(mixed)), saturate(alpha));
+}
+
 // Flash blends gamma values. The shader reads the target, which holds linear
 // values, blends in gamma, and writes linear, so the pipeline blend is off.
 fragment float4 swfFragment(
@@ -218,27 +255,161 @@ fragment float4 swfFragment(
 {
     float4 source =
         swfStraightColor(in, draw, glyphAtlas, bitmap, gradientRamp, clampSampler, repeatSampler);
-    float3 below = toGamma(saturate(target.rgb));
-    float3 blended = source.rgb * source.a + below * (1.0 - source.a);
-    return float4(toLinear(blended), source.a + target.a * (1.0 - source.a));
+    return swfBlend(source, target, draw.blendMode);
 }
 
-/// Blend mode add: the source adds to the target, in gamma values too.
-fragment float4 swfAddFragment(
-    SWFVertexOut in [[stage_in]],
-    float4 target [[color(0)]],
-    constant SWFDrawUniforms &draw [[buffer(BufferIndexSWFUniforms)]],
-    texture2d<float> glyphAtlas [[texture(TextureIndexUIAtlas)]],
-    texture2d<float> bitmap [[texture(TextureIndexSWFBitmap)]],
-    texture2d<float> gradientRamp [[texture(TextureIndexSWFGradient)]],
-    sampler clampSampler [[sampler(SamplerIndexUIAtlas)]],
-    sampler repeatSampler [[sampler(SamplerIndexSWFRepeat)]])
+typedef struct
 {
+    float4 position [[position]];
+    /// Pixels in the layer textures.
+    float2 place;
+} SWFLayerVertexOut;
+
+vertex SWFLayerVertexOut swfLayerVertex(
+    uint vertexID [[vertex_id]],
+    constant SWFLayerUniforms &layer [[buffer(BufferIndexSWFUniforms)]])
+{
+    const float2 corners[6] = {{0, 0}, {1, 0}, {0, 1}, {0, 1}, {1, 0}, {1, 1}};
+    float2 corner = corners[vertexID];
+    SWFLayerVertexOut out;
+    out.position = float4(mix(layer.clipRect.xy, layer.clipRect.zw, corner), 0.0, 1.0);
+    out.place = mix(layer.layerRect.xy, layer.layerRect.zw, corner);
+    return out;
+}
+
+/// One pixel of a layer: premultiplied, in gamma values. Outside its box there is nothing.
+static float4 swfLayerTexel(
+    texture2d<float> picture, sampler linear, float2 place, constant SWFLayerUniforms &layer)
+{
+    if (any(place < layer.layerRect.xy) || any(place > layer.layerRect.zw)) {
+        return float4(0.0);
+    }
+    float2 size = float2(picture.get_width(), picture.get_height());
+    float2 inside = clamp(place, layer.layerRect.xy + 0.5, layer.layerRect.zw - 0.5);
+    float4 texel = picture.sample(linear, inside / size, level(0));
+    return float4(toGamma(texel.rgb), texel.a);
+}
+
+/// Half of a box blur: the weighted samples along one axis.
+static float4 swfLayerBlurred(
+    texture2d<float> picture,
+    sampler linear,
+    float2 place,
+    float2 axis,
+    const device float4 *weights,
+    constant SWFLayerUniforms &layer)
+{
+    float4 sum = float4(0.0);
+    for (uint index = 0; index < layer.kernelCount; ++index) {
+        float weight = weights[layer.kernelStart + index / 4][index % 4];
+        float2 step = axis * float(index) * layer.kernelStep;
+        sum += weight * swfLayerTexel(picture, linear, place + step, layer);
+        if (index > 0) {
+            sum += weight * swfLayerTexel(picture, linear, place - step, layer);
+        }
+    }
+    return sum;
+}
+
+/// The first half of a layer's blur, from its picture into the blur texture.
+fragment float4 swfLayerBlurFragment(
+    SWFLayerVertexOut in [[stage_in]],
+    constant SWFLayerUniforms &layer [[buffer(BufferIndexSWFUniforms)]],
+    const device float4 *weights [[buffer(BufferIndexSWFVertices)]],
+    texture2d<float> picture [[texture(TextureIndexSWFBitmap)]],
+    sampler linear [[sampler(SamplerIndexUIAtlas)]])
+{
+    float4 sum = swfLayerBlurred(picture, linear, in.place, float2(1.0, 0.0), weights, layer);
+    return float4(toLinear(saturate(sum.rgb)), saturate(sum.a));
+}
+
+/// A filter's colour where `cover` of it shows. A strong text shadow stops at full cover.
+static inline float4 swfFilterColor(float4 color, float cover)
+{
+    float4 drawn = color * cover;
+    return drawn / max(1.0, drawn.a);
+}
+
+/// A shadow or a glow. `reach` is the blurred alpha at the shadow's place.
+static inline float4 swfShadowed(float4 object, float reach, constant SWFLayerUniforms &layer)
+{
+    bool knockout = (layer.flags & SWFLayerFlagKnockout) != 0;
+    if ((layer.flags & SWFLayerFlagHidesObject) != 0) {
+        return swfFilterColor(layer.color, reach * layer.strength);
+    }
+    if ((layer.flags & SWFLayerFlagInner) != 0) {
+        float4 drawn = swfFilterColor(layer.color, (1.0 - reach) * layer.strength);
+        return object.a * (knockout ? drawn : object * reach + drawn);
+    }
+    float4 drawn = object + swfFilterColor(layer.color, reach * layer.strength) * (1.0 - object.a);
+    return knockout ? drawn * (1.0 - object.a) : drawn;
+}
+
+/// A bevel. `lit` and `dark` are the blurred alpha one offset behind and one ahead.
+static inline float4
+swfBevelled(float4 object, float lit, float dark, constant SWFLayerUniforms &layer)
+{
+    if ((layer.flags & SWFLayerFlagHidesObject) != 0) {
+        return layer.highlight * lit;
+    }
+    if ((layer.flags & SWFLayerFlagInner) != 0) {
+        float light = saturate((1.0 - lit) - 0.5 * (1.0 - dark));
+        float shade = saturate((1.0 - dark) - 0.5 * (1.0 - lit));
+        return object.a *
+               (object * (1.0 - light - shade) + layer.highlight * light + layer.color * shade);
+    }
+    float4 drawn = object + (layer.highlight * lit + layer.color * dark) * (1.0 - object.a);
+    return (layer.flags & SWFLayerFlagKnockout) != 0 ? drawn * (1.0 - object.a) : drawn;
+}
+
+/// Filters a finished layer and mixes it into the picture around it. The rules are on
+/// docs/skyrim/formats/swf-display-list.md#how-a-filter-draws.
+fragment float4 swfLayerFragment(
+    SWFLayerVertexOut in [[stage_in]],
+    float4 target [[color(0)]],
+    constant SWFLayerUniforms &layer [[buffer(BufferIndexSWFUniforms)]],
+    const device float4 *weights [[buffer(BufferIndexSWFVertices)]],
+    texture2d<float> picture [[texture(TextureIndexSWFBitmap)]],
+    texture2d<float> blurred [[texture(TextureIndexSWFGradient)]],
+    sampler linear [[sampler(SamplerIndexUIAtlas)]])
+{
+    const float2 down = float2(0.0, 1.0);
+    float4 object = swfLayerTexel(picture, linear, in.place, layer);
+    float4 drawn = object;
+    switch (layer.kind) {
+    case SWFLayerKindShadow: {
+        float reach =
+            swfLayerBlurred(blurred, linear, in.place - layer.offset, down, weights, layer).a;
+        drawn = swfShadowed(object, reach, layer);
+        break;
+    }
+    case SWFLayerKindBlur:
+        drawn = swfLayerBlurred(blurred, linear, in.place, down, weights, layer);
+        break;
+    case SWFLayerKindBevel: {
+        float lit =
+            swfLayerBlurred(blurred, linear, in.place - layer.offset, down, weights, layer).a;
+        float dark =
+            swfLayerBlurred(blurred, linear, in.place + layer.offset, down, weights, layer).a;
+        drawn = swfBevelled(object, lit, dark, layer);
+        break;
+    }
+    case SWFLayerKindColorMatrix: {
+        float4 straight = object.a > 0.0 ? float4(object.rgb / object.a, object.a) : float4(0.0);
+        float4 changed = saturate(straight * layer.matrixRows + layer.matrixAdd);
+        drawn = float4(changed.rgb, 1.0) * changed.a;
+        break;
+    }
+    default:
+        break;
+    }
+    // The object's colour transform comes after its filters.
+    float3 tinted =
+        (drawn.rgb * layer.tintMultiply.rgb + drawn.a * layer.tintAdd.rgb) * layer.tintMultiply.a;
+    float alpha = saturate(drawn.a * (layer.tintMultiply.a + layer.tintAdd.a));
     float4 source =
-        swfStraightColor(in, draw, glyphAtlas, bitmap, gradientRamp, clampSampler, repeatSampler);
-    float3 below = toGamma(saturate(target.rgb));
-    float3 added = saturate(below + source.rgb * source.a);
-    return float4(toLinear(added), saturate(target.a + source.a));
+        alpha > 0.0 ? float4(max(tinted, 0.0) / alpha, alpha * layer.opacity) : float4(0.0);
+    return swfBlend(source, target, layer.blendMode);
 }
 
 /// Stencil-only mask draws: zero premultiplied output leaves the color
