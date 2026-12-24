@@ -46,6 +46,12 @@ public protocol AgentActorReadoutHost: AnyObject, SendableMetatype {
     var worldState: any WorldStateStorePort { get }
 }
 
+/// What names the place of the player's target.
+@MainActor
+public protocol AgentTargetPlaceHost: AnyObject, SendableMetatype {
+    var mapWorld: any MapWorldPort { get }
+}
+
 /// Part of `AgentWorldAdapter`, over its own narrow host.
 public struct AgentActorReadoutAdapter {
     public let hub: AgentHub
@@ -266,6 +272,7 @@ extension AgentActorReadoutAdapter {
                 guard case .object = rayHit else { return .null }
                 return ["rayHit": rayHit]
             }
+            let places: any AgentTargetPlaceHost = owner.hub.hosts
             // The verb the HUD shows, laid on at run time, not the cell build's fallback.
             let interaction = game.inventory.craftingBench.labelled(target.interaction)
             return [
@@ -276,6 +283,10 @@ extension AgentActorReadoutAdapter {
                 "distance": .init(target.distance),
                 "position": .init(interaction.position),
                 "theft": .bool(game.inventory.itemPanels.targetOwnership()?.isTheft == true),
+                "place": .init(
+                    streamer.referenceEntry(formID: interaction.reference)
+                        .flatMap { places.mapWorld.placeName(of: $0.key) }
+                ),
                 "rayHit": rayHit
             ]
         }
