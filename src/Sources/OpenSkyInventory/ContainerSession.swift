@@ -75,15 +75,20 @@ public final class ContainerSession {
     /// Throws `InventoryError.insufficientCount`, writing nothing.
     public func take(_ item: FormID, count: Int32 = 1) throws {
         let isTheft = ownership.isTheft
+        let owner = ownership.owner.flatMap { runtime.crime?.ownerMark(for: $0) }
+        let copies = inventory.leavingCopies(count, of: item, in: container)
         try inventory.transfer(
             item, count: count, from: container, to: player,
-            owners: isTheft
-                ? .stolen(from: ownership.owner.flatMap { runtime.crime?.ownerMark(for: $0) })
-                : .kept
+            owners: isTheft ? .stolen(from: owner) : .kept
         )
         inventory.countPickUp(of: item, count: count, by: player)
         if isTheft {
-            stolenStacks.append(StolenStack(item: item, count: count))
+            let valued = copies.count {
+                $0.owner == nil || $0.owner == .nobody || $0.owner?.form == owner?.form
+            }
+            stolenStacks.append(StolenStack(
+                item: item, count: count, valuedCount: Int32(valued)
+            ))
         }
     }
 

@@ -135,13 +135,14 @@ struct OwnedItemTests {
         #expect(throws: InventoryError.self) { try session.take(Self.cup) }
     }
 
-    /// Copies without an owner get the container's; the shopkeeper's cup keeps its own.
+    /// Copies without an owner get the container's. The shopkeeper's cup keeps its own, and it
+    /// adds nothing to the value of the theft.
     @Test func aTheftMarksTheCopiesThatHadNoOwner() throws {
         let harness = try Self.harness()
         harness.crime.placeOwner = .actor(.plugin(name: "skyrim.esm", objectID: 0x777))
         let session = ContainerSession(runtime: harness.runtime, container: Self.chest)
         try session.take(Self.cup, count: 3)
-        let stolen = [StolenStack(item: Self.cup, count: 3)]
+        let stolen = [StolenStack(item: Self.cup, count: 3, valuedCount: 2)]
         #expect(session.stolenStacks == stolen)
         #expect(harness.crime.containerThefts.isEmpty)
         session.close()
@@ -181,7 +182,8 @@ struct OwnedItemTests {
         trade.visitEnded()
         trade.visitEnded()
         #expect(harness.crime.containerThefts == [[
-            StolenStack(item: Self.cup, count: 1), StolenStack(item: Self.plate, count: 1),
+            StolenStack(item: Self.cup, count: 1),
+            StolenStack(item: Self.plate, count: 1, valuedCount: 0),
             StolenStack(item: Self.cup, count: 1)
         ]])
     }

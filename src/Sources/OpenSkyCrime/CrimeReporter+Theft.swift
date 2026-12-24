@@ -41,10 +41,10 @@ extension CrimeReporter {
         owner: ReferenceOwner?,
         by actor: ReferenceKey
     ) -> CrimeOutcome {
-        reportContainerTheft(
-            of: [StolenStack(item: stack.item, count: stack.count)], from: reference,
-            owner: owner, by: actor
-        )
+        record(theftEvent(
+            [StolenStack(item: stack.item, count: stack.count)], from: reference, by: actor,
+            owner: owner
+        ))
     }
 
     @discardableResult
@@ -54,7 +54,10 @@ extension CrimeReporter {
         owner: ReferenceOwner?,
         by actor: ReferenceKey
     ) -> CrimeOutcome {
-        record(theftEvent(stacks, from: container, by: actor, owner: owner))
+        // Each take adds at least 1 (docs/skyrim/crime/bounty.md#what-is-a-theft).
+        var event = theftEvent(stacks, from: container, by: actor, owner: owner)
+        event.stolenValue = stacks.reduce(0) { $0 + max(1, value(of: $1)) }
+        return record(event)
     }
 
     @discardableResult
@@ -103,19 +106,20 @@ extension CrimeReporter {
         owner: ReferenceOwner?
     ) -> CrimeEvent {
         let cell = world?.crimeCell(of: reference)
-        let value = stacks.reduce(Int64(0)) { total, stack in
-            total + (world?.crimeItemValue(of: stack.item) ?? 0) * Int64(max(0, stack.count))
-        }
         var event = CrimeEvent(
             kind: .theft,
             perpetrator: actor,
             victim: owner.map(\.key),
             crimeFaction: world?.crimeFaction(in: cell),
             cell: cell,
-            stolenValue: value
+            stolenValue: stacks.reduce(0) { $0 + value(of: $1) }
         )
-        event.stolenCount = stacks.reduce(0) { $0 + max(0, $1.count) }
+        event.stolenCount = stacks.reduce(0) { $0 + $1.count }
         event.stolenStacks = stacks
         return event
+    }
+
+    private func value(of stack: StolenStack) -> Int64 {
+        (world?.crimeItemValue(of: stack.item) ?? 0) * Int64(stack.valuedCount)
     }
 }
