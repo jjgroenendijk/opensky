@@ -33,6 +33,18 @@ struct SystemMenuMovieCallsTests {
         #expect(!SystemMenuMovieBridge.quietRequests.contains("SAVE"))
     }
 
+    /// The movie's own callback changes the tab, so its page starts as in the game.
+    @MainActor
+    @Test func bothPagesOpenThroughTheSavedTabCall() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let log = MenuMovieCallLog(runtime: runtime, names: ["ShowMenu", "RestoreSavedSettings"])
+        SystemMenuMovieBridge.activate(runtime: runtime) {}
+        #expect(log.names == ["ShowMenu", "RestoreSavedSettings"])
+        #expect(log.arguments(of: "RestoreSavedSettings") == [.integer(2), .boolean(false)])
+        QuestJournalMovieBridge.activate(runtime: runtime)
+        #expect(log.arguments(of: "RestoreSavedSettings") == [.integer(0), .boolean(false)])
+    }
+
     @Test func theQuitRowLearnsItRunsOnPC() throws {
         let runtime = try SWFRuntimeFixture.started(tags: [SWFDisplayFixture.showFrameTag])
         SystemMenuMovieBridge.prepare(runtime: runtime)

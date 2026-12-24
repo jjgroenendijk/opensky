@@ -174,6 +174,7 @@ public final class TweenMenuCoordinator: MenuScreen<TweenMovieEvent> {
     private func choose(_ choice: TweenMenuChoice) {
         guard !isClosing else { return }
         let onChoose = onChoose
+        movie.publish { TweenMenuMovieBridge.leave(for: choice, runtime: $0) }
         close()
         lastResult = "Opened \(choice)"
         onChoose?(choice)

@@ -139,13 +139,7 @@ struct JournalAcceptanceRealDataTests {
     @MainActor
     private func switchTabs(renderer: Renderer, runtime: SWFMovieRuntime) throws {
         try renderer.updateSWFRuntime { runtime in
-            runtime.callMovie(
-                "SwitchPageToFront",
-                atPath: QuestJournalMovieBridge.menuPath,
-                arguments: [
-                    .integer(SystemMenuMovieBridge.systemTabIndex), .boolean(true)
-                ]
-            )
+            SystemMenuMovieBridge.openTab(SystemMenuMovieBridge.systemTabIndex, runtime: runtime)
         }
         try renderer.advanceSWFRuntime()
         #expect(!SystemMenuMovieBridge.entryLabels(runtime: runtime).isEmpty)

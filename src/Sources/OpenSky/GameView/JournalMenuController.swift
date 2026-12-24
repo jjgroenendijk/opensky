@@ -175,10 +175,10 @@ final class JournalMenuController {
                 SystemMenuMovieBridge.activate(runtime: runtime) { [weak self] in
                     self?.close()
                 }
+                // The page asks for its rows as the tab opens, and only once.
+                self?.registerMovieCalls(runtime: runtime)
                 QuestJournalMovieBridge.activate(runtime: runtime)
                 SystemMenuMovieBridge.showPlayerInfo(from: self?.bottomBar, runtime: runtime)
-                self?.registerMovieCalls(runtime: runtime)
-                QuestJournalMovieBridge.startQuestsPage(runtime: runtime)
             }
         ))
     }

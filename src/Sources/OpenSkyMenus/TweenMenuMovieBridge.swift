@@ -84,6 +84,15 @@ nonisolated public enum TweenMenuMovieBridge: Sendable {
         runtime.callMovie("StartCloseMenuAnim")
     }
 
+    /// Hides the movie once `choice` is chosen. Tab and Cancel do not hide it: they play
+    /// the close animation. See docs/skyrim/ui/tween-menu.md#after-an-entry-is-chosen.
+    static func leave(for choice: TweenMenuChoice, runtime: SWFMovieRuntime) {
+        if choice == .skills {
+            runtime.callMovie("ResetStatsButton")
+        }
+        runtime.callMovie("HideMenu")
+    }
+
     static func choice(_ value: AS2Value?) -> TweenMenuChoice? {
         guard case let .number(number)? = value, number.isFinite else { return nil }
         return TweenMenuChoice(rawValue: Int(number))

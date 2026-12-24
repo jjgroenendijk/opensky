@@ -11,7 +11,10 @@ import Testing
 struct TweenMenuMovieBridgeTests {
     private static func rootCalls(_ runtime: SWFMovieRuntime) -> MenuMovieEventLog<String> {
         let calls = MenuMovieEventLog<String>()
-        for name in ["InitExtensions", "ShowMenu", "StartOpenMenuAnim", "StartCloseMenuAnim"] {
+        for name in [
+            "InitExtensions", "ShowMenu", "StartOpenMenuAnim", "StartCloseMenuAnim",
+            "ResetStatsButton", "HideMenu"
+        ] {
             AS2Runtime.method(runtime.runtime, on: runtime.root.object, name: name) { context in
                 let detail = context.arguments.map { "\($0)" }.joined(separator: ",")
                 calls.append(detail.isEmpty ? name : "\(name)(\(detail))")
@@ -34,6 +37,14 @@ struct TweenMenuMovieBridgeTests {
         #expect(calls.events[2].hasPrefix("StartOpenMenuAnim("))
         #expect(calls.events[2].contains("100"), "the progress is clamped to 100")
         #expect(calls.events.last == "StartCloseMenuAnim")
+    }
+
+    @Test func aChosenEntryHidesTheMovie() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let calls = Self.rootCalls(runtime)
+        TweenMenuMovieBridge.leave(for: .skills, runtime: runtime)
+        TweenMenuMovieBridge.leave(for: .map, runtime: runtime)
+        #expect(calls.events == ["ResetStatsButton", "HideMenu", "HideMenu"])
     }
 
     @Test func theMovieCallsBackWithTheEntryNumber() throws {

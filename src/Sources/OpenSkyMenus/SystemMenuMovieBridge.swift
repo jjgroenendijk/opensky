@@ -102,12 +102,7 @@ nonisolated public enum SystemMenuMovieBridge: Sendable {
         runtime.callMovie("SetPlatform", arguments: [.number(pcPlatform)])
         runtime.callMovie("InitExtensions")
         runtime.callMovie("ShowMenu")
-        runtime.callMovie(
-            "SwitchPageToFront",
-            atPath: menuPath,
-            arguments: [.integer(systemTabIndex), .boolean(true)]
-        )
-        showSystemPage(runtime: runtime)
+        openTab(systemTabIndex, runtime: runtime)
         if !entryLabels(runtime: runtime).contains(creationsLabel) {
             runtime.callMovie(showModCallback, atPath: menuPath, arguments: [.boolean(true)])
         }
@@ -188,32 +183,10 @@ nonisolated public enum SystemMenuMovieBridge: Sendable {
 
     // MARK: - Private
 
-    private static func showSystemPage(runtime: SWFMovieRuntime) {
-        if
-            let menu = runtime.node(atPath: menuPath, from: runtime.root),
-            let systemPage = runtime.node(atPath: systemPagePath, from: runtime.root),
-            let categoryList = runtime.node(
-                atPath: systemCategoryListPath,
-                from: runtime.root
-            )
-        {
-            // The vanilla host normally seeds these through the tab-button
-            // group before `SwitchPageToFront`. That group has no engine data
-            // in OpenSky, so publish the same page/index pair and focus explicitly.
-            menu.object.assign(.object(systemPage.object), for: "TopmostPage")
-            menu.object.assign(.integer(systemTabIndex), for: "iCurrentTab")
-            // The tab group's `onTabChange` calls this; it adds the row press listeners.
-            runtime.callMovie("startPage", atPath: systemPagePath)
-            runtime.focus(categoryList)
-        }
-        for path in [questsFaderPath, statsFaderPath] {
-            runtime.callMovie("gotoAndStop", atPath: path, arguments: [.string("hide")])
-        }
-        runtime.callMovie(
-            "gotoAndStop",
-            atPath: systemFaderPath,
-            arguments: [.string("forceFade")]
-        )
+    /// Selects a tab as the game does: the movie brings the page to the front, and the tab
+    /// group's change starts it. See docs/skyrim/ui/system-menu.md.
+    static func openTab(_ index: Int, runtime: SWFMovieRuntime) {
+        runtime.callMovie("RestoreSavedSettings", arguments: [.integer(index), .boolean(false)])
     }
 
     private static func openSelectedSystemPage(runtime: SWFMovieRuntime) -> Bool {
