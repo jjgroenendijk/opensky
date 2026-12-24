@@ -5,6 +5,7 @@
 @testable import OpenSkyCells
 import OpenSkyCrime
 import OpenSkyFormatsESM
+import OpenSkyInventoryInterface
 import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
@@ -77,6 +78,30 @@ struct GameSessionScopeTests {
         #expect(scope.containerMenu.snapshot.preview == nil)
         #expect(scope.menuScreens.itemPreview == nil)
         #expect(!scope.containerMenu.itemPreview.isZooming)
+    }
+
+    /// The cursor and the wheel reach the open menu. With no movie a press is Accept.
+    @Test(arguments: [ContainerMenuModel.Mode.container, .barter])
+    func theContainerMenusTakeTheMouse(mode: ContainerMenuModel.Mode) {
+        let scope = Self.scope()
+        let menu = scope.containerMenu
+        let mouse = ContainerMenuMouse(owner: menu)
+        let press = MenuPointerEvent(.pressed, location: .zero, viewSize: SIMD2(1, 1))
+        mouse.route(press)
+        mouse.scroll(steps: 1)
+        #expect(!menu.isOpen)
+        menu.setMode(mode)
+        menu.target(
+            InventoryHolder(key: .generated(1), owner: .actor(base: FormID(1))), name: "Chest"
+        )
+        menu.open()
+        #expect(scope.menuMode.topMenu.map(MenuRouter.cursorMenus.contains) == true)
+        scope.menuRouter.route(MenuPointerEvent(
+            .moved, location: .zero, viewSize: SIMD2(1, 1)
+        ))
+        scope.menuRouter.route(press)
+        mouse.scroll(steps: 1)
+        #expect(menu.isOpen)
     }
 
     @Test func crimeReportsStoryEventsToTheScopesStoryWorld() {

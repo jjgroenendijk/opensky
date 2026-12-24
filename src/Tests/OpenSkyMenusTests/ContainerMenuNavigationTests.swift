@@ -102,6 +102,21 @@ struct ContainerMenuNavigationTests {
         #expect(model.active.selectedIndex == 2)
     }
 
+    /// The cursor selects without a key, so the menu learns whether anything changed.
+    @Test func theCursorsSelectionIsTakenOnce() throws {
+        let movie = try InventoryMenuNavigationTests.movie()
+        var model = Self.model()
+        movie.categories.object.assign(.integer(0), for: "iSelectedIndex")
+        movie.items.object.assign(.integer(2), for: "iSelectedIndex")
+        let bridge = ContainerMenuMovieBridge.self
+        #expect(bridge.adoptSelection(into: &model, runtime: movie.runtime))
+        #expect(model.active.selectedIndex == 2)
+        #expect(!bridge.adoptSelection(into: &model, runtime: movie.runtime))
+        movie.categories.object.assign(.integer(2), for: "iSelectedIndex")
+        #expect(bridge.adoptSelection(into: &model, runtime: movie.runtime))
+        #expect(model.side == .player)
+    }
+
     @Test func publishingLeavesTheFocusToTheMovieAndFadesTheCardInOnlyBesideTheRows() throws {
         let movie = try InventoryMenuNavigationTests.movie()
         let menu = try #require(movie.lists.parent)

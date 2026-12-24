@@ -57,16 +57,27 @@ nonisolated extension ContainerMenuMovieBridge {
         deliver: (MenuInputEvent) throws -> Bool
     ) rethrows -> Bool {
         guard try deliver(.move(direction)) else { return false }
+        adoptSelection(into: &model, runtime: runtime)
+        return true
+    }
+
+    /// Takes the tab or the row that a key, the cursor, or the wheel selected in the movie.
+    /// A new tab has other rows, so the movie's row index belongs to the old ones. True when
+    /// the selection changed.
+    @discardableResult
+    public static func adoptSelection(
+        into model: inout ContainerMenuModel, runtime: SWFMovieRuntime
+    ) -> Bool {
+        let before = (model.selectedTab, model.active.selectedIndex)
         let tab = InventoryMenuMovieBridge.selectedIndex(
             runtime: runtime, atPath: categoryListPath
         )
-        // A new tab has other rows, so the movie's row index belongs to the old ones.
         if let tab, tab != model.selectedTab {
             model.selectTab(tab)
         } else if let row = selectedIndex(runtime: runtime) {
             model.select(row)
         }
-        return true
+        return before != (model.selectedTab, model.active.selectedIndex)
     }
 
     /// Answers `GetRawDealWarningString`: the movie passes the transaction value, and the

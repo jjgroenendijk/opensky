@@ -71,8 +71,7 @@ final class ContainerMenuController {
     var quantity: InventoryQuantityPrompt?
     /// A sale the merchant cannot pay in full, waiting for accept or cancel.
     var pendingSale: (entry: InventoryMenuEntry, count: Int32)?
-    /// The movie's item card shows its quantity slider or confirm message, so
-    /// keys go to the movie.
+    /// The movie's item card shows its slider or its question, so keys go to the movie.
     var movieSubMenuOpen = false
     /// On by default, so play mode draws the menu. The HUD is suspended while
     /// the movie holds the single SWF layer.
@@ -418,6 +417,40 @@ struct ContainerMenuTarget {
             return owner.nominate(interaction)
         }
         return owner.game.ragdoll.searchNearestCorpse()
+    }
+}
+
+/// The cursor and the wheel over the container and barter movies.
+@MainActor
+struct ContainerMenuMouse {
+    let owner: ContainerMenuController
+
+    /// The movie selects on hover, acts on a press, and holds the item.
+    func route(_ event: MenuPointerEvent) {
+        guard owner.isOpen, !owner.itemPreview.isZooming else { return }
+        guard owner.movie.isLoaded else {
+            if event.phase == .pressed {
+                owner.route(.button(.accept))
+            }
+            return
+        }
+        owner.movie.publish { TitleMenuMovieBridge.handle(event, runtime: $0) }
+        adoptSelection()
+    }
+
+    /// The movie scrolls a list or asks for a zoom step.
+    func scroll(steps: Float) {
+        guard
+            owner.isOpen, owner.itemPreview.turnWheel(steps: steps, movie: owner.movie)
+        else { return }
+        adoptSelection()
+    }
+
+    private func adoptSelection() {
+        guard owner.isOpen, let runtime = owner.movie.loadedRenderer?.swfRuntime else { return }
+        if ContainerMenuMovieBridge.adoptSelection(into: &owner.model, runtime: runtime) {
+            owner.publishModel()
+        }
     }
 }
 

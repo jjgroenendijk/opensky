@@ -204,6 +204,12 @@ struct MenuRoutes {
             InventoryMenuController.identifier: { [unowned play] in
                 play.inventoryMenu.route($0)
             },
+            ContainerMenuController.containerIdentifier: { [unowned play] in
+                play.containerMenu.route($0)
+            },
+            ContainerMenuController.barterIdentifier: { [unowned play] in
+                play.containerMenu.route($0)
+            },
             MessageCoordinator.identifier: { [unowned front] in front.messages.route($0) },
             LoadingScreenWorldAdapter.identifier: { [unowned play] in play.loadingWorld.route($0) }
         ].merging(front.menuScreens.pointerRoutes) { first, _ in first }
