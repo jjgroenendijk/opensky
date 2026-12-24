@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyEngineTesting
 import OpenSkyFormatsCore
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyMenuAdapters
 import OpenSkyMenusInterface
@@ -101,5 +102,26 @@ struct BookModelPresenterTests {
         presenter.tick(now: 20)
         #expect(presenter.readout == nil)
         #expect(!renderer.isBookModelShown)
+    }
+
+    /// The game shows its error marker for a file that is there but is no model.
+    @Test func aFileThatIsNoModelShowsTheErrorMarker() throws {
+        let renderer = try #require(FakeRendererPort())
+        let marker = NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(children: [1])),
+            .init("BSTriShape", NIFFixture.staticTriangleShape())
+        ])
+        let files = InMemoryFileSource(files: [
+            "meshes\\" + Self.model: Data([1, 2, 3]), "meshes\\marker_error.nif": marker
+        ])
+        let presenter = BookModelPresenter(renderer: { renderer }, files: { files })
+        presenter.open(modelPath: Self.model, start: .noPreview)
+        Self.tickUntilLoaded(presenter)
+        let shown = try #require(presenter.readout)
+        #expect(shown.phase == .opening)
+        #expect(shown.isNote && !shown.isFlipping)
+        #expect(shown.posedBones == 0 && shown.graphState == nil)
+        #expect(renderer.isBookModelShown)
+        presenter.turned(forward: true)
     }
 }

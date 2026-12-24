@@ -160,7 +160,7 @@ struct MenuBookReads {
             text: game.mapWorld.text(book.text, kind: .dlstrings) ?? "",
             isNote: book.kind == .note,
             canBeTaken: !book.flags.contains(.cannotBeTaken),
-            modelPath: items?.bookModels[item.rawValue]
+            modelPath: items?.bookMenuModel(of: item)
         )
     }
 
