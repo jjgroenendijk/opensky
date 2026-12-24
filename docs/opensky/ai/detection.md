@@ -77,8 +77,7 @@ Where each constant and each input comes from is on the
 
 A pair keeps the whole-number value of its last check. A pair that no check judged yet has -1000.
 `GetDetected`, crime witnesses, guards, and door owners read the value alone: above 0 the target is
-detected. OpenSky checks a tracked pair several times a second, so the value follows a target
-faster than the game's check once a second does.
+detected. The value changes only at a check, which the [schedule](detection-schedule.md) times.
 
 A pair also keeps the place of the last value of 0 or more, as the place to search, and the time
 since then. Both are dropped after 30 seconds, when the game's record expires.
@@ -114,9 +113,10 @@ A fighter searches for 30 s and then gives up; the 60 s rule only delays the rem
 
 ## Sneak training
 
-Each frame, the target earns the skill uses (`fSkillUsageSneakPerSecond`, 0.625 per second) when an
-observer within 960 units tracks it and no observer has detected it. These are the uses the Skyrim
-page gives. 960 units is OpenSky's reading of 45 feet.
+The rule is on [the Skyrim page](../../skyrim/ai/detection.md#sneak-training). Its counted actors are
+the tracked observers that the stealth meter does not leave out. OpenSky keeps one pool of
+[stealth points](#stealth-points) per target, so in combat that pool gives the target value of the
+sneak eye. The eye moves once per frame, and closing fully gives the 2.5 uses in that frame.
 
 ## Who runs detection
 
