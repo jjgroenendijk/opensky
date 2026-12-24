@@ -116,15 +116,12 @@ call `SetVehicle` (read on the install):
   player and up to three passengers. To let them off it plays an exit idle and waits for
   `ExitCartEnd`. It never calls `SetVehicle(None)`. Its properties give the player seat
   `IdleCartPrisonerCExit`, the passengers `IdleCartPrisonerAExit`, `IdleCartPrisonerBExit`, and
-  `IdleCartPrisonerDExit`. A quick exit plays `IdleCartExitInstant` instead, but only while the
-  global `CartQuickExit` is 1, and its default is 0. `0_master.hkx` declares no such event, but
-  `idlebehavior.hkx` does: its state `SpecialCartExitIdle` sends `ExitCartBegin` and then
-  `ExitCartEnd` as it starts.
+  `IdleCartPrisonerDExit`. A ride with fast travel can use the [quick exit](#the-quick-exit).
 - `CartDriverScript` is the only caller of `SetVehicle(None)`: the carriage driver leaves its seat
   with it, then plays `IdleCartDriverExit`.
 
-So the game ends a link on its own when the exit state ends, and `ExitCartEnd` is the event that
-marks that moment.
+So the game ends a link on its own at `ExitCartEnd`. A seat's exit state sends that event when it
+ends.
 
 While seated, a rider reads `GetSitState` 3, and its 3D follows the cart's physics body.
 `ExitCartBegin` stops that and stops the actor's movement tween. The link and sit state 3 stay.
@@ -141,11 +138,30 @@ no controller step, no gravity, no ground following, and no collision with the c
 anything else. From the frame after `ExitCartEnd` the controller collides again and applies
 gravity, and the rider drops to the ground below.
 
+### The quick exit
+
+The script uses the quick exit only for a ride with fast travel, and only while the global
+`CartQuickExit` is 1. Its default is 0. The script then waits 3 seconds, makes the cart keyframed,
+and plays `IdleCartExitInstant`, but not when the ride is only pausing. In every other case it
+plays the seat's exit idle at once.
+
+`0_master.hkx` does not declare this event. It reaches a rider in `Cart_State` as a
+[global wildcard](../animation/behavior-state-machines.md#global-wildcards) two file references
+down: `mt_behavior.hkx`, then `idlebehavior.hkx`. The top machine leaves `Cart_State`, and the rider
+ends in the state `SpecialCartExitIdle`.
+
+That state sends `ExitCartBegin` and then `ExitCartEnd`, both in the update in which it is entered.
+It sends nothing when it is left. Its clip is the normal standing idle, so there is no exit
+animation. It sends no `HeadTrackingOff` and no `ZeroOutCameraPitch`.
+
+At `ExitCartEnd` the rider's script plays the `OffsetStop` idle and turns the controls and the
+first-person body on. If a fast travel waits, it starts the fade and the travel.
+
 ### How an exit state ends
 
-An exit state plays its clip once and then holds the last frame. It sends `ExitCartEnd` only
-when the graph leaves it. Each exit clip carries one trigger near its end that makes the graph
-leave:
+This section is about the exit states of the seats. Such a state plays its clip once and then
+holds the last frame. It sends `ExitCartEnd` only when the graph leaves it. Each exit clip carries
+one trigger near its end that makes the graph leave:
 
 | Seat | Clip length | Trigger | At | Root motion over the clip | Turn |
 | --- | --- | --- | --- | --- | --- |

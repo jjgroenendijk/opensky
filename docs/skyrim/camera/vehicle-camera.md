@@ -85,6 +85,8 @@ The mode is one global flag:
 - Starting the idle `IdleCartPrisonerCIdle` sets it. Starting `IdleCartPrisonerCExit` clears it.
   Any actor that starts one of these idles does this, not only the player. In `MQ101` a prisoner
   in cart 1 also plays the C exit, which clears the flag.
+- The [quick exit](../world/vehicles.md#the-quick-exit), `IdleCartExitInstant`, is not one of these
+  idles, so its name does not clear the flag.
 - It is not saved, and loading a game does not reset it.
 - It acts only while the player has a vehicle link and the view is first person.
 
@@ -191,6 +193,8 @@ sequenceDiagram
 
 The forced turn the player sees is the yaw offset running back to 0 while the clip turns the body
 about 180 degrees. There is no separate camera drive: the eye is still `Camera1st`.
+
+The quick exit sends no `ZeroOutCameraPitch`, so it does not level the look pitch.
 
 `ZeroOutCameraPitch` blends; it does not snap. With the look pitch `p0` when the event arrives and
 `t` the time since then, grown each frame by the frame time times the game's time ratio (1 in
