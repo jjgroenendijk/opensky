@@ -124,13 +124,12 @@ extension AIDetectionSenseAdapter {
         var traits = DetectionTargetTraits(
             equippedWeight: game.inventory.armourWeights.playerWornArmourWeight,
             muffle: actorValue(Self.movementNoiseMultIndex, of: .player) ?? 0,
-            actionSound: sound.playerActionSound(),
+            actionSound: sound.playerSwingSound(),
             sneakSkill: sneakSkill(of: .player),
             isInvisible: (actorValue(Self.invisibilityIndex, of: .player) ?? 0) > 0,
             movementMultiplier: perk(1, at: .modDetectionMovement, of: .player)
         )
         addLight(to: &traits, of: .player, middle: middle)
-        traits.castingSound = sound.playerCastingSound()
         traits.effectiveSneakSkill = playerEffectiveSneak()
         if let size = game.effectsWorld.race(of: .player)?.details.properties?.size {
             traits.sizeFactor = DetectionTargetTraits.sizeFactor(raceSize: Int(size))

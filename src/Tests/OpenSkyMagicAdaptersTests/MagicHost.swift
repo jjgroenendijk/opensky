@@ -8,7 +8,8 @@ import OpenSkySessionInterface
 import OpenSkySessionTesting
 
 @MainActor
-final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLinesHost,
+final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSoundsHost,
+    MagicVoiceLinesHost,
     MagicSpellDeliveryHost,
     MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost
 {

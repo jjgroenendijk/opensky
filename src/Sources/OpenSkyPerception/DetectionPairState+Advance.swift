@@ -23,6 +23,21 @@ extension DetectionPairState {
             updated.lastKnownPosition = targetPosition
             return updated
         }
+        return updated.aged(by: seconds)
+    }
+
+    /// The pair after a check that found its two actors too far apart.
+    func checkedOutOfRange(after seconds: Float) -> DetectionPairState {
+        var updated = DetectionPairState()
+        updated.secondsSinceDetected = secondsSinceDetected
+        updated.secondsSinceNoticed = secondsSinceNoticed
+        updated.lastKnownPosition = lastKnownPosition
+        return updated.aged(by: seconds)
+    }
+
+    /// The pair with `seconds` more since its target was noticed.
+    private func aged(by seconds: Float) -> DetectionPairState {
+        var updated = self
         let passed = seconds.isFinite ? max(0, seconds) : 0
         updated.secondsSinceDetected += passed
         updated.secondsSinceNoticed += passed

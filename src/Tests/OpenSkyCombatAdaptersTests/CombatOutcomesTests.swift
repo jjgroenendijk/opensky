@@ -159,9 +159,9 @@ struct CombatOutcomesTests {
         #expect(host.fakeRagdollWorld.zeroHealthOutcomeCalls.map(\.key) == [Self.foe])
     }
 
-    /// The player in first person hears `XNAM`, anyone else `SNAM`; each shot is a
-    /// detection event at the weapon's `VNAM` level.
-    @Test func aShotPlaysItsFireSoundAndAlertsListeners() throws {
+    /// The player in first person hears `XNAM`, anyone else `SNAM`; each shot is an
+    /// action sound at the weapon's `VNAM` level, and no detection event.
+    @Test func aShotPlaysItsFireSoundAndIsAnActionSound() throws {
         let bow = FormID(0x300)
         var level = Data()
         level.appendUInt32(2)
@@ -184,7 +184,9 @@ struct CombatOutcomesTests {
             .weaponFired(FormID(0x399), by: Self.foe, at: .zero, firstPerson: false)
         ])
         #expect(director.playSoundCalls.map(\.formID) == [FormID(0x52), FormID(0x51)])
-        #expect(perception.noteSoundEventCalls.map(\.owner) == [.player, Self.foe])
+        #expect(perception.noteActionSoundCalls.map(\.owner) == [.player, Self.foe])
+        #expect(perception.noteActionSoundCalls.map(\.level) == [10, 10])
+        #expect(perception.noteSoundEventCalls.isEmpty)
     }
 
     @Test func thePlayerFeelsPainAndAnNPCSaysAHitLine() {

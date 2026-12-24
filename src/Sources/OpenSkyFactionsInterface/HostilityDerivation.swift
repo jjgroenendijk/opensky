@@ -24,11 +24,13 @@ nonisolated public struct HostilityDerivation: Sendable {
             let attacks = resolved.source == .crime
                 ? resolved.reaction == .enemy
                 : resolved.reaction.provokesAttack(at: observer.aiData.aggression)
-            return HostilityDecision(
+            let decision = HostilityDecision(
                 hostility: attacks ? .hostile : .neutral,
                 reaction: resolved.reaction,
                 source: resolved.source
             )
+            guard target.key == .player, let bond = observer.playerBond else { return decision }
+            return decision.ofFollower(bond, aggression: observer.aiData.aggression)
         }
         return HostilityDecision(
             hostility: stored,

@@ -114,17 +114,22 @@ extension CombatOutcomesAdapter {
         }
     }
 
-    /// The `XNAM` sound for the player in first person, else `SNAM`; then a detection
-    /// event at the weapon's sound level.
+    /// The action sound of the weapon, then the `XNAM` sound for the player in first
+    /// person, else `SNAM`. A shot itself makes no detection event.
     private func weaponFired(
         _ weapon: FormID, by shooter: ReferenceKey, at position: SIMD3<Float>, firstPerson: Bool
     ) {
         guard let details = game.combat.items?.weapon(weapon)?.details else { return }
+        if let runtime = game.perception.runtime {
+            runtime.noteActionSound(owner: shooter, level: runtime.settings.actionSound(
+                for: details.detectionSoundLevel.flatMap(DetectionSoundLevel.init(rawValue:))
+                    ?? .normal
+            ))
+        }
         let sound = firstPerson
             ? details.firstPersonFireSound ?? details.fireSound : details.fireSound
         guard let sound else { return }
         game.audio.soundDirector?.playSound(formID: sound, source: shooter, at: position)
-        noteSoundEvent(owner: shooter, level: details.detectionSoundLevel, at: position)
     }
 
     private func showImpact(_ command: CombatCommand) {

@@ -12,6 +12,8 @@ public final class MagicPartState {
     var castingLights: [CastingLightSlot: ReferenceKey] = [:]
     /// How many beams each concentrating hand has launched (docs/skyrim/magic/lightning-beams.md).
     var beamLaunches: [CastingLightSlot: Int] = [:]
+    /// How many launches of each concentrating hand detection has heard.
+    var heardLaunches: [CastingLightSlot: Int] = [:]
     /// Seconds until each concentrating hand launches its flame again.
     var flameTimers: [CastingLightSlot: Float] = [:]
     /// Turns the ring of rays each flame launch casts.

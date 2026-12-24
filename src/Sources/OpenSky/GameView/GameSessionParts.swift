@@ -95,6 +95,7 @@ protocol SessionPortSet:
     OwnerDoorLocksHost,
     CombatSpellCastsHost, CombatImpactEffectsHost, CombatReportsHost, CombatActorFactsHost,
     CombatGearHost, CombatMotionHost, CombatOutcomesHost, MagicArchetypeEffectsHost,
+    MagicCastSoundsHost,
     MagicSpellDeliveryHost, MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost,
     EffectsBodyImpulsesHost, EffectsDestructionHost, EffectsLocatorHost, EffectsTrapBlameHost,
     EffectsTrapControlHost, EffectsHeldLightsHost,

@@ -32,7 +32,7 @@ struct DetectionEventHearingTests {
         #expect(!DetectionEventRule.checks(observer: Self.observer(), target: npc))
     }
 
-    @Test func theNearestProjectileWithin1024UnitsIsScanned() {
+    @Test func theNearestProjectileInRangeIsScanned() {
         var player = PerceptionTarget(key: .player, feet: SIMD3(3000, 0, 0))
         player.projectiles = [SIMD3(900, 0, 0), SIMD3(500, 0, 0), SIMD3(2000, 0, 0)]
         #expect(DetectionEventRule.nearestProjectile(of: player, from: .zero) == SIMD3(500, 0, 0))
@@ -41,6 +41,8 @@ struct DetectionEventHearingTests {
         #expect(DetectionEventRule.nearestProjectile(of: npc, from: .zero) == nil)
         npc.isInCombat = true
         #expect(DetectionEventRule.nearestProjectile(of: npc, from: .zero) == SIMD3(100, 0, 0))
+        npc.projectiles = [SIMD3(600, 0, 0)]
+        #expect(DetectionEventRule.nearestProjectile(of: npc, from: .zero) == nil)
     }
 
     @Test func aFighterChecksItsOtherTargetsAtThreeQuartersOfTheRange() {

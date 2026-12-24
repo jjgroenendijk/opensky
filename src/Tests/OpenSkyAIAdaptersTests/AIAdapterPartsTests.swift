@@ -61,13 +61,6 @@ struct AIAdapterPartsTests {
         #expect(calls.allSatisfy { $0.key == Self.actor })
     }
 
-    /// Mod Spell Casting Sound Event answers yes or no, so 0.5 does not halve the noise.
-    @Test func onlyZeroSilencesACastForDetection() {
-        #expect(!AIDetectionSenseAdapter.Sound.castMakesNoise(0))
-        #expect(AIDetectionSenseAdapter.Sound.castMakesNoise(0.5))
-        #expect(AIDetectionSenseAdapter.Sound.castMakesNoise(1))
-    }
-
     @Test func withoutScriptsAPackageTargetHasNoKey() {
         let target = Package.Target(rawKind: 0, value: 0x701, countOrDistance: 0)
         #expect(adapter.packageMoves.places.packageTargetKey(target, aliasQuest: nil) == nil)

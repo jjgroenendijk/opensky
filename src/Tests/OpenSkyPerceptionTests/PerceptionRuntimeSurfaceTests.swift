@@ -49,8 +49,8 @@ extension PerceptionRuntimeTests {
         )
         let runtime = PerceptionRuntime(settings: settings, world: world)
         advance(runtime, steps: 4)
-        // Four steps at eight pairs a step, not four steps times sixteen pairs.
-        #expect(runtime.lineOfSightQueryCount == 4 * PerceptionRuntime.pairsPerStep)
+        // Each pair once, not four steps times sixteen pairs.
+        #expect(runtime.lineOfSightQueryCount == observers.count)
         #expect(world.lineOfSightQueries.count == runtime.lineOfSightQueryCount)
     }
 

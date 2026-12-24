@@ -27,8 +27,9 @@ nonisolated public enum DetectionEventRule: Sendable {
     static let interiorLightLevel: Float = 225
     static let exteriorLightLevel: Float = 75
 
-    /// How far an observer looks for a target's flying projectiles.
-    static let projectileScanRange: Float = 1024
+    /// How far an observer looks for the flying projectiles of the player and of an NPC.
+    static let playerProjectileRange: Float = 1024
+    static let actorProjectileRange: Float = 512
 
     /// Whether an observer checks a target's events: not a friend or an ally of the
     /// target, and the observer or the target fights, or the target is the player and
@@ -46,9 +47,11 @@ nonisolated public enum DetectionEventRule: Sendable {
     static func nearestProjectile(
         of target: PerceptionTarget, from observer: SIMD3<Float>
     ) -> SIMD3<Float>? {
-        guard target.key == .player || target.isInCombat else { return nil }
+        let isPlayer = target.key == .player
+        guard isPlayer || target.isInCombat else { return nil }
+        let range = isPlayer ? playerProjectileRange : actorProjectileRange
         return target.projectiles
-            .filter { simd_distance($0, observer) <= projectileScanRange }
+            .filter { simd_distance($0, observer) <= range }
             .min { simd_distance($0, observer) < simd_distance($1, observer) }
     }
 
@@ -68,6 +71,11 @@ nonisolated public enum DetectionEventRule: Sendable {
         return level >= veryLoudLevel ? distance * 2 : distance
     }
 
+    /// The range of a very loud event, multiplied outdoors.
+    static func veryLoudRange(isExterior: Bool, settings: DetectionSettings) -> Float {
+        veryLoudRange * (isExterior ? max(0, settings.exteriorDistanceMult.value) : 1)
+    }
+
     /// The sound-only form of the formula. The pair's `inputs` give the observer, the
     /// skills, and indoors or outdoors; `sight` gives the event's place.
     static func value(
@@ -75,7 +83,7 @@ nonisolated public enum DetectionEventRule: Sendable {
         inputs: DetectionInputs, settings: DetectionSettings
     ) -> Float {
         let range = event.level >= veryLoudLevel
-            ? veryLoudRange
+            ? veryLoudRange(isExterior: inputs.isExterior, settings: settings)
             : DetectionFormula.maximumDistance(
                 settings: settings, isExterior: inputs.isExterior,
                 isFlying: inputs.observer.isFlying

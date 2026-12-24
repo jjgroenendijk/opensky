@@ -1,6 +1,6 @@
 // The perception pass: who looks at whom, and at what cost. Three named bounds:
 // `maximumPairs` (nearest win; `droppedPairCount` counts the rest),
-// `pairsPerStep` round-robin, and `maximumStepsPerAdvance`. The roster is sorted
+// `pairsPerStep` of the pairs that are due, and `maximumStepsPerAdvance`. The roster is sorted
 // by `ReferenceKey`, so runs are deterministic. See docs/skyrim/ai/detection.md.
 
 import Foundation
@@ -24,9 +24,8 @@ public final class PerceptionRuntime {
     /// room above anything the milestone creates while still bounding the work.
     static let maximumPairs = 64
 
-    /// Pairs re-evaluated per fixed step. At the cap this spreads a full sweep
-    /// over eight steps, or about an eighth of a second — far below the
-    /// 1 second after which the game checks a pair again.
+    /// Most due pairs checked per fixed step. At the cap this spreads a full sweep over
+    /// eight steps, which is below the shortest interval between two checks of a pair.
     static let pairsPerStep = 8
 
     public let settings: DetectionSettings
@@ -39,6 +38,7 @@ public final class PerceptionRuntime {
     var detectedPairs: Set<DetectionPairKey> = []
     /// Each target's last sound event.
     var soundEvents: [ReferenceKey: HeardSoundEvent] = [:]
+    var actionSounds: [ReferenceKey: ActionSound] = [:]
 
     /// Every tracked pair's state, keyed by the pair.
     public internal(set) var pairs: [DetectionPairKey: DetectionPairState] = [:]
@@ -53,6 +53,8 @@ public final class PerceptionRuntime {
     public internal(set) var lineOfSightQueryCount = 0
     /// Whole fixed steps run since construction.
     private(set) var stepCount = 0
+    /// The step from which each pair is due again (`PerceptionSchedule`).
+    var nextCheck: [DetectionPairKey: Int] = [:]
     var records = DetectionRecords()
     public internal(set) var sneakEye = SneakEye()
 
@@ -71,8 +73,6 @@ public final class PerceptionRuntime {
     /// The roster by key, built once per frame for every step of that frame.
     var observerIndex: [ReferenceKey: PerceptionObserver] = [:]
     var targetIndex: [ReferenceKey: PerceptionTarget] = [:]
-    /// Where the next slice starts in `order`.
-    private var cursor = 0
     /// Step index each pair was last advanced at, so a sliced evaluation knows
     /// how much simulated time to charge it.
     private var lastEvaluatedStep: [DetectionPairKey: Int] = [:]
@@ -139,7 +139,7 @@ public final class PerceptionRuntime {
         // actors and re-collecting it eight times would cost eight times as much
         // for a world that moved by a fraction of a step.
         refreshRoster(world: world)
-        noteCastingSounds()
+        noteSwingSounds()
         var steps = 0
         while accumulator >= Double(Self.fixedStepSeconds), steps < Self.maximumStepsPerAdvance {
             accumulator -= Double(Self.fixedStepSeconds)
@@ -160,6 +160,7 @@ public final class PerceptionRuntime {
         tracks = [:]
         detectedPairs = []
         soundEvents = [:]
+        actionSounds = [:]
         observers = []
         targets = []
         order = []
@@ -175,7 +176,7 @@ public final class PerceptionRuntime {
         droppedPairCount = 0
         lineOfSightQueryCount = 0
         stepCount = 0
-        cursor = 0
+        nextCheck = [:]
         accumulator = 0
     }
 
@@ -221,8 +222,7 @@ public final class PerceptionRuntime {
             }
         }
         // Past the cap the player's pairs win, then the nearest, then back to key order so
-        // evaluation stays stable while actors move: a slice cursor over a distance-sorted
-        // list would re-slice differently every frame.
+        // evaluation stays stable while actors move.
         droppedPairCount = max(0, candidates.count - Self.maximumPairs)
         if droppedPairCount == 0 {
             order = candidates.map(\.key).sorted()
@@ -235,22 +235,19 @@ public final class PerceptionRuntime {
         lastEvaluatedStep = lastEvaluatedStep.filter { live.contains($0.key) }
         detectedPairs = detectedPairs.filter { live.contains($0) }
         revealedUntil = revealedUntil.filter { live.contains($0.key) }
-        if cursor >= order.count {
-            cursor = 0
-        }
+        nextCheck = nextCheck.filter { live.contains($0.key) }
     }
 
-    /// One fixed step: advance the next slice of pairs.
+    /// One fixed step: check the pairs that are due.
     private func step(world: any PerceptionWorld) {
         stepCount += 1
         guard !order.isEmpty else { return }
         checkAskedObservers(world: world)
-        let count = min(Self.pairsPerStep, order.count)
-        for offset in 0 ..< count {
-            check(order[(cursor + offset) % order.count], world: world)
+        for key in duePairs().prefix(Self.pairsPerStep) {
+            check(key, world: world)
         }
-        cursor = (cursor + count) % order.count
         ageSoundEvents()
+        ageActionSounds()
         updateStealthPoints(world: world)
     }
 
@@ -281,12 +278,25 @@ public final class PerceptionRuntime {
         target: PerceptionTarget,
         world: any PerceptionWorld
     ) {
+        nextCheck[key] = stepCount
+            + Self.steps(in: PerceptionSchedule.interval(of: observer))
         let previous = pairs[key] ?? .unaware
-        let elapsedSteps = lastEvaluatedStep[key].map { stepCount - $0 } ?? 1
+        let elapsed = Float(lastEvaluatedStep[key].map { stepCount - $0 } ?? 1)
+            * Self.fixedStepSeconds
+        lastEvaluatedStep[key] = stepCount
+        guard PerceptionSchedule.isInRange(
+            observer: observer.feet, target: target.feet, player: targetIndex[.player]?.feet
+        ) else {
+            pairs[key] = previous.checkedOutOfRange(after: elapsed)
+            store(pairs[key], for: key)
+            return
+        }
         // A share of the range works as a longer distance in the same formula.
         let distance = PerceptionSight.distance(observer: observer, target: target)
             / DetectionEventRule.rangeShare(observer: observer, target: target.key)
         let seenPoint = sightPoint(of: target, from: observer, distance: distance, world: world)
+        var traits = target.traits
+        traits.actionSound = actionSound(of: key.target)
         var inputs = DetectionInputs(
             distance: distance,
             hasLineOfSight: seenPoint != nil,
@@ -296,7 +306,7 @@ public final class PerceptionRuntime {
             isExterior: observer.isExterior,
             isSneaking: target.isSneaking,
             gait: target.gait,
-            traits: target.traits,
+            traits: traits,
             noticerSkill: observer.sneakSkill
         )
         inputs.observer = Self.observerState(observer, judging: target)
@@ -304,51 +314,12 @@ public final class PerceptionRuntime {
         pairs[key] = previous.checked(
             inputs: inputs,
             targetPosition: target.feet,
-            after: Float(elapsedSteps) * Self.fixedStepSeconds,
+            after: elapsed,
             settings: settings
         )
         pairs[key]?.sightPoint = seenPoint
-        lastEvaluatedStep[key] = stepCount
         checkSoundEvent(key: key, observer: observer, target: target, inputs: inputs)
         store(pairs[key], for: key)
-    }
-
-    /// The first body point the observer has a clear line to. The rays are the expensive
-    /// half, so a target past the range costs none.
-    private func sightPoint(
-        of target: PerceptionTarget, from observer: PerceptionObserver, distance: Float,
-        world: any PerceptionWorld
-    ) -> ActorBodyPoint? {
-        // The range of a sight line is shorter to the sides and behind the observer.
-        let share = PerceptionSight.sightRangeShare(
-            degreesOffFacing: PerceptionSight.degreesOffFacing(observer: observer, target: target),
-            isExterior: observer.isExterior
-        )
-        let reach = DetectionFormula.maximumDistance(
-            settings: settings, isExterior: observer.isExterior, isFlying: observer.isFlying
-        ) * share
-        guard distance < reach else { return nil }
-        let isFull = target.key == .player || observer.key == .player
-            || observer.combatTarget == target.key
-        return ActorBodyPoints.sweep(isFull: isFull).first { point in
-            lineOfSightQueryCount += 1
-            return world.perceptionHasLineOfSight(from: observer.eye, to: target.body[point])
-        }
-    }
-
-    private static func observerState(
-        _ observer: PerceptionObserver, judging target: PerceptionTarget
-    ) -> DetectionObserverState {
-        var state = DetectionObserverState(
-            isAlert: observer.combatTarget != nil,
-            isSleeping: observer.isSleeping,
-            isFlying: observer.isFlying,
-            blindness: observer.blindness,
-            isFightingAnother: observer.combatTarget.map { $0 != target.key } ?? false
-        )
-        state.hasNightEye = observer.hasNightEye
-        state.ambush = observer.ambush.map { $0.contains(target.feet) ? .target : .other }
-        return state
     }
 }
 
