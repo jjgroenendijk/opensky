@@ -92,6 +92,25 @@ struct InCellPointTests {
         #expect(Self.point([outside, interior, inside], in: Self.street) == SIMD3(4200, 100, 0))
     }
 
+    /// The whole load order's references are read, so only the likely ones are looked up.
+    @Test func aReferenceOfAnotherCellCostsNoRecordLookup() throws {
+        var elsewhere = try Self.placement(0x1001, base: 0x32, at: SIMD3(1, 0, 0))
+        elsewhere.cell = FormID(0x777)
+        var here = try Self.placement(0x1002, base: 0x3B, at: SIMD3(2, 0, 0))
+        here.cell = Self.house
+        var asked: [UInt32] = []
+        var records = Self.records
+        records.cell = { formID in
+            asked.append(formID.rawValue)
+            return Self.house
+        }
+        let point = InCellPoint.point(
+            of: Self.house, placements: [elsewhere, here], records: records
+        )
+        #expect(point == SIMD3(2, 0, 0))
+        #expect(asked == [0x1002])
+    }
+
     /// Only an exterior point below the ground is raised; an interior one stays.
     @Test func anExteriorPointBelowTheGroundIsRaisedToIt() throws {
         let sunken = try Self.placement(0x2001, base: 0x3B, at: SIMD3(6000, 100, 20))
