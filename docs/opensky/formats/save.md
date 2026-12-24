@@ -100,6 +100,7 @@ chunk cannot read into the next.
 | `GVAR` | global variable values | world |
 | `CLOK` | game clock | world |
 | `PLOC` | the player's cell, position, and facing | world |
+| `WTHR` | the weather and its transition | world |
 | `PSCR` | Papyrus script instance state | world |
 | `PTMR` | pending Papyrus update timers | world |
 | `PCAL` | Papyrus calls that were running or waiting | world |

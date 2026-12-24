@@ -50,6 +50,16 @@ values leaves the zoom or the offset as it is. A missing cell, or a value that i
 behind the loading screen and in walk mode. Without `PLOC`, a load leaves the player where
 they stand.
 
+## WTHR: weather
+
+Six forms: the weather, the one it changes from, the chosen one, the override, the region that
+picked the weather, and the worldspace. Each is a uint8 mark, 0 or 1, and after a set mark the
+key. Then float32 `age`, the game hours of the weather so far, float32 `progress` of the transition,
+0 to 1, and a uint8 mark for a sped-up one. A float that is not finite is `invalidValue`.
+
+The weather loads before the player's place. The region there keeps it when it is the saved region,
+and else picks its own. A form that the load order no longer has counts as empty.
+
 ## PSCR: script instances
 
 A uint32 instance count, then per instance: the key of the reference the script is attached
