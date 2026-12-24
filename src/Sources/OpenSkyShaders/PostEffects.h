@@ -396,7 +396,8 @@ static inline float3 postSnowSparkle(
     if (sparkle <= 0.0) {
         return color;
     }
-    return toLinear(saturate(toGamma(max(color, 0.0)) + sparkle * frame.sunColor));
+    // The grass light holds the sunlight colour with no image space scale.
+    return toLinear(saturate(toGamma(max(color, 0.0)) + sparkle * frame.grassLight.rgb));
 }
 
 static inline float3 postApply(
