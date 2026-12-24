@@ -15,8 +15,9 @@ nonisolated public enum DragonFlightGoal: Equatable, Sendable {
     case circle(center: SIMD3<Float>, radius: Float, facing: Float = 0)
     /// To a Sky Marker and on past it, reached within `radius`.
     case marker(SIMD3<Float>, radius: Float)
-    /// Still in the air, turned toward the point.
-    case hover(facing: SIMD3<Float>)
+    /// Still in the air, turned toward the point: at `height`, or a set height above the
+    /// ground when nil.
+    case hover(facing: SIMD3<Float>, height: Float? = nil)
     case perch(DragonPerch)
 
     public var isAirborne: Bool {
@@ -131,12 +132,14 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
     public var landingClip: DragonLandingClip?
     /// The curve it follows while it cruises.
     public var path: DragonFlightPath?
-    /// The landing path's points after those of the current curve.
-    var waypoints: [SIMD3<Float>] = []
+    /// The points of a circle or a landing path after those of the current curve.
+    public internal(set) var waypoints: [SIMD3<Float>] = []
     /// The approach point or the Sky Marker the path was built for.
     var pathTarget: SIMD3<Float>?
     /// The last step reached the Sky Marker of its goal.
     public internal(set) var hasReachedMarker = false
+    /// The last step flew the last point of a circle.
+    public internal(set) var hasFlownLap = false
     /// The fly stop ran: the dragon moves to its landing point and cannot turn back.
     public var isApproaching = false
     /// The yaw and the distance to the landing point when the fly stop ran.
@@ -159,6 +162,13 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
         self.feet = feet
         self.yaw = yaw
         self.phase = phase
+    }
+
+    /// Another circle: the next step plans it from where the dragon is.
+    public mutating func startNewPath() {
+        path = nil
+        waypoints = []
+        pathTarget = nil
     }
 
     /// The climb angle, radians; positive climbs.

@@ -42,7 +42,7 @@ nonisolated public struct DragonFlightCandidate: Equatable, Sendable {
     public var isInjured = false
     public var isDead = false
     /// Where its package sends it while it does not fight.
-    public var packageFlight: DragonPackageFlight?
+    public var packageFlight: PackageFlightTarget?
     /// `SetForcedLandingMarker`'s marker, used at any distance.
     public var forcedLandingMarker: SIMD3<Float>?
     public var playerFeet: SIMD3<Float>?
@@ -137,6 +137,8 @@ public final class DragonFlightCoordinator {
     var landingMarkers: [DragonLandingMarker] = []
     /// Each dragon's package point and the circle radius drawn for it.
     var packageCircles: [ReferenceKey: (point: SIMD3<Float>, radius: Float)] = [:]
+    /// The hover point each dragon of a Hover package has reached.
+    var hoverPoints: [ReferenceKey: SIMD3<Float>] = [:]
     var packageRandom = SplitMix64(seed: 0x4452_4147_4F4E)
     public let settings: DragonFlightSettings
     weak let world: (any DragonFlightWorld)?
@@ -341,6 +343,9 @@ public final class DragonFlightCoordinator {
             )
         {
             world.flightReachedPackageTarget(key)
+            if case .orbit = flight {
+                packageCircles[key] = nil
+            }
         }
         if !step.state.phase.isFlying {
             land(key, world: world)

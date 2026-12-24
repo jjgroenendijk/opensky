@@ -27,7 +27,7 @@ nonisolated extension PackageProcedureMachine {
     private static let arrivals: [PackageProcedureKind: Arrival] = [
         .travel: .complete, .hover: .complete, .useIdleMarker: .complete,
         .followTo: .complete, .escort: .complete, .flee: .complete,
-        .patrol: .nextPoint, .orbit: .nextPoint,
+        .patrol: .nextPoint, .orbit: .complete,
         .sleep: .sit, .eat: .eat, .sit: .sit,
         .wander: .idle(wanderIdleSeconds), .sandbox: .sandbox,
         .holdPosition: .hold, .guardArea: .hold, .flightGrab: .hold, .wait: .hold,

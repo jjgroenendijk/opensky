@@ -3,18 +3,9 @@
 // docs/skyrim/world/dragon-flight.md.
 
 import OpenSkyFormatsCore
-public import OpenSkyFormatsESM
-public import OpenSkyWorldInterface
+import OpenSkyFormatsESM
+import OpenSkyWorldInterface
 import simd
-
-/// Where the dragon's package sends it.
-nonisolated public enum DragonPackageFlight: Equatable, Sendable {
-    case point(SIMD3<Float>)
-    /// Down, where the package walks it.
-    case ground
-    case skyMarker(SkyMarker, radius: Float)
-    case perch(ReferenceKey)
-}
 
 extension DragonFlightCoordinator {
     /// The normal flight package circles its point at a radius drawn from this range, at
@@ -24,21 +15,28 @@ extension DragonFlightCoordinator {
     /// A package point counts as reached this far outside its circle, flat.
     static let packageArrivalMargin: Float = 512
 
-    /// The radius of `actor`'s circle, drawn once for each package point.
-    func packageRadius(of actor: ReferenceKey, around point: SIMD3<Float>) -> Float {
+    /// The radius of `actor`'s circle, drawn once for each package point and each lap. A new
+    /// circle ends the path of the old one.
+    func packageRadius(
+        of actor: ReferenceKey, around point: SIMD3<Float>,
+        in radii: ClosedRange<Float> = packageRadii
+    ) -> Float {
         if let drawn = packageCircles[actor], drawn.point == point {
             return drawn.radius
         }
-        let span = Self.packageRadii.upperBound - Self.packageRadii.lowerBound
-        let radius = Self.packageRadii.lowerBound + span * packageRandom.unitFloat()
+        let span = radii.upperBound - radii.lowerBound
+        let radius = radii.lowerBound + span * packageRandom.unitFloat()
         packageCircles[actor] = (point, radius)
         return radius
     }
 
     /// A perch that is not loaded keeps the dragon circling where it is.
     func goal(
-        for candidate: DragonFlightCandidate, flight: DragonPackageFlight, perches: [DragonPerch]
+        for candidate: DragonFlightCandidate, flight: PackageFlightTarget, perches: [DragonPerch]
     ) -> DragonFlightGoal {
+        if case .hover = flight {} else {
+            hoverPoints[candidate.key] = nil
+        }
         switch flight {
         case let .point(point):
             return .circle(
@@ -47,6 +45,21 @@ extension DragonFlightCoordinator {
             )
         case .ground:
             return .ground(nil)
+        case let .orbit(orbit):
+            if packageCircles[candidate.key]?.point != orbit.center {
+                flights[candidate.key]?.startNewPath()
+            }
+            return .circle(
+                center: orbit.center,
+                radius: packageRadius(of: candidate.key, around: orbit.center, in: orbit.radii),
+                facing: orbit.facing
+            )
+        case let .hover(point, radius):
+            guard let state = flights[candidate.key], hovers(state, of: candidate.key, at: point)
+            else { return .marker(point, radius: radius) }
+            // It keeps its heading: a point far ahead along it.
+            let ahead = SIMD3(cos(state.yaw), sin(state.yaw), 0) * Self.hoverSight
+            return .hover(facing: state.feet + ahead, height: point.z)
         case let .skyMarker(marker, radius):
             return .marker(marker.point, radius: radius)
         case let .perch(furniture):
@@ -67,8 +80,20 @@ extension DragonFlightCoordinator {
             && candidate.target == nil && orders[candidate.key] == nil && !candidate.isDead
     }
 
+    private static let hoverSight: Float = 10000
+
+    /// True from when the dragon reached the hover point, or started at it.
+    private func hovers(
+        _ state: DragonFlightState, of actor: ReferenceKey, at point: SIMD3<Float>
+    ) -> Bool {
+        if state.hasReachedMarker || state.feet == point {
+            hoverPoints[actor] = point
+        }
+        return hoverPoints[actor] == point
+    }
+
     static func reached(
-        _ flight: DragonPackageFlight, state: DragonFlightState, radius: Float
+        _ flight: PackageFlightTarget, state: DragonFlightState, radius: Float
     ) -> Bool {
         switch flight {
         case let .point(point):
@@ -76,6 +101,10 @@ extension DragonFlightCoordinator {
             return state.phase.isFlying && simd_length(flat) < radius + packageArrivalMargin
         case .ground:
             return false
+        case .orbit:
+            return state.hasFlownLap
+        case .hover:
+            return state.phase == .hovering
         case .skyMarker:
             return state.phase == .cruising && state.hasReachedMarker
         case let .perch(furniture):

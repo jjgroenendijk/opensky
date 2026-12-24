@@ -235,7 +235,9 @@ struct PackageCoordinatorTests {
         #expect(coordinator.stepDepth.isEmpty)
     }
 
-    static func coordinator() throws -> (PackageCoordinator, FakePackageWorld) {
+    static func coordinator(
+        with others: [Package] = []
+    ) throws -> (PackageCoordinator, FakePackageWorld) {
         let morning = try PackageRuntimeFixture.package(
             id: 0x100,
             editorID: "Morning",
@@ -284,7 +286,7 @@ struct PackageCoordinatorTests {
         let coordinator = PackageCoordinator(
             world: world,
             data: PackageSessionData(store: PackageStore(
-                packages: [morning, fallback, walk, ride, patrol, lockUp, lockAgain],
+                packages: [morning, fallback, walk, ride, patrol, lockUp, lockAgain] + others,
                 actorTemplates: ActorTemplateResolver(
                     actors: [0x600: actor, 0x7: player], leveledActors: [:]
                 )

@@ -76,7 +76,8 @@ extension PackageMovement {
         let runner = execution?.runner
         let step = runner?.mover.flatMap { runner?.running[$0]?.machine.setup }
         let seat = runner?.running.values.lazy.compactMap(\.setup.seat).first
-        if seat == nil, staysOnPerch(actor, near: point) {
+        let circles = step?.kind == .orbit || step?.kind == .hover
+        if seat == nil, !circles, staysOnPerch(actor, near: point) {
             waiting[actor] = nil
             settled(actor, .arrival)
             return true
@@ -100,17 +101,30 @@ extension PackageMovement {
             queue(actor, along: points)
         case .fly:
             waiting[actor] = nil
-            var target = PackageFlightTarget.point(point)
-            if let seat {
-                target = .perch(seat.furniture)
-            } else if let marker, let step {
-                target = .skyMarker(marker, radius: step.radius)
-            }
+            let target = seat.map { PackageFlightTarget.perch($0.furniture) }
+                ?? marker.map { .skyMarker($0, radius: step?.radius ?? 0) }
+                ?? Self.target(at: point, of: step, facing: { world.packageFacing(of: $0) })
             flights[actor] = PackageFlight(
                 target: target, perchFeet: seat?.seat.root, ahead: Array(points.dropFirst())
             )
         }
         return true
+    }
+
+    private static func target(
+        at point: SIMD3<Float>, of step: PackageProcedureSetup?,
+        facing: (ReferenceKey) -> Float?
+    ) -> PackageFlightTarget {
+        guard let step else { return .point(point) }
+        switch step.kind {
+        case .orbit:
+            return .orbit(PackageOrbit(
+                center: point, facing: step.placeReference.flatMap { facing($0.key) } ?? 0,
+                radii: step.near, step.far
+            ))
+        case .hover: return .hover(point, radius: step.radius)
+        default: return .point(point)
+        }
     }
 
     /// A perched dragon whose next walk ends by its perch, as a shout from the tower,

@@ -3,7 +3,7 @@
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import OpenSkyWorldTesting
 import simd
@@ -12,16 +12,16 @@ import Testing
 @MainActor
 struct PackageFlyerOrderTests {
     private static let dragon = PackageRuntimeFixture.key(0x500)
-    private static let travel = FormID(0x102)
-    private static let patrol = FormID(0x103)
+    nonisolated private static let travel = FormID(0x102)
+    nonisolated private static let patrol = FormID(0x103)
     private static let place = PackageRuntimeFixture.key(0x910)
 
     /// A coordinator whose dragon runs `package` from `phase` on.
     private func run(
         _ package: FormID, in phase: DragonFlightPhase,
-        world prepare: (FakePackageWorld) -> Void = { _ in }
+        with others: [Package] = [], world prepare: (FakePackageWorld) -> Void = { _ in }
     ) throws -> (PackageCoordinator, FakePackageWorld) {
-        let (coordinator, world) = try PackageCoordinatorTests.coordinator()
+        let (coordinator, world) = try PackageCoordinatorTests.coordinator(with: others)
         world.flies = true
         world.flightPhase = phase
         world.placeReference = PackagePlaceReference(key: Self.place, kind: .other)
@@ -97,6 +97,47 @@ struct PackageFlyerOrderTests {
             coordinator.flightArrived(Self.dragon)
         }
         #expect(world.moves.isEmpty)
+    }
+
+    /// The missing inputs of an Orbit are 3,000, 3,500, and 1,000.
+    @Test(arguments: [
+        ([Float](), Float(1000), Float(3500)), ([8000, 3000, 4000], 4000, 8000)
+    ])
+    func anOrbitCirclesItsPlace(inputs: [Float], height: Float, outer: Float) throws {
+        let orbit = PackageOrbit(
+            center: FakePackageWorld.place + SIMD3(0, 0, height), facing: 1.5, radii: 3000, outer
+        )
+        let package = try Self.package("Orbit", numbers: inputs)
+        let (coordinator, world) = try run(package.formID, in: .grounded, with: [package])
+        #expect(coordinator.flightTarget(of: Self.dragon) == .orbit(orbit))
+        coordinator.flightArrived(Self.dragon)
+        #expect(coordinator.flightTarget(of: Self.dragon) == .orbit(orbit), "it circles on")
+        #expect(world.moves.isEmpty)
+    }
+
+    @Test func aHoverHasItsPointAboveItsPlace() throws {
+        let package = try Self.package("Hover", numbers: [700])
+        let (coordinator, _) = try run(package.formID, in: .cruising, with: [package])
+        #expect(coordinator.flightTarget(of: Self.dragon)
+            == .hover(FakePackageWorld.place + SIMD3(0, 0, 700), radius: 0))
+    }
+
+    /// A one-step package near the place, with its number inputs after it.
+    private static func package(_ procedure: String, numbers: [Float]) throws -> Package {
+        let place = Package.DataInput(index: 0, type: "PLDT", value: .location(
+            Package.Location(rawKind: 0, value: 0x700, radius: 0)
+        ))
+        var package = try PackageRuntimeFixture.package(
+            id: 0x120, editorID: procedure, procedureNames: [procedure],
+            dataInputs: [place] + numbers.enumerated().map {
+                Package.DataInput(index: Int8($0 + 1), type: "CNAM", value: .float($1))
+            }
+        )
+        package.details.branches = [PackageDetails.Branch(
+            type: "Procedure", procedureType: procedure,
+            dataInputIndexes: (0 ... numbers.count).map { UInt8($0) }
+        )]
+        return package
     }
 
     @Test func aPatrolFromASkyMarkerToAnOrdinaryOneLands() throws {
