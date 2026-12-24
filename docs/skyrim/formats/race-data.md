@@ -70,7 +70,7 @@ More `DATA` flags:
 | `0x20` | No live reader | Ice wraith, magic anomaly |
 | `0x200` | The actor cannot move, and its AI does not move it. Setting its heading adds the X turn into Z | `dunMiddenEmptyRace` |
 | `0x400` | Another character's controller never pushes this one | Dragons, `DLC1LD_ForgemasterRace`, `DLC2GhostFrostGiantRace`, `DLC2MiraakRace` |
-| `0x800` | In combat, a swimming race (`0x40`) with this bit swims only while its combat state says so (below) | |
+| `0x800` | In combat, a swimming race (`0x40`) with this bit swims only while its combat state says so, and it cannot draw a weapon while it swims (below) | |
 | `0x1000` | The body never turns to follow the look target ([turning the body](../animation/body-turn.md#when-the-body-does-not-turn)) | |
 | `0x8000` | Head tracking through the behaviour graph ([head tracking](../animation/head-tracking.md)) | |
 | `0x10000` | Spell aim follows the magic node's orientation | |
@@ -105,6 +105,8 @@ What the flags do in detail:
   controller, a race with `0x40` and without `0x800` swims; a race with both swims only while
   its combat state flees. The combat flee behaviour turns that on. In combat without a combat
   controller, `0x40` alone decides.
+- `0x800` and weapons. A swimming actor whose race has `0x800`, or lacks `0x40`, cannot draw a
+  weapon or ready a spell. A weapon that is already out stays out, and it can be put away.
 - `0x800000`: a sneaking player facing a living actor that is not a teammate gets the prompt
   "Pickpocket", and activation opens the pickpocket menu. Without the flag a sneaking player gets
   no prompt. A player who does not sneak, or a teammate, gets "Talk" when the actor can talk

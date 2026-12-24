@@ -103,9 +103,25 @@ out. Example: a torch with time 240 equipped for 100 s, unequipped, and equipped
 another 240 s.
 
 A rebuild of the player's model is the worn-item build when the player's 3D loads again, such as
-after loading a save. While the player swims, the hand models come off: they leave when the
-player's wet share reaches 0.7 of its height, and come back when swimming ends. The items stay
-equipped. The time keeps burning while the torch is off, and a torch that runs out under water is
+after loading a save.
+
+When an actor starts to swim, a carried light in its hand comes off, drawn weapons or not. This
+holds for the player and for every NPC. Only the model and the light go; the item stays equipped.
+Weapons, shields, bows, and quivers keep their models.
+
+- **Start:** the actor enters the
+  [swimming state](../physics/ground-and-water-contact.md#when-swimming-stops). The left hand's
+  light goes first, then the right hand's. The light goes out in the same step as the model, with
+  no fade.
+- **End:** the actor leaves the swimming state. The right hand's light returns first, then the left
+  hand's, and the light is made again with the model. A swimmer that floats with a wet share under
+  0.7 is still in the swimming state, so its torch stays off.
+- **The player** loses and regains the torch in the first-person and the third-person model
+  together, whichever view is on.
+- **A torch equipped during a swim** gets no model and no light until the swim ends.
+- **An actor with a water-walking effect** keeps its torch.
+
+The player's time keeps burning while the torch is off, and a torch that runs out under water is
 removed as usual. Its return sets the full time again, so a swim refills the torch.
 
 The game sets flag `0x001` itself when the light's model is set up, from the model's nodes,
@@ -142,6 +158,59 @@ The shadow types are `0x400` spot, `0x800` hemisphere, and `0x1000` omni
 The animation flags are `0x008` flicker, `0x040` flicker slow, `0x080` pulse, and `0x100`
 pulse slow (xEdit dev-4.1.6). xEdit shows the period with a 0.01 display scale, and the game
 clamps the stored value to 0 to 1.
+
+### Flicker
+
+A light with flag `0x008` keeps three phases, `a`, `b`, and `c`, in radians. Each frame every phase
+grows by `frame time × period × r`, where `r` is a new random number:
+
+| Phase | Range of `r` |
+| --- | --- |
+| `a` | 1.1 to 13.1 |
+| `b` | 1.2 to 13.2 |
+| `c` | 1.3 to 19.3 |
+
+The phases give the dimmer. `fade` is the light's dimmer without flicker, and `h` is half the
+intensity amplitude:
+
+```text
+wave   = (sin(1.3 b + 0.65) + 1) × (sin(1.1 a + 1.87) + 1) / 12 + 0.2 × sin(3 c + 0.9)
+         clamped to -1 to 1
+dimmer = fade × (1 - h + h × wave)
+```
+
+The light also moves from its place:
+
+```text
+m = movement amplitude / 2 × sin(a + 1.7) × sin(b + 0.5)
+x = m × sin(a + 1.7)
+y = m × sin(b + 0.5)
+z = m × sin(c + 0.3)
+```
+
+Example: `Torch01` has fade 1.35, intensity amplitude 0.5, and movement amplitude 10. Its wave stays
+between -0.2 and 0.533. So its dimmer moves between about 0.95 and 1.19, and the light moves at most
+5 units on each axis.
+
+### A light in a hand
+
+The model of a held light is the `LIGH` record's own `MODL`, in every view. There is no separate
+held or first-person model. The four carried lights of the game all use `Weapons\Torch\torch.nif`.
+The flame is part of that file: two particle systems (fire and embers), a glow mesh, and a heat haze
+card.
+
+- **Where the model hangs:** on the skeleton node that its `Prn` extra data names. For `torch.nif`
+  that is `SHIELD`, a child of the left hand bone. The model root's own position, turn, and scale
+  are reset first. A light in the right hand always hangs on `WEAPON`. A model without `Prn` hangs
+  on the actor's root. First person, third person, and NPCs follow the same rule.
+- **Where the light shines:** from the model's node `AttachLight`, at the flame end of the torch. A
+  model without that node gets the light on its root.
+- **Values:** the radius and the fade come from the record alone. No reference adds to them. Flag
+  `0x020` does not stop a held light. The player's held light flickers with the formula above.
+- **Shadows:** the record's shadow type flags decide, for the player and for NPCs. `Torch01` has
+  none of them, so it casts no shadow. Of the four carried lights only `Torch01Shadow` does (omni).
+- **The player's two bodies:** each has its own torch model and its own light. Only the light of the
+  body in view is on, and a change of view swaps them. So one torch never gives two lights.
 
 ## Placed lights (REFR)
 
