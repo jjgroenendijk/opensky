@@ -100,5 +100,51 @@ end time. The weather node moves to the camera position every frame, with no rot
 follows the camera, not the player's body. `RFCT` flag 0x04 makes the art turn with the camera;
 without it the art keeps world orientation. Flags 0x01 and 0x02 are ignored.
 
-To stop, the game sends the `StopEffect` event to the art's animation graph. When the graph
-handles it, the art stays up to 3 s more and is then removed; otherwise it is removed at once.
+### How the effect stops
+
+To stop, the game sends the `StopEffect` event to the art's animation graph. When the graph does
+not handle it, or the art has no graph, the art is removed at once. When the graph handles it, the
+art waits, and the first of these two ends the wait:
+
+- The graph gives the `EndAnim` event. A text key of one of the model's sequences counts as an
+  event of the graph. The end of the fade-out sequence alone ends nothing.
+- More than 3.0 s have passed since `StopEffect`.
+
+`EndAnim` does not end an effect that the weather still wants, but the game remembers it. When it
+came before the stop, the art is removed as soon as `StopEffect` is sent. When the art's model
+still loads at the stop, the effect waits for the model first. `StopEffect` and the 3 s come after
+that. The art is also removed, without `StopEffect`, when the player reference is missing, deleted,
+or disabled, or has no 3D.
+
+```mermaid
+flowchart TD
+  stop[The weather lets go] --> loaded{Model loaded?}
+  loaded -- no --> loaded
+  loaded -- yes --> send[StopEffect to the graph]
+  send --> takes{Graph handles it?}
+  takes -- no --> gone[Art removed]
+  takes -- yes --> wait{EndAnim seen, or more than 3.0 s?}
+  wait -- no --> wait
+  wait -- yes --> gone
+```
+
+The three vanilla arts share one graph, which plays the `AutoFadeOut` sequence on `StopEffect`:
+
+| Weather | Model | `AutoFadeOut` | `EndAnim` key |
+| --- | --- | --- | --- |
+| `DLC02VolcanicAshStorm01` | `FXCameraAttachBlowingFog.nif` | 0.967 s | at 0.967 s |
+| `SkyrimOvercastSnow` | `FXCameraAttachUpSnow.nif` | 0.3 s | none |
+| `SkyrimMQ206weather` | `FXCameraAttachEmbersSnow.nif` | none, no graph | none |
+
+### When the weather lets go
+
+- A change from full sky to any other sky mode stops the running and the old effect in this way.
+  An interior that shows the sky and uses sky lighting stays in full sky mode. A worldspace with a
+  lighting template is not in full sky mode.
+- A weather set directly, without a transition, stops both effects in this way. The world map sets
+  full sky mode and its own weather directly, so it does the same.
+- A move through a door between two exteriors, or a move by a script, does not itself stop the
+  effect.
+- The load of a save removes all running art at once, without `StopEffect`. A save holds the
+  running and the old effect with the state of their animation. The load builds them again and
+  plays on from that state.
