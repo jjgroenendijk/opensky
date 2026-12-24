@@ -41,8 +41,7 @@ struct StoryPlayerCommentTests {
     }
 
     private static func detection(lineOfSight: Bool) -> DetectionPairState {
-        var pair = DetectionPairState()
-        pair.state = .detected
+        var pair = DetectionPairState(value: 1)
         pair.hasLineOfSight = lineOfSight
         return pair
     }

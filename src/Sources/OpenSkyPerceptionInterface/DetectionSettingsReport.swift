@@ -46,11 +46,6 @@ nonisolated extension DetectionSettings {
             ("fJogInterpolationBetweenWalkAndRun", jogInterpolation),
             ("viewConeHalfAngleDegrees", viewConeHalfAngleDegrees),
             ("fullLightLuminance", fullLightLuminance),
-            ("fullDetectionValue", fullDetectionValue),
-            ("gainPerSecond", gainPerSecond),
-            ("decayPerSecond", decayPerSecond),
-            ("suspiciousLevel", suspiciousLevel),
-            ("detectedLevel", detectedLevel),
             ("skillUseRange", skillUseRange)
         ]
     }

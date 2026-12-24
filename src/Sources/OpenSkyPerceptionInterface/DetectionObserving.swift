@@ -5,7 +5,7 @@ public import OpenSkyFormatsESM
 
 @MainActor
 public protocol DetectionObserving: AnyObject {
-    /// Every observer whose detection level alone has `target` detected, without
-    /// stealth points: who saw a crime.
+    /// Every observer whose detection value of `target` is above 0, without stealth
+    /// points: who saw a crime.
     func observersWitnessing(_ target: ReferenceKey) -> [ReferenceKey]
 }

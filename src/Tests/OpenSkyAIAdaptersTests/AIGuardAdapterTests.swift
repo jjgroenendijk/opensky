@@ -124,6 +124,7 @@ struct AIGuardAdapterTests {
         }
         var pair = DetectionPairState()
         #expect(isKnown(pair) == false)
+        #expect(isKnown(DetectionPairState(value: 1)) == true)
         pair.secondsSinceDetected = 4.9
         #expect(isKnown(pair) == true)
         pair.secondsSinceDetected = 5

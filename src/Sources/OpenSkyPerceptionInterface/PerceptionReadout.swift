@@ -13,9 +13,7 @@ nonisolated public struct DetectionPairReadout: Equatable, Sendable {
     public let target: ReferenceKey
     public let targetName: String
     public let state: DetectionState
-    /// Accumulated awareness, 0 through 100.
-    public let level: Float
-    /// The detection value the last evaluation produced.
+    /// The detection value of the last check.
     public let detectionValue: Float
     public let distance: Float
     public let hasLineOfSight: Bool
@@ -23,17 +21,16 @@ nonisolated public struct DetectionPairReadout: Equatable, Sendable {
     /// Where the target was last perceived, or nil when nothing is remembered.
     public let lastKnownPosition: SIMD3<Float>?
 
-    /// The `DetectionStatsLabel` line: state, level, and last-seen position.
+    /// The `DetectionStatsLabel` line: state, value, and last-seen position.
     public var summaryLine: String {
         let seen = lastKnownPosition.map {
             unsafe String(format: "last seen (%.0f, %.0f, %.0f)", $0.x, $0.y, $0.z)
         } ?? "nothing remembered"
         return unsafe String(
-            format: "%@ -> %@: %@, level %.0f, value %.1f, %.0f units, %@, %@",
+            format: "%@ -> %@: %@, value %.0f, %.0f units, %@, %@",
             observerName,
             targetName,
             state.rawValue,
-            level,
             detectionValue,
             distance,
             hasLineOfSight ? (isInViewCone ? "in sight" : "out of cone") : "blocked",
@@ -47,7 +44,6 @@ nonisolated public struct DetectionPairReadout: Equatable, Sendable {
         target: ReferenceKey,
         targetName: String,
         state: DetectionState,
-        level: Float,
         detectionValue: Float,
         distance: Float,
         hasLineOfSight: Bool,
@@ -59,7 +55,6 @@ nonisolated public struct DetectionPairReadout: Equatable, Sendable {
         self.target = target
         self.targetName = targetName
         self.state = state
-        self.level = level
         self.detectionValue = detectionValue
         self.distance = distance
         self.hasLineOfSight = hasLineOfSight

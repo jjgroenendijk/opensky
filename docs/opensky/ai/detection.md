@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Perception and detection
-description: How OpenSky evaluates an observer and a target - view cone, line of sight, gait noise, the level that builds into unaware, suspicious, and detected.
+description: How OpenSky checks an observer and a target - view cone, line of sight, movement noise, the detection value, and the state that combat reads.
 tags: [engine, ai, perception, detection, stealth, sneak]
 ---
 
@@ -9,8 +9,8 @@ tags: [engine, ai, perception, detection, stealth, sneak]
 
 The game's rules, with their sources, are on [the Skyrim page](../../skyrim/ai/detection.md).
 
-This page covers what one observer makes of one target in OpenSky, and how the value builds up into
-a state.
+This page covers what one observer makes of one target in OpenSky, and what the rest of the engine
+reads of it.
 
 ## One evaluation
 
@@ -23,8 +23,10 @@ world is paused. One evaluation of an observer and a target:
 3. Line of sight: one ray from the observer's eye to the target's eye, against fixed collision.
    Actors do not block it. A guard behind another guard can still see the player. Interaction
    targeting makes the same choice.
-4. The detection value, from the three above plus the target's gait and crouch.
-5. The pair's level goes up or down, and the level gives a state.
+4. The detection value, from the three above plus the target's movement and crouch. It replaces the
+   value of the last check.
+5. Without a value above 0, the target's [sound event](detection-events.md#in-opensky) and its
+   projectiles. One that the observer notices sets the value to 0.
 
 The ray uses the exact ray test, not the swept shape a projectile uses, because a sight line has
 no thickness. A pair beyond the range of both senses is skipped before the ray, because the
@@ -66,41 +68,37 @@ real answer: a target too quiet to notice even up close has no radius.
 Where each constant and each input comes from is on the
 [detection constants](detection-constants.md) page.
 
-## Level and state
+## Value and state
 
-OpenSky's awareness level is its own model; the game recomputes an integer detection value and
-uses the combat group's stealth pool ([detection](../../skyrim/ai/detection.md#detection-state)).
-UESP describes detection as "an entire system of Stealth Points, like hit points but for
-stealth". The visible behavior depends on that: the eye opens slowly, and a guard looks over and
-goes back to work. A yes or no answer per frame would flicker at every doorway. So each pair has
-a level from 0 to 100:
+A pair keeps the whole-number value of its last check. A pair that no check judged yet has -1000.
+`GetDetected`, crime witnesses, guards, and door owners read the value alone: above 0 the target is
+detected. OpenSky checks a tracked pair several times a second, so the value follows a target
+faster than the game's check once a second does.
 
-- A positive detection value adds `min(1, value / fullDetectionValue) * gainPerSecond` per
-  second, and stores the target's position as the place to investigate.
-- A value of zero or less removes `decayPerSecond` per second. At zero the stored position is
-  forgotten, so an old position is never visited.
+A pair also keeps the place of the last value of 0 or more, as the place to search, and the time
+since then. Both are dropped after 30 seconds, when the game's record expires.
 
-| Level | State |
-| --- | --- |
-| Below `suspiciousLevel` | Unaware |
-| From `suspiciousLevel` | Suspicious |
-| At `detectedLevel` | Detected |
+An observer that is told of its target, such as the victim of a caught pickpocket, gets the value
+100 with a line of sight. The value then stays for 1 second, the time between two checks of the
+game.
 
-`GetDetected` is true only in the detected state. A suspicious observer has detected nothing. It
-has a place to look.
+Combat reads a state:
 
-With these values, a target at full signal is detected in 1 second. A target that disappears
-from a full level drops below suspicious at 3.75 seconds and is forgotten at 5 seconds.
+| State | Aggressive observer | Any other observer |
+| --- | --- | --- |
+| Unaware | A value below 0, and the target is not kept | A value below 0 |
+| Suspicious | A value of 0, or a value above 0 while the stealth points last | A value of 0 |
+| Detected | A sighting that counts, or a [kept target](#keeping-a-combat-target) | A value above 0 |
 
 ## Stealth points
 
 In OpenSky the hold starts when an aggressive observer hears the target's
 [sound event](detection-events.md#in-opensky). The event also puts that observer in
-its Alert state: an unaware observer becomes suspicious of the target, and the place of the
-event is the place it searches.
+its Alert state: its value becomes 0 for as long as the event lasts, and the place of the event is
+the place it searches.
 
-The pool sets the pair's state, which combat reads. Crime witnesses read the level's own state,
-because the wiki says the pool is for aggression, not for seeing a theft.
+The pool decides the pair's state, which combat reads. Crime witnesses read the value, because the
+wiki says the pool is for aggression, not for seeing a theft.
 
 ## Keeping a combat target
 

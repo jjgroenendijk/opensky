@@ -112,7 +112,7 @@ struct PerceptionRealDataTests {
         // on where the guard is standing, and this test is evidence that the
         // pass works on real geometry rather than a second copy of the
         // synthetic thresholds.
-        #expect(walk.states == [.unaware, .suspicious, .detected])
+        #expect(walk.states == [.unaware, .detected])
         let final = runtime.state(observer: located.key, target: .player)
         #expect(final.lastKnownPosition != nil)
         #expect(final.hasLineOfSight)

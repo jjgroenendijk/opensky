@@ -47,9 +47,7 @@ struct DoorStrangerTests {
         host.fakeStreamer.currentCellLocation = Self.cell
         scene.trespass = CellTrespassFlags()
         host.fakeStreamer.residents.residentSceneResult = scene
-        var pair = DetectionPairState()
-        pair.state = .detected
-        sight.stateResult = pair
+        sight.stateResult = DetectionPairState(value: 1)
         host.fakePerception.runtime = sight
     }
 

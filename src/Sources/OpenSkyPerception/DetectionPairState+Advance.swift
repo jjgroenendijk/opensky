@@ -3,47 +3,62 @@ import OpenSkyPhysics
 import simd
 
 extension DetectionPairState {
-    /// One step of accumulation or decay. `targetPosition` becomes the investigate
-    /// position whenever anything is perceived. Zero or non-finite `seconds`
-    /// leaves the state alone.
-    func advanced(
+    /// The pair after a new check, `seconds` after the last one. The value is worked out
+    /// from `inputs` alone; only the times and the last known position carry over.
+    func checked(
         inputs: DetectionInputs,
         targetPosition: SIMD3<Float>,
-        by seconds: Float,
+        after seconds: Float,
         settings: DetectionSettings
     ) -> DetectionPairState {
-        let breakdown = DetectionFormula.breakdown(inputs: inputs, settings: settings)
         var updated = self
-        updated.breakdown = breakdown
+        updated.breakdown = DetectionFormula.breakdown(inputs: inputs, settings: settings)
         updated.distance = inputs.distance
         updated.hasLineOfSight = inputs.hasLineOfSight
         updated.isInViewCone = inputs.isInViewCone
-        guard seconds.isFinite, seconds > 0 else { return updated }
-        updated.secondsSinceDetected = isDetected ? 0 : secondsSinceDetected + seconds
-
-        let ceiling = max(0, settings.detectedLevel.value)
-        if breakdown.isPerceiving {
-            let full = max(Float.leastNormalMagnitude, settings.fullDetectionValue.value)
-            let rate = min(1, breakdown.value / full) * max(0, settings.gainPerSecond.value)
-            updated.level = min(ceiling, level + rate * seconds)
+        updated.state = updated.noticed
+        if updated.isDetected {
+            updated.secondsSinceDetected = 0
+            updated.secondsSinceNoticed = 0
             updated.lastKnownPosition = targetPosition
-        } else {
-            updated.level = max(0, level - max(0, settings.decayPerSecond.value) * seconds)
-            if updated.level <= 0 {
-                updated.lastKnownPosition = nil
-            }
+            return updated
         }
-        updated.levelState = Self.classify(level: updated.level, settings: settings)
-        updated.state = updated.levelState
+        let passed = seconds.isFinite ? max(0, seconds) : 0
+        updated.secondsSinceDetected += passed
+        updated.secondsSinceNoticed += passed
+        if updated.secondsSinceNoticed >= PerceptionRuntime.expireSeconds {
+            updated.lastKnownPosition = nil
+            updated.secondsSinceDetected = .infinity
+            updated.secondsSinceNoticed = .infinity
+        }
         return updated
     }
 
-    /// The state a level reads as. `detected` needs the full level, so an
-    /// observer is only ever certain at the top of the scale.
-    static func classify(level: Float, settings: DetectionSettings) -> DetectionState {
-        if level >= max(0, settings.detectedLevel.value) {
-            return .detected
-        }
-        return level >= max(0, settings.suspiciousLevel.value) ? .suspicious : .unaware
+    /// The pair with a sound event or a projectile noticed at `place`: the value is 0.
+    func hearing(at place: SIMD3<Float>) -> DetectionPairState {
+        var pair = self
+        pair.breakdown = DetectionBreakdown(
+            soundFactor: breakdown.soundFactor, visualFactor: breakdown.visualFactor, value: 0
+        )
+        pair.state = .suspicious
+        pair.secondsSinceNoticed = 0
+        pair.lastKnownPosition = place
+        return pair
+    }
+
+    /// The pair with its target detected outright and in line of sight, at `feet` if it is
+    /// known.
+    func revealed(at feet: SIMD3<Float>?) -> DetectionPairState {
+        var pair = self
+        pair.breakdown = DetectionBreakdown(
+            soundFactor: breakdown.soundFactor, visualFactor: breakdown.visualFactor,
+            value: PerceptionRuntime.revealedValue
+        )
+        pair.state = .detected
+        pair.hasLineOfSight = true
+        pair.secondsSinceDetected = 0
+        pair.secondsSinceNoticed = 0
+        pair.lastKnownPosition = feet ?? lastKnownPosition
+        return pair
     }
 }

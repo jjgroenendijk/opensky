@@ -111,7 +111,7 @@ struct NPCAIAcceptanceBudgetTests {
     }
 
     /// The other end of the same rule: a frame worth zero time advances no
-    /// mover, no detection level and no fight.
+    /// mover, no detection check and no fight.
     @Test
     func apausedFrameDrivesNothingAtAll() throws {
         let chain = try NPCAIAcceptanceChain()
@@ -122,14 +122,14 @@ struct NPCAIAcceptanceBudgetTests {
         chain.run(frames: 40)
 
         let feet = chain.guardFeet
-        let level = chain.guardDetection.level
+        let detection = chain.guardDetection
         let phase = chain.combat.phase(of: NPCAIAcceptanceChain.guardKey)
         for _ in 0 ..< 30 {
             chain.frame(dt: 0)
         }
 
         #expect(chain.guardFeet == feet)
-        #expect(chain.guardDetection.level == level)
+        #expect(chain.guardDetection == detection)
         #expect(chain.combat.phase(of: NPCAIAcceptanceChain.guardKey) == phase)
     }
 

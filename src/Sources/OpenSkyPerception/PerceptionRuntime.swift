@@ -25,8 +25,8 @@ public final class PerceptionRuntime {
     static let maximumPairs = 64
 
     /// Pairs re-evaluated per fixed step. At the cap this spreads a full sweep
-    /// over eight steps, or about an eighth of a second — far below the time a
-    /// detection level takes to cross a threshold.
+    /// over eight steps, or about an eighth of a second — far below the
+    /// 1 second after which the game checks a pair again.
     static let pairsPerStep = 8
 
     public let settings: DetectionSettings
@@ -77,6 +77,14 @@ public final class PerceptionRuntime {
     private var lastEvaluatedStep: [DetectionPairKey: Int] = [:]
     /// The observers whose pairs the next step checks before its slice.
     private var askedObservers: Set<ReferenceKey> = []
+    /// The step until which a revealed pair keeps its value.
+    var revealedUntil: [DetectionPairKey: Int] = [:]
+
+    /// The value of a pair whose observer is told of its target.
+    static let revealedValue: Float = 100
+    /// A pair's value stays this long before the next check of it.
+    static let revealedSeconds: Float = 1
+
     public init(
         settings: DetectionSettings,
         stealthPoints: StealthPointSettings = .vanilla,
@@ -94,8 +102,7 @@ public final class PerceptionRuntime {
         pairs[DetectionPairKey(observer: observer, target: target)] ?? .unaware
     }
 
-    /// Every observer that currently detects `target`, in ascending order: the
-    /// witness list for a crime. Suspicion does not count.
+    /// Every observer that has `target` detected for combat, in ascending order.
     public func observersDetecting(_ target: ReferenceKey) -> [ReferenceKey] {
         pairs
             .filter { $0.key.target == target && $0.value.state == .detected }
@@ -105,7 +112,7 @@ public final class PerceptionRuntime {
 
     public func observersWitnessing(_ target: ReferenceKey) -> [ReferenceKey] {
         pairs
-            .filter { $0.key.target == target && $0.value.levelState == .detected }
+            .filter { $0.key.target == target && $0.value.isDetected }
             .map(\.key.observer)
             .sorted()
     }
@@ -116,6 +123,7 @@ public final class PerceptionRuntime {
     /// reactions (docs/skyrim/ai/hostility.md).
     public func detectAgain(_ observer: ReferenceKey) {
         askedObservers.insert(observer)
+        revealedUntil = revealedUntil.filter { $0.key.observer != observer }
     }
 
     /// Advances perception by a wall delta, running whole fixed steps only. A zero,
@@ -160,6 +168,7 @@ public final class PerceptionRuntime {
         targetIndex = [:]
         lastEvaluatedStep = [:]
         askedObservers = []
+        revealedUntil = [:]
         records = DetectionRecords()
         droppedPairCount = 0
         lineOfSightQueryCount = 0
@@ -223,6 +232,7 @@ public final class PerceptionRuntime {
         pairs = pairs.filter { live.contains($0.key) }
         lastEvaluatedStep = lastEvaluatedStep.filter { live.contains($0.key) }
         detectedPairs = detectedPairs.filter { live.contains($0) }
+        revealedUntil = revealedUntil.filter { live.contains($0.key) }
         if cursor >= order.count {
             cursor = 0
         }
@@ -255,6 +265,7 @@ public final class PerceptionRuntime {
     private func check(_ key: DetectionPairKey, world: any PerceptionWorld) {
         guard
             lastEvaluatedStep[key] != stepCount,
+            stepCount >= revealedUntil[key] ?? 0,
             let observer = observerIndex[key.observer],
             let target = targetIndex[key.target]
         else { return }
@@ -318,15 +329,15 @@ public final class PerceptionRuntime {
         )
         inputs.observer = Self.observerState(observer, judging: target)
         inputs.isPlayerTarget = target.key == .player
-        pairs[key] = previous.advanced(
+        pairs[key] = previous.checked(
             inputs: inputs,
             targetPosition: target.feet,
-            by: Float(elapsedSteps) * Self.fixedStepSeconds,
+            after: Float(elapsedSteps) * Self.fixedStepSeconds,
             settings: settings
         )
         lastEvaluatedStep[key] = stepCount
-        store(pairs[key] ?? .unaware, for: key)
         checkSoundEvent(key: key, observer: observer, target: target, inputs: inputs)
+        store(pairs[key], for: key)
     }
 
     private static func observerState(

@@ -26,14 +26,12 @@ struct ConditionDetectionFunctionTests {
     /// A pair the observer has detected through a clear sight line, standing
     /// 300 units apart along +X.
     private static func detectingContext(
-        state: DetectionState = .detected,
+        value: Float = 40,
         hasLineOfSight: Bool = true,
         placesTarget: Bool = true
     ) throws -> ConditionContext {
         var context = try ConditionEvaluatorFixture.populatedContext()
-        var pair = DetectionPairState()
-        pair.state = state
-        pair.level = state == .detected ? 100 : 40
+        var pair = DetectionPairState(value: value)
         pair.hasLineOfSight = hasLineOfSight
         var positions: [ReferenceKey: SIMD3<Float>] = [observerKey: SIMD3(0, 0, 0)]
         if placesTarget {
@@ -105,12 +103,14 @@ struct ConditionDetectionFunctionTests {
             Self.getLineOfSight, 0, 1, context: detected
         ).outcome == .true)
 
-        // A suspicious observer has not detected anything: it has somewhere to
-        // go and look. The sight line is a separate fact and stays true.
-        let suspicious = try Self.detectingContext(state: .suspicious)
-        #expect(try Self.evaluate(Self.getDetected, 0, 0, context: suspicious).outcome == .true)
+        // The smallest value above 0 is a detected target. A value of 0 is a noticed
+        // sound, not a detection. The sight line is a separate fact and stays true.
+        let faint = try Self.detectingContext(value: 1)
+        #expect(try Self.evaluate(Self.getDetected, 0, 1, context: faint).outcome == .true)
+        let heard = try Self.detectingContext(value: 0)
+        #expect(try Self.evaluate(Self.getDetected, 0, 0, context: heard).outcome == .true)
         #expect(try Self.evaluate(
-            Self.getLineOfSight, 0, 1, context: suspicious
+            Self.getLineOfSight, 0, 1, context: heard
         ).outcome == .true)
 
         // Blocked: no sight line, and detection through the wall alone.
@@ -159,8 +159,7 @@ struct ConditionDetectionFunctionTests {
     /// `PlayerRef` has no placed entry in the index, and still names the player.
     @Test func thePlayerAsTheParameterReadsThePairWithThePlayer() throws {
         var context = try ConditionEvaluatorFixture.populatedContext()
-        var pair = DetectionPairState()
-        pair.state = .detected
+        let pair = DetectionPairState(value: 1)
         context.detection = DetectionResolution(
             pairs: [DetectionPairKey(observer: Self.observerKey, target: .player): pair],
             positions: [:]

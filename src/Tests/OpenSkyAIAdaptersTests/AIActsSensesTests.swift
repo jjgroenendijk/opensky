@@ -118,13 +118,10 @@ struct AIActsSensesTests {
             .packageActorAwareness(of: Self.actor, toward: Self.other) == .unaware)
         let runtime = FakePerceptionRuntimePort()
         host.fakePerception.runtime = runtime
-        for (state, expected) in [
-            (DetectionState.detected, AggroAwareness.detected), (.suspicious, .noticed),
-            (.unaware, .unaware)
+        for (value, expected) in [
+            (Float(1), AggroAwareness.detected), (0, .noticed), (-1, .unaware)
         ] {
-            var pair = DetectionPairState()
-            pair.state = state
-            runtime.stateResult = pair
+            runtime.stateResult = DetectionPairState(value: value)
             #expect(adapter.worlds
                 .packageActorAwareness(of: Self.actor, toward: Self.other) == expected)
         }

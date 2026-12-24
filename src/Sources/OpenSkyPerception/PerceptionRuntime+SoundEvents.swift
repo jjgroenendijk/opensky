@@ -49,9 +49,8 @@ extension PerceptionRuntime {
     }
 
     /// An observer that perceives nothing of the target checks the target's last event,
-    /// then the nearest of its flying projectiles. A positive value makes it suspicious,
-    /// with the place to search, sets the pair's value to 0, and makes the target's
-    /// stealth points wait.
+    /// then the nearest of its flying projectiles. A positive result sets the pair's value
+    /// to 0 with the place to search, and makes the target's stealth points wait.
     func checkSoundEvent(
         key: DetectionPairKey, observer: PerceptionObserver, target: PerceptionTarget,
         inputs: DetectionInputs
@@ -61,9 +60,9 @@ extension PerceptionRuntime {
             let pair = pairs[key], !pair.breakdown.isPerceiving
         else { return }
         if let heard = soundEvents[key.target] {
-            // An observer that heard the event stays suspicious for as long as it lasts.
+            // Each check hears the event again for as long as it lasts.
             guard !heard.heardBy.contains(key.observer) else {
-                pairs[key] = pair.suspicious(of: heard.event.position, settings: settings)
+                pairs[key] = pair.hearing(at: heard.event.position)
                 return
             }
             if hears(heard.event, key: key, observer: observer, inputs: inputs) {
@@ -81,7 +80,7 @@ extension PerceptionRuntime {
         _ event: DetectionSoundEvent, key: DetectionPairKey, observer: PerceptionObserver,
         inputs: DetectionInputs
     ) -> Bool {
-        guard let world, var pair = pairs[key], let target = targetIndex[key.target]
+        guard let world, let pair = pairs[key], let target = targetIndex[key.target]
         else { return false }
         let distance = simd_distance(observer.feet, event.position)
         let reach = DetectionEventRule.hearingDistance(
@@ -108,28 +107,7 @@ extension PerceptionRuntime {
         pool.cap(at: CombatTargetTrack.eventPointCap)
         pools[key.target] = pool
         tracks[key.target, default: CombatTargetTrack()].addSearchPlace(event.position)
-        pair = pair.suspicious(of: event.position, settings: settings)
-        pair.breakdown = DetectionBreakdown(
-            soundFactor: pair.breakdown.soundFactor, visualFactor: pair.breakdown.visualFactor,
-            value: 0
-        )
-        pairs[key] = pair
+        pairs[key] = pair.hearing(at: event.position)
         return true
-    }
-}
-
-extension DetectionPairState {
-    /// At least suspicious, with `place` as the place to search.
-    func suspicious(of place: SIMD3<Float>, settings: DetectionSettings) -> DetectionPairState {
-        var pair = self
-        pair.level = max(pair.level, settings.suspiciousLevel.value)
-        if pair.state == .unaware {
-            pair.state = .suspicious
-        }
-        if pair.levelState == .unaware {
-            pair.levelState = .suspicious
-        }
-        pair.lastKnownPosition = place
-        return pair
     }
 }

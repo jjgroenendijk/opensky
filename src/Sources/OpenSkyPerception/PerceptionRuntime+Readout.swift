@@ -19,7 +19,6 @@ extension PerceptionRuntime {
                 target: key.target,
                 targetName: names[key.target] ?? key.target.description,
                 state: pair.state,
-                level: pair.level,
                 detectionValue: pair.breakdown.value,
                 distance: pair.distance,
                 hasLineOfSight: pair.hasLineOfSight,

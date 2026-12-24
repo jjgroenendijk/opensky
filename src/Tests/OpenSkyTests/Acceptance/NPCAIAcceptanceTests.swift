@@ -85,8 +85,8 @@ struct NPCAIAcceptanceTests {
     }
 
     /// Step 3 — perception. The player walks up to the guard inside the inn and
-    /// the detection level climbs from nothing to detected, through the pass's
-    /// own formula on its own fixed step.
+    /// its detection value rises above 0, through the pass's own formula on its
+    /// own fixed step.
     private static func theGuardDetectsThePlayer(_ chain: Chain) throws {
         #expect(chain.guardDetection.state == .unaware, "nothing should be perceived yet")
         chain.playerFeet = chain.guardFeet + SIMD3(80, 0, 0)
@@ -97,7 +97,7 @@ struct NPCAIAcceptanceTests {
             "the guard never noticed a player running at it"
         )
         let pair = chain.guardDetection
-        #expect(pair.level > 0)
+        #expect(pair.isDetected)
         #expect(pair.lastKnownPosition != nil)
     }
 
@@ -126,8 +126,8 @@ struct NPCAIAcceptanceTests {
         #expect(chain.visitedPhases.contains(.approaching), "it never closed the distance")
     }
 
-    /// Step 5 — losing the player. Line of sight breaks, the detection level
-    /// decays, and the place the player was last perceived becomes somewhere the
+    /// Step 5 — losing the player. Line of sight breaks, the detection value
+    /// falls below 0, and the place the player was last perceived becomes somewhere the
     /// guard walks to and looks around at.
     private static func theGuardLosesThePlayerAndSearches(_ chain: Chain) throws {
         chain.sightBlocked = { _, _ in true }

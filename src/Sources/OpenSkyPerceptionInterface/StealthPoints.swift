@@ -26,7 +26,7 @@ nonisolated public struct StealthPointSettings: Equatable, Sendable {
     /// `fCombatStealthPointRegenDetectedEventWaitTime`: the wait after an aggressive
     /// observer perceives a detection event of the target, such as an arrow landing.
     public var detectedEventWait: Float = 10
-    /// `iCombatStealthPointDetectionThreshold`: a detection value at or above this
+    /// `iCombatStealthPointDetectionThreshold`: a detection value above this
     /// detects a standing target at once, whatever the pool holds.
     public var detectionThreshold: Float = 25
     /// `iCombatStealthPointSneakDetectionThreshold`, the same for a sneaking target.
