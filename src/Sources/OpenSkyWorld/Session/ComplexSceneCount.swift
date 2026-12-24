@@ -23,14 +23,3 @@ nonisolated public struct ComplexSceneCount: Equatable, Sendable {
         change += argument == 0 ? -1 : 1
     }
 }
-
-extension GameSession {
-    /// The command changes the frame that runs next, because commands run between frames.
-    public func changeComplexScene(_ argument: Int) {
-        complexScene.command(argument)
-    }
-
-    public var isSceneComplex: Bool {
-        complexScene.isComplex
-    }
-}
