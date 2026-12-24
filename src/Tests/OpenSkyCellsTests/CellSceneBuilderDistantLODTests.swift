@@ -7,6 +7,7 @@ import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsTesting
 import OpenSkyRendering
+import OpenSkyRenderResources
 import OpenSkyTagsTesting
 import OpenSkyTerrain
 import OpenSkyWorldTesting
@@ -38,9 +39,10 @@ struct CellSceneBuilderDistantLODTests: CellSceneBuilderFixture {
         return try makeBuilder(pluginData: pluginData, device: device)
     }
 
-    /// The cells each water plane spans, from the plane's scale.
-    private func cellArea(_ water: [WaterDrawItem]) -> Float {
-        water.reduce(0) { $0 + $1.modelMatrix.columns.0.x * $1.modelMatrix.columns.1.y }
+    /// How many quads the water draws, and the cells its bounds span.
+    private func shape(_ water: [WaterDrawItem]) -> (quads: Int, cells: SIMD2<Float>?) {
+        let size = water.first?.bounds.map { ($0.max - $0.min) / 4096 }
+        return (water.reduce(0) { $0 + $1.mesh.indexCount / 6 }, size.map { SIMD2($0.x, $0.y) })
     }
 
     @Test(.enabled(if: Self.hasDevice)) func aWorldWithoutASettingsFileHasNoRing() throws {
@@ -63,9 +65,10 @@ struct CellSceneBuilderDistantLODTests: CellSceneBuilderFixture {
         #expect(ring.blockCount == 0)
         #expect(ring.missingBlockCount > 0)
         let water = ring.renderScene.water
-        #expect(!water.isEmpty)
-        #expect(water.allSatisfy { $0.modelMatrix.columns.3.z == -500 })
-        #expect(cellArea(water) == 256 * 256)
+        #expect(water.count == 1)
+        #expect(water.allSatisfy { $0.modelMatrix.columns.3.z == -500 && $0.isDistant })
+        #expect(shape(water).quads == 1)
+        #expect(shape(water).cells == SIMD2(256, 256))
         #expect(ring.largeReferenceCount == 0)
         #expect(ring.fullLODReferenceCount == 0)
     }
@@ -76,7 +79,35 @@ struct CellSceneBuilderDistantLODTests: CellSceneBuilderFixture {
         let ring = try #require(try terrain.distantLOD.buildDistantLOD(
             worldspaceEditorID: "Tamriel", center: center, hiddenCells: [center]
         ))
-        #expect(cellArea(ring.renderScene.water) == 256 * 256 - 1)
+        #expect(ring.renderScene.water.count == 1)
+        #expect(shape(ring.renderScene.water).quads == 4)
+    }
+
+    /// Every cell sees the root and its south-west 128-cell quarter only.
+    @Test(.enabled(if: Self.hasDevice)) func waterThatTheCellCannotSeeIsNotDrawn() throws {
+        try writeSettings(worldspace: "tamriel")
+        let terrain = try makeBuilder(plugin(worldDefaultWaterHeight: -500)).terrainBuilder
+        let quarterNodes = 1 + 4 * 341
+        var bits = Data(count: quarterNodes / 8 + 1)
+        for node in 0 ... quarterNodes {
+            bits[node / 8] |= 1 << UInt8(node % 8)
+        }
+        let ring = try #require(try terrain.distantLOD.buildDistantLOD(
+            worldspaceEditorID: "Tamriel", center: center, hiddenCells: [],
+            visibility: LODVisibilityInput(
+                cell: center, own: bits, neighbours: Array(repeating: bits, count: 8)
+            )
+        ))
+        #expect(ring.unseenWaterCells.count == 256 * 256 - 128 * 128)
+        #expect(shape(ring.renderScene.water).quads == 1)
+        #expect(shape(ring.renderScene.water).cells == SIMD2(128, 128))
+        let blind = try #require(try terrain.distantLOD.buildDistantLOD(
+            worldspaceEditorID: "Tamriel", center: center, hiddenCells: [],
+            visibility: LODVisibilityInput(
+                cell: center, own: Data(), neighbours: Array(repeating: Data(), count: 8)
+            )
+        ))
+        #expect(blind.renderScene.water.isEmpty)
     }
 
     @Test(.enabled(if: Self.hasDevice)) func noLODWaterAndNoWaterHeightDrawNoWater() throws {

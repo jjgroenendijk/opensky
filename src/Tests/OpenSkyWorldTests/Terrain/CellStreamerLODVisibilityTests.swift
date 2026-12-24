@@ -73,6 +73,15 @@ struct CellStreamerLODVisibilityTests {
         #expect(runner.requestedLODVisibility.allSatisfy { $0 == nil })
     }
 
+    /// Without a free camera the same height turns the test off; the world map does so always.
+    @Test func aFreeCameraKeepsTheTestOnAtAnyHeight() throws {
+        let (streamer, _) = try Self.settledStreamer(cameraHeight: 2049)
+        streamer.isFreeFly = true
+        #expect(streamer.coverageReadout.lodVisibilityOff == nil)
+        streamer.showWorldMapLOD("Tamriel")
+        #expect(streamer.coverageReadout.lodVisibilityOff == .cameraAboveCell)
+    }
+
     @Test func aCameraThatRisesAboveTheCellAsksForANewRing() throws {
         let (streamer, runner) = try Self.settledStreamer(cameraHeight: 0)
         let origin = Fixture.coordinate(0, 0)

@@ -35,7 +35,10 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
                 : .identity
         )
         let water = builder.area(worldspace: lodWorld).map {
-            distantWater(worldspace: worldspaceEditorID, area: $0, hiddenCells: hiddenCells)
+            distantWater(
+                worldspace: worldspaceEditorID, area: $0, hiddenCells: hiddenCells,
+                unseenCells: lod.unseenWaterCells
+            )
         } ?? []
         let withWater = water.isEmpty ? lod : lod.adding(water: water)
         let largeReferences = owner.referenceBuilder.largeReferences.largeReferencePlacements(
@@ -97,18 +100,19 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
         return world.source(of: .useLODData, in: worlds).editorID ?? editorID
     }
 
-    /// Water past the loaded cells, at the `WRLD` LOD water height (`NAM4`), unless
+    /// One draw for the water past the loaded cells, at the `WRLD` LOD water height (`NAM4`),
+    /// unless
     /// the worldspace sets "no LOD water" (docs/skyrim/formats/water.md).
     nonisolated func distantWater(
         worldspace editorID: String,
         area: LODWaterLayout.Rectangle,
-        hiddenCells: Set<CellCoordinate>
+        hiddenCells: Set<CellCoordinate>,
+        unseenCells: Set<CellCoordinate> = []
     ) -> [WaterDrawItem] {
         let worlds = owner.waterBuilder.worldspaceIndexBuildingIfNeeded()
         guard
             let world = worlds.values.first(where: { $0.editorID == editorID }),
-            !world.flags.contains(.noLODWater),
-            let mesh = owner.waterBuilder.sharedWaterPlane()
+            !world.flags.contains(.noLODWater)
         else { return [] }
         let source = world.source(of: .useLODData, in: worlds).details
         let worldWater = owner.waterBuilder.resolvedWorldWater(for: world)
@@ -119,22 +123,23 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
         let look = owner.waterBuilder
             .resolvedWaterLook(for: source.lodWater ?? WaterType.defaultFormID)
         let cubeMap = owner.waterBuilder.environmentMap(cell: nil, worldspace: world)
+        let rectangles = LODWaterLayout.rectangles(
+            area: area, hidden: hiddenCells, unseen: unseenCells
+        )
+        guard
+            let plane = WaterMeshBuilder.plane(over: rectangles, from: area.origin),
+            let mesh = attempt({ try owner.meshes.renderMesh(plane.mesh) })
+        else { return [] }
         let cell = TerrainMeshBuilder.cellSize
-        return LODWaterLayout.rectangles(area: area, hidden: hiddenCells).map { rectangle in
-            let origin = SIMD3(
-                Float(rectangle.origin.x) * cell, Float(rectangle.origin.y) * cell, height
-            )
-            let transform = MatrixMath.translation(origin) * float4x4(diagonal: SIMD4(
-                Float(rectangle.width), Float(rectangle.height), 1, 1
-            ))
-            let bounds = ModelBounds(min: .zero, max: SIMD3(cell, cell, 0))
-                .transformed(by: transform)
-            var item = WaterDrawItem(
-                mesh: mesh, modelMatrix: transform, look: look, bounds: bounds
-            )
-            item.environmentMap = cubeMap
-            item.isDistant = true
-            return item
-        }
+        let transform = MatrixMath.translation(
+            SIMD3(Float(area.origin.x) * cell, Float(area.origin.y) * cell, height)
+        )
+        var item = WaterDrawItem(
+            mesh: mesh, modelMatrix: transform, look: look,
+            bounds: plane.bounds.transformed(by: transform)
+        )
+        item.environmentMap = cubeMap
+        item.isDistant = true
+        return [item]
     }
 }

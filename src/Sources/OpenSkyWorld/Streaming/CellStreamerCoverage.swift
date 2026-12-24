@@ -112,7 +112,7 @@ extension CellStreamer.CoverageSteps {
     }
 
     /// The `TVDT` of the player's cell and its neighbours, or nil while the test is off: indoors,
-    /// or while the camera is outside the player's cell or high above it
+    /// or while a camera that does not fly free is outside the player's cell or high above it
     /// (docs/skyrim/world/distant-lod.md#visibility-data).
     var lodVisibility: LODVisibilityInput? {
         lodVisibilityOff == nil ? lodVisibilityInput : nil
@@ -122,6 +122,10 @@ extension CellStreamer.CoverageSteps {
     var lodVisibilityOff: LODVisibilityOff? {
         guard streamer.interiorScene == nil else { return .interior }
         guard let camera = streamer.viewerPosition else { return .noCamera }
+        // The world map draws every block, whatever the camera mode was before it opened.
+        if streamer.isFreeFly, streamer.mapLOD.worldspace == nil {
+            return nil
+        }
         let center = streamer.grid.center
         guard CellGridManager.cellCoordinate(for: camera) == center else {
             return .cameraOutsideCell
