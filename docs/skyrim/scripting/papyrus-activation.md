@@ -28,10 +28,32 @@ such a pile activates the dead actor it belongs to. A child with "parent activat
 activator that is not one of its parents, player or NPC. [Traps](../physics/traps.md) has the
 details.
 
-`AttachAshPile` puts the pile on the ground under the actor. It looks for the ground from 32 units
-above to 256 units below, and turns the pile to fit the ground. The pile's physics body is fixed in
-place, and the player cannot grab it. The pile, and an actor that has a pile, are not usable
-corpses. The link between the two is no linked reference, so `GetLinkedRef` does not see it.
+### Ash piles
+
+`AttachAshPile` puts the pile on the ground under the actor. It looks for the ground straight down,
+from 32 units above the actor's position to 256 units below. Static objects, terrain, ground, water,
+and invisible walls stop this line. Animated statics, clutter, props, and trees do not. So a pile
+over water lies on the water's surface.
+
+**Ground found.** The pile lies at the point that was hit, and its up direction is the ground normal
+(nx, ny, nz). The actor's heading is lost. The first case that fits gives the pile's forward
+direction:
+
+| Case | Forward direction | Z angle |
+| --- | --- | --- |
+| \|nx\| is not larger than \|ny\| and not larger than \|nz\| | West, laid onto the ground plane | -90° |
+| \|ny\| is not larger than \|nx\| and not larger than \|nz\| | North, laid onto the ground plane | atan2(-nx·ny, nz) |
+| Any other, very steep | Straight down the slope | atan2(nx·nz, ny) |
+
+The other two angles are X = atan2(ny, nz) and Y = -asin(nx). Example: on flat ground every pile has
+the angles (0, 0, -90°), so it faces west.
+
+**No ground found.** The pile is still made. It stands upright at the actor's own position, with the
+actor's heading.
+
+In both cases the pile's physics body is fixed in place, and the player cannot grab it. The pile,
+and an actor that has a pile, are not usable corpses. The link between the two is no linked
+reference, so `GetLinkedRef` does not see it.
 
 ## OnTrigger
 

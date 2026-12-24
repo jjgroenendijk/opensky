@@ -23,10 +23,9 @@ Test A finds another actor between the pivot and the eye:
   the camera in front of walls. The sphere radius is 15, and 5 in the bleedout camera and while a
   kill-move camera runs.
 - The pivot is the target's position plus a height. For the player, it is the unscaled [third-person
-  pivot height](player-camera.md#the-third-person-pivot), 121 on the human skeleton. For a humanoid
-  NPC target, it is the player's base eye height, 120.5, times the NPC's [full
-  scale](../actors/actor-resolution.md#height). For another creature, it is 0.75 times its
-  bounding-box height. The bleedout camera uses its own pivot.
+  pivot height](player-camera.md#the-third-person-pivot), 121 on the human skeleton. For any other
+  target, a creature too, it is its [eye height](../ai/body-points.md#the-heights). The bleedout
+  camera uses its own pivot.
 - The sphere touches statics, animated statics, trees, terrain, traps, ground, large debris, the
   living ragdoll of an actor, and an actor's movement capsule. It does not touch a dead ragdoll.
   So a living actor is hit through its movement capsule or through a bone of its ragdoll.
