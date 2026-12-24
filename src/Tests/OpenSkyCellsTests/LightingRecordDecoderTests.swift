@@ -112,7 +112,8 @@ struct LightingRecordDecoderTests {
         #expect(light.nearClip == 5)
         #expect(light.fade == 0.5)
         #expect(light.itemValue == ItemValue(value: 4, weight: 1.5))
-        #expect(light.isSupportedPointLight)
+        #expect(light.shinesWhenPlaced)
+        #expect(light.addedColor == light.color)
     }
 
     @Test func aPlacedLightAddsItsFadeOffsetAndKeepsItsDepthBias() throws {
@@ -167,7 +168,8 @@ struct LightingRecordDecoderTests {
         #expect(wide == .hemisphere(.world))
     }
 
-    @Test func lightRejectsWrongDATASizeAndUnsupportedShapes() throws {
+    /// Only a light that is off by default makes no light where it is placed.
+    @Test func lightRejectsWrongDATASizeAndReadsItsKind() throws {
         let bad = ESMFixture.field("DATA", Data(count: 47))
         #expect(throws: (any Error).self) {
             _ = try LightRecord(record: ESMFixture.parseRecord(ESMFixture.record(
@@ -176,16 +178,19 @@ struct LightingRecordDecoderTests {
             )))
         }
 
-        for flags: LightRecord.Flags in [.negative, .spotLight, .shadowSpotlight] {
-            let castsInItsCone = flags == .shadowSpotlight
+        for flags: LightRecord.Flags in [
+            .negative, .spotLight, .shadowSpotlight, .offByDefault
+        ] {
             var data = Data(count: 48)
+            data[8] = 255
             data.replaceSubrange(12 ..< 16, with: uint32Bytes(flags.rawValue))
             let light = try LightRecord(
                 record: ESMFixture.parseRecord(ESMFixture.record(
                     "LIGH", data: ESMFixture.field("DATA", data)
                 ))
             )
-            #expect(light.isSupportedPointLight == castsInItsCone)
+            #expect(light.shinesWhenPlaced == (flags != .offByDefault))
+            #expect(light.addedColor.x == (flags == .negative ? -1 : 1))
         }
     }
 

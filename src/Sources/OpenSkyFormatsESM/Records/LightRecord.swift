@@ -1,5 +1,4 @@
-// LIGH base-light decoder. DATA is the exact 48-byte Skyrim layout; point
-// rendering accepts omni variants, skipping negative + spot.
+// LIGH base-light decoder. DATA is the exact 48-byte Skyrim layout.
 //
 // References:
 // - UESP LIGH: https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LIGH
@@ -73,10 +72,15 @@ nonisolated public struct LightRecord: Sendable {
         !flags.isDisjoint(with: [.shadowSpotlight, .shadowHemisphere, .shadowOmnidirectional])
     }
 
-    public var isSupportedPointLight: Bool {
-        !flags.contains(.negative)
-            && !flags.contains(.spotLight)
-            && !flags.contains(.offByDefault)
+    /// Whether a placed reference of it makes a light. One that is off by default shines only
+    /// while an actor holds it. The game reads the spot light flag nowhere.
+    public var shinesWhenPlaced: Bool {
+        !flags.contains(.offByDefault)
+    }
+
+    /// The colour a light adds: a negative light takes its colour away.
+    public var addedColor: SIMD3<Float> {
+        flags.contains(.negative) ? -color : color
     }
 
     /// The fields lighting does not read: model, name, sound, scripts.

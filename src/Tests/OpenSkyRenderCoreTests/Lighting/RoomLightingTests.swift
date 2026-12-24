@@ -97,6 +97,17 @@ struct RoomLightingTests {
         #expect(blend.amount == 1)
     }
 
+    /// A room without its own distances fades from 3500 to 4000 units.
+    @Test func theLightFadeBlendsBetweenTwoRooms() {
+        var from = Self.lighting(red: 0)
+        var to = Self.lighting(red: 0)
+        to.lightFade = SIMD2(1500, 2000)
+        #expect(from.mixed(with: to, amount: 0.25).lightFade == SIMD2(3000, 3500))
+        from.lightFade = SIMD2(500, 1000)
+        #expect(from.mixed(with: to, amount: 0.5).lightFade == SIMD2(1000, 1500))
+        #expect(from.mixed(with: from, amount: 0.5).lightFade == SIMD2(500, 1000))
+    }
+
     @Test func mixingMovesEveryValueAndSwitchesAOneSidedFog() {
         let from = Self.lighting(red: 0, fogNear: 100)
         let to = Self.lighting(red: 1, fogNear: 300)
