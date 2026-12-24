@@ -206,7 +206,9 @@ the book. Both have colour (0.98, 0.95, 0.83) times a dimmer, and radius 400:
 | 2 | (10, -75, 10): between the camera and the book | 1 |
 
 The ambient colours of the current weather or interior cell are added, for six directions. Up in the
-world is also up for the book. No directional light and no shadows reach it.
+world is also up for the book. No directional light and no shadows reach it. The image space of the
+world does not change the book, as it does not change the [item
+preview](item-preview.md#order-in-the-frame).
 
 ### Animation
 

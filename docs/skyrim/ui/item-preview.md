@@ -1,14 +1,26 @@
 ---
 type: Game Behaviour
 title: Item preview
-description: The 3D model beside the item list - which model it is, where it stands, its size and
-  turn, its light, and how the player turns and zooms it.
+description: The 3D model beside the item list - which model each menu shows, where it stands, its
+  size and turn, its light, when it is drawn, and how the player turns and zooms it.
 tags: [engine, ui, menu, inventory, rendering]
 ---
 
 # Item preview
 
-The player can turn and zoom the model of the selected item.
+The item menus show the model of the selected item. The player can turn it, and in some menus
+zoom it. All of them share one preview, so this page holds for each menu, apart from the
+differences in the next section.
+
+## In each menu
+
+| Menu | Place and size | Point light | Turn by the player | Zoom | Over or under the menu's movie |
+| --- | --- | --- | --- | --- | --- |
+| Inventory, container, barter, gift | [Place](#place) and [Scale](#scale) | Yes | Yes | Yes | Over |
+| Smithing, tempering, alchemy, cooking | The same | Yes | Yes | No | Over |
+| Enchanting, but not its effect list | The same | Yes | Yes | No | Over |
+| Enchanting, the effect list | [By the model's own origin](#place-by-the-models-own-origin) | Yes | No | No | Under, until a preview of the enchanted item exists |
+| Magic | [By the model's own origin](#place-by-the-models-own-origin) | No | No | No | Under |
 
 ## Which model
 
@@ -19,8 +31,18 @@ The player can turn and zoom the model of the selected item.
 | Spell, shout, and similar | Its menu display object, `MDOB` |
 | Anything else | Its own model |
 
-The menu keeps the last 7 models. When the player selects one of them again, it comes back with the
-turn that the player gave it.
+The crafting menus choose the item like this:
+
+| Menu | Item |
+| --- | --- |
+| Smithing, cooking | The item that the selected recipe makes |
+| Tempering | The selected item. While one is being worked on, that one stays |
+| Alchemy | The selected ingredient. Once the chosen ingredients give a potion, the potion shows, and the selection no longer changes the model |
+| Enchanting | The selected item or soul gem. For an effect, the menu display object of its costliest magic effect. Once a preview of the enchanted item exists, that stays, but the disenchant list always shows the selected item |
+
+A menu keeps the last 7 models, and drops them when it closes. It keeps them by the record that
+supplies the model, so two copies of an item share one. When the player selects one of them again,
+it comes back with the turn that the player gave it.
 
 ## Scene
 
@@ -51,6 +73,21 @@ The centre of the model's bounds stands at a fixed point. The model's own origin
   ratio. Example: at 32:9 it is 0.5.
 - The sign of the result is dropped.
 
+## Place by the model's own origin
+
+The magic menu puts the model's own origin at a fixed point, not the centre of its bounds. It also
+leaves the radius out: `scale = base scale × marker zoom × screen factor`.
+
+| Screen width over height | X | Y | Z | Base scale |
+| --- | --- | --- | --- | --- |
+| Up to 4:3 | 34.7 | -500 | 8 | 1.87 |
+| Wider | 26 | -500 | 6 | 1.75 |
+
+X is positive here, so the model stands on the left of the screen.
+
+The effect list of the enchanting menu uses the model's own origin and leaves the radius out too,
+but it keeps the point and the base scale of the inventory.
+
 ## Turn at rest
 
 The turn comes only from the inventory marker in the model file, `BSInvMarker`
@@ -64,7 +101,8 @@ a marker there is no turn. No record field sets it.
 - Sideways input turns it about the vertical axis. Up and down input tilts it about the sideways
   axis.
 - There are no limits, and the turns add up.
-- Light items, such as torches, do not turn.
+- Light items, such as torches, do not turn. Models in the magic menu and on the enchanting
+  menu's effect list do not turn either.
 
 **Mouse.** It works only while the button is held on the item; the movie starts and stops this. The
 near side follows a sideways move.
@@ -124,9 +162,23 @@ menus do not.
 
 - One point light at (100, -350, 100), with colour (0.98, 0.95, 0.83), dimmer 1.75, and radius 400.
   It stands between the camera and the item, to the left and above on the screen. It does not move
-  with the item or the zoom.
+  with the item or the zoom. The magic menu does not have it.
 - Its strength follows the game's rule for a point light: the colour times the dimmer, times the
   angle to the surface, times `1 − (distance ÷ radius)²`, and 0 beyond the radius.
-- The ambient colours of the current weather or interior cell, for six directions. Up in the world
-  is also up for the item. So an item looks brighter outdoors by day than in a dark cave.
-- No directional light and no shadows.
+- The ambient colours, for six directions, that the world's surfaces get at that moment: those of
+  the current weather, or of the interior cell. No scale is applied to them. A face gets the mean of
+  the six colours plus half the difference of its own pair
+  ([surface shading](../rendering/surface-shading.md)). Up in the world is also up for the item. So
+  an item looks brighter outdoors by day than in a dark cave.
+- No directional light, no shadows, and no fog.
+
+## Order in the frame
+
+The game draws the item onto the finished picture, after every
+[image space](../rendering/image-space.md) step of the world. So tone mapping, bloom, tint,
+contrast, and fades do not change the item. When temporal anti-aliasing is on, it runs once more
+over the picture after the item.
+
+The item's colour does not get the world's [output scale of
+1/1.2](../rendering/surface-shading.md#output-clamp). It is the lit colour, clamped to 1 per
+channel.
