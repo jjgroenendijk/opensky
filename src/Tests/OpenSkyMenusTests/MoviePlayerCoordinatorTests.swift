@@ -1,5 +1,5 @@
-// The movie player: the clock starts at the first picture, a late decode catches up
-// to the frame due, the movie ends on time, and only an interruptible one skips.
+// The movie player: the clock starts at the first picture, a late picture still shows, the
+// movie ends after its last picture, and only an interruptible one skips.
 
 import Foundation
 import OpenSkyAudio
@@ -74,26 +74,34 @@ struct MoviePlayerCoordinatorTests {
         player.tick(now: 100)
         #expect(world.shown == [0])
         #expect(world.soundStarts == 1)
-        player.tick(now: 100.25)
-        #expect(world.shown == [0, 2])
-        #expect(player.readout.frame == 2)
+        player.tick(now: 100.05)
+        #expect(world.shown == [0], "the next picture is not due yet")
+        player.tick(now: 100.15)
+        #expect(world.shown == [0, 1])
+        #expect(player.readout.frame == 1)
     }
 
-    @Test func aLateDecodeShowsTheNewestReadyFrameThenCatchesUp() {
+    /// No picture is skipped: the late ones show one a frame until they have caught up.
+    @Test func latePicturesAllShowAtOnceOneByOne() {
         let player = player()
         player.tick(now: 0)
-        // Frames 0 to 3 were asked for; frame 5 is due, so 3 shows.
-        player.tick(now: 0.5)
-        #expect(world.shown.last == 3)
-        player.tick(now: 0.6)
-        #expect(world.shown.last == 6)
+        for tick in 0 ..< 5 {
+            player.tick(now: 0.35 + Double(tick) / 100)
+        }
+        #expect(world.shown == [0, 1, 2, 3])
+        player.tick(now: 0.4)
+        #expect(world.shown == [0, 1, 2, 3, 4])
     }
 
-    @Test func theMovieEndsAfterItsLastFrame() {
+    @Test func theMovieEndsAfterItsLastPicture() {
         var outcome: MovieOutcome?
-        let player = player(onEnd: { outcome = $0 })
+        let player = player(frames: 3, onEnd: { outcome = $0 })
         player.tick(now: 0)
-        player.tick(now: 1.0)
+        player.tick(now: 5)
+        player.tick(now: 5.01)
+        #expect(outcome == nil, "a late movie still shows every picture")
+        #expect(world.shown == [0, 1, 2])
+        player.tick(now: 5.02)
         #expect(outcome == .finished)
         #expect(world.shown.last == .some(nil))
         #expect(world.soundEnds == 1)
