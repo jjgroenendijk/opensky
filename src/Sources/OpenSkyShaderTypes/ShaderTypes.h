@@ -1,5 +1,4 @@
-// Types and enum constants shared between Metal shaders and Swift.
-// Memory layout is explicit + simd-aligned (AGENTS.md "Coding conventions").
+// Types and constants Metal and Swift share. The memory layout is explicit and simd-aligned.
 
 #ifndef ShaderTypes_h
 #define ShaderTypes_h
@@ -13,8 +12,7 @@ typedef NS_ENUM(EnumBackingType, BufferIndex)
     BufferIndexDrawUniforms = 2,
     /// Terrain-only second vertex stream: two float4 splat weights per vertex.
     BufferIndexTerrainWeights = 3,
-    /// Static-mesh instance transforms, tightly packed, bound at the draw
-    /// group's base offset so [[instance_id]] (0-based per draw) indexes it.
+    /// Tightly packed instance transforms from the draw's base offset, by [[instance_id]].
     BufferIndexInstanceTransforms = 4,
     /// Per-draw array of up to LightingConstantMaxPointLights lights that reach the draw.
     BufferIndexPointLights = 5,
@@ -24,8 +22,7 @@ typedef NS_ENUM(EnumBackingType, BufferIndex)
     BufferIndexBoneMatrices = 7,
     /// CPU-simulated particle billboard instances, and the decal quads (DecalInstance).
     BufferIndexParticleInstances = 8,
-    /// Screen-space UI vertex stream (UIVertex), indexed by [[vertex_id]];
-    /// no vertex descriptor, read as a device pointer like particles.
+    /// Screen-space UI vertices (UIVertex), read as a device pointer like particles.
     BufferIndexUIVertices = 9,
     /// Per-frame UI uniforms (UIFrameUniforms): viewport pixel size.
     BufferIndexUIUniforms = 10,
@@ -323,9 +320,8 @@ typedef NS_ENUM(EnumBackingType, ShadingTermSet)
                           ShadingTermBaseAmbient,
 };
 
-/// Which channel a render-debug pipeline writes instead of the shaded surface.
-/// Chosen per frame through FrameUniforms.debugMode, so all modes share one
-/// pipeline per geometry path. Mirrors Swift `RenderDebugMode`.
+/// Which channel a render-debug pipeline writes instead of the shaded surface, by
+/// FrameUniforms.debugMode. Mirrors Swift `RenderDebugMode`.
 typedef NS_ENUM(EnumBackingType, DebugViewMode)
 {
     /// Shipping shading. Never bound on a debug pipeline; present so the Swift

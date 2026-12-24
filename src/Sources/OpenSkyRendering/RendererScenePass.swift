@@ -232,33 +232,6 @@ extension Renderer {
         )
     }
 
-    /// The pipelines one `encode(groups:)` call picks from, by mesh kind.
-    struct GroupPipelines {
-        let staticMesh: any MTLRenderPipelineState
-        let skinned: any MTLRenderPipelineState
-        let morphedSkinned: any MTLRenderPipelineState
-        /// Replaces the others for the groups that `SolidSurfaceRule` accepts.
-        var solid: SolidPipelines?
-
-        /// Debug channels replace the shaded surface for every geometry path at
-        /// once, so the shipping set is swapped here rather than at each caller.
-        func resolved(debug: DebugRenderPipelines?) -> Self {
-            guard let debug else { return self }
-            return Self(
-                staticMesh: debug.staticMesh, skinned: debug.skinned,
-                morphedSkinned: debug.morphedSkinned
-            )
-        }
-
-        func pipeline(for group: DrawGroup, surface: SurfaceClass) -> any MTLRenderPipelineState {
-            if surface != .any, let solid {
-                return solid.pipeline(for: group, isPlain: surface == .plain)
-            }
-            return group.faceMorph != nil ? morphedSkinned
-                : (group.mesh.isSkinned ? skinned : staticMesh)
-        }
-    }
-
     /// Encodes instanced draw groups: cull per instance, write visible transforms, bind
     /// the ring at the group offset, draw once. Empty groups encode nothing. Internal,
     /// so the first-person arms use the same path. `skippingBlended` leaves the
