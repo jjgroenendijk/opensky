@@ -40,5 +40,6 @@ Closing the window ends any movie. `openskycli game debug skipbink` ends any mov
 
 ## Sound
 
-The master category plays 40 dB quieter while a movie mutes the audio, and each of its sounds
-pauses.
+The sound category mix fades the master category while a movie mutes the audio, and then pauses
+each of its sounds. The mix runs on the wall clock, so the fade also runs while the world stands
+still. A sound source notes whether it started under the movie, because such a sound pauses at once.

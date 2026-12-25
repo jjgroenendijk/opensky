@@ -123,18 +123,27 @@ struct SoundCategoryMixTests {
         #expect(mix.musicLevel < 1)
     }
 
-    @Test func aMoviePausesTheMasterCategoryAtOnce() {
+    /// 40 dB in 100 ms, straight in decibels, and then the pause; the way back is the same.
+    @Test func aMovieFadesTheMasterCategoryAndThenPausesIt() {
         var mix = Self.mix()
         let movie = SoundMixInputs(movieMute: true)
-        mix.advance(movie, seconds: 0)
+        mix.advance(movie, seconds: 0.05)
+        let halfway = mix.level(of: Self.music)
+        #expect(!halfway.paused)
+        #expect(halfway.isUnderMovie)
+        #expect(abs(halfway.gain - 0.63 * 0.1) < 0.0001)
+        mix.advance(movie, seconds: 0.1)
         let held = mix.level(of: Self.music)
         #expect(held.paused)
-        #expect(abs(held.gain - 0.63 * SoundCategoryMix.movieMuteLevel) < 0.0001)
-        #expect(!mix.level(of: nil).paused, "a sound with no category plays on")
-        mix.advance(SoundMixInputs(), seconds: 0)
+        #expect(abs(held.gain - 0.63 * 0.01) < 0.0001)
+        let free = mix.level(of: nil)
+        #expect(!free.paused && !free.isUnderMovie, "a sound with no category plays on")
+        mix.advance(SoundMixInputs(), seconds: 0.05)
         let back = mix.level(of: Self.music)
         #expect(!back.paused)
-        #expect(abs(back.gain - 0.63) < 0.0001)
+        #expect(abs(back.gain - 0.63 * 0.1) < 0.0001)
+        mix.advance(SoundMixInputs(), seconds: 0.1)
+        #expect(abs(mix.level(of: Self.music).gain - 0.63) < 0.0001)
     }
 
     @Test func underWaterMutesTheFlaggedCategory() {

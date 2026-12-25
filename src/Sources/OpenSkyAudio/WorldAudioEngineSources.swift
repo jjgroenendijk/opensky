@@ -44,6 +44,8 @@ public final class ActiveAudioSource {
     public let soundCategory: FormID?
     /// Paused by the sound mix, as in a menu; the mix plays it again.
     public var mixPaused = false
+    /// Whether the source started while a movie muted the audio; nil until the mix sees it.
+    var startedUnderMovie: Bool?
     /// A loop told to finish the pass it is in and then end.
     public internal(set) var released = false
     /// The output model's distance curve, nil when the environment node attenuates.
