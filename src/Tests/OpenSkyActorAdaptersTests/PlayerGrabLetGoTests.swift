@@ -2,6 +2,7 @@
 
 @testable import OpenSkyActorAdapters
 import OpenSkyEngineTesting
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkyPhysics
