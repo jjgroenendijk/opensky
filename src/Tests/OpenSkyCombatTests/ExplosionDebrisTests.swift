@@ -47,14 +47,15 @@ struct ExplosionDebrisTests {
         ])
     }
 
-    private static func physics(motionSystem: UInt8, mass: Float) -> DebrisPhysics {
+    private static func physics(
+        motionSystem: UInt8, mass: Float, bodies: FakeDebrisBodies
+    ) -> DebrisPhysics {
         let files = InMemoryFileSource(files: [
             "meshes\\rock01.nif": rock(motionSystem: motionSystem, mass: mass)
         ])
-        let floor = DynamicStepWorld(
-            staticCandidates: DynamicBodyScene.query([DynamicBodyScene.floor(z: 50)])
+        return DebrisPhysics(
+            collisionModels: NIFCollisionLibrary(fileSystem: files), bodies: bodies
         )
-        return DebrisPhysics(collisionModels: NIFCollisionLibrary(fileSystem: files)) { floor }
     }
 
     /// A physics piece fades over its last second and goes at 90 s; a particle piece stays
@@ -76,14 +77,19 @@ struct ExplosionDebrisTests {
     }
 
     @Test func aPieceWithAMovableBodyFallsTumblesAndComesToRest() throws {
-        let runtime = try Self.runtime(physics: Self.physics(motionSystem: 3, mass: 8))
+        let bodies = FakeDebrisBodies()
+        let runtime = try Self.runtime(
+            physics: Self.physics(motionSystem: 3, mass: 8, bodies: bodies)
+        )
         #expect(Self.throwPieces(runtime, scale: 1) == 5)
         let start = runtime.debris
-        #expect(start.map { $0.body != nil } == start.map(\.isPhysics))
-        #expect(start.compactMap(\.body).allSatisfy {
+        #expect(start.map { $0.bodyKey != nil } == start.map(\.isPhysics))
+        #expect(bodies.world.bodyCount == 4)
+        #expect(bodies.world.bodies.allSatisfy {
             $0.linearVelocity == .zero && $0.angularVelocity == .zero
         })
-        for _ in 0 ..< 900 {
+        for _ in 0 ..< 1800 {
+            bodies.step(1 / 100)
             runtime.advance(1 / 100)
         }
         for (first, last) in zip(start, runtime.debris) {
@@ -91,19 +97,47 @@ struct ExplosionDebrisTests {
                 #expect(last.position == first.position)
                 continue
             }
-            #expect(last.body?.isSleeping == true)
-            #expect(last.position.z > 50 && last.position.z < 100, "it lies on the floor")
+            let body = last.bodyKey.flatMap { bodies.world.body(for: $0) }
+            #expect(body?.isSleeping == true)
+            #expect(
+                last.position.z > 50 && last.position.z < 200,
+                "it lies on the floor or a piece"
+            )
             #expect(abs(simd_dot(last.rotation, first.rotation)) < 0.999, "it turned over")
         }
     }
 
+    /// A cell that unloads takes the body, and the piece stays where it was last seen.
+    @Test func aBodyGoesWithItsExpiredPieceAndAPieceOutlivesItsBody() throws {
+        let bodies = FakeDebrisBodies()
+        let runtime = try Self.runtime(
+            physics: Self.physics(motionSystem: 3, mass: 8, bodies: bodies)
+        )
+        _ = Self.throwPieces(runtime, scale: 1)
+        bodies.step(0.5)
+        runtime.advance(0.5)
+        let lost = try #require(runtime.debris.first { $0.bodyKey != nil })
+        #expect(lost.position.z < 300)
+        try bodies.removeDebris(#require(lost.bodyKey))
+        bodies.step(0.5)
+        runtime.advance(0.5)
+        #expect(runtime.debris.contains { $0.position == lost.position })
+        #expect(bodies.world.bodyCount == 3)
+        runtime.advance(89.5)
+        #expect(runtime.debris.isEmpty)
+        #expect(bodies.world.bodyCount == 0)
+    }
+
     /// Some of the game's debris models have a fixed body without mass: they hang in the air.
     @Test func aPieceWithAFixedBodyStaysWhereItIs() throws {
-        let runtime = try Self.runtime(physics: Self.physics(motionSystem: 5, mass: 0))
+        let bodies = FakeDebrisBodies()
+        let runtime = try Self.runtime(
+            physics: Self.physics(motionSystem: 5, mass: 0, bodies: bodies)
+        )
         #expect(Self.throwPieces(runtime, scale: 1) == 5)
         runtime.advance(0.1)
         #expect(runtime.debris.allSatisfy {
-            $0.body == nil && $0.position == SIMD3(0, 0, 300)
+            $0.bodyKey == nil && $0.position == SIMD3(0, 0, 300)
         })
     }
 
@@ -128,5 +162,32 @@ struct ExplosionDebrisTests {
         let second = DebrisSelection.spawn(models, Self.spawn, seed: 7)
         #expect(first.map(\.rotation.vector) == second.map(\.rotation.vector))
         #expect(Set(first.map(\.rotation.vector)).count == first.count)
+    }
+}
+
+/// The bodies of a cell with a floor at height 50.
+@MainActor
+private final class FakeDebrisBodies: DebrisBodies {
+    var world = DynamicBodyWorld()
+
+    func step(_ seconds: Float) {
+        world.advance(by: seconds, world: DynamicStepWorld(
+            staticCandidates: DynamicBodyScene.query([DynamicBodyScene.floor(z: 50)])
+        ))
+    }
+
+    func addDebris(
+        _ definition: DynamicBodyDefinition,
+        at pose: (position: SIMD3<Float>, orientation: simd_quatf)
+    ) -> ReferenceKey? {
+        world.addDebris(definition, at: pose, in: .interior(FormID(0x10)))
+    }
+
+    func debrisBody(_ key: ReferenceKey) -> DynamicBody? {
+        world.body(for: key)
+    }
+
+    func removeDebris(_ key: ReferenceKey) {
+        world.remove(key)
     }
 }

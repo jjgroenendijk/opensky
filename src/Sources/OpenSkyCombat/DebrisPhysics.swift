@@ -2,21 +2,33 @@
 
 import OpenSkyCombatInterface
 import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 public import OpenSkyPhysics
+public import simd
 
-/// The collision models debris takes its bodies from, and the world it falls in.
+/// The loose bodies of the world, which debris joins.
+@MainActor
+public protocol DebrisBodies {
+    /// Adds the body of a piece at rest; nil where no cell is loaded.
+    func addDebris(
+        _ definition: DynamicBodyDefinition,
+        at pose: (position: SIMD3<Float>, orientation: simd_quatf)
+    ) -> ReferenceKey?
+    /// Nil once the cell the body lay in is gone.
+    func debrisBody(_ key: ReferenceKey) -> DynamicBody?
+    func removeDebris(_ key: ReferenceKey)
+}
+
+/// The collision models debris takes its bodies from, and the bodies it joins.
 @MainActor
 public struct DebrisPhysics {
     let collisionModels: NIFCollisionLibrary
-    /// Read each frame, because a new session brings a new world.
-    let world: () -> DynamicStepWorld?
+    let bodies: any DebrisBodies
 
-    public init(
-        collisionModels: NIFCollisionLibrary, world: @escaping () -> DynamicStepWorld?
-    ) {
+    public init(collisionModels: NIFCollisionLibrary, bodies: any DebrisBodies) {
         self.collisionModels = collisionModels
-        self.world = world
+        self.bodies = bodies
     }
 
     /// `piece` with the body its model describes. A particle piece gets none, nor does a
@@ -30,7 +42,17 @@ public struct DebrisPhysics {
             )
         else { return piece }
         var piece = piece
-        piece.give(definition)
+        piece.bodyKey = bodies.addDebris(definition, at: (piece.position, piece.rotation))
         return piece
+    }
+
+    /// Moves `piece` to its body, and takes the body away with an expired piece.
+    func follow(_ piece: inout DebrisPiece) {
+        guard let key = piece.bodyKey else { return }
+        if piece.isExpired {
+            bodies.removeDebris(key)
+        } else if let body = bodies.debrisBody(key) {
+            piece.follow(body)
+        }
     }
 }

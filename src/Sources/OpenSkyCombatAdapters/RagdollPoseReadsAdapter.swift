@@ -164,12 +164,14 @@ extension RagdollPoseReadsAdapter {
 }
 
 extension CellStreamerPort {
-    /// The same static broadphase the player capsule queries, and the terrain.
+    /// The same static broadphase the player capsule queries, and the terrain. Small debris
+    /// meets no actor.
     var surfaceStepWorld: DynamicStepWorld {
         DynamicStepWorld(
             staticCandidates: { [weak self] bounds in
                 guard let self else { return [] }
                 return collisionCandidates(overlapping: bounds)
+                    .filter { $0.layer != DynamicBodyDefinition.smallDebrisLayer }
                     + terrainCollisionCandidates(overlapping: bounds)
             }
         )
