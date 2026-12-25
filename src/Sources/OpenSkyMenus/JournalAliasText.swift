@@ -171,6 +171,14 @@ nonisolated extension QuestAliasNaming {
 }
 
 nonisolated extension QuestAliasNaming {
+    /// The body up to a `Cap` in its dot part, or nil without one. The game loses the rest of
+    /// the text there (docs/skyrim/ui/journal.md#tags-the-game-cannot-read).
+    private static func cutBeforeCap(_ body: Substring) -> Substring? {
+        guard let dot = body.firstIndex(of: ".") else { return nil }
+        let part = body[body.index(after: dot)...].prefix { $0 != "=" }
+        return part.firstRange(of: "Cap").map { body[..<$0.lowerBound] }
+    }
+
     /// `text` with every tag OpenSky reads replaced.
     ///
     /// Scans rather than uses a regular expression so an unterminated `<` costs
@@ -195,6 +203,9 @@ nonisolated extension QuestAliasNaming {
                 result += replacement
             case .missing where marksMissingTags:
                 result += replacementTexts[.invalidTag]
+            case .unread where Self.cutBeforeCap(body) != nil:
+                result.append(Self.tagOpen)
+                return result + (Self.cutBeforeCap(body) ?? "")
             case .missing, .unread:
                 result.append(Self.tagOpen)
                 result += body
