@@ -26,6 +26,7 @@ extension PapyrusWorldRuntime.ScriptEvents {
         world.advanceQuestStarts()
         _ = world.scheduler.tick(gameClock: gameClock)
         let resumes = world.suspensionTracker.drainStep()
+        world.questRuns.runWaitingResets()
         world.timers.advanceUpdateTimers(gameClock: gameClock)
         var dispatched = 0
         var faulted = resumes.faulted
@@ -96,7 +97,10 @@ extension PapyrusWorldRuntime.ScriptEvents {
                 continue
             }
             world.drainCursor = index + 1
-            guard !world.busyInstances.contains(event.target) else {
+            guard
+                !world.busyInstances.contains(event.target),
+                world.waitingResets[event.target] == nil
+            else {
                 world.passedEvents.append(event)
                 continue
             }

@@ -310,18 +310,18 @@ extension PapyrusWorldRuntime.Lifecycle {
             }
         }
 
-        func retire(_ key: PapyrusInstanceKey) {
+        /// `keeping` is what a reset leaves in place: its caller makes the instance again
+        /// under the same handle.
+        func retire(_ key: PapyrusInstanceKey, keeping kept: PapyrusResetWork = []) {
             let world = owner.world
             guard let handle = world.removeInstance(for: key) else {
                 return
             }
             world.opaqueKeysByHandle[handle] = key.reference
             world.runtime.instances.removeValue(forKey: handle)
-            if let cursor = world.drainCursor {
-                world.drainCursor = cursor - world.eventQueue.prefix(cursor)
-                    .count { $0.target == key }
+            if !kept.contains(.events) {
+                dropEvents(of: key)
             }
-            world.eventQueue.removeAll { $0.target == key }
             world.endRegistrations(of: key)
             world.pendingOnInit.remove(key)
             world.retiringKeys.remove(key)
@@ -330,7 +330,18 @@ extension PapyrusWorldRuntime.Lifecycle {
             if world.effectScripts.forget(instance: key) {
                 world.firedOnInit.remove(key)
             }
-            world.scheduler.cancel(world.suspensionTracker.forget(instance: key))
+            if !kept.contains(.calls) {
+                world.scheduler.cancel(world.suspensionTracker.forget(instance: key))
+            }
+        }
+
+        private func dropEvents(of key: PapyrusInstanceKey) {
+            let world = owner.world
+            if let cursor = world.drainCursor {
+                world.drainCursor = cursor - world.eventQueue.prefix(cursor)
+                    .count { $0.target == key }
+            }
+            world.eventQueue.removeAll { $0.target == key }
         }
     }
 }

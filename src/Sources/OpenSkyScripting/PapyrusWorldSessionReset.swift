@@ -34,6 +34,7 @@ extension PapyrusWorldRuntime.Lifecycle {
         world.aliasSlotsByInstance = [:]
         world.stoppedAliasKeys = []
         world.handlesToReuse = [:]
+        world.waitingResets = [:]
         world.questRestarts = []
         world.stoppingStartRequests = []
         world.latentQuestWaits = []
