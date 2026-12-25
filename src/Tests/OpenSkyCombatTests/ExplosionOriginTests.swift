@@ -166,6 +166,38 @@ struct ExplosionOriginTests {
         #expect(blast.blamed.map(\.cause) == [.player])
     }
 
+    /// A projectile that a script places does no harm of its own. Its victim reacts to the
+    /// cause set on the projectile, and to nobody without one.
+    @Test func thePlacedProjectilesVictimReactsToItsCause() throws {
+        let flying = ReferenceKey.generated(50)
+        for cause in [nil, ReferenceKey.player] {
+            let world = FakeProjectileWorld()
+            world.targets = [MeleeTarget(key: Self.npc, feet: SIMD3(100, 0, -60))]
+            world.shooter = ProjectileShooter(
+                key: flying, origin: .zero, aim: SIMD3(1, 0, 0), isFirstPerson: false,
+                location: nil
+            )
+            let blast = FakeOriginExplosionWorld()
+            blast.objectCauses[flying] = cause
+            let runtime = ProjectileRuntime(settings: .synthetic, world: world)
+            runtime.explosions = try Self.runtime(blast)
+            runtime.fire(ProjectileShot(
+                profile: ProjectileProfile(speed: 1000, gravityFactor: 0, range: 4000),
+                payload: .bare
+            ))
+            for _ in 0 ..< 20 {
+                runtime.advance(by: 1.0 / 60)
+            }
+            let trace = try #require(runtime.trace.last)
+            #expect(trace.target == Self.npc)
+            #expect(trace.appliedDamage == 0)
+            #expect(!trace.provokes)
+            #expect(blast.blamed.map(\.victim) == (cause == nil ? [] : [Self.npc]))
+            #expect(blast.blamed.first?.cause == cause)
+        }
+        #expect(ProjectilePayload.bare.destructionDamage == 0)
+    }
+
     @Test func theShooterTakesNoDamageAndTheSkillScalesTheRest() throws {
         let world = FakeOriginExplosionWorld()
         world.targets = [

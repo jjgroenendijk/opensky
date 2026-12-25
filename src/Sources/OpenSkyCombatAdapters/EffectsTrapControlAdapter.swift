@@ -159,11 +159,13 @@ extension EffectsTrapControlAdapter {
             }
             return last
         }
-        guard let spec = game.combat.explosions.spec(for: base) else { return spawn(
-            base,
-            at: anchor,
-            count: count
-        ) }
+        guard let spec = game.combat.explosions.spec(for: base) else {
+            let weapon = EffectsTrapWeapon(game: game)
+            guard let profile = weapon.projectile(base) else {
+                return spawn(base, at: anchor, count: count)
+            }
+            return weapon.launch(profile, from: anchor, count: count) { state.nextHazardKey() }
+        }
         let rotation = game.scripts.bridge?.referenceState(for: anchor)?.transform.rotation
         var last: ReferenceKey?
         for _ in 0 ..< max(1, count) {
@@ -346,6 +348,37 @@ struct EffectsTrapWeapon {
         payload.impactDataSet = bow.impactDataSet
         let shot = ProjectileShot(profile: arrow.profile, payload: .arrow(payload))
         return runtime.projectiles.fire(shot, from: shooter) != nil
+    }
+
+    /// The profile of a `PROJ` base, or nil for a base that does not fly.
+    func projectile(_ base: ReferenceKey) -> ProjectileProfile? {
+        game.scripts.bridge?.localFormID(of: base)
+            .flatMap { game.combat.items?.projectileProfile($0) }
+    }
+
+    /// Launches projectiles that carry nothing from the place of `anchor`, along its heading
+    /// and pitch (docs/skyrim/scripting/papyrus-world.md#placing-a-projectile). Each gets a
+    /// key of its own, which is its shooter too. Returns the last one.
+    func launch(
+        _ profile: ProjectileProfile, from anchor: ReferenceKey, count: Int,
+        nextKey: () -> ReferenceKey
+    ) -> ReferenceKey? {
+        guard
+            let runtime = game.combat.archery,
+            let transform = game.scripts.bridge?.referenceState(for: anchor)?.transform
+        else { return nil }
+        var last: ReferenceKey?
+        for _ in 0 ..< max(1, count) {
+            let shooter = ProjectileShooter(
+                key: nextKey(), origin: transform.position,
+                aim: ExplosionObjectPlacement.direction(of: transform.rotation),
+                isFirstPerson: false, location: game.streamer.cellLocation(of: anchor)
+            )
+            let shot = ProjectileShot(profile: profile, payload: .bare)
+            guard runtime.projectiles.fire(shot, from: shooter) != nil else { return last }
+            last = shooter.key
+        }
+        return last
     }
 
     /// The world position of the first of `nodes` the source's running graph has.

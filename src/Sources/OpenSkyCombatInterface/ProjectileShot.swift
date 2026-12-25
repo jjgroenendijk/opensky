@@ -55,6 +55,9 @@ nonisolated public struct ProjectileShot: Equatable, Sendable {
 nonisolated public enum ProjectilePayload: Equatable, Sendable {
     case arrow(ArrowPayload)
     case spell(SpellPayload)
+    /// Nothing of its own, as for a projectile a script places: no weapon, ammunition, or
+    /// spell. The explosion of its record still works. Its shooter is its own reference.
+    case bare
 
     /// The arrow half, or nil for anything a quiver did not fire.
     public var arrow: ArrowPayload? {
@@ -75,6 +78,7 @@ nonisolated public enum ProjectilePayload: Equatable, Sendable {
         case let .arrow(arrow):
             max(arrow.damage.applied, arrow.enchantment?.destructionDamage ?? 0)
         case let .spell(spell): spell.destructionDamage
+        case .bare: 0
         }
     }
 
@@ -85,6 +89,7 @@ nonisolated public enum ProjectilePayload: Equatable, Sendable {
         switch self {
         case let .arrow(arrow): arrow.options.isDisjoint(with: [.hidesAttacker, .dealsNoDamage])
         case let .spell(payload): payload.isHostile
+        case .bare: false
         }
     }
 }
