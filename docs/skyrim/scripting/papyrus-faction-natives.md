@@ -58,7 +58,7 @@ loaded makes no difference.
 | `SetFactionRank` with -1 | Leaves the faction | Stores -1, and is still no member |
 | `SetFactionRank` below -1 | Stores it | Stores it |
 | `AddToFaction` | Nothing | Joins at rank 0 |
-| `RemoveFromFaction` | Leaves | Nothing useful |
+| `RemoveFromFaction` | Leaves | Stores -1, and is still no member |
 | `RemoveFromAllFactions` | Leaves all | |
 
 - `IsInFaction` is true for a rank of 0 or more.
@@ -76,9 +76,14 @@ Example: a member at rank 2 gets `ModFactionRank(F, -5)`. The rank becomes 0, an
 member.
 
 **The crime faction.** `RemoveFromFaction` on the actor's crime faction also clears the
-[crime faction](papyrus-script-state.md#crime-faction). For an actor that is not Unique, this clears
-only one that a script set, and the one of its record still answers. `RemoveFromAllFactions` leaves
-the crime faction alone.
+[crime faction](papyrus-script-state.md#crime-faction), also when the actor is no member. What it
+clears depends on the base:
+
+- A Unique actor loses the one of its record. One that a script set stays and still answers.
+- Any other actor loses only one that a script set. The one of its record then answers again, but
+  not after an earlier `SetCrimeFaction(None)`.
+
+`RemoveFromAllFactions` leaves the crime faction alone.
 
 ## Relationship ranks
 

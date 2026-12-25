@@ -78,13 +78,14 @@ gold ring, and 4 the silver ring.
 
 `Actor.SetCrimeFaction(akFaction)` replaces the crime faction of the actor's record.
 
-- `None` leaves the actor without a crime faction. The record's `CRIF` does not answer again.
+- `None` leaves the actor without a crime faction. The record's `CRIF` does not answer again, also
+  not after a later `SetCrimeFaction` with a faction and a `RemoveFromFaction` of it.
 - A faction that does not track crime is ignored, and nothing changes.
 - A faction that tracks crime becomes the crime faction. An actor that is not a member joins it at
   rank 1, and a member keeps its rank.
 - The actor stays in every faction it was in, also after `None`.
-- `RemoveFromFaction` on the crime faction clears it too, and `RemoveFromAllFactions` does not
-  ([faction ranks](papyrus-faction-natives.md#faction-ranks)).
+- `RemoveFromFaction` clears a crime faction that a script set, but not on a Unique actor.
+  `RemoveFromAllFactions` never does ([faction ranks](papyrus-faction-natives.md#faction-ranks)).
 
 Example: a Whiterun guard gets `SetCrimeFaction(None)`. `GetCrimeFaction` then returns `None`.
 
