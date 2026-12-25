@@ -175,7 +175,12 @@ The pick is random by weight. Distance has no weight.
 - An object that the actor finds no path to gets a weight of 0, with all its uses: a chair can be
   in the list for sitting and for eating. This holds for this actor only. It lasts until the list is
   built again, and the pick that follows at once leaves the object out too. An object whose activity
-  ended by itself gets the 0 as well. A save keeps the list and the weights.
+  ended by itself gets the 0 as well.
+
+A save keeps the list, the weights, the activity, and the timers. After a load, entries whose object
+is gone leave the list. If one did, or the furniture of the activity is gone, the actor picks again.
+It reserves its seat again. If another actor has that seat, it takes another free place on the same
+furniture, and picks again when there is none.
 
 Example: a chair stands behind a closed-off navmesh. The actor fails to reach it, picks something
 else at once, and tries the chair again from a later list.

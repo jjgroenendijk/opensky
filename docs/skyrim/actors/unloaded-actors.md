@@ -298,4 +298,14 @@ Such an actor can most likely still get a random point later: when it rises to H
 inside a place that spreads its actors, the rule of [arriving](#arriving-in-the-loaded-area) holds.
 
 A save stores each actor's place and its last update hour. Loading it keeps both, and does not pick
-places again by the hour.
+places again by the hour. A save also stores the actor's package, with the
+[state of its steps](../ai/package-steps.md#a-save), and its path. After the load:
+
+- The actor does not enter its package again. It moves again at its next update, not at the load.
+- It goes on along its path, from the point of the path that is nearest to its place.
+- A path search that was still running is asked again at the load. A path whose points no longer
+  connect on the navmesh is dropped, and the step asks for a new one.
+- The package is picked as usual. When another package wins, that is a normal change of package.
+- An actor that was loaded at the save can stand in a place that is not loaded after the load. Its
+  last update hour becomes half a game hour ago. So its first update covers half a game hour, which
+  is 90 real seconds at a timescale of 20.
