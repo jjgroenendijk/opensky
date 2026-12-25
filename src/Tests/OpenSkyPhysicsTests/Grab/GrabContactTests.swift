@@ -2,6 +2,7 @@
 
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
+import OpenSkyGameData
 @testable import OpenSkyPhysics
 import simd
 import Testing

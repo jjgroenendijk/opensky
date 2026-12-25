@@ -7,6 +7,7 @@ import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkySessionInterface
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import simd
 
 struct GrabActorBody {

@@ -4,7 +4,7 @@
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
-public import OpenSkyGameData
+import OpenSkyGameData
 import simd
 
 nonisolated extension DynamicBodyDefinition {
