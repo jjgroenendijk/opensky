@@ -140,19 +140,29 @@ struct WaterCurrentTests {
         var jumper = wading
         jumper.isInAir = true
         #expect(WaterCurrentPush.velocity(current: weak, actor: jumper) == weak)
-        // The fall counts in the test, but only the horizontal part is cut.
-        jumper.ownVelocity.z = -400
-        let falling = WaterCurrentPush.velocity(current: weak, actor: jumper)
-        #expect(falling.x > 0 && falling.x < weak.x)
-        #expect(falling.z == weak.z)
-        jumper.ownVelocity.z = -4000
-        #expect(WaterCurrentPush.velocity(current: strong, actor: jumper) == strong)
         swimmer.ownVelocity = SIMD3(250, 0, 0)
         let capped = WaterCurrentPush.velocity(current: weak, actor: swimmer)
         #expect(abs(capped.x - 50) < 0.01)
         var fish = swimmer
         fish.race = WaterPushRace(strongCurrent: 3.75, isSwimOnly: true)
         #expect(WaterCurrentPush.velocity(current: strong, actor: fish) == .zero)
+    }
+
+    /// The sum of own movement and current is cut by limit / full length, its level parts only.
+    @Test(arguments: [
+        (SIMD3<Float>(290, 0, 400), SIMD3<Float>(10, 0, 0), SIMD3<Float>(-140, 0, 0)),
+        (SIMD3(240, 0, 0), SIMD3(0, 0, 180), SIMD3(-40, 0, 180)),
+        (SIMD3(400, 0, 0), SIMD3(10, 0, 0), SIMD3(-150, 0, 0)),
+        (SIMD3(240, 0, 0), SIMD3(5, 0, 0), SIMD3(5, 0, 0))
+    ])
+    func aWeakCurrentCutsTheSumToTheLimit(
+        own: SIMD3<Float>, current: SIMD3<Float>, push: SIMD3<Float>
+    ) {
+        let swimmer = WaterPushActor(
+            ownVelocity: own, isSwimming: true, isInAir: false, maximumSpeed: 250
+        )
+        let added = WaterCurrentPush.velocity(current: current, actor: swimmer)
+        #expect(simd_distance(added, push) < 0.01)
     }
 
     /// A placed water makes the actor wet, but the flag comes from the actor's own cell.

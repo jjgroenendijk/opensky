@@ -21,9 +21,7 @@ nonisolated extension LocomotionStepPlan {
         let push = WaterCurrentPush.velocity(
             current: water.current,
             actor: WaterPushActor(
-                ownVelocity: SIMD3(
-                    own.x, own.y, swimming ? swimVerticalVelocity : state.verticalVelocity
-                ),
+                ownVelocity: SIMD3(own.x, own.y, swimming ? swimVerticalVelocity : 0),
                 isSwimming: swimming, isInAir: !state.isGrounded,
                 maximumSpeed: maximumSpeed, race: race
             )

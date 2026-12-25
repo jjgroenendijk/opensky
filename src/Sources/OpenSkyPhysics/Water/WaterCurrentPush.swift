@@ -22,7 +22,7 @@ nonisolated public struct WaterPushRace: Equatable, Sendable {
 
 /// One actor's side of a current push.
 nonisolated public struct WaterPushActor: Equatable, Sendable {
-    /// The actor's own velocity this step, game units per second, z up.
+    /// The actor's own movement this step without its fall, game units per second, z up.
     public var ownVelocity: SIMD3<Float>
     public var isSwimming: Bool
     /// The actor falls or jumps; an actor that flies is not in the air here.
@@ -59,10 +59,8 @@ nonisolated public enum WaterCurrentPush {
         let own = SIMD2(actor.ownVelocity.x, actor.ownVelocity.y)
         let length = simd_length(actor.ownVelocity + current)
         guard length > actor.maximumSpeed else { return current }
-        // The test takes the vertical part along; the cut leaves it as it is.
-        let added = (own + flat) * (actor.maximumSpeed / length) - own
-        // The cap only takes away what the current added.
-        let push = simd_dot(added, flat) > 0 ? added : .zero
+        // The sum is cut, not only the current, so the push may slow the actor.
+        let push = (own + flat) * (actor.maximumSpeed / length) - own
         return SIMD3(push.x, push.y, current.z)
     }
 }

@@ -79,11 +79,18 @@ pushes it when one of these holds:
 A race that swims and neither walks nor flies is never pushed. The race flags are `Swims`
 (0x40), `Flies` (0x80), and `Walks` (0x100) of `RACE` `DATA`.
 
-The push adds the current, times 69.9912, to the actor's own movement for that step. Below the
-threshold the push is limited: the actor's own speed plus the current may not pass its maximum
-speed. A swimmer cannot outrun its own stroke by riding a current. The test uses the full length of
-the speed, with the vertical part. When it is too high, only the two horizontal parts are cut. A
-current above the threshold is added in full. The angular current does not turn actors.
+The push adds the current, times 69.9912, to the actor's own movement for that step. A current above
+the threshold is added in full. Below the threshold the push is limited:
+
+- Take the sum of the own movement and the current on all three axes, and its full length.
+- When the length is above the maximum speed, multiply the two horizontal parts of the sum by the
+  maximum speed divided by the length. The vertical part stays.
+
+Example: the sum (300, 0, 400) with a maximum of 250 has the length 500, so the result is
+(150, 0, 400). The result can still be faster than the maximum. The sum is cut, not only the
+current, so a weak current slows an actor that already moves faster than its maximum. The own
+movement is the movement speed and direction. The falling speed is most likely not part of it. The
+angular current does not turn actors.
 
 The maximum speed is the actor's own forward run speed in its present movement type: swim, sneak, or
 default. Its size and its speed multiplier scale it. It is the run value also when the actor walks
