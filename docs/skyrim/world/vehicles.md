@@ -78,6 +78,11 @@ hangs under the saddle node with no offset and no turn of its own: it takes the 
 world position and rotation, in first and third person. The saddle node is the `saddle` entry of
 the mount's body part data, or `SaddleBone` without one ([riding](riding.md#mounting-and-dismounting)).
 
+The link starts when the mount animation is asked for, and the path the horse was on ends then. While
+the link lasts, the horse runs no package of its own ([ridden
+mounts](../ai/ai-process-levels.md#ridden-mounts)). Neither the distance between the two nor their
+cells end it. Each of them changes cell by its own position, so for a moment they can be in two cells.
+
 The horse walks the rider's package, so it is the horse that enters triggers. At Helgen this
 matters: the gate triggers fire only for the riders' horses, never for the cart horses
 ([opening cart ride](opening-cart-ride.md#the-gate-triggers)). The rider plays the
@@ -99,7 +104,10 @@ A rider leaves its vehicle in one of four ways:
 - `SetVehicle(None)`, or `SetVehicle` with the rider itself, as the
   [Creation Kit wiki](https://ck.uesp.net/wiki/SetVehicle_-_Actor) says.
 - The rider's graph sends `ExitCartEnd`. This is the rule for cart passengers.
-- A horse rider's package ends ([package schedules](../ai/package-schedules.md)).
+- A step of a horse rider's package does not ride: "Ride Horse if possible?" is false or missing. The
+  rider then [gets off with the clip](riding.md#an-npc-gets-off). A rider that dies, is disabled, or
+  drops to a low process level comes [off at once](riding.md#off-at-once). `MoveTo` on the rider does
+  not take it off.
 - The player dismounts a horse ([riding](riding.md)).
 
 The cart exit idles lead to a state of the `Cart` machine in `0_master.hkx`. The state sends

@@ -171,8 +171,10 @@ has one ([vehicles](../world/vehicles.md#riders)). The horse then walks the pack
 arrivals move the rider's package on. The Travel and Patrol templates both have this input. It is
 found by its `BNAM` name in the template, because its index differs: 2 in Travel (`00016FAA`), 6
 in Patrol (`00017723`) and in `PatrolStaticPathing` (`0001722F`, the cart horses' template),
-read on the install. A package without the input, or with it false, takes
-the rider off, and the horse stops where it is. In the opening, the riders wait on their horses
+read on the install. A Travel, Patrol, Follow, Escort, or Wander step without the input, or with it
+false, asks the rider to [get off](../world/riding.md#an-npc-gets-off), and sends no walk until the
+rider is off. A horse picks no package while it is ridden
+([ridden mounts](ai-process-levels.md#ridden-mounts)). In the opening, the riders wait on their horses
 with a travel package (`MQ101TulliusHoldPosition`) before their patrols start.
 
 ### A follower that sprints
