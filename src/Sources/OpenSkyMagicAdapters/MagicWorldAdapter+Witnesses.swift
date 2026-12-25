@@ -182,7 +182,7 @@ extension MagicWorldAdapter {
 
     @discardableResult
     public func placeHazard(_ hazard: ReferenceKey, at point: SIMD3<Float>) -> Bool {
-        MagicHazardPlacement(game: heldMagic.game).placeHazard(hazard, at: point)
+        MagicHazardPlacement(game: hazardHost).placeHazard(hazard, at: point)
     }
 
     public func perkChoices(

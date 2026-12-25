@@ -30,7 +30,8 @@ nothing. Then:
 - Telekinesis holds no actor, living or dead. Its target needs a body on the clutter or weapon layer
   that is not fixed or keyframed, and its base must not be a container.
 - The hand holds an actor by the body that was hit, the grab-actor effect by the body of one named
-  skeleton node. The grab itself never makes a living actor limp.
+  skeleton node. The grab itself never makes a living actor limp: its animation still drives its
+  bodies, so the spring most likely cannot carry it.
 - A non-actor body that is keyframed or fixed is let go at once.
 
 The grab most likely reaches as far as the crosshair activation pick.

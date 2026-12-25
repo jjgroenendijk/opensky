@@ -137,9 +137,26 @@ nonisolated public struct GrabHold: Equatable, Sendable {
     static let unitsPerMetre = NIFCollisionModel.havokToEngineScale
 }
 
+nonisolated extension DynamicBodyWorld {
+    /// The mass of the heaviest loose body that touches `held`, a loose body or a ragdoll
+    /// bone. A fixed shape has no mass, so it never counts.
+    public func heaviestMass(touching held: DynamicBody) -> Float? {
+        held.touches.compactMap { touch in
+            switch touch.struck {
+            case let .body(key):
+                body(for: key)?.definition.mass
+            case let .shape(reference):
+                referenceBodies.first { $0.reference == reference }?.definition.mass
+            }
+        }.max()
+    }
+}
+
 /// What `state grab` shows.
 nonisolated public struct PlayerGrabReadout: Equatable, Sendable {
     public var isEnabled: Bool
+    /// The option to grab living actors too.
+    public var grabsLiving = false
     /// `idle`, `waiting`, or `holding`.
     public var phase: String
     /// The held reference's FormID, and the ragdoll body it holds by for an actor.

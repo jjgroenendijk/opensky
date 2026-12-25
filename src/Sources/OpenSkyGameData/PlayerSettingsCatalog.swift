@@ -327,6 +327,8 @@ nonisolated extension PlayerSettingID {
     public static let furniture = Self("world.furniture")
     /// Holding Activate on a loose object or a dead body picks it up (docs/skyrim/physics/grab.md).
     public static let playerGrab = Self("world.playerGrab")
+    /// The game's "grab the living" option, off by default.
+    public static let grabLiving = Self("world.grabLiving")
     /// On foot, the view turns a little with the object under the crosshair.
     public static let meleeMagnetism = Self("world.meleeMagnetism")
     /// Jump flips a flying mount's target lock; off, the lock holds while Jump is held.
@@ -371,6 +373,7 @@ nonisolated extension PlayerSettingsCatalog {
         row(("world.objectAnimation", .opensky), .toggle, "Animated objects", 1, applied: true),
         row(("world.furniture", .opensky), .toggle, "Sit in furniture", 1, applied: true),
         row(("world.playerGrab", .opensky), .toggle, "Grab objects", 1, applied: true),
+        row(("world.grabLiving", .opensky), .toggle, "Grab living actors", 0, applied: true),
         row(("world.meleeMagnetism", .opensky), .toggle, "Melee magnetism", 1, applied: true),
         row(
             ("world.flyingMountLockToggle", .opensky),
