@@ -71,7 +71,7 @@ nonisolated extension AgentCommandCatalog {
             positionals: [required("id", "The sound's id from state sounds.")]
         ),
         command(
-            "debug.grab", "Hold a loose object or a dead body as holding Activate does.",
+            "debug.grab", "Hold a loose object or a body as holding Activate does.",
             positionals: [optionalText("ref", "The reference to hold; none lets go.")]
         ),
         command(

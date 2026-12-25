@@ -14,6 +14,11 @@ The game's rules are on [the Skyrim page](../../skyrim/physics/grab.md).
   grabs.
 - A loose object is held by its body. A dead actor is held by the ragdoll body nearest to the
   grabbed point.
+- The "Grab living actors" setting is the game's "grab the living" option, and is off by default. A
+  living actor is held by the body nearest to the grabbed point, where its animation holds that
+  body. Its animation goes on, so the hold does not move it.
+- What touches a held body comes from the contacts of its last physics step. A ragdoll meets a loose
+  object as a placed shape, so its mass is found by the reference of that shape.
 - `openskycli game debug grab <ref>` turns the view to a reference and grabs it, and
   `state grab` shows the hold ([game commands](../tools/game-commands.md)). The hold point is
   ahead of the view, so without the turn a reference off the crosshair is past the stretch

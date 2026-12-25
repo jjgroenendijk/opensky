@@ -16,6 +16,7 @@ import simd
 @MainActor
 public protocol PlayerGrabHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
+    func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
     /// The carry weight of an item's base form; nil for a form that is not an item.
     func itemWeight(of base: FormID) -> Float?
     var ragdoll: any RagdollPort { get }
@@ -44,6 +45,8 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
     public let settings: GrabSettings
     /// The launcher setting; off, Activate never grabs.
     public var isEnabled: Bool
+    /// The "grab the living" option, off in the game by default.
+    let grabsLiving: Bool
     private var useKey: GrabUseKey
     private var held: PlayerGrabHeld?
     private var pressed: GrabCandidate?
@@ -55,11 +58,12 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
     /// Without a stage, as in a test, it registers nothing.
     public init(
         game: any PlayerGrabHost, stage: SessionStage?, settings: GrabSettings,
-        isEnabled: Bool = true
+        isEnabled: Bool = true, grabsLiving: Bool = false
     ) {
         self.game = game
         self.settings = settings
         self.isEnabled = isEnabled
+        self.grabsLiving = grabsLiving
         useKey = GrabUseKey(holdDelay: settings.holdDelay)
         PlayerGrabTick.register(self, stage: stage)
     }
@@ -70,11 +74,13 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
         case .waiting: "waiting"
         case .holding: "holding"
         }
-        return PlayerGrabReadout(
+        var readout = PlayerGrabReadout(
             isEnabled: isEnabled, phase: phase, held: held?.reference.rawValue,
             body: held?.body, distance: held?.hold.distance, strength: held?.hold.strength,
             lastLetGo: lastLetGo
         )
+        readout.grabsLiving = grabsLiving
+        return readout
     }
 
     // MARK: - The Activate key
@@ -171,17 +177,17 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
             return true
         }
         guard
-            let instance = game.ragdoll.runtime?.world.instance(for: key),
+            let bodies = actorBodies.bodies(of: key),
             let reference = game.streamer.referenceEntry(key: key)?.formID,
-            let nearest = instance.bodies.indices.min(by: {
-                simd_distance(instance.bodies[$0].position, point)
-                    < simd_distance(instance.bodies[$1].position, point)
+            let nearest = bodies.indices.min(by: {
+                simd_distance(bodies[$0].position, point)
+                    < simd_distance(bodies[$1].position, point)
             })
         else { return false }
-        let total = instance.bodies.reduce(0) { $0 + $1.definition.mass }
+        let total = bodies.reduce(0) { $0 + $1.mass }
         held = PlayerGrabHeld(
             key: key, reference: reference, body: nearest,
-            mass: instance.bodies[nearest].definition.mass,
+            mass: bodies[nearest].mass,
             hold: GrabHold(
                 strength: .of(.actor(totalMass: total, jointed: true), settings: settings),
                 grabDistance: distance, playerRadius: radius, settings: settings
@@ -207,7 +213,16 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
             .flatMap { $0.reference == held.reference ? nil : $0.distance }
         let target = held.hold.target(eye: aim.eye, look: aim.look, blocked: blocked)
         if let body = streamer.dynamicBodies.body(for: held.key) {
-            guard !letsGo(held, target: target, at: body.position) else { return }
+            guard !letsGo(held, target: target, body: body) else { return }
+            if
+                let walk = game.gameSession?.walkController,
+                streamer.dynamicBodies.carries(
+                    capsule: walk.capsule, feetPosition: walk.feetPosition, on: held.key
+                )
+            {
+                letGo(because: "stood on")
+                return
+            }
             let velocity = held.hold.velocity(
                 position: body.position, velocity: body.linearVelocity, target: target, dt: delta
             )
@@ -217,30 +232,44 @@ public final class PlayerGrabAdapter: PlayerGrabPort {
             )
             return
         }
+        steerActor(held, target: target, delta: delta)
+    }
+
+    /// A ragdoll follows the spring. A living actor's bodies follow its animation, so the
+    /// spring cannot carry it, and only the let-go rule runs.
+    private func steerActor(_ held: PlayerGrabHeld, target: SIMD3<Float>, delta: Float) {
+        guard let index = held.body else { return }
         guard
-            let index = held.body, let runtime = game.ragdoll.runtime,
+            let runtime = game.ragdoll.runtime,
             let bodies = runtime.world.instance(for: held.key)?.bodies,
             bodies.indices.contains(index)
         else {
-            letGo(because: "gone")
+            guard let living = actorBodies.living(held.key), living.indices.contains(index) else {
+                letGo(because: "gone")
+                return
+            }
+            if simd_distance(living[index].position, target) > settings.breakDistance {
+                letGo(because: "stretched")
+            }
             return
         }
         let body = bodies[index]
-        guard !letsGo(held, target: target, at: body.position) else { return }
+        guard !letsGo(held, target: target, body: body) else { return }
         let velocity = held.hold.velocity(
             position: body.position, velocity: body.linearVelocity, target: target, dt: delta
         )
         runtime.steerBody(index, of: held.key, velocity: velocity)
     }
 
-    /// No contact query reaches the held body yet, so only the stretch breaks the hold.
-    private func letsGo(_ held: PlayerGrabHeld, target: SIMD3<Float>, at point: SIMD3<Float>)
-        -> Bool
-    {
+    private func letsGo(
+        _ held: PlayerGrabHeld, target: SIMD3<Float>, body: DynamicBody
+    ) -> Bool {
         guard held.hold.letsGo(
-            target: target, held: point, objectMass: held.mass, heaviestContact: nil
+            target: target, held: body.position, objectMass: held.mass,
+            heaviestContact: game.streamer.dynamicBodies.heaviestMass(touching: body)
         ) else { return false }
-        letGo(because: "stretched")
+        let gap = simd_distance(body.position, target)
+        letGo(because: gap > settings.breakDistance ? "stretched" : "heavy contact")
         return true
     }
 }
@@ -294,16 +323,17 @@ extension PlayerGrabAdapter {
         return GrabCandidate(key: key, point: hit.position, target: nil)
     }
 
-    /// A loose body light enough, or a dead actor's ragdoll whose root is light enough.
+    private var actorBodies: GrabActorBodies {
+        GrabActorBodies(game: game, grabsLiving: grabsLiving)
+    }
+
+    /// A loose body light enough, or an actor that may be held and whose root is light enough.
     private func isGrabbable(_ key: ReferenceKey) -> Bool {
         if let body = game.streamer.dynamicBodies.body(for: key) {
             return body.definition.mass <= settings.maximumMass
         }
-        guard
-            let runtime = game.ragdoll.runtime, runtime.isDead(key),
-            let root = runtime.world.instance(for: key)?.bodies.first
-        else { return false }
-        return root.definition.mass <= settings.maximumMass
+        guard let root = actorBodies.bodies(of: key)?.first else { return false }
+        return root.mass <= settings.maximumMass
     }
 
     /// The carry weight of the held item's base form; a body or a static has none.
@@ -321,9 +351,7 @@ extension PlayerGrabAdapter {
         if let loose = game.streamer.dynamicBodies.body(for: key) {
             return loose.position
         }
-        guard let bodies = game.ragdoll.runtime?.world.instance(for: key)?.bodies else {
-            return nil
-        }
+        guard let bodies = actorBodies.bodies(of: key) else { return nil }
         return bodies.indices.contains(body ?? 0) ? bodies[body ?? 0].position : nil
     }
 }

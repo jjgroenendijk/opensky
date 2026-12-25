@@ -3,14 +3,19 @@
 import Foundation
 import OpenSkyCombatInterface
 import OpenSkyEngineTesting
-import OpenSkyFormatsESM
+@testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMagic
 @testable import OpenSkyMagicAdapters
 import OpenSkyMagicInterface
+import OpenSkyPhysics
+import OpenSkyRenderCore
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -81,6 +86,47 @@ struct MagicHeldMagicTests {
         #expect(!adapter.placeHazard(Self.actor, at: .zero))
         #expect(adapter.aimRay(of: .player) == nil)
         #expect(adapter.telekinesisTarget(for: .player, within: 100) == nil)
+    }
+
+    /// The nearest body on the ray is a trap, which Telekinesis passes over.
+    @Test func telekinesisTakesClutterAndWeaponsButNoContainer() throws {
+        let session = FakeGameSessionPort()
+        session.freeFlyCameraValue = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
+        host.gameSession = session
+        var world = DynamicBodyWorld()
+        world.setCell(
+            .interior(FormID(0x10)),
+            placements: [UInt8(14), 5, 4].enumerated()
+                .map { index, layer in
+                    DynamicBodyPlacement(
+                        key: .generated(UInt64(layer)), reference: FormID(0x77),
+                        definition: DynamicBodyDefinition(
+                            volumes: [.radial(first: .zero, second: .zero, radius: 10)], mass: 5,
+                            collisionLayer: layer
+                        ),
+                        originPosition: SIMD3(Float(index + 1) * 50, 0, 0),
+                        orientation: .identityRotation
+                    )
+                }
+        )
+        host.fakeStreamer.dynamicBodiesValue = world
+        #expect(adapter.telekinesisTarget(for: .player, within: 500) == .generated(5))
+
+        let fields = InventoryFixture.formIDField("NAME", 0x700)
+            + ESMFixture.field("DATA", Data(count: 24))
+        host.fakeStreamer.referenceEntryKeyResult = try RuntimeReferenceEntry(
+            key: Self.actor, formID: FormID(0x77), isPersistent: false,
+            record: .reference(PlacedReference(record: ESMFixture.parseRecord(
+                ESMFixture.record("REFR", formID: 0x77, data: fields)
+            )))
+        )
+        let chest = ESMFixture.record("CONT", formID: 0x700, data: Data())
+        let runtime = FakeWorldItemRuntimePort()
+        runtime.inventory.baselinesValue = try InventoryBaselineResolver.build(from: ESMFile(
+            data: ESMFixture.tes4() + ESMFixture.topGroup("CONT", contents: chest)
+        ))
+        host.fakeInventory.runtime = runtime
+        #expect(adapter.telekinesisTarget(for: .player, within: 500) == nil)
     }
 
     @Test func anEndedCastingLightIsForgotten() throws {

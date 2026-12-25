@@ -115,6 +115,8 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     public static let defaultMaximumAngularSpeed: Float = 40
     /// SkyrimLayer 4, `L_CLUTTER`.
     public static let clutterLayer: UInt8 = 4
+    /// SkyrimLayer 5, `L_WEAPON`.
+    public static let weaponLayer: UInt8 = 5
 
     /// One body per placed reference, at its XSCL scale, because a reference has one key,
     /// one placement and one `.transform`. Several `bhkRigidBody` blocks are welded: masses
