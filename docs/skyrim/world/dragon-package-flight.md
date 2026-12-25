@@ -179,6 +179,9 @@ At the Middle-low and Low levels a dragon has no 3D and flies without its graph:
   marker sets phase 0.
 - An Orbit flies no circle. The dragon flies to the centre + `Height`, the step succeeds, and it
   stays there.
+- A lap that was ordered at a higher level keeps its order when the dragon drops to these levels.
+  While that order runs there is no new one, so the dragon does not turn to the centre. What it does
+  in that time is not known.
 
 Example: Alduin, never at the High level, flies the 4,895 units between his markers at 2,000 in
 2.4 seconds.
