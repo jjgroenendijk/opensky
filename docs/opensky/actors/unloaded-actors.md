@@ -23,6 +23,12 @@ budget ([AI process levels](../ai/ai-process-levels.md#in-opensky)). One update:
 4. The actor moves along its path by its race's plain speed times the real seconds since its last
    update. It takes a load door at once.
 
+A flyer needs no path for an Orbit, a Hover, a Sit on a perch, or a Patrol over Sky Markers. It moves
+in straight legs at the plain speed of its race's flying type, by the
+[rules of the game](../../skyrim/world/dragon-package-flight.md#without-3d). The speed is that of a
+run when the actor ran at its last loaded moment. `openskycli game state packages <ref>` then starts
+the step with `flies`.
+
 When the path leads through a door into a loaded cell, the actor stops at the arrival point there,
 and the full version of its package walks it on in view.
 

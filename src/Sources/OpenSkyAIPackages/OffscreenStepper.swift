@@ -34,6 +34,9 @@ struct OffscreenStepper {
     var keepsWalk = false
     /// The actor was put straight at a place.
     var wasPut = false
+    /// Units a second in flight; nil for an actor that does not fly.
+    var flightSpeed: Float?
+    var hasFlown = false
 
     init(
         world: any OffscreenScheduleWorld, session: OffscreenTreeSession, elapsed: Float,
@@ -61,7 +64,7 @@ struct OffscreenStepper {
         case .travel: travel(leaf)
         case .sandbox: sandbox(machine, leaf: leaf)
         case .wander: stayInPlace(leaf)
-        case .sleep, .sit: goToTarget(machine, leaf: leaf, within: Self.seatRadius)
+        case .sleep, .sit: goToSeat(machine, leaf: leaf)
         case .useIdleMarker: goToTarget(machine, leaf: leaf, within: Self.idleMarkerRadius)
         case .eat: eat(machine)
         case .patrol: patrol(&machine, leaf: leaf)
@@ -83,6 +86,7 @@ struct OffscreenStepper {
         case .forceGreet, .dialogueActivate: greet(machine)
         case .lockDoors, .unlockDoors: setDoorsLocked(leaf.kind == .lockDoors, machine: machine)
         case .flee: flee(leaf)
+        case .orbit, .hover: flyToPoint(machine, leaf: leaf)
         case .holdPosition:
             session.place(of: leaf, objectLists: objectLists) == nil ? .failure : nil
         case .unsupported: .failure
@@ -222,7 +226,7 @@ struct OffscreenStepper {
         return nil
     }
 
-    private mutating func goToTarget(
+    mutating func goToTarget(
         _ machine: PackageProcedureMachine, leaf: PackageProcedureLeaf, within radius: Float
     ) -> OffscreenEnd? {
         guard
@@ -289,10 +293,7 @@ struct OffscreenStepper {
                 seconds -= left
                 machine.timer = nil
                 guard machine.goToNextStop() else { return .success }
-            } else if
-                here.isInside(stop.place, within: OffscreenWalk.smallestRadius)
-                || go(to: stop.place, within: OffscreenWalk.smallestRadius)
-            {
+            } else if reaches(stop.place) {
                 face(stop.place)
                 machine.timer = stop.seconds
             } else {

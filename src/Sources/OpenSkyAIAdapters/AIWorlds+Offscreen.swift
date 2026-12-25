@@ -61,6 +61,10 @@ extension AIWorlds {
         offscreenPaths.speed(of: actor, runs: runs)
     }
 
+    public func offscreenFlightSpeed(of actor: OffscreenActor, runs: Bool) -> Float? {
+        offscreenPaths.flightSpeed(of: actor, runs: runs)
+    }
+
     public func sayOffscreen(_ topic: FormID, speaker: ReferenceKey) {
         packageActs.speech.respondSilently(to: topic, speaker: speaker)
     }
