@@ -154,6 +154,8 @@ nonisolated public final class ItemDefinitionStore {
     public internal(set) var soundDefaults = ItemSoundDefaults()
     /// The player's voice types, from the same Default Objects record.
     public internal(set) var playerVoices = PlayerVoiceDefaults()
+    /// The records a brewed potion copies.
+    public var brewTemplates = BrewTemplates()
 
     /// The weapon terms of `enchantedValue(of:settings:)`, from the load order.
     public var enchantedValueSettings = EnchantedValueSettings.vanilla
@@ -254,7 +256,7 @@ nonisolated public final class ItemDefinitionStore {
             try Scroll(record: $0, localized: $1)
         }
         soundDefaults = ItemSoundDefaults(loadOrder: loadOrder)
-        playerVoices = PlayerVoiceDefaults(loadOrder: loadOrder)
+        (playerVoices, brewTemplates) = (.init(loadOrder: loadOrder), .init(loadOrder: loadOrder))
         applyTemplatedViews(ownWeapons: ownWeapons, strings: strings)
     }
 
@@ -281,13 +283,16 @@ nonisolated public final class ItemDefinitionStore {
         definitions[id.rawValue]
     }
 
-    /// Adds a brewed potion, or replaces one with the same FormID. A plugin record wins.
+    /// Adds a brewed potion as a copy of its template, or replaces one with the same FormID.
+    /// A plugin record wins.
     public func registerCreated(_ potion: Ingestible) {
         let raw = potion.formID.rawValue
         guard createdPotions.contains(raw) || definitions[raw] == nil else { return }
+        let made = brewTemplate(isPoison: potion.flags.contains(.poison))
+            .map(potion.copying) ?? potion
         createdPotions.insert(raw)
-        ingestibles[raw] = potion
-        definitions[raw] = ItemDefinitionViews.view(potion)
+        ingestibles[raw] = made
+        definitions[raw] = ItemDefinitionViews.view(made)
     }
 
     /// Drops every brewed potion, before a save's own list is registered.

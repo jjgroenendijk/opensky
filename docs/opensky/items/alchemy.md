@@ -14,8 +14,8 @@ already carries it.
 
 No plugin holds a made item, so it gets a FormID in mod index `0xFF` from `0xFF800000` up, and the
 save keeps it in the `CPOT` chunk ([actor
-chunks](../formats/save-actor-chunks.md#cpot-created-potions)). A made item has no world model in
-OpenSky, so dropping one leaves nothing visible.
+chunks](../formats/save-actor-chunks.md#cpot-created-potions)). The chunk holds the name, the value,
+and the effects. The item index takes the rest from the template record when it registers the item.
 
 OpenSky saves the learnt ingredient effects in `INGK`.
 

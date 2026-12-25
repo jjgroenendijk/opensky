@@ -53,6 +53,26 @@ nonisolated public struct Ingestible: Sendable {
         skipped = FieldTally()
     }
 
+    /// This made potion with everything but its name, value, and effects from `template`.
+    public func copying(_ template: Ingestible) -> Ingestible {
+        Ingestible(made: self, from: template)
+    }
+
+    private init(made: Ingestible, from template: Ingestible) {
+        formID = made.formID
+        var fields = template.fields
+        fields.name = made.fields.name
+        fields.editorID = nil
+        self.fields = fields
+        itemValue = ItemValue(value: made.itemValue.value, weight: template.itemValue.weight)
+        flags = template.flags.union(made.flags)
+        addiction = template.addiction
+        addictionChance = template.addictionChance
+        consumeSound = template.consumeSound
+        effects = made.effects
+        skipped = FieldTally()
+    }
+
     public init(record: ESMRecord, localized: Bool) throws {
         guard record.type == "ALCH" else {
             throw ESMError.malformed("expected ALCH record, got \(record.type)")

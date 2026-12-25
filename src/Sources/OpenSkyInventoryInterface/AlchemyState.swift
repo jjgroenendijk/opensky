@@ -27,7 +27,7 @@ nonisolated public struct CreatedPotionEffect: Equatable, Sendable {
 
 /// A potion or poison made at an alchemy lab. No plugin holds it, so the save does.
 nonisolated public struct CreatedPotion: Equatable, Sendable {
-    /// UESP "Skyrim:Alchemy" gives every made potion and poison the weight 0.5.
+    /// The weight without a template record (docs/skyrim/items/alchemy.md#the-made-item).
     public static let weight: Float = 0.5
 
     public let id: FormID

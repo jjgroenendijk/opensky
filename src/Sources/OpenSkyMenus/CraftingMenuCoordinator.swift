@@ -70,6 +70,8 @@ public protocol CraftingMenuWorld: ItemPreviewWorld {
     var alchemyIngredients: [CraftingMenuIngredient]? { get }
     /// The card of the potion the chosen ingredients make, or nil when they make none.
     var potionCard: InventoryItemCard? { get }
+    /// The record whose model that potion has.
+    var potionModelItem: FormID? { get }
     var craftingLineTexts: GameSettingTexts<CraftingLineText> { get }
     /// Chooses `ingredient`, or takes it out; the outcome text with the preview.
     func toggleIngredient(_ ingredient: FormID) -> String
