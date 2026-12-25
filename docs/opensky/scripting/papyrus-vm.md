@@ -69,14 +69,19 @@ instruction pointer, and what to do on completion: return the result, assign it 
 drop a setter's result.
 
 A branch offset is the one on the Skyrim page. A target equal to the instruction count ends the
-function with its declared default. Any other out-of-range target is a fault.
+function. Any other out-of-range target is a fault.
 
 All 36 PEX opcodes run: scalar (`nop`, assign, cast, return, not, negate), integer and float math,
 comparisons, jumps, method, parent, and static calls, property get and set, string concatenation,
 and the six array operations.
 
-Integer add, subtract, multiply, and negate wrap in 32-bit two's complement, so hostile operands
-cannot trap Swift. Division widens to 64 bits first, which also handles `Int32.min / -1`.
+Integer division widens to 64 bits first, so `Int32.min / -1` cannot trap Swift.
+
+An error in script code, such as a division by zero, stops only its instruction. `PapyrusFault`
+gives the log text, `stepLoggingErrors` writes it to `PapyrusRuntime.scriptLog`, and the run goes
+on. Damaged bytecode, such as an unknown opcode, has no log text and stops the call. The rules
+for values and errors are on [the Skyrim
+page](../../skyrim/scripting/papyrus-values.md).
 
 ## Name resolution
 
@@ -120,7 +125,8 @@ loaded, and also the scripts their code names in a static call. `DartTrap` calls
 to native dispatch as unknown and return 0, so the trap would fire from no port.
 
 A native returns a value, a failure with a reason, a suspension request, or a stated deviation. An
-unknown `(script, function)` pair is logged and tallied, and the call returns its declared default.
+unknown `(script, function)` pair is logged and tallied, and the call returns `None`, so the caller
+stores its default.
 A native failure does the same and keeps its reason. This keeps vanilla scripts moving without
 inventing world state, and without treating an unknown native as a success.
 
@@ -211,7 +217,6 @@ written by the community, so where the install disagrees with a label, the insta
 
 - `.game`: a delayed or latent native that returns at once still answers one fixed step later.
   The interpreter suspends the call with the value, and the scheduler wakes it on the next step.
-  The call does not hold its instance, so a queued event on the same instance can run first.
 - `.runToEnd`: only a native that suspends itself takes time.
 
 The app starts every session in `.game`. A headless `PapyrusRuntime` defaults to `.runToEnd`, so
@@ -221,24 +226,36 @@ a parser or native test sees the result of a call at once. Example: a script tha
 `make test PLAN=RealData` checks the table against the local wiki mirror and writes the natives that
 have no wiki page to `.logs/native-timing/report.txt`. It skips when the mirror is missing.
 
+A method of a receiver whose script is not loaded goes to the script name the caller declares. A
+non-delayed one goes to `Form` or `ObjectReference` instead, which declare it, so it is found and
+returns at once.
+
+## Locks
+
+`PapyrusInterpreter.lockedInstance` names the instance whose lock a call holds: the one of its
+innermost frame. The run loop takes the lock when that frame changes. So a call to another object,
+and a return from it, both ask for a lock again. The rules are on [the Skyrim
+page](../../skyrim/scripting/papyrus-threads.md).
+
+Only a call that waits can stand in the way of another one, because calls do not run at the same
+time. `PapyrusWorldSuspensionTracker` keeps the locks of the waiting calls: one for a used-up slice
+or a delayed native on self, and one for an instance whose `OnInit` is not over. A call that finds
+a lock taken waits in the scheduler. It counts the queued events of the instance that were there
+first, and goes on after them.
+
 An automatic property reads and writes its backing variable in its script's storage. A getter or
-setter with a body runs as an ordinary frame. A missing accessor, variable, property, or receiver is
-a fault.
+setter with a body runs as an ordinary frame.
 
 A new array takes its element type from the destination and fills each slot with the default.
-Negative and over-limit lengths are refused. Get and set check bounds, and set converts to the
-element type. Find searches forward from `max(0, start)`. Reverse find treats a negative start as
-the last element and clamps any other start to the last index. Both return -1 when nothing matches.
 
 ## States
 
 The order a function resolves in is on the Skyrim page.
 
-`GotoState` and `GetState` are built into the VM when called on an instance. `GotoState` runs
-`OnEndState` in the old state, switches, then runs `OnBeginState` in the new state, all before the
-calling function goes on. Both hooks resolve like any other function, so a state without one uses
-the empty state's. Trap scripts fire from these hooks: a pressure plate activates itself in
-`active.onBeginState`.
+`GotoState` and `GetState` are ordinary instructions in one shared script,
+`PexObject.stateFunctions`, because the compiler writes both into every root script. A save can
+name that script like any other, so a wait inside `OnEndState` goes on after a load. Trap scripts
+fire from these hooks: a pressure plate activates itself in `active.onBeginState`.
 
 ## Bounds and faults
 
@@ -248,7 +265,7 @@ the empty state's. Trap scripts fire from these hooks: a pressure plate activate
 | Step budget | 4,000 | Every script together, per fixed step of the world runtime |
 | Call depth | 256 | The frame stack |
 | Inheritance depth | 64 | Parent walks, and finds cycles |
-| Array length | 100,000 | Allocation and linear search |
+| Array length | 128 | Allocation, as in the game |
 | Tally names | 256 | Distinct native names |
 | Fault records | 64 | Kept fault detail |
 | Native call records | 1,024 | The recorder tail |
@@ -258,30 +275,12 @@ A fault is a value, and the runtime stays usable after one.
 The tally lives as long as the runtime. Its totals have no cap, and every name table filled from
 script data is capped.
 
-## Deviations
+## Choices
 
 The public references do not fully describe the VM. These are OpenSky's choices:
 
-- Names and string equality ignore case. The first spelling seen is kept.
-- A malformed object can declare one variable name twice, or twice with different case. The
-  references do not say what the game does then. The first declaration wins, because every lookup
-  by name finds the first match. `PapyrusTally.duplicateVariableTotal` counts each skipped one.
-- A method call on `None` returns its declared default and the function goes on, as the game logs
-  "Cannot call ... on a None object" and continues. A property read on `None` gives the default, and
-  a write is dropped. A `None` array has length 0 and finds nothing, as the wiki's "Arrays
-  (Papyrus)" page says. An element read on it gives the default, and a write is dropped.
-  `PapyrusTally.noneReceiverTotal` counts every one.
-- A failed cast faults the call. The wiki gives valid cast directions but no failure value. A handle
-  with no instance is accepted as any engine type, because this layer has no world type registry.
-  Before it faults, a cast tries another instance on the same form whose script has the target type,
-  because the game keeps all scripts of one form in one object.
-- Float equality allows four ULPs of relative difference. The wiki says the game uses a small
-  epsilon but does not give it.
-- Division or modulo by zero is a fault. The wiki calls the result undefined and says the game logs
-  an error.
-- Integer overflow wraps. The references give the width but not the overflow rule.
-- Running off the end of a function returns the declared default.
-- An unknown or failed native returns its declared default after logging, because aborting would
-  hide what the script does next.
-- Array find start clamping and the 100,000 element cap are defensive policy. The opcode table does
-  not give either.
+- `PapyrusTally` counts what the script log says: `duplicateVariableTotal`, `noneReceiverTotal`, and
+  every fault, also one the script went on from.
+- A handle with no instance is accepted as any engine type, because this layer has no world type
+  registry.
+- A call past the depth cap returns `None`. The game has a memory limit for all calls instead.
