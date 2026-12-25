@@ -33,6 +33,8 @@ nonisolated extension QuestAliasNaming {
         subtag = subtag.lowercased()
         let result = switch (parts.first ?? "").lowercased() {
         case Self.aliasKeyword: aliasText(name: name, subtag: subtag, in: quest)
+        case "relationship" where !subtag.isEmpty:
+            relationshipText(of: subtag, to: name.lowercased(), in: quest)
         case "global": globalText(name: String(name), subtag: subtag, in: quest)
         default: TagResult.unread
         }
@@ -70,6 +72,24 @@ nonisolated extension QuestAliasNaming {
         guard let pronoun = PronounText.pair(subtag: subtag) else { return .text(fill.name) }
         guard let female = fill.isFemale else { return .missing }
         return .text(pronouns[female ? pronoun.female : pronoun.male])
+    }
+
+    /// `<Relationship.A=B>`: the first name stands where the other families have a subtag.
+    private func relationshipText(
+        of first: String, to second: String, in quest: Quest
+    ) -> TagResult {
+        var aliases: [UInt32?] = []
+        for name in [first, second] {
+            if name == "player" {
+                aliases.append(nil)
+            } else if let alias = quest.aliases.first(where: { $0.name?.lowercased() == name }) {
+                aliases.append(alias.id)
+            } else {
+                return .missing
+            }
+        }
+        return relationshipWord(quest.formID, aliases[0], aliases[1]).map(TagResult.text)
+            ?? .missing
     }
 
     private func globalText(name: String, subtag: String, in quest: Quest) -> TagResult {

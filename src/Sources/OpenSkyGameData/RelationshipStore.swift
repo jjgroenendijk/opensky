@@ -152,6 +152,15 @@ nonisolated public struct RelationshipStore: Sendable {
         byPair[Self.pairKey(left, right)]
     }
 
+    /// The word for what `actor` is to `other`, from the association type of their record:
+    /// the parent word when `actor` is the parent in it. Nil for no word.
+    public func associationWord(
+        of actor: ResolvedFormID, to other: ResolvedFormID, female: Bool
+    ) -> String? {
+        guard let found = relationship(between: actor, and: other) else { return nil }
+        return found.title(ofParent: found.parent == actor, female: female)
+    }
+
     /// The rank the pair holds, in either argument order. Nil when no record
     /// names the pair — which is not the same as `.acquaintance`, the rank a
     /// record can author to mean deliberate indifference.

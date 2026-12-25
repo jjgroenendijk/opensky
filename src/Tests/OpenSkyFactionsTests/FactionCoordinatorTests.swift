@@ -86,6 +86,15 @@ struct FactionCoordinatorTests {
         #expect(coordinator.derivedHostilityDecision(of: .player) == nil)
     }
 
+    @Test func strangersHaveNoAssociationWord() throws {
+        let world = FakeWorld()
+        let actor = FormID(Fixture.Actors.bandit)
+        let wired = try Self.wired(world)
+        #expect(wired.associationWord(of: actor, to: FormID(7), female: false) == nil)
+        let empty = FactionCoordinator(store: WorldStateStore(), world: world, data: nil)
+        #expect(empty.associationWord(of: actor, to: FormID(7), female: false) == nil)
+    }
+
     @Test func joinAndLeaveNeedAResidentActor() throws {
         let world = FakeWorld()
         let coordinator = try Self.wired(world)
