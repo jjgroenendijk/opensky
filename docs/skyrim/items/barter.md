@@ -110,6 +110,9 @@ Worked example on the install: a container stack of 8 with two presses of left s
 slider. `BarterMenu.onQuantityMenuSelect` asks its own question when the amount times the card's
 value is more than its `iVendorGold`, with the text from `GetRawDealWarningString`.
 
+Reading a book from the container's list opens the same slider for more than 5 books with weight,
+but takes nothing ([books](../ui/books.md#from-a-menu)).
+
 ## The item card
 
 Both movies show the selected row's item card, the same card the inventory menu shows. A row
