@@ -54,6 +54,8 @@ nonisolated public struct FactionStore: Sendable {
     /// other crime-faction members. Vanilla names `IsGuardFaction`. Nil without
     /// a `GFAC` entry, where nobody is a guard.
     public private(set) var guardFaction: ResolvedFaction?
+    /// A vampire feed on its members is no crime: the `VFNC` default object.
+    public private(set) var vampireFeedNoCrimeFaction: ReferenceKey?
 
     /// Every faction the load order carries, ordered by identity so a caller
     /// that prints or counts them gets the same answer on every run.
@@ -87,9 +89,9 @@ nonisolated public struct FactionStore: Sendable {
             table.values.values.map { (ReferenceKey(resolved: $0.id), $0) },
             uniquingKeysWith: { _, later in later }
         )
-        guardFaction = DefaultObjectStore(index: index)
-            .object(tag: "GFAC")
-            .flatMap { table.value($0) }
+        let defaults = DefaultObjectStore(index: index)
+        guardFaction = defaults.object(tag: "GFAC").flatMap { table.value($0) }
+        vampireFeedNoCrimeFaction = defaults.object(tag: "VFNC").map(ReferenceKey.init(resolved:))
     }
 
     /// The guard faction as the runtime identity memberships are keyed by.

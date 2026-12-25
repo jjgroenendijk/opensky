@@ -257,7 +257,8 @@ struct ActorMountPlayerTests {
         #expect(!vehicles.playIdle(idle, on: Self.actor))
         #expect(!vehicles.playIdle(idle, on: Self.actor, with: .player))
         #expect(host.fakeIdles.playScriptedIdleCalls.count == 2)
-        #expect(!vehicles.playIdle(editorID: "IdleCartDriver", on: Self.actor, with: .player))
+        #expect(!vehicles.startFeed(.vampire, by: Self.actor, on: .player), "no idle records")
+        #expect(vehicles.playerFeed == nil)
     }
 }
 

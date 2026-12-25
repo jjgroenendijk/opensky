@@ -93,9 +93,11 @@ struct ConversationCloseTests {
     @Test func theEndOfTheVoiceEndsTheStandingTime() throws {
         let coordinator = try coordinator(flags: 0)
         _ = coordinator.closeConversation(.leaving)
+        #expect(coordinator.talkStays == [speaker])
         _ = coordinator.advanceDialogueMode(now: 3)
         #expect(coordinator.dialogueMode.countdown(of: speaker) == 2)
         #expect(coordinator.lineEnded(by: speaker) == [.endStanding(speaker)])
+        #expect(coordinator.talkStays.isEmpty)
         #expect(coordinator.dialogueMode.countdown(of: speaker) == 5)
         _ = coordinator.advanceDialogueMode(now: 4)
         #expect(coordinator.lineEnded(by: speaker).isEmpty)

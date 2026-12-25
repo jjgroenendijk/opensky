@@ -13,6 +13,7 @@ nonisolated public final class FakeMeleeCombatRuntimePort: MeleeCombatRuntimePor
     public var offHandValue: CombatHandType?
     public var heldRightHandValue: CombatHandType?
     public var heldLeftHandValue: CombatHandType?
+    public var setWeaponDrawnCalls: [Bool] = []
 
     public init() {}
 }
@@ -61,5 +62,9 @@ nonisolated extension FakeMeleeCombatRuntimePort {
             return heldLeftHandValue
         }
         set { heldLeftHandValue = newValue }
+    }
+
+    public func setWeaponDrawn(_ drawn: Bool) {
+        setWeaponDrawnCalls.append(drawn)
     }
 }

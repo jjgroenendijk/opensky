@@ -10,6 +10,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func aggroZone(of key: ReferenceKey) -> AggroZone?
     /// Each actor that warns a target inside its aggro radius, with its count of warnings.
     var aggroWatches: [ReferenceKey: AggroWatch] { get }
+    /// The actors that fled at once from a foe instead of a fight.
+    var aggroFleers: Set<ReferenceKey> { get }
     func activity(of key: ReferenceKey) -> ActorCombatActivity
     var behaviors: [ReferenceKey: CombatBehaviorMachine] { get }
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?

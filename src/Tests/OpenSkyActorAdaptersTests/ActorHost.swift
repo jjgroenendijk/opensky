@@ -23,7 +23,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     MountDragonRidingHost, MountWorldHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PlayerFaceHost, PlayerFirstPersonHost,
     PlayerGrabHost, PlayerLooksHost, PlayerBodyTurnHost,
-    PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost
+    PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost, PlayerFeedingHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
     let fakeRagdoll = FakeRagdollPort()

@@ -15,7 +15,7 @@ extension PapyrusActorAIBridge {
         playIdle(idle, on: actor)
     }
 
-    public func playIdle(editorID _: String, on _: ReferenceKey, with _: ReferenceKey) -> Bool {
+    public func startFeed(_: ActorFeed, by _: ReferenceKey, on _: ReferenceKey) -> Bool {
         false
     }
 

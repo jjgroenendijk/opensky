@@ -41,11 +41,6 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
         }
     }
 
-    /// The idle trees the feeding natives play. Their children pick the bed, bedroll, or
-    /// standing feed, and the standing or crouching cannibal, by the target.
-    static let vampireFeedIdle = "IdleVampireFeed"
-    static let cannibalFeedIdle = "IdleCannibalFeed"
-
     private static func installFeeding(into registry: inout PapyrusNativeRegistry) {
         // The event fires whether or not the animation plays (CK wiki, StartVampireFeed).
         scriptState("Actor", "StartVampireFeed", into: &registry) { call, bridge, key in
@@ -53,17 +48,14 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
                 let target = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
             else { return failure(call, "StartVampireFeed needs a target") }
             bridge.world?.scriptEvents.queueVampireFeed(feeder: key, target: target)
-            _ = bridge.ports.actorAI?.playIdle(editorID: vampireFeedIdle, on: key, with: target)
+            _ = bridge.ports.actorAI?.startFeed(.vampire, by: key, on: target)
             return .returned(.none)
         }
         scriptState("Actor", "StartCannibal", into: &registry) { call, bridge, key in
             guard
                 let target = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
             else { return failure(call, "StartCannibal needs a target") }
-            bridge.updateScriptedState(of: target) {
-                $0.setFlag(ScriptedStateName.eaten, true)
-            }
-            _ = bridge.ports.actorAI?.playIdle(editorID: cannibalFeedIdle, on: key, with: target)
+            _ = bridge.ports.actorAI?.startFeed(.cannibal, by: key, on: target)
             return .returned(.none)
         }
     }

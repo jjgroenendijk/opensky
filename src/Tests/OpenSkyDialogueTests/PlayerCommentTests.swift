@@ -92,6 +92,7 @@ struct PlayerCommentTests {
         let speaker = Self.key(0x99)
         _ = coordinator.advanceDialogueMode(now: 0)
         #expect(coordinator.standWithPlayer(speaker) == [.letStand(speaker)])
+        #expect(coordinator.talkStays.isEmpty, "a comment is no talk")
         #expect(coordinator.advanceDialogueMode(now: 4.9).isEmpty)
         #expect(coordinator.advanceDialogueMode(now: 5.1) == [.endStanding(speaker)])
         #expect(coordinator.endStay(of: speaker).isEmpty)

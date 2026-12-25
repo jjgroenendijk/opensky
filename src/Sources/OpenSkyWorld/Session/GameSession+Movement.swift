@@ -110,6 +110,9 @@ extension GameSession.MovementSteps {
         if session.motion.isPlayerParalysed, session.movementMode.isPlayerControlled {
             frameInput = frameInput.holdingStill
         }
+        if session.motion.isPlayerAIDriven?() == true, session.movementMode.isPlayerControlled {
+            frameInput = frameInput.standingStill
+        }
         steerPlayerWalk(&frameInput)
         session.dialogueCameraSteps.steerDialogueTurn(&frameInput)
         advancePointOfView(&frameInput)

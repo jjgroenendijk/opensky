@@ -16,7 +16,7 @@ import OpenSkySessionTesting
 @MainActor
 final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     RuntimeStateActorResetHost,
-    RuntimeStateConditionReadsHost,
+    RuntimeStateConditionReadsHost, RuntimeStateGamePackagesHost,
     RuntimeStateInventoryFactsHost, RuntimeStateLiveSeamsHost, RuntimeStateReferenceMotionHost,
     RuntimeStateSurroundingsHost,
     RuntimeStateSaveContentsHost, RuntimeStateSessionClockHost, RuntimeStateSessionLoadHost,
