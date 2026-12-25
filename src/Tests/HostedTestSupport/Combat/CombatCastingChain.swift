@@ -226,6 +226,10 @@ extension CombatCastingChain: StillCombatWorld {
         nil
     }
 
+    public func combatLineIsClear(_: CombatFireLine) -> Bool {
+        true
+    }
+
     public func fireCombatArrow(_: CombatArrowShot) -> Bool {
         false
     }

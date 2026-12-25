@@ -340,6 +340,7 @@ public final class CombatLoopRuntime: CombatControlling {
         dangerWatches.removeValue(forKey: key)
         archers.firingHolds.removeValue(forKey: key)
         archers.graphShots.removeValue(forKey: key)
+        archers.castChecks.removeValue(forKey: key)
         recoilers.removeValue(forKey: key)
         following.removeValue(forKey: key)
         weaponChoices.removeValue(forKey: key)

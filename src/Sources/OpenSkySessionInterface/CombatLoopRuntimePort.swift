@@ -12,6 +12,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     var aggroWatches: [ReferenceKey: AggroWatch] { get }
     func activity(of key: ReferenceKey) -> ActorCombatActivity
     var behaviors: [ReferenceKey: CombatBehaviorMachine] { get }
+    /// Whether a large blast of `caster`'s newest charged spell aims at the normal point.
+    func castAimsNormally(by caster: ReferenceKey) -> Bool
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?
     /// Whom each summoned or commanded actor follows.
     var commanders: [ReferenceKey: ReferenceKey] { get }

@@ -370,6 +370,7 @@ struct CoordinatorCallLog {
     var surfaceHit: ShapeSweepHit?
     var objectKeys: [FormID: ReferenceKey] = [:]
     var ghosts: Set<ReferenceKey> = []
+    var spellLaunches: [ReferenceKey: SpellLaunch] = [:]
     var surfaceQueries: [ShapeSweepQuery] = []
     var objectHits: [ScriptHitEvent] = []
 }
@@ -405,6 +406,10 @@ extension FakeCoordinatorWorld {
         at target: ReferenceKey, by _: ReferenceKey, aimsLow: Bool
     ) -> SIMD3<Float>? {
         aimPoints[target].map { aimsLow ? SIMD3($0.x, $0.y, 0) : $0 }
+    }
+
+    func spellLaunch(of spell: ReferenceKey, by _: ReferenceKey) -> SpellLaunch? {
+        calls.spellLaunches[spell]
     }
 
     func launchNodePoint(of _: ReferenceKey, named name: String) -> SIMD3<Float>? {

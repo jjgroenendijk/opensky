@@ -8,6 +8,8 @@ struct NPCArcherState {
     var targetTracks: [ReferenceKey: TargetTrack] = [:]
     /// Each archer's drawn shot that waits for the target to enter the firing arc.
     var firingHolds: [ReferenceKey: RangedFiringHold] = [:]
+    /// Each caster's newest charged attack spell, from the first check before its release.
+    var castChecks: [ReferenceKey: FiringCheck] = [:]
     /// Each archer's shot that its graph plays.
     var graphShots: [ReferenceKey: NPCGraphShot] = [:]
 
