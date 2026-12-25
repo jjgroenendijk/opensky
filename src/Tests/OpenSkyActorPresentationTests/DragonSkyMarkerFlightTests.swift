@@ -63,10 +63,11 @@ struct DragonSkyMarkerFlightTests {
 
     /// A dragon that flew when the game was saved goes on from its saved place.
     @Test func aLoadedDragonFliesOnFromItsSavedPlace() {
-        let (before, _) = setUp()
+        let (before, old) = setUp()
         step(before)
         step(before)
         #expect(before.savedFlights() == [Self.dragon: true])
+        #expect(old.lastMove != nil, "the coordinator does not keep its world")
         let (flight, world) = setUp(at: Self.second)
         let place = SIMD3<Float>(1000, 4000, 12000)
         world.candidates[0] = Self.moved(world.candidates[0], to: place)
