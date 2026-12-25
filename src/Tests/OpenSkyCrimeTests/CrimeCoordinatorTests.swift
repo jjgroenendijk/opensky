@@ -66,7 +66,7 @@ struct CrimeCoordinatorTests {
         #expect(coordinator.lastCrime.text.hasPrefix("Assault: \(first) bounty with"))
     }
 
-    @Test func aVampireFeedIsAnAssaultUnlessTheVictimIsWilling() throws {
+    @Test func aVampireFeedAngersTheVictimUnlessItIsWilling() throws {
         let world = FakeCrimeSessionWorld()
         world.hasFactionData = true
         let willing = CrimeFixture.key(CrimeFixture.Factions.willing)
@@ -75,10 +75,11 @@ struct CrimeCoordinatorTests {
         ])
         let coordinator = try Self.coordinator(world)
         coordinator.reportVampireFeed(on: Self.victim)
-        #expect(coordinator.crimeGold(of: Self.hold) == 0)
+        #expect(coordinator.alarm.angry.isEmpty)
         world.memberships[Self.victim] = nil
         coordinator.reportVampireFeed(on: Self.victim)
-        #expect(coordinator.crimeGold(of: Self.hold) > 0)
+        #expect(coordinator.alarm.angry == [Self.victim])
+        #expect(coordinator.crimeGold(of: Self.hold) == 0)
     }
 
     @Test func aBountyShowsItsNotice() throws {
