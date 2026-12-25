@@ -88,7 +88,7 @@ nonisolated extension RenderScene {
         self.water = water
         self.sky = sky
         self.lighting = lighting
-        self.pointLights = pointLights
+        lights = SceneLights(pointLights)
         self.grass = grass
         self.particles = particles
         self.animations = animations

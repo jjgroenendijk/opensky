@@ -17,6 +17,7 @@ extension Renderer {
         skyClouds?.drift.advance(
             seconds: deltaTime, velocities: frameInput.weather?.cloudVelocities ?? []
         )
+        followLightNodes()
         stepLightAnimations(by: deltaTime)
         let started = DispatchTime.now().uptimeNanoseconds
         var bounds: [UInt32: BoundingSphere] = [:]
@@ -35,6 +36,12 @@ extension Renderer {
             + (effects.bookModel.rig?.publishAnimation(enabled: actorAnimationsEnabled) ?? 0)
         lastAnimationUpdateMS =
             Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000
+    }
+
+    /// A light that moves with its model's animation reaches other draws than before.
+    func followLightNodes() {
+        guard scene.lights.followNodes() else { return }
+        lightFrame.picks.removeAll(keepingCapacity: true)
     }
 
     func stepLightAnimations(by seconds: Float) {

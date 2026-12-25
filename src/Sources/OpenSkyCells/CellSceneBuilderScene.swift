@@ -173,7 +173,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         cell: Cell,
         placed: [RenderPlacement],
         geometry: CellGeometryBuild,
-        moving: (animations: [any RenderAnimation], particles: [ParticlePlayback])
+        moving: MovingParts
     ) -> RenderScene {
         let water = waterParts(cell: cell, geometry: geometry)
         var scene = RenderScene(
@@ -183,7 +183,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             water: water.items,
             sky: geometry.sky,
             lighting: geometry.lighting,
-            pointLights: geometry.pointLights,
+            pointLights: moving.lights,
             grass: geometry.grass?.renderPlacements ?? [],
             particles: moving.particles,
             placedWaterLook: geometry.water?.item.look ?? .fallback,
@@ -212,17 +212,16 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         let markerParents = owner.objectBuilder.animated.markerAttachParents(
             attached, refs: refs, drawn: Set(objects.map(\.object.reference))
         )
-        let placed = renderPlacements(
-            instances, geometry: geometry, attached: Set(attached.map(\.child))
-        )
+        let placed = renderPlacements(instances, geometry: geometry, attached: attached)
         let bounds = renderParts
             .unionedBounds(placements: placed + geometry.actors.placements, geometry: geometry)
         let renderScene = makeRenderScene(
             cell: cell.found.cell, placed: placed, geometry: geometry,
-            moving: (
+            moving: MovingParts(
                 animations: objects.map(\.playback) + vehicles.map(\.playback)
                     + doors.map(\.playback) + nodes.map(\.playback),
-                particles: particles
+                particles: particles,
+                lights: geometry.pointLights.hanging(on: nodes.map(\.mesh))
             )
         )
         let summary = renderParts.makeSummary(
@@ -264,10 +263,11 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
 
     /// A simulated or attached reference draws at its live pose, so it keeps its FormID.
     nonisolated private func renderPlacements(
-        _ instances: [ResolvedInstance], geometry: CellGeometryBuild, attached: Set<UInt32>
+        _ instances: [ResolvedInstance], geometry: CellGeometryBuild,
+        attached: [CellAttachedReference]
     ) -> [RenderPlacement] {
         let simulated = Set(geometry.dynamicBodies.map(\.reference.rawValue))
-            .union(geometry.vehicleFollowers).union(attached)
+            .union(geometry.vehicleFollowers).union(attached.map(\.child))
         return renderParts.renderPlacements(instances, simulated: simulated)
     }
 
@@ -281,6 +281,13 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         item.environmentMap = cubeMap
         return ([item], cubeMap)
     }
+}
+
+/// What an animation drives in a scene.
+nonisolated private struct MovingParts {
+    let animations: [any RenderAnimation]
+    let particles: [ParticlePlayback]
+    let lights: [RenderPointLight]
 }
 
 nonisolated extension CellSceneBuilder {

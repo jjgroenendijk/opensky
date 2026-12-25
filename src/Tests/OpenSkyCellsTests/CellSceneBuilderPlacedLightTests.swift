@@ -6,6 +6,7 @@ import OpenSkyCells
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
+import OpenSkyObjectAnimation
 import OpenSkyPhysics
 import OpenSkyRenderCore
 @testable import OpenSkyRendering
@@ -26,6 +27,7 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
         try writeLooseFile("meshes/torch.nif", torchNIF())
         try writeLooseFile("meshes/spark.nif", unitNIF())
         try writeLooseFile("meshes/solid.nif", collisionRenderNIF())
+        try writeLooseFile("meshes/swing.nif", swingNIF())
     }
 
     @Test(.enabled(if: Self.hasDevice)) func aPlacedLightDrawsItsModelAtItsPlace() throws {
@@ -132,6 +134,20 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
         #expect(scene.staticCollision.shapes.contains { $0.reference == FormID(0x200) })
     }
 
+    /// The light hangs on the node its model animates; the light of a still model does not.
+    @Test(.enabled(if: Self.hasDevice)) func aLightFollowsTheAnimatedNodeOfItsModel() throws {
+        let still = try build(pluginData: lightPlugin())
+        #expect(still.renderScene.pointLights.map(\.mount) == [nil])
+        let scene = try build(pluginData: lightPlugin(model: "swing.nif"))
+        let mesh = try #require(scene.nodeAnimations.first)
+        #expect(mesh.reference == 0x200)
+        let mount = try #require(mesh.lightMount)
+        #expect(scene.renderScene.pointLights.map(\.mount) == [mount])
+        mount.publish(MatrixMath.translation(Self.spot + SIMD3(0, 0, 40)))
+        #expect(scene.renderScene.lights.followNodes())
+        #expect(scene.renderScene.pointLights.first?.position == Self.spot + SIMD3(0, 0, 40))
+    }
+
     // MARK: - Fixtures
 
     private func drawn(_ scene: CellScene) -> [DrawInstance] {
@@ -178,9 +194,27 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
         )
     }
 
-    /// A flame node, a stick node, and an add-on node with the index 5.
-    private func torchNIF() -> Data {
-        let shape = NIFFixture.Block("BSTriShape", NIFFixture.bsTriShape(
+    /// A shape on the light's node, which a controller moves.
+    private func swingNIF() -> Data {
+        NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(children: [1])),
+            .init("NiNode", NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(nameIndex: 0, controllerRef: 2), children: [5]
+            )),
+            .init("NiTransformController", NIFBlockFixture.transformController(
+                flags: 0xC, interpolator: 3
+            )),
+            .init("NiTransformInterpolator", NIFFixture.transformInterpolator(data: 4)),
+            .init("NiTransformData", NIFFixture.transformData(
+                rotations: [], translations: [(0, .zero), (1, [10, 0, 0])]
+            )),
+            shapeBlock(),
+            .init("BSLightingShaderProperty", NIFFixture.bsLightingShaderProperty())
+        ], strings: ["AttachLight"])
+    }
+
+    private func shapeBlock() -> NIFFixture.Block {
+        NIFFixture.Block("BSTriShape", NIFFixture.bsTriShape(
             shaderPropertyRef: 6,
             attributes: Self.staticAttributes,
             strideDwords: Self.staticStrideDwords,
@@ -188,6 +222,11 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
                 .map(vertexRecord(position:)),
             triangles: [0, 1, 2]
         ))
+    }
+
+    /// A flame node, a stick node, and an add-on node with the index 5.
+    private func torchNIF() -> Data {
+        let shape = shapeBlock()
         return NIFFixture.file(blocks: [
             .init("NiNode", NIFFixture.niNode(children: [1, 2, 3])),
             .init("NiNode", NIFFixture.niNode(

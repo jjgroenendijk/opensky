@@ -293,7 +293,7 @@ nonisolated public struct RenderScene: Sendable {
     public let water: [WaterDrawItem]
     public let sky: SkyParameters?
     public let lighting: RenderLighting?
-    public let pointLights: [RenderPointLight]
+    let lights: SceneLights
     /// An exterior's light fade start and end from its worldspace's lighting template; nil
     /// takes the default distances (docs/skyrim/formats/lighting.md).
     public var exteriorLightFade: SIMD2<Float>?
@@ -420,7 +420,7 @@ nonisolated public struct RenderScene: Sendable {
         self.water = water
         self.sky = sky
         self.lighting = lighting
-        self.pointLights = pointLights
+        lights = SceneLights(pointLights)
         var grassGroups = GrassGroupAccumulator()
         for placement in grass {
             grassGroups.add(placement)
@@ -476,7 +476,7 @@ nonisolated public struct RenderScene: Sendable {
         water = scenes.flatMap(\.water)
         sky = scenes.lazy.compactMap(\.sky).first
         lighting = scenes.lazy.compactMap(\.lighting).first
-        pointLights = scenes.flatMap(\.pointLights)
+        lights = SceneLights(scenes.flatMap(\.pointLights))
         exteriorLightFade = scenes.lazy.compactMap(\.exteriorLightFade).first
         self.grass = grass.groups
         particles = scenes.flatMap(\.particles)
@@ -488,6 +488,11 @@ nonisolated public struct RenderScene: Sendable {
         referencePlacements = scenes.reduce(into: [:]) { merged, scene in
             merged.merge(scene.referencePlacements) { kept, _ in kept }
         }
+    }
+
+    /// The placed lights, each on an animated node where that node was last.
+    public var pointLights: [RenderPointLight] {
+        lights.current
     }
 
     /// CPU light culling: stable distance order, original scene order as
