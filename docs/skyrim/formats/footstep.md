@@ -164,6 +164,10 @@ actor's scale does not change the length:
   the first place, so a clip without that event uses the place that an earlier swing left.
   Its strength is 750 x min(weapon weight + 3, 5). Below a mass of 15 it is multiplied by mass / 15,
   and for a body part by 5. The factor to physics units is 0.0142875.
+- A bash pushes the object with the same rule. Its weight is that of the item in the left hand,
+  such as a shield or a torch. With an empty left hand it is the item in the right hand, and without
+  any item 0. The path is that of the right hand's node, also for a shield and a torch. Only attack
+  data with the left hand flag ([attack data](../combat/attack-data.md)) takes the left node.
 - The order is push, `OnHit`, decal, particle, sound, damage. Just before the damage, a movable
   object takes the attacker as the actor responsible for it.
 - The hit does not stop the swing, and it makes no detection event. Each swing, hit or miss, sets

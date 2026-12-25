@@ -53,7 +53,9 @@ Choices and limits:
 
 ## Debris
 
-A physics debris piece takes its body from its model's collision, at the spawn's size. No cell
-owns the body: each piece keeps its own, which steps on the surfaces a ragdoll falls on, and no
-save holds it. The piece fades through the blended pass, as a
-[sky static](../../skyrim/sky/weather-events.md#sky-statics) does.
+A physics debris piece takes its body from its model's collision, at the spawn's size. The body
+joins the [loose bodies](../physics/dynamic-bodies.md) of its cell, so it pushes them and actors
+meet it. It stands for no reference: no save holds it, no blast or spell pushes it, and it goes
+with its piece or its cell. Small debris (layer 19) and actors pass through each other. The piece
+fades through the blended pass, as a [sky static](../../skyrim/sky/weather-events.md#sky-statics)
+does.

@@ -85,11 +85,12 @@ script runs on:
 
 ## Placing with PlaceAtMe
 
-`ObjectReference.PlaceAtMe(form, count)` places `count` copies of `form` at the receiver.
-A `HAZD` hazard spawns at the receiver and lives out its lifetime; the call answers the last
-spawned hazard. An `EXPL` explosion detonates at the receiver, and the call answers the last one, so
-the script can set an actor cause on it before the hit. A hazard takes the receiver's position, not
-its rotation.
+`ObjectReference.PlaceAtMe(form, count)` places `count` copies of `form` at the receiver. A `HAZD`
+hazard spawns at the receiver and lives out its lifetime; the call answers the last spawned hazard.
+An `EXPL` explosion detonates at the receiver, and the call answers the last one, so the script can
+set an actor cause on it before the hit. A hazard takes the receiver's position, not its rotation.
+A `PROJ` projectile flies from the receiver along its heading and pitch, with its own key as its
+shooter, so a script can set the cause that a struck actor reacts to.
 
 Any other base becomes `count` spawned references at the receiver's position and rotation, and
 the call answers the last one. A spawn is saved and built like a dropped item, so an actor base
