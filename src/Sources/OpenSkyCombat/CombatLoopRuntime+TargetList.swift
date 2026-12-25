@@ -2,7 +2,7 @@
 // See docs/skyrim/combat/loop.md#who-is-on-the-target-list.
 
 import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 
 extension CombatLoopRuntime {
     /// The actor fights `target` from now on. A new target ends its move under way.
