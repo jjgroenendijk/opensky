@@ -120,6 +120,47 @@ struct ScriptedAttackTests {
         #expect(events.last == "powerStart")
     }
 
+    /// No power attack has clips here, so the idle tree is asked. Its event starts only as an
+    /// entry of the race's list, and with stamina.
+    @Test func theIdleTreesPowerAttackIsAnEntryOfTheRace() {
+        world.genericPowerAttack = "unlisted"
+        ask(use(.powerAttacksOnly), seconds: 2)
+        #expect(!events.contains("unlisted"))
+        world.genericPowerAttack = "PowerStart"
+        world.staminas[Self.archer] = 0
+        ask(use(.powerAttacksOnly))
+        #expect(!events.contains("PowerStart"))
+        world.staminas[Self.archer] = 10
+        ask(use(.powerAttacksOnly))
+        #expect(events.last == "PowerStart")
+        #expect(runtime.swings.pickedAttacks[Self.archer]?.isPowerAttack == true)
+    }
+
+    /// The list has a power attack, but the target stands outside its angle.
+    @Test func aPowerAttackOutsideItsAngleStartsNothing() {
+        var data = RaceAttack.Properties()
+        data.attackChance = 1
+        data.flags = .powerAttack
+        data.attackAngle = 180
+        data.strikeAngle = 10
+        world.raceAttacks[Self.archer] = [RaceAttack(properties: data, event: "powerStart")]
+        world.clippedAttackEvents[Self.archer] = ["powerstart"]
+        world.genericPowerAttack = "powerStart"
+        ask(use(.powerAttacksOnly), seconds: 2)
+        #expect(!events.contains("powerStart"))
+    }
+
+    /// The body has no swing for a staff, so the actor holds it ready and nothing leaves.
+    @Test func aStaffIsAimedAndNeverCasts() {
+        world.weapons[Self.archer] = MeleeWeaponProfile(damage: 0, reach: 1, handType: .staff)
+        world.clippedAttackEvents[Self.archer] = []
+        #expect(ask(use(), seconds: 12) == .goesOn)
+        #expect(ask(use()) == .goesOn)
+        #expect(runtime.drawState(of: Self.archer) == .drawn)
+        #expect(!events.contains("attackStart"))
+        #expect(world.castBegins.isEmpty)
+    }
+
     @Test func anArrowLeavesAfterTwoSecondsOfFullDraw() {
         world.weapons[Self.archer] = MeleeWeaponProfile(damage: 9, reach: 1, handType: .bow)
         ask(use(), seconds: 2)

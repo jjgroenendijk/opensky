@@ -130,7 +130,7 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
             if weapon.handType.isRanged {
                 startShot(attack.use, of: actor, bow: weapon)
             } else {
-                startSwing(attack.use, of: actor)
+                startSwing(attack.use, of: actor, with: weapon)
             }
         case let .drawing(seconds, isDrawn):
             world.turnCombatActor(actor.key, toward: attack.use.aim)
@@ -171,10 +171,16 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
         )
     }
 
-    private func startSwing(_ use: WeaponUse, of actor: CombatActorObservation) {
+    /// A staff swings too, where the animation of the body takes the swing. A human body
+    /// refuses it, so the actor only aims. A staff casts nothing here.
+    private func startSwing(
+        _ use: WeaponUse, of actor: CombatActorObservation, with weapon: MeleeWeaponProfile
+    ) {
+        let tolerance = weapon.handType == .staff
+            ? ScriptedAttack.bowTolerance : ScriptedAttack.meleeTolerance
         guard
             !use.options.contains(.aimsOnly),
-            isAimed(use, by: actor, within: ScriptedAttack.meleeTolerance),
+            isAimed(use, by: actor, within: tolerance),
             let pick = pick(for: use, by: actor)
         else { return }
         owner.swings.pickedAttacks[actor.key] = pick
@@ -188,10 +194,31 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
         situation.holdsTwoWeapons = world.combatLeftWeapon(of: actor.key) != nil
         let list = CombatLoopRuntime.BehaviorInputReads(owner: owner)
             .clipped(world.combatAttacks(of: actor.key), of: actor.key, world: world)
+        if
+            situation.pool == .powerOnly,
+            NPCAttackPick.candidates(list, situation: situation).isEmpty
+        {
+            return idlePowerAttack(of: actor.key, stamina: situation.stamina)
+        }
         let direction = owner.facing(from: actor.feet, toward: use.aim, fallback: actor.yaw)
         return NPCAttackPick.choose(
             list, situation: situation, aim: (actor.yaw, direction), roll: { owner.unitRoll() }
         )
+    }
+
+    /// The power attack the idle tree gives an actor with none to pick, whatever its chance
+    /// and its angle. An event outside the race's list starts nothing
+    /// (docs/skyrim/ai/use-weapon-procedure.md#only-power-attacks).
+    private func idlePowerAttack(of key: ReferenceKey, stamina: Float) -> NPCAttack? {
+        guard
+            stamina > 0,
+            let event = world.combatActionEvent(KillMoveAttempt.powerAttackAction, of: key),
+            let entry = world.combatAttacks(of: key).first(where: {
+                $0.event?.lowercased() == event.lowercased()
+            }),
+            let data = entry.properties
+        else { return nil }
+        return NPCAttack(event: event, data: data)
     }
 
     /// The actor faces the target, and nobody stands in the way when that counts.

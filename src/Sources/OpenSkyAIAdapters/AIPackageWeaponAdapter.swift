@@ -50,7 +50,11 @@ struct AIPackageWeaponAdapter {
         let progress = loop.useWeapon(
             WeaponUse(target: target, aim: aim, options: use.options), by: actor
         )
-        return progress == .counted ? .done : .retry(afterSeconds: 0)
+        guard progress == .counted else { return .retry(afterSeconds: 0) }
+        if use.isLast {
+            putStaffAway(of: actor)
+        }
+        return .done
     }
 
     func end(_ use: PackageWeaponUse, by actor: ReferenceKey) {
@@ -61,6 +65,15 @@ struct AIPackageWeaponAdapter {
     }
 
     // MARK: - The weapon
+
+    /// A staff leaves the hand when the last barrage is counted. Any other weapon stays.
+    private func putStaffAway(of actor: ReferenceKey) {
+        guard
+            let held = items.scriptEquippedWeapon(on: actor, leftHand: false).flatMap(\.self),
+            game.inventory.itemDefinitions?.weapon(held)?.animationType == .staff
+        else { return }
+        _ = game.inventoryWorld.run(items.scriptUnequipItem(held, on: actor))
+    }
 
     private enum Hand {
         case inHand

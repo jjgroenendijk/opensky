@@ -89,6 +89,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var castingBegins = true
     /// Whether a released cast actually left the hand.
     public var castingReleases = true
+    /// The event of the idle tree's power attack; nil when no idle fits.
+    public var genericPowerAttack: String?
     public var transients = CombatTransientCounts.none
     /// Whether a move request finds a path. False is a world with no navmesh
     /// under the point asked for, which the machine has to survive.

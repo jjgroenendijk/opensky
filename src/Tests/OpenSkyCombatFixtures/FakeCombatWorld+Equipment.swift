@@ -18,8 +18,9 @@ extension FakeCombatWorld {
         equipment[key] ?? CombatEquipmentFacts()
     }
 
-    public func combatEquipChangeEvent(of _: ReferenceKey) -> String? {
-        Self.equipChangeEvent
+    /// Any other action is the power attack.
+    public func combatActionEvent(_ name: String, of _: ReferenceKey) -> String? {
+        name == "ActionForceEquip" ? Self.equipChangeEvent : genericPowerAttack
     }
 
     public static let equipChangeEvent = "WeapOutRightReplaceForceEquip"
