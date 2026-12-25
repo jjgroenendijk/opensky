@@ -210,13 +210,6 @@ nonisolated public enum ConditionFunctionsScriptState {
                 }
             }
         })
-        let acts: [String: UInt16] = ["GetVampireFeed": 226, "GetCannibal": 227]
-        for (name, index) in acts.sorted(by: { $0.key < $1.key }) {
-            registry.register(ConditionFunction(index: index, name: name) { call in
-                call.referenceKey()
-                    .flatMap { key in Self.scriptState(call, of: key).map { _ in 0 } }
-            })
-        }
     }
 
     /// Keyword data reads 0 until `SetKeywordData` stores a value, as `GetKeywordData` does.

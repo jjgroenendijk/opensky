@@ -195,4 +195,14 @@ struct CameraInputStateTests {
         #expect(!next.pointOfViewReleased)
         #expect(next.zoomSteps == 0)
     }
+
+    /// A driven player neither walks nor jumps, but it still looks round.
+    @Test func aStandingInputKeepsTheLook() {
+        let input = CameraInput(
+            moveForward: 1, moveRight: 1, moveUp: 1, lookRight: 0.5, sprint: true, jump: true, dt: 1
+        ).standingStill
+        #expect(input.moveForward == 0 && input.moveRight == 0 && input.moveUp == 0)
+        #expect(!input.sprint && !input.jump)
+        #expect(input.lookRight == 0.5)
+    }
 }

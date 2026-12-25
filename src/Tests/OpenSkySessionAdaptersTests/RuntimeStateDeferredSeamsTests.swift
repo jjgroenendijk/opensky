@@ -12,6 +12,7 @@ import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
+import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionAdapters
 import OpenSkySessionTesting
@@ -24,10 +25,10 @@ import Testing
 struct RuntimeStateDeferredSeamsTests {
     private let host = SessionHost()
 
-    private func context() -> ConditionContext {
+    private func context(crime: CrimeConditionResolution = .empty) -> ConditionContext {
         host.fakeStreamer.residents.residentReferencePlacesResult = ReferencePlaces()
         host.fakePerception.perceptionResolutionResult = .empty
-        host.fakeCrime.conditionResolutionResult = .empty
+        host.fakeCrime.conditionResolutionResult = crime
         host.fakeFactions.conditionResolutionResult = .empty
         host.fakeActorGraphWorld.graphVariableResolutionResult = .empty
         host.fakeMagic.magicConditionResolutionResult = .empty
@@ -73,6 +74,33 @@ struct RuntimeStateDeferredSeamsTests {
         _ = context[resolution: FactionConditionResolution.self]
         _ = context[resolution: InventoryConditionResolution.self]
         _ = context[resolution: PackageConditionResolution.self]
+    }
+
+    /// `GetCurrentAIProcedure` names each package that the game made itself. The look at a body
+    /// lies on the watch of a fight, and a guard in the arrest talk pursues no more.
+    @Test func thePackagesOfTheGameAnswerTheirSteps() {
+        let keys = (0 ..< 7).map { ReferenceKey.plugin(name: "base.esm", objectID: 0x20 + $0) }
+        host.fakeDialogue.talkStays = [keys[0]]
+        let loop = FakeCombatLoopRuntimePort()
+        loop.aggroFleers = [keys[1]]
+        host.fakeCombat.loop = loop
+        var social = SocialState()
+        let watch = SocialSpectator(threats: [], startedAt: 0)
+        social.spectators = [keys[2]: watch, keys[3]: watch]
+        social.finders = [keys[3]: SocialFinder(body: keys[4], startedAt: 0)]
+        let events = FakeSocialEventPort()
+        events.stateValue = social
+        host.fakeStoryManager.social = events
+        host.fakeVehicleWorld.playerFeed = .cannibal
+        let runtime = FakeActorPackageRuntimePort()
+        runtime.conditionResolutionResult = PackageConditionResolution(facts: [:])
+        host.fakePackages.runtime = runtime
+        let packages = context(crime: CrimeConditionResolution(
+            situation: CrimeSituation(alarmed: [keys[5], keys[6]], arrestingGuard: keys[6])
+        ))[resolution: PackageConditionResolution.self]
+        let steps = keys.map { packages.facts(of: $0)??.step }
+        #expect(steps == [.follow, .flee, .watchFight, .travel, nil, .pursue, nil])
+        #expect(packages.facts(of: .player)??.step == .cannibalFeed)
     }
 
     @Test func theReferenceViewsBuildWhenRead() {

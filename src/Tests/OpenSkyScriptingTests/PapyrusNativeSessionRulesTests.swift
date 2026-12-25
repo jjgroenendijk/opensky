@@ -38,11 +38,17 @@ struct PapyrusNativeSessionRulesTests {
             .returned(.boolean(false)))
     }
 
-    @Test func cannibalismMarksTheTargetEaten() throws {
+    /// The mark comes with the clip, so a session that plays no feed eats nothing.
+    @Test func aFeedNeedsATargetAndASessionThatPlaysIt() throws {
         let fixture = try Fixture.make()
-        _ = call(fixture, "Actor", "StartCannibal", [.object(fixture.handle(Fixture.doorID))])
+        for name in ["StartCannibal", "StartVampireFeed"] {
+            #expect(call(fixture, "Actor", name, [.object(fixture.handle(Fixture.doorID))])
+                == .returned(.none))
+        }
         #expect(flags(fixture, of: Fixture.key(Fixture.doorID))
-            .flag(ScriptedStateName.eaten) == true)
+            .flag(ScriptedStateName.eaten) != true)
+        #expect(ActorFeed.vampire.idleTree == "IdleVampireFeed")
+        #expect(ActorFeed.cannibal.idleTree == "IdleCannibalFeed")
     }
 
     @Test func stolenValuesSplitByWitness() throws {

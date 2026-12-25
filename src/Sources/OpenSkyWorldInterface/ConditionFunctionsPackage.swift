@@ -38,7 +38,13 @@ nonisolated public enum PackageStepNumber: Int, Equatable, Sendable {
     /// A package made by the game walks to its place.
     case travel = 0
     case examineBody = 6
+    case watchFight = 9
+    case follow = 11
+    case pursue = 15
+    case flee = 16
     case done = 17
+    case vampireFeed = 29
+    case cannibalFeed = 50
 }
 
 /// The package one actor runs now, as the package functions see it.

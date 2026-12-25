@@ -12,4 +12,6 @@ public protocol MeleeCombatRuntimePort: AnyObject {
     /// The hands of the last draw request, which the drawn-hand variables keep.
     var heldRightHand: CombatHandType { get }
     var heldLeftHand: CombatHandType { get }
+    /// Asks for the weapon out or away. A request for the present state does nothing.
+    func setWeaponDrawn(_ drawn: Bool)
 }

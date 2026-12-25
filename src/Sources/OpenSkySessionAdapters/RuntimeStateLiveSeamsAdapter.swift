@@ -38,7 +38,6 @@ public protocol RuntimeStateLiveSeamsHost: AnyObject, SendableMetatype {
     var packages: any PackagePort { get }
     var scenes: any ScenePort { get }
     var scripts: any ScriptPort { get }
-    var storyManager: any StoryManagerPort { get }
 }
 
 /// Part of `RuntimeStateWorldAdapter`, over its own narrow host.
@@ -47,6 +46,7 @@ public struct RuntimeStateLiveSeamsAdapter {
     public let inventoryFacts: RuntimeStateInventoryFactsAdapter
     public let referenceMotion: RuntimeStateReferenceMotionAdapter
     public let surroundings: RuntimeStateSurroundingsAdapter
+    public let gamePackages: RuntimeStateGamePackagesAdapter
 }
 
 extension RuntimeStateLiveSeamsAdapter {
@@ -119,10 +119,8 @@ extension RuntimeStateLiveSeamsAdapter {
         let own = game.packages.runtime?.conditionResolution { location, actor in
             game.aiWorld.isWithin(location, actor: actor)
         } ?? .empty
-        // The package of a body finder is the game's own: a walk, then the look at the body.
-        let finders = game.storyManager.social.state.finders.mapValues { finder in
-            finder.examinesSince == nil ? PackageStepNumber.travel : .examineBody
+        return own.with(gameSteps: gamePackages.steps(in: context)) {
+            context.actors.state(for: $0)?.isDead == true
         }
-        return own.with(gameSteps: finders) { context.actors.state(for: $0)?.isDead == true }
     }
 }

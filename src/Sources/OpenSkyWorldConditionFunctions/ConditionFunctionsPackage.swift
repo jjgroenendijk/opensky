@@ -1,6 +1,7 @@
 // Package condition functions, indices from xEdit wbDefinitionsTES5.pas: 161
 // GetIsCurrentPackage, 325 GetWithinPackageLocation, 611 IsNullPackageData, 612
-// GetNumericPackageData, 503 GetAllowWorldInteractions, 143 GetCurrentAIProcedure.
+// GetNumericPackageData, 503 GetAllowWorldInteractions, 143 GetCurrentAIProcedure,
+// 226 GetVampireFeed, 227 GetCannibal.
 // See docs/skyrim/scripting/condition-functions-world.md#packages.
 
 import Foundation
@@ -76,6 +77,12 @@ nonisolated public enum ConditionFunctionsPackage {
         installPackageFlags(&registry)
         registry.register(ConditionFunction(index: 143, name: "GetCurrentAIProcedure") { call in
             packageFacts(call) { facts in facts.map { Float($0.step.rawValue) } ?? 0 }
+        })
+        registry.register(ConditionFunction(index: 226, name: "GetVampireFeed") { call in
+            packageFacts(call) { ConditionFunctions.isTrue($0?.step == .vampireFeed) }
+        })
+        registry.register(ConditionFunction(index: 227, name: "GetCannibal") { call in
+            packageFacts(call) { ConditionFunctions.isTrue($0?.step == .cannibalFeed) }
         })
     }
 

@@ -31,6 +31,9 @@ public protocol CrimePort: CrimeArrestSession {
     func killStatus(of victim: ReferenceKey, by killer: ReferenceKey?) -> StoryKillStatus
     func ownershipVerdict(on reference: ReferenceKey) -> OwnershipVerdict
     func reportAssault(on target: ReferenceKey, wasHostile: Bool, aggressor: ReferenceKey)
+    /// A seen vampire feed on `victim` is an assault, but not on a member of the faction whose
+    /// members give no crime.
+    func reportVampireFeed(on victim: ReferenceKey)
     /// An object struck `victim` and nobody gets its death, so a kill now is no murder.
     func noteStrikeWithoutKiller(on victim: ReferenceKey)
     @discardableResult func reportLockpicking(of lock: ReferenceKey) -> Int32

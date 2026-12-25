@@ -125,6 +125,10 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
   shout is voiced, `GetCurrentCastingType` with source 2 reads the spell of its word
   ([casting sources](../../skyrim/scripting/condition-functions.md#casting-sources)).
 - A source with no spell has no casting type or delivery, so those functions fail.
+- `GetCurrentAIProcedure` reads the packages the game makes itself from the state that stands for
+  them: the stand after a talk (11), a coward's flight (16), a watched fight (9), a found body (0
+  and 6), a pursuing guard (15), and the player's own feed (29 and 50). `GetVampireFeed` and
+  `GetCannibal` read the same feed.
 
 ## Graph variables
 
