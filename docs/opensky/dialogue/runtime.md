@@ -32,7 +32,11 @@ OpenSky's.
 
 Which branch a speaker is in is a world-state component, `dialogueBranch`, keyed by the
 speaker. Only an exclusive branch is stored, and a save keeps it in the `DLBS` chunk
-([world chunks](../formats/save-world-chunks.md)).
+([world chunks](../formats/save-world-chunks.md)). Whether a blocking branch made an offer belongs to
+the open conversation, so it is not in a save.
+
+A conversation that the player opens tries the blocking branches and the hello after an exclusive
+branch without a passing response. The game's behaviour there is not known.
 
 ## The trace
 
