@@ -68,6 +68,8 @@ nonisolated public final class FakeQuestRuntimePort: QuestRuntimePort {
     public var isTrackedCalls: [FormID] = []
     public var isTrackedResult = false
     public var setTrackedCalls: [(id: FormID, isTracked: Bool)] = []
+    public var journalRowsCallCount = 0
+    public var journalRowsResult: [QuestJournalRow] = []
     public var showsMiscObjectives = false
     public var queueStartCalls: [(id: FormID, stage: UInt16?)] = []
     public var queueStartError: (any Error)?

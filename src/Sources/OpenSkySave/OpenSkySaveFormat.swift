@@ -221,6 +221,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let miscStats = "MSTS"
         /// Whether the player tracks each quest the journal showed.
         static let questTracking = "QTRK"
+        /// The journal's objectives over every run, and the text data of the older runs.
+        static let questJournalRuns = "QJRN"
         /// Flags, values, and form links scripts set on forms.
         static let scriptedStates = "SCRS"
         /// The game hour the player last left each cell, for the cell reset.

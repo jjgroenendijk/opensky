@@ -396,5 +396,5 @@ as a float64, in key order. A chest with no entry counts as stocked at the next 
 ([vendor factions](../items/vendor-factions.md)). An hour that is not finite is dropped.
 Minimum size: 15 bytes per entry.
 
-`SCNS`, `SCNP`, `SCNG`, `SMQS`, `SMNS`, `SMST`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `SCRS`,
-`CRST`, and `VRST` merge into the `RDLT` deltas by key, like the other component chunks.
+`SCNS`, `SCNP`, `SCNG`, `SMQS`, `SMNS`, `SMST`, `DLBS`, `HELP`, `PRUL`, `MSTS`, `QTRK`, `QJRN`,
+`SCRS`, `CRST`, and `VRST` merge into the `RDLT` deltas by key, like the other component chunks.

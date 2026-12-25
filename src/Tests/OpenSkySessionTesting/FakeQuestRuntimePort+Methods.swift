@@ -267,6 +267,11 @@ nonisolated extension FakeQuestRuntimePort {
         setTrackedCalls.append((id: id, isTracked: isTracked))
     }
 
+    public func journalRows() -> [QuestJournalRow] {
+        journalRowsCallCount += 1
+        return journalRowsResult
+    }
+
     @discardableResult
     public func queueStart(_ id: FormID, stage: UInt16?) throws -> QuestRuntimeState {
         queueStartCalls.append((id: id, stage: stage))

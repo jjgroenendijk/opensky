@@ -8,6 +8,7 @@ import OpenSkyEngineTesting
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyMenus
+import OpenSkyMenusInterface
 @testable import OpenSkyQuests
 @testable import OpenSkyQuestsInterface
 @testable import OpenSkyWorldState
@@ -252,7 +253,26 @@ struct JournalMenuModelTests {
         try runtime.completeQuest(sideQuest)
         var built = model(runtime)
         #expect(built.entries.map(\.editorID) == ["MQ101", "FreeformRiften"])
-        built.select(quest: built.entries[1].formID)
+        built.select(built.entries[1].id)
         #expect(built.selectedEntry?.editorID == "FreeformRiften")
+    }
+
+    /// A second run is a row of its own, and the first one reads as completed.
+    @Test
+    func eachRunOfAQuestIsItsOwnRow() throws {
+        let runtime = try runtime()
+        try startSideQuest(runtime)
+        try runtime.stopQuest(sideQuest)
+        try startSideQuest(runtime)
+        let built = JournalMenuModel.build(runtime: runtime, strings: nil, olderAliases: { run in
+            #expect(run.number == 1)
+            return .none
+        })
+        #expect(built.active.map(\.id) == [
+            JournalRowID(quest: sideQuest, run: 2), JournalRowID(quest: mainQuest, run: 0)
+        ])
+        #expect(built.completed.map(\.id) == [JournalRowID(quest: sideQuest, run: 1)])
+        #expect(built.completed.first?.isTracked == false)
+        #expect(built.completed.first?.objectives.map(\.text) == ["Deliver the parcel"])
     }
 }

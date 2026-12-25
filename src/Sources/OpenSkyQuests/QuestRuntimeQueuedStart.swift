@@ -30,6 +30,7 @@ extension QuestRuntime {
     public func prepareStart(_ id: FormID, event: StoryEventData?) throws -> QuestRuntimeState {
         guard let quest = quests.quest(id) else { throw QuestError.unknownQuest(id) }
         guard let key = quests.key(for: id) else { throw QuestError.unresolvedQuestKey(id) }
+        WorldEffects(owner: self).keepRun(of: quest)
         do {
             try fillAliases(of: quest, key: key, event: event)
         } catch {
@@ -73,6 +74,8 @@ extension QuestRuntime {
         if before.isCompleted {
             uncountCompletion(of: quest)
         }
+        WorldEffects(owner: self)
+            .recordJournal(of: quest, from: before, to: before.clearingProgress())
         return try change(id) { state in
             let cleared = state.clearingProgress()
             guard !state.isStopping else { return cleared }

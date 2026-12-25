@@ -107,6 +107,7 @@ final class JournalMenuController {
             runtime: runtime,
             strings: journal.strings,
             aliases: aliasNaming(runtime: runtime),
+            olderAliases: { aliasNaming(runtime: runtime, olderRun: $0) },
             selectedIndex: max(model.selectedIndex, 0)
         )
         let wanted = journal.selectedEditorID.lowercased()
@@ -123,12 +124,16 @@ final class JournalMenuController {
     /// cell. Otherwise the page shows the tag as written.
     /// The alias names of the running quests, once the quest runtime is up.
     var currentAliasNaming: QuestAliasNaming? {
-        questRuntime.map(aliasNaming(runtime:))
+        questRuntime.map { aliasNaming(runtime: $0) }
     }
 
-    func aliasNaming(runtime: any QuestRuntimePort) -> QuestAliasNaming {
-        JournalAliasNamer(game: game, globals: runtimeState.globalResolution())
-            .aliasNaming(runtime: runtime)
+    func aliasNaming(
+        runtime: any QuestRuntimePort, olderRun: QuestJournalRun? = nil
+    ) -> QuestAliasNaming {
+        JournalAliasNamer(
+            game: game, globals: runtimeState.globalResolution(), olderRun: olderRun
+        )
+        .aliasNaming(runtime: runtime)
     }
 
     // MARK: - Input
@@ -147,8 +152,8 @@ final class JournalMenuController {
         }
         do {
             _ = try SystemMenuMovieBridge.send(event, renderer: renderer)
-            if let quest = renderer.swfRuntime.flatMap(QuestJournalMovieBridge.selectedQuest) {
-                model.select(quest: quest)
+            if let row = renderer.swfRuntime.flatMap(QuestJournalMovieBridge.selectedRow) {
+                model.select(row)
             }
         } catch {
             movie.record(error)
@@ -240,39 +245,33 @@ extension JournalMenuController: JournalWorld {
 struct JournalAliasNamer {
     unowned let game: any JournalAliasHost
     let globals: GlobalResolution
+    /// Its stored objects and globals stand in for those of the present run.
+    let olderRun: QuestJournalRun?
 
     /// A tag reads only the object a "stores text" alias stored
     /// (docs/skyrim/ui/journal.md#alias-text).
     func aliasNaming(runtime: any QuestRuntimePort) -> QuestAliasNaming {
-        let aliases = runtime.aliasResolution()
         // Only the page build calls these, on the main actor. The assert traps if a
         // caller moves them off.
+        let stored = storedObject
         var naming = QuestAliasNaming(
-            name: { [weak game] quest, aliasID in
-                MainActor.assumeIsolated {
-                    guard let game, let stored = Self.stored(aliasID, quest, game)
-                    else { return nil }
-                    return game.menuWorld.name(of: stored)
-                        ?? Self.loadedName(aliases.reference(alias: aliasID, in: quest), game)
-                }
-            },
+            name: name(runtime: runtime, stored: stored),
             isFemale: { [weak game] quest, aliasID in
                 MainActor.assumeIsolated {
-                    guard let game, let base = Self.stored(aliasID, quest, game)
-                    else { return nil }
+                    guard let game, let base = stored(aliasID, quest) else { return nil }
                     return game.menuWorld.sex(ofBase: base).map { $0 == 1 }
                 }
             }
         )
         naming.shortName = { [weak game] quest, aliasID in
             MainActor.assumeIsolated {
-                guard let game, let base = Self.stored(aliasID, quest, game) else { return nil }
+                guard let game, let base = stored(aliasID, quest) else { return nil }
                 return game.menuWorld.shortName(ofBase: base)
             }
         }
         naming.raceName = { [weak game] quest, aliasID in
             MainActor.assumeIsolated {
-                guard let game, let base = Self.stored(aliasID, quest, game) else { return nil }
+                guard let game, let base = stored(aliasID, quest) else { return nil }
                 return game.menuWorld.raceName(ofBase: base)
             }
         }
@@ -283,7 +282,12 @@ struct JournalAliasNamer {
         }
         naming.relationshipWord = { [weak game] quest, first, second in
             MainActor.assumeIsolated {
-                game.flatMap { Self.relationshipWord(quest, of: first, to: second, $0) }
+                let base = { (alias: UInt32?) in
+                    alias.map { stored($0, quest) } ?? MenuRecordData.playerBase
+                }
+                guard let game, let actor = base(first), let other = base(second)
+                else { return nil }
+                return Self.relationshipWord(of: actor, to: other, game)
             }
         }
         let player = game.menuWorld.playerIdentity
@@ -300,13 +304,13 @@ struct JournalAliasNamer {
 
     /// A `<Global=...>` tag reads the quest's own copy of a text global.
     private func addGlobals(to naming: inout QuestAliasNaming) {
-        naming.global = { [weak game, globals] quest, name in
+        naming.global = { [weak game, globals, olderRun] quest, name in
             MainActor.assumeIsolated {
-                guard
-                    let runtime = game?.scripts.bridge?.questRuntime,
-                    let global = globals.formID(editorID: name)
-                else { return nil }
-                return runtime.textGlobalValue(global, on: quest)
+                guard let global = globals.formID(editorID: name) else { return nil }
+                if let olderRun {
+                    return olderRun.globals[global]
+                }
+                return game?.scripts.bridge?.questRuntime?.textGlobalValue(global, on: quest)
             }
         }
         naming.globalIsFloat = { [globals] name in
@@ -314,24 +318,39 @@ struct JournalAliasNamer {
         }
     }
 
-    /// A nil alias stands for the player. The sex of the first one picks the word.
+    /// The sex of the first one picks the word.
     private static func relationshipWord(
-        _ quest: FormID, of first: UInt32?, to second: UInt32?, _ game: any JournalAliasHost
+        of actor: FormID, to other: FormID, _ game: any JournalAliasHost
     ) -> String? {
-        let base = { (alias: UInt32?) in
-            alias.map { stored($0, quest, game) } ?? MenuRecordData.playerBase
-        }
-        guard let actor = base(first), let other = base(second) else { return nil }
-        return game.factions.associationWord(
+        game.factions.associationWord(
             of: actor, to: other, female: game.menuWorld.sex(ofBase: actor) == 1
         )
     }
 
-    /// The object a "stores text" alias stored, so the name does not need loaded cells.
-    private static func stored(
-        _ aliasID: UInt32, _ quest: FormID, _ game: any JournalAliasHost
-    ) -> FormID? {
-        game.scripts.bridge?.questRuntime?.storedAliasObject(alias: aliasID, in: quest)
+    /// The object a "stores text" alias of a quest stored, so the name does not need
+    /// loaded cells.
+    var storedObject: @MainActor @Sendable (UInt32, FormID) -> FormID? {
+        { [weak game, olderRun] aliasID, quest in
+            if let olderRun {
+                return olderRun.objects[aliasID]
+            }
+            return game?.scripts.bridge?.questRuntime?.storedAliasObject(alias: aliasID, in: quest)
+        }
+    }
+
+    /// The present run can also name a loaded reference that has no record name.
+    private func name(
+        runtime: any QuestRuntimePort,
+        stored: @escaping @MainActor @Sendable (UInt32, FormID) -> FormID?
+    ) -> @Sendable (FormID, UInt32) -> String? {
+        let aliases = olderRun == nil ? runtime.aliasResolution() : nil
+        return { [weak game] quest, aliasID in
+            MainActor.assumeIsolated {
+                guard let game, let base = stored(aliasID, quest) else { return nil }
+                return game.menuWorld.name(of: base)
+                    ?? Self.loadedName(aliases?.reference(alias: aliasID, in: quest), game)
+            }
+        }
     }
 
     /// The name of a loaded reference whose base no name lookup covers, such as a door.

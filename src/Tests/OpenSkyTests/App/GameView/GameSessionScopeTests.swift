@@ -5,12 +5,16 @@
 @testable import OpenSkyCells
 import OpenSkyCrime
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyQuests
+import OpenSkyQuestsInterface
 import OpenSkySessionAdapters
 import OpenSkyWorldFixtures
+import OpenSkyWorldState
 import OpenSkyWorldTesting
 import Testing
 
@@ -111,6 +115,22 @@ struct GameSessionScopeTests {
         scope.saveGames.onSaveFilesChanged()
         #expect(!scope.systemMenu.isOpen)
         #expect(!scope.journalMenu.isOpen)
+    }
+
+    /// The text of an older run reads the objects the run stored.
+    @Test func anOlderRunNamesItsOwnAliases() {
+        let scope = Self.scope()
+        let runtime = QuestRuntime(store: WorldStateStore(), quests: QuestStore(plugins: []))
+        var run = QuestJournalRun(quest: .generated(1), number: 1)
+        run.objects = [3: FormID(0x42)]
+        let namer = JournalAliasNamer(
+            game: scope.ports, globals: .empty, olderRun: run
+        )
+        #expect(namer.storedObject(3, FormID(0x100)) == FormID(0x42))
+        #expect(namer.storedObject(4, FormID(0x100)) == nil)
+        let naming = scope.journalMenu.aliasNaming(runtime: runtime, olderRun: run)
+        #expect(naming.name(ofAlias: 4, in: FormID(0x100)) == nil)
+        #expect(naming.global(FormID(0x100), "Missing") == nil)
     }
 
     @Test func crimeReportsStoryEventsToTheScopesStoryWorld() {

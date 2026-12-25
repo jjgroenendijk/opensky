@@ -195,6 +195,30 @@ struct QuestSaveTests {
         #expect(decoded.stagesReached == [10, 20, 200])
     }
 
+    @Test func theJournalListSurvivesAnEncodeAndDecode() throws {
+        var older = QuestJournalRun(quest: mainQuest, number: 3)
+        older.log = QuestJournalLog(stage: 20, items: [0, 2])
+        older.globals = [FormID(0x0001_2345): 3.5, FormID(0x0001_2344): 1]
+        older.objects = [3: FormID(0x0001_0042), 1: FormID(0x0000_0007)]
+        let ledger = QuestJournalLedger(
+            entries: [
+                .init(
+                    quest: mainQuest, run: 3,
+                    objective: QuestObjectiveState(index: 10, isDisplayed: true, isFailed: true)
+                ),
+                .init(quest: sideQuest, run: 0, objective: QuestObjectiveState(index: 5))
+            ],
+            olderRuns: [older, QuestJournalRun(quest: sideQuest, number: 1)]
+        )
+        let original = OpenSkySaveFixture.snapshot(
+            [OpenSkySaveFixture.entry(key: .player, cell: nil, components: [ledger.erased])],
+            bystanderCell: OpenSkySaveFixture.whiterun
+        )
+        let file = try OpenSkySaveDecoder.decode(encode(original))
+        #expect(file.snapshot[.player]?.component(QuestJournalLedger.self) == ledger)
+        #expect(file.snapshot == original)
+    }
+
     /// The reverse direction: a file written before the chunk existed loads
     /// with every quest reading from plugin data again.
     @Test func aFileWithNoQuestChunkLoadsCleanly() throws {

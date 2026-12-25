@@ -176,6 +176,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var miscStats: [SaveStoryEntry<MiscStatsState>] = []
     /// Absent `QTRK`: the journal showed no quest.
     var questTracking: [SaveStoryEntry<QuestTrackingState>] = []
+    /// Absent `QJRN`: the journal lists the present run of each quest, by editor ID.
+    var questJournalRuns: [SaveStoryEntry<QuestJournalLedger>] = []
     /// Absent `PIDN`: the player is the vanilla `Player` record.
     var identities: [SaveStoryEntry<PlayerIdentityState>] = []
     /// Absent `PCPX`: each identity keeps its race's default face texture.

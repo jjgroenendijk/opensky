@@ -242,7 +242,8 @@ struct QuestRuntimeTests {
 
     /// The same end state reached in different mutation orders snapshots identically.
     /// Stages keep their order, because the newest stage writes the journal entry.
-    @Test func snapshotsAreIndependentOfMutationOrder() throws {
+    /// The journal's list is not compared: it keeps the order in which the objectives joined.
+    @Test func theQuestStateIsIndependentOfMutationOrder() throws {
         let ascending = WorldStateStore()
         let first = try runtime(ascending)
         try first.setStage(10, on: mainQuest)
@@ -257,7 +258,7 @@ struct QuestRuntimeTests {
         try second.setStage(10, on: mainQuest)
         try second.setStage(20, on: mainQuest)
 
-        #expect(ascending.snapshot() == descending.snapshot())
+        #expect(try first.state(of: mainQuest) == second.state(of: mainQuest))
     }
 
     @Test func resetDropsRuntimeStateBackToTheBaseline() throws {
