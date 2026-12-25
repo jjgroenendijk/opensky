@@ -24,6 +24,8 @@ public protocol ActorGraphPort: AnyObject {
     func setMotion(_ motion: ActorGraphMotion, for actor: ReferenceKey)
     /// Crouches or stands the actor up, moving or not.
     func setSneaking(_ sneaks: Bool, for actor: ReferenceKey)
+    /// Changes the actor's stance for one step of its graph.
+    func toggleSneakOnce(_ actor: ReferenceKey)
     func isSneaking(_ actor: ReferenceKey) -> Bool
     func isSprinting(_ actor: ReferenceKey) -> Bool
     @discardableResult func setVariable(

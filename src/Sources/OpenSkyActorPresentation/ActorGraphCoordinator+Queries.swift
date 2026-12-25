@@ -25,9 +25,22 @@ extension ActorGraphCoordinator {
         setMotion(motion, for: actor)
     }
 
-    /// The drive's sneak state, or a package's sneak stance before the drive set one.
+    /// Crouches a standing actor for one step of its graph, or stands any other up. The next
+    /// step corrects the stance (docs/skyrim/scripting/papyrus-actor-natives.md#startsneaking).
+    public func toggleSneakOnce(_ actor: ReferenceKey) {
+        guard
+            let entry = running[actor], !entry.isLent, entry.rate != .stopped,
+            !entry.isSynced
+        else { return }
+        let isUp = !(entry.sneakOnce ?? entry.shown.isSneaking) && !entry.shown.isSprinting
+        entry.sneakOnce = isUp
+    }
+
+    /// The drive's sneak state, or a package's sneak stance before the drive set one. A
+    /// stance that a script gave for one step comes first.
     public func isSneaking(_ actor: ReferenceKey) -> Bool {
-        motions[actor]?.isSneaking ?? packageSneaking.contains(actor)
+        running[actor]?.sneakOnce
+            ?? motions[actor]?.isSneaking ?? packageSneaking.contains(actor)
     }
 
     /// Whether the actor's running graph sprints, after its last update.
@@ -41,11 +54,11 @@ extension ActorGraphCoordinator {
     /// the drive stopped, the event waits for the update after `moveStop`.
     @discardableResult
     public func raise(_ event: String, on actor: ReferenceKey) -> Bool {
-        guard let entry = running[actor] else { return false }
-        // `bIsSynced` is true only while a kill move half plays, so the graph is in a pair.
-        let isSynced = entry.instance.variable(named: SyncedActionRefusal.syncedVariable)?
-            .boolValue ?? false
-        guard !SyncedActionRefusal.refuses(event, isSynced: isSynced, inPair: true) else {
+        guard let entry = running[actor], !SyncedActionRefusal.refuses(
+            event,
+            isSynced: entry.isSynced,
+            inPair: true
+        ) else {
             return false
         }
         guard entry.shown.isMoving, !entry.gait.shown(entry.motion).isMoving else {

@@ -24,7 +24,7 @@ extension ActorGraphCoordinator.Running {
             ActorGraphCore.speed(from: $0, to: candidate.feet, seconds: seconds)
         } ?? 0
         gait.sample(measured, seconds: seconds, isDriven: motion.isMoving)
-        let next = gait.shown(motion)
+        let next = gait.shown(takeWantedMotion())
         pendingEvents += ActorGraphCore.events(from: shown, to: next)
         shown = next
         let turn = lastRotation.map {
@@ -46,6 +46,19 @@ extension ActorGraphCoordinator.Running {
 }
 
 extension ActorGraphCoordinator.Running {
+    /// `bIsSynced` is true only while a kill move half plays, so the graph is in a pair.
+    var isSynced: Bool {
+        instance.variable(named: SyncedActionRefusal.syncedVariable)?.boolValue ?? false
+    }
+
+    /// The drive's motion, in the stance a script asked for since the last step.
+    private func takeWantedMotion() -> ActorGraphMotion {
+        var wanted = motion
+        wanted.isSneaking = sneakOnce ?? wanted.isSneaking
+        sneakOnce = nil
+        return wanted
+    }
+
     /// Writes the step's state tag into `iState`, which picks the speed sampler's table
     /// (docs/skyrim/animation/actor-state-graph.md).
     func noteStateTag() {

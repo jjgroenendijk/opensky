@@ -7,6 +7,7 @@ import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkyRendering
@@ -94,6 +95,26 @@ struct ScriptGameNativesTests {
         #expect(host.fakeCrime.clearPrisonCallCount == 1)
         #expect(host.fakeActorGraphs.footIk == false)
         #expect(host.fakePackages.packageLocationCalls == [Self.actor])
+    }
+
+    /// A paralysed, knocked down, or riding actor does not change its stance.
+    @Test func startSneakingNeedsAnActorOnItsFeet() {
+        let magic = host.fakeMagic.archetypeActions
+        let knockdowns = host.fakeRagdoll.knockdowns
+        let vehicles = FakeVehiclePort()
+        host.fakeVehicleWorld.vehicles = vehicles
+        magic.influenceResult = ActorMagicInfluence(isParalysed: true)
+        natives.toggleActorSneak?(Self.actor)
+        magic.influenceResult = ActorMagicInfluence()
+        knockdowns.isKnockedDownResult = true
+        natives.toggleActorSneak?(Self.actor)
+        knockdowns.isKnockedDownResult = false
+        vehicles.core.mounts[Self.actor] = .player
+        natives.toggleActorSneak?(Self.actor)
+        #expect(host.fakeActorGraphs.toggleSneakOnceCalls.isEmpty)
+        vehicles.core.mounts = [:]
+        natives.toggleActorSneak?(Self.actor)
+        #expect(host.fakeActorGraphs.toggleSneakOnceCalls == [Self.actor])
     }
 
     @Test func referenceRulesNeedTheirReference() {
