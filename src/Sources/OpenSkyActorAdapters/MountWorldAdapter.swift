@@ -14,6 +14,7 @@ public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyMenusInterface
+import OpenSkyPhysics
 public import OpenSkyPlayer
 import OpenSkyProgressionInterface
 public import OpenSkyRenderCore
