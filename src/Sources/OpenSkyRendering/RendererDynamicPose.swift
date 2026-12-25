@@ -24,6 +24,8 @@ nonisolated extension DrawInstance {
             owner: owner
         )
         moved.multiBound = multiBound?.transformed(by: delta)
+        moved.baseFadeCategory = baseFadeCategory
+        moved.fadesAsDecal = fadesAsDecal
         moved.fadeOut = fadeOut
         moved.alphaFade = alphaFade
         moved.isHeldWeapon = isHeldWeapon

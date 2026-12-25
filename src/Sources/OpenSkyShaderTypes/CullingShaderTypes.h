@@ -44,7 +44,8 @@ typedef struct
     unsigned int outputBase;
     /// Interior room index; 0xFFFFFFFF when the instance is in no single room.
     unsigned int room;
-    unsigned int padding0;
+    /// 1 for a lit decal shape without `No_Fade`, which also fades by its own distance.
+    unsigned int fadesAsDecal;
 } CullInstance;
 
 /// One view's frustum planes, inward-facing, as `Frustum` builds them.

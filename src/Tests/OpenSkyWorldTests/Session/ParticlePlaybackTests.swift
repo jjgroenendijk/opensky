@@ -97,7 +97,10 @@ struct ParticlePlaybackTests {
     @Test func blendClassificationCoversEffectPipelines() throws {
         #expect(ParticleBlendMode(alpha: nil) == .alpha)
         #expect(try blendMode(source: 6, destination: 0) == .additive)
-        #expect(try blendMode(source: 0, destination: 0) == .additiveOne)
+        #expect(try blendMode(source: 0, destination: 0) == .additive)
+        #expect(try blendMode(source: 6, destination: 9) == .additive)
+        #expect(try blendMode(source: 1, destination: 2) == .multiply)
+        #expect(try blendMode(source: 4, destination: 7) == .multiply)
         #expect(try blendMode(source: 4, destination: 1) == .multiply)
         #expect(try blendMode(source: 6, destination: 7) == .alpha)
     }

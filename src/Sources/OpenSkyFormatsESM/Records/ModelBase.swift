@@ -98,6 +98,17 @@ nonisolated public struct ModelBase: Sendable {
         headerFlags & Self.navmeshObstacleFlag != 0
     }
 
+    /// Header flag of a base whose references never fade with distance
+    /// (docs/skyrim/rendering/object-fade.md#the-alpha).
+    public static let neverFadesFlag: UInt32 = 0x40
+
+    /// Header flag of a base or a reference that does not fade out with distance.
+    public static let onlyFadesInFlag: UInt32 = 0x8000
+
+    public var neverFades: Bool {
+        headerFlags & (Self.neverFadesFlag | Self.onlyFadesInFlag) != 0
+    }
+
     /// FLOR and TREE produce. Nil when the record carries none of its fields.
     public let produce: HarvestProduce?
     /// TACT VNAM, a VTYP.

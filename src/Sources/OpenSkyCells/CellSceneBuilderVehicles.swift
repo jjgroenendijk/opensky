@@ -53,6 +53,7 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
             modelPath: instance.modelPath, model: model, surface: instance.surface,
             transform: instance.transform, emittance: instance.emittance
         )
+        posed.fadeCategory = instance.fadeCategory
         posed.isSequenceDoor = instance.isSequenceDoor
         posed.sequenceDoorKind = instance.sequenceDoorKind
         return PosedCopy(instance: posed, skeleton: skeleton)

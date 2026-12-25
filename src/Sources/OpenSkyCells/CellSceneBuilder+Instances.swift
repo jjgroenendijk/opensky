@@ -92,6 +92,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
             {
                 Self.setDoor(doors[ref.formID], on: &instance)
                 instance.treeMotion = resolved.treeData.map(TreeMotion.init)
+                instance.fadeCategory = resolved.fadeCategory(of: ref)
                 instances.append(instance)
             }
             if modelBaseIndex[ref.base.rawValue]?.showsRainRipples == true {

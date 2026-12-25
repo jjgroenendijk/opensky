@@ -60,6 +60,9 @@ nonisolated public struct MaterialAnimation: Hashable, Sendable {
         case falloffStartAngle, falloffStopAngle, falloffStartOpacity, falloffStopOpacity
         case glossiness, specularStrength, specularColor
         case environmentScale, refractionStrength
+        case lightingEffect1, lightingEffect2
+        case innerLayerThickness, innerLayerRefraction, innerLayerUScale, innerLayerVScale
+        case sparkle1, sparkle2, sparkle3, sparkle4
     }
 
     /// One controller: linear keys on its own clock. A float track keeps its value in `x`.

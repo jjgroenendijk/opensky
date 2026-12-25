@@ -3,6 +3,7 @@
 // alpha blocks. See docs/skyrim/formats/nif-particles.md.
 
 import Foundation
+public import OpenSkyFormatsCore
 public import simd
 
 /// One particle system collected from the scene graph, in model space.
@@ -62,6 +63,11 @@ nonisolated public struct ParticleSystemDefinition: Equatable, Sendable {
             emitters: emitterControllers, modifiers: modifierControllers,
             visibility: visibility, updatesSimulation: updatesSimulation
         )
+    }
+
+    /// The effect shading with the blend modes of the alpha property.
+    public var shading: EffectShading? {
+        effectShader.map { alphaProperty?.blending($0.shading) ?? $0.shading }
     }
 
     public init(

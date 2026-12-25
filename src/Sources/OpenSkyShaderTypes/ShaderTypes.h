@@ -243,27 +243,6 @@ typedef NS_ENUM(EnumBackingType, FunctionConstantIndex)
     FunctionConstantPlainSurface = 6,
 };
 
-/// DrawUniforms.effectFlags bits. Zero draws the lit static-mesh path.
-typedef NS_ENUM(EnumBackingType, EffectFlag)
-{
-    EffectFlagEnabled = 1 << 0,
-    EffectFlagPaletteColor = 1 << 1,
-    EffectFlagPaletteAlpha = 1 << 2,
-    EffectFlagFalloff = 1 << 3,
-    EffectFlagVertexColors = 1 << 4,
-    EffectFlagVertexAlpha = 1 << 5,
-    /// Fades by the scene depth behind the fragment: SLSF1 Soft_Effect.
-    EffectFlagSoft = 1 << 6,
-    /// Scene light tints the colour: SLSF2 Effect_Lighting.
-    EffectFlagLit = 1 << 7,
-    /// The reference's emittance tints the colour: SLSF1 External_Emittance.
-    EffectFlagExternalEmittance = 1 << 8,
-    /// The source file is a volume, which samples as transparent black.
-    EffectFlagSourceVolume = 1 << 9,
-    /// Rain or snow: hidden where the precipitation occlusion map has a roof above it.
-    EffectFlagPrecipitation = 1 << 10,
-};
-
 /// Lit-mesh shading terms: DrawUniforms.materialFlags says which a material has,
 /// FrameUniforms.shadingTerms which the frame allows. docs/skyrim/rendering/surface-shading.md.
 typedef NS_ENUM(EnumBackingType, ShadingTerm)

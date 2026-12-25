@@ -8,7 +8,7 @@ nonisolated public enum ParticleBlendMode: Equatable, Hashable, Sendable {
     case alpha
     /// Emissive accumulation (SRC_ALPHA / ONE).
     case additive
-    /// Full-color emissive accumulation (ONE / ONE).
+    /// Full-colour emissive accumulation (ONE / ONE), only of an effect shader record.
     case additiveOne
     /// Destination modulation (DEST_COLOR / ZERO).
     case multiply
@@ -28,6 +28,10 @@ nonisolated public enum ParticleBlendMode: Equatable, Hashable, Sendable {
             self = .alpha
             return
         }
+        guard alpha.multiplyBlend == nil else {
+            self = .multiply
+            return
+        }
         self.init(blend: NIFBlend(
             source: alpha.sourceBlendMode, destination: alpha.destinationBlendMode
         ))
@@ -35,9 +39,8 @@ nonisolated public enum ParticleBlendMode: Equatable, Hashable, Sendable {
 
     public init(blend: NIFBlend) {
         switch (blend.source, blend.destination) {
-        case (6, 0): self = .additive
-        case (0, 0): self = .additiveOne
-        case (4, 1): self = .multiply
+        case (6, 0), (0, 0), (6, 9): self = .additive
+        case (4, 1), (1, 2): self = .multiply
         default: self = .alpha
         }
     }

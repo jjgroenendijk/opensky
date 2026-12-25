@@ -26,6 +26,21 @@ nonisolated public struct RenderSurfaceMaterial: Sendable {
     public let isSnow: Bool
     public let isSnowBase: Bool
 
+    static func lightingEffects(_ shading: SurfaceShading) -> SIMD4<Float> {
+        SIMD4(
+            shading.lightingEffect1, shading.lightingEffect2, shading.environmentScale,
+            shading.refractionStrength
+        )
+    }
+
+    /// The sparkle values of a sparkle shape, else the inner layer's.
+    static func multiLayer(_ shading: SurfaceShading) -> SIMD4<Float> {
+        let layer = shading.multiLayer
+        return shading.terms.contains(.sparkle) ? shading.sparkle : SIMD4(
+            layer.thickness, layer.refractionScale, layer.innerScale.x, layer.innerScale.y
+        )
+    }
+
     public init(material: Material, textureProvider: TextureProvider) {
         let shading = material.shading
         let terms = shading.terms
@@ -43,18 +58,9 @@ nonisolated public struct RenderSurfaceMaterial: Sendable {
         flags = Self.flags(material: material)
         specular = SIMD4(material.specularColor * material.specularStrength, material.glossiness)
         emissive = SIMD4(shading.emissiveColor, shading.emissiveMultiple)
-        lightingEffects = SIMD4(
-            shading.lightingEffect1, shading.lightingEffect2, shading.environmentScale,
-            shading.refractionStrength
-        )
+        lightingEffects = Self.lightingEffects(shading)
         tintColor = SIMD4(shading.tintColor ?? SIMD3(1, 1, 1), 1)
-        let layer = shading.multiLayer
-        multiLayer = terms.contains(.sparkle) ? shading.sparkle : SIMD4(
-            layer.thickness,
-            layer.refractionScale,
-            layer.innerScale.x,
-            layer.innerScale.y
-        )
+        multiLayer = Self.multiLayer(shading)
         projected = shading.projected.map {
             RenderProjectedMaterial(
                 $0,

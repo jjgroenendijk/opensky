@@ -3,7 +3,7 @@
 // Bit layout and sources: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 
 nonisolated public struct NIFAlphaProperty: Equatable, Sendable {
     let name: String?
@@ -31,11 +31,35 @@ nonisolated public struct NIFAlphaProperty: Equatable, Sendable {
         blendEnabled && destinationBlendMode == 0
     }
 
-    /// The additive blend, nil when the shape does not add light. Source ONE (0) adds
-    /// the colour as it is; every other source factor is read as SRC_ALPHA.
+    /// The additive blend, nil when the shape does not add light. The game draws both
+    /// `ONE, ONE` and `SRC_ALPHA, INV_DEST_ALPHA` as `SRC_ALPHA, ONE`
+    /// (docs/skyrim/formats/nif-materials.md#nialphaproperty).
     var additiveBlend: AdditiveBlend? {
-        guard isAdditive else { return nil }
-        return sourceBlendMode == 0 ? .one : .sourceAlpha
+        isAdditive || addsWithPlainFog ? .sourceAlpha : nil
+    }
+
+    /// `SRC_ALPHA, INV_DEST_ALPHA`: it adds, but fog mixes in as for any other blend.
+    public var addsWithPlainFog: Bool {
+        blendEnabled && sourceBlendMode == 6 && destinationBlendMode == 9
+    }
+
+    /// The blend of an effect shape that multiplies the frame.
+    public var multiplyBlend: MultiplyBlend? {
+        guard blendEnabled else { return nil }
+        switch (sourceBlendMode, destinationBlendMode) {
+        case (4, 1): return .destinationColour
+        case (1, 2): return .sourceColour
+        case (4, 7): return .keepingFrame
+        default: return nil
+        }
+    }
+
+    /// `shading` with this property's pair of blend modes, which the fog of the shape goes by.
+    func blending(_ shading: EffectShading) -> EffectShading {
+        var shading = shading
+        shading.multiplyBlend = multiplyBlend
+        shading.addsWithPlainFog = addsWithPlainFog
+        return shading
     }
 
     var testEnabled: Bool {

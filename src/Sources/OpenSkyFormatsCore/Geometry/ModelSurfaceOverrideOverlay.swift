@@ -39,6 +39,7 @@ nonisolated extension ModelSurfaceOverride {
         // The pass lies on the shape, so it is pulled toward the eye as a decal is.
         var drawState = overlay.drawState
         drawState.decal = true
+        drawState.neverFades = true
         drawState.depthTest = true
         drawState.depthWrite = true
         drawState.castsShadows = false

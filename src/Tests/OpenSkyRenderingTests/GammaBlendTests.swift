@@ -45,7 +45,10 @@ struct GammaBlendTests {
         return texture
     }
 
-    private static func centre(blended: Bool, effect: EffectShading? = nil) throws -> Int {
+    /// `behind` puts an opaque effect box behind the box of the material.
+    private static func centre(
+        blended: Bool, effect: EffectShading? = nil, behind: Bool = false
+    ) throws -> Int {
         let device = try #require(OffscreenRendererFixture.device)
         let texture = try opaqueGrey(device: device)
         let model = Model(
@@ -57,6 +60,14 @@ struct GammaBlendTests {
             model: RenderModel(device: device, model: model) { _, _ in texture },
             transform: matrix_identity_float4x4
         )
+        let wall = Model(
+            meshes: model.meshes, materials: [material(blended: false, effect: Self.effect)],
+            skippedShapeCount: 0
+        )
+        let backdrop = try behind ? [RenderPlacement(
+            model: RenderModel(device: device, model: wall) { _, _ in texture },
+            transform: MatrixMath.translation(SIMD3(0, 500, 0))
+        )] : []
         let camera = SceneCamera(
             eye: SIMD3(0, -700, 100), target: SIMD3(0, 0, 100),
             sunDirection: SceneCamera.demo.sunDirection, sunColor: SceneCamera.demo.sunColor,
@@ -64,7 +75,7 @@ struct GammaBlendTests {
         )
         let renderer = try OffscreenRendererFixture.makeRenderer(
             device: device, width: size, height: size,
-            scene: RenderScene(instances: [placement]), camera: camera,
+            scene: RenderScene(instances: [placement] + backdrop), camera: camera,
             shaderLibrary: ShaderLibraryFixture.library(device: device)
         )
         renderer.shadowQuality = .off
@@ -82,5 +93,25 @@ struct GammaBlendTests {
         #expect(opaque > 40, "the opaque box is too dark to compare: \(opaque)")
         let expected = Int((Float(opaque) * Self.alpha).rounded())
         #expect(abs(blended - expected) <= 6, "blended \(blended), expected about \(expected)")
+    }
+
+    /// The box takes a share of the wall's brightness: its own value, 1/1.2 of that with
+    /// `DEST_COLOR, ZERO`, or the mix by alpha with 1 for `DEST_COLOR, INV_SRC_ALPHA`.
+    @Test(
+        .enabled(if: OffscreenRendererFixture.hasMetal4Device),
+        arguments: [MultiplyBlend.destinationColour, .sourceColour, .keepingFrame]
+    )
+    func aMultiplyingEffectDarkensTheFrame(blend: MultiplyBlend) throws {
+        var shading = Self.effect
+        let wall = try Float(Self.centre(blended: false, effect: shading)) / 255
+        shading.multiplyBlend = blend
+        let shown = try Self.centre(blended: true, effect: shading, behind: true)
+        let share = switch blend {
+        case .destinationColour: wall / 1.2
+        case .sourceColour: wall
+        case .keepingFrame: wall * Self.alpha + 1 - Self.alpha
+        }
+        let expected = Int((255 * wall * share).rounded())
+        #expect(abs(shown - expected) <= 6, "shown \(shown), expected about \(expected)")
     }
 }

@@ -1,9 +1,11 @@
 // The `Effect Lighting` colour a region's weather gives to references whose `XEMI`
 // names the region (docs/skyrim/formats/nif-materials.md#effect-shapes).
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyRenderCore
+import OpenSkyWorldState
 import simd
 
 nonisolated extension WeatherSystem {
@@ -20,8 +22,9 @@ nonisolated extension WeatherSystem {
             }
             guard
                 let region = store.region(FormID(id)),
-                let weather = Self.emittanceWeather(of: region, active: currentWeatherID),
-                let layer = store.weather(weather)?.colors(for: .effectLighting)
+                let layer = store.weather(regionWeathers.weather(
+                    of: region, active: currentWeatherID, globals: globalResolution
+                ))?.colors(for: .effectLighting)
             else { continue }
             colours[id] = weights.blend(layer.sunrise, layer.day, layer.sunset, layer.night)
         }
@@ -57,13 +60,47 @@ nonisolated extension WeatherSystem {
     public var emittanceTransition: Float {
         outgoingWeatherID == nil ? 1 : transitionFraction
     }
+}
 
-    /// The game keeps a weather per region; OpenSky runs one. So a region takes the
-    /// active weather when it lists it, else its most likely weather.
-    static func emittanceWeather(of region: Region, active: FormID?) -> FormID? {
-        if let active, region.weatherList.contains(where: { $0.weather == active }) {
+/// The one weather each emittance region holds
+/// (docs/skyrim/formats/nif-materials.md#region-emittance-in-the-game).
+nonisolated struct RegionWeathers {
+    /// The weather of a region whose list gives none.
+    static let fallback = FormID(0x15E)
+
+    private var held: [FormID: FormID] = [:]
+    private var active: FormID?
+    private var changes: UInt64 = 0
+
+    init(active: FormID?) {
+        self.active = active
+    }
+
+    /// The weather of `region`, rolled when it has none. A new active weather gives every
+    /// region a new one: the active weather where the list holds it, else a roll.
+    mutating func weather(
+        of region: Region, active current: FormID?, globals: GlobalResolution?
+    ) -> FormID {
+        if current != active {
+            active = current
+            changes &+= 1
+            held = [:]
+        }
+        if let weather = held[region.formID] {
+            return weather
+        }
+        let weather = pick(for: region, globals: globals)
+        held[region.formID] = weather
+        return weather
+    }
+
+    private func pick(for region: Region, globals: GlobalResolution?) -> FormID {
+        if changes > 0, let active, region.weatherList.contains(where: { $0.weather == active }) {
             return active
         }
-        return region.weatherList.max { $0.chance < $1.chance }?.weather
+        let pool = WeatherSelection.weighted(region.weatherList, globals: globals)
+            .filter { $0.chance > 0 }
+        let seed = (UInt64(region.formID.rawValue) << 32) ^ changes &* SplitMix64.increment
+        return WeatherSelection.pick(from: pool, seed: seed) ?? Self.fallback
     }
 }
