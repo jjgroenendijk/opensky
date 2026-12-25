@@ -190,6 +190,12 @@ final class JournalMenuController {
         ))
     }
 
+    /// The open page follows a change of the save files.
+    func refreshRows() {
+        guard let renderer = movie.loadedRenderer else { return }
+        attempt { try renderer.updateSWFRuntime(SystemMenuMovieBridge.refreshRows(runtime:)) }
+    }
+
     private func registerMovieCalls(runtime: SWFMovieRuntime) {
         QuestJournalMovieBridge.registerRequests(runtime: runtime) { [weak self] in
             self?.model ?? .empty

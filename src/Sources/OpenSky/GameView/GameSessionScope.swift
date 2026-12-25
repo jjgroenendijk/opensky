@@ -147,7 +147,7 @@ final class GameSessionScope {
     lazy var survivalModeWorld = SurvivalModeWorldAdapter(runtimeState: runtimeState)
     lazy var miscStatsDays = MiscStatsDaysAdapter(game: ports)
 
-    lazy var saveGames = SaveGameWorldAdapter(game: ports, now: { Date() })
+    lazy var saveGames = factories.makeSaveGames()
     lazy var menuWorld = factories.makeMenuWorld()
     lazy var mapWorld = MapWorldAdapter(game: ports)
     /// Builds and routes the menu coordinators below.

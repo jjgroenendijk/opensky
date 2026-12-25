@@ -204,6 +204,11 @@ extension SystemMenuCoordinator {
         return SystemMenuPageSnapshot(rows: rows, selectedIndex: selected)
     }
 
+    /// The open page follows a change of the save files.
+    public func refreshRows() {
+        updateMovie(SystemMenuMovieBridge.refreshRows(runtime:))
+    }
+
     private func updateMovie(_ body: (SWFMovieRuntime) -> Void) {
         guard movieLoaded, let renderer else { return }
         attempt { try renderer.updateSWFRuntime(body) }

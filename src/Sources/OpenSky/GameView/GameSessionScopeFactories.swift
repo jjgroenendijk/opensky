@@ -69,6 +69,15 @@ extension GameSessionScopeFactories {
         return menu
     }
 
+    func makeSaveGames() -> SaveGameWorldAdapter {
+        let saves = SaveGameWorldAdapter(game: scope.ports, now: { Date() })
+        saves.onSaveFilesChanged = { [weak scope] in
+            scope?.systemMenu.refreshRows()
+            scope?.journalMenu.refreshRows()
+        }
+        return saves
+    }
+
     func makeRaceMenu() -> RaceMenuCoordinator {
         RaceMenuCoordinator(
             menuMode: scope.menuMode,

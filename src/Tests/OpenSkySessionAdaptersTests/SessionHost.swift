@@ -12,6 +12,7 @@ import OpenSkyRendering
 import OpenSkySessionAdapters
 import OpenSkySessionInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 
 @MainActor
 final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
@@ -50,7 +51,15 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeFactions = FakeFactionPort()
     let fakeHud = FakeHUDPort()
-    let fakeIdleWorld = FakeIdleWorldPort()
+    /// The save refusals ask what furniture the player uses.
+    let fakeIdleWorld: FakeIdleWorldPort = {
+        let idles = FakeIdlePort()
+        idles.furnitureResolution = .empty
+        let fake = FakeIdleWorldPort()
+        fake.idles = idles
+        return fake
+    }()
+
     let fakeInventory = FakeInventoryPort()
     let fakeLoadingScreens = FakeLoadingScreenPort()
     let fakeMagic = FakeMagicPort()
