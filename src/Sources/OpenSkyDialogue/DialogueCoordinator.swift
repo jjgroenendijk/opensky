@@ -61,6 +61,7 @@ public final class DialogueCoordinator {
     /// The countdown of the open conversation ran out, so its menu closes.
     public internal(set) var countdownRanOut = false
     private let rounds = DialogueRounds()
+    private let blockingOffers = DialogueBlockingOffers()
     private var cachedStrings: LocalizedStrings?
     private var stringsResolved = false
 
@@ -109,6 +110,7 @@ public final class DialogueCoordinator {
             return context
         }
         runtime.rounds = rounds
+        runtime.blockingOffers = blockingOffers
         return runtime
     }
 
@@ -130,6 +132,8 @@ public final class DialogueCoordinator {
         }
         stays.remove(speaker)
         dialogueMode.dialogueStarted(with: speaker, time: speechTimers.dialogueModeSeconds)
+        blockingOffers.wasMade = false
+        runtime.noteBlockingOffer(to: speaker)
         selection = runtime.topics(for: speaker)
         return runtime
     }
@@ -229,6 +233,7 @@ public final class DialogueCoordinator {
             return .close(.goodbye)
         }
         guard let runtime, let speaker else { return .unchanged }
+        runtime.endBlockingOffer(to: speaker)
         if let info {
             let linked = runtime.topics(linked: info.topicLinks, speaker: speaker)
             if info.flags.contains(.invisibleContinue), let next = linked.offers.first {
@@ -240,6 +245,7 @@ public final class DialogueCoordinator {
                 return .topics(Self.hidingWalkAway(linked, of: info))
             }
         }
+        runtime.noteBlockingOffer(to: speaker)
         selection = runtime.topics(for: speaker)
         return selection.offers.isEmpty ? .close(.leaving) : .topics(selection)
     }
@@ -252,6 +258,7 @@ public final class DialogueCoordinator {
         openResponse = nil
         endedResponse = nil
         if let conversationSpeaker {
+            runtime?.endBlockingOffer(to: conversationSpeaker)
             speech.conversationEnded(with: conversationSpeaker)
         }
         conversationSpeaker = nil

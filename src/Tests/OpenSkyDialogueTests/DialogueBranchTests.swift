@@ -142,7 +142,7 @@ struct DialogueBranchTests {
     @Test func anExclusiveBranchHoldsUntilAnotherBranchSpeaks() throws {
         let store = WorldStateStore()
         let runtime = try runtime(store: store)
-        try runtime.choose(FormID(Self.info(Self.exclusiveStart)), speaker: speaker)
+        try runtime.chooseInMenu(FormID(Self.info(Self.exclusiveStart)), speaker: speaker)
         #expect(runtime.exclusiveBranch(of: speaker) == FormID(Self.exclusive))
         #expect(runtime.topics(for: speaker).offers.map(\.topic.rawValue) == [Self.exclusiveStart])
 
@@ -151,16 +151,58 @@ struct DialogueBranchTests {
         #expect(try self.runtime(store: restored)
             .exclusiveBranch(of: speaker) == FormID(Self.exclusive))
 
-        try runtime.choose(FormID(Self.info(Self.start)), speaker: speaker)
+        try runtime.chooseInMenu(FormID(Self.info(Self.start)), speaker: speaker)
         #expect(runtime.exclusiveBranch(of: speaker) == nil)
         #expect(runtime.topics(for: speaker).offers.count == 2)
     }
 
-    /// A branchless line leaves the exclusive branch in place.
-    @Test func aBranchlessLineKeepsTheExclusiveBranch() throws {
+    /// A menu line of a topic without a branch takes the speaker out. A line outside the menu
+    /// changes nothing.
+    @Test func onlyAMenuLineMovesTheSpeakerBetweenBranches() throws {
         let runtime = try runtime()
-        try runtime.choose(FormID(Self.info(Self.exclusiveStart)), speaker: speaker)
-        try runtime.choose(FormID(Self.info(Self.branchless)), speaker: speaker)
+        try runtime.pick(FormID(Self.info(Self.exclusiveStart)), speaker: speaker)
+        #expect(runtime.exclusiveBranch(of: speaker) == nil)
+        try runtime.chooseInMenu(FormID(Self.info(Self.exclusiveStart)), speaker: speaker)
+        try runtime.pick(FormID(Self.info(Self.start)), speaker: speaker)
         #expect(runtime.exclusiveBranch(of: speaker) == FormID(Self.exclusive))
+        try runtime.chooseInMenu(FormID(Self.info(Self.branchless)), speaker: speaker)
+        #expect(runtime.exclusiveBranch(of: speaker) == nil)
+    }
+
+    /// After the offer of a blocking branch, the speaker leaves when the choices are built
+    /// again, and a line of an exclusive branch keeps it in.
+    @Test func aBlockingOfferDelaysTheWayOut() throws {
+        let runtime = try runtime(withBlocking: true)
+        runtime.noteBlockingOffer(to: speaker)
+        #expect(runtime.blockingOffers.wasMade)
+        runtime.store.set(
+            DialogueBranchState(exclusiveBranch: FormID(Self.exclusive)),
+            for: speaker
+        )
+        try runtime.chooseInMenu(FormID(Self.info(Self.blockingStart)), speaker: speaker)
+        #expect(runtime.exclusiveBranch(of: speaker) == FormID(Self.exclusive))
+        try runtime.chooseInMenu(FormID(Self.info(Self.exclusiveStart)), speaker: speaker)
+        runtime.endBlockingOffer(to: speaker)
+        #expect(runtime.exclusiveBranch(of: speaker) == FormID(Self.exclusive))
+        runtime.blockingOffers.wasMade = true
+        runtime.endBlockingOffer(to: speaker)
+        #expect(runtime.exclusiveBranch(of: speaker) == nil)
+    }
+
+    /// In an exclusive branch only the starting topic is tried. When it does not pass, there
+    /// is no greeting, though a blocking branch would answer.
+    @Test func theGreetingOutsideTheMenuIsTheExclusiveTopicOrNothing() throws {
+        let runtime = try runtime(withBlocking: true)
+        #expect(runtime.greetingOutsideMenu(for: speaker)?.topic.rawValue == Self.blockingStart)
+        runtime.store.set(
+            DialogueBranchState(exclusiveBranch: FormID(Self.exclusive)),
+            for: speaker
+        )
+        #expect(runtime.greetingOutsideMenu(for: speaker)?.topic.rawValue == Self.exclusiveStart)
+        let stranger = ReferenceKey.plugin(name: "base.esm", objectID: 0x99)
+        runtime.store.set(
+            DialogueBranchState(exclusiveBranch: FormID(Self.exclusive)), for: stranger
+        )
+        #expect(runtime.greetingOutsideMenu(for: stranger) == nil)
     }
 }

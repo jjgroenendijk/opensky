@@ -102,13 +102,14 @@ extension StoryAmbientTalkAdapter {
         return minds ? actor : nil
     }
 
-    /// The idle needs a line of sight, which the line does not. A walker stops for it.
+    /// The idle needs a line of sight and a package from data, which the line does not. A walker
+    /// stops for it.
     /// - Returns: whether it stopped a walker.
     private func playReaction(
         to act: PlayerAct, by actor: ReferenceKey, isWalking: Bool
     ) -> Bool {
         guard
-            let action = Self.reactionActions[act],
+            let action = Self.reactionActions[act], !witnesses.runsEnginePackage(actor),
             game.perception.runtime?.state(observer: actor, target: .player)
                 .hasLineOfSight == true
         else { return false }

@@ -3,7 +3,7 @@
 
 import OpenSkyConditions
 import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -79,6 +79,13 @@ extension ActorPackageRuntime {
                 return live
             }
         }
+    }
+}
+
+extension PackageCoordinator {
+    public func runsEnginePackage(_ actor: ReferenceKey) -> Bool {
+        runtime?.isStanding(actor) == true || bumps.reactingActors.contains(actor)
+            || executions[actor]?.isWarning == true
     }
 }
 

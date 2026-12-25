@@ -40,6 +40,8 @@ public struct DialogueRuntime: DialogueAccess {
     public var fragments: (any DialogueFragmentDispatching)?
     /// The marks of the running game.
     public var rounds = DialogueRounds()
+    /// The open conversation's.
+    var blockingOffers = DialogueBlockingOffers()
     /// Picks one of `count` stacked Random responses. Tests fix it.
     var randomPick: @MainActor (Int) -> Int = {
         let stream = RandomStream(seed: 0x5049_434B)

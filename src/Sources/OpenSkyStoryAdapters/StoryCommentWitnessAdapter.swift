@@ -17,6 +17,8 @@ import OpenSkyWorldInterface
 @MainActor
 public protocol StoryCommentWitnessHost: AnyObject, SendableMetatype {
     var combat: any CombatPort { get }
+    var crime: any CrimePort { get }
+    var furniture: any FurniturePort { get }
     var magic: any MagicPort { get }
     var packages: any PackagePort { get }
     var perception: any PerceptionPort { get }
@@ -33,6 +35,12 @@ public struct StoryCommentWitnessAdapter {
 extension StoryCommentWitnessAdapter {
     /// `PKDT` interrupt flag 0x10: the package allows a reaction to the player's acts.
     static let playerReactionFlag: UInt16 = 0x10
+
+    /// A package that the engine made and put over the chosen one stops the reaction idle.
+    func runsEnginePackage(_ actor: ReferenceKey) -> Bool {
+        game.packages.runsEnginePackage(actor) || game.furniture.isLeavingSeat(actor)
+            || game.crime.isPursuing(actor)
+    }
 
     func witness(_ actor: ReferenceKey, isDead: Bool) -> PlayerCommentWitness {
         let scripted = game.scripts.bridge?.scriptedState(of: actor)

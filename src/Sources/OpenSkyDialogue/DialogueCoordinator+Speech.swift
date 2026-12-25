@@ -173,7 +173,7 @@ extension DialogueCoordinator {
 
     private func greetingLine(of speaker: ReferenceKey, in runtime: DialogueRuntime) -> FormID? {
         guard
-            let info = runtime.greeting(for: speaker)?.info,
+            let info = runtime.greetingOutsideMenu(for: speaker)?.info,
             attempt({ try runtime.pick(info, speaker: speaker) }) != nil
         else { return nil }
         return info

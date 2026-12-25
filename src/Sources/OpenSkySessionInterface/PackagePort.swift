@@ -63,6 +63,9 @@ public protocol PackagePort: AnyObject {
     func stand(_ actor: ReferenceKey)
     func endStanding(_ actor: ReferenceKey)
     func isSuspended(_ actor: ReferenceKey) -> Bool
+    /// Whether a package that the engine made goes over the chosen one: the stay with the
+    /// player, a bump reaction, or a guard's warning.
+    func runsEnginePackage(_ actor: ReferenceKey) -> Bool
     func template(of package: FormID) -> FormID?
     var trespassWarnings: [ReferenceKey: Int] { get }
     /// The NPCs each guard may take for an intruder in the place it keeps.

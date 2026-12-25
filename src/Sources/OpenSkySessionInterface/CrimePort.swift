@@ -22,6 +22,7 @@ public protocol CrimePort: CrimeArrestSession {
     func ownedCell(of key: ReferenceKey) -> CellSceneLocation?
     var crimeTexts: CrimeTexts { get }
     var isPlayerPursued: Bool { get }
+    func isPursuing(_ actor: ReferenceKey) -> Bool
     var isPlayerTrespassing: Bool { get }
     var isPlayerWarnedToLeave: Bool { get }
     /// The lock list of the player's cell is active, so the player may not wait or sleep.
