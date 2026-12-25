@@ -137,14 +137,4 @@ extension Renderer {
         guard let state else { return 0 }
         return state.dissolve
     }
-
-    /// The share of its opacity a decal shape has lost to its distance, 1 = not drawn.
-    func decalFade(of instance: DrawInstance) -> Float {
-        let fades = sceneReferenceFades
-        guard instance.fadesAsDecal, fades.isOn, let bounds = instance.bounds else { return 0 }
-        return fades.decalFade(instance.fadeCategory, bounds: ReferenceFadeBounds(
-            lower: bounds.min, upper: bounds.max, viewer: frameInput.view.position,
-            cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
-        ))
-    }
 }

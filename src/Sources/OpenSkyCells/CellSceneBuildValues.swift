@@ -74,7 +74,7 @@ nonisolated public struct ResolvedBase: Sendable {
     /// ARMO `MOD4`, shown when the reference's owner is a female NPC.
     public var femaleModelPath: String?
     /// Header flag 0x40 or 0x8000: no reference fades out with distance.
-    public var neverFades = false
+    public var neverFades: Bool
     /// LIGH flag 0x002: the model fades as an item.
     public var fadesAsItem = false
 
