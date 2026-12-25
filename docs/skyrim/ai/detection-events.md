@@ -99,9 +99,11 @@ There are only these four reactions. The Aggression value 3, Frenzied, and being
 change the reaction. They count only in the test for hostile. Example: a Frenzied observer whose
 reaction to the player is Friend never checks the player's sound.
 
-An observer would be hostile to the player when it would attack the player by its own Aggression
-and reaction, or when it has an [aggro radius](aggro-radius.md) with a
-Warn/Attack or Attack distance above 0 and its reaction to the player is Neutral or Enemy.
+A teammate or a commanded actor would be hostile to the player by the
+[rule for actors with a leader](hostility.md#teammates-and-commanded-actors). Any other observer
+would be when it would attack the player by its own Aggression and reaction, or when it has an
+[aggro radius](aggro-radius.md) with a Warn/Attack or Attack distance above 0 and its reaction to
+the player is Neutral or Enemy.
 
 So a neutral guard never checks the player's sound while neither of them fights. The check of the
 target's projectiles is skipped in one more case: the target is not the player and is not in
