@@ -12,6 +12,7 @@ import OpenSkyGameData
 import OpenSkyObjectAnimation
 import OpenSkyPhysics
 import OpenSkyPlayer
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
