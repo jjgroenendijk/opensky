@@ -133,4 +133,15 @@ struct PapyrusNativeActorTiltTests {
         ))
         #expect(abs(written.rotation.x - .pi / 2) < 1e-5)
     }
+
+    /// A session without paired animations plays no feed, and the script goes on.
+    @Test func aFeedWithoutAnAnimationIsNoError() throws {
+        let actor = try Actor()
+        #expect(!actor.actorAI.startFeed(.cannibal, by: .player, on: actor.key))
+        let target = PapyrusValue.object(actor.session.world.objectHandle(for: actor.key))
+        #expect(actor.registry.invoke(PapyrusWorldFixture.methodCall(
+            "Actor", "StartCannibal", receiver: actor.session.world.objectHandle(for: .player),
+            arguments: [target]
+        )) == .returned(.none))
+    }
 }
