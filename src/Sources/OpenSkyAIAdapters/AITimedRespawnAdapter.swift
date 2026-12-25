@@ -33,9 +33,7 @@ struct AITimedRespawnAdapter {
         for key in dead {
             guard
                 let plugin = schedule.home(of: key), mayRespawn(key, plugin: plugin),
-                let actor = OffscreenRoster.actor(
-                    key, plugin: plugin, delta: world.delta(for: key)
-                ),
+                let actor = schedule.placed(key, plugin: plugin),
                 !isLoaded(actor.place, loadedWorld: loadedWorld, lookup: lookup),
                 settings.isRespawnDue(
                     departedAt: bodyCell(of: actor, lookup: lookup)

@@ -26,8 +26,7 @@ struct OffscreenRosterTests {
 
     @Test func anActorStandsWhereItsDeltasPutIt() throws {
         let plugin = try Self.resident()
-        let key = PackageRuntimeFixture.key(0x500)
-        let home = try #require(OffscreenRoster.actor(key, plugin: plugin, delta: nil))
+        let home = try #require(Self.actor(plugin, delta: nil))
         #expect(home.base == FormID(0x600))
         #expect(home.place.location == Self.house)
         #expect(home.place.worldspace == nil)
@@ -37,7 +36,7 @@ struct OffscreenRosterTests {
                 .erased,
             .transform: ReferenceTransformOverride(position: SIMD3(5, 6, 7)).erased
         ])
-        let away = try #require(OffscreenRoster.actor(key, plugin: plugin, delta: moved))
+        let away = try #require(Self.actor(plugin, delta: moved))
         #expect(away.place.location == Self.square)
         #expect(away.place.worldspace == "RiftenWorld")
         #expect(away.place.point == SIMD3(5, 6, 7))
@@ -45,7 +44,45 @@ struct OffscreenRosterTests {
         let disabled = ReferenceStateDelta(components: [
             .enableState: ReferenceEnableState.disabled.erased
         ])
-        #expect(OffscreenRoster.actor(key, plugin: plugin, delta: disabled) == nil)
+        #expect(Self.actor(plugin, delta: disabled) == nil)
+    }
+
+    private static func actor(
+        _ plugin: PluginPlacement, delta: ReferenceStateDelta?,
+        parent: RuntimeReferenceEntry? = nil, parentDelta: ReferenceStateDelta? = nil
+    ) -> OffscreenActor? {
+        let key = plugin.entry.key
+        return OffscreenRoster.actor(
+            key, plugin: plugin,
+            enabling: EnableParentResolver(
+                delta: { $0 == key ? delta : parentDelta },
+                parent: { $0 == parent?.formID ? parent : nil }
+            ),
+            delta: delta
+        )
+    }
+
+    @Test func anEnableParentDecidesForItsActor() throws {
+        let parent = try PackageRuntimeFixture.residentActor(0x501, base: 0x600)
+        let fields = PackageRuntimeFixture.formIDField("NAME", 0x600)
+            + ESMFixture.field("DATA", Data(count: 24))
+            + ESMFixture.field("XESP", PackageRuntimeFixture.formIDData(0x501) + Data(count: 4))
+        let child = try PlacedActor(record: ESMFixture.parseRecord(
+            ESMFixture.record("ACHR", formID: 0x500, flags: 0x800, data: fields)
+        ))
+        let plugin = PluginPlacement(
+            entry: RuntimeReferenceEntry(
+                key: PackageRuntimeFixture.key(0x500), formID: FormID(0x500),
+                isPersistent: true, record: .actor(child)
+            ),
+            home: Self.house
+        )
+        let disabled = ReferenceStateDelta(components: [
+            .enableState: ReferenceEnableState.disabled.erased
+        ])
+        #expect(Self.actor(plugin, delta: nil) == nil, "without its parent, its own mark counts")
+        #expect(Self.actor(plugin, delta: nil, parent: parent)?.place.location == Self.house)
+        #expect(Self.actor(plugin, delta: nil, parent: parent, parentDelta: disabled) == nil)
     }
 
     @Test func aSpawnedActorStandsInItsCellUntilItMoves() throws {
@@ -125,7 +162,7 @@ struct OffscreenRosterTests {
     @Test func aPlacedObjectIsNoActor() throws {
         let door = try Self.door(leadingTo: 0x901)
         let plugin = PluginPlacement(entry: door, home: Self.square, worldspace: "RiftenWorld")
-        #expect(OffscreenRoster.actor(door.key, plugin: plugin, delta: nil) == nil)
+        #expect(Self.actor(plugin, delta: nil) == nil)
         let place = OffscreenRoster.editorPlace(of: plugin, radius: 300)
         #expect(place.radius == 300)
         #expect(place.worldspace == "RiftenWorld")
