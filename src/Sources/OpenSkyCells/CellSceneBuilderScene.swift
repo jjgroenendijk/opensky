@@ -42,7 +42,7 @@ nonisolated public struct CellGeometryBuild {
     /// References that ride a vehicle, drawn at their live pose like a body.
     public var vehicleFollowers: Set<UInt32> = []
     /// References that fade alone, so each is drawn under its own FormID.
-    public var fadingReferences: Set<UInt32> = []
+    public let fadingReferences: Set<UInt32>
     /// An interior's rooms and portals, for occlusion culling.
     public var rooms: RoomPortalGraph?
     /// An exterior's light fade from its worldspace's lighting template.
