@@ -69,6 +69,7 @@ extension OffscreenSchedule {
             speed: world.offscreenSpeed(of: actor, runs: run.runs), walk: run.walk,
             skip: skip
         )
+        stepper.flightSpeed = world.offscreenFlightSpeed(of: actor, runs: run.runs)
         stepper.run(&run.execution.runner)
         // The save does not hold the path of a loaded actor, so its walk gets it at once.
         if wasLoaded, let walk = stepper.walk, walk.path == .wanted {
@@ -91,7 +92,7 @@ extension OffscreenSchedule {
         }
         noteEnd(of: run, clock: clock, context: context)
         steps[actor.key] = OffscreenStep(
-            kind: stepper.wasPut ? .placed : run.walk == nil ? .stays : .walks,
+            kind: stepper.stepKind,
             package: package.package.formID, place: run.actor.place, gameSeconds: now
         )
     }

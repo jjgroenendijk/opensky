@@ -55,6 +55,8 @@ nonisolated public struct OffscreenStep: Equatable, Sendable {
         case placed
         /// On its way along a path.
         case walks
+        /// On a straight leg through the air.
+        case flies
     }
 
     public let kind: Kind
@@ -94,6 +96,8 @@ public protocol OffscreenScheduleWorld: PackageWorld {
     func hasOffscreenNavmesh(at place: OffscreenPlace) -> Bool
     /// The plain speed of the actor's race, in units a second.
     func offscreenSpeed(of actor: OffscreenActor, runs: Bool) -> Float
+    /// The plain speed of the race in flight; nil for an actor that may not fly.
+    func offscreenFlightSpeed(of actor: OffscreenActor, runs: Bool) -> Float?
     /// Runs the script parts of a line, with no sound.
     func sayOffscreen(_ topic: FormID, speaker: ReferenceKey)
     /// True when the cell of `place` is loaded now.

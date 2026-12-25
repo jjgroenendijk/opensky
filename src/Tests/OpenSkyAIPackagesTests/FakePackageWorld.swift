@@ -410,6 +410,12 @@ extension FakePackageWorld: OffscreenScheduleWorld {
         runs ? 300 : 100
     }
 
+    /// The speeds of a dragon, while `flies` is set.
+    func offscreenFlightSpeed(of _: OffscreenActor, runs: Bool) -> Float? {
+        guard flies else { return nil }
+        return runs ? 7400 : 2000
+    }
+
     func sayOffscreen(_ topic: FormID, speaker _: ReferenceKey) {
         offscreenLines.append(topic)
     }
