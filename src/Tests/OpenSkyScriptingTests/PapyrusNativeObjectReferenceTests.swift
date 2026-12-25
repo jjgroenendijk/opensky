@@ -32,8 +32,8 @@ struct PapyrusNativeObjectReferenceTests {
         #expect(fixture.call("IsEnabled", returnType: .boolean) == .returned(.boolean(true)))
     }
 
-    /// The state written is the same with and without the fade argument.
-    @Test func enableAndDisableAcceptAndIgnoreTheFadeArgument() throws {
+    /// A session that draws nothing has no fade to wait for.
+    @Test func disableWithAFadeActsAtOnceWithoutAScene() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         #expect(fixture.call("Disable", arguments: [.boolean(true)]) == .returned(.none))
         #expect(fixture.session.worldState.component(

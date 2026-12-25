@@ -48,7 +48,10 @@ extension PapyrusWorldStateBridge.Activations {
                 )
             }
             return bridge.worldState.set(component.base, for: key, in: bridge.cellLocation(of: key))
-        case .activation, .deletion, .inventory,
+        case .deletion:
+            bridge.deletedReferences.note(key)
+            return bridge.worldState.set(component.base, for: key, in: bridge.cellLocation(of: key))
+        case .activation, .inventory,
              .actorValues, .death, .combat, .activeEffects, .lock, .actorCause:
             return bridge.worldState.set(component.base, for: key, in: bridge.cellLocation(of: key))
         default:

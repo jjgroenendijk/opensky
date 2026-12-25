@@ -114,7 +114,7 @@ struct PapyrusInstanceLockTests {
         #expect(runtime.formText?(handle) == " (00000001)")
         #expect(runtime.formText?(world.objectHandle(for: .player)) == " (00000014)")
         #expect(runtime.formText?(world.objectHandle(for: .generated(5))) == " (FF000005)")
-        #expect(runtime.formText?(PapyrusObjectHandle(9_999)) == nil)
+        #expect(runtime.formText?(PapyrusObjectHandle(9999)) == nil)
     }
 
     // MARK: Fixtures

@@ -90,7 +90,7 @@ struct PapyrusFailedCallTests {
         ])
     }
 
-    @Test func aNonDelayedNativeReturnsAtOnceWithoutTheScriptOfItsReceiver() throws {
+    @Test func aNonDelayedNativeReturnsAtOnceWithoutTheScriptOfItsReceiver() {
         let dispatch = PapyrusRecordingNativeDispatch()
         let run = PexFixture.runtimeFunction(
             parameters: [PexTypedName(name: "target", typeName: "Actor")],

@@ -8,6 +8,7 @@ import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPhysics
+import OpenSkyRenderCore
 import OpenSkyRendering
 @testable import OpenSkyScriptAdapters
 import OpenSkyScripting
@@ -212,6 +213,43 @@ struct ScriptGameNativesTests {
         save(share: 0.5)
         fades.advance(by: 0)
         #expect(store.component(ActorDeathState.self, for: Self.actor) == nil)
+    }
+
+    /// The scene hides the object until a cell build has left it out.
+    @Test func aDisabledObjectFadesInTheScene() throws {
+        let session = FakeGameSessionPort()
+        session.instancePoses = RenderInstancePoses()
+        host.gameSession = session
+        let world = ScriptWorldAdapter(game: host, stage: nil)
+        world.state.bridge = bridge
+        world.bodyFades.fill(bridge: bridge)
+        let entry = try FakeRuntimeStateWorld.referenceEntry(objectID: 0x20)
+        host.fakeStreamer.referenceEntryKeyResult = entry
+        let formID = entry.formID.rawValue
+        session.drawingResult = .outOfView
+        bridge.natives.objectFade.start?(Self.actor, false, 4)
+        #expect(bridge.natives.objectFade.fadesIn?(Self.actor) == false)
+        world.bodyFades.advance(by: 0.1)
+        #expect(session.instancePoses.bodyFades == [formID: 0])
+        session.drawingResult = .inView
+        for _ in 0 ..< 21 {
+            world.bodyFades.advance(by: 0.1)
+        }
+        #expect(session.instancePoses.bodyFades == [formID: 1])
+        let store = bridge.worldState
+        #expect(store.component(ReferenceEnableState.self, for: Self.actor) == .disabled)
+        session.drawingResult = .noModel
+        world.bodyFades.advance(by: 0.1)
+        #expect(session.instancePoses.bodyFades.isEmpty)
+
+        bridge.natives.objectFade.start?(Self.actor, true, nil)
+        bridge.natives.objectFade.cancel?(Self.actor)
+        #expect(bridge.natives.objectFade.fadesIn?(Self.actor) == nil)
+        bridge.natives.objectFade.replace?([Self.actor])
+        #expect(world.state.objectFades.fadesIn(Self.actor) == false)
+        host.fakeStreamer.referenceEntryKeyResult = nil
+        world.bodyFades.advance(by: 5)
+        #expect(world.state.objectFades.fadesIn(Self.actor) == nil)
     }
 
     @Test func soundsAndPathsNeedTheirSession() {

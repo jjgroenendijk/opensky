@@ -47,6 +47,14 @@ nonisolated public struct LineOfSightWatch: Equatable, Sendable {
         entries.isEmpty
     }
 
+    /// Whether a script of `reference` registered, or a registration watches it.
+    func names(_ reference: ReferenceKey) -> Bool {
+        entries.contains { instance, pairs in
+            instance.reference == reference
+                || pairs.keys.contains { $0.viewer == reference || $0.target == reference }
+        }
+    }
+
     /// A new registration for the same pair replaces the old one.
     mutating func register(_ instance: PapyrusInstanceKey, _ pair: Pair, mode: Mode) {
         entries[instance, default: [:]][pair] = Entry(mode: mode)

@@ -178,9 +178,9 @@ nonisolated public final class CellSceneBuilder {
                 skyMode: environment.skyMode, staticCollision: collision.staticCollision,
                 triggerVolumes: collision.triggerVolumes, dynamicBodies: collision.dynamicBodies,
                 navmeshes: owner.referenceBuilder.collectNavmeshes(in: found),
-                actors: actors, world: world,
-                referenceEntries: resolved.entries + hazards.entries,
+                actors: actors, world: world, referenceEntries: resolved.entries + hazards.entries,
                 stateSequence: state.sequence, vehicleFollowers: resolved.vehicleFollowers,
+                fadingReferences: resolved.fadingReferences,
                 waterVolumes: volumes, hiddenLand: environment.hiddenLand
             )
             geometry.exteriorLightFade = owner.interiorLighting.lightFade(of: world.worldspace)

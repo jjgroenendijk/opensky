@@ -35,3 +35,16 @@ public struct PapyrusPerceptionNatives {
 
     public init() {}
 }
+
+/// What the session fades for the natives. Nil closures mean a session that draws nothing.
+public struct PapyrusObjectFadeNatives {
+    /// Starts a fade: the object, whether it fades in, and the call that waits for it.
+    public var start: ((ReferenceKey, Bool, UInt64?) -> Void)?
+    /// Whether an object fades in, or nil when it does not fade.
+    public var fadesIn: ((ReferenceKey) -> Bool?)?
+    public var cancel: ((ReferenceKey) -> Void)?
+    /// Drops every fade, and goes on with the `Disable(true)` calls of a loaded save.
+    public var replace: (([ReferenceKey]) -> Void)?
+
+    public init() {}
+}

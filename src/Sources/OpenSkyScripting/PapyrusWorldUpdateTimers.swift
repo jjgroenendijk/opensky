@@ -5,6 +5,7 @@
 // cannot burst-fire. See docs/skyrim/scripting/papyrus-timers.md.
 
 import Foundation
+import OpenSkyFormatsESM
 public import OpenSkyScriptingInterface
 public import OpenSkyWorldState
 
@@ -44,6 +45,11 @@ nonisolated public struct PapyrusUpdateTimerRegistry: Sendable {
 
     public init(maximumGameHoursPerStep: Double = 24) {
         self.maximumGameHoursPerStep = max(0, maximumGameHoursPerStep)
+    }
+
+    /// Whether a script of `reference` waits for an update.
+    func hasTimer(of reference: ReferenceKey) -> Bool {
+        entries.contains { $0.key.reference == reference && !$0.value.isEmpty }
     }
 
     var pendingCount: Int {

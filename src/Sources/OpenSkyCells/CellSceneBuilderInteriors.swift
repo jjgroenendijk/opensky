@@ -61,8 +61,7 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
                 sky: skyMode == .none ? nil : SkyParameters(),
                 lighting: skyMode == .full ? nil : lighting?.lighting,
                 pointLights: lighting?.pointLights ?? [],
-                skyMode: skyMode,
-                staticCollision: collision.staticCollision,
+                skyMode: skyMode, staticCollision: collision.staticCollision,
                 triggerVolumes: collision.triggerVolumes,
                 dynamicBodies: collision.dynamicBodies,
                 navmeshes: owner.referenceBuilder.collectNavmeshes(in: found),
@@ -70,6 +69,7 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
                 referenceEntries: resolved.entries + hazards.entries,
                 stateSequence: state.sequence,
                 vehicleFollowers: resolved.vehicleFollowers,
+                fadingReferences: resolved.fadingReferences,
                 rooms: owner.interiorLighting.rooms(references: effective)
             ),
             counts: counts

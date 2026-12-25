@@ -21,6 +21,8 @@ public final class ScriptPartState {
     var pathWaitAnswers: [UInt64: Bool] = [:]
     /// The bodies a `Reset` fades out, and the new ones that fade in.
     public var bodyFades = BodyFades()
+    /// The objects that `Enable` and `Disable` fade.
+    public var objectFades = ObjectFades()
     /// The resets a loaded save waits for, with the share of the fade that is over. They go
     /// on in the first update, when the cells are there.
     var waitingResets: [ReferenceKey: Float] = [:]
