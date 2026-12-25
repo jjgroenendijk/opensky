@@ -14,7 +14,8 @@ import Testing
 struct PapyrusWorldQuestResetTests {
     private static let questKey = PapyrusQuestFixture.questKey
 
-    /// A session whose quest script runs `events`, with a stopped and started quest.
+    /// A session whose quest script runs `events`. The fragment script has no `OnInit`,
+    /// so the notes hold only what `events` wrote.
     private static func session(
         events: [(String, PexFunction)]
     ) throws -> PapyrusWorldFixture.Session {
@@ -22,10 +23,12 @@ struct PapyrusWorldQuestResetTests {
             name: PapyrusQuestFixture.questScript, parent: "Quest",
             states: [PapyrusTestSupport.state(functions: events)]
         )
+        let objects = PapyrusQuestFixture.objects(fragmentFunctions: [
+            ("Fragment_0", PapyrusWorldFixture.probeBody(note: "fragment.10"))
+        ])
         let session = try PapyrusQuestFixture.session(
             quest: PapyrusQuestFixture.quest(),
-            objects: PapyrusQuestFixture.objects()
-                .filter { $0.name != PapyrusQuestFixture.questScript } + [script]
+            objects: objects.filter { $0.name != PapyrusQuestFixture.questScript } + [script]
         )
         PapyrusWorldFixture.drain(session.world)
         return session
