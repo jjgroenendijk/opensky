@@ -13,7 +13,7 @@ import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 @testable import OpenSkyPerceptionInterface
-import OpenSkyPhysics
+@testable import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkySessionTesting
 @testable import OpenSkyStoryAdapters
@@ -92,6 +92,8 @@ struct StoryPlayerActTests {
         #expect(newest == nil, "in the air")
         session.walkController.groundNormal = SIMD3(0, 0, 1)
         #expect(newest?.act == .standOnFurniture)
+        #expect(newest?.act == .standOnFurniture)
+        #expect(host.fakeDialogue.notePlayerActCalls.count == 1, "recorded once")
         session.walkController.groundNormal = nil
         #expect(newest == nil)
     }
@@ -105,8 +107,41 @@ struct StoryPlayerActTests {
         archery.zoom = zoom
         host.fakeCombat.archery = archery
         #expect(newest?.act == .zoom)
+        #expect(newest?.act == .zoom)
+        #expect(host.fakeDialogue.notePlayerActCalls.count == 1, "recorded once")
         archery.zoom = BowZoom()
         #expect(newest == nil)
+    }
+
+    /// The zoom goes on, but its second ends.
+    @Test func aLongZoomLeavesTheListAfterASecond() {
+        let archery = FakeArcheryRuntimePort()
+        var zoom = BowZoom()
+        zoom.update(BowZoomInput(
+            blockHeld: true, aiming: true, viewShare: 0.5, hasStamina: true
+        ))
+        archery.zoom = zoom
+        host.fakeCombat.archery = archery
+        #expect(newest?.act == .zoom)
+        talk.state.advanceSceneTime(by: 1)
+        #expect(newest == nil)
+    }
+
+    /// A push is recorded in every frame, but not on the object the player stands on.
+    @Test func aPushIsRecordedWhileTheContactLasts() {
+        host.fakeStreamer.dynamicBodiesValue?.lastPushed = Self.object
+        #expect(newest?.act == .pushObject)
+        talk.state.advanceSceneTime(by: 0.9)
+        #expect(newest?.object == Self.object)
+        #expect(host.fakeDialogue.notePlayerActCalls.count == 2)
+        talk.state.advanceSceneTime(by: 0.9)
+        session.walkController.capsule = .standard
+        session.walkController.groundNormal = SIMD3(0, 0, 1)
+        host.fakeStreamer.collision.nearestCollisionHitResult = InteractionRayHit(
+            reference: FormID(0x20), position: .zero, distance: 100
+        )
+        #expect(newest?.act == .pushObject)
+        #expect(host.fakeDialogue.notePlayerActCalls.count == 2)
     }
 
     @Test func aLockedObjectOfAnotherOwnerIsLookedAt() {
@@ -118,6 +153,8 @@ struct StoryPlayerActTests {
         #expect(newest == nil)
         host.fakeCrime.ownershipVerdictResult = .forbidden(.actor(Self.object))
         #expect(newest?.act == .lookAtLocked)
+        #expect(newest?.act == .lookAtLocked)
+        #expect(host.fakeDialogue.notePlayerActCalls.count == 2, "recorded in every frame")
         #expect(talk.acts.isUnderCrosshair(Self.object))
         host.fakeStreamer.interactionTarget = nil
         #expect(!talk.acts.isUnderCrosshair(Self.object))

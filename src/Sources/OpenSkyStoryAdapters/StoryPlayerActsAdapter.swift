@@ -42,18 +42,18 @@ extension StoryPlayerActsAdapter {
     public func notePlayerAct(_ act: PlayerAct, on object: ReferenceKey?) {
         guard game.combat.loop?.isPlayerInCombat != true else { return }
         let now = sceneCast.sceneSeconds
-        if state.playerActs.record(act, on: object, now: now) {
-            game.dialogue.notePlayerAct(now: now)
-        }
+        state.playerActs.record(act, on: object, now: now)
+        game.dialogue.notePlayerAct(now: now)
     }
 
-    /// Runs once a frame.
+    /// Runs once a frame. A push and a look are recorded in every frame while they go on.
     func watchPlayer() {
-        for object in game.streamer.dynamicBodies.lastPushed {
-            notePlayerAct(.pushObject, on: object)
+        let ground = objectUnderPlayer
+        if let pushed = game.streamer.dynamicBodies.lastPushed, pushed != ground?.key {
+            notePlayerAct(.pushObject, on: pushed)
         }
         follow(.grab, on: heldObject)
-        follow(.standOnFurniture, on: furnitureUnderPlayer)
+        followFurniture(ground.flatMap { isFurniture($0) ? $0.key : nil })
         follow(.zoom, on: game.combat.archery?.zoom.isZoomed == true ? .player : nil)
         guard let look = lookedAt else { return }
         notePlayerAct(look.act, on: look.object)
@@ -70,11 +70,23 @@ extension StoryPlayerActsAdapter {
         }
     }
 
+    /// Standing on furniture is recorded when the list does not hold it.
+    private func followFurniture(_ object: ReferenceKey?) {
+        guard let object else {
+            state.playerActs.remove(.standOnFurniture)
+            return
+        }
+        guard
+            !state.playerActs.contains(.standOnFurniture, now: sceneCast.sceneSeconds)
+        else { return }
+        notePlayerAct(.standOnFurniture, on: object)
+    }
+
     private var heldObject: ReferenceKey? {
         game.playerGrab.grabReadout.held.flatMap { key(of: FormID($0)) }
     }
 
-    private var furnitureUnderPlayer: ReferenceKey? {
+    private var objectUnderPlayer: RuntimeReferenceEntry? {
         guard
             let walk = game.gameSession?.walkController, walk.groundNormal != nil,
             let ray = InteractionRay(
@@ -82,12 +94,15 @@ extension StoryPlayerActsAdapter {
                 direction: SIMD3(0, 0, -1),
                 maximumDistance: walk.capsule.eyeHeight + WalkController.groundProbeDepth
             ),
-            let hit = game.streamer.nearestCollisionHit(ray: ray),
-            let entry = game.streamer.referenceEntry(formID: hit.reference),
-            let base = entry.placedReference?.base,
-            game.streamer.placedRecords?.recordType(ofBase: base) == "FURN"
+            let hit = game.streamer.nearestCollisionHit(ray: ray)
         else { return nil }
-        return entry.key
+        return game.streamer.referenceEntry(formID: hit.reference)
+    }
+
+    private func isFurniture(_ entry: RuntimeReferenceEntry) -> Bool {
+        entry.placedReference.map {
+            game.streamer.placedRecords?.recordType(ofBase: $0.base) == "FURN"
+        } ?? false
     }
 
     /// A locked object of another owner, or an NPC while the player sneaks.
