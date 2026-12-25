@@ -67,8 +67,7 @@ in order, until that handler finishes or reaches a latent call. Other instances 
 skipped event goes back ahead of the rest of the queue, so the queue never reorders.
 
 A latent call, such as `Utility.Wait`, releases the instance, so its next event runs while the first
-handler waits. Under game timing every delayed native releases it too
-([native timing](papyrus-vm.md#native-timing)).
+handler waits. A delayed native on self keeps it ([locks](papyrus-vm.md#locks)).
 
 A drain stops when the tick has run 32 events. The rest waits for the next tick. 32 events drains a
 ten-script cell in one step, because an attach queues three events per instance, and a mass attach
