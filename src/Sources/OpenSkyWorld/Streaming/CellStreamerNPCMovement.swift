@@ -270,21 +270,41 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.onPlayerPushed = newValue }
     }
 
-    /// Hands on another character's push, as `knockActor` hands on a knock.
+    /// Lets a current carry a standing resident actor. False where no current pushes it, and
+    /// when a vehicle carries it or it moves another way.
     @discardableResult
-    public func pushActor(_ actor: ReferenceKey, velocity: SIMD2<Float>) -> Bool {
+    func driftActor(_ actor: ReferenceKey, world: NPCMovementWorld) -> Bool {
+        guard
+            !npcMovement.isWalking(actor), !npcMovement.isSliding(actor),
+            let start = slideStart(of: actor)
+        else { return false }
+        return npcMovement.drift(
+            start, shape: movers.bodyShape(actor, scale: start.scale),
+            configuration: npcMovementConfiguration, world: world
+        )
+    }
+
+    /// Where a resident actor starts a slide, or nil when a vehicle carries it.
+    private func slideStart(of actor: ReferenceKey) -> NPCFaceStart? {
         guard
             streamer.npcMovementState.carried[actor] == nil,
             let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
-        else { return false }
+        else { return nil }
         bindNPCMovementCallbacks()
         let standing = NPCStandingTransform(movement: npcMovement)
             .standingTransform(of: entry, in: streamer.stateSource())
+        return NPCFaceStart(
+            actor: actor, formID: entry.formID, placement: standing.placement,
+            scale: standing.scale, tilt: standing.tilt, target: standing.position
+        )
+    }
+
+    /// Hands on another character's push, as `knockActor` hands on a knock.
+    @discardableResult
+    public func pushActor(_ actor: ReferenceKey, velocity: SIMD2<Float>) -> Bool {
+        guard let start = slideStart(of: actor) else { return false }
         return npcMovement.push(
-            NPCFaceStart(
-                actor: actor, formID: entry.formID, placement: standing.placement,
-                scale: standing.scale, tilt: standing.tilt, target: standing.position
-            ),
+            start,
             velocity: velocity,
             configuration: npcMovementConfiguration
         )
@@ -497,18 +517,9 @@ extension CellStreamer.ActorSteps {
     /// resident, a vehicle carries it, or the player rides it.
     @discardableResult
     public func knockActor(_ actor: ReferenceKey, velocity: SIMD3<Float>) -> Bool {
-        guard
-            streamer.npcMovementState.carried[actor] == nil,
-            let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
-        else { return false }
-        bindNPCMovementCallbacks()
-        let standing = NPCStandingTransform(movement: npcMovement)
-            .standingTransform(of: entry, in: streamer.stateSource())
+        guard let start = slideStart(of: actor) else { return false }
         let knocked = npcMovement.knock(
-            NPCFaceStart(
-                actor: actor, formID: entry.formID, placement: standing.placement,
-                scale: standing.scale, tilt: standing.tilt, target: standing.position
-            ),
+            start,
             velocity: velocity,
             configuration: npcMovementConfiguration
         )

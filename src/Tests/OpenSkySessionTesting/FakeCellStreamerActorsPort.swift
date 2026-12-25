@@ -2,6 +2,7 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+public import OpenSkyPhysics
 public import OpenSkySessionInterface
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
@@ -22,6 +23,7 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var npcBodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)?
     public var npcHeightScale: ((ReferenceKey) -> Float)?
     public var npcBodySizing: ((ReferenceKey) -> ActorBodySizing)?
+    public var npcWaterPushRace: ((ReferenceKey) -> WaterPushRace)?
     public var npcMovement: NPCMovementRuntime = FakeNPCMovementRuntimePort()
     public var npcMovementReadoutsCallCount = 0
     public var npcMovementReadoutsResult: [NPCMovementReadout] = []

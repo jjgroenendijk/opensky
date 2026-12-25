@@ -388,5 +388,8 @@ struct RagdollDefinitionLoadingTests {
         let library = NIFCollisionLibrary(fileSystem: InMemoryFileSource())
         let load = RagdollDefinitionLoading.definitionLoader(library)
         #expect(load("actors\\missing.nif", FakeRagdollSessionWorld.skeleton, 1) == nil)
+        let data = RagdollSessionData(collisionModels: library, materials: .empty)
+        let skeleton = FakeRagdollSessionWorld.skeleton
+        #expect(data.loadDefinition?("actors\\missing.nif", skeleton, 1) == nil)
     }
 }

@@ -26,6 +26,8 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     /// side or back; nil moves at the forward speed in every direction.
     public var walkingTypeSpeeds: MovementType.Speeds?
     public var sneakingTypeSpeeds: MovementType.Speeds?
+    /// `NPC_Swimming_MT`, whose run limits what a weak current adds.
+    public var swimmingTypeSpeeds: MovementType.Speeds?
     /// The `MATT` materials whose edges climb as steps at any height.
     public var stairMaterials: Set<FormID> = []
     /// An edge higher than this above the feet is a wall, unless on a stair: a third more
@@ -76,6 +78,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         )
         actors.walkingTypeSpeeds = walkingTypeSpeeds
         actors.sneakingTypeSpeeds = sneakingTypeSpeeds
+        actors.swimmingTypeSpeeds = swimmingTypeSpeeds
         actors.stairMaterials = stairMaterials
         actors.stepReach = stepReach
         actors.climbsUndersides = true
@@ -99,6 +102,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         )
         copy.walkingTypeSpeeds = walkingTypeSpeeds
         copy.sneakingTypeSpeeds = sneakingTypeSpeeds
+        copy.swimmingTypeSpeeds = swimmingTypeSpeeds
         copy.stairMaterials = stairMaterials
         copy.climbsUndersides = climbsUndersides
         return copy
@@ -113,6 +117,21 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         case .sneak: sneakingTypeSpeeds?.directionShare(along: local, running: false) ?? 1
         case .sprint, .swim: 1
         }
+    }
+
+    /// The forward run of the movement type an actor uses now, with its size and its speed
+    /// multiplier. A type that is not known gives its gait's own speed.
+    public func forwardRunSpeed(
+        isSwimming: Bool, isSneaking: Bool, speeds: ActorMovementSpeeds, scale: Float = 1
+    ) -> Float {
+        let run = if isSwimming {
+            swimmingTypeSpeeds?.forwardRun ?? swimSpeed.value
+        } else if isSneaking {
+            sneakingTypeSpeeds?.forwardRun ?? sneakSpeed.value
+        } else {
+            (speeds.speeds ?? walkingTypeSpeeds)?.forwardRun ?? runSpeed.value
+        }
+        return run * speeds.multiplier * scale
     }
 
     /// The step height at scale 1, a fixed value in the game's program, not a setting
@@ -205,6 +224,8 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
             .type(editorID: MovementTypeStore.PlayerGait.walking)?.speeds
         configuration.sneakingTypeSpeeds = movementTypes
             .type(editorID: MovementTypeStore.PlayerGait.sneaking)?.speeds
+        configuration.swimmingTypeSpeeds = movementTypes
+            .type(editorID: MovementTypeStore.PlayerGait.swimming)?.speeds
         return configuration
     }
 

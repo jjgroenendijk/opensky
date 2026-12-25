@@ -196,6 +196,36 @@ struct MountCoordinatorTests {
         #expect(abs(drive.tilt.pitch) <= abs(held.pitch))
     }
 
+    /// A weak current pushes a ridden mount only while it is in the air; a strong one
+    /// pushes it from the ground too.
+    @Test func aCurrentPushesAMountInTheAir() {
+        func drift(speed: Float, ground: Float?) -> Float {
+            var start = PlayerMountDriveStart(
+                mount: Self.horse, kind: .horse, saddleBone: "SaddleBone", feet: .zero, yaw: 0,
+                graph: nil, pose: SkinnedPoseBuffer(), configuration: .synthetic
+            )
+            start.waterPushRace = .normal
+            let drive = PlayerMountDrive(start)
+            var world = MountStepWorld(
+                sampleGround: { _ in
+                    ground.map { TerrainGroundSample(height: $0, normal: SIMD3(0, 0, 1)) }
+                },
+                collisionQuery: { _ in [] }
+            )
+            world.sampleWater = { _ in WaterReading(surface: 40, current: SIMD3(speed, 0, 0)) }
+            for _ in 0 ..< 60 {
+                _ = drive.advance(
+                    input: CameraInput(dt: 1.0 / 30), cameraYaw: 0, weaponDrawn: false,
+                    world: world
+                )
+            }
+            return drive.walk.feetPosition.x
+        }
+        #expect(drift(speed: 200, ground: 0) == 0)
+        #expect(drift(speed: 200, ground: nil) > 20)
+        #expect(drift(speed: 500, ground: 0) > 100)
+    }
+
     @Test func anOwnedHorseIsATheftOnceThePlayerSits() {
         let world = world(ownership: .other)
         let mounts = MountCoordinator(world: world)

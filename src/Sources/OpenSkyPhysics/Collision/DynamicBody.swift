@@ -100,7 +100,8 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     public let collisionLayer: UInt8
     /// The collision group the first body names; 0 gives each object a group of its own.
     public var collisionGroup: UInt16 = 0
-    /// The material's `MATT` `BNAM`: 0 hangs in water, more floats.
+    /// The mean `MATT` `BNAM` of the shapes, times the share of a character's body part:
+    /// 0 hangs in water, more floats, less sinks.
     public var buoyancy: Float = 0
     /// The bodies that cut the navmesh, in the frame of the reference's origin without its
     /// rotation (docs/skyrim/formats/navmesh.md#obstacle-references).
@@ -189,7 +190,19 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         let heaviest = simulated.max { $0.dynamics.mass < $1.dynamics.mass } ?? simulated[0]
         collisionLayer = heaviest.rigidBodyFilter.layer
         collisionGroup = bodies.first?.rigidBodyFilter.separatingGroup ?? 0
-        buoyancy = material.flatMap { materials?.materials[$0.rawValue]?.buoyancy } ?? 0
+        buoyancy = Self.buoyancy(
+            of: collider.shapes, part: heaviest.bipedPart, materials: materials
+        )
+    }
+
+    private static func buoyancy(
+        of shapes: [DynamicBodyColliderShape], part: UInt8?, materials: MaterialTypeIndex?
+    ) -> Float {
+        guard let materials, !shapes.isEmpty else { return 0 }
+        let mean = shapes.reduce(Float.zero) { sum, shape in
+            sum + (shape.material.flatMap { materials.material($0)?.buoyancy } ?? 0)
+        } / Float(shapes.count)
+        return mean > 0 ? mean * WaterBuoyancy.share(ofPart: part) : mean
     }
 
     /// Every simulated body's shapes as convex volumes and as placed geometry,
@@ -349,6 +362,8 @@ nonisolated public struct DynamicBody: Sendable {
     public var lastSurface: DynamicSurfaceTouch?
     /// What the body touched in the last step it moved in, for physics damage.
     public var touches: [DynamicBodyTouch] = []
+    /// True when the last step it moved in found a contact, with a body or with the world.
+    public internal(set) var hasContacts = false
     /// The impulses of the last substep's contacts, to start the next one from.
     var warmImpulses: [DynamicWarmImpulse] = []
     /// Where a ragdoll bone stood when its quiet window began.
@@ -395,6 +410,14 @@ nonisolated public struct DynamicBody: Sendable {
             repeating: definition.boundingRadius + DynamicBody.contactMargin
         )
         return ModelBounds(min: position - extent, max: position + extent)
+    }
+
+    /// The box in world axes that just holds the volumes at the current pose.
+    var shapeBounds: ModelBounds {
+        definition.volumes
+            .map { $0.bounds(at: position, turned: orientation) }
+            .reduce(nil as ModelBounds?) { $0?.union($1) ?? $1 }
+            ?? ModelBounds(min: position, max: position)
     }
 
     /// Pose as a matrix: the frame every centre-of-mass-local shape transform

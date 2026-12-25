@@ -154,7 +154,8 @@ struct RagdollWorldTests {
         #expect(adapter.animatedPose(of: Self.actor) == nil)
         #expect(!adapter.raisePlayerGraphEvent("GetUpStart"))
         adapter.restartPlayerGraph()
-        _ = adapter.ragdollStepWorld
+        host.fakeStreamer.collision.waterResult = WaterReading(surface: 5)
+        #expect(adapter.ragdollStepWorld.water?.sample(.zero)?.surface == 5)
     }
 
     @Test func aDeathResetRestartsThePlayersGraphs() {

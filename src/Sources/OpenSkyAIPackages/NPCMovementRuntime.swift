@@ -144,7 +144,7 @@ public struct NPCMovementRuntime {
     var facings: [ReferenceKey: NPCFacingHold] = [:]
     /// Mounts the player rides. Nothing else moves or turns them.
     var ridden: [ReferenceKey: NPCRiddenHold] = [:]
-    /// Standing actors a push slides. A walking actor takes the push on its own mover.
+    /// Standing actors a push or a current slides. A walking actor takes it on its mover.
     var slides: [ReferenceKey: NPCKnockbackSlide] = [:]
     /// Pushes this step gave characters that neither walk nor slide, such as the player and
     /// standing actors, for the world to hand on (`takeCharacterPushes`).
@@ -405,7 +405,7 @@ public struct NPCMovementRuntime {
     }
 
     /// Where the current build draws `actor`, when a mover, hold or rest knows it.
-    private func drawnPlacement(of actor: ReferenceKey) -> PlacedReference.Placement? {
+    func drawnPlacement(of actor: ReferenceKey) -> PlacedReference.Placement? {
         movers[actor]?.authoredPlacement ?? facings[actor]?.authoredPlacement
             ?? ridden[actor]?.authoredPlacement ?? slides[actor]?.authoredPlacement
             ?? parked[actor]?.drawnPlacement
@@ -498,17 +498,7 @@ extension NPCMovementRuntime {
             return true
         }
         if slides[actor] == nil {
-            let settled = facings[actor]?.readout ?? parked[actor]?.readout
-            let drawn = drawnPlacement(of: actor)
-            facings[actor] = nil
-            parked[actor] = nil
-            slides[actor] = NPCKnockbackSlide(
-                start: start,
-                feetPosition: settled?.feetPosition ?? start.placement.position,
-                yaw: settled?.yaw ?? NPCYawMath.yaw(fromHeading: start.placement.rotation.z),
-                configuration: configuration,
-                drawnPlacement: drawn
-            )
+            beginSlide(start, configuration: configuration)
         }
         slides[actor]?.knock(velocity)
         return true

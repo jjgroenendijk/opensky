@@ -14,7 +14,7 @@ nonisolated public struct DynamicStepWorld {
     /// Engine units per second squared, Z-up. Defaults to the same constant the
     /// player capsule falls under.
     public var gravity = SIMD3<Float>(0, 0, -PhysicsStep.gravity)
-    /// Nil where nothing floats, as on a ragdoll.
+    /// Nil where nothing floats.
     public var water: DynamicWaterWorld?
 
     public init(
@@ -104,16 +104,17 @@ nonisolated public enum DynamicBodySolver: Sendable {
             stats.sleepingBodyCount = bodies.count(where: \.isSleeping)
             return stats
         }
+        let isRagdoll = !joints.isEmpty
         for index in bodies.indices where !bodies[index].isSleeping {
-            integrateVelocity(&bodies[index], world: world, dt: dt)
+            integrateVelocity(&bodies[index], world: world, hasJoints: isRagdoll, dt: dt)
         }
         let substeps = substepCount(bodies: bodies, dt: dt)
         stats.substepCount = substeps
         let substepTime = dt / Float(substeps)
-        let isRagdoll = !joints.isEmpty
         scratch.staticShapes = DynamicStaticShapes(bodyCount: bodies.count)
         for index in bodies.indices where !bodies[index].isSleeping {
             bodies[index].touches.removeAll(keepingCapacity: true)
+            bodies[index].hasContacts = false
         }
         for _ in 0 ..< substeps {
             for index in bodies.indices where !bodies[index].isSleeping {
@@ -169,13 +170,19 @@ nonisolated public enum DynamicBodySolver: Sendable {
     private static func integrateVelocity(
         _ body: inout DynamicBody,
         world: DynamicStepWorld,
+        hasJoints: Bool,
         dt: Float
     ) {
         let definition = body.definition
         let gravity = world.gravity * definition.gravityFactor
+        let verticalSpeed = body.linearVelocity.z
         body.linearVelocity += gravity * dt
         if let water = world.water, let immersion = water.immersion(of: body) {
-            WaterBuoyancy.apply(to: &body, immersion: immersion, gravity: gravity, dt: dt)
+            let step = WaterBodyStep(
+                gravity: gravity, verticalSpeed: verticalSpeed,
+                isFree: !hasJoints && !body.hasContacts
+            )
+            WaterBuoyancy.apply(to: &body, immersion: immersion, step: step, dt: dt)
         }
         body.linearVelocity *= max(0, 1 - definition.linearDamping * dt)
         body.angularVelocity *= max(0, 1 - definition.angularDamping * dt)
@@ -343,6 +350,10 @@ nonisolated extension DynamicBodySolver {
         let relative = body.velocity(at: contact.point)
             - (other?.velocity(at: contact.point) ?? .zero)
         let speed = max(0, -simd_dot(relative, contact.normal))
+        bodies[contact.body].hasContacts = true
+        if let other = contact.other {
+            bodies[other].hasContacts = true
+        }
         if let other, let otherIndex = contact.other {
             note(.body(other.key), speed: speed, on: &bodies[contact.body])
             note(.body(body.key), speed: speed, on: &bodies[otherIndex])
