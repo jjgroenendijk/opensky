@@ -68,6 +68,7 @@ nonisolated public enum ConditionFunctionsActorIdentity {
         }
         registry.register(ConditionFunction(index: 332, name: "IsInDangerousWater") { call in
             call.referenceKey().flatMap { key in
+                guard !call.isKnownNonActor(key) else { return .success(0) }
                 let water = call.context[resolution: ActorWaterResolution.self]
                 guard let answer = water.isInDangerousWater(key) else {
                     return .failure(.unavailableActorState)

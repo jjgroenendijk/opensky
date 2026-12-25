@@ -98,6 +98,17 @@ extension IdleCoordinator {
         return report
     }
 
+    /// The actor uses no furniture any more, with no stand-up time and no exit clip to wait
+    /// for (docs/skyrim/scripting/condition-functions-states.md#rest-and-furniture).
+    public func forgetFurniture(_ actor: ReferenceKey) {
+        if isExitLoading(actor) {
+            stopSeatIdle(of: actor)
+        }
+        furnitureUses[actor] = nil
+        sittingBy[actor] = nil
+        standingUntil[actor] = nil
+    }
+
     /// How long a loading exit idle may take before the actor just stands.
     static let exitLoadSeconds: Float = 3
     static let furnitureExitSource = "furniture exit"

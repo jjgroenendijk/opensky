@@ -91,6 +91,19 @@ struct RagdollWorldTests {
         #expect(host.fakeCinematicWorld.actorDiedCalls == [Self.actor])
     }
 
+    @Test func theKillEndsTheBleedout() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        bridge.scriptedStateResult = ScriptedReferenceState()
+        adapter.run([.reportMurder(Self.actor)])
+        #expect(bridge.updateScriptedStateCalls.isEmpty)
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.bleedingOut: true]
+        )
+        adapter.run([.reportMurder(Self.actor)])
+        #expect(bridge.updateScriptedStateCalls == [Self.actor])
+    }
+
     @Test func aPlayerRagdollWithoutABodyIsDropped() {
         adapter.run([.publishPlayerRagdoll(["NPC Head": matrix_identity_float4x4])])
         #expect(host.fakeCrime.reportMurderCalls.isEmpty)
@@ -189,6 +202,7 @@ struct RagdollWorldTests {
         adapter.run([.enterKnockdown(Self.actor)])
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [Self.actor])
         #expect(idles.leaveFurnitureCalls.allSatisfy { $0.exit == .instant })
+        #expect(idles.forgetFurnitureCalls == [Self.actor])
     }
 
     @Test func theHoldsAndTheKillerComeFromMagicAndTheIdles() {
