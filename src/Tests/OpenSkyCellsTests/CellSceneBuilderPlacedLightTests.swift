@@ -116,7 +116,7 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
         let scene = try build(pluginData: lightPlugin(
             recordFlags: recordFlags, referenceFlags: referenceFlags
         ))
-        #expect(drawn(scene).map(\.fadeCategory) == [category, category])
+        #expect(drawn(scene).map { $0.fadeCategory } == [category, category])
     }
 
     @Test(.enabled(if: Self.hasDevice)) func aBaseWithTheNeverFadeFlagStaysWhole() throws {
@@ -124,7 +124,7 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
             temporaryRefs: refrRecord(formID: 0x200, base: 0x700, position: Self.spot),
             modelBaseRecords: ["LIGH": Self.flagged(lightRecord(), 0x40)]
         ))
-        #expect(drawn(scene).map(\.fadeCategory) == [.none, .none])
+        #expect(drawn(scene).map { $0.fadeCategory } == [.none, .none])
     }
 
     @Test(.enabled(if: Self.hasDevice)) func theModelCollides() throws {
