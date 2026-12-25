@@ -26,7 +26,7 @@ public struct RuntimeStateGamePackagesAdapter {
     /// a fight.
     func steps(in context: ConditionContext) -> [ReferenceKey: PackageStepNumber] {
         var steps: [ReferenceKey: PackageStepNumber] = [:]
-        for actor in game.dialogue.talkStays {
+        for actor in game.dialogue.stays {
             steps[actor] = .follow
         }
         for actor in game.combat.loop?.aggroFleers ?? [] {
