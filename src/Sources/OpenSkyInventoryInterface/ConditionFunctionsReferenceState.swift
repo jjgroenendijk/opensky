@@ -51,17 +51,31 @@ nonisolated public struct ReferenceConditionResolution: ConditionResolution, Sen
 
     private let facts: [ReferenceKey: ReferenceConditionFacts]?
     private let lookup: (@MainActor @Sendable (ReferenceKey) -> ReferenceConditionFacts?)?
+    /// Whether a holder has the item of a reference that the game still keeps.
+    private let keeper: @MainActor @Sendable (ReferenceKey, ReferenceKey) -> Bool
 
-    public init(facts: [ReferenceKey: ReferenceConditionFacts]?) {
+    /// `holders` names the holder of each kept reference.
+    public init(
+        facts: [ReferenceKey: ReferenceConditionFacts]?, holders: [ReferenceKey: ReferenceKey] = [:]
+    ) {
         self.facts = facts
         lookup = nil
+        keeper = { holders[$1] == $0 }
     }
 
     /// Reads one reference when a condition asks, so a context build walks no references.
     /// Conditions run on the main actor, as the whole simulation does.
-    public init(lookup: @escaping @MainActor @Sendable (ReferenceKey) -> ReferenceConditionFacts?) {
+    public init(
+        holds: @escaping @MainActor @Sendable (ReferenceKey, ReferenceKey) -> Bool,
+        lookup: @escaping @MainActor @Sendable (ReferenceKey) -> ReferenceConditionFacts?
+    ) {
         facts = nil
         self.lookup = lookup
+        keeper = holds
+    }
+
+    func holds(_ holder: ReferenceKey, itemOf reference: ReferenceKey) -> Bool {
+        MainActor.assumeIsolated { keeper(holder, reference) }
     }
 
     func facts(of key: ReferenceKey) -> ReferenceConditionFacts? {
@@ -99,15 +113,30 @@ nonisolated public enum ConditionFunctionsReferenceState {
         registry.register(ConditionFunction(index: 726, name: "DoesNotExist") { call in
             referenceFacts(call) { ConditionFunctions.isTrue($0.isDeleted) }
         })
-        // An item a container holds is a count, never a reference, so no placed
-        // reference is inside a container.
         registry.register(ConditionFunction(
             index: 624, name: "GetInContainer", parameter1: .formID
         ) { call in
-            guard let parameter = call.parameter1, call.referenceEntry(parameter.asFormID) != nil
+            guard let holder = ConditionFunctions.parameterKey(call, call.parameter1)
             else { return .failure(.unresolvedParameter(624)) }
-            return referenceFacts(call) { _ in 0 }
+            return keptReference(call).map { reference in
+                ConditionFunctions.isTrue(
+                    call.context[resolution: ReferenceConditionResolution.self]
+                        .holds(holder, itemOf: reference)
+                )
+            }
         })
+    }
+
+    /// The game keeps a reference in an inventory while its cell is not loaded too.
+    private static func keptReference(
+        _ call: ConditionCall
+    ) -> Result<ReferenceKey, ConditionFailure> {
+        let loaded = call.referenceKey()
+        guard
+            case .failure = loaded, call.condition.runOn == .reference,
+            let key = ConditionFunctions.key(of: call.condition.reference, call)
+        else { return loaded }
+        return .success(key)
     }
 
     private static func referenceFacts(

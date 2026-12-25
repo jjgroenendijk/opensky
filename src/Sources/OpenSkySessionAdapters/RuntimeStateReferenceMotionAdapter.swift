@@ -31,6 +31,7 @@ public protocol RuntimeStateReferenceMotionHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var mountWorld: any MountWorldPort { get }
     var objectAnimationWorld: any ObjectAnimationWorldPort { get }
+    var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
     var worldState: any WorldStateStorePort { get }
@@ -162,7 +163,13 @@ struct ReferenceConditionReads {
         let worldState = game.worldState
         let objects = game.objectAnimationWorld
         let leveling = game.actorValues.runtime?.baselines.leveling
-        return ReferenceConditionResolution { [weak streamer, weak worldState, weak objects] key in
+        let kept = KeptItemReads(game: game)
+        let holds = { @MainActor @Sendable (holder: ReferenceKey, item: ReferenceKey) in
+            kept.holds(holder, itemOf: item)
+        }
+        return ReferenceConditionResolution(
+            holds: holds
+        ) { [weak streamer, weak worldState, weak objects] key in
             guard let streamer, let worldState, let entry = references[key] else { return nil }
             let state = worldState.resolvedState(for: entry)
             let action = streamer.residentInteraction(reference: entry.formID)?.action

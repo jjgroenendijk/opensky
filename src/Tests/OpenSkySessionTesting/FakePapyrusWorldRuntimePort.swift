@@ -52,6 +52,8 @@ nonisolated public final class FakePapyrusWorldRuntimePort: PapyrusWorldRuntimeP
     public var waitsResult: [PapyrusWaitReadout] = []
     public var instancesCalls: [ReferenceKey] = []
     public var instancesResult: [PapyrusInstanceReadout] = []
+    public var isUsedByScriptCalls: [ReferenceKey] = []
+    public var isUsedByScriptResult = false
 
     public init() {}
 }
@@ -258,5 +260,10 @@ nonisolated extension FakePapyrusWorldRuntimePort {
     public func instances(on key: ReferenceKey) -> [PapyrusInstanceReadout] {
         instancesCalls.append(key)
         return instancesResult
+    }
+
+    public func isUsedByScript(_ key: ReferenceKey) -> Bool {
+        isUsedByScriptCalls.append(key)
+        return isUsedByScriptResult
     }
 }

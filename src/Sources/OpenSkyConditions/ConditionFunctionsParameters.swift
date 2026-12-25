@@ -66,7 +66,11 @@ nonisolated extension ConditionFunctions {
         if call.condition.flags.contains(.useAliases) {
             return call.aliasReference(parameter)
         }
-        let id = parameter.asFormID
+        return key(of: parameter.asFormID, call)
+    }
+
+    /// The reference a FormID of the condition names, also when no loaded cell holds it.
+    public static func key(of id: FormID, _ call: ConditionCall) -> ReferenceKey? {
         if let entry = call.referenceEntry(id) {
             return entry.key.namingPlayer
         }

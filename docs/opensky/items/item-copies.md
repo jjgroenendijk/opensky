@@ -22,7 +22,7 @@ An inventory counts items by base form ID. Some facts belong to one copy, not to
 | Poison and doses | [Alchemy](../../skyrim/items/alchemy.md#poison-on-a-weapon) | A landed weapon hit |
 | Quest text data | The quest alias that bound the reference, before the pick-up | The text of a book, and the copy's name |
 | Owner | `COED` of a container, carried, or leveled entry; `AddItem` of an owned reference; a theft; a drop by a trespasser | The stolen mark of a row, the vendor's refusal, an arrest, and the pick-up of a dropped copy |
-| Reference and its count | A pick-up, or `AddItem` of the reference | `AddItem` and `RemoveItem` that name it |
+| Reference and its count | A pick-up, or `AddItem` of the reference | `AddItem` and `RemoveItem` that name it; the condition function `GetInContainer` |
 | Chosen mark | A menu row action | The order below |
 
 OpenSky keeps them per owner in one

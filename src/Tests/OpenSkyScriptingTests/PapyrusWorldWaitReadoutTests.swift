@@ -53,4 +53,48 @@ struct PapyrusWorldWaitReadoutTests {
         #expect(world.waits(on: other).isEmpty)
         #expect(world.instances(on: other).isEmpty)
     }
+
+    @Test func aVariableOrATimerOfAScriptUsesAReference() throws {
+        let holder = PapyrusWorldFixture.eventScript(
+            "HolderScript", events: [],
+            variables: ["held", "list"].map {
+                PexVariable(
+                    name: $0, typeName: "ObjectReference", userFlags: 0, initialValue: .null
+                )
+            }
+        )
+        let session = try PapyrusWorldFixture.session(objects: [holder], entries: [
+            PapyrusWorldFixture.referenceEntry(
+                objectID: 1, scripts: [.init("HolderScript", properties: [])]
+            )
+        ])
+        let world = session.world
+        let target = PapyrusWorldFixture.key(objectID: 1, script: "HolderScript")
+        let handle = try #require(world.instancesByKey[target])
+        let instance = try #require(world.runtime.instance(for: handle))
+        let held = PapyrusWorldFixture.key(objectID: 2, script: "").reference
+        let listed = PapyrusWorldFixture.key(objectID: 3, script: "").reference
+        #expect(!world.isUsedByScript(held))
+        #expect(instance.setValue(
+            .object(world.objectHandle(for: held)), named: "held", declaredBy: "HolderScript"
+        ))
+        #expect(instance.setValue(
+            .array(PapyrusArray(
+                elementType: .object("ObjectReference"),
+                elements: [.integer(1), .object(world.objectHandle(for: listed))]
+            )),
+            named: "list", declaredBy: "HolderScript"
+        ))
+        #expect(world.isUsedByScript(held))
+        #expect(world.isUsedByScript(listed))
+        #expect(!world.isUsedByScript(target.reference))
+    }
+
+    @Test func anUpdateTimerUsesItsReference() throws {
+        let session = try PapyrusUpdateTimerFixture.session()
+        let reference = PapyrusUpdateTimerFixture.instanceKey.reference
+        #expect(!session.world.isUsedByScript(reference))
+        PapyrusUpdateTimerFixture.invoke(session, "RegisterForSingleUpdate", interval: 5)
+        #expect(session.world.isUsedByScript(reference))
+    }
 }
