@@ -30,25 +30,25 @@ struct ObjectBoxCentresTests {
         ])
     }
 
-    private static func plugin() throws -> ESMFile {
+    private static func plugin(base: String, fields: Data) throws -> ESMFile {
         try ESMFixture.plugin(records: [
-            ESMFixture.record(
-                "MSTT",
-                formID: 0x40,
-                data: ESMFixture.field("OBND", ESMFixture.u16(0, 0, 0, 20, 40, 60))
-                    + ESMFixture.field("MODL", ESMFixture.zstring("box.nif"))
-            )
+            ESMFixture.record(base, formID: 0x40, data: fields)
         ])
     }
 
-    /// The box is read off the main actor: the record's box answers until the model is there.
-    @Test(arguments: [true, false]) func theModelsBoxWinsOverTheRecords(withBox: Bool) throws {
+    /// Where a shout aims at a reference at the origin, whose base has `fields`.
+    private static func aimPoint(
+        base: String, fields: Data, meshHasBox: Bool
+    ) throws -> SIMD3<Float>? {
         let host = AIHost()
         let records = FakeAIRecords()
-        records.locationKeywords = try KeywordStore(index: RecordIndex(
-            plugins: [("Skyrim.esm", Self.plugin())],
-            recordTypes: RecordIndex.referenceRecordTypes
+        let plugins: [(name: String, file: ESMFile)] = try [
+            ("Skyrim.esm", Self.plugin(base: base, fields: fields))
+        ]
+        records.locationKeywords = KeywordStore(index: RecordIndex(
+            plugins: plugins, recordTypes: RecordIndex.referenceRecordTypes
         ))
+        records.presentationRecords = PresentationRecordStore(plugins: plugins)
         host.aiRecords = records
         let placed = try PlacedReference(record: ESMFixture.parseRecord(ESMFixture.record(
             "REFR", formID: 0x41, data: ESMFixture.field("NAME", Data([0x40, 0, 0, 0]))
@@ -58,12 +58,27 @@ struct ObjectBoxCentresTests {
             key: Self.target, formID: FormID(0x41), isPersistent: true, record: .reference(placed)
         )
         let adapter = AIWorldAdapter(game: host, stage: nil)
-        let files = InMemoryFileSource(files: [Self.model: Self.mesh(withBox: withBox)])
+        let files = InMemoryFileSource(files: [Self.model: Self.mesh(withBox: meshHasBox)])
         adapter.frames.objectBoxes.loader = AssetLoader(worker: ImmediateAssetLoadWorker { path in
             try ObjectBoxCentres.centre(ofMeshAt: path, in: files)
         })
-        let aim = adapter.packageActs.references.shoutAimPoint(of: Self.target)
-        #expect(aim == (withBox ? SIMD3(1, 2, 64) : SIMD3(10, 20, 30)))
+        return adapter.packageActs.references.shoutAimPoint(of: Self.target)
+    }
+
+    /// The box is read off the main actor: the record's box answers until the model is there.
+    @Test(arguments: ["STAT", "MSTT"], [true, false])
+    func theModelsBoxWinsOverTheRecords(base: String, meshHasBox: Bool) throws {
+        let fields = ESMFixture.field("OBND", ESMFixture.u16(0, 0, 0, 20, 40, 60))
+            + ESMFixture.field("MODL", ESMFixture.zstring("box.nif"))
+        let aim = try Self.aimPoint(base: base, fields: fields, meshHasBox: meshHasBox)
+        #expect(aim == (meshHasBox ? SIMD3(1, 2, 64) : SIMD3(10, 20, 30)))
+    }
+
+    /// A heading marker has a box of size zero.
+    @Test(arguments: [Data(), ESMFixture.field("OBND", ESMFixture.u16(0, 0, 0, 0, 0, 0))])
+    func aMarkerWithoutABoxKeepsItsPlace(fields: Data) throws {
+        let aim = try Self.aimPoint(base: "STAT", fields: fields, meshHasBox: true)
+        #expect(aim == SIMD3<Float>.zero)
     }
 
     @Test func theFilesOfTheSessionStartOneLoader() {
