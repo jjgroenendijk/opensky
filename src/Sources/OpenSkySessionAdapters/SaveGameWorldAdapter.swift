@@ -36,21 +36,13 @@ public protocol SaveGameWorldHost: AnyObject, SendableMetatype {
     var sessionRecords: (any SessionRecordsPort)? { get }
 }
 
-/// Tells `SaveGameWorldAdapter` what the player does that forbids a save.
-@MainActor
-public protocol SaveRefusalHost: AnyObject, SendableMetatype {
-    var idleWorld: any IdleWorldPort { get }
-    var mounts: any MountPort { get }
-    var ragdoll: any RagdollPort { get }
-}
-
 @MainActor
 public final class SaveGameWorldAdapter: SaveGameService {
     static let thumbnailSize = (width: 192, height: 108)
 
     private let game: any SaveGameWorldHost
     private let saveFiles: any SkyrimSaveExportHost & SkyrimSaveImportHost
-    private let refusals: any SaveRefusalHost
+    private let refusals: SaveRefusals
     private let autosaves = AutosavePolicy()
     /// When the last save of any kind was written, for Save on Pause.
     public private(set) var lastSaveDate: Date?
@@ -64,6 +56,9 @@ public final class SaveGameWorldAdapter: SaveGameService {
     private var hasListed = false
     /// An autosave found the disk full; autosaves stay off until the app restarts.
     private var autosavesDisabled = false
+    /// Runs after an autosave is written and after a save is deleted. The game then asks
+    /// the open pause menu for its rows again.
+    public var onSaveFilesChanged: () -> Void = {}
 
     public init(
         game: some SaveGameWorldHost & SkyrimSaveExportHost & SkyrimSaveImportHost
@@ -74,7 +69,7 @@ public final class SaveGameWorldAdapter: SaveGameService {
         sessionStart = now()
         self.game = game
         saveFiles = game
-        refusals = game
+        refusals = SaveRefusals(game: game)
     }
 
     /// The OpenSky saves, without the Skyrim imports.
@@ -109,14 +104,11 @@ public final class SaveGameWorldAdapter: SaveGameService {
     }
 
     public var isSavingDisabled: Bool {
-        refusals.ragdoll.playerDeath.phase.isDead
-            || game.scripts.bridge?.playerControlLocks.savingDisabled ?? false
-            || refusals.idleWorld.idles.pairedAnimation(of: .player) != nil
-            || refusals.mounts.phase.isChangingSeat
+        refusals.forbidSaving
     }
 
     public var isLoadingDisabled: Bool {
-        hasListed && saveRows.isEmpty
+        hasListed && saveRows.isEmpty || refusals.forbidLoading
     }
 
     /// The summary and picture are taken now, as for an OpenSky save.
@@ -174,6 +166,7 @@ public final class SaveGameWorldAdapter: SaveGameService {
         guard !SkyrimSaveImport.isImport(slot) else { return }
         try await game.runtimeStateWorld.deleteSave(slot: slot)
         await refreshSaveRows()
+        onSaveFilesChanged()
     }
 
     /// A new game counts play time from zero.
@@ -238,6 +231,7 @@ public final class SaveGameWorldAdapter: SaveGameService {
             let dates = Dictionary(ownRows.map { ($0.slot, $0.savedAt) }) { first, _ in first }
             do {
                 _ = try await saveGame(slot: autosaves.nextSlot(saved: dates))
+                onSaveFilesChanged()
             } catch SaveFailure.outOfDiskSpace {
                 autosavesDisabled = true
                 game.hud.showNotification(saveTexts.autosaveDisabled)

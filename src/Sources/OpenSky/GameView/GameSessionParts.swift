@@ -129,6 +129,7 @@ protocol GameSessionParts {
     func makePorts() -> any SessionPortSet
     func build(over stage: SessionStage)
     func makeSystemMenu() -> SystemMenuCoordinator
+    func makeSaveGames() -> SaveGameWorldAdapter
     func makeRaceMenu() -> RaceMenuCoordinator
     func makeMenuScreenCoordinators() -> MenuScreenCoordinators
     func makeItemPreview(_ style: ItemPreviewStyle) -> ItemPreviewControls

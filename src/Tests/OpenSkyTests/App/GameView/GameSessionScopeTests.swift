@@ -9,6 +9,7 @@ import OpenSkyInventoryInterface
 import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkySessionAdapters
 import OpenSkyWorldFixtures
 import OpenSkyWorldTesting
 import Testing
@@ -102,6 +103,14 @@ struct GameSessionScopeTests {
         scope.menuRouter.route(press)
         mouse.scroll(steps: 1)
         #expect(menu.isOpen)
+    }
+
+    /// A saved or deleted file reaches both pages of the pause menu; closed, they ignore it.
+    @Test func aChangedSaveFileLeavesAClosedMenuClosed() {
+        let scope = Self.scope()
+        scope.saveGames.onSaveFilesChanged()
+        #expect(!scope.systemMenu.isOpen)
+        #expect(!scope.journalMenu.isOpen)
     }
 
     @Test func crimeReportsStoryEventsToTheScopesStoryWorld() {
