@@ -114,4 +114,21 @@ struct PackageTreeSavedTests {
         #expect(isResumed)
         #expect(loaded.running[0]?.machine.barrage == barrage)
     }
+
+    /// A host that knows of no missing object leaves the saved list of a sandbox whole.
+    @Test func aSandboxKeepsTheListOfItsSave() throws {
+        var host = FakeTreeHost()
+        let branches = try [Tree.procedure("Sandbox")]
+        var runner = try Self.runner(branches)
+        _ = runner.start(host: &host)
+        let offers: [SandboxOffer] = [
+            .idleMarker(.plugin(name: "marker.esm", objectID: 0x901), position: [200, 0, 0])
+        ]
+        runner.running[0]?.machine.sandbox.offers = offers
+        let saved = try #require(runner.progress(of: Self.package))
+        var loaded = try Self.runner(branches)
+        let isResumed = loaded.resume(saved, host: &host)
+        #expect(isResumed)
+        #expect(loaded.running[0]?.machine.sandbox.offers == offers)
+    }
 }
