@@ -33,6 +33,7 @@ public protocol ScriptPlayerBindingsHost: AnyObject, SendableMetatype {
     var ragdoll: any RagdollPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
+    var vehicleWorld: any VehicleWorldPort { get }
     var worldState: any WorldStateStorePort { get }
 }
 
