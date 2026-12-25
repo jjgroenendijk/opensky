@@ -66,7 +66,8 @@ loaded makes no difference.
   actor that is not Unique returns -1, and a Unique one -2. The player also gets -2 from a faction
   that expelled the player.
 - With a rank of -2 or lower `IsInFaction` is false, but the reaction rules still count the
-  membership. Only exactly -1 is left out.
+  membership. Only exactly -1 is left out. The crime rules treat the factions of the actor that
+  would report the same way. To own a door, an actor needs rank 0 or more.
 - All changes clear the actor's stored reactions.
 
 `None` logs "Cannot modify the faction rank with a None faction", "Cannot set the faction rank with

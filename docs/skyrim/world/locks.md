@@ -143,7 +143,8 @@ below ([locking as the owner](#locking-as-the-owner)).
 
 The cell's owner is its `XOWN` `NPC_`, or a faction with its rank. With no cell owner, the [owner of
 the encounter zone](../crime/bounty.md#who-owns-a-cell) counts. A target matches when its base is
-the owner `NPC_` or when it is in the faction at the needed rank. The player also matches when the
+the owner `NPC_` or when it is in the faction at the needed rank. With no needed rank, or one of -1,
+it is 0. Only the rank on the `NPC_` base counts. The player also matches when the
 owner `NPC_`'s relationship rank with the player is 1 or more, or, for a faction owner, when the
 player faction test gives 1 or more.
 
