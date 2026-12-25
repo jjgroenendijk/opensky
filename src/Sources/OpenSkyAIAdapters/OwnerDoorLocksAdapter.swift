@@ -208,7 +208,7 @@ extension OwnerDoorLocksAdapter {
             let faction = bridge.referenceKey(forFormID: owner),
             case let held?? = bridge.factionRank(of: actor, in: faction)
         else { return false }
-        return asked.map { Int32(held) >= $0 } ?? true
+        return asked.map { Int32(held) >= $0 } ?? (held != -1)
     }
 
     /// Writes the lock state of each key that has lock data; true when one had.

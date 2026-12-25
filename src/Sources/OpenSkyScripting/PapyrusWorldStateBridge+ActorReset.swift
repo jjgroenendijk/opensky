@@ -48,15 +48,19 @@ extension PapyrusWorldStateBridge {
 }
 
 extension PapyrusWorldStateBridge {
+    /// Nil when no record of the actor's base is known. The base an actor uses now decides,
+    /// and a temporary base is never Unique.
+    func isUnique(_ key: ReferenceKey) -> Bool? {
+        guard let base = baseObject(of: key), let flags = menus?.recordFlags(ofBase: base)
+        else { return nil }
+        return flags.contains(.unique) && leveledBase(of: key) == nil
+    }
+
     /// `GetDeadCount` counts the dead, so a resurrection itself takes one death away. Only a
     /// Unique base loses one death, also when the actor lived; any other base loses none
     /// (docs/skyrim/world/cell-reset.md).
     public func countResurrection(of key: ReferenceKey, wasDead: Bool) {
-        guard
-            let base = baseObject(of: key), let flags = menus?.recordFlags(ofBase: base)
-        else { return }
-        // The base an actor uses now decides, and a temporary base is never Unique.
-        let isUnique = flags.contains(.unique) && leveledBase(of: key) == nil
+        guard let isUnique = isUnique(key) else { return }
         let change: Float = (wasDead ? 1 : 0) - (isUnique ? 1 : 0)
         guard change != 0 else { return }
         let name = ScriptedStateName.deadCountChange

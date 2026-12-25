@@ -67,8 +67,15 @@ nonisolated public struct ActorFactionState: WorldStateComponent, Sendable {
         self.memberships = kept
     }
 
+    /// The factions the actor is in. A listing at exactly -1 is no membership
+    /// (docs/skyrim/scripting/papyrus-faction-natives.md#faction-ranks).
+    public var joinedFactions: [ReferenceKey] {
+        memberships.filter { $0.rank != -1 }.map(\.faction)
+    }
+
+    /// False at rank -1, and true below it.
     public func isMember(of faction: ReferenceKey) -> Bool {
-        memberships.contains { $0.faction == faction }
+        (rank(in: faction) ?? -1) != -1
     }
 
     /// Rank -1 lists a potential member, such as a potential follower, which
@@ -77,7 +84,7 @@ nonisolated public struct ActorFactionState: WorldStateComponent, Sendable {
         (rank(in: faction) ?? -1) >= 0
     }
 
-    /// The rank the actor holds, or nil when it is not a member — which is not
+    /// The rank the actor is listed with, or nil without a listing — which is not
     /// the same as rank 0, a rank vanilla authors freely.
     public func rank(in faction: ReferenceKey) -> Int8? {
         memberships.first { $0.faction == faction }?.rank
@@ -91,10 +98,9 @@ nonisolated public struct ActorFactionState: WorldStateComponent, Sendable {
         )
     }
 
-    /// The state after leaving `faction`, unchanged when the actor was never in
-    /// it.
+    /// The state without the listing of `faction`, unchanged when there is none.
     public func leaving(_ faction: ReferenceKey) -> ActorFactionState {
-        guard isMember(of: faction) else { return self }
+        guard rank(in: faction) != nil else { return self }
         return ActorFactionState(memberships: memberships.filter { $0.faction != faction })
     }
 }

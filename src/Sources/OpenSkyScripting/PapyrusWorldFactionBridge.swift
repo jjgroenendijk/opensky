@@ -20,9 +20,8 @@ public protocol PapyrusWorldFactionBridge {
     @discardableResult
     func addToFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool?
 
-    /// Takes `actor` out of `faction`
-    /// (<https://ck.uesp.net/wiki/RemoveFromFaction_-_Actor>). The crime faction
-    /// comes from the location here, so there is none to clear.
+    /// Takes `actor` out of `faction` when a quest alias ends. The crime faction stays; the
+    /// native `RemoveFromFaction` uses `dismiss(_:from:)`.
     /// - Returns: true when the actor was a member, or nil without a faction runtime.
     @discardableResult
     func removeFromFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool?

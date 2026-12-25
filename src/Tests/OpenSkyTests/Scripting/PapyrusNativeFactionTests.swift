@@ -111,8 +111,8 @@ struct PapyrusNativeFactionTests {
         #expect(fixture.factions.rank(of: fixture.actorKey, in: Self.guards) == nil)
     }
 
-    /// `ModFactionRank` moves a member's rank, held inside the rank byte, and "will not
-    /// remove an actor from a faction" (<https://ck.uesp.net/wiki/ModFactionRank_-_Actor>).
+    /// `ModFactionRank` moves a member's rank, not below 0, and "will not remove an actor
+    /// from a faction" (<https://ck.uesp.net/wiki/ModFactionRank_-_Actor>).
     @Test func modFactionRankMovesAMembersRankAndLeavesANonMemberOut() throws {
         let fixture = try Self.fixture()
         let guards = try handle(fixture, faction: Self.guards)
@@ -131,7 +131,7 @@ struct PapyrusNativeFactionTests {
         call("Actor", "ModFactionRank", fixture, receiver: fixture.actor, arguments: [
             .object(guards), .integer(-500)
         ])
-        #expect(fixture.factions.rank(of: fixture.actorKey, in: Self.guards) == Int8.min)
+        #expect(fixture.factions.rank(of: fixture.actorKey, in: Self.guards) == 0)
     }
 
     /// "Remove this actor from all factions they are a member of."
@@ -228,26 +228,23 @@ struct PapyrusNativeFactionTests {
         )
     }
 
-    /// The wiki lists -4...4 as the acceptable ranks, and the read side maps
-    /// through a table that names only those nine — so a value outside it is
-    /// refused rather than stored.
-    @Test func setRelationshipRankRefusesARankOutsideTheTable() throws {
-        let fixture = try Self.fixture()
-
-        let result = call(
-            "Actor", "SetRelationshipRank", fixture,
-            receiver: fixture.actor,
-            arguments: [.object(fixture.other), .integer(9)]
+    /// A value outside -4 to 4 becomes 0
+    /// (docs/skyrim/scripting/papyrus-faction-natives.md#relationship-ranks).
+    @Test func setRelationshipRankStoresARankOutsideTheTableAsZero() throws {
+        let fixture = try Self.fixture(
+            pairs: [Social.Pair(Social.Actors.cityGuard, Social.Actors.bandit, .foe)]
         )
 
-        #expect(isFailure(result))
-        #expect(fixture.relationships.state(of: fixture.actorKey).isEmpty)
+        call("Actor", "SetRelationshipRank", fixture, receiver: fixture.actor, arguments: [
+            .object(fixture.other), .integer(9)
+        ])
+
+        #expect(relationship(fixture) == .returned(.integer(0)))
     }
 
-    /// A pair nothing names is a refusal rather than 0, because 0 is
-    /// Acquaintance and a script comparing `>= 1` would read silence as a rank.
-    @Test func getRelationshipRankRefusesAnUnnamedPair() throws {
-        #expect(try isFailure(relationship(Self.fixture())))
+    /// Rank 0 is what a pair without a stored rank has.
+    @Test func getRelationshipRankAnswersZeroForAnUnnamedPair() throws {
+        #expect(try relationship(Self.fixture()) == .returned(.integer(0)))
     }
 
     // MARK: - Pair reads
