@@ -128,6 +128,10 @@ public protocol QuestAccess {
     func isTracked(_ id: FormID) -> Bool
     func setTracked(_ id: FormID, _ isTracked: Bool)
 
+    /// The quest rows of the journal page, newest first
+    /// (docs/skyrim/ui/journal.md#what-a-row-shows).
+    func journalRows() -> [QuestJournalRow]
+
     /// The journal's "Miscellaneous" row: one switch for the targets of every misc
     /// quest, on for a new game (docs/skyrim/quests/tracking.md#the-misc-switch).
     var showsMiscObjectives: Bool { get }

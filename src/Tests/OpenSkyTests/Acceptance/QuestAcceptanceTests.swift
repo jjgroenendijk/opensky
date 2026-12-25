@@ -137,9 +137,10 @@ struct QuestAcceptanceTests {
         )
         #expect(activation.key == Chain.key(Chain.leverObjectID))
         #expect(activation.cell == Chain.cell)
-        // The quest writes came after it. The first shown objective also tracks the quest.
-        let lastKinds = chain.session.worldState.journalEntries.suffix(2).map(\.kind)
-        #expect(lastKinds == [.quest, .questTracking])
+        // The quest writes came after it. The first shown objective also joins the journal's
+        // list and tracks the quest.
+        let lastKinds = chain.session.worldState.journalEntries.suffix(3).map(\.kind)
+        #expect(lastKinds == [.quest, .questJournalLedger, .questTracking])
 
         // Nothing in the chain reached for a native OpenSky has not written.
         #expect(chain.session.world.runtime.tally.unimplementedNativeTotal == 0)

@@ -68,8 +68,8 @@ enum SWFQuestJournalCommand {
         for _ in 0 ..< downCount {
             SystemMenuMovieBridge.handle(.move(.down), runtime: runtime)
             runtime.advance()
-            if let quest = QuestJournalMovieBridge.selectedQuest(runtime: runtime) {
-                model.select(quest: quest)
+            if let row = QuestJournalMovieBridge.selectedRow(runtime: runtime) {
+                model.select(row)
             }
         }
         if downCount > 0 {

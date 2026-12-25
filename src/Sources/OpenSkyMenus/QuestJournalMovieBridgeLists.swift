@@ -34,7 +34,7 @@ nonisolated extension QuestJournalMovieBridge {
         [
             "text": .string(entry.title),
             "formID": .number(Double(entry.formID.rawValue)),
-            "instance": .number(Double(entry.formID.rawValue)),
+            "instance": .number(Double(entry.run)),
             "type": .integer(entry.isMiscGroup ? 0 : Int(entry.kind.rawValue)),
             "completed": .boolean(entry.isCompleted),
             "active": .boolean(entry.isTracked)

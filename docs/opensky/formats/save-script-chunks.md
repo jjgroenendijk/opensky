@@ -1,7 +1,8 @@
 ---
 type: Save Format
 title: OpenSky save chunks — script variables and quest starts
-description: Payload layouts of the PVAR, PFRG, PQSC, SMNS, SMST, QSEV, and SPLV chunks in an .osav save.
+description: Payload layouts of the PVAR, PFRG, PQSC, SMNS, SMST, QSEV, SPLV, and QJRN chunks in an
+  .osav save.
 tags: [format, save, papyrus, quests]
 ---
 
@@ -101,3 +102,18 @@ An entry for a quest that `QSTS` does not name is dropped. Minimum size: 39 byte
 One entry per spawned actor that a quest alias made with a level setting: its key, then the int32
 [level modifier](../../skyrim/formats/quest-records.md). It joins the `SPWN` entry with the same
 key. Minimum size: 11 bytes per entry.
+
+## QJRN: journal list
+
+One entry on the player, with the list the journal's rows come from
+([journal](../ui/journal.md#runs-of-a-quest)):
+
+1. A uint32 count, then per objective entry, oldest first: the QUST key, a uint32 run, a uint16
+   objective index, and the flag byte of a `QSTS` objective.
+2. A uint32 count, then per older run: the QUST key, a uint32 run, a uint16 stage, and three lists
+   with a uint32 count each. The lists hold the uint16 item indexes of the log entry, the global
+   copies, and the stored alias objects, in the shape of `QSTS`. A run without items has no log
+   entry.
+
+A save without the chunk lists the present run of each quest, in editor ID order. Minimum sizes: 16
+bytes per entry, 14 per objective entry, 25 per run.

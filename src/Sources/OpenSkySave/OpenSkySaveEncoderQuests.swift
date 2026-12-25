@@ -161,7 +161,7 @@ nonisolated enum OpenSkySaveQuestsWriter {
         }
     }
 
-    private static func objectiveFlags(_ objective: QuestObjectiveState) -> UInt8 {
+    static func objectiveFlags(_ objective: QuestObjectiveState) -> UInt8 {
         var flags: UInt8 = 0
         if objective.isDisplayed {
             flags |= OpenSkySaveFormat.QuestObjectiveFlag.displayed

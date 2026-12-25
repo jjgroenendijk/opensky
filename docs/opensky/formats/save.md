@@ -112,6 +112,7 @@ chunk cannot read into the next.
 | `QSTS` | quest running, stages, objectives | world |
 | `QJLG` | journal log entries | world |
 | `QTRK` | quests the journal has shown, and the tracked ones | world |
+| `QJRN` | the journal's list of objectives, and the text data of older runs | [script](save-script-chunks.md) |
 | `QALS` | filled reference aliases | world |
 | `QLOC` | filled location aliases | world |
 | `SCNS` | playing scenes | world |
