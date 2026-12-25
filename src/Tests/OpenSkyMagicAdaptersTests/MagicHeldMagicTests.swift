@@ -92,7 +92,7 @@ struct MagicHeldMagicTests {
     @Test func telekinesisTakesClutterAndWeaponsButNoContainer() throws {
         let session = FakeGameSessionPort()
         session.freeFlyCameraValue = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
-        host.gameSession = session
+        host.fakeGameSession = session
         var world = DynamicBodyWorld()
         world.setCell(
             .interior(FormID(0x10)),

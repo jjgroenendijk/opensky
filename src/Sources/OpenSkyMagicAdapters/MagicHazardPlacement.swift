@@ -1,6 +1,7 @@
 import OpenSkyEffects
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagic
 import OpenSkyMagicInterface
 public import OpenSkySessionInterface
 import simd
