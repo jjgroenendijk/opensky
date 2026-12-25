@@ -28,6 +28,8 @@ struct MeleeDestructibleTests {
         #expect(world.damage.isEmpty)
         #expect(world.surfaceSwings.map(\.origin) == [SIMD3(0, 0, 112)])
         #expect(world.surfaceSwings.map(\.direction) == [SIMD3(1, 0, 0)])
+        #expect(world.surfaceSwings.map(\.hand) == [.right])
+        #expect(world.notedGrips == [world.meleeAttacker.key])
     }
 
     @Test func aWallTakesNoDamageAndASessionWithoutACameraStrikesNothing() {

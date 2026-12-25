@@ -89,7 +89,13 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
     /// The object each swing at a surface strikes.
     public var struckObject: ReferenceKey?
     public private(set) var surfaceSwings: [SurfaceSwing] = []
+    /// The attackers whose grips a swing noted, in order.
+    public private(set) var notedGrips: [ReferenceKey] = []
     public private(set) var objectDamage: [ReferenceKey: Float] = [:]
+
+    public func noteGrips(of attacker: ReferenceKey) {
+        notedGrips.append(attacker)
+    }
 
     public func strikeSurface(_ swing: SurfaceSwing) -> ReferenceKey? {
         surfaceSwings.append(swing)

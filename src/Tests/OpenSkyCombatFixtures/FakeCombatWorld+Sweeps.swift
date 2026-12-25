@@ -6,6 +6,10 @@ extension FakeCombatWorld {
         sweepers.contains(blow.attacker)
     }
 
+    public func noteGrips(of attacker: ReferenceKey) {
+        notedGrips.append(attacker)
+    }
+
     public func strikeSurface(_ swing: SurfaceSwing) -> ReferenceKey? {
         surfaceSwings.append(swing)
         return struckObject
