@@ -2,6 +2,7 @@
 // and the menu closes once the book has glided away.
 
 import OpenSkyFormatsESM
+import OpenSkyInventoryInterface
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
 import Testing
@@ -156,5 +157,47 @@ struct BookModelMenuTests {
             item: FormID(0x10), takeOffer: BookTakeOffer(isTheft: false) {}, start: start
         ))
         #expect(book.starts == [start])
+    }
+}
+
+/// A book opened from the inventory or the container menu.
+@MainActor
+struct BookOverMenuTests {
+    @MainActor
+    private final class Layer: MenuLayerOwner {
+        var steps: [String] = []
+
+        func takeLayer(for _: any MenuLayerHolder) {
+            steps.append("take")
+        }
+
+        func release(by _: any MenuLayerHolder) {
+            steps.append("release")
+        }
+    }
+
+    private let world = FakeMenuScreenWorld()
+
+    /// The menu below gets the layer back also when the movie of the book never started.
+    @Test func theBookHoldsTheLayerFromItsOpening() {
+        let layer = Layer()
+        world.books[FormID(0x10)] = BookContent(title: "Notes", text: "Hello", isNote: false)
+        let menuMode = MenuModeController()
+        menuMode.present(.containerMenu)
+        let menu = BookMenuCoordinator(menuMode: menuMode, hud: layer, world: world)
+        #expect(menu.open(item: FormID(0x10)))
+        #expect(layer.steps == ["take"])
+        #expect(menuMode.stack.contains(.containerMenu))
+        menu.route(.button(.cancel))
+        #expect(layer.steps == ["take", "release"])
+        #expect(menuMode.topMenu == .containerMenu)
+    }
+
+    @Test func aSpellTomeOpensNoBook() {
+        let menu = BookMenuCoordinator(menuMode: MenuModeController(), world: world)
+        #expect(!menu.readTome(FormID(0x20), from: .player))
+        world.tomes = [FormID(0x20)]
+        #expect(menu.readTome(FormID(0x20), from: .player))
+        #expect(!menu.isOpen)
     }
 }

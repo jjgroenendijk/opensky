@@ -361,7 +361,7 @@ public final class MapMenuCoordinator {
             }
         case let .pointer(deltaX, deltaY): moveMouse(by: SIMD2(deltaX, deltaY))
         case let .release(direction): viewInput.heldDirections.remove(direction)
-        case .button(.xButton), .button(.yButton), .button(.leftEquip), .activate:
+        case .button(.xButton), .button(.yButton), .button(.leftEquip), .button(.equip), .activate:
             return
         }
     }

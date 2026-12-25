@@ -1,9 +1,11 @@
 // The Inventory world adapter answers the coordinators from the session ports.
 
+import Foundation
 import OpenSkyActorsInterface
 import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyEngineTesting
+import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -306,6 +308,31 @@ extension InventoryWorldAdapterTests {
         #expect(!adapter.interactions.openBook(target.interaction))
         book.isBookResult = false
         #expect(!adapter.interactions.openBook(target.interaction))
+        #expect(book.openCalls.isEmpty)
+    }
+}
+
+extension InventoryWorldAdapterTests {
+    /// The use key picks a spell tome up; a tome that cannot be taken does nothing.
+    @Test func aSpellTomeInTheWorldIsNotRead() throws {
+        let book = try #require(host.fakeMenuScreens.book as? FakeBookMenuPort)
+        book.isBookResult = true
+        let tome = InventoryAdapterFixture.interaction(.take)
+        for (flags, isHandled) in [(UInt8(0x04), false), (UInt8(0x06), true)] {
+            let record = ESMFixture.record(
+                "BOOK", formID: InventoryAdapterFixture.baseID,
+                data: ESMFixture.field("EDID", ESMFixture.zstring("Tome"))
+                    + ESMFixture.field("DATA", InventoryFixture.bookData(
+                        flags: flags, kind: 0, teaches: 0x600, value: 50
+                    ))
+            )
+            let runtime = FakeWorldItemRuntimePort()
+            runtime.inventory.baselinesValue = try InventoryBaselineResolver.build(
+                from: ActiveEffectFixture.plugin(records: [record])
+            )
+            host.fakeInventory.runtime = runtime
+            #expect(adapter.interactions.openBook(tome) == isHandled)
+        }
         #expect(book.openCalls.isEmpty)
     }
 }

@@ -36,6 +36,9 @@ public protocol BookMenuWorld: MenuScreenWorld {
     func bookContent(_ item: FormID) -> BookContent?
     /// Applies what reading teaches; the notice to show, or nil when it teaches nothing.
     func readBook(_ item: FormID) -> String?
+    /// Teaches a spell tome's spell and takes a tome of a new spell from `holder`. False
+    /// for a book that teaches no spell.
+    func readTome(_ item: FormID, from holder: InventoryHolder) -> Bool
     /// The books and notes the player carries.
     var carriedBooks: [FormID] { get }
     /// The book opened: Papyrus `OnRead` on the placed `reference`, or on the item.
@@ -112,6 +115,7 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
             model.open(modelPath: path, start: start)
         }
         openScreen()
+        movie.session.takeLayer()
         let source = BookTextSource(item: item, reference: takeOffer?.reference, copy: copy)
         waitingText = BookText(questText?(content.text, source) ?? content.text)
         startMovieOnceThePicturesAreIn()
@@ -120,6 +124,12 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
             path: BookMenuBarMovieBridge.moviePath,
             prepare: BookMenuBarMovieBridge.prepare(runtime:)
         ) { BookMenuBarMovieBridge.activate(runtime: $0, take: button) }
+        return true
+    }
+
+    public func readTome(_ item: FormID, from holder: InventoryHolder) -> Bool {
+        guard let world, world.readTome(item, from: holder) else { return false }
+        world.noteBookRead(item, reference: nil)
         return true
     }
 

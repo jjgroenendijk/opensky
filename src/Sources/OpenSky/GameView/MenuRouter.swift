@@ -56,7 +56,15 @@ final class MenuRouter {
     /// A menu whose movie hit tests the cursor gets it. The other menus take a
     /// press as their accept button.
     func route(_ event: MenuPointerEvent) {
-        if let route = routeHosts.front.menuMode.topMenu.flatMap({ pointerRoutes[$0] }) {
+        let top = routeHosts.front.menuMode.topMenu
+        // Only the container menu acts the same on both buttons.
+        if event.isRightButton, top != ContainerMenuController.containerIdentifier {
+            if event.phase == .pressed {
+                route(.button(.leftEquip))
+            }
+            return
+        }
+        if let route = top.flatMap({ pointerRoutes[$0] }) {
             route(event)
         } else if event.phase == .pressed {
             route(.button(.accept))

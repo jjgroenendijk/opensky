@@ -87,7 +87,8 @@ nonisolated public enum ItemCardSubMenuBridge: Sendable {
         case .move(.right): (SWFKeyCode.right, 0)
         case .button(.accept), .button(.xButton): (SWFKeyCode.enter, 13)
         case .button(.cancel): (SWFKeyCode.tab, 9)
-        case .move(.up), .move(.down), .button(.yButton), .button(.leftEquip), .pointer,
+        case .move(.up), .move(.down), .button(.yButton), .button(.leftEquip), .button(.equip),
+             .pointer,
              .release, .activate: nil
         }
     }

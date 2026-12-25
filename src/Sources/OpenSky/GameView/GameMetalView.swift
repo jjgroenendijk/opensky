@@ -228,6 +228,8 @@ final class GameMetalView: MTKView {
             }
             if inMenu, captured {
                 menuMode?.routeMenuInput(.button(.leftEquip))
+            } else if inMenu {
+                menuMode?.routeMenuPointer(menuPointer(.pressed, event, right: true))
             } else {
                 super.rightMouseDown(with: event)
             }
@@ -239,6 +241,9 @@ final class GameMetalView: MTKView {
     override func rightMouseUp(with event: NSEvent) {
         holdMapTurn(false)
         releaseMouse(1)
+        if inMenu, !captured {
+            menuMode?.routeMenuPointer(menuPointer(.released, event, right: true))
+        }
     }
 
     override func otherMouseDown(with event: NSEvent) {
@@ -301,19 +306,6 @@ final class GameMetalView: MTKView {
         if event.deltaX != 0 || event.deltaY != 0 {
             onInputEvent?(GameInputAction.lookHelpEvent)
         }
-    }
-
-    private func menuPointer(
-        _ phase: MenuPointerEvent.Phase,
-        _ event: NSEvent
-    ) -> MenuPointerEvent {
-        let point = convert(event.locationInWindow, from: nil)
-        let top = isFlipped ? point.y : bounds.height - point.y
-        return MenuPointerEvent(
-            phase,
-            location: SIMD2(Float(point.x), Float(top)),
-            viewSize: SIMD2(Float(bounds.width), Float(bounds.height))
-        )
     }
 
     // MARK: - Capture
@@ -451,5 +443,24 @@ extension GameMetalView {
 
         /// Track capture state and leave the cursor alone.
         static let none = PointerCapture(engage: {}, release: {})
+    }
+}
+
+extension GameMetalView {
+    private func menuPointer(
+        _ phase: MenuPointerEvent.Phase,
+        _ event: NSEvent,
+        right: Bool = false
+    ) -> MenuPointerEvent {
+        let point = convert(event.locationInWindow, from: nil)
+        let top = isFlipped ? point.y : bounds.height - point.y
+        var pointer = MenuPointerEvent(
+            phase,
+            location: SIMD2(Float(point.x), Float(top)),
+            viewSize: SIMD2(Float(bounds.width), Float(bounds.height))
+        )
+        pointer.isRightButton = right
+        pointer.isShiftHeld = event.modifierFlags.contains(.shift)
+        return pointer
     }
 }

@@ -33,6 +33,17 @@ extension MenuScreensWorldAdapter {
         craftingDesk.readBook(item)
     }
 
+    /// A new spell shows its own notice; a known one shows the returned line.
+    public func readTome(_ item: FormID, from holder: InventoryHolder) -> Bool {
+        guard
+            let line = craftingDesk.game.magic.menuLines.readTomeLine(item, from: holder)
+        else { return false }
+        if !line.isEmpty {
+            showHUDNotification(line)
+        }
+        return true
+    }
+
     public func noteBookRead(_ item: FormID, reference: FormID?) {
         MenuBookReads(game: craftingDesk.game, items: craftingDesk.items)
             .noteBookRead(item, reference: reference)

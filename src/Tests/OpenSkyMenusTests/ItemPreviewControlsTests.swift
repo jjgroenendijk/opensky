@@ -156,3 +156,17 @@ struct ItemPreviewControlsTests {
         #expect(menu.controls.presenter.style == .crafting)
     }
 }
+
+extension ItemPreviewControlsTests {
+    /// The item leaves the screen under a book, and comes back with its turn and zoom.
+    @Test func aBookPutsTheItemAwayForAWhile() throws {
+        let menu = try Self.menu()
+        Self.tick(menu, at: 0)
+        menu.controls.presenter.preview.isHeld = true
+        menu.controls.putAway(renderer: menu.port)
+        #expect(!menu.port.isBookModelShown)
+        #expect(!menu.controls.presenter.preview.isHeld)
+        Self.tick(menu, at: 1)
+        #expect(menu.port.isBookModelShown)
+    }
+}

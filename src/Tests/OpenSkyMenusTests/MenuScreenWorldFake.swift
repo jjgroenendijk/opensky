@@ -29,6 +29,7 @@ final class FakeMenuScreenWorld: MenuScreenWorld, MenuInputConsumer {
 
     var books: [FormID: BookContent] = [:]
     var bookNotice: String?
+    var tomes: Set<FormID> = []
 
     var giftMoves = true
     var giftAnswers: [UInt64: Int32] = [:]
@@ -103,6 +104,10 @@ extension FakeMenuScreenWorld: BookMenuWorld {
     func readBook(_ item: FormID) -> String? {
         actions.append("read \(item.rawValue)")
         return bookNotice
+    }
+
+    func readTome(_ item: FormID, from _: InventoryHolder) -> Bool {
+        tomes.contains(item)
     }
 
     var carriedBooks: [FormID] {
