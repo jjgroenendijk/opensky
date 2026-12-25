@@ -128,6 +128,8 @@ public final class ActorGraphCoordinator {
         /// The drive's motion, and the motion the graph last heard about.
         var motion = ActorGraphMotion.still
         var shown = ActorGraphMotion.still
+        /// The stance `Actor.StartSneaking` asked for, for the next step alone.
+        var sneakOnce: Bool?
         var gait = ActorGraphGait()
         var pendingEvents: [String] = []
         /// Events raised before the graph heard the drive stop, for the update after it.

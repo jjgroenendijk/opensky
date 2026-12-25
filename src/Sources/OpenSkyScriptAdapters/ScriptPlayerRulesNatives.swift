@@ -9,6 +9,7 @@ import OpenSkyCells
 import OpenSkyEffects
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRenderCore
@@ -32,6 +33,14 @@ extension ScriptPlayerBindingsAdapter {
         hooks.setFootIK = { [weak game = self.game] isOn in
             game?.actorGraphs.footIk = isOn
             game?.gameSession?.locomotion.footIk = isOn
+        }
+        hooks.toggleActorSneak = { [weak game = self.game] actor in
+            guard
+                let game, !game.magic.archetypeActions.influence(of: actor).isParalysed,
+                !game.ragdoll.knockdowns.isKnockedDown(actor),
+                game.vehicleWorld.vehicles.core.mounts[actor] == nil
+            else { return }
+            game.actorGraphs.toggleSneakOnce(actor)
         }
         hooks.clearPrison = { [weak game = self.game] in game?.crime.clearPrison() }
         hooks.setPlayerReportsCrime = { [weak game = self.game] reports in
