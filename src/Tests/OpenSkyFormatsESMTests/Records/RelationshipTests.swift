@@ -177,11 +177,12 @@ struct RelationshipTests {
     }
 
     @Test
-    func anAssociationTypeThatNamesOneSideFallsBackToTheOther() throws {
+    func aWomanWithoutATitleTakesTheMaleOneAndNotTheOtherWayRound() throws {
         let record = try RelationshipFixture.decode(RelationshipFixture.associationType(
             formID: 0x31,
             editorID: "AssocAlly",
             maleParent: "Ally",
+            femaleChild: "Niece",
             extra: ESMFixture.field("ZZZZ", Data([0]))
         ))
         let type = try AssociationType(record: record)
@@ -189,6 +190,7 @@ struct RelationshipTests {
         #expect(type.parentTitle(female: true) == "Ally")
         #expect(type.parentTitle(female: false) == "Ally")
         #expect(type.femaleParentTitle == nil)
+        #expect(type.childTitle(female: true) == "Niece")
         #expect(type.childTitle(female: false) == nil)
         #expect(!type.isFamilyAssociation)
         #expect(type.skipped.counts[.unknownField("ZZZZ")] == 1)

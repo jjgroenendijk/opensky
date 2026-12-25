@@ -42,6 +42,7 @@ protocol JournalMenuHost: MenuInputConsumer, Sendable, SendableMetatype {
 /// What `JournalAliasNamer` reads from the session.
 @MainActor
 protocol JournalAliasHost: AnyObject, Sendable, SendableMetatype {
+    var factions: any FactionPort { get }
     var mapWorld: any MapWorldPort { get }
     var menuWorld: any MenuWorldPort { get }
     var messageWorld: any MessageWorldPort { get }
@@ -274,6 +275,11 @@ struct JournalAliasNamer {
                 game?.messageWorld.displayMessage(message, of: quest)
             }
         }
+        naming.relationshipWord = { [weak game] quest, first, second in
+            MainActor.assumeIsolated {
+                game.flatMap { Self.relationshipWord(quest, of: first, to: second, $0) }
+            }
+        }
         let player = game.menuWorld.playerIdentity
         naming.player = AliasFill(
             name: game.menuWorld.playerNameAndRace.name, isFemale: player?.isFemale,
@@ -300,6 +306,19 @@ struct JournalAliasNamer {
         naming.globalIsFloat = { [globals] name in
             globals.formID(editorID: name).flatMap { globals.value(for: $0)?.type } == .float
         }
+    }
+
+    /// A nil alias stands for the player. The sex of the first one picks the word.
+    private static func relationshipWord(
+        _ quest: FormID, of first: UInt32?, to second: UInt32?, _ game: any JournalAliasHost
+    ) -> String? {
+        let base = { (alias: UInt32?) in
+            alias.map { stored($0, quest, game) } ?? MenuRecordData.playerBase
+        }
+        guard let actor = base(first), let other = base(second) else { return nil }
+        return game.factions.associationWord(
+            of: actor, to: other, female: game.menuWorld.sex(ofBase: actor) == 1
+        )
     }
 
     /// The object a "stores text" alias stored, so the name does not need loaded cells.

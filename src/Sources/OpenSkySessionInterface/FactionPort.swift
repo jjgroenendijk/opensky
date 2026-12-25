@@ -21,6 +21,8 @@ public protocol FactionPort: AnyObject {
     func isHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool
     var relationships: RelationshipRuntime? { get }
     var runtime: FactionRuntime? { get }
+    /// The word for what the actor base `base` is to `other`, such as "Daughter".
+    func associationWord(of base: FormID, to other: FormID, female: Bool) -> String?
     func disguisePlayer(as actor: ReferenceKey?)
     func dropAbsentObservers()
     func setCrimeHostility(_ source: any CrimeHostilitySource)

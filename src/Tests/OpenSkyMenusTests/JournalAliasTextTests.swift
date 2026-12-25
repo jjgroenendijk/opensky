@@ -120,6 +120,29 @@ struct JournalAliasTextTests {
         #expect(naming.substituting("<Global.Time=Timer>", in: quest).isEmpty)
     }
 
+    /// `<Relationship.A=B>` asks for the word of A toward B, and `Player` works for both.
+    @Test
+    func aRelationshipTagShowsTheWordOfTheFirstAlias() throws {
+        let quest = try quest()
+        var naming = naming
+        #expect(naming.substituting("<Relationship.Cog=Player>", in: quest) == "[...]")
+        naming.relationshipWord = { _, first, second in
+            switch (first, second) {
+            case (0, nil): "father"
+            case (nil, 1): "daughter"
+            default: nil
+            }
+        }
+        #expect(
+            naming.substituting("Your <Relationship.ArnielGane=player>.", in: quest)
+                == "Your father."
+        )
+        #expect(naming.substituting("<Relationship.PlayerCap=Cog>", in: quest) == "Daughter")
+        #expect(naming.substituting("<Relationship.Cog=Player>", in: quest) == "[...]")
+        #expect(naming.substituting("<Relationship.Nobody=Player>", in: quest) == "[...]")
+        #expect(naming.substituting("<Relationship=Cog>", in: quest) == "<Relationship=Cog>")
+    }
+
     @Test
     func readsACalendarGlobalAsADate() throws {
         let quest = try quest()
