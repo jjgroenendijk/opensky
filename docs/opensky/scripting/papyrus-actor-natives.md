@@ -44,6 +44,7 @@ dirty counts, and the save by the same path as any other change.
 | `Package GetCurrentPackage()` | The package the AI runs now, or `None` | [GetCurrentPackage - Actor](https://ck.uesp.net/wiki/GetCurrentPackage_-_Actor) |
 | `float GetLightLevel()` | The light level detection reads on the actor, times 100 | [GetLightLevel - Actor](https://ck.uesp.net/wiki/GetLightLevel_-_Actor) |
 | `Package Package.GetTemplate()` | The package's `PKCU` template, or `None` for a package built without one | [GetTemplate - Package](https://ck.uesp.net/wiki/GetTemplate_-_Package) |
+| `StartSneaking()` | Toggles the sneak of the player. An NPC changes its stance for one step of its graph, and the next step gives it the stance of its drive and its package again | [StartSneaking - Actor](https://ck.uesp.net/wiki/StartSneaking_-_Actor) |
 | `ResetHealthAndLimbs()` | Health back to its maximum; OpenSky has no limb damage | [ResetHealthAndLimbs - Actor](https://ck.uesp.net/wiki/ResetHealthAndLimbs_-_Actor) |
 
 `SetActorValue`, `ModActorValue`, `ForceActorValue`, and `GetLevel` are registered too. Their rules
