@@ -81,11 +81,12 @@ struct CellLockLists {
         return true
     }
 
-    /// Nil also for a listing at -1, which is no membership.
+    /// Nil also below 0: a faction's door is open to its members only
+    /// (docs/skyrim/formats/packages.md).
     private func factionRank(of actor: ReferenceKey, in owner: FormID) -> Int32? {
         guard
             let bridge, let faction = bridge.referenceKey(forFormID: owner),
-            case let rank?? = bridge.factionRank(of: actor, in: faction), rank != -1
+            case let rank?? = bridge.factionRank(of: actor, in: faction), rank >= 0
         else { return nil }
         return Int32(rank)
     }
