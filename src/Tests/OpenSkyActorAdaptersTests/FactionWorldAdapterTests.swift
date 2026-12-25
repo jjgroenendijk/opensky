@@ -2,6 +2,7 @@
 
 import OpenSkyActorAdapters
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkySessionTesting
 import Testing
@@ -13,16 +14,47 @@ struct FactionWorldAdapterTests {
         let magic = FakeMagicPort()
         let adapter = FactionWorldAdapter(FactionWorldDependencies(
             factions: { preconditionFailure("detection needs no faction rules") },
-            perception: { perception }, magic: { magic }, actors: FakeActorWorldPort(),
-            streamer: { nil }
+            perception: { perception }, magic: { magic },
+            combat: { preconditionFailure("detection needs no combat") },
+            actorValues: { preconditionFailure("detection needs no actor values") },
+            actors: FakeActorWorldPort(), streamer: { nil }
         ))
         let actor = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x20)
         adapter.detectAgain(actor)
         #expect(perception.detectAgainCalls == [actor])
-        #expect(!adapter.isCommandedByPlayer(actor))
+        #expect(adapter.commander(of: actor) == nil)
         magic.commanded = [CommandedActor(
             actor: actor, caster: .player, kind: .summoned, holder: actor, sequence: 1
         )]
-        #expect(adapter.isCommandedByPlayer(actor))
+        #expect(adapter.commander(of: actor) == .player)
+    }
+
+    @Test func itReadsWhomAnActorFightsAndWhetherItIsAChild() {
+        let combat = FakeCombatPort()
+        let actorValues = FakeActorValuePort()
+        let actors = FakeActorWorldPort()
+        let adapter = FactionWorldAdapter(FactionWorldDependencies(
+            factions: { preconditionFailure("these reads need no faction rules") },
+            perception: { preconditionFailure("these reads need no detection") },
+            magic: { preconditionFailure("these reads need no magic") },
+            combat: { combat }, actorValues: { actorValues },
+            actors: actors, streamer: { nil }
+        ))
+        let actor = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x20)
+        #expect(adapter.combatTarget(of: actor) == nil)
+        let loop = FakeCombatLoopRuntimePort()
+        loop.combatTargetResult = .player
+        combat.loop = loop
+        #expect(adapter.combatTarget(of: actor) == .player)
+        #expect(loop.combatTargetCalls == [actor])
+
+        let runtime = FakeActorValueRuntimePort()
+        runtime.baselineResult = ActorValueBaseline(
+            maximums: .zero, regenPercentPerSecond: .zero, isChild: true
+        )
+        actorValues.runtime = runtime
+        #expect(!adapter.isChild(actor), "it is not loaded")
+        actors.actorValueHolderResult = .player
+        #expect(adapter.isChild(actor))
     }
 }

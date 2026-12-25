@@ -353,6 +353,8 @@ extension GameSessionScopeFactories {
             factions: { [unowned scope] in scope.factions },
             perception: { [unowned scope] in scope.perception },
             magic: { [unowned scope] in scope.magic },
+            combat: { [unowned scope] in scope.combat },
+            actorValues: { [unowned scope] in scope.actorValues },
             actors: scope.actorWorld,
             streamer: { [unowned scope] in scope.streamer }
         ))
