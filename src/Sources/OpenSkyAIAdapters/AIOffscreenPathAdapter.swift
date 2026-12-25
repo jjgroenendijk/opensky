@@ -69,15 +69,38 @@ struct AIOffscreenPathAdapter {
 
     /// The plain numbers of the race's walking type, or of the default type.
     func speed(of actor: OffscreenActor, runs: Bool) -> Float {
-        guard let types = game.aiRecords?.movementTypes else { return 0 }
+        plainSpeed(
+            of: race(of: actor), slot: "WKMV", runs: runs,
+            otherwise: MovementTypeStore.PlayerGait.walking
+        )
+    }
+
+    /// The plain numbers of the race's flying type. Nil for an actor that may not fly.
+    func flightSpeed(of actor: OffscreenActor, runs: Bool) -> Float? {
+        guard
+            let race = race(of: actor), race.flags.contains(.flies),
+            game.scripts.bridge?.scriptedState(of: actor.key)
+                .flag(ScriptedStateName.allowFlying) ?? true
+        else { return nil }
+        return plainSpeed(
+            of: race, slot: "FLMV", runs: runs, otherwise: DragonFlightSettings.flyingType
+        )
+    }
+
+    private func race(of actor: OffscreenActor) -> Race? {
         let identity = (game.aiRecords?.actorValueBaselines?.resolver)
             .map(ActorIdentityRecords.init(resolver:))
-        let race = identity?.race(ofBase: actor.base)
-            .flatMap { identity?.races[$0.rawValue]?.details }
-        let own = race?.baseMovementType("WKMV").flatMap { types.type(formID: $0)?.speeds }
+        return identity?.race(ofBase: actor.base).flatMap { identity?.races[$0.rawValue] }
+    }
+
+    private func plainSpeed(
+        of race: Race?, slot: FourCC, runs: Bool, otherwise editorID: String
+    ) -> Float {
         guard
-            let speeds = own
-            ?? types.type(editorID: MovementTypeStore.PlayerGait.walking)?.speeds
+            let types = game.aiRecords?.movementTypes,
+            let speeds = race?.details.baseMovementType(slot)
+                .flatMap({ types.type(formID: $0)?.speeds })
+                ?? types.type(editorID: editorID)?.speeds
         else { return 0 }
         return runs ? speeds.forwardRun : speeds.forwardWalk
     }

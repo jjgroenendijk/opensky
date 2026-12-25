@@ -23,6 +23,7 @@ struct OffscreenBench {
     let world = FakePackageWorld()
     var here = Self.outside(0)
     var walk: OffscreenWalk?
+    private(set) var kind = OffscreenStep.Kind.stays
     var objectLists: [Int8: [PackageFind]] = [:]
     private(set) var machine: PackageProcedureMachine
     let leaf: PackageProcedureLeaf
@@ -103,7 +104,9 @@ struct OffscreenBench {
             world: world, session: session, elapsed: elapsed, speed: 100, walk: walk, skip: skip
         )
         stepper.objectLists = objectLists
+        stepper.flightSpeed = world.offscreenFlightSpeed(of: session.actor, runs: false)
         let end = stepper.step(&machine, leaf: leaf)
+        kind = stepper.stepKind
         here = stepper.here
         var next = stepper.keepsWalk ? stepper.walk : nil
         if let goal = next?.goal, next?.path == .wanted {

@@ -267,7 +267,7 @@ radius r (the flight radius × the scale):
   dragon's heading to the first point is negative, to the left.
 - At the High and Middle-high levels each kept point is a goal of its own, so the dragon flies a
   curve of steps from one to the next ([orbit](dragon-package-flight.md#the-curve-of-an-orbit)). At
-  the lower levels the path holds only the kept points.
+  the lower levels an orbit flies no circle ([without 3D](dragon-package-flight.md#without-3d)).
 - The path ends at its last kept point, so the circle is not closed.
 
 Example: R = 3,000 and r = 1,000 give 3 angles, 120° apart, and 2 points, at 0° and 240° from the

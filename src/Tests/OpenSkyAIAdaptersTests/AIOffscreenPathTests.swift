@@ -276,3 +276,68 @@ struct AIOffscreenPathTests {
         #expect(adapter.worlds.offscreenPlace(of: marker, actor: actor) == Self.outside)
     }
 }
+
+// MARK: - Flight speeds
+
+extension AIOffscreenPathTests {
+    /// A MOVT record with the speeds of a walk and a run ahead.
+    private static func movementType(
+        _ id: UInt32, named name: String, walk: Float, run: Float
+    ) -> Data {
+        var speeds = Data()
+        for value: Float in [1, 2, 3, 4, walk, run, 7, 8, 9, 10, 11] {
+            speeds.appendFloat32(value)
+        }
+        return ESMFixture.record(
+            "MOVT", formID: id,
+            data: ESMFixture.field("EDID", ESMFixture.zstring(name))
+                + ESMFixture.field("SPED", speeds)
+        )
+    }
+
+    /// Gives the actor a race with `flags`, and with an `FLMV` field when `flying` names one.
+    private func loadRace(flags: Race.Flags, flying: UInt32? = nil) throws {
+        var data = Data(count: 0x20)
+        data.appendUInt32(flags.rawValue)
+        data.append(Data(count: 128 - data.count))
+        let type = flying.map { ESMFixture.field("FLMV", ESMFixture.u32($0)) } ?? Data()
+        let races = try ESMFixture.plugin(records: [ESMFixture.record(
+            "RACE", formID: 0x200, data: ESMFixture.field("DATA", data) + type
+        )])
+        let race = try Race(
+            record: ESMFixture.firstRecord(type: "RACE", in: races), localized: false
+        )
+        let actor = try PackageRuntimeFixture.actorBase(
+            id: Self.base, packages: [],
+            extraFields: ESMFixture.field("RNAM", ESMFixture.u32(0x200))
+        )
+        let types = try ESMFixture.plugin(records: [
+            Self.movementType(0x100, named: "Dragon_Flying_MT", walk: 2000, run: 7400),
+            Self.movementType(0x101, named: "Own_Flying_MT", walk: 500, run: 900)
+        ])
+        let records = FakeAIRecords()
+        records.movementTypes = MovementTypeStore(plugins: [("Test.esm", types)])
+        records.actorValueBaselines = ActorValueBaselineResolver(resolver: ActorValueResolver(
+            templates: ActorTemplateResolver(actors: [Self.base: actor], leveledActors: [:]),
+            races: [0x200: race], pluginName: "Test.esm"
+        ))
+        host.aiRecords = records
+    }
+
+    @Test func onlyARaceThatFliesHasAFlightSpeed() throws {
+        let worlds = adapter.worlds
+        bridge.scriptedStateResult = ScriptedReferenceState()
+        #expect(worlds.offscreenFlightSpeed(of: Self.actor, runs: false) == nil)
+        try loadRace(flags: [])
+        #expect(worlds.offscreenFlightSpeed(of: Self.actor, runs: false) == nil)
+        try loadRace(flags: .flies)
+        #expect(worlds.offscreenFlightSpeed(of: Self.actor, runs: false) == 2000)
+        #expect(worlds.offscreenFlightSpeed(of: Self.actor, runs: true) == 7400)
+        try loadRace(flags: .flies, flying: 0x101)
+        #expect(worlds.offscreenFlightSpeed(of: Self.actor, runs: false) == 500)
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.allowFlying: false]
+        )
+        #expect(worlds.offscreenFlightSpeed(of: Self.actor, runs: false) == nil)
+    }
+}
