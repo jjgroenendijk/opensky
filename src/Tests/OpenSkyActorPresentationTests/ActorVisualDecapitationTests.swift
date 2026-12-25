@@ -132,6 +132,13 @@ struct DecapitationArmourRuleTests {
         return ESMFixture.field(type, data)
     }
 
+    private func slots(_ slots: BodySlots) -> Data {
+        var data = Data()
+        data.appendUInt32(slots.rawValue)
+        data.appendUInt32(0)
+        return ESMFixture.field("BOD2", data)
+    }
+
     private func resolver(races: [Race]) throws -> ActorVisualResolver {
         let base = makeResolver()
         let armour = try Armor(record: ESMFixture.parseRecord(ESMFixture.record(
@@ -139,7 +146,8 @@ struct DecapitationArmourRuleTests {
         )), localized: false)
         let neck = try ArmorAddon(record: ESMFixture.parseRecord(ESMFixture.record(
             "ARMA", formID: 0x710,
-            data: link("RNAM", Self.nord) + ESMFixture.field("MOD2", ESMFixture.zstring("neck.nif"))
+            data: slots(.decapitate) + link("RNAM", Self.nord)
+                + ESMFixture.field("MOD2", ESMFixture.zstring("neck.nif"))
         )))
         return ActorVisualResolver(
             races: Dictionary(uniqueKeysWithValues: races.map { ($0.formID.rawValue, $0) }),
@@ -208,5 +216,31 @@ struct DecapitationArmourRuleTests {
         let cut = resolver.decapitate(look(female: false))
         #expect(cut.body.parts.map(\.modelPath) == ["neck.nif"])
         #expect(cut.head != nil, "a race with no head slot keeps the head")
+    }
+
+    /// With gore off the head stays on, and the armour takes the place of a piece it meets.
+    @Test func anUncutActorWearsTheArmourInPlaceOfThePieceItMeets() throws {
+        let resolver = try resolver(races: [race(Self.nord, male: 0x700, female: 0)])
+        func part(_ origin: ResolvedBodyPart.Origin, _ slots: BodySlots) -> ResolvedBodyPart {
+            ResolvedBodyPart(
+                origin: origin, armature: FormID(0x301), modelPath: "part.nif",
+                firstPersonModelPath: nil, slots: slots
+            )
+        }
+        let skin = part(.skin(FormID(0x200)), [.body, .decapitate])
+        let cuirass = part(.outfit(FormID(0x300)), [.body])
+        let collar = part(.outfit(FormID(0x302)), [.decapitate])
+        var look = ResolvedActorVisual(
+            appearance: appearance(female: false, race: Self.nord), skeletonPath: nil,
+            skin: FormID(0x200), equippedSlots: [], parts: [skin, cuirass, collar],
+            attachments: [], usesRuntimeEquipment: false, faceGenMeshPath: nil,
+            faceGenTintPath: nil, skips: []
+        )
+        look.heightScale = 1.1
+        let dressed = resolver.wearingDecapitationArmour(look)
+        #expect(dressed.parts.dropLast() == [skin, cuirass])
+        #expect(dressed.parts.last?.modelPath == "neck.nif")
+        #expect(dressed.headCut == nil)
+        #expect(dressed.heightScale == 1.1)
     }
 }

@@ -23,6 +23,13 @@ nonisolated public struct ActorDeathState: WorldStateComponent, Equatable, Senda
     public var severedNode: String?
     /// Where the cut head came to rest, in world space, or nil while it still falls.
     public var severedHeadRest: ReferenceTransformOverride?
+    /// A decapitation with gore off: the armour is on and the head is not cut.
+    public var wearsDecapitationArmour: Bool
+
+    /// A second decapitation of such an actor does nothing.
+    public var isDecapitated: Bool {
+        severedNode != nil || wearsDecapitationArmour
+    }
 
     /// The value an actor takes the moment it dies, before anything has settled.
     public static let justDied = ActorDeathState(isDead: true)
@@ -36,8 +43,10 @@ nonisolated public struct ActorDeathState: WorldStateComponent, Equatable, Senda
         restingTransform: ReferenceTransformOverride? = nil,
         wasLooted: Bool = false,
         severedNode: String? = nil,
-        severedHeadRest: ReferenceTransformOverride? = nil
+        severedHeadRest: ReferenceTransformOverride? = nil,
+        wearsDecapitationArmour: Bool = false
     ) {
+        self.wearsDecapitationArmour = wearsDecapitationArmour
         self.severedHeadRest = severedHeadRest
         self.isDead = isDead
         self.restingTransform = restingTransform

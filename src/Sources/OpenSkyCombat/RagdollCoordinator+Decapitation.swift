@@ -53,17 +53,31 @@ extension RagdollCoordinator {
 
     /// The `Decapitate` animation event: cuts the head and does not kill, so an actor
     /// at the block loses its head before its clip kills it
-    /// (docs/skyrim/animation/idle-runtime.md).
-    /// - Returns: false for an actor already cut, or one with no head part.
+    /// (docs/skyrim/animation/idle-runtime.md). With gore off the head stays on.
+    /// - Returns: false for an actor already decapitated, or one with no head part.
     @discardableResult
     public func decapitate(_ key: ReferenceKey) -> Bool {
         let state = store.component(ActorDeathState.self, for: key)
             ?? ActorDeathState(isDead: false)
         guard
-            state.severedNode == nil,
-            let node = world.severableNode(of: key),
+            !state.isDecapitated,
+            let cut = world.decapitationCut(of: key),
             let pose = world.ragdollPose(of: key)
         else { return false }
+        switch cut {
+        case .armourOnly:
+            var dressed = state
+            dressed.wearsDecapitationArmour = true
+            store.set(dressed, for: key, in: pose.cell)
+        case let .head(node):
+            cutHead(of: key, at: node, pose: pose, state: state)
+        }
+        return true
+    }
+
+    private func cutHead(
+        of key: ReferenceKey, at node: String, pose: RagdollActorPose, state: ActorDeathState
+    ) {
         let drawn = RagdollDeathEffects(owner: self).drawnPose(of: key, pose: pose)
         // Read before the cut is stored, because that write rebuilds the body.
         let launch = world.isOnFurniture(key) ? nil : DecapitationLaunch.direction(
@@ -79,7 +93,6 @@ extension RagdollCoordinator {
             actorToWorld: pose.actorToWorld, launch: launch
         )
         deathEffects.dismemberments += 1
-        return true
     }
 
     /// Follows the weapon of every actor that may cut a head: each killer in a paired
