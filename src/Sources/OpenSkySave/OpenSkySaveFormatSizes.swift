@@ -140,6 +140,11 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `PKRN` entry: the smallest key and cell (8), the flight byte, and the package
     /// byte.
     static let minimumPackageProgressEntrySize = 10
+    /// Smallest `PKFN` entry: a plugin key with an empty name (7) and two counts (8).
+    static let minimumPackageFindsEntrySize = 15
+    /// Smallest `PKUN` entry: a plugin key with an empty name (7), a place (25), the flags for
+    /// a walk and an update hour (2), and the gait (1).
+    static let minimumPackageUnloadedEntrySize = 35
     /// Smallest `RMOT` entry: the smallest key and cell (8) and the motion byte.
     static let minimumMotionTypeEntrySize = 9
     /// Smallest `RDMG` entry: the smallest key and cell (8) and an empty path (2).

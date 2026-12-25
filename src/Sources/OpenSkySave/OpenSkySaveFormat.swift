@@ -171,6 +171,10 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let pathFailures = "PTHF"
         /// Where each loaded actor is in its package.
         static let packageProgress = "PKRN"
+        /// What the Find steps of those packages found.
+        static let packageFinds = "PKFN"
+        /// The walks of the unloaded actors among them.
+        static let packageUnloaded = "PKUN"
         /// Motion types scripts set with `SetMotionType`.
         static let motionTypes = "RMOT"
         /// Models destruction stages swapped in.

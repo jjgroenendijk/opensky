@@ -14,7 +14,7 @@ struct OffscreenTreeSession: PackageTreeHost, PackageInputResolving {
     let world: any OffscreenScheduleWorld
     var actor: OffscreenActor
     /// Where the actor stood when its package began.
-    let start: OffscreenPlace
+    var start: OffscreenPlace
     let values: [Int8: Package.DataValue]
     let seed: UInt64
     let translation: FormIDTranslation?
