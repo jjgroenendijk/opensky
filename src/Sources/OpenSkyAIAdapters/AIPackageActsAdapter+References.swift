@@ -80,10 +80,16 @@ extension AIPackageActsAdapter {
                 let id = keywords.resolvedID(base, fromPlugin: FormIDResolver.loadOrderSpaceName)
             else { return position }
             objectBoxes.start(files: game.aiRecords?.scriptFileSystem)
-            if let box = keywords.modelPath(of: id).flatMap(objectBoxes.centre(ofModel:)) {
+            // The keyword store holds every other kind of base, but no `STAT`.
+            let statics = game.aiRecords?.presentationRecords
+            let model = keywords.modelPath(of: id) ?? statics?.model(ofStatic: id)
+            if let model, !model.isEmpty, let box = objectBoxes.centre(ofModel: model) {
                 return position + box
             }
-            guard let bounds = keywords.bounds(of: id), !bounds.isEmpty else { return position }
+            guard
+                let bounds = keywords.bounds(of: id) ?? statics?.bounds(ofStatic: id),
+                !bounds.isEmpty
+            else { return position }
             let centre = (SIMD3<Float>(bounds.minimum) + SIMD3<Float>(bounds.maximum)) * Self.half
             return position + centre
         }
