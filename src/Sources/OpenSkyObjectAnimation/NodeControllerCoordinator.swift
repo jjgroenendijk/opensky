@@ -90,6 +90,10 @@ public final class NodeControllerCoordinator {
             }
             let bones = entry.mesh.rig.bonePoses(entry.animator)
             entry.mesh.pose.publish(bones)
+            if let light = entry.mesh.rig.lightNode {
+                entry.mesh.lightMount?
+                    .publish(entry.mesh.placement * light.transform(entry.animator))
+            }
             guard !entry.mesh.particles.isEmpty else { continue }
             let deltas = EffectPoseRig.deltas(skeleton: entry.mesh.rig.skeleton, poses: bones)
             for playback in entry.mesh.particles {

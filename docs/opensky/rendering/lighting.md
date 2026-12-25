@@ -52,6 +52,11 @@ lights only its cone ([point light shadows](shadows.md#point-light-shadows)). A
 light with one casts shadows, so it does not light an effect shape
 ([effect shapes](nif-materials.md#effect-shapes)).
 
+When a node controller moves that node or one above it, the light follows. `NodeControllerRig`
+finds this out once for each mesh. The coordinator that poses the mesh then publishes the node's
+place to a `LightMount`, and the scene moves the light before the frame draws. A light on a node
+that stands still has no mount and costs nothing in a frame.
+
 ## Light animation
 
 Flickering and pulsing lights follow [the game's rules](../../skyrim/formats/light-animation.md).

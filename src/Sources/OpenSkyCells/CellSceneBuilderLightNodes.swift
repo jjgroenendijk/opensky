@@ -2,6 +2,8 @@
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyObjectAnimation
+import OpenSkyRenderCore
 import OpenSkyRendering
 import simd
 
@@ -16,5 +18,20 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
         let nodes = light.details.model
             .flatMap { owner.meshes.extraData.lightNodes(forPath: $0.path) }
         return nodes.map { root * $0.light } ?? root
+    }
+}
+
+nonisolated extension [RenderPointLight] {
+    /// Each light whose own model moves its node follows that model's animation.
+    func hanging(on meshes: [CellNodeAnimation]) -> [RenderPointLight] {
+        let mounts = meshes.reduce(into: [UInt32: LightMount]()) { mounts, mesh in
+            mounts[mesh.reference] = mesh.lightMount
+        }
+        guard !mounts.isEmpty else { return self }
+        return map { light in
+            var light = light
+            light.mount = mounts[light.reference]
+            return light
+        }
     }
 }
