@@ -21,7 +21,9 @@ into the program.
   can swing at the air.
 - For a melee attack the target must be within 35 degrees to each side, and also within 0.67 times
   the attack's own strike angle.
-- For a bow the aim must be within 5 degrees, sideways and up and down.
+- For a bow, a crossbow, or a staff the aim must be within 5 degrees, sideways and up and down. A
+  staff is aimed at the target's middle, with no lead. A swing with it must also pass the 0.67
+  times the strike angle.
 
 ## The weapon
 
@@ -39,6 +41,12 @@ into the program.
   above 0.
 - **Bow.** The actor starts the draw and waits 2.0 s. It lets go when the bow is fully drawn, the
   aim is right, and nothing blocks. The aim point allows for the arrow's speed and gravity.
+- **Staff.** The procedure casts no spell. It treats the staff as a melee weapon and sends the swing
+  events of the race's list. A human body with a drawn staff stands in the magic stance, which
+  refuses the normal swing and the forward power attack, and most likely the other events of the
+  list too. No attack counts, and the actor asks again on every update, with no time limit. So the
+  actor most likely stands with the staff ready and faces the target until the package ends. What
+  another body does with a staff is not known.
 - An attack whose animation does not finish within 10 s is tried again and not counted.
 
 A barrage is a group of attacks. Without "Pause between Barrages?" its size is 1. With it, the size
@@ -53,25 +61,38 @@ Example: minimum 2, maximum 4, and pauses of 1 to 3 s give 2 or 3 swings, then a
 
 | Input | Effect |
 | --- | --- |
-| Always Hit? | Melee: the blow hits the target, with no test of distance or angle. Bow: no spread, and the hit goes to the target whatever the arrow touches |
-| Do No Damage? | Melee: a hit with 0 damage and 0 stagger. Projectile: the hit is left out completely |
+| Always Hit? | Melee: the blow hits the target, with no test of distance or angle. Bow: no spread, and the hit goes to the target whatever the arrow touches. A spell: nothing |
+| Do No Damage? | Melee: a hit with 0 damage and 0 stagger. Bow: the hit is left out completely. One hit or shot uses the switch up, and the procedure sets it again on every update. A spell: nothing is left out |
 | Hold when Blocked? | No attack while another living actor is nearer than the target and within 10 degrees of the aim, or within 250 units and 90 degrees. There is no time-out |
-| Aim Only, Don't Fire? | A bow stays drawn and never fires. A melee attacker never swings |
+| Aim Only, Don't Fire? | A bow stays drawn and never fires. A melee attacker never swings. An actor with a staff only aims |
 | Always Power Attack? | Only power attacks ([below](#only-power-attacks)) |
 | Headtrack Target? | The head follows the target in look slot 5; the slot ends with a hold of 5 s |
 | Crouch to Reload? | Never read |
 
-Always Hit and Do No Damage work only outside combat. One more input after these is a percent chance
-to block when the target actor swings. No vanilla package fills it.
+Always Hit and Do No Damage work only outside combat. They touch weapon hits only, as "Allow Combat
+Start on hit?" does: a spell that reaches the target in another way follows its normal rules. One
+more input after these is a percent chance to block when the target actor swings. No vanilla package
+fills it.
 
 ### Only power attacks
 
 The list holds the race's power attacks that are no bash and no left-hand attack, have a chance above
 0, and can be paid: stamina above 0, or no stamina cost.
 
-- **An empty list:** the actor performs the action `ActionRightPowerAttack` without an attack record.
-  The idle tree then picks the animation. The angle of the strike is not tested. An actor with 0
-  stamina gets here too, when each of its power attacks costs stamina.
+- **An empty list:** the actor performs the action `ActionRightPowerAttack`, and the idle tree picks
+  the event. The angle of the strike is not tested. An actor with 0 stamina gets here too, when each
+  of its power attacks costs stamina.
+  - The normal power attack idles of a human, a Draugr, and a werewolf have the condition "is the
+    player". So an NPC with such a body, on foot, finds no idle, and nothing happens. It asks again
+    on the next update.
+  - A rider, a sprinting actor with the matching sprint perk, a vampire lord, and a netch have idles
+    without that condition.
+  - An event that is in the race's attack list gives a normal power attack with that entry's values,
+    whatever the entry's chance. Example: the mounted right-hand power attack of `NordRace` has
+    damage 2.2 and stagger 1. With stamina at 0 or below it is refused.
+  - An event that is not in the list has
+    [no attack record](../combat/attack-data.md#attack-events-in-the-game). It is not
+    confirmed that the procedure counts such an attack.
 - **A list in which no attack passes its angle test:** nothing starts, and the actor asks again on
   the next update.
 - **A refused action:** the actor also asks again on the next update.
@@ -96,7 +117,9 @@ The list holds the race's power attacks that are no bash and no left-hand attack
 
 Afterwards the attack stops, and the look and the heading are let go. The weapon stays in the hand,
 and the [package flags](../formats/packages.md#flags) decide whether it is put away. A staff is the
-exception: it is sheathed and unequipped.
+exception: it is sheathed and unequipped at once when the last barrage is counted. After a failure,
+a time-out, a change of package, or 0 barrages it stays in the hand. A human never counts an attack
+with a staff, so it most likely never gets there.
 
 At the Middle-low and Low [process levels](ai-process-levels.md) the actor only travels to the
 location.
