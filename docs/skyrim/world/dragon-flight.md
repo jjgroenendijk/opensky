@@ -241,8 +241,8 @@ asks for it to be planned again. A package step can replace the path sooner by a
 as a patrol does ([package flight](dragon-package-flight.md#patrol)). A dragon that has flown its
 last point and gets no new path keeps its last direction, its pitch included.
 
-A path to a patrol marker and an orbit path get the same curve points as a landing path, steps of
-2r with one more point 2r past the goal ([path to the approach
+A path to a patrol marker and an orbit path get the same curve points as a landing path: steps of
+2r, with one more point 2r past the end of the whole path ([path to the approach
 point](dragon-landing.md#path-to-the-approach-point)).
 
 The orientation turns toward the wanted one along the shortest arc by the fraction
@@ -255,17 +255,23 @@ A path's goal is raised to at least the highest ground or obstacle at the goal p
 An orbit path puts its points on a circle round the centre. For an orbit radius R and a flight
 radius r (the flight radius × the scale):
 
-- There are n = max(3, ceil(R / r)) angles. They start from the centre reference's facing and go
-  clockwise as seen from above. The path keeps every second point: the 1st, the 3rd, the 5th, and
-  so on.
+- There are n = max(3, ceil(R / r)) angles. They start from the dragon's own heading at the moment
+  the path is built, and go clockwise as seen from above. The path keeps every second point: the
+  1st, the 3rd, the 5th, and so on.
 - Each point's height is the higher of the centre's height and the ground + r. Then every point
   is raised to at least the mean height of all n points.
 - When the dragon is farther than R + 2r from the centre, the path starts at the nearest point
   farther than 3r from the dragon. Otherwise it starts at the point with the smallest turn among
-  the points farther than 3r. The order reverses when that turn is negative.
+  the points farther than 3r. These distances are flat, without the height.
+- The points follow each other clockwise. The order reverses, near and far, when the turn from the
+  dragon's heading to the first point is negative, to the left.
+- At the High and Middle-high levels each kept point is a goal of its own, so the dragon flies a
+  curve of steps from one to the next ([orbit](dragon-package-flight.md#the-curve-of-an-orbit)). At
+  the lower levels the path holds only the kept points.
 - The path ends at its last kept point, so the circle is not closed.
 
-Example: R = 3,000 and r = 1,000 give 3 angles, 120° apart, and 2 points, at 0° and 240°.
+Example: R = 3,000 and r = 1,000 give 3 angles, 120° apart, and 2 points, at 0° and 240° from the
+dragon's heading.
 
 The radius and the height of an Orbit package are on the [package flight
 page](dragon-package-flight.md#orbit). When the player's mount is farther than √2 × the largest
