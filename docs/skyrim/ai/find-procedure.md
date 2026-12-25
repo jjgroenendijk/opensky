@@ -115,6 +115,10 @@ A fight for an item stops the steps of the package, at every process level. Afte
 A change of [process level](ai-process-levels.md#choosing-the-level) keeps the step. Items already
 taken still count, and most likely the step goes on at its present entry.
 
+A save keeps the list, the seconds a Find still waits, and the holder, the item, and the number still
+wanted of an Acquire. A load starts no new search. An entry whose reference no longer exists stays
+in the list until the Acquire comes to it and skips it.
+
 Example: a cook wants 1 apple, and a barrel 400 units away holds 5. The list has the barrel once,
 with 5 apples. The cook walks into reach, plays the action, waits 1.0 s, and takes all 5.
 

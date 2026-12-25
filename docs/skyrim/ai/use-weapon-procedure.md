@@ -98,6 +98,8 @@ Afterwards the attack stops, and the look and the heading are let go. The weapon
 and the [package flags](../formats/packages.md#flags) decide whether it is put away. A staff is the
 exception: it is sheathed and unequipped.
 
+After a load the present attack starts from its beginning. The number of attacks and the time go on.
+
 At the Middle-low and Low [process levels](ai-process-levels.md) the actor only travels to the
 location.
 

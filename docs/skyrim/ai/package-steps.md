@@ -37,7 +37,8 @@ A failed step is finished, like a step that succeeded, but it never ends the pac
 every process level, in and outside scenes.
 
 - After a failed step of a Sequence the next step with true conditions starts in the next update. The
-  failed step is not tried again. That this also holds after the actor's cell loads is inferred.
+  failed step is not tried again, also not after the actor's cell loads or after a
+  [save](#a-save).
 - The last step of a tree keeps its state and runs again at each update, after a success and after a
   failure. There is no wait and no limit. Only the repeat flag takes a Sequence back to its first
   step. What the step then does depends on its [kind](#a-repeat-of-the-last-step).
@@ -105,3 +106,25 @@ Each procedure reads its parameters through its `PKC2` indexes. A Find writes wh
 into its third parameter, an object list. A later procedure that names the same input, such
 as an Acquire, takes that list as its targets. A package with no branch list runs its own
 procedure, with its first location and its first target as inputs.
+
+## A save
+
+A save keeps the running package at every process level, and a load puts it back. The package is not
+entered again, and no step starts anew. The save has:
+
+- the present child of each Sequence and Stacked, the present child and the shuffled order of each
+  Random, and the state of every child of a Simultaneous;
+- the state of each running step, its timer, and its path;
+- the inputs that differ from the package record, such as a filled object list;
+- the timers and hours of the package, the last update hour, and the gait.
+
+Most steps lose nothing. These are the exceptions:
+
+| Case | After the load |
+| --- | --- |
+| The package record changed, so the saved tree does not fit | The package starts at its first step |
+| The package no longer exists | The actor picks a package |
+| UseWeapon | The present attack [starts from its beginning](use-weapon-procedure.md#the-end) |
+| Patrol | Markers that no longer exist leave the list, and the present index stays inside it |
+| Sit and Sleep | When the target can no longer be found, the walk to it is made again from the input |
+| Sandbox | An entry that is gone leads to a [new pick](sandbox.md#weights) |
