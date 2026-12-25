@@ -97,18 +97,6 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
         world.stoppedAliasKeys.formUnion(world.questAliasInstanceKeys[quest] ?? [])
     }
 
-    /// A start resets the scripts an earlier run left: new variables, properties, and
-    /// state, and `OnInit` again.
-    func resetScripts(of quest: ReferenceKey) {
-        let keys = scriptKeys(of: quest)
-        guard !keys.isEmpty else { return }
-        // The same instances go on, so the handles other scripts hold stay valid.
-        for key in keys {
-            world.handlesToReuse[key] = world.instancesByKey[key]
-        }
-        detachQuest(key: quest)
-    }
-
     /// Drops the quest's queued events, for a stop that runs no shut-down stage.
     func dropEvents(of quest: ReferenceKey) {
         if let cursor = world.drainCursor {

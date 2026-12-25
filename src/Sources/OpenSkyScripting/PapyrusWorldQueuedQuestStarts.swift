@@ -164,10 +164,7 @@ extension PapyrusWorldStateBridge.QuestScripts {
     private func beginStartUp(_ entry: QuestPendingStart, runtime: any QuestAccess) {
         let (quest, key) = (entry.quest, entry.key)
         guard attempt({ try runtime.beginStartUp(quest.formID) }) != nil else { return }
-        if !quest.runsOnce {
-            bridge.world?.questRuns.resetScripts(of: key)
-        }
-        attachQuestScripts(quest, key: key)
+        attachQuestScripts(quest, key: key, resets: !quest.runsOnce)
         if let event = entry.start.event {
             bridge.storyEvents.queueStoryStartEvent(quest: quest.formID, event: event)
         }

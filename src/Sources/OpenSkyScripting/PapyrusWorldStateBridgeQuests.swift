@@ -28,10 +28,9 @@ extension PapyrusWorldStateBridge.QuestScripts {
         let resolved = try resolveQuest(key)
         let wasRunning = try resolved.runtime.state(of: resolved.quest.formID).isRunning
         let state = try resolved.runtime.startQuest(resolved.quest.formID)
-        if !wasRunning, !resolved.quest.runsOnce {
-            bridge.world?.questRuns.resetScripts(of: key)
-        }
-        attachQuestScripts(resolved.quest, key: key)
+        attachQuestScripts(
+            resolved.quest, key: key, resets: !wasRunning && !resolved.quest.runsOnce
+        )
         guard !wasRunning else { return state.isRunning }
         for stage in resolved.quest.startUpStages {
             try setQuestStage(stage, for: key)
@@ -318,7 +317,8 @@ extension PapyrusWorldStateBridge.QuestScripts {
     func attachQuestScripts(
         _ quest: Quest,
         key: ReferenceKey,
-        waitsForTargets: Bool = true
+        waitsForTargets: Bool = true,
+        resets: Bool = false
     ) -> Int {
         guard let world = bridge.world else { return 0 }
         let aliases = bridge.questRuntime
@@ -338,7 +338,7 @@ extension PapyrusWorldStateBridge.QuestScripts {
             ?? FormIDResolver(pluginName: "", masters: [])
         return world.questRuns.attachQuest(
             quest, key: key, formIDResolver: resolver, aliases: aliases,
-            waitsForTargets: waitsForTargets
+            waitsForTargets: waitsForTargets, resets: resets
         )
     }
 }
