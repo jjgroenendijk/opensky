@@ -45,10 +45,6 @@ extension AIWorlds {
         packageMoves.packageIsSkyMarker(reference)
     }
 
-    public func packageFacing(of reference: ReferenceKey) -> Float? {
-        packageMoves.packageFacing(of: reference)
-    }
-
     public func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey) {
         packageMoves.packageSandboxActivityEnded(activity, actor: actor)
     }

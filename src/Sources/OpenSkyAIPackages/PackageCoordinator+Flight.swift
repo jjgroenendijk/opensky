@@ -103,7 +103,7 @@ extension PackageMovement {
             waiting[actor] = nil
             let target = seat.map { PackageFlightTarget.perch($0.furniture) }
                 ?? marker.map { .skyMarker($0, radius: step?.radius ?? 0) }
-                ?? Self.target(at: point, of: step, facing: { world.packageFacing(of: $0) })
+                ?? Self.target(at: point, of: step)
             flights[actor] = PackageFlight(
                 target: target, perchFeet: seat?.seat.root, ahead: Array(points.dropFirst())
             )
@@ -112,16 +112,12 @@ extension PackageMovement {
     }
 
     private static func target(
-        at point: SIMD3<Float>, of step: PackageProcedureSetup?,
-        facing: (ReferenceKey) -> Float?
+        at point: SIMD3<Float>, of step: PackageProcedureSetup?
     ) -> PackageFlightTarget {
         guard let step else { return .point(point) }
         switch step.kind {
         case .orbit:
-            return .orbit(PackageOrbit(
-                center: point, facing: step.placeReference.flatMap { facing($0.key) } ?? 0,
-                radii: step.near, step.far
-            ))
+            return .orbit(PackageOrbit(center: point, radii: step.near, step.far))
         case .hover: return .hover(point, radius: step.radius)
         default: return .point(point)
         }

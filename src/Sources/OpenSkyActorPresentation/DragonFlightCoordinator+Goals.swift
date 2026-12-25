@@ -27,9 +27,7 @@ extension DragonFlightCoordinator {
         }
         switch candidate.fight {
         case .air:
-            return .circle(
-                center: target, radius: candidate.orbitRadius, facing: candidate.targetYaw
-            )
+            return .circle(center: target, radius: candidate.orbitRadius)
         case .perch:
             let perch = DragonPerchRules.choose(perches, target: target, settings: settings)
             return perch.map(DragonFlightGoal.perch) ?? .hover(facing: target)
