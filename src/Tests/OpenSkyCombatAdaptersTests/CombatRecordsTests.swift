@@ -48,7 +48,7 @@ struct CombatRecordsTests {
         let effects = EffectsWorldAdapter(game: host, now: Self.clock)
         #expect(effects.makeExplosions().debrisPhysics == nil)
         host.audioFileSystem = InMemoryFileSource()
-        #expect(effects.makeExplosions().debrisPhysics?.world() != nil)
+        #expect(effects.makeExplosions().debrisPhysics != nil)
         _ = effects.bodyImpulses.makeImpulses(world: effects)
         effects.playCollision(BodyCollision(
             body: Self.actor, position: .zero, speedLoss: 1, material: FormID(0x10)

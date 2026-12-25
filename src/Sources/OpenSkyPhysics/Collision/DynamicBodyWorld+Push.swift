@@ -20,7 +20,7 @@ nonisolated extension DynamicBodyWorld {
             feetPosition + SIMD3<Float>(0, 0, capsule.radius),
             feetPosition + SIMD3<Float>(0, 0, capsule.height - capsule.radius)
         )
-        for index in bodies.indices {
+        for index in bodies.indices where bodies[index].definition.meetsCharacters {
             let body = bodies[index]
             let near = DynamicCollisionMath.closestPoint(onSegment: segment, to: body.position)
             let combined = capsule.radius + body.definition.boundingRadius

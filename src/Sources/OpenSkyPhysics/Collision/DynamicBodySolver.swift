@@ -231,7 +231,7 @@ nonisolated public enum DynamicBodySolver: Sendable {
         selfCollision: RagdollSelfCollision? = nil
     ) -> [DynamicContact] {
         let pairs = DynamicBodyBroadPhase.candidatePairs(bodies) { first, second in
-            selfCollision?.admits(first, second) ?? true
+            selfCollision?.admits(first, second) ?? bodies[first].meets(bodies[second])
         }
         var contacts: [DynamicContact] = []
         for index in bodies.indices where !bodies[index].isSleeping {

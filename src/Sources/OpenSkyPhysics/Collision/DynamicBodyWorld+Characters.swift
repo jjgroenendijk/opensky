@@ -6,11 +6,19 @@ import OpenSkyFormatsMesh
 import simd
 
 nonisolated extension DynamicBodyDefinition {
+    /// SkyrimLayer 19, `L_DEBRIS_SMALL`.
+    public static let smallDebrisLayer: UInt8 = 19
+
+    /// Small debris and characters do not touch at all.
+    public var meetsCharacters: Bool {
+        collisionLayer != Self.smallDebrisLayer
+    }
+
     /// Clutter, weapons, and projectiles under 95 kg neither block nor push a character:
     /// it walks through them and only its own push moves them.
     public var blocksCharacters: Bool {
         let light = (4 ... 6).contains(collisionLayer) && mass < PlayerPushFactor.heaviest
-        return !light
+        return !light && meetsCharacters
     }
 
     /// A blocking body moves the character it touches by its own velocity, except a

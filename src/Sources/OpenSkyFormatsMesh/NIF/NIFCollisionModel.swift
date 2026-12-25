@@ -18,6 +18,7 @@ nonisolated public struct NIFCollisionFilter: Equatable, Sendable, BitwiseCopyab
     /// `Linked Group`.
     static let bipedPartMask: UInt8 = 0x1F
     static let noCollisionFlag: UInt8 = 0x40
+    static let linkedGroupFlag: UInt8 = 0x80
 
     /// The layers nif.xml says the biped part field is meaningful on: "Used
     /// only if the Layer is 8 (or 32/33 for Skyrim and later)" — `SKYL_BIPED`,
@@ -27,6 +28,12 @@ nonisolated public struct NIFCollisionFilter: Equatable, Sendable, BitwiseCopyab
     var isPlayerSolid: Bool {
         // SkyrimLayer 12 = trigger, 15 = non-collidable.
         layer != 12 && layer != 15 && !hasNoCollision
+    }
+
+    /// The group whose bodies pass through each other; 0 without one, or when the
+    /// `Linked Group` bit lets the group collide.
+    public var separatingGroup: UInt16 {
+        flags & Self.linkedGroupFlag != 0 ? 0 : group
     }
 
     var hasNoCollision: Bool {
