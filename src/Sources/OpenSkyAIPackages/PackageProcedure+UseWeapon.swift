@@ -14,6 +14,8 @@ nonisolated public struct PackageWeaponUse: Equatable, Sendable {
     public var options: WeaponUseOptions = []
     /// The head follows the target.
     public var headtracks = false
+    /// The last attack of the last barrage.
+    public var isLast = false
 
     public init(weapon: Package.Target?, target: ReferenceKey?) {
         self.weapon = weapon
@@ -63,6 +65,8 @@ nonisolated extension PackageProcedureMachine {
         }
         use.weapon = setup.selector
         use.target = setup.targets.first
+        use.isLast = barrage.attacksLeft == 1 && !setup.barrages.neverEnds
+            && barrage.done + 1 >= setup.barrages.limit
         return act(.useWeapon(use))
     }
 

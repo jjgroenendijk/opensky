@@ -22,6 +22,7 @@ struct AIPackageWeaponTests {
     private static let sword = FormID(0x40)
     private static let axe = FormID(0x41)
     private static let cup = FormID(0x42)
+    private static let staff = FormID(0x43)
     private static let anyMelee = Package.Target(rawKind: 2, value: 19, countOrDistance: 0)
 
     private let host = AIHost()
@@ -30,11 +31,13 @@ struct AIPackageWeaponTests {
     private let adapter: AIWorldAdapter
 
     init() throws {
-        let weapons = [Self.sword, Self.axe].map { id in
+        let weapons = [(Self.sword, 1), (Self.axe, 1), (Self.staff, 8)].map { id, type in
             ESMFixture.record(
                 "WEAP", formID: id.rawValue, data: ESMFixture.field(
                     "DATA", InventoryFixture.weaponData(value: 1, weight: 1, damage: 7)
-                )
+                ) + ESMFixture.field("DNAM", InventoryFixture.weaponDNAM(
+                    animation: UInt8(type), speed: 1, reach: 1, flags: 0
+                ))
             )
         }.reduce(Data(), +)
         let cups = ESMFixture.record("MISC", formID: Self.cup.rawValue, data: Data())
@@ -143,5 +146,26 @@ struct AIPackageWeaponTests {
         #expect(host.fakeHeadTracking.setLookCalls.map(\.slot) == [.exact])
         #expect(host.fakeHeadTracking.clearLookCalls.map(\.slot) == [.exact])
         #expect(loop.endWeaponUseCalls == [Self.actor])
+    }
+
+    @Test func aStaffLeavesTheHandAfterTheLastCountedBarrage() {
+        func attack(isLast: Bool) -> PackageActionResult? {
+            var use = PackageWeaponUse(
+                weapon: Package.Target(rawKind: 6, value: 0, countOrDistance: 0),
+                target: Self.target
+            )
+            use.isLast = isLast
+            return adapter.worlds.packageAction(.useWeapon(use), actor: Self.actor)
+        }
+        items.scriptEquippedWeaponResult = .some(.some(Self.staff))
+        #expect(attack(isLast: true) == .retry(afterSeconds: 0))
+        loop.useWeaponResult = .counted
+        #expect(attack(isLast: false) == .done)
+        #expect(items.scriptUnequipItemCalls.isEmpty)
+        #expect(attack(isLast: true) == .done)
+        #expect(items.scriptUnequipItemCalls.map(\.item) == [Self.staff])
+        items.scriptEquippedWeaponResult = .some(.some(Self.sword))
+        #expect(attack(isLast: true) == .done)
+        #expect(items.scriptUnequipItemCalls.count == 1, "a sword stays in the hand")
     }
 }

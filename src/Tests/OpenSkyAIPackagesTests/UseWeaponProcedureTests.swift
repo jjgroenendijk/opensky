@@ -31,14 +31,21 @@ struct UseWeaponProcedureTests {
         .useWeapon(PackageWeaponUse(weapon: nil, target: target))
     )
 
+    /// The last attack of the last barrage, after which a staff leaves the hand.
+    private static let lastAttack: PackageProcedureCommand = {
+        var use = PackageWeaponUse(weapon: nil, target: target)
+        use.isLast = true
+        return .act(.useWeapon(use))
+    }()
+
     @Test func itWalksToItsPlaceAndAsksUntilTheAttackCounts() {
         var machine = Self.machine()
         #expect(machine.start() == [.move(to: Self.place)])
         #expect(machine.hasReachedArea(SIMD3(700, 0, 0)))
         #expect(!machine.hasReachedArea(SIMD3(900, 0, 0)))
-        #expect(machine.handle(.arrived) == [Self.attack])
+        #expect(machine.handle(.arrived) == [Self.lastAttack])
         #expect(machine.handle(.acted(.retry(afterSeconds: 0))).isEmpty)
-        #expect(machine.handle(.tick(0.02)) == [Self.attack])
+        #expect(machine.handle(.tick(0.02)) == [Self.lastAttack])
         #expect(machine.handle(.acted(.done)).isEmpty)
         #expect(machine.state == .complete)
     }
@@ -63,7 +70,7 @@ struct UseWeaponProcedureTests {
         #expect(machine.handle(.acted(.done)).isEmpty)
         #expect(machine.handle(.tick(0.5)).isEmpty)
         #expect(machine.handle(.tick(0.6)) == [Self.attack])
-        #expect(machine.handle(.acted(.done)) == [Self.attack])
+        #expect(machine.handle(.acted(.done)) == [Self.lastAttack])
         #expect(machine.handle(.acted(.done)).isEmpty)
         #expect(machine.state == .complete)
     }

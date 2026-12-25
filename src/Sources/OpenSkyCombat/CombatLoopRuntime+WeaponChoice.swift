@@ -91,7 +91,9 @@ extension CombatLoopRuntime.WeaponReadiness {
             left: hands.left ?? .handToHand, right: hands.right, isOut: isOut
         )
         graph.writeHandTypes(of: key, world: world)
-        guard isOut, let event = world.combatEquipChangeEvent(of: key) else { return }
+        // Force Equip shows a change of what the drawn hands hold.
+        guard isOut, let event = world.combatActionEvent("ActionForceEquip", of: key)
+        else { return }
         world.raiseCombatEvent(event, on: key)
         owner.replacedHands[key]?.equipChangeSent()
     }

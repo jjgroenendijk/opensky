@@ -63,7 +63,7 @@ struct NPCAIAcceptanceBudgetTests {
         let chain = try NPCAIAcceptanceChain()
         #expect(chain.combatEquipment(of: .player) == CombatEquipmentFacts())
         #expect(!chain.holdCombatSet(CombatHeldSet(right: FormID(0x500)), on: .player))
-        #expect(chain.combatEquipChangeEvent(of: .player) == nil)
+        #expect(chain.combatActionEvent("ActionForceEquip", of: .player) == nil)
     }
 
     // MARK: - Fixed-step bounds

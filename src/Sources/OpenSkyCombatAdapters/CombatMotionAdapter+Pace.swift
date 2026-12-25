@@ -36,8 +36,8 @@ extension CombatMotionAdapter {
         game.streamer.actors.npcCombatPathEnd(of: key, to: point)
     }
 
-    public func equipChangeEvent(of key: ReferenceKey) -> String? {
-        impactEffects.game.idleWorld.idles.actionEvent("ActionForceEquip", for: key)
+    public func actionEvent(_ name: String, of key: ReferenceKey) -> String? {
+        impactEffects.game.idleWorld.idles.actionEvent(name, for: key)
     }
 
     public func standsOnNavmesh(_ key: ReferenceKey) -> Bool {
