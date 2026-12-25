@@ -7,17 +7,50 @@ tags: [engine, menu, inventory]
 
 # Books
 
-Using a book or a note in the inventory closes the inventory and opens the book menu on its
-text. Activating a book that lies in the world opens it too, without picking it up. The text
-is the `BOOK` record's `DESC`, from the `.dlstrings` table
+Using a book or a note in the inventory opens the book menu on its text. Activating a book that
+lies in the world opens it too, without picking it up, unless it is a spell tome. The text is the
+`BOOK` record's `DESC`, from the `.dlstrings` table
 ([localized strings](../formats/strings.md)). A record with the note flag opens as a note.
 
 ## Reading
 
-Reading takes effect when the book opens, as in the game:
+Reading takes effect when the game asks for the book menu, before the model loads:
 
 - A skill book raises its skill once ([skill books](../progression/skill-advancement.md)).
-- A spell tome teaches its spell ([spellcasting](../magic/spellcasting.md)).
+- A spell tome used from the inventory or the container menu teaches its spell and opens no book
+  menu ([spellcasting](../magic/spellcasting.md)).
+
+Activating a spell tome that lies in the world picks it up and does not read it. A tome with the
+"can't be taken" flag does nothing.
+
+## From a menu
+
+The inventory and the container menu stay open below the book menu, but the game does not draw
+them or their 3D item. It draws only the book menu and any menu above it, and the world behind. When
+the book closes, the menu shows again.
+
+These inputs read a book in the container menu. The equip input is either attack button, or either
+trigger of a gamepad.
+
+| Input | Player's list | Container's list |
+| --- | --- | --- |
+| Mouse, equip input | Reads | Takes the item |
+| Mouse, equip input with Shift held | Reads | Reads |
+| Accept or Enter on the keyboard | Reads | Takes the item |
+| Gamepad, equip input | Reads | Reads |
+| Ready Weapon | Stores the item, or gives it to a follower | Takes all; nothing for a follower or a pickpocket target |
+
+- The menu must be fully faded in, with both lists open, and a row must be selected. The equip input
+  of the mouse also needs the pointer over the item list, except for a quick click on the 3D item.
+- A stack of more than 5 in the container's list opens the quantity slider first, if the book has
+  weight. The chosen amount does not matter: one book opens, and nothing is taken. The player's list
+  never shows the slider for reading.
+- A book is read without being taken, so it is no theft and rolls no pickpocket chance. Combat does
+  not stop it.
+- A spell tome of a new spell leaves the side in view, and that is no theft either. A tome of a
+  known spell stays.
+
+The barter and gift menus cannot read a book or use a spell tome.
 
 ## The movie
 
@@ -87,7 +120,8 @@ their page 0 is empty and the title is on page 1.
 | `InitExtensions(platform, swapPS3)` | A root function: sets the button art |
 | `ShowTakeButton(show, steal)` | Shows the take button, labelled `$Take`, or `$Steal` when `steal` is true |
 
-For a book in the inventory the take button is hidden. For a book read where it lies it shows,
+For a book read from the inventory or from either list of the container menu, the take button is
+hidden and Accept does nothing. For a book read where it lies it shows,
 and Enter or E takes the book and closes the menu. Taking a book that someone owns is theft, by the
 same rule as taking any item ([crime](../crime/bounty.md)).
 
