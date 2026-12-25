@@ -101,7 +101,7 @@ struct FadeTimers<State> {
     }
 }
 
-extension DrawInstance {
+nonisolated extension DrawInstance {
     /// Actors follow the actor multiplier, and a cell reference the one of its base. LOD,
     /// terrain, and water never fade.
     var fadeCategory: ReferenceFadeCategory {
