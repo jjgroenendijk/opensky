@@ -69,6 +69,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var endStandingCalls: [ReferenceKey] = []
     public var isSuspendedCalls: [ReferenceKey] = []
     public var isSuspendedResult = false
+    public var runsEnginePackageCalls: [ReferenceKey] = []
+    public var runsEnginePackageResult = false
     public var templateCalls: [FormID] = []
     public var templateResult: FormID?
     public var trespassWarnings: [ReferenceKey: Int] = [:]
@@ -264,6 +266,11 @@ nonisolated extension FakePackagePort {
     public func isSuspended(_ actor: ReferenceKey) -> Bool {
         isSuspendedCalls.append(actor)
         return isSuspendedResult
+    }
+
+    public func runsEnginePackage(_ actor: ReferenceKey) -> Bool {
+        runsEnginePackageCalls.append(actor)
+        return runsEnginePackageResult
     }
 
     public func template(of package: FormID) -> FormID? {
