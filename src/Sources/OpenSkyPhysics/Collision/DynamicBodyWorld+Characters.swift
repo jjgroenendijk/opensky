@@ -2,6 +2,7 @@
 // handles a touching body by its layer and mass. See docs/skyrim/physics/dynamic-bodies.md.
 
 public import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 public import OpenSkyGameData
 import simd
