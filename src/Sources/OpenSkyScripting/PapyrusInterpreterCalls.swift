@@ -30,7 +30,7 @@ extension PapyrusRuntime.Interpreter {
         let function = try callName(operands[0], frame: frame)
         let receiverValue = try read(operands[1], frame: frame)
         if receiverValue == .none {
-            return try skipCallOnNone(destination: operands[2], frame: frame)
+            return try skipCallOnNone(function.spelling, destination: operands[2], frame: frame)
         }
         guard case let .object(value) = receiverValue else {
             throw .typeMismatch(
@@ -43,18 +43,15 @@ extension PapyrusRuntime.Interpreter {
         let arguments = try callArguments(operands, countIndex: 3, frame: frame)
         if
             function.mayBeStateCall,
-            let intrinsic = try intrinsic(
-                function.spelling,
-                call: (handle, arguments),
-                destination: operands[2],
-                frame: frame
+            let stateCall = try stateCall(
+                function.spelling, call: (handle, arguments), destination: operands[2]
             )
         {
-            return intrinsic
+            return stateCall
         }
         let instance = runtime.instance(for: handle)
         if instance == nil, lacksDeclaredScript(operands[1], frame: frame) {
-            return try skipCallOnNone(destination: operands[2], frame: frame)
+            return try skipCallOnNone(function.spelling, destination: operands[2], frame: frame)
         }
         let target = try cachedTarget(
             frame: frame, script: instance?.rootScriptName ?? "", state: instance?.activeState ?? ""
@@ -65,6 +62,10 @@ extension PapyrusRuntime.Interpreter {
             if let resolved = try resolveMethod(function.spelling, instance: instance) {
                 return Self.target(of: resolved)
             }
+            // A script need not define `OnEndState` and `OnBeginState`.
+            if frame.owner === runtime.stateFunctions {
+                return .nothing
+            }
             // A cast can name a type the form has but its scripts do not extend, such as an
             // actor whose only script extends ObjectReference cast to Actor.
             if
@@ -73,8 +74,7 @@ extension PapyrusRuntime.Interpreter {
             {
                 return try externalTarget(function, receiverOperand: operands[1], frame: frame)
             }
-            let root = instance.rootScriptName
-            return .native(script: root, key: runtime.index(named: root)?.key)
+            return nativeTarget(function, script: instance.rootScriptName)
         }
         return try flow(
             target,
@@ -112,7 +112,7 @@ extension PapyrusRuntime.Interpreter {
             {
                 return Self.target(of: resolved)
             }
-            return .native(script: parentName, key: runtime.index(named: parentName)?.key)
+            return nativeTarget(function, script: parentName)
         }
         return try flow(
             target,
@@ -193,7 +193,10 @@ extension PapyrusRuntime.Interpreter {
         destination: PexValue
     ) throws(PapyrusFault) -> PapyrusFlow {
         switch target {
+        case .nothing:
+            return .next
         case let .function(resolved):
+            try checkArguments(call.arguments, of: resolved.compiled)
             try pushFrame(
                 resolved,
                 instanceHandle: call.receiver,
@@ -243,60 +246,65 @@ extension PapyrusRuntime.Interpreter {
         return arguments
     }
 
-    private func intrinsic(
+    /// `GotoState` and `GetState` are script code of the root script, which the runtime
+    /// keeps once for every script.
+    private func stateCall(
         _ functionName: String,
         call: (receiver: PapyrusObjectHandle, arguments: [PapyrusValue]),
-        destination: PexValue,
-        frame: PapyrusFrame
+        destination: PexValue
     ) throws(PapyrusFault) -> PapyrusFlow? {
-        let (receiver, arguments) = call
-        if PapyrusRuntime.matches(functionName, "GotoState") {
-            guard let instance = runtime.instance(for: receiver) else {
-                throw .missingInstance(receiver)
-            }
-            guard case let .string(stateName) = arguments.first else {
-                throw .typeMismatch(
+        let owner = runtime.stateFunctions
+        guard let compiled = owner.function(named: functionName, state: "") else { return nil }
+        guard runtime.instance(for: call.receiver) != nil else {
+            throw .refused(
+                instruction: instructionIndex,
+                text: "Unable to call \(functionName) - no native object bound to the script "
+                    + "object, or object is of incorrect type"
+            )
+        }
+        return try flow(
+            .function(PapyrusResolvedFunction(owner: owner, compiled: compiled)),
+            call: PendingCall(
+                kind: .method,
+                function: CallName(
+                    spelling: functionName, key: nil, scriptKey: nil, mayBeStateCall: true
+                ),
+                receiver: call.receiver,
+                arguments: call.arguments
+            ),
+            destination: destination
+        )
+    }
+
+    /// A call with a wrong number or type of arguments does not run. `None` for a value
+    /// that is no object only logs a warning, and the parameter holds `None`.
+    private func checkArguments(
+        _ arguments: [PapyrusValue], of function: PapyrusCompiledFunction
+    ) throws(PapyrusFault) {
+        let slots = function.argumentSlots
+        guard arguments.count == slots.count else {
+            throw .refused(
+                instruction: instructionIndex,
+                text: "Incorrect number of arguments passed. "
+                    + "Expected \(slots.count), got \(arguments.count)."
+            )
+        }
+        for (index, argument) in arguments.enumerated() {
+            guard let slot = slots[index] else { continue }
+            switch (argument, function.slotTypes[slot]) {
+            case (.none, .none), (.none, .object), (.none, .array), (.boolean, .boolean),
+                 (.integer, .integer), (.float, .float), (.string, .string), (.object, .object),
+                 (.array, .array):
+                continue
+            case (.none, _):
+                runtime.scriptLog.warning("Passing NONE to non-object argument \(index + 1).")
+            default:
+                throw .refused(
                     instruction: instructionIndex,
-                    expected: "String",
-                    actual: arguments.first?.typeName ?? "missing"
+                    text: "Type mismatch for argument \(index + 1)."
                 )
             }
-            try write(.none, to: destination, frame: frame)
-            try gotoState(stateName, instance: instance, receiver: receiver)
-            return .next
         }
-        if PapyrusRuntime.matches(functionName, "GetState") {
-            guard let instance = runtime.instance(for: receiver) else {
-                throw .missingInstance(receiver)
-            }
-            try write(.string(instance.activeState), to: destination, frame: frame)
-            return .next
-        }
-        return nil
-    }
-
-    /// Runs `OnEndState` of the old state, then `OnBeginState` of the new one, as the
-    /// game's `GotoState` does (CK wiki, "States (Papyrus)"). The end frame goes on
-    /// top so it runs first; `GetState` already reads the new state inside it.
-    private func gotoState(
-        _ stateName: String,
-        instance: PapyrusInstance,
-        receiver: PapyrusObjectHandle
-    ) throws(PapyrusFault) {
-        let end = try stateHook(PapyrusEngineEvents.onEndState, instance: instance)
-        instance.activeState = stateName
-        let begin = try stateHook(PapyrusEngineEvents.onBeginState, instance: instance)
-        for hook in [begin, end].compactMap(\.self) {
-            try pushFrame(hook, instanceHandle: receiver, arguments: [], completion: .discard)
-        }
-    }
-
-    private func stateHook(
-        _ name: String,
-        instance: PapyrusInstance
-    ) throws(PapyrusFault) -> PapyrusResolvedFunction? {
-        guard let hook = try resolveMethod(name, instance: instance) else { return nil }
-        return hook.function.flags.contains(.native) ? nil : hook
     }
 
     private func name(from operand: PexValue) throws(PapyrusFault) -> String {
@@ -345,13 +353,16 @@ extension PapyrusRuntime.Interpreter {
         )
     }
 
-    /// The game logs "Cannot call ... on a None object" and the script goes on.
-    private func skipCallOnNone(
+    func skipCallOnNone(
+        _ function: String,
         destination: PexValue,
         frame: PapyrusFrame
     ) throws(PapyrusFault) -> PapyrusFlow {
         runtime.tally.noteNoneReceiver()
-        try write(natives.nativeReturnType(destination).defaultValue, to: destination, frame: frame)
+        runtime.scriptLog.error(
+            "Cannot call \(function)() on a None object, aborting function call"
+        )
+        try write(.none, to: destination, frame: frame)
         return .next
     }
 
@@ -381,11 +392,20 @@ extension PapyrusRuntime.Interpreter {
             return .function(wrapper)
         }
         let declared = receiverScriptName(receiverOperand, frame: frame)
-        let owner = nativeOwner(of: function.spelling, from: declared)
-        return .native(
-            script: owner?.script.name ?? declared,
-            key: owner?.key ?? runtime.index(named: declared)?.key
+        guard let owner = nativeOwner(of: function.spelling, from: declared) else {
+            return nativeTarget(function, script: declared)
+        }
+        return .native(script: owner.script.name, key: owner.key)
+    }
+
+    /// A native no loaded script declares. The "without delay" mark belongs to the native, so
+    /// one on the list goes to the engine script that declares it.
+    private func nativeTarget(_ function: CallName, script: String) -> PapyrusCallTarget {
+        let owner = PapyrusNativeTimingTable.nonDelayedOwner(
+            of: function.spelling, receiverScript: script
         )
+        return owner.map { .native(script: $0, key: nil) }
+            ?? .native(script: script, key: runtime.index(named: script)?.key)
     }
 
     /// A function written in Papyrus on the receiver's declared type, such as

@@ -9,7 +9,7 @@ nonisolated public struct PapyrusLimits: Equatable, Sendable {
     var instructionBudget = 100_000
     var callDepth = 256
     var inheritanceDepth = 64
-    var arrayLength = 100_000
+    var arrayLength = 128
     var tallyNames = 256
     var faultRecords = 64
     public var nativeCallRecords = 1024
@@ -38,6 +38,8 @@ nonisolated public enum PapyrusFault: Error, Equatable, Sendable {
     case missingInstance(PapyrusObjectHandle)
     case inheritanceDepthExceeded(script: String)
     case invalidResume
+    /// A failed operation with the text the game logs for it.
+    case refused(instruction: Int, text: String)
 
     static let operandKind = "invalidOperand"
 
@@ -56,6 +58,36 @@ nonisolated public enum PapyrusFault: Error, Equatable, Sendable {
         case .missingInstance: "missingInstance"
         case .inheritanceDepthExceeded: "inheritanceDepthExceeded"
         case .invalidResume: "invalidResume"
+        case .refused: "refused"
+        }
+    }
+
+    /// The log text of an error in script code, after which the function goes on
+    /// (docs/skyrim/scripting/papyrus-values.md#what-a-failed-operation-leaves). Nil for
+    /// damaged bytecode, which stops the call.
+    var scriptErrorText: String? {
+        switch self {
+        case .callDepthExceeded:
+            "Unable to push new stack frame"
+        case let .typeMismatch(_, expected, actual):
+            "Type mismatch: expected \(expected), got \(actual)"
+        case .divideByZero:
+            "Cannot divide by zero"
+        case let .arrayBounds(_, index, count):
+            "Array index \(index) is out of range (0-\(count - 1))"
+        case let .arrayLimitExceeded(_, requested) where requested > 0:
+            "Array size of \(requested) is too large, must be 128 or smaller"
+        case let .arrayLimitExceeded(_, requested):
+            "Array size of \(requested) must be greater then 0"
+        case let .missingFunction(_, script, function):
+            "Method \(function) not found on \(script). Aborting call and returning None"
+        case let .missingProperty(_, script, property):
+            "Property \(property) not found on \(script). Aborting call and returning None"
+        case let .refused(_, text):
+            text
+        case .invalidJump, .unknownOpcode, .invalidOperand, .missingInstance,
+             .inheritanceDepthExceeded, .invalidResume:
+            nil
         }
     }
 }

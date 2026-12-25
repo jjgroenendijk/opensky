@@ -134,7 +134,7 @@ nonisolated extension PapyrusValue: Equatable {
         case let (.float(leftValue), .float(rightValue)):
             leftValue == rightValue
         case let (.string(leftValue), .string(rightValue)):
-            leftValue.caseInsensitiveCompare(rightValue) == .orderedSame
+            PapyrusName.matchesASCII(leftValue, rightValue)
         case let (.object(leftValue), .object(rightValue)):
             leftValue == rightValue
         case let (.array(leftValue), .array(rightValue)):

@@ -45,6 +45,10 @@ extension PapyrusRuntime {
 
         private var remainingBudget: Int
         var pendingResume: (id: UInt64, target: PapyrusResumeTarget)?
+        /// The instance whose lock this call holds: the one of the innermost frame.
+        var lockedInstance: PapyrusObjectHandle?
+        /// The instance whose `OnInit` this call runs. Other calls to it wait until the end.
+        var initializingInstance: PapyrusObjectHandle?
 
         init(runtime: PapyrusRuntime) {
             self.runtime = runtime
@@ -64,6 +68,9 @@ extension PapyrusRuntime {
             on handle: PapyrusObjectHandle,
             arguments: [PapyrusValue]
         ) -> PapyrusRunOutcome {
+            if PapyrusRuntime.matches(functionName, PapyrusEngineEvents.onInit) {
+                initializingInstance = handle
+            }
             do {
                 guard let instance = runtime.instance(for: handle) else {
                     throw PapyrusFault.missingInstance(handle)
@@ -182,7 +189,7 @@ extension PapyrusRuntime {
                     guard let frame = frames.last else {
                         throw PapyrusFault.invalidResume
                     }
-                    try write(value, to: destination, frame: frame)
+                    try writeResult(value, to: destination, frame: frame)
                     return run()
                 } catch let error as PapyrusFault {
                     return fault(error)
@@ -200,8 +207,16 @@ extension PapyrusRuntime {
         func run() -> PapyrusRunOutcome {
             do {
                 while let frame = frames.last {
+                    if frame.instanceHandle != lockedInstance {
+                        lockedInstance = nil
+                        if let handle = frame.instanceHandle, !takeLock(of: handle) {
+                            return .suspended(natives.waitForLock(of: handle))
+                        }
+                    }
                     guard frame.instructionIndex < frame.function.instructions.count else {
-                        if let result = try complete(frame.defaultReturnValue) {
+                        // Such a function returns `None`, and its caller stores the default.
+                        let isRoot = frames.count == 1
+                        if let result = try complete(isRoot ? frame.defaultReturnValue : .none) {
                             return .completed(result)
                         }
                         continue
@@ -215,7 +230,7 @@ extension PapyrusRuntime {
                     let instruction = frame.function.instructions[index]
                     runtime.tally.noteInstruction(instruction.opcode)
                     frame.instructionIndex += 1
-                    switch try step(instruction, frame: frame) {
+                    switch try stepLoggingErrors(instruction, frame: frame) {
                     case .next:
                         continue
                     case let .jump(target):
@@ -255,7 +270,9 @@ extension PapyrusRuntime {
                 let value = arguments.indices.contains(index)
                     ? arguments[index]
                     : compiled.slotDefaults[slot]
-                try frame.setSlot(slot, to: cast(value, to: compiled.slotTypes[slot]))
+                try frame.setSlot(
+                    slot, to: value == .none ? value : cast(value, to: compiled.slotTypes[slot])
+                )
             }
             frames.append(frame)
         }
@@ -274,21 +291,14 @@ extension PapyrusRuntime {
                         detail: "call completion has no caller"
                     )
                 }
-                try write(value, to: destination, frame: caller)
+                try writeResult(value, to: destination, frame: caller)
                 return nil
             }
         }
 
         private func fault(_ fault: PapyrusFault) -> PapyrusRunOutcome {
-            var place = frames.last?.ownerScript.name
-            if
-                case let .missingInstance(handle) = fault,
-                let receiver = runtime.describeHandle?(handle)
-            {
-                place = (place ?? "") + " on \(receiver)"
-            }
+            noteFault(fault)
             frames.removeAll()
-            runtime.tally.noteFault(fault, in: place)
             return .faulted(fault)
         }
     }
@@ -308,9 +318,10 @@ nonisolated public struct SuspendedCall {
     public let nativeCall: PapyrusNativeCall
     public let request: PapyrusNativeSuspension
     let continuation: PapyrusContinuation
-    /// True for a used-up instruction slice. A latent call releases its instance, so
-    /// other events on it run meanwhile (CK wiki "Threading Notes (Papyrus)").
+    /// Whether the call keeps the lock of its innermost instance while it waits
+    /// (docs/skyrim/scripting/papyrus-threads.md#which-calls-release-the-lock).
     public let holdsInstance: Bool
+    let lock: PapyrusCallLock
 }
 
 extension SuspendedCall {

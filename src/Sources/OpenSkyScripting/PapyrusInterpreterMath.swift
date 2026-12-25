@@ -1,4 +1,4 @@
-// Integer, floating-point, string, and comparison opcodes.
+// Integer, floating-point, and string opcodes.
 
 import Foundation
 import OpenSkyFormatsPEX
@@ -27,8 +27,8 @@ extension PapyrusRuntime.Interpreter {
             return .next
         case .stringConcatenate:
             let operands = try requireOperands(3, instruction: instruction)
-            let left = try runtime.coercion.toString(read(operands[1], frame: frame))
-            let right = try runtime.coercion.toString(read(operands[2], frame: frame))
+            let left = try text(of: operands[1], frame: frame)
+            let right = try text(of: operands[2], frame: frame)
             try write(.string(left + right), to: operands[0], frame: frame)
             return .next
         default:
@@ -81,37 +81,6 @@ extension PapyrusRuntime.Interpreter {
                 to: operands[0],
                 frame: frame
             )
-            return .next
-        default:
-            return nil
-        }
-    }
-
-    func comparisonOp(
-        _ instruction: PexInstruction,
-        frame: PapyrusFrame
-    ) throws(PapyrusFault) -> PapyrusFlow? {
-        switch instruction.opcode {
-        case .compareEqual:
-            let operands = try requireOperands(3, instruction: instruction)
-            let left = try read(operands[1], frame: frame)
-            let right = try read(operands[2], frame: frame)
-            try write(.boolean(equal(left, right)), to: operands[0], frame: frame)
-            return .next
-        case .compareLess, .compareLessOrEqual, .compareGreater, .compareGreaterOrEqual:
-            let operands = try requireOperands(3, instruction: instruction)
-            let comparison = try compare(
-                read(operands[1], frame: frame),
-                read(operands[2], frame: frame)
-            )
-            let answer = switch instruction.opcode {
-            case .compareLess: comparison == .orderedAscending
-            case .compareLessOrEqual: comparison != .orderedDescending
-            case .compareGreater: comparison == .orderedDescending
-            case .compareGreaterOrEqual: comparison != .orderedAscending
-            default: false
-            }
-            try write(.boolean(answer), to: operands[0], frame: frame)
             return .next
         default:
             return nil
@@ -175,7 +144,7 @@ extension PapyrusRuntime.Interpreter {
         let operands = try requireOperands(3, instruction: instruction)
         let left = try float(operands[1], frame: frame)
         let right = try float(operands[2], frame: frame)
-        guard right != 0 else {
+        guard abs(right) >= PapyrusCoercion.floatEpsilon else {
             throw .divideByZero(instruction: instructionIndex)
         }
         try write(.float(left / right), to: operands[0], frame: frame)
@@ -210,56 +179,5 @@ extension PapyrusRuntime.Interpreter {
             )
         }
         return float
-    }
-
-    func equal(_ left: PapyrusValue, _ right: PapyrusValue) -> Bool {
-        switch (left, right) {
-        case let (.integer(leftValue), .float(rightValue)):
-            approximatelyEqual(Float(leftValue), rightValue)
-        case let (.float(leftValue), .integer(rightValue)):
-            approximatelyEqual(leftValue, Float(rightValue))
-        case let (.float(leftValue), .float(rightValue)):
-            approximatelyEqual(leftValue, rightValue)
-        case let (.object(leftHandle), .object(rightHandle)):
-            leftHandle == rightHandle || runtime.isSameObject?(leftHandle, rightHandle) == true
-        default:
-            left == right
-        }
-    }
-
-    private func compare(
-        _ left: PapyrusValue,
-        _ right: PapyrusValue
-    ) throws(PapyrusFault) -> ComparisonResult {
-        if case let .string(leftValue) = left, case let .string(rightValue) = right {
-            return leftValue.caseInsensitiveCompare(rightValue)
-        }
-        let leftValue: Float
-        let rightValue: Float
-        do {
-            leftValue = try runtime.coercion.toFloat(left)
-            rightValue = try runtime.coercion.toFloat(right)
-        } catch {
-            throw .typeMismatch(
-                instruction: instructionIndex,
-                expected: "comparable values",
-                actual: "\(left.typeName), \(right.typeName)"
-            )
-        }
-        if approximatelyEqual(leftValue, rightValue) {
-            return .orderedSame
-        }
-        return leftValue < rightValue ? .orderedAscending : .orderedDescending
-    }
-
-    private func approximatelyEqual(_ left: Float, _ right: Float) -> Bool {
-        if left == right {
-            return true
-        }
-        if left.isNaN || right.isNaN {
-            return false
-        }
-        let scale = max(1, max(abs(left), abs(right)))
-        return abs(left - right) <= Float.ulpOfOne * scale * 4
     }
 }
