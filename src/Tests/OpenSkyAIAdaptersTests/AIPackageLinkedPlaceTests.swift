@@ -248,7 +248,6 @@ struct AIPackageLinkedPlaceTests {
             base: 0x34, flags: PlacedReference.skyMarkerFlag
         )
         #expect(adapter.worlds.packageIsSkyMarker(post))
-        #expect(adapter.worlds.packageFacing(of: post) == .pi / 2)
     }
 
     @Test func withoutTheLinkThereIsNoPlace() {

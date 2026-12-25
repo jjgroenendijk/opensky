@@ -51,8 +51,7 @@ extension DragonFlightCoordinator {
             }
             return .circle(
                 center: orbit.center,
-                radius: packageRadius(of: candidate.key, around: orbit.center, in: orbit.radii),
-                facing: orbit.facing
+                radius: packageRadius(of: candidate.key, around: orbit.center, in: orbit.radii)
             )
         case let .hover(point, radius):
             guard let state = flights[candidate.key], hovers(state, of: candidate.key, at: point)

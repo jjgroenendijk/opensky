@@ -27,8 +27,6 @@ nonisolated public struct DragonFlightCandidate: Equatable, Sendable {
     public var fight: DragonFightStage?
     /// The feet of whoever it fights.
     public var target: SIMD3<Float>?
-    /// That actor's heading, counter-clockwise from +X: where its orbit's points start.
-    public var targetYaw: Float = 0
     public var orbitRadius: Float = 4000
     /// The race's flight radius times the actor's scale.
     public var flightRadius: Float = 0

@@ -139,10 +139,6 @@ extension AIPackageMovesAdapter {
         placedReference(reference)?.isSkyMarker == true
     }
 
-    func packageFacing(of reference: ReferenceKey) -> Float? {
-        placedReference(reference).map { NPCYawMath.yaw(fromHeading: $0.placement.rotation.z) }
-    }
-
     private func placedReference(_ key: ReferenceKey) -> PlacedReference? {
         let entry = game.streamer.referenceEntry(key: key)
             ?? game.streamer.pluginPlacement(of: key)?.entry

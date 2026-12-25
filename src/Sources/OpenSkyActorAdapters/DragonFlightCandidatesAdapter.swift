@@ -44,9 +44,7 @@ extension DragonFlightCandidatesAdapter {
             let machine = loop.behaviors[actor.key]
         {
             candidate.fight = DragonFightStage(rawValue: machine.flight.stage.rawValue)
-            let observed = game.actorWorld.combatActor(key: target)
-            candidate.target = observed?.feet
-            candidate.targetYaw = observed?.yaw ?? 0
+            candidate.target = game.actorWorld.combatActor(key: target)?.feet
             candidate.orbitRadius = machine.settings.flight.orbitDistance
         }
         let scripted = game.scripts.bridge?.scriptedState(of: actor.key)
