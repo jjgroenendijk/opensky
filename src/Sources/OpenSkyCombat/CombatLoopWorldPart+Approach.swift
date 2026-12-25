@@ -18,8 +18,8 @@ extension CombatLoopWorldPart {
         shared.world.movement.moveActor(key, to: point, pace: pace, within: tolerance)
     }
 
-    func combatEquipChangeEvent(of key: ReferenceKey) -> String? {
-        shared.world.movement.equipChangeEvent(of: key)
+    func combatActionEvent(_ name: String, of key: ReferenceKey) -> String? {
+        shared.world.movement.actionEvent(name, of: key)
     }
 
     func combatPathPoint(of key: ReferenceKey) -> SIMD3<Float>? {

@@ -170,7 +170,8 @@ struct CombatMotionTests {
         let idles = FakeIdlePort()
         idles.actionEventResult = "WeapOutLeftReplaceForceEquip"
         host.fakeIdleWorld.idles = idles
-        #expect(adapter.movement.equipChangeEvent(of: Self.foe) == "WeapOutLeftReplaceForceEquip")
+        #expect(adapter.movement.actionEvent("ActionForceEquip", of: Self.foe)
+            == "WeapOutLeftReplaceForceEquip")
         #expect(idles.actionEventCalls.map(\.action) == ["ActionForceEquip"])
     }
 

@@ -155,9 +155,9 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceS
     func combatEquipment(of key: ReferenceKey) -> CombatEquipmentFacts
     /// Gives both of `key`'s hands what `set` names, the normal way. False when it could not.
     func holdCombatSet(_ set: CombatHeldSet, on key: ReferenceKey) -> Bool
-    /// The graph event of `key`'s Force Equip action, which shows a change of what its drawn
-    /// hands hold. Nil when no idle fits.
-    func combatEquipChangeEvent(of key: ReferenceKey) -> String?
+    /// The graph event the idle tree picks for the action `name` of `key`. Nil when no idle
+    /// fits.
+    func combatActionEvent(_ name: String, of key: ReferenceKey) -> String?
     /// The lowercased attack events `key`'s project has clips for at these hand types, or nil
     /// while that data is not loaded.
     func combatAttackEvents(
@@ -510,7 +510,7 @@ nonisolated extension CombatLoopWorld {
         false
     }
 
-    public func combatEquipChangeEvent(of _: ReferenceKey) -> String? {
+    public func combatActionEvent(_: String, of _: ReferenceKey) -> String? {
         nil
     }
 
