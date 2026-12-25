@@ -214,6 +214,22 @@ struct DynamicBodyWorldTests {
         #expect(world.body(for: .generated(1))?.isSleeping == false)
     }
 
+    /// The bodies beside the way get a smaller shove than the one straight ahead.
+    @Test
+    func theLastPushedBodyIsTheOneWithTheLargestShove() {
+        var world = DynamicBodyWorld()
+        world.setCell(Self.cell, placements: [
+            Self.placement(key: .generated(1), at: SIMD3(28, 14, 11)),
+            Self.placement(key: .generated(2), at: SIMD3(30, 0, 11)),
+            Self.placement(key: .generated(3), at: SIMD3(28, -14, 11))
+        ])
+        let feet = SIMD3<Float>(10, 0, 0)
+        world.push(capsule: .standard, feetPosition: feet, velocity: SIMD3(300, 0, 0))
+        #expect(world.lastPushed == .generated(2))
+        world.push(capsule: .standard, feetPosition: feet, velocity: .zero)
+        #expect(world.lastPushed == nil)
+    }
+
     @Test
     func walkingAwayFromClutterDoesNotDragIt() {
         var world = DynamicBodyWorld()
