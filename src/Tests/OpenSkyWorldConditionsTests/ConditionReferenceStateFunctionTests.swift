@@ -68,11 +68,52 @@ struct ConditionReferenceStateFunctionTests {
         #expect(try Self.outcome(726, equals: 0, facts: ReferenceConditionFacts()) == .true)
     }
 
-    @Test func noPlacedReferenceIsInsideAContainer() throws {
-        let container = ConditionEvaluatorFixture.targetFormID
-        #expect(try Self.outcome(
-            624, equals: 0, facts: ReferenceConditionFacts(), parameter1: container
+    /// `GetInContainer` over one kept reference and its holder.
+    private static func inContainer(
+        _ container: UInt32, equals value: Float, runOnReference: UInt32? = nil,
+        kept: (reference: UInt32, holder: UInt32), translated: Bool = true
+    ) throws -> ConditionOutcome {
+        var context = try ConditionEvaluatorFixture.populatedContext()
+        if translated {
+            let resolver = FormIDResolver(pluginName: "Skyrim.esm", masters: [])
+            context.formIDTranslation = FormIDTranslation(source: resolver, target: resolver)
+        }
+        context[resolution: ReferenceConditionResolution.self] = ReferenceConditionResolution(
+            facts: [:], holders: [
+                ConditionEvaluatorFixture.key(kept.reference):
+                    ConditionEvaluatorFixture.key(kept.holder)
+            ]
+        )
+        var evaluator = ConditionEvaluator(context: context.using(.standard))
+        return try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+            comparisonValue: value.bitPattern, functionIndex: 624, parameter1: container,
+            runOn: runOnReference == nil ? 0 : 2, reference: runOnReference ?? 0
+        ))
+    }
+
+    @Test func aKeptReferenceIsInTheContainerThatHasItsItem() throws {
+        let subject = ConditionEvaluatorFixture.subjectFormID
+        let chest = ConditionEvaluatorFixture.targetFormID
+        #expect(try Self.inContainer(chest, equals: 1, kept: (subject, chest)) == .true)
+        #expect(try Self.inContainer(chest, equals: 0, kept: (subject, 0x0999)) == .true)
+        #expect(try Self.inContainer(0x0999, equals: 1, kept: (subject, 0x0999)) == .true)
+    }
+
+    /// No loaded cell holds the reference 0x0998, but a condition can name it.
+    @Test func aConditionCanNameAReferenceOutsideTheLoadedCells() throws {
+        let chest = ConditionEvaluatorFixture.targetFormID
+        #expect(try Self.inContainer(
+            chest, equals: 1, runOnReference: 0x0998, kept: (0x0998, chest)
         ) == .true)
+        #expect(try !Self.inContainer(
+            chest, equals: 1, runOnReference: 0x0998, kept: (0x0998, chest), translated: false
+        ).failures.isEmpty)
+    }
+
+    @Test func anUnknownContainerFailsWithAReason() throws {
+        #expect(try Self.inContainer(
+            0x0999, equals: 0, kept: (0x0998, 0x0999), translated: false
+        ).failures == [.unresolvedParameter(624)])
     }
 
     @Test func aReferenceWithoutFactsFailsWithAReason() throws {
