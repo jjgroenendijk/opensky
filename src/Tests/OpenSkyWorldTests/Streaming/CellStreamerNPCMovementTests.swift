@@ -105,6 +105,18 @@ struct CellStreamerNPCMovementTests {
         #expect(streamer.actors.isActorWalking(Self.actor))
     }
 
+    /// A guest that is seated as its cell loads has not walked yet.
+    @Test
+    func anActorThatNeverWalkedCanBePutOnItsSeat() throws {
+        let streamer = try Self.streamerWithWalker()
+        let seat = ReferenceTransformOverride(
+            position: SIMD3(400, 80, 10), rotation: SIMD3(0, 0, 1)
+        )
+        streamer.actors.restActor(Self.actor, at: seat)
+        #expect(streamer.actors.npcTransform(for: Self.actor)?.position == seat.position)
+        #expect(streamer.actors.npcTransform(for: Self.actor)?.rotation == seat.rotation)
+    }
+
     /// The skeleton bound comes from the body-size read the session installs.
     @Test
     func theSkeletonHalfExtentsComeFromTheBodyRead() throws {
@@ -243,7 +255,9 @@ struct CellStreamerNPCMovementTests {
         #expect(streamer.actors.npcStartMoves == nil)
         streamer.actors.npcStartMoves = nil
     }
+}
 
+extension CellStreamerNPCMovementTests {
     /// A ridden actor is steered to the spot and heading it is given.
     @Test
     func aRiddenActorIsSteeredWhereItIsTold() throws {
