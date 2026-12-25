@@ -103,6 +103,10 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.leveledPicks = try OpenSkySaveLeveledPicks.decode(payload)
         case OpenSkySaveFormat.ChunkTag.packageProgress:
             body.side.packageProgress = try OpenSkySavePackageProgress.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.packageFinds:
+            body.side.packageFinds = try OpenSkySavePackageFinds.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.packageUnloaded:
+            body.side.packageUnloaded = try OpenSkySavePackageUnloaded.decode(payload)
         case OpenSkySaveFormat.ChunkTag.temporaryActorBases:
             body.side.temporaryActorBases = try OpenSkySaveTemporaryActorBase.decode(payload)
         default:

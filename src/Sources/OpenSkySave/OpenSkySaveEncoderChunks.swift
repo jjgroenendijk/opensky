@@ -71,6 +71,8 @@ nonisolated enum OpenSkySaveItemAndWorldChunks {
         OpenSkySaveRelocationWriter.writeRelocations(entries, into: &writer)
         OpenSkySavePathFailures.write(entries, into: &writer)
         OpenSkySavePackageProgress.write(entries, into: &writer)
+        OpenSkySavePackageFinds.write(entries, into: &writer)
+        OpenSkySavePackageUnloaded.write(entries, into: &writer)
         OpenSkySaveMotionTypeWriter.writeMotionTypes(entries, into: &writer)
         OpenSkySaveDamageModelWriter.writeDamageModels(entries, into: &writer)
         OpenSkySaveDoorLinkWriter.writeDoorLinks(entries, into: &writer)

@@ -6,7 +6,7 @@ public import OpenSkyGameData
 
 /// The reference a package place is near. The place moves with it.
 nonisolated public struct PackagePlaceReference: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable {
+    public enum Kind: UInt8, CaseIterable, Sendable {
         case actor
         case furniture
         /// One of the two plain markers of the game, `XMarker` and `XMarkerHeading`.

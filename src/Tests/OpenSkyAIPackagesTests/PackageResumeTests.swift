@@ -175,6 +175,62 @@ struct PackageResumeTests {
         #expect(commands == [.init(leaf: 1, command: .move(to: [1, 0, 0]))])
     }
 
+    /// The actor walks to the second thing it found, and one it took still counts.
+    @Test func anAcquireGoesOnToTheSameThing() throws {
+        let branches = try [
+            Tree.branch("Sequence", children: 2),
+            Tree.procedure("Find", inputs: [0, 1, 2]), Tree.procedure("Acquire", inputs: [2])
+        ]
+        let finds = [
+            PackageFind(reference: PackageRuntimeFixture.key(0x901)),
+            PackageFind(
+                reference: PackageRuntimeFixture.key(0x902), item: FormID(0x40), count: 3,
+                place: .openHolder
+            )
+        ]
+        var host = FakeTreeHost()
+        host.wanted = 4
+        var runner = try Self.runner(branches)
+        _ = runner.start(host: &host)
+        _ = runner.handle(.acted(.found(finds)), leaf: 1, host: &host)
+        _ = runner.goOn(host: &host)
+        runner.running[2]?.machine.targetIndex = 1
+        runner.running[2]?.machine.activations = 1
+        let saved = try #require(runner.progress(of: Self.package))
+        #expect(saved.finds.targets == [SavedPackageTarget(node: 2, index: 1, taken: 1)])
+
+        var loaded = try Self.runner(branches)
+        let isResumed = loaded.resume(saved, host: &host)
+        #expect(isResumed)
+        #expect(loaded.objectLists == runner.objectLists)
+        let leaves = loaded.changeLevel(host: &host).map(\.leaf)
+        #expect(leaves.contains(2))
+        let machine = try #require(loaded.running[2]?.machine)
+        #expect(machine.targetIndex == 1)
+        #expect(machine.activations == 1)
+        #expect(machine.setup.finds == finds)
+    }
+
+    /// A newer build can write a kind of place that this one does not know.
+    @Test func aThingAtAnUnknownPlaceIsLeftOut() throws {
+        var host = FakeTreeHost()
+        var runner = try Self.runner([Tree.procedure("Acquire", inputs: [2])])
+        let key = PackageRuntimeFixture.key(0x901)
+        let run = SavedPackageRun(
+            package: Self.package, steps: [SavedPackageStep(node: 0)],
+            finds: SavedPackageFinds(lists: [2: [
+                SavedPackageFind(reference: key, count: 1, place: 200),
+                SavedPackageFind(reference: key, count: 2, place: 1)
+            ]])
+        )
+        let isResumed = runner.resume(run, host: &host)
+        #expect(isResumed)
+        #expect(runner.objectLists[2] == [PackageFind(reference: key, count: 2)])
+        for place in PackageFind.Place.allCases {
+            #expect(PackageFind.Place(rawValue: place.rawValue) == place)
+        }
+    }
+
     @Test func aPackageThatEndedIsNotSaved() throws {
         var host = FakeTreeHost()
         var runner = try Self.runner([Tree.procedure("Travel", completes: true)])

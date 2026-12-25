@@ -5,8 +5,8 @@ public import OpenSkyFormatsESM
 
 /// One thing in the world, or all of one form that a container or an actor holds.
 nonisolated public struct PackageFind: Equatable, Sendable {
-    /// Where the thing is for the actor that looks.
-    public enum Place: Equatable, Sendable {
+    /// Where the thing is for the actor that looks. A save keeps the raw values.
+    public enum Place: UInt8, Equatable, Sendable, CaseIterable {
         case ownInventory
         /// In the world, and the actor may take it.
         case free

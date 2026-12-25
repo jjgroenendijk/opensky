@@ -125,6 +125,10 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var pathFailures: [SavePathFailureEntry] = []
     /// Absent `PKRN`: every actor starts its package again.
     var packageProgress: [SavePackageProgressEntry] = []
+    /// Absent `PKFN`: no package in `PKRN` had found anything.
+    var packageFinds: [ReferenceKey: SavedPackageFinds] = [:]
+    /// Absent `PKUN`: every actor in `PKRN` was loaded.
+    var packageUnloaded: [ReferenceKey: SavedUnloadedRun] = [:]
     var motionTypes: [SaveMotionTypeEntry] = []
     var damageModels: [SaveDamageModelEntry] = []
     var doorLinks: [SaveDoorLinkEntry] = []
