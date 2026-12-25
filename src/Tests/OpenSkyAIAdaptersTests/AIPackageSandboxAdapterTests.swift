@@ -4,8 +4,11 @@
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPlayer
+import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldTesting
 import simd
 import Testing
 
@@ -85,5 +88,19 @@ struct AIPackageSandboxAdapterTests {
         #expect(adapter.worlds.packageActorSpace(Self.actor) == nil)
         host.fakeStreamer.cellLocationResult = .interior(FormID(0x40))
         #expect(adapter.worlds.packageActorSpace(Self.actor) == .interior(FormID(0x40)))
+    }
+
+    /// No cell's references hold the player.
+    @Test func thePlayerStandsInTheLoadedInteriorOrTheWorldspace() {
+        #expect(adapter.worlds.packageActorSpace(.player) == nil, "no world is loaded")
+        let session = FakeGameSessionPort()
+        session.locomotion.status.feetPosition = SIMD3(10, 0, 0)
+        host.gameSession = session
+        host.fakeStreamer.worldspaceEditorID = "Tamriel"
+        #expect(adapter.worlds.packageActorSpace(.player) == .worldspace("tamriel"))
+        let interior = FakeCellScenePort()
+        interior.location = .interior(FormID(0x40))
+        host.fakeStreamer.interiorScene = interior
+        #expect(adapter.worlds.packageActorSpace(.player) == .interior(FormID(0x40)))
     }
 }
