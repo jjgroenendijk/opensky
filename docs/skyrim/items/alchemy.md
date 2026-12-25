@@ -69,8 +69,20 @@ The skill use of a successful brew is the value of the made item, after perks.
 ## The made item
 
 The name is `sCreatedPotionNamePrefix` or `sCreatedPoisonNamePrefix`, then the name of the costliest
-effect, for example "Potion of Restore Health". Every made item weighs 0.5. Two brews with the same
-effects make the same item, so they stack.
+effect, for example "Potion of Restore Health". Two brews with the same effects make the same item,
+so they stack.
+
+Everything else is a copy of a template record: the model, the sounds, the keywords, and the weight.
+The [default objects](../formats/records.md#dobj) name the two templates. Only potion or
+poison decides which one is used, not the effect or its strength.
+
+| Brew | Default object | Template | Model | Weight |
+| --- | --- | --- | --- | --- |
+| Potion | `BAPO` | `DefaultPotion` | `Clutter\Potions\PotionHealthLesser.nif` | 0.5 |
+| Poison | `BAPS` | `DefaultPoison` | `Clutter\Potions\PoisonDamageStamina01.nif` | 0.5 |
+
+The lab shows the same model before the brew
+([item preview](../ui/item-preview.md#which-model)).
 
 Mod Potions Created (entry point 89) sets how many items one brew makes, with the made item
 bound as the item. The number is rounded to the nearest whole number, with halves up, and is never
