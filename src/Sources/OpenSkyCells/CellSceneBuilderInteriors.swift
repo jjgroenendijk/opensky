@@ -26,14 +26,15 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
         }
         var counts = BuildCounts()
         let collected = owner.referenceBuilder.collectTaggedReferences(in: found, counts: &counts)
-        let refs = collected.map(\.reference)
         let location = CellSceneLocation.interior(cellFormID)
         let resolved = owner.referenceBuilder.states.effectiveReferences(
-            (refs, collected), state: state, location: location, counts: &counts
+            (collected.map(\.reference), collected), state: state, location: location,
+            counts: &counts
         )
-        let effective = resolved.references
         let collision = owner.collisionBuilder.triggers
             .buildCollision(resolved: resolved, location: location)
+        let volumes = owner.waterVolumeBuilder.interiorVolumes(resolved.references, found: found)
+        let effective = owner.interiorLighting.puttingOutLights(in: resolved, water: volumes)
         let instances = owner.records.instances.resolveInstances(
             refs: effective, cellOwner: found.cell.owner, counts: &counts
         )
@@ -75,8 +76,7 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
             counts: counts
         )
         scene.localMapHidePlanes = owner.assembler.interactions.localMapHidePlanes(refs: effective)
-        scene.imageSpace = found.cell.extras.imageSpace
-        scene.waterVolumes = owner.waterVolumeBuilder.interiorVolumes(effective, found: found)
+        scene.waterVolumes = volumes
         return owner.objectBuilder.hazards
             .finished(scene, hazards: hazards.hazards, collision: collision)
     }

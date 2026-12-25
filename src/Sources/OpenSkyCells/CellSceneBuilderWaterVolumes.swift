@@ -15,11 +15,11 @@ nonisolated extension CellSceneBuilder.CellWaterVolumeBuilder {
 
     /// An exterior cell's boxes, from its water and land.
     nonisolated func waterVolumes(
-        _ refs: [PlacedReference], found: FoundCell, in environment: EnvironmentBuild,
+        _ resolved: EffectiveReferences, found: FoundCell, in environment: EnvironmentBuild,
         of worldspace: Worldspace?
     ) -> WaterVolumeSet {
         var volumes = buildWaterVolumes(
-            refs: refs, cellWater: environment.water, grid: found.cell.grid,
+            refs: resolved.references, cellWater: environment.water, grid: found.cell.grid,
             terrain: environment.terrain?.heightField
         )
         volumes.cell = found.cell.grid.map { SIMD2($0.x, $0.y) }

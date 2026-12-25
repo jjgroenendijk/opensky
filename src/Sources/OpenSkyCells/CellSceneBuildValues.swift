@@ -75,14 +75,16 @@ nonisolated public struct ResolvedBase: Sendable {
     public var femaleModelPath: String?
     /// Header flag 0x40 or 0x8000: no reference fades out with distance.
     public var neverFades = false
+    /// LIGH flag 0x002: the model fades as an item.
+    public var fadesAsItem = false
 
     /// The multiplier goes by the type of the base, whether physics moves the object or not
     /// (docs/skyrim/rendering/object-fade.md#the-multiplier). An object that only fades in is
     /// whole at once here, because the fade jumps to its end for an object not drawn before.
     func fadeCategory(of reference: PlacedReference) -> ReferenceFadeCategory {
         guard recordType != "TREE", !neverFades, !reference.onlyFadesIn else { return .none }
-        guard !reference.isFullLOD else { return .distant }
-        return Self.itemTypes.contains(recordType) ? .item : .object
+        guard !reference.isFullLOD || recordType == "LIGH" else { return .distant }
+        return fadesAsItem || Self.itemTypes.contains(recordType) ? .item : .object
     }
 
     private static let itemTypes: Set<FourCC> = [

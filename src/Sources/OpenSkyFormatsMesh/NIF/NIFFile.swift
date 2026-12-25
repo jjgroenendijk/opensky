@@ -18,6 +18,8 @@ nonisolated public struct NIFFile: Sendable {
     /// Footer root refs: block indices; -1 = null ref. Not validated here —
     /// ref resolution is the scene-graph layer's job.
     public let roots: [Int32]
+    /// The model of a placed light that is off: no flame, no glow. See `flameNodeName`.
+    public var lightIsOff = false
 
     public init(data: Data) throws {
         var reader = BinaryReader(data)

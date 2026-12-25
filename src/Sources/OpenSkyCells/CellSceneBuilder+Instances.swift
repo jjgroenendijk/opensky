@@ -22,13 +22,11 @@ import simd
 nonisolated extension CellSceneBuilder.CellInstanceResolver {
     /// Decodes the meshes of the placed models in parallel before the serial build.
     nonisolated private func predecodeModels(
-        of refs: [PlacedReference],
-        skipping lights: [UInt32: LightRecord]
+        of refs: [PlacedReference]
     ) {
         let statIndex = owner.modelIndex.statIndexBuildingIfNeeded()
         let modelBaseIndex = owner.modelIndex.modelBaseIndexBuildingIfNeeded()
         owner.meshes.predecode(paths: refs.lazy.compactMap { ref -> String? in
-            guard lights[ref.base.rawValue] == nil else { return nil }
             let resolved = owner.modelIndex.resolveBase(
                 formID: ref.base.rawValue, statIndex: statIndex, modelBaseIndex: modelBaseIndex
             )
@@ -48,12 +46,11 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
         counts.complexSceneObjects += complexSceneObjects(in: refs)
         let statIndex = owner.modelIndex.statIndexBuildingIfNeeded()
         let modelBaseIndex = owner.modelIndex.modelBaseIndexBuildingIfNeeded()
-        let lightIndex = owner.interiorLighting.lightIndexBuildingIfNeeded()
-        predecodeModels(of: refs, skipping: lightIndex)
+        predecodeModels(of: refs)
         defer { owner.meshes.dropPredecoded() }
         let doors = owner.objectBuilder.animated.sequenceDoors(in: refs)
         var instances: [ResolvedInstance] = []
-        for ref in refs where lightIndex[ref.base.rawValue] == nil {
+        for ref in refs {
             let id = ref.formID.description
             guard
                 let resolved = owner.modelIndex.resolveBase(
@@ -79,8 +76,9 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                 )
                 continue
             }
-            let surface = owner.objectBuilder.surface(for: resolved)
+            var surface = owner.objectBuilder.surface(for: resolved)
                 .withAlphaCutoff(ref.details.alpha?.x)
+            surface.lightIsOff = ref.lightIsOff && resolved.recordType == "LIGH"
             if
                 var instance = loadInstance(
                     ref: ref, model: (modelPath, surface),
