@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyActorPresentation
 public import OpenSkyFormatsMesh
+import OpenSkyRenderCore
 import OpenSkyRendering
 public import OpenSkyWorldInterface
 public import simd
