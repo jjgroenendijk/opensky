@@ -10,6 +10,7 @@ import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPlayer
+import OpenSkyRenderCore
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
