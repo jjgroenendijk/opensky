@@ -13,7 +13,7 @@ nonisolated extension NIFLightingShaderProperty {
         let slot = { (index: Int) in textures?.path(slot: index) }
         let modelSpace = has(.modelSpaceNormals)
         let backLight = has(.backLighting) ? slot(7) : nil
-        let specularMap = has(.specular) && modelSpace && backLight == nil ? slot(7) : nil
+        let specularMap = has(.specular) && modelSpace ? slot(7) : nil
         shading.backLightTexture = backLight ?? specularMap
         let lightMask = has(.softLighting) || has(.rimLighting) ? slot(2) : nil
         let glow = shaderType == ShaderType.glow && has(.glowMap) ? slot(2) : nil
@@ -38,7 +38,8 @@ nonisolated extension NIFLightingShaderProperty {
 
         let enabled: [(Bool, SurfaceShading.Terms)] = [
             (modelSpace, .modelSpaceNormals),
-            (has(.specular), .specular),
+            // A model-space shape without the map gets a black one, so it has no highlight.
+            (has(.specular) && (!modelSpace || specularMap != nil), .specular),
             (specularMap != nil, .specularMap),
             (has(.ownEmit), .emissive),
             (glow != nil, .glowMap),

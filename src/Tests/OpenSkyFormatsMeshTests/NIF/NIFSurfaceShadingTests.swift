@@ -46,6 +46,18 @@ struct NIFSurfaceShadingTests {
         #expect(head.lightingEffect1 == 0.4)
     }
 
+    /// Slot 7 feeds both terms of a model-space shape; without it the shape has no highlight.
+    @Test func aModelSpaceShapeWithBackLightKeepsItsSpecularMap() throws {
+        let slots = [0: "body.dds", 1: "body_msn.dds", 7: "body_s.dds"]
+        let body = try shading(type: 0, flags1: 0x8000_1001, flags2: 0x0800_0001, slots: slots)
+        #expect(body.terms.isSuperset(of: [.specular, .specularMap, .backLighting]))
+        #expect(body.backLightTexture == "textures/body_s.dds")
+        let bare = try shading(
+            type: 0, flags1: 0x8000_1001, flags2: 0x0000_0001, slots: [0: "body.dds"]
+        )
+        #expect(!bare.terms.contains(.specular))
+    }
+
     @Test func anEyeReflectsItsCubeMapThroughItsMask() throws {
         let eye = try shading(type: 16, flags1: 0x8242_0303, flags2: 0x0200_8081, slots: [
             0: "eye.dds", 4: "cubemaps/eyecube.dds", 5: "eyemask.dds"

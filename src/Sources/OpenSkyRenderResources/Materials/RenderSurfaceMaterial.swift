@@ -47,14 +47,14 @@ nonisolated public struct RenderSurfaceMaterial: Sendable {
         func load(_ key: String?, _ usage: TextureUsage) -> any MTLTexture? {
             key.map { textureProvider($0, usage) }
         }
-        glow = load(shading.glowTexture, .color)
+        // The light sum is in gamma space, so its maps keep their stored values.
+        glow = load(shading.glowTexture, .data)
         let height = !terms.isDisjoint(with: [.parallax, .landscapeNoise, .sparkle])
         detail = load(shading.detailTexture, height ? .data : .color)
         environment = load(shading.environmentTexture, .cube)
         environmentMask = load(shading.environmentMaskTexture, .data)
         innerLayer = load(shading.innerLayerTexture, .color)
-        let specularMap = terms.contains(.specularMap)
-        backLight = load(shading.backLightTexture, specularMap ? .data : .color)
+        backLight = load(shading.backLightTexture, .data)
         flags = Self.flags(material: material)
         specular = SIMD4(material.specularColor * material.specularStrength, material.glossiness)
         emissive = SIMD4(shading.emissiveColor, shading.emissiveMultiple)

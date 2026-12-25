@@ -79,7 +79,7 @@ nonisolated public struct SurfaceShading: Hashable, Sendable {
     public var environmentMaskTexture: String?
     /// Slot 6 of a multi-layer shape.
     public var innerLayerTexture: String?
-    /// Slot 7: back light map, or the specular map of a model-space shape.
+    /// Slot 7: back light map, and the specular map of a model-space shape.
     public var backLightTexture: String?
     /// A placed static's directional material; only a surface override sets it.
     public var projected: ProjectedMaterial?
