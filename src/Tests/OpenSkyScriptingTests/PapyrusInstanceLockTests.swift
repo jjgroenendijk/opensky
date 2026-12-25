@@ -3,6 +3,7 @@
 // it releases the lock and answers one step later.
 
 import Foundation
+import OpenSkyFormatsESM
 @testable import OpenSkyFormatsPEX
 @testable import OpenSkyFormatsTesting
 @testable import OpenSkyScripting
