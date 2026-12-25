@@ -50,9 +50,10 @@ struct CombatLoopRuntimeTests {
         #expect(world.hostility[Fixture.opponent] == .hostile)
     }
 
-    @Test func aCommandedActorCountsTheBlowAndNeverFightsBack() {
+    /// The player's own summon has the limits of an ally, whatever its reaction is.
+    @Test func aCommandedActorCountsTheBlowLikeAnAlly() {
         let (runtime, world) = Fixture.session()
-        world.reactions[Fixture.opponent] = .friend
+        world.reactions[Fixture.opponent] = .enemy
         runtime.command(Fixture.opponent, by: .player)
         runtime.notePlayerHits([Fixture.opponent])
         #expect(world.hostility[Fixture.opponent] != .hostile)
