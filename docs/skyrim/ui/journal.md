@@ -28,9 +28,16 @@ failed. The game tests neither the quest type nor whether the quest runs:
 | Miscellaneous (type 6) | Never as its own row |
 
 - **Several runs.** Each run of a quest with a shown objective is its own row. An older run is
-  always sent as completed, and never as tracked.
+  always sent as completed, and never as tracked. A run gets old when the quest starts again, not
+  when it stops.
+- **What starts a new run.** A start makes a new run only when the quest has an alias with "stores
+  text", a text global, or a stage item with log text. All starts of any other quest share one row.
+- **What an old run shows.** Its own stored alias objects, global values, last log entry, and
+  objective states. An objective that was still open is still sent as open.
 - **Order.** The game sends the newest entry first, by when an objective first joined the list. A
-  quest takes the place of its newest entry.
+  quest takes the place of its newest entry that is drawn. A second objective of the same run is a
+  new entry, so the quest moves to the top. An objective that is hidden and shown again keeps its
+  entry.
 - **Limit.** The game keeps up to 3,000 objective entries. Above that, the entries of the oldest
   quest go first.
 - An objective shows only while one of its three display flags is set. `SetObjectiveDisplayed`
@@ -287,7 +294,13 @@ Upper and lower case do not matter in a tag, except in `Cap`.
 | An unknown alias or global name | `sInvalidTagString` |
 | An unknown subtag of `Alias` | The full name |
 | An unknown subtag of `Global`, `Time` included | An empty text. It can also be the text that an earlier `Global` tag in the same string left behind |
-| `Cap` in a tag that stays as written | The text ends at `Cap`, and the rest is lost |
+| `Cap` in the dot part of a tag that stays as written | The text stops before `Cap`, and the rest is lost |
+
+The dot part starts after the first dot of the tag. It ends before the next `=`, or at the `>`
+when no `=` follows. The first `Cap` in it counts, in exactly this case, wherever it stands. Example:
+"Raise <ActorValue.HealthCap=X> now" shows as "Raise <ActorValue.Health". `<Captain>` and
+`<ActorValue.Health=Captain>` cut nothing. A tag runs from `<` to the first `>` behind it, also when
+another `<` stands between them. With no `>`, nothing is cut.
 
 `<BaseName>` works only in an alias [display name](#display-names).
 
