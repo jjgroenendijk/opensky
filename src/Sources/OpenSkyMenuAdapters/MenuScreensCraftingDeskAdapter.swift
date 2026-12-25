@@ -120,6 +120,10 @@ extension MenuScreensCraftingDeskAdapter {
         game.inventory.alchemyLab.potionCard
     }
 
+    var potionModelItem: FormID? {
+        game.inventory.alchemyLab.potionModelItem
+    }
+
     var craftingLineTexts: GameSettingTexts<CraftingLineText> {
         game.mapWorld.settingTexts()
     }

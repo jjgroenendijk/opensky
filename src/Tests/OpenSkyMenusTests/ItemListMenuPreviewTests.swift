@@ -159,6 +159,10 @@ struct ItemListMenuPreviewTests {
         #expect(Self.shown(menu, at: 0) == "meshes\\a.nif")
         menu.route(.move(.down))
         #expect(Self.shown(menu, at: 1) == "meshes\\b.nif")
+        world.potionModelItem = FormID(1)
+        #expect(Self.shown(menu, at: 2) == "meshes\\a.nif", "a ready potion stays")
+        menu.route(.move(.up))
+        #expect(Self.shown(menu, at: 3) == "meshes\\a.nif")
     }
 
     /// The item with its enchantment stays in every list but Disenchant.

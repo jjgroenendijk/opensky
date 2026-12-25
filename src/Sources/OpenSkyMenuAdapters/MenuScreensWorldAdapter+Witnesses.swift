@@ -90,6 +90,10 @@ extension MenuScreensWorldAdapter {
         craftingDesk.potionCard
     }
 
+    public var potionModelItem: FormID? {
+        craftingDesk.potionModelItem
+    }
+
     public var craftingLineTexts: GameSettingTexts<CraftingLineText> {
         craftingDesk.craftingLineTexts
     }

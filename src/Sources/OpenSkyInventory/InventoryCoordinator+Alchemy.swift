@@ -127,8 +127,23 @@ extension InventoryCoordinator.AlchemyLab {
             let effects = alchemyPreview?.effects else { return nil }
         return InventoryItemCard(
             layout: .potion, name: name, kind: brew.isPoison ? "Poison" : "Potion",
-            value: brew.value, weight: CreatedPotion.weight, effects: effects
+            value: brew.value,
+            weight: brewTemplate(of: brew)?.itemValue.weight ?? CreatedPotion.weight,
+            effects: effects
         )
+    }
+
+    /// The record whose model the potion of the chosen ingredients has.
+    public var potionModelItem: FormID? {
+        guard
+            let chosen = coordinator.alchemySelection, chosen.count >= 2,
+            let brew = brew(chosen), brew.primary != nil
+        else { return nil }
+        return brewTemplate(of: brew)?.formID
+    }
+
+    private func brewTemplate(of brew: AlchemyBrew) -> Ingestible? {
+        coordinator.runtime?.inventory.baselines.items.brewTemplate(isPoison: brew.isPoison)
     }
 
     private var previewText: String {
