@@ -286,14 +286,14 @@ struct CellStreamerNPCMovementTests {
             bounds: ModelBounds(min: center - halfExtents, max: center + halfExtents)
         )
         streamer.update(cameraPosition: camera)
-        var scene = CellStreamerFixture.cellScene(
+        var scene = try CellStreamerFixture.cellScene(
             location: .exterior(cell), doors: doors, interactions: interactions,
             staticCollision: CellStreamerFixture.collisionSet(shapes: [floor] + shapes),
             references: RuntimeReferenceIndex(entries: [walker]),
             navmeshes: [NavigationRuntimeFixture.grid(id: 0x100, columns: 20, rows: 20)]
         )
         scene.waterVolumes = water
-        try runner.complete(cell, with: .success(scene))
+        runner.complete(cell, with: .success(scene))
         streamer.update(cameraPosition: camera)
         return streamer
     }

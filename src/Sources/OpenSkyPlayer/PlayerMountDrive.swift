@@ -156,7 +156,7 @@ public final class PlayerMountDrive {
         walk.update(
             frameTime: input.dt, yaw: heading, sampleGround: world.sampleGround,
             collisionQuery: world.collisionQuery,
-            plan: { state in planStep(state, world: world) }
+            plan: { state in self.planStep(state, world: world) }
         )
         if let place = world.heldPlace(walk.feetPosition, walk.isGrounded) {
             walk.putBack(to: place)
