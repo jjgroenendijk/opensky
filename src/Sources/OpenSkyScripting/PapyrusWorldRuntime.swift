@@ -156,6 +156,8 @@ public final class PapyrusWorldRuntime {
     /// The next queue position a running drain reads. `retire` moves it back when it
     /// removes events the drain already passed, so the drain never reads past the end.
     var drainCursor: Int?
+    /// The tokens of the calls that wait for the fade of `Enable` or `Disable`.
+    var fadeWaits: Set<UInt64> = []
     /// Events a running drain passed because their instance is locked.
     var passedEvents: [PapyrusScriptEvent] = []
     /// Instances whose lock a waiting call holds, or whose `OnInit` still runs. Their

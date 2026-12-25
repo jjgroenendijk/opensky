@@ -35,6 +35,7 @@ struct ScriptBodyFadeAdapter {
             game?.gameSession?.instancePoses.bodyFades = [:]
         }
         bridge.natives.actor.fadeBodyBackIn = { [state] in state.bodyFades.fadeBackIn($0) }
+        ScriptObjectFadeAdapter(game: game, state: state).fill(bridge: bridge)
     }
 
     /// A body whose cell is not loaded gets its reset at once, with no fade.
@@ -56,16 +57,20 @@ struct ScriptBodyFadeAdapter {
     /// The ends run last, so a body moves only after the frame that hides it.
     func advance(by delta: Float) {
         resumeResets()
-        guard !state.bodyFades.isEmpty else { return }
+        guard !state.bodyFades.isEmpty || !state.objectFades.isEmpty else { return }
         let streamer = game.streamer
         let ended = state.bodyFades.advance(by: delta) {
             streamer.referenceEntry(key: $0) != nil
         }
+        let objects = ScriptObjectFadeAdapter(game: game, state: state)
+        let objectEnds = objects.advance(by: delta)
         game.gameSession?.instancePoses.bodyFades = state.bodyFades.amounts
+            .merging(state.objectFades.amounts, uniquingKeysWith: max)
             .reduce(into: [:]) { fades, entry in
                 guard let formID = streamer.referenceEntry(key: entry.key)?.formID else { return }
                 fades[formID.rawValue] = entry.value
             }
         ended.forEach { $0() }
+        objects.finish(objectEnds)
     }
 }

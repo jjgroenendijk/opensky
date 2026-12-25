@@ -142,6 +142,7 @@ extension PapyrusWorldStateBridge {
         triggers.queueTriggerRepeats(after: delta)
         activationDelays.advanceDelayedActivations(by: delta)
         sunGaze.updateSunGaze(seconds: delta)
+        deletedReferences.eraseFreeReferences()
     }
 
     /// After a load, the journals start from now, so loaded changes raise no events.
@@ -428,6 +429,7 @@ extension PapyrusWorldStateBridge {
     public struct Natives {
         public var faction = PapyrusFactionNatives()
         public var actor = PapyrusActorNatives()
+        public var objectFade = PapyrusObjectFadeNatives()
         public var magic = PapyrusMagicNatives()
         public var progression = PapyrusProgressionNatives()
         public var crime = PapyrusCrimeNatives()
@@ -499,6 +501,8 @@ extension PapyrusWorldStateBridge {
         public var destructionChanges: [DestructionStageChange] = []
         /// Who stands in each trigger volume, kept from the enter and leave events.
         public var triggerOccupants: [ReferenceKey: Set<ReferenceKey>] = [:]
+        /// The deleted references that were made in play, until nothing holds them.
+        var deletedReferences: [ReferenceKey: DeletedReferenceWait] = [:]
         /// Seconds since the last `OnTrigger` repeat.
         public var triggerRepeatElapsed: Float = 0
         /// Activate children still waiting out their `XAPR` delay, in the order they were queued.

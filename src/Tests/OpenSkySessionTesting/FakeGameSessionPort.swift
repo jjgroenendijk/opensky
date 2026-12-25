@@ -39,6 +39,8 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var changeComplexSceneCalls: [Int] = []
     public var viewHoldsCalls: [SIMD3<Float>] = []
     public var viewHoldsResult = false
+    public var drawingCalls: [UInt32] = []
+    public var drawingResult: ActorCameraFade.Drawing?
     public var freeFlyCameraValue: FreeFlyCamera?
     public var gameClockValue: GameClock?
     public var gameTimeValue: RendererGameTime?
@@ -131,6 +133,14 @@ nonisolated extension FakeGameSessionPort {
     public func viewHolds(_ point: SIMD3<Float>) -> Bool {
         viewHoldsCalls.append(point)
         return viewHoldsResult
+    }
+
+    public func drawing(of reference: UInt32) -> ActorCameraFade.Drawing {
+        drawingCalls.append(reference)
+        guard let drawingResult else {
+            preconditionFailure("FakeGameSessionPort.drawing has no result")
+        }
+        return drawingResult
     }
 
     public var freeFlyCamera: FreeFlyCamera {
