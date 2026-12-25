@@ -66,6 +66,6 @@ struct CellSceneBuilderFadeCategoryTests: CellSceneBuilderFixture {
             statRecords: statics, modelBaseRecords: bases
         ))
         let groups = scene.renderScene.opaque + scene.renderScene.alphaTested
-        return groups.flatMap(\.instances).map(\.fadeCategory)
+        return groups.flatMap(\.instances).map { instance in instance.fadeCategory }
     }
 }
