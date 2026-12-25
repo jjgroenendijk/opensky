@@ -3,6 +3,8 @@
 
 @testable import OpenSkyAIPackages
 import OpenSkyCombatInterface
+import OpenSkyConditions
+import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 import OpenSkyPhysics
@@ -74,6 +76,34 @@ struct PackageStepChangeTests {
         coordinator.advance(by: 0.1)
         #expect(coordinator.executions[Self.actor]?.isDone == true)
         #expect(world.scriptEvents == [.begin, .end])
+    }
+
+    /// A session builds the trespass warnings from the running trees when a condition reads them.
+    @Test func aStepConditionMayReadTheRunningTrees() throws {
+        var guarded = try PackageProcedureTreeTests.procedure("Travel", inputs: [0])
+        try guarded.conditionList.decode(
+            field: ConditionEvaluatorFixture.field(functionIndex: 143)
+        )
+        let coordinator = try coordinator(
+            [
+                PackageProcedureTreeTests.branch("Sequence", children: 2),
+                PackageProcedureTreeTests.procedure("Travel", inputs: [0]),
+                guarded
+            ],
+            inputs: [Package.DataInput(index: 0, type: "PLDT", value: .location(
+                Package.Location(rawKind: 0, value: 0x700, radius: 400)
+            ))]
+        )
+        var reads = 0
+        world.conditionContext.setDeferred { [unowned coordinator] in
+            reads += coordinator.trespassWarnings.isEmpty ? 1 : 0
+            return PackageConditionResolution(facts: [:])
+        }
+        coordinator.advance()
+        coordinator.movementSettled(actor: Self.actor, reason: .arrival)
+        coordinator.advance(by: 0.1)
+        #expect(reads > 0)
+        #expect(coordinator.executions[Self.actor]?.runner.runningNodes == [2])
     }
 
     @Test func aPaceEndsWhenAnotherStepWalks() throws {
@@ -182,11 +212,12 @@ struct PackageStepChangeTests {
         #expect(coordinator.pausedSteps.isEmpty)
     }
 
-    /// Without the new session a short absence is a cell handoff.
+    /// Without the new session the actor would only wait for its cell.
     @Test func aReplacedSessionDropsTheOldActorsAtOnce() throws {
         let coordinator = try travel()
         coordinator.advance()
         world.residents = []
+        world.awaitingRebuild = [Self.actor]
         coordinator.advance(by: 0.01)
         #expect(coordinator.executions.count == 1)
         coordinator.sessionReplaced()

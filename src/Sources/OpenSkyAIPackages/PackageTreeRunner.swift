@@ -136,8 +136,22 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
     mutating func handle(
         _ event: PackageProcedureEvent, leaf node: Int, host: inout some PackageTreeHost
     ) -> [PackageTreeCommand] {
-        guard let produced = running[node]?.machine.handle(event) else { return [] }
+        guard take(event, leaf: node) else { return drain() }
+        return moveOn(from: node, host: &host)
+    }
+
+    /// Feeds one event to one running procedure, and reads no condition. True when the tree
+    /// has to move on.
+    mutating func take(_ event: PackageProcedureEvent, leaf node: Int) -> Bool {
+        guard let produced = running[node]?.machine.handle(event) else { return false }
         collect(produced, from: node)
+        return finished(node) != nil || kept.contains(node) || needsBalance
+    }
+
+    @MainActor
+    mutating func moveOn(
+        from node: Int, host: inout some PackageTreeHost
+    ) -> [PackageTreeCommand] {
         settle(node, host: &host)
         balance(host: &host)
         return drain()

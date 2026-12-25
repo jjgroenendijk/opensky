@@ -21,8 +21,7 @@ nonisolated extension PackageTreeRunner {
     /// `releases` is false while a finished child may still finish again in this update.
     @MainActor
     mutating func balance(releases: Bool = true, host: inout some PackageTreeHost) {
-        guard !kept.isEmpty || !retries.isEmpty || !held.isEmpty || !unentered.isEmpty
-        else { return }
+        guard needsBalance else { return }
         for (branch, node) in tree.nodes.enumerated()
             where node.content == .branch(.simultaneous) && !node.waitsForAll && !isHeld(branch)
         {
@@ -36,6 +35,10 @@ nonisolated extension PackageTreeRunner {
                 isBlocked = isBlocked || isFinished(child)
             }
         }
+    }
+
+    var needsBalance: Bool {
+        !kept.isEmpty || !retries.isEmpty || !held.isEmpty || !unentered.isEmpty
     }
 
     /// Whether `node` waits behind a finished child of a last Simultaneous branch.

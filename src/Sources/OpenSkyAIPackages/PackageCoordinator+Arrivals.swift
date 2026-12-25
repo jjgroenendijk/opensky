@@ -165,7 +165,7 @@ extension PackageCoordinator {
         movement.forget(actor)
         world?.unseatPackageActor(actor, from: nil)
         executions[actor]?.seat = nil
-        let commands = executions[actor]?.runner.changeLevel(host: &session) ?? []
+        let commands = changeTree(of: actor) { $0.changeLevel(host: &session) }
         apply(commands, actor: actor, endedBefore: execution.isDone)
     }
 }

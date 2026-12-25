@@ -27,8 +27,11 @@ extension PackageCoordinator {
         }
         stepDepth[actor] = depth + 1
         defer { stepDepth[actor] = depth == 0 ? nil : depth }
-        // In place: a copy taken out and written back copies the whole tree state.
-        let commands = executions[actor]?.runner.handle(event, leaf: leaf, host: &session) ?? []
+        // Most events move nothing, so they run in place: a copy costs the whole tree state.
+        let movesOn = executions[actor]?.runner.take(event, leaf: leaf) ?? false
+        let commands = movesOn
+            ? changeTree(of: actor) { $0.moveOn(from: leaf, host: &session) }
+            : executions[actor]?.runner.drain() ?? []
         apply(commands, actor: actor, endedBefore: before)
     }
 
