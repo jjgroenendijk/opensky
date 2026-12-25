@@ -51,6 +51,9 @@ struct FactionRuntimeTests {
         #expect(runtime.profile(of: holder).crimeFaction == guards)
         state.setFlag(ScriptedStateName.noCrimeFaction, true)
         runtime.store.set(state, for: holder.key)
+        #expect(runtime.crimeFaction(of: holder) == guards, "the mark is about the record")
+        state.setForm(ScriptedStateName.crimeFaction, nil)
+        runtime.store.set(state, for: holder.key)
         #expect(runtime.crimeFaction(of: holder) == nil)
     }
 

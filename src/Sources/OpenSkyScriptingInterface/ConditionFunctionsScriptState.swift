@@ -88,8 +88,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let invulnerable = "invulnerable"
     /// On an actor: `Actor.SetNotShowOnStealthMeter`.
     public static let notShowOnStealthMeter = "notShowOnStealthMeter"
-    /// The faction `Actor.SetCrimeFaction` set, or that it set none: the record's `CRIF`
-    /// then no longer answers.
+    /// The faction `Actor.SetCrimeFaction` set, and the mark that the record's `CRIF` no
+    /// longer answers, which a later faction does not take away.
     public static let crimeFaction = "crimeFaction"
     public static let noCrimeFaction = "noCrimeFaction"
     /// On a faction, the marks it keeps about the player: `SetPlayerExpelled`, a murdered
