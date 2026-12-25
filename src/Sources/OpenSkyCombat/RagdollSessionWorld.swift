@@ -160,10 +160,6 @@ extension RagdollSessionWorld {
         false
     }
 
-    public func decapitationCut(of _: ReferenceKey) -> DecapitationCut? {
-        nil
-    }
-
     /// A world that cannot tell keeps every body.
     public func isCorpseKept(_: ReferenceKey) -> Bool {
         true
