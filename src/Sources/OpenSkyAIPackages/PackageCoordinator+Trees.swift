@@ -44,8 +44,19 @@ extension PackageCoordinator {
         guard let before = executions[actor]?.isDone, var session = session(for: actor) else {
             return
         }
-        let commands = executions[actor]?.runner.goOn(host: &session) ?? []
+        let commands = changeTree(of: actor) { $0.goOn(host: &session) }
         apply(commands, actor: actor, endedBefore: before)
+    }
+
+    /// Changes a copy of the actor's tree and puts it back. A step's condition may read
+    /// `executions`, and Swift stops the program when a change in place still holds it.
+    func changeTree(
+        of actor: ReferenceKey, _ change: (inout PackageTreeRunner) -> [PackageTreeCommand]
+    ) -> [PackageTreeCommand] {
+        guard var runner = executions[actor]?.runner else { return [] }
+        let commands = change(&runner)
+        executions[actor]?.runner = runner
+        return commands
     }
 
     /// Starts the tree of the actor's current package when the package changed, and

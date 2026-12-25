@@ -17,6 +17,7 @@ final class FakePackageWorld: PackageWorld {
     var residents: [RuntimeReferenceEntry]? = []
     var packageClock: GameClock? = GameClock(hour: 9)
     private(set) var contextReads = 0
+    var conditionContext = ConditionContext()
     private(set) var moves: [SIMD3<Float>] = []
     private(set) var gaits: [LocomotionGait?] = []
     private(set) var walkRunBlends: [Float?] = []
@@ -336,7 +337,7 @@ final class FakePackageWorld: PackageWorld {
 
     func packageConditionContext(clock _: GameClock) -> ConditionContext {
         contextReads += 1
-        return ConditionContext()
+        return conditionContext
     }
 }
 
