@@ -40,27 +40,52 @@ selects its tab button. The tab group then calls `onTabChange`, which calls the 
 `startPage` sets the focus and adds the list's `itemPress` listener. Without it, accept on a row
 does nothing. With `abTabsDisabled` true the movie disables the `$QUESTS` and `$GENERAL STATS` tabs
 and opens `$SYSTEM`. The game sends true when a script has disabled the journal tabs through the
-call that disables player controls.
+call that disables player controls, and while one of [four menus](#which-rows-can-be-chosen) is open.
 
 The other two pages fade to `hide`. The open page stops at its `forceFade` label.
 
-The movie asks for the state of six rows with `SetSaveDisabled`, at the first show and again when
-the game sends the message to refresh the buttons:
+### Which rows can be chosen
+
+The movie asks for the state of six rows with `SetSaveDisabled`. It does so once each time the
+journal opens, at the first show of the System page. Going back to the page does not ask again. The
+movie also asks when the game calls its `RefreshSystemButtons`. The game does that after an autosave
+is written, after a save file is deleted, and at an event of a remote gamepad.
 
 - Quicksave and Save are disabled together while the game cannot save. Any of these is enough:
-  - the save system is not ready, or saving is switched off;
   - the player is dying or dead;
   - `Game.SetInChargen` disabled saving;
   - VATS is active;
   - the player gets on or off a mount, or takes part in a paired animation such as a kill move;
-  - the camera is in the furniture state, also when that state waits below another one, in the
-    animated state, or changes between first and third person;
-  - a menu on the stack does not allow saving. Every open menu must allow it.
-- Load is disabled while the player is in a vehicle such as the opening cart, while an open menu
-  forbids loading, and when the list of saves is empty.
-- Installed Content, Settings, and Quit are never disabled at the first show. At a later refresh they
-  are disabled together while the save system still works on a save or a load.
+  - the camera is in the furniture state, also when that state waits below another one
+    ([furniture](../world/furniture.md#the-camera-on-furniture)), in the animated state, or changes
+    between first and third person;
+  - an open menu does not allow saving.
+- Load is disabled when the list of saves is empty, while an open menu forbids loading, and while
+  the player is in a vehicle. Only `SetVehicle` puts the player in one, as in the opening cart. A
+  horse, a dragon, and `SetVehicle` with an actor as the vehicle do not count.
+- Installed Content, Settings, and Quit are disabled together at the first show while the save system
+  still works on a save or a load. A refresh always enables them. In the PC game no such work was
+  found, so the three rows are always enabled there.
 - Controls and Help are never disabled; the movie enables them.
+
+A running save or load does not disable Quicksave or Save. The game checks the same conditions again
+when a save really starts. If one fails, the player sees `sCantSaveNow`; an autosave fails without a
+word.
+
+These menus forbid something while they are open. Every other menu, such as the Sleep/Wait Menu, the
+Loading Menu, the console, and the HUD, allows both.
+
+| Menu | Save | Load |
+| --- | --- | --- |
+| Dialogue Menu, InventoryMenu, ContainerMenu, BarterMenu, magic menu, Crafting Menu | No | No |
+| StatsMenu, LevelUp Menu, Lockpicking Menu, Book Menu, GiftMenu | No | No |
+| MessageBoxMenu, FavoritesMenu, MapMenu, RaceSex Menu, Training Menu, Tutorial Menu | No | Yes |
+| TweenMenu, Mist Menu | Yes | No |
+
+The Dialogue Menu, the Crafting Menu, the TweenMenu, and the Mist Menu have one more effect: while one
+is open, the journal opens with its tabs disabled.
+
+### Input
 
 Menu events are Flash key down and key up events. `SystemPage.handleInput` goes back a page on
 `NavigationCode.TAB` and ignores `ESCAPE`, as the vanilla inventory menus do. The movie's own
