@@ -59,6 +59,7 @@ The controller type string names the target:
 | `NiVisController` | the named node | shown or hidden |
 | `BSEffectShaderPropertyFloatController` | the node's effect shader | one float variable |
 | `BSEffectShaderPropertyColorController` | the node's effect shader | one colour variable |
+| `BSLightingShaderPropertyFloatController` | the node's lighting shader | one float variable |
 | `BSNiAlphaPropertyTestRefController` | the named node's shapes | alpha test threshold, 0 to 255 |
 | `NiFloatExtraDataController` | the extra data it names | one float |
 
@@ -72,7 +73,8 @@ flags, frequency, phase, start, stop, target) and the interpolator ref.
 
 `EffectShaderControlledVariable`: 0 emissive multiple, 1 to 4 the falloff start angle,
 stop angle, start opacity, and stop opacity, 5 alpha, 6 U offset, 7 U scale, 8 V offset,
-9 V scale. Colour variable 0 is the emissive colour.
+9 V scale. Colour variable 0 is the emissive colour. The lighting shader has
+[its own numbers](nif-controllers.md#the-value-of-a-lighting-controller).
 
 ## Text keys
 

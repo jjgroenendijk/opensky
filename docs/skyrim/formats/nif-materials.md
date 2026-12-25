@@ -263,7 +263,8 @@ The threshold (0 to 255) is compared with the sampled alpha. Foliage cutouts use
 with a threshold. For example, the thatch roof of `farmhouse01.nif` is double-sided with
 alpha test at 0.5.
 
-An effect shape can use only these pairs of blend modes. The numbers are source and destination:
+Every shape and every particle system can use only these pairs of blend modes. The numbers are source
+and destination:
 
 | In the file | Drawn as |
 | --- | --- |
@@ -322,6 +323,24 @@ An additive shape (`NiAlphaProperty` with destination factor `ONE`) adds light t
 Glow cards are additive. So is `wrlodwindowglow01.nif`, the window glow of the low-detail
 Whiterun that the `WhiterunLODlights` reference places in Tamriel. Its `XEMI` emittance
 (`FXLightRegionInvertWindowWhiterun`) darkens it by day.
+
+### Fog by the blend pair
+
+The fog amount f is the one of [every blended shape](../sky/weather.md#fog). What it does to an effect
+shape goes by the pair in the file, not by the pair it is drawn as:
+
+| In the file | Fog | After the fog |
+| --- | --- | --- |
+| 1, 2 (`ZERO`, `SRC_COLOR`) | Towards white by `saturate(1.5 x f)` | Nothing |
+| 4, 7 (`DEST_COLOR`, `INV_SRC_ALPHA`) | Towards white by `saturate(1.5 x f)` | Colour x total alpha |
+| 4, 1 (`DEST_COLOR`, `ZERO`) | Towards the fog colour by f | Colour x 0.8333 |
+| Destination 0 (`ONE`) | Towards black: colour x (1 - f) | Colour x 0.8333 |
+
+The pair 6, 9 is drawn as an additive one, but its fog goes towards the fog colour.
+
+With 4, 1 and 1, 2 the total alpha, the vertex and texture alpha, and the soft fade do not change the
+colour. They count only for the alpha test. With 4, 7 the frame becomes
+`frame x (colour x alpha + 1 - alpha)`, so an alpha of 0 changes nothing.
 
 ### Region emittance in the game
 
