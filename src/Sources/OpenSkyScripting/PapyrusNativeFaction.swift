@@ -43,8 +43,8 @@ extension PapyrusNativeFunctions.FactionNatives {
         ) { call, context in
             memberFactionTarget(call, context) { actor, faction in
                 guard
-                    actor.world.roles.factions
-                        .removeFromFaction(actor.key, faction: faction) != nil
+                    let bridge = actor.world as? PapyrusWorldStateBridge,
+                    bridge.factions.dismiss(actor.key, from: faction) != nil
                 else {
                     return needsFactionRuntime(call)
                 }
@@ -76,7 +76,8 @@ extension PapyrusNativeFunctions.FactionNatives {
         // "-2 if the Actor is not in the faction. -1 if the Actor is in the faction,
         // with a rank set to -1." (<https://ck.uesp.net/wiki/GetFactionRank_-_Actor>)
         // The -2 is applied here, so the condition function of the same name can
-        // still answer the -1 its own page documents.
+        // still answer the -1 its own page documents. The player also gets it from a
+        // faction that expelled the player.
         registry.register(PapyrusNativeFunction(
             scriptName: "Actor",
             functionName: "GetFactionRank"
@@ -85,6 +86,9 @@ extension PapyrusNativeFunctions.FactionNatives {
                 guard let rank = actor.world.roles.factions.factionRank(of: actor.key, in: faction)
                 else {
                     return needsFactionRuntime(call)
+                }
+                if actor.key == .player, isPlayerExpelled(from: faction, context) {
+                    return .returned(.integer(-2))
                 }
                 return .returned(.integer(rank.map(Int32.init) ?? -2))
             }
@@ -158,7 +162,7 @@ extension PapyrusNativeFunctions.FactionNatives {
     private static func installRelationshipRanks(into registry: inout PapyrusNativeRegistry) {
         // "Gets the relationship rank between this actor and another ... 4: Lover
         // ... -4: Archnemesis" (<https://ck.uesp.net/wiki/GetRelationshipRank_-_Actor>)
-        // An unknown pair is a refusal, not 0: 0 is Acquaintance, a real rank.
+        // Rank 0 means that nothing is stored, so a pair without a rank answers 0.
         registry.register(PapyrusNativeFunction(
             scriptName: "Actor",
             functionName: "GetRelationshipRank"
@@ -168,38 +172,33 @@ extension PapyrusNativeFunctions.FactionNatives {
                     let stored = actor.world.roles.factions.relationshipRank(
                         of: actor.key,
                         toward: other
-                    ),
-                    let rank = stored
+                    )
                 else {
                     return failure(
                         call,
-                        "GetRelationshipRank knows no relationship between those actors"
+                        "GetRelationshipRank needs a session with a relationship runtime"
                     )
                 }
-                return .returned(.integer(Int32(rank)))
+                return .returned(.integer(stored.map(Int32.init) ?? 0))
             }
         })
 
         // "Sets the relationship rank between this actor and another." —
         // `Function SetRelationshipRank(Actor akOther, int aiRank) native`
-        // (<https://ck.uesp.net/wiki/SetRelationshipRank_-_Actor>). The page
-        // lists -4...4 as "acceptable"; a value outside it is refused rather than
-        // stored, because the rank is read back through a table that names only
-        // those nine.
+        // (<https://ck.uesp.net/wiki/SetRelationshipRank_-_Actor>). A value outside
+        // -4...4 becomes 0.
         registry.register(PapyrusNativeFunction(
             scriptName: "Actor",
             functionName: "SetRelationshipRank"
         ) { call, context in
             actorPair(call, context) { actor, other in
-                guard
-                    let raw = integer(call, at: 1),
-                    RelationshipRank(signedRank: Int(raw)) != nil
-                else {
-                    return failure(call, "SetRelationshipRank needs a rank in -4...4")
+                guard let raw = integer(call, at: 1) else {
+                    return failure(call, "SetRelationshipRank needs a rank")
                 }
+                let rank = (-4 ... 4).contains(raw) ? Int8(raw) : 0
                 guard
                     actor.world.roles.factions.setRelationshipRank(
-                        Int8(clamping: raw), of: actor.key, toward: other
+                        rank, of: actor.key, toward: other
                     ) != nil
                 else {
                     return failure(
@@ -298,9 +297,29 @@ extension PapyrusNativeFunctions.FactionNatives {
             let handle = objectArgument(call, at: 0),
             let faction = actor.world.referenceKey(for: handle)
         else {
-            return failure(call, "\(call.functionName) needs a faction argument")
+            return failure(
+                call,
+                noneTexts[call.functionName] ?? "\(call.functionName) needs a faction argument"
+            )
         }
         return body(actor, faction)
+    }
+
+    /// The script log of the game for a `None` argument
+    /// (docs/skyrim/scripting/papyrus-faction-natives.md).
+    private static let noneTexts = [
+        "ModFactionRank": "Cannot modify the faction rank with a None faction",
+        "SetFactionRank": "Cannot set the faction rank with a None faction",
+        "GetFactionRank": "Cannot get the faction rank with a None faction",
+        "SetRelationshipRank": "Cannot set relationship rank with a None actor",
+        "GetRelationshipRank": "Cannot determine relationship rank with a None actor"
+    ]
+
+    private static func isPlayerExpelled(
+        from faction: ReferenceKey, _ context: PapyrusNativeContext
+    ) -> Bool {
+        let state = (context.world as? PapyrusWorldStateBridge)?.scriptedState(of: faction)
+        return state?.flag(ScriptedStateName.playerExpelled) == true
     }
 
     /// An `Actor` native about a second actor: resolve the receiver and the
@@ -318,7 +337,9 @@ extension PapyrusNativeFunctions.FactionNatives {
             let handle = objectArgument(call, at: 0),
             let other = actor.world.referenceKey(for: handle)
         else {
-            return failure(call, "\(call.functionName) needs an actor argument")
+            return failure(
+                call, noneTexts[call.functionName] ?? "\(call.functionName) needs an actor argument"
+            )
         }
         return body(actor, other)
     }

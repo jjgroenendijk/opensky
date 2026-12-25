@@ -67,7 +67,7 @@ nonisolated public struct HostilityDerivation: Sendable {
     }
 
     private static func counted(_ profile: ActorSocialProfile) -> [ReferenceKey] {
-        profile.memberships.memberships.filter { $0.rank != -1 }.map(\.faction)
+        profile.memberships.joinedFactions
     }
 
     /// The reaction for the pair's relationship rank, or nil when nothing names it.
