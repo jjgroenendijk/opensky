@@ -84,7 +84,7 @@ so they stay -1.
 | First frame of a fight | As just before the fight: -1, or 17 when the package was already done |
 | Later in a fight | -1 while the package's tree is not finished, see below |
 | Talking with the player | Its own package stays, so -1 |
-| The 5 second stay after a talk | 11, then 17 when done |
+| The stay of at most 5 seconds after a talk, a hello, a comment on the player, or a topic that a script forces | 11, then 17 when done |
 | Dying | The package stays, so -1 or 17 |
 | Dead, when the kill is finished | 0: the package is removed |
 | The player | 0, unless a package drives the player |
@@ -257,16 +257,37 @@ For both feeds:
 
 - The camera: a first-person view is forced to third person at the closest zoom. The old view comes
   back at the end, only when it was forced.
-- A target in a bed or bedroll: the player is put at a free marker beside it when farther than 40
-  units. With no free marker the feed ends at once. The clip is `VampireFeedingBedLeft` or
+- A target in a bed or bedroll: the player is put on an entry point of the bed, with its heading. It
+  is the entry point the sleeper used to get in. A sleeper without one gives the entry point nearest
+  to the player, in a straight 3D line, also when somebody uses it. With no usable entry point the
+  feed ends at once. A player who gets farther than 40 units from the point during the feed is put
+  back, and the clip is asked for again. The clip is `VampireFeedingBedLeft` or
   `VampireFeedingBedRight` in a bed, and `VampireFeedingBedRollLeft` or `VampireFeedingBedRollRight`
   at a bedroll.
 - A standing victim: a paired front or back clip from `Dawnguard.esm` plays.
-- The end: the event `VampireFeedEnd` comes on the player. At the next AI update the package ends,
-  control comes back, and the answer is 0, all in one step. The feed also ends when the target is
-  gone, disabled, or dead, or when the paired clip cannot start.
-- The crime: when at least one actor detects the player at the end, an assault is reported. A victim
-  in the "Vampire Feed No Crime" default faction gives no crime.
+- No fitting clip: the idle `IdleVampireFeedFailsafe` plays the normal standing clip.
+- The end: the feed ends when the current idle of the player is finished. The two standing feeds say
+  so with the event `VampireFeedEnd`, and the bed, bedroll, and failsafe idles with `PickNewIdle`.
+  `IdleStop` and `IdleFurnitureExit` do not end the feed. At the next AI update the package ends,
+  control comes back, and the answer is 0, all in one step.
+- The crime check: it passes when a living actor near the player detects the player, the victim
+  included. Teammates and the player's summons do not count. Then the victim becomes angry with the
+  player and picks its packages again. A victim in the "Vampire Feed No Crime" default faction skips
+  the check. The check gives the player no bounty.
+
+| How the feed ends | Crime check |
+| --- | --- |
+| The idle is finished | After control comes back |
+| The bed, bedroll, or failsafe idle cannot start, or no idle fits | At the next AI update, after control comes back |
+| The paired clip on a standing victim cannot start | At that moment, before control comes back |
+| A fight starts | No |
+| The victim is dead, disabled, deleted, or not loaded | No |
+| The bed has no usable entry point | No |
+
+The bounty for a feed in a bed comes from the quest `DLC1VampireFeedBystander`, which the feeding
+perk of `Dawnguard.esm` starts just before the feed. The quest looks for up to 8 bystanders within
+2,000 units with relationship rank 0 or less. When one of them detects the player, the crime faction
+of the victim sends an assault alarm. It does not look at how the feed ends.
 
 **The cannibal feed** needs a target that is dead and was not eaten before.
 

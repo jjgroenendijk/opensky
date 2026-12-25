@@ -91,7 +91,7 @@ These read what a native or the dialogue stored on the actor:
   mount. `IsBeingRidden` (714) is 1 for the mount under such a rider.
 - `IsPlayersLastRiddenMount` (339) is the horse the player sat on last, kept after they get
   off.
-- `IsOnFlyingMount` (730) is 1 while the player sits on a dragon in the air
+- `IsOnFlyingMount` (730) is 1 while the actor rides a mount whose race can fly, on the ground too
   ([riding](../world/riding.md)).
 - `IsHorseStolen` (282) is always 0. The Creation Kit wiki says the function does nothing
   (<https://ck.uesp.net/wiki/IsHorseStolen>).
@@ -100,10 +100,11 @@ These read what a native or the dialogue stored on the actor:
   `GetIsHastyLandRequest` (647) are 1 while that dragon comes down with a crash or hasty landing
   ([landings](../world/dragon-flight.md#landings)).
 - The flying patrol (732) and flying fast travel (733) functions are about the player's ridden
-  dragon, whatever the run-on is. 732 is 1 while an order waits for the dragon to come back to its
-  flight path. Fast travel, landing, and two more orders can wait this way. It ends when the order
-  is carried out or replaced. 733 is 1 from the start of the travel flight. It ends within 512 units
-  of the goal, or when the order is dropped.
+  dragon, whatever the run-on is. 732 is 1 while an order waits: a landing, a flight, or the return
+  to the travel point. It ends when the player is less than 700 units (flat) from the travel point,
+  which itself moves toward the player. 733 is 1 during a flight, also one without a map order. A
+  new land order does not end it
+  ([waiting orders](../world/dragon-riding.md#waiting-orders-and-the-travel-point)).
 
 ## Crime
 
