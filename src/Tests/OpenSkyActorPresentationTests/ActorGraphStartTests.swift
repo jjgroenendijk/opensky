@@ -111,6 +111,35 @@ struct ActorGraphStartTests {
         #expect(graphs.motions[Self.actor] == .still)
     }
 
+    /// `StartSneaking` holds for one step. Then the actor goes back to the stance of its package.
+    @Test(arguments: [false, true])
+    func aScriptedSneakLastsOneStep(packageSneaks: Bool) throws {
+        let behavior = HKBBehaviorGraph(
+            name: nil, userData: 0, variableMode: 0, rootGenerator: nil,
+            rootGeneratorClassName: nil,
+            data: BehaviorFixture.graphData(events: ["SneakStart", "SneakStop"]),
+            unresolved: []
+        )
+        let started = try Self.started(behavior: behavior)
+        let graphs = started.graphs
+        graphs.toggleSneakOnce(Self.actor)
+        graphs.tick(deltaTime: 0)
+        #expect(!graphs.isSneaking(Self.actor), "no graph ran yet")
+        graphs.setSneaking(packageSneaks, for: Self.actor)
+        graphs.tick(deltaTime: 0.1)
+        let shown = { graphs.running[Self.actor]?.shown.isSneaking }
+        #expect(shown() == packageSneaks)
+
+        graphs.toggleSneakOnce(Self.actor)
+        #expect(graphs.isSneaking(Self.actor) == !packageSneaks)
+        graphs.tick(deltaTime: 0.1)
+        #expect(shown() == !packageSneaks)
+        graphs.tick(deltaTime: 0.1)
+        #expect(shown() == packageSneaks)
+        #expect(graphs.isSneaking(Self.actor) == packageSneaks)
+        #expect(started.world.loadedWithoutGraph.isEmpty)
+    }
+
     /// The mover's drive writes the motion each frame. A package's sneak stance holds
     /// through it, walking or standing, until the package lets it go.
     @Test func theDriveKeepsAPackageSneakStance() throws {
