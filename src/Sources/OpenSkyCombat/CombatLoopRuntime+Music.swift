@@ -53,7 +53,7 @@ extension CombatLoopRuntime {
             let npcFighters = owner.behaviors.keys.filter { key in
                 guard
                     let target = owner.targets[key], target != .player,
-                    owner.commanders[key] != .player,
+                    !owner.sidesWithPlayer(key),
                     owner.behaviors[key]?.phase.isEngaged == true else { return false }
                 return true
             }
@@ -158,7 +158,7 @@ extension CombatLoopRuntime {
         func playerGroup(world: any CombatLoopWorld) -> CombatMusicGroup {
             let player = world.combatPlayer.key
             let members = owner.behaviors.keys.filter { key in
-                owner.behaviors[key]?.phase.isEngaged == true && owner.commanders[key] != player
+                owner.behaviors[key]?.phase.isEngaged == true && !owner.sidesWithPlayer(key)
                     && (owner.targets[key] ?? player) == player
             }.sorted()
             var group = CombatMusicGroup(targetsPlayer: true)
@@ -195,7 +195,7 @@ extension CombatLoopRuntime {
             let members = owner.behaviors.keys.filter {
                 owner.behaviors[$0]?.phase
                     .isEngaged == true && (owner.targets[$0] ?? .player) == .player
-                    && owner.commanders[$0] != .player
+                    && !owner.sidesWithPlayer($0)
             }
             let recent = members.contains {
                 (owner.musicState.sinceCombatEvent[$0] ?? .infinity) <= CombatMusicState

@@ -41,12 +41,12 @@ struct FactionWorldAdapterTests {
             actors: actors, streamer: { nil }
         ))
         let actor = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x20)
-        #expect(adapter.combatTarget(of: actor) == nil)
+        #expect(adapter.combatTargets(of: actor).isEmpty)
         let loop = FakeCombatLoopRuntimePort()
-        loop.combatTargetResult = .player
+        loop.combatTargetsResult = [.player]
         combat.loop = loop
-        #expect(adapter.combatTarget(of: actor) == .player)
-        #expect(loop.combatTargetCalls == [actor])
+        #expect(adapter.combatTargets(of: actor) == [.player])
+        #expect(loop.combatTargetsCalls == [actor])
 
         let runtime = FakeActorValueRuntimePort()
         runtime.baselineResult = ActorValueBaseline(

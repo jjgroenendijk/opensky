@@ -73,10 +73,80 @@ struct CombatAllyTests {
         #expect(runtime.incomingHitCount == 0)
     }
 
-    @Test func thePlayersBlowDoesNotTurnAnAlly() {
-        let (runtime, world) = Self.session(ally: SIMD3(100, 0, 0))
-        runtime.notePlayerHits([Self.ally])
+    /// Four counted blows, each a second after the last.
+    private static func strike(_ runtime: CombatLoopRuntime) {
+        for _ in 0 ..< 4 {
+            runtime.notePlayerHits([ally])
+            Fixture.run(runtime, seconds: 1)
+        }
+    }
+
+    @Test func theFourthBlowTurnsAnAllyThatSeesThePlayer() {
+        let (runtime, world) = Self.session(ally: SIMD3(60, 0, 0))
+        world.actors.removeAll { $0.key == Fixture.opponent }
+        world.awareness[Self.ally] = .detected(at: world.player.feet)
+        for _ in 0 ..< 3 {
+            runtime.notePlayerHits([Self.ally])
+            Fixture.run(runtime, seconds: 1)
+        }
         #expect(world.hostility[Self.ally] == nil)
+        runtime.notePlayerHits([Self.ally])
+        #expect(world.hostility[Self.ally] == .hostile)
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds * 3)
+        #expect(runtime.commanders[Self.ally] == .player)
+        #expect(runtime.combatTarget(of: Self.ally) == .player)
+        #expect(runtime.incomingHitCount > 0)
+    }
+
+    @Test func anAllyThatDoesNotSeeThePlayerOnlyCountsItsBlows() {
+        let (runtime, world) = Self.session(ally: SIMD3(60, 0, 0))
+        world.actors.removeAll { $0.key == Fixture.opponent }
+        Self.strike(runtime)
+        #expect(world.hostility[Self.ally] == nil)
+        #expect(runtime.friendlyHits(on: Self.ally) == 4)
+    }
+
+    @Test func aRaisedCorpseNeverTurnsOnThePlayer() {
+        let (runtime, world) = Self.session(ally: SIMD3(60, 0, 0))
+        world.actors.removeAll { $0.key == Fixture.opponent }
+        world.awareness[Self.ally] = .detected(at: world.player.feet)
+        for commander in [ReferenceKey.player, Fixture.second] {
+            runtime.command(Self.ally, by: commander, isRaised: true)
+            Self.strike(runtime)
+            #expect(world.hostility[Self.ally] == nil)
+        }
+        runtime.command(Self.ally, by: Fixture.second)
+        runtime.notePlayerHits([Self.ally])
+        #expect(world.hostility[Self.ally] == .hostile)
+    }
+
+    /// The summon of a mage fights the player only while it is hostile to the player.
+    @Test func theSummonOfAnNPCFightsThePlayerOnlyWhileItIsHostile() {
+        let (runtime, world) = Self.session(ally: SIMD3(60, 0, 0))
+        runtime.command(Self.ally, by: Fixture.opponent)
+        world.awareness[Self.ally] = .detected(at: world.player.feet)
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.combatTarget(of: Self.ally) == nil)
+
+        world.hostility[Self.ally] = .hostile
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.combatTarget(of: Self.ally) == .player)
+
+        world.hostility[Self.ally] = .neutral
+        Fixture.run(runtime, seconds: 0.1)
+        #expect(runtime.combatTarget(of: Self.ally) == nil)
+    }
+
+    @Test func thePlayersTargetListHoldsTheFightersThatItSees() {
+        for isSeen in [true, false] {
+            let (runtime, world) = Fixture.session()
+            world.unseenByPlayer = isSeen ? [] : [Fixture.opponent]
+            #expect(runtime.combatTargets(of: Fixture.opponent).isEmpty)
+            Fixture.engage(runtime, world)
+            Fixture.run(runtime, seconds: 0.2)
+            #expect(runtime.combatTargets(of: .player) == (isSeen ? [Fixture.opponent] : []))
+            #expect(runtime.combatTargets(of: Fixture.opponent) == [.player])
+        }
     }
 
     @Test func aDismissedAllyIsNoLongerCommanded() {

@@ -17,8 +17,8 @@ public protocol FactionWorld: AnyObject {
     func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
     /// The actor whose spell commands `key`, or nil when nobody does.
     func commander(of key: ReferenceKey) -> ReferenceKey?
-    /// Whom `key` fights, or nil when it is not in combat.
-    func combatTarget(of key: ReferenceKey) -> ReferenceKey?
+    /// The target list of `key`. Empty when it is not in combat.
+    func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey>
     func isChild(_ key: ReferenceKey) -> Bool
     /// Makes `observer` detect again at its next detection update.
     func detectAgain(_ observer: ReferenceKey)

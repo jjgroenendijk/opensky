@@ -116,16 +116,25 @@ struct FactionCoordinatorTests {
         }
     }
 
+    private static func follower(
+        _ bond: FollowerBond, _ aggression: ActorAggression, _ decision: HostilityDecision
+    ) -> HostilityDecision {
+        decision.ofFollower(bond, aggression: aggression, isPlayersTarget: false)
+    }
+
     /// Whom the player leads is hostile to it only when it is angry, or for a teammate when
     /// a crime makes it attack.
     @Test func aFollowerOfThePlayerIsHostileOnlyWhenItIsAngry() throws {
         let crime = HostilityDecision(hostility: .hostile, reaction: .enemy, source: .crime)
-        #expect(crime.ofFollower(.teammate, aggression: .aggressive).isHostile)
-        #expect(!crime.ofFollower(.teammate, aggression: .unaggressive).isHostile)
-        #expect(!crime.ofFollower(.commanded, aggression: .aggressive).isHostile)
+        #expect(Self.follower(.teammate, .aggressive, crime).isHostile)
+        #expect(!Self.follower(.teammate, .unaggressive, crime).isHostile)
+        #expect(!Self.follower(.commanded, .aggressive, crime).isHostile)
         let faction = HostilityDecision(hostility: .hostile, reaction: .enemy, source: .faction)
-        #expect(!faction.ofFollower(.teammate, aggression: .frenzied).isHostile)
-        #expect(faction.ofFollower(.teammate, aggression: .frenzied).reaction == .enemy)
+        #expect(!Self.follower(.teammate, .frenzied, faction).isHostile)
+        #expect(Self.follower(.teammate, .frenzied, faction).reaction == .enemy)
+        #expect(faction.ofFollower(
+            .commanded, aggression: .unaggressive, isPlayersTarget: true
+        ).isHostile)
 
         let world = FakeFactionWorld()
         world.residents = [Self.bandit]

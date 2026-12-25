@@ -118,8 +118,8 @@ extension FactionWorldAdapter: FactionWorld {
         dependencies.magic().commanded.first { $0.actor == key }?.caster
     }
 
-    public func combatTarget(of key: ReferenceKey) -> ReferenceKey? {
-        dependencies.combat().loop?.combatTarget(of: key)
+    public func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey> {
+        dependencies.combat().loop?.combatTargets(of: key) ?? []
     }
 
     public func isChild(_ key: ReferenceKey) -> Bool {

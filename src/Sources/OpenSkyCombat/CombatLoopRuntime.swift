@@ -100,6 +100,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var musicState = CombatMusicState()
     /// Actors that fight for a commander, keyed by actor. See `CombatAllyRule`.
     public internal(set) var commanders: [ReferenceKey: ReferenceKey] = [:]
+    /// The commanded corpses, which a blow never makes angry.
+    var raised: Set<ReferenceKey> = []
     /// The living actors under Frenzy at the last step.
     var frenzied: Set<ReferenceKey> = []
     /// Who each engaged actor fought at the last step.
@@ -144,6 +146,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var targetPicks: [ReferenceKey: CombatTargetPick] = [:]
     /// The engaged actors that have the player on their target list.
     var playerListers: Set<ReferenceKey> = []
+    /// The engaged actors on the player's own target list.
+    var playerTargets: Set<ReferenceKey> = []
     /// Actors that fight an NPC that fights them, this step. They engage unseen.
     var retaliating: Set<ReferenceKey> = []
     /// Calm actors that joined an ally's fight against an NPC, with that NPC.
@@ -242,7 +246,7 @@ public final class CombatLoopRuntime: CombatControlling {
 
     /// Whether a script, a blow, a joined fight, or a commander put `key` in the fight.
     func isSentAtPlayer(_ key: ReferenceKey) -> Bool {
-        forcedTargets[key] != nil || provoked.contains(key) || commanders[key] != nil
+        forcedTargets[key] != nil || provoked.contains(key) || isSentByCommander(key)
     }
 
     /// Whether a script named the player as `key`'s target.
@@ -427,10 +431,6 @@ extension CombatLoopRuntime {
     /// puts it in the fight. A hit that staggered also interrupts what it was doing.
     public func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey> = []) {
         for target in targets where target != .player {
-            guard commanders[target] != .player else {
-                noteHitOnCommanded(target)
-                continue
-            }
             guard FightSteps(owner: self).turnsOnPlayer(target) else { continue }
             provoke(target)
             provoked.insert(target)
@@ -559,12 +559,11 @@ extension CombatLoopRuntime {
                 return true
             }
             return owner.friendlyFire.noteHit(
-                on: target,
-                reaction: owner.world?.combatReaction(toPlayerOf: target),
+                on: target, reaction: owner.reactionToBlow(target),
                 inCombat: owner.behaviors[target]?.phase.isEngaged == true,
                 ignoresFriendlyHits: owner.world?.combatIgnoresFriendlyHits(target) == true,
                 now: owner.stepSeconds
-            )
+            ) && owner.mayGetAngry(target)
         }
 
         func noteStagger(of key: ReferenceKey, playsClip: Bool = true) {

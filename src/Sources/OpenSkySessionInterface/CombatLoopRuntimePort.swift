@@ -13,9 +13,12 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func activity(of key: ReferenceKey) -> ActorCombatActivity
     var behaviors: [ReferenceKey: CombatBehaviorMachine] { get }
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?
+    /// The target list of `key`. Empty when it is not in combat.
+    func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey>
     /// Whom each summoned or commanded actor follows.
     var commanders: [ReferenceKey: ReferenceKey] { get }
-    func command(_ actor: ReferenceKey, by commander: ReferenceKey)
+    /// Puts `actor` under `commander`. `isRaised` is true for a corpse that a spell brought back.
+    func command(_ actor: ReferenceKey, by commander: ReferenceKey, isRaised: Bool)
     /// `key` takes its best weapon in hand, over the one it holds.
     func equipBestWeapon(of key: ReferenceKey)
     func dismiss(_ actor: ReferenceKey)

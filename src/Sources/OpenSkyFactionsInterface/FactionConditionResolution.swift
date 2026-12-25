@@ -93,7 +93,8 @@ nonisolated public struct FactionConditionResolution: Sendable {
         guard profile(of: observer) != nil, profile(of: target) != nil else { return nil }
         let judged = FollowerHostility.judge(
             observer, toward: target,
-            leader: { profile(of: $0)?.leader }, fights: { profile(of: $0)?.adultCombatTarget }
+            leader: { profile(of: $0)?.leader },
+            fights: { profile(of: $0)?.adultCombatTargets ?? [] }
         )
         return switch judged {
         case let .settled(isHostile): isHostile

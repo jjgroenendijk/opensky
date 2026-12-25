@@ -2,6 +2,7 @@
 // near the player and otherwise walks after it. Another actor's ally fights through
 // its own hostility and walks after its commander between fights. See `CombatAllyRule`.
 
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 import OpenSkyMagicInterface
@@ -10,13 +11,33 @@ import simd
 
 extension CombatLoopRuntime {
     /// Puts `actor` under `commander`.
-    public func command(_ actor: ReferenceKey, by commander: ReferenceKey) {
+    public func command(
+        _ actor: ReferenceKey, by commander: ReferenceKey, isRaised: Bool = false
+    ) {
         commanders[actor] = commander
+        if isRaised {
+            raised.insert(actor)
+        } else {
+            raised.remove(actor)
+        }
+    }
+
+    /// The player commands `key`, and `key` is not angry with the player.
+    func sidesWithPlayer(_ key: ReferenceKey) -> Bool {
+        commanders[key] == .player && hostility(of: key) != .hostile
+    }
+
+    /// The player sends its ally at a foe. An ally of an NPC fights the player only when it is
+    /// hostile to the player.
+    func isSentByCommander(_ key: ReferenceKey) -> Bool {
+        guard let commander = commanders[key] else { return false }
+        return (commander == .player) != (hostility(of: key) == .hostile)
     }
 
     /// Ends `actor`'s service: its fight and its walk stop.
     public func dismiss(_ actor: ReferenceKey) {
         guard commanders.removeValue(forKey: actor) != nil else { return }
+        raised.remove(actor)
         parkBehavior(of: actor)
         world?.stopCombatMovement(of: actor)
         retireBehavior(of: actor)
@@ -57,10 +78,12 @@ extension CombatLoopRuntime {
             let player = world.combatPlayer
             let foes = engaging.foes.filter { !world.combatIsChild($0.key) }
             var budget = engaging.budget
+            endIdleFights(among: actors, fighting: engaging.foes, world: world)
             for actor in actors where !actor.isDead {
                 guard
                     let commander = owner.commanders[actor.key],
                     influences[actor.key]?.refusesCombat != true,
+                    commander != player.key || owner.sidesWithPlayer(actor.key),
                     let home = commander == player.key
                     ? player.feet : actors.first(where: { $0.key == commander })?.feet
                 else { continue }
@@ -87,6 +110,21 @@ extension CombatLoopRuntime {
                     owner.combatAI.summonFollowFar
                 )
                 follow(actor, to: home, within: distance, world: world)
+            }
+        }
+
+        /// The ally of an NPC leaves its fight when it has no foe left.
+        private func endIdleFights(
+            among actors: [CombatActorObservation], fighting: [MeleeTarget],
+            world: any CombatLoopWorld
+        ) {
+            for actor in actors where !actor.isDead {
+                guard
+                    let commander = owner.commanders[actor.key], commander != .player,
+                    owner.behaviors[actor.key]?.isEngaged == true,
+                    !fighting.contains(where: { $0.key == actor.key })
+                else { continue }
+                CombatLoopRuntime.FightSteps(owner: owner).endFight(of: actor.key, world: world)
             }
         }
 

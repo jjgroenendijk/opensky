@@ -7,7 +7,6 @@ public import OpenSkyActorsInterface
 public import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
-import OpenSkyScriptingInterface
 public import OpenSkyWorldState
 
 /// The load order's faction and relationship records.
@@ -123,15 +122,8 @@ public final class FactionCoordinator {
         guard let holder = world.actorValueHolder(for: key) else { return nil }
         seed(holder)
         var profile = runtime?.profile(of: holder)
-        profile?.playerBond = playerBond(of: key)
+        profile?.followerBond = followerBond(of: key)
         return profile
-    }
-
-    /// How the player leads `key`: as its follower first, then by a spell.
-    func playerBond(of key: ReferenceKey) -> PlayerBond? {
-        let state = store.component(ScriptedReferenceState.self, for: key)
-        guard state?.flag(ScriptedStateName.playerTeammate) != true else { return .teammate }
-        return world.commander(of: key) == .player ? .commanded : nil
     }
 
     // MARK: - Reading
@@ -173,7 +165,7 @@ public final class FactionCoordinator {
             let derivation = runtime?.derivation
         else { return nil }
         mine.hostilityOverride = nil
-        mine.playerBond = nil
+        mine.followerBond = nil
         // The actor whose place the player took is the player's ally.
         let derived = mine.key == theirs.key && observer != target
             ? HostilityDecision(hostility: .neutral, reaction: .ally, source: .relationship)
@@ -192,14 +184,15 @@ public final class FactionCoordinator {
         _ answer: HostilityPairAnswer, of observer: ReferenceKey, toward target: ReferenceKey
     ) -> HostilityDecision {
         guard disguise(of: target) == nil else { return answer.derived }
-        guard let stored = store.component(ActorCombatState.self, for: observer)?.hostility else {
-            guard target == .player, let bond = playerBond(of: observer) else {
-                return answer.derived
-            }
+        let stored = store.component(ActorCombatState.self, for: observer)?.hostility
+        // Only a mark of anger counts for an actor that somebody leads.
+        if target == .player, stored != .hostile, let bond = followerBond(of: observer) {
             return answer.derived.ofFollower(
-                bond, aggression: profile(of: observer)?.aiData.aggression ?? .unaggressive
+                bond, aggression: profile(of: observer)?.aiData.aggression ?? .unaggressive,
+                isPlayersTarget: isPlayersTarget(observer)
             )
         }
+        guard let stored else { return answer.derived }
         return HostilityDecision(
             hostility: stored, reaction: answer.derived.reaction, source: .runtimeOverride
         )
@@ -213,7 +206,7 @@ public final class FactionCoordinator {
         for key in [ReferenceKey.player] + world.residentActorKeys() {
             profiles[key] = profile(of: key)
             profiles[key]?.leader = leader(of: key)
-            profiles[key]?.adultCombatTarget = adultCombatTarget(of: key)
+            profiles[key]?.adultCombatTargets = adultCombatTargets(of: key)
         }
         return FactionConditionResolution(
             factions: runtime.factions,

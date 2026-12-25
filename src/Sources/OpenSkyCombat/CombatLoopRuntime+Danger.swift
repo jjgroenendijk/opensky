@@ -89,8 +89,8 @@ extension CombatLoopRuntime {
                 return true
             }
             let player = world.combatPlayer.key
-            let sourceWithPlayer = source == player || owner.commanders[source] == player
-            return sourceWithPlayer == (owner.commanders[actor] == player)
+            let sourceWithPlayer = source == player || owner.sidesWithPlayer(source)
+            return sourceWithPlayer == owner.sidesWithPlayer(actor)
         }
     }
 }
