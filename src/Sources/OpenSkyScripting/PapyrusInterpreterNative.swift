@@ -145,6 +145,9 @@ extension PapyrusNativeCalls {
         if case let .invalidArguments(_, detail) = failure {
             return detail
         }
+        if case .noNativeObject = failure {
+            return Self.noObjectText(call.functionName)
+        }
         let (script, function) = (call.scriptName, call.functionName)
         let owner = runtime.index(named: script)
         if owner?.declaresNative(function) == true {
@@ -158,6 +161,11 @@ extension PapyrusNativeCalls {
             ? "Unable to obtain function call information - returning None"
             : "Static function \(function) not found on object \(script). "
             + "Aborting call and returning None"
+    }
+
+    static func noObjectText(_ function: String) -> String {
+        "Unable to call \(function) - no native object bound to the script object, "
+            + "or object is of incorrect type"
     }
 
     /// `Debug.TraceStack` prints the callers, which only the interpreter knows.

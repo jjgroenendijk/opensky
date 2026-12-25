@@ -75,7 +75,7 @@ extension PapyrusNativeFunctions.FormListNatives {
                 return needsWorld(call)
             }
             guard let entries = target.world.formListEntries(of: target.key) else {
-                return failure(call, "\(functionName) needs FLST data and a form list receiver")
+                return noObject(call, "\(functionName) needs FLST data and a form list receiver")
             }
             return body(call, entries, target.world)
         })

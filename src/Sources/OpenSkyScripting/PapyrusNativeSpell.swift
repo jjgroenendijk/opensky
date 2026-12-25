@@ -177,7 +177,7 @@ extension PapyrusNativeFunctions.SpellNatives {
                     let receiver = call.receiver,
                     let spell = world.referenceKey(for: receiver)
                 else {
-                    return failure(call, "\(name) needs a world runtime and a spell receiver")
+                    return noObject(call, "\(name) needs a world runtime and a spell receiver")
                 }
                 guard
                     let source = objectArgument(call, at: 0),

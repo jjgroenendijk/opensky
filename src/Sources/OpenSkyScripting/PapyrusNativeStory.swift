@@ -72,7 +72,7 @@ extension PapyrusNativeFunctions.StoryNatives {
             guard
                 let world = context.world as? PapyrusWorldStateBridge,
                 let speaker = call.receiver.flatMap(world.referenceKey(for:))
-            else { return failure(call, "Say needs a world runtime and a reference") }
+            else { return noObject(call, "Say needs a world runtime and a reference") }
             guard
                 let handle = objectArgument(call, at: 0),
                 case let .plugin(plugin, objectID)? = world.referenceKey(for: handle),
@@ -139,7 +139,7 @@ extension PapyrusNativeFunctions.StoryNatives {
                     of: ResolvedFormID(plugin: plugin, objectID: objectID)
                 )
             else {
-                return failure(
+                return noObject(
                     call,
                     "\(call.functionName) needs a world runtime and a form receiver"
                 )

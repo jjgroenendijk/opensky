@@ -207,7 +207,7 @@ extension PapyrusNativeFunctions.CrimeNatives {
     ) -> PapyrusNativeResult {
         guard let target = worldTarget(call, context)
         else {
-            return failure(
+            return noObject(
                 call,
                 "\(call.functionName) needs a world runtime and a faction receiver"
             )

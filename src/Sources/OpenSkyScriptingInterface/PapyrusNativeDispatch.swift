@@ -10,6 +10,9 @@ nonisolated public enum PapyrusNativeResult: Equatable, Sendable {
 nonisolated public enum PapyrusNativeFailure: Equatable, Sendable {
     case unimplemented(String)
     case invalidArguments(function: String, detail: String)
+    /// The receiver has no object in the world, or one of the wrong type. The script log
+    /// has the game's text for it; `detail` says what OpenSky missed.
+    case noNativeObject(function: String, detail: String)
 }
 
 nonisolated public enum PapyrusNativeSuspension: Equatable, Sendable {

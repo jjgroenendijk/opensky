@@ -284,8 +284,10 @@ public enum PapyrusWorldFixture {
     /// True when `result` is a failure of the invalid-arguments kind, which is
     /// what every world native returns rather than crashing or guessing.
     public static func isInvalidArguments(_ result: PapyrusNativeResult) -> Bool {
-        guard case .failed(.invalidArguments) = result else { return false }
-        return true
+        switch result {
+        case .failed(.invalidArguments), .failed(.noNativeObject): true
+        default: false
+        }
     }
 
     /// Steps until a tick neither dispatches, resumes, nor leaves anything

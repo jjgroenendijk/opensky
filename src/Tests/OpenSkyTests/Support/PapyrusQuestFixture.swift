@@ -129,11 +129,22 @@ public enum PapyrusQuestFixture {
             ("SetObjectiveDisplayed", "None"), ("SetObjectiveCompleted", "None"),
             ("SetObjectiveFailed", "None")
         ]
+        let parameters = [
+            "SetStage": ["Int"], "SetCurrentStageID": ["Int"],
+            "GetStageDone": ["Int"], "IsStageDone": ["Int"],
+            "SetObjectiveDisplayed": ["Int", "Bool", "Bool"],
+            "SetObjectiveCompleted": ["Int", "Bool"], "SetObjectiveFailed": ["Int", "Bool"]
+        ]
         return PexFixture.runtimeObject(
             name: "Quest",
             states: [PapyrusTestSupport.state(functions: natives.map { name, returnType in
                 (name, PexFixture.runtimeFunction(
-                    returnType: returnType, flags: .native, instructions: []
+                    returnType: returnType,
+                    flags: .native,
+                    parameters: parameters[name, default: []].enumerated().map { index, type in
+                        PexTypedName(name: "argument\(index)", typeName: type)
+                    },
+                    instructions: []
                 ))
             })]
         )

@@ -42,7 +42,12 @@ public enum PapyrusUpdateTimerFixture {
         return PexFixture.runtimeObject(
             name: "Form",
             states: [PapyrusTestSupport.state(functions: names.map {
-                ($0, PexFixture.runtimeFunction(flags: .native, instructions: []))
+                ($0, PexFixture.runtimeFunction(
+                    flags: .native,
+                    parameters: $0.hasPrefix("Register")
+                        ? [PexTypedName(name: "afInterval", typeName: "Float")] : [],
+                    instructions: []
+                ))
             })]
         )
     }

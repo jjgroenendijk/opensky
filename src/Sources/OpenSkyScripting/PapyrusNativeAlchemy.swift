@@ -11,7 +11,7 @@ extension PapyrusNativeFunctions.AlchemyNatives {
         for script in ["Ingredient", "Potion"] {
             onItemForm(script, "IsHostile", into: &registry) { call, bridge, item in
                 guard let hostile = bridge.isHostileItem(item) else {
-                    return failure(call, "IsHostile needs a potion or an ingredient")
+                    return noObject(call, "IsHostile needs a potion or an ingredient")
                 }
                 return .returned(.boolean(hostile))
             }
@@ -19,15 +19,15 @@ extension PapyrusNativeFunctions.AlchemyNatives {
         onItemForm("Ingredient", "LearnEffect", into: &registry) { call, bridge, item in
             let index = integer(call, at: 0).map { [Int($0)] } ?? []
             return bridge.learnIngredientEffects(item, indices: index)
-                ? .returned(.none) : failure(call, "LearnEffect needs an ingredient")
+                ? .returned(.none) : noObject(call, "LearnEffect needs an ingredient")
         }
         onItemForm("Ingredient", "LearnAllEffects", into: &registry) { call, bridge, item in
             bridge.learnIngredientEffects(item, indices: nil)
-                ? .returned(.none) : failure(call, "LearnAllEffects needs an ingredient")
+                ? .returned(.none) : noObject(call, "LearnAllEffects needs an ingredient")
         }
         onItemForm("Ingredient", "LearnNextEffect", into: &registry) { call, bridge, item in
             guard let index = bridge.learnNextIngredientEffect(item) else {
-                return failure(call, "LearnNextEffect needs an ingredient")
+                return noObject(call, "LearnNextEffect needs an ingredient")
             }
             return .returned(.integer(Int32(index)))
         }
@@ -51,7 +51,7 @@ extension PapyrusNativeFunctions.AlchemyNatives {
                 let item = world.formIDResolver?.localFormID(
                     of: ResolvedFormID(plugin: plugin, objectID: objectID)
                 )
-            else { return failure(call, "\(name) needs the alchemy bridge and a form") }
+            else { return noObject(call, "\(name) needs the alchemy bridge and a form") }
             return body(call, bridge, item)
         }
         registry.register(native)

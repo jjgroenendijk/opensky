@@ -8,8 +8,9 @@ import OpenSkyFormatsPEX
 /// Where a call goes: a function written in Papyrus, or native dispatch.
 enum PapyrusCallTarget {
     case function(PapyrusResolvedFunction)
-    /// `key` is the folded script name, nil when no loaded script has it.
-    case native(script: String, key: String?)
+    /// `key` is the folded script name, and `declaration` holds the parameters. Both are
+    /// nil when no loaded script has them.
+    case native(script: String, key: String?, declaration: PapyrusCompiledFunction?)
     /// A state event the script does not define.
     case nothing
 }

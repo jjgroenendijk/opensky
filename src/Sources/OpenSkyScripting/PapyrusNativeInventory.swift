@@ -44,7 +44,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
                 let item = world.formIDResolver?.localFormID(
                     of: ResolvedFormID(plugin: plugin, objectID: objectID)
                 )
-            else { return failure(call, "GetGoldValue needs the inventory bridge and a form") }
+            else { return noObject(call, "GetGoldValue needs the inventory bridge and a form") }
             return .returned(.integer(bridge.goldValue(of: item) ?? -1))
         })
         installApparatusQuality(into: &registry)
@@ -74,7 +74,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
                     of: ResolvedFormID(plugin: plugin, objectID: objectID)
                 ),
                 let quality = bridge.apparatusQuality(of: item)
-            else { return failure(call, "GetQuality needs the inventory bridge and an apparatus") }
+            else { return noObject(call, "GetQuality needs the inventory bridge and an apparatus") }
             return .returned(.integer(quality))
         })
         registry.register(PapyrusNativeFunction(
@@ -179,7 +179,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
                 let world = context.world as? PapyrusWorldStateBridge,
                 let bridge = world.ports.inventory,
                 let receiver = call.receiver, let holder = world.referenceKey(for: receiver)
-            else { return failure(call, "\(name) needs the inventory bridge and a reference") }
+            else { return noObject(call, "\(name) needs the inventory bridge and a reference") }
             return body(call, world, bridge, holder)
         })
     }
@@ -238,7 +238,7 @@ extension PapyrusNativeFunctions.InventoryNatives {
                 let world = context.world as? PapyrusWorldStateBridge,
                 let bridge = world.ports.inventory,
                 let receiver = call.receiver, let holder = world.referenceKey(for: receiver)
-            else { return failure(call, "\(name) needs the inventory bridge and a reference") }
+            else { return noObject(call, "\(name) needs the inventory bridge and a reference") }
             guard
                 let handle = objectArgument(call, at: 0),
                 case let .plugin(plugin, objectID)? = world.referenceKey(for: handle),
