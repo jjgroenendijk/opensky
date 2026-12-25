@@ -38,6 +38,23 @@ extension PapyrusWorldRuntime.Timers {
         }
     }
 
+    /// Whether a script variable holds the reference, or an update timer runs on it.
+    public func isUsedByScript(_ key: ReferenceKey) -> Bool {
+        world.timerStates().contains { $0.key.reference == key }
+            || world.instancesByKey.values.contains { handle in
+                world.runtime.instance(for: handle)?.sortedVariableStates()
+                    .contains { names(key, $0.value) } == true
+            }
+    }
+
+    private func names(_ key: ReferenceKey, _ value: PapyrusValue) -> Bool {
+        switch value {
+        case let .object(handle): world.referenceKey(for: handle) == key
+        case let .array(array): array.elements.contains { names(key, $0) }
+        default: false
+        }
+    }
+
     private func variableText(_ value: PapyrusValue) -> String {
         guard case let .object(handle) = value else { return "\(value)" }
         return world.referenceKey(for: handle).map { "object(\($0))" } ?? "\(value)"

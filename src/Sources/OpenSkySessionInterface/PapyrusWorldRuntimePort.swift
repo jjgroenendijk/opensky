@@ -43,4 +43,5 @@ public protocol PapyrusWorldRuntimePort: AnyObject {
 
     func waits(on key: ReferenceKey) -> [PapyrusWaitReadout]
     func instances(on key: ReferenceKey) -> [PapyrusInstanceReadout]
+    func isUsedByScript(_ key: ReferenceKey) -> Bool
 }

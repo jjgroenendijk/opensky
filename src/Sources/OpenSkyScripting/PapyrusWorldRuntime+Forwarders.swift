@@ -115,6 +115,10 @@ extension PapyrusWorldRuntime {
         timers.instances(on: key)
     }
 
+    public func isUsedByScript(_ key: ReferenceKey) -> Bool {
+        timers.isUsedByScript(key)
+    }
+
     public func scriptVariableResolution() -> ScriptVariableResolution {
         readouts.scriptVariableResolution()
     }
