@@ -128,8 +128,13 @@ public final class ExplosionRuntime {
     /// Advances the live explosions and the debris, and drops what ran out of time.
     public func advance(_ seconds: Float) {
         advanceLive(seconds)
-        guard !debris.isEmpty else { return }
-        debris = DebrisSelection.step(debris, seconds: seconds, world: debrisPhysics?.world())
+        let step = seconds.isFinite ? max(seconds, 0) : 0
+        debris = debris.compactMap { piece in
+            var piece = piece
+            piece.age += step
+            debrisPhysics?.follow(&piece)
+            return piece.isExpired ? nil : piece
+        }
     }
 
     /// `OnHit` for each object in the radius, then destruction damage on a destructible one:

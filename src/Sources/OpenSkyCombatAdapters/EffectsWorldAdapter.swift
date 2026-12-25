@@ -144,12 +144,12 @@ extension EffectsWorldAdapter {
             return explosions
         }
 
-        /// Debris falls on the same surfaces a ragdoll does.
+        /// Debris moves among the loose bodies of the loaded cells.
         private func debrisPhysics() -> DebrisPhysics? {
             owner.game.audioFileSystem.map { files in
                 DebrisPhysics(
                     collisionModels: NIFCollisionLibrary(fileSystem: files),
-                    world: { [weak owner] in owner?.game.streamer.surfaceStepWorld }
+                    bodies: EffectsDebrisBodiesAdapter(game: owner.game)
                 )
             }
         }

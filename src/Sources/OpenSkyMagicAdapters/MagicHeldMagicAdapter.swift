@@ -76,7 +76,7 @@ extension MagicHeldMagicAdapter {
     /// The nearest loose body whose bounding sphere the aim ray passes through.
     public func telekinesisTarget(for caster: ReferenceKey, within reach: Float) -> ReferenceKey? {
         guard let ray = aimRay(of: caster) else { return nil }
-        let bodies = game.streamer.dynamicBodies.bodies
+        let bodies = game.streamer.dynamicBodies.referenceBodies
         let hits = bodies.compactMap { body -> (key: ReferenceKey, along: Float)? in
             let along = simd_dot(body.position - ray.origin, ray.direction)
             guard along > 0, along <= reach else { return nil }

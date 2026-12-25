@@ -87,6 +87,8 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// falls asleep rather than on every step it stays asleep.
     private var wasSleeping: Set<ReferenceKey> = []
     private var accumulatedTime: Float = 0
+    /// How many debris bodies were ever added, which numbers the next one.
+    var debrisTotal: UInt64 = 0
     private var contactScratch = DynamicContactScratch()
     /// `CellScene.stateSequence` of the scene whose placements are installed,
     /// per cell. A rebuilt cell arrives with a fresh sequence and so hands its
@@ -113,7 +115,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
         sequence: UInt64 = 0
     ) {
         installedCells[location] = sequence
-        var retained = bodies.filter { $0.placingCell != location }
+        var retained = bodies.filter { $0.placingCell != location || $0.isDebris }
         for placement in placements {
             // The placed pose is refreshed whether or not the body is new. It
             // is what this build *drew* the reference at, so a rebuild that
@@ -275,7 +277,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// last step, and forgets bodies that woke back up. A body asleep where its
     /// build drew it records nothing, because that write would only rebuild its cell.
     private mutating func recordSettled() {
-        for body in bodies {
+        for body in bodies where !body.isDebris {
             guard body.isSleeping else {
                 wasSleeping.remove(body.key)
                 continue
@@ -342,7 +344,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
     /// separate so persistence can rebuild the authoritative reference later.
     public var exteriorDrawOwnership: [UInt32: CellCoordinate] {
         var ownership: [UInt32: CellCoordinate] = [:]
-        for body in bodies {
+        for body in bodies where !body.isDebris {
             guard case let .exterior(coordinate) = body.occupiedCell else { continue }
             ownership[body.reference.rawValue] = coordinate
         }

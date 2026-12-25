@@ -106,18 +106,6 @@ nonisolated public enum DebrisSelection {
         }
     }
 
-    /// Moves every piece one step and drops the expired.
-    static func step(
-        _ pieces: [DebrisPiece], seconds: Float, world: DynamicStepWorld?
-    ) -> [DebrisPiece] {
-        let step = seconds.isFinite ? max(seconds, 0) : 0
-        return pieces.compactMap { piece in
-            var piece = piece
-            piece.advance(by: step, world: world)
-            return piece.isExpired ? nil : piece
-        }
-    }
-
     /// A rotation from the model's forward axis (+Y) to a random unit direction: three random
     /// numbers in -1...1, made unit length.
     private static func facing(_ random: inout SplitMix64) -> simd_quatf {

@@ -300,7 +300,7 @@ struct EffectsBodyContacts {
     let game: any EffectsBodyImpulsesHost
 
     func impulseBodies() -> [ImpulseBody] {
-        (game.streamer.dynamicBodies.bodies).map { body in
+        game.streamer.dynamicBodies.referenceBodies.map { body in
             var impulseBody = ImpulseBody(
                 key: body.key, reference: body.reference, position: body.position,
                 velocity: body.linearVelocity, mass: body.definition.mass,

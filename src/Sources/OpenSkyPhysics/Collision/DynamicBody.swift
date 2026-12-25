@@ -98,6 +98,8 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     public let boundingRadius: Float
     /// The heaviest body's SkyrimLayer, which sets how hard a push moves it.
     public let collisionLayer: UInt8
+    /// The collision group the first body names; 0 gives each object a group of its own.
+    public var collisionGroup: UInt16 = 0
     /// The material's `MATT` `BNAM`: 0 hangs in water, more floats.
     public var buoyancy: Float = 0
     /// The bodies that cut the navmesh, in the frame of the reference's origin without its
@@ -184,6 +186,7 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         boundingRadius = placed.reduce(0) { max($0, $1.boundingRadius) }
         let heaviest = simulated.max { $0.dynamics.mass < $1.dynamics.mass } ?? simulated[0]
         collisionLayer = heaviest.rigidBodyFilter.layer
+        collisionGroup = bodies.first?.rigidBodyFilter.separatingGroup ?? 0
         buoyancy = material.flatMap { materials?.materials[$0.rawValue]?.buoyancy } ?? 0
     }
 
@@ -330,6 +333,8 @@ nonisolated public struct DynamicBody: Sendable {
     /// at the end of every fixed step; interiors never re-bin.
     public var occupiedCell: CellSceneLocation
     public let definition: DynamicBodyDefinition
+    /// A thrown debris piece, which stands for no reference.
+    public internal(set) var isDebris = false
     public var position: SIMD3<Float>
     public var orientation: simd_quatf
     public var linearVelocity: SIMD3<Float> = .zero
