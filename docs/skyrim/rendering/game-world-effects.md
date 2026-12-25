@@ -92,10 +92,10 @@ the number of loaded grid cells along one side, 5 by default [confirmed]:
 
 - `end = 4096 x g x 0.5 - (2048 + r)`: the distance to the edge of the loaded grid, less the
   radius. It is capped at `10 x r`.
-- A reference with the flag that keeps it loaded in the distance uses a game setting of 10 in
-  place of `g`, and has no cap.
+- A reference with the record flag `0x10000`, except an actor or a light, has `start = 90,000`,
+  `end = 150,000`, and the type multiplier 1. If its own record or its base also has the flag
+  `0x8000`, it does not fade out; it only fades in.
 - `start = 0.6 x end`. If `start < 500`, then `start = 500` and `end = max(1000, end)`.
-- A sky-cell reference ends at 150,000 units.
 
 ### Each frame
 
@@ -104,7 +104,7 @@ the number of loaded grid cells along one side, 5 by default [confirmed]:
 - The camera factor is the camera's field of view in degrees / 80. The 80 is fixed; it is not
   the player's field-of-view setting. So a wider view fades nearer, and a zoom fades farther
   [confirmed].
-- Type multipliers: objects 5, items 3, actors 6, sky cell 1. A multiplier of 0 or less never
+- Type multipliers: objects 5, items 3, actors 6. A multiplier of 0 or less never
   fades. The presets set objects / actors / items to 5 / 5 / 1.5 (Low), 7 / 7 / 3 (Medium),
   9 / 9 / 6 (High), and 30 / 15 / 10 (Ultra) [confirmed].
 - A second set of multipliers per cell kind (complex scenes, cities, interiors) is chosen each

@@ -153,6 +153,16 @@ SrcAlphaSat; 0 is Zero. The membrane blend operation is not read. The membrane z
 fourth; vanilla uses 3 (242 records) and 7 (38). The particle blend operation and z-test are not
 read. Particles use the same blend table, always blend, and get no alpha test.
 
+A membrane can use only these pairs of source and destination. Any other pair keeps the blend mode of
+the draw before it:
+
+| In the record | Drawn as |
+| --- | --- |
+| SrcAlpha, InvSrcAlpha | The same |
+| SrcAlpha, One and SrcAlpha, InvDestAlpha | SrcAlpha, One |
+| DestColor, InvSrcAlpha | The same |
+| Zero, SrcColor | DestColor, Zero |
+
 ## How the game emits particles
 
 With flag 0x8 clear, the actor emits particles (`ICO2`):
