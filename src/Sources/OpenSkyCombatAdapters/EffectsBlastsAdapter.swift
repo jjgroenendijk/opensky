@@ -81,11 +81,11 @@ extension EffectsBlastsAdapter {
         actor(game.scripts.bridge?.actorCause(of: explosion))
     }
 
-    /// An actor is the owner of its blast, so only an object hands on a cause.
+    /// An actor is the owner of its blast, so only an object hands on a cause. A projectile in
+    /// flight that a script placed has a cause, but no entry in a cell.
     func objectCause(of maker: ReferenceKey) -> ReferenceKey? {
         guard
-            maker != .player, let entry = game.streamer.referenceEntry(key: maker),
-            entry.placedActor == nil
+            maker != .player, game.streamer.referenceEntry(key: maker)?.placedActor == nil
         else { return nil }
         return game.scripts.bridge?.actorCause(of: maker)
     }
