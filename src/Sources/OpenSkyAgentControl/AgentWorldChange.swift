@@ -43,7 +43,7 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
     case lock(reference: String, locked: Bool)
     /// Lets a looping sound finish its pass and end, as a `SoundRelease` event does.
     case release(sound: Int)
-    /// Grabs a loose object or a dead body as holding Activate does; nil lets go.
+    /// Grabs a loose object or a body as holding Activate does; nil lets go.
     case grab(reference: String?)
     /// Activates a reference, as `ObjectReference.Activate` does.
     case activate(reference: String, activator: String)

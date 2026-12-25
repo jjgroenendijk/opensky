@@ -10,7 +10,7 @@ import OpenSkySessionTesting
 @MainActor
 final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLinesHost,
     MagicSpellDeliveryHost,
-    MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost
+    MagicHeldMagicHost, MagicHazardHost, MagicSummonedActorsHost, MagicWorldFactsHost
 {
     let fakeActorGraphs = FakeActorGraphPort()
     let fakeActorValues = FakeActorValuePort()
