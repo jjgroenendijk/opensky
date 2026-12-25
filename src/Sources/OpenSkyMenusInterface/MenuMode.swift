@@ -7,8 +7,8 @@ nonisolated public enum MenuInputEvent: Equatable, Sendable {
     /// menu is open (`Interface\Controls\PC\controlmap.txt`). `yButton` is the
     /// gamepad Y button, which Jump shares; the skills menu makes a skill legendary with it.
     /// `leftEquip` is the install's `LeftEquip` item-menu event: the left attack button,
-    /// which equips into the left hand.
-    public enum Button: Sendable { case accept, cancel, xButton, yButton, leftEquip }
+    /// which equips into the left hand. `equip` is a gamepad trigger over an item menu.
+    public enum Button: Sendable { case accept, cancel, xButton, yButton, leftEquip, equip }
 
     case move(Direction)
     case button(Button)
@@ -29,6 +29,9 @@ nonisolated public struct MenuPointerEvent: Equatable, Sendable {
     public let phase: Phase
     public let location: SIMD2<Float>
     public let viewSize: SIMD2<Float>
+    /// The right mouse button, not the left one.
+    public var isRightButton = false
+    public var isShiftHeld = false
 
     public init(_ phase: Phase, location: SIMD2<Float>, viewSize: SIMD2<Float>) {
         self.phase = phase

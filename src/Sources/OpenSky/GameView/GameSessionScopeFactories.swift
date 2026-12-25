@@ -125,6 +125,7 @@ extension GameSessionScopeFactories {
     func makeContainerMenu() -> ContainerMenuController {
         ContainerMenuController(
             game: scope.ports, itemPreview: makeItemPreview(.items),
+            books: { [unowned scope] in scope.menuScreens.book },
             playerName: { [unowned scope] in scope.menuWorld.playerNameAndRace.name },
             shownGearStats: { [unowned scope] in scope.combat.shownGearStats },
             marksTheft: { [unowned scope] in scope.crime.marksTheft(of: $0, value: $1, in: $2) }

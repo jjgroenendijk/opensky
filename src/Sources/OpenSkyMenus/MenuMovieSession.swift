@@ -105,6 +105,15 @@ public final class MenuMovieSession {
         loadedRenderer?.swfRuntime
     }
 
+    /// Takes the layer before the movie is asked for, so the movie of the menu below leaves
+    /// the screen at once.
+    func takeLayer() {
+        guard let hud, !holdsLayer else { return }
+        hud.takeLayer(for: self)
+        holdsLayer = true
+        attempt { try renderer()?.setSWFMovie(nil) }
+    }
+
     public func start(_ movie: MenuMovie, while isWanted: @escaping () -> Bool = { true }) {
         guard let hud, let movies, renderer() != nil, movies.isAvailable else {
             isLoaded = false

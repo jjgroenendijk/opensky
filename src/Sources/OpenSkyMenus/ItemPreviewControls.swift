@@ -63,6 +63,12 @@ public final class ItemPreviewControls {
         wheelRest = 0
     }
 
+    /// A book opens over the menu: the item leaves the screen until the menu shows again.
+    public func putAway(renderer: (any RendererPort)?) {
+        presenter.preview.isHeld = false
+        presenter.hide(from: renderer)
+    }
+
     public func menuClosed(renderer: (any RendererPort)?) {
         presenter.hide(from: renderer)
     }

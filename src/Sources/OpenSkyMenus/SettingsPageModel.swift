@@ -74,7 +74,8 @@ nonisolated public struct SettingsPageModel: Equatable, Sendable {
             return selectedRow.map { .adjust($0, direction: 1) }
         case .button(.cancel):
             openGroup = nil
-        case .button(.xButton), .button(.yButton), .button(.leftEquip), .pointer, .release,
+        case .button(.xButton), .button(.yButton), .button(.leftEquip), .button(.equip), .pointer,
+             .release,
              .activate:
             break
         }
@@ -91,7 +92,8 @@ nonisolated public struct SettingsPageModel: Equatable, Sendable {
             openCategory(selectedCategory)
         case .button(.cancel):
             return .back
-        case .move(.left), .button(.xButton), .button(.yButton), .button(.leftEquip), .pointer,
+        case .move(.left), .button(.xButton), .button(.yButton), .button(.leftEquip),
+             .button(.equip), .pointer,
              .release, .activate:
             break
         }

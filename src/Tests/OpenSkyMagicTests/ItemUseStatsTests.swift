@@ -115,3 +115,28 @@ extension MagicCoordinator {
         (effects?.store ?? caster?.spellbook.store)?.miscStats.value(name) ?? -1
     }
 }
+
+/// A spell tome used from a menu's list, without the book menu.
+@MainActor
+struct SpellTomeLineTests {
+    @Test func aTomeOfANewSpellLeavesItsHolder() throws {
+        let tome = FormID(SpellbookFixture.Book.healingTome)
+        let inventory = try FakeInventory(
+            baselines: InventoryBaselineResolver.build(from: SpellbookFixture.plugin())
+        )
+        let holder = InventoryHolder(
+            key: .plugin(name: SpellbookFixture.pluginName, objectID: 0x900),
+            owner: .actor(base: FormID(0x901))
+        )
+        try inventory.add(tome, count: 2, to: holder)
+        let world = FakeMagicWorld()
+        #expect(MagicCoordinator(world: world).menuLines.readTomeLine(tome, from: holder) == nil)
+        world.inventory = inventory
+        let lines = try MagicCoordinatorTests.castingWired(world).menuLines
+        #expect(lines.readTomeLine(tome, from: holder)?.isEmpty == true, "it has its own notice")
+        #expect(inventory.count(of: tome, in: holder) == 1)
+        #expect(lines.readTomeLine(tome, from: holder)?.isEmpty == false)
+        #expect(inventory.count(of: tome, in: holder) == 1, "a known spell keeps the tome")
+        #expect(lines.readTomeLine(FormID(0x0700), from: holder) == nil)
+    }
+}

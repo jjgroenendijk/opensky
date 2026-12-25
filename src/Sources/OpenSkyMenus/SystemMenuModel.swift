@@ -173,7 +173,8 @@ nonisolated public struct SystemMenuModel: Equatable, Sendable {
             close()
             lastOutcome = .resume
             return .resume
-        case .button(.xButton), .button(.yButton), .button(.leftEquip), .pointer, .release,
+        case .button(.xButton), .button(.yButton), .button(.leftEquip), .button(.equip), .pointer,
+             .release,
              .activate:
             return nil
         }

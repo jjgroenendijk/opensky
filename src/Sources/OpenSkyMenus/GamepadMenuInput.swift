@@ -100,6 +100,7 @@ nonisolated public struct GamepadMenuInput: Sendable {
         case .b: .cancel
         case .x: .xButton
         case .y: .yButton
+        case .leftTrigger, .rightTrigger: .equip
         default: nil
         }
     }
