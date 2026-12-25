@@ -78,6 +78,37 @@ struct MagicAdapterPartsTests {
         #expect(dual.explosionRecord == nil)
     }
 
+    /// The blast of a launch is the larger of its explosion and the widest spell area.
+    @Test func aSpellsLaunchCarriesItsBlast() throws {
+        let file = try ESMFixture.plugin(records: [ESMFixture.record(
+            "PROJ", formID: 0x700, data: ESMFixture.field("DATA", Self.missileData)
+        )])
+        host.fakeCombat.items = ItemDefinitionStore(file: file)
+        host.fakeCombat.projectileShooter = ProjectileShooter(
+            key: .player, origin: SIMD3(1, 2, 3), aim: SIMD3(1, 0, 0), isFirstPerson: true,
+            location: nil
+        )
+        func payload(_ projectile: FormID?) -> SpellPayload {
+            SpellPayload(
+                spell: .plugin(name: "base.esm", objectID: 0x600), sourcePlugin: "base.esm",
+                caster: .player,
+                entries: [MagicItemEffect(
+                    effect: FormID(0x100), magnitude: 1, area: 10, duration: 0
+                )],
+                isHostile: true, ignoresResistance: false, projectile: projectile,
+                name: "Fireball"
+            )
+        }
+        let adapter = MagicWorldAdapter(game: host)
+        #expect(adapter.spellLaunch(of: payload(nil)) == nil)
+        let launch = try #require(adapter.spellLaunch(of: payload(FormID(0x700))))
+        #expect(launch.profile.speed == 1000)
+        #expect(launch.origin == SIMD3(1, 2, 3))
+        #expect(launch.blastRadius == 220)
+        host.fakeCombat.explosions.specOfResult = ExplosionSpec(name: "Blast", radius: 330)
+        #expect(adapter.spellLaunch(of: payload(FormID(0x700)))?.blastRadius == 330)
+    }
+
     @Test func aRunesExplosionBlamesItsCaster() throws {
         let file = try ESMFixture.plugin(records: [ESMFixture.record(
             "PROJ", formID: 0x700, data: ESMFixture.field("DATA", Self.missileData)

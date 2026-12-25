@@ -70,6 +70,16 @@ nonisolated extension CombatBehaviorMachine {
         return step
     }
 
+    /// The attack spell that is charged once `seconds` more have passed, and then waits for a
+    /// free line of fire. Nil for a concentration spell, which starts before its test.
+    func chargedAttack(after seconds: Float) -> CombatSpellOption? {
+        guard
+            phase == .casting, let option = pendingCast, option.purpose == .attack,
+            !option.isConcentration, phaseSeconds + seconds >= option.chargeSeconds
+        else { return nil }
+        return option
+    }
+
     /// A shout aims for at least the aim time and lets go once the actor faces the target.
     /// Facing away for twice the aim time drops it, and the actor waits the retry time.
     mutating func advanceShout(

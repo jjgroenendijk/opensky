@@ -78,4 +78,21 @@ struct CombatStaffCastsTests {
         #expect(adapter.beginCast(staff.key, by: Self.foe))
         #expect(caster.beginCalls.count == 1)
     }
+
+    /// The line of fire of a spell follows the projectile it would launch.
+    @Test func aSpellsLaunchIsReadForItsLineOfFire() throws {
+        let caster = caster()
+        let staff = try Self.staff()
+        #expect(CombatWorldAdapter(game: CombatHost())
+            .spellLaunch(of: staff.key, by: Self.foe) == nil)
+        caster.heldStaffResult = (spell: staff, charge: 100)
+        let launch = SpellLaunch(
+            origin: SIMD3(1, 2, 3), profile: ProjectileProfile(speed: 1000, gravityFactor: 0),
+            blastRadius: 330
+        )
+        host.fakeMagicWorld.spellLaunchResult = launch
+        #expect(adapter.spellLaunch(of: staff.key, by: Self.foe) == launch)
+        #expect(host.fakeMagicWorld.spellLaunchCalls.map(\.spell) == [staff.key])
+        #expect(host.fakeMagicWorld.spellLaunchCalls.map(\.caster) == [Self.foe])
+    }
 }

@@ -100,6 +100,14 @@ extension CombatSpellCastsAdapter {
         runtime.cancel(Self.castHand, on: holder)
     }
 
+    public func spellLaunch(of spell: ReferenceKey, by key: ReferenceKey) -> SpellLaunch? {
+        guard let runtime = game.magic.caster else { return nil }
+        let staff = game.actorWorld.actorValueHolder(for: key)
+            .flatMap { runtime.heldStaff(of: $0)?.spell }
+        let cast = staff?.key == spell ? staff : runtime.spellbook.spells.spell(key: spell)
+        return cast.flatMap { game.magicWorld.spellLaunch(of: $0.payload(caster: key)) }
+    }
+
     /// A value modifier on Health that is not detrimental, such as Healing.
     private static func restoresHealth(_ effect: ResolvedSpellEffect) -> Bool {
         guard let data = effect.effect?.effect.data else { return false }

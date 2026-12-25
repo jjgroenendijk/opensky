@@ -69,6 +69,10 @@ extension CombatWorldAdapter {
         spellCasts.cancelCast(by: key)
     }
 
+    public func spellLaunch(of spell: ReferenceKey, by key: ReferenceKey) -> SpellLaunch? {
+        spellCasts.spellLaunch(of: spell, by: key)
+    }
+
     public func impactMaterial(of actor: ReferenceKey) -> FormID? {
         impactEffects.impactMaterial(of: actor)
     }

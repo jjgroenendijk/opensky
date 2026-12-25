@@ -75,6 +75,20 @@ extension MagicSpellDeliveryAdapter {
         ).origin
     }
 
+    public func spellLaunch(of payload: SpellPayload) -> SpellLaunch? {
+        guard
+            let profile = launchProfile(of: payload),
+            let shooter = spellShooter(for: payload.caster)
+        else { return nil }
+        return SpellLaunch(
+            origin: shooter.origin, profile: profile,
+            blastRadius: max(
+                game.combat.explosions.spec(of: profile)?.radius ?? 0,
+                SpellHitTargeting.widestRadius(of: payload.entries)
+            )
+        )
+    }
+
     /// How far a cast of SPIT range `range` reaches in this session.
     public func castReach(within range: Float) -> Float {
         MagicCore.castReach(
@@ -372,10 +386,12 @@ extension MagicSpellDeliveryAdapter.Aiming {
         let blast = owner.launchProfile(of: payload).flatMap {
             owner.game.combat.explosions.spec(of: $0)
         }
-        let aimsLow = owner.game.combat.archery?.settings.aimsLow(
+        let isLarge = owner.game.combat.archery?.settings.aimsLow(
             explosionRadius: blast?.radius ?? 0,
             spellArea: payload.entries.map(\.area).max() ?? 0
         ) ?? false
+        let aimsLow = isLarge && owner.game.combat.loop?
+            .castAimsNormally(by: shooter.key) != true
         let target = owner.castTarget(of: shooter.key, aimsLow: aimsLow)
         let aimed = projectiles.npcSpellAim(at: target, concentration: payload.isConcentration)
         return ProjectileShooter(

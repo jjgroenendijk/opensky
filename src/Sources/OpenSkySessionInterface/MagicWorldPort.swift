@@ -9,6 +9,8 @@ public protocol MagicWorldPort: AnyObject {
     @discardableResult func applySpellHit(_ hit: SpellHit) -> SpellHitReport
     /// The unit direction the actor aims its spells in; nil when it is not resident.
     func aimDirection(of key: ReferenceKey) -> SIMD3<Float>?
+    /// The projectile `payload` launches from its caster now, or nil when it launches none.
+    func spellLaunch(of payload: SpellPayload) -> SpellLaunch?
     func castReach(within range: Float) -> Float
     /// A shout word's cooldown: its recovery time scaled by `multiplier`.
     func shoutCooldown(recovery: Float, multiplier: Float) -> Float

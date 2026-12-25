@@ -365,6 +365,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceS
     /// Looses an NPC's arrow. False when it has no arrow or nothing can fly.
     @discardableResult
     func fireCombatArrow(_ shot: CombatArrowShot) -> Bool
+    /// Whether nothing blocks the shot `line` asks about on its way to the aim point.
+    func combatLineIsClear(_ line: CombatFireLine) -> Bool
     /// Deals an NPC blow's damage to a destructible object.
     func damageCombatDestructible(_ object: ReferenceKey, amount: Float)
     /// What `key`'s combat strength is made of, or nil when the world cannot tell.

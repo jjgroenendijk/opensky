@@ -271,7 +271,7 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         }
         let hold = max(0, option.chargeSeconds)
             + (option.isConcentration ? settings.concentrationSeconds : 0)
-        guard phaseSeconds >= hold else { return unchanged() }
+        guard phaseSeconds >= hold, inputs.castMayLeave else { return unchanged() }
         pendingCast = nil
         enter(.recovery)
         var step = unchanged()
