@@ -70,14 +70,20 @@ opens. The game applies them like this:
    offered instead of the normal list. Without links, the starting topic is the only topic. When
    the response is a goodbye ("Force Goodbye"), the speaker says it and no menu opens. All other
    topics are rejected as blocked by that branch. When several answer, the branch of the quest with
-   the highest priority wins,.
+   the highest priority wins.
 2. Otherwise, only the starting topics of top-level branches open a conversation. A topic that
    is not a branch entry is rejected as not a branch entry. Only a link (`TCLT`) from a chosen
    response reaches it.
 3. When the speaker says a line of an exclusive branch, the speaker stays in that branch. The
    branch then acts as blocking for that speaker and goes before every other blocking branch.
-   A line from any other branch takes the speaker out. An exclusive branch whose starting topic
-   no longer passes is passed over, so the speaker is not stuck.
+   Only a line in the conversation menu does this. A comment or a hello outside the menu changes
+   nothing. The branch stays after the conversation ends, and is in the save.
+   - A menu line of a topic in no exclusive branch takes the speaker out. It does not when a
+     blocking branch offered its topic in that conversation. Then the speaker leaves when the
+     choices are built again, or when the conversation ends. A line of an exclusive branch after
+     that offer keeps the speaker in.
+   - When the starting topic has no passing response, the greeting is empty. The blocking topics and
+     the hello are not tried. What a conversation that the player opens then does is not known.
 4. A topic that names no branch is offered. Every player topic in `Skyrim.esm` names one, so
    this only keeps plugins that leave `BNAM` out working.
 
