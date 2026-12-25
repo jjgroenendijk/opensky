@@ -22,6 +22,9 @@ final class FakePackageWorld: PackageWorld {
     private(set) var walkRunBlends: [Float?] = []
     private(set) var movers: [ReferenceKey] = []
     var horse: ReferenceKey?
+    private(set) var dismounts: [ReferenceKey] = []
+    /// The actors that walked into a cell that is not built with them yet.
+    var awaitingRebuild: Set<ReferenceKey> = []
     var moverSlotsFull = false
     var drivesPlayer = false
     var activity: PackageActorActivity = .free
@@ -221,6 +224,14 @@ final class FakePackageWorld: PackageWorld {
 
     func mountPackageActor(_: ReferenceKey) -> ReferenceKey? {
         horse
+    }
+
+    func dismountPackageActor(_ rider: ReferenceKey) {
+        dismounts.append(rider)
+    }
+
+    func packageActorAwaitsRebuild(_ actor: ReferenceKey) -> Bool {
+        awaitingRebuild.contains(actor)
     }
 
     func packageProcedure(_ event: PackageScriptEvent) {

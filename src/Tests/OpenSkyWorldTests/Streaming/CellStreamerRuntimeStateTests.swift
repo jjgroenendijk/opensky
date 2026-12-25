@@ -168,6 +168,23 @@ struct CellStreamerRuntimeStateTests {
     }
 
     @Test
+    func aLoadedCellAwaitsItsRebuildUntilTheSceneHoldsTheChange() {
+        var harness = Self.makeHarness()
+        let cell = Self.coordinate(0, 0)
+        let camera = Self.position(of: cell)
+        Self.settle(&harness, at: camera)
+        #expect(!harness.streamer.awaitsRebuild(of: .exterior(cell)))
+
+        Self.disable(0x30, in: harness, at: cell)
+        #expect(harness.streamer.awaitsRebuild(of: .exterior(cell)))
+        #expect(!harness.streamer.awaitsRebuild(of: .exterior(Self.coordinate(9, 9))))
+        #expect(!harness.streamer.awaitsRebuild(of: .interior(FormID(0x900))))
+
+        Self.settle(&harness, at: camera)
+        #expect(!harness.streamer.awaitsRebuild(of: .exterior(cell)))
+    }
+
+    @Test
     func aRebuildIsDispatchedOnlyAfterFirstLoadsDrain() {
         var harness = Self.makeHarness(radius: 1)
         let camera = Self.position(of: Self.coordinate(0, 0))

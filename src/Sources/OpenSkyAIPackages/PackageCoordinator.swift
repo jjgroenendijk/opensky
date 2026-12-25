@@ -26,6 +26,9 @@ public protocol PackageWorld: AnyObject {
     func packageConditionContext(clock: GameClock) -> ConditionContext
     /// Where the actor stands now. Nil when it is not loaded.
     func packageActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>?
+    /// An actor that walked into another loaded cell is in neither until that cell is built
+    /// with it.
+    func packageActorAwaitsRebuild(_ actor: ReferenceKey) -> Bool
     /// The Energy of the actor's record, a whole number. Nil when it is not known.
     func packageActorEnergy(_ actor: ReferenceKey) -> Float?
     /// The interior or the worldspace the actor stands in. Nil when it is not known.
@@ -187,7 +190,9 @@ public final class PackageCoordinator {
     /// The procedure of each actor a scene holds.
     public internal(set) var executions: [ReferenceKey: PackageOverrideExecution] = [:]
     /// Each rider's horse, which walks the rider's package for it.
-    public private(set) var mounts: [ReferenceKey: ReferenceKey] = [:]
+    public internal(set) var mounts: [ReferenceKey: ReferenceKey] = [:]
+    /// The ridden mounts that were unloaded since the last update.
+    var lostMounts: Set<ReferenceKey> = []
     let movement: PackageMovement
     let settings: PackageSettings
     public internal(set) var bumps = BumpReactions()
@@ -226,10 +231,10 @@ public final class PackageCoordinator {
     /// Actors that keep watching a fight that just ended.
     var spectators = SpectatorMemory()
     private static let aliasRefreshInterval: Float = 1
-    static let departureGraceFrames = PackageAbsence.graceFrames
     /// The `Player` `NPC_` record in `Skyrim.esm`.
     static let playerBase = FormID(0x7)
-    var absences: [ReferenceKey: PackageAbsence] = [:]
+    /// The actors between two loaded cells, which keep their package.
+    var awaitingRebuild: Set<ReferenceKey> = []
     /// The actors that offer services in a cell they own while the player is near.
     var services: [ReferenceKey: OwnedCellService] = [:]
     /// One condition context for every actor in one `advance(by:)`. A context walks every
@@ -397,15 +402,6 @@ public final class PackageCoordinator {
         world?.reportProcedure(.end, actor: actor, package: package)
     }
 
-    func updateMount(_ actor: ReferenceKey, rides: Bool) {
-        guard let world else { return }
-        if rides, mounts[actor] == nil, let horse = world.mountPackageActor(actor) {
-            mounts[actor] = horse
-        } else if !rides, mounts.removeValue(forKey: actor) != nil {
-            world.dismountPackageActor(actor)
-        }
-    }
-
     public func readouts() -> [PackageActorReadout] {
         runtime?.readouts() ?? []
     }
@@ -466,8 +462,12 @@ extension PackageCoordinator {
                 bases[.player] = PackageCoordinator.playerBase
             }
             let change = PackageCore.reconcile(registered: host.registeredActors, residents: bases)
-            host.absences = host.absences.filter { bases[$0.key] == nil }
-            let ended = depart(change.departed, delta: delta, runtime: &runtime, clock: clock)
+            host.awaitingRebuild = host.instantEntries.awaitsSession ? []
+                : Set(change.departed.filter(world.packageActorAwaitsRebuild))
+            let ended = depart(
+                change.departed.filter { !host.awaitingRebuild.contains($0) },
+                runtime: &runtime, clock: clock
+            )
             for arrival in change.arrived {
                 register(arrival.actor, base: arrival.base, world: world, runtime: &runtime)
             }
@@ -523,25 +523,19 @@ extension PackageCoordinator {
                 attempt({ try runtime.register(actor: actor, base: base, roll: roll) }) != nil
             else { return }
             host.registeredActors[actor] = base
+            runtime.setRidden(host.isRidden(actor), actor: actor)
             runtime.takeScenePackage(of: actor, from: host.offscreen.runtime)
             host.offscreen.unregister(actor)
         }
 
-        /// An actor away for the departure grace leaves the package runtime. Returns the
-        /// service packages that end with it.
+        /// Actors of an unloaded cell, and disabled ones, leave the package runtime. Returns
+        /// the service packages that end with them.
         private func depart(
-            _ departed: [ReferenceKey], delta: Float, runtime: inout ActorPackageRuntime,
-            clock: GameClock
+            _ departed: [ReferenceKey], runtime: inout ActorPackageRuntime, clock: GameClock
         ) -> [(actor: ReferenceKey, package: Package)] {
             var ended: [(actor: ReferenceKey, package: Package)] = []
             var goesOn: [OffscreenDeparture] = []
             for actor in departed {
-                var away = host.absences[actor] ?? PackageAbsence()
-                away.seconds += delta
-                away.frames += 1
-                host.absences[actor] = away
-                guard away.isDeparture || host.instantEntries.awaitsSession else { continue }
-                host.absences[actor] = nil
                 if let package = host.takeEndedService(of: actor) {
                     ended.append((actor, package))
                 }
@@ -559,7 +553,12 @@ extension PackageCoordinator {
                 }
                 host.heldSteps.removeValue(forKey: actor)
                 host.seatTurns.removeValue(forKey: actor)
-                host.mounts.removeValue(forKey: actor)
+                if let mount = host.mounts.removeValue(forKey: actor) {
+                    runtime.setRidden(false, actor: mount)
+                }
+                if host.isRidden(actor) {
+                    host.lostMounts.insert(actor)
+                }
                 host.endTransientSteps(of: actor)
             }
             if let world = host.world as? any OffscreenScheduleWorld {

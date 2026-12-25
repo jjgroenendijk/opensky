@@ -10,6 +10,10 @@ extension PackageWorld {
         nil
     }
 
+    public func packageActorAwaitsRebuild(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public func packageActorGait(_: ReferenceKey) -> LocomotionGait? {
         nil
     }

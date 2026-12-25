@@ -23,6 +23,10 @@ extension AIWorlds {
         offscreen.offscreenActors()
     }
 
+    public func packageActorAwaitsRebuild(_ actor: ReferenceKey) -> Bool {
+        offscreen.awaitsRebuild(actor)
+    }
+
     public func offscreenArrival(_ actor: ReferenceKey) -> OffscreenActor? {
         offscreen.offscreenArrival(actor)
     }

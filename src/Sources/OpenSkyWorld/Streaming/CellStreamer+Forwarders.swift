@@ -77,6 +77,10 @@ extension CellStreamer {
         runtimeStates.requestRebuild(of: location)
     }
 
+    public func awaitsRebuild(of location: CellSceneLocation) -> Bool {
+        runtimeStates.awaitsRebuild(of: location)
+    }
+
     public func requestUrgentRebuild(of location: CellSceneLocation) {
         runtimeStates.requestUrgentRebuild(of: location)
     }

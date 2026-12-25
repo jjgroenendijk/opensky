@@ -149,6 +149,20 @@ extension CellStreamer.RuntimeStateSteps {
         (lhs.x, lhs.y) < (rhs.x, rhs.y)
     }
 
+    /// Whether the loaded scene of `location` is older than the newest change to its cell.
+    public func awaitsRebuild(of location: CellSceneLocation) -> Bool {
+        if let interior = streamer.interiorScene {
+            return interior.location == location
+                && interior.stateSequence < streamer.interiorMutationSequence
+        }
+        guard
+            case let .exterior(coordinate) = location,
+            let scene = streamer.composition.cells[coordinate],
+            let wanted = streamer.cellMutationSequence[coordinate]
+        else { return false }
+        return scene.stateSequence < wanted
+    }
+
     // MARK: - Reconciling rebuilds with completed builds
 
     /// Re-queues a rebuild when the scene that just integrated was built from

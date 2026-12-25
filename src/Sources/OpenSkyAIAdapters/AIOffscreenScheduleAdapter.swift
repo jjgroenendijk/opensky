@@ -125,6 +125,16 @@ public struct AIOffscreenScheduleAdapter {
         }
     }
 
+    /// Whether the cell an enabled actor stands in is loaded, and is still built with it.
+    func awaitsRebuild(_ actor: ReferenceKey) -> Bool {
+        let delta = game.worldState.delta(for: actor)
+        let place = home(of: actor)
+            .flatMap { OffscreenRoster.actor(actor, plugin: $0, delta: delta) }?.place
+            ?? delta.flatMap(OffscreenRoster.spawnedPlace)
+        guard let place, isLoaded(place) else { return false }
+        return game.streamer.awaitsRebuild(of: place.location)
+    }
+
     public func isLoaded(_ place: OffscreenPlace) -> Bool {
         OffscreenRoster.isLoaded(
             place, resident: game.streamer.residentCellLocations,

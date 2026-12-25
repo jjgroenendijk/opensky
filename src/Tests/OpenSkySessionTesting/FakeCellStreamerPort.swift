@@ -71,6 +71,8 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var loadDoorOpenedCalls: [FormID] = []
     public var loadDoorLeftCalls: [FormID] = []
     public var requestRebuildCalls: [CellSceneLocation] = []
+    public var awaitsRebuildCalls: [CellSceneLocation] = []
+    public var awaitsRebuildResult = false
     public var requestUrgentRebuildCalls: [CellSceneLocation] = []
     public var fullLODReferenceCount = 0
     public var triggerEdgeLines: [String] = []
@@ -210,6 +212,11 @@ nonisolated extension FakeCellStreamerPort {
 
     public func requestRebuild(of location: CellSceneLocation) {
         requestRebuildCalls.append(location)
+    }
+
+    public func awaitsRebuild(of location: CellSceneLocation) -> Bool {
+        awaitsRebuildCalls.append(location)
+        return awaitsRebuildResult
     }
 
     public func requestUrgentRebuild(of location: CellSceneLocation) {

@@ -241,9 +241,7 @@ struct OffscreenTargetStepTests {
         world.offscreenActorList = [OffscreenActor(
             key: key, base: FormID(0x600), place: Bench.outside(0)
         )]
-        for _ in 0 ... PackageCoordinator.departureGraceFrames {
-            coordinator.advance(by: 1)
-        }
+        coordinator.advance(by: 1)
         #expect(coordinator.offscreen.runs[key]?.execution.runner.primary?.pathIndex == 1)
 
         world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]

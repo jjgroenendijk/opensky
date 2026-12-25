@@ -33,6 +33,21 @@ nonisolated public enum OffscreenRoster {
         return OffscreenActor(key: key, base: base, place: place)
     }
 
+    /// Where an actor made in play stands, or nil when it is not one or is disabled.
+    static func spawnedPlace(_ delta: ReferenceStateDelta) -> OffscreenPlace? {
+        guard
+            let spawned = delta.component(ReferenceSpawnState.self),
+            delta.component(ReferenceEnableState.self)?.isEnabled != false
+        else { return nil }
+        let moved = delta.component(ReferenceRelocation.self)
+        return OffscreenPlace(
+            location: moved?.location ?? spawned.location,
+            worldspace: moved.map(\.worldspace) ?? spawned.worldspace,
+            point: delta.component(ReferenceTransformOverride.self)?.position
+                ?? spawned.placement.position
+        )
+    }
+
     /// Where the editor placed the reference.
     public static func editorPlace(of plugin: PluginPlacement, radius: Float) -> OffscreenPlace {
         OffscreenPlace(

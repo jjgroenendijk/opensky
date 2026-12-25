@@ -82,7 +82,7 @@ nonisolated public struct ActorPackageRuntime {
     }
 
     private func needsEvaluation(_ actor: ReferenceKey, at clock: GameClock) -> Bool {
-        guard let state = actors[actor], !state.isSuspended else { return false }
+        guard let state = actors[actor], !state.isSuspended, !state.isRidden else { return false }
         return state.needsEvaluation(at: clock)
     }
 
@@ -92,6 +92,13 @@ nonisolated public struct ActorPackageRuntime {
     public mutating func setSuspended(_ suspended: Bool, actor: ReferenceKey) {
         actors[actor]?.isSuspended = suspended
         actors[actor]?.isStanding = false
+    }
+
+    /// A ridden mount makes no pick. Its next pass after the ride picks.
+    mutating func setRidden(_ ridden: Bool, actor: ReferenceKey) {
+        guard actors[actor] != nil, actors[actor]?.isRidden != ridden else { return }
+        actors[actor]?.isRidden = ridden
+        actors[actor]?.lastEvaluationGameSeconds = nil
     }
 
     func isSuspended(_ actor: ReferenceKey) -> Bool {
@@ -216,7 +223,7 @@ nonisolated public struct ActorPackageRuntime {
         clock: GameClock,
         context: ConditionContext
     ) {
-        guard var state = actors[actor] else { return }
+        guard var state = actors[actor], !state.isRidden else { return }
         guard !state.holdsScenePackage else {
             // The actor makes no pick of its own in a scene.
             state.notePick(at: clock)
@@ -276,6 +283,8 @@ nonisolated public struct ActorPackageRuntime {
         var lastEvaluationGameSeconds: Double?
         var secondsUntilPick = ActorPackageRuntime.loadedPickSeconds
         var isSuspended = false
+        /// A rider is on it (docs/skyrim/ai/ai-process-levels.md#ridden-mounts).
+        var isRidden = false
         /// It stands for the seconds after a conversation, until `EvaluatePackage` or their end.
         var isStanding = false
         /// The procedure tree of the current package has ended. A fight keeps it.

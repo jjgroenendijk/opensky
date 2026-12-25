@@ -20,7 +20,7 @@ extension PackageCoordinator {
         guard let world, let runtime else { return }
         services = services.filter { executions[$0.key]?.package == $0.value.package }
         // An actor missing from the loaded cells keeps the note of where it stood.
-        for (actor, execution) in executions where absences[actor] == nil {
+        for (actor, execution) in executions where !awaitingRebuild.contains(actor) {
             let package = runtime.currentPackage(for: actor)?.package
             guard
                 let package, package.formID == execution.package,

@@ -37,20 +37,19 @@ struct PackageStanceTests {
         let (coordinator, world) = try Self.coordinator(flags: [.alwaysSneak])
         coordinator.advance()
         world.residents = []
-        for _ in 0 ..< PackageCoordinator.departureGraceFrames {
-            coordinator.advance(by: 0.1)
-        }
+        coordinator.advance(by: 0.1)
         #expect(world.sneakChanges == [true, false])
         #expect(coordinator.sneakingActors.isEmpty)
     }
 
     /// A walker that moves into the next cell during a grid shift is missing for a few slow
     /// frames. It keeps its package, so its walk does not start again.
-    @Test func anActorMissingForAFewSlowFramesStays() throws {
+    @Test func anActorBetweenTwoLoadedCellsStays() throws {
         let (coordinator, world) = try Self.coordinator(flags: [.alwaysSneak])
         coordinator.advance()
         let residents = world.residents
         world.residents = []
+        world.awaitingRebuild = [Self.actor]
         for _ in 0 ..< 3 {
             coordinator.advance(by: 5)
         }
@@ -101,9 +100,7 @@ struct PackageStanceTests {
         #expect(world.scriptEvents == [.begin])
         let residents = world.residents
         world.residents = []
-        for _ in 0 ..< PackageCoordinator.departureGraceFrames {
-            coordinator.advance(by: 0.1)
-        }
+        coordinator.advance(by: 0.1)
         #expect(coordinator.executions.isEmpty)
         world.residents = residents
         coordinator.advance(by: 0.1)
@@ -132,7 +129,7 @@ struct PackageStanceTests {
         world.residents = []
         world.ownedCell = nil
         world.ownedCellIsLoaded = cellStaysLoaded
-        for _ in 0 ..< PackageCoordinator.departureGraceFrames * 2 {
+        for _ in 0 ..< 3 {
             coordinator.advance(by: 0.1)
         }
         return world.scriptEvents
