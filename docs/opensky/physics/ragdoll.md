@@ -156,6 +156,9 @@ Once the head body sleeps, its resting place goes into the death state, and a sa
 with the cut node. A cut body that loads with no resting place, such as one saved while the head
 still fell, drops its head from the neck. The head lasts as long as the body.
 
+With gore off, the actor keeps its head. The death state only marks that the decapitation armour is
+on, and the body rebuilds with that armour in place of the worn pieces whose slots it shares.
+
 To see it, kill an NPC with `openskycli game debug kill <ref>`, then cut it with
 `openskycli game debug decapitate <ref>`. `openskycli game state actors` shows `severed`.
 
