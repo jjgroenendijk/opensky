@@ -96,8 +96,7 @@ protocol SessionPortSet:
     CombatSpellCastsHost, CombatImpactEffectsHost, CombatReportsHost, CombatActorFactsHost,
     CombatGearHost, CombatMotionHost, CombatOutcomesHost, MagicArchetypeEffectsHost,
     MagicCastSoundsHost,
-    MagicSpellDeliveryHost, MagicHeldMagicHost, MagicHazardHost, MagicSummonedActorsHost,
-    MagicWorldFactsHost,
+    MagicSpellDeliveryHost, MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost,
     EffectsBodyImpulsesHost, EffectsDestructionHost, EffectsLocatorHost, EffectsTrapBlameHost,
     EffectsTrapControlHost, EffectsHeldLightsHost,
     EffectsBlastsHost,
@@ -124,7 +123,7 @@ protocol SessionPortSet:
     DialogueAimHost, DialogueBodiesHost, DialogueCameraFocusHost, DialogueSpeakersHost,
     DialogueOutcomesHost, InventoryDropsHost, InventoryReadoutsHost,
     InventoryPickpocketHost, InventoryPerksHost, InventoryRecipesHost, InventoryVendorHost,
-    InventoryCommandsHost, MiscStatsDaysHost {}
+    InventoryCommandsHost, MiscStatsDaysHost, MagicHazardHost {}
 
 /// The parts of the session scope that take more than one line to build.
 protocol GameSessionParts {
