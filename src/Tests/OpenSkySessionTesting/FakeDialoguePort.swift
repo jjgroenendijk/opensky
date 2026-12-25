@@ -58,6 +58,7 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var holdsCountdown = false
     public var countdownRanOut = false
     public var dialogueModeValue: DialogueModeState?
+    public var talkStays: Set<ReferenceKey> = []
     public var advanceDialogueModeCalls: [Double] = []
     public var advanceDialogueModeResult: [DialogueCommand] = []
     public var waitsForEndScriptCallCount = 0

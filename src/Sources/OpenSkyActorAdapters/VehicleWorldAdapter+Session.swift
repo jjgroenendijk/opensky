@@ -24,9 +24,13 @@ import simd
 extension VehicleWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
     public convenience init(
-        game: some VehicleWorldHost & VehicleSeatedLookHost, stage: SessionStage?
+        game: some VehicleWorldHost & VehicleSeatedLookHost & PlayerFeedingHost,
+        stage: SessionStage?
     ) {
-        self.init(game: game)
+        let reads = VehicleBodyReads(game: game)
+        self.init(game: game, feeding: PlayerFeeding(game: game) { feed, actor, target in
+            reads.playIdle(editorID: feed.idleTree, on: actor, with: target)
+        })
         guard let stage else { return }
         let lookDown = MountSettings.resolve(store: stage.data.gameSettings).sittingMaximumLookDown
         let look = VehicleSeatedLook(game: game, lookDownLimit: lookDown)
@@ -44,6 +48,7 @@ extension VehicleWorldAdapter {
         }
         gameSession.worldTick.register(.vehicles) { [weak self, weak gameSession] delta in
             guard let self else { return }
+            feeding.advance()
             run(vehicles.advance(dt: delta))
             // Only the end of a ride frees the seat; a chair holds the player too.
             let rides = vehicles.lastPoses[.player] != nil

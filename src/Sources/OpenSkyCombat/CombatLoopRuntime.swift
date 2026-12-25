@@ -132,7 +132,7 @@ public final class CombatLoopRuntime: CombatControlling {
     /// NPC pairs an aggro radius turned into a fight: the observer attacks its target.
     var aggroFoePairs: Set<CombatFoePair> = []
     /// Actors that flee at once where their aggro radius would make another attack.
-    var aggroFleers: Set<ReferenceKey> = []
+    public internal(set) var aggroFleers: Set<ReferenceKey> = []
     /// What the group on the player is counted from, one entry per driven fighter.
     var groupFighters: [ReferenceKey: CombatGroupFighter] = [:]
     /// The group on the player, until a step, a machine, or a target changes it.

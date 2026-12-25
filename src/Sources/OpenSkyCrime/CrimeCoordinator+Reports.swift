@@ -4,6 +4,7 @@
 
 public import OpenSkyConditions
 import OpenSkyCrimeInterface
+import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import simd
@@ -52,6 +53,13 @@ extension CrimeCoordinator {
     /// died inside the window, and makes each crime past the window final.
     public func advanceReports(by seconds: Double = 0) {
         ReportSteps(owner: self).advanceReports(by: seconds)
+    }
+
+    public func reportVampireFeed(on victim: ReferenceKey) {
+        let sparing = reporter?.runtime.factions.vampireFeedNoCrimeFaction
+        guard sparing.map({ crimeActor(victim).memberships.isMember(of: $0) }) != true
+        else { return }
+        reportAssault(on: victim, wasHostile: false)
     }
 
     /// Takes back an assault charge: its gold, its open report, and its count.

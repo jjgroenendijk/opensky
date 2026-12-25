@@ -47,15 +47,23 @@ public final class VehicleWorldAdapter {
     }
 
     /// True after `SetPlayerAIDriven(true)`: the player's packages move the player.
-    public private(set) var isPlayerAIDriven = false
+    private var isDrivenByScript = false
+    /// A feed drives the player too.
+    public var isPlayerAIDriven: Bool {
+        isDrivenByScript || feeding.current != nil
+    }
+
+    let feeding: PlayerFeeding
+
     lazy var crossings = VehicleFollowerCrossings(game: game)
     /// The vehicle seated the player on the last step.
     var ridesPlayer = false
     lazy var seatView = VehicleSeatView(game: game)
     lazy var wheelContacts = VehicleWheelContacts(game: game)
 
-    public init(game: any VehicleWorldHost) {
+    init(game: any VehicleWorldHost, feeding: PlayerFeeding) {
         self.game = game
+        self.feeding = feeding
     }
 
     /// Each clip annotation an idle passes.
@@ -75,6 +83,7 @@ public final class VehicleWorldAdapter {
             let name = game.idleWorld.idles.eventChanges(for: actor).engineEvent(event)
         else { return }
         run(vehicles.animationEvent(name, from: actor))
+        feeding.handle(event: name, from: actor)
         let end = game.idleWorld.idles.endKillMoveHold(of: actor, on: name)
         if let kill = KillMoveHoldRules.request(after: end, event: name, unheldKiller: nil) {
             game.scripts.bridge?.killActor(actor, killer: kill.killer)
@@ -234,13 +243,14 @@ extension VehicleWorldAdapter: PapyrusActorAIBridge {
         reads.playIdle(idle, on: actor, with: target)
     }
 
-    /// The tree's conditions pick the variant, so they are not ignored.
-    public func playIdle(
-        editorID: String,
-        on actor: ReferenceKey,
-        with target: ReferenceKey
+    public func startFeed(
+        _ feed: ActorFeed, by actor: ReferenceKey, on target: ReferenceKey
     ) -> Bool {
-        reads.playIdle(editorID: editorID, on: actor, with: target)
+        feeding.start(feed, by: actor, on: target)
+    }
+
+    public var playerFeed: ActorFeed? {
+        feeding.current
     }
 
     public func isInKillMove(_ actor: ReferenceKey) -> Bool {
@@ -260,7 +270,7 @@ extension VehicleWorldAdapter: PapyrusActorAIBridge {
     }
 
     public func setPlayerAIDriven(_ driven: Bool) {
-        isPlayerAIDriven = driven
+        isDrivenByScript = driven
         if !driven {
             game.gameSession?.playerWalkPath = []
         }
@@ -487,6 +497,7 @@ struct VehicleBodyReads {
         ) == nil
     }
 
+    /// The tree's conditions pick the variant, so they are not ignored.
     func playIdle(
         editorID: String,
         on actor: ReferenceKey,
@@ -526,6 +537,7 @@ extension VehicleWorldAdapter {
             let game = host.game
             host.vehicles.reset()
             host.setPlayerAIDriven(false)
+            host.feeding.stop()
             if host.ridesPlayer {
                 game.gameSession?.playerSeat = nil
             }

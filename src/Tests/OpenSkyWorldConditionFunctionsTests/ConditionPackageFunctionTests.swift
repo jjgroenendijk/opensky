@@ -91,6 +91,21 @@ struct ConditionPackageFunctionTests {
         #expect(try Self.outcome(143, equals: 0, facts: [:]) == .true)
     }
 
+    @Test func theFeedFunctionsReadTheFeedingPackage() throws {
+        for step in [PackageStepNumber.vampireFeed, .cannibalFeed, .running] {
+            let facts = [Self.subject: ActorPackageFacts(package: FormID(0), step: step)]
+            #expect(try Self.outcome(
+                226, equals: step == .vampireFeed ? 1 : 0, facts: facts
+            ) == .true)
+            #expect(try Self.outcome(
+                227, equals: step == .cannibalFeed ? 1 : 0, facts: facts
+            ) == .true)
+        }
+        #expect(PackageStepNumber.vampireFeed.rawValue == 29)
+        #expect(PackageStepNumber.cannibalFeed.rawValue == 50)
+        #expect(try Self.outcome(226, equals: 0, facts: [:]) == .true)
+    }
+
     @Test func aPackageOfTheGameReplacesTheActorsOwnAndADeadActorHasNone() throws {
         let target = ConditionEvaluatorFixture.key(ConditionEvaluatorFixture.targetFormID)
         let own = PackageConditionResolution(facts: Self.running)

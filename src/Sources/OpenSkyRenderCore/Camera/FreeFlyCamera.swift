@@ -107,6 +107,17 @@ nonisolated public struct CameraInput: Sendable {
         ).releasingPointOfView(pointOfViewReleased, zoomSteps: zoomSteps)
     }
 
+    /// This input with no walk and no jump, for a player that the game drives.
+    public var standingStill: CameraInput {
+        var input = self
+        input.moveForward = 0
+        input.moveRight = 0
+        input.moveUp = 0
+        input.sprint = false
+        input.jump = false
+        return input
+    }
+
     func releasingPointOfView(_ released: Bool, zoomSteps: Float) -> CameraInput {
         var input = self
         input.pointOfViewReleased = released
