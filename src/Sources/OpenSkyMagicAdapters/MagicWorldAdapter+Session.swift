@@ -25,7 +25,7 @@ import OpenSkyWorldState
 extension MagicWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
     public convenience init(
-        game: some MagicWorldHosts,
+        game: some MagicWorldHosts & MagicHazardHost,
         stage: SessionStage?
     ) {
         self.init(game: game)
