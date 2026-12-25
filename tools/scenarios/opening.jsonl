@@ -14,7 +14,7 @@
 {"command": "events", "args": {"until": "cell.loaded", "timeout": 240}}
 {"command": "debug.sound", "args": {"on": false}}
 # The cart ride, without drawing, until the race menu opens at stage 75.
-{"command": "time.step", "args": {"n": 1800, "draw": false}, "until": {"command": "state.quest", "args": {"id": "MQ101"}, "expect": {"stage": {">=": 75}}, "times": 30}}
+{"command": "time.step", "args": {"n": 600, "draw": false}, "until": {"command": "state.quest", "args": {"id": "MQ101"}, "expect": {"stage": {">=": 75}}, "times": 90}}
 {"command": "time.resume"}
 # The race menu: Done asks to confirm, then takes the name.
 {"command": "input.key", "args": {"key": "R"}}
@@ -27,11 +27,11 @@
 {"command": "state.menu", "expect": {"raceMenu.doneStep": "name"}}
 {"command": "input.text", "args": {"text": "Tester"}}
 {"command": "input.press", "args": {"action": "menuAccept"}}
-{"command": "time.step", "args": {"n": 30}}
+{"command": "time.step", "args": {"n": 30}, "until": {"command": "state.menu", "expect": {"open": []}, "times": 20}}
 {"command": "time.resume"}
 {"command": "state.menu", "expect": {"open": []}}
 # The execution and Alduin's attack, until the player is free at stage 160.
-{"command": "time.step", "args": {"n": 1200, "draw": false}, "until": {"command": "state.quest", "args": {"id": "MQ101"}, "expect": {"stage": {">=": 160}}, "times": 20}}
+{"command": "time.step", "args": {"n": 600, "draw": false}, "until": {"command": "state.quest", "args": {"id": "MQ101"}, "expect": {"stage": {">=": 160}}, "times": 40}}
 {"command": "time.resume"}
 # Ralof runs into the tower; follow once his scene reaches the tower (MQ101DragonAttack stage 10).
 {"command": "time.step", "args": {"n": 300}, "until": {"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 10}}, "times": 20}}
@@ -41,6 +41,9 @@
 # Climb to the top of the tower (stage 40), where Alduin bites through the wall.
 {"command": "input.walk", "args": {"pos": "14798,-83426,8999", "radius": 48}}
 {"command": "time.step", "args": {"n": 120}, "until": {"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 110}}, "times": 40}}
+# Ralof stands in the hole and points at the inn, and then goes back down the stairs.
+{"command": "time.step", "args": {"n": 60}, "until": {"command": "state.packages", "args": {"ref": "02BF9E"}, "expect": {"package": "dunCGRalofPatrolTowerA"}, "times": 40}}
+{"command": "time.step", "args": {"n": 120}}
 {"command": "time.resume"}
 # Jump from the stair top onto the rubble in the broken wall. debug.view only sets the facing.
 {"command": "input.walk", "args": {"pos": "14974,-83414,9040", "radius": 24, "seconds": 10}}
@@ -48,7 +51,8 @@
 {"command": "input.press", "args": {"action": "forward"}}
 {"command": "time.step", "args": {"n": 30}}
 {"command": "input.press", "args": {"action": "jump"}}
-{"command": "time.step", "args": {"n": 80}}
+# Stop at the landing: a longer run follows the wall back towards the tower.
+{"command": "time.step", "args": {"n": 56}}
 {"command": "input.release", "args": {"action": "forward"}}
 {"command": "time.resume"}
 {"command": "state.player", "expect": {"walk.grounded": true, "walk.feet.0": {">=": 15080}, "walk.feet.2": {">=": 9000}}}
