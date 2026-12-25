@@ -106,9 +106,9 @@ struct QuestJournalMovieBridgeTests {
             )
         }
         var journal = JournalMenuModel(active: quests, completed: [])
-        journal.select(quest: FormID(0x200))
+        journal.select(JournalRowID(quest: FormID(0x200), run: 0))
         #expect(journal.selectedIndex == 1)
-        journal.select(quest: FormID(0xDEAD_BEEF))
+        journal.select(JournalRowID(quest: FormID(0x200), run: 1))
         #expect(journal.selectedIndex == 1)
     }
 
@@ -135,10 +135,11 @@ struct QuestJournalMovieBridgeTests {
         var misc = Self.entry(title: "Miscellaneous", kind: .miscellaneous)
         misc.miscQuests = [FormID(0x200)]
         misc.isTracked = true
-        let finished = JournalQuestEntry(
+        var finished = JournalQuestEntry(
             formID: FormID(0x300), editorID: "Done", title: "Done", kind: .sideQuests,
             isCompleted: true, stage: 200, objectives: [], logEntries: []
         )
+        finished.run = 2
         let built = JournalMenuModel(
             active: [Self.entry(title: "Unbound", kind: .mainQuest), misc], completed: [finished]
         )
@@ -146,10 +147,11 @@ struct QuestJournalMovieBridgeTests {
 
         #expect(rows.map { $0["text"] } == [.string("Unbound"), .string("Done")])
         #expect(rows.last?["completed"] == .boolean(true))
+        #expect(rows.map { $0["instance"] } == [.number(0), .number(2)])
         let answer = QuestJournalMovieBridge.questsDataAnswer(built)
         #expect(answer == [
             .number(256),
-            .number(256),
+            .number(0),
             .boolean(true),
             .boolean(true),
             .boolean(true)
@@ -170,7 +172,8 @@ struct QuestJournalMovieBridgeTests {
         let objectives = row?.lookup("objectives")?.property.value.objectValue
         let first = objectives?.lookup("0")?.property.value.objectValue
         #expect(first?.lookup("text")?.property.value == .string("Escape Helgen"))
-        #expect(QuestJournalMovieBridge.selectedQuest(runtime: harness.runtime) == FormID(0x100))
+        #expect(QuestJournalMovieBridge.selectedRow(runtime: harness.runtime)
+            == JournalRowID(quest: FormID(0x100), run: 0))
     }
 
     @Test @MainActor
@@ -180,7 +183,7 @@ struct QuestJournalMovieBridgeTests {
         harness.runtime.callHost(QuestJournalMovieBridge.objectivesDataCall, arguments: [])
 
         #expect(harness.runtime.tally.missingNames[QuestJournalMovieBridge.objectivesDataCall] == 1)
-        #expect(QuestJournalMovieBridge.selectedQuest(runtime: harness.runtime) == nil)
+        #expect(QuestJournalMovieBridge.selectedRow(runtime: harness.runtime) == nil)
     }
 
     // MARK: - Rows

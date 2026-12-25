@@ -21,6 +21,16 @@ the open quests first, then the finished ones, the order the movie's own sort gi
 translation. The selection stops at the ends and does not wrap, like the vanilla title list,
 whose `moveSelectionUp` and `moveSelectionDown` stop there.
 
+### Runs of a quest
+
+The rows come from a list of their own, which the quest changes write: one entry per objective of a
+run, in the order the objectives joined it. The present run reads everything else from the quest
+state. Before a start makes the next run, the list keeps the text data of the old one: its log
+entry, its global copies, and its stored alias objects. A quest the list does not know, as in an
+older save, comes last. The list is saved in the `QJRN` chunk
+([script chunks](../formats/save-script-chunks.md#qjrn-journal-list)). The movie's `instance` field
+carries the number of the run.
+
 ### Tracked quests
 
 When the game tracks a new quest, and the misc switch behind the "Miscellaneous" row, are

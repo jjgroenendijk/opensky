@@ -334,6 +334,13 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
         updatingObjective(index) { $0.isFailed = isFailed }
     }
 
+    /// This state with `objectives` in place of its own.
+    public func showing(_ objectives: [QuestObjectiveState]) -> Self {
+        var result = self
+        result.objectives = objectives.sorted { $0.index < $1.index }
+        return result
+    }
+
     // MARK: - Private
 
     /// Applies `change` to one objective and re-normalizes, which is what drops

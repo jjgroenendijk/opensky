@@ -181,6 +181,13 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumMiscStatRecordSize = 6
     /// `QTRK` entry: the smallest key and cell (8) and the tracked byte.
     static let questTrackingEntrySize = 9
+    /// `QJRN` entry: the smallest key and cell (8) and two list counts (8).
+    static let minimumQuestJournalRunsEntrySize = 16
+    /// Smallest `QJRN` objective: the smallest key (7), the run (4), and a `QSTS` objective (3).
+    static let minimumQuestJournalObjectiveSize = 14
+    /// Smallest `QJRN` run: the smallest key (7), the run (4), the log stage (2), and three
+    /// list counts (12).
+    static let minimumQuestJournalRunSize = 25
     /// `SCNP` entry: the smallest key and cell (8) and the pause time (8).
     static let scenePauseEntrySize = 16
 

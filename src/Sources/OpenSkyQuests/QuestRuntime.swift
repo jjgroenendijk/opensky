@@ -141,6 +141,9 @@ public struct QuestRuntime: QuestAccess {
         if state(of: resolved).awaitsStop {
             try stopQuest(id)
         }
+        if !state(of: resolved).isRunning {
+            WorldEffects(owner: self).keepRun(of: resolved.quest)
+        }
         try fillAliases(of: resolved.quest, key: resolved.key, event: event)
         let quest = resolved.quest
         return try apply(to: id) { $0.isRunning ? $0 : startingRun($0.starting(), quest) }
@@ -202,6 +205,7 @@ public struct QuestRuntime: QuestAccess {
         let before = state(of: resolved)
         var state = before
         if !state.isBusy {
+            WorldEffects(owner: self).keepRun(of: resolved.quest)
             try fillAliases(of: resolved.quest, key: resolved.key)
             state = startingRun(state.starting(), resolved.quest)
         }
@@ -212,6 +216,7 @@ public struct QuestRuntime: QuestAccess {
         }
         store.set(state, for: resolved.key)
         if applies {
+            WorldEffects(owner: self).recordJournal(of: resolved.quest, from: before, to: state)
             queueNextQuests(of: stage, items: items ?? stage.defaultItems, in: resolved.quest)
         }
         if state.isCompleted, !before.isCompleted {
@@ -276,12 +281,6 @@ public struct QuestRuntime: QuestAccess {
         try applyToObjective(index, on: id) {
             $0.isCompleted ? $0 : $0.settingObjectiveFailed(index, isFailed)
         }
-    }
-
-    /// Flags every shown objective failed, completed ones too.
-    @discardableResult
-    public func failAllObjectives(on id: FormID) throws -> QuestRuntimeState {
-        try apply(to: id) { $0.takesObjectives ? $0.failingAllObjectives() : $0 }
     }
 
     // MARK: - Reset
@@ -363,6 +362,10 @@ public struct QuestRuntime: QuestAccess {
             throw QuestError.unknownObjective(quest: id, objective: index)
         }
         let state = state(of: resolved)
-        return state.takesObjectives ? try apply(to: id, change) : state
+        guard state.takesObjectives else { return state }
+        let after = try apply(to: id, change)
+        WorldEffects(owner: self)
+            .recordJournal(of: resolved.quest, from: state, to: after, naming: index)
+        return after
     }
 }

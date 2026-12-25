@@ -33,6 +33,18 @@ nonisolated public struct JournalObjectiveEntry: Equatable, Sendable {
     public var hasTargets = false
 }
 
+/// What the movie's `formID` and `instance` fields say about a row: a quest and its run. The
+/// misc group carries FormID 0, as the movie's own misc row does.
+nonisolated public struct JournalRowID: Equatable, Sendable {
+    public let quest: FormID
+    public let run: UInt32
+
+    public init(quest: FormID, run: UInt32) {
+        self.quest = quest
+        self.run = run
+    }
+}
+
 /// One quest row, with everything the page shows once it is selected.
 nonisolated public struct JournalQuestEntry: Equatable, Sendable {
     public let formID: FormID
@@ -54,11 +66,17 @@ nonisolated public struct JournalQuestEntry: Equatable, Sendable {
     public var isTracked = false
     /// A Fail Quest stage item failed it. It is listed with the finished quests.
     public var isFailed = false
+    /// The run of the quest. Each run is a row of its own.
+    public var run: UInt32 = 0
     /// The running misc quests this one row stands for. Empty on a quest row.
     public var miscQuests: [FormID] = []
 
     public var isMiscGroup: Bool {
         !miscQuests.isEmpty
+    }
+
+    public var id: JournalRowID {
+        JournalRowID(quest: formID, run: run)
     }
 
     /// The journal's description block: the newest log entry's paragraphs.
@@ -69,14 +87,12 @@ nonisolated public struct JournalQuestEntry: Equatable, Sendable {
 
 /// Rows and selection of the Quests page.
 nonisolated public struct JournalMenuModel: Equatable, Sendable {
-    /// Running quests, in editor-ID order, with the misc group last.
+    /// Open quests, newest first, with the misc group last.
     public let active: [JournalQuestEntry]
-    /// Quests flagged completed or failed, in the same order. A quest can be in
-    /// both: `CompleteQuest()` does not stop a quest (`QuestRuntimeState.completing`).
+    /// Quests flagged completed or failed, and older runs, in the same order.
     public let completed: [JournalQuestEntry]
     /// The page's rows: the running quests, then the finished ones below them, the
-    /// order the movie's own `completedQuestSort` gives. A finished quest that still
-    /// runs is listed once, as finished.
+    /// order the movie's own `completedQuestSort` gives.
     public let entries: [JournalQuestEntry]
     /// Row index into `entries`, or -1 when the list is empty. -1 is the
     /// movie's own nothing-selected sentinel, measured on `iSelectedIndex`.
@@ -91,8 +107,7 @@ nonisolated public struct JournalMenuModel: Equatable, Sendable {
     ) {
         self.active = active
         self.completed = completed
-        let finished = Set(completed.map(\.formID))
-        entries = active.filter { !finished.contains($0.formID) || $0.isMiscGroup } + completed
+        entries = active + completed
         self.selectedIndex = entries.isEmpty ? -1 : min(max(selectedIndex, 0), entries.count - 1)
     }
 
@@ -119,11 +134,10 @@ nonisolated public struct JournalMenuModel: Equatable, Sendable {
         select(selectedIndex + delta)
     }
 
-    /// Points the page at the row of `quest`. The misc group carries FormID 0, as the
-    /// movie's own misc row does.
-    /// An unknown quest leaves the selection as it is.
-    public mutating func select(quest: FormID) {
-        if let row = entries.firstIndex(where: { $0.formID == quest }) {
+    /// Points the page at the row of one run of a quest. An unknown row leaves the
+    /// selection as it is.
+    public mutating func select(_ id: JournalRowID) {
+        if let row = entries.firstIndex(where: { $0.id == id }) {
             selectedIndex = row
         }
     }

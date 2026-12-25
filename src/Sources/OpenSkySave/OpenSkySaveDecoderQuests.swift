@@ -256,16 +256,20 @@ nonisolated enum OpenSkySaveQuestDecoder: Sendable {
         var objectives: [QuestObjectiveState] = []
         objectives.reserveCapacity(Int(count))
         for _ in 0 ..< count {
-            let index = try reader.uint16("QSTS objective index")
-            let flags = try reader.uint8("QSTS objective flags")
-            objectives.append(QuestObjectiveState(
-                index: index,
-                isDisplayed: flags & OpenSkySaveFormat.QuestObjectiveFlag.displayed != 0,
-                isCompleted: flags & OpenSkySaveFormat.QuestObjectiveFlag.completed != 0,
-                isFailed: flags & OpenSkySaveFormat.QuestObjectiveFlag.failed != 0
-            ))
+            try objectives.append(decodeObjective(&reader))
         }
         return objectives
+    }
+
+    static func decodeObjective(_ reader: inout SaveReader) throws -> QuestObjectiveState {
+        let index = try reader.uint16("quest objective index")
+        let flags = try reader.uint8("quest objective flags")
+        return QuestObjectiveState(
+            index: index,
+            isDisplayed: flags & OpenSkySaveFormat.QuestObjectiveFlag.displayed != 0,
+            isCompleted: flags & OpenSkySaveFormat.QuestObjectiveFlag.completed != 0,
+            isFailed: flags & OpenSkySaveFormat.QuestObjectiveFlag.failed != 0
+        )
     }
 }
 

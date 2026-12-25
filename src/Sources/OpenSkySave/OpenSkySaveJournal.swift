@@ -15,6 +15,7 @@ nonisolated enum OpenSkySaveJournalWriter {
     ) {
         writeMiscStats(entries, into: &writer)
         writeQuestTracking(entries, into: &writer)
+        OpenSkySaveQuestJournalRuns.write(entries, into: &writer)
     }
 
     static func writeSceneChunks(
@@ -81,6 +82,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.miscStats = try OpenSkySaveStoryDecoder.decodeMiscStats(payload)
         case OpenSkySaveFormat.ChunkTag.questTracking:
             body.side.questTracking = try OpenSkySaveStoryDecoder.decodeQuestTracking(payload)
+        case OpenSkySaveFormat.ChunkTag.questJournalRuns:
+            body.side.questJournalRuns = try OpenSkySaveQuestJournalRuns.decode(payload)
         case OpenSkySaveFormat.ChunkTag.cellResets:
             body.side.cellResets = try [OpenSkySaveCellResetDecoder.decode(payload)]
         case OpenSkySaveFormat.ChunkTag.vendorRestocks:
@@ -98,7 +101,8 @@ nonisolated extension OpenSkySaveDecoder.Body {
     ) -> [WorldStateSnapshotEntry] {
         let merged = OpenSkySaveDeltaMerge.merge(body.side.miscStats, into: entries)
         let tracked = OpenSkySaveDeltaMerge.merge(body.side.questTracking, into: merged)
-        let reset = OpenSkySaveDeltaMerge.merge(body.side.cellResets, into: tracked)
+        let listed = OpenSkySaveDeltaMerge.merge(body.side.questJournalRuns, into: tracked)
+        let reset = OpenSkySaveDeltaMerge.merge(body.side.cellResets, into: listed)
         return OpenSkySaveDeltaMerge.merge(body.side.vendorRestocks, into: reset)
     }
 }

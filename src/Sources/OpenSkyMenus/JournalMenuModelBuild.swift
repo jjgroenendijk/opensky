@@ -43,31 +43,37 @@ nonisolated extension JournalMenuModel {
 extension JournalMenuModel {
     /// Everything the journal page shows, sampled from one quest runtime.
     /// `strings` is nil for a plugin with inline text. `.empty` aliases leave
-    /// tokens as written. `selectedIndex` is clamped into the list.
+    /// tokens as written, and `olderAliases` names the aliases of an older run.
+    /// `selectedIndex` is clamped into the list.
     @MainActor
     public static func build(
         runtime: any QuestAccess,
         strings: LocalizedStrings?,
         aliases: QuestAliasNaming = .none,
+        olderAliases: (QuestJournalRun) -> QuestAliasNaming = { _ in .none },
         selectedIndex: Int = 0
     ) -> JournalMenuModel {
         var active: [JournalQuestEntry] = []
         var completed: [JournalQuestEntry] = []
         var misc: [JournalQuestEntry] = []
-        for quest in runtime.quests.sortedQuests() {
-            guard
-                let state = attempt({ try runtime.state(of: quest.formID) }),
-                state.hasShownObjective else { continue }
+        for row in runtime.journalRows() {
+            let quest = row.quest
+            let state = row.state
             // A DLC quest's text IDs point into its own plugin's tables.
             var entry = makeEntry(
                 quest: quest,
                 state: state,
                 strings: strings?.scoped(to: runtime.quests.sourcePlugin(of: quest.formID)),
-                aliases: aliases
+                aliases: row.older.map(olderAliases) ?? aliases
             )
-            entry.track(state.isRunning && runtime.isTracked(quest.formID))
+            entry.run = row.run
+            entry.track(
+                row.older == nil && state.isRunning && runtime.isTracked(quest.formID)
+            )
             if quest.kind == .miscellaneous {
-                misc.append(entry)
+                if row.older == nil {
+                    misc.append(entry)
+                }
             } else if state.isCompleted || state.isFailed {
                 completed.append(entry)
             } else {
