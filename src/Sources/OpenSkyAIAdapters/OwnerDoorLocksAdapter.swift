@@ -201,14 +201,14 @@ extension OwnerDoorLocksAdapter {
             || game.streamer.residentInteraction(reference: entry.formID)?.action == .open
     }
 
-    /// Any member may when the door asks for no rank.
+    /// Any member may when the door asks for no rank. A rank below 0 is none.
     private func holdsRank(_ asked: Int32?, in owner: FormID, actor: ReferenceKey) -> Bool {
         guard
             let bridge = game.scripts.bridge,
             let faction = bridge.referenceKey(forFormID: owner),
             case let held?? = bridge.factionRank(of: actor, in: faction)
         else { return false }
-        return asked.map { Int32(held) >= $0 } ?? (held != -1)
+        return held >= 0 && Int32(held) >= asked ?? 0
     }
 
     /// Writes the lock state of each key that has lock data; true when one had.

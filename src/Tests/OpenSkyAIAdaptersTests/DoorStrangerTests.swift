@@ -192,7 +192,9 @@ struct DoorStrangerTests {
     /// A faction's load door asks for the rank on the door; without one, any member may.
     @Test func aFactionDoorAsksItsRank() throws {
         host.fakePerception.runtime = nil
-        #expect(try locks(asked: nil, held: -1))
+        #expect(try locks(asked: nil, held: 0))
+        #expect(try !locks(asked: nil, held: -1), "a listing at -1 is no member")
+        #expect(try !locks(asked: nil, held: -2))
         #expect(try !locks(asked: 2, held: 1))
         #expect(try locks(asked: 2, held: 2))
         #expect(try !locks(asked: nil, held: nil), "no member")
