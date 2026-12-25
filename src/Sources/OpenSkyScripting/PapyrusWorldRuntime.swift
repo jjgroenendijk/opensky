@@ -76,10 +76,10 @@ public final class PapyrusWorldRuntime {
     /// Which events each live instance's script chain defines, filled as they are asked.
     var handledEvents: [PapyrusInstanceKey: [String: Bool]] = [:]
     /// Instances belonging to a quest rather than a placed reference. Only
-    /// `detachQuest(key:)` retires them. See `PapyrusWorldQuests.swift`.
+    /// a reset makes them again. See `PapyrusWorldQuests.swift`.
     public var questInstanceKeys: Set<PapyrusInstanceKey> = []
     /// Script instances of one quest's filled aliases, keyed by the quest so
-    /// `detachQuest(key:)` can retire them. The instances are keyed by the filled
+    /// a reset can find them. The instances are keyed by the filled
     /// reference. See `PapyrusWorldQuests.swift`.
     public var questAliasInstanceKeys: [ReferenceKey: Set<PapyrusInstanceKey>] = [:] {
         didSet { aliasInstanceKeysCache = nil }
@@ -141,6 +141,8 @@ public final class PapyrusWorldRuntime {
     var stoppedAliasKeys: Set<PapyrusInstanceKey> = []
     /// Handles of scripts a quest reset is making new; the next attach takes them again.
     var handlesToReuse: [PapyrusInstanceKey: PapyrusObjectHandle] = [:]
+    /// Quest and alias scripts whose reset waits until no call holds their lock.
+    var waitingResets: [PapyrusInstanceKey: PapyrusWaitingReset] = [:]
     /// The ticket of the next queued quest fragment.
     var nextFragmentTicket: UInt64 = 0
     /// Moves the queued quest starts one phase on, at the start of a step.

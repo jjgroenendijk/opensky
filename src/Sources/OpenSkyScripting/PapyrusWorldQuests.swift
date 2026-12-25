@@ -14,7 +14,7 @@ import OpenSkyScriptingInterface
 
 extension PapyrusWorldRuntime.QuestScriptRuns {
     /// Instantiates every script `quest` carries and enqueues `OnInit` for those
-    /// that never fired it. Idempotent, so a restarted quest keeps its variables.
+    /// that never fired it. Idempotent, unless `resets` asks for the reset of a start.
     /// - Parameter key: the QUST's session-stable identity.
     /// - Returns: instances created by this call.
     @discardableResult
@@ -24,7 +24,8 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
         formIDResolver: FormIDResolver,
         aliases: QuestAliasState = .empty,
         cellsLoadedAtStart: Set<CellSceneLocation>? = nil,
-        waitsForTargets: Bool = true
+        waitsForTargets: Bool = true,
+        resets: Bool = false
     ) -> Int {
         let loadedAtStart = cellsLoadedAtStart
             ?? (quest.flags.contains(.startGameEnabled) ? [] : Set(world.cellLoadedReferences.keys))
@@ -38,12 +39,17 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
             world.lifecycle.deferUntilScriptsLoad(quest: key) { [weak world] in
                 world?.questRuns.attachQuest(
                     quest, key: key, formIDResolver: formIDResolver, aliases: aliases,
-                    cellsLoadedAtStart: loadedAtStart, waitsForTargets: waitsForTargets
+                    cellsLoadedAtStart: loadedAtStart, waitsForTargets: waitsForTargets,
+                    resets: resets
                 )
             }
             return 0
         }
         let plan = questAttachPlan(quest, key: key)
+        let aliasPlan = questAliasAttachPlan(quest, key: key, aliases: aliases)
+        if resets {
+            resetScripts(of: key, to: plan + aliasPlan, formIDResolver: formIDResolver)
+        }
         var created: Set<PapyrusInstanceKey> = []
         for item in plan {
             world.persistentKeys.insert(item.key)
@@ -52,7 +58,6 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
                 created.insert(item.key)
             }
         }
-        let aliasPlan = questAliasAttachPlan(quest, key: key, aliases: aliases)
         for item in aliasPlan {
             world.questRuns.releaseStoppedAlias(item.key)
             world.persistentKeys.insert(item.key)
@@ -90,24 +95,14 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
         }
     }
 
-    /// Retires every script instance the quest holds, with its variables, events,
-    /// and timers. Clears `firedOnInit` too, so the next attach runs `OnInit` again.
-    /// - Returns: instances retired.
-    @discardableResult
-    public func detachQuest(key: ReferenceKey) -> Int {
-        world.deferredScriptWork.removeAll { $0.quest == key }
-        var keys = world.questInstanceKeys.filter { $0.reference == key }
-        let aliasKeys = world.questAliasInstanceKeys.removeValue(forKey: key) ?? []
-        keys.formUnion(aliasKeys)
-        for instanceKey in keys.sorted() {
-            world.lifecycle.retire(instanceKey)
-            world.aliasSlotsByInstance.removeValue(forKey: instanceKey)
-            world.persistentKeys.remove(instanceKey)
-            world.questInstanceKeys.remove(instanceKey)
-            world.firedOnInit.remove(instanceKey)
-            world.stoppedAliasKeys.remove(instanceKey)
-        }
-        return keys.count
+    /// Retires one script of a quest or alias, and lets a later attach run `OnInit` again.
+    func dropScript(_ key: PapyrusInstanceKey, of quest: ReferenceKey) {
+        world.lifecycle.retire(key)
+        world.aliasSlotsByInstance.removeValue(forKey: key)
+        world.persistentKeys.remove(key)
+        world.questInstanceKeys.remove(key)
+        world.questAliasInstanceKeys[quest]?.remove(key)
+        world.firedOnInit.remove(key)
     }
 
     /// Enqueues the fragment functions `quest` attaches to `stage`, in table order,
