@@ -31,7 +31,6 @@ extension DialogueCoordinator {
         if close == .leaving {
             dialogueMode.staysAfterDialogue(speaker, time: Self.staySeconds)
             stays.insert(speaker)
-            talkStays.insert(speaker)
         }
         return walkAway.map { DialogueFarewell(info: $0, cutsVoice: true) }
             ?? parting.map { DialogueFarewell(info: $0, cutsVoice: false) }
@@ -71,7 +70,6 @@ extension DialogueCoordinator {
 
     /// The speakers in `ended` stand no longer.
     func endStays(of ended: [ReferenceKey]) -> [DialogueCommand] {
-        talkStays.subtract(ended)
-        return ended.compactMap { stays.remove($0).map(DialogueCommand.endStanding) }
+        ended.compactMap { stays.remove($0).map(DialogueCommand.endStanding) }
     }
 }
