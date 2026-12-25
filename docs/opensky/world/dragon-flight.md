@@ -70,8 +70,11 @@ Where the tree gives no event, OpenSky raises the event of the landing kind dire
 forced order sets a hasty or crash request.
 
 The landing path is the game's curve of 2r steps with one more point 2r past the approach point,
-each point raised above the stored maximum heights. An orbit's points come from the game's
-orbit rule. The dragon steers at the point 2r ahead on its curve.
+each point raised above the stored maximum heights. An orbit uses the same curve from each kept
+point to the next ([rules and
+example](../../skyrim/world/dragon-package-flight.md#the-curve-of-an-orbit)). A dragon that flies
+without its graph moves at the walk speed, so its orbit is built for that speed; with a graph it is
+built for the run speed. The dragon steers at the point 2r ahead on its curve.
 
 ## Numbers
 

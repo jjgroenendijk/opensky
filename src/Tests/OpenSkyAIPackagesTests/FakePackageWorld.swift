@@ -456,8 +456,4 @@ extension FakePackageWorld {
     func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool {
         skyMarkerReferences.contains(reference)
     }
-
-    func packageFacing(of _: ReferenceKey) -> Float? {
-        1.5
-    }
 }

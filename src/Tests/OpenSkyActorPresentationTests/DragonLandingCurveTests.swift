@@ -25,14 +25,14 @@ struct DragonLandingCurveTests {
 
     @Test func theFirstStepGoesStraightAhead() {
         let path = Self.curve.path(
-            from: Self.start(.zero, yaw: .pi / 2), to: SIMD3(8000, 0, 0), raise: Self.flat
+            from: Self.start(.zero, yaw: .pi / 2), through: [SIMD3(8000, 0, 0)], raise: Self.flat
         )
         #expect(simd_distance(path[0], SIMD3(0, 800, 0)) < 0.01)
     }
 
     @Test func thePathEndsOnTheApproachPointAndOneStepPastIt() {
         let approach = SIMD3<Float>(8000, 0, 0)
-        let path = Self.curve.path(from: Self.start(.zero), to: approach, raise: Self.flat)
+        let path = Self.curve.path(from: Self.start(.zero), through: [approach], raise: Self.flat)
         #expect(path[path.count - 2] == approach)
         #expect(simd_distance(path[path.count - 1], SIMD3(8800, 0, 0)) < 0.01)
         let lastCurvePoint = path[path.count - 3]
@@ -45,7 +45,7 @@ struct DragonLandingCurveTests {
     @Test func aPointInsideTheTurningCircleIsReachedByFlyingAwayFirst() {
         let approach = SIMD3<Float>(1200, 0, 0)
         let path = Self.curve.path(
-            from: Self.start(.zero, yaw: .pi / 2), to: approach, raise: Self.flat
+            from: Self.start(.zero, yaw: .pi / 2), through: [approach], raise: Self.flat
         )
         #expect(path.count < 40)
         let curvePoints = path.dropLast(2)
@@ -55,13 +55,15 @@ struct DragonLandingCurveTests {
 
     @Test func aDragonThatCannotTurnGivesUpWithOnePointStraightAhead() {
         let stiff = DragonLandingCurve(radius: 400, turnRate: 0.000_01, speed: 2000)
-        let path = stiff.path(from: Self.start(.zero), to: SIMD3(-4000, 0, 0), raise: Self.flat)
+        let path = stiff.path(
+            from: Self.start(.zero), through: [SIMD3(-4000, 0, 0)], raise: Self.flat
+        )
         #expect(path.count == 3)
         #expect(simd_distance(path[0], SIMD3(800, 0, 0)) < 0.01)
     }
 
     @Test func eachPointIsRaisedAndTheFacingFollowsIt() {
-        let path = Self.curve.path(from: Self.start(.zero), to: SIMD3(8000, 0, 2000)) {
+        let path = Self.curve.path(from: Self.start(.zero), through: [SIMD3(8000, 0, 2000)]) {
             SIMD3($0.x, $0.y, max($0.z, 400))
         }
         #expect(path.allSatisfy { $0.z >= 400 })
@@ -77,7 +79,7 @@ struct DragonLandingCurveTests {
 
     @Test func aDragonAtTheApproachPointGetsNoCurve() {
         let path = Self.curve.path(
-            from: Self.start(SIMD3(5, 5, 5)), to: SIMD3(5, 5, 5.05), raise: Self.flat
+            from: Self.start(SIMD3(5, 5, 5)), through: [SIMD3(5, 5, 5.05)], raise: Self.flat
         )
         #expect(path.count == 2)
     }

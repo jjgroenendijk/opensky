@@ -10,9 +10,7 @@ import simd
 nonisolated public enum DragonFlightGoal: Equatable, Sendable {
     /// On the ground: at the point, or ahead of where it flies when nil.
     case ground(SIMD3<Float>?, DragonLandingRequest = .none)
-    /// `facing` is the centre's heading, counter-clockwise from +X, where the circle's
-    /// points start.
-    case circle(center: SIMD3<Float>, radius: Float, facing: Float = 0)
+    case circle(center: SIMD3<Float>, radius: Float)
     /// To a Sky Marker and on past it, reached within `radius`.
     case marker(SIMD3<Float>, radius: Float)
     /// Still in the air, turned toward the point: at `height`, or a set height above the

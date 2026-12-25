@@ -1,6 +1,5 @@
-// The points a flying dragon's curves pass: the circle round an orbit centre, and the
-// steps of a landing path. Pure. See docs/skyrim/world/dragon-flight.md#the-flight-path and
-// docs/skyrim/world/dragon-landing.md#path-to-the-approach-point.
+// The points a flying dragon passes on a circle round an orbit centre. Pure.
+// See docs/skyrim/world/dragon-flight.md#the-flight-path.
 
 import Foundation
 import simd
@@ -11,26 +10,28 @@ nonisolated public enum DragonFlightWaypoints {
         flightRadius >= 1 ? flightRadius : DragonLandingClearance.defaultRadius
     }
 
-    /// The orbit round `center` at `radius`, in flight order from the point the dragon
-    /// starts at. `facing` is the centre's heading, counter-clockwise from +X; the points
-    /// start there and go clockwise seen from above, unless the start needs a left turn.
+    /// Every second point of the circle round `center`, in flight order. The angles count
+    /// from the dragon's heading and go clockwise seen from above, unless the first point
+    /// needs a left turn.
     public static func orbit(
         from dragon: (feet: SIMD3<Float>, yaw: Float),
-        around center: (point: SIMD3<Float>, facing: Float),
+        around center: SIMD3<Float>,
         radii: (orbit: Float, flight: Float), ground: (SIMD2<Float>) -> Float?
     ) -> [SIMD3<Float>] {
         let radius = radii.orbit
         let flightRadius = Self.radius(radii.flight)
         let count = max(3, Int((radius / flightRadius).rounded(.up)))
-        let flatCenter = SIMD2(center.point.x, center.point.y)
-        var points = (0 ..< count).map { index in
-            let angle = center.facing - Float(index) * 2 * .pi / Float(count)
+        let flatCenter = SIMD2(center.x, center.y)
+        let circle = (0 ..< count).map { index in
+            let angle = dragon.yaw - Float(index) * 2 * .pi / Float(count)
             let flat = flatCenter + SIMD2(cos(angle), sin(angle)) * radius
-            let floor = ground(flat).map { $0 + flightRadius } ?? center.point.z
-            return SIMD3(flat, max(center.point.z, floor))
+            let floor = ground(flat).map { $0 + flightRadius } ?? center.z
+            return SIMD3(flat, max(center.z, floor))
         }
-        let mean = points.reduce(0) { $0 + $1.z } / Float(count)
-        points = points.map { SIMD3($0.x, $0.y, max($0.z, mean)) }
+        let mean = circle.reduce(0) { $0 + $1.z } / Float(count)
+        let points = stride(from: 0, to: count, by: 2).map { index in
+            SIMD3(circle[index].x, circle[index].y, max(circle[index].z, mean))
+        }
         let flatDragon = SIMD2(dragon.feet.x, dragon.feet.y)
         let distance = { (point: SIMD3<Float>) in
             simd_distance(SIMD2(point.x, point.y), flatDragon)
@@ -41,18 +42,12 @@ nonisolated public enum DragonFlightWaypoints {
             let offset = SIMD2(points[index].x, points[index].y) - flatDragon
             return remainder(atan2(offset.y, offset.x) - dragon.yaw, 2 * .pi)
         }
-        var start: Int
-        var reversed = false
-        if simd_distance(flatDragon, flatCenter) > radius + 2 * flightRadius {
-            start = choices.min { distance(points[$0]) < distance(points[$1]) } ?? 0
-        } else {
-            start = choices.min { abs(turn($0)) < abs(turn($1)) } ?? 0
-            // A left turn to the start flies the circle the other way round.
-            reversed = turn(start) > 0
-        }
-        return (0 ..< count).map { step in
-            let index = reversed ? start - step : start + step
-            return points[((index % count) + count) % count]
-        }
+        let isFar = simd_distance(flatDragon, flatCenter) > radius + 2 * flightRadius
+        let start = choices.min {
+            isFar ? distance(points[$0]) < distance(points[$1]) : abs(turn($0)) < abs(turn($1))
+        } ?? 0
+        // A left turn to the first point flies the circle the other way round.
+        let step = turn(start) > 0 ? points.count - 1 : 1
+        return points.indices.map { points[(start + $0 * step) % points.count] }
     }
 }

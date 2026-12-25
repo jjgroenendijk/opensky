@@ -1,5 +1,7 @@
-// The steps of a dragon's landing path from where it flies to the approach point of its
-// landing clip. Pure. See docs/skyrim/world/dragon-landing.md#path-to-the-approach-point.
+// The steps of a dragon's path from where it flies to the approach point of its landing
+// clip, or past each point of an orbit. Pure. See
+// docs/skyrim/world/dragon-landing.md#path-to-the-approach-point and
+// docs/skyrim/world/dragon-package-flight.md#the-curve-of-an-orbit.
 
 import Foundation
 import simd
@@ -30,6 +32,16 @@ nonisolated public struct DragonLandingCurve: Equatable, Sendable {
             self.yaw = yaw
             self.pitch = pitch
         }
+
+        /// At `goal`, facing the way it came from `last`: the next leg starts so.
+        func moved(to goal: SIMD3<Float>, from last: SIMD3<Float>) -> Self {
+            let line = goal - last
+            guard simd_length(line) > 0.001 else { return Self(feet: goal, yaw: yaw, pitch: pitch) }
+            return Self(
+                feet: goal, yaw: atan2(line.y, line.x),
+                pitch: asin(min(max(simd_normalize(line).z, -1), 1))
+            )
+        }
     }
 
     static let mostAwaySteps = 10
@@ -44,24 +56,31 @@ nonisolated public struct DragonLandingCurve: Equatable, Sendable {
         turnRate * step / max(step, speed)
     }
 
-    /// The whole path: the curve points, the approach point, and one point `2r` past it
-    /// along the last leg. `raise` lifts a point above the ground and stored heights.
+    /// The whole path: for each goal its curve points and the goal, then one point `2r` past
+    /// the last goal along the last leg. `raise` lifts a point above the ground and stored
+    /// heights.
     public func path(
-        from start: Start, to approach: SIMD3<Float>,
+        from start: Start, through goals: [SIMD3<Float>],
         raise: (SIMD3<Float>) -> SIMD3<Float>
     ) -> [SIMD3<Float>] {
         var points: [SIMD3<Float>] = []
-        if simd_distance(start.feet, approach) > 0.1 {
-            points = curve(from: start, to: approach, raise: raise)
-            if approach.z < start.feet.z {
-                points = Self.smoothed([start.feet] + points + [approach])
-            }
+        var place = start
+        for goal in goals {
+            let curve = leg(from: place, to: goal, raise: raise)
+            points += curve + [goal]
+            place = place.moved(to: goal, from: curve.last ?? place.feet)
         }
-        let last = points.last ?? start.feet
-        let leg = approach - last
-        let along = simd_length(leg) > 0.001
-            ? simd_normalize(leg) : Self.direction(yaw: start.yaw, pitch: 0)
-        return points + [approach, raise(approach + along * step)]
+        let ahead = Self.direction(yaw: place.yaw, pitch: place.pitch) * step
+        return points + [raise(place.feet + ahead)]
+    }
+
+    /// The curve points between `start` and one goal.
+    private func leg(
+        from start: Start, to goal: SIMD3<Float>, raise: (SIMD3<Float>) -> SIMD3<Float>
+    ) -> [SIMD3<Float>] {
+        guard simd_distance(start.feet, goal) > 0.1 else { return [] }
+        let points = curve(from: start, to: goal, raise: raise)
+        return goal.z < start.feet.z ? Self.smoothed([start.feet] + points + [goal]) : points
     }
 
     /// Tries with more steps away from the approach point and a tighter turn each time,
@@ -118,28 +137,33 @@ nonisolated public struct DragonLandingCurve: Equatable, Sendable {
             walk.position = raise(previous + ahead)
             Self.aim(&walk, from: previous)
             points.append(walk.position)
-            if index > away, simd_distance(walk.position, approach) <= 4 * radius {
+            if index >= away, simd_distance(walk.position, approach) <= 4 * radius {
                 if points.count > 1, simd_distance(walk.position, approach) < step {
                     points.removeLast()
                 }
                 return points
             }
-            if simd_dot(walk.position - approach, line) > 0 || Self.stalled(&walk, approach) {
+            // Steps away from the approach point do not count as steps that come no closer.
+            let hasStalled = Self.stalled(&walk, approach, counts: index > away)
+            if simd_dot(walk.position - approach, line) > 0 || hasStalled {
                 return nil
             }
         }
         return nil
     }
 
-    /// True on the third step that comes no closer, flat, once a step has come closer.
-    private static func stalled(_ walk: inout Walk, _ approach: SIMD3<Float>) -> Bool {
+    /// True on the third counted step that comes no closer, flat, once one has come closer.
+    private static func stalled(
+        _ walk: inout Walk, _ approach: SIMD3<Float>, counts: Bool
+    ) -> Bool {
         let flat = flatDistance(walk.position, approach)
+        defer { walk.flat = flat }
+        guard counts else { return false }
         if flat < walk.flat {
             walk.hasShrunk = true
         } else if walk.hasShrunk {
             walk.stalls += 1
         }
-        walk.flat = flat
         return walk.stalls >= 3
     }
 

@@ -36,15 +36,12 @@ nonisolated public struct PatrolMarker: Equatable, Sendable {
 nonisolated public struct PackageOrbit: Equatable, Sendable {
     /// The centre with the package's height added.
     public let center: SIMD3<Float>
-    /// The centre's heading, counter-clockwise from +X: where the circle's points start.
-    public let facing: Float
     /// Each lap's radius is random in this range.
     public let radii: ClosedRange<Float>
 
     /// The inner and the outer radius may come in any order.
-    public init(center: SIMD3<Float>, facing: Float, radii first: Float, _ second: Float) {
+    public init(center: SIMD3<Float>, radii first: Float, _ second: Float) {
         self.center = center
-        self.facing = facing
         radii = min(first, second) ... max(first, second)
     }
 }

@@ -82,7 +82,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | When a towed cart counts as standing | Speed under 1 unit/s and front axle swing under 0.01 rad/s for 0.5 s, behind a hitch that has not moved | [vehicles](world/vehicles.md) |
 | Dragon landing path heights | The curve's point heights run evenly from the dragon's height to the approach point's, before the stored-height raise | [dragon flight](world/dragon-flight.md) |
 | Graphless dragon turn share | A dragon without the graph's synced speed turns at its cruise speed's share of the turn gain, not the run speed's | [dragon flight](world/dragon-flight.md) |
-| Dragon orbit curve length | An orbit curve is cut into pieces of 6 points, the most one curve holds less its two ends | [dragon flight](world/dragon-flight.md) |
 | Dragon package arrival | A package point counts as reached within the circle radius + 512 units, flat; the radius draw uses OpenSky's seed | [dragon flight](world/dragon-flight.md) |
 | Dragon landing markers | The land and crash zone markers are the bases `DragonMarker` and `DragonMarkerCrashStrip`, matched by their editor IDs; only an injured dragon takes the combat land step | [dragon flight](world/dragon-flight.md) |
 | Ridden dragon recovery step | The point snaps to the player at once, because a trip is under way | [dragon riding](world/dragon-riding.md) |
