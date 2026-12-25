@@ -33,6 +33,12 @@ start-game-enabled quests, or whatever a save recorded. A start attaches the scr
 A stop keeps the instances and their variables, and ends their registrations and timers. The next
 start resets the instances, so `OnInit` runs again. A "Run Once" quest is not reset.
 
+A reset makes a new instance under the old handle, so a property that holds the quest stays valid. A
+call that waits goes on and sees the new values. While a call holds the lock of a script, the reset
+of that script waits in `waitingResets`, and so do the events that come for it. Example: a quest
+starts again while its `OnInit` is inside `Utility.Wait`. The old `OnInit` ends first, then the new
+one runs, then the start-up fragments.
+
 OpenSky attaches a stopped quest's scripts when a script
 first casts the quest to one of its script types. Hearthfire's adoption script reads the
 `HousePurchase` quest this way before the player owns a house.
