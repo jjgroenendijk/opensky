@@ -104,7 +104,21 @@ is over ([ending a pair](../animation/paired-animations.md#ending-a-pair)). Then
 A dragon uses `DragonMountEnter`, `pa_DragonMountEnter`, `DragonMountExit`, `pa_DragonMountExit`,
 and `DragonMountExitOut`. These names were read from the graphs on the install.
 
-During the clip the player's root is linked to the mount's root. When mounted, the rider's model,
+During both clips the rider is not linked to the mount. Its root track moves the rider itself
+([synced movement](../animation/paired-animations.md#synced-movement)), from where the mount stood
+when the pair began. The position is written directly, height included, with no collision and no
+ground. A mount that moves during the clip does not take the rider along. This is the same for the
+player and an NPC, and for a horse and a dragon.
+
+| Clip | Parent track of the rider | Root track, from start to end |
+| --- | --- | --- |
+| `paired_mount.hkx` | (-63.5, 0, 0), turned 90 degrees to the horse | 0 to (-4.2, 65.2, 130.4) and a turn of 90 degrees |
+| `paired_dismount.hkx` | (1.7, 4.4, 130.4), the saddle | 0 to (-113.3, -1.4, -130.3) |
+
+So the rider climbs up from the left side to the saddle, and gets off to the ground on the left.
+The bones blend for 0.2 s into and out of these states, but the rider's place does not: it is the
+clip's from the first frame to the last. The link to the saddle begins at `pairedStop` and ends when
+getting off begins. When mounted, the rider's model,
 first person and third person, hangs under the mount's saddle node with no offset and no turn of
 its own. The saddle node is the `saddle` entry of the mount's body part data, or `SaddleBone`
 without one. So each frame the rider takes the bone's whole world position and rotation, gait
@@ -116,13 +130,54 @@ start state of `DefaultBehavior`, and `iSyncTurnDirection` that of `StandingBeha
 `bIsSynced` is true while `MountSynced` or `DismountSynced` runs.
 
 The race's Mount Data holds three offsets: for `HorseRace` mount (-63.479, 0, 0), dismount
-(-50, 0, 65), and camera (0, -300, 0). Before the player gets off, the game tests that the place at
-the dismount offset is free, by its x (right) and y (forward). When it is blocked, a message shows
-and the player stays seated.
+(-50, 0, 65), and camera (0, -300, 0).
+
+### The test before the player gets off
+
+Before the player gets off, the game tests that the place for the feet is free. That place is the
+mount offset plus the dismount offset. Its x (right), y (forward), and z (up) are in the mount's own
+frame, so the mount's heading, pitch, and roll turn it. Then it is added to the mount's position.
+
+| Race | Mount offset + dismount offset |
+| --- | --- |
+| `HorseRace` | (-113.479, 0, 65) |
+| `DragonRace`, `DLC2DragonBlackRace` | (-163.867, 195.154, 65) |
+
+The test uses the player's own body, with its present turn. Both parts must pass:
+
+1. The body is put at the place. The place is blocked when the body is more than 7 units inside
+   something that blocks (at most 0.9 times the body's radius).
+2. The body moves in a straight line from the saddle to the place. Anything that blocks on the way
+   refuses the dismount.
+
+| Blocks | Does not block |
+| --- | --- |
+| Statics, animated statics such as doors, transparent statics, trees | Actors, living or dead, the mount included |
+| Terrain and ground | Clutter, weapons, props, projectiles, debris |
+| Transparent walls, invisible walls, stair helpers | Water, triggers, traps, actor zones, gas, camera-only collision |
+
+The place needs no ground, and the drop below it has no limit. There is one place and one try. When
+it is blocked, the player stays seated and hears the default object `NASD`, `UIActivateFail`. No
+message shows. A new press of the key tests again.
+
+Example: a horse stands at (0, 0, 0) and looks along +y, with a wall 80 units to its left. The place
+for the feet is (-113.479, 0, 65). The body meets the wall on its way, so the player stays on the
+horse.
+
+The checks come in this order:
+
+1. A rider that already gets on or off is refused, with no sound.
+2. A rider is refused with no sound while the mount falls or is thrown, or the rider is in a jump.
+3. The player's place is tested.
+4. The dismount starts. A drawn weapon is put away first, and the clip starts after that. The place
+   is not tested again.
+
+Speed, combat, and water refuse nothing. A dragon on the ground gets the same test as a horse. For one
+in the air see [orders](dragon-riding.md#waiting-orders-and-the-travel-point).
 
 ### Where the rider stands
 
-The rider stands where the clip has brought its body, not at the dismount offset. At the exit event
+The rider stands where the clip has brought its body, not at the tested place. At the exit event
 the game does all of this in one step:
 
 1. The rider stops sitting, and its body collides as normal again.
@@ -130,18 +185,24 @@ the game does all of this in one step:
    height, and then falls to the ground.
 3. The link to the mount ends.
 
-Nothing looks for the navmesh, the ground, or a wall there. In `paired_dismount.hkx` the rider's root
-moves by (-113, -1, -130), and at the end the bone is about 112 units to the left of the horse's
-origin and 4 units ahead. So on land the rider always gets off on the left.
+The bone is the one of the third-person body, in first person too. The rider keeps the heading and
+the height that the clip gave it. The clip has already moved the reference, so step 2 moves it by
+less than 1 unit.
+
+Nothing looks for the navmesh, the ground, or a wall there. The player on a flying mount is the one
+exception: a ray goes straight down at the new x and y, from one body height above the player to one
+body height below. When it meets a static, an animated static, or the ground, the player is put 30
+units above that point.
+
+At the end of `paired_dismount.hkx` the bone is about 112 units to the left of the horse's origin and
+4 units ahead. So on land the rider always gets off
+on the left.
 
 ### An NPC gets off
 
 An NPC plays the same clip: 65 frames, 2.133 seconds. In water both use the swimming one, by the
-event `HorseExitSwim`. The differences from the player are:
-
-- No place is tested first, so an NPC is never refused for a wall.
-- It puts its weapon away first, and a flying mount lands first.
-- It is refused while it already gets on or off, and while the mount is in a jump.
+event `HorseExitSwim`. No place is tested first, so an NPC is never refused for a wall. The other
+checks are the same as for [the player](#the-test-before-the-player-gets-off).
 
 Its package sends no walk until the clip is over ([leaving a
 vehicle](vehicles.md#leaving-a-vehicle)).
@@ -153,9 +214,17 @@ when the [process level](../ai/ai-process-levels.md) of the rider or the mount d
 Low. The place follows the same rule. The bone is then still at the saddle, so the rider stands
 inside the horse.
 
+This also happens when the mount dies. Then the rider falls as a ragdoll with no push, unless it is
+dead or in bleedout, or its race cannot be knocked down.
+
 ### Time limits
 
-An actor counts as getting on or off for at most 8 seconds. An NPC on a flying mount gets 45.
+An actor counts as getting on or off for at most 8 seconds. An NPC on a flying mount gets 45. This
+limit only ends the mark. These limits take a rider off at once:
+
+- The player, 3 seconds after the start of the dismount, when the clip has not started. The time in
+  the air does not count.
+- Any rider, after 15 seconds, when the clip has started and its exit event never comes.
 
 ## Steering
 
@@ -202,6 +271,8 @@ In third person the camera takes its offset from the race's Mount Data camera of
 With a weapon drawn the offset is (0, -150, 90) instead
 ([when it changes](../camera/player-camera.md#the-third-person-pivot)).
 
+- The camera's target is the horse, from the start of getting on until the exit event of getting
+  off. So it does not follow the rider's climb.
 - The camera keeps its own world yaw while the horse turns: each frame it takes the horse's turn
   off its own offset from the horse's heading.
 - While the horse moves, that offset is held within 90 degrees either side. So the camera is
@@ -247,4 +318,5 @@ ridden horse and its rider each enter a trigger volume by their own body, and ea
 `IsRidingMount`, `IsBeingRidden`, and `IsPlayersLastRiddenMount` answer for the player too.
 `IsOnFlyingMount` is 1 while the actor rides a mount whose race can fly, on the ground too
 ([world condition functions](../scripting/condition-functions-world.md)).
-`Actor.Dismount()` starts the dismount clips and returns true when it did.
+`Actor.Dismount()` starts the dismount clips and returns true when it did. The same checks can refuse
+it, and a blocked place plays its sound for the player.

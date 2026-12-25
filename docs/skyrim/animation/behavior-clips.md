@@ -203,9 +203,10 @@ tracks named `2_` plus a bone name, and the rider's graph reads the plain names.
 maps the tracks to its own bones by name ([riding](../world/riding.md)). Each half of a pair
 enters its own state, with its own generator and prefix
 ([paired animations](paired-animations.md)). The graph reports the generator's
-`m_fGetToMarkTime` and `m_bReorientSupportChar`, and the paired idle moves the partner to the
-mark over that time ([paired animations](paired-animations.md#reaching-the-mark)). A
-mount does not use them: the player is linked to the mount's root for the whole clip.
+`m_fGetToMarkTime` and `m_bReorientSupportChar`, and each actor that does not lead moves to its mark
+over that time ([paired animations](paired-animations.md#reaching-the-mark)). The mount clips have
+a time of 0. `m_bApplyMotionFromRoot` says if the root track moves the actor or only its body
+([synced movement](paired-animations.md#synced-movement)).
 
 ## Blending
 
