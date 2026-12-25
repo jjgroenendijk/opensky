@@ -52,6 +52,8 @@ public final class OffscreenSchedule {
     public private(set) var lastBudget: Double = 0
     /// The procedures of each actor, and its walk.
     var runs: [ReferenceKey: OffscreenRun] = [:]
+    /// The places of a loaded save in the packages of actors that have had no update yet.
+    var waitingRuns: [ReferenceKey: SavedPackageRun] = [:]
     /// The actors whose walk waits for its path.
     private var wantedPaths: [ReferenceKey] = []
     let store: PackageStore?
@@ -70,6 +72,7 @@ public final class OffscreenSchedule {
             unregister(actor)
         }
         runs = [:]
+        waitingRuns = [:]
         steps = [:]
         levels = [:]
         lastUpdates = [:]

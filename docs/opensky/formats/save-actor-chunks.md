@@ -3,7 +3,7 @@ type: Save Format
 title: OpenSky save chunks — actors
 description: Payload layouts of the AVAL, AVDM, AVOV, DETH, CBTS, DLGS, DLGT, AEFF, ECHG, SPLB, PRKS,
   PLVL, PLGD, PTRN, FCTN, RELS, RELF, CRIM, STOL, TMPR, ICPY, CRVG, CPOT, INGK, FAVS,
-  ENCK, and PKRN chunks in an .osav save.
+  ENCK, PKRN, PKFN, and PKUN chunks in an .osav save.
 tags: [format, save, world-state, actors, magic, crime]
 ---
 
@@ -287,6 +287,39 @@ picks the same package after the load
 ([packages in a save](../ai/package-schedules.md#in-a-save)). A save without this chunk starts every
 package again. Sizes: 10 bytes minimum per entry, 11 minimum per step, 8 per branch, 4 per failed
 step.
+
+## PKFN: what a Find found
+
+For each package in `PKRN` with a filled object list: the key, a uint32 list count with the lists,
+and a uint32 step count with rows of uint32 tree node, uint32 place in the list, and uint32 things
+taken. A list is the uint8 data input that holds it and a uint32 count, then its rows:
+
+| Type | Field |
+| --- | --- |
+| key | the thing, or its holder |
+| uint32 | FormID of the item in the holder, 0 for a thing in the world |
+| uint32 | count |
+| uint8 | where the thing is: a `PackageFind.Place` |
+
+A load leaves out a row with a place this build does not know. Sizes: 15 bytes minimum per entry, 5
+minimum per list, 16 minimum per row, 12 per step.
+
+## PKUN: walks of unloaded actors
+
+For each package in `PKRN` whose actor was in no loaded cell, the key, then:
+
+| Type | Field |
+| --- | --- |
+| place | where the actor stood when the package began |
+| uint8 | walk flag. When it is 1: a place for the goal, a float32 radius, a uint32 point count, and per point a place and a uint8 that is 1 behind a load door |
+| uint8 | update flag. When it is 1: a float64 with the game second of the actor's last update |
+| uint8 | 1 when the actor runs |
+
+A place is a cell, the worldspace as a string (empty in an interior), three float32 coordinates, a
+float32 radius, a uint8 flag with a float32 heading, and a uint8 reference flag. When that flag is
+1, a key, a uint8 `PackagePlaceReference.Kind`, and one more flag with a heading follow. The path has
+only the points still ahead. With none, the search had not run at the save, and the actor's first
+update after the load asks for it. Sizes: 35 bytes minimum per entry, 25 per place, 26 per point.
 
 ## CPOT: created potions
 

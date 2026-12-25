@@ -1,0 +1,137 @@
+// An actor of a cell that is not loaded goes on with its package after a load: at the same step,
+// on the same walk, with no new begin. Synthetic records only.
+
+@testable import OpenSkyAIPackages
+import OpenSkyFormatsCore
+@testable import OpenSkyFormatsESM
+@testable import OpenSkyGameData
+import OpenSkyWorldConditions
+import OpenSkyWorldInterface
+@testable import OpenSkyWorldState
+import OpenSkyWorldTesting
+import Testing
+
+@MainActor
+struct OffscreenResumeTests {
+    private typealias Schedule = OffscreenScheduleTests
+
+    private static let actor = Schedule.actor
+
+    private static func hall(_ x: Float) -> OffscreenPlace {
+        var place = Schedule.house
+        place.point.x = x
+        return place
+    }
+
+    /// An actor that walks 2000 units through a hall, 300 at each update.
+    private static func walker() throws -> (PackageCoordinator, FakePackageWorld) {
+        let (coordinator, world) = try Schedule.coordinator(packages: [0x102])
+        var goal = hall(2000)
+        goal.reference = PackagePlaceReference(
+            key: PackageRuntimeFixture.key(0x700), kind: .furniture, endHeading: 1
+        )
+        world.offscreenPlaces = [0x700: goal]
+        world.offscreenActorList = [
+            OffscreenActor(key: actor, base: FormID(0x600), place: hall(0))
+        ]
+        return (coordinator, world)
+    }
+
+    private static func load(
+        _ saved: [ReferenceKey: SavedPackageRun], at x: Float, gameSeconds: Double
+    ) throws -> (PackageCoordinator, FakePackageWorld) {
+        let (coordinator, world) = try walker()
+        world.offscreenActorList[0].place = hall(x)
+        world.packageClock = GameClock(totalGameSeconds: gameSeconds)
+        coordinator.sessionReplaced()
+        coordinator.resumeRuns(saved)
+        return (coordinator, world)
+    }
+
+    /// The saved run of an actor that walked its first 300 units, and the game second.
+    private static func savedOnTheWay() throws -> (SavedPackageRun, Double) {
+        let (coordinator, world) = try walker()
+        coordinator.advance()
+        Schedule.update(coordinator, world)
+        #expect(world.offscreenMoves.map(\.place.point.x) == [300])
+        let saved = try #require(coordinator.savedRuns()[actor])
+        return try (saved, #require(world.packageClock).totalGameSeconds)
+    }
+
+    @Test func aWalkGoesOnAlongItsPath() throws {
+        let (saved, now) = try Self.savedOnTheWay()
+        let away = try #require(saved.unloaded)
+        #expect(away.start.point.x == 0)
+        #expect(away.updatedAt == now)
+        #expect(away.walk?.goal.reference?.endHeading == 1)
+        #expect(away.walk?.points.count == 1)
+
+        let (coordinator, world) = try Self.load([Self.actor: saved], at: 300, gameSeconds: now)
+        #expect(coordinator.savedRuns() == [Self.actor: saved])
+        coordinator.advance()
+        #expect(world.offscreenMoves.isEmpty, "no time passed since the save")
+        #expect(coordinator.savedRuns() == [Self.actor: saved])
+        #expect(coordinator.waitingRuns.isEmpty)
+        Schedule.update(coordinator, world)
+        #expect(world.offscreenMoves.map(\.place.point.x) == [600])
+        #expect(world.offscreenPathGoals.isEmpty)
+        #expect(world.scriptEvents.isEmpty, "the package goes on, so it does not begin")
+    }
+
+    /// The first update asks for the path that a save has not, and walks at once.
+    @Test func aSearchThatHadNotRunIsAskedAgain() throws {
+        var (saved, now) = try Self.savedOnTheWay()
+        let away = try #require(saved.unloaded)
+        let walk = try #require(away.walk)
+        saved.unloaded = SavedUnloadedRun(
+            start: away.start,
+            walk: SavedPackageWalk(goal: walk.goal, radius: walk.radius, points: []),
+            updatedAt: now, runs: true
+        )
+        now += 60
+        let (coordinator, world) = try Self.load([Self.actor: saved], at: 300, gameSeconds: now)
+        coordinator.advance()
+        #expect(world.offscreenPathGoals.map(\.point.x) == [2000])
+        #expect(world.offscreenMoves.map(\.place.point.x) == [1200], "it still runs")
+    }
+
+    /// The replaced world has the actor in a loaded cell for one more frame.
+    @Test func theLoadedActorOfTheOldWorldDoesNotChangeTheWalk() throws {
+        let (saved, now) = try Self.savedOnTheWay()
+        let (coordinator, world) = try Self.walker()
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
+        coordinator.advance()
+        world.offscreenActorList[0].place = Self.hall(300)
+        world.packageClock = GameClock(totalGameSeconds: now)
+        coordinator.sessionReplaced()
+        coordinator.resumeRuns([Self.actor: saved])
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.executions[Self.actor] != nil)
+        #expect(coordinator.waitingRuns[Self.actor] == saved)
+        world.residents = []
+        Schedule.update(coordinator, world)
+        #expect(world.offscreenMoves.last?.place.point.x == 600)
+        #expect(coordinator.savedRuns()[Self.actor]?.unloaded?.start == saved.unloaded?.start)
+        #expect(coordinator.waitingRuns.isEmpty)
+    }
+
+    /// Its cell is not loaded yet, or not any more.
+    @Test func anActorThatWasLoadedGoesOnUnloaded() throws {
+        let (away, now) = try Self.savedOnTheWay()
+        var saved = away
+        saved.unloaded = nil
+        let (coordinator, world) = try Self.load([Self.actor: saved], at: 300, gameSeconds: now)
+        coordinator.advance()
+        Schedule.update(coordinator, world)
+        #expect(world.offscreenMoves.map(\.place.point.x) == [600])
+        #expect(world.scriptEvents.isEmpty)
+    }
+
+    @Test func anotherPackageStartsAsUsual() throws {
+        let other = SavedPackageRun(package: FormID(0x101), steps: [SavedPackageStep(node: 0)])
+        let (coordinator, world) = try Self.load([Self.actor: other], at: 0, gameSeconds: 0)
+        coordinator.advance()
+        #expect(world.scriptEvents == [.begin])
+        #expect(coordinator.waitingRuns.isEmpty)
+    }
+}

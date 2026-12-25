@@ -259,8 +259,6 @@ public final class PackageCoordinator {
     var instantEntries = PackageInstantEntries()
     /// Seats whose package ended while the actor sat in them, for the next package.
     var keptSeats: [ReferenceKey: PackageSeat] = [:]
-    /// The places of a loaded save in the packages of actors that have not come yet.
-    var waitingRuns: [ReferenceKey: SavedPackageRun] = [:]
     /// Where each actor stood when its current package was picked.
     var packageStarts: [ReferenceKey: PackageStart] = [:]
 

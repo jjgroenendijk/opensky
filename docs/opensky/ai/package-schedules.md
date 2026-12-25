@@ -219,14 +219,16 @@ walks the player to `MQ101PlayerMoveLineMarker1`, then sets stage 75, which open
 
 ## In a save
 
-A save keeps the running steps of each loaded actor, in the
+A save keeps the running steps of each actor, loaded or not, in the
 [`PKRN` chunk](../formats/save-actor-chunks.md#pkrn-places-in-packages). A patrol keeps its marker
-and its direction, and a Wait its seconds. After a load the actor goes on from its saved place when
-it picks the same package first, and no begin fragment runs. It starts its package again when:
+and its direction, a Wait its seconds, and an Acquire the list it goes through and its place in it.
+An unloaded actor also keeps its path and the time of its last update. After a load the actor goes
+on from its saved place when it picks the same package first, and no begin fragment runs. It starts
+its package again when:
 
 - the package had ended, or its tree is over;
-- a Find had filled an object list, because the list is not in the save;
-- the actor was unloaded, so it ran the cheap version;
+- its last step had succeeded and stays, or steps of a last Simultaneous branch wait behind a
+  finished one;
 - a scene gave the package, because the scene gives it a moment later.
 
 A load first drops every walk of the old world without a write. A walk that ended later would put its

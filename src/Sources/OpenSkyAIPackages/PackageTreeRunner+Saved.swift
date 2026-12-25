@@ -7,10 +7,10 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 nonisolated extension PackageTreeRunner {
-    /// Nil for a package that ended, and for one whose later steps need what a Find found.
+    /// Nil for a package that ended, and for one with steps that wait behind a finished one.
     func progress(of package: FormID) -> SavedPackageRun? {
         guard
-            !isOver, objectLists.isEmpty, kept.isEmpty, held.isEmpty, unentered.isEmpty,
+            !isOver, kept.isEmpty, held.isEmpty, unentered.isEmpty,
             goesOn || !running.isEmpty
         else { return nil }
         let steps = runningNodes.compactMap { node in
@@ -21,7 +21,23 @@ nonisolated extension PackageTreeRunner {
             branches: pending.keys.sorted().compactMap { node in
                 pending[node].map { SavedPackageBranch(node: node, child: $0) }
             },
-            retries: retries.sorted()
+            retries: retries.sorted(),
+            finds: SavedPackageFinds(
+                lists: objectLists.mapValues { $0.map(SavedPackageFind.init) },
+                targets: runningNodes.compactMap { node in
+                    running[node].flatMap { Self.target(node, $0.machine) }
+                }
+            )
+        )
+    }
+
+    /// Nil for a step at its first target that has taken nothing.
+    private static func target(
+        _ node: Int, _ machine: PackageProcedureMachine
+    ) -> SavedPackageTarget? {
+        guard machine.targetIndex > 0 || machine.activations > 0 else { return nil }
+        return SavedPackageTarget(
+            node: node, index: machine.targetIndex, taken: machine.activations
         )
     }
 
@@ -47,6 +63,8 @@ nonisolated extension PackageTreeRunner {
                 tree.nodes[$0.node].children.indices.contains($0.child)
             })
         else { return false }
+        // The setup of a step reads the list that an earlier Find filled.
+        objectLists = saved.finds.lists.mapValues { $0.compactMap(PackageFind.init) }
         for node in active {
             markPath(to: node)
         }
@@ -58,6 +76,10 @@ nonisolated extension PackageTreeRunner {
             let setup = host.setup(for: leaf, objectLists: objectLists)
             var machine = PackageProcedureMachine(setup: setup.setup)
             machine.resume(step)
+            if let target = saved.finds.targets.first(where: { $0.node == step.node }) {
+                machine.targetIndex = target.index
+                machine.activations = target.taken
+            }
             allowsConversation = allowsConversation
                 || setup.setup.sandbox?.allowsConversation == true
             running[leaf.node] = PackageRunningLeaf(leaf: leaf, machine: machine, setup: setup)
@@ -87,6 +109,25 @@ nonisolated extension PackageTreeRunner {
             }
             child = parent
         }
+    }
+}
+
+nonisolated extension SavedPackageFind {
+    fileprivate init(_ find: PackageFind) {
+        self.init(
+            reference: find.reference, item: find.item, count: find.count,
+            place: find.place.rawValue
+        )
+    }
+}
+
+nonisolated extension PackageFind {
+    /// Nil for a place this build does not know.
+    fileprivate init?(_ saved: SavedPackageFind) {
+        guard let place = Place(rawValue: saved.place) else { return nil }
+        self.init(
+            reference: saved.reference, item: saved.item, count: saved.count, place: place
+        )
     }
 }
 

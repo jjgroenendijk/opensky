@@ -14,7 +14,7 @@ nonisolated struct OffscreenRun: Equatable, Sendable {
     var execution: PackageOverrideExecution
     var actor: OffscreenActor
     /// Where the actor stood when the package began.
-    let start: OffscreenPlace
+    var start: OffscreenPlace
     var walk: OffscreenWalk?
     /// The game second of the last update; nil before the first one.
     var updatedAt: Double?
@@ -56,7 +56,8 @@ extension OffscreenSchedule {
         var stepper = OffscreenStepper(
             world: world, session: session,
             elapsed: Self.realSeconds(
-                from: before?.updatedAt, to: now, timescale: world.offscreenTimescale
+                from: run.updatedAt ?? before?.updatedAt, to: now,
+                timescale: world.offscreenTimescale
             ),
             speed: world.offscreenSpeed(of: actor, runs: run.runs), walk: run.walk,
             skip: skip
@@ -95,6 +96,9 @@ extension OffscreenSchedule {
         world: any OffscreenScheduleWorld
     ) -> OffscreenRun {
         let actor = session.actor
+        if let run = resumed(package, session: &session, world: world) {
+            return run
+        }
         if var run = runs[actor.key], run.execution.package == package.package.formID {
             _ = run.execution.runner.goOn(host: &session)
             return run
@@ -109,11 +113,15 @@ extension OffscreenSchedule {
         )
         run.runs = runsNow
         _ = run.execution.runner.start(host: &session)
-        if runtime?.override(for: actor.key) == nil, runtime?.mustComplete(package) == true {
-            runtime?.setCompleting(package.package.formID, actor: actor.key)
-        }
+        noteCompleting(package, actor: actor.key)
         world.reportProcedure(.begin, actor: actor.key, package: package.package)
         return run
+    }
+
+    func noteCompleting(_ package: ResolvedPackage, actor: ReferenceKey) {
+        if runtime?.override(for: actor) == nil, runtime?.mustComplete(package) == true {
+            runtime?.setCompleting(package.package.formID, actor: actor)
+        }
     }
 
     /// The steps `package` would start with, for an actor that has not begun it.

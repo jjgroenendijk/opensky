@@ -164,7 +164,9 @@ chunk cannot read into the next.
 | `LOCK` | changed locks | below |
 | `RLOC` | references moved into another cell | below |
 | `PTHF` | failed paths of an actor at one spot, and the move that waits | below |
-| `PKRN` | the step each loaded actor is at in its package, and its flight | actors |
+| `PKRN` | the step each actor is at in its package, and its flight | actors |
+| `PKFN` | what the Find steps of those packages found | actors |
+| `PKUN` | the walks of the unloaded actors in those packages | actors |
 | `RMOT` | motion types scripts set | below |
 | `RDMG` | models and damage stages destruction set | below |
 | `RDLK` | doors random doors linked to | below |
