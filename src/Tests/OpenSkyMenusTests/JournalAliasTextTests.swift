@@ -143,6 +143,19 @@ struct JournalAliasTextTests {
         #expect(naming.substituting("<Relationship=Cog>", in: quest) == "<Relationship=Cog>")
     }
 
+    /// The game loses the text from a `Cap` in the dot part of a tag it cannot read.
+    @Test(arguments: [
+        ("Raise <ActorValue.HealthCap=X> now", "Raise <ActorValue.Health"),
+        ("A <Odd.CapTwoCap> tag", "A <Odd."),
+        ("A <Captain> tag", "A <Captain> tag"),
+        ("A <Odd.One=Captain> tag", "A <Odd.One=Captain> tag"),
+        ("A <Odd.cap=X> tag", "A <Odd.cap=X> tag"),
+        ("A <Odd.Cap", "A <Odd.Cap")
+    ])
+    func aCapInAnUnreadTagCutsTheText(text: String, shown: String) throws {
+        #expect(try naming.substituting(text, in: quest()) == shown)
+    }
+
     @Test
     func readsACalendarGlobalAsADate() throws {
         let quest = try quest()
