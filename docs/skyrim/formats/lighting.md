@@ -199,3 +199,26 @@ hangs on the root, which has the reference's position, rotation, and scale. The 
 nodes count too. A spot, hemisphere, or omni shadow light takes its place and its full rotation from
 there in each frame, so the node's rotation also turns the cone, and an animated node turns it as it
 plays.
+
+### The model of a placed light
+
+The game shows the model of every placed `LIGH` that has one. A light without a model gets an empty
+node. The model takes its collision from its NIF, as any placed object does; `torch.nif` has a
+movable body of mass 5 on the weapon layer. Flag `0x002` does not decide whether the model shows. It
+only picks the [fade distance](../rendering/object-fade.md#the-multiplier): that of an item with the
+flag, that of an object without it.
+
+A disabled reference has no model and no light. Two other flags switch only the light off, and the
+model stays:
+
+- **Record flag `0x020`** (off by default): the game makes no light.
+- **Reference header flag `0x80`** (light off): the game makes no light, hides the node `TorchFire`,
+  sets the emissive colour of the lighting shader shapes below the root's child nodes to black, and
+  turns off the particles of the [add-on nodes](visual-effects.md#addn). In `torch.nif` the node
+  `TorchFire` holds the flame, the embers, the glow, and the heat haze, so the stick is left.
+
+The game itself puts a light in the state of flag `0x80` in three cases:
+
+- a `LIGH` reference made during play, when its record has flag `0x020`;
+- a `LIGH` reference placed below the water surface, when its model has a filled add-on node;
+- a `LIGH` reference that physics moves under water. The light it had is removed.
