@@ -18,6 +18,9 @@ from a at x = 0 to b at x = 1. "Radii" is the sum of both bodies' radii.
 
 ## The loop of one hand
 
+This is the rule of a fight. A [UseWeapon package](../ai/use-weapon-procedure.md#attacks) with a staff
+does not use it and casts nothing.
+
 ```mermaid
 flowchart TD
     A[Pass] --> B{Left hand?}
