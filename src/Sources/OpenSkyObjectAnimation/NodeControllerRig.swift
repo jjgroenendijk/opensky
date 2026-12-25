@@ -9,6 +9,7 @@ import OpenSkyBehavior
 public import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh
+public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkyWorldInterface
 public import simd
@@ -24,6 +25,8 @@ nonisolated public struct NodeControllerRig: Sendable {
     /// The nodes of a graph mesh that a controller outside every sequence moves. The graph's
     /// own pose of such a node wins over the controller.
     public let freeControllerNodes: Set<Int>
+    /// The node a placed light of this mesh hangs on; nil when nothing moves that node.
+    public let lightNode: MovingLightNode?
 
     /// Nil for a mesh without an active controller or a billboard on a named node.
     /// `lagOnly` is for a mesh whose behaviour graph plays its sequences: it keeps the lag
@@ -76,6 +79,7 @@ nonisolated public struct NodeControllerRig: Sendable {
         self.animation = animation
         self.boneNodes = boneNodes
         self.sequences = sequences
+        lightNode = MovingLightNode(animation: animation, moved: Set(moved))
         let rest = NIFNodeAnimator(animation: animation)
         skeleton = HKASkeleton(
             name: nil,
@@ -145,6 +149,8 @@ nonisolated public struct CellNodeAnimation: Sendable {
     public let placement: float4x4
     /// The mesh's particle systems; an emitter below a moved node moves with it.
     public var particles: [ParticlePlayback] = []
+    /// Tells the reference's light where its node is; nil when nothing moves the node.
+    public let lightMount: LightMount?
 
     public init(
         reference: UInt32,
@@ -156,5 +162,6 @@ nonisolated public struct CellNodeAnimation: Sendable {
         self.rig = rig
         self.pose = pose
         self.placement = placement
+        lightMount = rig.lightNode == nil ? nil : LightMount()
     }
 }

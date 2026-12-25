@@ -55,7 +55,7 @@ nonisolated public struct RenderLighting: Equatable, Sendable {
 }
 
 nonisolated public struct RenderPointLight: Equatable, Sendable {
-    public let position: SIMD3<Float>
+    public internal(set) var position: SIMD3<Float>
     public let radius: Float
     public let color: SIMD3<Float>
     public let falloffExponent: Float
@@ -77,6 +77,10 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     /// The region an `XEMI` names: its weather's effect lighting tints this light
     /// (docs/skyrim/world/distant-lod.md#window-glow).
     public var emittanceRegion: UInt32?
+    /// The placed reference the light belongs to, 0 for any other light.
+    public var reference: UInt32 = 0
+    /// Set when the light's own model moves the node it hangs on.
+    public var mount: LightMount?
 
     public init(
         position: SIMD3<Float>,

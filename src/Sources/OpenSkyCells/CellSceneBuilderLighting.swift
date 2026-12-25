@@ -175,6 +175,7 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
                 of: light, fieldOfViewOffset: placed?.fieldOfViewOffset,
                 axes: PointShadowAxes(transform: node)
             )
+            point.reference = reference.formID.rawValue
             point.portalStrict = light.flags.contains(.portalStrict)
             point.animation?.placement = node
             point.lightsLandscape = !reference.lightSkipsLandscape
