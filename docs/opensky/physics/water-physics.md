@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Water volumes, currents, and floating bodies
-description: The values OpenSky chose for water boxes, current units, and the maximum speed in a current, and how to read the water state from the command line.
+description: The values OpenSky chose for water boxes and current units, and how to read the water state from the command line.
 tags: [engine, physics, water]
 ---
 
@@ -15,9 +15,6 @@ A cell with no land to measure gets a box 4096 units deep
 [WARNING] The centre, point, and radius of kind 1 and 3 currents are read as Havok units, like the
 velocities. No vanilla reference stores one, so this is not checked
 ([unverified values](../unverified-values.md)).
-
-[WARNING] The maximum speed is the actor's swim speed while it swims and its run speed otherwise.
-The game's exact choice is not known ([unverified values](../unverified-values.md)).
 
 ## Checking it in the game
 
