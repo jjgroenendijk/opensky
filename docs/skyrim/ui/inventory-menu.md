@@ -203,6 +203,8 @@ through state 5, `TRANSITIONING_TO_TWO_PANELS`, and the lists take no keys until
 - The right mouse button is `LeftEquip`: it puts a one-handed weapon into the left hand, or
   takes the left-hand weapon off ([the left hand](../items/inventory-state.md#the-left-hand)).
   On any other row it acts as Activate.
+- Using a book opens the book menu. The inventory stays open below it, not drawn
+  ([books](books.md#from-a-menu)).
 - Eating an ingredient also teaches its first effect, and using a poison puts it on the drawn weapon
   ([alchemy](../items/alchemy.md)). Any other row says so and changes nothing.
 - R drops the row. A stack of more than five opens the quantity slider first; a smaller one drops
