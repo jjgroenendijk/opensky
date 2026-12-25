@@ -89,8 +89,11 @@ writes `~/Pictures/OpenSky/inn.bmp`.
   ([bleedout](../../skyrim/physics/ragdoll.md#bleedout)). `IsInKillMove` is true while the actor
   plays either half of a paired kill move.
 - `StartVampireFeed` sends the feed to the vampire scripts and plays the `IdleVampireFeed`
-  tree with the target. `StartCannibal` marks the target as eaten and plays the
-  `IdleCannibalFeed` tree ([paired animations](../animation/paired-animations.md#starting-a-pair)).
+  tree with the target. `StartCannibal` plays the `IdleCannibalFeed` tree and marks the target as
+  eaten when the clip starts
+  ([paired animations](../animation/paired-animations.md#starting-a-pair)). OpenSky drives the
+  player until the feed ends
+  ([feeding](../../skyrim/scripting/condition-functions-states.md#feeding)).
 - `DoCombatSpellApply` casts the spell. `PlayIdleWithTarget` plays a paired idle on both the
   actor and the target. With no target it takes the actor's combat target, and with neither it
   plays the idle on the actor alone.

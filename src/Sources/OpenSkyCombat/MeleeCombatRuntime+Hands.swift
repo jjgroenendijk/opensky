@@ -186,7 +186,7 @@ extension MeleeCombatRuntime {
 
     /// Asks for a specific draw state rather than a toggle, which is what a
     /// checkbox means. A request that matches the current state does nothing.
-    func setWeaponDrawn(_ drawn: Bool) {
+    public func setWeaponDrawn(_ drawn: Bool) {
         guard drawn != state.drawState.isWeaponInHand else { return }
         requestWeaponToggle()
     }

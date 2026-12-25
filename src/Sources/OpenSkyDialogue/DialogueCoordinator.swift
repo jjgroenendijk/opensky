@@ -50,6 +50,8 @@ public final class DialogueCoordinator {
     public internal(set) var greetingMemory = DialogueGreetingMemory()
     /// The speakers that stand after their conversation closed, until their countdown ends.
     var stays: Set<ReferenceKey> = []
+    /// The part of `stays` that a talk left behind, and not a comment on the player's act.
+    public internal(set) var talkStays: Set<ReferenceKey> = []
     /// The response being said in the menu, until its end script runs.
     var openResponse: OpenResponse?
     /// The response whose end script the menu waits for.
@@ -131,6 +133,7 @@ public final class DialogueCoordinator {
             return nil
         }
         stays.remove(speaker)
+        talkStays.remove(speaker)
         dialogueMode.dialogueStarted(with: speaker, time: speechTimers.dialogueModeSeconds)
         blockingOffers.wasMade = false
         runtime.noteBlockingOffer(to: speaker)

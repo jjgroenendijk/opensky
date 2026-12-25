@@ -26,6 +26,8 @@ public enum CrimeFixture {
         public static let shopkeepers: UInt32 = 0x12
         /// What the `GFAC` default object names: membership makes a guard.
         public static let guards: UInt32 = 0x13
+        /// What `VFNC` names: a vampire feed on a member is no crime.
+        public static let willing: UInt32 = 0x14
     }
 
     /// The hold's jail links: a `STOL` evidence chest and a
@@ -134,6 +136,8 @@ public enum CrimeFixture {
     public static func defaultObjectsRecord() -> Data {
         var defaults = Data("GFAC".utf8)
         defaults.appendUInt32(Factions.guards)
+        defaults.append(Data("VFNC".utf8))
+        defaults.appendUInt32(Factions.willing)
         return ESMFixture.record(
             "DOBJ",
             formID: defaultObjects,

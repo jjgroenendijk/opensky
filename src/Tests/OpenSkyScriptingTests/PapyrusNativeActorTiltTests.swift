@@ -25,7 +25,6 @@ private final class PlacingActorAI: PapyrusActorAIBridge {
     func setPlayerAIDriven(_: Bool) {}
     func linkDependentAnimation(_: ReferenceKey, to _: ReferenceKey, linked _: Bool) {}
     func playIdle(_: ResolvedFormID, on _: ReferenceKey, with _: ReferenceKey) -> Bool { false }
-    func playIdle(editorID _: String, on _: ReferenceKey, with _: ReferenceKey) -> Bool { false }
     func isInKillMove(_: ReferenceKey) -> Bool { false }
 }
 

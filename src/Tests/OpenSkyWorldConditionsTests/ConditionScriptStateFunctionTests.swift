@@ -68,9 +68,6 @@ struct ConditionScriptStateFunctionTests {
         }
         #expect(try Self.evaluate(579, equals: 1, parameter1: Self.keyword, set) == .true)
         #expect(try Self.evaluate(579, equals: 0, parameter1: Self.location, set) == .true)
-        for function: UInt16 in [226, 227] {
-            #expect(try Self.evaluate(function, equals: 0, set) == .true)
-        }
         #expect(try Self.evaluate(50, equals: 0, Self.states([:])) == .true)
     }
 
