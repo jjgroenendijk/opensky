@@ -182,6 +182,22 @@ struct AIOffscreenPathTests {
         #expect(path() != nil)
     }
 
+    /// A save can hold a path that a changed plugin broke.
+    @Test func aPathConnectsWhileARouteJoinsItsPoints() throws {
+        let path = try #require(path())
+        let worlds = adapter.worlds
+        #expect(worlds.offscreenPathConnects(path, of: Self.actor))
+        let inside = OffscreenPathPoint(place: Self.inside, isArrival: false)
+        host.fakeStreamer.navmeshRoutes = Self.routes(door: Self.locked)
+        #expect(!worlds.offscreenPathConnects([inside], of: Self.actor))
+        var elsewhere = Self.outside
+        elsewhere.worldspace = "Sovngarde"
+        let lost = OffscreenPathPoint(place: elsewhere, isArrival: false)
+        #expect(!worlds.offscreenPathConnects([lost], of: Self.actor))
+        host.fakeStreamer.navmeshRoutes = nil
+        #expect(!worlds.offscreenPathConnects(path, of: Self.actor))
+    }
+
     /// A loaded reference stands where its cell shows it, in the loaded worldspace.
     @Test func aLoadedTargetStandsInItsLoadedCell() throws {
         let field = CellSceneLocation.exterior(CellCoordinate(x: 0, y: 0))

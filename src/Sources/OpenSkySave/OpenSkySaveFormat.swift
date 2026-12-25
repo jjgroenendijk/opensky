@@ -175,6 +175,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let packageFinds = "PKFN"
         /// The walks of the unloaded actors among them.
         static let packageUnloaded = "PKUN"
+        /// The branches, the waiting steps, and the sandboxes of those packages.
+        static let packageTrees = "PKTR"
         /// Motion types scripts set with `SetMotionType`.
         static let motionTypes = "RMOT"
         /// Models destruction stages swapped in.

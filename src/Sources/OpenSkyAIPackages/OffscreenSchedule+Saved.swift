@@ -45,6 +45,12 @@ extension OffscreenSchedule {
         }
         session.start = run.start
         guard run.execution.runner.resume(saved, host: &session) else { return nil }
+        if
+            case let .points(points)? = run.walk?.path,
+            !world.offscreenPathConnects(points, of: actor)
+        {
+            run.walk?.path = .wanted
+        }
         // A search that had not run at the save is done now, so the walk goes on at once.
         if let walk = run.walk, walk.path == .wanted {
             run.walk?.path = world.offscreenPath(of: actor, to: walk.goal)

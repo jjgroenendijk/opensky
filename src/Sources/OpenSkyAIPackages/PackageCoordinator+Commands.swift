@@ -379,7 +379,13 @@ extension PackageCoordinator.CommandSteps {
             host.step(actor, with: .nextPlaceFound(next), leaf: tagged.leaf)
         }
         if case let .reserveSeat(furniture, index) = tagged.command {
+            let resumes = host.executions[actor]?.runner.running[tagged.leaf]?.machine.sandbox
+                .resumes
+            // After a load, another free place of the furniture serves as well.
             let seat = world?.packageSandboxSeat(for: actor, in: furniture, index: index)
+                ?? resumes?.seat.flatMap {
+                    world?.packageSeat(in: furniture, actor: actor, animation: $0.animation)
+                }
             host.step(actor, with: .seatOffered(seat), leaf: tagged.leaf)
         }
     }

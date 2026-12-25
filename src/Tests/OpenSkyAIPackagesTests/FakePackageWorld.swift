@@ -59,6 +59,8 @@ final class FakePackageWorld: PackageWorld {
     var offscreenTargets: [ReferenceKey: OffscreenTarget] = [:]
     var offscreenStops: [OffscreenPatrolStop] = []
     var offscreenPathPoints: [OffscreenPathPoint]?
+    /// False when the navmesh no longer joins the points of a saved path.
+    var pathConnects = true
     var hasOffscreenRoute = true
     var hasNavmesh = true
     var offscreenPlaces: [UInt32: OffscreenPlace] = [:]
@@ -393,6 +395,10 @@ extension FakePackageWorld: OffscreenScheduleWorld {
         guard hasOffscreenRoute else { return nil }
         let isArrival = actor.place.space != goal.space
         return offscreenPathPoints ?? [OffscreenPathPoint(place: goal, isArrival: isArrival)]
+    }
+
+    func offscreenPathConnects(_: [OffscreenPathPoint], of _: OffscreenActor) -> Bool {
+        pathConnects
     }
 
     func hasOffscreenNavmesh(at _: OffscreenPlace) -> Bool {

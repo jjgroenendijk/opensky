@@ -40,14 +40,7 @@ nonisolated enum OpenSkySavePackageProgress {
         payload.writeUInt32(run.package.rawValue)
         payload.writeUInt32(UInt32(clamping: run.steps.count))
         for step in run.steps {
-            payload.writeUInt32(UInt32(clamping: step.node))
-            payload.writeUInt32(UInt32(clamping: step.stop))
-            payload.writeUInt8(step.walksBack ? 1 : 0)
-            payload.writeUInt8(step.isWaiting ? 1 : 0)
-            payload.writeUInt8(step.seconds == nil ? 0 : 1)
-            if let seconds = step.seconds {
-                payload.writeFloat32(seconds)
-            }
+            write(step, into: &payload)
         }
         payload.writeUInt32(UInt32(clamping: run.branches.count))
         for branch in run.branches {
@@ -57,6 +50,18 @@ nonisolated enum OpenSkySavePackageProgress {
         payload.writeUInt32(UInt32(clamping: run.retries.count))
         for node in run.retries {
             payload.writeUInt32(UInt32(clamping: node))
+        }
+    }
+
+    /// `PKTR` has steps of the same shape.
+    static func write(_ step: SavedPackageStep, into payload: inout BinaryWriter) {
+        payload.writeUInt32(UInt32(clamping: step.node))
+        payload.writeUInt32(UInt32(clamping: step.stop))
+        payload.writeUInt8(step.walksBack ? 1 : 0)
+        payload.writeUInt8(step.isWaiting ? 1 : 0)
+        payload.writeUInt8(step.seconds == nil ? 0 : 1)
+        if let seconds = step.seconds {
+            payload.writeFloat32(seconds)
         }
     }
 
@@ -83,14 +88,7 @@ nonisolated enum OpenSkySavePackageProgress {
     private static func readRun(_ reader: inout SaveReader) throws -> SavedPackageRun {
         let package = try FormID(reader.uint32("PKRN package"))
         let steps = try (0 ..< readCount(&reader, "PKRN step count", size: 11)).map { _ in
-            try SavedPackageStep(
-                node: Int(reader.uint32("PKRN step")),
-                stop: Int(reader.uint32("PKRN stop")),
-                walksBack: readFlag(&reader, "PKRN walks back"),
-                isWaiting: readFlag(&reader, "PKRN waits"),
-                seconds: readFlag(&reader, "PKRN seconds flag")
-                    ? reader.float32("PKRN seconds") : nil
-            )
+            try readStep(&reader)
         }
         let branches = try (0 ..< readCount(&reader, "PKRN branch count", size: 8)).map { _ in
             try SavedPackageBranch(
@@ -102,6 +100,17 @@ nonisolated enum OpenSkySavePackageProgress {
         }
         return SavedPackageRun(
             package: package, steps: steps, branches: branches, retries: retries
+        )
+    }
+
+    static func readStep(_ reader: inout SaveReader) throws -> SavedPackageStep {
+        try SavedPackageStep(
+            node: Int(reader.uint32("package step")),
+            stop: Int(reader.uint32("package step stop")),
+            walksBack: readFlag(&reader, "package step walks back"),
+            isWaiting: readFlag(&reader, "package step waits"),
+            seconds: readFlag(&reader, "package step seconds flag")
+                ? reader.float32("package step seconds") : nil
         )
     }
 

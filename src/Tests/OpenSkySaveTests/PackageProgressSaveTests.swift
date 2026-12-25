@@ -116,6 +116,63 @@ struct PackageProgressSaveTests {
         #expect(snapshot[other]?.component(PackageProgressState.self)?.run == standing)
     }
 
+    nonisolated private static let bench = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x900)
+
+    private static func sandbox() -> SavedPackageSandbox {
+        let seat = SavedPackageSandbox.Seat(furniture: bench, index: 1, animation: 1)
+        let marker = SavedPackageSandbox.Marker(reference: bench, point: SIMD3(4, 5, 6))
+        var sandbox = SavedPackageSandbox(node: 4)
+        var activity = SavedPackageSandbox.Activity(name: "sitting")
+        activity.length = 0.5
+        activity.hoursLeft = 0.25
+        activity.seat = seat
+        activity.seatUse = "sitting"
+        activity.marker = marker
+        sandbox.activity = activity
+        sandbox.list = [.seat(seat), .marker(marker)]
+        sandbox.listSeconds = 2.5
+        sandbox.usedUp = [bench]
+        sandbox.weights = ["sitting": 1, "wandering": 129]
+        sandbox.hours = 34.5
+        sandbox.slotDay = 1
+        sandbox.servedSlot = 32
+        sandbox.meals = [SavedPackageSandbox.Slot(start: 32, end: 33)]
+        sandbox.nights = [SavedPackageSandbox.Slot(start: 22, end: 30)]
+        return sandbox
+    }
+
+    @Test func theTreeOfAPackageSurvivesAnEncodeAndDecode() throws {
+        var tree = SavedPackageTree(nodeCount: 12)
+        tree.isCompleted = true
+        tree.hasEnded = true
+        tree.cursors = [0: 1, 5: 0]
+        tree.live = [2: [3, 4]]
+        tree.drawn = [6: [7]]
+        tree.kept = [3]
+        tree.done = [3]
+        tree.unentered = [9]
+        tree.held = [SavedPackageStep(node: 8, isWaiting: true, seconds: 1.5)]
+        tree.barrages = [SavedPackageBarrage(node: 3, done: 2, attacksLeft: 1)]
+        tree.sandboxes = [Self.sandbox(), SavedPackageSandbox(node: 10)]
+        var run = Self.run
+        run.tree = tree
+        let other = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x0001_B132)
+        let original = OpenSkySaveFixture.snapshot(
+            [
+                OpenSkySaveFixture.entry(
+                    key: guardKey, cell: nil, components: [PackageProgressState(run: run).erased]
+                ),
+                OpenSkySaveFixture.entry(
+                    key: other, cell: nil, components: [PackageProgressState(run: Self.run).erased]
+                )
+            ],
+            bystanderCell: OpenSkySaveFixture.riverwood
+        )
+        let snapshot = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(original)).snapshot
+        #expect(snapshot[guardKey]?.component(PackageProgressState.self)?.run == run)
+        #expect(snapshot[other]?.component(PackageProgressState.self)?.run == Self.run)
+    }
+
     @Test func aPlaceWithoutACellFailsTheLoad() {
         var payload = BinaryWriter()
         payload.writeUInt32(1)
@@ -135,6 +192,7 @@ struct PackageProgressSaveTests {
         #expect(data.range(of: Data("PKRN".utf8)) == nil)
         #expect(data.range(of: Data("PKFN".utf8)) == nil)
         #expect(data.range(of: Data("PKUN".utf8)) == nil)
+        #expect(data.range(of: Data("PKTR".utf8)) == nil)
         #expect(try OpenSkySaveDecoder.decode(data).snapshot[guardKey] == nil)
     }
 
