@@ -34,6 +34,8 @@ Who speaks:
   frame the game loop looks at what the player holds, pushes, stands on, aims at, and looks at, and
   records the acts. The strongest contact is the body that got the largest shove in the last
   movement step. The object he stands on is the first body under his feet.
+- The reaction idle of a comment is left out while the NPC stands after a conversation or a comment,
+  reacts to a bump, leaves its seat, pursues someone, or runs a guard's warning.
 - An NPC that comments stands by the same 5 second countdown as after a closed conversation, and its
   own line ends the stand.
 
