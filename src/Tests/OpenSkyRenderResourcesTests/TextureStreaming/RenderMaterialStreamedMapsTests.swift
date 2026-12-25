@@ -41,7 +41,7 @@ struct RenderMaterialStreamedMapsTests {
             diffuseTexture: "d", normalTexture: "n", uvOffset: .zero, uvScale: SIMD2(1, 1),
             alpha: 1, glossiness: 80, specularColor: SIMD3(1, 1, 1), specularStrength: 1,
             doubleSided: false, alphaBlend: false, alphaTestThreshold: nil,
-            tintTexture: "t", shading: shading
+            tintTexture: "t", isFaceGen: true, shading: shading
         )
     }
 

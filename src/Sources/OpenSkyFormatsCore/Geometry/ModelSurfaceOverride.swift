@@ -18,7 +18,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     /// A texture set's FaceGen detail map (`TX04`), such as a complexion's.
     public let detailTexture: String?
     /// A FaceGen face tint, such as the player's tint layers; it turns on the face tint overlay.
-    public let faceTintTexture: String?
+    public var faceTintTexture: String?
     /// The race's skin texture set, laid over the skin-tint shapes only.
     public let skinTextures: SkinTextures?
     /// A static's directional material, laid over every lit shape.
@@ -166,7 +166,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         let shapeLayer = overlay == nil ? projected : nil
         var materials = model.materials.map { original in
             let material = solidTint && original.isFaceGen ? Self.skin(original) : original
-            let skin = material.tintsSkin ? skinTextures : nil
+            let skin = original.tintsSkin ? skinTextures : nil
             return Self.retextured(
                 material,
                 textures: Textures(
@@ -257,8 +257,9 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         if let hairTint = textures.hairTint {
             shading.tintColor = hairTint
         }
-        if let detail = textures.detail {
+        if let detail = textures.detail, material.isFaceGen {
             shading.detailTexture = detail
+            shading.terms.insert(.faceDetail)
         }
         // A slot the model leaves empty keeps its term off, so only a used slot changes.
         if let lightMask = textures.lightMask, shading.glowTexture != nil {
@@ -283,7 +284,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             additiveBlend: material.additiveBlend,
             effect: material.effect,
             waterSurface: material.waterSurface,
-            tintTexture: textures.faceTint ?? material.tintTexture,
+            tintTexture: material.isFaceGen
+                ? textures.faceTint ?? material.tintTexture : material.tintTexture,
             tintsSkin: material.tintsSkin,
             tintsHair: material.tintsHair,
             isFaceGen: material.isFaceGen,

@@ -2,6 +2,17 @@
 // See docs/skyrim/formats/head-parts.md#hdpt.
 
 nonisolated extension ModelSurfaceOverride {
+    /// `skinned` for a body part or a worn model, whose FaceGen shapes draw as skin too.
+    public static func worn(
+        _ surface: ModelSurfaceOverride?, skinTone: SIMD3<Float>?
+    ) -> ModelSurfaceOverride? {
+        var worn = skinned(surface, skinTone: skinTone)
+        if skinTone != nil {
+            worn?.solidTint = true
+        }
+        return worn
+    }
+
     /// A FaceGen shape as a skin-tint shape: no face tint, detail map, or hair lighting.
     static func skin(_ material: Material) -> Material {
         var shading = material.shading

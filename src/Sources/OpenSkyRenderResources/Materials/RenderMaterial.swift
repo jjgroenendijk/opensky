@@ -28,7 +28,7 @@ nonisolated public struct RenderMaterial: Sendable {
     /// A water-shader shape: the water pass draws it, not a draw group.
     public let waterSurface: Bool
     public let normal: any MTLTexture?
-    /// The FaceGen tint the shader overlays on the diffuse; nil on other shapes.
+    /// The face tint of a face, or the neutral grey 128 without one; nil on other shapes.
     public let faceTint: any MTLTexture?
     public let surface: RenderSurfaceMaterial
     public let drawState: MaterialDrawState
@@ -53,7 +53,7 @@ nonisolated public struct RenderMaterial: Sendable {
         }
         waterSurface = material.waterSurface
         normal = material.normalTexture.map { textureProvider($0, .data) }
-        faceTint = material.tintTexture.map { textureProvider($0, .color) }
+        faceTint = material.isFaceGen ? textureProvider(material.tintTexture, .color) : nil
         surface = RenderSurfaceMaterial(material: material, textureProvider: textureProvider)
         drawState = material.drawState
         animatedSource = material.animation == nil ? nil : material

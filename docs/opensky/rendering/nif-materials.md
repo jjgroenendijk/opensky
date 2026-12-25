@@ -25,10 +25,9 @@ How the renderer shades the lit-surface terms is in [surface shading](surface-sh
 
 ## Skin and face tints
 
-OpenSky converts the linear samples to gamma 2.2 for the overlay blend.
-
-OpenSky multiplies the skin colour into the vertex colours of the skin-tint shapes only, so the
-armour shapes in the same model keep their colour.
+The skin colour is a material colour of the skin shapes only, so the armour shapes in the same
+model keep their colour. The formulas run in the shader
+([surface shading](surface-shading.md#albedo)).
 
 ## BSEffectShaderProperty
 

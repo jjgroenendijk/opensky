@@ -153,13 +153,14 @@ struct NIFModelTests {
         TintCase(
             shaderType: 4,
             tintTexture: "textures/actors/character/facegendata/facetint/skyrim.esm/0002bf9f.dds",
-            tintsSkin: false
+            tintsSkin: false, flags1: 0x8240_0701
         ),
         TintCase(shaderType: 5, tintTexture: nil, tintsSkin: true),
         TintCase(shaderType: 5, tintTexture: nil, tintsSkin: false, flags1: 0x8240_0301),
-        TintCase(shaderType: 0, tintTexture: nil, tintsSkin: false)
+        TintCase(shaderType: 4, tintTexture: nil, tintsSkin: true, flags1: 0x8260_0701),
+        TintCase(shaderType: 0, tintTexture: nil, tintsSkin: false, flags1: 0x8240_0301)
     ])
-    func readsTheFaceTintAndSkinTintFromTheShaderType(_ tint: TintCase) throws {
+    func readsTheFaceTintAndSkinTintFromTheShaderFlags(_ tint: TintCase) throws {
         let slots = ["head.dds", "head_msn.dds", "head_sk.dds", "detail.dds", "", "", "", ""]
         var paths = slots
         paths[6] = "Actors\\Character\\FaceGenData\\FaceTint\\Skyrim.esm\\0002BF9F.dds"
@@ -287,7 +288,7 @@ extension NIFModelTests {
         let shaderType: UInt32
         let tintTexture: String?
         let tintsSkin: Bool
-        /// SLSF1 bit 21 FaceGen_RGB_Tint, which every vanilla skin-tint shape sets.
+        /// SLSF1 bit 21 is FaceGen_RGB_Tint, and bit 10 Facegen_Detail_Map.
         var flags1: UInt32 = 0x8260_0301
     }
 }

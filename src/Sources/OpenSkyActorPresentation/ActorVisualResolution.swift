@@ -7,6 +7,7 @@
 import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
 public import OpenSkyGameData
 public import OpenSkyRuntimeState
 public import OpenSkyWorldInterface
@@ -31,6 +32,18 @@ nonisolated public enum ActorVisualError: Error, Equatable {
 }
 
 nonisolated extension ResolvedActorVisual {
+    /// The look of the baked head. The game loads the face tint by the NPC's own path,
+    /// whatever the mesh names (docs/skyrim/formats/nif-materials.md#skin-and-face-tints).
+    var faceGenHeadSurface: ModelSurfaceOverride? {
+        guard let tint = faceGenTintPath.flatMap(NIFShaderTextureSet.vfsKey(for:)) else {
+            return faceGenSurface
+        }
+        var surface = faceGenSurface
+            ?? ModelSurfaceOverride(diffuseTexture: nil, normalTexture: nil, tint: nil)
+        surface.faceTintTexture = tint
+        return surface
+    }
+
     /// The visual with a runtime presentation applied: the head source and the eyes.
     public func presenting(
         _ state: ActorPresentationState?, textureSets: [UInt32: TextureSet] = [:]

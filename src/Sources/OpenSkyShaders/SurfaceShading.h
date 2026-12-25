@@ -38,12 +38,25 @@ static inline float3x3 cotangentFrame(float3 normal, float3 position, float2 uv)
     return float3x3(tangent * scale, bitangent * scale, normal);
 }
 
-// The game blends in gamma space, so both inputs go to gamma and back.
-static inline float3 overlayGamma(float3 base, float3 blend)
+// The value a file stores, from a texel the sampler decoded as sRGB.
+static inline float3 storedValue(float3 linear)
 {
-    float3 low = 2.0 * base * blend;
-    float3 high = 1.0 - 2.0 * (1.0 - base) * (1.0 - blend);
-    return select(high, low, base < 0.5);
+    float3 high = 1.055 * pow(max(linear, 0.0), 1.0 / 2.4) - 0.055;
+    return select(high, 12.92 * linear, linear <= 0.0031308);
+}
+
+// The linear value the sampler would give for a stored value.
+static inline float3 sampledValue(float3 stored)
+{
+    float3 high = pow((max(stored, 0.0) + 0.055) / 1.055, 2.4);
+    return select(high, stored / 12.92, stored <= 0.04045);
+}
+
+// The game's tint of a face and of skin, on stored values. A tint of 0.5 changes nothing
+// (docs/skyrim/rendering/surface-shading.md#faces-skin-and-hair).
+static inline float3 softBlend(float3 base, float3 tint)
+{
+    return base * base + 2.0 * base * tint * (1.0 - base);
 }
 
 // What one light adds. Each sum is later scaled by its own texture or colour.

@@ -220,6 +220,8 @@ struct ActorVisualResolutionTests {
             == "meshes\\actors\\character\\facegendata\\facegeom\\skyrim.esm\\00013bac.nif")
         #expect(visual.faceGenTintPath
             == "textures\\actors\\character\\facegendata\\facetint\\skyrim.esm\\00013bac.dds")
+        #expect(visual.faceGenHeadSurface?.faceTintTexture
+            == "textures/actors/character/facegendata/facetint/skyrim.esm/00013bac.dds")
     }
 
     @Test func faceGenZeroesLoadOrderByteForPluginOwnedRecords() throws {
@@ -237,6 +239,7 @@ struct ActorVisualResolutionTests {
             .resolve(appearance: appearance())
         #expect(visual.faceGenMeshPath == nil)
         #expect(visual.faceGenTintPath == nil)
+        #expect(visual.faceGenHeadSurface == nil)
     }
 
     // MARK: - build(from:)

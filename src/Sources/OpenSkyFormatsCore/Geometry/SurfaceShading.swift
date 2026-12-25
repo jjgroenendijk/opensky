@@ -24,7 +24,7 @@ nonisolated public struct SurfaceShading: Hashable, Sendable {
         public static let softLighting = Terms(rawValue: 1 << 5)
         public static let rimLighting = Terms(rawValue: 1 << 6)
         public static let backLighting = Terms(rawValue: 1 << 7)
-        /// `detailTexture` is the FaceGen detail map, overlay-blended then doubled.
+        /// `detailTexture` is the FaceGen detail map. A face without one uses a flat 64.
         public static let faceDetail = Terms(rawValue: 1 << 8)
         public static let environment = Terms(rawValue: 1 << 9)
         /// `environmentMaskTexture` scales the reflection instead of the normal alpha.

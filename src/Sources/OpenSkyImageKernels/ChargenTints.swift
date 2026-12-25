@@ -17,11 +17,11 @@ nonisolated public struct ChargenTintLayer: Equatable, Sendable {
 }
 
 nonisolated public enum ChargenTints {
-    /// The overlay's neutral grey. Baked face tints with a weak skin tone layer fit a
+    /// The face blend's neutral grey. Baked face tints with a weak skin tone layer fit a
     /// 127 start, the same grey an NPC's `QNAM` starts from.
     public static let neutral: UInt8 = 127
 
-    /// The face tint the face overlays: the layers painted over the neutral grey.
+    /// The tint that blends over the face: the layers painted over the neutral grey.
     public static func compose(width: Int, height: Int, layers: [ChargenTintLayer]) -> [UInt8] {
         let pixel: [UInt8] = [neutral, neutral, neutral, 255]
         let base = Array([[UInt8]](repeating: pixel, count: max(width * height, 0)).joined())

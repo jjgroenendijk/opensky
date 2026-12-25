@@ -40,7 +40,7 @@ fade ([lighting](lighting.md)), and its falloff is `1 - saturate(d / r)^2`.
 | Term | Per light | Scaled by |
 | --- | --- | --- |
 | Diffuse | `colour * max(N.L, 0)` | Albedo |
-| Specular | `colour * pow(max(N.H, 0), glossiness)` | Specular colour times strength, times the normal alpha or the slot 7 specular map |
+| Specular | `colour * pow(max(N.H, 0), glossiness)` | Specular colour times strength, times the normal alpha or the red of the slot 7 specular map |
 | Back light | `colour * max(-N.L, 0)` | Albedo times the slot 7 back light map |
 | Rim light | `colour * pow(1 - saturate(N.V), LE2) * saturate(-L.V)` | Albedo times the slot 2 light mask |
 | Soft light | `colour * (f(saturate((N.L + LE1) / (1 + LE1))) - f(saturate(N.L)))`, `f(x) = x^2 (3 - 2x)` | Albedo times the slot 2 light mask |
@@ -77,24 +77,23 @@ colour and mask.
 
 ## Albedo
 
-The albedo starts as diffuse times vertex colour. Then, in this order:
+The albedo starts as the diffuse map. A face or skin shape takes its
+[tint](../../skyrim/rendering/surface-shading.md#faces-skin-and-hair) first, then the vertex colour
+multiplies. The tint formulas need the values stored in the files. The sampler decodes sRGB, so the
+shader encodes each sample again, blends, and decodes the result. A tinted face then goes on like
+a plain shape whose diffuse map holds the blended values.
+
+A face without a detail map uses the constant 64 in the shader. A face without a tint binds the
+grey 128 placeholder. The renderer loads the face tint of a baked head by the path of the NPC, as
+the game does.
+
+A hair shape uses the hair factor in place of its vertex colour. Then, in this order:
 
 1. Multi-layer parallax mixes in the slot 6 inner layer, seen through a refracted view ray.
    The outer layer wins where the view is grazing or the diffuse alpha is high.
-2. FaceGen: the slot 3 detail map, then the slot 6 face tint, overlay-blend over the albedo,
-   and the result doubles where a detail map is used. These steps run in gamma space.
-3. The environment cube map adds its reflection, times the environment scale and the slot 5
+2. The environment cube map adds its reflection, times the environment scale and the slot 5
    mask (or the normal alpha without a mask). With SLSF2 bit 15 (`EnvMap_Light_Fade`) it
    adds to the albedo, so the light scales it. Without the bit it adds to the lit colour.
-4. A hair tint colour multiplies the albedo. A skin tint colour (shader type 5) overlays
-   it in gamma space instead, the same blend as the face tint.
-
-The skin tint is the actor's `QNAM` colour, or the NIF's own tint colour without one.
-NifSkope multiplies it, but a multiply darkens the body far below the head: Ralof's
-`QNAM` is (0.78, 0.69, 0.66), which multiplies the body by about 0.5 in linear space,
-while the overlaid face tint brightens the head. The game shows no seam at the neck, so
-OpenSky blends the body like the face. This is a match to observed output, not a
-confirmed game formula.
 
 Distant terrain and object LOD shade by their own rules ([LOD shading](lod-shading.md)).
 
@@ -106,7 +105,9 @@ right-handed, so the lookup swaps Y and Z.
 
 ## Gamma
 
-OpenSky samples sRGB textures into linear values, so a
+OpenSky samples colour textures as sRGB into linear values. The soft and rim light mask, the back
+light map, the glow map, and the specular map scale the light sum, which is in gamma space, so they
+are loaded without a conversion. A
 colour that the game multiplies in gamma space must be made linear first. Vertex colours,
 which hold baked ambient occlusion and the hair colour, and the hair tint colour are
 raised to the power 2.2 while "Vertex colours in gamma space" is on. The terrain's `LAND`

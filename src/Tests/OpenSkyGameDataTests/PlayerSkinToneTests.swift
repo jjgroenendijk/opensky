@@ -46,16 +46,17 @@ struct PlayerSkinToneTests {
         let skin = PlayerAppearanceTint(maskIndex: 4, color: [128, 128, 0, 0], strength: 0.5)
         #expect(face.tints == [skin, lips])
         let tone = face.skinToneLayerColour(masks: [Self.skinMask()]) ?? .zero
-        #expect(simd_distance(tone * 255, SIMD3(127.75, 127.75, 63.75)) < 0.001)
+        #expect(simd_distance(tone * 255, SIMD3(127, 127, 63)) < 0.001)
     }
 
-    /// The race menu's rule: `C × v + 127.5 × (1 − v)`, so 0 is grey and 1 the tone.
+    /// The race menu's rule: `C × v + 127.5 × (1 − v)` as a whole byte, so 0 is grey and 1 the
+    /// tone.
     @Test func theRaceMenuSkinColourMixesTheToneWithGreyByItsStrength() {
         let tone = SIMD4<UInt8>(200, 100, 0, 0)
         let none = PlayerAppearanceOverride.raceMenuSkinTone(layer: tone, strength: 0)
-        #expect(none * 255 == SIMD3(repeating: 127.5))
+        #expect(none * 255 == SIMD3(repeating: 127))
         let half = PlayerAppearanceOverride.raceMenuSkinTone(layer: tone, strength: 0.5)
-        #expect(simd_distance(half * 255, SIMD3(163.75, 113.75, 63.75)) < 0.001)
+        #expect(simd_distance(half * 255, SIMD3(163, 113, 63)) < 0.001)
         let full = PlayerAppearanceOverride.raceMenuSkinTone(layer: tone, strength: 1)
         #expect(simd_distance(full * 255, SIMD3(200, 100, 0)) < 0.001)
     }

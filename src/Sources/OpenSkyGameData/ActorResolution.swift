@@ -526,11 +526,12 @@ nonisolated extension PlayerAppearanceOverride {
 
     /// `TINP` 6, the race mask whose layer colours the face and the body alike.
     public static let skinToneMaskType: UInt16 = 6
-    /// The neutral grey of the skin shader's overlay: a layer at strength 0 gives it.
+    /// The neutral grey of the skin blend: a layer at strength 0 gives it.
     static let neutralSkinTone: Float = 127
 
     /// The player's skin colour the race menu sets from the first skin tone layer:
-    /// `C × v + 127.5 × (1 − v)`. A race with no skin tone mask gives grey 128, and a
+    /// `C × v + 127.5 × (1 − v)`, cut to a whole byte. A race with no skin tone mask gives grey
+    /// 128, and a
     /// face with no layer keeps the record's `QNAM` (docs/skyrim/ui/race-menu.md#opening-the-menu).
     public func skinToneLayerColour(masks: [RaceTintMask]) -> SIMD3<Float>? {
         let skinMasks = Set(
@@ -547,7 +548,7 @@ nonisolated extension PlayerAppearanceOverride {
         let colour = SIMD3(Float(layer.x), Float(layer.y), Float(layer.z))
         let strength = min(max(strength, 0), 1)
         let mixed = colour * strength + SIMD3(repeating: 127.5) * (1 - strength)
-        return simd_clamp(mixed, .zero, SIMD3(repeating: 255)) / 255
+        return simd_clamp(mixed, .zero, SIMD3(repeating: 255)).rounded(.down) / 255
     }
 
     // The body colour an NPC stores as `QNAM`: 127 + (layer - 127) × strength. This
