@@ -124,7 +124,7 @@ These sit on the faction model behind [hostility](../ai/hostility.md).
 | Native | What it does | Source |
 | --- | --- | --- |
 | `AddToFaction(Faction)` | Joins at rank 0. Nothing if already a member at rank 0 or above; a rank -1 listing rises to 0 | [AddToFaction - Actor](https://ck.uesp.net/wiki/AddToFaction_-_Actor) |
-| `RemoveFromFaction(Faction)` | Ends the membership, and clears the crime faction when it is this one | [RemoveFromFaction - Actor](https://ck.uesp.net/wiki/RemoveFromFaction_-_Actor) |
+| `RemoveFromFaction(Faction)` | Ends the membership, and clears [the crime faction](../../skyrim/scripting/papyrus-faction-natives.md#faction-ranks) when it is this one | [RemoveFromFaction - Actor](https://ck.uesp.net/wiki/RemoveFromFaction_-_Actor) |
 | `bool IsInFaction(Faction)` | Membership at rank 0 or above | [IsInFaction - Actor](https://ck.uesp.net/wiki/IsInFaction_-_Actor) |
 | `int GetFactionRank(Faction)` | The rank, -2 without a listing, and -2 for a player that the faction expelled | [GetFactionRank - Actor](https://ck.uesp.net/wiki/GetFactionRank_-_Actor) |
 | `SetFactionRank(Faction, int)` | Sets the rank, joining if needed. -1 ends a membership | [SetFactionRank - Actor](https://ck.uesp.net/wiki/SetFactionRank_-_Actor) |
