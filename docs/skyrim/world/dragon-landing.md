@@ -172,7 +172,7 @@ flowchart TD
     A[Start at the dragon, facing its heading and pitch] --> B[First step straight ahead]
     B --> C[Away steps: turn toward the direction from the approach point to the start]
     C --> D[Steps that turn toward the approach point]
-    D --> E{Within 4r of the approach point and turning toward it?}
+    D --> E{Away steps done and within 4r of the approach point?}
     E -- yes --> OK[Keep the curve]
     E -- no --> F{Past the approach point, or a third step that comes no closer?}
     F -- no --> D
@@ -185,9 +185,13 @@ flowchart TD
   the raised point.
 - An attempt starts with no away step. It starts with one when the straight distance to the
   approach point is at most `4r` and the dragon faces away from it by more than `T`.
+- The attempt succeeds once its away steps are done and the last point is within `4r` of the
+  approach point. This is tested before each step toward the approach point. So when the first step
+  ends that near, the curve needs no other step.
 - An attempt fails when a point crosses the plane through the approach point at right angles to
   the line from the start to the approach point. It also fails when, after the flat distance has
-  shrunk once, a third step does not shrink it. These steps are counted in total.
+  shrunk once, a third step does not shrink it. These steps are counted in total, and away steps
+  do not count.
 - A curve that ends closer than `2r` to the approach point loses its last point, as long as one
   point stays. A curve stops growing at more than 8,192 points.
 - When the dragon gives up, the path flies a straight line from the one point to the approach
@@ -195,12 +199,13 @@ flowchart TD
 - When the approach point is lower than the start, a smoothing pass runs from the end back to the
   start. A point lower than the point after it takes the mean height of its two neighbours.
 
-The finished path is the dragon's position, the curve points, the approach point, and one more
-point `2r` past the approach point along the last leg, at least `r` above the ground. A landing
-path uses neither the random extra height nor the sideways move toward lower ground of the ridden
-mount's far orbit. A path to a patrol marker and an orbit path follow the same rules ([the flight
-path](dragon-flight.md#the-flight-path)). A perch landing and a ground landing use the same
-rules; only the approach point and its heading differ.
+The finished path is the dragon's position, the curve points, the approach point, and one more point
+`2r` past the approach point along the last leg, at least `r` above the ground. A landing path uses
+neither the random extra height nor the sideways move toward lower ground of the ridden mount's far
+orbit. A path to a patrol marker follows the same rules ([the flight
+path](dragon-flight.md#the-flight-path)). An orbit path follows them once for each of its points
+([orbit](dragon-package-flight.md#the-curve-of-an-orbit)). A perch landing and a ground landing use
+the same rules; only the approach point and its heading differ.
 
 The landing hands over to the approach clip when the dragon has flown the whole curve that ends
 on the approach point (phase 4, `ActionFlyStop`). There is no arrival radius, and nothing checks
