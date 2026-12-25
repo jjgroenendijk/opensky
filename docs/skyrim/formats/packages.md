@@ -71,7 +71,8 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
 | `0x8000000` | No combat alert | No reader is known |
 
 - **Door flags.** The game looks at the doors within 5,000 units in the loaded cells. It unlocks a
-  door that the actor owns, or whose owner faction has the actor at the needed rank. A door has
+  door that the actor owns, or whose owner faction has the actor at the needed rank. The actor
+  must be a member at rank 0 or more, also when the door asks for no rank. A door has
   only its own owner, or on a load door the linked door's; a door with no owner stays locked. The
   door on the other side of a load door is unlocked too. A dead actor unlocks nothing.
 - **Offers services and continue if the player is near (`0x1` and `0x200`).** The game reads
