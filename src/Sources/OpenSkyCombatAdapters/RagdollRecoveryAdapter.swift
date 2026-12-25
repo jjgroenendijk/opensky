@@ -125,11 +125,21 @@ extension RagdollRecoveryAdapter {
         _ = game.actorGraphWorld.graphs.raise(RagdollGraphNames.bleedOutStop, on: key)
     }
 
+    /// A finished kill ends the bleedout, so a corpse answers `IsBleedingOut` with 0.
+    func endBleedoutByDeath(_ key: ReferenceKey) {
+        guard
+            let bridge = game.scripts.bridge,
+            bridge.scriptedState(of: key).flag(ScriptedStateName.bleedingOut) == true
+        else { return }
+        bridge.updateScriptedState(of: key) { $0.setFlag(ScriptedStateName.bleedingOut, nil) }
+    }
+
     /// The actor stops where it falls, so no package walks its capsule away. The player's
     /// controls lock, and a first-person view steps out to show the fall. An actor on
     /// furniture leaves it with the instant exit.
     public func enterKnockdown(_ key: ReferenceKey) {
         game.idleWorld.idles.leaveFurniture(key, exit: .instant)
+        game.idleWorld.idles.forgetFurniture(key)
         guard key != .player else {
             if game.gameSession?.movementMode == .walk {
                 game.gameSession?.setMovementMode(.thirdPerson)

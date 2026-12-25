@@ -109,6 +109,11 @@ extension GameSessionPort {
         locomotion.graph
     }
 
+    /// The player's graph of the view in use, first or third person.
+    public var viewedPlayerGraph: BehaviorGraphInstance? {
+        movementMode == .walk ? locomotion.firstPersonGraph ?? locomotion.graph : locomotion.graph
+    }
+
     public var playerAnimation: Rigs.PlayerBody.SkinnedPosePlayback? {
         rigs.playerBody?.animation
     }

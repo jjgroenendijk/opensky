@@ -104,6 +104,7 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
   run-on.
 - `IsBleedingOut` reads the actor's bleedout state
   ([bleedout](../../skyrim/physics/ragdoll.md#bleedout)). The kneeling player sets the same state.
+  The kill clears it.
 - `IsSneaking` and `IsSprinting` of an NPC read the motion its graph shows. `IsInDangerousWater`
   samples the water at the feet when a condition asks, and takes the danger from the water type of
   the cell the actor stands in
@@ -128,7 +129,8 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
 ## Graph variables
 
 A graph that stops while its actor stays loaded leaves its last variables behind, so a corpse and a
-rider still answer. Without a graph the answer is 0
+rider still answer. The player answers from the graph of the view in use. An animated object, such
+as a door, answers from its own graph. Without a graph the answer is 0
 ([graph variables](../../skyrim/scripting/condition-functions.md#graph-variables)).
 
 ## Furniture
@@ -141,6 +143,9 @@ context with no idle runtime fails with the furniture reason.
 - OpenSky answers `GetSitting` 0, 2, 3, and 4: 2 while the entry idle is picked or an NPC's sit idle
   still loads, 3 once it plays, and 4 for one second after the actor gets up. `IsRidingMount`
   answers the question the mount values 11 to 14 would.
+- An NPC that unloads, is disabled, falls, dies, or is moved away gives up its furniture at once by
+  the instant exit, also while it still gets up. It then reads 0
+  ([exits](../../skyrim/scripting/condition-functions-states.md#quick-and-instant-exits)).
 - `IsEnteringInteractionQuick` is 1 only during a dragon's instant entry onto its perch.
 - `IsFurnitureAnimType`, `IsFurnitureEntryType`, `IsCurrentFurnitureRef`, and
   `IsCurrentFurnitureObj` read the seat, or else a recorded furniture. OpenSky records one only

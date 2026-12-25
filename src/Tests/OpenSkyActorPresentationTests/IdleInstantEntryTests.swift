@@ -78,6 +78,16 @@ struct IdleInstantEntryTests {
         #expect(idles.furnitureUses[Self.dragon]?.sitState == .readyToStand)
     }
 
+    /// `GetSitting` reads 0 at once, with no second of standing up.
+    @Test func aForgottenSeatLeavesNoStandUpTime() throws {
+        let idles = try idles(activateIdle: true)
+        #expect(idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
+        idles.leaveFurniture(Self.dragon, exit: .instant)
+        idles.forgetFurniture(Self.dragon)
+        #expect(idles.furnitureUses[Self.dragon] == nil)
+        #expect(idles.standingUntil[Self.dragon] == nil)
+    }
+
     @Test func withoutAnActivateIdleTheActorIsNotSeated() throws {
         let idles = try idles(activateIdle: false)
         #expect(!idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
