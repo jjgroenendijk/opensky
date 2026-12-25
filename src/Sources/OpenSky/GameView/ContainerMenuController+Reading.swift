@@ -5,6 +5,7 @@ import OpenSkyInventory
 import OpenSkyInventoryInterface
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyRendering
 import OpenSkySessionInterface
 
 /// What the item keys do with the selected row, books included.
