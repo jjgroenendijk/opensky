@@ -155,6 +155,10 @@ public final class CrimeCoordinator {
         !pursuitTargets.isEmpty || guards.active != nil
     }
 
+    public func isPursuing(_ actor: ReferenceKey) -> Bool {
+        pursuitTargets[actor] != nil
+    }
+
     public internal(set) var lastCrime = CrimeNote.idle
     /// The crime names the bounty readout uses.
     public let crimeTexts: CrimeTexts

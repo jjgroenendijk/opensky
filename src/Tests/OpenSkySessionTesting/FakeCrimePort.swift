@@ -24,6 +24,8 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var ownedCellResult: CellSceneLocation?
     public var crimeTextsValue: CrimeTexts?
     public var isPlayerPursued = false
+    public var isPursuingCalls: [ReferenceKey] = []
+    public var isPursuingResult = false
     public var isPlayerTrespassing = false
     public var isPlayerWarnedToLeave = false
     public var isLockListActive = false
@@ -132,6 +134,11 @@ nonisolated extension FakeCrimePort {
             return crimeTextsValue
         }
         set { crimeTextsValue = newValue }
+    }
+
+    public func isPursuing(_ actor: ReferenceKey) -> Bool {
+        isPursuingCalls.append(actor)
+        return isPursuingResult
     }
 
     public func killStatus(of victim: ReferenceKey, by killer: ReferenceKey?) -> StoryKillStatus {

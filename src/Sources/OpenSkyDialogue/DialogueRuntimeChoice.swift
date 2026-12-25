@@ -61,12 +61,15 @@ extension DialogueRuntime {
     }
 
     /// A choice of the dialogue menu, which runs only the begin script. Only a choice in the
-    /// menu marks the response in its topic's round of "do all before repeating", and it does
-    /// so before the follow-up topics are picked.
+    /// menu moves the speaker in or out of an exclusive branch and marks the response in its
+    /// topic's round of "do all before repeating", both before the follow-up topics are picked.
     @discardableResult
     func chooseInMenu(_ id: FormID, speaker: ReferenceKey) throws -> DialogueChoice {
         let response = try declared(id)
         rounds.mark(response.key, true)
+        if !response.info.flags.contains(.infoRefusal) {
+            noteBranch(ofSaid: id, speaker: speaker)
+        }
         let begin = start(response, speaker: speaker)
         return DialogueChoice(
             next: topics(linked: response.info.topicLinks, speaker: speaker),
@@ -108,7 +111,6 @@ extension DialogueRuntime {
             saidState(of: info.formID).said(by: speaker, onDay: saidDay(of: info)),
             for: response.key
         )
-        noteBranch(ofSaid: info.formID, speaker: speaker)
     }
 
     private func start(_ response: Response, speaker: ReferenceKey) -> ScriptRun {

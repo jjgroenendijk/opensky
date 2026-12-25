@@ -85,6 +85,19 @@ struct StoryPlayerCommentTests {
         #expect(host.fakeDialogue.commentOnPlayerCalls.count == 1)
     }
 
+    @Test func aPackageOfTheEngineStopsTheIdleOnly() {
+        host.fakePackages.runsEnginePackageResult = true
+        act(.swing)
+        host.fakePackages.runsEnginePackageResult = false
+        host.fakeFurniture.isLeavingSeatResult = true
+        act(.shot)
+        host.fakeFurniture.isLeavingSeatResult = false
+        host.fakeCrime.isPursuingResult = true
+        act(.projectileSpell)
+        #expect(reactions.isEmpty)
+        #expect(host.fakeDialogue.commentOnPlayerCalls.count == 3)
+    }
+
     @Test func withoutALineOfSightThereIsNoIdle() {
         perception.stateResult = Self.detection(lineOfSight: false)
         act(.shot)

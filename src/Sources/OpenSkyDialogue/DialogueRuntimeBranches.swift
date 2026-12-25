@@ -11,6 +11,12 @@ import OpenSkyGameData
 import OpenSkyQuestsInterface
 import OpenSkyWorldState
 
+/// Whether a blocking branch supplied the choices of the open conversation.
+@MainActor
+final class DialogueBlockingOffers {
+    var wasMade = false
+}
+
 @MainActor
 extension DialogueRuntime {
     /// The exclusive branch `speaker` is in, or nil.
@@ -82,15 +88,48 @@ extension DialogueRuntime {
         )
     }
 
-    /// Records the exclusive branch a said line belongs to, or leaves it when
-    /// the line is from a branch that is not exclusive.
+    /// A line in the menu puts the speaker in its exclusive branch. A line of any other topic
+    /// takes the speaker out, unless a blocking branch made an offer in this conversation.
     func noteBranch(ofSaid info: FormID, speaker: ReferenceKey) {
         let branch = dialogue.topic(ofInfo: info)?.owningBranch.flatMap { dialogue.branch($0) }
         if let branch, branch.flags.contains(.exclusive) {
             store.set(DialogueBranchState(exclusiveBranch: branch.formID), for: speaker)
-        } else if branch != nil, exclusiveBranch(of: speaker) != nil {
-            store.reset(.dialogueBranch, for: speaker)
+            blockingOffers.wasMade = false
+        } else if !blockingOffers.wasMade {
+            leaveExclusiveBranch(speaker)
         }
+    }
+
+    private func leaveExclusiveBranch(_ speaker: ReferenceKey) {
+        guard exclusiveBranch(of: speaker) != nil else { return }
+        store.reset(.dialogueBranch, for: speaker)
+    }
+
+    /// Notes whether a blocking branch supplies what `speaker` offers now.
+    func noteBlockingOffer(to speaker: ReferenceKey) {
+        guard
+            let branch = blockingOffer(for: speaker)?.branch,
+            dialogue.branch(branch)?.flags.contains(.blocking) == true
+        else { return }
+        blockingOffers.wasMade = true
+    }
+
+    /// The choices are built again, or the conversation ends: a speaker that a blocking
+    /// branch spoke for leaves its exclusive branch.
+    func endBlockingOffer(to speaker: ReferenceKey) {
+        guard blockingOffers.wasMade else { return }
+        blockingOffers.wasMade = false
+        leaveExclusiveBranch(speaker)
+    }
+
+    /// The greeting of `speaker` outside the menu. In an exclusive branch only the starting
+    /// topic is tried, so there may be none.
+    func greetingOutsideMenu(for speaker: ReferenceKey) -> DialogueTopicOffer? {
+        guard let exclusive = exclusiveBranch(of: speaker).flatMap({ dialogue.branch($0) }) else {
+            return greeting(for: speaker)
+        }
+        let start = exclusive.startingTopic.flatMap { dialogue.topic($0) }
+        return selectTopics(start.map { [$0] } ?? [], speaker: speaker).offers.first
     }
 
     /// Whether talking to `speaker` again on `info` runs on the exclusive greeting
