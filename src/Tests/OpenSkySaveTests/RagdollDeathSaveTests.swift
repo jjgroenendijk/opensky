@@ -107,6 +107,19 @@ struct RagdollDeathSaveTests {
         #expect(file.snapshot[corpse]?.component(ActorDeathState.self) == cut)
     }
 
+    /// An actor that only put on the decapitation armour keeps it across a save.
+    @Test func theDecapitationArmourSurvivesAnEncodeAndDecode() throws {
+        var dressed = settled()
+        dressed.wearsDecapitationArmour = true
+        let snapshot = OpenSkySaveFixture.snapshot([
+            OpenSkySaveFixture.entry(
+                key: corpse, cell: OpenSkySaveFixture.whiterun, components: [dressed.erased]
+            )
+        ], bystanderCell: nil)
+        let file = try OpenSkySaveDecoder.decode(encode(snapshot))
+        #expect(file.snapshot[corpse]?.component(ActorDeathState.self) == dressed)
+    }
+
     @Test func decodedEntriesStayInReferenceKeyOrder() throws {
         let file = try OpenSkySaveDecoder.decode(encode(snapshot()))
         #expect(file.snapshot.keys == file.snapshot.keys.sorted())

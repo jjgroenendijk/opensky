@@ -157,6 +157,23 @@ struct RagdollDeathEffectsTests {
     }
 
     @Test
+    func withGoreOffTheDecapitateEventOnlyMarksTheActor() throws {
+        let (coordinator, world) = Self.session()
+        world.severable = "NPC Head [Head]"
+        world.hidesGore = true
+        #expect(coordinator.decapitate(Self.victim))
+        let state = try #require(
+            coordinator.store.component(ActorDeathState.self, for: Self.victim)
+        )
+        #expect(state.wearsDecapitationArmour)
+        #expect(state.severedNode == nil)
+        #expect(coordinator.severedHeads.isEmpty)
+        #expect(world.decapitations.isEmpty, "no blood")
+        world.hidesGore = false
+        #expect(!coordinator.decapitate(Self.victim), "the actor is already decapitated")
+    }
+
+    @Test
     func aCutHeadFallsAndPublishesItsOwnPose() throws {
         let (coordinator, world) = Self.session()
         world.severable = "Bone2"

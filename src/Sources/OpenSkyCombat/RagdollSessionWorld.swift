@@ -73,6 +73,14 @@ nonisolated public enum CorpseRiseStart: Equatable, Sendable {
     case unavailable
 }
 
+/// What the `Decapitate` event does (docs/skyrim/physics/ragdoll.md#decapitation).
+nonisolated public enum DecapitationCut: Equatable, Sendable {
+    /// Cuts off the head at the node with this name.
+    case head(node: String)
+    /// Gore is off: the actor only puts on the decapitation armour.
+    case armourOnly
+}
+
 /// What `RagdollCoordinator` reads from the running world.
 public protocol RagdollSessionWorld: AnyObject {
     /// Resident actors in streaming order.
@@ -105,9 +113,8 @@ public protocol RagdollSessionWorld: AnyObject {
     /// rebuilds the body without it.
     /// - Returns: false when no weapon dropped.
     func dropWeapon(of key: ReferenceKey) -> Bool
-    /// The node a decapitation cuts off, from the race's body part data; nil when
-    /// the actor has no head part.
-    func severableNode(of key: ReferenceKey) -> String?
+    /// What a decapitation does to the actor, or nil when it does nothing.
+    func decapitationCut(of key: ReferenceKey) -> DecapitationCut?
     /// The blood of a cut head, on the actor's body.
     func showDecapitation(of key: ReferenceKey)
     /// The killer of each actor in a running paired animation, by the victim.
@@ -153,7 +160,7 @@ extension RagdollSessionWorld {
         false
     }
 
-    public func severableNode(of _: ReferenceKey) -> String? {
+    public func decapitationCut(of _: ReferenceKey) -> DecapitationCut? {
         nil
     }
 

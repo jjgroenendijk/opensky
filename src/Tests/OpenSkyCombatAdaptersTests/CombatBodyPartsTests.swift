@@ -116,15 +116,16 @@ struct CombatBodyPartsTests {
         #expect(combat.struckBodyPart(of: Self.actor, closestTo: .zero) == nil)
     }
 
-    /// `bDisableAllGore` stops the cut, so no node comes off.
-    @Test func withGoreOffNoHeadCanBeCut() {
+    @Test func withGoreOffTheActorOnlyPutsOnTheDecapitationArmour() {
         let playback = FakeActorAnimationPlaybackPort()
         playback.decapitationArmour = FormID(0x600)
         host.playbacks[Self.actor] = playback
         let ragdolls = RagdollWorldAdapter(game: host)
-        #expect(ragdolls.severableNode(of: Self.actor) == "NPC Head")
+        #expect(ragdolls.decapitationCut(of: Self.actor) == .head(node: "NPC Head"))
         host.fakeEffects.hidesGore = true
-        #expect(ragdolls.severableNode(of: Self.actor) == nil)
+        #expect(ragdolls.decapitationCut(of: Self.actor) == .armourOnly)
+        playback.decapitationArmour = nil
+        #expect(ragdolls.decapitationCut(of: Self.actor) == nil)
     }
 
     @Test func aMarkOfAProjectileKeepsItsModelFarFromTheCamera() throws {

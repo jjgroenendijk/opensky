@@ -65,8 +65,8 @@ extension RagdollWorldAdapter {
         RagdollWeaponDrop(game: remains.game, poseReads: remains.poseReads).dropWeapon(of: key)
     }
 
-    public func severableNode(of key: ReferenceKey) -> String? {
-        remains.severableNode(of: key)
+    public func decapitationCut(of key: ReferenceKey) -> DecapitationCut? {
+        remains.decapitationCut(of: key)
     }
 
     public func showDecapitation(of key: ReferenceKey) {

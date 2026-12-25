@@ -49,6 +49,7 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     /// The animated pose by bone name every resident reports.
     var animatedBones: [String: float4x4] = [:]
     var severable: String?
+    var hidesGore = false
     var keptCorpses: Set<ReferenceKey> = []
     private(set) var removedCorpses: [ReferenceKey] = []
     /// Each cut whose blood played.
@@ -141,8 +142,8 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
         dropsWeapon
     }
 
-    func severableNode(of _: ReferenceKey) -> String? {
-        severable
+    func decapitationCut(of _: ReferenceKey) -> DecapitationCut? {
+        hidesGore ? .armourOnly : severable.map { .head(node: $0) }
     }
 
     func showDecapitation(of key: ReferenceKey) {

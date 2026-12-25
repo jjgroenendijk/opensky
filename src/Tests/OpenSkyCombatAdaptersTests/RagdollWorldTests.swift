@@ -175,7 +175,7 @@ struct RagdollWorldTests {
 
     @Test func remainsWithoutRecordsKeepTheCorpseAndShowNoBlood() {
         #expect(!adapter.dropWeapon(of: Self.actor))
-        #expect(adapter.severableNode(of: Self.actor) == nil)
+        #expect(adapter.decapitationCut(of: Self.actor) == nil)
         #expect(adapter.isCorpseKept(Self.actor))
         #expect(!adapter.hasAshPile(Self.actor))
         adapter.removeCorpse(Self.actor)
