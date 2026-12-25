@@ -51,16 +51,18 @@ nonisolated public struct ReferenceConditionResolution: ConditionResolution, Sen
 
     private let facts: [ReferenceKey: ReferenceConditionFacts]?
     private let lookup: (@MainActor @Sendable (ReferenceKey) -> ReferenceConditionFacts?)?
+    private let holders: [ReferenceKey: ReferenceKey]
     /// Whether a holder has the item of a reference that the game still keeps.
-    private let keeper: @MainActor @Sendable (ReferenceKey, ReferenceKey) -> Bool
+    private let keeper: (@MainActor @Sendable (ReferenceKey, ReferenceKey) -> Bool)?
 
     /// `holders` names the holder of each kept reference.
     public init(
         facts: [ReferenceKey: ReferenceConditionFacts]?, holders: [ReferenceKey: ReferenceKey] = [:]
     ) {
         self.facts = facts
+        self.holders = holders
         lookup = nil
-        keeper = { holders[$1] == $0 }
+        keeper = nil
     }
 
     /// Reads one reference when a condition asks, so a context build walks no references.
@@ -70,12 +72,14 @@ nonisolated public struct ReferenceConditionResolution: ConditionResolution, Sen
         lookup: @escaping @MainActor @Sendable (ReferenceKey) -> ReferenceConditionFacts?
     ) {
         facts = nil
+        holders = [:]
         self.lookup = lookup
         keeper = holds
     }
 
     func holds(_ holder: ReferenceKey, itemOf reference: ReferenceKey) -> Bool {
-        MainActor.assumeIsolated { keeper(holder, reference) }
+        guard let keeper else { return holders[reference] == holder }
+        return MainActor.assumeIsolated { keeper(holder, reference) }
     }
 
     func facts(of key: ReferenceKey) -> ReferenceConditionFacts? {
