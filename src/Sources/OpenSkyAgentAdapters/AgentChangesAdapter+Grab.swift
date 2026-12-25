@@ -17,7 +17,7 @@ extension AgentChangesAdapter {
         }
         guard grab.grab(key) else {
             throw AgentFailure(
-                .invalidArgument, "\(text) is not a loose object or dead body that can be held"
+                .invalidArgument, "\(text) is not a loose object or body that can be held"
             )
         }
         return try grabState()
@@ -27,6 +27,7 @@ extension AgentChangesAdapter {
         let readout = game.playerGrab.grabReadout
         return [
             "enabled": .bool(readout.isEnabled),
+            "grabsLiving": .bool(readout.grabsLiving),
             "phase": .string(readout.phase),
             "held": readout.held.map(AgentJSON.formID) ?? .null,
             "body": readout.body.map { .init($0) } ?? .null,

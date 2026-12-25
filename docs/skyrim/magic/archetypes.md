@@ -306,7 +306,8 @@ one effect of a [concentration](spellcasting.md) spell every 0.25 s, so the hold
   painted actor gets the effect's hit shader until a landing no longer finds it.
 - Telekinesis: "Applies the Telekinesis effect to the target object ... This will also set the
   boolean actor value Telekinesis to 1". The first landing takes the nearest loose body on the
-  aim ray, within `fMagicTelekinesisBaseDistance` times `fMagicTelekinesiDistanceMult` (2100).
+  aim ray that Telekinesis [can hold](../physics/grab.md#starting-a-grab), within
+  `fMagicTelekinesisBaseDistance` times `fMagicTelekinesiDistanceMult` (2100).
   UESP says an item "will fall to the ground" when the spell wears off.
 - Grab Actor: "Can pick up and throw selected NPC. ... Distance at which the target is held is
   based on the GrabActorOffset actor value of the caster." The actor is held on the aim ray at

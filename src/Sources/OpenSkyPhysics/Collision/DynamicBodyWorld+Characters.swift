@@ -3,6 +3,7 @@
 
 public import OpenSkyFormatsCore
 import OpenSkyFormatsMesh
+public import OpenSkyGameData
 import simd
 
 nonisolated extension DynamicBodyDefinition {
@@ -42,28 +43,51 @@ nonisolated extension DynamicBodyWorld {
     public func characterCarry(
         capsule: PlayerCapsule, feetPosition: SIMD3<Float>
     ) -> SIMD3<Float> {
-        let reach = capsule.radius + DynamicBody.contactMargin * 2
-        let segment = (
-            feetPosition + SIMD3<Float>(0, 0, capsule.radius),
-            feetPosition + SIMD3<Float>(0, 0, capsule.height - capsule.radius)
-        )
-        let walkable = cosf(MatrixMath.radians(fromDegrees: PhysicsStep.maximumSlopeDegrees))
         var carry = SIMD3<Float>.zero
         for body in bodies where body.definition.carriesCharacters && !body.isSleeping {
-            let axis = DynamicCollisionMath.closestPoint(onSegment: segment, to: body.position)
-            let toward = body.penetration(of: axis, radius: reach)
-            guard let toward else { continue }
-            let contact = axis - toward.normal * (reach - toward.depth)
-            let velocity = body.velocity(at: contact)
-            if toward.normal.z >= walkable {
+            guard let contact = Self.contact(of: body, capsule: capsule, feet: feetPosition)
+            else { continue }
+            let velocity = body.velocity(at: contact.point)
+            if contact.normal.z >= Self.walkable {
                 carry = velocity
             } else {
-                let push = simd_dot(velocity, toward.normal)
-                if push > simd_dot(carry, toward.normal) {
-                    carry += toward.normal * (push - simd_dot(carry, toward.normal))
+                let push = simd_dot(velocity, contact.normal)
+                if push > simd_dot(carry, contact.normal) {
+                    carry += contact.normal * (push - simd_dot(carry, contact.normal))
                 }
             }
         }
         return carry
+    }
+
+    /// Whether a capsule stands on the body of `key`, and the body carries it.
+    public func carries(
+        capsule: PlayerCapsule, feetPosition: SIMD3<Float>, on key: ReferenceKey
+    ) -> Bool {
+        guard
+            let carrier = body(for: key), carrier.definition.carriesCharacters,
+            let contact = Self.contact(of: carrier, capsule: capsule, feet: feetPosition)
+        else { return false }
+        return contact.normal.z >= Self.walkable
+    }
+
+    /// The least upward part of a normal a capsule stands on.
+    private static var walkable: Float {
+        cosf(MatrixMath.radians(fromDegrees: PhysicsStep.maximumSlopeDegrees))
+    }
+
+    /// Where `body` touches a capsule, and the way from the body to it.
+    private static func contact(
+        of body: DynamicBody, capsule: PlayerCapsule, feet: SIMD3<Float>
+    ) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        let reach = capsule.radius + DynamicBody.contactMargin * 2
+        let segment = (
+            feet + SIMD3<Float>(0, 0, capsule.radius),
+            feet + SIMD3<Float>(0, 0, capsule.height - capsule.radius)
+        )
+        let axis = DynamicCollisionMath.closestPoint(onSegment: segment, to: body.position)
+        return body.penetration(of: axis, radius: reach).map {
+            (axis - $0.normal * (reach - $0.depth), $0.normal)
+        }
     }
 }

@@ -40,13 +40,14 @@ public protocol MagicWorldHost: AnyObject, SendableMetatype {
 
 /// Answers `MagicWorld` from the session systems `game` owns.
 /// Every host a `MagicWorldAdapter` part reads, all one object.
-public typealias MagicWorldHosts = MagicArchetypeEffectsHost & MagicCastSoundsHost &
+public typealias MagicWorldHosts = MagicArchetypeEffectsHost & MagicCastSoundsHost & MagicHazardHost &
     MagicHeldMagicHost & MagicSpellDeliveryHost & MagicSummonedActorsHost & MagicVoiceLinesHost &
     MagicWorldFactsHost &
     MagicWorldHost
 
 public final class MagicWorldAdapter {
     public let game: any MagicWorldHost
+    let hazardHost: any MagicHazardHost
     let state = MagicPartState()
 
     let frames: MagicFrameSteps
@@ -78,6 +79,7 @@ public final class MagicWorldAdapter {
 
     public init(game: some MagicWorldHosts) {
         self.game = game
+        hazardHost = game
         frames = MagicFrameSteps(hosts: game, state: state)
     }
 

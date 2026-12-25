@@ -375,7 +375,8 @@ final class GameSessionScope {
     lazy var playerGrab = PlayerGrabAdapter(
         game: ports, stage: stage,
         settings: worldData.map { GrabSettings.resolve(store: $0.gameSettings) } ?? .vanilla,
-        isEnabled: playerSettings.store.bool(.playerGrab)
+        isEnabled: playerSettings.store.bool(.playerGrab),
+        grabsLiving: playerSettings.store.bool(.grabLiving)
     )
     /// The capes that move as cloth on the loaded actors.
     lazy var clothWorld = ClothWorldAdapter(

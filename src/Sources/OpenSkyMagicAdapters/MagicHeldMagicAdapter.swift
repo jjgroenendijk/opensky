@@ -24,8 +24,7 @@ public protocol MagicHeldMagicHost: AnyObject, SendableMetatype {
     var combat: any CombatPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
-    var hazardWorld: any HazardWorldPort { get }
-    var hazards: any HazardPort { get }
+    var inventory: any InventoryPort { get }
     var magic: any MagicPort { get }
     var mapWorld: any MapWorldPort { get }
     var menuWorld: any MenuWorldPort { get }
@@ -73,17 +72,25 @@ extension MagicHeldMagicAdapter {
         return MagicAimRay(origin: eye, direction: simd_normalize(toward))
     }
 
-    /// The nearest loose body whose bounding sphere the aim ray passes through.
+    /// The nearest loose body on the clutter or weapon layer whose bounding sphere the aim
+    /// ray passes through, but no container (docs/skyrim/physics/grab.md#starting-a-grab).
     public func telekinesisTarget(for caster: ReferenceKey, within reach: Float) -> ReferenceKey? {
         guard let ray = aimRay(of: caster) else { return nil }
         let bodies = game.streamer.dynamicBodies.referenceBodies
         let hits = bodies.compactMap { body -> (key: ReferenceKey, along: Float)? in
             let along = simd_dot(body.position - ray.origin, ray.direction)
-            guard along > 0, along <= reach else { return nil }
+            guard along > 0, along <= reach, canFloat(body) else { return nil }
             let miss = simd_distance(ray.origin + ray.direction * along, body.position)
             return miss <= body.definition.boundingRadius ? (body.key, along) : nil
         }
         return hits.min { $0.along < $1.along }?.key
+    }
+
+    private func canFloat(_ body: DynamicBody) -> Bool {
+        let layers = [DynamicBodyDefinition.clutterLayer, DynamicBodyDefinition.weaponLayer]
+        guard layers.contains(body.definition.collisionLayer) else { return false }
+        let base = game.streamer.referenceEntry(key: body.key)?.placedReference?.base
+        return base.flatMap { game.inventory.itemDefinitions?.container($0) } == nil
     }
 
     public func heldBody(_ key: ReferenceKey) -> MagicHeldBody? {
@@ -272,21 +279,6 @@ struct MagicGuideReadout {
         guard key != .player else { return game.gameSession?.walkController.feetPosition }
         return game.streamer.npcTransform(for: key)?.position
             ?? game.scripts.bridge?.referenceState(for: key)?.transform.position
-    }
-}
-
-/// Places a spell's hazard at a point.
-@MainActor
-struct MagicHazardPlacement {
-    let game: any MagicHeldMagicHost
-
-    @discardableResult
-    func placeHazard(_ hazard: ReferenceKey, at point: SIMD3<Float>) -> Bool {
-        guard let spec = game.hazardWorld.store?.spec(for: hazard) else { return false }
-        game.hazards.spawn(HazardPlacement(
-            id: game.effectsWorld.nextHazardKey(), spec: spec, position: point
-        ))
-        return true
     }
 }
 
