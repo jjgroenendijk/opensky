@@ -114,7 +114,7 @@ nonisolated public struct RenderSurfaceMaterial: Sendable {
         if material.drawState.screenDoor {
             bits |= UInt32(ShadingTerm.screenDoor.rawValue)
         }
-        if material.tintTexture != nil {
+        if material.isFaceGen {
             bits |= UInt32(ShadingTerm.faceTint.rawValue)
         }
         if material.normalTexture != nil {

@@ -247,6 +247,7 @@ typedef NS_ENUM(EnumBackingType, FunctionConstantIndex)
 /// FrameUniforms.shadingTerms which the frame allows. docs/skyrim/rendering/surface-shading.md.
 typedef NS_ENUM(EnumBackingType, ShadingTerm)
 {
+    /// A face: its tint blends over the diffuse, and its detail map scales the result.
     ShadingTermFaceTint = 1 << 0,
     ShadingTermNormalMap = 1 << 1,
     ShadingTermModelSpaceNormals = 1 << 2,
@@ -257,6 +258,7 @@ typedef NS_ENUM(EnumBackingType, ShadingTerm)
     ShadingTermSoftLighting = 1 << 7,
     ShadingTermRimLighting = 1 << 8,
     ShadingTermBackLighting = 1 << 9,
+    /// The face has a detail map of its own.
     ShadingTermFaceDetail = 1 << 10,
     ShadingTermEnvironment = 1 << 11,
     ShadingTermEnvironmentMask = 1 << 12,
@@ -267,7 +269,7 @@ typedef NS_ENUM(EnumBackingType, ShadingTerm)
     ShadingTermVertexColorGamma = 1 << 16,
     /// Frame-only: add the single ambient colour on top of the directional ambient.
     ShadingTermBaseAmbient = 1 << 17,
-    /// The tint colour is a skin tone: it overlays the albedo instead of multiplying it.
+    /// The tint colour is a skin tone, which blends as a face tint does.
     ShadingTermSkinTint = 1 << 18,
     ShadingTermHairSoftLighting = 1 << 19,
     ShadingTermAnisotropicLighting = 1 << 20,

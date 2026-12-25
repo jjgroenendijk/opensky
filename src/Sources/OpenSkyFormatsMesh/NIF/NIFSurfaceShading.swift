@@ -18,7 +18,7 @@ nonisolated extension NIFLightingShaderProperty {
         let lightMask = has(.softLighting) || has(.rimLighting) ? slot(2) : nil
         let glow = shaderType == ShaderType.glow && has(.glowMap) ? slot(2) : nil
         shading.glowTexture = glow ?? lightMask
-        let detail = shaderType == ShaderType.faceGen && has(.faceGenDetailMap) ? slot(3) : nil
+        let detail = isFaceGen ? slot(3) : nil
         let height = shaderType == ShaderType.parallax && has(.parallax) ? slot(3) : nil
         let noise = shaderType == ShaderType.lodLandscapeNoise ? Self.landscapeNoise : nil
         shading.detailTexture = detail ?? height ?? noise
@@ -78,7 +78,7 @@ nonisolated extension NIFLightingShaderProperty {
         shading.emissiveMultiple = emissiveMultiple
         shading.lightingEffect1 = lightingEffect1
         shading.lightingEffect2 = lightingEffect2
-        shading.tintColor = tail.tintColor
+        shading.tintColor = isSkinTint || shaderType == ShaderType.hairTint ? tail.tintColor : nil
         shading.environmentScale = shaderType == ShaderType.multiLayer
             ? tail.environmentStrength : tail.environmentMapScale
         shading.multiLayer = SurfaceShading.MultiLayer(

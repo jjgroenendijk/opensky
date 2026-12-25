@@ -68,14 +68,15 @@ nonisolated struct NIFLightingShaderProperty: Sendable {
         has(.refraction)
     }
 
-    /// Shader type 4: a FaceGen head, tinted by texture slot 6.
+    /// SLSF1 bit 10: a face, with a face tint (slot 6) and a detail map (slot 3). The skin
+    /// flag wins. The flags decide this, not the shader type.
     var isFaceGen: Bool {
-        shaderType == NIFLightingShaderType.faceGen
+        has(.faceGenDetailMap) && !isSkinTint
     }
 
-    /// Shader type 5 with SLSF1 bit 21: skin the actor's skin colour tints.
+    /// SLSF1 bit 21: skin the actor's skin colour tints.
     var isSkinTint: Bool {
-        shaderType == NIFLightingShaderType.skinTint && has(.faceGenRGBTint)
+        has(.faceGenRGBTint)
     }
 
     /// SLSF1 bit 3: without it the vertex alpha is ignored. SLSF2 bit 5: the same for

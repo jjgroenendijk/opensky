@@ -208,22 +208,30 @@ dampenedNormal(SurfaceNormal normal, float3x3 tangentFrame, float dampener, uint
     return normal;
 }
 
-// FaceGen: the detail map and the face tint overlay the albedo, then it doubles.
-static float3 faceAlbedo(float3 albedo, float2 uv, uint terms, SurfaceMaps maps, sampler trilinear)
+// The diffuse of a face or of skin with its tint; other shapes keep the diffuse
+// (docs/skyrim/rendering/surface-shading.md#faces-skin-and-hair).
+static float3 tintedDiffuse(
+    float3 diffuse,
+    float2 uv,
+    uint terms,
+    constant DrawUniforms &draw,
+    SurfaceMaps maps,
+    sampler trilinear)
 {
-    bool detail = hasTerm(terms, ShadingTermFaceDetail);
-    bool tint = hasTerm(terms, ShadingTermFaceTint);
-    if (!detail && !tint) {
-        return albedo;
+    if (hasTerm(terms, ShadingTermSkinTint)) {
+        float3 blend = softBlend(storedValue(diffuse), draw.tintColor.rgb);
+        return sampledValue(blend * float3(259.0, 255.0, 259.0) / 256.0);
     }
-    float3 gamma = toGamma(albedo);
-    if (detail) {
-        gamma = overlayGamma(gamma, toGamma(maps.detail.sample(trilinear, uv).rgb));
+    if (!hasTerm(terms, ShadingTermFaceTint)) {
+        return diffuse;
     }
-    if (tint) {
-        gamma = overlayGamma(gamma, toGamma(maps.layer.sample(trilinear, uv).rgb));
+    float3 tint = storedValue(maps.layer.sample(trilinear, uv).rgb);
+    float3 detail = 64.0 / 255.0;
+    if (hasTerm(terms, ShadingTermFaceDetail)) {
+        detail = storedValue(maps.detail.sample(trilinear, uv).rgb);
     }
-    return toLinear(detail ? gamma * 2.0 : gamma);
+    float3 factor = (detail + float3(1.0, 0.0, 1.0) / 255.0) * 255.0 / 64.0;
+    return sampledValue(softBlend(storedValue(diffuse), tint) * factor);
 }
 
 static float3 reflection(
@@ -533,7 +541,7 @@ fragment float4 staticMeshFragment(
         shadow = min(shadow, traced);
     }
     float3 vertexColour = linearVertexColour(in.color.rgb, frame);
-    float3 albedo = diffuse.rgb * vertexColour;
+    float3 albedo = tintedDiffuse(diffuse.rgb, uv, terms, draw, maps, trilinear) * vertexColour;
     float snowMask = 0.0;
     if (projected != 0) {
         if ((projected & 3u) != 0 && !overlayPass) {
@@ -556,14 +564,11 @@ fragment float4 staticMeshFragment(
         float outerMix = max(1.0 - max(dot(normal.world, toEye), 0.0), diffuse.a);
         albedo = mix(innerColour, albedo, outerMix);
     }
-    albedo = faceAlbedo(albedo, uv, terms, maps, trilinear);
     float3 reflected =
         reflection(normal.world, toEye, normal.mask, uv, terms, draw, maps, trilinear);
     bool reflectionLit = hasTerm(terms, ShadingTermEnvironmentLightFade);
     albedo += reflectionLit ? reflected : 0.0;
-    if (hasTerm(terms, ShadingTermSkinTint)) {
-        albedo = toLinear(overlayGamma(toGamma(albedo), draw.tintColor.rgb));
-    } else if (hasTerm(terms, ShadingTermTintColor)) {
+    if (hasTerm(terms, ShadingTermTintColor) && !hasTerm(terms, ShadingTermSkinTint)) {
         albedo *= linearVertexColour(draw.tintColor.rgb, frame);
     }
     PointShadows pointShadows = pointShadowsAt(

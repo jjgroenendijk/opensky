@@ -101,6 +101,24 @@ struct NIFSurfaceShadingTests {
         #expect(head.detailTexture == nil)
     }
 
+    /// The flags pick a face or skin, whatever the shader type says; skin wins.
+    @Test func theFlagsDecideFacesAndSkin() throws {
+        let slots = [0: "head.dds", 3: "detail.dds"]
+        let face = try shading(type: 0, flags1: 0x8000_0400, flags2: 0x8021, slots: slots)
+        #expect(face.terms.contains(.faceDetail))
+        let skin = try shading(
+            type: 5, flags1: 0x8020_0400, flags2: 0x8021, slots: slots,
+            tail: [0.3, 2, 0.7, 0.6, 0.5]
+        )
+        #expect(!skin.terms.contains(.faceDetail))
+        #expect(skin.tintColor == SIMD3(0.7, 0.6, 0.5))
+        let plain = try shading(
+            type: 5, flags1: 0x8000_0000, flags2: 0x8021, slots: slots,
+            tail: [0.3, 2, 0.7, 0.6, 0.5]
+        )
+        #expect(plain.tintColor == nil)
+    }
+
     /// The flags of a hair shape on the real install.
     @Test func hairGetsSoftCappedAndStrandLighting() throws {
         let hair = try shading(type: 6, flags1: 0x8244_030B, flags2: 0x0020_80A1, slots: [

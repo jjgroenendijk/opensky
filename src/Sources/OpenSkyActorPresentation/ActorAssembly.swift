@@ -143,7 +143,7 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
             append(
                 path: part.modelPath,
                 role: .body(part),
-                surface: .skinned(part.surface, skinTone: visual.appearance.skinTone),
+                surface: .worn(part.surface, skinTone: visual.appearance.skinTone),
                 bodyWeight: visual.appearance.weight / 100,
                 cut: part.cut,
                 skeleton: skeleton,
@@ -158,7 +158,7 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
             append(
                 path: facePath,
                 role: .faceGenHead(tintPath: visual.faceGenTintPath),
-                surface: visual.faceGenSurface,
+                surface: visual.faceGenHeadSurface,
                 cut: visual.headCut,
                 skeleton: skeleton,
                 into: &parts
