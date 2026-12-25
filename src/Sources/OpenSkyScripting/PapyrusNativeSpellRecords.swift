@@ -13,7 +13,7 @@ extension PapyrusNativeFunctions.SpellRecordsNatives {
         scriptState("Spell", "IsHostile", into: &registry) { call, bridge, spell in
             guard let record = bridge.natives.magic.casterRuntime?()?.spellbookAccess.record(spell)
             else {
-                return failure(call, "IsHostile needs a resolved spell")
+                return noObject(call, "IsHostile needs a resolved spell")
             }
             return .returned(.boolean(record.payload(caster: .player).isHostile))
         }

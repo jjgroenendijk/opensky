@@ -23,7 +23,7 @@ extension PapyrusNativeArguments {
     /// The single failure an `Actor` native returns when it has no world, no
     /// world identity for its receiver, or no actor behind that identity.
     static func needsActor(_ call: PapyrusNativeCall) -> PapyrusNativeResult {
-        failure(call, "\(call.functionName) needs a world runtime and an actor receiver")
+        noObject(call, "\(call.functionName) needs a world runtime and an actor receiver")
     }
 
     /// Argument `index` as an object handle, or nil for a missing argument and
@@ -37,6 +37,11 @@ extension PapyrusNativeArguments {
 
     static func failure(_ call: PapyrusNativeCall, _ detail: String) -> PapyrusNativeResult {
         .failed(.invalidArguments(function: call.qualifiedName, detail: detail))
+    }
+
+    /// The failure for a receiver without an object, or with one of the wrong type.
+    static func noObject(_ call: PapyrusNativeCall, _ detail: String) -> PapyrusNativeResult {
+        .failed(.noNativeObject(function: call.qualifiedName, detail: detail))
     }
 
     static func float(_ call: PapyrusNativeCall, at index: Int) -> Float? {
@@ -94,7 +99,7 @@ extension PapyrusNativeArguments {
     /// The single failure a world native returns when it has no world to talk
     /// to, or no world identity for its receiver.
     static func needsWorld(_ call: PapyrusNativeCall) -> PapyrusNativeResult {
-        failure(call, "\(call.functionName) needs a world runtime and a reference receiver")
+        noObject(call, "\(call.functionName) needs a world runtime and a reference receiver")
     }
 
     /// The failure for a reference whose plugin baseline no resident cell can

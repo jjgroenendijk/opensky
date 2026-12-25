@@ -102,7 +102,7 @@ extension PapyrusNativeFunctions.MenusNatives {
                 return body(world, menus, .temporary(leveled))
             }
             guard let form = world.localFormID(of: key) else {
-                return failure(call, "\(name) needs the menu bridge and a form")
+                return noObject(call, "\(name) needs the menu bridge and a form")
             }
             return body(world, menus, .record(form))
         }

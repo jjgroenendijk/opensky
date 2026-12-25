@@ -251,7 +251,7 @@ extension PapyrusNativeFunctions.MenusNatives {
             guard
                 let world = context.world as? PapyrusWorldStateBridge, let menus = world.menus,
                 let receiver = call.receiver, let key = world.referenceKey(for: receiver)
-            else { return failure(call, "\(name) needs the menu bridge and a reference") }
+            else { return noObject(call, "\(name) needs the menu bridge and a reference") }
             return body(call, world, menus, key)
         })
     }

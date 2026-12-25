@@ -221,7 +221,7 @@ extension PapyrusNativeFunctions.WorldPlaceNatives {
                 let data = bridge.natives.session.conditionData?(),
                 let receiver = call.receiver,
                 let key = bridge.referenceKey(for: receiver)
-            else { return failure(call, "\(name) needs place data and a reference") }
+            else { return noObject(call, "\(name) needs place data and a reference") }
             return .returned(body(key, data, bridge).map { .object($0) } ?? .none)
         })
     }

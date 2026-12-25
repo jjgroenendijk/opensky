@@ -141,12 +141,15 @@ extension PapyrusRuntime.Interpreter {
                 _ = runtime.loadScript?(scriptName)
             }
             if
-                let resolved = staticFunction(function.spelling, script: scriptName),
-                !resolved.function.flags.contains(.native)
+                let resolved = staticFunction(function.spelling, script: scriptName)
             {
-                return .function(resolved)
+                return resolved.function.flags.contains(.native)
+                    ? .native(
+                        script: scriptName, key: function.scriptKey, declaration: resolved.compiled
+                    )
+                    : .function(resolved)
             }
-            return .native(script: scriptName, key: function.scriptKey)
+            return .native(script: scriptName, key: function.scriptKey, declaration: nil)
         }
         return try flow(
             target,
@@ -183,7 +186,10 @@ extension PapyrusRuntime.Interpreter {
 
     private static func target(of resolved: PapyrusResolvedFunction) -> PapyrusCallTarget {
         resolved.function.flags.contains(.native)
-            ? .native(script: resolved.script.name, key: resolved.owner.key)
+            ? .native(
+                script: resolved.script.name, key: resolved.owner.key,
+                declaration: resolved.compiled
+            )
             : .function(resolved)
     }
 
@@ -204,7 +210,10 @@ extension PapyrusRuntime.Interpreter {
                 completion: .assign(destination)
             )
             return .next
-        case let .native(script, key):
+        case let .native(script, key, declaration):
+            if let declaration {
+                try checkArguments(call.arguments, of: declaration)
+            }
             return try natives.nativeFlow(
                 nativeCall(
                     kind: call.kind, script: (script, key), function: call.function,
@@ -258,8 +267,7 @@ extension PapyrusRuntime.Interpreter {
         guard runtime.instance(for: call.receiver) != nil else {
             throw .refused(
                 instruction: instructionIndex,
-                text: "Unable to call \(functionName) - no native object bound to the script "
-                    + "object, or object is of incorrect type"
+                text: PapyrusNativeCalls.noObjectText(functionName)
             )
         }
         return try flow(
@@ -395,7 +403,10 @@ extension PapyrusRuntime.Interpreter {
         guard let owner = nativeOwner(of: function.spelling, from: declared) else {
             return nativeTarget(function, script: declared)
         }
-        return .native(script: owner.script.name, key: owner.key)
+        return .native(
+            script: owner.script.name, key: owner.key,
+            declaration: owner.function(named: function.spelling, state: "")
+        )
     }
 
     /// A native no loaded script declares. The "without delay" mark belongs to the native, so
@@ -404,8 +415,9 @@ extension PapyrusRuntime.Interpreter {
         let owner = PapyrusNativeTimingTable.nonDelayedOwner(
             of: function.spelling, receiverScript: script
         )
-        return owner.map { .native(script: $0, key: nil) }
-            ?? .native(script: script, key: runtime.index(named: script)?.key)
+        return owner.map { .native(script: $0, key: nil, declaration: nil) } ?? .native(
+            script: script, key: runtime.index(named: script)?.key, declaration: nil
+        )
     }
 
     /// A function written in Papyrus on the receiver's declared type, such as

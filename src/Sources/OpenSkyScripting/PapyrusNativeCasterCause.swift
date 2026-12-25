@@ -14,7 +14,7 @@ extension PapyrusNativeFunctions.CasterCauseNatives {
             guard
                 let world = context.world,
                 let receiver = call.receiver, let key = world.referenceKey(for: receiver)
-            else { return failure(call, "InterruptCast needs a world runtime and a receiver") }
+            else { return noObject(call, "InterruptCast needs a world runtime and a receiver") }
             world.roles.magic.interruptCasts(by: key)
             return .returned(.none)
         })
@@ -24,7 +24,7 @@ extension PapyrusNativeFunctions.CasterCauseNatives {
             guard
                 let world = context.world as? PapyrusWorldStateBridge,
                 let receiver = call.receiver, let key = world.referenceKey(for: receiver)
-            else { return failure(call, "SetActorCause needs a world runtime and a receiver") }
+            else { return noObject(call, "SetActorCause needs a world runtime and a receiver") }
             world.causeTracking.setActorCause(
                 objectArgument(call, at: 0).flatMap(world.referenceKey(for:)),
                 on: key

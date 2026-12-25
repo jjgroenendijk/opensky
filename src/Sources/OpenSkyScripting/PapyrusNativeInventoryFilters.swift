@@ -72,7 +72,7 @@ extension PapyrusNativeFunctions.InventoryFiltersNatives {
                     let bridge = context.world as? PapyrusWorldStateBridge,
                     let world = bridge.world,
                     let receiver = call.receiver
-                else { return failure(call, "\(name) needs a world and a receiver") }
+                else { return noObject(call, "\(name) needs a world and a receiver") }
                 let keys = filteredInstances(of: receiver, in: world, bridge: bridge)
                 for key in keys where !body(call, bridge, key) {
                     return failure(call, "\(name) needs a form")

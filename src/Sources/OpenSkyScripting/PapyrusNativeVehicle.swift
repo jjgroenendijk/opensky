@@ -149,7 +149,7 @@ extension PapyrusNativeFunctions.VehicleNatives {
             guard
                 let world = context.world as? PapyrusWorldStateBridge, let ai = world.ports.actorAI,
                 let receiver = call.receiver, let key = world.referenceKey(for: receiver)
-            else { return failure(call, "\(name) needs the actor AI bridge and a reference") }
+            else { return noObject(call, "\(name) needs the actor AI bridge and a reference") }
             return body(call, world, ai, key)
         })
     }

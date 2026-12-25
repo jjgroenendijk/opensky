@@ -124,8 +124,10 @@ enum QuestAcceptanceFixture {
                 .identifier("SetObjectiveDisplayed"),
                 .identifier("self"),
                 .identifier("::nonevar"),
-                .integer(1),
-                .integer(Int32(Chain.objectiveIndex))
+                .integer(3),
+                .integer(Int32(Chain.objectiveIndex)),
+                .boolean(true),
+                .boolean(false)
             )
         ])
         return PexFixture.runtimeObject(
