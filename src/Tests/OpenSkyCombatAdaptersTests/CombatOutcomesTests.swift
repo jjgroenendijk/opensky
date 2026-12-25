@@ -5,6 +5,7 @@ import OpenSkyCombat
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData

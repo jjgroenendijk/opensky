@@ -306,11 +306,11 @@ extension CellStreamerNPCMovementTests {
     func aReplacedWorldForgetsEveryWalk() throws {
         let streamer = try Self.streamerWithWalker()
         #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 150, 0)) == .started)
-        #expect(streamer.npcTransform(for: Self.actor) != nil)
+        #expect(streamer.actors.npcTransform(for: Self.actor) != nil)
         var writes = 0
         streamer.actors.onNPCMovementPersist = { _ in writes += 1 }
-        streamer.dropNPCMovement()
-        #expect(streamer.npcTransform(for: Self.actor) == nil)
+        streamer.actors.dropNPCMovement()
+        #expect(streamer.actors.npcTransform(for: Self.actor) == nil)
         #expect(streamer.actors.npcMovementReadouts().isEmpty)
         #expect(writes == 0)
     }
