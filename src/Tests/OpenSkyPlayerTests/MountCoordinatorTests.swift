@@ -212,13 +212,18 @@ struct MountCoordinatorTests {
                 },
                 collisionQuery: { _ in [] }
             )
-            world.sampleWater = { _ in WaterReading(surface: 40, current: SIMD3(speed, 0, 0)) }
-            for _ in 0 ..< 60 {
-                _ = drive.advance(
-                    input: CameraInput(dt: 1.0 / 30), cameraYaw: 0, weaponDrawn: false,
-                    world: world
-                )
+            func advance(steps: Int) {
+                for _ in 0 ..< steps {
+                    _ = drive.advance(
+                        input: CameraInput(dt: 1.0 / 30), cameraYaw: 0, weaponDrawn: false,
+                        world: world
+                    )
+                }
             }
+            // The mount finds the ground in its first step.
+            advance(steps: 2)
+            world.sampleWater = { _ in WaterReading(surface: 40, current: SIMD3(speed, 0, 0)) }
+            advance(steps: 60)
             return drive.walk.feetPosition.x
         }
         #expect(drift(speed: 200, ground: 0) == 0)
