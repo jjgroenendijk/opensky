@@ -21,16 +21,31 @@ static bool cullBoxKeeps(constant CullParameters &parameters, float4 lower, floa
     return true;
 }
 
+// Mirrors `ReferenceFadeDistances.decalFade`.
+static float cullDecalFade(device const CullInstance &instance, constant CullParameters &parameters)
+{
+    uint category = uint(instance.boundsMin.w);
+    if (instance.fadesAsDecal == 0 || category == 0 || category > 4 ||
+        instance.boundsMax.w <= 0.0 || parameters.fadeViewer.w <= 0.0) {
+        return 0.0;
+    }
+    float multiplier = category == 4 ? 1.0 : parameters.fadeScales[category - 1];
+    float3 centre = (instance.boundsMin.xyz + instance.boundsMax.xyz) * 0.5;
+    float distance = length(centre - parameters.fadeViewer.xyz) * parameters.fadeViewer.w;
+    float detail = distance * (multiplier > 0.0 ? 1.0 / multiplier : 0.2) / 7200.0;
+    return saturate((detail - 0.45) / 0.05);
+}
+
 // Mirrors `ReferenceFadeDistances.step`: 0 whole, up to 1 dissolved, 2 faded out.
 static float cullFade(
     device const CullInstance &instance, constant CullParameters &parameters, device float2 &state)
 {
     uint category = uint(instance.boundsMin.w);
-    if (category == 0 || category > 3 || instance.boundsMax.w <= 0.0 ||
+    if (category == 0 || category > 4 || instance.boundsMax.w <= 0.0 ||
         parameters.fadeViewer.w <= 0.0) {
         return 0.0;
     }
-    float multiplier = parameters.fadeScales[category - 1];
+    float multiplier = category == 4 ? 1.0 : parameters.fadeScales[category - 1];
     if (multiplier <= 0.0) {
         return 0.0;
     }
@@ -45,6 +60,10 @@ static float cullFade(
     if (start < 500.0) {
         start = 500.0;
         end = max(1000.0, end);
+    }
+    if (category == 4) {
+        start = 90000.0;
+        end = 150000.0;
     }
     float fadeIn = multiplier * (start + 0.3 * (end - start));
     float fadeOut = multiplier * (start + 0.7 * (end - start));
@@ -98,13 +117,16 @@ kernel void cullInstances(
             return;
         }
     }
-    if (fade > 1.0 || !cullBoxKeeps(parameters, instance.boundsMin, instance.boundsMax) ||
+    float decalFade = cullDecalFade(instance, parameters);
+    if (fade > 1.0 || decalFade >= 1.0 ||
+        !cullBoxKeeps(parameters, instance.boundsMin, instance.boundsMax) ||
         !cullBoxKeeps(parameters, instance.multiBoundMin, instance.multiBoundMax)) {
         return;
     }
     uint countWord = instance.group * CullConstantArgumentWords + 1;
     uint slot = atomic_fetch_add_explicit(&arguments[countWord], 1, memory_order_relaxed);
     InstanceTransform transform = instance.transform;
+    transform.grassParameters.z = decalFade;
     transform.grassParameters.w = fade;
     output[instance.outputBase + slot] = transform;
 }

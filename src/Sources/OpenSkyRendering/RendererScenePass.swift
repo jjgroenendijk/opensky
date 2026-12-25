@@ -113,9 +113,9 @@ extension Renderer {
             packsSnow: imageSpacePass.snowSubsurface.isCollecting ? 1 : 0,
             specular: scalars.specular,
             emissive: scalars.emissive,
-            lightingEffects: material.surface.lightingEffects,
+            lightingEffects: scalars.lightingEffects,
             tintColor: material.surface.tintColor,
-            multiLayer: material.surface.multiLayer,
+            multiLayer: scalars.multiLayer,
             projectedDirection: material.surface.projected?.direction ?? .zero,
             projectedParameters: projectedParameters(material.surface),
             projectedColor: material.surface.projected?.color ?? .zero,
@@ -182,7 +182,9 @@ extension Renderer {
             return nil
         }
         let alphaFade = max(skyStaticFade(of: instance), instance.alphaFade)
+        let decalFade = decalFade(of: instance)
         guard
+            decalFade < 1,
             !instance.isRainRipple || rainRippleStrength > 0,
             SkyStaticPass.draws(
                 fade: alphaFade, changesPass: instance.fadeChangesPass,
@@ -200,7 +202,8 @@ extension Renderer {
             instanceColor: instance.instanceColor(regions: regionEmittance.colours),
             grassParameters: SIMD4(
                 0, 0,
-                bend.strength ?? (instance.isRainRipple ? 1 - rainRippleStrength : alphaFade),
+                bend.strength ?? (instance.isRainRipple
+                    ? 1 - rainRippleStrength : max(alphaFade, decalFade)),
                 max(fadeOut(of: instance), distanceFade)
             )
         )

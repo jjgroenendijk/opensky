@@ -309,7 +309,9 @@ nonisolated extension NIFFile.Flattener {
         let effect = try NIFEffectShaderProperty(data: block.data, header: file.header)
         let alpha = try alphaProperty(at: alphaBlock)
         let fallback = Material.fallback
-        let shading = effect.shading
+        let shading = alpha?.blending(effect.shading) ?? effect.shading
+        // With blending off, a total alpha below 1 is blended all the same.
+        let blends = alpha?.blendEnabled ?? false || shading.baseColor.w < 1
         return Material(
             diffuseTexture: effect.sourceTexturePath,
             normalTexture: nil,
@@ -320,7 +322,7 @@ nonisolated extension NIFFile.Flattener {
             specularColor: fallback.specularColor,
             specularStrength: 0,
             doubleSided: effect.isDoubleSided,
-            alphaBlend: alpha?.blendEnabled ?? false,
+            alphaBlend: blends,
             alphaTestThreshold: (alpha?.testEnabled ?? false) ? alpha?.testThreshold : nil,
             additiveBlend: alpha?.additiveBlend,
             effect: shading,

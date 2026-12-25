@@ -281,3 +281,45 @@ extension NIFModelSwitchAndEffectTests {
         )
     }
 }
+
+extension NIFModelSwitchAndEffectTests {
+    /// The blend modes of the alpha flags, and what the game draws an effect shape with.
+    @Test(arguments: [
+        (SIMD2(0, 0), .sourceAlpha), (SIMD2(6, 9), .sourceAlpha), (SIMD2(6, 0), .sourceAlpha),
+        (SIMD2(6, 7), nil), (SIMD2(4, 7), nil)
+    ] as [(SIMD2<UInt16>, AdditiveBlend?)])
+    func anEffectShapeAddsOnlyWithTheGamesPairs(
+        modes: SIMD2<UInt16>, blend: AdditiveBlend?
+    ) throws {
+        let material = try effectMaterial(alphaFlags: 1 | modes.x << 1 | modes.y << 5)
+        #expect(material.alphaBlend)
+        #expect(material.additiveBlend == blend)
+        #expect(material.effect?.addsWithPlainFog == (modes == SIMD2(6, 9)))
+    }
+
+    @Test(arguments: [
+        (SIMD2(4, 1), .destinationColour), (SIMD2(1, 2), .sourceColour),
+        (SIMD2(4, 7), .keepingFrame), (SIMD2(6, 7), nil), (SIMD2(0, 0), nil)
+    ] as [(SIMD2<UInt16>, MultiplyBlend?)])
+    func anEffectShapeMultipliesTheFrame(modes: SIMD2<UInt16>, blend: MultiplyBlend?) throws {
+        let material = try effectMaterial(alphaFlags: 1 | modes.x << 1 | modes.y << 5)
+        #expect(material.effect?.multiplyBlend == blend)
+    }
+
+    @Test func aTotalAlphaBelowOneBlendsWithBlendingOff() throws {
+        #expect(try effectMaterial(alphaFlags: 0, alpha: 0.5).alphaBlend)
+        #expect(try !effectMaterial(alphaFlags: 0).alphaBlend)
+    }
+
+    private func effectMaterial(alphaFlags: UInt16, alpha: Float = 1) throws -> Material {
+        let file = try NIFFile(data: NIFFixture.file(blocks: [
+            .init("BSTriShape", shape(shaderPropertyRef: 1, alphaPropertyRef: 2)),
+            .init("BSEffectShaderProperty", NIFParticleFixture.effectShaderProperty(
+                sourceTexture: "textures\\effects\\shade.dds",
+                baseColor: SIMD4(1, 1, 1, alpha)
+            )),
+            .init("NiAlphaProperty", NIFFixture.niAlphaProperty(flags: alphaFlags, threshold: 0))
+        ]))
+        return try #require(try file.model().materials.first)
+    }
+}

@@ -198,6 +198,7 @@ nonisolated extension CellSceneBuilder.CellLargeReferenceBuilder {
                         .transformed(by: instance.transform)
                 )
                 placement.emittance = instance.emittance
+                placement.fadeCategory = instance.fadeCategory
                 return placement
             }
     }

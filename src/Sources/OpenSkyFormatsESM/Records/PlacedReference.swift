@@ -46,6 +46,8 @@ nonisolated public struct PlacedReference: Sendable {
     /// model draws at every distance in the worldspace.
     public var isFullLOD = false
     public static let fullLODFlag: UInt32 = 0x0001_0000
+    /// See `ModelBase.onlyFadesInFlag`.
+    public var onlyFadesIn = false
     /// Record-header flag 0x2000 (xEdit "Sky Marker" on an `XMarkerHeading`): a point in the
     /// air for a flyer.
     public var isSkyMarker = false
@@ -118,6 +120,7 @@ nonisolated public struct PlacedReference: Sendable {
         isInitiallyDisabled = record.isInitiallyDisabled
         isNoRespawn = record.flags.rawValue & 0x4000_0000 != 0
         isFullLOD = record.flags.rawValue & Self.fullLODFlag != 0
+        onlyFadesIn = record.flags.rawValue & ModelBase.onlyFadesInFlag != 0
         isSkyMarker = record.flags.rawValue & Self.skyMarkerFlag != 0
         isInaccessible = record.flags.rawValue & Self.inaccessibleFlag != 0
         lightSkipsLandscape = record.flags.rawValue & Self.lightSkipsLandscapeFlag != 0

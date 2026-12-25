@@ -67,7 +67,8 @@ that defaults to 0 would silently delete the weather. With replacement the writt
 fallback and the global is the override, like every other runtime value. Change this if a real
 description is found.
 
-The `REGN` `RDWT` global is ignored.
+The pick of the sky's weather ignores the `REGN` `RDWT` global. The weather that each region holds
+for its [emittance](../../skyrim/formats/nif-materials.md#region-emittance-in-the-game) uses it.
 
 When a global changes the chance of a weather in the list, the system rerolls at once, so the
 weather follows it without waiting for the next reroll time. Any other global leaves the weather

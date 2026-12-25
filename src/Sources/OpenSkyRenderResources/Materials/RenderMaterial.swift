@@ -80,6 +80,9 @@ nonisolated public struct MaterialScalars: Sendable {
     public var effectFalloff: SIMD4<Float>
     public var specular: SIMD4<Float>
     public var emissive: SIMD4<Float>
+    /// See `RenderSurfaceMaterial`.
+    public var lightingEffects: SIMD4<Float>
+    public var multiLayer: SIMD4<Float>
 }
 
 nonisolated extension RenderMaterial {
@@ -102,7 +105,8 @@ nonisolated extension RenderMaterial {
                 effectBaseColor: effect?.baseColor ?? .zero,
                 effectBaseColorScale: effect?.baseColorScale ?? 1,
                 effectFalloff: effect?.falloff ?? .zero,
-                specular: surface.specular, emissive: surface.emissive
+                specular: surface.specular, emissive: surface.emissive,
+                lightingEffects: surface.lightingEffects, multiLayer: surface.multiLayer
             )
         }
         let moved = source.animated(by: animation, at: seconds)
@@ -112,7 +116,9 @@ nonisolated extension RenderMaterial {
             effectBaseColorScale: moved.effect?.baseColorScale ?? 1,
             effectFalloff: moved.effect?.falloff ?? .zero,
             specular: SIMD4(moved.specularColor * moved.specularStrength, moved.glossiness),
-            emissive: SIMD4(moved.shading.emissiveColor, moved.shading.emissiveMultiple)
+            emissive: SIMD4(moved.shading.emissiveColor, moved.shading.emissiveMultiple),
+            lightingEffects: RenderSurfaceMaterial.lightingEffects(moved.shading),
+            multiLayer: RenderSurfaceMaterial.multiLayer(moved.shading)
         )
     }
 }

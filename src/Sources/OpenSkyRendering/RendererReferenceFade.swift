@@ -102,14 +102,13 @@ struct FadeTimers<State> {
 }
 
 extension DrawInstance {
-    /// Actors follow the actor multiplier, references a rigid body moves the item one,
-    /// and other cell statics the object one. LOD, terrain, and water never fade.
+    /// Actors follow the actor multiplier, and a cell reference the one of its base. LOD,
+    /// terrain, and water never fade.
     var fadeCategory: ReferenceFadeCategory {
         if layer.contains(.actors) {
             return .actor
         }
-        guard layer.contains(.statics) else { return .none }
-        return referenceFormID != 0 ? .item : .object
+        return layer.contains(.statics) ? baseFadeCategory : .none
     }
 }
 
@@ -137,5 +136,15 @@ extension Renderer {
         }
         guard let state else { return 0 }
         return state.dissolve
+    }
+
+    /// The share of its opacity a decal shape has lost to its distance, 1 = not drawn.
+    func decalFade(of instance: DrawInstance) -> Float {
+        let fades = sceneReferenceFades
+        guard instance.fadesAsDecal, fades.isOn, let bounds = instance.bounds else { return 0 }
+        return fades.decalFade(instance.fadeCategory, bounds: ReferenceFadeBounds(
+            lower: bounds.min, upper: bounds.max, viewer: frameInput.view.position,
+            cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
+        ))
     }
 }

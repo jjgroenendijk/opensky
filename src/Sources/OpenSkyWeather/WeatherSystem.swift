@@ -71,6 +71,7 @@ nonisolated public final class WeatherSystem {
     /// Current globals, for the CLMT WLST global on each weather chance. Nil keeps the
     /// authored chances. Replaced by `setGlobalResolution(_:)`.
     public private(set) var globalResolution: GlobalResolution?
+    var regionWeathers = RegionWeathers(active: nil)
 
     public init(store: WeatherStore, worldspaceFormID: UInt32?) {
         self.store = store
@@ -79,6 +80,7 @@ nonisolated public final class WeatherSystem {
         let initial = pickAutomatic()
         fromWeather = initial
         toWeather = initial
+        regionWeathers = RegionWeathers(active: initial)
     }
 
     /// Convenience: resolve the store + worldspace from an ESM file by editor

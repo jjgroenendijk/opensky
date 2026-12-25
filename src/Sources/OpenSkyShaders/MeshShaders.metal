@@ -357,7 +357,9 @@ static inline float4 blendOutput(
     constant DrawUniforms &draw)
 {
     if (!solidSurface && draw.additiveBlend != 0) {
-        float3 added = applyAdditiveFog(colour, worldPosition, frame);
+        bool plainFog = (draw.effectFlags & EffectFlagPlainFog) != 0;
+        float3 added = plainFog ? applyBlendedFog(colour, worldPosition, frame)
+                                : applyAdditiveFog(colour, worldPosition, frame);
         return float4(draw.additiveBlend == 1 ? added * alpha : added, alpha);
     }
     if (alphaBlendEnabled) {
@@ -438,8 +440,9 @@ fragment float4 staticMeshFragment(
             effectPalette, soft * draw.materialAlpha);
         alpha = effect.a;
     }
+    float opacity = 1.0 - saturate(in.dimmed);
     bool softDrop = isEffect && (draw.effectFlags & EffectFlagSoft) != 0 && alpha < 0.003;
-    if (softDrop || (alphaTestEnabled && alpha < draw.alphaThreshold)) {
+    if (softDrop || (alphaTestEnabled && alpha * opacity < draw.alphaThreshold)) {
         discard_fragment();
     }
     // A membrane's holes texture dissolves its target where the green is below the
@@ -498,10 +501,17 @@ fragment float4 staticMeshFragment(
                                   normalize(in.normal),
                                   toEye,
                                   in.instanceColor};
-        float strength = 1.0 - saturate(in.dimmed);
         float3 lit = effect.rgb * effectLight(light, frame, pointLights, draw.pointLightCount) *
-                     (draw.additiveBlend == 2 ? strength : 1.0);
-        float4 effectColour = blendOutput(lit, alpha * strength, in.worldPosition, frame, draw);
+                     (draw.additiveBlend == 2 ? opacity : 1.0);
+        if (alphaBlendEnabled && (draw.effectFlags & EffectFlagMultiply) != 0) {
+            if (screenDoorHidden) {
+                discard_fragment();
+            }
+            float3 factor =
+                multiplyFactor(lit, alpha * opacity, draw.effectFlags, in.worldPosition, frame);
+            return float4(toLinear(toGamma(behind.rgb) * toGamma(factor)), behind.a);
+        }
+        float4 effectColour = blendOutput(lit, alpha * opacity, in.worldPosition, frame, draw);
         return shownPixel(effectColour, screenDoorHidden, behind, draw.additiveBlend);
     }
     if (!overlayPass) {
@@ -571,7 +581,7 @@ fragment float4 staticMeshFragment(
         sheen = snowSheen(snowRim(toEye, normalize(in.normal), normal.world), snowSpecular);
         lit = packsSnow ? lit : addSnowSheen(lit, sheen * snowMask);
     }
-    float shown = alpha * (1.0 - saturate(in.dimmed));
+    float shown = alpha * opacity;
     float4 output = blendOutput(lit, shown, in.worldPosition, frame, draw);
     output.rgb = clampLitOutput(output.rgb, frame.litOutputScale);
     if (opaque) {

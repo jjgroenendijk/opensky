@@ -41,6 +41,8 @@ nonisolated public struct RenderPlacement: Sendable {
     public var emittance: EmittanceSource?
     /// A TREE's wind motion.
     public var treeMotion: TreeMotion?
+    /// The fade distance multiplier of a placed reference, by the type of its base.
+    public var fadeCategory = ReferenceFadeCategory.object
     /// How far a placement that fades on its own clock, such as a beam, has faded: 0 whole,
     /// 1 gone. The scene pass dissolves it with the distance fade's screen-door pattern.
     public var fadeOut: Float = 0
@@ -112,6 +114,10 @@ nonisolated public struct DrawInstance: Sendable {
     var emittance: EmittanceSource?
     /// See `RenderPlacement.treeMotion`.
     var treeMotion: TreeMotion?
+    /// See `RenderPlacement.fadeCategory`; `fadeCategory` is what the instance follows.
+    var baseFadeCategory = ReferenceFadeCategory.object
+    /// A lit decal shape without `No_Fade`: it also fades by its own distance.
+    var fadesAsDecal = false
     /// See `RenderPlacement.fadeOut`.
     var fadeOut: Float = 0
     /// See `RenderPlacement.alphaFade`; 0 while the material is more transparent already.
@@ -245,9 +251,9 @@ nonisolated public struct DrawGroup: Sendable {
 
     /// Blend without an alpha test, such as a beard or a waterfall. Foliage and
     /// hair often set both, and keep the depth-writing alpha-test pass. An additive
-    /// blend always draws blended, because it only adds light.
+    /// or a multiplying blend always draws blended, because it needs the frame.
     static func drawsBlended(_ material: RenderMaterial) -> Bool {
-        material.additiveBlend != nil
+        material.additiveBlend != nil || material.effect?.multipliesFrame == true
             || material.alphaBlend && material.alphaTestThreshold == nil
             && !material.drawState.screenDoor
     }
@@ -335,6 +341,8 @@ nonisolated public struct RenderScene: Sendable {
         instance.emittance = placement.emittance
         instance.treeMotion = placement.treeMotion?
             .centred(on: placement.bounds, modelMatrix: modelMatrix)
+        instance.baseFadeCategory = placement.fadeCategory
+        instance.fadesAsDecal = state.decal && !state.neverFades && material.effect == nil
         instance.fadeOut = placement.fadeOut
         instance.isRainRipple = placement.isRainRipple
         instance.isHeldWeapon = placement.isHeldWeapon

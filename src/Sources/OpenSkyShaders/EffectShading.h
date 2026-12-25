@@ -125,3 +125,21 @@ static inline float3 effectLight(
     }
     return mix(float3(1.0), toLinear(light), saturate(input.influence));
 }
+
+// What a multiplying effect multiplies the frame by. The fog goes by the pair of blend modes in
+// the file (docs/skyrim/formats/nif-materials.md#fog-by-the-blend-pair).
+static inline float3 multiplyFactor(
+    float3 color,
+    float alpha,
+    uint effectFlags,
+    float3 worldPosition,
+    constant FrameUniforms &frame)
+{
+    float2 fog = blendedFogAt(worldPosition, frame);
+    if ((effectFlags & EffectFlagFogsToWhite) == 0) {
+        return toLinear(toGamma(mixFog(color, fog, frame)) * litOutputScale);
+    }
+    float3 factor = mix(toGamma(color), float3(1.0), saturate(1.5 * fog.y));
+    bool keepsFrame = (effectFlags & EffectFlagKeepsFrame) != 0;
+    return toLinear(keepsFrame ? factor * alpha + 1.0 - alpha : factor);
+}

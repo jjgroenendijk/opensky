@@ -11,9 +11,14 @@ nonisolated public enum ReferenceFadeCategory: UInt32, Sendable {
     case actor = 1
     case item = 2
     case object = 3
+    /// A reference with record flag 0x10000, which has a fixed range of its own.
+    case distant = 4
 }
 
 nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
+    /// Where a `distant` reference starts to fade and ends, whatever its size
+    /// (docs/skyrim/rendering/object-fade.md#the-distance).
+    public static let distantRange: ClosedRange<Float> = 90000 ... 150_000
     /// The game's default `uGridsToLoad`.
     public static let defaultGridsToLoad: Float = 5
     /// `fLODBoundRadiusMult`: the end distance is at most this many bound radii.
@@ -72,6 +77,17 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
         (objects > 0 ? cameraFactor / objects : 0.2) / 7200
     }
 
+    /// The share of its opacity a lit decal shape has lost to its distance, 0 to 1
+    /// (docs/skyrim/rendering/object-fade.md#decal-shapes).
+    public func decalFade(
+        _ category: ReferenceFadeCategory, bounds: ReferenceFadeBounds
+    ) -> Float {
+        guard category != .none else { return 0 }
+        let multiplier = multiplier(category)
+        let detail = bounds.distance * (multiplier > 0 ? 1 / multiplier : 0.2) / 7200
+        return simd_clamp((detail - 0.45) / 0.05, 0, 1)
+    }
+
     public var isOn: Bool {
         actors > 0 || items > 0 || objects > 0
     }
@@ -82,6 +98,7 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
         case .actor: actors
         case .item: items
         case .object: objects
+        case .distant: 1
         }
     }
 
@@ -99,6 +116,9 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
         if start < Self.minimumStart {
             start = Self.minimumStart
             end = max(2 * Self.minimumStart, end)
+        }
+        if category == .distant {
+            (start, end) = (Self.distantRange.lowerBound, Self.distantRange.upperBound)
         }
         let span = end - start
         return multiplier * (start + Self.fadeInShare * span)

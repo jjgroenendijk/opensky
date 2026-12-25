@@ -189,6 +189,23 @@ nonisolated private struct AnimatedValues {
         case .falloffStopAngle: setFalloff(1, value.x)
         case .falloffStartOpacity: setFalloff(2, value.x)
         case .falloffStopOpacity: setFalloff(3, value.x)
+        default: setSurface(target, value.x)
+        }
+    }
+
+    /// The values of a lighting shader that only some terms or shader types read.
+    private mutating func setSurface(_ target: MaterialAnimation.Target, _ value: Float) {
+        switch target {
+        case .lightingEffect1: shading.lightingEffect1 = value
+        case .lightingEffect2: shading.lightingEffect2 = value
+        case .innerLayerThickness: shading.multiLayer.thickness = value
+        case .innerLayerRefraction: shading.multiLayer.refractionScale = value
+        case .innerLayerUScale: shading.multiLayer.innerScale.x = value
+        case .innerLayerVScale: shading.multiLayer.innerScale.y = value
+        case .sparkle1: shading.sparkle.x = value
+        case .sparkle2: shading.sparkle.y = value
+        case .sparkle3: shading.sparkle.z = value
+        case .sparkle4: shading.sparkle.w = value
         default: return
         }
     }

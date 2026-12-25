@@ -50,9 +50,9 @@ nonisolated public enum NIFShaderAnimation {
         let shader = file.blocks[index]
         guard isShaderProperty(shader.typeName) else { return [] }
         var reader = BinaryReader(shader.data)
-        if shader.typeName == "BSLightingShaderProperty" {
-            reader.skip(4) // the shader type comes before the NiObjectNET part
-        }
+        // A lighting shader has its type before the NiObjectNET part.
+        let shaderType = shader.typeName == "BSLightingShaderProperty"
+            ? try reader.readUInt32() : nil
         var next = try NIFObjectNET(reader: &reader, header: file.header).controllerRef
         var visited: Set<Int32> = []
         var decoded: [Decoded] = []
@@ -65,13 +65,16 @@ nonisolated public enum NIFShaderAnimation {
             }
             let controller = try NIFShaderPropertyController(kind: kind, reader: &controllerReader)
             next = controller.base.controller.nextControllerRef
-            try decoded.append(decode(controller, shader: index, file: file))
+            try decoded.append(
+                decode(controller, shader: (index, shaderType), file: file)
+            )
         }
         return decoded
     }
 
     private static func decode(
-        _ controller: NIFShaderPropertyController, shader: Int, file: NIFFile
+        _ controller: NIFShaderPropertyController, shader: (block: Int, type: UInt32?),
+        file: NIFFile
     ) throws -> Decoded {
         let base = controller.base.controller
         let interpolator = controller.base.interpolatorRef
@@ -81,9 +84,11 @@ nonisolated public enum NIFShaderAnimation {
             try NIFFile.ParticleControllerDecoder.floatKeys(interpolator, file: file)
                 .map(\.inFirstPart)
         }
-        let target = NIFShaderVariable.target(controller.kind, controller.variable)
+        let target = NIFShaderVariable.target(
+            controller.kind, controller.variable, shaderType: shader.type
+        )
         let entry = NIFShaderControllerEntry(
-            shaderBlock: shader, kind: controller.kind, variable: controller.variable,
+            shaderBlock: shader.block, kind: controller.kind, variable: controller.variable,
             variableName: NIFShaderVariable.name(controller.kind, controller.variable),
             isActive: base.isActive, isManagerControlled: base.isManagerControlled,
             timing: base.timing, keyCount: values.count, target: target
@@ -117,11 +122,20 @@ nonisolated enum NIFShaderVariable {
     static let effectColor: [UInt32: Entry] = [0: ("Emissive Color", .emissiveColor)]
     static let lightingFloat: [UInt32: Entry] = [
         0: ("Refraction Strength", .refractionStrength),
+        1: ("Lighting Effect 1", .lightingEffect1),
+        2: ("Lighting Effect 2", .lightingEffect2),
+        3: ("Parallax Occlusion Scale", nil),
+        4: ("Inner Layer Thickness", .innerLayerThickness),
+        5: ("Inner Layer Refraction Scale", .innerLayerRefraction),
+        6: ("Inner Layer U Scale", .innerLayerUScale),
+        7: ("Inner Layer V Scale", .innerLayerVScale),
         8: ("Environment Map Scale", .environmentScale),
         9: ("Glossiness", .glossiness),
         10: ("Specular Strength", .specularStrength),
         11: ("Emissive Multiple", .emissiveMultiple),
         12: ("Alpha", .alpha),
+        16: ("Sparkle 1", .sparkle1), 17: ("Sparkle 2", .sparkle2),
+        18: ("Sparkle 3", .sparkle3), 19: ("Sparkle 4", .sparkle4),
         20: ("U Offset", .uOffset), 21: ("U Scale", .uScale),
         22: ("V Offset", .vOffset), 23: ("V Scale", .vScale)
     ]
@@ -142,9 +156,20 @@ nonisolated enum NIFShaderVariable {
         table(kind)[variable]?.name
     }
 
+    /// The value `variable` drives on a shader of `shaderType`. A number of another type
+    /// drives nothing (docs/skyrim/formats/nif-controllers.md#the-value-of-a-lighting-controller).
     static func target(
-        _ kind: NIFShaderPropertyController.Kind, _ variable: UInt32
+        _ kind: NIFShaderPropertyController.Kind, _ variable: UInt32, shaderType: UInt32?
     ) -> MaterialAnimation.Target? {
-        table(kind)[variable]?.target
+        if kind == .lightingFloat, let shaderType {
+            let types: Set<UInt32>? = switch variable {
+            case 4 ... 7: [NIFLightingShaderType.multiLayer]
+            case 8: [NIFLightingShaderType.environmentMap, NIFLightingShaderType.eye]
+            case 16 ... 19: [NIFLightingShaderType.sparkleSnow]
+            default: nil
+            }
+            guard types?.contains(shaderType) ?? true else { return nil }
+        }
+        return table(kind)[variable]?.target
     }
 }
