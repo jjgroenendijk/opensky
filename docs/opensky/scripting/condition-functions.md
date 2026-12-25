@@ -50,6 +50,7 @@ A reference outside the loaded cells fails as unavailable.
 - `HasLinkedRef` and `IsLinkedTo` read the `XLKR` links of the placement. A null keyword asks for
   the untagged link. `QuestAliasResolution.createdLink` gives the link of an object that a quest
   alias created. It comes from the alias table, so it ends with the quest and a load brings it back.
+  A link to a deleted reference does not count.
 - `IsLinkedTo` has no wiki page. xEdit gives a reference and a keyword. OpenSky reads it as
   "the run-on links to the reference under the keyword". Vanilla uses it in quest alias
   conditions with an alias as the reference.
