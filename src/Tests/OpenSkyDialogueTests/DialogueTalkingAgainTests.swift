@@ -46,12 +46,12 @@ struct DialogueTalkingAgainTests {
         #expect(!resumes(pick, after: 3, onExclusiveTimer: exclusive))
     }
 
-    /// A speaker in an exclusive branch runs on the exclusive timer, and a response
-    /// with flag 0x40 never resumes there.
+    /// Only a line in the menu puts a speaker in its exclusive branch. The speaker then runs on
+    /// the exclusive timer, and a response with flag 0x40 never resumes there.
     @Test func anExclusiveBranchResumesUnlessTheLineContinuesInvisibly() throws {
         let runtime = try Branches().runtime()
         let pick = FormID(Branches.info(Branches.exclusiveStart))
-        try runtime.choose(pick, speaker: speaker)
+        try runtime.chooseInMenu(pick, speaker: speaker)
         #expect(runtime.greeting(for: speaker)?.info == pick)
         let exclusive = runtime.usesExclusiveGreetingTimer(pick, speaker: speaker)
         #expect(exclusive)
