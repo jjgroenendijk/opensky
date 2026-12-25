@@ -95,12 +95,15 @@ Aggression value, "in conjunction with Faction Relationships"
 | Very Aggressive | Enemies and neutrals |
 | Frenzied | Everybody |
 
-In the game, hostility by aggression has more cases than this table:
+The table holds only for an actor without a leader. [Teammates and commanded
+actors](#teammates-and-commanded-actors) have a rule of their own, which comes first. In the game,
+hostility by aggression has more cases than this table:
 
 - An Unaggressive actor is hostile only to an Enemy that carries a special "attack on sight"
   mark.
 - An Aggressive actor is hostile to an Enemy only. A Very Aggressive one is hostile to an Enemy
   or a Neutral. A Frenzied one is always hostile.
+- A target that has a leader is judged as its leader.
 - A target that fights the observer is hostile, unless the observer counts it as an Ally or a
   Friend. That exception does not hold when the target is Frenzied. The rule does not hold while
   the target flees. It does not apply to the player, who uses the "angry with the player" mark.
@@ -121,12 +124,22 @@ The test for hostile asks these questions in this order, and the first that fits
    teammate is not hostile to everybody. This also holds when both are teammates.
    - Toward the player, it is hostile when it carries the "angry with the player" mark. A teammate is
      also hostile when it would attack the player for a crime and its Aggression is above 0.
-   - In every other case it is hostile only when the target is in combat, is not a child, and fights
-     the leader or the observer.
+   - In every other case, the player included, it is hostile only when the target is in combat, is not
+     a child, and has the leader or the observer on its
+     [target list](../combat/loop.md#who-is-on-the-target-list). Any place on the list counts, and not
+     only the actor that the target fights at the moment.
 3. The target is a teammate or is commanded: the answer is the observer's answer for the target's
    leader. For a teammate that is the player.
 4. The observer has Aggression 3: hostile, and the reaction is not read.
 5. The reaction and the Aggression decide, as in the table above.
+
+So a summoned atronach of an NPC does not take over the answer of its commander. The mage is hostile
+to the player, but the atronach is not, until the player has the mage or the atronach as a target. It
+is not enough that the mage has the player as a target. The usual rules hold again when the command
+ends, and also while the commander cannot be found.
+
+Frenzy raises the Aggression to 3, so it makes no teammate or commanded actor hostile to everybody.
+It does stop the fight that the actor is in, as it starts and as it ends.
 
 There is no stored mark "hostile to this one actor" between two NPCs. Example: an NPC hits a neutral
 NPC, and they fight. After the fight they are not hostile the next time they meet. Only a change of
@@ -218,5 +231,12 @@ For example, the player's arrow hits a friendly guard who fights a dragon. The g
 blow and keeps fighting the dragon. The fifth blow, each more than half a second apart and within
 10 seconds, turns the guard on the player.
 
-The player's followers are left out: a blow on an actor the player commands never provokes it.
-The game still counts the blow, as one on an ally.
+A teammate has no exception here, so it uses the limits of its own reaction. An actor that somebody
+commands has these rules:
+
+- **The player commands it.** A Friend has the limits of a friend. Any other one, also a Neutral or
+  an Enemy, has the limits of an ally. So the fourth counted blow within 10 seconds, out of combat,
+  turns a summoned atronach on the player. It must be alive and detect the player. It then gets the
+  "angry with the player" mark and fights the player, although it is still commanded.
+- **An NPC commands it.** It has the limits of its own reaction. A reanimated actor gets no mark
+  from a blow.
