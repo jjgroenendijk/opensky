@@ -61,6 +61,12 @@ has a meaning only on layers `SKYL_BIPED` (8), `SKYL_DEADBIP` (32), and `SKYL_BI
 `skeleton.nif` is on layer 8, group 0, with the correct part number. See
 [ragdoll self-collision](../physics/ragdoll-solver.md#self-collision).
 
+Two bodies in the same group do not collide, except the parts of a ragdoll and bodies with the
+"Linked Group" bit. When an object enters the world, all its bodies get the group of its first
+body. When that group is 0, the object gets a new number that no other object has, unless its
+layer has a fixed group. Clutter, weapons, props, and debris have none. So two copies of a model
+with group 0 collide, and two copies of a model with another group do not.
+
 A body is solid for the player when all of these are true:
 
 - Neither layer is `SKYL_TRIGGER` (12) or `SKYL_NONCOLLIDABLE` (15).

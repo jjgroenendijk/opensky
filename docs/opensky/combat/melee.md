@@ -140,10 +140,12 @@ roughly where.
 ## Walls and objects
 
 `SurfaceStrikes` moves the ball of a missed swing through the world, as the game does
-([rules](../../skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object)). The player and NPCs
-share it. It sends the struck object its `OnHit` event and asks for the impact with the
-`strikeSurface` command. The runtime that swung then deals the object its damage. The adapter leaves
-out the particle and the sounds that the frame time and the distance rule out.
+([rules](../../skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object)). The player and
+NPCs share it. It sends the struck object its `OnHit` event and asks for the impact with the
+`strikeSurface` command. The runtime that swung then deals the object its damage. Before all that,
+`SurfacePushes` pushes a loose object. It reads the grip from the posed `Weapon` node, or `Shield`
+for the left hand, and stores it when the graph sends `preHitFrame`. The adapter leaves out the
+particle and the sounds that the frame time and the distance rule out.
 
 ## Stagger
 
