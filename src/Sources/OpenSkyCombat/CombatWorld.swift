@@ -173,6 +173,8 @@ public protocol CombatWorld: AnyObject {
     @discardableResult
     func releaseCast(by key: ReferenceKey) -> Bool
     func cancelCast(by key: ReferenceKey)
+    /// The projectile `spell` launches when `key` casts it now, or nil when it launches none.
+    func spellLaunch(of spell: ReferenceKey, by key: ReferenceKey) -> SpellLaunch?
 
     /// Whether `key`'s race flies (`RACE` flag 0x80).
     func actorFlies(_ key: ReferenceKey) -> Bool

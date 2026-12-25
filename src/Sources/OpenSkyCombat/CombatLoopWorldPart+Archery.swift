@@ -18,6 +18,8 @@ nonisolated public struct CombatArrowShot: Equatable, Sendable {
     public let bow: MeleeWeaponProfile
     /// What a UseWeapon package changes about the shot.
     public var options: WeaponUseOptions = []
+    /// The line of fire was blocked for too long, so a large blast aims at the normal point.
+    public var aimsNormally = false
     /// Where a target that is no actor is aimed at.
     public var aim: SIMD3<Float>?
 
@@ -36,6 +38,10 @@ extension CombatLoopWorldPart {
     /// False when the shooter carries no arrow or the session has no archery.
     func fireCombatArrow(_ shot: CombatArrowShot) -> Bool {
         ArcheryShots(owner: self).fireCombatArrow(shot)
+    }
+
+    func combatLineIsClear(_ line: CombatFireLine) -> Bool {
+        FireLines(owner: self).isClear(line)
     }
 
     func combatAimPoint(
@@ -58,17 +64,8 @@ extension CombatLoopWorldPart {
         func aimPoint(
             of shooter: CombatActorObservation, at point: SIMD3<Float>, velocity: SIMD3<Float>
         ) -> SIMD3<Float>? {
-            let gear = owner.shared.world.gearReads
             let bow = owner.combatWeapon(of: shooter.key)
-            guard
-                let items = owner.shared.items,
-                let arrow = CombatCore.arrow(
-                    equipped: gear.equippedItems(of: shooter.key).map(\.item),
-                    carried: gear.carriedItems(of: shooter.key),
-                    bolts: bow.handType == .crossbow,
-                    resolve: items.archeryAmmunition
-                )
-            else { return nil }
+            guard let arrow = arrow(of: shooter.key, for: bow) else { return nil }
             let origin = launchOrigin(of: shooter, hand: bow.handType)
             return NPCArcheryAim.lead(
                 from: origin, to: point, velocity: velocity, speed: arrow.profile.speed
@@ -103,34 +100,46 @@ extension CombatLoopWorldPart {
         /// The point the shot aims at before the lead. The middle of the capsule stands in
         /// for a target without body points.
         func aimedPoint(of shot: CombatArrowShot, aimsLow: Bool) -> SIMD3<Float> {
-            let target = shot.target
-            return shot.aim ?? owner.shared.world.combatAimPoint(
-                at: target.key, by: shot.shooter.key, aimsLow: aimsLow
-            ) ?? target.feet + SIMD3(0, 0, target.capsule.centreHeight)
+            shot.aim ?? aimedPoint(at: shot.target, by: shot.shooter.key, aimsLow: aimsLow)
+        }
+
+        func aimedPoint(
+            at target: MeleeTarget, by shooter: ReferenceKey, aimsLow: Bool
+        ) -> SIMD3<Float> {
+            owner.shared.world.combatAimPoint(at: target.key, by: shooter, aimsLow: aimsLow)
+                ?? target.feet + SIMD3(0, 0, target.capsule.centreHeight)
+        }
+
+        /// Zero for an arrow without an explosion.
+        func blastRadius(of profile: ProjectileProfile) -> Float {
+            owner.shared.explosions.spec(itemLink: profile.explosion)?.radius ?? 0
+        }
+
+        /// The arrow or bolt that `key` shoots next from `bow`.
+        func arrow(of key: ReferenceKey, for bow: MeleeWeaponProfile) -> ArcheryAmmunition? {
+            let gear = owner.shared.world.gearReads
+            guard let items = owner.shared.items else { return nil }
+            return CombatCore.arrow(
+                equipped: gear.equippedItems(of: key).map(\.item),
+                carried: gear.carriedItems(of: key),
+                bolts: bow.handType == .crossbow,
+                resolve: items.archeryAmmunition
+            )
         }
 
         func fireCombatArrow(_ shot: CombatArrowShot) -> Bool {
             let key = shot.shooter.key
             let gear = owner.shared.world.gearReads
             guard
-                let archery = owner.shared.archery, let items = owner.shared.items,
-                let arrow = CombatCore.arrow(
-                    equipped: gear.equippedItems(of: key).map(\.item),
-                    carried: gear.carriedItems(of: key),
-                    bolts: shot.bow.handType == .crossbow,
-                    resolve: items.archeryAmmunition
-                )
+                let archery = owner.shared.archery, let arrow = arrow(of: key, for: shot.bow)
             else { return false }
             // One arrow leaves the quiver with the shot; an empty one fires nothing.
             guard
                 arrow.profile.isFlyable,
                 gear.removeOne(arrow.item, from: key) else { return false }
             let origin = launchOrigin(of: shot.shooter, hand: shot.bow.handType)
-            let aimsLow = archery.settings.aimsLow(
-                explosionRadius: owner.shared.explosions.spec(itemLink: arrow.profile.explosion)?
-                    .radius ?? 0,
-                spellArea: 0
-            )
+            let aimsLow = !shot.aimsNormally && archery.settings
+                .aimsLow(explosionRadius: blastRadius(of: arrow.profile), spellArea: 0)
             let centre = aimedPoint(of: shot, aimsLow: aimsLow)
             var random = owner.shared.archeryRandom
             let launch = Self.launch(

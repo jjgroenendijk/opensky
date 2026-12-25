@@ -170,6 +170,12 @@ struct MagicDeliveryTests {
             SIMD3(0, 0, host.fakeCombat.meleeAttacker.capsule.centreHeight),
             SIMD3(5, 0, 70)
         ])
+
+        // A line of fire blocked for too long brings the normal point back.
+        loop.castAimsNormallyResult = true
+        _ = delivery.aimedWithNoise(npc, casting: blast)
+        #expect(host.fakeAIWorld.combatAimPointCalls.last?.aimsLow == false)
+        #expect(loop.castAimsNormallyCalls.last == Self.foe)
     }
 
     @Test func anNPCWithoutACombatTargetAimsAtThePlayer() {

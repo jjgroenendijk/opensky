@@ -88,6 +88,10 @@ extension MagicWorldAdapter {
         ShoutCore.cooldown(recovery: recovery, multiplier: multiplier)
     }
 
+    public func spellLaunch(of payload: SpellPayload) -> SpellLaunch? {
+        spellDelivery.spellLaunch(of: payload)
+    }
+
     public func castReach(within range: Float) -> Float {
         spellDelivery.castReach(within: range)
     }

@@ -29,6 +29,9 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var playerMelee: CombatPlayerMelee?
     /// Each Bash line said, as speaker and target.
     public var bashLines: [[ReferenceKey]] = []
+    /// Each question about a line of fire, and whether something blocks them all.
+    public var fireLines: [CombatFireLine] = []
+    public var linesAreBlocked = false
     /// Actors with a sweep attack perk.
     public var sweepers: Set<ReferenceKey> = []
     /// What every hit reads of its target, with the weapon's own stagger written in.
@@ -281,6 +284,11 @@ public final class FakeCombatWorld: CombatLoopWorld {
             actorEvents.append((name: name, key: target))
         }
         return target.map(graphActors.contains) ?? true
+    }
+
+    public func combatLineIsClear(_ line: CombatFireLine) -> Bool {
+        fireLines.append(line)
+        return !linesAreBlocked
     }
 
     @discardableResult

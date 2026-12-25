@@ -33,6 +33,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
             of: (actor, target), influence: influence,
             reach: (weapon: reachWeapon, shoots: shoots), world: world
         )
+        inputs.castMayLeave = castMayLeave(actor, at: target, world: world)
         inputs.holdsTwoWeapons = left != nil && right.handType.isOneHandedMelee
         if !shoots {
             reads.addMeleeGate(
@@ -142,7 +143,12 @@ extension CombatLoopRuntime.BehaviorStrikes {
         let offset = target.feet - actor.feet
         let decision = hold.step(
             yaw: actor.yaw, directionToTarget: atan2(offset.y, offset.x),
-            deltaTime: CombatLoopRuntime.fixedStepSeconds
+            deltaTime: CombatLoopRuntime.fixedStepSeconds,
+            isClear: { aimsNormally in
+                var line = fireLine(of: actor, at: target, weapon: .bow(bow))
+                line.aimsNormally = aimsNormally
+                return world.combatLineIsClear(line)
+            }
         )
         switch decision {
         case .hold:
@@ -153,11 +159,12 @@ extension CombatLoopRuntime.BehaviorStrikes {
             owner.archers.firingHolds[actor.key] = RangedFiringHold()
         case .fire:
             owner.archers.firingHolds[actor.key] = nil
-            let shot = CombatArrowShot(
+            var shot = CombatArrowShot(
                 shooter: actor, target: target,
                 targetVelocity: owner.archers.targetTracks[target.key]?.velocity ?? .zero,
                 bow: bow
             )
+            shot.aimsNormally = hold.aimsNormally
             world.raiseCombatEvent(ArcheryGraphNames.attackRelease, on: actor.key)
             if owner.archers.graphShots[actor.key] != nil {
                 owner.archers.graphShots[actor.key]?.loosing = shot
@@ -217,6 +224,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
         actor: ReferenceKey,
         world: any CombatLoopWorld
     ) {
+        if step.startedCast != nil {
+            owner.archers.castChecks[actor] = nil
+        }
         if let option = step.startedCast, !world.beginCombatCast(option, by: actor) {
             owner.abandonCast(of: actor, world: world)
         }

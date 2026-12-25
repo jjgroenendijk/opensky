@@ -91,7 +91,7 @@ struct CombatNPCArcherShotTests {
     }
 
     /// A hunting bow, an iron arrow, and the arrow's flyable projectile.
-    private static func archerItems() throws -> ItemDefinitionStore {
+    static func archerItems() throws -> ItemDefinitionStore {
         var bowFields = ESMFixture.field("EDID", ESMFixture.zstring("HuntingBow"))
         bowFields += ESMFixture.field(
             "DATA", InventoryFixture.weaponData(value: 50, weight: 7, damage: 7)

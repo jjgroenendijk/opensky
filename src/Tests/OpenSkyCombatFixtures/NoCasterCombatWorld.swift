@@ -155,6 +155,11 @@ extension NoCasterCombatWorld {
         nil
     }
 
+    /// A melee-only world has no shot that anything could block.
+    public func combatLineIsClear(_: CombatFireLine) -> Bool {
+        true
+    }
+
     /// A melee-only world looses no arrows.
     public func fireCombatArrow(_: CombatArrowShot) -> Bool {
         false
