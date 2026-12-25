@@ -30,12 +30,12 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     /// The crime faction this actor reports crimes to: its authored `CRIF`.
     /// Nil for the player and for an actor that authors none.
     public var crimeFaction: ReferenceKey?
-    /// Nil for an actor the player does not lead.
-    public var playerBond: PlayerBond?
+    /// Nil for an actor nobody leads.
+    public var followerBond: FollowerBond?
     /// Whom this actor follows: the player for a teammate, else the one that commands it.
     public var leader: ReferenceKey?
-    /// Whom this actor fights. Nil out of combat, and for a child.
-    public var adultCombatTarget: ReferenceKey?
+    /// The target list of this actor. Empty out of combat, and for a child.
+    public var adultCombatTargets: Set<ReferenceKey> = []
 
     public init(
         key: ReferenceKey,
@@ -56,9 +56,11 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     }
 }
 
-/// How an actor is led by the player (docs/skyrim/ai/hostility.md).
-nonisolated public enum PlayerBond: Equatable, Sendable {
+/// How an actor is led (docs/skyrim/ai/hostility.md#teammates-and-commanded-actors).
+nonisolated public enum FollowerBond: Equatable, Sendable {
+    /// The player leads it.
     case teammate
+    /// The caster of a spell leads it: the player or an NPC.
     case commanded
 }
 
@@ -93,15 +95,18 @@ nonisolated public struct HostilityDecision: Equatable, Sendable {
         hostility == .hostile
     }
 
-    /// The same decision about the player by an actor that the player leads. Its own
-    /// Aggression and the reaction do not count: only the stored mark, and for a teammate
-    /// a crime when its `aggression` is above 0.
-    public func ofFollower(_ bond: PlayerBond, aggression: ActorAggression)
-        -> HostilityDecision
-    {
-        let minds = bond == .teammate && source == .crime && aggression != .unaggressive
-        guard isHostile, !minds else { return self }
-        return HostilityDecision(hostility: .neutral, reaction: reaction, source: source)
+    /// The same decision about the player by an actor that somebody leads and that carries no
+    /// mark of anger. Its own Aggression and the reaction do not count: only the player's
+    /// target list, and for a teammate a crime when its `aggression` is above 0.
+    public func ofFollower(
+        _ bond: FollowerBond, aggression: ActorAggression, isPlayersTarget: Bool
+    ) -> HostilityDecision {
+        let minds = isHostile && bond == .teammate && source == .crime
+            && aggression != .unaggressive
+        return HostilityDecision(
+            hostility: minds || isPlayersTarget ? .hostile : .neutral,
+            reaction: reaction, source: source
+        )
     }
 
     public init(hostility: ActorHostility, reaction: ActorReaction, source: HostilitySource) {

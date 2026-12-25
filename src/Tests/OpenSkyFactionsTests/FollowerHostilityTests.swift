@@ -30,10 +30,10 @@ struct FollowerHostilityTests {
 
     private static func judge(
         _ observer: ReferenceKey, toward target: ReferenceKey,
-        leaders: [ReferenceKey: ReferenceKey], fights: [ReferenceKey: ReferenceKey] = [:]
+        leaders: [ReferenceKey: ReferenceKey], fights: [ReferenceKey: Set<ReferenceKey>] = [:]
     ) -> FollowerHostility {
         FollowerHostility.judge(
-            observer, toward: target, leader: { leaders[$0] }, fights: { fights[$0] }
+            observer, toward: target, leader: { leaders[$0] }, fights: { fights[$0] ?? [] }
         )
     }
 
@@ -62,7 +62,8 @@ struct FollowerHostilityTests {
             (Self.bystander, true), (Self.follower, true), (ReferenceKey.player, false)
         ] {
             let judged = Self.judge(
-                Self.follower, toward: Self.bandit, leaders: leaders, fights: [Self.bandit: foe]
+                Self.follower, toward: Self.bandit, leaders: leaders,
+                fights: [Self.bandit: [foe, Fixture.key(0x7FF)]]
             )
             #expect(judged == .settled(isHostile: isHostile), "it fights \(foe)")
         }
@@ -110,7 +111,7 @@ struct FollowerHostilityTests {
 
         Self.recruit(Self.follower, in: coordinator)
         #expect(!coordinator.isHostile(Self.follower, toward: Self.bystander))
-        world.combatTargets = [Self.bystander: .player]
+        world.combatTargets = [Self.bystander: [Self.bandit, .player]]
         #expect(coordinator.isHostile(Self.follower, toward: Self.bystander))
         let conditions = coordinator.conditionResolution()
         #expect(conditions.isHostile(Self.follower, toward: Self.bystander) == true)
@@ -142,6 +143,26 @@ struct FollowerHostilityTests {
         world.residents = [Self.follower, Self.bandit]
         #expect(coordinator.isHostile(Self.bandit, toward: Self.follower))
         #expect(coordinator.isHostile(Self.follower, toward: Self.bandit))
+    }
+
+    /// The mage is hostile to the player, but its summon only when the player fights one of them.
+    @Test func aSummonOfAnEnemyIsHostileOnceThePlayerFightsItsSide() throws {
+        for target in [Self.bandit, Self.follower] {
+            let world = FakeFactionWorld()
+            let coordinator = try Self.coordinator(world)
+            coordinator.setHostility(.hostile, on: Self.bandit)
+            coordinator.setHostility(.neutral, on: Self.follower)
+            world.commanders = [Self.follower: Self.bandit]
+            world.combatTargets = [Self.bandit: [.player]]
+            #expect(coordinator.hostility(of: Self.follower) == .neutral)
+            #expect(coordinator.conditionResolution().isHostile(Self.follower, toward: .player)
+                == false)
+
+            world.combatTargets[.player] = [target]
+            #expect(coordinator.hostility(of: Self.follower) == .hostile)
+            #expect(coordinator.conditionResolution().isHostile(Self.follower, toward: .player)
+                == true)
+        }
     }
 
     /// Frenzied attacks everybody, but a follower's own Aggression does not count.

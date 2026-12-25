@@ -18,24 +18,41 @@ nonisolated public struct HostilityDerivation: Sendable {
         toward target: ActorSocialProfile
     ) -> HostilityDecision {
         let resolved = resolveReaction(observer, toward: target)
-        guard let stored = observer.hostilityOverride else {
-            // A crime makes even an unaggressive witness attack: the alarm's Fight is an
-            // attack, not a hostility test (docs/skyrim/crime/reports.md#the-alarm-package).
-            let attacks = resolved.source == .crime
-                ? resolved.reaction == .enemy
-                : resolved.reaction.provokesAttack(at: observer.aiData.aggression)
-            let decision = HostilityDecision(
-                hostility: attacks ? .hostile : .neutral,
-                reaction: resolved.reaction,
-                source: resolved.source
+        // Only a mark of anger counts for an actor that somebody leads.
+        if
+            target.key == .player, observer.hostilityOverride != .hostile,
+            let bond = observer.followerBond
+        {
+            let foes = target.adultCombatTargets
+            return Self.derived(resolved, for: observer).ofFollower(
+                bond, aggression: observer.aiData.aggression,
+                isPlayersTarget: foes.contains(observer.key)
+                    || observer.leader.map(foes.contains) == true
             )
-            guard target.key == .player, let bond = observer.playerBond else { return decision }
-            return decision.ofFollower(bond, aggression: observer.aiData.aggression)
+        }
+        guard let stored = observer.hostilityOverride else {
+            return Self.derived(resolved, for: observer)
         }
         return HostilityDecision(
             hostility: stored,
             reaction: resolved.reaction,
             source: .runtimeOverride
+        )
+    }
+
+    private static func derived(
+        _ resolved: (reaction: ActorReaction, source: HostilitySource),
+        for observer: ActorSocialProfile
+    ) -> HostilityDecision {
+        // A crime makes even an unaggressive witness attack: the alarm's Fight is an
+        // attack, not a hostility test (docs/skyrim/crime/reports.md#the-alarm-package).
+        let attacks = resolved.source == .crime
+            ? resolved.reaction == .enemy
+            : resolved.reaction.provokesAttack(at: observer.aiData.aggression)
+        return HostilityDecision(
+            hostility: attacks ? .hostile : .neutral,
+            reaction: resolved.reaction,
+            source: resolved.source
         )
     }
 

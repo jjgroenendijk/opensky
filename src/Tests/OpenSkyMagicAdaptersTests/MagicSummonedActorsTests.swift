@@ -90,12 +90,13 @@ struct MagicSummonedActorsTests {
         #expect(loop.commandCalls.map(\.commander) == [.player])
     }
 
-    @Test func anNPCsAllySharesItsCastersRegard() {
+    @Test func anNPCsAllyIsCalmLikeAnyOther() {
         let caster = ReferenceKey.plugin(name: "base.esm", objectID: 0x22)
         loop.hostilityResult = .hostile
         adapter.commandActor(Self.actor, for: caster)
-        #expect(loop.hostilityCalls == [caster])
-        #expect(loop.setHostilityCalls.map(\.hostility) == [.hostile])
+        #expect(loop.setHostilityCalls.map(\.hostility) == [.neutral])
+        #expect(loop.commandCalls.map(\.commander) == [caster])
+        #expect(loop.commandCalls.map(\.isRaised) == [false])
     }
 
     @Test func aStoppedSummonIsDismissed() {
@@ -152,6 +153,7 @@ struct MagicSummonedActorsTests {
         _ = MagicSummonedActorsAdapter(game: host).live(Self.actor, for: .player)
         #expect(bridge.resurrectActorCalls == [Self.actor])
         #expect(loop.commandCalls.map(\.commander) == [.player])
+        #expect(loop.commandCalls.map(\.isRaised) == [true])
     }
 
     @Test func aCorpseWithoutAClipLivesAtOnce() {

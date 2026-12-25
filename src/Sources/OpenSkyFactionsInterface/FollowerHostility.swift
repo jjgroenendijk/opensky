@@ -12,18 +12,18 @@ nonisolated public enum FollowerHostility: Equatable, Sendable {
 
     /// - Parameters:
     ///   - leader: Whom an actor follows.
-    ///   - fights: Whom an adult in combat fights.
+    ///   - fights: The target list of an adult in combat.
     public static func judge(
         _ observer: ReferenceKey,
         toward target: ReferenceKey,
         leader: (ReferenceKey) -> ReferenceKey?,
-        fights: (ReferenceKey) -> ReferenceKey?
+        fights: (ReferenceKey) -> Set<ReferenceKey>
     ) -> Self {
         guard observer != target else { return .settled(isHostile: false) }
         if let mine = leader(observer) {
             guard target != .player else { return .answerAbout(target) }
-            let foe = fights(target)
-            return .settled(isHostile: foe == mine || foe == observer)
+            let foes = fights(target)
+            return .settled(isHostile: foes.contains(mine) || foes.contains(observer))
         }
         guard var judged = leader(target) else { return .answerAbout(target) }
         // A leader can follow another actor. Two that command each other end the walk.

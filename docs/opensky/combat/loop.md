@@ -89,7 +89,9 @@ result as `lastMove`.
 A summoned or reanimated actor serves its caster ([magic archetypes](../magic/archetypes.md)).
 The loop calls such an actor an ally.
 
-- The player's ally is calm toward the player, and the player's blows do not turn it.
+- An ally starts calm. The fourth counted blow of the player turns its ally, by [the rules of
+  friendly fire](../../skyrim/ai/hostility.md). It then fights the player as any other foe, and
+  still serves it. `sidesWithPlayer` tells the two states apart. A raised corpse never turns.
 - It fights the foe nearest to it among the actors that fight the player within 2048 units of the
   player. It engages without having to see the foe.
 - With no foe, it walks back when it is more than 300 units from the player, and stops 150 units
@@ -98,8 +100,10 @@ The loop calls such an actor an ally.
   script sent at the player with `StartCombat` keeps the player.
 - A blow on an ally uses the same damage formula as a blow on the player. The player's hit reaction,
   the hit trace, and the Block skill use stay with blows on the player.
-- An NPC's ally shares its caster's regard for the player, so it fights the player as its caster
-  does, and walks after its caster between fights.
+- An NPC's ally is hostile to the player only when the player's target list holds the ally or its
+  caster. `playerTargets` is that list: each actor that fights the player and that the player has
+  noticed. Between fights the ally walks after its caster.
+- An actor with a leader does not attack everybody under Frenzy.
 - An NPC that casts at an ally or a foe aims at that actor, not at the player.
 - Allies take what is left of the engagement cap after the foes.
 

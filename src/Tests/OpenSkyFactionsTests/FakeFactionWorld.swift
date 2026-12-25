@@ -7,7 +7,7 @@ import OpenSkyGameData
 final class FakeFactionWorld: FactionWorld {
     var residents: [ReferenceKey] = []
     var commanders: [ReferenceKey: ReferenceKey] = [:]
-    var combatTargets: [ReferenceKey: ReferenceKey] = [:]
+    var combatTargets: [ReferenceKey: Set<ReferenceKey>] = [:]
     var children: Set<ReferenceKey> = []
     var detections: [ReferenceKey] = []
 
@@ -36,8 +36,8 @@ final class FakeFactionWorld: FactionWorld {
         commanders[key]
     }
 
-    func combatTarget(of key: ReferenceKey) -> ReferenceKey? {
-        combatTargets[key]
+    func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey> {
+        combatTargets[key] ?? []
     }
 
     func isChild(_ key: ReferenceKey) -> Bool {

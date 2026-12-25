@@ -75,17 +75,18 @@ extension MagicSummonedActorsAdapter {
 
     func live(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
         guard game.scripts.bridge?.resurrectActor(corpse) == true else { return false }
-        enlist(corpse, for: caster)
+        enlist(corpse, for: caster, isRaised: true)
         return true
     }
 
-    /// The actor takes its caster's side: the player's ally is calm toward the player,
-    /// and an NPC's ally shares its caster's regard for the player.
-    public func enlist(_ actor: ReferenceKey, for caster: ReferenceKey) {
+    /// The actor follows its caster and carries no anger at the player. Whom it is hostile to
+    /// follows from its caster (docs/skyrim/ai/hostility.md#teammates-and-commanded-actors).
+    public func enlist(
+        _ actor: ReferenceKey, for caster: ReferenceKey, isRaised: Bool = false
+    ) {
         guard let loop = game.combat.loop else { return }
-        let regard = caster == .player ? ActorHostility.neutral : loop.hostility(of: caster)
-        loop.setHostility(regard, on: actor)
-        loop.command(actor, by: caster)
+        loop.setHostility(.neutral, on: actor)
+        loop.command(actor, by: caster, isRaised: isRaised)
     }
 
     /// Summons "fade out and leave no corpse" (CK wiki "Magic Effect").

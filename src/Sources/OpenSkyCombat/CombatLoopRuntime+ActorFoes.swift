@@ -23,8 +23,8 @@ extension CombatFightJoining {
     /// Whether `key` fights the player or the player's allies, or is one of those allies.
     /// An actor with no target yet counts, as a foe of the player.
     func fightsPlayerSide(_ key: ReferenceKey) -> Bool {
-        guard let target = owner.targets[key], owner.commanders[key] != .player else { return true }
-        return target == .player || owner.commanders[target] == .player
+        guard let target = owner.targets[key], !owner.sidesWithPlayer(key) else { return true }
+        return target == .player || owner.sidesWithPlayer(target)
     }
 
     /// Each living NPC finds, on its own detection pass, the NPCs within the range that it
@@ -34,8 +34,7 @@ extension CombatFightJoining {
         let player = world.combatPlayer.key
         let commanded = !owner.commanders.isEmpty
         let living = actors.filter {
-            !$0.isDead && $0.key != player
-                && !(commanded && owner.commanders[$0.key] == player)
+            !$0.isDead && $0.key != player && !(commanded && owner.sidesWithPlayer($0.key))
         }
         var keys = Set<ReferenceKey>(minimumCapacity: living.count)
         // Rebuilt instead of changed in place, so each wait costs one read and one write.
@@ -48,7 +47,9 @@ extension CombatFightJoining {
                 waits[observer.key] = wait
                 continue
             }
-            let isFrenzied = world.combatInfluence(of: observer.key).isFrenzied
+            let isFrenzied = attacksEverybody(
+                observer.key, influence: world.combatInfluence(of: observer.key)
+            )
             let range = Self.foeScanSeconds
             let unit = Float(owner.foeScanRandom.next() % 1001) / 1000
             waits[observer.key] = range
@@ -106,10 +107,11 @@ extension CombatFightJoining {
             among actors: [CombatActorObservation], world: any CombatLoopWorld
         ) -> [ReferenceKey: MeleeTarget] {
             owner.retaliating = []
+            let joining = CombatFightJoining(owner: owner)
             let player = world.combatPlayer.key
             let living = Dictionary(
                 actors
-                    .filter { !$0.isDead && $0.key != player && owner.commanders[$0.key] != player }
+                    .filter { !$0.isDead && $0.key != player && !owner.sidesWithPlayer($0.key) }
                     .map { ($0.key, $0) }
             ) { first, _ in first }
             var options: [ReferenceKey: [CombatActorObservation]] = [:]
@@ -129,7 +131,9 @@ extension CombatFightJoining {
                     let attacking = living[attacker],
                     owner.behaviors[attacker]?.isEngaged == true,
                     world.combatReaction(of: victim, toward: attacker).map(\.isFriendly) != true
-                    || world.combatInfluence(of: attacker).isFrenzied
+                    || joining.attacksEverybody(
+                        attacker, influence: world.combatInfluence(of: attacker)
+                    )
                 else { continue }
                 if options[victim]?.contains(where: { $0.key == attacker }) != true {
                     options[victim, default: []].append(attacking)

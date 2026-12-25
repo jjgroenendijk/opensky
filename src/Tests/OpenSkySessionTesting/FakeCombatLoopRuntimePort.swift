@@ -20,8 +20,10 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var castAimsNormallyResult = false
     public var combatTargetCalls: [ReferenceKey] = []
     public var combatTargetResult: ReferenceKey?
+    public var combatTargetsCalls: [ReferenceKey] = []
+    public var combatTargetsResult: Set<ReferenceKey> = []
     public var commanders: [ReferenceKey: ReferenceKey] = [:]
-    public var commandCalls: [(actor: ReferenceKey, commander: ReferenceKey)] = []
+    public var commandCalls: [CommandCall] = []
     public var equipBestWeaponCalls: [ReferenceKey] = []
     public var dismissCalls: [ReferenceKey] = []
     public var drawStateCalls: [ReferenceKey] = []
@@ -61,6 +63,22 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public init() {}
 }
 
+extension FakeCombatLoopRuntimePort {
+    nonisolated public struct CommandCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let commander: ReferenceKey
+        public let isRaised: Bool
+
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "commander: " + String(describing: commander),
+                "isRaised: " + String(describing: isRaised)
+            ].joined(separator: ", ")
+        }
+    }
+}
+
 nonisolated extension FakeCombatLoopRuntimePort {
     public func actionFacts(of key: ReferenceKey) -> ActorActionFacts? {
         actionFactsCalls.append(key)
@@ -90,8 +108,13 @@ nonisolated extension FakeCombatLoopRuntimePort {
         return combatTargetResult
     }
 
-    public func command(_ actor: ReferenceKey, by commander: ReferenceKey) {
-        commandCalls.append((actor: actor, commander: commander))
+    public func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey> {
+        combatTargetsCalls.append(key)
+        return combatTargetsResult
+    }
+
+    public func command(_ actor: ReferenceKey, by commander: ReferenceKey, isRaised: Bool) {
+        commandCalls.append(CommandCall(actor: actor, commander: commander, isRaised: isRaised))
     }
 
     public func equipBestWeapon(of key: ReferenceKey) {
