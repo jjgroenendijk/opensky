@@ -187,23 +187,44 @@ Example: a bandit with a sword swings at the player, on level ground. The swing 
 
 ## Reaching the mark
 
-Every track is relative to `PairedRoot`, so two actors on the same root line up. The mark is the
-lead's feet and heading. Once the partner's graph runs its `BSSynchronizedClipGenerator`, it goes
-to the mark in one of two ways:
+### The mark
 
-- With `m_bReorientSupportChar` set, its position and scale move linearly from where it stood to
-  the mark over the generator's `m_fGetToMarkTime`, with no easing. Its progress grows by the frame
-  time divided by that time, up to 1. It turns from its own heading to the lead's along the
-  shorter way, normalised. It is in place when its translation, scale, and all four rotation
-  components each lie within `m_fMarkErrorThreshold` of the mark.
-- Without it, the partner's wanted position is the mark at once, with no move over time, and it
+Each actor has two tracks for its place in the clip. The **parent track** holds one fixed place,
+measured from `PairedRoot`. The **root track** moves the actor from there. The parent track is
+`NPC` for the half without a prefix, and the prefix itself, such as `2_`, for the other half. The
+name must match exactly. A half without a parent track starts at `PairedRoot`.
+
+When the last actor has joined, the game picks the lead and works out a mark for each other actor:
+
+`mark = lead's transform × inverse of the lead's parent track × own parent track`
+
+These are whole transforms, height included, with the parent tracks read at time 0. The marks do
+not change during the clip. No ground probe takes part, so an actor's height follows the lead's.
+The lead stays where it stands. In vanilla data the `2_` half nearly always leads: the victim, the
+horse, or the dragon.
+
+Example: in the giant's kill move `NPC` is zero and `2_` is (0, 121, 0) with a turn of 180 degrees.
+The giant is the `2_` half and leads. The killer's mark is 121 units in front of the giant, and the
+two face each other.
+
+### The way to the mark
+
+Once the graph of an actor that does not lead runs its `BSSynchronizedClipGenerator`, the actor goes
+to its mark in one of two ways:
+
+- With `m_bReorientSupportChar` set, as in every vanilla generator, its position and scale move
+  linearly from where it stood to the mark over the generator's `m_fGetToMarkTime`, with no easing.
+  Its progress grows by the frame time divided by that time, up to 1. It turns from its own heading
+  to the mark's along the shorter way, normalised. It is in place when its translation, scale, and
+  all four rotation components each lie within `m_fMarkErrorThreshold` of the mark.
+- Without it, the actor's wanted position is the mark at once, with no move over time, and it
   keeps its own heading. It is in place only when `m_fGetToMarkTime` has run out and its root lies
   within `m_fMarkErrorThreshold` of the mark on each axis, x, y, and z.
 
-The threshold's default is 0.1. A get-to-mark time of 0 makes the time test pass at once. The lead
+The threshold's default is 0.1. A get-to-mark time of 0 passes the time test at once. The lead
 is the first actor whose generator has `m_bLeadCharacter` set, or else the first actor. When the
 actor that started the pair has no lead flag and the partner's generator has it, the partner leads:
-the mark is the partner's transform, and the starter moves to it. When the player is in the pair,
+the starter moves to its mark. When the player is in the pair,
 the player's heading is set to the mark's heading.
 
 Until every actor is in place, no generator updates its clip. The clip's time stays where it was
@@ -218,19 +239,49 @@ it keeps running in menus, so a menu can use up the wait. It stops only while th
 active, unless an INI "always active" switch is on. Example: a partner with a get-to-mark time of 10
 s starts its clip after 3 s, short of the mark.
 
-The game waits until every actor has joined the pair. Then it picks the lead. Each other actor's
-target is the lead's whole world transform, height included, combined with the clip's start
-offsets. No ground probe takes part, so the partner's height follows the lead's. When the player
-is in the pair, the player's heading is set to match.
+### The test for room
+
+After an idle with a target is picked, and before any actor gets its event, the game tests that the
+body of each actor that will move has room. It runs only when the lead's generator has no
+`m_bApplyMotionFromRoot`, and it skips each actor whose own generator has that flag. So getting on
+or off a mount is not tested here. The things that block are the same as for
+[getting off a mount](../world/riding.md#the-test-before-the-player-gets-off). A missing floor, a
+drop, and the height difference do not matter.
+
+1. The body is put at the mark with its present turn. It must not be more than 7 units deep in
+   something that blocks, or 0.9 times its radius when that is smaller.
+2. The body moves in a straight line to the mark. At each place where it touches something, it must
+   not be deeper than the same limit. A touch alone does not refuse.
+
+When the test fails, no actor gets an event and no other idle is tried:
+
+- The player's attack is done again at once without a target, so a normal swing plays.
+- An NPC's special attack fails, and its combat goes on.
+- An idle from a script or a package does not play.
 
 ## Synced movement
+
+The generator's `m_bApplyMotionFromRoot` says what the root track moves.
+
+| | Flag off | Flag on |
+| --- | --- | --- |
+| The actor at its mark | stays there for the whole clip | is at `mark × root track`, worked out from the start each frame |
+| The root bone of the pose | the whole root track | not moved |
+| After the pair | the body slides back over the actor while the clip blends out | the actor stays where the clip took it |
+
+So the body is drawn at the same place either way. Of the 537 vanilla generators 13 have the flag:
+the rider's half of getting on and off a horse and a dragon, the wolf spirit that leaves a cured
+werewolf, `pa_KillMove_Ground_Bite_Grapple`, and `Ground_Mount_Dragon`. Until an actor is at its
+mark, its pose shows the root track at time 0. The rest here is about an actor that moves.
 
 An actor that joins a pair is marked as synced, and so is its character controller. The
 controller is not frozen and not keyframed. Each frame, while the actor's graph bool `bIsSynced`
 is true, the game takes the frame's root motion from the graph and turns it into the actor's own
 frame. The controller turns it back by the heading and divides it by the frame time, so the
 velocity is the world displacement divided by the frame time. On the ground the vertical part is
-set to zero, so the height is not included. The turn goes to the heading directly. When the pair
+set to zero, so the height is not included. The turn goes to the heading directly, a change of
+pitch goes to the actor's pitch, and roll is not used. An actor that gets on or off a mount is the
+exception: its position takes the whole change, height included, with no collision. When the pair
 ends, the marks clear and the controller's stored velocity is set to zero.
 
 The move to the mark takes the same path: the generator writes its blended mark transform as the

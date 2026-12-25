@@ -91,7 +91,10 @@ queued references, n at most 250.
 How an order is carried out, and what drops it:
 
 - A land order ends the dragon's combat when it is given. When it is carried out, the player starts
-  the landing dismount. Nothing happens when the dragon is on the ground or perched by then.
+  the landing dismount. Nothing happens when the dragon is on the ground or perched by then. The
+  [test of the place](riding.md#the-test-before-the-player-gets-off) runs at that moment, beside
+  the dragon in the air. When it fails, its sound plays and the order is gone. No test follows at the
+  landing.
 - A flight sets 733 to 1, and the dragon picks its packages again.
 - A land order replaces a waiting flight, but it does not clear 733. Then 733 stays 1 until a
   cancel, an attack, or the end of the dismount.
