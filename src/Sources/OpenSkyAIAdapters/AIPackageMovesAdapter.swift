@@ -110,9 +110,22 @@ extension AIPackageMovesAdapter {
     }
 
     public func packageActorSpace(_ actor: ReferenceKey) -> SceneSpace? {
-        SceneSpace(
+        guard actor != .player else { return playerSpace }
+        return SceneSpace(
             location: game.streamer.cellLocation(of: actor),
             worldspace: game.streamer.residentWorldspace
+        )
+    }
+
+    /// No cell's references hold the player, so its space is the loaded interior or the
+    /// worldspace it stands in.
+    private var playerSpace: SceneSpace? {
+        let streamer = game.streamer
+        return SceneSpace(
+            location: streamer.interiorScene?.location
+                ?? packageActorPosition(.player)
+                .map { .exterior(CellCoordinate(containing: $0)) },
+            worldspace: streamer.worldspaceEditorID
         )
     }
 
