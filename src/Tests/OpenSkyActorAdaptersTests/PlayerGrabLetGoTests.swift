@@ -81,7 +81,9 @@ struct PlayerGrabLetGoTests {
 
     @Test func aLivingActorIsHeldOnlyWithTheOptionAndStaysAnimated() throws {
         let runtime = FakeRagdollRuntimePort()
+        runtime.worldValue = RagdollWorld()
         host.fakeRagdoll.runtime = runtime
+        host.fakeStreamer.dynamicBodiesValue = DynamicBodyWorld()
         host.fakeStreamer.referenceEntryKeyResult = try RuntimeReferenceEntry(
             key: Self.actor, formID: FormID(0x1234), isPersistent: false,
             record: .actor(placedActor(position: SIMD3(80, 0, 0)))
