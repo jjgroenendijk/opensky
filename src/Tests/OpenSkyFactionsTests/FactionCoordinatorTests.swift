@@ -57,7 +57,7 @@ struct FactionCoordinatorTests {
     }
 
     @Test func strangersHaveNoAssociationWord() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let actor = FormID(Fixture.Actors.bandit)
         let wired = try Self.wired(world)
         #expect(wired.associationWord(of: actor, to: FormID(7), female: false) == nil)
