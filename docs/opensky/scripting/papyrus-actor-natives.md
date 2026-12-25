@@ -123,17 +123,22 @@ These sit on the faction model behind [hostility](../ai/hostility.md).
 | Native | What it does | Source |
 | --- | --- | --- |
 | `AddToFaction(Faction)` | Joins at rank 0. Nothing if already a member at rank 0 or above; a rank -1 listing rises to 0 | [AddToFaction - Actor](https://ck.uesp.net/wiki/AddToFaction_-_Actor) |
-| `RemoveFromFaction(Faction)` | Drops the membership | [RemoveFromFaction - Actor](https://ck.uesp.net/wiki/RemoveFromFaction_-_Actor) |
+| `RemoveFromFaction(Faction)` | Ends the membership, and clears the crime faction when it is this one | [RemoveFromFaction - Actor](https://ck.uesp.net/wiki/RemoveFromFaction_-_Actor) |
 | `bool IsInFaction(Faction)` | Membership at rank 0 or above | [IsInFaction - Actor](https://ck.uesp.net/wiki/IsInFaction_-_Actor) |
-| `int GetFactionRank(Faction)` | The rank. -2 for a non-member, -1 for a member ranked -1 | [GetFactionRank - Actor](https://ck.uesp.net/wiki/GetFactionRank_-_Actor) |
-| `SetFactionRank(Faction, int)` | Sets the rank, joining if needed | [SetFactionRank - Actor](https://ck.uesp.net/wiki/SetFactionRank_-_Actor) |
-| `ModFactionRank(Faction, int)` | Adds the change to a member's rank, held inside -128 to 127. A non-member stays out | [ModFactionRank - Actor](https://ck.uesp.net/wiki/ModFactionRank_-_Actor) |
-| `RemoveFromAllFactions()` | Drops every membership, the authored ones included | [RemoveFromAllFactions - Actor](https://ck.uesp.net/wiki/RemoveFromAllFactions_-_Actor) |
-| `int GetRelationshipRank(Actor)` | The signed rank, scripted over authored | [GetRelationshipRank - Actor](https://ck.uesp.net/wiki/GetRelationshipRank_-_Actor) |
-| `SetRelationshipRank(Actor, int)` | Writes the rank to both actors | [SetRelationshipRank - Actor](https://ck.uesp.net/wiki/SetRelationshipRank_-_Actor) |
+| `int GetFactionRank(Faction)` | The rank, -2 without a listing, and -2 for a player that the faction expelled | [GetFactionRank - Actor](https://ck.uesp.net/wiki/GetFactionRank_-_Actor) |
+| `SetFactionRank(Faction, int)` | Sets the rank, joining if needed. -1 ends a membership | [SetFactionRank - Actor](https://ck.uesp.net/wiki/SetFactionRank_-_Actor) |
+| `ModFactionRank(Faction, int)` | Adds the change to a rank of 0 or more, with 0 as the lowest result | [ModFactionRank - Actor](https://ck.uesp.net/wiki/ModFactionRank_-_Actor) |
+| `RemoveFromAllFactions()` | Ends every membership, the authored ones included | [RemoveFromAllFactions - Actor](https://ck.uesp.net/wiki/RemoveFromAllFactions_-_Actor) |
+| `int GetRelationshipRank(Actor)` | The signed rank, scripted over authored, and 0 without one | [GetRelationshipRank - Actor](https://ck.uesp.net/wiki/GetRelationshipRank_-_Actor) |
+| `SetRelationshipRank(Actor, int)` | Writes the rank to both actors. A value outside -4 to 4 becomes 0 | [SetRelationshipRank - Actor](https://ck.uesp.net/wiki/SetRelationshipRank_-_Actor) |
 | `int GetFactionReaction(Actor)` | 0 Neutral, 1 Enemy, 2 Ally, 3 Friend | [GetFactionReaction - Actor](https://ck.uesp.net/wiki/GetFactionReaction_-_Actor) |
 | `bool IsHostileToActor(Actor)` | The whole hostility order, for the pair | The install's own `Actor.pex`. No wiki page exists |
 | `int Faction.GetReaction(Faction)` | The same numbers, between two factions | [Faction Script](https://ck.uesp.net/wiki/Faction_Script) |
+
+The rules are on [the Skyrim page](../../skyrim/scripting/papyrus-faction-natives.md#faction-ranks).
+A membership that ends stays in the actor's faction state as a listing at rank -1. An actor with a
+Unique base, the player included, loses the listing. `ActorFactionState.isMember` is false at -1,
+so crime, hostility, and door owners do not count the listing.
 
 Reading a membership first seeds the actor's authored `SNAM` list. A `Faction` script's `self` is a
 form, not a placed reference, but factions are keyed by `ReferenceKey` too, so it resolves the same
