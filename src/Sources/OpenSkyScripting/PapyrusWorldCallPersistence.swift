@@ -336,6 +336,9 @@ extension PapyrusWorldRuntime.Lifecycle {
                 arguments: [],
                 returnType: returnType
             )
+            interpreter.lockedInstance = state.holdsInstance
+                ? interpreter.frames.last?.instanceHandle : nil
+            interpreter.initializingInstance = initializingInstance(of: interpreter)
             let suspended = interpreter.natives.suspend(
                 call: call,
                 request: owner.request(for: state, returnType: returnType, arrays: arrays),
@@ -349,6 +352,19 @@ extension PapyrusWorldRuntime.Lifecycle {
             }
             world.scheduler.schedule(.suspended(suspended))
             return true
+        }
+
+        /// The instance whose `OnInit` the call runs, or nil for another call.
+        private func initializingInstance(
+            of interpreter: PapyrusRuntime.Interpreter
+        ) -> PapyrusObjectHandle? {
+            guard let root = interpreter.frames.first else { return nil }
+            let isOnInit = root.ownerScript.states.contains { state in
+                root.owner.function(
+                    named: PapyrusEngineEvents.onInit, state: state.name
+                ) === root.compiled
+            }
+            return isOnInit ? root.instanceHandle : nil
         }
 
         func frame(_ saved: PapyrusFrameState, arrays: [PapyrusArray]) -> PapyrusFrame? {

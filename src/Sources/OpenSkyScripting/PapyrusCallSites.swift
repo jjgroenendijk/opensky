@@ -10,6 +10,8 @@ enum PapyrusCallTarget {
     case function(PapyrusResolvedFunction)
     /// `key` is the folded script name, nil when no loaded script has it.
     case native(script: String, key: String?)
+    /// A state event the script does not define.
+    case nothing
 }
 
 /// One call site's last answer and the inputs it was found for.

@@ -66,8 +66,7 @@ extension PapyrusRuntime.Interpreter {
         case .cast:
             let operands = try requireOperands(2, instruction: instruction)
             let type = try destinationType(operands[0], frame: frame)
-            let value = try cast(read(operands[1], frame: frame), to: type)
-            try write(value, to: operands[0], frame: frame)
+            try castValue(of: operands[1], to: type, destination: operands[0], frame: frame)
             return .next
         case .returnValue:
             let operands = try requireOperands(1, instruction: instruction)

@@ -12,6 +12,9 @@ extension PapyrusNativeCalls {
         target: PapyrusResumeTarget,
         holdsInstance: Bool = false
     ) -> SuspendedCall {
+        if !holdsInstance {
+            interpreter.lockedInstance = nil
+        }
         let id = runtime.allocateSuspensionID()
         interpreter.pendingResume = (id, target)
         runtime.tally.noteSuspension()
@@ -20,7 +23,8 @@ extension PapyrusNativeCalls {
             nativeCall: call,
             request: request,
             continuation: PapyrusContinuation(interpreter: interpreter),
-            holdsInstance: holdsInstance
+            holdsInstance: interpreter.lockedInstance != nil,
+            lock: interpreter.currentLock
         )
     }
 
@@ -40,6 +44,19 @@ extension PapyrusNativeCalls {
         )
     }
 
+    /// The call goes on once no other call holds the lock of `instance`.
+    func waitForLock(of instance: PapyrusObjectHandle) -> SuspendedCall {
+        let call = PapyrusNativeCall(
+            kind: .method,
+            scriptName: runtime.instance(for: instance)?.rootScriptName ?? "",
+            functionName: "lock",
+            receiver: instance,
+            arguments: [],
+            returnType: .none
+        )
+        return suspend(call: call, request: .lock(instance), target: .assign(.null))
+    }
+
     func nativeFlow(
         _ call: PapyrusNativeCall,
         destination: PexValue
@@ -50,7 +67,7 @@ extension PapyrusNativeCalls {
         case let .returned(returned), let .deviated(returned, _):
             value = returned
         case .failed:
-            value = typedCall.returnType.defaultValue
+            value = .none
         case let .suspended(request):
             return .suspended(suspend(
                 call: typedCall,
@@ -64,7 +81,7 @@ extension PapyrusNativeCalls {
         guard let frame = interpreter.frames.last else {
             return .returned(value)
         }
-        try interpreter.write(value, to: destination, frame: frame)
+        try interpreter.writeResult(value, to: destination, frame: frame)
         return .next
     }
 
@@ -87,19 +104,22 @@ extension PapyrusNativeCalls {
         return .completed(value)
     }
 
-    /// Under game timing a native that is not non-delayed answers on the next fixed step,
-    /// and releases its instance meanwhile (CK wiki "Threading Notes (Papyrus)").
+    /// Under game timing a native that is not non-delayed answers on the next fixed step. A
+    /// delayed native on self keeps the lock meanwhile; every other one releases it.
     private func delay(
         _ call: PapyrusNativeCall,
         returning value: PapyrusValue,
         target: PapyrusResumeTarget
     ) -> SuspendedCall? {
-        guard
-            runtime.nativeTiming == .game,
-            PapyrusNativeTimingTable.timing(of: call.key) != .nonDelayed
-        else { return nil }
+        let timing = PapyrusNativeTimingTable.timing(of: call.key)
+        guard runtime.nativeTiming == .game, timing != .nonDelayed else { return nil }
         runtime.tally.noteDelayedNative()
-        return suspend(call: call, request: .realSecondsAnswering(0, value), target: target)
+        let isOnSelf = call.kind != .staticFunction && call.receiver != nil
+            && call.receiver == interpreter.lockedInstance
+        return suspend(
+            call: call, request: .realSecondsAnswering(0, value), target: target,
+            holdsInstance: isOnSelf && timing == .delayed
+        )
     }
 
     private func dispatch(_ call: PapyrusNativeCall) -> PapyrusNativeResult {
@@ -108,6 +128,7 @@ extension PapyrusNativeCalls {
         switch result {
         case let .failed(failure):
             runtime.tally.noteNativeFailure(failure, call: call)
+            runtime.scriptLog.error(errorText(of: failure, call: call))
         case let .deviated(_, deviation):
             runtime.tally.noteDeviation(deviation, call: call)
         case let .returned(value):
@@ -118,6 +139,25 @@ extension PapyrusNativeCalls {
             break
         }
         return result
+    }
+
+    private func errorText(of failure: PapyrusNativeFailure, call: PapyrusNativeCall) -> String {
+        if case let .invalidArguments(_, detail) = failure {
+            return detail
+        }
+        let (script, function) = (call.scriptName, call.functionName)
+        let owner = runtime.index(named: script)
+        if owner?.declaresNative(function) == true {
+            return "Unbound native function \"\(function)\" called"
+        }
+        guard call.kind == .staticFunction else {
+            return "Method \(function) not found on \(script). "
+                + "Aborting call and returning None"
+        }
+        return owner == nil
+            ? "Unable to obtain function call information - returning None"
+            : "Static function \(function) not found on object \(script). "
+            + "Aborting call and returning None"
     }
 
     /// `Debug.TraceStack` prints the callers, which only the interpreter knows.

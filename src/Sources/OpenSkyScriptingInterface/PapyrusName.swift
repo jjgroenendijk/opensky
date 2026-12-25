@@ -27,6 +27,25 @@ nonisolated public enum PapyrusName {
         return true
     }
 
+    /// Whether two strings are equal by the game's rule for `==`: only the ASCII letters
+    /// ignore case.
+    public static func matchesASCII(_ left: String, _ right: String) -> Bool {
+        let lhs = left.utf8
+        let rhs = right.utf8
+        guard lhs.count == rhs.count else { return false }
+        for (first, second) in zip(lhs, rhs) where first != second {
+            guard asciiFolded(first) == asciiFolded(second) else { return false }
+        }
+        return true
+    }
+
+    /// Whether `left` sorts before `right`, by their lower-case ASCII forms.
+    public static func precedesASCII(_ left: String, _ right: String) -> Bool {
+        left.utf8.lazy.map(asciiFolded).lexicographicallyPrecedes(
+            right.utf8.lazy.map(asciiFolded)
+        )
+    }
+
     /// Plain comparisons, not ranges or closures: Debug builds do not inline those.
     private static func isUppercaseASCII(_ byte: UInt8) -> Bool {
         byte >= 0x41 && byte <= 0x5A

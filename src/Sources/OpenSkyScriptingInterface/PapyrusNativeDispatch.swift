@@ -22,6 +22,8 @@ nonisolated public enum PapyrusNativeSuspension: Equatable, Sendable {
     /// Waits until the engine answers `token` through
     /// `PapyrusScheduler.answer(_:returning:)`, such as a message box closing.
     case external(UInt64)
+    /// Waits until no other call holds the lock of this script instance.
+    case lock(PapyrusObjectHandle)
 }
 
 nonisolated public enum PapyrusNativeDeviation: Equatable, Sendable {

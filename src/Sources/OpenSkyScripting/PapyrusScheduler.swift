@@ -7,7 +7,7 @@ public import OpenSkyWorldState
 public final class PapyrusScheduler {
     /// Kept in the order the calls suspended.
     private struct Entry {
-        let wake: Wake
+        var wake: Wake
         let call: SuspendedCall
     }
 
@@ -22,6 +22,8 @@ public final class PapyrusScheduler {
         /// Ends when the game day counter, in thousandths, reaches this.
         case gameDayThousandths(Int)
         case external(UInt64)
+        /// The lock of an instance. `eventsAhead` of its queued events wait since longer.
+        case lock(PapyrusObjectHandle, eventsAhead: Int)
     }
 
     public let runtime: PapyrusRuntime
@@ -32,6 +34,9 @@ public final class PapyrusScheduler {
     /// call resumes, before its outcome is routed, so the caller can retire
     /// per-instance bookkeeping and count resumes.
     public var onResume: ((SuspendedCall, PapyrusRunOutcome) -> Void)?
+
+    /// How many queued events wait for the lock of an instance.
+    var queuedEvents: ((PapyrusObjectHandle) -> Int)?
 
     public private(set) var tickCount = 0
     /// Fixed steps of world time plus fixed steps of menu time.
@@ -107,6 +112,8 @@ public final class PapyrusScheduler {
                 .gameHours(max(0, Double(due) / 1000 - gameDays) * 24)
             case let .external(token):
                 .external(token, answer: answers[token])
+            case .lock:
+                .realSeconds(0, answer: nil)
             }
             return (entry.call, wake)
         }
@@ -186,6 +193,8 @@ public final class PapyrusScheduler {
             )
         case let .external(token):
             .external(token)
+        case let .lock(instance):
+            .lock(instance, eventsAhead: queuedEvents?(instance) ?? 0)
         }
         entries.append(Entry(wake: wake, call: call))
         pendingCount = entries.count
@@ -210,19 +219,22 @@ public final class PapyrusScheduler {
             runtime.stepInstructionsLeft > 0,
             let index = entries.firstIndex(where: { eligible($0.wake) && isDue($0.wake) })
         {
-            let entry = entries.remove(at: index)
-            let outcome = entry.call.resume(returning: answer(for: entry.wake))
-            onResume?(entry.call, outcome)
-            route(outcome)
+            resume(entries.remove(at: index))
         }
         pendingCount = entries.count
+    }
+
+    private func resume(_ entry: Entry) {
+        let outcome = entry.call.resume(returning: answer(for: entry.wake))
+        onResume?(entry.call, outcome)
+        route(outcome)
     }
 
     private func answer(for wake: Wake) -> PapyrusValue? {
         switch wake {
         case let .external(token): answers.removeValue(forKey: token)
         case let .realSteps(_, _, answer): answer
-        case .menuAwareSteps, .gameDayThousandths: nil
+        case .menuAwareSteps, .gameDayThousandths, .lock: nil
         }
     }
 
@@ -237,6 +249,50 @@ public final class PapyrusScheduler {
                 && Double(menuAwareTickCount - startTick) * fixedStepSeconds >= duration
         case let .gameDayThousandths(due):
             PapyrusWaitRules.gameDayThousandths(days: gameDays) >= due
+        case .lock:
+            false
         }
+    }
+}
+
+/// Calls that wait for the lock of an instance. They stand in line with the events that
+/// wait for it (docs/skyrim/scripting/papyrus-threads.md#the-order-of-threads).
+extension PapyrusScheduler {
+    var hasLockWaits: Bool {
+        entries.contains {
+            if case .lock = $0.wake {
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    /// One event that waited for the lock of `instance` has started.
+    func noteEventStarted(on instance: PapyrusObjectHandle) {
+        for index in entries.indices {
+            if case let .lock(waited, ahead) = entries[index].wake, waited == instance {
+                entries[index].wake = .lock(waited, eventsAhead: max(0, ahead - 1))
+            }
+        }
+    }
+
+    /// Resumes the call that waits longest for a free lock, of `instance` when it is given,
+    /// and has no event ahead. False when there is none.
+    func resumeLockWait(on instance: PapyrusObjectHandle? = nil) -> Bool {
+        guard
+            runtime.stepInstructionsLeft > 0,
+            let index = entries.firstIndex(where: { entry in
+                guard
+                    case let .lock(waited, ahead) = entry.wake,
+                    instance == nil || instance == waited,
+                    ahead == 0 || queuedEvents?(waited) ?? 0 == 0
+                else { return false }
+                return runtime.isLocked?(waited, entry.call.continuation.interpreter) != true
+            })
+        else { return false }
+        resume(entries.remove(at: index))
+        pendingCount = entries.count
+        return true
     }
 }

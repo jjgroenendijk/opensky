@@ -36,6 +36,16 @@ nonisolated enum PapyrusNativeTimingTable {
         timing(of: PapyrusNativeKey(scriptName: scriptName, functionName: functionName))
     }
 
+    /// The engine script that declares the non-delayed method `functionName` of a receiver
+    /// whose own script is not loaded. Aliases and effects do not extend `Form`.
+    static func nonDelayedOwner(of functionName: String, receiverScript: String) -> String? {
+        let others = ["alias", "referencealias", "locationalias", "activemagiceffect"]
+        guard !others.contains(PapyrusName.key(receiverScript)) else { return nil }
+        return ["Form", "ObjectReference"].first {
+            nonDelayed.contains(PapyrusNativeKey(scriptName: $0, functionName: functionName))
+        }
+    }
+
     /// <https://ck.uesp.net/wiki/Category:Non-delayed_Native_Function>
     static let nonDelayed: Set<PapyrusNativeKey> = folded([
         "Alias": ["GetOwningQuest"],

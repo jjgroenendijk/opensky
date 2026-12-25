@@ -154,10 +154,12 @@ public final class PapyrusWorldRuntime {
     /// The next queue position a running drain reads. `retire` moves it back when it
     /// removes events the drain already passed, so the drain never reads past the end.
     var drainCursor: Int?
-    /// Instances whose call used up its instruction slice. Their queued events stay
-    /// queued, in order, until that call settles or waits on a latent call.
+    /// Events a running drain passed because their instance is locked.
+    var passedEvents: [PapyrusScriptEvent] = []
+    /// Instances whose lock a waiting call holds, or whose `OnInit` still runs. Their
+    /// queued events stay queued, in order.
     var busyInstances: Set<PapyrusInstanceKey> {
-        suspensionTracker.heldInstances
+        Set(suspensionTracker.lockedInstances.compactMap { keysByHandle[$0] })
     }
 
     /// Update timers for `Form.RegisterForUpdate` and friends, advanced once per
@@ -272,6 +274,9 @@ public final class PapyrusWorldRuntime {
         scheduler.onResume = { call, outcome in
             tracker.noteResume(of: call, outcome: outcome)
         }
+        runtime.isLocked = { tracker.isLocked($0, for: $1) }
+        runtime.formText = { [weak self] in self?.scriptEvents.formText(of: $0) }
+        scheduler.queuedEvents = { [weak self] in self?.scriptEvents.queuedEvents(on: $0) ?? 0 }
         runtime.isSameObject = { [weak self] in
             self?.activationRuns.isSameObject($0, $1) ?? false
         }
@@ -424,104 +429,6 @@ public final class PapyrusWorldRuntime {
         }
         keysByHandle.removeValue(forKey: handle)
         return handle
-    }
-}
-
-/// Nonisolated bookkeeping shared between `PapyrusScheduler.onResume` (a
-/// nonisolated closure) and the main-actor world runtime. Both touch it only
-/// from the main actor; the class exists because a main-actor closure cannot
-/// be stored on the nonisolated scheduler.
-nonisolated public final class PapyrusWorldSuspensionTracker {
-    public struct StepSummary: Sendable {
-        public let resumed: Int
-        public let faulted: Int
-    }
-
-    private var instanceByID: [UInt64: PapyrusInstanceKey] = [:]
-    private var holdingIDs: Set<UInt64> = []
-    private var markByID: [UInt64: PapyrusFragmentMark] = [:]
-    private var resumed = 0
-    private var faulted = 0
-
-    /// Instances with a suspended call that holds them.
-    var heldInstances: Set<PapyrusInstanceKey> {
-        Set(holdingIDs.compactMap { instanceByID[$0] })
-    }
-
-    /// Instances with any suspended call, such as a `Utility.Wait`.
-    var suspendedInstances: Set<PapyrusInstanceKey> {
-        Set(instanceByID.values)
-    }
-
-    /// The mark and instance of each quest fragment that waits in a latent call.
-    var fragments: [(mark: PapyrusFragmentMark, instance: PapyrusInstanceKey)] {
-        markByID.compactMap { id, mark in instanceByID[id].map { (mark, $0) } }
-    }
-
-    /// The fragment whose call `id` waits.
-    func fragment(waiting id: UInt64) -> PapyrusFragmentMark? {
-        markByID[id]
-    }
-
-    /// The instance whose call `id` waits, or nil for an untracked call.
-    public func instance(waiting id: UInt64) -> PapyrusInstanceKey? {
-        instanceByID[id]
-    }
-
-    /// Tracks the suspension `call` of `instance`.
-    public func begin(
-        _ call: SuspendedCall, instance: PapyrusInstanceKey, fragment: PapyrusFragmentMark? = nil
-    ) {
-        instanceByID[call.id] = instance
-        markByID[call.id] = fragment
-        if call.holdsInstance {
-            holdingIDs.insert(call.id)
-        }
-    }
-
-    /// Drops every suspension owned by a retired instance and returns their ids.
-    @discardableResult
-    public func forget(instance key: PapyrusInstanceKey) -> Set<UInt64> {
-        let ids = Set(instanceByID.filter { $0.value == key }.keys)
-        instanceByID = instanceByID.filter { $0.value != key }
-        holdingIDs.subtract(ids)
-        markByID = markByID.filter { !ids.contains($0.key) }
-        return ids
-    }
-
-    /// Forgets every suspension, as a load does.
-    func reset() {
-        instanceByID.removeAll()
-        holdingIDs.removeAll()
-        markByID.removeAll()
-    }
-
-    /// Follows one woken call: a re-suspension is tracked under its new id, a
-    /// terminal outcome settles the call.
-    public func noteResume(of call: SuspendedCall, outcome: PapyrusRunOutcome) {
-        resumed += 1
-        let key = instanceByID.removeValue(forKey: call.id)
-        holdingIDs.remove(call.id)
-        let mark = markByID.removeValue(forKey: call.id)
-        switch outcome {
-        case let .suspended(next):
-            if let key {
-                begin(next, instance: key, fragment: mark)
-            }
-        case .completed:
-            break
-        case .faulted:
-            faulted += 1
-        }
-    }
-
-    /// Returns and resets the per-step counters.
-    public func drainStep() -> StepSummary {
-        defer {
-            resumed = 0
-            faulted = 0
-        }
-        return StepSummary(resumed: resumed, faulted: faulted)
     }
 }
 
