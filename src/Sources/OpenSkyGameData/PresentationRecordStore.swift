@@ -20,7 +20,7 @@ nonisolated public struct PresentationRecordStore: Sendable {
     public let loadScreens: TypedRecordStore<LoadScreen>
     /// The index the STAT records are read from, one at a time, for a loading screen's
     /// `NNAM` object. Skyrim.esm holds tens of thousands of STATs and loading screens
-    /// name a few hundred.
+    /// name a few hundred. A shout at a static reads its box here too.
     private let index: RecordIndex
     /// The hit, sever, and explode parts a race's `GNAM` names.
     public let bodyParts: TypedRecordStore<BodyPartData>
@@ -75,16 +75,23 @@ nonisolated public struct PresentationRecordStore: Sendable {
 
     /// The model path of a STAT, or nil when it is missing.
     public func model(ofStatic id: ResolvedFormID) -> String? {
-        guard
-            case let .decoded(path, _) = index.decodeIndexed(id, using: {
-                try Self.modelPath(of: $0.record)
-            })
-        else { return nil }
-        return path
+        fields(ofStatic: id) { $0.model()?.path ?? "" }
     }
 
-    private static func modelPath(of record: ESMRecord) throws -> String {
-        var fields = try RecordFields(record: record, type: "STAT")
-        return fields.model()?.path ?? ""
+    /// The `OBND` box of a STAT, or nil when it is missing or has none.
+    public func bounds(ofStatic id: ResolvedFormID) -> ObjectBounds? {
+        fields(ofStatic: id) { $0.bounds() }
+    }
+
+    private func fields<Value>(
+        ofStatic id: ResolvedFormID, _ read: (inout RecordFields) -> Value?
+    ) -> Value? {
+        guard
+            case let .decoded(value, _) = index.decodeIndexed(id, using: { indexed in
+                var fields = try RecordFields(record: indexed.record, type: "STAT")
+                return read(&fields)
+            })
+        else { return nil }
+        return value
     }
 }

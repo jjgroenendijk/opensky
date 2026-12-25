@@ -55,4 +55,15 @@ struct PresentationRecordStoreTests {
         let model = store.model(ofStatic: ResolvedFormID(plugin: "Base.esm", objectID: 0x20))
         #expect(model == "Clutter\\Book.nif")
     }
+
+    @Test func aStaticGivesItsBox() throws {
+        let box = ESMFixture.field("OBND", ESMFixture.u16(0, 0, 0, 20, 40, 60))
+        let store = try PresentationRecordStore(plugins: [("Base.esm", ESMFixture.plugin(records: [
+            ESMFixture.record("STAT", formID: 0x20, data: box),
+            ESMFixture.record("STAT", formID: 0x21, data: Data())
+        ]))])
+        let bounds = store.bounds(ofStatic: ResolvedFormID(plugin: "Base.esm", objectID: 0x20))
+        #expect(bounds?.maximum == SIMD3(20, 40, 60))
+        #expect(store.bounds(ofStatic: ResolvedFormID(plugin: "Base.esm", objectID: 0x21)) == nil)
+    }
 }
