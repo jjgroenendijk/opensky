@@ -46,7 +46,7 @@ nonisolated public struct Material: Hashable, Sendable {
     public let tintsHair: Bool
     /// A FaceGen shape; on a head part with the solid tint flag it becomes skin.
     public let isFaceGen: Bool
-    public let shading: SurfaceShading
+    public var shading: SurfaceShading
     public let drawState: MaterialDrawState
     /// Shader values the mesh animates on its own clock; nil when none move.
     public let animation: MaterialAnimation?

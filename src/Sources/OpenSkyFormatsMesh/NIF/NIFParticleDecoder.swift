@@ -113,7 +113,9 @@ nonisolated extension NIFFile {
                     let node = block.typeName == NIFSwitchNode.typeName
                         ? try NIFSwitchNode(data: block.data, header: file.header).activeNode
                         : try NIFNode(data: block.data, header: file.header)
-                    guard !visibility.drops(node.object) else { continue }
+                    guard
+                        !visibility.drops(node.object), !file.hidesFlame(node.object.name)
+                    else { continue }
                     let world = visit.parent * node.object.localTransform
                     stack.push(
                         children: node.children,

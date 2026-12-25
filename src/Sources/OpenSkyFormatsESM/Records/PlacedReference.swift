@@ -58,6 +58,11 @@ nonisolated public struct PlacedReference: Sendable {
     /// Header flag `0x20000` on a placed light: it does not light the landscape.
     public var lightSkipsLandscape = false
     public static let lightSkipsLandscapeFlag: UInt32 = 0x0002_0000
+    /// Header flag `0x80` on a placed light: no light and no flame, only the model.
+    public var lightIsOff = false
+    public static let lightIsOffFlag: UInt32 = 0x0000_0080
+    /// The running game made this reference; no record backs it.
+    public private(set) var isMadeDuringPlay = false
     /// NAME — the base object this reference places.
     public let base: FormID
     /// DATA placement as decoded. `var` because a cell build lays a runtime
@@ -124,6 +129,7 @@ nonisolated public struct PlacedReference: Sendable {
         isSkyMarker = record.flags.rawValue & Self.skyMarkerFlag != 0
         isInaccessible = record.flags.rawValue & Self.inaccessibleFlag != 0
         lightSkipsLandscape = record.flags.rawValue & Self.lightSkipsLandscapeFlag != 0
+        lightIsOff = record.flags.rawValue & Self.lightIsOffFlag != 0
 
         var base: FormID?
         var placement: Placement?
@@ -171,9 +177,8 @@ nonisolated public struct PlacedReference: Sendable {
         mapMarker = extras.mapMarker
         let (details, detailTally) = PlacedReferenceDetails.decode(unread)
         self.details = details
-        var tally = extras.tally
-        tally.merge(detailTally)
-        skipped = tally
+        extras.tally.merge(detailTally)
+        skipped = extras.tally
     }
 
     /// A reference the running game created. No record backs it, so all file
@@ -187,6 +192,7 @@ nonisolated public struct PlacedReference: Sendable {
         formID: FormID
     ) {
         self.formID = formID
+        isMadeDuringPlay = true
         isInitiallyDisabled = false
         self.base = base
         self.placement = placement

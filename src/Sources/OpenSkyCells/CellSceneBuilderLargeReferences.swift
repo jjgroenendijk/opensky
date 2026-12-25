@@ -105,12 +105,16 @@ nonisolated extension CellSceneBuilder.CellLargeReferenceBuilder {
             })
         else { return DistantReferences() }
         let cells = temporaryFullLODCells(in: world).subtracting(loadedCells)
+        let lights = owner.interiorLighting.lightIndexBuildingIfNeeded()
         return cellReferencePlacements(
             worldspaceEditorID: worldspaceEditorID, cells: cells, state: state
         ) { _, collected in
             Set(
-                collected.lazy.filter { !$0.isPersistent && $0.reference.isFullLOD }
-                    .map(\.reference.formID.rawValue)
+                collected.lazy.filter {
+                    !$0.isPersistent && $0.reference.isFullLOD
+                        && lights[$0.reference.base.rawValue] == nil
+                }
+                .map(\.reference.formID.rawValue)
             )
         }
     }
@@ -153,11 +157,13 @@ nonisolated extension CellSceneBuilder.CellLargeReferenceBuilder {
                 )
             })
         else { return result }
+        // The flag gives a light no distant range (docs/skyrim/rendering/object-fade.md).
+        let lights = owner.interiorLighting.lightIndexBuildingIfNeeded()
         let wanted = owner.doorTransitions.persistentReferences(
             in: world,
             localized: owner.pluginLocalized
         ).filter {
-            $0.isFullLOD
+            $0.isFullLOD && lights[$0.base.rawValue] == nil
                 && !loadedCells.contains(CellGridManager.cellCoordinate(for: $0.placement.position))
         }
         guard !wanted.isEmpty else { return result }

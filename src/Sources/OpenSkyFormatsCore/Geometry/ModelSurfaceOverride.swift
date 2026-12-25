@@ -34,6 +34,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     public var overlay: Material?
     /// Projected materials for the shapes with these names; the first match wins.
     public var shapeProjections: [ShapeProjection] = []
+    /// The model of a placed light that is off. The NIF walk applies it, not `applied(to:)`.
+    public var lightIsOff = false
 
     /// The textures one named shape draws instead of its own.
     public struct ShapeTextures: Hashable, Sendable {
@@ -129,7 +131,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         diffuseTexture == nil && normalTexture == nil && tint == nil && shapes.isEmpty
             && skinTone == nil && detailTexture == nil && faceTintTexture == nil
             && skinTextures == nil && projected == nil && alphaCutoff == nil
-            && hairTint == nil && !solidTint && shapeProjections.isEmpty
+            && hairTint == nil && !solidTint && shapeProjections.isEmpty && !lightIsOff
     }
 
     /// Part of a mesh cache key: two overrides that draw alike key alike.
@@ -143,7 +145,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             + (overlay.map { "|overlay:\($0)" } ?? "")
             + (alphaCutoff.map { "|cutoff:\($0)" } ?? "")
             + (hairTint.map { "|hair:" + Self.colorKey($0) } ?? "")
-            + (solidTint ? "|solid" : "")
+            + (solidTint ? "|solid" : "") + (lightIsOff ? "|light-off" : "")
             + shapeProjections.map { "|\($0.name):" + $0.projected.cacheKey }.joined()
         let shapes = shapes.map {
             "\($0.shapeName.lowercased())=\($0.diffuseTexture ?? "-"),\($0.normalTexture ?? "-")"

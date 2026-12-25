@@ -151,7 +151,8 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
         let lights = lightIndexBuildingIfNeeded()
         return references.compactMap { reference -> RenderPointLight? in
             guard
-                let light = lights[reference.base.rawValue], light.shinesWhenPlaced
+                let light = lights[reference.base.rawValue], light.shinesWhenPlaced,
+                !reference.lightIsOff
             else { return nil }
             // `XRDS` adds to the record's radius (docs/skyrim/formats/lighting.md).
             let radius = Float(light.radius) + (reference.lightRadius ?? 0)

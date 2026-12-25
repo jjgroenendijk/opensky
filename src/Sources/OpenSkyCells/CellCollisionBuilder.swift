@@ -222,10 +222,8 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
         guard !refs.isEmpty else { return [] }
         let statIndex = owner.modelIndex.statIndexBuildingIfNeeded()
         let modelBaseIndex = owner.modelIndex.modelBaseIndexBuildingIfNeeded()
-        let lightIndex = owner.interiorLighting.lightIndexBuildingIfNeeded()
         return refs.compactMap { ref in
             guard
-                lightIndex[ref.base.rawValue] == nil,
                 let base = owner.modelIndex.resolveBase(
                     formID: ref.base.rawValue,
                     statIndex: statIndex,

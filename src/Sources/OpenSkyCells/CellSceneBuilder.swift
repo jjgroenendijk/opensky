@@ -151,9 +151,13 @@ nonisolated public final class CellSceneBuilder {
                 (refs, collected), state: state, location: location,
                 worldspace: worldspaceEditorID, parentPool: parents, counts: &counts
             )
-            let effective = resolved.references
             let collision = owner.collisionBuilder.triggers
                 .buildCollision(resolved: resolved, location: location)
+            let environment = owner.assembler
+                .buildEnvironment(found: found, worldspace: world.worldspace)
+            let volumes = owner.waterVolumeBuilder
+                .waterVolumes(resolved, found: found, in: environment, of: world.worldspace)
+            let effective = owner.interiorLighting.puttingOutLights(in: resolved, water: volumes)
             let instances = owner.records.instances
                 .resolveInstances(refs: effective, cellOwner: found.cell.owner, counts: &counts)
             let entries = owner.referenceBuilder.states.entriesByFormID(resolved.entries)
@@ -162,10 +166,6 @@ nonisolated public final class CellSceneBuilder {
                 deltas: resolved.deltas, collision: collision.staticCollision,
                 parents: ActorEnableParents(references: entries, pool: parents)
             )
-            let environment = owner.assembler
-                .buildEnvironment(found: found, worldspace: world.worldspace)
-            let volumes = owner.waterVolumeBuilder
-                .waterVolumes(effective, found: found, in: environment, of: world.worldspace)
             let hazards = owner.objectBuilder
                 .hazards.collectHazards(in: found, resolved: resolved, parentPool: parents)
             var geometry = CellGeometryBuild(
