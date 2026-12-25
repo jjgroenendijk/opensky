@@ -86,11 +86,11 @@ When the menu opens, before any slider moves, the game:
 2. takes the first skin tone layer (`TINP` 6) and sets the skin colour from it;
 3. builds the face tint picture from the list and applies the skin colour at once.
 
-The skin colour per channel is `C × v + 127.5 × (1 − v)`, clamped to 0 ... 255, with `C` the
-tone colour from 0 to 255 and `v` the strength from 0 to 1. Strength 1 gives the tone colour,
-and strength 0 gives grey. A race with no skin tone layer gives grey 128. Example: the Nord male
-skin tone layer is `TINI` 1 with the default colour `000E6E08` at strength 1, so the head has
-that colour as soon as the menu opens.
+The skin colour per channel is `C × v + 127.5 × (1 − v)`, clamped to 0 ... 255 and cut to a
+whole number, with `C` the tone colour from 0 to 255 and `v` the strength from 0 to 1. Strength 1
+gives the tone colour, and strength 0 gives the grey 127. A race with no skin tone layer gives
+grey 128. Example: the Nord male skin tone layer is `TINI` 1 with the default colour `000E6E08`
+at strength 1, so the head has that colour as soon as the menu opens.
 
 A change of race, sex, or preset repeats the three steps and reloads the player's model. A head
 preset brings its own tint layers. The face tint uses at most 16 layers, and only layers with a
@@ -141,8 +141,8 @@ The skin tone layer (`TINP` 6) also gives the body's skin tone, which an NPC sto
 `QNAM`: `QNAM` × 255 = 127 + (colour − 127) × strength. This fits all 2168 NPCs in `Skyrim.esm`
 that have a skin tone layer, within 1.6 of 255: 1959 at strength 100, where `QNAM` is
 the colour, and 209 below it. For example, `KhajiitMalePreset10` has black at 50 and
-stores 63. 127 is the neutral grey of the skin shader's overlay blend, so a layer at
-strength 0 leaves the body texture as it is.
+stores 63. 127 is the neutral grey of the [skin blend](../rendering/surface-shading.md#faces-skin-and-hair),
+so a layer at strength 0 leaves the body texture almost as it is.
 
 ## The race menu movie
 

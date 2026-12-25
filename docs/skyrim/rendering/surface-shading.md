@@ -67,7 +67,8 @@ The game's lit shader uses these terms for an opaque lit surface:
   file order: X+ then X-, Y+ then Y-, Z+ then Z-. So an up-facing normal gets the mean plus
   (Z- less Z+) / 2.
 - Emissive: the colour times the emissive multiple, added.
-- Result: albedo times the light sum times the vertex colour. Fog follows in its own pass
+- Result: albedo times the light sum times the vertex colour, then the specular light added.
+  Fog follows in its own pass
   ([weather fog](../sky/weather.md#fog)).
 
 A point light's colour is the `LIGH` colour times its dimmer and its distance fade
@@ -88,7 +89,8 @@ A point light's colour is the `LIGH` colour times its dimmer and its distance fa
 
 Three optional terms, each times the light colour and the attenuation:
 
-- Soft light (SLSF2 bit 25): `(f((N . L + w) / (1 + w)) - f(saturate(N . L))) x soft map`, with
+- Soft light (SLSF2 bit 25):
+  `saturate(f(saturate((N . L + w) / (1 + w))) - f(saturate(N . L))) x soft map`, with
   `f(x) = x^2 (3 - 2x)` and `w` the first lighting effect. For point lights `L` is not
   normalised.
 - Back light (bit 27): `saturate(-N . L) x back light map`.
@@ -112,6 +114,36 @@ reference's `XEMI` light, or its `XEMI` region's weather colour at this hour
 ([effect shapes](../formats/nif-materials.md#effect-shapes)), instead. A reference without one
 keeps the NIF colour. The sun terms
 use the sun shadow.
+
+The game reads every map of this sum as the value stored in the file. A soft map texel of 128
+scales the soft light by 0.5.
+
+### Faces, skin, and hair
+
+Which shapes these are is under [skin and face tints](../formats/nif-materials.md#skin-and-face-tints).
+They differ from other lit shapes only in the base colour. All values are stored values from 0
+to 1, per channel: `d` the diffuse map, `t` the face tint, `m` the detail map, and `c` the skin
+colour.
+
+- **Face**: `(d^2 + 2 d t (1 - d)) x factor`. The factor is `(m + 1/255) x 255/64` for red and
+  blue, and `m x 255/64` for green.
+- **Skin**: `(d^2 + 2 d c (1 - d)) x (259/256, 255/256, 259/256)`.
+
+Nothing clamps the result. The vertex colour and the light sum multiply it afterwards. A tint of
+0.5 leaves `d` as it is, and a detail texel of 64 leaves the brightness almost as it is.
+
+| `d`, `t` or `c`, `m` | Blend | Face green | Face red and blue | Skin green | Skin red and blue |
+| --- | --- | --- | --- | --- | --- |
+| 0.5, 0.5, 0.25 | 0.5000 | 0.4980 | 0.5059 | 0.4980 | 0.5059 |
+| 0.3, 0.2, 0.25 | 0.1740 | 0.1733 | 0.1760 | 0.1733 | 0.1760 |
+| 0.7, 0.8, 0.3 | 0.8260 | 0.9873 | 1.0002 | 0.8228 | 0.8357 |
+
+A face always has both steps. Without a face tint the game uses a flat 128, and without a detail
+map a flat 64. Without a diffuse map it uses (128, 128, 255).
+
+**Hair**: the diffuse map times `1 + g (h - 1)`, with `h` the hair colour and `g` the green of
+the vertex colour. The rest of the vertex colour does not multiply hair. Example: `g` 0.5 and a
+hair colour channel of 0.4 give the factor 0.7, and `g` 0 leaves the hair texture as it is.
 
 ### Character light
 

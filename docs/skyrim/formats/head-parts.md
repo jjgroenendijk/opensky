@@ -61,9 +61,9 @@ How the game reads `DATA` and `FULL`:
   and 6, and lose any part with `0x08` or with the other sex's flag.
 - `0x01` (playable) is read only by the race menu, which also needs the race in `RNAM`, the
   right sex, and no `0x08`. The race menu never lists an `0x08` part on its own.
-- The shader type of each shape (nif.xml `BSLightingShaderType`) decides its tint. A FaceGen
-  (type 4) shape on a part that is not a face (1) keeps its FaceGen material, unless the
-  part has `0x10` (solid tint). Then the material becomes a skin tint material: shader flag
+- The shader flags of each shape decide [its tint](nif-materials.md#skin-and-face-tints). A
+  FaceGen (type 4) shape on a part that is not a face (1) keeps its FaceGen material, unless
+  the part has `0x10` (solid tint). Then the material becomes a skin tint material: shader flag
   index 10 (`Facegen_Detail_Map`) and 18 (`Hair_Soft_Lighting`) cleared, 21
   (`FaceGen_RGB_Tint`) set, and the colour is the skin tone. 68 vanilla parts set `0x10`:
   33 scars, 24 hair, 6 eyebrows, and 5 misc, such as Argonian hair and brows.
