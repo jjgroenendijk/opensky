@@ -327,8 +327,12 @@ The NordRace list also holds the sprint entries `attackStartSprint`, `attackStar
 keeps NPCs from picking them: in NordRace and ImperialRace, all six have an attack chance of 0.0,
 so their weight is 0.
 
-The idle tree turns an attack action without an event into a graph event. The player's attacks
-go this way:
+The idle tree turns an attack action without an event into a graph event. The idles of the normal
+right-hand power attacks and their directions have the condition "is the player", so an NPC on foot
+finds none of them. A hit whose event is not in the race's attack list has no attack record: it does
+the weapon's normal damage times 1, with no power attack perks, no stagger, and no stamina cost.
+
+The player's attacks go this way:
 
 | Action | Idle | Event | Conditions |
 | --- | --- | --- | --- |
