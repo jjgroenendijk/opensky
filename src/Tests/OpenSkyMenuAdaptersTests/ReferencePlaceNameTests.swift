@@ -41,7 +41,7 @@ struct ReferencePlaceNameTests {
                 ))
         )
         let weather = FakeWeatherSystemPort()
-        weather.store = try WeatherStore(file: file)
+        weather.store = WeatherStore(file: file)
         let session = FakeGameSessionPort()
         session.weather = weather
         host.gameSession = session

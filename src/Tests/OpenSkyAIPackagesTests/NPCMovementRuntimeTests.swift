@@ -68,7 +68,8 @@ struct NPCMovementRuntimeTests {
         var drives: [NPCLocomotionDriveUpdate] = []
         var runtime = NPCMovementRuntime()
         runtime.onPersist = { persistence.append($0) }
-        #expect(runtime.start(Self.start(actor: actor, path: path)))
+        let started = runtime.start(Self.start(actor: actor, path: path))
+        #expect(started)
         runtime.onDrive = { drives.append($0) }
         runtime.dropAll()
         #expect(drives.count == 1, "the walk clip stops")
