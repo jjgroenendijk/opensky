@@ -47,6 +47,9 @@ extension CombatLoopRuntime {
         GraphShotEvents(owner: self).hear(event, from: actor)
         hearStagger(event, from: actor)
         if let world {
+            if event == CombatGraphNames.preHitFrame, actor != .player {
+                world.noteGrips(of: actor)
+            }
             ScriptedAttackSteps(owner: self, world: world).hear(event, from: actor)
         }
         hearRecoil(event, from: actor)

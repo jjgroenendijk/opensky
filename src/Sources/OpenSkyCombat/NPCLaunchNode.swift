@@ -3,6 +3,7 @@
 
 public import OpenSkyActorsInterface
 import OpenSkyCombatInterface
+import OpenSkyFormatsESM
 
 nonisolated public enum NPCLaunchNode {
     /// The node a bow or staff user launches from, in its own 3D.
@@ -15,6 +16,13 @@ nonisolated public enum NPCLaunchNode {
     /// The node of the weapon a blow of `hand` strikes with.
     static func weapon(in hand: MeleeStrikeHand) -> String {
         hand == .left ? leftWeapon : weapon
+    }
+
+    /// The hand whose node gives the path of a bash: the right one, for a shield and a torch
+    /// too, unless the race's attack data names the left
+    /// (docs/skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object).
+    static func bashHand(of attack: RaceAttack.Properties?) -> MeleeStrikeHand {
+        attack?.flags.contains(.leftHand) == true ? .left : .right
     }
 
     /// Without a node, a shot starts this far above the actor's position.

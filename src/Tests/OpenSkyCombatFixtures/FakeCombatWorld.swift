@@ -126,6 +126,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     /// The object each swing at a surface strikes, and the damage each object took.
     public var struckObject: ReferenceKey?
     public var surfaceSwings: [SurfaceSwing] = []
+    /// The attackers whose grips a swing noted, in order.
+    public var notedGrips: [ReferenceKey] = []
     public var ghosts: Set<ReferenceKey> = []
     public private(set) var objectDamage: [ReferenceKey: Float] = [:]
 

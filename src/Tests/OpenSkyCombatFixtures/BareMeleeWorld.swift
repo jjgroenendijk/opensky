@@ -6,6 +6,8 @@ public import OpenSkyFormatsESM
 public protocol NoSurfaceWorld: SurfaceStriking {}
 
 extension NoSurfaceWorld {
+    public func noteGrips(of _: ReferenceKey) {}
+
     public func strikeSurface(_: SurfaceSwing) -> ReferenceKey? {
         nil
     }
