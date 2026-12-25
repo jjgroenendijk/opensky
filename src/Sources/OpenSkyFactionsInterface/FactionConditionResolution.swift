@@ -90,6 +90,20 @@ nonisolated public struct FactionConditionResolution: Sendable {
     }
 
     func isHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool? {
+        guard profile(of: observer) != nil, profile(of: target) != nil else { return nil }
+        let judged = FollowerHostility.judge(
+            observer, toward: target,
+            leader: { profile(of: $0)?.leader }, fights: { profile(of: $0)?.adultCombatTarget }
+        )
+        return switch judged {
+        case let .settled(isHostile): isHostile
+        case let .answerAbout(judged): isHostileByReaction(observer, toward: judged)
+        }
+    }
+
+    private func isHostileByReaction(
+        _ observer: ReferenceKey, toward target: ReferenceKey
+    ) -> Bool? {
         let disguise = target == .player ? playerDisguise : nil
         guard
             let derivation,

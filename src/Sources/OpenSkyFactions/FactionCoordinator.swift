@@ -128,10 +128,10 @@ public final class FactionCoordinator {
     }
 
     /// How the player leads `key`: as its follower first, then by a spell.
-    private func playerBond(of key: ReferenceKey) -> PlayerBond? {
+    func playerBond(of key: ReferenceKey) -> PlayerBond? {
         let state = store.component(ScriptedReferenceState.self, for: key)
         guard state?.flag(ScriptedStateName.playerTeammate) != true else { return .teammate }
-        return world.isCommandedByPlayer(key) ? .commanded : nil
+        return world.commander(of: key) == .player ? .commanded : nil
     }
 
     // MARK: - Reading
@@ -143,7 +143,7 @@ public final class FactionCoordinator {
         toward target: ReferenceKey
     ) -> (isHostile: Bool, factionReaction: ActorReaction)? {
         pairAnswer(of: observer, toward: target).map {
-            (decision($0, of: observer, toward: target).isHostile, $0.factionReaction)
+            (isHostile($0, of: observer, toward: target), $0.factionReaction)
         }
     }
 
@@ -155,7 +155,7 @@ public final class FactionCoordinator {
     /// The game keeps each pair's reaction once it is worked out, until a reset clears it
     /// (docs/skyrim/ai/hostility.md). It keeps one only about a High-level actor, and
     /// every loaded actor is High.
-    private func pairAnswer(
+    func pairAnswer(
         of observer: ReferenceKey, toward target: ReferenceKey
     ) -> HostilityPairAnswer? {
         pairs.expire(restoreRevision: store.revision(of: []))
@@ -188,7 +188,7 @@ public final class FactionCoordinator {
 
     /// The pair's decision, with the hostility stored on `observer` over the derived one.
     /// That one is about the player, so it does not count for a disguised player.
-    private func decision(
+    func decision(
         _ answer: HostilityPairAnswer, of observer: ReferenceKey, toward target: ReferenceKey
     ) -> HostilityDecision {
         guard disguise(of: target) == nil else { return answer.derived }
@@ -212,6 +212,8 @@ public final class FactionCoordinator {
         var profiles: [ReferenceKey: ActorSocialProfile] = [:]
         for key in [ReferenceKey.player] + world.residentActorKeys() {
             profiles[key] = profile(of: key)
+            profiles[key]?.leader = leader(of: key)
+            profiles[key]?.adultCombatTarget = adultCombatTarget(of: key)
         }
         return FactionConditionResolution(
             factions: runtime.factions,

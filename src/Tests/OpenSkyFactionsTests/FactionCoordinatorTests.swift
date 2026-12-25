@@ -16,44 +16,9 @@ import Testing
 struct FactionCoordinatorTests {
     private typealias Fixture = HostilityFixture
 
-    private final class FakeWorld: FactionWorld {
-        var residents: [ReferenceKey] = []
-
-        func actorValueHolder(for key: ReferenceKey) -> ActorValueHolder? {
-            if key == .player {
-                return .player
-            }
-            guard residents.contains(key), case let .plugin(_, objectID) = key else { return nil }
-            return ActorValueHolder(key: key, subject: .actor(base: FormID(objectID)), cell: nil)
-        }
-
-        func residentActorKeys() -> [ReferenceKey] {
-            residents
-        }
-
-        func placedActorBase(of key: ReferenceKey) -> FormID? {
-            guard case let .plugin(_, objectID) = key else { return nil }
-            return FormID(objectID)
-        }
-
-        func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {
-            nil
-        }
-
-        var commanded: Set<ReferenceKey> = []
-        func isCommandedByPlayer(_ key: ReferenceKey) -> Bool {
-            commanded.contains(key)
-        }
-
-        var detections: [ReferenceKey] = []
-        func detectAgain(_ observer: ReferenceKey) {
-            detections.append(observer)
-        }
-    }
-
     private static let bandit = Fixture.key(Fixture.Actors.bandit)
 
-    private static func wired(_ world: FakeWorld) throws -> FactionCoordinator {
+    private static func wired(_ world: FakeFactionWorld) throws -> FactionCoordinator {
         let file = try Fixture.file()
         return FactionCoordinator(
             store: WorldStateStore(),
@@ -68,7 +33,7 @@ struct FactionCoordinatorTests {
     }
 
     @Test func withoutGameDataHostilityIsTheStoredOverride() {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         world.residents = [Self.bandit]
         let coordinator = FactionCoordinator(store: WorldStateStore(), world: world, data: nil)
 
@@ -80,7 +45,7 @@ struct FactionCoordinatorTests {
     }
 
     @Test func theDerivationAnswersOnceWired() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         world.residents = [Self.bandit]
         let coordinator = try Self.wired(world)
         coordinator.setHostility(.hostile, on: Self.bandit)
@@ -92,7 +57,7 @@ struct FactionCoordinatorTests {
     }
 
     @Test func joinAndLeaveNeedAResidentActor() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let coordinator = try Self.wired(world)
         let faction = Fixture.key(Fixture.Factions.bandit)
         #expect(!coordinator.join(faction, actor: Self.bandit, rank: 2))
@@ -105,7 +70,7 @@ struct FactionCoordinatorTests {
     }
 
     @Test func theConditionSeamProfilesThePlayerAndEveryResident() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         world.residents = [Self.bandit]
         let resolution = try Self.wired(world).conditionResolution()
         #expect(resolution.profile(of: .player) != nil)
@@ -113,7 +78,7 @@ struct FactionCoordinatorTests {
     }
 
     @Test func aSocialDecisionNeedsBothActorsResident() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let coordinator = try Self.wired(world)
         #expect(coordinator.socialDecision(of: Self.bandit, toward: .player) == nil)
 
@@ -162,12 +127,12 @@ struct FactionCoordinatorTests {
         #expect(!faction.ofFollower(.teammate, aggression: .frenzied).isHostile)
         #expect(faction.ofFollower(.teammate, aggression: .frenzied).reaction == .enemy)
 
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         world.residents = [Self.bandit]
         let coordinator = try Self.wired(world)
         coordinator.setCrimeHostility(FixedCrime(answer: .enemy))
         #expect(coordinator.hostility(of: Self.bandit) == .hostile)
-        world.commanded = [Self.bandit]
+        world.commanders = [Self.bandit: .player]
         #expect(coordinator.hostility(of: Self.bandit) == .neutral)
         #expect(coordinator.conditionResolution().isHostile(Self.bandit, toward: .player) == false)
         coordinator.setHostility(.hostile, on: Self.bandit)
@@ -175,7 +140,7 @@ struct FactionCoordinatorTests {
     }
 
     @Test func aPairKeepsItsReactionUntilTheRulesChange() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         world.residents = [Self.bandit]
         let coordinator = try Self.wired(world)
         #expect(coordinator.reaction(of: Self.bandit, toward: .player) == .neutral)
@@ -201,7 +166,7 @@ struct FactionCoordinatorTests {
 
     /// The bandit and the guard are each in their own faction, so the
     /// scripted reaction between the two decides the pair.
-    private static func pairOfFactions(_ world: FakeWorld) throws -> FactionCoordinator {
+    private static func pairOfFactions(_ world: FakeFactionWorld) throws -> FactionCoordinator {
         world.residents = [bandit, guardActor]
         let coordinator = try wired(world)
         coordinator.join(Fixture.key(Fixture.Factions.bandit), actor: bandit)
@@ -211,7 +176,7 @@ struct FactionCoordinatorTests {
 
     /// `SetReaction` clears no kept reaction, and `SetEnemy` clears them all.
     @Test func aKeptReactionStaysOldUntilAResetReachesIt() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let coordinator = try Self.pairOfFactions(world)
         let before = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
 
@@ -225,7 +190,7 @@ struct FactionCoordinatorTests {
 
     /// A rank clears only the first actor's record about the second.
     @Test func aRelationshipRankClearsOneDirection() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let coordinator = try Self.pairOfFactions(world)
         let back = coordinator.reaction(of: Self.guardActor, toward: Self.bandit)
         _ = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
@@ -243,7 +208,7 @@ struct FactionCoordinatorTests {
 
     /// A Disguise is a full reset of the player: its records go, the others stay.
     @Test func aFullResetClearsTheRecordsAboutTheActor() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let coordinator = try Self.pairOfFactions(world)
         let old = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
         #expect(coordinator.reaction(of: Self.bandit, toward: .player) != nil)
@@ -258,7 +223,7 @@ struct FactionCoordinatorTests {
 
     /// Others judge a disguised player as the stored actor, and that actor is an ally.
     @Test func aDisguisedPlayerIsJudgedAsTheStoredActor() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let coordinator = try Self.pairOfFactions(world)
         coordinator.setScriptedReactions(Self.hostileFactions, reset: .everyActor)
         coordinator.setHostility(.hostile, on: Self.guardActor)
@@ -279,7 +244,7 @@ struct FactionCoordinatorTests {
     }
 
     @Test func aDisguiseAsAnActorThatIsGoneChangesNothing() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let coordinator = try Self.pairOfFactions(world)
         coordinator.setScriptedReactions(Self.hostileFactions, reset: .everyActor)
         world.residents = [Self.bandit]
@@ -289,7 +254,7 @@ struct FactionCoordinatorTests {
 
     /// The observer that leaves works its reactions out again; the one that stays keeps them.
     @Test func anObserverThatLeavesLosesItsReactions() throws {
-        let world = FakeWorld()
+        let world = FakeFactionWorld()
         let coordinator = try Self.pairOfFactions(world)
         let old = coordinator.reaction(of: Self.bandit, toward: Self.guardActor)
         coordinator.setScriptedReactions(Self.hostileFactions, reset: .nothing)

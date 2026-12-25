@@ -15,8 +15,11 @@ public protocol FactionWorld: AnyObject {
     /// The `NPC_` record a resident actor was placed from.
     func placedActorBase(of key: ReferenceKey) -> FormID?
     func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
-    /// Whether a spell of the player commands `key`.
-    func isCommandedByPlayer(_ key: ReferenceKey) -> Bool
+    /// The actor whose spell commands `key`, or nil when nobody does.
+    func commander(of key: ReferenceKey) -> ReferenceKey?
+    /// Whom `key` fights, or nil when it is not in combat.
+    func combatTarget(of key: ReferenceKey) -> ReferenceKey?
+    func isChild(_ key: ReferenceKey) -> Bool
     /// Makes `observer` detect again at its next detection update.
     func detectAgain(_ observer: ReferenceKey)
 }

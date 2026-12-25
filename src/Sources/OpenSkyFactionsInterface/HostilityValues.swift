@@ -32,6 +32,10 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     public var crimeFaction: ReferenceKey?
     /// Nil for an actor the player does not lead.
     public var playerBond: PlayerBond?
+    /// Whom this actor follows: the player for a teammate, else the one that commands it.
+    public var leader: ReferenceKey?
+    /// Whom this actor fights. Nil out of combat, and for a child.
+    public var adultCombatTarget: ReferenceKey?
 
     public init(
         key: ReferenceKey,
