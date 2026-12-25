@@ -167,6 +167,7 @@ chunk cannot read into the next.
 | `PKRN` | the step each actor is at in its package, and its flight | actors |
 | `PKFN` | what the Find steps of those packages found | actors |
 | `PKUN` | the walks of the unloaded actors in those packages | actors |
+| `PKTR` | the branches, waiting steps, and sandboxes of those packages | actors |
 | `RMOT` | motion types scripts set | below |
 | `RDMG` | models and damage stages destruction set | below |
 | `RDLK` | doors random doors linked to | below |

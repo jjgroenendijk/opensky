@@ -222,14 +222,17 @@ walks the player to `MQ101PlayerMoveLineMarker1`, then sets stage 75, which open
 A save keeps the running steps of each actor, loaded or not, in the
 [`PKRN` chunk](../formats/save-actor-chunks.md#pkrn-places-in-packages). A patrol keeps its marker
 and its direction, a Wait its seconds, and an Acquire the list it goes through and its place in it.
+The [`PKTR` chunk](../formats/save-actor-chunks.md#pktr-trees-of-packages) has the rest of the tree:
+a step that is over and stays, the steps that wait behind it, what a Random ran, the counts of a
+UseWeapon, and each sandbox with its list, weights, activity, and hours.
 An unloaded actor also keeps its path and the time of its last update. After a load the actor goes
 on from its saved place when it picks the same package first, and no begin fragment runs. It starts
-its package again when:
+its package again when the tree has another number of steps, and when a scene gave the package,
+because the scene gives it a moment later.
 
-- the package had ended, or its tree is over;
-- its last step had succeeded and stays, or steps of a last Simultaneous branch wait behind a
-  finished one;
-- a scene gave the package, because the scene gives it a moment later.
+A sandboxing actor reserves its seat again and does the rest of the hours there. Behind the loading
+screen it is [put on the seat](../../skyrim/world/furniture-instant-entry.md) at once. An unloaded
+actor asks for a new path when no route joins the points of the saved one.
 
 A load first drops every walk of the old world without a write. A walk that ended later would put its
 actor back where it was before the load.

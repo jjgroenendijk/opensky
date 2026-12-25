@@ -7,16 +7,15 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 nonisolated extension PackageTreeRunner {
-    /// Nil for a package that ended, and for one with steps that wait behind a finished one.
+    /// Nil for a package that has not started.
     func progress(of package: FormID) -> SavedPackageRun? {
         guard
-            !isOver, kept.isEmpty, held.isEmpty, unentered.isEmpty,
-            goesOn || !running.isEmpty
+            goesOn || hasEnded || !running.isEmpty || !held.isEmpty
         else { return nil }
         let steps = runningNodes.compactMap { node in
             running[node].map { step(node, $0.machine) }
         }
-        return SavedPackageRun(
+        var saved = SavedPackageRun(
             package: package, steps: steps,
             branches: pending.keys.sorted().compactMap { node in
                 pending[node].map { SavedPackageBranch(node: node, child: $0) }
@@ -29,6 +28,36 @@ nonisolated extension PackageTreeRunner {
                 }
             )
         )
+        saved.tree = savedTree()
+        return saved
+    }
+
+    private func savedTree() -> SavedPackageTree {
+        var saved = SavedPackageTree(nodeCount: tree.nodes.count)
+        saved.isCompleted = completed
+        saved.hasEnded = hasEnded
+        saved.cursors = cursors
+        saved.live = live.mapValues { $0.sorted() }
+        saved.drawn = drawn.mapValues { $0.sorted() }
+        saved.kept = kept.sorted()
+        saved.done = runningNodes.filter { running[$0]?.machine.state == .complete }
+        saved.held = held.keys.sorted().compactMap { node in
+            held[node].map { step(node, $0.machine) }
+        }
+        saved.unentered = unentered.sorted()
+        for node in runningNodes {
+            guard let machine = running[node]?.machine else { continue }
+            if machine.barrage != WeaponBarrageProgress() {
+                saved.barrages.append(SavedPackageBarrage(
+                    node: node, done: machine.barrage.done,
+                    attacksLeft: machine.barrage.attacksLeft
+                ))
+            }
+            if machine.kind == .sandbox {
+                saved.sandboxes.append(machine.savedSandbox(node: node))
+            }
+        }
+        return saved
     }
 
     /// Nil for a step at its first target that has taken nothing.
@@ -52,39 +81,75 @@ nonisolated extension PackageTreeRunner {
     /// such steps, as after a change of the plugin.
     @MainActor
     mutating func resume(_ saved: SavedPackageRun, host: inout some PackageTreeHost) -> Bool {
-        let active = saved.steps.map(\.node) + saved.branches.map(\.node) + saved.retries
-        let leaves = saved.steps.compactMap { step in
-            leaf(at: step.node).map { (step, $0) }
-        }
-        guard
-            !active.isEmpty, active.allSatisfy(tree.nodes.indices.contains),
-            leaves.count == saved.steps.count,
-            saved.branches.allSatisfy({
-                tree.nodes[$0.node].children.indices.contains($0.child)
-            })
-        else { return false }
+        guard fits(saved) else { return false }
         // The setup of a step reads the list that an earlier Find filled.
         objectLists = saved.finds.lists.mapValues { $0.compactMap(PackageFind.init) }
-        for node in active {
+        for node in saved.steps.map(\.node) + saved.branches.map(\.node) + saved.retries {
             markPath(to: node)
         }
         for branch in saved.branches {
             pending[branch.node] = branch.child
         }
         retries = Set(saved.retries)
-        for (step, leaf) in leaves {
-            let setup = host.setup(for: leaf, objectLists: objectLists)
-            var machine = PackageProcedureMachine(setup: setup.setup)
-            machine.resume(step)
-            if let target = saved.finds.targets.first(where: { $0.node == step.node }) {
-                machine.targetIndex = target.index
-                machine.activations = target.taken
-            }
-            allowsConversation = allowsConversation
-                || setup.setup.sandbox?.allowsConversation == true
-            running[leaf.node] = PackageRunningLeaf(leaf: leaf, machine: machine, setup: setup)
+        for step in saved.steps {
+            running[step.node] = resumed(step, of: saved, host: &host)
         }
+        guard let rest = saved.tree else { return true }
+        completed = rest.isCompleted
+        hasEnded = rest.hasEnded
+        cursors = rest.cursors
+        live = rest.live.mapValues(Set.init)
+        drawn = rest.drawn.mapValues(Set.init)
+        kept = Set(rest.kept)
+        for step in rest.held {
+            held[step.node] = resumed(step, of: saved, host: &host)
+        }
+        unentered = Set(rest.unentered)
         return true
+    }
+
+    /// Whether this tree has every step and branch of the save.
+    private func fits(_ saved: SavedPackageRun) -> Bool {
+        let steps = saved.steps + (saved.tree?.held ?? [])
+        let nodes = saved.branches.map(\.node) + saved.retries + (saved.tree?.unentered ?? [])
+        return !(steps.isEmpty && nodes.isEmpty && saved.tree?.hasEnded != true)
+            && saved.tree.map { $0.nodeCount == tree.nodes.count } != false
+            && steps.allSatisfy { leaf(at: $0.node) != nil }
+            && nodes.allSatisfy(tree.nodes.indices.contains)
+            && saved.branches.allSatisfy {
+                tree.nodes[$0.node].children.indices.contains($0.child)
+            }
+    }
+
+    @MainActor
+    private mutating func resumed(
+        _ step: SavedPackageStep, of saved: SavedPackageRun, host: inout some PackageTreeHost
+    ) -> PackageRunningLeaf? {
+        guard let leaf = leaf(at: step.node) else { return nil }
+        let setup = host.setup(for: leaf, objectLists: objectLists)
+        var machine = PackageProcedureMachine(setup: setup.setup)
+        machine.resume(step)
+        if let target = saved.finds.targets.first(where: { $0.node == step.node }) {
+            machine.targetIndex = target.index
+            machine.activations = target.taken
+        }
+        if let barrage = saved.tree?.barrages.first(where: { $0.node == step.node }) {
+            machine.barrage = WeaponBarrageProgress(
+                done: barrage.done, attacksLeft: barrage.attacksLeft
+            )
+        }
+        if let sandbox = saved.tree?.sandboxes.first(where: { $0.node == step.node }) {
+            machine.restoreSlots(of: sandbox)
+            if host.startsProcedures {
+                machine.restore(sandbox, gone: Set(sandbox.objects.filter { !host.exists($0) }))
+            }
+        }
+        if saved.tree?.done.contains(step.node) == true {
+            machine.state = .complete
+        }
+        allowsConversation = allowsConversation
+            || setup.setup.sandbox?.allowsConversation == true
+        return PackageRunningLeaf(leaf: leaf, machine: machine, setup: setup)
     }
 
     private func leaf(at node: Int) -> PackageProcedureLeaf? {
@@ -133,11 +198,9 @@ nonisolated extension PackageFind {
 
 nonisolated extension PackageProcedureMachine {
     fileprivate mutating func resume(_ step: SavedPackageStep) {
-        // A plugin change can shorten the patrol, which then starts as a new one does.
-        if step.stop <= path.count {
-            pathIndex = step.stop
-            walksBack = step.walksBack
-        }
+        // A plugin change can shorten the patrol. The place stays inside it.
+        pathIndex = min(step.stop, path.count)
+        walksBack = step.walksBack
         timer = step.seconds
         if kind == .wait, step.isWaiting {
             state = .waiting

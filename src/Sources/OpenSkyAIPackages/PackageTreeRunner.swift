@@ -17,9 +17,15 @@ protocol PackageTreeHost {
     var startsProcedures: Bool { get }
     func setup(for leaf: PackageProcedureLeaf, objectLists: [Int8: [PackageFind]])
         -> PackageLeafSetup
+    /// Whether the world has this object of a saved sandbox list.
+    func exists(_ reference: ReferenceKey) -> Bool
 }
 
 extension PackageTreeHost {
+    func exists(_: ReferenceKey) -> Bool {
+        true
+    }
+
     var startsProcedures: Bool {
         true
     }

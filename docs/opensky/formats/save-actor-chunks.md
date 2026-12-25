@@ -3,7 +3,7 @@ type: Save Format
 title: OpenSky save chunks — actors
 description: Payload layouts of the AVAL, AVDM, AVOV, DETH, CBTS, DLGS, DLGT, AEFF, ECHG, SPLB, PRKS,
   PLVL, PLGD, PTRN, FCTN, RELS, RELF, CRIM, STOL, TMPR, ICPY, CRVG, CPOT, INGK, FAVS,
-  ENCK, PKRN, PKFN, and PKUN chunks in an .osav save.
+  ENCK, PKRN, PKFN, PKUN, and PKTR chunks in an .osav save.
 tags: [format, save, world-state, actors, magic, crime]
 ---
 
@@ -320,6 +320,43 @@ float32 radius, a uint8 flag with a float32 heading, and a uint8 reference flag.
 1, a key, a uint8 `PackagePlaceReference.Kind`, and one more flag with a heading follow. The path has
 only the points still ahead. With none, the search had not run at the save, and the actor's first
 update after the load asks for it. Sizes: 35 bytes minimum per entry, 25 per place, 26 per point.
+
+## PKTR: trees of packages
+
+For each package in `PKRN` the key, a uint32 number of nodes in the tree, a uint8 that is 1 when the
+package is completed, and a uint8 that is 1 when its tree is over. Lists follow, each with a uint32
+count first:
+
+| List | Row |
+| --- | --- |
+| Sequences | uint32 tree node, uint32 present child |
+| Simultaneous branches | uint32 tree node, and a list of the uint32 children that run |
+| Random branches | uint32 tree node, and a list of the uint32 children that ran since the shuffle |
+| steps that succeeded and stay | uint32 tree node |
+| steps that are done for now | uint32 tree node |
+| waiting children that never ran | uint32 tree node |
+| waiting steps | a running step as in `PKRN` |
+| barrages of a UseWeapon | uint32 tree node, uint32 barrages done, uint32 attacks left |
+| sandboxes | see below |
+
+A sandbox has these fields. An activity is the text of its `SandboxActivity` case.
+
+| Type | Field |
+| --- | --- |
+| uint32 | tree node |
+| uint8 | activity flag. When it is 1: the activity as a string (empty on the walk to its place), float32 length and float32 rest in game hours, the use of the seat as a string, a uint8 flag with a seat, and a uint8 flag with a marker |
+| list | what the actor picks from: a uint8 that is 0 for a seat and 1 for a marker, and that object |
+| float32 | the real seconds the list still serves |
+| list | the keys of the objects without weight |
+| list | an activity as a string and its uint32 weight |
+| uint8 | flag with a float64: the game hour of the last count |
+| uint8 | flag with a float64: the day of the meals |
+| uint8 | flag with a float64: the start of the last meal or night that made the actor pick |
+| list, list | the meals and the nights: float64 start and float64 end, in game hours |
+
+A seat is a key, a uint32 index, a uint32 animation type, and a uint8 that is 1 for special
+furniture. A marker is a key and three float32 coordinates. A save without this chunk goes on with
+the running steps only. Sizes: 49 bytes minimum per entry, 32 minimum per sandbox.
 
 ## CPOT: created potions
 

@@ -115,16 +115,29 @@ struct OffscreenResumeTests {
         #expect(coordinator.waitingRuns.isEmpty)
     }
 
-    /// Its cell is not loaded yet, or not any more.
+    /// A changed plugin can break a path.
+    @Test func aPathThatNoLongerConnectsIsAskedAgain() throws {
+        let (saved, now) = try Self.savedOnTheWay()
+        let (coordinator, world) = try Self.load([Self.actor: saved], at: 300, gameSeconds: now)
+        world.pathConnects = false
+        coordinator.advance()
+        #expect(world.offscreenPathGoals.map(\.point.x) == [2000])
+        #expect(world.scriptEvents.isEmpty)
+    }
+
+    /// Its cell is not loaded yet, or not any more. Its first update covers half a game hour.
     @Test func anActorThatWasLoadedGoesOnUnloaded() throws {
         let (away, now) = try Self.savedOnTheWay()
         var saved = away
         saved.unloaded = nil
         let (coordinator, world) = try Self.load([Self.actor: saved], at: 300, gameSeconds: now)
+        world.offscreenPlaces = [0x700: Self.hall(20000)]
         coordinator.advance()
-        Schedule.update(coordinator, world)
-        #expect(world.offscreenMoves.map(\.place.point.x) == [600])
+        // 1800 game seconds are 90 real ones, at 100 units a second.
+        #expect(world.offscreenMoves.map(\.place.point.x) == [9300])
         #expect(world.scriptEvents.isEmpty)
+        Schedule.update(coordinator, world)
+        #expect(world.offscreenMoves.last?.place.point.x == 9600)
     }
 
     @Test func anotherPackageStartsAsUsual() throws {

@@ -33,6 +33,9 @@ nonisolated struct OffscreenDeparture {
 
 extension OffscreenSchedule {
     private static let secondsPerDay: Double = 86400
+    /// An actor that was loaded at the save and is not after the load was last updated half a
+    /// game hour ago (docs/skyrim/actors/unloaded-actors.md#new-game-enabling-and-saves).
+    static let secondsBeforeLoad: Double = 1800
 
     /// One update of an actor: its package's steps, and its walk.
     func runProcedures(
@@ -50,19 +53,29 @@ extension OffscreenSchedule {
             return
         }
         let before = runs[actor.key]
+        // Read before `begin`, which takes the saved run.
+        let wasLoaded = before == nil && waitingRuns[actor.key].map { $0.unloaded == nil } == true
         var session = session(of: actor, package: package, world: world, (clock, context))
         var run = begin(package, session: &session, world: world)
         let endedBefore = run.execution.isDone
         var stepper = OffscreenStepper(
             world: world, session: session,
             elapsed: Self.realSeconds(
-                from: run.updatedAt ?? before?.updatedAt, to: now,
+                from: run.updatedAt ?? before?.updatedAt
+                    ?? (wasLoaded ? now - Self.secondsBeforeLoad : nil),
+                to: now,
                 timescale: world.offscreenTimescale
             ),
             speed: world.offscreenSpeed(of: actor, runs: run.runs), walk: run.walk,
             skip: skip
         )
         stepper.run(&run.execution.runner)
+        // The save does not hold the path of a loaded actor, so its walk gets it at once.
+        if wasLoaded, let walk = stepper.walk, walk.path == .wanted {
+            stepper.walk?.path = world.offscreenPath(of: stepper.session.actor, to: walk.goal)
+                .map { .points($0) } ?? .noRoute
+            _ = stepper.go(to: walk.goal, within: walk.radius)
+        }
         run.walk = stepper.walk
         run.actor = stepper.session.actor
         run.updatedAt = now

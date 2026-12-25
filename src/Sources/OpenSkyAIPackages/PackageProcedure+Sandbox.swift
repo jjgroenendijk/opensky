@@ -86,6 +86,10 @@ nonisolated struct SandboxProgress: Equatable, Sendable {
     /// The seat of the last choice, which the next one leaves out.
     var lastSeat: SandboxSeatPlace?
     var lastActivity: SandboxActivity?
+    /// The activity of a save, until the actor does it again.
+    var resumes: SandboxResumption?
+    /// A save gave this progress, and the actor did not go on yet.
+    var isRestored = false
 }
 
 nonisolated extension PackageProcedureMachine {
@@ -121,10 +125,15 @@ nonisolated extension PackageProcedureMachine {
         let sandboxSetup = sandboxSetup
         let same = sandbox.goesBack.flatMap { $0.activity == activity ? $0.length : nil }
         sandbox.goesBack = nil
-        sandbox.length = same ?? sandboxSetup.settings.duration(
+        let resumed = sandbox.resumes.flatMap { $0.activity == activity ? $0 : nil }
+        // A meal on a seat gets its hours when the actor sits.
+        if activity != .eatSitting {
+            sandbox.resumes = nil
+        }
+        sandbox.length = same ?? resumed?.length ?? sandboxSetup.settings.duration(
             of: activity, energy: sandboxSetup.energy, unit: randomUnit()
         )
-        sandbox.hoursLeft = sandbox.length
+        sandbox.hoursLeft = resumed?.hoursLeft ?? sandbox.length
         sandbox.wander = nil
         if activity == .wandering {
             noteWandering()
@@ -221,7 +230,7 @@ nonisolated extension PackageProcedureMachine {
     }
 
     /// The activity whose time counts now.
-    private var runningActivity: SandboxActivity? {
+    var runningActivity: SandboxActivity? {
         if case let .sandboxing(activity) = state {
             return activity
         }

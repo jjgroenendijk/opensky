@@ -325,7 +325,8 @@ nonisolated extension OpenSkySaveDecoder.Body {
             body.side.packageFinds, to: body.side.packageProgress
         )
         let unloaded = OpenSkySavePackageUnloaded.adding(body.side.packageUnloaded, to: packages)
-        entries = OpenSkySaveDeltaMerge.merge(unloaded, into: entries)
+        let trees = OpenSkySavePackageTree.adding(body.side.packageTrees, to: unloaded)
+        entries = OpenSkySaveDeltaMerge.merge(trees, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.motionTypes, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.damageModels, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.doorLinks, into: entries)

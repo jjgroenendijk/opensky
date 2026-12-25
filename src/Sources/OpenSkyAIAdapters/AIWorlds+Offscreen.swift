@@ -53,6 +53,12 @@ extension AIWorlds {
         offscreenPaths.path(of: actor, to: goal)
     }
 
+    public func offscreenPathConnects(
+        _ points: [OffscreenPathPoint], of actor: OffscreenActor
+    ) -> Bool {
+        offscreenPaths.connects(points, of: actor)
+    }
+
     public func hasOffscreenNavmesh(at place: OffscreenPlace) -> Bool {
         offscreenPaths.navmesh(at: place) != nil
     }
