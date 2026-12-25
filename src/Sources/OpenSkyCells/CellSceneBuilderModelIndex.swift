@@ -173,6 +173,7 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
                 neverFades: base.neverFades
             )
         }
-        return nil
+        return owner.interiorLighting.lightIndexBuildingIfNeeded()[formID]
+            .map(ResolvedBase.init(light:))
     }
 }

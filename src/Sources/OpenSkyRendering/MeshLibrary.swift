@@ -171,7 +171,7 @@ nonisolated public final class MeshLibrary {
             if plain, let ready = readyModel(key: key, pathKey: pathKey) {
                 return ready
             }
-            let decoded = try damageStage.map { try decode(pathKey: pathKey, damageStage: $0) }
+            let decoded = try decode(pathKey: pathKey, damageStage: damageStage, surface: surface)
                 ?? decode(
                     pathKey: pathKey,
                     actorSkeleton: actorSkeleton,
@@ -448,15 +448,19 @@ nonisolated extension MeshLibrary {
     /// The NIF behind one normalized key, flattened. Skeleton choice: an
     /// explicit actor skeleton when the caller supplied one, otherwise the
     /// shared character rig for skinned character meshes, otherwise none.
-    /// A placed object's mesh at one destruction stage, parsed apart from the caches.
+    /// A placed object's mesh at one destruction stage, or a light's that is off, parsed apart
+    /// from the caches. Nil for every other mesh.
     private func decode(
-        pathKey: String, damageStage: Int
-    ) throws -> (model: Model, particles: [ParticleSystemDefinition]) {
+        pathKey: String, damageStage: Int?, surface: ModelSurfaceOverride?
+    ) throws -> (model: Model, particles: [ParticleSystemDefinition])? {
+        let lightIsOff = surface?.lightIsOff ?? false
+        guard damageStage != nil || lightIsOff else { return nil }
         guard let data = attempt({ try fileSystem.contents(forPath: pathKey) }) else {
             throw MeshLibraryError.fileNotFound(path: pathKey)
         }
         do {
-            let file = try NIFFile(data: data)
+            var file = try NIFFile(data: data)
+            file.lightIsOff = lightIsOff
             return try (file.model(damageStage: damageStage), file.particleSystems())
         } catch {
             throw MeshLibraryError.parseFailed(path: pathKey, reason: String(describing: error))
@@ -550,7 +554,8 @@ nonisolated extension MeshLibrary {
         let model: Model
         let particles: [ParticleSystemDefinition]
         do {
-            let file = try NIFFile(data: data)
+            var file = try NIFFile(data: data)
+            file.lightIsOff = surface.lightIsOff
             model = try surface.applied(to: file.nodeSkinnedModel(bones: bones))
             particles = try file.particleSystems()
         } catch {

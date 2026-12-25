@@ -39,4 +39,6 @@ nonisolated public struct ResolvedInstance {
     var isSkyStatic = false
     /// Which fade distance multiplier the reference follows.
     var fadeCategory = ReferenceFadeCategory.object
+    /// False for the add-on model of a light that is off.
+    var drawsParticles = true
 }

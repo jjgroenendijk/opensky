@@ -34,7 +34,11 @@ inventory item with its `FULL` name, value, and weight.
 
 The light of a placed `LIGH` stands on
 [the node of its model](../../skyrim/formats/lighting.md), and its shadow cone turns with that
-node.
+node. A cell build resolves a `LIGH` as any other base, so its
+[model](../../skyrim/formats/lighting.md#the-model-of-a-placed-light) draws, collides, and fades like
+a placed object's. `puttingOutLights` marks the lights that the game switches off itself, from the
+water boxes of the cell. The mesh library keeps the model of a light that is off under a cache key
+of its own.
 OpenSky adds `XRDS` to the radius, skips a light with a dimmer below 0.05, and fades each light
 by the camera distance as above; a reference with header flag `0x10000` does not fade. An
 exterior's lights fade by its worldspace's lighting template, else by 3500 and 4000. While the

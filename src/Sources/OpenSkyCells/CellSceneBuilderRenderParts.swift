@@ -20,7 +20,7 @@ nonisolated extension CellSceneBuilder.CellSceneRenderParts {
         instances: [ResolvedInstance]
     ) -> [(reference: UInt32, playbacks: [ParticlePlayback])] {
         var result: [(reference: UInt32, playbacks: [ParticlePlayback])] = []
-        for instance in instances {
+        for instance in instances where instance.drawsParticles {
             do {
                 try result.append((instance.formID, owner.meshes.particlePlaybacks(
                     path: instance.modelPath,

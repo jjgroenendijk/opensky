@@ -122,7 +122,8 @@ nonisolated extension NIFFile {
         /// The node a traversed block contributes, or `nil` for a subtree the
         /// flatten deliberately drops.
         private func drawableNode(_ block: NIFBlock) throws -> NIFNode? {
-            try NodeDraws(owner: self).drawableNode(block)
+            let node = try NodeDraws(owner: self).drawableNode(block)
+            return file.hidesFlame(node?.object.name) ? nil : node
         }
 
         /// The slot of the shape's material, added when it is new.
@@ -130,7 +131,11 @@ nonisolated extension NIFFile {
             if let existing = slotIndexes[key] {
                 return existing
             }
-            try materials.append(resolveMaterial(key: key))
+            var material = try resolveMaterial(key: key)
+            if key.isDark, material.effect == nil {
+                material.shading.emissiveColor = .zero
+            }
+            materials.append(material)
             slotIndexes[key] = materials.count - 1
             return materials.count - 1
         }
@@ -164,7 +169,8 @@ nonisolated extension NIFFile {
                 shaderPropertyBlock: shape.shaderPropertyRef >= 0
                     ? Int(shape.shaderPropertyRef) : nil,
                 alphaPropertyBlock: shape.alphaPropertyRef >= 0
-                    ? Int(shape.alphaPropertyRef) : nil
+                    ? Int(shape.alphaPropertyRef) : nil,
+                isDark: file.darkensShape(depth: visit.depth)
             )
             let slotIndex = try materialSlot(key)
             let transform = visit.parent * shape.object.localTransform
@@ -235,6 +241,8 @@ nonisolated extension NIFFile {
     struct FlattenerSlotKey: Hashable, Sendable {
         let shaderPropertyBlock: Int?
         let alphaPropertyBlock: Int?
+        /// The shape belongs to a light that is off.
+        let isDark: Bool
     }
 }
 
