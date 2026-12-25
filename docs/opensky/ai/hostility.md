@@ -75,3 +75,12 @@ a full reset of one actor, the pass of that actor does, and of each one that had
 it ([detection schedule](detection-schedule.md#limits-and-repeatability)).
 
 The stored hostility of an actor is read at each question, over the kept reaction.
+
+## Followers
+
+`FollowerHostility` holds the game's
+[rules for teammates and commanded actors](../../skyrim/ai/hostility.md#teammates-and-commanded-actors).
+The faction coordinator and the condition functions both ask it before they read the reaction. It
+reads who leads an actor, and whom an adult fights, at each question, so nothing of it is kept with
+the pair. `Actor.GetFactionReaction` still answers about the follower itself. While the commander of
+an actor is not loaded, the actor counts as one without a leader.

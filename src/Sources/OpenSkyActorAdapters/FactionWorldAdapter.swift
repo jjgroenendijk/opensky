@@ -20,6 +20,8 @@ public struct FactionWorldDependencies {
     public let factions: () -> FactionCoordinator
     public let perception: () -> any PerceptionPort
     public let magic: () -> any MagicPort
+    public let combat: () -> any CombatPort
+    public let actorValues: () -> any ActorValuePort
     public let actors: any ActorWorldPort
     public let streamer: () -> CellStreamer?
 
@@ -27,12 +29,16 @@ public struct FactionWorldDependencies {
         factions: @escaping () -> FactionCoordinator,
         perception: @escaping () -> any PerceptionPort,
         magic: @escaping () -> any MagicPort,
+        combat: @escaping () -> any CombatPort,
+        actorValues: @escaping () -> any ActorValuePort,
         actors: any ActorWorldPort,
         streamer: @escaping () -> CellStreamer?
     ) {
         self.factions = factions
         self.perception = perception
         self.magic = magic
+        self.combat = combat
+        self.actorValues = actorValues
         self.actors = actors
         self.streamer = streamer
     }
@@ -108,8 +114,17 @@ extension FactionWorldAdapter: FactionWorld {
         dependencies.streamer()?.residents.cellLocation(of: key)
     }
 
-    public func isCommandedByPlayer(_ key: ReferenceKey) -> Bool {
-        dependencies.magic().commanded.contains { $0.actor == key && $0.caster == .player }
+    public func commander(of key: ReferenceKey) -> ReferenceKey? {
+        dependencies.magic().commanded.first { $0.actor == key }?.caster
+    }
+
+    public func combatTarget(of key: ReferenceKey) -> ReferenceKey? {
+        dependencies.combat().loop?.combatTarget(of: key)
+    }
+
+    public func isChild(_ key: ReferenceKey) -> Bool {
+        guard let holder = actorValueHolder(for: key) else { return false }
+        return dependencies.actorValues().runtime?.baseline(of: holder).isChild ?? false
     }
 
     public func detectAgain(_ observer: ReferenceKey) {
