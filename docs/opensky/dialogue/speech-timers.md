@@ -32,8 +32,8 @@ Who speaks:
 - A taunt comes from any fighting NPC that is free, with no head turn.
 - A comment on the player follows [the game's rule](../../skyrim/dialogue/player-comments.md). Each
   frame the game loop looks at what the player holds, pushes, stands on, aims at, and looks at, and
-  puts a new act in the list. The same act on the same object enters the list once, and only lasts
-  longer while it goes on. The furniture he stands on is the first body under his feet.
+  records the acts. The strongest contact is the body that got the largest shove in the last
+  movement step. The object he stands on is the first body under his feet.
 - An NPC that comments stands by the same 5 second countdown as after a closed conversation, and its
   own line ends the stand.
 

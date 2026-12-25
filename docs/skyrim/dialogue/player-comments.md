@@ -14,7 +14,11 @@ rule. It is not confirmed in the running game.
 ## The acts
 
 The game keeps a list of the player's recent acts. An act stays in it for 1 second. While the player
-is in combat, no act is added. Once per frame the game looks at the newest act only.
+is in combat, no act is recorded. Once per frame the game looks at the newest act only.
+
+The list holds each act at most once. When an act is recorded again, it goes to the front, its
+second starts again, and the new object replaces the old one. So the newest act is the one with the
+newest recording.
 
 | Act | What records it | `DIAL` subtype |
 | --- | --- | --- |
@@ -34,8 +38,15 @@ is in combat, no act is added. Once per frame the game looks at the newest act o
 
 - The numbers are the answers of
   [`GetPlayerAction`](../scripting/condition-functions-states.md#weight-player-actions-and-bumps).
-- A grab stays in the list until the player lets go, and act 7 until he steps off. The end of the
-  bow zoom removes act 8 early.
+- Acts 6, 10, and 11 are recorded in every frame while they go on. Act 6 is the strongest contact of
+  the player's last movement step. The object must be one that can move, and not the one he stands
+  on.
+- Act 4 is recorded once, when the grab starts. It stays in the list until the player lets go. An
+  object held with Telekinesis does not count.
+- Act 7 is recorded only when it is not in the list. It stays there until the player steps off.
+- Act 8 is recorded once, when the zoom starts. It ends after 1 second, also when the zoom goes on.
+  The end of the zoom removes it early.
+- Every other act is recorded once for each event.
 - The vanilla game and its DLC have no topic for acts 2, 5, and 12.
 - The vanilla topics for `PCSH` are in seven quests. The guard dialogue is one of them.
 
@@ -88,14 +99,23 @@ teammate may comment too. The act ignores the shared wait, but starts it again.
 ## The idle
 
 Acts 1, 2, and 3 make the chosen NPC pick a reaction idle before it speaks. No other NPC plays one.
-The idle needs a line of sight to the player. It is left out when the NPC runs a temporary package
-that replaces its own. An NPC that moves at 5 units a second or more is stopped first.
+The idle needs a line of sight to the player. It is left out when the engine made a package itself
+and put it over the chosen one, such as getting up from a chair, stepping aside for the player, or
+the stay after a recent hello. A package from data never stops the idle. That includes packages from
+an override list, a quest alias, and a scene. An NPC that moves at 5 units a second or more is
+stopped first.
 
 ## The line
 
-The chosen NPC says a line of the act's subtype. When it has none, it greets: its forced topic
-first, then a blocking topic whose conditions pass, then a hello (`HELO`). When that gives nothing
-too, it is silent. No other NPC is tried.
+The chosen NPC says a line of the act's subtype. When it has none, it greets by the first of these
+that it has:
+
+1. the starting topic of the [exclusive branch](runtime.md#branches) it is in;
+2. a blocking topic whose conditions pass;
+3. a hello (`HELO`).
+
+When the first one it has gives no line, the NPC is silent. The next ones are not tried, and no
+other NPC is tried.
 
 While the player is in any conversation, the chosen NPC says nothing.
 
@@ -111,10 +131,13 @@ goes on when the `INFO` has the flag "can move while greeting".
 - It starts when an NPC is chosen, also when that NPC finds no line. It does not start when no fit
   NPC is near.
 - Loading a save or starting a new game sets it to 0.
-- When an act is recorded with less than 0.1 s left, the wait becomes 0.1 s. So a first comment
-  comes about 0.1 s after the act.
+- Each recording with less than 0.1 s left makes the wait 0.1 s. So a first comment comes about
+  0.1 s after an act that is recorded once.
+- Acts 6, 10, and 11 are recorded in every frame, so the wait does not end while they go on. The
+  comment on a push comes about 0.1 s after the last contact. A steady look at a locked door or at an
+  NPC gives no comment.
 - When the wait ends, a melee swing in the list gets one try and is then removed. Any other act is
-  tried again each frame while it is in the list.
-- Inferred: a player who keeps holding an object gets a new comment about every 20 s.
+  tried again each frame while it is in the list and the wait is over.
+- While the player holds an object or stands on furniture, a fit NPC comments about every 20 s.
 
 `fCommentOnPlayerKnockingThings` (40 s) has no effect. The game never uses its value.
