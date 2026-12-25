@@ -150,6 +150,32 @@ struct ConditionLinkedReferenceFunctionTests {
         #expect(try holds(136, 1, Self.linked, runOn: 4))
     }
 
+    /// A link goes with its target, and then the reference has no link.
+    @MainActor
+    @Test func aLinkToADeletedReferenceIsGone() throws {
+        var context = try Self.context()
+        let store = WorldStateStore()
+        store.set(
+            ReferenceDeletionState.deleted,
+            for: ConditionEvaluatorFixture.key(Self.other, plugin: "test.esm")
+        )
+        context.referenceEnable = ReferenceEnableResolution(snapshot: store.snapshot())
+        var evaluator = ConditionEvaluator(context: context.using(.standard))
+        func holds(
+            _ function: UInt16, _ value: Float, _ parameter1: UInt32, _ parameter2: UInt32 = 0,
+            runOn: UInt32 = 0
+        ) throws -> Bool {
+            try evaluator.evaluate(ConditionEvaluatorFixture.condition(
+                comparisonValue: value.bitPattern, functionIndex: function,
+                parameter1: parameter1, parameter2: parameter2, runOn: runOn
+            )).isTrue
+        }
+        #expect(try holds(362, 0, 0))
+        #expect(try holds(650, 0, Self.other))
+        #expect(try !holds(136, 1, Self.other, runOn: 4))
+        #expect(try holds(650, 1, Self.linked, Self.keyword), "the other target still exists")
+    }
+
     @Test func theLinkedReferenceRunOnTakesTheLinkOfTheRecord() throws {
         var evaluator = try ConditionEvaluator(context: Self.context().using(.standard))
         let outcome = try evaluator.evaluate(ConditionEvaluatorFixture.condition(
