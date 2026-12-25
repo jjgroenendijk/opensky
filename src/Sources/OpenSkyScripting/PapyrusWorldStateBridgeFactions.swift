@@ -44,12 +44,54 @@ extension PapyrusWorldStateBridge.Factions {
         in faction: ReferenceKey
     ) -> Bool? {
         guard let runtime = bridge.natives.faction.runtime(actor) else { return nil }
+        // At -1 a member leaves, and any other actor only gets the listing.
+        if rank == -1, runtime.rank(of: actor, in: faction) != nil {
+            return endMembership(of: actor, in: faction, runtime: runtime)
+        }
         return runtime.join(actor, to: faction, rank: rank, in: bridge.cellLocation(of: actor))
     }
 
-    /// The rank stays inside the rank byte. "Will not remove an actor from a faction"
-    /// (<https://ck.uesp.net/wiki/ModFactionRank_-_Actor>). The page does not say what
-    /// happens to a non-member.
+    /// `RemoveFromFaction`, which also clears the crime faction when it is `faction`.
+    /// - Returns: true when the actor was a member, or nil without a faction runtime.
+    @discardableResult
+    func dismiss(_ actor: ReferenceKey, from faction: ReferenceKey) -> Bool? {
+        guard let runtime = bridge.natives.faction.runtime(actor) else { return nil }
+        clearCrimeFaction(of: actor, ifItIs: faction)
+        return endMembership(of: actor, in: faction, runtime: runtime)
+    }
+
+    /// The end of a membership stays as a listing at rank -1. An actor with a Unique base,
+    /// the player included, keeps no listing
+    /// (docs/skyrim/scripting/papyrus-faction-natives.md#faction-ranks).
+    private func endMembership(
+        of actor: ReferenceKey, in faction: ReferenceKey, runtime: any FactionAccess
+    ) -> Bool {
+        guard let rank = runtime.rank(of: actor, in: faction), rank != -1 else { return false }
+        let cell = bridge.cellLocation(of: actor)
+        if
+            actor != .player, bridge.isUnique(actor) == false,
+            runtime.join(actor, to: faction, rank: -1, in: cell)
+        {
+            return true
+        }
+        return runtime.leave(actor, from: faction, in: cell)
+    }
+
+    /// For an actor that is not Unique this clears only what a script set, so the `CRIF` of
+    /// its record answers again.
+    private func clearCrimeFaction(of actor: ReferenceKey, ifItIs faction: ReferenceKey) {
+        guard bridge.natives.faction.socialProfile(actor)?.crimeFaction == faction else { return }
+        let isUnique = bridge.isUnique(actor) == true
+        bridge.updateScriptedState(of: actor) {
+            $0.setForm(ScriptedStateName.crimeFaction, nil)
+            if isUnique {
+                $0.setFlag(ScriptedStateName.noCrimeFaction, true)
+            }
+        }
+    }
+
+    /// Adds to a member's rank: a sum below 0 becomes 0, and one above 127 wraps in the rank
+    /// byte. A rank that is already below 0 stays, and so does an actor that is no member.
     @discardableResult
     public func modFactionRank(
         _ delta: Int32,
@@ -57,12 +99,12 @@ extension PapyrusWorldStateBridge.Factions {
         in faction: ReferenceKey
     ) -> Bool? {
         guard let runtime = bridge.natives.faction.runtime(actor) else { return nil }
-        guard let rank = runtime.rank(of: actor, in: faction) else { return false }
-        let moved = min(max(Int32(rank) + delta, Int32(Int8.min)), Int32(Int8.max))
+        guard let rank = runtime.rank(of: actor, in: faction), rank >= 0 else { return false }
+        let moved = max(Int64(rank) + Int64(delta), 0)
         return runtime.join(
             actor,
             to: faction,
-            rank: Int8(moved),
+            rank: Int8(truncatingIfNeeded: moved),
             in: bridge.cellLocation(of: actor)
         )
     }
@@ -72,10 +114,9 @@ extension PapyrusWorldStateBridge.Factions {
     @discardableResult
     func removeFromAllFactions(_ actor: ReferenceKey) -> Int? {
         guard let runtime = bridge.natives.faction.runtime(actor) else { return nil }
-        let memberships = bridge.worldState.component(ActorFactionState.self, for: actor)?
-            .memberships ?? []
-        let cell = bridge.cellLocation(of: actor)
-        return memberships.count { runtime.leave(actor, from: $0.faction, in: cell) }
+        let joined = bridge.worldState.component(ActorFactionState.self, for: actor)?
+            .joinedFactions ?? []
+        return joined.count { endMembership(of: actor, in: $0, runtime: runtime) }
     }
 
     public func relationshipRank(of actor: ReferenceKey, toward other: ReferenceKey) -> Int8?? {
