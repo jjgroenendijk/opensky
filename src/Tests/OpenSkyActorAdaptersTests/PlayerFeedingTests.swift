@@ -4,6 +4,7 @@
 @testable import OpenSkyActorAdapters
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyPlayer
 import OpenSkyRenderCore
