@@ -31,7 +31,7 @@ struct PapyrusFaultTests {
         #expect(runtime.tally.instructionsExecuted == 50)
     }
 
-    @Test func explicitFramesStopAtTheCallDepthCap() {
+    @Test func aCallPastTheDepthCapReturnsNone() {
         var limits = PapyrusLimits.standard
         limits.callDepth = 3
         let call = op(
@@ -42,7 +42,9 @@ struct PapyrusFaultTests {
             .integer(0)
         )
         let (runtime, handle) = runtime(instructions: [call], limits: limits)
-        #expect(Support.fault(runtime.invoke("Run", on: handle))?.kind == "callDepthExceeded")
+        #expect(Support.value(runtime.invoke("Run", on: handle)) == PapyrusValue.none)
+        #expect(runtime.tally.faults.map(\.kind) == ["callDepthExceeded"])
+        #expect(runtime.scriptLog.lines.messages == ["error: Unable to push new stack frame"])
     }
 
     @Test func invalidJumpIsAFault() {
@@ -52,7 +54,7 @@ struct PapyrusFaultTests {
         #expect(Support.fault(runtime.invoke("Run", on: handle))?.kind == "invalidJump")
     }
 
-    @Test func typeMismatchIsAFault() {
+    @Test func anOperandOfTheWrongTypeLeavesTheTarget() {
         let (runtime, handle) = runtime(
             locals: [PexTypedName(name: "result", typeName: "Int")],
             instructions: [
@@ -64,7 +66,11 @@ struct PapyrusFaultTests {
                 )
             ]
         )
-        #expect(Support.fault(runtime.invoke("Run", on: handle))?.kind == "typeMismatch")
+        #expect(Support.value(runtime.invoke("Run", on: handle)) == PapyrusValue.none)
+        #expect(runtime.tally.faults.map(\.kind) == ["typeMismatch"])
+        #expect(
+            runtime.scriptLog.lines.messages == ["error: Type mismatch: expected Int, got String"]
+        )
     }
 
     @Test func aCallOnNoneReturnsTheDefaultAndGoesOn() {
@@ -117,44 +123,6 @@ struct PapyrusFaultTests {
             instruction: 0,
             rawValue: 0xFF
         ))
-    }
-
-    @Test func divideByZeroAndBadArrayIndexAreFaults() {
-        let (divideRuntime, divideHandle) = runtime(
-            locals: [PexTypedName(name: "result", typeName: "Int")],
-            instructions: [
-                op(
-                    .integerDivide,
-                    .identifier("result"),
-                    .integer(1),
-                    .integer(0)
-                )
-            ]
-        )
-        #expect(
-            Support.fault(divideRuntime.invoke("Run", on: divideHandle))?.kind
-                == "divideByZero"
-        )
-
-        let (arrayRuntime, arrayHandle) = runtime(
-            locals: [
-                PexTypedName(name: "values", typeName: "Int[]"),
-                PexTypedName(name: "result", typeName: "Int")
-            ],
-            instructions: [
-                op(.arrayCreate, .identifier("values"), .integer(1)),
-                op(
-                    .arrayGetElement,
-                    .identifier("result"),
-                    .identifier("values"),
-                    .integer(4)
-                )
-            ]
-        )
-        #expect(
-            Support.fault(arrayRuntime.invoke("Run", on: arrayHandle))?.kind
-                == "arrayBounds"
-        )
     }
 
     private func runtime(

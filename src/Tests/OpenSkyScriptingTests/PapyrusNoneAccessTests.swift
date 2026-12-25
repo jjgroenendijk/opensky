@@ -33,7 +33,7 @@ struct PapyrusNoneAccessTests {
         #expect(result?.noneTotal == 2)
     }
 
-    @Test func anElementOfANoneArrayReadsAsTheDefault() {
+    @Test func anElementOfANoneArrayLeavesTheTarget() {
         let result = run(
             locals: [
                 PexTypedName(name: "values", typeName: "Int[]"),
@@ -46,7 +46,7 @@ struct PapyrusNoneAccessTests {
                 op(.returnValue, .identifier("result"))
             ]
         )
-        #expect(result?.value == .integer(0))
+        #expect(result?.value == .integer(7))
         #expect(result?.noneTotal == 2)
     }
 

@@ -17,6 +17,9 @@ public final class PapyrusRuntime {
     public let nativeDispatch: any PapyrusNativeDispatch
     public let tally: PapyrusTally
     let coercion = PapyrusCoercion()
+    let scriptLog = PapyrusScriptLog()
+    /// `GotoState` and `GetState`, which every script has.
+    let stateFunctions = PapyrusScriptIndex(.stateFunctions)
 
     public var scripts: [String: PexObject] = [:] {
         didSet {
@@ -53,6 +56,11 @@ public final class PapyrusRuntime {
     public var isActorForm: ((PapyrusObjectHandle) -> Bool)?
     /// The alias script of the named type that serves the alias slot behind a handle.
     public var aliasSlotInstance: ((PapyrusObjectHandle, String) -> PapyrusObjectHandle?)?
+    /// Whether a call other than the given one holds the lock of an instance, or still runs
+    /// its `OnInit`.
+    var isLocked: ((PapyrusObjectHandle, Interpreter) -> Bool)?
+    /// The editor ID and form ID of a form, as the text of an object shows them.
+    var formText: ((PapyrusObjectHandle) -> String?)?
     /// The world identity behind a handle, for fault text.
     public var describeHandle: ((PapyrusObjectHandle) -> String?)?
     /// Registers a script no attached script has named yet, such as the global script of a
@@ -167,7 +175,9 @@ public final class PapyrusRuntime {
             return known
         }
         let key = Self.key(name)
-        guard let script = scripts[key] else { return nil }
+        guard let script = scripts[key] else {
+            return key == stateFunctions.key ? stateFunctions : nil
+        }
         let index = indicesByKey[key] ?? PapyrusScriptIndex(script)
         indicesByKey[key] = index
         indicesBySpelling[name] = index
@@ -301,6 +311,17 @@ public final class PapyrusRuntime {
         }
         return values
     }
+}
+
+extension PapyrusRuntime {
+    /// Adds a decoded file's objects to the script library, last writer wins,
+    /// which is how a lazily loaded script joins a runtime built with an empty
+    /// (or partial) file list.
+    func register(_ file: PexFile) {
+        for object in file.objects {
+            scripts[Self.key(object.name)] = object
+        }
+    }
 
     private func variable(
         named name: String,
@@ -312,16 +333,5 @@ public final class PapyrusRuntime {
             }
         }
         return nil
-    }
-}
-
-extension PapyrusRuntime {
-    /// Adds a decoded file's objects to the script library, last writer wins,
-    /// which is how a lazily loaded script joins a runtime built with an empty
-    /// (or partial) file list.
-    func register(_ file: PexFile) {
-        for object in file.objects {
-            scripts[Self.key(object.name)] = object
-        }
     }
 }

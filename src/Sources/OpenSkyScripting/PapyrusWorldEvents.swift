@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
 import OpenSkyWorldState
 
@@ -29,6 +30,8 @@ extension PapyrusWorldRuntime.ScriptEvents {
         var dispatched = 0
         var faulted = resumes.faulted
         drainQueue(dispatched: &dispatched, faulted: &faulted)
+        let lockResumes = world.suspensionTracker.drainStep()
+        faulted += lockResumes.faulted
         world.finishQuestStartUps()
         world.questRuns.answerLatentQuestWaits()
         world.lifecycle.retireDrainedInstances()
@@ -36,7 +39,7 @@ extension PapyrusWorldRuntime.ScriptEvents {
             steps: 1,
             dispatched: dispatched,
             queued: world.eventQueue.count,
-            resumed: resumes.resumed,
+            resumed: resumes.resumed + lockResumes.resumed,
             faulted: faulted
         )
         world.retainTickReport(report)
@@ -83,22 +86,27 @@ extension PapyrusWorldRuntime.ScriptEvents {
 
     private func drainQueue(dispatched: inout Int, faulted: inout Int) {
         world.drainCursor = 0
-        defer { world.drainCursor = nil }
-        var retained: [PapyrusScriptEvent] = []
         while
             let index = world.drainCursor, index < world.eventQueue.count,
             dispatched < world.budget.events
         {
             let event = world.eventQueue[index]
+            if resumeLockWaits(aheadOf: event) {
+                // A resumed call can have retired queued events.
+                continue
+            }
             world.drainCursor = index + 1
             guard !world.busyInstances.contains(event.target) else {
-                retained.append(event)
+                world.passedEvents.append(event)
                 continue
             }
             dispatched += 1
             // Recorded for every event the drain consumed, including the
             // counted no-ops below, so the ring matches `dispatched`.
             world.recordDispatchedEvent(event)
+            if let handle = world.instancesByKey[event.target] {
+                world.scheduler.noteEventStarted(on: handle)
+            }
             guard let outcome = dispatch(event) else {
                 continue
             }
@@ -108,7 +116,44 @@ extension PapyrusWorldRuntime.ScriptEvents {
         }
         // Skipped busy-instance events keep their order ahead of the
         // untouched tail; both were behind the dispatched prefix.
-        world.eventQueue = retained + Array(world.eventQueue.dropFirst(world.drainCursor ?? 0))
+        world.eventQueue = world.passedEvents
+            + Array(world.eventQueue.dropFirst(world.drainCursor ?? 0))
+        world.drainCursor = nil
+        world.passedEvents = []
+        while world.scheduler.resumeLockWait() {}
+    }
+
+    /// Resumes one call that waits for the lock of the event's instance since longer.
+    private func resumeLockWaits(aheadOf event: PapyrusScriptEvent) -> Bool {
+        guard
+            world.scheduler.hasLockWaits, let handle = world.instancesByKey[event.target]
+        else { return false }
+        return world.scheduler.resumeLockWait(on: handle)
+    }
+
+    /// The events that wait in the queue for the script instance `handle`.
+    func queuedEvents(on handle: PapyrusObjectHandle) -> Int {
+        guard let key = world.keysByHandle[handle] else { return 0 }
+        let waiting = world.eventQueue.dropFirst(world.drainCursor ?? 0)
+        return world.passedEvents.count { $0.target == key } + waiting.count { $0.target == key }
+    }
+
+    /// The editor ID, which the game rarely keeps, and the form ID of the form of a script.
+    func formText(of handle: PapyrusObjectHandle) -> String? {
+        let formID: UInt32
+        switch world.referenceKey(for: handle) {
+        case ReferenceKey.player?:
+            formID = 0x14
+        case let .plugin(name, objectID)?:
+            let resolved = ResolvedFormID(plugin: name, objectID: objectID)
+            guard let local = world.formIDResolver?.localFormID(of: resolved) else { return nil }
+            formID = local.rawValue
+        case let .generated(sequence)?:
+            formID = 0xFF00_0000 | UInt32(truncatingIfNeeded: sequence & 0xFFFFFF)
+        case nil:
+            return nil
+        }
+        return unsafe String(format: " (%08X)", formID)
     }
 
     /// Hands `outcome` to the scheduler and tracks a suspended call of `target`.

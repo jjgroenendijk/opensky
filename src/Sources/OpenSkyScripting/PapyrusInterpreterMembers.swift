@@ -33,13 +33,12 @@ extension PapyrusRuntime.Interpreter {
         {
             return flow
         }
-        guard let instance = try propertyInstance(operands[1], frame: frame) else {
-            try write(
-                natives.nativeReturnType(operands[2]).defaultValue,
-                to: operands[2],
-                frame: frame
+        guard
+            let instance = try propertyInstance(
+                operands[1], property: propertyName, frame: frame
             )
-            return .next
+        else {
+            return try skipCallOnNone(propertyName, destination: operands[2], frame: frame)
         }
         guard let resolved = try resolveProperty(propertyName, instance: instance) else {
             throw .missingProperty(
@@ -95,7 +94,13 @@ extension PapyrusRuntime.Interpreter {
         {
             return flow
         }
-        guard let instance = try propertyInstance(operands[1], frame: frame) else { return .next }
+        guard
+            let instance = try propertyInstance(
+                operands[1], property: propertyName, frame: frame
+            )
+        else {
+            return try skipCallOnNone(propertyName, destination: .null, frame: frame)
+        }
         guard let resolved = try resolveProperty(propertyName, instance: instance) else {
             throw .missingProperty(
                 instruction: instructionIndex,
@@ -104,25 +109,7 @@ extension PapyrusRuntime.Interpreter {
             )
         }
         if resolved.property.flags.contains(.automatic) {
-            guard let variableName = resolved.property.automaticVariableName else {
-                throw .invalidOperand(
-                    instruction: instructionIndex,
-                    detail: "automatic property \(propertyName) has no backing variable"
-                )
-            }
-            let converted = try cast(value, to: PapyrusType(name: resolved.property.typeName))
-            guard
-                instance.setValue(
-                    converted,
-                    named: variableName,
-                    declaredBy: resolved.script.name
-                )
-            else {
-                throw .invalidOperand(
-                    instruction: instructionIndex,
-                    detail: "automatic property \(propertyName) backing variable is missing"
-                )
-            }
+            try setAutomatic(resolved, of: instance, to: value)
             return .next
         }
         guard let setter = propertyHandler(of: resolved, writing: true) else {
@@ -141,8 +128,33 @@ extension PapyrusRuntime.Interpreter {
         return .next
     }
 
-    /// A property on `None` reads as its default and ignores a write, as the game logs
-    /// the access and goes on.
+    private func setAutomatic(
+        _ resolved: PapyrusResolvedProperty, of instance: PapyrusInstance, to value: PapyrusValue
+    ) throws(PapyrusFault) {
+        let propertyName = resolved.property.name
+        guard let variableName = resolved.property.automaticVariableName else {
+            throw .invalidOperand(
+                instruction: instructionIndex,
+                detail: "automatic property \(propertyName) has no backing variable"
+            )
+        }
+        let converted = try stored(
+            value, as: PapyrusType(name: resolved.property.typeName), in: variableName
+        )
+        guard
+            instance.setValue(
+                converted,
+                named: variableName,
+                declaredBy: resolved.script.name
+            )
+        else {
+            throw .invalidOperand(
+                instruction: instructionIndex,
+                detail: "automatic property \(propertyName) backing variable is missing"
+            )
+        }
+    }
+
     /// A form with several scripts maps to one instance. A member used through a typed
     /// variable belongs to the script of that type, so it goes to that sibling.
     func declaredReceiver(
@@ -166,13 +178,14 @@ extension PapyrusRuntime.Interpreter {
         return sibling
     }
 
+    /// Nil for a property of `None`.
     private func propertyInstance(
         _ operand: PexValue,
+        property: String,
         frame: PapyrusFrame
     ) throws(PapyrusFault) -> PapyrusInstance? {
         let value = try read(operand, frame: frame)
         if value == .none {
-            runtime.tally.noteNoneReceiver()
             return nil
         }
         guard case let .object(handle) = value else {
@@ -192,12 +205,17 @@ extension PapyrusRuntime.Interpreter {
             return instance
         }
         // A stopped quest's scripts attach on first use (`siblingInstance`).
+        var typeName = "Object"
+        if case let .object(declared) = declaredType(of: operand, frame: frame) {
+            typeName = declared
+        }
         guard
-            case let .object(typeName) = declaredType(of: operand, frame: frame),
             let sibling = runtime.siblingInstance?(handle, typeName),
             let instance = runtime.instance(for: sibling)
         else {
-            throw .missingInstance(handle)
+            throw .missingProperty(
+                instruction: instructionIndex, script: typeName, property: property
+            )
         }
         return instance
     }

@@ -41,10 +41,7 @@ extension PapyrusRuntime.Interpreter {
             )
         }
         let count = try arrayIndex(operands[1], frame: frame)
-        guard count >= 0 else {
-            throw .arrayBounds(instruction: instructionIndex, index: count, count: 0)
-        }
-        guard count <= runtime.limits.arrayLength else {
+        guard (1 ... runtime.limits.arrayLength).contains(count) else {
             throw .arrayLimitExceeded(instruction: instructionIndex, requested: count)
         }
         let array = PapyrusArray(
@@ -71,12 +68,7 @@ extension PapyrusRuntime.Interpreter {
     ) throws(PapyrusFault) -> PapyrusFlow {
         let operands = try requireOperands(3, instruction: instruction)
         guard let array = try noneOrArray(operands[1], frame: frame) else {
-            try write(
-                natives.nativeReturnType(operands[0]).defaultValue,
-                to: operands[0],
-                frame: frame
-            )
-            return .next
+            throw noneArrayAccess
         }
         let index = try arrayIndex(operands[2], frame: frame)
         let elements = array.elements
@@ -96,7 +88,9 @@ extension PapyrusRuntime.Interpreter {
         frame: PapyrusFrame
     ) throws(PapyrusFault) -> PapyrusFlow {
         let operands = try requireOperands(3, instruction: instruction)
-        guard let array = try noneOrArray(operands[0], frame: frame) else { return .next }
+        guard let array = try noneOrArray(operands[0], frame: frame) else {
+            throw noneArrayAccess
+        }
         let index = try arrayIndex(operands[1], frame: frame)
         let count = array.count
         guard (0 ..< count).contains(index) else {
@@ -106,9 +100,8 @@ extension PapyrusRuntime.Interpreter {
                 count: count
             )
         }
-        let value = try cast(
-            read(operands[2], frame: frame),
-            to: array.elementType
+        let value = try stored(
+            read(operands[2], frame: frame), as: array.elementType, in: "element"
         )
         array.setElement(value, at: index)
         return .next
@@ -124,20 +117,24 @@ extension PapyrusRuntime.Interpreter {
             try write(.integer(-1), to: operands[0], frame: frame)
             return .next
         }
-        let needle = try cast(
-            read(operands[2], frame: frame),
-            to: array.elementType
-        )
-        let requestedStart = try arrayIndex(operands[3], frame: frame)
-        let found = reverse
-            ? reverseIndex(of: needle, in: array, start: requestedStart)
-            : forwardIndex(of: needle, in: array, start: requestedStart)
+        let needle = try read(operands[2], frame: frame)
+        guard Self.isElement(needle, of: array.elementType) else {
+            throw .refused(
+                instruction: instructionIndex,
+                text: "Type of element to find doesn't match array element type"
+            )
+        }
+        let start = try arrayIndex(operands[3], frame: frame)
+        let found = try index(of: needle, in: array.elements, start: start, reverse: reverse)
         try write(.integer(Int32(found)), to: operands[0], frame: frame)
         return .next
     }
 
-    /// A `None` array has length 0 (CK wiki, "Arrays (Papyrus)"). The game logs an
-    /// element access on it and goes on, so this returns nil instead of faulting.
+    private var noneArrayAccess: PapyrusFault {
+        .refused(instruction: instructionIndex, text: "Cannot access an element of a None array")
+    }
+
+    /// Nil for a `None` array, whose length is 0 and which holds no element.
     private func noneOrArray(
         _ operand: PexValue,
         frame: PapyrusFrame
@@ -172,31 +169,35 @@ extension PapyrusRuntime.Interpreter {
         return Int(index)
     }
 
-    private func forwardIndex(
-        of needle: PapyrusValue,
-        in array: PapyrusArray,
-        start: Int
-    ) -> Int {
-        let elements = array.elements
-        let lowerBound = max(0, start)
-        guard lowerBound < elements.count else {
-            return -1
+    private static func isElement(_ value: PapyrusValue, of type: PapyrusType) -> Bool {
+        switch (value, type) {
+        case (.boolean, .boolean), (.integer, .integer), (.float, .float), (.string, .string),
+             (.object, .object), (.none, .object):
+            true
+        default:
+            false
         }
-        return elements[lowerBound...].firstIndex(where: { equal($0, needle) }) ?? -1
     }
 
-    private func reverseIndex(
-        of needle: PapyrusValue,
-        in array: PapyrusArray,
-        start: Int
-    ) -> Int {
-        let elements = array.elements
-        guard !elements.isEmpty else {
+    /// The first element equal to `needle` at `start` or above, or for a reverse search at
+    /// `start` or below, where -1 is the last one. A start outside the array is an error, and
+    /// the result is -1 (docs/skyrim/scripting/papyrus-values.md#arrays).
+    private func index(
+        of needle: PapyrusValue, in elements: [PapyrusValue], start: Int, reverse: Bool
+    ) throws(PapyrusFault) -> Int {
+        let last = elements.count - 1
+        guard start <= last, start >= (reverse ? -1 : 0) else {
+            runtime.scriptLog.error(
+                "Array start index \(start) is out of range (\(reverse ? "-1" : "0")-\(last))"
+            )
             return -1
         }
-        let upperBound = start < 0
-            ? elements.count - 1
-            : min(start, elements.count - 1)
-        return elements[...upperBound].lastIndex(where: { equal($0, needle) }) ?? -1
+        let from = start == -1 ? last : start
+        let indices = reverse
+            ? stride(from: from, through: 0, by: -1) : stride(from: from, through: last, by: 1)
+        for index in indices where try equal(elements[index], needle) {
+            return index
+        }
+        return -1
     }
 }

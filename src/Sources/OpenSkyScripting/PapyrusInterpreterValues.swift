@@ -32,10 +32,75 @@ extension PapyrusRuntime.Interpreter {
         }
     }
 
+    /// Stores `value` as the type of `destination`. `None` in a value that is no object
+    /// becomes the default of its type.
     func write(
         _ value: PapyrusValue,
         to destination: PexValue,
         frame: PapyrusFrame
+    ) throws(PapyrusFault) {
+        try place(to: destination, frame: frame) { type, name throws(PapyrusFault) in
+            try stored(value, as: type, in: name)
+        }
+    }
+
+    /// `value` as a variable called `name` of the type `type` holds it.
+    func stored(
+        _ value: PapyrusValue, as type: PapyrusType, in name: String
+    ) throws(PapyrusFault) -> PapyrusValue {
+        guard value == .none else { return try cast(value, to: type) }
+        switch type {
+        case .boolean, .integer, .float, .string:
+            runtime.scriptLog.warning(
+                "Assigning None to a non-object variable named \"\(name)\""
+            )
+            return type.defaultValue
+        case .none, .object, .array:
+            return .none
+        }
+    }
+
+    /// The `cast` opcode. After an impossible cast the variable holds `None`.
+    func castValue(
+        of source: PexValue, to type: PapyrusType, destination: PexValue, frame: PapyrusFrame
+    ) throws(PapyrusFault) {
+        let value = try read(source, frame: frame)
+        if type == .string {
+            let written = try text(of: source, frame: frame)
+            return try write(.string(written), to: destination, frame: frame)
+        }
+        let converted: PapyrusValue
+        do {
+            converted = try cast(value, to: type)
+        } catch {
+            runtime.scriptLog.error("Cannot cast from \(value.typeName) to \(type.name)")
+            converted = .none
+        }
+        try place(to: destination, frame: frame) { _, _ in converted }
+    }
+
+    /// The text of an operand. A `None` array gives the text of an empty one.
+    func text(of operand: PexValue, frame: PapyrusFrame) throws(PapyrusFault) -> String {
+        let value = try read(operand, frame: frame)
+        let type = declaredType(of: operand, frame: frame)
+        if value == .none, case .array = type {
+            return runtime.coercion.arrayText([])
+        }
+        return text(of: value, declaredAs: type)
+    }
+
+    private func text(of value: PapyrusValue, declaredAs type: PapyrusType?) -> String {
+        runtime.coercion.toString(value) { handle in
+            let script = runtime.instance(for: handle)?.rootScriptName ?? type?.name ?? "Object"
+            return "[\(script) <\(runtime.formText?(handle) ?? "")>]"
+        }
+    }
+
+    /// Puts the value that `convert` makes for the type and name of `destination` there.
+    private func place(
+        to destination: PexValue,
+        frame: PapyrusFrame,
+        convert: (PapyrusType, String) throws(PapyrusFault) -> PapyrusValue
     ) throws(PapyrusFault) {
         guard case let .identifier(name) = destination else {
             if destination == .null {
@@ -51,14 +116,14 @@ extension PapyrusRuntime.Interpreter {
             return
         }
         if let slot = binding.slot {
-            try frame.setSlot(slot, to: cast(value, to: frame.compiled.slotTypes[slot]))
+            try frame.setSlot(slot, to: convert(frame.compiled.slotTypes[slot], name))
             return
         }
         if
             let instance = frame.instanceHandle.flatMap(runtime.instance(for:)),
             let declared = try declaredVariable(name, frame: frame)
         {
-            let converted = try cast(value, to: PapyrusType(name: declared.variable.typeName))
+            let converted = try convert(PapyrusType(name: declared.variable.typeName), name)
             _ = instance.setValue(
                 converted, named: declared.variable.name, declaredBy: declared.owner.name
             )
@@ -68,7 +133,7 @@ extension PapyrusRuntime.Interpreter {
             Self.isStateVariable(name),
             let instance = frame.instanceHandle.flatMap(runtime.instance(for:))
         {
-            instance.activeState = runtime.coercion.toString(value)
+            instance.activeState = try text(of: convert(.string, name), declaredAs: nil)
             return
         }
         throw .invalidOperand(
@@ -122,7 +187,7 @@ extension PapyrusRuntime.Interpreter {
             case .float:
                 return try .float(runtime.coercion.toFloat(value))
             case .string:
-                return .string(runtime.coercion.toString(value))
+                return .string(text(of: value, declaredAs: nil))
             case .object, .array:
                 return try castReference(value, to: type)
             }
@@ -159,7 +224,7 @@ extension PapyrusRuntime.Interpreter {
             let isBare = runtime.instance(for: handle) == nil
             return isBare && !runtime.holdsVariables(name) ? value : .none
         case let (.array(array), .array(elementType))
-            where array.elementType == elementType:
+            where PapyrusRuntime.matches(array.elementType.name, elementType.name):
             return value
         default:
             throw .unsupported(source: value.typeName, destination: type.name)
