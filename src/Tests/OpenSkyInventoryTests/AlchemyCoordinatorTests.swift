@@ -292,6 +292,22 @@ struct AlchemyCoordinatorTests {
 }
 
 extension AlchemyCoordinatorTests {
+    /// The lab shows the model of the template, which only potion or poison decides.
+    @Test func aReadyPotionNamesTheRecordOfItsModel() throws {
+        let harness = try Self.harness()
+        let lab = harness.coordinator.alchemyLab
+        try Self.carry([Fixture.wheat, Fixture.cap], harness)
+        harness.inventory.baselines.items.brewTemplates = BrewTemplates(poison: Fixture.poison)
+        lab.toggleAlchemyIngredient(Fixture.wheat)
+        #expect(lab.potionModelItem == nil)
+        lab.toggleAlchemyIngredient(Fixture.cap)
+        #expect(lab.potionModelItem == Fixture.poison)
+        harness.inventory.baselines.items.brewTemplates = BrewTemplates()
+        #expect(lab.potionModelItem == nil)
+    }
+}
+
+extension AlchemyCoordinatorTests {
     /// The potion is there when the skill use is given, and the ingredients go after it.
     @Test func aBrewGivesThePotionBeforeItTakesTheIngredients() throws {
         let harness = try Self.harness()

@@ -93,6 +93,8 @@ struct CraftingDeskWitnessTests {
             layout: .potion, name: "Potion of Healing", kind: "Potion", value: 20, weight: 0.5
         )
         #expect(screens.potionCard?.name == "Potion of Healing")
+        lab.potionModelItem = FormID(0x5661F)
+        #expect(screens.potionModelItem == FormID(0x5661F))
     }
 
     /// The enchantment goes on a plain copy, so the card shows that copy's name and value.

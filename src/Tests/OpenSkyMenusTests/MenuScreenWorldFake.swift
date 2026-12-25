@@ -56,6 +56,7 @@ final class FakeMenuScreenWorld: MenuScreenWorld, MenuInputConsumer {
     var craftingTabTexts = GameSettingTexts<CraftingTabText>.vanilla
     var alchemyIngredients: [CraftingMenuIngredient]?
     var potionCard: InventoryItemCard?
+    var potionModelItem: FormID?
     var craftingLineTexts = GameSettingTexts<CraftingLineText>.vanilla
     var enchanterPreview = EnchanterPreview()
     /// The highest magnitude the soul pays for; nil pays for all.

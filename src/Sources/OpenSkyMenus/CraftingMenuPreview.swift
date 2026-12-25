@@ -16,6 +16,10 @@ struct CraftingMenuPreview {
             return owner.recipes.indices.contains(index)
                 ? owner.recipes[index].created.flatMap(world.previewModel) : nil
         case .alchemy:
+            // A potion that is ready stays, whatever ingredient is selected.
+            if let potion = world.potionModelItem {
+                return world.previewModel(ofItem: potion)
+            }
             return owner.ingredients.indices.contains(index)
                 ? world.previewModel(ofItem: owner.ingredients[index].id) : nil
         case .enchanting:
