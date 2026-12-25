@@ -21,63 +21,10 @@ extension PapyrusNativeFunctions.ObjectReferenceNatives {
         PapyrusNativeFunctions.ObjectReferenceLinksNatives.installLinkedReference(into: &registry)
     }
 
-    /// `Enable(bool abFadeIn = false)`, `Disable(bool abFadeOut = false)`, their
-    /// `NoWait` forms, and `bool IsEnabled()`. There is no fade, so the fade argument
-    /// is ignored and a call never waits; the stored state is the same either way. A
-    /// reference with an enable parent cannot be enabled or disabled itself.
-    private static func installEnableState(into registry: inout PapyrusNativeRegistry) {
-        let writes = [
-            ("Enable", true), ("EnableNoWait", true), ("Disable", false), ("DisableNoWait", false)
-        ]
-        for (functionName, isEnabled) in writes {
-            registry.register(PapyrusNativeFunction(
-                scriptName: "ObjectReference",
-                functionName: functionName
-            ) { call, context in
-                guard let target = worldTarget(call, context) else {
-                    return needsWorld(call)
-                }
-                guard !hasEnableParent(target.key, in: target.world) else {
-                    return failure(call, "\(functionName) needs a reference without enable parent")
-                }
-                target.world.write(
-                    ReferenceEnableState(isEnabled: isEnabled).erased,
-                    for: target.key
-                )
-                return .returned(.none)
-            })
-        }
-        for (name, enabledAnswer) in [("IsEnabled", true), ("IsDisabled", false)] {
-            registry.register(PapyrusNativeFunction(
-                scriptName: "ObjectReference",
-                functionName: name
-            ) { call, context in
-                guard let target = worldTarget(call, context) else {
-                    return needsWorld(call)
-                }
-                guard let state = target.world.referenceState(for: target.key) else {
-                    return needsResidentReference(call)
-                }
-                return .returned(.boolean(state.enableState.isEnabled == enabledAnswer))
-            })
-        }
-    }
-
-    private static func hasEnableParent(
-        _ key: ReferenceKey, in world: any PapyrusWorldBridge
-    ) -> Bool {
-        let bridge = world as? PapyrusWorldStateBridge
-        let entry = bridge?.ports.references.flatMap {
-            $0.referenceEntry(key: key) ?? $0.pluginPlacement(of: key)?.entry
-        }
-        return entry?.placedReference?.enableParent != nil
-            || entry?.placedActor?.enableParent != nil
-    }
-
     /// `Delete()` and `bool IsDeleted()`. The player cannot be deleted. Writes a
     /// `ReferenceDeletionState` delta at
     /// once, which the save keeps. It differs from the record header's deleted flag.
-    /// OpenSky has no reference counting, so it does not wait until nothing holds it.
+    /// One made in play is erased later, when nothing holds it.
     private static func installDeletion(into registry: inout PapyrusNativeRegistry) {
         registry.register(PapyrusNativeFunction(
             scriptName: "ObjectReference",
@@ -87,7 +34,11 @@ extension PapyrusNativeFunctions.ObjectReferenceNatives {
                 return needsWorld(call)
             }
             guard target.key != target.world.playerKey else {
-                return failure(call, "Delete cannot delete the player")
+                return failure(call, "Cannot delete the player")
+            }
+            let bridge = target.world as? PapyrusWorldStateBridge
+            if bridge?.natives.objectFade.fadesIn?(target.key) != nil {
+                bridge?.cancelFade(of: target.key)
             }
             target.world.write(ReferenceDeletionState.deleted.erased, for: target.key)
             return .returned(.none)

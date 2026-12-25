@@ -204,6 +204,9 @@ struct PapyrusCallSaver {
             if let number = world.storyWalkWaits[token] {
                 return .storyWalk(number)
             }
+            if world.fadeWaits.contains(token) {
+                return .realSeconds(Double(ObjectFades.timeLimit), answer: nil)
+            }
             guard let wait = world.latentQuestWaits.first(where: { $0.token == token }) else {
                 return .lost
             }

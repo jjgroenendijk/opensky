@@ -47,6 +47,8 @@ public protocol GameSessionPort: AnyObject {
     func changeComplexScene(_ argument: Int)
     /// Whether the main camera's view volume holds `point`. Walls do not count.
     func viewHolds(_ point: SIMD3<Float>) -> Bool
+    /// What the main camera shows of a reference that is drawn under its own FormID.
+    func drawing(of reference: UInt32) -> ActorCameraFade.Drawing
     var freeFlyCamera: FreeFlyCamera { get set }
     var gameClock: GameClock { get set }
     var gameTime: RendererGameTime { get set }

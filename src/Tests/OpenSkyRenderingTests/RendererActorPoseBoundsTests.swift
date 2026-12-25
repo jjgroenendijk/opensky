@@ -89,6 +89,28 @@ struct RendererActorPoseBoundsTests {
         #expect(renderer.actorDrawing(in: frustum)(Self.reference) == .inView)
     }
 
+    /// A fading object has no bones, so its box says whether it is drawn.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aReferenceWithoutBonesIsDrawnWhereItsBoxIs() throws {
+        let renderer = try Self.makeRenderer()
+        renderer.projectionMatrix = MatrixMath.perspective(
+            fovYRadians: 1, aspectRatio: 1, nearZ: 10, farZ: 100_000
+        )
+        #expect(renderer.drawing(of: 0x999) == .noModel)
+        let camera = renderer.viewCamera
+        for (distance, drawing) in [
+            (Float(200), ActorCameraFade.Drawing.inView), (-10000, .outOfView)
+        ] {
+            renderer.frameInput.instancePoses.scriptedPoses = [
+                Self.reference: MatrixMath.translation(
+                    camera.position + camera.forward * distance
+                )
+            ]
+            renderer.mergeInstanceDeltas()
+            #expect(renderer.drawing(of: Self.reference) == drawing)
+        }
+    }
+
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
     func aBoardedRiderDrawsAtScaleOne() throws {
         let renderer = try Self.makeRenderer()
