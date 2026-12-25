@@ -105,7 +105,7 @@ struct PackageFlyerOrderTests {
     ])
     func anOrbitCirclesItsPlace(inputs: [Float], height: Float, outer: Float) throws {
         let orbit = PackageOrbit(
-            center: FakePackageWorld.place + SIMD3(0, 0, height), facing: 1.5, radii: 3000, outer
+            center: FakePackageWorld.place + SIMD3(0, 0, height), radii: 3000, outer
         )
         let package = try Self.package("Orbit", numbers: inputs)
         let (coordinator, world) = try run(package.formID, in: .grounded, with: [package])

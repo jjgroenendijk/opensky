@@ -175,9 +175,9 @@ nonisolated private struct Flight {
         case .hover:
             cancelLanding()
             enter(.hovering, raising: .startHover)
-        case let .circle(center, radius, facing):
+        case let .circle(center, radius):
             cancelLanding()
-            circle((center, facing), radius: radius)
+            circle(center, radius: radius)
         case let .marker(point, radius):
             cancelLanding()
             fly(to: point, radius: radius)
@@ -278,16 +278,16 @@ nonisolated private struct Flight {
             return flyStop()
         }
         if state.pathTarget != target {
-            planPath(to: target, speed: settings.cruiseSpeed)
+            state.pathTarget = target
+            planPath(through: [target], speed: settings.cruiseSpeed)
         }
         guard takesNextCurve() else { return flyStop() }
         follow()
     }
 
-    /// A path to its goal: steps of two radii to `target` and one step past it,
+    /// A path past its goals: steps of two radii to each and one step past the last,
     /// each raised above the ground and the stored heights (docs/skyrim/world/dragon-landing.md).
-    private mutating func planPath(to target: SIMD3<Float>, speed: Float) {
-        state.pathTarget = target
+    mutating func planPath(through goals: [SIMD3<Float>], speed: Float) {
         state.path = nil
         let radius = DragonFlightWaypoints.radius(settings.flightRadius)
         let curve = DragonLandingCurve(
@@ -295,7 +295,7 @@ nonisolated private struct Flight {
             speed: max(state.airSpeed, speed)
         )
         let start = DragonLandingCurve.Start(feet: state.feet, yaw: state.yaw, pitch: state.pitch)
-        state.waypoints = curve.path(from: start, to: target) { point in
+        state.waypoints = curve.path(from: start, through: goals) { point in
             var raised = raisedAboveMaxHeights(point)
             if let floor = ground(SIMD2(point.x, point.y)) {
                 raised.z = max(raised.z, floor + radius)
@@ -377,22 +377,22 @@ nonisolated private struct Flight {
 /// The circle, the way to a Sky Marker, and the curves along a path.
 nonisolated extension Flight {
     /// Flies round a centre. A flown lap starts the next one, from where the dragon is then.
-    mutating func circle(_ center: (point: SIMD3<Float>, facing: Float), radius: Float) {
+    mutating func circle(_ center: SIMD3<Float>, radius: Float) {
         if state.pathTarget != nil {
             state.pathTarget = nil
             state.path = nil
             state.waypoints = []
         }
-        if state.path?.isUsedUp != false {
-            if state.waypoints.isEmpty {
-                state.hasFlownLap = state.path != nil
-                state.waypoints = DragonFlightWaypoints.orbit(
-                    from: (state.feet, state.yaw), around: center,
-                    radii: (radius, settings.flightRadius), ground: ground
-                )
-            }
-            state.path = curve(through: Array(state.waypoints.prefix(Self.curveWaypoints)))
-            state.waypoints = Array(state.waypoints.dropFirst(Self.curveWaypoints))
+        if !takesNextCurve() {
+            state.hasFlownLap = state.path != nil
+            let goals = DragonFlightWaypoints.orbit(
+                from: (state.feet, state.yaw), around: center,
+                radii: (radius, settings.flightRadius), ground: ground
+            )
+            // With a graph the dragon flies at run speed, without one at cruise speed.
+            let speed = rootTravel?.syncedSpeed == nil ? settings.cruiseSpeed : settings.runSpeed
+            planPath(through: goals, speed: speed)
+            _ = takesNextCurve()
         }
         follow()
     }
@@ -411,7 +411,8 @@ nonisolated extension Flight {
         state.hasReachedMarker = hasPath
             && (isWithin(radius, of: target) || !takesNextCurve())
         if !hasPath || state.hasReachedMarker {
-            planPath(to: target, speed: settings.runSpeed)
+            state.pathTarget = target
+            planPath(through: [target], speed: settings.runSpeed)
             _ = takesNextCurve()
         }
         follow()

@@ -11,7 +11,7 @@ import Testing
 struct DragonOrbitPackageTests {
     private static let dragon = ReferenceKey.generated(7)
     private static let orbit = PackageOrbit(
-        center: SIMD3(1000, 0, 5000), facing: 0, radii: 6000, 3000
+        center: SIMD3(1000, 0, 5000), radii: 6000, 3000
     )
 
     private func setUp(
