@@ -119,6 +119,24 @@ In the game the seated player's eye is the first-person
 skeleton's `Camera1st [Cam1]` node, posed by the seat clips
 ([camera on a vehicle](../camera/vehicle-camera.md#where-the-eye-is)).
 
+### The camera on furniture
+
+A seat that the player activates starts the furniture camera, a third-person view. It also takes a
+player out of first person. A keyword of the furniture record decides how long it lasts:
+
+| Furniture | Furniture camera |
+| --- | --- |
+| No camera keyword, such as a chair or a bench | Until the sit-down animation ends. Then the earlier view comes back |
+| `FurnitureForce3rdPerson`, such as a throne, a lever, a mining marker, or a cart seat | Until the stand-up animation ends |
+| `FurnitureForce1stPerson`, the two execution blocks | Never. The view goes to first person |
+| A workbench | Never. The normal third-person view is used |
+| A bed that opens the sleep menu | Never |
+
+The player [cannot save](../ui/system-menu.md#which-rows-can-be-chosen) while the furniture camera is
+on. So a player who sits still on a common chair can save.
+
+### Getting up
+
 A move key or the jump key gets the player up. A package actor gets up when its package
 ends. The actor then reads `GetSitting` 4, and the `ActionActivate` tree picks the exit idle,
 such as `ExitChair`. Scripts get `OnGetUp`.
