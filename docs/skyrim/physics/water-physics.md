@@ -72,7 +72,7 @@ An actor is in water when the water surface is above the bottom of its capsule. 
 pushes it when one of these holds:
 
 - it swims;
-- it falls faster than 700 units per second;
+- it is in the air: it falls or jumps, at any speed, but it does not fly;
 - the current is faster than `fWaterKnockdownVelocity` (5) times its race size factor:
   `fWaterKnockdownSizeSmall` (0.6), `...Normal` (0.75), `...Large` (1.25), or `...VeryLarge` (1.5).
 
@@ -80,9 +80,19 @@ A race that swims and neither walks nor flies is never pushed. The race flags ar
 (0x40), `Flies` (0x80), and `Walks` (0x100) of `RACE` `DATA`.
 
 The push adds the current, times 69.9912, to the actor's own movement for that step. Below the
-threshold the push is limited: the actor's own horizontal speed plus the current may not pass its
-maximum speed, so a swimmer cannot outrun its own stroke by riding a current. The vertical part is
-not limited. The angular current does not turn actors.
+threshold the push is limited: the actor's own speed plus the current may not pass its maximum
+speed. A swimmer cannot outrun its own stroke by riding a current. The test uses the full length of
+the speed, with the vertical part. When it is too high, only the two horizontal parts are cut. A
+current above the threshold is added in full. The angular current does not turn actors.
+
+The maximum speed is the actor's own forward run speed in its present movement type: swim, sneak, or
+default. Its size and its speed multiplier scale it. It is the run value also when the actor walks
+or moves to the side.
+
+A ridden mount follows the same rules with its own size, speed, and state. The rider's speed does
+not count, and the mount must be the one in the air. Example: `HorseRace` has the size Medium, so a
+current of more than 5 times 0.75 pushes it from the ground: 3.75 Havok units per second, about 262
+units per second. It is not known if a sprinting horse has a higher maximum speed.
 
 A current faster than the knockdown speed also knocks the actor down once as it enters
 ([impulses](impulses.md)).

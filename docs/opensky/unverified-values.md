@@ -175,7 +175,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Weather global meaning | OpenSky's reading | [weather format](sky/weather-records.md) |
 | Location tie rule | Inferred | [locations](world/locations.md) |
 | Terrain with no height | No guessed height | [terrain](world/terrain.md) |
-| Current push speed cap | The swim speed while swimming, else the run speed | [water physics](../skyrim/physics/water-physics.md#actors-in-a-current) |
 | Cell water box floor | The lowest land height of the cell; 4096 units deep without land | [water physics](../skyrim/physics/water-physics.md#where-the-boxes-come-from) |
 | Shaped current positions | Read as Havok units | [water physics](../skyrim/physics/water-physics.md#current-lists) |
 | World sound roll interval | OpenSky's interval | [world sounds](audio/world-sfx.md) |
