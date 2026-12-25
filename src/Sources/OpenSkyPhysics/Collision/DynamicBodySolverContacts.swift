@@ -69,9 +69,13 @@ nonisolated extension DynamicBodySolver {
         // resting tally from the last step, not "awake" (a pair would wake each other
         // forever) and not its velocity now (gravity was just added to every body).
         for contact in contacts {
-            guard let other = contact.other, bodies[other].isSleeping else { continue }
-            if bodies[contact.body].restingSteps == 0 {
-                bodies[other].wake()
+            guard let other = contact.other else { continue }
+            // Either body can be the moving one: a contact lists them in key order.
+            for (toucher, touched) in [(contact.body, other), (other, contact.body)]
+                where bodies[touched].isSleeping && !bodies[toucher].isSleeping
+                && bodies[toucher].restingSteps == 0
+            {
+                bodies[touched].wake()
             }
         }
     }
