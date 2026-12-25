@@ -86,7 +86,9 @@ struct MagicCastSoundsTests {
 
     /// A held aimed spell is heard at each relaunch after its start.
     @Test func aHeldAimedSpellIsHeardAtEachRelaunch() throws {
+        // A projectile without a speed never flies.
         var data = Data(count: 0x5C)
+        data.replaceSubrange(0x08 ..< 0x0C, with: ESMFixture.u32(Float(1000).bitPattern))
         data.replaceSubrange(0x50 ..< 0x54, with: ESMFixture.u32(Float(0.5).bitPattern))
         host.fakeCombat.items = try ItemDefinitionStore(file: ESMFixture.plugin(records: [
             ESMFixture.record(
