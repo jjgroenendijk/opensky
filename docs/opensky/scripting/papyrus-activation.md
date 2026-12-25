@@ -113,6 +113,31 @@ on. Writes do not fail, because with no global store the first write creates the
 neither form waits. All four fail for a reference whose record has an enable parent. `IsDeleted`
 reads the deletion state that `Delete` writes.
 
+### Erasing a deleted reference
+
+The holders are on [the Skyrim page](../../skyrim/scripting/papyrus-activation.md#delete). OpenSky
+does not count holders. At the end of each frame, `DeletedReferences` looks for a holder of each
+deleted reference that was made in play, and starts with the holder it found last. Example: a
+property keeps a deleted chest. The next frame reads only the variables of that script. With no
+holder, the scripts of the reference end and its whole state is removed, also from the save.
+
+### Fades of Enable and Disable
+
+The rules are on [the Skyrim
+page](../../skyrim/scripting/papyrus-activation.md#enable-and-disable). `ObjectFades` runs the fades
+and the calls that wait for them, one step each frame.
+
+- Still objects are drawn in groups, so none of them can fade alone. A fade therefore writes a
+  `ReferenceFadeState`. The cell build that follows draws the object under its own FormID, and the
+  fade begins when that build is in the scene.
+- At the end of a fade out, the object is disabled. Its model stays in the scene until the next
+  build, so it is kept fully faded until then.
+- "Drawn" means that the box of the object, or the sphere around an actor's bones, is in the view of
+  the main camera. Walls do not count.
+- A save notes a running `Disable(true)` in the script state of the object, and the waiting call as
+  a wait of 5 seconds. After the load the object is shown in full, and it is disabled when that time
+  is over.
+
 `Game.GetPlayer` returns the player's handle, stable for the session, so the usual
 `akActionRef == Game.GetPlayer()` check works.
 

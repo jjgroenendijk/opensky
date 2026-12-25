@@ -30,6 +30,14 @@ nonisolated public struct EffectiveReferences: Sendable {
         })
     }
 
+    /// The FormIDs of the references that a script fades in or out.
+    public var fadingReferences: Set<UInt32> {
+        Set(entries.compactMap { entry in
+            deltas[entry.key]?.component(ReferenceFadeState.self) == nil
+                ? nil : entry.formID.rawValue
+        })
+    }
+
     /// The motion types scripts set, by the FormID each reference was placed under.
     public var motionTypes: [FormID: ReferenceMotionType] {
         entries.reduce(into: [:]) { types, entry in

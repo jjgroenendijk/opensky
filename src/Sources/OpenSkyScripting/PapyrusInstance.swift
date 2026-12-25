@@ -75,6 +75,10 @@ public final class PapyrusInstance {
         return false
     }
 
+    func hasVariable(where isMatch: (PapyrusValue) -> Bool) -> Bool {
+        variablesByScript.values.contains { $0.values.contains(where: isMatch) }
+    }
+
     /// Every Int, Float, and Bool variable as a number, by folded name. Conditions
     /// read only these types (<https://ck.uesp.net/wiki/GetVMQuestVariable>).
     public func numericVariables(into values: inout [String: Float]) {

@@ -41,6 +41,8 @@ nonisolated public struct CellGeometryBuild {
     public var stateSequence: UInt64 = 0
     /// References that ride a vehicle, drawn at their live pose like a body.
     public var vehicleFollowers: Set<UInt32> = []
+    /// References that fade alone, so each is drawn under its own FormID.
+    public var fadingReferences: Set<UInt32> = []
     /// An interior's rooms and portals, for occlusion culling.
     public var rooms: RoomPortalGraph?
     /// An exterior's light fade from its worldspace's lighting template.
@@ -261,13 +263,15 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         return scene
     }
 
-    /// A simulated or attached reference draws at its live pose, so it keeps its FormID.
+    /// A simulated or attached reference draws at its live pose, and a fading one has its own
+    /// share, so each keeps its FormID.
     nonisolated private func renderPlacements(
         _ instances: [ResolvedInstance], geometry: CellGeometryBuild,
         attached: [CellAttachedReference]
     ) -> [RenderPlacement] {
         let simulated = Set(geometry.dynamicBodies.map(\.reference.rawValue))
-            .union(geometry.vehicleFollowers).union(attached.map(\.child))
+            .union(geometry.vehicleFollowers).union(geometry.fadingReferences)
+            .union(attached.map(\.child))
         return renderParts.renderPlacements(instances, simulated: simulated)
     }
 

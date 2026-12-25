@@ -85,6 +85,8 @@ extension PapyrusWorldStateBridge {
             shares[key] = scriptedState(of: key).value(ActorValueCalls.waitingReset)
         }
         natives.actor.replaceFades?(shares)
+        resumeFades()
+        deletedReferences.collect()
     }
 }
 
