@@ -540,7 +540,12 @@ fragment float4 staticMeshFragment(
         }
         shadow = min(shadow, traced);
     }
-    float3 vertexColour = linearVertexColour(in.color.rgb, frame);
+    float3 vertexColour = in.color.rgb;
+    if (hasTerm(terms, ShadingTermTintColor) && !hasTerm(terms, ShadingTermSkinTint)) {
+        // Hair: green moves the texture towards the hair colour, and nothing else darkens it.
+        vertexColour = 1.0 + in.color.g * (draw.tintColor.rgb - 1.0);
+    }
+    vertexColour = linearVertexColour(vertexColour, frame);
     float3 albedo = tintedDiffuse(diffuse.rgb, uv, terms, draw, maps, trilinear) * vertexColour;
     float snowMask = 0.0;
     if (projected != 0) {
@@ -568,9 +573,6 @@ fragment float4 staticMeshFragment(
         reflection(normal.world, toEye, normal.mask, uv, terms, draw, maps, trilinear);
     bool reflectionLit = hasTerm(terms, ShadingTermEnvironmentLightFade);
     albedo += reflectionLit ? reflected : 0.0;
-    if (hasTerm(terms, ShadingTermTintColor) && !hasTerm(terms, ShadingTermSkinTint)) {
-        albedo *= linearVertexColour(draw.tintColor.rgb, frame);
-    }
     PointShadows pointShadows = pointShadowsAt(
         in.worldPosition, normalize(in.normal), frame.cameraPosition, pointLights,
         draw.pointLightCount, pointShadowMap, shadowSampler, draw.receivesShadows != 0);
