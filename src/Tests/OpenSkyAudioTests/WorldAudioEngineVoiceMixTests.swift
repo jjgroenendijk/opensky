@@ -60,6 +60,24 @@ struct WorldAudioEngineVoiceMixTests {
         #expect(abs(engine.mixLevel(of: source).gain - Self.partnerVolume) < 1e-4)
     }
 
+    /// A sound that plays when the movie starts fades first; one that starts later is held.
+    @Test func aSoundThatStartsUnderAMoviePausesAtOnce() throws {
+        let engine = try Self.engine()
+        let old = try Self.play(engine, at: SIMD3(900, 0, 0))
+        engine.advanceSoundMix(SoundMixInputs(), seconds: 0.01)
+        engine.movieMutesAudio = true
+        engine.advanceSoundMix(SoundMixInputs(), seconds: 0.01)
+        let new = try Self.play(engine, at: SIMD3(900, 0, 0))
+        engine.advanceSoundMix(SoundMixInputs(), seconds: 0.01)
+        #expect(!old.mixPaused)
+        #expect(new.mixPaused)
+        engine.advanceSoundMix(SoundMixInputs(), seconds: 0.1)
+        #expect(old.mixPaused)
+        engine.movieMutesAudio = false
+        engine.advanceSoundMix(SoundMixInputs(), seconds: 0.01)
+        #expect(!old.mixPaused && !new.mixPaused)
+    }
+
     @Test func aNewLineOfThePartnerStartsInItsCategory() throws {
         let engine = try Self.engine()
         let source = try Self.play(engine, at: SIMD3(900, 0, 0), isPartner: true)

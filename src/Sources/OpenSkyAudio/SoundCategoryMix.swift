@@ -89,6 +89,14 @@ nonisolated public struct SoundMixInputs: Equatable, Sendable {
 nonisolated public struct SoundCategoryLevel: Equatable, Sendable {
     public var gain: Float
     public var paused: Bool
+    /// A movie mutes the category, so a sound that starts now pauses at once.
+    public var isUnderMovie = false
+
+    public init(gain: Float, paused: Bool, isUnderMovie: Bool = false) {
+        self.gain = gain
+        self.paused = paused
+        self.isUnderMovie = isUnderMovie
+    }
 }
 
 nonisolated public struct SoundCategoryMix: Sendable {
@@ -96,9 +104,10 @@ nonisolated public struct SoundCategoryMix: Sendable {
     public static let musicDuckLevel: Float = 0.4
     /// The level of the dialogue-fade sounds under dialogue; OpenSky's.
     public static let dialogueDuckLevel: Float = 0.5
-    /// A movie that mutes audio pauses the master category with a fade time of 0; a sound
-    /// that cannot pause plays 40 dB down (docs/skyrim/ui/movies.md#sound).
-    public static let movieMuteLevel: Float = 0.01
+    /// A movie that mutes audio fades the master category down by this in this time, and then
+    /// pauses it (docs/skyrim/ui/movies.md#sound).
+    public static let movieMuteDecibels: Float = -40
+    public static let movieFadeSeconds: Float = 0.1
     /// The time pitch follows only a larger change of the time scale.
     static let timePitchStep: Float = 0.05
 
@@ -110,7 +119,8 @@ nonisolated public struct SoundCategoryMix: Sendable {
     public private(set) var menuLevel: Float = 1
     public private(set) var dialogueLevel: Float = 1
     public private(set) var musicLevel: Float = 1
-    public private(set) var movieLevel: Float = 1
+    /// 0 with no muting movie; falls to `movieMuteDecibels` under one.
+    public private(set) var movieDecibels: Float = 0
     /// The pitch multiplier of the time-sensitive category.
     public private(set) var timePitch: Float = 1
     /// The audio menu value of each category, by FormID; a category without one keeps 1.
@@ -140,7 +150,10 @@ nonisolated public struct SoundCategoryMix: Sendable {
             musicLevel, to: inputs.dialogue ? Self.musicDuckLevel : 1, seconds: step,
             spans: (down: timings.musicDuckSeconds, up: timings.musicUnduckSeconds)
         )
-        movieLevel = inputs.movieMute ? Self.movieMuteLevel : 1
+        let movieStep = -Self.movieMuteDecibels / Self.movieFadeSeconds * step
+        movieDecibels = inputs.movieMute
+            ? max(movieDecibels - movieStep, Self.movieMuteDecibels)
+            : min(movieDecibels + movieStep, 0)
         if abs(inputs.timeScale - timePitch) > Self.timePitchStep {
             timePitch = inputs.timeScale
         }
@@ -174,6 +187,7 @@ nonisolated public struct SoundCategoryMix: Sendable {
     public func level(of category: FormID?) -> SoundCategoryLevel {
         var gain: Float = 1
         var paused = false
+        var isUnderMovie = false
         var current = category
         var visited: Set<FormID> = []
         while let id = current, visited.insert(id).inserted, let node = categories[id.rawValue] {
@@ -185,12 +199,15 @@ nonisolated public struct SoundCategoryMix: Sendable {
                 apply(role, gain: &gain, paused: &paused)
             }
             if node.parent == nil {
-                gain *= movieLevel
-                paused = paused || inputs.movieMute
+                gain *= pow(10, movieDecibels / 20)
+                isUnderMovie = inputs.movieMute
+                paused = paused || (isUnderMovie && movieDecibels <= Self.movieMuteDecibels)
             }
             current = node.parent
         }
-        return SoundCategoryLevel(gain: max(gain, 0), paused: paused)
+        return SoundCategoryLevel(
+            gain: max(gain, 0), paused: paused, isUnderMovie: isUnderMovie
+        )
     }
 
     /// The pitch multipliers of `category` and its parents. Only a sound that starts reads

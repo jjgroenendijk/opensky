@@ -22,14 +22,19 @@ extension WorldAudioEngine {
         guard soundMix != nil else { return }
         var inputs = inputs
         inputs.movieMute = movieMutesAudio
+        let wasUnderMovie = soundMix?.inputs.movieMute == true
         soundMix?.advance(inputs, seconds: seconds)
         voiceMix.advance(sources.filter { $0.category == .voice }.map(voice), seconds: seconds)
         for source in sources {
             let level = mixLevel(of: source)
-            if level.paused, !source.mixPaused {
+            source.startedUnderMovie = movieMutesAudio
+                && (source.startedUnderMovie ?? wasUnderMovie)
+            let paused = level.paused
+                || (level.isUnderMovie && source.startedUnderMovie == true)
+            if paused, !source.mixPaused {
                 source.node.pause()
                 source.mixPaused = true
-            } else if !level.paused, source.mixPaused {
+            } else if !paused, source.mixPaused {
                 source.node.play()
                 source.mixPaused = false
             }
@@ -72,7 +77,9 @@ extension WorldAudioEngine {
         let share = voice.partnerShare
         return SoundCategoryLevel(
             gain: voice.gain * (partner.gain * share + other.gain * (1 - share)),
-            paused: source.standing.isDialoguePartner ? partner.paused : other.paused
+            paused: source.standing.isDialoguePartner ? partner.paused : other.paused,
+            isUnderMovie: source.standing.isDialoguePartner
+                ? partner.isUnderMovie : other.isUnderMovie
         )
     }
 
