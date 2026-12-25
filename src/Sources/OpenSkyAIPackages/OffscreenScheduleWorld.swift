@@ -88,6 +88,8 @@ public protocol OffscreenScheduleWorld: PackageWorld {
     ) -> [OffscreenPatrolStop]
     /// The path from where the actor stands, through doors it may pass. Nil without a route.
     func offscreenPath(of actor: OffscreenActor, to goal: OffscreenPlace) -> [OffscreenPathPoint]?
+    /// Whether the navmesh still joins each of `points` to the one before it.
+    func offscreenPathConnects(_ points: [OffscreenPathPoint], of actor: OffscreenActor) -> Bool
     /// Whether a navmesh covers `place`.
     func hasOffscreenNavmesh(at place: OffscreenPlace) -> Bool
     /// The plain speed of the actor's race, in units a second.

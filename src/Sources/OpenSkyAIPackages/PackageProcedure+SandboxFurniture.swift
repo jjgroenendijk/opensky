@@ -29,7 +29,7 @@ nonisolated struct SandboxWeights: Equatable, Sendable {
     static let slotWeight = 100_000
     static let standingMealWeight = 100
 
-    private var counters: [SandboxActivity: Int] = [:]
+    var counters: [SandboxActivity: Int] = [:]
 
     subscript(activity: SandboxActivity) -> Int {
         counters[activity] ?? Self.start
@@ -75,6 +75,7 @@ nonisolated extension PackageProcedureMachine {
         sandbox.wander = nil
         sandbox.returnsToCentre = false
         sandbox.walkFailed = false
+        sandbox.resumes = nil
         return [.seekActivities(seatRequest)]
     }
 
@@ -238,6 +239,7 @@ nonisolated extension PackageProcedureMachine {
         guard let seat else {
             guard sandbox.goesBack == nil else { return pickAfterLosingPlace() }
             sandbox.seatActivity = nil
+            guard sandbox.resumes == nil else { return seekActivities() }
             sandbox.offersSecondsLeft = 0
             return sandboxSetup.wanders
                 ? move(to: nextSandboxWanderPoint()) : beginSandboxActivity(.wandering)

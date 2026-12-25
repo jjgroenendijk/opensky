@@ -77,6 +77,10 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
         return result
     }
 
+    func exists(_ reference: ReferenceKey) -> Bool {
+        world.packageActorPosition(reference) != nil
+    }
+
     /// A holder that died since the Find is a body the actor may search.
     private func current(_ find: PackageFind) -> PackageFind {
         var find = find

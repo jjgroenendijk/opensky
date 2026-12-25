@@ -38,6 +38,21 @@ struct AIOffscreenPathAdapter {
         return points?.map { OffscreenPathPoint(place: place(of: $0), isArrival: $0.isArrival) }
     }
 
+    /// Whether a route joins each point to the one before it. The one behind a load door has
+    /// the door before it.
+    func connects(_ points: [OffscreenPathPoint], of actor: OffscreenActor) -> Bool {
+        guard let routes = game.streamer.navmeshRoutes else { return false }
+        let doors = DoorCheck(game: game, actor: actor.key, base: actor.base)
+        let ends = ([actor.place] + points.map(\.place)).map { place in
+            navmesh(at: place).map { NavigationRouteEnd(navmesh: $0, point: place.point) }
+        }
+        return zip(points, zip(ends, ends.dropFirst())).allSatisfy { point, leg in
+            guard let from = leg.0, let end = leg.1 else { return false }
+            return point.isArrival
+                || routes.outline(from: from, to: end, passes: doors.mayPass) != nil
+        }
+    }
+
     func navmesh(at place: OffscreenPlace) -> FormID? {
         guard let routes = game.streamer.navmeshRoutes else { return nil }
         let space: NavigationTargetSpace? = switch place.location {

@@ -95,6 +95,8 @@ nonisolated public struct SavedPackageRun: Equatable, Sendable {
     /// The failed steps that run again in the next update.
     public let retries: [Int]
     public var finds: SavedPackageFinds
+    /// Nil in a save from before it was kept.
+    public var tree: SavedPackageTree?
     /// Nil for an actor in a loaded cell.
     public var unloaded: SavedUnloadedRun?
 

@@ -107,6 +107,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.packageFinds = try OpenSkySavePackageFinds.decode(payload)
         case OpenSkySaveFormat.ChunkTag.packageUnloaded:
             body.side.packageUnloaded = try OpenSkySavePackageUnloaded.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.packageTrees:
+            body.side.packageTrees = try OpenSkySavePackageTree.decode(payload)
         case OpenSkySaveFormat.ChunkTag.temporaryActorBases:
             body.side.temporaryActorBases = try OpenSkySaveTemporaryActorBase.decode(payload)
         default:

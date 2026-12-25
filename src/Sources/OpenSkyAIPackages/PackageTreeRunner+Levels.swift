@@ -47,7 +47,10 @@ nonisolated extension PackageProcedureMachine {
         timer = old.timer
         place.reference = old.place.reference
         place.center = old.place.reference == nil ? nil : old.place.center
-        if kind == .sandbox {
+        if kind == .sandbox, old.sandbox.isRestored {
+            sandbox = old.sandbox
+            sandbox.isRestored = false
+        } else if kind == .sandbox {
             sandbox.meals = old.sandbox.meals
             sandbox.nights = old.sandbox.nights
             sandbox.slotDay = old.sandbox.slotDay
@@ -62,6 +65,7 @@ nonisolated extension PackageProcedureMachine {
     fileprivate mutating func goOn() -> [PackageProcedureCommand] {
         switch kind {
         case .wait where state == .waiting: []
+        case .sandbox where sandbox.resumes != nil: resumeSandbox()
         case .patrol where !setup.staticPathing: move(to: patrolGoal)
         default: start()
         }

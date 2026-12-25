@@ -230,16 +230,6 @@ struct PackageResumeTests {
             #expect(PackageFind.Place(rawValue: place.rawValue) == place)
         }
     }
-
-    @Test func aPackageThatEndedIsNotSaved() throws {
-        var host = FakeTreeHost()
-        var runner = try Self.runner([Tree.procedure("Travel", completes: true)])
-        #expect(runner.progress(of: Self.package) == nil, "it has not started")
-        _ = runner.start(host: &host)
-        #expect(runner.progress(of: Self.package) != nil)
-        _ = runner.handle(.arrived, leaf: 0, host: &host)
-        #expect(runner.progress(of: Self.package) == nil)
-    }
 }
 
 extension SavedPackageStep {

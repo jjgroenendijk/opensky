@@ -129,6 +129,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var packageFinds: [ReferenceKey: SavedPackageFinds] = [:]
     /// Absent `PKUN`: every actor in `PKRN` was loaded.
     var packageUnloaded: [ReferenceKey: SavedUnloadedRun] = [:]
+    /// Absent `PKTR`: only the running steps of a package are known.
+    var packageTrees: [ReferenceKey: SavedPackageTree] = [:]
     var motionTypes: [SaveMotionTypeEntry] = []
     var damageModels: [SaveDamageModelEntry] = []
     var doorLinks: [SaveDoorLinkEntry] = []
