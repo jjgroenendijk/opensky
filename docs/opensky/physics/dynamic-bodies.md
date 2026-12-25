@@ -126,6 +126,7 @@ never slept:
   every awake body first, so during contact solving every awake body seems to move. Testing
   velocity there made a settled pair take turns sleeping and waking forever. Nothing in that pair
   could be saved, because a resting pose is recorded only in the step a body falls asleep.
+  Either body of a contact can wake the other, whichever has the lower key.
 
 The impulse and position steps skip sleeping bodies. Velocity written into a body that is not
 integrated would wait and fire when something wakes it.
