@@ -67,29 +67,28 @@ Which flag and slot turn on each lit-surface term is in "Lit-surface terms" belo
 
 ## Skin and face tints
 
-The shader type (`nif.xml` `BSLightingShaderType`) decides two tints. The blend rules
-follow NifSkope's open shaders (`sk_msn.frag`, and the slot numbers in `renderer.cpp`).
+Shader flags decide the tint of a face and of skin. The shader type number does not.
 
-| Type | Name | Tint |
+| Shape | Condition | Tint |
 | --- | --- | --- |
-| 4 | FaceGen | Texture slot 6, the FaceGen tint, overlay-blended over the diffuse |
-| 5 | Skin tint | The actor's skin colour, when SLSF1 bit 21 (`FaceGen_RGB_Tint`) is set |
+| Skin | SLSF1 bit 21 (`FaceGen_RGB_Tint`) | The actor's skin colour |
+| Face | SLSF1 bit 10 (`Facegen_Detail_Map`) without bit 21 | Slot 6, the face tint, and slot 3, the detail map |
+| Hair | Type 6 | The hair colour |
 
-All 1684 vanilla type 5 shapes set bit 21, and no other type does.
+All 1684 vanilla type 5 shapes set bit 21, and no other type does. The formulas are in
+[surface shading](../rendering/surface-shading.md#faces-skin-and-hair).
 
-Overlay: where the base is below 0.5 the result is `2 * base * tint`, otherwise
-`1 - 2 * (1 - base) * (1 - tint)`. A tint of 0.5 leaves the base as it is. The game blends in
-gamma space. A baked
-FaceGen head, such as `facegeom\skyrim.esm\<id8>.nif`, names its tint at slot 6 as
-`facegendata\facetint\skyrim.esm\<id8>.dds` ([FaceGen paths](actors.md)).
+A baked FaceGen head, such as `facegeom\skyrim.esm\<id8>.nif`, names its tint at slot 6. The
+game does not use that name. It loads `facegendata\facetint\<plugin>\<id8>.dds` of the NPC
+whose face it draws ([FaceGen paths](actors.md)). A worn shape with bit 10 and without bit 21
+becomes a skin shape.
 
 The skin colour is the `NPC_ QNAM` texture lighting colour, a Traits-tab field. Ralof's is
 `0.776, 0.690, 0.659`; over all 5118 vanilla NPCs the values run from 0 to 1.
 
-The type 5 and 6 tails also store a tint colour. The shader multiplies the albedo by it. An
-actor's own colour replaces it: `QNAM` on a skin shape, and the hair colour on an assembled
-hair head part. A baked FaceGen head already holds the actor's hair colour in its hair
-shapes, as Ralof's does.
+The type 5 and 6 tails also store a tint colour. An actor's own colour replaces it: `QNAM` on a
+skin shape, and [twice the hair colour](head-parts.md#hdpt) on an assembled hair head part. A
+baked FaceGen head already holds the actor's hair colour in its hair shapes, as Ralof's does.
 
 ## BSEffectShaderProperty
 
@@ -204,24 +203,24 @@ distortion") is the amount of bend.
 
 ## Lit-surface terms
 
-A term is on only when its texture slot names a texture. The rules follow NifSkope's
-`glproperty.cpp`. SLSF1 and SLSF2 are shader flags 1 and 2.
+A term is on only when its texture slot names a texture, except where a row says so. The rules
+follow NifSkope's `glproperty.cpp`. SLSF1 and SLSF2 are shader flags 1 and 2.
 
 | Term | Condition | Texture |
 | --- | --- | --- |
 | Model-space normals | SLSF1 bit 12 | Slot 1 |
-| Specular | SLSF1 bit 0 | Normal alpha, or slot 7 on a model-space shape without back light |
+| Specular | SLSF1 bit 0 | Normal alpha, or the red of slot 7 on a model-space shape; black without a slot 7 |
 | Emissive | SLSF1 bit 22 | None; colour times multiple |
 | Glow map | Type 2 and SLSF2 bit 6 | Slot 2 scales the emissive colour |
 | Soft light | SLSF2 bit 25 | Slot 2 light mask |
 | Rim light | SLSF2 bit 26 | Slot 2 light mask |
 | Back light | SLSF2 bit 27 | Slot 7 |
-| FaceGen detail | Type 4 and SLSF1 bit 10 | Slot 3 |
+| Face tint and detail | SLSF1 bit 10 without bit 21 | Slots 6 and 3; both have a default |
 | Parallax | Type 3 and SLSF1 bit 11 | Slot 3 height map |
 | Environment | Type 1 and SLSF1 bit 7, type 16 and SLSF1 bit 17, or multi-layer | Slot 4 cube map |
 | Environment mask | Environment | Slot 5; otherwise the normal alpha |
 | Multi-layer parallax | Type 11 and SLSF2 bit 24 | Slot 6 inner layer |
-| Tint colour | Type 5 or 6 | None; the tail colour |
+| Tint colour | SLSF1 bit 21, or type 6 | None; the tail colour |
 | Hair soft light | SLSF1 bit 18 | None; caps the direct light |
 | Anisotropic specular | SLSF2 bit 21 | None; the highlight follows the strand |
 | Reflection lit with the surface | Environment and SLSF2 bit 15 | Without the bit the reflection adds unlit |
