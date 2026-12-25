@@ -19,6 +19,8 @@ nonisolated public enum VehicleCommand: Equatable, Sendable {
     case followerRests(ReferenceKey, at: ReferenceTransformOverride)
     /// The follower rests in the air: normal movement drops it onto the ground below.
     case followerFalls(ReferenceKey)
+    /// The mount of this rider died: it falls as a ragdoll with no push.
+    case riderDrops(ReferenceKey)
     /// The player's view faces the way its body does, in radians clockwise from north.
     case turnPlayerView(heading: Float)
     /// `TetherToHorse` puts the standing horse at the pose, ahead of its cart.

@@ -34,6 +34,8 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var cancelRiseCalls: [ReferenceKey] = []
     public var knockDownCalls: [KnockDownCall] = []
     public var knockDownResult = false
+    public var collapseCalls: [(key: ReferenceKey, downTime: Float)] = []
+    public var collapseResult = false
     public var knockdowns: KnockdownTracker = FakeKnockdownTrackerPort()
     public var lastHitCalls: [ReferenceKey] = []
     public var lastHitResult: CombatHitRecord?
@@ -175,6 +177,12 @@ nonisolated extension FakeRagdollPort {
             downTime: downTime
         ))
         return knockDownResult
+    }
+
+    @discardableResult
+    public func collapse(_ key: ReferenceKey, downTime: Float) -> Bool {
+        collapseCalls.append((key: key, downTime: downTime))
+        return collapseResult
     }
 
     public func lastHit(on key: ReferenceKey) -> CombatHitRecord? {

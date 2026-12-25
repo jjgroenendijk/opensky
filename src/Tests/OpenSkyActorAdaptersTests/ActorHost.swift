@@ -20,10 +20,11 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     AnimationEventWorldHost, ClothWorldHost, BeastFormWorldHost, DragonFlightCandidatesHost,
     DragonFlightWorldHost,
     EffectGraphWorldHost, IdlePlacementHost, IdleWorldHost, MountCandidateHost,
-    MountDragonRidingHost, MountWorldHost,
+    MountDismountHost, MountDragonRidingHost, MountWorldHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PlayerFaceHost, PlayerFirstPersonHost,
     PlayerGrabHost, PlayerLooksHost, PlayerBodyTurnHost,
-    PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost, PlayerFeedingHost
+    PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost, PlayerFeedingHost,
+    RiderDismountHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
     let fakeRagdoll = FakeRagdollPort()
@@ -62,6 +63,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeMessages = FakeMessageCoordinatorPort()
     let fakeMounts = FakeMountPort()
     let fakeMountWorld = FakeMountWorldPort()
+    let fakeNpcAnimation = FakeNPCAnimationPort()
     let fakeNodeControllers = FakeNodeControllerPort()
     let fakeObjectAnimationWorld = FakeObjectAnimationWorldPort()
     let fakeObjectBehaviors = FakeObjectBehaviorPort()
@@ -94,6 +96,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var actorGraphWorld: any ActorGraphWorldPort {
         fakeActorGraphWorld
+    }
+
+    var npcAnimation: any NPCAnimationPort {
+        fakeNpcAnimation
     }
 
     var actorGraphs: any ActorGraphPort {

@@ -1,6 +1,7 @@
 public import OpenSkyAudio
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyWorldInterface
 
 /// What the world adapters use of `AudioCoordinator`.
@@ -36,5 +37,14 @@ public protocol AudioPort: AnyObject {
 extension AudioPort {
     public func speak(_ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions) {
         speak(paths, speaker: speaker, options: options, onEvent: nil)
+    }
+
+    /// `NASD`, the sound of a use key that did nothing.
+    public func playFailedSound(from inventory: some InventoryPort) {
+        guard
+            let sounds = inventory.runtime?.inventory.baselines.items.soundDefaults,
+            let sound = sounds.noActivation
+        else { return }
+        soundDirector?.playInterfaceSound(formID: sound)
     }
 }

@@ -22,6 +22,7 @@ private final class FakeDragonMountWorld: MountWorld {
     var inRange: [ReferenceKey]?
     var allowsLanding = true
     var mayFight = true
+    var hasRoom = true
     var enemies: [ReferenceKey] = []
     /// The response files' vanilla name for an event of the dragon's graph.
     var vanillaEvents: [String: String] = [:]
@@ -48,6 +49,10 @@ private final class FakeDragonMountWorld: MountWorld {
 
     func dismountOffset(of _: ReferenceKey) -> SIMD3<Float> {
         SIMD3(-50, 0, 65)
+    }
+
+    func hasRoomToGetOff(at _: SIMD3<Float>) -> Bool {
+        hasRoom
     }
 
     func lockCandidates() -> [ReferenceKey] {
@@ -149,11 +154,24 @@ struct RiddenDragonTests {
         fly(mounts, seconds: 3.1)
         let again = mounts.dismount()
         #expect(again.first == .notify(mounts.settings.landingMessage))
-        fly(mounts, seconds: 40)
-        #expect(mounts.drive?.flight?.phase == .grounded)
-        #expect(mounts.phase == .riding)
-        let off = mounts.dismount()
-        #expect(off.last == .raiseOnPlayer(MountKind.dragon.events.riderExit))
+        world.hasRoom = false
+        let landing = fly(mounts, seconds: 40)
+        #expect(
+            landing.contains(.raiseOnPlayer(MountKind.dragon.events.riderExit)),
+            "the landing is the start of the dismount, and its place is not tested again"
+        )
+        #expect(!mounts.isActive)
+    }
+
+    /// The land order tests the place beside the dragon in the air, and a blocked one drops it.
+    @Test func aBlockedPlaceDropsTheLandOrder() {
+        let (mounts, world) = seated()
+        fly(mounts, seconds: 6)
+        world.hasRoom = false
+        #expect(mounts.dismount() == [.refuseDismount])
+        #expect(!mounts.dragonOrders.landingRequested)
+        world.hasRoom = true
+        #expect(mounts.dismount().first == .notify(mounts.settings.landingMessage))
     }
 
     @Test func aScriptCanRefuseTheLandingOrder() {
@@ -332,7 +350,9 @@ struct RiddenDragonTests {
         _ = orders.switchTarget(among: [first, second], forward: false)
         #expect(orders.lockedTarget == second)
     }
+}
 
+extension RiddenDragonTests {
     @Test func theHotkeysSwitchOnlyWhileRidingADragon() {
         let world = FakeDragonMountWorld()
         let idle = MountCoordinator(world: world)

@@ -218,6 +218,11 @@ public final class PlayerMountDrive {
         return (flight.feet, heading)
     }
 
+    /// The mount falls, jumps, or is thrown. One that swims is not in the air.
+    var isInAir: Bool {
+        !walk.isGrounded && !walk.isSwimming && walk.verticalVelocity != 0
+    }
+
     /// Steps a dragon toward `goal`: the flight moves it and its graph follows. Returns
     /// the events its graph fired and the flight's own events.
     func fly(
@@ -294,6 +299,8 @@ public protocol PlayerMountDriving: AnyObject {
     var mountKind: MountKind? { get }
     /// The race's mount camera offset while a mount is under the player, else nil.
     var cameraOffset: SIMD3<Float>? { get }
+    /// Where the third-person view looks while the rider gets on or off, else nil.
+    var viewAnchor: SIMD3<Float>? { get }
     /// Steps the mount by one input frame. Nil when no mount is under the player.
     func advanceMount(
         input: CameraInput, cameraYaw: Float, weaponDrawn: Bool, world: MountStepWorld

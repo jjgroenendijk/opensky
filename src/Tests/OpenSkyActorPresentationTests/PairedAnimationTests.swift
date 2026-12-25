@@ -5,6 +5,7 @@
 @testable import OpenSkyActorPresentation
 import OpenSkyBehavior
 import OpenSkyConditions
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
 import OpenSkyNavigation
 import OpenSkyRuntimeState
@@ -128,6 +129,18 @@ struct PairedAnimationTests {
         PairedAnimationPlay(
             lead: killer, partner: victim, idle: "1HMKillMoveC", event: event, start: 0
         )
+    }
+
+    @Test func aPairStartsByItsEventAlone() {
+        let world = PairedIdleWorld()
+        let idles = IdleCoordinator(world: world, data: nil)
+        #expect(!idles.startPair("HorseExit", lead: Self.killer, partner: Self.victim))
+        #expect(idles.pairs.isEmpty)
+        world.takesEvent = [Self.killer, Self.victim]
+        world.raised = []
+        #expect(idles.startPair("HorseExit", lead: Self.killer, partner: Self.victim))
+        #expect(world.raised.map(\.event) == ["HorseExit", "pa_HorseExit"])
+        #expect(idles.pairs.count == 1)
     }
 
     @Test func eachGraphTakesItsOwnEvent() {
@@ -357,6 +370,74 @@ struct PairedAnimationTests {
         #expect(idles.pairs.first?.mover == Self.killer)
         #expect(world.poses[Self.killer] == PairedActorPose(feet: SIMD3(20, 0, 0), heading: 1))
         #expect(world.poses[Self.victim] == PairedActorPose(feet: SIMD3(20, 0, 0), heading: 1))
+    }
+}
+
+extension PairedAnimationTests {
+    /// The victim leads. Its half starts 121 units ahead of the origin and faces back, so the
+    /// killer stands 121 units in front of it.
+    @Test func eachHalfStartsWhereItsParentTrackPutsIt() {
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: .zero, heading: 0),
+            victim: PairedActorPose(feet: SIMD3(0, 100, 7), heading: 0)
+        )
+        var victim = BehaviorSynchronizedMark(
+            getToMarkTime: 0, reorientsSupportCharacter: true, leadsPair: true
+        )
+        victim.start = HKABonePose(
+            translation: SIMD3(0, 121, 0), rotation: simd_quatf(angle: .pi, axis: SIMD3(0, 0, 1)),
+            scale: SIMD3(1, 1, 1)
+        )
+        var killer = BehaviorSynchronizedMark(getToMarkTime: 0, reorientsSupportCharacter: true)
+        killer.isReady = false
+        world.marks = [Self.killer: killer, Self.victim: victim]
+        idles.approachMarks(now: 0.1)
+        #expect(world.poses[Self.killer]?.feet == .zero, "its clip still loads")
+
+        killer.isReady = true
+        world.marks[Self.killer] = killer
+        idles.approachMarks(now: 0.2)
+        let place = world.poses[Self.killer] ?? PairedActorPose(feet: .zero, heading: 0)
+        #expect(simd_distance(place.feet, SIMD3(0, 221, 0)) < 0.01)
+        #expect(abs(abs(place.heading) - .pi) < 0.001)
+        #expect(idles.pairs.first?.isAtMark == true)
+    }
+
+    @Test func onlyAClipThatMovesItsActorCarriesIt() {
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: .zero, heading: 0),
+            victim: PairedActorPose(feet: .zero, heading: 0)
+        )
+        var clip = BehaviorSynchronizedMark(getToMarkTime: 0, reorientsSupportCharacter: true)
+        world.marks = [Self.killer: clip, Self.victim: clip]
+        idles.approachMarks(now: 0.1)
+        clip.root = HKABonePose(
+            translation: SIMD3(0, 30, 5), rotation: simd_quatf(angle: 0, axis: SIMD3(0, 0, 1)),
+            scale: SIMD3(1, 1, 1)
+        )
+        world.marks[Self.killer] = clip
+        clip.movesActor = true
+        world.marks[Self.victim] = clip
+        idles.approachMarks(now: 0.2)
+        idles.approachMarks(now: 0.3)
+        #expect(world.poses[Self.killer]?.feet == .zero)
+        #expect(world.poses[Self.victim]?.feet == SIMD3(0, 30, 0), "the ground keeps its height")
+    }
+
+    @Test func aRiderAndItsMountAreNotPlacedByThePair() {
+        let world = PairedIdleWorld()
+        world.takesEvent = [Self.killer, Self.victim]
+        world.poses = [
+            Self.killer: PairedActorPose(feet: SIMD3(0, 0, 130), heading: 0),
+            Self.victim: PairedActorPose(feet: .zero, heading: 0)
+        ]
+        let idles = IdleCoordinator(world: world, data: nil)
+        #expect(idles.startPair("HorseExit", lead: Self.killer, partner: Self.victim))
+        idles.approachMarks(now: 0)
+        #expect(idles.pairs.first?.isAtMark == true)
+        #expect(world.held.isEmpty)
+        idles.approachMarks(now: 0.1)
+        #expect(world.poses[Self.killer]?.feet == SIMD3(0, 0, 130))
     }
 
     @Test func thePlayerTakesTheMarksHeadingAtOnce() {

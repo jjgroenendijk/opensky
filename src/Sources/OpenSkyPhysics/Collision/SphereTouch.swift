@@ -16,6 +16,12 @@ nonisolated extension StaticCollisionShape {
     /// The layers the search for an ash pile's ground stops at: static, water, terrain, ground,
     /// invisible wall (docs/skyrim/scripting/papyrus-activation.md).
     private static let pileGroundLayers: Set<UInt8> = [1, 11, 13, 17, 27]
+    /// The layers that keep a rider in the saddle: static, moving static, transparent, tree,
+    /// terrain, ground, small transparent, invisible wall, small moving transparent, stair helper
+    /// (docs/skyrim/world/riding.md#the-test-before-the-player-gets-off).
+    private static let dismountLayers: Set<UInt8> = [1, 2, 3, 9, 13, 17, 26, 27, 28, 31]
+    /// The layers a ray down from a rider of a flying mount stops at.
+    private static let flyingDismountGroundLayers: Set<UInt8> = [1, 2, 13, 17]
     private static let sphereTouchSlop: Float = 0.01
     private static let sphereTouchSteps = 64
 
@@ -33,6 +39,17 @@ nonisolated extension StaticCollisionShape {
     /// Whether an ash pile can lie on the shape. A shape without a known layer holds it.
     public var holdsAshPiles: Bool {
         layer.map(Self.pileGroundLayers.contains) ?? true
+    }
+
+    /// Whether the shape can block the place where a rider gets off. A character's body never
+    /// does; a shape without a known layer does.
+    public var blocksDismount: Bool {
+        !isCharacterController && layer.map(Self.dismountLayers.contains) ?? true
+    }
+
+    /// Whether a rider that leaves a flying mount is put on the shape.
+    public var catchesFlyingRider: Bool {
+        !isCharacterController && layer.map(Self.flyingDismountGroundLayers.contains) ?? true
     }
 
     /// The point of this shape nearest to `point`, which is `point` itself inside a solid.

@@ -44,6 +44,9 @@ public enum WorldTickStep: Int, FramePhase {
     case followerCommands
     case perception
     case idles
+    /// After the idles, so a dismount clip waits for its first mark check, and before the
+    /// actor graphs, so its events reach both graphs in the same frame.
+    case riderDismounts
     /// Before the actor graphs, so a flight's events and inputs reach them in the same frame.
     case dragonFlight
     /// After the idles, so an idle's event reaches the actor's graph in the same frame.

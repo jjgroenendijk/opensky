@@ -64,6 +64,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var recordFurnitureCalls: [(actor: ReferenceKey, use: FurnitureUse?)] = []
     public var lastKillMoveMiss: KillMoveMiss?
     public var pairs: [PairedAnimationPlay] = []
+    public var startPairCalls: [StartPairCall] = []
+    public var startPairResult = false
     public var sandboxMarkersCalls: [(actor: ReferenceKey, area: IdleSearchArea)] = []
     public var sandboxMarkersResult: [SandboxOffer] = []
     public var removeDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
@@ -157,6 +159,20 @@ extension FakeIdlePort {
                 "action: " + String(describing: action),
                 "actor: " + String(describing: actor),
                 "motion: " + String(describing: motion)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct StartPairCall: CustomStringConvertible {
+        public let event: String
+        public let lead: ReferenceKey
+        public let partner: ReferenceKey
+
+        public var description: String {
+            [
+                "event: " + String(describing: event),
+                "lead: " + String(describing: lead),
+                "partner: " + String(describing: partner)
             ].joined(separator: ", ")
         }
     }
@@ -382,6 +398,11 @@ nonisolated extension FakeIdlePort {
 
     public func recordFurniture(_ actor: ReferenceKey, use: FurnitureUse?) {
         recordFurnitureCalls.append((actor: actor, use: use))
+    }
+
+    public func startPair(_ event: String, lead: ReferenceKey, partner: ReferenceKey) -> Bool {
+        startPairCalls.append(StartPairCall(event: event, lead: lead, partner: partner))
+        return startPairResult
     }
 
     public func sandboxMarkers(for actor: ReferenceKey, in area: IdleSearchArea) -> [SandboxOffer] {

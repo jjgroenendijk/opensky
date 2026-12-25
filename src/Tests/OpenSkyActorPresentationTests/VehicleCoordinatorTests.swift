@@ -4,6 +4,7 @@
 // and a horse rider's package ending.
 
 @testable import OpenSkyActorPresentation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -24,8 +25,10 @@ private final class FakeVehicleWorld: VehicleWorld {
         formIDs[key]
     }
 
-    func vehicleBone(of _: ReferenceKey, named _: String) -> SIMD3<Float>? {
-        nil
+    var bones: [String: SIMD3<Float>] = [:]
+
+    func vehicleBone(of _: ReferenceKey, named bone: String) -> SIMD3<Float>? {
+        bones[bone]
     }
 
     func vehicleBoneForward(of _: ReferenceKey, named _: String) -> SIMD3<Float>? {
@@ -44,6 +47,12 @@ private final class FakeVehicleWorld: VehicleWorld {
 
     func vehicleWheelBumps(of _: ReferenceKey) -> [VehicleWheelBump] {
         []
+    }
+
+    var clipPlace: float4x4?
+
+    func vehicleClipPlace(of _: ReferenceKey, on _: ReferenceKey) -> float4x4? {
+        clipPlace
     }
 
     var travel: VehicleRiderTravel?
@@ -93,6 +102,64 @@ struct VehicleCoordinatorTests {
             ],
             unscaled: [0x30]
         )))
+    }
+
+    /// A rider on a horse that faces east. The clip ends with the body 112 units to the left
+    /// of the horse and 4 ahead.
+    @Test func aRiderGetsOffWhereItsBodyIsAndFalls() throws {
+        let world = FakeVehicleWorld()
+        world.poses[cart] = ReferenceTransformOverride(
+            position: SIMD3(10, 0, 50), rotation: SIMD3(0, 0, .pi / 2)
+        )
+        world.bones = ["SaddleBone": SIMD3(0, 0, 130)]
+        let vehicles = VehicleCoordinator(world: world)
+        #expect(vehicles.getOff(rider).isEmpty, "it rides nothing")
+        #expect(vehicles.seat(rider, on: cart, bone: "SaddleBone"))
+        _ = vehicles.advance()
+        #expect(vehicles.lastPoses[rider]?.position.z == 180)
+
+        vehicles.followClip(rider, on: cart)
+        _ = vehicles.advance()
+        #expect(vehicles.lastPoses[rider]?.position.z == 180, "it waits in the saddle")
+        #expect(vehicles.core.mounts == [rider: cart], "it still rides during the clip")
+
+        world.clipPlace = MatrixMath.translation(SIMD3(-60, 4, 60))
+        _ = vehicles.advance()
+        // The clip runs from where the horse stood at its start, wherever the horse goes.
+        world.poses[cart] = ReferenceTransformOverride(position: SIMD3(500, 0, 50))
+        world.clipPlace = MatrixMath.translation(SIMD3(-112, 3, 0))
+        _ = vehicles.advance()
+        let end = try #require(vehicles.lastPoses[rider])
+        #expect(simd_distance(end.position, SIMD3(13, 112, 50)) < 0.01)
+        world.clipPlace = nil
+        _ = vehicles.advance()
+        #expect(vehicles.lastPoses[rider] == end)
+
+        world.bones[VehicleCore.bodyBone] = SIMD3(0, 1, 64)
+        let commands = vehicles.getOff(rider)
+        guard case let .followerRests(follower, pose)? = commands.first else {
+            Issue.record("the rider rests nowhere")
+            return
+        }
+        #expect(follower == rider)
+        #expect(simd_distance(pose.position, SIMD3(14, 112, 50)) < 0.01)
+        #expect(abs(pose.rotation.z - .pi / 2) < 0.001)
+        #expect(vehicles.core.links.isEmpty)
+        #expect(vehicles.advance().contains(.followerFalls(rider)))
+    }
+
+    /// Off at once, the body is still over the saddle. Ground above the rider holds it up.
+    @Test func aRiderOffAtOnceStandsAtTheSaddle() {
+        let world = FakeVehicleWorld()
+        world.poses[cart] = ReferenceTransformOverride(position: SIMD3(10, 0, 50))
+        world.bones = ["SaddleBone": SIMD3(0, 0, 130)]
+        let vehicles = VehicleCoordinator(world: world)
+        vehicles.seat(rider, on: cart, bone: "SaddleBone")
+        _ = vehicles.advance()
+        world.floor = 200
+        #expect(vehicles.getOff(rider) == [
+            .followerRests(rider, at: ReferenceTransformOverride(position: SIMD3(10, 0, 200)))
+        ])
     }
 
     @Test func leavingRestsTheRiderAndTheNextFrameClearsOnce() throws {

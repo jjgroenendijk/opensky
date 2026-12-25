@@ -108,7 +108,8 @@ nonisolated public struct BehaviorNodeState: Equatable, Sendable {
 /// events the update saw. This is the contract items 14.4 through 14.6 consume.
 nonisolated public struct BehaviorUpdateResult: Equatable, Sendable {
     /// Local TRS per skeleton bone. The root bone is left at its reference
-    /// pose; its animated travel is in `rootMotion`.
+    /// pose; its animated travel is in `rootMotion`. Only a paired clip that does not move
+    /// its actor draws its root track here.
     public let bones: [HKABonePose]
     public let rootMotion: BehaviorRootMotion
     /// Events visible during this update, in the order they were raised.
@@ -531,13 +532,7 @@ extension BehaviorGraphInstance {
             // later deactivation from stopping a child.
             owner.referencedResults = [:]
 
-            var bones = pose.bones
-            if
-                bones.indices.contains(skeleton.rootBoneIndex),
-                skeleton.referencePose.indices.contains(skeleton.rootBoneIndex)
-            {
-                bones[skeleton.rootBoneIndex] = skeleton.referencePose[skeleton.rootBoneIndex]
-            }
+            let bones = withRestingRoot(pose.bones)
             // Before any complete update there is nothing to hold: no bones, so the caller
             // keeps what it draws instead of the rest pose.
             if owner.isWaitingForClip {
@@ -555,6 +550,20 @@ extension BehaviorGraphInstance {
                 unboundEvents: owner.unboundEvents,
                 unmatchedAnnotations: owner.unmatchedAnnotations
             )
+        }
+
+        /// The root bone rests, except in a paired clip that draws its actor through it.
+        private func withRestingRoot(_ bones: [HKABonePose]) -> [HKABonePose] {
+            let skeleton = owner.skeleton
+            let root = skeleton.rootBoneIndex
+            let drawsRoot = owner.synchronizedMark?.drawsRoot(isHeld: owner.holdsSynchronizedClips)
+            guard
+                drawsRoot != true, bones.indices.contains(root),
+                skeleton.referencePose.indices.contains(root)
+            else { return bones }
+            var bones = bones
+            bones[root] = skeleton.referencePose[root]
+            return bones
         }
 
         private func resetEventOutputs() {

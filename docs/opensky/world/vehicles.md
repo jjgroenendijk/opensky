@@ -171,6 +171,26 @@ bone faces, compared with the bind pose, where the body faces +Y.
 The player stands at that point too. Its body bone comes from the exit idle's clip, because the
 player's body has no clip playback of its own.
 
+### An NPC gets off a horse
+
+A seated rider runs no behaviour graph: it plays the rider clip of the horse's gait. The dismount
+clip needs the graph, so getting off takes these steps:
+
+1. The horse stops, and the rider's graph starts. It is stepped at any distance from the player,
+   because only the clip's exit event ends the ride.
+2. `HorseEnterInstant` puts the graph in `HorseRider_State`, from which it takes `HorseExit`, or
+   `HorseExitSwim` when the horse swims.
+3. The clip takes the rider's place over from the saddle, and the
+   [pair](../animation/paired-animations.md) starts, in one frame. This runs after the idles and
+   before the graphs, so no frame draws the seated pose in the wrong place. The place counts from
+   where the horse stood when the clip began. The rider keeps its last place while its graph plays no
+   paired clip.
+4. On `HorseExitOut` the link ends and the rider falls, as after a cart.
+
+When the graph cannot run or refuses the clip, the rider is off at once. The packages of the rider
+and the horse ask each frame how far the ride is, so a dismount that a script starts holds their
+walks too.
+
 ## Saving
 
 The link is the world state component `vehicleLink`. It is not written to a save. When a follower

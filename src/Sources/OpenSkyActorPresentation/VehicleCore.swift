@@ -29,13 +29,13 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
 
     public init() {}
 
-    /// Rider to mount, for each follower on a saddle bone. A cart passenger rides no mount.
+    /// Rider to mount, for each follower on a saddle bone or getting off one. A cart passenger
+    /// rides no mount.
     public var mounts: [ReferenceKey: ReferenceKey] {
         links.compactMapValues { link in
-            if case .bone = link.seat {
-                link.carrier
-            } else {
-                nil
+            switch link.seat {
+            case .bone, .clip: link.carrier
+            case .fixed, .towed: nil
             }
         }
     }
@@ -153,6 +153,18 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
         links[follower]?.seat = .towed(tow)
     }
 
+    /// The paired clip that takes `rider` on or off `mount` places it from now on. It stays at
+    /// `pose` until the clip runs.
+    @discardableResult
+    mutating func followClip(
+        _ rider: ReferenceKey, on mount: ReferenceKey, from pose: ReferenceTransformOverride
+    ) -> Bool {
+        let start = MatrixMath.actorPlacement(
+            position: pose.position, rotation: pose.rotation, scale: 1
+        )
+        return link(rider, to: mount, seat: .clip(VehicleClipSeat(pose: start)))
+    }
+
     public mutating func detach(_ follower: ReferenceKey) {
         links[follower] = nil
         unscaledRiders.remove(follower)
@@ -161,17 +173,19 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
 
     /// Every follower's live pose this frame. A towed follower moves along.
     /// `base` answers for a reference that follows nothing, such as the horse; `bone`
-    /// gives a bone of a reference's live pose in its root frame.
+    /// gives a bone of a reference's live pose in its root frame. `clip` gives a rider's place
+    /// in the paired clip it plays with its mount, from where the mount stood at the start.
     public mutating func advance(
         base: (ReferenceKey) -> ReferenceTransformOverride?,
         bone: (ReferenceKey, String) -> SIMD3<Float>? = { _, _ in nil },
         ground: (SIMD3<Float>) -> Float? = { _ in nil },
+        clip: [ReferenceKey: float4x4] = [:],
         dt: Float = 0
     ) -> [ReferenceKey: ReferenceTransformOverride] {
         withoutActuallyEscaping(base) { base in
             withoutActuallyEscaping(bone) { bone in
                 withoutActuallyEscaping(ground) { ground in
-                    var frame = Frame(base: base, bone: bone, ground: ground, dt: dt)
+                    var frame = Frame(base: base, bone: bone, ground: ground, clip: clip, dt: dt)
                     for follower in links.keys.sorted() {
                         _ = pose(of: follower, frame: &frame, depth: 0)
                     }
@@ -189,6 +203,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
         let base: (ReferenceKey) -> ReferenceTransformOverride?
         let bone: (ReferenceKey, String) -> SIMD3<Float>?
         let ground: (SIMD3<Float>) -> Float?
+        let clip: [ReferenceKey: float4x4]
         /// Zero runs no dynamics: see `towDistance`.
         let dt: Float
         var solved: [ReferenceKey: float4x4] = [:]
@@ -216,6 +231,14 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
         case let .bone(name):
             let bone = frame.bone(link.carrier, name) ?? .zero
             result = Self.saddled(key, carrier: carrier, bone: bone)
+        case var .clip(seat):
+            if let place = frame.clip[key] {
+                let start = seat.mountStart ?? carrier
+                seat.mountStart = start
+                seat.pose = start * place
+                links[key]?.seat = .clip(seat)
+            }
+            result = seat.pose
         case var .towed(tow):
             result = Self.pull(&tow, hitch: carrier.columns.3, ground: frame.ground, dt: frame.dt)
             links[key]?.seat = .towed(tow)
@@ -283,7 +306,9 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
         }
         return false
     }
+}
 
+nonisolated extension VehicleCore {
     public static func matrix(_ pose: ReferenceTransformOverride) -> float4x4 {
         MatrixMath.placement(position: pose.position, rotation: pose.rotation, scale: 1)
     }

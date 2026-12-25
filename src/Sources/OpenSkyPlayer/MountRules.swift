@@ -2,6 +2,7 @@
 // rider may not do. `MountCoordinator` is the shell. See docs/skyrim/world/riding.md.
 
 import Foundation
+import OpenSkyFormatsCore
 public import OpenSkyRenderCore
 import OpenSkyRendering
 public import OpenSkyWorldInterface
@@ -55,9 +56,12 @@ nonisolated public struct MountSteer: Equatable, Sendable {
 }
 
 nonisolated public enum MountRules: Sendable {
-    /// How long a mount or a dismount may wait for its end event before it completes
-    /// anyway.
+    /// How long a mount may wait for its end event before it completes anyway.
     public static let phaseTimeout: Float = 8
+    /// How long a dismount clip may run without its exit event, and how long the clip may
+    /// take to start (docs/skyrim/world/riding.md#time-limits).
+    static let dismountTimeout: Float = 15
+    static let dismountStartTimeout: Float = 3
 
     /// The furthest a rider may stand from the mount it mounts.
     public static let maximumMountDistance: Float = 3000
@@ -199,12 +203,16 @@ nonisolated public enum MountRules: Sendable {
     /// `iRightHandType` of a readied spell, the one thing a dragon rider casts by hand.
     public static let readiedSpell: Int32 = 9
 
-    /// Where a rider stands after a dismount, from the mount's feet: the race's
-    /// dismount offset turned into the world, x to the mount's right, y forward.
-    static func dismountPosition(offset: SIMD3<Float>, yaw: Float) -> SIMD2<Float> {
-        let forward = SIMD2(cos(yaw), sin(yaw))
-        let right = SIMD2(sin(yaw), -cos(yaw))
-        return right * offset.x + forward * offset.y
+    /// The place that must be free before the player gets off: `offset` in the mount's own
+    /// frame, x to its right, y forward, z up, turned by its heading, pitch, and roll.
+    static func dismountPlace(
+        offset: SIMD3<Float>, feet: SIMD3<Float>, yaw: Float, tilt: GroundTilt
+    ) -> SIMD3<Float> {
+        let root = MatrixMath.actorPlacement(
+            position: feet, rotation: SIMD3(tilt.pitch, tilt.roll, .pi / 2 - yaw), scale: 1
+        )
+        let place = root * SIMD4(offset, 1)
+        return SIMD3(place.x, place.y, place.z)
     }
 
     /// One-handed and two-handed melee weapons, bows, and crossbows, in the

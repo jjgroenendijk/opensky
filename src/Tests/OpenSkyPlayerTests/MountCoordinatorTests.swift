@@ -17,6 +17,9 @@ import Testing
 private final class FakeMountWorld: MountWorld {
     var candidates: [ReferenceKey: MountCandidate] = [:]
     var taken: [ReferenceKey] = []
+    var hasRoom = true
+    var graphTakes = true
+    var testedPlaces: [SIMD3<Float>] = []
 
     func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {
         candidates[key]
@@ -34,6 +37,19 @@ private final class FakeMountWorld: MountWorld {
 
     func dismountOffset(of _: ReferenceKey) -> SIMD3<Float> {
         SIMD3(-50, 0, 65)
+    }
+
+    func hasRoomToGetOff(at place: SIMD3<Float>) -> Bool {
+        testedPlaces.append(place)
+        return hasRoom
+    }
+
+    func riderTakes(_: String) -> Bool {
+        graphTakes
+    }
+
+    func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>? {
+        SIMD3(4, 112, offFlyingMount ? 30 : 0)
     }
 
     func lockCandidates() -> [ReferenceKey] {
@@ -128,7 +144,9 @@ struct MountCoordinatorTests {
             Issue.record("no place command")
             return
         }
-        #expect(abs(feet.y - 50) < 0.001)
+        #expect(feet == SIMD3(4, 112, 0), "the rider stands where the clip left its body")
+        #expect(world.testedPlaces.count == 1)
+        #expect(abs((world.testedPlaces.first?.y ?? 0) - 50) < 0.001)
         #expect(!mounts.isActive)
         #expect(mounts.lastMount == Self.horse)
     }
@@ -249,8 +267,94 @@ struct MountCoordinatorTests {
         let commands = mounts.advance(
             input: CameraInput(dt: 0.1), cameraYaw: 0, weaponDrawn: false, world: Self.flat
         )
-        #expect(commands.last == .releaseMount(Self.horse))
+        #expect(commands.suffix(2) == [.releaseMount(Self.horse), .dropRider])
         #expect(mounts.phase == .none)
+    }
+
+    @Test func aBlockedPlaceKeepsThePlayerSeated() {
+        let world = world()
+        world.hasRoom = false
+        let mounts = riding(in: world)
+        #expect(mounts.dismount() == [.refuseDismount])
+        #expect(mounts.phase == .riding)
+        #expect(mounts.drive?.isSteerable == true)
+        world.hasRoom = true
+        #expect(mounts.dismount().last == .raiseOnPlayer("HorseExit"))
+        #expect(mounts.dismount().isEmpty, "it gets off already")
+    }
+
+    @Test func aFallingMountRefusesInSilence() {
+        let world = world()
+        let mounts = riding(in: world)
+        step(mounts, seconds: 0.3)
+        #expect(mounts.dismount().isEmpty)
+        #expect(world.testedPlaces.isEmpty)
+        #expect(mounts.phase == .riding)
+    }
+
+    /// A drawn weapon goes away before the clip, for at most 3 seconds.
+    @Test func aDrawnWeaponIsPutAwayFirst() {
+        // The coordinator holds its world weakly.
+        let world = world()
+        defer { withExtendedLifetime(world) {} }
+        let mounts = riding(in: world)
+        step(mounts, seconds: 0.3, weaponDrawn: true, world: Self.ground)
+        #expect(mounts.dismount() == [.putWeaponAway])
+        #expect(!step(mounts, seconds: 1, weaponDrawn: true, world: Self.ground)
+            .contains(.raiseOnPlayer("HorseExit")))
+        #expect(step(mounts, seconds: 0.1, world: Self.ground)
+            .contains(.raiseOnPlayer("HorseExit")))
+        #expect(mounts.isActive)
+
+        let stuck = riding(in: world)
+        step(stuck, seconds: 0.3, weaponDrawn: true, world: Self.ground)
+        _ = stuck.dismount()
+        step(stuck, seconds: 3.1, weaponDrawn: true, world: Self.ground)
+        #expect(!stuck.isActive)
+    }
+}
+
+extension MountCoordinatorTests {
+    @Test func aClipThatCannotStartOrNeverEndsTakesTheRiderOff() {
+        let refusing = world()
+        refusing.graphTakes = false
+        let refused = riding(in: refusing)
+        #expect(refused.dismount().contains(.detachPlayer))
+        #expect(!refused.isActive)
+
+        let world = world()
+        defer { withExtendedLifetime(world) {} }
+        let endless = riding(in: world)
+        step(endless, seconds: 0.3, world: Self.ground)
+        _ = endless.dismount()
+        step(endless, seconds: 14.5, world: Self.ground)
+        #expect(endless.isActive)
+        step(endless, seconds: 1, world: Self.ground)
+        #expect(!endless.isActive)
+    }
+
+    private static let ground = MountStepWorld(
+        sampleGround: { _ in TerrainGroundSample(height: 0, normal: SIMD3(0, 0, 1)) },
+        collisionQuery: { _ in [] }
+    )
+
+    private func riding(in world: FakeMountWorld) -> MountCoordinator {
+        let mounts = MountCoordinator(world: world)
+        _ = mounts.mount(Self.horse)
+        _ = mounts.handleRiderEvents(["pairedStop"])
+        return mounts
+    }
+
+    @discardableResult
+    private func step(
+        _ mounts: MountCoordinator, seconds: Float, weaponDrawn: Bool = false,
+        world: MountStepWorld = Self.flat
+    ) -> [MountCommand] {
+        (0 ..< Int((seconds / 0.1).rounded())).flatMap { _ in
+            mounts.advance(
+                input: CameraInput(dt: 0.1), cameraYaw: 0, weaponDrawn: weaponDrawn, world: world
+            )
+        }
     }
 
     @Test func theRiderGraphHearsTheMountsMovementAndTheStance() {

@@ -51,7 +51,9 @@ extension GameSession.MovementSteps {
         session.walkController.reset(cameraPosition: eye)
         session.freeFlyCamera.position = session.movementMode == .thirdPerson
             ? session.rigs.thirdPersonCamera.resolve(
-                pivot: session.rigs.thirdPersonPivot(feet: feet),
+                pivot: session.rigs.thirdPersonPivot(
+                    feet: session.motion.playerMount?.viewAnchor ?? feet
+                ),
                 yaw: session.freeFlyCamera.yaw,
                 pitch: session.freeFlyCamera.pitch,
                 framing: session.motion.thirdPersonViewOffset,

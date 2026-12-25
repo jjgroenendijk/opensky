@@ -36,6 +36,19 @@ extension RagdollCoordinator {
         return true
     }
 
+    /// A living actor falls from its pose with no push, as the rider of a mount that dies
+    /// (docs/skyrim/world/riding.md#off-at-once). False when it lies already or cannot ragdoll.
+    @discardableResult
+    public func collapse(_ key: ReferenceKey, downTime: Float) -> Bool {
+        guard
+            let runtime, isUp(key, runtime: runtime), !knockdowns.isKnockedDown(key),
+            runtime.activate(key, instant: false)
+        else { return false }
+        knockdowns.knockDown(key, downTime: downTime)
+        queuedKnockdownCommands.append(.enterKnockdown(key))
+        return true
+    }
+
     /// Every living paralysed actor that stands or is getting up falls from its pose, with
     /// no push. One that already lies stays as it is. An actor held by Grab Actor hangs.
     private func dropParalysed(runtime: RagdollRuntime) {

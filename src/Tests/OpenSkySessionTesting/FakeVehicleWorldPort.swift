@@ -8,6 +8,10 @@ public import OpenSkyWorldState
 /// Stores each property and records each call to `VehicleWorldPort`.
 nonisolated public final class FakeVehicleWorldPort: VehicleWorldPort {
     public var detachCalls: [ReferenceKey] = []
+    public var dismountCalls: [(rider: ReferenceKey, atOnce: Bool)] = []
+    public var dismountResult = false
+    public var isGettingOffCalls: [ReferenceKey] = []
+    public var isGettingOffResult = false
     public var leaveAllVehiclesCallCount = 0
     public var handleBodyEventCalls: [(name: String, actor: ReferenceKey)] = []
     public var handleIdleAnimationEventCalls: [(name: String, actor: ReferenceKey)] = []
@@ -18,6 +22,8 @@ nonisolated public final class FakeVehicleWorldPort: VehicleWorldPort {
     public var vehicleFormIDResult: UInt32?
     public var vehicleHasBoneCalls: [(key: ReferenceKey, bone: String)] = []
     public var vehicleHasBoneResult = false
+    public var placeCalls: [(bone: String, key: ReferenceKey)] = []
+    public var placeResult: SIMD3<Float>?
     public var vehicles: any VehiclePort = FakeVehiclePort()
     public var evaluatePackageCalls: [ReferenceKey] = []
     public var setVehicleCalls: [(rider: ReferenceKey, vehicle: ReferenceKey?)] = []
@@ -89,6 +95,17 @@ nonisolated extension FakeVehicleWorldPort {
         detachCalls.append(follower)
     }
 
+    @discardableResult
+    public func dismount(_ rider: ReferenceKey, atOnce: Bool) -> Bool {
+        dismountCalls.append((rider: rider, atOnce: atOnce))
+        return dismountResult
+    }
+
+    public func isGettingOff(_ rider: ReferenceKey) -> Bool {
+        isGettingOffCalls.append(rider)
+        return isGettingOffResult
+    }
+
     public func leaveAllVehicles() {
         leaveAllVehiclesCallCount += 1
     }
@@ -113,6 +130,11 @@ nonisolated extension FakeVehicleWorldPort {
     public func vehicleHasBone(_ key: ReferenceKey, named bone: String) -> Bool {
         vehicleHasBoneCalls.append((key: key, bone: bone))
         return vehicleHasBoneResult
+    }
+
+    public func place(ofBone bone: String, on key: ReferenceKey) -> SIMD3<Float>? {
+        placeCalls.append((bone: bone, key: key))
+        return placeResult
     }
 
     public func evaluatePackage(_ actor: ReferenceKey) {

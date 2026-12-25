@@ -49,6 +49,16 @@ struct ParalysisFallTests {
         #expect(coordinator.deathState(of: Self.actor) == nil)
     }
 
+    /// The rider of a mount that died falls the same way, but gets up like after any knockdown.
+    @Test func aCollapsedActorFallsWithNoPushAndGetsUp() throws {
+        #expect(coordinator.collapse(Self.actor, downTime: 15))
+        #expect(!coordinator.collapse(Self.actor, downTime: 15), "it lies already")
+        #expect(step().contains(.enterKnockdown(Self.actor)))
+        let instance = try #require(coordinator.runtime?.world.instance(for: Self.actor))
+        #expect(instance.bodies.allSatisfy { abs($0.linearVelocity.x) < 1 })
+        #expect(getsUp(step(20)))
+    }
+
     @Test func itLiesUntilTheParalysisEndsThenGetsUpAtOnce() {
         world.paralysed = [Self.actor]
         _ = step()

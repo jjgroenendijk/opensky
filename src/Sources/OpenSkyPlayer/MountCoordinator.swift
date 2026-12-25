@@ -17,8 +17,15 @@ public protocol MountWorld: AnyObject {
     /// Takes the actor from its packages and its graph runner, for the drive.
     func takeMount(_ key: ReferenceKey, kind: MountKind, saddleBone: String)
         -> PlayerMountDriveStart?
-    /// The race's dismount offset in the mount's frame: x right, y forward.
+    /// The race's mount offset plus its dismount offset, in the mount's frame: x right,
+    /// y forward, z up.
     func dismountOffset(of key: ReferenceKey) -> SIMD3<Float>
+    /// Whether the player's body fits with its feet at `place`, with a free way to it.
+    func hasRoomToGetOff(at place: SIMD3<Float>) -> Bool
+    /// Whether the player's graph starts a clip on `event` now.
+    func riderTakes(_ event: String) -> Bool
+    /// The feet of a rider that gets off where its body is now; nil without a body.
+    func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>?
     /// The actors a ridden dragon's rider can lock, in the order the lock takes them.
     func lockCandidates() -> [ReferenceKey]
     /// The actors in view a rider can switch to, left to right.
@@ -42,6 +49,15 @@ public protocol MountWorld: AnyObject {
 
 extension MountWorld {
     public func riddenTravelReads() -> RiddenTravelReads? {
+        nil
+    }
+
+    /// A graph that starts every clip, as in a test world.
+    public func riderTakes(_: String) -> Bool {
+        true
+    }
+
+    public func placeOfRider(offFlyingMount _: Bool) -> SIMD3<Float>? {
         nil
     }
 
@@ -70,6 +86,10 @@ public final class MountCoordinator {
     public let settings: MountSettings
     public let flightSettings: DragonFlightSettings
     weak let world: (any MountWorld)?
+    /// The rider's weapon was out in the last step.
+    private var isWeaponOut = false
+    /// The dismount clip starts once the weapon is away.
+    private var waitsForWeapon = false
 
     public init(
         world: any MountWorld, settings: MountSettings = .vanilla,
@@ -106,21 +126,47 @@ public final class MountCoordinator {
             self.drive = drive
             lastMount = key
             ridesStolenMount = steals
+            waitsForWeapon = false
             phase = .mounting(elapsed: 0)
             return [.boardPlayer(key), .raiseOnPlayer(kind.events.riderEnter)]
         }
     }
 
-    /// Starts the dismount clips. Only a seated rider dismounts; on a dragon in the air
-    /// the same key orders the landing or calls it off.
+    /// Starts the dismount where the player has room for it. Only a seated rider dismounts; on
+    /// a dragon in the air the same key orders the landing or calls it off.
     public func dismount() -> [MountCommand] {
         guard let drive, phase == .riding else { return [] }
         if drive.flight?.phase.isFlying == true {
             return orderLanding(drive)
         }
+        guard !drive.isInAir else { return [] }
+        guard hasRoomToGetOff(drive) else { return [.refuseDismount] }
+        return beginDismount(drive)
+    }
+
+    func hasRoomToGetOff(_ drive: PlayerMountDrive) -> Bool {
+        guard let world else { return true }
+        let pose = drive.transform
+        return world.hasRoomToGetOff(at: MountRules.dismountPlace(
+            offset: world.dismountOffset(of: drive.mount), feet: pose.feet, yaw: pose.yaw,
+            tilt: drive.tilt
+        ))
+    }
+
+    /// Puts a drawn weapon away first; the clip starts after that.
+    func beginDismount(_ drive: PlayerMountDrive) -> [MountCommand] {
         drive.isSteerable = false
-        drive.bridge.raise(drive.kind.events.mountExit)
         phase = .dismounting(elapsed: 0)
+        waitsForWeapon = isWeaponOut
+        return waitsForWeapon ? [.putWeaponAway] : startDismountClip(drive)
+    }
+
+    /// Plays the clip on both graphs, or takes the rider off at once when it cannot start.
+    private func startDismountClip(_ drive: PlayerMountDrive) -> [MountCommand] {
+        guard world?.riderTakes(drive.kind.events.riderExit) ?? true else {
+            return finishDismount()
+        }
+        drive.bridge.raise(drive.kind.events.mountExit)
         return [.boardPlayer(drive.mount), .raiseOnPlayer(drive.kind.events.riderExit)]
     }
 
@@ -139,15 +185,15 @@ public final class MountCoordinator {
         return commands
     }
 
-    /// Steps the mount by one input frame. A phase whose end event never came ends on
-    /// `MountRules.phaseTimeout`; a mount that died or unloaded drops the rider.
+    /// Steps the mount by one input frame. A phase whose end event never came ends on its time
+    /// limit; a mount that died or unloaded drops the rider.
     public func advance(
         input: CameraInput, cameraYaw: Float, weaponDrawn: Bool, world stepWorld: MountStepWorld
     ) -> [MountCommand] {
         guard let drive else { return [] }
-        guard let candidate = world?.mountCandidate(drive.mount), !candidate.isDead else {
-            return finishDismount()
-        }
+        isWeaponOut = weaponDrawn
+        guard let candidate = world?.mountCandidate(drive.mount) else { return finishDismount() }
+        guard !candidate.isDead else { return finishDismount() + [.dropRider] }
         if phase == .riding, drive.kind == .dragon {
             return advanceDragon(drive, input: input, world: stepWorld)
         }
@@ -170,14 +216,22 @@ public final class MountCoordinator {
                 commands += finishMount()
             }
         case let .dismounting(elapsed):
-            phase = .dismounting(elapsed: elapsed + step)
-            if elapsed + step >= MountRules.phaseTimeout {
-                commands += finishDismount()
-            }
+            commands += advanceDismount(drive, elapsed: elapsed + step)
         case .none, .riding:
             break
         }
         return commands
+    }
+
+    private func advanceDismount(_ drive: PlayerMountDrive, elapsed: Float) -> [MountCommand] {
+        phase = .dismounting(elapsed: elapsed)
+        if waitsForWeapon, !isWeaponOut {
+            waitsForWeapon = false
+            phase = .dismounting(elapsed: 0)
+            return startDismountClip(drive)
+        }
+        let limit = waitsForWeapon ? MountRules.dismountStartTimeout : MountRules.dismountTimeout
+        return elapsed >= limit ? finishDismount() : []
     }
 
     private func finishMount() -> [MountCommand] {
@@ -195,8 +249,7 @@ public final class MountCoordinator {
     private func finishDismount() -> [MountCommand] {
         guard let drive else { return [] }
         let pose = drive.transform
-        let offset = world?.dismountOffset(of: drive.mount) ?? SIMD3()
-        let feet = pose.feet + SIMD3(MountRules.dismountPosition(offset: offset, yaw: pose.yaw), 0)
+        let feet = world?.placeOfRider(offFlyingMount: drive.kind == .dragon) ?? pose.feet
         drive.bridge.raise(MountGraphNames.pairEnd)
         self.drive = nil
         phase = .none

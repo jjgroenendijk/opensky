@@ -69,6 +69,9 @@ public protocol IdlePort: AnyObject {
     func recordFurniture(_ actor: ReferenceKey, use: FurnitureUse?)
     var lastKillMoveMiss: KillMoveMiss? { get }
     var pairs: [PairedAnimationPlay] { get }
+    /// Starts a paired clip by its event, without an idle record. False when the lead's graph
+    /// does not take the event.
+    func startPair(_ event: String, lead: ReferenceKey, partner: ReferenceKey) -> Bool
     /// The free markers in `area` whose idles pass for `actor`.
     func sandboxMarkers(for actor: ReferenceKey, in area: IdleSearchArea) -> [SandboxOffer]
     func removeDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)

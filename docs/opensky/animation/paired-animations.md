@@ -21,6 +21,10 @@ The facts there were read from the install with `openskycli hkx` and `openskycli
 
 `openskycli game debug paired` starts a pair: the first actor leads and the second is the partner.
 
+An NPC's dismount starts its pair by the event alone, with no idle record: the rider leads and the
+horse is the partner ([vehicles](../world/vehicles.md#an-npc-gets-off-a-horse)). The pair then places
+neither actor.
+
 ## Whose event is it
 
 OpenSky sends the `PlayAnim01` annotation, like every annotation, to the scripts and effect graphs
@@ -43,8 +47,13 @@ counts on the idle clock and waits while the actor flies.
 
 ## Synced movement
 
-A partner on its way to the mark keeps its own height while it moves, because the ground drops
-the vertical part of the synced motion. A dead partner is placed on the mark whole. The root's X
+The evaluator publishes, beside the pose, where the clip starts the actor and its root track now.
+The idle coordinator works out the marks from them once both graphs have loaded their clip, and moves
+an actor whose clip has `m_bApplyMotionFromRoot`. Without the flag the pose keeps its root bone, which
+every other clip gives back as root motion. The vehicle pass places a rider that gets on or off.
+
+An actor on its way to the mark keeps its own height while it moves, because the ground drops
+the vertical part of the synced motion. A dead actor is placed on the mark whole. The root's X
 and Y turns of a paired clip add to the actor's tilt, and the end of the pair clears each axis
 its race does not tilt ([actor tilt](../actors/actor-tilt.md)). While the graph's `bIsSynced`
 is true, an NPC graph refuses the draw and sheathe events, and the player's weapon toggle waits.

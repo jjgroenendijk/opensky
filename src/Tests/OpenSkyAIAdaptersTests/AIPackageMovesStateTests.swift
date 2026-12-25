@@ -47,10 +47,12 @@ struct AIPackageMovesStateTests {
 
     @Test func aRiderWithoutAHorseLinkStaysOnFoot() {
         #expect(adapter.worlds.mountPackageActor(Self.actor) == nil)
-        adapter.worlds.dismountPackageActor(Self.actor)
-        #expect(host.fakeVehicleWorld.detachCalls == [Self.actor])
-        #expect(host.fakeNpcAnimation.dismountCalls == [Self.actor])
-        #expect(host.fakeStreamer.actors.stopActorCalls.isEmpty)
+        #expect(adapter.worlds.packageRide(of: Self.actor) == .over)
+        host.fakeVehicleWorld.isGettingOffResult = true
+        #expect(adapter.worlds.packageRide(of: Self.actor) == .gettingOff)
+        adapter.worlds.dismountPackageActor(Self.actor, atOnce: true)
+        #expect(host.fakeVehicleWorld.dismountCalls.map(\.rider) == [Self.actor])
+        #expect(host.fakeVehicleWorld.dismountCalls.map(\.atOnce) == [true])
     }
 
     @Test func aPackageStartLocationIsWhereThePackageWasPicked() {

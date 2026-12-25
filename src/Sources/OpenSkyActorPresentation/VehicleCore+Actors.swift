@@ -14,14 +14,14 @@ nonisolated extension VehicleCore {
         if let link = links[key] {
             switch link.seat {
             case .towed: return false
-            case .fixed, .bone: return true
+            case .fixed, .bone, .clip: return true
             }
         }
         return links.values.contains { link in
             guard link.carrier == key else { return false }
             switch link.seat {
             case .fixed: return false
-            case .towed, .bone: return true
+            case .towed, .bone, .clip: return true
             }
         }
     }

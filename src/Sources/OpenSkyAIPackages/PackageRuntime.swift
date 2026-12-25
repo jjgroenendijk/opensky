@@ -94,13 +94,6 @@ nonisolated public struct ActorPackageRuntime {
         actors[actor]?.isStanding = false
     }
 
-    /// A ridden mount makes no pick. Its next pass after the ride picks.
-    mutating func setRidden(_ ridden: Bool, actor: ReferenceKey) {
-        guard actors[actor] != nil, actors[actor]?.isRidden != ridden else { return }
-        actors[actor]?.isRidden = ridden
-        actors[actor]?.lastEvaluationGameSeconds = nil
-    }
-
     func isSuspended(_ actor: ReferenceKey) -> Bool {
         actors[actor]?.isSuspended ?? false
     }
@@ -354,6 +347,13 @@ nonisolated public struct ActorPackageRuntime {
 }
 
 nonisolated extension ActorPackageRuntime {
+    /// A ridden mount makes no pick. Its next pass after the ride picks.
+    mutating func setRidden(_ ridden: Bool, actor: ReferenceKey) {
+        guard actors[actor] != nil, actors[actor]?.isRidden != ridden else { return }
+        actors[actor]?.isRidden = ridden
+        actors[actor]?.lastEvaluationGameSeconds = nil
+    }
+
     /// A loaded actor checks its package list again this many real seconds after its last
     /// pick (docs/skyrim/ai/package-schedules.md#when-to-pick-again).
     static let loadedPickSeconds: Float = 15

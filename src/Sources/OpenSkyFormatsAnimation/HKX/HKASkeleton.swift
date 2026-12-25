@@ -41,6 +41,14 @@ nonisolated public struct HKABonePose: Equatable, Sendable {
     }
 }
 
+nonisolated extension HKABonePose {
+    /// No move, no turn, and no scale.
+    public static let identity = HKABonePose(
+        translation: .zero, rotation: simd_quatf(ix: 0, iy: 0, iz: 0, r: 1),
+        scale: SIMD3(1, 1, 1)
+    )
+}
+
 /// One skeleton bone: name (skin/NIF-node key) + whether its translation is
 /// locked by the ragdoll (`m_lockTranslation`).
 nonisolated public struct HKABone: Equatable, Sendable {
