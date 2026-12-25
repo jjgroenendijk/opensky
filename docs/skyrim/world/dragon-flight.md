@@ -31,9 +31,9 @@ when the landing animation on the ground completes. A perch has no navmesh, so a
 still counts as flying.
 
 `IsFlyingMountPatrolQueued` (732) and `IsFlyingMountFastTravelling` (733) are about the player's
-ridden dragon only. 732 is 1 when an order, such as fast travel or a landing, waits for the dragon
-to come back to its flight path. 733 is 1 from the start of the travel flight. It ends within 512
-units of the goal, or when the order is dropped.
+ridden dragon only. 732 is 1 while an order waits: a landing, a flight, or the return to the travel
+point. 733 is 1 during a flight, also one that starts by itself
+([waiting orders](dragon-riding.md#waiting-orders-and-the-travel-point)).
 
 `SetAllowFlying(false)` stops new flight orders. For an enabled dragon in the air, not in combat
 and in the player's worldspace, it also orders a landing near the player. An interior keeps a
