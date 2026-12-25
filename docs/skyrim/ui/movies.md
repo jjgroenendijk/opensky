@@ -41,10 +41,19 @@ The movie's sound plays at the file's own level. No volume slider, category, or 
 the master volume included.
 
 `abMuteAudio` pauses the master sound category while the movie plays, the same pause a menu
-uses, with a fade time of 0. Each sound in that category, or in a category below it, pauses at
-once, if it can pause. A sound that cannot pause keeps playing 40 dB quieter. A sound with no
-category plays on. A sound that starts during the movie starts 40 dB quieter. When the movie
-ends, the category is un-paused, again with a fade time of 0, so the sounds come back at once.
+uses, with a fade time of 0. The game raises each shorter fade to 100 ms. For a sound in that
+category, or in a category below it:
+
+1. It gets 40 dB quieter in 100 ms, in a straight line in decibels.
+2. Then it pauses.
+3. A sound that starts during the movie starts 40 dB quieter and is paused at once. So the player
+   does not hear it before the movie ends.
+4. After the movie, each sound goes on 40 dB quieter and rises to its normal level in 100 ms.
+
+One kind of sound cannot pause: an envelope loop that was told to stop and now plays its end part.
+It plays on, 40 dB quieter, until it ends. The loop kind is in `SNDR` `LNAM`
+([sound records](../formats/sound.md)). An envelope loop that still loops pauses like any
+other sound. A sound with no category plays on.
 
 The game runs the movie in its own loop, so the world does not update until it ends.
 
