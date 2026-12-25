@@ -17,7 +17,7 @@ struct PackageResumeTests {
     private static let actor = PackageRuntimeFixture.key(0x500)
     private static let package = FormID(0x130)
     /// The markers after the first one.
-    private static let markers = FakePackageWorld.patrol
+    private static let markers: [SIMD3<Float>] = [[20, 0, 0], [30, 0, 0]]
 
     private let world = FakePackageWorld()
 
@@ -34,6 +34,7 @@ struct PackageResumeTests {
         package.details.branches = try [Tree.procedure("Patrol", inputs: [0, 0xFF, 2])]
         world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x610)]
         world.feet = [0, 5000, 0]
+        world.patrolPath = [[10, 0, 0]] + Self.markers
         return try PackageCoordinator(
             world: world,
             data: PackageSessionData(store: PackageStore(
