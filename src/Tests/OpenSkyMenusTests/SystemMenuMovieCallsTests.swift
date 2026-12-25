@@ -64,6 +64,14 @@ struct SystemMenuMovieCallsTests {
         #expect(disabled() == [.boolean(false), .boolean(false), .boolean(true), nil, nil, nil])
     }
 
+    @MainActor
+    @Test func aRefreshAsksTheMovieForItsRowsAgain() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let log = MenuMovieCallLog(runtime: runtime, names: ["RefreshSystemButtons"])
+        SystemMenuMovieBridge.refreshRows(runtime: runtime)
+        #expect(log.names == ["RefreshSystemButtons"])
+    }
+
     @Test func theQuitRowLearnsItRunsOnPC() throws {
         let runtime = try SWFRuntimeFixture.started(tags: [SWFDisplayFixture.showFrameTag])
         SystemMenuMovieBridge.prepare(runtime: runtime)

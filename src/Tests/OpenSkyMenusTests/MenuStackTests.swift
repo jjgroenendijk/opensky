@@ -118,4 +118,19 @@ struct MenuStackTests {
         #expect(literal == MenuIdentifier("Console"))
         #expect(literal != MenuIdentifier("InventoryMenu"))
     }
+
+    /// docs/skyrim/ui/system-menu.md#which-rows-can-be-chosen
+    @Test(arguments: [
+        ("InventoryMenu", true, true), ("LevelUp Menu", true, true),
+        ("MessageBoxMenu", true, false), ("FavoritesMenu", true, false),
+        ("TweenMenu", false, true), ("Journal", false, false), ("Console", false, false)
+    ])
+    func aMenuForbidsASaveOrALoadAnywhereInTheStack(name: String, save: Bool, load: Bool) {
+        var stack = MenuStack()
+        #expect(!stack.forbidsSaving && !stack.forbidsLoading)
+        stack.push(MenuIdentifier(name))
+        stack.push("SystemMenu")
+        #expect(stack.forbidsSaving == save)
+        #expect(stack.forbidsLoading == load)
+    }
 }

@@ -40,6 +40,11 @@ nonisolated public struct Workbench: Equatable, Sendable {
     /// Actor-value index, or -1 for none. Kept raw so an unknown index survives.
     public let skillIndex: Int8
 
+    public init(benchType: WorkbenchType, skillIndex: Int8) {
+        self.benchType = benchType
+        self.skillIndex = skillIndex
+    }
+
     /// The skill name for an index in xEdit's `wbSkillEnum` range (6-23), else nil.
     public var skillName: String? {
         guard (6 ... 23).contains(skillIndex) else { return nil }

@@ -151,6 +151,11 @@ nonisolated public enum SystemMenuMovieBridge: Sendable {
         }
     }
 
+    /// The movie asks for the state of its rows again and draws them.
+    public static func refreshRows(runtime: SWFMovieRuntime) {
+        runtime.callMovie("RefreshSystemButtons")
+    }
+
     /// Routes the toolkit-free engine menu event into the Flash key model.
     /// Pointer deltas have no absolute stage position, so they remain
     /// unsupported here and fall back to the engine selector.

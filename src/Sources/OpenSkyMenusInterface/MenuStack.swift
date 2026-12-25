@@ -94,6 +94,29 @@ nonisolated extension MenuIdentifier {
     public static let craftingMenu = MenuIdentifier("Crafting Menu")
 }
 
+/// The menus that forbid a save or a load while they are open
+/// (docs/skyrim/ui/system-menu.md#which-rows-can-be-chosen).
+nonisolated extension MenuStack {
+    private static let forbidBoth: Set<MenuIdentifier> = [
+        .dialogueMenu, .inventoryMenu, .containerMenu, .barterMenu, .craftingMenu, .statsMenu,
+        MenuIdentifier("MagicMenu"), MenuIdentifier("LevelUp Menu"),
+        MenuIdentifier("LockpickingMenu"), MenuIdentifier("Book Menu"), MenuIdentifier("GiftMenu")
+    ]
+    private static let forbidSaving: Set<MenuIdentifier> = [
+        .messageBoxMenu, .mapMenu, .raceMenu, MenuIdentifier("FavoritesMenu"),
+        MenuIdentifier("Training Menu"), MenuIdentifier("Tutorial Menu")
+    ]
+    private static let forbidLoading: Set<MenuIdentifier> = [MenuIdentifier("TweenMenu")]
+
+    public var forbidsSaving: Bool {
+        identifiers.contains { Self.forbidBoth.contains($0) || Self.forbidSaving.contains($0) }
+    }
+
+    public var forbidsLoading: Bool {
+        identifiers.contains { Self.forbidBoth.contains($0) || Self.forbidLoading.contains($0) }
+    }
+}
+
 /// Whether a menu's movie loaded, and the error that stopped it.
 nonisolated public struct MenuMovieState: Equatable, Sendable {
     public let isLoaded: Bool

@@ -120,4 +120,16 @@ struct SaveGameWorldTests {
         try await saves.deleteSave(slot: slot)
         #expect(host.fakeRuntimeStateWorld.deleteSaveCalls.isEmpty)
     }
+
+    @Test func aDeletedSaveTellsTheOpenMenu() async throws {
+        let saves = SaveGameWorldAdapter(
+            game: host,
+            now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        saves.onSaveFilesChanged()
+        var changes = 0
+        saves.onSaveFilesChanged = { changes += 1 }
+        try await saves.deleteSave(slot: "Save 1")
+        #expect(changes == 1)
+    }
 }
