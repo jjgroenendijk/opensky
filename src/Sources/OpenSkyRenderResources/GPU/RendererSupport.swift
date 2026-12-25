@@ -34,3 +34,13 @@ nonisolated public enum RendererError: Error {
     /// MetalFX could not make a temporal scaler or its targets for these sizes.
     case upscalerUnavailable
 }
+
+nonisolated extension RendererError: LocalizedError {
+    /// Without it, Foundation shows only the number of the case.
+    public var errorDescription: String? {
+        switch self {
+        case .gpuTimeout: "the GPU did not finish the frame in time (gpuTimeout)"
+        default: "the renderer failed: \(self)"
+        }
+    }
+}

@@ -81,6 +81,15 @@ every texture whole.
 5. A texture that needs fewer levels unmaps them after the frames in flight finish. It keeps
    one extra level as slack, so a texture near the line does not flip each update.
 
+## Textures a frame still uses
+
+A Metal 4 command buffer keeps no texture alive. The frame that copies the first levels runs before
+the scene owns the texture, and a cell build that is thrown away never gives it an owner. So the
+renderer holds each upload target, and keeps it resident, until the frame that copies it has
+finished. It holds a replaced view the same way, because up to 3 frames may still sample it.
+Without this the GPU reports an address fault. After two or three faults macOS ignores all later
+work of the app, and the picture stands still while the game runs on (observed on an M1, macOS 27.3).
+
 ## Budget
 
 If the wanted levels pass the budget, the farthest textures drop one level at a time until
