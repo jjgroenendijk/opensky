@@ -131,7 +131,8 @@ struct PackageResumeTests {
 
         for progress in [between, saved] {
             var loaded = try Self.runner(branches)
-            #expect(loaded.resume(progress, host: &host))
+            let isResumed = loaded.resume(progress, host: &host)
+            #expect(isResumed)
             let commands = loaded.changeLevel(host: &host) + loaded.goOn(host: &host)
             #expect(commands == [.init(leaf: 3, command: .move(to: [3, 0, 0]))])
             #expect(loaded.runningNodes == [3, 4])
@@ -139,7 +140,8 @@ struct PackageResumeTests {
             #expect(loaded.cursors[0] == 1)
         }
         var loaded = try Self.runner(branches)
-        #expect(loaded.resume(saved, host: &host))
+        let isResumed = loaded.resume(saved, host: &host)
+        #expect(isResumed)
         #expect(loaded.running[4]?.machine.timer == 4)
         #expect(loaded.running[4]?.machine.state == saved.steps[1].expectedState)
     }
@@ -161,12 +163,15 @@ struct PackageResumeTests {
             )
         ]
         for run in runs {
-            #expect(!runner.resume(run, host: &host))
+            let isResumed = runner.resume(run, host: &host)
+            #expect(!isResumed)
         }
         #expect(runner.running.isEmpty)
         let retry = SavedPackageRun(package: Self.package, steps: [], retries: [1])
-        #expect(runner.resume(retry, host: &host))
-        #expect(runner.goOn(host: &host) == [.init(leaf: 1, command: .move(to: [1, 0, 0]))])
+        let isResumed = runner.resume(retry, host: &host)
+        #expect(isResumed)
+        let commands = runner.goOn(host: &host)
+        #expect(commands == [.init(leaf: 1, command: .move(to: [1, 0, 0]))])
     }
 
     @Test func aPackageThatEndedIsNotSaved() throws {

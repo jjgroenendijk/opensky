@@ -8,9 +8,11 @@ import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
+import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorldInterface
