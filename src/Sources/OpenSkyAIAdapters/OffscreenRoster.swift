@@ -17,13 +17,16 @@ nonisolated public enum OffscreenRoster {
         return Set(placed).union(unique.values).subtracting([.player]).sorted()
     }
 
-    /// The actor where its deltas put it, or nil when it is not an enabled actor.
+    /// The actor where its deltas put it, or nil when it is not an enabled actor. An enable
+    /// parent decides for its child (docs/skyrim/physics/traps.md).
     public static func actor(
-        _ key: ReferenceKey, plugin: PluginPlacement, delta: ReferenceStateDelta?
+        _ key: ReferenceKey, plugin: PluginPlacement, enabling: EnableParentResolver,
+        delta: ReferenceStateDelta?
     ) -> OffscreenActor? {
-        guard let base = plugin.entry.placedActor?.base else { return nil }
+        guard
+            let base = plugin.entry.placedActor?.base, enabling.isEnabled(plugin.entry)
+        else { return nil }
         let state = ReferenceState(baseline: plugin.entry).applying(delta)
-        guard state.enableState.isEnabled else { return nil }
         let moved = delta?.component(ReferenceRelocation.self)
         let place = OffscreenPlace(
             location: moved?.location ?? plugin.home,

@@ -65,11 +65,7 @@ public struct AIOffscreenScheduleAdapter {
                 game.worldState.component(ActorDeathState.self, for: key)?.isDead != true,
                 let plugin = home(of: key)
             else { return nil }
-            return OffscreenRoster.actor(
-                key,
-                plugin: plugin,
-                delta: game.worldState.delta(for: key)
-            )
+            return placed(key, plugin: plugin)
         }
     }
 
@@ -80,8 +76,22 @@ public struct AIOffscreenScheduleAdapter {
             game.worldState.component(ActorDeathState.self, for: actor)?.isDead != true,
             let plugin = home(of: actor)
         else { return nil }
+        return placed(actor, plugin: plugin)
+    }
+
+    /// The actor where the world state has it, or nil while it is disabled.
+    func placed(_ actor: ReferenceKey, plugin: PluginPlacement) -> OffscreenActor? {
+        let world = game.worldState
+        let enabling = EnableParentResolver(
+            delta: { world.delta(for: $0) },
+            parent: { parent in
+                game.scripts.bridge?.formIDResolver
+                    .flatMap { ReferenceKey.resolve(parent, using: $0) }
+                    .flatMap { home(of: $0)?.entry }
+            }
+        )
         return OffscreenRoster.actor(
-            actor, plugin: plugin, delta: game.worldState.delta(for: actor)
+            actor, plugin: plugin, enabling: enabling, delta: world.delta(for: actor)
         )
     }
 
@@ -127,10 +137,8 @@ public struct AIOffscreenScheduleAdapter {
 
     /// Whether the cell an enabled actor stands in is loaded, and is still built with it.
     func awaitsRebuild(_ actor: ReferenceKey) -> Bool {
-        let delta = game.worldState.delta(for: actor)
-        let place = home(of: actor)
-            .flatMap { OffscreenRoster.actor(actor, plugin: $0, delta: delta) }?.place
-            ?? delta.flatMap(OffscreenRoster.spawnedPlace)
+        let place = home(of: actor).flatMap { placed(actor, plugin: $0) }?.place
+            ?? game.worldState.delta(for: actor).flatMap(OffscreenRoster.spawnedPlace)
         guard let place, isLoaded(place) else { return false }
         return game.streamer.awaitsRebuild(of: place.location)
     }
@@ -175,9 +183,7 @@ public struct AIOffscreenScheduleAdapter {
     private func noteLeaving(_ actor: ReferenceKey, for place: OffscreenPlace) {
         guard
             let plugin = home(of: actor),
-            let leaving = OffscreenRoster.actor(
-                actor, plugin: plugin, delta: game.worldState.delta(for: actor)
-            ),
+            let leaving = placed(actor, plugin: plugin),
             case let .interior(cell) = leaving.place.location, place.location != .interior(cell),
             let lookup = game.streamer.placedRecords,
             !lookup.lockListActors(ofCell: cell).isEmpty
