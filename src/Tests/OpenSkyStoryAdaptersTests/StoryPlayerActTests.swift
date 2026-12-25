@@ -146,7 +146,7 @@ struct StoryPlayerActTests {
 
     @Test func aLockedObjectOfAnotherOwnerIsLookedAt() {
         let bridge = FakePapyrusWorldStateBridgePort()
-        bridge.lockStateResult = ReferenceLockState(isLocked: true, level: 25)
+        bridge.lockStateResult = ReferenceLockState(isLocked: true, level: 25, key: nil)
         host.fakeScripts.bridge = bridge
         host.fakeStreamer.interactionTarget = Self.target(.open)
         host.fakeCrime.ownershipVerdictResult = .unowned
