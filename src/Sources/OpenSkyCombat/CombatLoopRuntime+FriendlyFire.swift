@@ -75,13 +75,19 @@ extension CombatLoopRuntime {
         friendlyFire.restore(ages, now: stepSeconds)
     }
 
-    /// The player's blow on an actor it commands counts as one on an ally, but never turns
-    /// the actor on the player.
-    func noteHitOnCommanded(_ key: ReferenceKey) {
-        guard hostility(of: key) != .hostile else { return }
-        _ = friendlyFire.noteHit(
-            on: key, reaction: .ally, inCombat: behaviors[key]?.phase.isEngaged == true,
-            ignoresFriendlyHits: world?.combatIgnoresFriendlyHits(key) == true, now: stepSeconds
-        )
+    /// The reaction that picks the limits of the player's blows on `key`. One that the player
+    /// commands has the limits of an ally, unless it is a friend.
+    func reactionToBlow(_ key: ReferenceKey) -> ActorReaction? {
+        let reaction = world?.combatReaction(toPlayerOf: key)
+        return commanders[key] == .player && reaction != .friend ? .ally : reaction
+    }
+
+    /// Whether a blow over the limit makes `key` angry with the player. A commanded actor must
+    /// notice the player, and a raised corpse never gets angry.
+    func mayGetAngry(_ key: ReferenceKey) -> Bool {
+        guard let commander = commanders[key] else { return true }
+        guard !raised.contains(key) else { return false }
+        return commander != .player
+            || world?.combatAwareness(of: key, toward: .player).isDetected == true
     }
 }

@@ -91,6 +91,7 @@ extension CombatLoopRuntime {
         func driveBehaviors(world: any CombatLoopWorld) -> [ReferenceKey: ActorHostility] {
             let actors = world.combatActors()
             settleRoster(actors)
+            owner.notePlayerTargets(world: world)
             let player = world.combatPlayer
             let standing = stances(of: actors, player: player.key, world: world)
             var hostility = standing.hostility
@@ -112,7 +113,7 @@ extension CombatLoopRuntime {
                 .filter { actor in
                     guard
                         let stance = hostility[actor.key],
-                        owner.commanders[actor.key] != player.key
+                        !owner.sidesWithPlayer(actor.key)
                     else { return false }
                     return fights(
                         actor.key, stance: stance, influence: influences[actor.key] ?? .none,
@@ -122,7 +123,7 @@ extension CombatLoopRuntime {
                 .map { (actor: $0, distance: simd_distance($0.feet, player.feet)) }
                 .sorted { ($0.distance, $0.actor.key) < ($1.distance, $1.actor.key) }
             owner.noteCrowdedOut(max(0, candidates.count - CombatLoopRuntime.maximumEngagedActors))
-            let allies = playerAllies(among: actors, player: player.key)
+            let allies = playerAllies(among: actors)
             let driven = candidates.prefix(CombatLoopRuntime.maximumEngagedActors).map(\.actor)
             owner.playerListers = owner.playerListers
                 .filter { owner.behaviors[$0]?.isEngaged == true }
@@ -156,8 +157,9 @@ extension CombatLoopRuntime {
             var choices = choices
             let unseen = owner.engagesWithoutPerceiving(actor.key)
                 && !owner.retaliating.contains(actor.key)
-            choices.fightsPlayer = choices.fightsPlayer || choices.influence.isFrenzied
-                || unseen
+            choices.fightsPlayer = choices.fightsPlayer || unseen
+                || CombatFightJoining(owner: owner)
+                .attacksEverybody(actor.key, influence: choices.influence)
             choices.listsPlayer = owner.listsPlayer(actor.key, player: player.key, world: world)
             let picked = target(of: actor, player: player, choices: choices, world: world)
             guard picked.key != player.key || choices.listsPlayer || !owner.mayEndFight(actor.key)
@@ -190,12 +192,10 @@ extension CombatLoopRuntime {
         }
 
         /// The living allies of the player, as targets.
-        func playerAllies(
-            among actors: [CombatActorObservation], player: ReferenceKey
-        ) -> [MeleeTarget] {
+        func playerAllies(among actors: [CombatActorObservation]) -> [MeleeTarget] {
             guard !owner.commanders.isEmpty else { return [] }
             return BehaviorDrive
-                .meleeTargets(actors.filter { !$0.isDead && owner.commanders[$0.key] == player })
+                .meleeTargets(actors.filter { !$0.isDead && owner.sidesWithPlayer($0.key) })
         }
 
         /// Whether an actor that is free to fight does: it is hostile to the player, frenzied,
@@ -205,8 +205,9 @@ extension CombatLoopRuntime {
             hasFoe: Bool
         ) -> Bool {
             guard !influence.refusesCombat else { return false }
-            return stance == .hostile || influence.isFrenzied || owner.engagesWithoutPerceiving(key)
-                || hasFoe
+            return stance == .hostile || hasFoe || owner.engagesWithoutPerceiving(key)
+                || CombatFightJoining(owner: owner)
+                .attacksEverybody(key, influence: influence)
         }
 
         /// Retires the machines of actors that left and parks those of the dead.

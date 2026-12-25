@@ -7,6 +7,13 @@ import OpenSkyFormatsESM
 import OpenSkyMagicInterface
 
 extension CombatFightJoining {
+    /// Frenzy makes an actor attack everybody, unless somebody leads it: its own Aggression does
+    /// not count then (docs/skyrim/ai/hostility.md#teammates-and-commanded-actors).
+    func attacksEverybody(_ key: ReferenceKey, influence: ActorMagicInfluence) -> Bool {
+        influence.isFrenzied && owner.commanders[key] == nil
+            && owner.world?.combatIsTeammate(key) != true
+    }
+
     /// Acts on each actor whose Frenzy started or ended since the last step. `influences` holds
     /// the living actors, so a death ends no Frenzy here.
     func settleFrenzy(

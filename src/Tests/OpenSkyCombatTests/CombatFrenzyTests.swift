@@ -55,6 +55,20 @@ struct CombatFrenzyTests {
         #expect(runtime.frenzied.isEmpty)
     }
 
+    @Test func anActorWithALeaderAttacksNoBystanderUnderFrenzy() {
+        for isTeammate in [true, false] {
+            let (runtime, world) = Self.frenziedFight()
+            if isTeammate {
+                world.teammates = [Self.citizen]
+            } else {
+                runtime.command(Self.citizen, by: .generated(7))
+            }
+            Fixture.run(runtime, seconds: Fixture.cycleSeconds)
+            #expect(runtime.combatTarget(of: Self.citizen) == nil)
+            #expect(runtime.combatTarget(of: Self.bandit) == nil)
+        }
+    }
+
     /// The bandit fights the player too, so it only drops the citizen.
     @Test func anAttackerWithAnotherFoeFightsOn() {
         let (runtime, world) = Self.frenziedFight()
