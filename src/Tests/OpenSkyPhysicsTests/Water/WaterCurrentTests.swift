@@ -126,10 +126,10 @@ struct WaterCurrentTests {
         #expect(above?.current == .zero)
     }
 
-    @Test func aStrongCurrentPushesInFullAndAWeakOneOnlyASwimmer() {
+    @Test func aStrongCurrentPushesInFullAndAWeakOneASwimmerOrAnActorInTheAir() {
         let strong = SIMD3<Float>(4 * havok, 0, 0)
         let wading = WaterPushActor(
-            ownVelocity: .zero, verticalVelocity: 0, isSwimming: false, maximumSpeed: 300
+            ownVelocity: .zero, isSwimming: false, isInAir: false, maximumSpeed: 300
         )
         #expect(WaterCurrentPush.velocity(current: strong, actor: wading) == strong)
         let weak = SIMD3<Float>(2 * havok, 0, 0)
@@ -137,7 +137,17 @@ struct WaterCurrentTests {
         var swimmer = wading
         swimmer.isSwimming = true
         #expect(WaterCurrentPush.velocity(current: weak, actor: swimmer) == weak)
-        swimmer.ownVelocity = SIMD2(250, 0)
+        var jumper = wading
+        jumper.isInAir = true
+        #expect(WaterCurrentPush.velocity(current: weak, actor: jumper) == weak)
+        // The fall counts in the test, but only the horizontal part is cut.
+        jumper.ownVelocity.z = -400
+        let falling = WaterCurrentPush.velocity(current: weak, actor: jumper)
+        #expect(falling.x > 0 && falling.x < weak.x)
+        #expect(falling.z == weak.z)
+        jumper.ownVelocity.z = -4000
+        #expect(WaterCurrentPush.velocity(current: strong, actor: jumper) == strong)
+        swimmer.ownVelocity = SIMD3(250, 0, 0)
         let capped = WaterCurrentPush.velocity(current: weak, actor: swimmer)
         #expect(abs(capped.x - 50) < 0.01)
         var fish = swimmer

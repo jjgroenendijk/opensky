@@ -381,9 +381,15 @@ public struct RagdollSessionData {
     let loadDefinition: RagdollCoordinator.DefinitionLoader?
     let deathSettings: DeathSettings
 
-    public init(collisionModels: NIFCollisionLibrary?, deathSettings: DeathSettings = .vanilla) {
+    /// `materials` says how the bodies of a ragdoll float.
+    public init(
+        collisionModels: NIFCollisionLibrary?, materials: MaterialTypeIndex? = nil,
+        deathSettings: DeathSettings = .vanilla
+    ) {
         self.init(
-            loadDefinition: collisionModels.map(RagdollDefinitionLoading.definitionLoader),
+            loadDefinition: collisionModels.map {
+                RagdollDefinitionLoading.definitionLoader($0, materials: materials)
+            },
             deathSettings: deathSettings
         )
     }
@@ -408,7 +414,7 @@ extension RagdollCoordinator {
 /// Builds ragdoll definitions from the collision models and an actor's skeleton.
 enum RagdollDefinitionLoading {
     static func definitionLoader(
-        _ library: NIFCollisionLibrary
+        _ library: NIFCollisionLibrary, materials: MaterialTypeIndex? = nil
     ) -> RagdollCoordinator.DefinitionLoader {
         { path, skeleton, scale in
             guard
@@ -420,7 +426,8 @@ enum RagdollDefinitionLoading {
                 })
             else { return nil }
             return RagdollDefinition(
-                model: model, boneNames: skeleton.boneNames, bindMatrices: bind, scale: scale
+                model: model, boneNames: skeleton.boneNames, bindMatrices: bind, scale: scale,
+                materials: materials
             )
         }
     }

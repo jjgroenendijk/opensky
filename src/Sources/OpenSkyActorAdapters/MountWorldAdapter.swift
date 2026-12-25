@@ -296,6 +296,7 @@ struct MountCandidateReads {
         )
         start.shape = bodyShape(of: key, scale: hold.scale)
         start.scale = hold.scale
+        start.waterPushRace = game.streamer.actors.npcWaterPushRace?(key) ?? .normal
         if let speeds = game.streamer.actors.npcMovementSpeeds?(key) {
             start.tiltFlags = GroundTiltFlags(
                 frontBack: speeds.tiltsFrontBack, leftRight: speeds.tiltsLeftRight

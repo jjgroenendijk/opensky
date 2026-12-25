@@ -5,7 +5,7 @@
 public import OpenSkyBehavior
 public import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyPhysics
+public import OpenSkyPhysics
 public import OpenSkyRenderCore
 import OpenSkyRendering
 public import OpenSkyWorldInterface
@@ -33,6 +33,8 @@ public struct PlayerMountDriveStart {
     public var tiltFlags = GroundTiltFlags()
     /// The race's mount camera offset (`HorseRace` (0, -300, 0)).
     public var cameraOffset = SIMD3<Float>(0, -300, 0)
+    /// What the mount's race decides about a current's push.
+    public var waterPushRace = WaterPushRace.normal
     /// The race's flight radius times the mount's scale (`DragonRace` 400); 0 for none.
     public var flightRadius: Float = 0
 
@@ -79,20 +81,24 @@ public final class PlayerMountDrive {
     private let tiltFlags: GroundTiltFlags
     private let shape: ActorBodyShape
     private let scale: Float
+    private let bodyScale: Float
     let events: LocomotionGraphEventQueue.Consumer
     let configuration: PlayerMovementConfiguration
     let angularAccelerationTime: Float
+    private let waterPushRace: WaterPushRace
     public let cameraOffset: SIMD3<Float>
 
     public init(_ start: PlayerMountDriveStart) {
         cameraOffset = start.cameraOffset
         angularAccelerationTime = start.angularAccelerationTime
+        waterPushRace = start.waterPushRace
         mount = start.mount
         kind = start.kind
         saddleBone = start.saddleBone
         heading = start.yaw
         shape = start.shape
         scale = start.scale
+        bodyScale = start.shape.scale
         tilt = start.tilt
         tiltFlags = start.tiltFlags
         walk = WalkController(
@@ -150,7 +156,7 @@ public final class PlayerMountDrive {
         walk.update(
             frameTime: input.dt, yaw: heading, sampleGround: world.sampleGround,
             collisionQuery: world.collisionQuery,
-            plan: { [bridge] state in bridge.plan(state) }
+            plan: { state in planStep(state, world: world) }
         )
         if let place = world.heldPlace(walk.feetPosition, walk.isGrounded) {
             walk.putBack(to: place)
@@ -163,6 +169,20 @@ public final class PlayerMountDrive {
         )
         lean(wantsMove: throttle > 0, deltaTime: deltaTime, world: world)
         return bridge.graphEvents.drain(events)
+    }
+
+    /// One step of the mount's graph. A current pushes the mount as it pushes any actor
+    /// (docs/skyrim/physics/water-physics.md#actors-in-a-current).
+    private func planStep(
+        _ state: LocomotionStepState, world: MountStepWorld
+    ) -> LocomotionStepPlan {
+        var plan = bridge.plan(state)
+        plan.applyCurrent(
+            world.sampleWater(state.feetPosition), state: state,
+            maximumSpeed: bridge.currentSpeedLimit(isSwimming: plan.isSwimming) * bodyScale,
+            race: waterPushRace
+        )
+        return plan
     }
 
     /// A ridden mount leans with the ground as it does with no rider

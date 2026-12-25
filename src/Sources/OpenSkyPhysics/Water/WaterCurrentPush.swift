@@ -22,31 +22,28 @@ nonisolated public struct WaterPushRace: Equatable, Sendable {
 
 /// One actor's side of a current push.
 nonisolated public struct WaterPushActor: Equatable, Sendable {
-    /// The actor's own horizontal velocity this step, game units per second.
-    public var ownVelocity: SIMD2<Float>
-    /// Positive up.
-    public var verticalVelocity: Float
+    /// The actor's own velocity this step, game units per second, z up.
+    public var ownVelocity: SIMD3<Float>
     public var isSwimming: Bool
-    /// The swim speed while swimming, else the run speed.
+    /// The actor falls or jumps; an actor that flies is not in the air here.
+    public var isInAir: Bool
+    /// The forward run speed of the actor's present movement type.
     public var maximumSpeed: Float
     public var race: WaterPushRace
 
     public init(
-        ownVelocity: SIMD2<Float>, verticalVelocity: Float, isSwimming: Bool,
+        ownVelocity: SIMD3<Float>, isSwimming: Bool, isInAir: Bool,
         maximumSpeed: Float, race: WaterPushRace = .normal
     ) {
         self.ownVelocity = ownVelocity
-        self.verticalVelocity = verticalVelocity
         self.isSwimming = isSwimming
+        self.isInAir = isInAir
         self.maximumSpeed = maximumSpeed
         self.race = race
     }
 }
 
 nonisolated public enum WaterCurrentPush {
-    /// Falling faster than this, game units per second, lets any current push.
-    public static let fallingSpeed: Float = 700
-
     /// The velocity a current adds to an actor, game units per second.
     public static func velocity(
         current: SIMD3<Float>, actor: WaterPushActor
@@ -58,12 +55,12 @@ nonisolated public enum WaterCurrentPush {
         if isStrong {
             return current
         }
-        guard actor.isSwimming || actor.verticalVelocity < -fallingSpeed else { return .zero }
-        let total = actor.ownVelocity + flat
-        let length = simd_length(total)
+        guard actor.isSwimming || actor.isInAir else { return .zero }
+        let own = SIMD2(actor.ownVelocity.x, actor.ownVelocity.y)
+        let length = simd_length(actor.ownVelocity + current)
         guard length > actor.maximumSpeed else { return current }
-        let allowed = length > 0 ? total * (actor.maximumSpeed / length) : .zero
-        let added = allowed - actor.ownVelocity
+        // The test takes the vertical part along; the cut leaves it as it is.
+        let added = (own + flat) * (actor.maximumSpeed / length) - own
         // The cap only takes away what the current added.
         let push = simd_dot(added, flat) > 0 ? added : .zero
         return SIMD3(push.x, push.y, current.z)

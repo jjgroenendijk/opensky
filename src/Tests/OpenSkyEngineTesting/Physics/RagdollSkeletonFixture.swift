@@ -24,10 +24,12 @@ public enum RagdollSkeletonFixture {
 
     /// One body per bone and a cone joint at each midpoint. Pivots are in each
     /// body's entity space, as a NIF writes them: `+spacing/2` and `-spacing/2`.
-    /// A name past the end of `filters` gets the inert static filter.
+    /// A name past the end of `filters` gets the inert static filter. `materials` holds the
+    /// Havok material of each body's shape.
     public static func model(
         boneNames: [String],
-        filters: [NIFCollisionFilter] = []
+        filters: [NIFCollisionFilter] = [],
+        materials: [UInt32?] = []
     ) -> NIFCollisionModel {
         var bodies: [NIFCollisionBody] = []
         for (index, name) in boneNames.enumerated() {
@@ -39,14 +41,11 @@ public enum RagdollSkeletonFixture {
             if index + 1 < boneNames.count {
                 constraints.append(cone(entityA: block, entityB: block + 1))
             }
+            let filter = filters.indices.contains(index)
+                ? filters[index] : NIFCollisionFilter(layer: 1, flags: 0, group: 0)
             bodies.append(body(
-                name: name,
-                block: block,
-                index: index,
-                constraints: constraints,
-                filter: filters.indices.contains(index)
-                    ? filters[index]
-                    : NIFCollisionFilter(layer: 1, flags: 0, group: 0)
+                name: name, index: index, constraints: constraints,
+                surface: (filter, materials.indices.contains(index) ? materials[index] : nil)
             ))
         }
         return NIFCollisionModel(
@@ -56,19 +55,18 @@ public enum RagdollSkeletonFixture {
 
     private static func body(
         name: String,
-        block: Int,
         index: Int,
         constraints: [NIFCollisionConstraint],
-        filter: NIFCollisionFilter = NIFCollisionFilter(layer: 1, flags: 0, group: 0)
+        surface: (filter: NIFCollisionFilter, material: UInt32?)
     ) -> NIFCollisionBody {
         NIFCollisionBody(
-            targetBlock: Int32(block),
+            targetBlock: Int32(block(of: index)),
             targetName: name,
-            bodyBlock: block,
+            bodyBlock: block(of: index),
             carrier: .blendCollisionObject,
             collisionObjectFlags: 0,
-            worldFilter: filter,
-            rigidBodyFilter: filter,
+            worldFilter: surface.filter,
+            rigidBodyFilter: surface.filter,
             entityResponse: 1,
             rigidBodyResponse: 1,
             dynamics: dynamics,
@@ -77,7 +75,8 @@ public enum RagdollSkeletonFixture {
             transform: MatrixMath.translation(SIMD3(Float(index) * spacing, 0, 0)),
             shapes: [NIFCollisionShape(
                 transform: matrix_identity_float4x4,
-                geometry: .sphere(radius: 6)
+                geometry: .sphere(radius: 6),
+                material: surface.material
             )]
         )
     }

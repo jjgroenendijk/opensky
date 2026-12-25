@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyAIPackages
+import OpenSkyCells
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
@@ -265,7 +266,8 @@ struct CellStreamerNPCMovementTests {
     /// `beforeAttach` runs on the streamer before its one cell attaches.
     static func streamerWithWalker(
         beforeAttach: (CellStreamer) -> Void = { _ in }, shapes: [StaticCollisionShape] = [],
-        doors: [PlacedDoor] = [], interactions: [FormID: PlacedInteraction] = [:]
+        doors: [PlacedDoor] = [], interactions: [FormID: PlacedInteraction] = [:],
+        water: WaterVolumeSet = .empty
     ) throws -> CellStreamer {
         let runner = ManualCellBuildRunner()
         let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
@@ -284,12 +286,14 @@ struct CellStreamerNPCMovementTests {
             bounds: ModelBounds(min: center - halfExtents, max: center + halfExtents)
         )
         streamer.update(cameraPosition: camera)
-        try runner.complete(cell, with: .success(CellStreamerFixture.cellScene(
+        var scene = CellStreamerFixture.cellScene(
             location: .exterior(cell), doors: doors, interactions: interactions,
             staticCollision: CellStreamerFixture.collisionSet(shapes: [floor] + shapes),
             references: RuntimeReferenceIndex(entries: [walker]),
             navmeshes: [NavigationRuntimeFixture.grid(id: 0x100, columns: 20, rows: 20)]
-        )))
+        )
+        scene.waterVolumes = water
+        try runner.complete(cell, with: .success(scene))
         streamer.update(cameraPosition: camera)
         return streamer
     }

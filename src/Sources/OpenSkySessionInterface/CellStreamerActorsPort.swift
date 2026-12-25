@@ -32,6 +32,7 @@ public protocol CellStreamerActorsPort {
     var npcBodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)? { get }
     var npcHeightScale: ((ReferenceKey) -> Float)? { get }
     var npcBodySizing: ((ReferenceKey) -> ActorBodySizing)? { get }
+    var npcWaterPushRace: ((ReferenceKey) -> WaterPushRace)? { get }
     var npcMovement: NPCMovementRuntime { get }
     func npcMovementReadouts() -> [NPCMovementReadout]
     var npcMovementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)? { get }

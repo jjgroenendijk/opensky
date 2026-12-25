@@ -142,14 +142,21 @@ extension CellNPCMovers {
         return .upright(body.capsule, feet: actor.feet).planning(velocity)
     }
 
+    /// The body an actor moves with, at its placed `scale` times its height scale.
+    func bodyShape(_ actor: ReferenceKey, scale: Float) -> ActorBodyShape {
+        let state = streamer.npcMovementState
+        return ActorBodyShape(
+            halfExtents: state.bodyHalfExtents?(actor),
+            sizing: state.bodySizing?(actor) ?? .creature,
+            scale: scale * (state.heightScale?(actor) ?? 1)
+        )
+    }
+
     func moverBody(_ actor: ReferenceKey, scale: Float) -> MoverBody {
         let bounds = streamer.npcMovementState.bodyHalfExtents?(actor)
         let height = streamer.npcMovementState.heightScale?(actor) ?? 1
         let size = scale * height
-        let shape = ActorBodyShape(
-            halfExtents: bounds,
-            sizing: streamer.npcMovementState.bodySizing?(actor) ?? .creature, scale: size
-        )
+        let shape = bodyShape(actor, scale: scale)
         return MoverBody(
             capsule: shape.capsule,
             configuration: shape.configuration(from: streamer.actors.npcMovementConfiguration),
@@ -358,6 +365,19 @@ extension CellNPCMovers {
             doors.useOrdered()
             streamer.actors.npcMovement.advance(by: frameTime, world: world)
             handOnPushes()
+            driftStandingActors(world: world)
+        }
+
+        /// Starts the slide of each standing actor whose feet are in a current.
+        private func driftStandingActors(world: NPCMovementWorld) {
+            for actor in world.standingActors() where actor.key != .player {
+                let feet = SIMD3(actor.position, actor.span?.lowerBound ?? 0)
+                guard
+                    let water = world.sampleWater(feet), water.surface > feet.z,
+                    water.current != .zero
+                else { continue }
+                streamer.actors.driftActor(actor.key, world: world)
+            }
         }
 
         /// Gives the player and the standing actors the pushes of this step.

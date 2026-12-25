@@ -6,6 +6,7 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyQuestsInterface
 import OpenSkySessionTesting
@@ -72,6 +73,7 @@ struct ActorRecordsTests {
         )
         let bound = SIMD3<Float>(31.82, 103.29, 84.52)
         host.fakeStreamer.actors.npcBodyHalfExtents = { _ in bound }
+        host.fakeStreamer.actors.npcWaterPushRace = { _ in WaterPushRace(strongCurrent: 6.25) }
         host.fakeStreamer.actors.npcMovementSpeeds = { _ in
             var speeds = ActorMovementSpeeds()
             speeds.tiltsFrontBack = true
@@ -88,6 +90,7 @@ struct ActorRecordsTests {
         #expect(start?.shape == ActorBodyShape(halfExtents: bound, sizing: .creature, scale: 1))
         #expect(start?.tiltFlags == GroundTiltFlags(frontBack: true))
         #expect(start?.tilt == GroundTilt(pitch: -0.3))
+        #expect(start?.waterPushRace.strongCurrent == 6.25)
     }
 
     @Test func thePlayerRigAndGraphReadTheRecords() {

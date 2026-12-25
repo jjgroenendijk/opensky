@@ -1,5 +1,5 @@
-// A standing actor that a trap or `PushActorAway` knocked back. It slides on its own
-// capsule, with the player's knockback rule, until the push fades
+// A standing actor that a trap or `PushActorAway` knocked back, or that a current carries.
+// It slides on its own capsule, with the player's knockback rule, until the push fades
 // (docs/skyrim/physics/traps.md#impulses-and-pushback).
 
 public import OpenSkyFormatsESM
@@ -19,6 +19,8 @@ public struct NPCKnockbackSlide {
     public let actor: ReferenceKey
     public let formID: FormID
     public let scale: Float
+    /// The scale its speeds follow, the actor's height included.
+    private let bodyScale: Float
     /// Where the current cell build draws the actor, which the draw delta starts from.
     public internal(set) var authoredPlacement: PlacedReference.Placement
     /// The tilt pitch and roll the actor held when it started; a turn does not change it.
@@ -34,20 +36,23 @@ public struct NPCKnockbackSlide {
         feetPosition: SIMD3<Float>,
         yaw: Float,
         configuration: PlayerMovementConfiguration,
+        shape: ActorBodyShape? = nil,
         drawnPlacement: PlacedReference.Placement? = nil
     ) {
         actor = start.actor
         formID = start.formID
         scale = start.scale
+        bodyScale = shape?.scale ?? start.scale
         authoredPlacement = drawnPlacement ?? start.drawnPlacement
         heldTilt = start.tilt
         storedAngles = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
         self.yaw = yaw
-        let capsule = PlayerCapsule.standard
+        let capsule = shape?.capsule ?? .standard
         controller = WalkController(
             cameraPosition: feetPosition + SIMD3(0, 0, capsule.eyeHeight),
             capsule: capsule,
-            configuration: configuration
+            longBody: shape?.longBody,
+            configuration: shape?.configuration(from: configuration) ?? configuration
         )
     }
 
@@ -65,18 +70,29 @@ public struct NPCKnockbackSlide {
         controller.takeLanding()
     }
 
-    /// Slides one frame. Returns true once the push has faded on the ground.
+    /// Slides one frame. Returns true once the push has faded on the ground or in still
+    /// water. A current that pushes the actor keeps the slide alive.
     mutating func advance(by frameTime: Float, world: NPCMovementWorld) -> Bool {
+        let water = NPCStillWater(
+            of: (actor, bodyScale), at: controller.feetPosition,
+            configuration: controller.configuration, world: world
+        )
+        let wasSwimming = controller.isCarriedByWater
+        var isAdrift = false
         controller.update(
             frameTime: frameTime,
             yaw: yaw,
             sampleGround: world.sampleGround,
             collisionQuery: world.collisionQuery(for: actor)
-        ) { _ in LocomotionStepPlan() }
+        ) { state in
+            let plan = water.plan(at: state, wasSwimming: wasSwimming)
+            isAdrift = plan.waterPush != .zero
+            return plan
+        }
         let feet = controller.feetPosition
         controller.raiseToLand(world.landHeight(SIMD2(feet.x, feet.y)))
-        elapsed += max(frameTime, 0)
-        let faded = controller.isGrounded
+        elapsed = isAdrift ? 0 : elapsed + max(frameTime, 0)
+        let faded = !isAdrift && (controller.isGrounded || controller.isCarriedByWater)
             && simd_length(controller.knockback) < Self.settleSpeed
             && controller.characterPushSeconds <= 0
         return faded || elapsed >= Self.maximumDuration

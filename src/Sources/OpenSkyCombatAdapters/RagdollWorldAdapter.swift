@@ -96,6 +96,7 @@ public final class RagdollWorldAdapter {
             return game.combatRecords.map { provider in
                 RagdollSessionData(
                     collisionModels: game.audioFileSystem.map(NIFCollisionLibrary.init),
+                    materials: provider.materialTypes,
                     deathSettings: DeathSettings.resolve(store: provider.gameSettings)
                 )
             }

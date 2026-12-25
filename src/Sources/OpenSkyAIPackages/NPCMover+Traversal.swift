@@ -313,6 +313,14 @@ extension NPCMover {
             return owner.movementSpeeds.run(base * factor, walk: walk * factor)
         }
 
+        /// The highest speed a weak current gives this walker.
+        func currentSpeedLimit(isSwimming: Bool, gait: LocomotionGait) -> Float {
+            owner.configuration.forwardRunSpeed(
+                isSwimming: isSwimming, isSneaking: gait == .sneak,
+                speeds: owner.movementSpeeds, scale: size
+            )
+        }
+
         /// The movement type's rotate in place speeds, blended as the speed is; a swim, or an
         /// actor without speeds, keeps the default rate.
         func movingTurnRate(gait: LocomotionGait) -> Float {

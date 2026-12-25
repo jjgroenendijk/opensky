@@ -368,7 +368,9 @@ extension NPCMover {
         ) -> NPCMoveStepReadout {
             let (step, frameTime) = pace
             let race = world.waterPushRace(owner.actor)
-            let configuration = owner.configuration
+            let maximumSpeed = WalkReads(owner: owner).currentSpeedLimit(
+                isSwimming: water.swimSurface != nil, gait: step.gait
+            )
             let ownQuery = world.collisionQuery(for: owner.actor)
             // Every body is solid. A horse that tows a cart does not meet those on its carts.
             let tows = world.towsCart(owner.actor)
@@ -407,7 +409,7 @@ extension NPCMover {
                 plan.swimVerticalVelocity = SwimRule.wantedVertical(rise, body: body)
                 plan.motionSource = wanted > 0 ? .configuredSpeed : .idle
                 plan.applyCurrent(
-                    water.sample, state: state, configuration: configuration, race: race
+                    water.sample, state: state, maximumSpeed: maximumSpeed, race: race
                 )
                 return plan
             }
