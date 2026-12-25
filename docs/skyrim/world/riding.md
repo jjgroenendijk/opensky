@@ -51,11 +51,6 @@ as the victim ([crime](../crime/bounty.md)). No question comes first, so `sSteal
 want to steal this horse?") never shows. The stolen horse does not become the player's last
 ridden horse.
 
-Mounting a horse somebody else owns is a theft worth `iCrimeGoldStealHorse` (100), with the owner
-as the victim ([crime](../crime/bounty.md)). No question comes first, so `sStealHorse` ("Do you
-want to steal this horse?") never shows. The stolen horse does not become the player's last
-ridden horse.
-
 In the game:
 
 - Mounting a horse the rider does not own is a theft, with the horse's base as the item and its
@@ -120,11 +115,47 @@ The horse's graph works out its own speed: a `BSSpeedSamplerModifier` with goal 
 start state of `DefaultBehavior`, and `iSyncTurnDirection` that of `StandingBehavior`.
 `bIsSynced` is true while `MountSynced` or `DismountSynced` runs.
 
-When the exit event comes, the player stands at the race's dismount offset, turned with the
-mount. The race's Mount Data holds the offsets: for `HorseRace` mount (-63.479, 0, 0), dismount
-(-50, 0, 65), and camera (0, -300, 0). Only x (right) and y (forward) of the dismount
-offset are used; the player then falls to the ground. The game has no time limit on a mount or a
-dismount.
+The race's Mount Data holds three offsets: for `HorseRace` mount (-63.479, 0, 0), dismount
+(-50, 0, 65), and camera (0, -300, 0). Before the player gets off, the game tests that the place at
+the dismount offset is free, by its x (right) and y (forward). When it is blocked, a message shows
+and the player stays seated.
+
+### Where the rider stands
+
+The rider stands where the clip has brought its body, not at the dismount offset. At the exit event
+the game does all of this in one step:
+
+1. The rider stops sitting, and its body collides as normal again.
+2. The rider's reference takes the world x and y of its own `NPC COM [COM ]` bone. It keeps its own
+   height, and then falls to the ground.
+3. The link to the mount ends.
+
+Nothing looks for the navmesh, the ground, or a wall there. In `paired_dismount.hkx` the rider's root
+moves by (-113, -1, -130), and at the end the bone is about 112 units to the left of the horse's
+origin and 4 units ahead. So on land the rider always gets off on the left.
+
+### An NPC gets off
+
+An NPC plays the same clip: 65 frames, 2.133 seconds. In water both use the swimming one, by the
+event `HorseExitSwim`. The differences from the player are:
+
+- No place is tested first, so an NPC is never refused for a wall.
+- It puts its weapon away first, and a flying mount lands first.
+- It is refused while it already gets on or off, and while the mount is in a jump.
+
+Its package sends no walk until the clip is over ([leaving a
+vehicle](vehicles.md#leaving-a-vehicle)).
+
+### Off at once
+
+A rider comes off with no clip when it dies, when it is disabled, when the clip cannot start, and
+when the [process level](../ai/ai-process-levels.md) of the rider or the mount drops to Middle-low or
+Low. The place follows the same rule. The bone is then still at the saddle, so the rider stands
+inside the horse.
+
+### Time limits
+
+An actor counts as getting on or off for at most 8 seconds. An NPC on a flying mount gets 45.
 
 ## Steering
 
@@ -206,9 +237,10 @@ sprint, 62 in a jump or fall, and 63 in water. The same holds for an NPC rider (
 picked](../animation/actor-state-graph.md#how-the-game-picks-istate)).
 
 In the game the rider's own character body stays in the world while it rides or sits, but it
-touches only trigger volumes. The mount keeps its own long body. So a ridden horse and its rider
-each enter a trigger volume by their own body, and each sends its own `OnTriggerEnter`
-([the game's test](../physics/trigger-volumes.md#the-games-test)).
+touches only trigger volumes. This holds during the clips of getting on and off too, up to the exit
+event. From then on the rider also collides with the mount. The mount keeps its own long body. So a
+ridden horse and its rider each enter a trigger volume by their own body, and each sends its own
+`OnTriggerEnter` ([the game's test](../physics/trigger-volumes.md#the-games-test)).
 
 ## Conditions and scripts
 

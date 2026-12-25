@@ -32,6 +32,11 @@ Both controller kinds treat another character's controller as a wall:
   character does not gain downward speed. After 1 s wedged, it counts as on the ground
   ([wedged in the air](ground-and-water-contact.md#wedged-in-the-air)).
 
+Two bodies can already overlap, such as those of a horse and a rider that came [off at
+once](../world/riding.md#off-at-once). The contact is flat then too, and it takes away only the
+velocity that goes further into the other body. A character can walk out of an overlap. No rule turns
+off the contact between a mount and the rider that just got off.
+
 A character pushes the character it touches. Each controller gets a priority when it is built: 0
 for the player and 1 for every other actor, humans, horses, and dragons alike. A push happens when
 the touched character's priority is at or below the pusher's, and the touched controller has no

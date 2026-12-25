@@ -47,6 +47,17 @@ until the cell loads again. This also happens when the cell unloads during its w
 walks out of the loaded area: it stops there and is stored at that place. Summoned and commanded
 actors are the exception. They stay.
 
+## Walking out of the loaded area
+
+What happens at a cell border depends on the cell behind it:
+
+| The cell | The actor |
+| --- | --- |
+| Attached | Changes nothing ([crossing a cell border](../ai/ai-process-levels.md#crossing-a-cell-border)) |
+| Loaded, not attached | Keeps its 3D, drops to Middle-high, and goes on without collision |
+| Still being read | Loses its 3D and drops to Middle-low or Low |
+| Not in memory | Loses its 3D. A persistent actor drops to Low, any other is stored |
+
 ## Choosing a package while unloaded
 
 The package is chosen as for a loaded actor, but at other times. A low actor picks at every update.

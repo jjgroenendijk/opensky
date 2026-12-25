@@ -231,6 +231,10 @@ stateDiagram-v2
   the other an exterior, no path is built. The check runs again every update, so such a patrol
   never finishes. A start marker that cannot be found fails the patrol.
 
+A walk over the border of two attached cells does not touch the path. While a mount is ridden, no
+package of its own can replace the path of its rider's patrol ([ridden
+mounts](ai-process-levels.md#ridden-mounts)).
+
 A Must Complete package without a duration is not let go by the 15 s pick timer while its tree is
 not done ([when to pick again](package-schedules.md#when-to-pick-again)). So a horse on such a
 patrol changes package only when it reaches the end. Its tree-end pick then picks the next package

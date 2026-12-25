@@ -88,7 +88,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Far tilt view cone | A far walker counts as seen within 55 degrees either side of the camera's forward axis | [actor tilt](actors/actor-tilt.md) |
 | Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range."; Switch Target looks 60 degrees | [combat assist](combat/assist.md#in-opensky) |
 | Dismount without race data | 50 units left of the saddle, 65 up | [riding](../skyrim/world/riding.md#mounting-and-dismounting) |
-| Mount or dismount without its end event | Ends after 8 s, or 45 s for an NPC mounting a flying mount; the game has no limit | [riding](../skyrim/world/riding.md#mounting-and-dismounting) |
 | Driven actor stands still | Below 0.5 units per second | [riding](world/riding.md) |
 | Follower without a Morality value | Morality 3: commits no crime | [package schedules](ai/package-schedules.md) |
 | Package line time | 3 s for a line with no voice length | [package schedules](ai/package-schedules.md) |

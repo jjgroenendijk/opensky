@@ -181,10 +181,12 @@ purpose.
 | `MQ101TulliusPatrol3` | Preferred speed, and bit `0x1000` | Walk | Ride Horse If Possible and Static Pathing on |
 | `MQ101CartHorse1Patrol2` and the other cart patrols | Must Complete, Maintain Speed At Goal, Preferred Speed, Ignore Combat | Walk | Static Pathing on |
 
-The rider's package drives a ridden horse. With static pathing on, the horse follows the static
-curve ([following the curve](../ai/static-pathing-patrols.md#following-the-curve)) with its own long
-body ([character shapes](../physics/character-shapes.md#long-bodies)). The static branch never reads
-Ride Horse.
+Tullius, Hadvar, Elenwen, and their three horses are persistent references. The rider's package
+drives a ridden horse, and the horse's own package, `DefaultStayAtCurrentLocationSkipFallout`, does
+not run during the ride ([ridden mounts](../ai/ai-process-levels.md#ridden-mounts)). With static
+pathing on, the horse follows the static curve ([following the
+curve](../ai/static-pathing-patrols.md#following-the-curve)) with its own long body ([character
+shapes](../physics/character-shapes.md#long-bodies)). The static branch never reads Ride Horse.
 
 ## The player's view
 

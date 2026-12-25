@@ -108,6 +108,32 @@ All four levels run packages:
 
 Detection most likely runs only at High. The update also skips an actor in certain life states.
 
+## Ridden mounts
+
+A mount with a rider runs no package of its own. The hold lasts as long as the link between the two,
+from the start of getting on. It does not ask whether the rider sits already, how far away it is, or
+in which cell it is. During the hold:
+
+- the 15 s timer and the hour make no pick, and the mount's own procedures do not run;
+- `EvaluatePackage` and a quest alias that is filled or cleared only leave a mark, and the pick waits
+  for the end of the hold;
+- every walk the rider's package asks for goes to the mount.
+
+The hold ends when the rider starts to get off. The mount then picks a new package, stands still
+while the clip plays, and runs the package from its first step.
+
+The hold is for the High and the Middle-high level. When the mount drops to Middle-low or Low, the
+hold ends and the mount picks a package. A rider that is still High or Middle-high is then taken off
+at once. Otherwise the mount moves first in each update, and the rider gets the mount's place.
+
+## Crossing a cell border
+
+An actor that walks from one attached exterior cell into the next keeps its level, its package, the
+step of that package, its path, and its movement. There is no time limit, because nothing stops. It
+is not placed on the navmesh or on the ground again. What happens at a cell that is not attached is
+on the page about [actors outside the loaded
+area](../actors/unloaded-actors.md#walking-out-of-the-loaded-area).
+
 ## The order within one frame
 
 1. The AI update of each High actor: it asks for detection checks, then does the check for a [random
