@@ -406,7 +406,7 @@ private struct GPUCullSceneBuilder {
             group: UInt32(group),
             outputBase: UInt32(outputBase),
             room: instance.room,
-            padding0: 0
+            fadesAsDecal: instance.fadesAsDecal ? 1 : 0
         )
     }
 }

@@ -28,6 +28,8 @@ nonisolated public struct StaticObject: Sendable {
     /// Header flag 0x02000000: the reference cuts the navmesh
     /// (docs/skyrim/formats/navmesh.md#obstacle-references).
     public let isNavmeshObstacle: Bool
+    /// See `ModelBase.neverFades`.
+    public let neverFades: Bool
     public let skipped: FieldTally
 
     public var modelPath: String? {
@@ -39,6 +41,8 @@ nonisolated public struct StaticObject: Sendable {
         formID = rest.formID
         isEditorMarker = record.isEditorMarker
         isNavmeshObstacle = record.flags.rawValue & ModelBase.navmeshObstacleFlag != 0
+        neverFades = record.flags.rawValue
+            & (ModelBase.neverFadesFlag | ModelBase.onlyFadesInFlag) != 0
         editorID = rest.editorID()
         bounds = rest.bounds()
         model = rest.model()

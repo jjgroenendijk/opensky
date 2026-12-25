@@ -106,9 +106,8 @@ in the fog color, because the sum already shows the fogged scene behind it.
 
 | NIF source and destination | Pipeline | Used for |
 | --- | --- | --- |
-| `SRC_ALPHA`, `ONE` (6 and 0) | Additive | Flame, sparks, glow |
-| `ONE`, `ONE` (0 and 0) | Additive one | Full-color glow |
-| `DEST_COLOR`, `ZERO` (4 and 1) | Multiply | Modulation effects |
+| `SRC_ALPHA`, `ONE` (6 and 0), and the pairs [the game draws as it](../../skyrim/formats/nif-materials.md#nialphaproperty) | Additive | Flame, sparks, glow |
+| 4 and 1, 1 and 2, 4 and 7 | Multiply; the shader applies the fog and the alpha of each pair | Modulation effects |
 | Anything else, or none | Alpha | Smoke, steam, water |
 
 The game blends particles on stored gamma-space values in a float target, like other

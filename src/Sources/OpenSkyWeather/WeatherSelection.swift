@@ -67,7 +67,14 @@ nonisolated public enum WeatherSelection: Sendable {
             let climateID = store.worldspaceClimate[worldspace],
             let climate = store.climate(climateID)
         else { return [] }
-        return climate.weatherList.map { entry in
+        return weighted(climate.weatherList, globals: globals)
+    }
+
+    /// The entries of a weather list with the chance each one counts for now.
+    static func weighted(
+        _ list: [Climate.WeatherChance], globals: GlobalResolution?
+    ) -> [WeightedWeather] {
+        list.map { entry in
             WeightedWeather(
                 weather: entry.weather,
                 chance: resolvedChance(entry, globals: globals)

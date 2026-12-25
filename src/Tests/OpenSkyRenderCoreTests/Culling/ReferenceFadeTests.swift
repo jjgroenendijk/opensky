@@ -15,6 +15,7 @@ struct ReferenceFadeTests {
         #expect(abs(band.lowerBound - 15 * 720) < 0.01)
         #expect(abs(band.upperBound - 15 * 880) < 0.01)
         #expect(fades.band(.none, radius: 100) == nil)
+        #expect(fades.band(.distant, radius: 100) == 108_000 ... 132_000)
     }
 
     @Test
@@ -52,6 +53,22 @@ struct ReferenceFadeTests {
         #expect(near.actorRefractionFade(distance: 1300, cameraFactor: 1) == 0)
         let off = ReferenceFadeDistances.off
         #expect(abs(off.actorRefractionFade(distance: 990, cameraFactor: 3) - 0.5) < 1e-3)
+    }
+
+    /// At a multiplier of 5 a decal shape is gone 18,000 units away, and whole at 16,200.
+    @Test
+    func aDecalShapeFadesByItsOwnDistance() {
+        let normal = ReferenceFadeDistances(actors: 6, items: 3, objects: 5)
+        func lost(_ distance: Float, _ category: ReferenceFadeCategory = .object) -> Float {
+            normal.decalFade(category, bounds: ReferenceFadeBounds(
+                lower: lower, upper: upper, viewer: SIMD3(distance, 0, 0)
+            ))
+        }
+        #expect(lost(16000) == 0)
+        #expect(abs(lost(17100) - 0.5) < 1e-3)
+        #expect(lost(18100) == 1)
+        #expect(lost(11000, .item) == 1)
+        #expect(lost(50000, .none) == 0)
     }
 
     /// A wider view fades nearer: the distance is multiplied by the camera factor.

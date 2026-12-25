@@ -17,10 +17,12 @@ nonisolated extension ModelCacheCodec {
         out.array(effect.lightingInfluence.map { [$0] } ?? [])
         out.bool(effect.externalEmittance)
         out.bool(effect.weaponBlood)
+        out.value(effect.multiplyBlend?.rawValue ?? 0)
+        out.bool(effect.addsWithPlainFog)
     }
 
     static func effect(_ input: inout CachePayloadReader) throws -> EffectShading {
-        try EffectShading(
+        var effect = try EffectShading(
             baseColor: input.value(SIMD4<Float>.self),
             baseColorScale: input.value(Float.self),
             paletteTexture: input.string(),
@@ -32,7 +34,10 @@ nonisolated extension ModelCacheCodec {
             softFalloffDepth: input.array(Float.self).first,
             lightingInfluence: input.array(Float.self).first,
             externalEmittance: input.bool(),
-            weaponBlood: input.bool()
+            weaponBlood: input.bool(),
+            multiplyBlend: MultiplyBlend(rawValue: input.value(UInt8.self))
         )
+        effect.addsWithPlainFog = try input.bool()
+        return effect
     }
 }

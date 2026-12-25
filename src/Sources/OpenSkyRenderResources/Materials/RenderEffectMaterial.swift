@@ -55,6 +55,11 @@ nonisolated public struct RenderEffectMaterial: Sendable {
         weaponBlood = shading.weaponBlood
     }
 
+    /// The colour multiplies the frame behind it.
+    public var multipliesFrame: Bool {
+        flags & UInt32(EffectFlag.multiply.rawValue) != 0
+    }
+
     /// Particles with no effect shader, such as generated rain: the particle colour only.
     public static let plainParticles = RenderEffectMaterial(
         shading: EffectShading(
@@ -95,7 +100,11 @@ nonisolated public struct RenderEffectMaterial: Sendable {
             (shading.vertexAlpha, .vertexAlpha),
             ((shading.softFalloffDepth ?? 0) > 0, .soft),
             (shading.lightingInfluence != nil, .lit),
-            (shading.externalEmittance, .externalEmittance)
+            (shading.externalEmittance, .externalEmittance),
+            (shading.multiplyBlend != nil, .multiply),
+            (shading.multiplyBlend == .keepingFrame, .keepsFrame),
+            ([.sourceColour, .keepingFrame].contains(shading.multiplyBlend), .fogsToWhite),
+            (shading.addsWithPlainFog, .plainFog)
         ]
         return bits.reduce(0) { $0 | ($1.0 ? UInt32($1.1.rawValue) : 0) }
     }

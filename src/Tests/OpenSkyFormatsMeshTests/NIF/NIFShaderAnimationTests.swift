@@ -32,8 +32,33 @@ struct NIFShaderAnimationTests {
         }
     }
 
+    /// A number moves only a shape of the shader type it belongs to.
+    @Test(arguments: [
+        (UInt32(4), UInt32(11)), (7, 11), (8, 1), (8, 16), (17, 14), (1, 0), (2, 0)
+    ])
+    func aLightingNumberDrivesOnlyItsShaderTypes(variable: UInt32, type: UInt32) throws {
+        let material = try #require(
+            NIFFile(data: Self.file(flags: 0x08, variable: variable, type: type)).model()
+                .materials.first
+        )
+        let animation = try #require(material.animation)
+        let moved = material.animated(by: animation, at: 1)
+        #expect(moved.shading != material.shading)
+        guard variable > 2 else { return }
+        let other = try NIFFile(data: Self.file(flags: 0x08, variable: variable, type: 0))
+        #expect(try other.model().materials.first?.animation == nil)
+    }
+
+    @Test(arguments: [UInt32(3), 13, 14, 15])
+    func aNumberWithoutADrawnValueMovesNothing(variable: UInt32) throws {
+        let file = try NIFFile(data: Self.file(flags: 0x08, variable: variable, type: 11))
+        #expect(try file.model().materials.first?.animation == nil)
+    }
+
     /// Blocks: 0 shape, 1 lit shader, 2 controller, 3 and 4 the float keys.
-    private static func file(flags: UInt16) -> Data {
+    private static func file(
+        flags: UInt16, variable: UInt32 = 20, type: UInt32 = 0
+    ) -> Data {
         var controller = Data()
         controller.appendUInt32(0xFFFF_FFFF)
         controller.appendUInt16(flags)
@@ -42,7 +67,7 @@ struct NIFShaderAnimationTests {
         }
         controller.appendUInt32(1)
         controller.appendUInt32(3)
-        controller.appendUInt32(20)
+        controller.appendUInt32(variable)
         var float = Data()
         float.appendFloat32(NIFFloat.invalid)
         float.appendUInt32(4)
@@ -57,7 +82,7 @@ struct NIFShaderAnimationTests {
             .init("BSTriShape", NIFFixture.staticTriangleShape(shaderPropertyRef: 1)),
             .init(
                 "BSLightingShaderProperty",
-                NIFFixture.bsLightingShaderProperty(controllerRef: 2)
+                NIFFixture.bsLightingShaderProperty(shaderType: type, controllerRef: 2)
             ),
             .init("BSLightingShaderPropertyFloatController", controller),
             .init("NiFloatInterpolator", float),

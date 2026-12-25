@@ -73,6 +73,7 @@ nonisolated extension CellSceneBuilder.CellSceneRenderParts {
             )
             placement.emittance = instance.emittance
             placement.treeMotion = instance.treeMotion
+            placement.fadeCategory = instance.fadeCategory
             placement.isRainRipple = instance.isRainRipple
             placement.skyStatic = instance.isSkyStatic ? instance.formID : 0
             return placement

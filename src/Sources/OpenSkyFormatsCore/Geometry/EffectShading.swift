@@ -5,6 +5,18 @@
 import Foundation
 import simd
 
+/// The pair of blend modes, as the file writes it, of a shape that multiplies the frame. The
+/// fog goes by it (docs/skyrim/formats/nif-materials.md#fog-by-the-blend-pair). The model
+/// cache keeps the raw value.
+nonisolated public enum MultiplyBlend: UInt8, Hashable, Sendable {
+    /// `DEST_COLOR`, `ZERO`.
+    case destinationColour = 1
+    /// `ZERO`, `SRC_COLOR`.
+    case sourceColour = 2
+    /// `DEST_COLOR`, `INV_SRC_ALPHA`: the frame the alpha leaves is added.
+    case keepingFrame = 3
+}
+
 nonisolated public struct EffectShading: Hashable, Sendable {
     /// Emissive color with alpha; multiplies the texture.
     public var baseColor: SIMD4<Float>
@@ -28,6 +40,10 @@ nonisolated public struct EffectShading: Hashable, Sendable {
     public var externalEmittance: Bool
     /// Blood on a weapon: hidden until the weapon hits a bleeding actor.
     public var weaponBlood: Bool
+    /// Set when the shape multiplies the frame; nil = it mixes with it or adds to it.
+    public var multiplyBlend: MultiplyBlend?
+    /// An additive shape that takes the fog of a mixed one.
+    public var addsWithPlainFog = false
 
     public init(
         baseColor: SIMD4<Float>,
@@ -41,7 +57,8 @@ nonisolated public struct EffectShading: Hashable, Sendable {
         softFalloffDepth: Float? = nil,
         lightingInfluence: Float? = nil,
         externalEmittance: Bool = false,
-        weaponBlood: Bool = false
+        weaponBlood: Bool = false,
+        multiplyBlend: MultiplyBlend? = nil
     ) {
         self.baseColor = baseColor
         self.baseColorScale = baseColorScale
@@ -55,5 +72,6 @@ nonisolated public struct EffectShading: Hashable, Sendable {
         self.lightingInfluence = lightingInfluence
         self.externalEmittance = externalEmittance
         self.weaponBlood = weaponBlood
+        self.multiplyBlend = multiplyBlend
     }
 }

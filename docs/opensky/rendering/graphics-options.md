@@ -46,7 +46,7 @@ player's own `SkyrimPrefs.ini` shows through as the default.
 | `bEnableProjecteUVDiffuseNormals` | A static's directional material (`STAT` `DNAM`) draws its textures: a single-pass one the shared projected maps, an overlay its saved texture; off, the single-pass colour ([surface shading](surface-shading.md#directional-materials)) |
 | `bUsePrecipitationOcclusion` | A top-down depth view around the camera hides each rain or snow drop under a roof ([precipitation](../sky/precipitation.md#roof-occlusion)). Off lets rain fall through roofs |
 | `bToggleSparkles` | The glint of sparkle-snow shapes (shader type 14) ([surface shading](surface-shading.md)). Both it and the "Snow and ice sparkle" switch must be on |
-| `fLODFadeOutMultActors`, `fLODFadeOutMultItems`, `fLODFadeOutMultObjects` | Scale how far a placed reference is drawn ([reference fade](#reference-fade)). Actors use the actor value, references a rigid body moves the item value, other statics the object value. A faded reference casts no shadow. 0 never fades |
+| `fLODFadeOutMultActors`, `fLODFadeOutMultItems`, `fLODFadeOutMultObjects` | Scale how far a placed reference is drawn ([reference fade](#reference-fade)). The base record of the reference picks [the value](../../skyrim/rendering/object-fade.md#the-multiplier). A faded reference casts no shadow. 0 never fades |
 | `fGrassStartFadeDistance` | Grass starts to thin out at this distance, and is gone at the distance / 0.7, inside 512 to 16384 units. 0 keeps OpenSky's 8192-unit grass reach |
 | `fMeshLODLevel1FadeDist`, `fMeshLODLevel2FadeDist` | Past the first distance from the camera a `BSLODTriShape` instance draws its coarsest level, inside the second its finest, and between them the middle one ([NIF](nif.md#nitrishape), [game world effects](../../skyrim/rendering/game-world-effects.md#mesh-detail-levels)). Trees use the game's own 2844 and 2048 in place of the two options. No distance is below the sun shadow distance. 0 never switches. Such meshes stay on the CPU cull path, which writes the instances grouped by level. A level change cross-fades over 1 second: a coarser level draws the first part of the finer level's index list, so the instance draws the coarser level whole and the finer level's extra triangles dissolve out, or in, by the screen-door fade. A change that turns back runs the rest of the way in reverse. A shape not drawn for more than 20 frames takes its new level at once, as in the game. Shadows keep full detail. |
 | `bIBLFEnable` | The image-based lens flare: bright pixels blurred along each screen axis and added to the frame ([post effects](post-effects.md#image-based-lens-flare)) |
@@ -66,11 +66,10 @@ change, and an option that starts to work only needs its reason removed.
 
 ## Reference fade
 
-[Game world effects](../../skyrim/rendering/game-world-effects.md#reference-fades) has the game's rule:
-the distances, the timed fade in and out, and the jump to the end state. OpenSky runs it on
-both culling paths, and draws nothing once a fade out ends.
-
-- A reference that stays loaded in the distance uses the same distances as any other.
+[Object fade](../../skyrim/rendering/object-fade.md) has the game's rule: the distances, the
+multiplier by the base record, and the timed fade in and out. OpenSky runs it on both culling
+paths, and draws nothing once a fade out ends. A fading object is drawn with the screen-door
+pattern: whole pixels go, a few more in each frame.
 
 ## Actor fade near the camera
 

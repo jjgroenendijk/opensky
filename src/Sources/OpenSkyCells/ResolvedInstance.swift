@@ -37,4 +37,6 @@ nonisolated public struct ResolvedInstance {
     public var isRainRipple = false
     /// The base is in a weather's `TNAM` list, so the weather fades this reference.
     var isSkyStatic = false
+    /// Which fade distance multiplier the reference follows.
+    var fadeCategory = ReferenceFadeCategory.object
 }

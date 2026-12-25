@@ -61,7 +61,7 @@ nonisolated extension MeshLibrary {
             let emits = definition.maxParticles > 0 && definition.emitters.contains(where: \.active)
             guard
                 emits || definition.lightning?.isKeyed == true,
-                let shader = definition.effectShader
+                let shader = definition.effectShader, let shading = definition.shading
             else { continue }
             let texture = textures.texture(key: shader.sourceTexturePath, usage: .color)
             let seed = (UInt64(formID) << 32) ^ UInt64(index + 1)
@@ -70,7 +70,7 @@ nonisolated extension MeshLibrary {
                 definition: definition.stretched(by: stretch),
                 placementTransform: placementTransform,
                 texture: texture,
-                effect: RenderEffectMaterial(shading: shader.shading, source: nil) {
+                effect: RenderEffectMaterial(shading: shading, source: nil) {
                     textures.texture(key: $0, usage: $1)
                 },
                 emittance: emittance,
