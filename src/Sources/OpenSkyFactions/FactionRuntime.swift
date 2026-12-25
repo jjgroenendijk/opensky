@@ -160,7 +160,7 @@ public struct FactionRuntime: FactionAccess {
             // An existing membership wins over the authored one: a quest that
             // promoted this actor before anything asked about it must not be
             // undone by the seed that arrives afterwards.
-            guard !state.isMember(of: key) else { continue }
+            guard state.rank(in: key) == nil else { continue }
             state = state.joining(key, rank: membership.rank)
             added.append(key)
         }

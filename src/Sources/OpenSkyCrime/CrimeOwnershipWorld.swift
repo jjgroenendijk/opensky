@@ -102,8 +102,8 @@ final class CrimeOwnershipWorld: CrimeWorld {
 
     /// One of the witness's factions ignores werewolves, or the witness itself says nothing.
     private func ignoresBeastChange(_ witness: ReferenceKey) -> Bool {
-        let memberships = world.factionMemberships(of: witness)?.memberships ?? []
-        return memberships.contains { flags(of: $0.faction).contains(.ignoreWerewolf) }
+        let factions = world.factionMemberships(of: witness)?.joinedFactions ?? []
+        return factions.contains { flags(of: $0).contains(.ignoreWerewolf) }
             || world.crimeFavourTerms(of: witness, target: nil)
             .map(CrimeFavourTest.ignoresBeastChange) == true
     }
@@ -113,8 +113,8 @@ final class CrimeOwnershipWorld: CrimeWorld {
     /// target is no member of it. A friend does not let it go.
     func letsPickpocketGo(_ target: ReferenceKey) -> Bool {
         let memberships = world.factionMemberships(of: target) ?? ActorFactionState()
-        let protects = memberships.memberships.contains {
-            flags(of: $0.faction).contains(.doNotReportCrimesAgainstMembers)
+        let protects = memberships.joinedFactions.contains {
+            flags(of: $0).contains(.doNotReportCrimesAgainstMembers)
         }
         if protects || isTrespassing(target) {
             return true
