@@ -143,6 +143,36 @@ interpolator has more than one key plays on its own clock: its frequency, phase,
 and cycle type map the animation time into the keys. A manager-fed controller plays
 only through its sequence ([NIF sequences](nif-sequences.md)).
 
+#### The value of a lighting controller
+
+The controlled variable of a `BSLightingShaderPropertyFloatController` is one of these numbers. Some
+values exist only for one shader type:
+
+| Number | Value | Shader type |
+| --- | --- | --- |
+| 0 | Refraction strength | Any |
+| 1, 2 | Lighting effect 1 (soft light or rim), lighting effect 2 (rim power) | Any |
+| 3 | Parallax occlusion scale | 7 |
+| 4, 5 | Inner layer thickness, refraction scale | 11 |
+| 6, 7 | Inner layer texture scale, U and V | 11 |
+| 8 | Environment map scale | 1 and 16 |
+| 9, 10 | Glossiness, specular strength | Any |
+| 11, 12 | Emissive multiple, alpha | Any |
+| 13, 14, 15 | No valid value | None |
+| 16, 17, 18, 19 | Sparkle parameters 1 to 4 | 14 |
+| 20, 21 | U offset, U scale | Any |
+| 22, 23 | V offset, V scale | Any |
+
+- The key value is written as it is, with no limit, scale, or wrap.
+- A flag still decides if a value shows. The two lighting effects need the soft light, rim light, or
+  back light flag, and the glossiness and specular strength need the specular flag.
+- Loading a shape with the specular flag sets a glossiness of 0 or less to 1. The controller does not
+  repeat this.
+- The environment strength of a multi-layer shape (type 11) and the number of parallax occlusion
+  passes have no number. Number 8 does not reach type 11.
+- The game does not check the shader type. A number that belongs to another type changes nothing that
+  the shape uses.
+
 The weather aurora `meshes\sky\skyrimaurora.nif` has seven float controllers, so its streaks scroll.
 
 ### Node controller rules

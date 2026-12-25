@@ -126,7 +126,8 @@ Only pixels with a depth below 0.999999 take fog, so the sky never does, and nea
 0 give no fog. Blended shapes, effects, and particles, which draw later, take the same `f` per
 vertex, with the same 0.8333 scale and a clamp at 1. Their distance is the length of the
 clip-space position, so it grows toward the edges of the screen. An additive shape takes
-`rgb x (1 - f)`; other blends take `lerp(rgb, fog colour, f)`.
+`rgb x (1 - f)`; other blends take `lerp(rgb, fog colour, f)`. An effect that
+multiplies the frame has [its own fog](../formats/nif-materials.md#fog-by-the-blend-pair).
 
 Under water this fog still applies. The water's own fog goes on top of the tone-mapped image
 later ([water](../rendering/water.md#under-the-water)).

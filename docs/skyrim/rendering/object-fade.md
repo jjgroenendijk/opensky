@@ -18,7 +18,9 @@ then moves in time, not with the distance.
 - x = d × (field of view / 80) / M, with the multiplier M below.
 - far = min(8192 − r, 10 × r), and near = 0.6 × far. When near is below 500, near becomes 500 and far
   at least 1000. The 8192 comes from the 5 by 5 grid of loaded cells.
-- An object of the sky cell has far = 150,000.
+- A reference with the record flag `0x10000`, except an actor or a light, has near = 90,000 and
+  far = 150,000. It appears inside 108,000 units and goes away beyond 132,000, times 80 / field of
+  view.
 
 v is 1 while x is at most near, else 1 − (x − near) / (far − near).
 
@@ -43,8 +45,22 @@ The fade multiplies the alpha of every lit shape and every effect shape of the m
 object is skipped. The shader flag `No_Fade` does not stop this fade
 ([draw state](../formats/nif-materials.md#draw-state)).
 
-Trees never fade, and neither does a base with the record flag `0x40`. A reference with distant LOD
-does not go away with distance; it only fades in.
+Trees never fade, and neither does a base with the record flag `0x40`. A reference
+whose own record or base record has the flag `0x8000` does not fade out with distance. It only fades
+in, and its full model shows only inside the loaded cell grid.
+
+The rules hold in this order: a tree or base flag `0x40`, then `0x8000`, then `0x10000`, then the
+distances of any other object.
+
+## Decal shapes
+
+A lit shape with a decal flag also loses alpha by its own distance, in a straight line with no
+timer: whole while x / 7200 is at most 0.45, and gone from 0.5 on. The two numbers come from
+`Skyrim_Default.ini`; the program's own values are 0.05 and 0.06. x is the value
+[above](#the-distance), with M in it. The shader flag `No_Fade` stops this fade.
+
+Example: with M = 5 and a field of view of 80 a decal begins to fade at 16,200 units and is gone at
+18,000.
 
 ## The multiplier
 
@@ -57,4 +73,5 @@ player's fade distance options:
 | Item: scroll, armour, book, ingredient, misc item, weapon, ammunition, key, potion, hazard, soul gem, and a light that can be carried | 3 | 1.5 | 3 | 6 | 10 |
 | Object: everything else, with containers and doors | 5 | 5 | 7 | 9 | 30 |
 
-An object of the sky cell uses 1. With a multiplier of 0 or less the object never fades.
+A reference with the flag `0x10000`, except an actor or a light, uses 1. With a multiplier of 0 or
+less the object never fades.

@@ -79,6 +79,9 @@ Then the `NiParticleSystem` fields:
 The link to `NiPSysData` is `NiGeometry` Data on stream 83 and `NiParticleSystem` Data on
 stream 100.
 
+The alpha property gives the blend modes by [the table of every shape](nif-materials.md#nialphaproperty).
+So `ONE`, `ONE` is drawn as `SRC_ALPHA`, `ONE`.
+
 ## NiPSysData and BSStripPSysData
 
 The chain is `NiObject -> NiGeometryData -> NiParticlesData -> NiPSysData`. It is the same
