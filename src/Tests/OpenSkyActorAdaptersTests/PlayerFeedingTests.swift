@@ -10,6 +10,7 @@ import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import Testing
 
@@ -78,10 +79,103 @@ struct PlayerFeedingTests {
 
     @Test func aFeedNobodySawIsNoCrime() {
         #expect(feeding.start(.vampire, by: .player, on: Self.victim))
-        feeding.handle(event: PlayerFeeding.endEvent, from: .player)
+        feeding.handle(event: "VampireFeedEnd", from: .player)
         feeding.advance()
         #expect(feeding.current == nil)
         #expect(host.fakeCrime.reportVampireFeedCalls.isEmpty)
+    }
+
+    @Test(arguments: [true, false])
+    func aTeammateOrASummonIsNoWitness(isTeammate: Bool) {
+        detect()
+        if isTeammate {
+            bridge.scriptedStateResult = ScriptedReferenceState(
+                flags: [ScriptedStateName.playerTeammate: true]
+            )
+        } else {
+            let loop = FakeCombatLoopRuntimePort()
+            loop.commanders = [Self.vampire: .player]
+            host.fakeCombat.loop = loop
+        }
+        #expect(feeding.start(.vampire, by: .player, on: Self.victim))
+        feeding.handle(event: "VampireFeedEnd", from: .player)
+        feeding.advance()
+        #expect(host.fakeCrime.reportVampireFeedCalls.isEmpty)
+    }
+
+    /// The seat of a sleeper that got in from the left, 48 units west of the bed.
+    private func layVictim(animation: UInt16 = FurnitureSeat.sleepAnimation, entry: UInt16 = 8) {
+        host.fakeFurniture.occupancies[Self.victim] = FurnitureOccupancy(
+            seat: PackageSeat(
+                furniture: .generated(9), index: 0,
+                seat: FurnitureSeat(
+                    position: .zero, heading: 0, animationType: animation, keyword: nil
+                )
+            ),
+            entry: entry
+        )
+        session.freeFlyCameraValue = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
+    }
+
+    private var bedside: SIMD3<Float> {
+        SIMD3(-FurnitureSeat.standDistance, 0, 0)
+    }
+
+    /// The player stands where the sleeper got in, and the clip ends as any idle does.
+    @Test func aFeedInABedEndsWhenItsIdleIsFinished() throws {
+        detect()
+        layVictim()
+        let idlePort = FakeIdlePort()
+        host.fakeIdleWorld.idles = idlePort
+        #expect(feeding.start(.vampire, by: .player, on: Self.victim))
+        #expect(session.placePlayerFeetCalls == [bedside])
+        let use = try #require(idlePort.recordFurnitureCalls.first?.use)
+        #expect(use.entry == 0x80000)
+        session.walkController.feetPosition = bedside
+        feeding.handle(event: "IdleFurnitureExit", from: .player)
+        feeding.advance()
+        #expect(feeding.current == .vampire, "the exit event finishes no idle")
+        feeding.handle(event: "PickNewIdle", from: .player)
+        feeding.advance()
+        #expect(feeding.current == nil)
+        #expect(host.fakeCrime.reportVampireFeedCalls == [Self.victim])
+        #expect(idlePort.recordFurnitureCalls.last?.use == nil)
+    }
+
+    @Test func aPlayerFarFromTheBedComesBackAndAsksAgain() {
+        layVictim()
+        #expect(feeding.start(.vampire, by: .player, on: Self.victim))
+        session.walkController.feetPosition = bedside + SIMD3(0, 41, 0)
+        feeding.handle(event: "PickNewIdle", from: .player)
+        feeding.advance()
+        #expect(feeding.current == .vampire)
+        #expect(session.placePlayerFeetCalls == [bedside, bedside])
+        #expect(idles.targets.count == 2)
+    }
+
+    @Test func aBedWithNoEntryPointStartsNoFeed() {
+        detect()
+        layVictim(entry: 0)
+        #expect(!feeding.start(.vampire, by: .player, on: Self.victim))
+        #expect(feeding.current == nil)
+        #expect(idles.actors.isEmpty)
+        #expect(host.fakeCrime.reportVampireFeedCalls.isEmpty)
+    }
+
+    /// Somebody on a chair gets the failsafe idle. It ends as the clip at a bed does, or at the
+    /// next step when it cannot start.
+    @Test(arguments: [true, false])
+    func theFailsafeIdleEndsTheFeed(plays: Bool) {
+        detect()
+        layVictim(animation: FurnitureSeat.sitAnimation)
+        idles.plays = plays
+        #expect(feeding.start(.vampire, by: .player, on: Self.victim))
+        #expect(session.placePlayerFeetCalls.isEmpty)
+        feeding.handle(event: "PickNewIdle", from: .player)
+        #expect(host.fakeCrime.reportVampireFeedCalls.isEmpty)
+        feeding.advance()
+        #expect(feeding.current == nil)
+        #expect(host.fakeCrime.reportVampireFeedCalls == [Self.victim])
     }
 
     @Test func aFirstPersonViewIsForcedOutAndComesBack() {
@@ -129,14 +223,18 @@ struct PlayerFeedingTests {
         case .disable: host.fakeWorldState.componentResult = ReferenceEnableState.disabled
         case .fight: loop.isPlayerInCombat = true
         }
+        detect()
         feeding.advance()
         #expect(feeding.current == nil)
+        #expect(host.fakeCrime.reportVampireFeedCalls.isEmpty)
     }
 
     @Test func aClipThatCannotStartEndsTheFeed() {
+        detect()
         idles.plays = false
         #expect(!feeding.start(.vampire, by: .player, on: Self.victim))
         #expect(feeding.current == nil)
+        #expect(host.fakeCrime.reportVampireFeedCalls == [Self.victim])
         #expect(!feeding.start(.vampire, by: Self.vampire, on: Self.victim))
     }
 
