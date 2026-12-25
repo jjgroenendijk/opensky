@@ -124,7 +124,7 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
         case .button(.xButton), .button(.leftEquip): chooseSelected(alternate: true)
         case .button(.cancel): requestClose()
         case .button(.yButton): runAuxiliary()
-        case .pointer, .release, .activate: return
+        case .button(.equip), .pointer, .release, .activate: return
         }
     }
 

@@ -108,7 +108,8 @@ nonisolated public struct RaceMenuModel: Equatable, Sendable {
         case .move(.right): step(selectedRow, by: 1)
         case .button(.accept): return selectedRow == .name ? .editName : .done
         case .button(.cancel), .button(.xButton): return .done
-        case .pointer, .release, .activate, .button(.yButton), .button(.leftEquip): break
+        case .pointer, .release, .activate, .button(.yButton), .button(.leftEquip),
+             .button(.equip): break
         }
         return nil
     }

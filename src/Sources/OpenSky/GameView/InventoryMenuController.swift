@@ -57,6 +57,8 @@ final class InventoryMenuController {
     var movieQuantityOpen = false
     /// Set by a movie answer to `DropItem`, so a drop the movie ignored falls back.
     var movieAnsweredDrop = false
+    /// The movie starts again after a book, with the panel of rows open.
+    var returnsToRows = false
 
     init(
         game: any InventoryMenuHost, itemPreview: ItemPreviewControls,
@@ -76,6 +78,7 @@ final class InventoryMenuController {
     func open() {
         guard !isOpen else { return }
         isOpen = true
+        returnsToRows = false
         itemPreview.menuOpened()
         // The movie opens on its category list, which shows no item.
         itemPreview.movieShowsItem = false
@@ -158,8 +161,17 @@ final class InventoryMenuController {
             didLoad: { [weak self] in
                 // The movie opens on its category list; right or accept opens the rows.
                 self?.publishModel()
+                self?.returnToRows()
             }
         ))
+    }
+
+    /// The panel's slide moves the selection, so the rows are written again after it.
+    private func returnToRows() {
+        guard returnsToRows else { return }
+        returnsToRows = false
+        movie.publish { ItemCardSubMenuBridge.showItemsList(runtime: $0) }
+        publishModel()
     }
 
     // MARK: - Input

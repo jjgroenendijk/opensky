@@ -101,6 +101,7 @@ extension ContainerMenuController {
     /// more than five asks how many first, as the vanilla movies do. A weightless stack
     /// leaves a container whole.
     func activateSelection() {
+        readsNextTransfer = false
         guard let entry = model.selectedEntry else {
             note("No row selected.")
             return
@@ -129,19 +130,6 @@ extension ContainerMenuController {
     /// Moves `count` of `entry`. A sale the merchant cannot pay waits for a confirm.
     func move(_ entry: InventoryMenuEntry, count: Int32, acceptingLess: Bool = false) {
         ContainerMenuTransfers(owner: self).move(entry, count: count, acceptingLess: acceptingLess)
-    }
-
-    func takeAll() {
-        guard game.inventory.runtime != nil, let container else {
-            note(InventoryCore.noRuntimeText)
-            return
-        }
-        guard mode == .container, pickpocketTarget == nil else {
-            note("Take all is a container action, not a barter or pickpocket one.")
-            return
-        }
-        note(deals.takeAll(from: container, teammate: teammateTarget != nil))
-        refreshModel()
     }
 
     @discardableResult

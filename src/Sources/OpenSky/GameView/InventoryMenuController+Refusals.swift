@@ -9,6 +9,7 @@ import OpenSkyInventory
 import OpenSkyInventoryInterface
 import OpenSkyMagic
 import OpenSkyMenus
+import OpenSkyMenusInterface
 import OpenSkyPlayer
 import OpenSkySessionInterface
 import OpenSkyWorld
@@ -29,17 +30,27 @@ extension InventoryMenuController {
         refreshModel()
     }
 
+    /// The menu is open but not drawn while a book shows.
+    var isUnderBook: Bool {
+        game.menuMode.stack.contains(BookMenuCoordinator.identifier)
+    }
+
     var itemActions: InventoryItemActions {
         InventoryItemActions(game: game)
     }
 
-    /// Activating an equipped row unequips it, as the vanilla menu does. A book opens;
-    /// the inventory closes first, because both draw on the one movie layer.
+    /// Activating an equipped row unequips it, as the vanilla menu does. A book opens over
+    /// the inventory, which stays open but is not drawn.
     func activateSelection() {
         let books = game.menuScreens.book
         if let entry = model.selectedEntry, books.isBook(entry.item) {
+            if books.readTome(entry.item, from: .player) {
+                refreshModel()
+                return
+            }
             let start = itemPreview.presenter.glideStart
-            close()
+            itemPreview.putAway(renderer: game.renderer)
+            returnsToRows = true
             books.open(item: entry.item, takeOffer: nil, copy: entry.copy, start: start)
             return
         }

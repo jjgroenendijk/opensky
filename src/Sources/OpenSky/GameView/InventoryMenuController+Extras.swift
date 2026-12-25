@@ -114,7 +114,7 @@ extension InventoryMenuController {
             }
             model.quantity?.adjust(by: step)
             lastActionText = model.quantity?.text
-        case .button(.yButton), .button(.leftEquip), .pointer, .release, .activate:
+        case .button(.yButton), .button(.leftEquip), .button(.equip), .pointer, .release, .activate:
             return
         }
     }
@@ -124,14 +124,14 @@ extension InventoryMenuController {
 /// See docs/skyrim/ui/item-preview.md.
 extension InventoryMenuController {
     func lookStick(_ stick: SIMD2<Float>) {
-        guard isOpen else { return }
+        guard isOpen, !isUnderBook else { return }
         itemPreview.lookStick(stick)
     }
 
     /// Each frame while the menu is open: steps the movie, so its slides and fades
     /// run, and shows the selected row's model.
     func tick(now: Double) {
-        guard isOpen else { return }
+        guard isOpen, !isUnderBook else { return }
         movie.advance(now: now)
         guard previewEnabled, let renderer = game.renderer else { return }
         itemPreview.tick(

@@ -35,7 +35,8 @@ nonisolated public struct ConfirmationModel: Equatable, Sendable {
             return .chose(selectedIndex)
         case .button(.cancel):
             return .cancelled
-        case .button(.xButton), .button(.yButton), .button(.leftEquip), .pointer, .release,
+        case .button(.xButton), .button(.yButton), .button(.leftEquip), .button(.equip), .pointer,
+             .release,
              .activate:
             break
         }

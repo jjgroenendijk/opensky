@@ -11,6 +11,9 @@ public protocol BookMenuPort: AnyObject {
     func open(
         item: FormID, takeOffer: BookTakeOffer?, copy: ItemCopy?, start: BookGlideStart
     ) -> Bool
+    /// Uses a spell tome from a menu's list, which opens no book. A tome of a new spell
+    /// leaves `holder`. False for any other book.
+    func readTome(_ item: FormID, from holder: InventoryHolder) -> Bool
     /// The 3D book's state; nil while none shows.
     var bookModelReadout: BookModelReadout? { get }
 }
