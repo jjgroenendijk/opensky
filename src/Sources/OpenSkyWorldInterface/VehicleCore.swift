@@ -23,8 +23,22 @@ nonisolated public enum VehicleSeat: Equatable, Sendable {
     case fixed(float4x4)
     /// On a bone of the carrier's live pose, such as a horse's `SaddleBone`.
     case bone(String)
+    /// Where the paired clip that takes the rider on or off its mount puts it.
+    case clip(VehicleClipSeat)
     /// Pulled along the carrier's path, as a cart behind its horse.
     case towed(VehicleTow)
+}
+
+/// A rider that a paired clip carries on or off its mount.
+nonisolated public struct VehicleClipSeat: Equatable, Sendable {
+    /// Where the mount stood when the clip began. The clip does not follow a mount that moves.
+    public var mountStart: float4x4?
+    /// The rider's place at the last frame, which holds while the graph plays no paired clip.
+    public var pose: float4x4
+
+    public init(pose: float4x4) {
+        self.pose = pose
+    }
 }
 
 /// A towed follower keeps its distance to the carrier and turns toward it.

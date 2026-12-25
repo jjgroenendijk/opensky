@@ -4,9 +4,23 @@
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 
+/// How far the ride of an actor whose package rides is.
+nonisolated public enum PackageRide: Equatable, Sendable {
+    case riding
+    /// The dismount clip plays.
+    case gettingOff
+    case over
+}
+
 extension PackageCoordinator {
+    /// True until the rider is off, so a mount also stands still while its rider gets off.
     func isRidden(_ actor: ReferenceKey) -> Bool {
         mounts.values.contains(actor)
+    }
+
+    /// A mount picks a package again once its rider starts to get off.
+    func picksNothing(_ actor: ReferenceKey) -> Bool {
+        mounts.contains { $0.value == actor && !gettingOff.contains($0.key) }
     }
 
     func updateMount(_ actor: ReferenceKey, rides: Bool) {
@@ -14,9 +28,44 @@ extension PackageCoordinator {
         if rides, mounts[actor] == nil, let mount = world.mountPackageActor(actor) {
             mounts[actor] = mount
             hold(mount)
-        } else if !rides, mounts[actor] != nil {
-            world.dismountPackageActor(actor)
-            letGo(mounts.removeValue(forKey: actor))
+        } else if !rides, mounts[actor] != nil, !gettingOff.contains(actor) {
+            world.dismountPackageActor(actor, atOnce: false)
+            settleRide(of: actor)
+        }
+    }
+
+    /// Ends the rides that are over. A rider comes off at once when it or its mount is dead,
+    /// or when the mount is unloaded. A script can also start a dismount.
+    func settleRides() {
+        for (rider, mount) in mounts.sorted(by: { $0.key < $1.key }) {
+            let isDead = [rider, mount].contains { world?.packageActorActivity($0) == .dead }
+            if isDead || lostMounts.contains(mount) {
+                world?.dismountPackageActor(rider, atOnce: true)
+            }
+            if settleRide(of: rider) {
+                goOnFromHere(rider)
+            }
+        }
+        lostMounts = []
+    }
+
+    /// True when the rider is off its mount.
+    @discardableResult
+    private func settleRide(of rider: ReferenceKey) -> Bool {
+        guard let world, let mount = mounts[rider] else { return false }
+        switch world.packageRide(of: rider) {
+        case .riding: return false
+        case .gettingOff:
+            if gettingOff.insert(rider).inserted {
+                pickAgain(mount: mount)
+            }
+            return false
+        case .over:
+            mounts[rider] = nil
+            if gettingOff.remove(rider) == nil {
+                pickAgain(mount: mount)
+            }
+            return true
         }
     }
 
@@ -28,25 +77,11 @@ extension PackageCoordinator {
         runtime?.setRidden(true, actor: mount)
     }
 
-    /// The mount picks a new package.
-    private func letGo(_ mount: ReferenceKey?) {
-        guard let mount, !isRidden(mount) else { return }
+    private func pickAgain(mount: ReferenceKey) {
         runtime?.setRidden(false, actor: mount)
         guard registeredActors[mount] != nil, let clock = world?.packageClock else { return }
         runtime?.forceReevaluate(
             actor: mount, clock: clock, context: conditionContext(clock: clock)
         )
-    }
-
-    /// A rider comes off at once when it or its mount is dead, or when the mount is unloaded.
-    func endBrokenRides() {
-        for (rider, mount) in mounts.sorted(by: { $0.key < $1.key }) {
-            let isDead = [rider, mount].contains { world?.packageActorActivity($0) == .dead }
-            guard isDead || lostMounts.contains(mount) else { continue }
-            world?.dismountPackageActor(rider)
-            letGo(mounts.removeValue(forKey: rider))
-            goOnFromHere(rider)
-        }
-        lostMounts = []
     }
 }

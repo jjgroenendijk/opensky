@@ -147,9 +147,22 @@ struct MountRulesTests {
         #expect(!MountRules.isMountedWeapon(8) && !MountRules.isMountedWeapon(10))
     }
 
-    @Test func theRiderStepsOffOnTheLeft() {
-        let side = MountRules.dismountPosition(offset: SIMD3(-50, 0, 65), yaw: .pi / 2)
-        #expect(abs(side.x + 50) < 0.001 && abs(side.y) < 0.001)
+    /// The example of the docs: a horse at the origin that looks along +y.
+    @Test func thePlaceToStepOffTurnsWithTheMount() {
+        let offset = SIMD3<Float>(-113.479, 0, 65)
+        let level = MountRules.dismountPlace(
+            offset: offset, feet: .zero, yaw: .pi / 2, tilt: GroundTilt()
+        )
+        #expect(simd_distance(level, offset) < 0.001)
+        let turned = MountRules.dismountPlace(
+            offset: offset, feet: SIMD3(10, 0, 5), yaw: 0, tilt: GroundTilt()
+        )
+        #expect(simd_distance(turned, SIMD3(10, 113.479, 70)) < 0.001)
+        // Nose down, the height above the mount moves the place forward.
+        let nosingDown = MountRules.dismountPlace(
+            offset: offset, feet: .zero, yaw: .pi / 2, tilt: GroundTilt(pitch: 0.3, roll: 0)
+        )
+        #expect(abs(nosingDown.y - 65 * sin(0.3)) < 0.001)
     }
 
     @Test func theStanceIsAnIntAndAChangeRaisesItsEvent() {

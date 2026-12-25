@@ -19,7 +19,7 @@ extension PackageCoordinator {
     /// ticks every running tree.
     func advanceTrees(by delta: Float) {
         movement.beginFrame()
-        endBrokenRides()
+        settleRides()
         let waiting = Set(executions.filter(\.value.runner.goesOn).keys)
         let placed = takePlacedSandboxes()
         for actor in Set(executions.keys).union(registeredActors.keys).sorted() {
@@ -259,6 +259,10 @@ extension PackageCoordinator {
     }
 
     func requestMove(_ actor: ReferenceKey, along points: [SIMD3<Float>]) {
+        guard !gettingOff.contains(actor) else {
+            movement.queue(actor, along: points)
+            return
+        }
         movement.request(
             actor,
             along: points,

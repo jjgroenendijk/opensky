@@ -75,11 +75,7 @@ public final class ActivationRefusalWorldAdapter {
 
     /// `NASD`, also for a door that leads nowhere.
     public func playFailedSound() {
-        guard
-            let sounds = game.inventory.runtime?.inventory.baselines.items.soundDefaults,
-            let sound = sounds.noActivation
-        else { return }
-        game.audio.soundDirector?.playInterfaceSound(formID: sound)
+        game.audio.playFailedSound(from: game.inventory)
     }
 
     func facts(for target: InteractionTarget) -> ActivationFacts {

@@ -30,7 +30,7 @@ nonisolated private func capsuleResponseNormal(
 nonisolated public struct CapsuleWorldCollider: Sendable {
     public typealias CandidateQuery = (ModelBounds) -> [StaticCollisionShape]
 
-    private static let contactTolerance: Float = 0.02
+    static let contactTolerance: Float = 0.02
     private static let separationSlop: Float = 0.002
     private static let maximumIterations = 8
 
@@ -77,7 +77,7 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
         )
     }
 
-    private func contacts(
+    func contacts(
         at feet: SIMD3<Float>,
         motion: SIMD3<Float>,
         shapes: [StaticCollisionShape]
@@ -309,7 +309,7 @@ nonisolated extension CapsuleWorldCollider {
         )
     }
 
-    private func contactBounds(at feet: SIMD3<Float>) -> ModelBounds {
+    func contactBounds(at feet: SIMD3<Float>) -> ModelBounds {
         let tolerance = SIMD3<Float>(repeating: Self.contactTolerance)
         let boxes = parts.map { $0.placed(at: feet).bounds }
         let bounds = boxes.dropFirst().reduce(boxes.first ?? ModelBounds(min: feet, max: feet)) {

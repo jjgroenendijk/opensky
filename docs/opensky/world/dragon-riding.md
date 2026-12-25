@@ -18,6 +18,7 @@ cell streamer still has queued. In the recovery step the point snaps back to the
 
 The land order, calling it off, a lock with no candidate, an accepted or rejected target, and the
 arrival make the dragon say its line through the dialogue system. Calling a landing off starts
-the 3 s land timer.
+the 3 s land timer. The order tests the player's [place to get off](riding.md#getting-off) beside
+the dragon in the air, and the dismount starts when the dragon lands.
 
 Switch Target steps through

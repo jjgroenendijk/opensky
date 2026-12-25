@@ -89,6 +89,13 @@ struct RecordDetailTests {
         return bytes
     }
 
+    @Test func aRiderStepsOffAtTheSumOfTheMountOffsets() {
+        let offsets = RaceProperties.MountOffsets(
+            mount: SIMD3(-63.5, 0, 0), dismount: SIMD3(-50, 0, 65), camera: .zero
+        )
+        #expect(offsets.steppingOff == SIMD3(-113.5, 0, 65))
+    }
+
     @Test func decodesRaceSectionsBySex() throws {
         let record = try Fixture.record("RACE", fields: Self.raceFields)
         let race = try Race(record: record, localized: false)

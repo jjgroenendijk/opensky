@@ -51,12 +51,23 @@ nonisolated public struct PairedBehaviorClip: BehaviorClip {
     public let base: any BehaviorClip
     public let map: PairedTrackMap
     public let annotations: [HKAAnnotation]
+    /// Where the clip starts this actor, from the pair's shared origin. It is the actor's
+    /// parent track, which holds one pose for the whole clip.
+    public let start: HKABonePose
 
-    init(_ base: any BehaviorClip, map: PairedTrackMap) {
+    init(_ base: any BehaviorClip, map: PairedTrackMap, prefix: String = "") {
         self.base = base
         self.map = map
+        let parent = prefix.isEmpty ? Self.plainParentTrack : prefix
+        let track = base.trackNames.firstIndex(of: parent)
+        start = track.flatMap { track in
+            base.samples(at: 0).first { $0.boneIndex == track }?.pose
+        } ?? .identity
         annotations = base.annotations
     }
+
+    /// The parent track of the actor whose tracks have no prefix.
+    static let plainParentTrack = "NPC"
 
     public var duration: Float {
         base.duration

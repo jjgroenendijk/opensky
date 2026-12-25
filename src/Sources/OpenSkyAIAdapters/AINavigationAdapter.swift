@@ -65,13 +65,13 @@ extension AINavigationAdapter {
         return horse
     }
 
-    /// The horse walked the rider's package, so it stops with it.
-    public func dismountPackageActor(_ rider: ReferenceKey) {
-        if let horse = vehicleCarrier(of: rider) {
-            _ = game.streamer.stopActor(horse)
-        }
-        game.vehicleWorld.detach(rider)
-        game.npcAnimation.dismount(rider)
+    public func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {
+        game.vehicleWorld.dismount(rider, atOnce: atOnce)
+    }
+
+    public func packageRide(of rider: ReferenceKey) -> PackageRide {
+        guard !game.vehicleWorld.isGettingOff(rider) else { return .gettingOff }
+        return vehicleCarrier(of: rider) == nil ? .over : .riding
     }
 
     public func vehicleCarrier(of actor: ReferenceKey) -> ReferenceKey? {

@@ -20,6 +20,10 @@ nonisolated public struct PairedAnimationPlay: Equatable, Sendable {
     /// The actor that walks to the other's mark: the partner, unless only its
     /// generator has the lead flag. Nil until the graphs show their generators.
     public package(set) var mover: ReferenceKey?
+    /// Where each actor's half of the clip starts, worked out once both graphs run their clip.
+    public package(set) var marks: [ReferenceKey: PairedActorPose] = [:]
+    /// True for a rider and its mount: the ride places the rider, not the pair.
+    package var isRide = false
     /// Where the mover stood when the roles were chosen; it moves from here to the mark.
     public package(set) var moverStart: PairedActorPose?
     /// True once the mover stands on the mark: the synchronized clips then play.

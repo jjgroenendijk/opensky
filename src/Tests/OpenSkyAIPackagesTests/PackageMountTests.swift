@@ -54,6 +54,44 @@ struct PackageMountTests {
         #expect(coordinator.mounts.isEmpty)
     }
 
+    /// The mount picks as the dismount starts, and both walk only once the rider is off.
+    @Test func nobodyWalksWhileTheRiderGetsOff() throws {
+        let (coordinator, world) = try Self.riding()
+        world.playsDismount = true
+        world.packageClock = GameClock(hour: 13)
+        #expect(coordinator.runOverride(Self.walk, actor: Self.rider) == .running)
+        #expect(coordinator.readout(for: Self.horse)?.editorID != "Morning")
+        let walks = world.movers.count
+        for _ in 0 ..< 10 {
+            coordinator.advance(by: 0.2)
+        }
+        #expect(world.movers.count == walks)
+        #expect(coordinator.executions[Self.horse] == nil)
+        #expect(coordinator.mounts == [Self.rider: Self.horse])
+        #expect(world.dismounts == [Self.rider], "it is asked for once")
+
+        world.ride = .over
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.mounts.isEmpty)
+        #expect(coordinator.gettingOff.isEmpty)
+        #expect(coordinator.executions[Self.horse] != nil)
+        #expect(world.movers.contains(Self.rider))
+    }
+
+    /// `Actor.Dismount` takes the rider off while its package still rides.
+    @Test func aRiderWalksOnAfterAScriptTookItOff() throws {
+        let (coordinator, world) = try Self.riding()
+        world.ride = .gettingOff
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.gettingOff == [Self.rider])
+        #expect(!world.movers.contains(Self.rider))
+        world.ride = .over
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.mounts.isEmpty)
+        #expect(world.movers.contains(Self.rider))
+        #expect(world.dismounts.isEmpty)
+    }
+
     @Test func aRideOutlastsTheWaitForACell() throws {
         let (coordinator, world) = try Self.riding()
         let residents = world.residents

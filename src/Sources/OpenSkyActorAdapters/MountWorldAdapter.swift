@@ -5,6 +5,7 @@
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 import OpenSkyAIPackages
+import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyConditions
@@ -41,7 +42,6 @@ public protocol MountCandidateHost: AnyObject, SendableMetatype {
 public protocol MountWorldHost: AnyObject, SendableMetatype {
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var actorWorld: any ActorWorldPort { get }
-    var aiWorld: any AIWorldPort { get }
     var mounts: any MountPort { get }
     var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
@@ -61,13 +61,17 @@ public final class MountWorldAdapter {
 
     public let dragonRidingHost: any MountDragonRidingHost
     let candidateHost: any MountCandidateHost
+    let dismountHost: any MountDismountHost
     let doorGate: MountDoorGate
 
     public var dragonRiding: MountDragonRidingAdapter {
         MountDragonRidingAdapter(game: dragonRidingHost)
     }
 
-    public init(game: some MountWorldHost & MountDragonRidingHost & MountCandidateHost) {
+    public init(
+        game: some MountWorldHost & MountDragonRidingHost & MountCandidateHost & MountDismountHost
+    ) {
+        dismountHost = game
         dragonRidingHost = game
         candidateHost = game
         self.game = game
@@ -82,16 +86,14 @@ public final class MountWorldAdapter {
         return true
     }
 
-    /// `Actor.Dismount`: the player starts the dismount clips; a package rider steps off.
+    /// `Actor.Dismount`: starts the dismount clips.
     public func dismount(_ actor: ReferenceKey) -> Bool {
         guard actor != .player else {
             let commands = mounts.dismount()
             run(commands)
-            return !commands.isEmpty
+            return !commands.isEmpty && commands != [.refuseDismount]
         }
-        guard game.vehicleWorld.vehicles.core.mounts[actor] != nil else { return false }
-        game.aiWorld.dismountPackageActor(actor)
-        return true
+        return game.vehicleWorld.dismount(actor, atOnce: false)
     }
 
     /// A use-key press on an actor the player can mount mounts it. A seated player only gets
@@ -167,7 +169,7 @@ public final class MountWorldAdapter {
             if let locomotion = game.gameSession?.locomotion {
                 locomotion.drainMountEvents()
             }
-            vehicles.board(.player, on: mount)
+            vehicles.followClip(.player, on: mount)
         case let .seatPlayer(mount, bone): vehicles.seat(
                 .player, on: mount, bone: bone, recordsLastMount: !mounts.ridesStolenMount
             )
@@ -188,7 +190,8 @@ public final class MountWorldAdapter {
         case let .releaseMount(mount):
             game.streamer.releaseRiddenActor(mount)
             game.actorGraphWorld.graphs.giveBack(mount)
-        case .reportTheft, .refused, .notify, .dragonBreath, .sayLine, .endMountCombat:
+        case .reportTheft, .refused, .notify, .dragonBreath, .sayLine, .endMountCombat,
+             .refuseDismount, .putWeaponAway, .dropRider:
             applyOutcome(command)
         }
     }
@@ -206,6 +209,9 @@ public final class MountWorldAdapter {
         case let .sayLine(mount, subtype):
             game.storyWorld.sayTopic(subtype, speaker: mount, lookAt: nil)
         case let .endMountCombat(mount): _ = game.combat.loop?.stopCombat(mount)
+        case .refuseDismount: dismountHost.audio.playFailedSound(from: dismountHost.inventory)
+        case .putWeaponAway: game.combat.melee?.setWeaponDrawn(false)
+        case .dropRider: dismountHost.dropRider(.player)
         default: break
         }
     }
@@ -227,11 +233,31 @@ extension MountWorldAdapter: MountWorld {
     }
 
     public func dismountOffset(of key: ReferenceKey) -> SIMD3<Float> {
-        MountDismountReads(game: game, candidateHost: candidateHost).dismountOffset(of: key)
+        dismountReads.dismountOffset(of: key)
+    }
+
+    public func hasRoomToGetOff(at place: SIMD3<Float>) -> Bool {
+        dismountReads.hasRoomToGetOff(at: place)
+    }
+
+    public func riderTakes(_ event: String) -> Bool {
+        game.gameSession?.locomotion.graph?.wouldTakeEvent(named: event) ?? false
+    }
+
+    public func placeOfRider(offFlyingMount: Bool) -> SIMD3<Float>? {
+        dismountReads.placeOfRider(offFlyingMount: offFlyingMount)
     }
 }
 
 extension MountWorldAdapter: PlayerMountDriving {
+    /// The horse camera looks at the mount, not at the rider that climbs on or off
+    /// (docs/skyrim/world/riding.md#the-camera-on-a-horse).
+    public var viewAnchor: SIMD3<Float>? {
+        guard mounts.phase.isChangingSeat, let mount = mounts.drive?.mount else { return nil }
+        return candidates.saddleBone(of: mount)
+            .flatMap { game.vehicleWorld.place(ofBone: $0, on: mount) }
+    }
+
     public var isMountActive: Bool {
         mounts.isActive
     }
@@ -279,6 +305,10 @@ struct MountCandidateReads {
     var flyingMounts: Set<ReferenceKey> {
         guard let drive = game.mounts.drive, drive.flight?.phase.isFlying == true else { return [] }
         return [drive.mount]
+    }
+
+    func saddleBone(of key: ReferenceKey) -> String? {
+        MountGraphNames.saddleBones.first { game.vehicleWorld.vehicleHasBone(key, named: $0) }
     }
 
     func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {
@@ -331,28 +361,12 @@ struct MountCandidateReads {
 }
 
 extension MountWorldAdapter {
+    private var dismountReads: MountDismountReads {
+        MountDismountReads(game: game, candidateHost: candidateHost)
+    }
+
     var candidates: MountCandidateReads {
         MountCandidateReads(game: game, candidateHost: candidateHost)
-    }
-}
-
-/// Where a rider steps off each mount, from its race, for `MountWorldAdapter`.
-struct MountDismountReads {
-    let game: any MountWorldHost
-    let candidateHost: any MountCandidateHost
-
-    func race(of key: ReferenceKey) -> Race? {
-        guard
-            let base = game.streamer.residentActorEntry(key: key)?.placedActor?.base,
-            let resolver = candidateHost.actorRecords?.actorValueBaselines?.resolver
-        else { return nil }
-        let identity = ActorIdentityRecords(resolver: resolver)
-        return identity.race(ofBase: base).flatMap { identity.races[$0.rawValue] }
-    }
-
-    func dismountOffset(of key: ReferenceKey) -> SIMD3<Float> {
-        race(of: key)?.details.properties?.mountOffsets?.dismount
-            ?? RaceProperties.MountOffsets.fallbackDismount
     }
 }
 
@@ -390,17 +404,14 @@ extension MountCandidateReads.CandidateCheck {
             candidate.allowMountActor = allowMountActor(on: key)
             guard candidate.allowMountActor != 0 else { return candidate }
         }
-        candidate.saddleBone = saddleBone(of: key)
+        candidate.saddleBone = MountCandidateReads(game: game, candidateHost: candidateHost)
+            .saddleBone(of: key)
         let carried = game.vehicleWorld.vehicles.core.links
         candidate.isRidden = carried.contains { $0.key != .player && $0.value.carrier == key }
         if game.crime.ownershipVerdict(on: key).isTheft {
             candidate.ownership = .other
         }
         return candidate
-    }
-
-    private func saddleBone(of key: ReferenceKey) -> String? {
-        MountGraphNames.saddleBones.first { game.vehicleWorld.vehicleHasBone(key, named: $0) }
     }
 
     private func allowMountActor(on key: ReferenceKey) -> Float {

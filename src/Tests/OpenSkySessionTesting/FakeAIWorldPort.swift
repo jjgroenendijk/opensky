@@ -11,7 +11,6 @@ public import OpenSkyWorldState
 nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var activateCalls: [(target: ReferenceKey, actor: ReferenceKey)] = []
     public var activateResult: PackageActionResult?
-    public var dismountPackageActorCalls: [ReferenceKey] = []
     public var furnitureActorHasKeywordCalls: [(actor: ReferenceKey, keyword: FormID)] = []
     public var furnitureActorHasKeywordResult = false
     public var furnitureActorPositionCalls: [ReferenceKey] = []
@@ -88,10 +87,6 @@ nonisolated extension FakeAIWorldPort {
             preconditionFailure("FakeAIWorldPort.activate has no result")
         }
         return activateResult
-    }
-
-    public func dismountPackageActor(_ rider: ReferenceKey) {
-        dismountPackageActorCalls.append(rider)
     }
 
     public func furnitureActorHasKeyword(_ actor: ReferenceKey, _ keyword: FormID) -> Bool {

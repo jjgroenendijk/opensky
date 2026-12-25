@@ -46,6 +46,10 @@ extension MountCoordinator {
             .steerMount(drive.mount, feet: pose.feet, yaw: pose.yaw, tilt: nil),
             .reportMountEvents(drive.mount, step.graph)
         ]
+        // The landing is the start of the dismount, so its place is not tested again.
+        if step.flight.contains(.landed), dragonOrders.landingRequested {
+            return commands + beginDismount(drive)
+        }
         if !foundCandidate {
             commands += [
                 .notify(settings.noLockTargetMessage),
@@ -149,6 +153,7 @@ extension MountCoordinator {
             guard world?.allowsFlyingMountLandingRequests() ?? true else {
                 return [.notify(settings.cannotLandMessage)]
             }
+            guard hasRoomToGetOff(drive) else { return [.refuseDismount] }
             dragonOrders.landingRequested = true
             dragonOrders.travel = nil
             return [

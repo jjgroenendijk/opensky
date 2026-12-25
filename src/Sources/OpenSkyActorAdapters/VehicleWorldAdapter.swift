@@ -55,14 +55,17 @@ public final class VehicleWorldAdapter {
 
     let feeding: PlayerFeeding
 
+    let dismounts: RiderDismounts
+
     lazy var crossings = VehicleFollowerCrossings(game: game)
     /// The vehicle seated the player on the last step.
     var ridesPlayer = false
     lazy var seatView = VehicleSeatView(game: game)
     lazy var wheelContacts = VehicleWheelContacts(game: game)
 
-    init(game: any VehicleWorldHost, feeding: PlayerFeeding) {
+    init(game: any VehicleWorldHost, dismounts: RiderDismounts, feeding: PlayerFeeding) {
         self.game = game
+        self.dismounts = dismounts
         self.feeding = feeding
     }
 
@@ -83,6 +86,7 @@ public final class VehicleWorldAdapter {
             let name = game.idleWorld.idles.eventChanges(for: actor).engineEvent(event)
         else { return }
         run(vehicles.animationEvent(name, from: actor))
+        run(dismounts.handle(event: name, from: actor))
         feeding.handle(event: name, from: actor)
         let end = game.idleWorld.idles.endKillMoveHold(of: actor, on: name)
         if let kill = KillMoveHoldRules.request(after: end, event: name, unheldKiller: nil) {
@@ -100,8 +104,12 @@ public final class VehicleWorldAdapter {
 extension VehicleWorldAdapter: VehicleWorld {
     public func vehiclePose(of key: ReferenceKey) -> ReferenceTransformOverride? {
         if key == .player {
-            return game.gameSession
-                .map { ReferenceTransformOverride(position: $0.walkController.feetPosition) }
+            return game.gameSession.map {
+                ReferenceTransformOverride(
+                    position: $0.walkController.feetPosition,
+                    rotation: SIMD3(0, 0, NPCYawMath.heading(fromYaw: $0.freeFlyCamera.yaw))
+                )
+            }
         }
         return game.streamer.npcTransform(for: key)
             ?? game.scripts.bridge?.placement(of: key)?.state.transform
@@ -125,6 +133,7 @@ extension VehicleWorldAdapter: VehicleWorld {
             case let .followerRests(key, pose): vehicleFollowerRests(key, at: pose)
             case let .followerFalls(key):
                 game.streamer.actors.knockActor(key, velocity: .zero)
+            case let .riderDrops(key): dismounts.drop(key)
             case let .turnPlayerView(heading): seatView.leaveSeat(heading: heading)
             case let .spinWheels(key, turns): spinVehicleWheels(of: key, turns: turns)
             case let .carrierHitched(key, pose): hitchCarrier(key, at: pose)
@@ -134,6 +143,17 @@ extension VehicleWorldAdapter: VehicleWorld {
 
     public func detach(_ follower: ReferenceKey) {
         run(vehicles.detach(follower))
+    }
+
+    @discardableResult
+    public func dismount(_ rider: ReferenceKey, atOnce: Bool) -> Bool {
+        guard let commands = dismounts.start(rider, atOnce: atOnce) else { return false }
+        run(commands)
+        return true
+    }
+
+    public func isGettingOff(_ rider: ReferenceKey) -> Bool {
+        dismounts.isGettingOff(rider)
     }
 
     /// A new game ends every ride and hands the player back to the controls.
@@ -538,6 +558,7 @@ extension VehicleWorldAdapter {
             host.vehicles.reset()
             host.setPlayerAIDriven(false)
             host.feeding.stop()
+            host.dismounts.reset()
             if host.ridesPlayer {
                 game.gameSession?.playerSeat = nil
             }

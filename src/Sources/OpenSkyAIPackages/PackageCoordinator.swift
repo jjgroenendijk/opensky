@@ -118,7 +118,10 @@ public protocol PackageWorld: AnyObject {
     func packageProcedure(_ event: PackageScriptEvent)
     /// Seats `rider` on its horse and returns the horse, or nil when it has none loaded.
     func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey?
-    func dismountPackageActor(_ rider: ReferenceKey)
+    /// `rider` starts to get off its mount, or is off it `atOnce`.
+    func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool)
+    /// How far the ride of an actor that `mountPackageActor` seated is.
+    func packageRide(of rider: ReferenceKey) -> PackageRide
     /// True after `SetPlayerAIDriven(true)`: scene and alias packages move the player.
     var packageDrivesPlayer: Bool { get }
     /// The reference a target input names, or nil when OpenSky cannot find it.
@@ -191,6 +194,8 @@ public final class PackageCoordinator {
     public internal(set) var executions: [ReferenceKey: PackageOverrideExecution] = [:]
     /// Each rider's horse, which walks the rider's package for it.
     public internal(set) var mounts: [ReferenceKey: ReferenceKey] = [:]
+    /// The riders of `mounts` that are getting off. Rider and mount stand still until then.
+    var gettingOff: Set<ReferenceKey> = []
     /// The ridden mounts that were unloaded since the last update.
     var lostMounts: Set<ReferenceKey> = []
     let movement: PackageMovement
@@ -462,11 +467,8 @@ extension PackageCoordinator {
                 bases[.player] = PackageCoordinator.playerBase
             }
             let change = PackageCore.reconcile(registered: host.registeredActors, residents: bases)
-            host.awaitingRebuild = host.instantEntries.awaitsSession ? []
-                : Set(change.departed.filter(world.packageActorAwaitsRebuild))
-            let ended = depart(
-                change.departed.filter { !host.awaitingRebuild.contains($0) },
-                runtime: &runtime, clock: clock
+            let ended = departUnlessRebuilt(
+                change.departed, world: world, runtime: &runtime, clock: clock
             )
             for arrival in change.arrived {
                 register(arrival.actor, base: arrival.base, world: world, runtime: &runtime)
@@ -523,9 +525,22 @@ extension PackageCoordinator {
                 attempt({ try runtime.register(actor: actor, base: base, roll: roll) }) != nil
             else { return }
             host.registeredActors[actor] = base
-            runtime.setRidden(host.isRidden(actor), actor: actor)
+            runtime.setRidden(host.picksNothing(actor), actor: actor)
             runtime.takeScenePackage(of: actor, from: host.offscreen.runtime)
             host.offscreen.unregister(actor)
+        }
+
+        /// An actor whose cell build still runs stays registered and keeps its package.
+        private func departUnlessRebuilt(
+            _ departed: [ReferenceKey], world: any PackageWorld,
+            runtime: inout ActorPackageRuntime, clock: GameClock
+        ) -> [(actor: ReferenceKey, package: Package)] {
+            host.awaitingRebuild = host.instantEntries.awaitsSession ? []
+                : Set(departed.filter(world.packageActorAwaitsRebuild))
+            return depart(
+                departed.filter { !host.awaitingRebuild.contains($0) },
+                runtime: &runtime, clock: clock
+            )
         }
 
         /// Actors of an unloaded cell, and disabled ones, leave the package runtime. Returns
@@ -553,6 +568,7 @@ extension PackageCoordinator {
                 }
                 host.heldSteps.removeValue(forKey: actor)
                 host.seatTurns.removeValue(forKey: actor)
+                host.gettingOff.remove(actor)
                 if let mount = host.mounts.removeValue(forKey: actor) {
                     runtime.setRidden(false, actor: mount)
                 }

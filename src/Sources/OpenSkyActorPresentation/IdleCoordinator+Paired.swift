@@ -14,6 +14,15 @@ extension IdleCoordinator {
         pairs.first { $0.involves(actor) }
     }
 
+    public func startPair(_ event: String, lead: ReferenceKey, partner: ReferenceKey) -> Bool {
+        guard let now = world?.idleAnimationTime else { return false }
+        var play = PairedAnimationPlay(
+            lead: lead, partner: partner, idle: event, event: event, start: now
+        )
+        play.isRide = true
+        return PairedStart(owner: self).fire(play, trace: []).seconds > 0
+    }
+
     /// Moves each pair's mover toward its mark, and holds the synchronized clips until
     /// it stands there. A partner whose graph shows no synchronized clip one update
     /// after the start stands on the mark at once.
@@ -65,6 +74,9 @@ extension IdleCoordinator {
         let host: IdleCoordinator
 
         func approachMarks(now: Float, actors: [ReferenceKey: IdleActorPresence]) {
+            for play in host.pairs where play.isAtMark && !play.isRide {
+                followRoots(of: play, actors: actors)
+            }
             for index in host.pairs.indices where !host.pairs[index].isAtMark {
                 guard let world = host.world else { return }
                 var play = host.pairs[index]
@@ -73,6 +85,10 @@ extension IdleCoordinator {
                     for actor in [play.lead, play.partner] {
                         world.holdSynchronizedClips(!play.isAtMark, of: actor)
                     }
+                }
+                guard !play.isRide else {
+                    play.isAtMark = true
+                    continue
                 }
                 let leadRule = world.synchronizedMark(of: play.lead)
                 let partnerRule = world.synchronizedMark(of: play.partner)
@@ -85,16 +101,27 @@ extension IdleCoordinator {
                     ? (play.partner, play.lead) : (play.lead, play.partner)
                 if play.mover != mover {
                     play.mover = mover
+                    play.marks = [:]
                     play.moverStart = mover == play.partner
                         ? play.partnerStart ?? world.pairedActorPose(of: mover)
                         : world.pairedActorPose(of: mover)
                 }
-                guard
-                    let start = play.moverStart, let mark = world.pairedActorPose(of: anchor)
-                else { continue }
-                let rule = (partnerLeads ? leadRule : partnerRule)
-                    ?? BehaviorSynchronizedMark(getToMarkTime: 0, reorientsSupportCharacter: true)
                 let seconds = now - play.start
+                let waited = play.joinedRealSeconds
+                    .flatMap { joined in world.idleRealSeconds.map { Float($0 - joined) } }
+                    ?? seconds
+                let rules = partnerLeads ? (partnerRule, leadRule) : (leadRule, partnerRule)
+                let isLoading = rules.0?.isReady == false || rules.1?.isReady == false
+                guard !isLoading || waited >= Self.markTimeout else { continue }
+                if play.marks.isEmpty, let lead = world.pairedActorPose(of: anchor) {
+                    play.marks[anchor] = lead
+                    play.marks[mover] = PairedAnimationCore.mark(
+                        lead: lead, leadStart: rules.0?.start, ownStart: rules.1?.start
+                    )
+                }
+                guard let start = play.moverStart, let mark = play.marks[mover] else { continue }
+                let rule = rules.1
+                    ?? BehaviorSynchronizedMark(getToMarkTime: 0, reorientsSupportCharacter: true)
                 var pose = PairedAnimationCore.approach(from: start, to: mark, after: seconds, rule)
                 if mover == .player {
                     pose = PairedActorPose(feet: pose.feet, heading: mark.heading)
@@ -103,11 +130,26 @@ extension IdleCoordinator {
                     pose, current: world.pairedActorPose(of: mover),
                     isPlacedWhole: actors[mover]?.isDead == true
                 ))
-                let waited = play.joinedRealSeconds
-                    .flatMap { joined in world.idleRealSeconds.map { Float($0 - joined) } }
-                    ?? seconds
                 play.isAtMark = waited >= Self.markTimeout
                     || PairedAnimationCore.reachesMark(pose, mark, after: seconds, rule)
+            }
+        }
+
+        /// Moves each actor whose clip carries it with the clip's root track.
+        private func followRoots(
+            of play: PairedAnimationPlay, actors: [ReferenceKey: IdleActorPresence]
+        ) {
+            guard let world = host.world else { return }
+            for actor in [play.lead, play.partner] {
+                guard
+                    let clip = world.synchronizedMark(of: actor), clip.movesActor, clip.isReady,
+                    let mark = play.marks[actor]
+                else { continue }
+                world.placePairedActor(actor, at: PairedAnimationCore.placedPose(
+                    PairedAnimationCore.place(on: mark, of: clip),
+                    current: world.pairedActorPose(of: actor),
+                    isPlacedWhole: actors[actor]?.isDead == true
+                ))
             }
         }
     }

@@ -20,6 +20,12 @@ nonisolated public enum MountCommand: Equatable, Sendable {
     /// Riding somebody else's horse is a theft, charged with no question first.
     case reportTheft(ReferenceKey)
     case refused(MountRefusal)
+    /// The player has no room to get off: it stays seated and hears the failed sound.
+    case refuseDismount
+    /// The weapon goes away before the dismount clip.
+    case putWeaponAway
+    /// The mount died under the rider, which falls as a ragdoll with no push.
+    case dropRider
     /// A short message on screen, such as the landing order.
     case notify(String)
     /// The ridden dragon breathes at its locked target.

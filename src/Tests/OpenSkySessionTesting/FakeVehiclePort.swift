@@ -23,6 +23,9 @@ nonisolated public final class FakeVehiclePort: VehiclePort {
     public var detachResult: [VehicleCommand] = []
     public var setVehicleCalls: [(rider: ReferenceKey, vehicle: ReferenceKey?)] = []
     public var setVehicleResult: [VehicleCommand] = []
+    public var followClipCalls: [(rider: ReferenceKey, mount: ReferenceKey)] = []
+    public var getOffCalls: [ReferenceKey] = []
+    public var getOffResult: [VehicleCommand] = []
     public var towCalls: [(cart: ReferenceKey, horse: ReferenceKey)] = []
     public var towResult: [VehicleCommand] = []
     public var resetCallCount = 0
@@ -86,6 +89,15 @@ nonisolated extension FakeVehiclePort {
     public func setVehicle(_ rider: ReferenceKey, vehicle: ReferenceKey?) -> [VehicleCommand] {
         setVehicleCalls.append((rider: rider, vehicle: vehicle))
         return setVehicleResult
+    }
+
+    public func followClip(_ rider: ReferenceKey, on mount: ReferenceKey) {
+        followClipCalls.append((rider: rider, mount: mount))
+    }
+
+    public func getOff(_ rider: ReferenceKey) -> [VehicleCommand] {
+        getOffCalls.append(rider)
+        return getOffResult
     }
 
     public func tow(_ cart: ReferenceKey, by horse: ReferenceKey) -> [VehicleCommand] {

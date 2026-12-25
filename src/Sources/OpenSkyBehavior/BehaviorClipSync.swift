@@ -4,7 +4,8 @@
 // `BehaviorGraphInstance.pendingClipPhase` (docs/skyrim/animation/behavior-clips.md).
 
 import Foundation
-import OpenSkyFormatsAnimation
+public import OpenSkyFormatsAnimation
+public import simd
 
 nonisolated extension BehaviorGraphInstance.Clips {
     /// The paired clips this graph and its running referenced graphs played, as the track
@@ -146,12 +147,29 @@ nonisolated extension BehaviorGraphInstance.Clips {
         let pose = graph.evaluateGenerator(
             at: generator.clipGenerator, depth: depth, deltaTime: deltaTime
         )
-        graph.synchronizedMarkThisUpdate = graph
-            .synchronizedMarkThisUpdate ?? BehaviorSynchronizedMark(
-                generator,
-                clipProgress: generator.clipGenerator.flatMap { graph.nodeStates[$0]?.phase } ?? 0
-            )
+        var mark = BehaviorSynchronizedMark(
+            generator,
+            clipProgress: generator.clipGenerator.flatMap { graph.nodeStates[$0]?.phase } ?? 0
+        )
+        mark.isReady = !graph.isWaitingForClip
+        mark.start = pairedStart(of: generator)
+        if pose.bones.indices.contains(graph.skeleton.rootBoneIndex) {
+            mark.root = pose.bones[graph.skeleton.rootBoneIndex]
+        }
+        graph.synchronizedMarkThisUpdate = graph.synchronizedMarkThisUpdate ?? mark
         return pose
+    }
+
+    private func pairedStart(of generator: BSSynchronizedClipGenerator) -> HKABonePose {
+        let clip = generator.clipGenerator.flatMap {
+            graph.object(at: $0, as: HKBClipGenerator.self)
+        }
+        let key = Self.pairedKey(generator.syncAnimPrefix ?? "", clip?.animationName)
+        return graph.nodeMemory.pairedClips[key]?.start ?? .identity
+    }
+
+    private static func pairedKey(_ prefix: String, _ name: String?) -> String {
+        prefix + "|" + (name ?? "")
     }
 
     /// This actor's view of `clip` while a synchronized clip runs: its own tracks,
@@ -162,13 +180,13 @@ nonisolated extension BehaviorGraphInstance.Clips {
             !graph.skeleton.boneNames.isEmpty,
             clip.trackNames.contains(where: { $0 != nil })
         else { return clip }
-        let key = prefix + "|" + (name ?? "")
+        let key = Self.pairedKey(prefix, name)
         if let cached = graph.nodeMemory.pairedClips[key] {
             return cached
         }
         let paired = PairedBehaviorClip(clip, map: PairedTrackMap(
             trackNames: clip.trackNames, prefix: prefix, boneNames: graph.skeleton.boneNames
-        ))
+        ), prefix: prefix)
         graph.nodeMemory.pairedClips[key] = paired
         return paired
     }
@@ -188,6 +206,15 @@ nonisolated public struct BehaviorSynchronizedMark: Equatable, Sendable {
     public let leadsPair: Bool
     /// How much of its clip the generator has played, 0 to 1.
     public let clipProgress: Float
+    /// `m_bApplyMotionFromRoot`: the clip's root track moves the actor. Without it the track
+    /// only moves the drawn body, and the actor stays on its mark.
+    public var movesActor = false
+    /// False while the clip still loads, so `start` and `root` are not known.
+    public var isReady = true
+    /// Where the clip starts this actor, from the origin both actors share.
+    public var start = HKABonePose.identity
+    /// The clip's root track now, from `start`.
+    public var root = HKABonePose.identity
 
     public init(
         getToMarkTime: Float,
@@ -211,5 +238,29 @@ nonisolated public struct BehaviorSynchronizedMark: Equatable, Sendable {
             leadsPair: generator.leadCharacter,
             clipProgress: clipProgress
         )
+        movesActor = generator.applyMotionFromRoot
+    }
+}
+
+nonisolated extension BehaviorSynchronizedMark {
+    /// True when the pose shows the root track, because the actor itself does not move by it:
+    /// the whole clip long, or until the actor reaches its mark
+    /// (docs/skyrim/animation/paired-animations.md#synced-movement).
+    func drawsRoot(isHeld: Bool) -> Bool {
+        isReady && (!movesActor || isHeld)
+    }
+
+    /// Where an actor stands on `mark` now: moved by the root track when the clip moves it.
+    public func place(on mark: float4x4) -> float4x4 {
+        movesActor ? mark * SkeletonPoseMath.localMatrix(root) : mark
+    }
+
+    /// The mark of an actor, from where the actor that leads the pair stood at the start:
+    /// back over the leader's own start to the shared origin, then over this actor's start.
+    public static func mark(
+        lead: float4x4, leadStart: HKABonePose, ownStart: HKABonePose
+    ) -> float4x4 {
+        lead * SkeletonPoseMath.localMatrix(leadStart).inverse
+            * SkeletonPoseMath.localMatrix(ownStart)
     }
 }

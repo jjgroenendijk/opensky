@@ -4,6 +4,8 @@
 
 import Foundation
 import OpenSkyBehavior
+import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 import simd
@@ -55,6 +57,39 @@ nonisolated extension PairedAnimationCore {
         guard !isPlacedWhole, let current else { return pose }
         return PairedActorPose(
             feet: SIMD3(pose.feet.x, pose.feet.y, current.feet.z), heading: pose.heading
+        )
+    }
+
+    /// Where the clip starts an actor, from where the leader stood
+    /// (docs/skyrim/animation/paired-animations.md#the-mark).
+    static func mark(
+        lead: PairedActorPose, leadStart: HKABonePose?, ownStart: HKABonePose?
+    ) -> PairedActorPose {
+        guard leadStart != ownStart else { return lead }
+        return pose(at: BehaviorSynchronizedMark.mark(
+            lead: matrix(lead), leadStart: leadStart ?? .identity, ownStart: ownStart ?? .identity
+        ))
+    }
+
+    /// The actor's place now, moved from its mark by the clip's root track.
+    static func place(
+        on mark: PairedActorPose, of clip: BehaviorSynchronizedMark
+    ) -> PairedActorPose {
+        pose(at: clip.place(on: matrix(mark)))
+    }
+
+    private static func matrix(_ pose: PairedActorPose) -> float4x4 {
+        MatrixMath.actorPlacement(
+            position: pose.feet, rotation: SIMD3(0, 0, pose.heading), scale: 1
+        )
+    }
+
+    /// An actor of a pair stands upright, so only the heading of the turn is kept.
+    private static func pose(at place: float4x4) -> PairedActorPose {
+        let feet = place.columns.3
+        return PairedActorPose(
+            feet: SIMD3(feet.x, feet.y, feet.z),
+            heading: MatrixMath.actorAngles(of: simd_quatf(place)).z
         )
     }
 

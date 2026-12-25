@@ -33,6 +33,8 @@ public protocol RagdollPort: AnyObject {
         magnitude: Float,
         downTime: Float
     ) -> Bool
+    /// A living actor falls from its pose with no push. False when it cannot.
+    @discardableResult func collapse(_ key: ReferenceKey, downTime: Float) -> Bool
     var knockdowns: KnockdownTracker { get }
     /// The hit that just landed on `key`, for the death it causes.
     func lastHit(on key: ReferenceKey) -> CombatHitRecord?

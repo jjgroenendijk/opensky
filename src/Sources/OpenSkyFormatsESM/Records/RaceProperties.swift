@@ -25,7 +25,12 @@ nonisolated public struct RaceProperties: Equatable, Sendable {
         /// The rider's third-person camera offset: x right, y forward, z up.
         public let camera: SIMD3<Float>
 
-        /// Where a rider steps off a race without mount data: left of the saddle, above it.
+        /// Where the player's body must fit before it gets off, in the mount's own frame.
+        public var steppingOff: SIMD3<Float> {
+            mount + dismount
+        }
+
+        /// `steppingOff` of a race without mount data: left of the saddle, above it.
         public static let fallbackDismount = SIMD3<Float>(-50, 0, 65)
     }
 

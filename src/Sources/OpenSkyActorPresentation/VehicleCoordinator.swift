@@ -6,7 +6,7 @@ import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
-import simd
+public import simd
 
 /// What the vehicle coordinator reads from the session.
 @MainActor
@@ -30,6 +30,9 @@ public protocol VehicleWorld: AnyObject {
     /// How far the idle the rider plays has carried its root since the idle started, from
     /// the motion table; nil when the idle has no root motion.
     func vehicleRiderTravel(of key: ReferenceKey) -> VehicleRiderTravel?
+    /// Where the paired clip that `rider` and `mount` play puts the rider now, from where the
+    /// mount stood when the clip began; nil while the rider plays no such clip.
+    func vehicleClipPlace(of rider: ReferenceKey, on mount: ReferenceKey) -> float4x4?
 }
 
 @MainActor
@@ -152,6 +155,34 @@ public final class VehicleCoordinator {
         return commands
     }
 
+    public func followClip(_ rider: ReferenceKey, on mount: ReferenceKey) {
+        guard let pose = lastPoses[rider] ?? world?.vehiclePose(of: rider) else { return }
+        lastPoses[rider] = nil
+        core.followClip(rider, on: mount, from: pose)
+    }
+
+    private func clipPlaces(world: any VehicleWorld) -> [ReferenceKey: float4x4] {
+        core.links.reduce(into: [:]) { places, link in
+            guard case .clip = link.value.seat else { return }
+            places[link.key] = world.vehicleClipPlace(of: link.key, on: link.value.carrier)
+        }
+    }
+
+    /// Ends the ride where the rider's body is now. The rider falls from there.
+    public func getOff(_ rider: ReferenceKey) -> [VehicleCommand] {
+        guard core.links[rider] != nil else { return [] }
+        let linked = linkedReferences
+        let seat = lastPoses[rider]
+        core.detach(rider)
+        lastPoses[rider] = nil
+        guard let world, let seat else { return [] }
+        let body = world.vehicleBone(of: rider, named: VehicleCore.bodyBone) ?? .zero
+        falling.insert(rider)
+        return [.followerRests(rider, at: VehicleCore.pose(off: seat, body: body) {
+            world.vehicleGround(at: $0, excluding: linked)
+        })]
+    }
+
     /// Emptied once read. The streamer still carries a rider on the frame its exit ends, so
     /// this goes after the carried poses of the next one.
     private func takeFalls() -> [VehicleCommand] {
@@ -182,6 +213,7 @@ public final class VehicleCoordinator {
             base: { world.vehiclePose(of: $0) },
             bone: { world.vehicleBone(of: $0, named: $1) },
             ground: { world.vehicleGround(at: $0, excluding: linked) },
+            clip: clipPlaces(world: world),
             dt: dt
         )
         applyExitTravel(world: world)

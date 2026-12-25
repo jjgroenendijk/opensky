@@ -135,8 +135,12 @@ public final class AIWorlds {
         navigation.mountPackageActor(rider)
     }
 
-    public func dismountPackageActor(_ rider: ReferenceKey) {
-        navigation.dismountPackageActor(rider)
+    public func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {
+        navigation.dismountPackageActor(rider, atOnce: atOnce)
+    }
+
+    public func packageRide(of rider: ReferenceKey) -> PackageRide {
+        navigation.packageRide(of: rider)
     }
 
     public var camera: AICameraPose? {

@@ -8,7 +8,6 @@ public import OpenSkyWorldState
 /// What the world adapters use of `AIWorldAdapter`.
 public protocol AIWorldPort: AnyObject, PapyrusFurnitureBridge {
     func activate(_ target: ReferenceKey, by actor: ReferenceKey) -> PackageActionResult
-    func dismountPackageActor(_ rider: ReferenceKey)
     func furnitureActorHasKeyword(_ actor: ReferenceKey, _ keyword: FormID) -> Bool
     func furnitureActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>?
     func furnitureSeats(of furniture: ReferenceKey) -> [FurnitureSeat]?

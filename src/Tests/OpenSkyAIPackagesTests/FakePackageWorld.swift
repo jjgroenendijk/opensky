@@ -223,12 +223,22 @@ final class FakePackageWorld: PackageWorld {
         return .done
     }
 
+    /// The state of the one ride. With `playsDismount` a test ends the dismount itself.
+    var ride = PackageRide.over
+    var playsDismount = false
+
     func mountPackageActor(_: ReferenceKey) -> ReferenceKey? {
-        horse
+        ride = horse == nil ? .over : .riding
+        return horse
     }
 
-    func dismountPackageActor(_ rider: ReferenceKey) {
+    func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {
         dismounts.append(rider)
+        ride = playsDismount && !atOnce ? .gettingOff : .over
+    }
+
+    func packageRide(of _: ReferenceKey) -> PackageRide {
+        ride
     }
 
     func packageActorAwaitsRebuild(_ actor: ReferenceKey) -> Bool {
@@ -330,7 +340,9 @@ final class FakePackageWorld: PackageWorld {
     var packageDrivesPlayer: Bool {
         drivesPlayer
     }
+}
 
+extension FakePackageWorld {
     func setPackageActorSneaking(_: ReferenceKey, sneaks: Bool) {
         sneakChanges.append(sneaks)
     }

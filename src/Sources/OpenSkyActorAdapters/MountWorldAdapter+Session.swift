@@ -25,7 +25,7 @@ import simd
 extension MountWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
     public convenience init(
-        game: some MountWorldHost & MountDragonRidingHost & MountCandidateHost,
+        game: some MountWorldHost & MountDragonRidingHost & MountCandidateHost & MountDismountHost,
         stage: SessionStage?
     ) {
         self.init(game: game)

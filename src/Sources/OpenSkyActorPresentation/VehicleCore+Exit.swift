@@ -1,5 +1,6 @@
 // Where a cart rider stands once its exit idle ends. See docs/skyrim/world/vehicles.md.
 
+import OpenSkyFormatsCore
 public import OpenSkyWorldState
 import simd
 
@@ -29,6 +30,27 @@ nonisolated extension VehicleCore {
             position: start.position + SIMD3(step.x, step.y, travel.offset.z),
             rotation: SIMD3(0, 0, heading - travel.yaw), scale: start.scale
         )
+    }
+
+    /// Where a rider that got off its mount stands: at the world X and Y of its body bone, at
+    /// its own height, or on the ground when that is higher. It falls from there
+    /// (docs/skyrim/world/riding.md#where-the-rider-stands).
+    static func pose(
+        off seat: ReferenceTransformOverride,
+        body: SIMD3<Float>,
+        ground: (SIMD3<Float>) -> Float?
+    ) -> ReferenceTransformOverride {
+        let root = MatrixMath.actorPlacement(
+            position: seat.position, rotation: seat.rotation, scale: 1
+        )
+        let spot = root * SIMD4(body, 1)
+        var position = SIMD3(spot.x, spot.y, seat.position.z)
+        if let floor = ground(position + SIMD3(0, 0, groundSearchHeight)) {
+            position.z = max(position.z, floor)
+        }
+        return upright(ReferenceTransformOverride(
+            position: position, rotation: seat.rotation, scale: seat.scale
+        ))
     }
 
     /// The seat pose moved to where `body` stands, a bone in the rider's root frame, so

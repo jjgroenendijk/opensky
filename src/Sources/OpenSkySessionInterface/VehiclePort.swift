@@ -17,6 +17,10 @@ public protocol VehiclePort: AnyObject {
     func animationEvent(_ name: String, from actor: ReferenceKey) -> [VehicleCommand]
     func detach(_ follower: ReferenceKey, standing: Bool) -> [VehicleCommand]
     func setVehicle(_ rider: ReferenceKey, vehicle: ReferenceKey?) -> [VehicleCommand]
+    /// The paired clip that takes a rider on or off its mount places it from now on.
+    func followClip(_ rider: ReferenceKey, on mount: ReferenceKey)
+    /// Ends the ride where the rider's body is now.
+    func getOff(_ rider: ReferenceKey) -> [VehicleCommand]
     func tow(_ cart: ReferenceKey, by horse: ReferenceKey) -> [VehicleCommand]
     func reset()
 }
