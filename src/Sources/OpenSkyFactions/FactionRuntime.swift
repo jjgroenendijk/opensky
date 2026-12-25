@@ -193,11 +193,11 @@ public struct FactionRuntime: FactionAccess {
     /// the load order. Nil for the player, a generated actor, and an unknown link.
     public func crimeFaction(of holder: ActorValueHolder) -> ReferenceKey? {
         let scripted = worldState.component(ScriptedReferenceState.self, for: holder.key)
-        if scripted?.flag(ScriptedStateName.noCrimeFaction) == true {
-            return nil
-        }
         if let faction = scripted?.form(ScriptedStateName.crimeFaction) {
             return faction
+        }
+        if scripted?.flag(ScriptedStateName.noCrimeFaction) == true {
+            return nil
         }
         guard
             let pluginName,

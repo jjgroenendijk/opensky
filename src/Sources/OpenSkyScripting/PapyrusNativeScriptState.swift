@@ -220,7 +220,6 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
             else { return .returned(.none) }
             bridge.updateScriptedState(of: key) {
                 $0.setForm(ScriptedStateName.crimeFaction, faction)
-                $0.setFlag(ScriptedStateName.noCrimeFaction, nil)
             }
             if runtime.rank(of: key, in: faction) == nil {
                 runtime.join(key, to: faction, rank: 1, in: bridge.cellLocation(of: key))

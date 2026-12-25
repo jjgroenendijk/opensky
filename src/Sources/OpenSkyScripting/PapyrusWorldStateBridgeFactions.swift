@@ -57,6 +57,10 @@ extension PapyrusWorldStateBridge.Factions {
     func dismiss(_ actor: ReferenceKey, from faction: ReferenceKey) -> Bool? {
         guard let runtime = bridge.natives.faction.runtime(actor) else { return nil }
         clearCrimeFaction(of: actor, ifItIs: faction)
+        guard runtime.rank(of: actor, in: faction) != nil else {
+            runtime.join(actor, to: faction, rank: -1, in: bridge.cellLocation(of: actor))
+            return false
+        }
         return endMembership(of: actor, in: faction, runtime: runtime)
     }
 
@@ -77,16 +81,22 @@ extension PapyrusWorldStateBridge.Factions {
         return runtime.leave(actor, from: faction, in: cell)
     }
 
-    /// For an actor that is not Unique this clears only what a script set, so the `CRIF` of
-    /// its record answers again.
+    /// A Unique actor loses the `CRIF` of its record, and any other actor only what a script
+    /// set (docs/skyrim/scripting/papyrus-faction-natives.md#faction-ranks).
     private func clearCrimeFaction(of actor: ReferenceKey, ifItIs faction: ReferenceKey) {
         guard bridge.natives.faction.socialProfile(actor)?.crimeFaction == faction else { return }
-        let isUnique = bridge.isUnique(actor) == true
-        bridge.updateScriptedState(of: actor) {
-            $0.setForm(ScriptedStateName.crimeFaction, nil)
-            if isUnique {
+        let isScripted = bridge.scriptedState(of: actor).form(ScriptedStateName.crimeFaction) != nil
+        switch (bridge.isUnique(actor) == true, isScripted) {
+        case (true, false):
+            bridge.updateScriptedState(of: actor) {
                 $0.setFlag(ScriptedStateName.noCrimeFaction, true)
             }
+        case (false, true):
+            bridge.updateScriptedState(of: actor) {
+                $0.setForm(ScriptedStateName.crimeFaction, nil)
+            }
+        default:
+            break
         }
     }
 

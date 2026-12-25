@@ -50,7 +50,7 @@ struct PapyrusFactionRankRulesTests {
                 let scripted = state?.form(ScriptedStateName.crimeFaction)
                 let isCleared = state?.flag(ScriptedStateName.noCrimeFaction) == true
                 return ActorSocialProfile(
-                    key: key, crimeFaction: isCleared ? nil : scripted ?? Rules.recordFaction
+                    key: key, crimeFaction: scripted ?? (isCleared ? nil : Rules.recordFaction)
                 )
             }
         }
@@ -151,6 +151,32 @@ struct PapyrusFactionRankRulesTests {
         #expect(common.crimeFaction == Self.recordFaction)
         common.call("RemoveFromFaction", [common.object(Self.recordFaction)])
         #expect(common.crimeFaction == Self.recordFaction)
+    }
+
+    /// A Unique actor keeps the one a script set. After `None` the one of the record never
+    /// answers again.
+    @Test func aCrimeFactionOfAScriptHasItsOwnRules() throws {
+        let unique = try Actor(isUnique: true)
+        unique.session.bridge.updateScriptedState(of: unique.key) {
+            $0.setForm(ScriptedStateName.crimeFaction, Self.faction)
+        }
+        unique.call("RemoveFromFaction", [unique.object(Self.faction)])
+        #expect(unique.crimeFaction == Self.faction)
+
+        let common = try Actor()
+        common.session.bridge.updateScriptedState(of: common.key) {
+            $0.setForm(ScriptedStateName.crimeFaction, Self.faction)
+            $0.setFlag(ScriptedStateName.noCrimeFaction, true)
+        }
+        common.call("RemoveFromFaction", [common.object(Self.faction)])
+        #expect(common.crimeFaction == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func aRemovalListsAnActorThatWasNoMember(isUnique: Bool) throws {
+        let actor = try Actor(isUnique: isUnique)
+        actor.call("RemoveFromFaction", [actor.object(Self.faction)])
+        #expect(actor.rank == -1)
     }
 
     @Test(arguments: [(5, 0), (-5, 0), (4, 4), (-4, -4)] as [(Int32, Int8)])
