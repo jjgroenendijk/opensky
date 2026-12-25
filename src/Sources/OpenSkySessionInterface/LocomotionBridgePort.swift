@@ -8,6 +8,8 @@ public protocol LocomotionBridgePort: AnyObject {
     var actorState: ActorStateGraphInputs { get set }
     var footIk: Bool { get set }
     var graph: BehaviorGraphInstance? { get }
+    /// The graph that poses the first-person arms; nil until it is attached.
+    var firstPersonGraph: BehaviorGraphInstance? { get }
     var isRunAllowed: Bool { get set }
     /// A held item heavier than the grab limit; it stops running like over-encumbrance.
     var isCarryingHeavyItem: Bool { get set }

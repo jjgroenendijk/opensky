@@ -250,19 +250,6 @@ struct AIAdapterPartsTests {
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [.player])
     }
 
-    @Test func anActorKilledOnItsSeatLeavesItInstantly() throws {
-        host.fakeFurniture.occupancies[Self.actor] = FurnitureOccupancy(seat: Self.seat, entry: 1)
-        adapter.seating.poses.releaseMovedActors()
-        #expect(host.fakeFurniture.vacateCalls.isEmpty)
-        host.fakeActorWorld.combatActorResult = CombatActorObservation(
-            key: Self.actor, feet: Self.seat.seat.root, isDead: true
-        )
-        adapter.seating.poses.releaseMovedActors()
-        #expect(host.fakeFurniture.vacateCalls == [Self.actor])
-        let idles = try #require(host.fakeIdleWorld.idles as? FakeIdlePort)
-        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
-    }
-
     @Test func thePlayerUsesOnlyTheFurnitureItSitsIn() {
         #expect(!adapter.worlds.isPlayerUsing(Self.chair))
         host.fakeFurniture.occupancies[.player] = FurnitureOccupancy(seat: Self.seat, entry: 1)

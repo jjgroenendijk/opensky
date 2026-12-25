@@ -29,7 +29,8 @@ extension AISeatingAdapter {
         let owner: AISeatingAdapter
         let game: any AISeatingHost
 
-        /// A teleport or a cell change that took the seated or rising player away ends the seat.
+        /// A teleport, a cell change, or a fall that took the seated or rising player away
+        /// ends the seat.
         func releaseMovedPlayer() {
             let seated = game.furniture.occupancies[.player]
             guard
@@ -38,7 +39,8 @@ extension AISeatingAdapter {
             else { return }
             let feet = gameSession.walkController.feetPosition
             guard
-                owner.furnitureSeats(of: occupancy.seat.furniture) == nil
+                game.ragdoll.knockdowns.isKnockedDown(.player)
+                || owner.furnitureSeats(of: occupancy.seat.furniture) == nil
                 || simd_distance(feet, occupancy.seat.seat.position) > AISeatingAdapter
                 .seatLeaveDistance
             else { return }
@@ -46,21 +48,29 @@ extension AISeatingAdapter {
             gameSession.playerSeat = nil
         }
 
-        /// The same for an NPC that something moved or killed, or whose furniture is gone.
-        /// An idle played over the seat may carry its root away, which ends nothing.
+        /// The same for an NPC that sits or gets up. It gives up its furniture when it
+        /// unloads, is disabled, falls, dies, or is moved, or when the furniture is gone
+        /// (docs/skyrim/ai/ai-process-levels.md).
         func releaseMovedActors() {
-            for (actor, occupancy) in game.furniture.occupancies where actor != .player {
-                guard let observed = game.actorWorld.combatActor(key: actor) else { continue }
-                let isMoved = !game.furniture.isDisplaced(actor) && simd_distance(
-                    observed.feet, occupancy.seat.seat.root
-                ) > AISeatingAdapter.seatLeaveDistance
-                if
-                    observed.isDead || isMoved
-                    || owner.furnitureSeats(of: occupancy.seat.furniture) == nil
-                {
-                    release(actor, from: occupancy, wasSeated: true)
-                }
+            let seated = game.furniture.occupancies
+            let used = seated.merging(game.furniture.exits) { seat, _ in seat }
+            for (actor, occupancy) in used where actor != .player && hasLost(actor, occupancy) {
+                release(actor, from: occupancy, wasSeated: seated[actor] != nil)
             }
+        }
+
+        /// An idle played over the seat may carry the root away, which ends nothing.
+        private func hasLost(_ actor: ReferenceKey, _ occupancy: FurnitureOccupancy) -> Bool {
+            guard
+                let observed = game.actorWorld.combatActor(key: actor), !observed.isDead,
+                !game.ragdoll.knockdowns.isKnockedDown(actor),
+                game.worldState.component(ReferenceEnableState.self, for: actor)?
+                    .isEnabled != false,
+                owner.furnitureSeats(of: occupancy.seat.furniture) != nil
+            else { return true }
+            return !game.furniture.isDisplaced(actor) && simd_distance(
+                observed.feet, occupancy.seat.seat.root
+            ) > AISeatingAdapter.seatLeaveDistance
         }
 
         /// Takes the actor off its seat with no exit clip.
@@ -76,6 +86,7 @@ extension AISeatingAdapter {
             game.furniture.vacate(actor)
             owner.holdAssociatedSpell(of: occupancy.seat.seat, on: actor, while: false)
             game.idleWorld.idles.leaveFurniture(actor, exit: .instant)
+            game.idleWorld.idles.forgetFurniture(actor)
             if wasSeated {
                 game.scripts.runtime?.queueFurnitureEvent(
                     sitting: false, actor: actor, furniture: occupancy.seat.furniture

@@ -80,7 +80,7 @@ struct CameraConditionFunctionTests {
     @MainActor
     @Test func theRoomFunctionsAnswerWithoutAKillCamera() throws {
         var context = try ConditionEvaluatorFixture.populatedContext()
-        context.subject = ConditionEvaluatorFixture.key(ConditionEvaluatorFixture.subjectFormID)
+        context.subject = .player
         let target = ConditionEvaluatorFixture.targetFormID
         let targetKey = ConditionEvaluatorFixture.key(target)
         context.cameraRoom.freeRoom = { _, side in Float(side.rawValue) * 100 }
@@ -98,6 +98,18 @@ struct CameraConditionFunctionTests {
         #expect(try Self.roomReturns(523, value: 192, context: context).isTrue)
         context.target = nil
         #expect(try Self.roomReturns(523, value: 0, context: context).isTrue)
+    }
+
+    /// The placed subject is a REFR, so it has no eyes to see from.
+    @MainActor
+    @Test(arguments: [UInt16(522), 523])
+    func anObjectSeesNoTarget(function: UInt16) throws {
+        var context = try ConditionEvaluatorFixture.populatedContext()
+        context.cameraRoom.targetVisibleRoom = { _, _, _ in 192 }
+        let target = ConditionEvaluatorFixture.targetFormID
+        #expect(try Self.roomReturns(function, target, value: 0, context: context).isTrue)
+        context.subject = .player
+        #expect(try Self.roomReturns(function, target, value: 192, context: context).isTrue)
     }
 
     @Test func firstPersonReadsThePlayersView() throws {
