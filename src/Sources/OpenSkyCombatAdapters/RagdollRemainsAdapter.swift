@@ -1,6 +1,6 @@
 import OpenSkyActorPresentation
 import OpenSkyCells
-import OpenSkyCombat
+public import OpenSkyCombat
 public import OpenSkyCombatInterface
 import OpenSkyEffects
 public import OpenSkyFormatsESM
@@ -44,18 +44,19 @@ extension RagdollRemainsAdapter {
     /// `BPND` flag 0x01: the part can be severed.
     public static let severableFlag: UInt8 = 0x01
 
-    /// The head part of the race's `BPTD`: part type 1, or a part marked severable. Nil
-    /// when the race gives no decapitation armour for the actor's sex, as the game then
-    /// cuts nothing (docs/skyrim/animation/idle-runtime.md#playback), and with gore off.
-    public func severableNode(of key: ReferenceKey) -> String? {
-        guard !game.effects.hidesGore else { return nil }
+    /// The head part of the race's `BPTD`: part type 1, or a part marked severable. With
+    /// gore off, only the armour. Nil when the race gives no decapitation armour for the
+    /// actor's sex (docs/skyrim/animation/idle-runtime.md#playback).
+    public func decapitationCut(of key: ReferenceKey) -> DecapitationCut? {
         let armour = key == .player
             ? game.gameSession?.playerBody?.assembly.visual.decapitationArmour
             : game.actorPlayback(for: key)?.decapitationArmour
-        guard armour != nil, let parts = bodyParts(of: key)?.record.parts else { return nil }
+        guard armour != nil else { return nil }
+        guard !game.effects.hidesGore else { return .armourOnly }
+        guard let parts = bodyParts(of: key)?.record.parts else { return nil }
         let head = parts.first { $0.nodeData?.partType == Self.headPartType }
             ?? parts.first { ($0.nodeData?.flags ?? 0) & Self.severableFlag != 0 }
-        return head?.nodeName
+        return head?.nodeName.map { .head(node: $0) }
     }
 
     /// The program's time for the decapitation effect.

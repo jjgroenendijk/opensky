@@ -65,7 +65,7 @@ nonisolated extension ResolvedActorVisual {
         return DecapitatedVisual(body: body, head: head)
     }
 
-    private func replacing(
+    fileprivate func replacing(
         parts: [ResolvedBodyPart], attachments: [ResolvedAttachment]
     ) -> ResolvedActorVisual {
         var copy = ResolvedActorVisual(
@@ -83,6 +83,7 @@ nonisolated extension ResolvedActorVisual {
         copy.headParts = headParts
         copy.headSource = headSource
         copy.faceGenSurface = faceGenSurface
+        copy.heightScale = heightScale
         return copy
     }
 }
@@ -124,6 +125,20 @@ nonisolated extension ActorVisualResolver {
         return visual.decapitated(
             gore: decapitationGore(for: visual),
             headSlots: properties?.headSlots, hairSlots: properties?.hairSlots
+        )
+    }
+
+    /// `visual` with its race's decapitation armour on and the head uncut. The armour takes
+    /// off the worn pieces whose slots it shares.
+    public func wearingDecapitationArmour(_ visual: ResolvedActorVisual) -> ResolvedActorVisual {
+        let gore = decapitationGore(for: visual)
+        let taken = gore.reduce(into: BodySlots()) { $0.formUnion($1.slots) }
+        return visual.replacing(
+            parts: visual.parts.filter { part in
+                guard case .outfit = part.origin else { return true }
+                return !part.slots.overlaps(taken)
+            } + gore,
+            attachments: visual.attachments
         )
     }
 

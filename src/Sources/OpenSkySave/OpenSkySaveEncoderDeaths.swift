@@ -45,9 +45,10 @@ nonisolated enum OpenSkySaveDeathsWriter {
     /// A presence byte, then position, rotation and scale when there is one.
     /// The same field order and float encoding `RDLT` gives a transform
     /// override, so the two read the same way in a hex dump.
-    /// 0 for a whole body, 1 for a cut node.
+    /// 0 for a whole body, 1 for a cut node, 2 for the armour on an uncut head.
     private static func cutByte(_ state: ActorDeathState) -> UInt8 {
-        state.severedNode == nil ? 0 : 1
+        if state.severedNode != nil { return 1 }
+        return state.wearsDecapitationArmour ? 2 : 0
     }
 
     private static func writeRestingTransform(
