@@ -29,6 +29,8 @@ nonisolated public struct SurfaceSwing: Equatable, Sendable {
     public let direction: SIMD3<Float>
     let weapon: MeleeWeaponProfile
     let isBash: Bool
+    /// The hand whose weapon node moves; its grip gives the way the swing pushes.
+    var hand = MeleeStrikeHand.right
 
     var isBareHanded: Bool {
         weapon.weapon == nil || weapon.weapon == MeleeImpactChoice.defaultUnarmedWeapon
@@ -53,6 +55,8 @@ nonisolated public struct SurfaceSwing: Equatable, Sendable {
 /// How a melee runtime strikes the world behind the actors.
 @MainActor
 public protocol SurfaceStriking {
+    /// Keeps where `attacker` holds its weapons now, at the `preHitFrame` event of its swing.
+    func noteGrips(of attacker: ReferenceKey)
     /// Plays the impact of `swing`, sends the struck object its hit event, and returns that
     /// object, which then takes the swing's damage.
     func strikeSurface(_ swing: SurfaceSwing) -> ReferenceKey?
@@ -61,6 +65,10 @@ public protocol SurfaceStriking {
 }
 
 extension CombatSharedPart: SurfaceStriking {
+    func noteGrips(of attacker: ReferenceKey) {
+        CombatShared.SurfacePushes(shared: shared).noteGrips(of: attacker)
+    }
+
     func strikeSurface(_ swing: SurfaceSwing) -> ReferenceKey? {
         CombatShared.SurfaceStrikes(shared: shared).strike(swing)
     }
@@ -82,6 +90,7 @@ extension CombatShared {
                 let hit = movement.strikeSurface(query),
                 !meetsActor(on: query, before: hit.distance, attacker: swing.attacker)
             else { return nil }
+            CombatShared.SurfacePushes(shared: shared).push(swing, struck: hit)
             let object = movement.destructibleKey(reference: hit.reference)
             if let object {
                 movement.objectWasHit(ScriptHitEvent(

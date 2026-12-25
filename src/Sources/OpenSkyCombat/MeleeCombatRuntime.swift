@@ -174,6 +174,9 @@ public final class MeleeCombatRuntime {
         if case .sheathing = redraw, names.contains(where: CombatGraphNames.sheatheEnds.contains) {
             redraw = .unequipped
         }
+        if names.contains(CombatGraphNames.preHitFrame), let world {
+            world.noteGrips(of: world.meleeAttacker.key)
+        }
         for change in state.handle(names) where change.openedHitWindow {
             swingCount += 1
             landed += resolveSwing()
@@ -330,10 +333,12 @@ public final class MeleeCombatRuntime {
     /// A swing that reaches no actor, or only a ghost, strikes what the player looks at.
     private func strikeSurface(world: any MeleeCombatWorld) {
         guard let view = world.meleeView else { return }
-        for weapon in strikeWeapons {
+        for (index, weapon) in strikeWeapons.enumerated() {
             guard let object = world.strikeSurface(SurfaceSwing(
                 attacker: world.meleeAttacker.key, origin: view.origin, direction: view.direction,
-                weapon: weapon, isBash: strikeKind.isBash
+                weapon: weapon, isBash: strikeKind.isBash,
+                hand: strikeKind.isBash
+                    ? NPCLaunchNode.bashHand(of: strikeAttack) : strikeHand.hand(ofWeapon: index)
             )) else { continue }
             let damage = MeleeSwingDamage(owner: self)
                 .resolveDamage(on: object, weapon: weapon, world: world)

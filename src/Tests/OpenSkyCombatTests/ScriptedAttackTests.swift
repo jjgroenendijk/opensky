@@ -59,6 +59,8 @@ struct ScriptedAttackTests {
         #expect(runtime.drawState(of: Self.archer) == .drawn)
         #expect(events.last == "attackStart")
         #expect(world.damage[Self.victim] == nil)
+        runtime.hearGraphEvent(CombatGraphNames.preHitFrame, from: Self.archer)
+        #expect(world.notedGrips == [Self.archer])
         runtime.hearGraphEvent(CombatGraphNames.hitFrame, from: Self.archer)
         #expect(world.damage[Self.victim] == 12)
         let swings = events.count

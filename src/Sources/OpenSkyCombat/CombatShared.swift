@@ -39,6 +39,8 @@ final class CombatShared {
     var actorCastCount = 0
     /// Seconds each caster still waits before it casts a spell with a Script effect.
     var scriptSpellWaits: [ReferenceKey: Float] = [:]
+    /// Where each attacker held its weapons at its last `preHitFrame`, by hand.
+    var grips: [ReferenceKey: [MeleeStrikeHand: SIMD3<Float>]] = [:]
     var painWaits = PainWaits()
     /// The last pain reactions, newest last, for the `state player` read.
     var painReactions: [PainReaction] = []

@@ -227,6 +227,25 @@ nonisolated public enum GameplayImpulse {
         )
     }
 
+    /// The push a melee weapon gives the loose object it strikes, along the way its grip
+    /// moved. See docs/skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object.
+    public static func swing(
+        weaponWeight: Float, grip: (before: SIMD3<Float>, now: SIMD3<Float>),
+        point: SIMD3<Float>, body: ImpulseBody
+    ) -> BodyImpulse? {
+        let path = grip.now - grip.before
+        guard weaponWeight.isFinite, path.isFiniteVector, simd_length(path) > 0.000001 else {
+            return nil
+        }
+        // The game's factor to physics units cancels here, because a body impulse is in
+        // game units.
+        let amount = 750 * min(weaponWeight + 3, 5) * massScale(body.mass, minimum: 15)
+            * (body.kind == .biped ? 5 : 1)
+        return BodyImpulse(
+            key: body.key, linear: simd_normalize(path) * amount, point: point, angularScale: 1
+        )
+    }
+
     /// The push a cone gives a body it overlaps: along the line from the cone's launch point
     /// to the contact point, with a random turn. `force.spin` is three values in -1...1.
     /// See docs/skyrim/magic/spell-delivery.md#cones-and-walls.

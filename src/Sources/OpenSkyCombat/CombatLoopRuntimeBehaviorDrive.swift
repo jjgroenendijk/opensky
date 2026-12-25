@@ -469,11 +469,15 @@ extension CombatLoopRuntime.BehaviorStrikes {
         ) {
             guard !actor.isDead else { return }
             let owner = strikes.owner
+            let isBash = owner.behaviors[actor.key]?.isBashing == true
             let object = world.strikeSurface(SurfaceSwing(
                 attacker: actor.key,
                 origin: actor.feet + SIMD3(0, 0, actor.capsule.eyeHeight * actor.scale),
                 direction: SIMD3(cosf(actor.yaw), sinf(actor.yaw), 0),
-                weapon: weapon, isBash: owner.behaviors[actor.key]?.isBashing == true
+                weapon: weapon, isBash: isBash,
+                hand: isBash
+                    ? NPCLaunchNode.bashHand(of: owner.swings.pickedAttacks[actor.key]?.data)
+                    : owner.swings.landingHand
             ))
             guard
                 let object, owner.scriptedOptions(of: actor.key)?.contains(.dealsNoDamage) != true
