@@ -287,10 +287,10 @@ struct EffectsTrapControlTests {
         bridge.actorCauseResult = Self.other
         host.fakeScripts.bridge = bridge
         #expect(adapter.objectCause(of: .player) == nil)
-        #expect(adapter.objectCause(of: Self.actor) == nil, "no object with this key is placed")
+        #expect(adapter.objectCause(of: .generated(5)) == Self.other, "a projectile in flight")
         host.fakeStreamer.referenceEntryKeyResult = try Self.placedTrap()
         #expect(adapter.objectCause(of: Self.trap) == Self.other)
-        #expect(bridge.actorCauseCalls == [Self.trap])
+        #expect(bridge.actorCauseCalls == [.generated(5), Self.trap])
     }
 
     static func placedTrap() throws -> RuntimeReferenceEntry {

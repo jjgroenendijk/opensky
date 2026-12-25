@@ -43,6 +43,7 @@ struct ProjectilePayloadLanding {
     func land(_ projectile: LiveProjectile, impact: ProjectileImpact) -> Report {
         let arrow = applyArrow(projectile, impact: impact)
         let spellHit = applySpell(projectile, impact: impact)
+        blameCause(of: projectile, impact: impact)
         let result = impactResult(of: impact, projectile: projectile)
         playImpact(of: impact, projectile: projectile)
         ProjectileBodyPush(explosions: explosions).pushStruckBody(projectile, impact: impact)
@@ -110,6 +111,17 @@ struct ProjectilePayloadLanding {
             attacker: projectile.shooter, weapon: arrow.weapon, target: target
         ))
         return (arrow.damage.applied, (arrow, target))
+    }
+
+    /// The victim of a projectile a script placed reacts to the cause set on the projectile
+    /// (docs/skyrim/physics/traps.md#the-cause-of-a-trap).
+    private func blameCause(of projectile: LiveProjectile, impact: ProjectileImpact) {
+        guard
+            projectile.payload == .bare, let target = impact.target,
+            let world = explosions?.world,
+            let cause = world.objectCause(of: projectile.shooter)
+        else { return }
+        world.noteTrapHit(on: target, by: cause, damage: 0)
     }
 
     /// Fires the bow's enchantment where an arrow struck an actor. Only a contact
