@@ -75,10 +75,18 @@ measured serially with `-parallel-testing-enabled NO`:
 | `UITests` | not measured | 300 s | 600 s |
 | `RealData`, `Perf` | 152 s | 600 s | 1800 s |
 | `Sanitizers` | 25 s | 600 s | 1800 s |
+| `GPU` | 3 s alone, 118 s in a full run on a busy Mac | 1200 s | 1800 s |
 
 A parallel run reports a test's time including its wait for the main actor, up to 20 s for a unit
 test that alone takes milliseconds, so the unit allowance leaves room for that. A test that fails on
 its allowance is a hang to find, not a limit to raise.
+
+The tests of the `GPU` plan share one GPU, so on a busy Mac a correct test waits for the others
+longer than it works. The trait `.unlessPlanSkips(.gpu)` therefore lets only twice as many `.gpu`
+tests run at once as the Mac has cores. The others wait for a turn. A test has its own limit of 10
+minutes, which starts with its turn. A test that hangs longer stops the test host, and the message is
+`this test ran past its own time limit:` with the file and the name of the test. The allowance of
+the plan also counts the wait, so it is larger.
 
 ## Tags
 
@@ -94,7 +102,7 @@ is the package targets with two tags skipped.
 
 A plan's `skippedTags` skips nothing on Xcode 27 ([environment](environment.md)). So `Quick`
 sets the environment variable `OPENSKY_SKIPPED_TAGS=slow,gpu` instead, and every `.gpu` or `.slow`
-test outside the real-data bundle carries the condition trait `.unlessPlanSkips(.gpu)`. The trait
+test outside the real-data bundle carries the trait `.unlessPlanSkips(.gpu)`. The trait
 turns the test off when the variable names its tag, and the run reports it as skipped. Other plans
 do not set the variable, so the trait changes nothing there. `tools/lint/test-tags.sh` fails a tag
 without its trait.

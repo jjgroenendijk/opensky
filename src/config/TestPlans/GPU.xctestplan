@@ -8,9 +8,9 @@
   ],
   "defaultOptions" : {
     "codeCoverage" : true,
-    "defaultTestExecutionTimeAllowance" : 120,
+    "defaultTestExecutionTimeAllowance" : 1200,
     "diagnosticCollectionPolicy" : "Never",
-    "maximumTestExecutionTimeAllowance" : 300,
+    "maximumTestExecutionTimeAllowance" : 1800,
     "targetForVariableExpansion" : {
       "containerPath" : "container:OpenSky.xcodeproj",
       "identifier" : "5A3BAE003000109100177F95",

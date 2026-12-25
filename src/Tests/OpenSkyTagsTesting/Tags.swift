@@ -20,9 +20,14 @@ extension Tag {
 
 /// Xcode 27 ignores a plan's `skippedTags`, so a plan names the tags to skip in
 /// `OPENSKY_SKIPPED_TAGS` (`slow,gpu`) and each tagged test carries this trait.
-extension Trait where Self == ConditionTrait {
+extension Trait where Self == PlanSkipTrait {
     public static func unlessPlanSkips(_ tag: Tag) -> Self {
-        .enabled("the test plan skips this tag") { !PlanSkippedTags.current.contains(tag) }
+        PlanSkipTrait(
+            condition: .enabled("the test plan skips this tag") {
+                !PlanSkippedTags.current.contains(tag)
+            },
+            takesTurn: tag == .gpu
+        )
     }
 }
 
