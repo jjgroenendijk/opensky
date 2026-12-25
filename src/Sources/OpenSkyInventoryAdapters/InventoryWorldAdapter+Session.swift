@@ -193,11 +193,15 @@ final class InventoryInteractions {
         return .placed(rotation: placed.rotation, scale: placed.scale)
     }
 
-    /// A book is read where it lies, as in the game; its bar offers to take it.
+    /// A book is read where it lies, as in the game; its bar offers to take it. A spell tome
+    /// is picked up instead, and does nothing when it cannot be taken.
     func openBook(_ interaction: PlacedInteraction) -> Bool {
         let book = game.menuScreens.book
         guard book.isBook(interaction.base), let runtime = game.inventory.runtime else {
             return false
+        }
+        if let items = game.inventory.itemDefinitions, items.teachesSpell(interaction.base) != nil {
+            return items.books[interaction.base.rawValue]?.flags.contains(.cannotBeTaken) == true
         }
         let offer = BookTakeOffer(
             isTheft: runtime.isTheft(interaction), reference: interaction.reference

@@ -28,6 +28,9 @@ extension ContainerMenuController {
     /// asked its raw deal question by now, so a sale takes the gold the merchant has.
     func transferFromMovie(count: Int32) {
         movieSubMenuOpen = false
+        if ContainerMenuReading(owner: self).takesTransfer() {
+            return
+        }
         if let sale = pendingSale {
             pendingSale = nil
             move(sale.entry, count: sale.count, acceptingLess: true)
@@ -39,6 +42,9 @@ extension ContainerMenuController {
 
     /// Keys for the movie's slider or confirm message. Cancel keeps the item.
     func routeMovieSubMenu(_ event: MenuInputEvent) {
+        if event == .button(.cancel) {
+            readsNextTransfer = false
+        }
         if event == .button(.cancel), let sale = pendingSale {
             pendingSale = nil
             noteAction("Kept \(sale.entry.name).")
@@ -89,9 +95,13 @@ extension ContainerMenuController {
                 noteAction("The row changed; moved nothing.")
                 return
             }
+            if ContainerMenuReading(owner: self).takesTransfer() {
+                return
+            }
             move(entry, count: prompt.value)
         case .button(.cancel):
             quantity = nil
+            readsNextTransfer = false
             noteAction("Moved nothing.")
         case let .move(direction):
             let step: Int32 = switch direction {
@@ -104,7 +114,7 @@ extension ContainerMenuController {
             if let text = quantity?.text {
                 noteAction(text)
             }
-        case .button(.yButton), .button(.leftEquip), .pointer, .release, .activate:
+        case .button(.yButton), .button(.leftEquip), .button(.equip), .pointer, .release, .activate:
             return
         }
     }

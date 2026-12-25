@@ -43,6 +43,7 @@ nonisolated public struct LockpickingMenuControls: Equatable, Sendable {
         case .button(.cancel):
             cancelRequested = true
         case .button(.accept), .button(.xButton), .button(.yButton), .button(.leftEquip),
+             .button(.equip),
              .activate:
             break
         }

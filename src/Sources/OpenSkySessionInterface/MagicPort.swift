@@ -170,6 +170,9 @@ public protocol MagicEnchanterPort {
 public protocol MagicMenuLinesPort {
     /// Reads `item` and gives the line the outcome shows, or nil for no spell tome.
     func readBookLine(_ item: FormID) -> String?
+    /// Uses the spell tome `item` of `holder`, which loses it when the spell is new. Gives the
+    /// line to show, empty for a new spell; nil for no spell tome.
+    func readTomeLine(_ item: FormID, from holder: InventoryHolder) -> String?
     /// Readies a known spell and gives the line the outcome shows.
     func readyKnownSpellLine(at index: Int, in hand: SpellHand) -> String
 }

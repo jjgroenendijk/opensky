@@ -11,6 +11,8 @@ nonisolated public final class FakeBookMenuPort: BookMenuPort {
     public var isBookResult = false
     public var openCalls: [OpenCall] = []
     public var openResult = false
+    public var readTomeCalls: [(item: FormID, holder: InventoryHolder)] = []
+    public var readTomeResult = false
     public var bookModelReadout: BookModelReadout?
 
     public init() {}
@@ -46,5 +48,10 @@ nonisolated extension FakeBookMenuPort {
     ) -> Bool {
         openCalls.append(OpenCall(item: item, takeOffer: takeOffer, copy: copy, start: start))
         return openResult
+    }
+
+    public func readTome(_ item: FormID, from holder: InventoryHolder) -> Bool {
+        readTomeCalls.append((item: item, holder: holder))
+        return readTomeResult
     }
 }

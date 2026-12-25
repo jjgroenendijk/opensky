@@ -172,3 +172,20 @@ struct CraftingDeskWitnessTests {
         screens.answerGiftMenu(token: 1, total: 5)
     }
 }
+
+/// The book menu's spell tomes reach the magic port.
+@MainActor
+struct SpellTomeWitnessTests {
+    @Test func onlyAKnownSpellShowsTheTomesLine() {
+        let host = MenuHost()
+        let screens = MenuScreensWorldAdapter(game: host)
+        let lines = host.fakeMagic.menuLines
+        #expect(!screens.readTome(FormID(0x20), from: .player))
+        lines.readTomeLineResult = ""
+        #expect(screens.readTome(FormID(0x20), from: .player))
+        #expect(host.fakeHud.showNotificationCalls.isEmpty)
+        lines.readTomeLineResult = "You already know Healing."
+        #expect(screens.readTome(FormID(0x20), from: .player))
+        #expect(host.fakeHud.showNotificationCalls == ["You already know Healing."])
+    }
+}

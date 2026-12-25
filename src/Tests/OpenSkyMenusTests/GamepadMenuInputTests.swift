@@ -51,3 +51,11 @@ struct GamepadMenuInputTests {
         #expect(merged.leftStick == [0, -0.9])
     }
 }
+
+extension GamepadMenuInputTests {
+    @Test func bothTriggersSendTheEquipInput() {
+        var input = GamepadMenuInput()
+        #expect(input.events(for: GamepadSnapshot(pressed: [.leftTrigger])) == [.button(.equip)])
+        #expect(input.events(for: GamepadSnapshot(pressed: [.rightTrigger])) == [.button(.equip)])
+    }
+}
