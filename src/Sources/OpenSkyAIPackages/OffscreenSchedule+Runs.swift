@@ -61,6 +61,7 @@ extension OffscreenSchedule {
             speed: world.offscreenSpeed(of: actor, runs: run.runs), walk: run.walk,
             skip: skip
         )
+        stepper.flightSpeed = world.offscreenFlightSpeed(of: actor, runs: run.runs)
         stepper.run(&run.execution.runner)
         run.walk = stepper.walk
         run.actor = stepper.session.actor
@@ -77,7 +78,7 @@ extension OffscreenSchedule {
         }
         noteEnd(of: run, clock: clock, context: context)
         steps[actor.key] = OffscreenStep(
-            kind: stepper.wasPut ? .placed : run.walk == nil ? .stays : .walks,
+            kind: stepper.stepKind,
             package: package.package.formID, place: run.actor.place, gameSeconds: now
         )
     }

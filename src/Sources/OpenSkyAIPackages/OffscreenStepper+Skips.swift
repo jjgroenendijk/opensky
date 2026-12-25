@@ -38,8 +38,9 @@ extension OffscreenStepper {
                 machine.timer = nil
                 guard machine.goToNextStop() else { return .success }
             } else {
-                guard let length = wayLength(to: stop.place), speed > 0 else { return nil }
-                left -= length / speed
+                guard let way = flightSeconds(to: stop.place) ?? walkSeconds(to: stop.place)
+                else { return nil }
+                left -= way
                 put(at: stop.place)
                 machine.timer = stop.seconds
             }
@@ -47,9 +48,10 @@ extension OffscreenStepper {
         return nil
     }
 
-    /// The length of the route to `goal`, without the way through a load door. Nil without a
+    /// The time of the route to `goal`, without the way through a load door. Nil without a
     /// route.
-    private func wayLength(to goal: OffscreenPlace) -> Float? {
+    private func walkSeconds(to goal: OffscreenPlace) -> Float? {
+        guard speed > 0 else { return nil }
         guard !here.isInside(goal, within: OffscreenWalk.smallestRadius) else { return 0 }
         guard let points = world.offscreenPath(of: session.actor, to: goal) else { return nil }
         var length: Float = 0
@@ -60,6 +62,6 @@ extension OffscreenStepper {
             }
             last = point.place.point
         }
-        return length
+        return length / speed
     }
 }
