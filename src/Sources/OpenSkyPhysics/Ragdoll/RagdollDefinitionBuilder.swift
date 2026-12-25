@@ -2,22 +2,26 @@
 // animation skeleton's bind matrices. Reads no file. See docs/skyrim/physics/ragdoll-solver.md.
 
 import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 public import OpenSkyFormatsMesh
 public import simd
 
 nonisolated extension RagdollDefinition {
     /// Resolves a decoded skeleton NIF onto an animation skeleton. `bindMatrices` come
     /// from `SkeletonPoseMath.worldMatrices` over the reference pose. Nil only when no
-    /// body resolved; `skipped` lists what a partial ragdoll lost.
+    /// body resolved; `skipped` lists what a partial ragdoll lost. `materials` says how the
+    /// bodies float.
     public init?(
         model: NIFCollisionModel,
         boneNames: [String],
         bindMatrices: [float4x4],
-        scale: Float = 1
+        scale: Float = 1,
+        materials: MaterialTypeIndex? = nil
     ) {
         guard scale > 0, scale.isFinite else { return nil }
         let resolved = Self.resolveBodies(
-            model: model, boneNames: boneNames, bindMatrices: bindMatrices, scale: scale
+            model: model, boneNames: boneNames, bindMatrices: bindMatrices,
+            sizing: (scale: scale, materials: materials)
         )
         guard !resolved.bones.isEmpty else { return nil }
         let joints = Self.resolveJoints(model: model, bodies: resolved)
@@ -44,8 +48,9 @@ nonisolated extension RagdollDefinition {
         model: NIFCollisionModel,
         boneNames: [String],
         bindMatrices: [float4x4],
-        scale: Float
+        sizing: (scale: Float, materials: MaterialTypeIndex?)
     ) -> ResolvedBodies {
+        let scale = sizing.scale
         var indexByName: [String: Int] = [:]
         for (index, name) in boneNames.enumerated() where indexByName[name] == nil {
             indexByName[name] = index
@@ -63,7 +68,8 @@ nonisolated extension RagdollDefinition {
             }
             guard
                 let definition = DynamicBodyDefinition(
-                    bodies: [body], referenceScale: scale, forcesSimulation: true
+                    bodies: [body], referenceScale: scale, materials: sizing.materials,
+                    forcesSimulation: true
                 )
             else {
                 resolved.skipped.append(.unsimulableBody(name))

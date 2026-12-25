@@ -90,7 +90,8 @@ nonisolated public struct MaterialType: Equatable, Sendable {
         materialName: String?,
         parent: FormID? = nil,
         impactDataSet: FormID? = nil,
-        flags: UInt32 = 0
+        flags: UInt32 = 0,
+        buoyancy: Float? = nil
     ) {
         self.formID = formID
         self.editorID = editorID
@@ -98,7 +99,7 @@ nonisolated public struct MaterialType: Equatable, Sendable {
         self.parent = parent
         self.impactDataSet = impactDataSet
         havokDisplayColor = nil
-        buoyancy = nil
+        self.buoyancy = buoyancy
         self.flags = flags
         skipped = FieldTally()
     }

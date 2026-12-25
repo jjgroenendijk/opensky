@@ -304,6 +304,7 @@ extension GameSession.MovementSteps {
             collisionQuery: session.motion.collisionQuery ?? { _ in [] }
         )
         world.heldPlace = heldPlace
+        world.sampleWater = { session.locomotion.sampleWater?($0) }
         let step = session.motion.playerMount?.advanceMount(
             input: frameInput, cameraYaw: session.freeFlyCamera.yaw,
             weaponDrawn: session.locomotion.actorState.weaponDrawn, world: world

@@ -150,7 +150,7 @@ extension RagdollPoseReadsAdapter {
     }
 
     var ragdollStepWorld: DynamicStepWorld {
-        game.streamer.surfaceStepWorld
+        game.streamer.surfaceStepWorld(player: game.gameSession?.walkController.feetPosition)
     }
 
     public func unloadedActorHome(of key: ReferenceKey) -> CellSceneLocation? {
@@ -165,15 +165,18 @@ extension RagdollPoseReadsAdapter {
 
 extension CellStreamerPort {
     /// The same static broadphase the player capsule queries, and the terrain. Small debris
-    /// meets no actor.
-    var surfaceStepWorld: DynamicStepWorld {
+    /// meets no actor. A ragdoll floats near the player only.
+    func surfaceStepWorld(player: SIMD3<Float>?) -> DynamicStepWorld {
         DynamicStepWorld(
             staticCandidates: { [weak self] bounds in
                 guard let self else { return [] }
                 return collisionCandidates(overlapping: bounds)
                     .filter { $0.layer != DynamicBodyDefinition.smallDebrisLayer }
                     + terrainCollisionCandidates(overlapping: bounds)
-            }
+            },
+            water: DynamicWaterWorld(
+                sample: { [weak self] point in self?.collision.water(at: point) }, player: player
+            )
         )
     }
 }

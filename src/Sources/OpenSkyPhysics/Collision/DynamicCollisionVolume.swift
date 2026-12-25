@@ -191,6 +191,20 @@ nonisolated public enum DynamicCollisionVolume: Sendable {
         }
     }
 
+    /// The box in world axes round the volume of a body at `position`.
+    func bounds(at position: SIMD3<Float>, turned orientation: simd_quatf) -> ModelBounds {
+        let placed: ModelBounds = switch self {
+        case let .radial(first, second, radius):
+            DynamicCollisionVolume.radial(
+                first: orientation.act(first), second: orientation.act(second), radius: radius
+            ).localBounds
+        case let .hull(points, _):
+            ModelBounds.containing(points.map { orientation.act($0) })
+                ?? ModelBounds(min: .zero, max: .zero)
+        }
+        return ModelBounds(min: placed.min + position, max: placed.max + position)
+    }
+
     /// Distance from the local origin to the farthest surface point — the
     /// radius of the sphere a rotating body can never leave, which is what the
     /// broadphase inflates its query box by.

@@ -4,7 +4,7 @@
 // can integrate horizontal motion twice. Only the jump impulse writes vertical velocity.
 // See docs/skyrim/world/walk-mode.md.
 
-import OpenSkyPhysics
+public import OpenSkyPhysics
 import OpenSkyWorldInterface
 import simd
 
@@ -24,4 +24,17 @@ nonisolated public struct LocomotionStepState: Equatable, Sendable {
     public var bodyHeight: Float = PlayerCapsule.standard.height
     /// The front to back lean with the ground, radians, positive with the nose up.
     public var noseUp: Float = 0
+
+    public init(
+        feetPosition: SIMD3<Float>, verticalVelocity: Float, isGrounded: Bool, yaw: Float,
+        dt: Float, bodyHeight: Float = PlayerCapsule.standard.height, noseUp: Float = 0
+    ) {
+        self.feetPosition = feetPosition
+        self.verticalVelocity = verticalVelocity
+        self.isGrounded = isGrounded
+        self.yaw = yaw
+        self.dt = dt
+        self.bodyHeight = bodyHeight
+        self.noseUp = noseUp
+    }
 }

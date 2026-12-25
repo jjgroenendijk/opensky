@@ -8,22 +8,24 @@ public import OpenSkyWorldInterface
 import simd
 
 nonisolated extension LocomotionStepPlan {
-    /// Adds the current's push to this plan, when the feet are under the surface.
+    /// Adds the current's push to this plan, when the feet are under the surface. A weak
+    /// current brings the actor no further than `maximumSpeed`.
     public mutating func applyCurrent(
         _ water: WaterReading?, state: LocomotionStepState,
-        configuration: PlayerMovementConfiguration, race: WaterPushRace
+        maximumSpeed: Float, race: WaterPushRace
     ) {
         guard let water, water.surface > state.feetPosition.z, state.dt > 0 else { return }
         self.water = water
         let swimming = isSwimming
+        let own = horizontalDisplacement / state.dt
         let push = WaterCurrentPush.velocity(
             current: water.current,
             actor: WaterPushActor(
-                ownVelocity: horizontalDisplacement / state.dt,
-                verticalVelocity: state.verticalVelocity, isSwimming: swimming,
-                maximumSpeed: swimming
-                    ? configuration.swimSpeed.value : configuration.runSpeed.value,
-                race: race
+                ownVelocity: SIMD3(
+                    own.x, own.y, swimming ? swimVerticalVelocity : state.verticalVelocity
+                ),
+                isSwimming: swimming, isInAir: !state.isGrounded,
+                maximumSpeed: maximumSpeed, race: race
             )
         )
         waterPush = push
@@ -87,11 +89,21 @@ nonisolated extension LocomotionBridge {
                 yaw: state.yaw, pitch: actorState.cameraPitch + lean, dt: state.dt
             )
         }
-        plan.applyCurrent(water, state: state, configuration: configuration, race: waterPushRace)
+        plan.applyCurrent(
+            water, state: state,
+            maximumSpeed: currentSpeedLimit(isSwimming: plan.isSwimming), race: waterPushRace
+        )
         plan.swimBody = movement.swimBody
         plan.holdsRestDepth = isPlayerGraph && plan.isSwimming
         plan.swimVerticalVelocity = SwimRule.wantedVertical(
             plan.swimVerticalVelocity, body: plan.swimBody
+        )
+    }
+
+    /// The highest speed a weak current gives this actor.
+    func currentSpeedLimit(isSwimming: Bool) -> Float {
+        configuration.forwardRunSpeed(
+            isSwimming: isSwimming, isSneaking: isSneakingNow, speeds: movement
         )
     }
 

@@ -11,6 +11,9 @@ public struct MountStepWorld {
         nil
     }
 
+    /// The water at a point, or nil where there is none.
+    public var sampleWater: (SIMD3<Float>) -> WaterReading? = { _ in nil }
+
     public init(
         sampleGround: @escaping (SIMD2<Float>) -> TerrainGroundSample?,
         collisionQuery: @escaping CapsuleWorldCollider.CandidateQuery
