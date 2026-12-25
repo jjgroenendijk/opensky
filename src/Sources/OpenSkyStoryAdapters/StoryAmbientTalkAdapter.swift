@@ -60,8 +60,9 @@ extension StoryAmbientTalkAdapter {
         let now = sceneCast.sceneSeconds
         sceneLines.advanceScripts()
         sceneLines.game.dialogueWorld.run(game.dialogue.advanceDialogueMode(now: now))
-        acts.watchPlayer()
+        // Before the acts of this frame, which make a short wait 0.1 s again.
         commentOnActs()
+        acts.watchPlayer()
         state.framesSinceAmbientSpeech += 1
         guard state.framesSinceAmbientSpeech >= Self.ambientSpeechInterval else { return }
         state.framesSinceAmbientSpeech = 0

@@ -58,7 +58,7 @@ nonisolated public struct PlayerActs: Equatable, Sendable {
     public struct Entry: Equatable, Sendable {
         public let act: PlayerAct
         public let object: ReferenceKey?
-        fileprivate var until: Double
+        fileprivate let until: Double
 
         public init(act: PlayerAct, object: ReferenceKey? = nil, until: Double = .infinity) {
             self.act = act
@@ -69,22 +69,20 @@ nonisolated public struct PlayerActs: Equatable, Sendable {
 
     static let seconds: Double = 1
 
-    /// From the oldest to the newest.
+    /// From the oldest to the newest recording, each act at most once.
     private var entries: [Entry] = []
 
     public init() {}
 
-    /// - Returns: false when the same act on the same object is still in the list. Its second
-    ///   then starts again.
-    public mutating func record(_ act: PlayerAct, on object: ReferenceKey?, now: Double) -> Bool {
-        drop(at: now)
+    /// The newest recording of an act replaces the one before, with its object and its time.
+    public mutating func record(_ act: PlayerAct, on object: ReferenceKey?, now: Double) {
+        remove(act)
         let until = act.isHeld ? .infinity : now + Self.seconds
-        if let known = entries.firstIndex(where: { $0.act == act && $0.object == object }) {
-            entries[known].until = until
-            return false
-        }
         entries.append(Entry(act: act, object: object, until: until))
-        return true
+    }
+
+    public func contains(_ act: PlayerAct, now: Double) -> Bool {
+        entries.contains { $0.act == act && now < $0.until }
     }
 
     /// The player stopped it, or it had its one try.
