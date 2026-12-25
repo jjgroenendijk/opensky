@@ -44,6 +44,7 @@ controller does:
 | Layer 4, 5, or 6 (clutter, weapon, projectile) under 95 kg | No | No |
 | The same layers at 95 kg or more | Yes | Yes, by its velocity |
 | Layer 10, props | Yes | No |
+| Layer 19, small debris | No, they do not touch | No |
 | Any other layer | Yes | Yes, by its velocity |
 
 So the player walks through a bucket or a plate, and the shove above is the only thing that moves
