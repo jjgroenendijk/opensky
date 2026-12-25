@@ -48,6 +48,9 @@ bar. Once it is in:
   `GameDelegate`. While
   `bPageFlipping` is true, every key waits, Accept and Cancel too. Cancel also waits for the
   opening glide.
+- A book opened from the inventory or the container menu takes the movie layer at once, so the menu
+  below leaves the screen. When the book closes, that menu's movie starts again on the same tab and
+  row, and its 3D item comes back.
 - On close the menu calls `PrepForClose`, sends `Close`, and glides the book back to its start
   while every key waits. The menu closes when the glide ends. The pages keep what they showed.
 
