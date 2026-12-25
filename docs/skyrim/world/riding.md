@@ -213,6 +213,6 @@ each enter a trigger volume by their own body, and each sends its own `OnTrigger
 ## Conditions and scripts
 
 `IsRidingMount`, `IsBeingRidden`, and `IsPlayersLastRiddenMount` answer for the player too.
-`IsOnFlyingMount` is 1 while the ridden dragon flies
+`IsOnFlyingMount` is 1 while the actor rides a mount whose race can fly, on the ground too
 ([world condition functions](../scripting/condition-functions-world.md)).
 `Actor.Dismount()` starts the dismount clips and returns true when it did.

@@ -36,41 +36,99 @@ normal way, and the ridden dragon fights it.
 
 A ridden dragon runs its whole AI: it has no `ActorTypeHorse` keyword and no flags 2 `0x8`.
 
-Choosing a fast-travel marker on the world map while riding starts a flight to it in place of
-the teleport. The game keeps one world point for the player's flying mount, and the dragon's
-normal flight package circles that point:
+## Circling and the orbit marker
 
-- When the player is within 64 units (flat) of the point, the trip starts at once, and the
-  mount's AI resets.
-- Otherwise the point moves to a fixed marker reference (by default Skyrim.esm `00039102`), at
-  the player's height + 1000, and the mount's AI resets. The trip takes its next step when the
-  player is within 700 units (flat) of the point. That step starts the flight and resets the
-  mount's AI again.
-- During the flight the point moves straight toward the destination, flat, by
-  700 × frame time × a loading factor each frame, at most 6144. The factor is 1.5 when nothing
-  waits to load, else 0.25 + 0.75 × (250 − n) / 250 for n queued references, n at most 250.
-- When the point is more than 6144 units (flat) from the player, the game resets the mount's
-  combat and AI and goes to a recovery step. The patrol marker moves to the point, at the
-  player's height + 1000, and the mount's packages are evaluated again.
-- In the recovery step the point moves toward the player at the same rate. It snaps to the
-  player instead when the trip flag is set or the mount's graph says `Injured`. When the player
-  is within 700 units (flat) of the point, the step ends and the mount's packages are evaluated
-  again.
-- During the trip the mount's own speed is capped at 700 × the loading factor, or at a fast cap
-  of 1400. When the vertical part of the travel direction is above 0.25, the cap blends back
-  toward the full speed.
-- When the point comes within 512 units (flat) of the destination, the trip ends: the
-  travelling state clears, the dragon says its `FlyingMountDestinationReached` line, and the
-  point jumps to the destination. The dragon goes on circling it with its flight package.
+A tamed dragon without an order circles the *orbit marker*, the reference `DLC2TameDragonOrbitMarker`
+in `Dragonborn.esm`. It flies 2,000 units above the marker. The radius is random between 3,000 and
+8,000 units, drawn again for each lap.
 
-The destination is the position of the reference the trip goes to. A second marker follows
-the destination only when an INI switch for fast-travel cruising is on; it is off by default.
-The trip never lands on its own. A land order cancels it, and picking a target ends it. Resetting
-the riding also ends it. The dragon starts no fight during the flight. Getting off ends the
-dragon's combat.
+The marker moves in these cases:
 
-Worked example: the player orders a trip 10,000 units away with nothing loading. The point moves
-700 × 1.5 = 1050 units a second, so the trip ends after about 9.0 s, when 512 units remain.
+- The dragon is tamed, or the quest script lands it: the marker moves to the player.
+- A landing is called off: it moves to the ground under the dragon.
+- A map fast travel inside one worldspace: it moves to the destination.
+
+Whether a take-off moves the marker is not known. No script does it. After an order the dragon goes
+back to this marker, and not to the place where it left its path.
+
+The quest `DLC2TameDragon` gives the ridden dragon three packages, in this order:
+
+| Package | Needs | What the dragon does |
+| --- | --- | --- |
+| `DLC2TameDragonPatrolPlayerRiding` | An order waits | Flies to the *patrol marker*, `DLC2TameDragonPatrolMarker1` |
+| `DLC2TameDragonFastTravelPlayerRiding` | The flight mark is on | Circles the orbit marker, radius 100, height 2,000 |
+| `DLC2TameDragonOrbitPlayerRiding` | Neither | Circles the orbit marker, radius 3,000 to 8,000, height 2,000 |
+
+## Waiting orders and the travel point
+
+The game keeps one world point for the ridden dragon, the *travel point*. It loads cells round this
+point, and not round the player.
+
+One order can wait at a time, and a new order replaces it. `IsFlyingMountPatrolQueued` (732) is 1
+while an order waits. `IsFlyingMountFastTravelling` (733) is 1 while the flight mark is on. Both are
+one state of the whole game, so every run-on gives the same answer. Both can be 1 at once.
+
+| Order | Waits? | 732 | 733 |
+| --- | --- | --- | --- |
+| Land | Yes | 1 at once | No change |
+| Flight to a point | Only when the player is 64 units or more (flat) from the travel point | 1 at once, if it waits | 1 when it is carried out |
+| Return to the travel point, given by the game | Yes | 1 at once | No change |
+| Attack the locked target | No | No change | 0 |
+| Lock, unlock, or change the target | No | No change | No change |
+
+While an order waits:
+
+1. The patrol marker moves to the travel point, at the player's height + 1,000. The dragon picks its
+   packages again.
+2. The travel point moves toward the player at 700 × the loading factor per second. It jumps onto
+   the player when the flight mark is on or the dragon is injured.
+3. When the player is less than 700 units (flat) from the travel point, the order is carried out and
+   732 becomes 0. There is no time limit.
+
+The loading factor is 1.5 when nothing waits to load, else 0.25 + 0.75 × (250 − n) / 250 for n
+queued references, n at most 250.
+
+How an order is carried out, and what drops it:
+
+- A land order ends the dragon's combat when it is given. When it is carried out, the player starts
+  the landing dismount. Nothing happens when the dragon is on the ground or perched by then.
+- A flight sets 733 to 1, and the dragon picks its packages again.
+- A land order replaces a waiting flight, but it does not clear 733. Then 733 stays 1 until a
+  cancel, an attack, or the end of the dismount.
+- An attack on a new target clears a waiting flight and 733. It leaves a waiting land order. This
+  also holds when the dragon refuses the attack. An attack on the target that the dragon already
+  fights clears nothing.
+- The game gives the return order when no order waits and the player is more than 6,144 units (flat)
+  from the travel point. The dragon must be in combat in the air, or circle without a flight. Its
+  combat ends too.
+- The end of the dismount sets both functions to 0. The save holds both.
+
+Example: the travel point is 1,750 units from the player when he orders a landing, and nothing
+loads. The point moves 700 × 1.5 = 1,050 units a second. After about 1 second it is within 700
+units, and the landing starts.
+
+## Fast travel and the flight
+
+Choosing a fast-travel marker on the map runs the normal fast travel, with its loading screen. A
+dragon in the air arrives in the air above the destination and already cruises. 733 stays 0. The
+height above the destination is not known. The game also has a visible flight to the marker, but it
+is off by default, and the install does not turn it on.
+
+So a flight in the vanilla game starts by itself, with no line, in two cases:
+
+- A landing is called off.
+- The dragon should circle a centre whose cell is not loaded, and no flight or fight is on.
+
+During a flight the travel point sits on the player. The dragon's speed is capped at 700 × the
+loading factor, or at a fast cap of 1,400 in some worldspaces. The cap loosens when the path climbs
+or dives steeply. The rider can still order a landing or an attack.
+
+The flight ends, and 733 becomes 0, when all of these hold: the cell of the centre is loaded, the
+dragon follows its circling path, and the travel point is within 512 units (flat) of the centre.
+
+Getting off ends the dragon's combat.
+
+## Order lines and landing
 
 The dragon's order lines are `DIAL` subtypes in Dragonborn.esm (quest `DLC2TameDragon`, category
 Favors, three `INFO`s each). The mount says them to the player:
@@ -82,7 +140,7 @@ Favors, three `INFO`s each). The mount says them to the player:
 | `FMAT` | `FlyingMountAcceptTarget` | The picked target is the mount's target already, or it accepts it |
 | `FMRT` | `FlyingMountRejectTarget` | The mount refuses the target |
 | `FMNT` | `FlyingMountNoTarget` | The player tries to lock a target and no candidate exists |
-| `FMDR` | `FlyingMountDestinationReached` | A fast-travel trip ends |
+| `FMDR` | `FlyingMountDestinationReached` | A visible flight from the map ends; a flight that starts by itself says nothing |
 
 A land order works only in flight and while the land timer is 0. Use on the mount in the air, or
 the land input, while a landing is requested calls the landing off: the dragon says `FMXL`, the
@@ -91,11 +149,10 @@ runs, a land order and another cancel are both ignored, with no message and no l
 does not start the timer. The accepted order shows "Your dragon is searching for a place to
 land". Resetting the riding sets the timer to 0.
 
-A new target accepted during a trip, and the end of a trip, also call a landing off, silently:
-no line, no message, and no timer. `FMNT` is not said for an attack order with no target lock.
+`FMNT` is not said for an attack order with no target lock.
 When a locked target dies and no other target is found, the lock ends silently.
 
-Without a target the dragon circles where it took off, 3,000 units out. Attacking, it circles the
+Attacking, it circles the
 target 1,500 units out. Every 6 seconds, when the target is within 3,500 units and within 90° of
 its heading, it raises `shoutStart`, waits for the 1 s inhale, raises `shoutRelease`, and casts its
 strongest shout when the graph sends `Voice_SpellFire_Event`. If the graph sends no event, the
@@ -104,7 +161,7 @@ calling it off `sTESVDLC2FlyingMountCancelLandingMessage`. After
 `Game.SetAllowFlyingMountLandingRequests(false)` the order is refused with
 `sTESVDLC2FlyingMountCannotLandMessage`
 (<https://ck.uesp.net/wiki/SetAllowFlyingMountLandingRequests_-_Game>). `IsOnFlyingMount` is 1
-only while the ridden dragon is in the air.
+while the actor rides a mount whose race can fly, on the ground too.
 
 The rider can shout and cast a readied spell, but not swing a weapon. A refused spell shows
 `sTESVDLC2FlyingDragonNoCastMessage`. Two default objects name spell lists: `FMYS`
