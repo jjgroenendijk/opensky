@@ -10,7 +10,7 @@ public import OpenSkySessionInterface
 public import OpenSkyWorld
 import OpenSkyWorldInterface
 import OpenSkyWorldState
-import simd
+public import simd
 
 /// What `PlayerGrabAdapter` reads from the session.
 @MainActor
