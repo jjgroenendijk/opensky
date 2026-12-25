@@ -1,6 +1,7 @@
 // Which body of a contact wakes the other. See docs/opensky/physics/dynamic-bodies.md.
 
 import OpenSkyEngineTesting
+import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkyPhysics
 import simd
