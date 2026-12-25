@@ -150,4 +150,100 @@ struct RendererTextureStreamingTests {
         let use = try #require(shared?.nearestUses()[ObjectIdentifier(texture)])
         #expect(use.distance < 1000, "measured at \(use.distance), the far instance")
     }
+
+    /// A texture whose cell is not in the scene, so only the frame that copies it holds it.
+    @MainActor
+    private static func post(_ ready: ReadyTexture, to renderer: Renderer) throws
+        -> WeakTexture
+    {
+        let loader = try TextureLoader(device: renderer.device)
+        var settings = TextureStreamingLoadSettings()
+        settings.enabled = true
+        let sparse = try #require(loader.sparseTexture(
+            ready: ready, usage: .color, label: "unplaced", settings: settings
+        ))
+        let start = sparse.layout.level(fittingWithin: settings.initialSize)
+        renderer.textureStreaming.mailbox.post(StreamedTextureSeed(
+            texture: sparse.texture,
+            source: TextureStreamSource(path: "synthetic", usage: .color),
+            layout: sparse.layout,
+            levels: TextureLevelBytes.levels(of: ready, from: start)
+        ))
+        return WeakTexture(sparse.texture)
+    }
+
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func anUploadedTextureStaysAliveUntilItsFrameEnds() throws {
+        let device = try #require(Self.device)
+        let renderer = try OffscreenRendererFixture.makeRenderer(
+            device: device, width: Self.width, height: Self.height,
+            scene: RenderScene(instances: []), camera: Self.camera,
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+        let log = GPUFrameLog()
+        renderer.gpuFrameLog = log
+        renderer.textureStreaming.enabled = true
+        let ready = Self.ready()
+        let posted = try autoreleasepool { try Self.post(ready, to: renderer) }
+        try autoreleasepool {
+            _ = try renderer.renderOffscreen(width: Self.width, height: Self.height)
+        }
+        #expect(posted.texture != nil, "freed while its frame could still copy it")
+        for _ in 0 ..< 60 {
+            try autoreleasepool {
+                for _ in 0 ..< 6 {
+                    _ = try Self.post(ready, to: renderer)
+                }
+                _ = try renderer.renderOffscreen(width: Self.width, height: Self.height)
+            }
+        }
+        let report = log.take()
+        #expect(report.failedCommits == 0, "\(report.lastFailure ?? "")")
+    }
+
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func aReplacedViewIsHeldForTheFramesThatReadIt() throws {
+        let device = try #require(Self.device)
+        let ready = Self.ready()
+        var settings = TextureStreamingLoadSettings()
+        settings.enabled = true
+        let sparse = try #require(TextureLoader(device: device).sparseTexture(
+            ready: ready, usage: .color, label: "lowered", settings: settings
+        ))
+        var made: Renderer?
+        _ = try Self.render(texture: sparse.texture) { renderer in
+            made = renderer
+            renderer.textureStreaming.enabled = true
+            renderer.textureStreaming.mailbox.post(StreamedTextureSeed(
+                texture: sparse.texture,
+                source: TextureStreamSource(path: "synthetic", usage: .color),
+                layout: sparse.layout,
+                levels: TextureLevelBytes.levels(of: ready, from: 0)
+            ))
+        }
+        let renderer = try #require(made)
+        let entry = try #require(
+            renderer.textureStreaming.entries[ObjectIdentifier(sparse.texture)]
+        )
+        let view = try #require(entry.view)
+        renderer.lower(entry, to: entry.layout.floorLevel)
+        #expect(entry.view == nil)
+        let held = renderer.textureStreaming.inFlight.flatMap(\.textures)
+        #expect(held.contains { $0 === view })
+        for _ in 0 ..< 2 {
+            _ = try renderer.renderOffscreen(width: Self.width, height: Self.height)
+        }
+        let later = renderer.textureStreaming.inFlight.flatMap(\.textures)
+        #expect(!later.contains { $0 === view })
+    }
+}
+
+private struct WeakTexture {
+    weak var texture: (any MTLTexture)?
+
+    init(_ texture: any MTLTexture) {
+        self.texture = texture
+    }
 }

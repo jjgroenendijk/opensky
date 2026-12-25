@@ -82,6 +82,9 @@ public struct TextureStreamingState {
     var staging: [(frame: UInt64, buffers: [any MTLBuffer])] = []
     /// Staging buffers the GPU has finished with, kept resident for the next upload.
     var freeStaging: [any MTLBuffer] = []
+    /// Upload targets and replaced views, held until the frame that may use them finishes: a
+    /// Metal 4 command buffer keeps no texture alive.
+    var inFlight: [(frame: UInt64, textures: [any MTLTexture])] = []
     public internal(set) var stats = TextureStreamingStats()
 
     init(device: any MTLDevice) {
@@ -112,6 +115,7 @@ extension Renderer {
             textureStreaming.viewHeight = height
         }
         releaseFinishedStaging()
+        releaseFinishedTextures()
         unmapLoweredLevels()
         if frameIndex % Self.textureStreamingInterval == 0 {
             releaseUnboundViews()
@@ -161,7 +165,7 @@ extension Renderer {
             mapLevels(wanted, of: entry, texture: texture)
         else { return nil }
         entry.residentLevel = wanted.lowerBound
-        entry.view = nil
+        dropView(of: entry)
         textureStreaming.stats.levelsLoaded += wanted.count
         return StreamedTextureUpload(texture: texture, levels: levels, copyLevels: wanted)
     }
@@ -174,8 +178,32 @@ extension Renderer {
         entry.unmapLevels = entry.residentLevel ..< target
         entry.unmapAfterFrame = UInt64(frameIndex)
         entry.residentLevel = target
-        entry.view = nil
+        dropView(of: entry)
         textureStreaming.stats.levelsDropped += entry.unmapLevels.count
+    }
+
+    /// The next draw makes a view of the new levels. Frames in flight may still read this one.
+    private func dropView(of entry: StreamedTextureEntry) {
+        guard let view = entry.view else { return }
+        textureStreaming.inFlight.append((UInt64(frameIndex), [view]))
+        entry.view = nil
+    }
+
+    private func releaseFinishedTextures() {
+        let drained = endFrameEvent.signaledValue
+        textureStreaming.inFlight.removeAll { $0.frame <= drained }
+    }
+
+    /// Keeps the upload targets alive and resident for this frame. The scene that will own them
+    /// may come later or never.
+    private func holdUploadTargets(_ uploads: [StreamedTextureUpload]) {
+        let targets = uploads.map(\.texture)
+        textureStreaming.inFlight.append((UInt64(frameIndex), targets))
+        let added = targets.filter { !residencySet.containsAllocation($0) }
+        guard !added.isEmpty else { return }
+        residencySet.addAllocations(added)
+        residencySet.commit()
+        retired.append(RetiredAllocations(lastFrameIndex: UInt64(frameIndex), allocations: added))
     }
 
     /// Maps tiles for `levels`; the tail counts as one level. False when the pool is out
@@ -324,6 +352,7 @@ extension Renderer {
             return
         }
         encoder.label = "Texture Streaming"
+        holdUploadTargets(uploads)
         encoder.barrier(
             afterQueueStages: .resourceState, beforeStages: .blit, visibilityOptions: .device
         )

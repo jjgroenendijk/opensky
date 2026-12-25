@@ -76,7 +76,9 @@ extension AgentCaptureAdapter {
     private static let windowCaptureSeconds = 2.0
     private static let closed = AgentFailure(.notReady, "the game closed")
     private static let noWindowFrame = AgentFailure(
-        .failed, "the window presented no frame in 2 s; is it hidden? --offscreen renders one"
+        .failed,
+        "the window presented no frame in 2 s: it is hidden, or the GPU finishes no frame; "
+            + "--offscreen renders one"
     )
 
     /// A second render at any size. A paused offscreen frame advances no clock, so
