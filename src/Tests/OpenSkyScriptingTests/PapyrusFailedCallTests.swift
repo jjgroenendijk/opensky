@@ -43,6 +43,33 @@ struct PapyrusFailedCallTests {
         ])
     }
 
+    @Test func aNativeWithWrongArgumentsDoesNotRun() {
+        #expect(log(of: method("Roll", .integer(1), .integer(2))) == [
+            "error: Incorrect number of arguments passed. Expected 1, got 2.", Self.defaultWarning
+        ])
+        #expect(log(of: op(
+            .callStatic, .identifier("Tools"), .identifier("Roll"), .identifier("result"),
+            .integer(1), .string("six")
+        )) == ["error: Type mismatch for argument 1.", Self.defaultWarning])
+        #expect(log(of: method("Roll", .integer(1))) == [
+            "error: Unbound native function \"Roll\" called", Self.defaultWarning
+        ])
+    }
+
+    @Test func aNativeWithoutItsObjectSaysSo() {
+        for (name, receiver) in [("GetPositionX", "door"), ("IsDead", "actor")] {
+            let call = op(
+                .callMethod, .identifier(name), .identifier(receiver), .identifier("result"),
+                .integer(0)
+            )
+            #expect(log(of: call, natives: PapyrusNativeFunctions.standardRegistry) == [
+                "error: Unable to call \(name) - no native object bound to the script object, "
+                    + "or object is of incorrect type",
+                Self.defaultWarning
+            ])
+        }
+    }
+
     @Test func aMissingPropertyReturnsTheDefault() {
         #expect(log(of: op(
             .propertyGet, .identifier("Size"), .identifier("self"), .identifier("result")
@@ -133,11 +160,16 @@ struct PapyrusFailedCallTests {
 
     /// Runs `call` with 7 in its target and checks what it leaves there.
     private func log(
-        of call: PexInstruction, expected: PapyrusValue = .integer(0)
+        of call: PexInstruction, expected: PapyrusValue = .integer(0),
+        natives: PapyrusNativeRegistry = .empty
     ) -> [String] {
         let run = PexFixture.runtimeFunction(
             returnType: "Int",
-            parameters: [PexTypedName(name: "stranger", typeName: "Form")],
+            parameters: [
+                PexTypedName(name: "stranger", typeName: "Form"),
+                PexTypedName(name: "door", typeName: "ObjectReference"),
+                PexTypedName(name: "actor", typeName: "Actor")
+            ],
             locals: [PexTypedName(name: "result", typeName: "Int")],
             instructions: [
                 op(.assign, .identifier("result"), .integer(7)), call,
@@ -153,17 +185,24 @@ struct PapyrusFailedCallTests {
         let unwritten = PexFixture.runtimeFunction(
             returnType: "Int", flags: .native, instructions: []
         )
+        let roll = PexFixture.runtimeFunction(
+            returnType: "Int", flags: .native,
+            parameters: [PexTypedName(name: "sides", typeName: "Int")], instructions: []
+        )
         let script = PexFixture.runtimeObject(name: "CallScript", states: [
             Support.state(functions: [
-                ("Run", run), ("Echo", echo), ("Silent", silent), ("Unwritten", unwritten)
+                ("Run", run), ("Echo", echo), ("Silent", silent), ("Unwritten", unwritten),
+                ("Roll", roll)
             ])
         ])
-        let tools = PexFixture.runtimeObject(name: "Tools", states: [])
+        let tools = PexFixture.runtimeObject(
+            name: "Tools", states: [Support.state(functions: [("Roll", roll)])]
+        )
         let (runtime, handle) = Support.runtime(
-            objects: [script, tools], nativeDispatch: PapyrusNativeRegistry.empty
+            objects: [script, tools], nativeDispatch: natives
         )
         let outcome = runtime.invoke(
-            "Run", on: handle, arguments: [.object(PapyrusObjectHandle(500))]
+            "Run", on: handle, arguments: ([500, 501, 502] as [UInt64]).map { .object(PapyrusObjectHandle($0)) }
         )
         #expect(Support.value(outcome) == expected)
         return runtime.scriptLog.lines.messages

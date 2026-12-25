@@ -151,7 +151,7 @@ extension PapyrusNativeFunctions.PresentationNatives {
         guard let presenter = presenter(context) else { return needsPresenter(call) }
         guard let target = worldTarget(call, context)
         else {
-            return failure(call, "\(call.functionName) needs a Message receiver")
+            return noObject(call, "\(call.functionName) needs a Message receiver")
         }
         return body(presenter, target.key)
     }

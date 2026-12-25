@@ -101,7 +101,7 @@ extension PapyrusNativeFunctions.TrapNatives {
                     on: target.key
                 ) != nil
             else {
-                return failure(call, "ProcessTrapHit needs an actor receiver")
+                return noObject(call, "ProcessTrapHit needs an actor receiver")
             }
             PapyrusNativeFunctions.TrapWorldNatives.pushBack(
                 call,

@@ -261,7 +261,7 @@ extension PapyrusNativeFunctions.FactionNatives {
             functionName: "GetReaction"
         ) { call, context in
             guard let target = worldTarget(call, context) else {
-                return failure(call, "GetReaction needs a world runtime and a faction receiver")
+                return noObject(call, "GetReaction needs a world runtime and a faction receiver")
             }
             guard
                 let handle = objectArgument(call, at: 0),
