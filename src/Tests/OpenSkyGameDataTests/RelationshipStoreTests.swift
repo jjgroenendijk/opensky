@@ -82,6 +82,14 @@ struct RelationshipStoreTests {
         #expect(joined.title(ofParent: true, female: true) == "Mother")
         #expect(joined.title(ofParent: false, female: false) == "Son")
         #expect(store.associationType(editorID: "assocparentchild")?.id == type.id)
+
+        // The word follows the side the first actor holds, in either argument order.
+        let parent = id("Base.esm", 0x100)
+        let child = id("Base.esm", 0x101)
+        #expect(store.associationWord(of: parent, to: child, female: true) == "Mother")
+        #expect(store.associationWord(of: child, to: parent, female: false) == "Son")
+        let stranger = id("Base.esm", 0x999)
+        #expect(store.associationWord(of: parent, to: stranger, female: false) == nil)
         #expect(store.associationTypes.count == 1)
 
         // A link nothing in the load order carries stays visible as its raw

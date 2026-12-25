@@ -28,6 +28,8 @@ nonisolated public final class FakeFactionPort: FactionPort {
     public var isHostileResult = false
     public var relationships: RelationshipRuntime?
     public var runtime: FactionRuntime?
+    public var associationWordCalls: [AssociationWordCall] = []
+    public var associationWordResult: String?
     public var disguisePlayerCalls: [ReferenceKey?] = []
     public var dropAbsentObserversCallCount = 0
     public var setCrimeHostilityCalls: [any CrimeHostilitySource] = []
@@ -48,6 +50,20 @@ extension FakeFactionPort {
                 "faction: " + String(describing: faction),
                 "key: " + String(describing: key),
                 "rank: " + String(describing: rank)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct AssociationWordCall: CustomStringConvertible {
+        public let base: FormID
+        public let other: FormID
+        public let female: Bool
+
+        public var description: String {
+            [
+                "base: " + String(describing: base),
+                "other: " + String(describing: other),
+                "female: " + String(describing: female)
             ].joined(separator: ", ")
         }
     }
@@ -104,6 +120,11 @@ nonisolated extension FakeFactionPort {
     public func isHostile(_ observer: ReferenceKey, toward target: ReferenceKey) -> Bool {
         isHostileCalls.append((observer: observer, target: target))
         return isHostileResult
+    }
+
+    public func associationWord(of base: FormID, to other: FormID, female: Bool) -> String? {
+        associationWordCalls.append(AssociationWordCall(base: base, other: other, female: female))
+        return associationWordResult
     }
 
     public func disguisePlayer(as actor: ReferenceKey?) {

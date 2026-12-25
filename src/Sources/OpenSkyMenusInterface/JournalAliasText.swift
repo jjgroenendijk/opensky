@@ -35,6 +35,12 @@ nonisolated public struct QuestAliasNaming: Sendable {
     public var global: @Sendable (FormID, String) -> Float? = { _, _ in nil }
     /// Whether the global with this editor ID is a float, which prints two decimals.
     public var globalIsFloat: @Sendable (String) -> Bool = { _ in false }
+    /// The word for what the first alias is to the second, by their relationship record. Nil
+    /// for an alias stands for the player.
+    public var relationshipWord: @Sendable (FormID, UInt32?, UInt32?) -> String? = { _, _, _ in
+        nil
+    }
+
     public var replacementTexts = GameSettingTexts<TextReplacementText>.vanilla
     /// A tag whose alias or global has no value shows `sInvalidTagString`. Off, it stays
     /// as written, for a listing with no session behind it.

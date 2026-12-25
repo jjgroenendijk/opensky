@@ -235,6 +235,17 @@ public final class FactionCoordinator {
         return runtime.derivation.relationships.resolvedID(base, fromPlugin: plugin)
     }
 
+    /// See docs/skyrim/ui/journal.md#text-replacement.
+    public func associationWord(of base: FormID, to other: FormID, female: Bool) -> String? {
+        guard
+            let runtime, let plugin = runtime.pluginName,
+            let actor = runtime.derivation.relationships.resolvedID(base, fromPlugin: plugin),
+            let target = runtime.derivation.relationships.resolvedID(other, fromPlugin: plugin)
+        else { return nil }
+        return runtime.derivation.relationships
+            .associationWord(of: actor, to: target, female: female)
+    }
+
     // MARK: - Hostility
 
     /// Whether `observer` attacks `target` on sight. False when either has no profile.

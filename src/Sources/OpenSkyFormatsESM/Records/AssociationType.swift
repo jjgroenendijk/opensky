@@ -35,18 +35,20 @@ nonisolated public struct AssociationType: Equatable, Sendable {
         flags.contains(.familyAssociation)
     }
 
-    /// The title one side shows, preferring the gendered one the caller asked
-    /// for and falling back to the other when the record only authored one.
+    /// The title the parent shows. A woman without a title of her own takes the male one; a
+    /// man never takes the female one (docs/skyrim/ui/journal.md#text-replacement).
     public func parentTitle(female: Bool) -> String? {
-        female
-            ? femaleParentTitle ?? maleParentTitle
-            : maleParentTitle ?? femaleParentTitle
+        Self.title(male: maleParentTitle, female: female ? femaleParentTitle : nil)
     }
 
+    /// The title the child shows, picked as `parentTitle(female:)` does.
     public func childTitle(female: Bool) -> String? {
-        female
-            ? femaleChildTitle ?? maleChildTitle
-            : maleChildTitle ?? femaleChildTitle
+        Self.title(male: maleChildTitle, female: female ? femaleChildTitle : nil)
+    }
+
+    /// An empty title is no title.
+    private static func title(male: String?, female: String?) -> String? {
+        [female, male].compactMap(\.self).first { !$0.isEmpty }
     }
 
     public init(record: ESMRecord) throws {
