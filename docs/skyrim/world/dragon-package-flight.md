@@ -73,6 +73,8 @@ cruise start, so a dragon whose 3D is attached again later gets another one.
 
 A save also keeps the patrol: the list of markers, the present marker, the direction, the wait time,
 and the step. After a load the dragon goes on from its saved place to the marker it was flying to.
+A marker that no longer exists leaves the list at the load. For an orbit a save keeps the lap: the
+path, the present curve, and the distance flown on it.
 
 ## Patrol
 
@@ -124,6 +126,39 @@ The points of the circle are on [the flight path](dragon-flight.md#the-flight-pa
 arrival radius. The step succeeds when the path is flown, about one lap, so the package is done
 after its first lap. In the same update the dragon gets a new path with a new random radius. It
 circles on until another package takes over.
+
+### The curve of an orbit
+
+Each point of the circle is a goal of its own. The way to it is one leg, with the steps and the
+tests of a [landing path](dragon-landing.md#path-to-the-approach-point):
+
+- A leg starts at the point before it. The first leg starts at the dragon.
+- The heading and the pitch carry over. A leg starts in the direction from the last curve point to
+  the circle point, so its first step goes straight on.
+- The away steps, the steps that come no closer, and the speed start again for each leg.
+- A leg that gives up becomes one point straight ahead. The next leg is built normally.
+- Only the last point has one more point 2r past it, at least r above the ground.
+
+Example: R = 4,000 and r = 400, over flat ground at one height. The centre is at (0, 0). The dragon
+is at (1000, −10000), faces north (+y), and flies at 2,000. A step is 800 long and turns at most
+36°. There are 10 angles, and the kept ones are 0°, 72°, 144°, 216°, and 288°. The dragon is about
+10,050 from the centre, more than R + 2r = 4,800, so the nearest point comes first: 144°. It lies to
+the right, so the order stays clockwise.
+
+| Leg | Point of the circle | Curve points before it | Heading there |
+| --- | --- | --- | --- |
+| 1 | (2351, −3236) | (1000, −9200), (1177, −8420), (1354, −7640), (1530, −6859), (1707, −6079), (1884, −5299), (2061, −4519) | 12.8° |
+| 2 | (−2351, −3236) | (2528, −2456), (2212, −1721), (1525, −1312), (728, −1385), (43, −1797), (−643, −2209), (−1329, −2621) | 239.0° |
+| 3 | (−3804, 1236) | (−3037, −3648), (−3834, −3579), (−4438, −3054), (−4618, −2275), (−4437, −1495), (−4257, −716), (−4076, 63) | 13.0° |
+| 4 | (0, 4000) | (−3624, 2015), (−3019, 2540), (−2299, 2888), (−1579, 3236), (−859, 3585) | 64.2° |
+| 5 | (3804, 1236) | (720, 4348), (1508, 4207), (2061, 3629), (2532, 2983), (3003, 2336) | 143.9° |
+
+The point past the end is (4275, 589), so the path has 38 points with the start. No leg needs an
+away step. The path does not stay on the circle. From the first circle point to the last, the points
+lie between 1,564 and 5,387 from the centre.
+
+At a speed of 7,400 a step turns at most 9.7°. The five legs then need 0, 2, 1, 0, and 3 away steps,
+the path has 79 points, and it swings far outside the circle. That is what the rules give.
 
 ## Travel
 
