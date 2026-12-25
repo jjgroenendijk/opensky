@@ -341,6 +341,10 @@ extension CellStreamer.ActorSteps {
     /// Moves a still actor's rest to where a vehicle let it off.
     public func restActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
         npcMovement.rest(actor, at: transform)
+        // An actor that never walked, such as one seated as its cell loads, has no pose to move.
+        if npcMovement.transform(for: actor) == nil {
+            placeStandingActor(actor, at: transform)
+        }
     }
 
     /// Turns a resident actor towards a world point.
