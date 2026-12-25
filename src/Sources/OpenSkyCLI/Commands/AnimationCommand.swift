@@ -51,8 +51,30 @@ enum AnimationCommand {
         context: CLIContext,
         clip: (animation: HKASplineCompressedAnimation, binding: HKAAnimationBinding)
     ) throws {
-        let (boneName, skeletonPath) = bone
         let (animation, binding) = clip
+        let boneIndex = try pairedTrack(named: bone.name, in: animation)
+            ?? boneIndex(of: bone.name, skeletonPath: bone.skeletonPath, context: context)
+        let track: HKABoneTrack?
+        do {
+            track = try animation.track(ofBone: boneIndex, binding: binding)
+        } catch {
+            throw CLIError.failure("bone track failed: \(String(describing: error))")
+        }
+        printFrames(of: track, boneName: bone.name, boneIndex: boneIndex)
+    }
+
+    /// A paired clip has no bone numbers of one skeleton: its tracks carry the names.
+    private static func pairedTrack(
+        named name: String, in animation: HKASplineCompressedAnimation
+    ) -> Int? {
+        let names = animation.annotationTracks.map { $0.name?.lowercased() ?? "" }
+        guard names.contains(where: { $0.hasPrefix("2_") }) else { return nil }
+        return names.firstIndex(of: name.lowercased())
+    }
+
+    private static func boneIndex(
+        of boneName: String, skeletonPath: String, context: CLIContext
+    ) throws -> Int {
         let skeletons: [HKASkeleton]
         do {
             let data = try context.makeFileSystem().contents(forPath: skeletonPath)
@@ -66,12 +88,10 @@ enum AnimationCommand {
         }).first else {
             throw CLIError.failure("no bone named \"\(boneName)\" in \(skeletonPath)")
         }
-        let track: HKABoneTrack?
-        do {
-            track = try animation.track(ofBone: boneIndex, binding: binding)
-        } catch {
-            throw CLIError.failure("bone track failed: \(String(describing: error))")
-        }
+        return boneIndex
+    }
+
+    private static func printFrames(of track: HKABoneTrack?, boneName: String, boneIndex: Int) {
         guard let track else {
             print("  bone \(boneName) (index \(boneIndex)): no track in this clip")
             return
