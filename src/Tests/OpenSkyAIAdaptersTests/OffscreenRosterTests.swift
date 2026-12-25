@@ -2,12 +2,13 @@
 // of a house. Synthetic records only.
 
 import Foundation
-import OpenSkyAIAdapters
+@testable import OpenSkyAIAdapters
 import OpenSkyAIPackages
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 import OpenSkyWorldTesting
@@ -45,6 +46,56 @@ struct OffscreenRosterTests {
             .enableState: ReferenceEnableState.disabled.erased
         ])
         #expect(OffscreenRoster.actor(key, plugin: plugin, delta: disabled) == nil)
+    }
+
+    @Test func aSpawnedActorStandsInItsCellUntilItMoves() throws {
+        let spawn = Self.spawn
+        let stood = try #require(OffscreenRoster.spawnedPlace(
+            ReferenceStateDelta(components: [.spawn: spawn.erased])
+        ))
+        #expect(stood.location == Self.house)
+        #expect(stood.point == SIMD3(1, 2, 3))
+
+        let moved = try #require(OffscreenRoster.spawnedPlace(ReferenceStateDelta(components: [
+            .spawn: spawn.erased,
+            .relocation: ReferenceRelocation(location: Self.square, worldspace: "RiftenWorld")
+                .erased,
+            .transform: ReferenceTransformOverride(position: SIMD3(5, 6, 7)).erased
+        ])))
+        #expect(moved.location == Self.square)
+        #expect(moved.worldspace == "RiftenWorld")
+        #expect(moved.point == SIMD3(5, 6, 7))
+
+        #expect(OffscreenRoster.spawnedPlace(ReferenceStateDelta(components: [
+            .spawn: spawn.erased, .enableState: ReferenceEnableState.disabled.erased
+        ])) == nil)
+        #expect(OffscreenRoster.spawnedPlace(ReferenceStateDelta(components: [:])) == nil)
+    }
+
+    @MainActor
+    @Test func onlyAnActorOfALoadedStaleCellAwaitsItsRebuild() {
+        let host = AIHost()
+        let worlds = AIWorldAdapter(game: host, stage: nil).worlds
+        let actor = ReferenceKey.generated(7)
+        host.fakeStreamer.awaitsRebuildResult = true
+        #expect(!worlds.packageActorAwaitsRebuild(actor), "it has no place")
+
+        host.fakeWorldState.deltaResult = ReferenceStateDelta(
+            components: [.spawn: Self.spawn.erased]
+        )
+        #expect(!worlds.packageActorAwaitsRebuild(actor), "its cell is not loaded")
+        host.fakeStreamer.residentCellLocations = [Self.house]
+        #expect(worlds.packageActorAwaitsRebuild(actor))
+        #expect(host.fakeStreamer.awaitsRebuildCalls == [Self.house])
+        host.fakeStreamer.awaitsRebuildResult = false
+        #expect(!worlds.packageActorAwaitsRebuild(actor))
+    }
+
+    private static var spawn: ReferenceSpawnState {
+        ReferenceSpawnState(
+            base: FormID(0x600), location: house,
+            placement: PlacedReference.Placement(position: SIMD3(1, 2, 3), rotation: .zero)
+        )
     }
 
     @Test func theRosterListsEachPersistentActorOnce() throws {

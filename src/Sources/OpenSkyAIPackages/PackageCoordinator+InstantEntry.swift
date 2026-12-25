@@ -69,7 +69,8 @@ extension PackageCoordinator {
             let roll = world?.packageLeveledRoll(of: actor, base: base)
             _ = attempt { try runtime?.register(actor: actor, base: base, roll: roll) }
         }
-        absences = [:]
+        awaitingRebuild = []
+        lostMounts = []
         packageStarts = [:]
         services = [:]
         aliasRefreshSeconds = 0

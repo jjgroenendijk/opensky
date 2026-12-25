@@ -160,9 +160,7 @@ struct PackageSceneTests {
         #expect(world.offscreenMoves.isEmpty, "an actor of a scene is not placed")
 
         world.residents = []
-        for _ in 0 ... PackageCoordinator.departureGraceFrames {
-            coordinator.advance(by: 0.5)
-        }
+        coordinator.advance(by: 0.5)
         #expect(coordinator.registeredActors.isEmpty)
         #expect(coordinator.offscreen.runtime?.override(for: Self.actor) == action)
         #expect(coordinator.offscreen.runtime?.currentPackage(for: Self.actor)?.package.formID

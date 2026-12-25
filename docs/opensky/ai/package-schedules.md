@@ -163,7 +163,8 @@ a fight it goes on with the same item
   restarts as `Combat` or `LowCombat` once a package without the flag runs. A combat override
   package gets the flag on its running copy, as above,
 - while the actor is dead, for good,
-- while the actor is a horse that walks its rider's package.
+- while the actor is a mount with a rider ([ridden
+  mounts](../../skyrim/ai/ai-process-levels.md#ridden-mounts)). It makes no pick either.
 
 A sandbox procedure does not walk while the idle runtime has sent the actor to an idle marker
 ([idles](../animation/idle-runtime.md#marker-claim)). Its walk counts as done, so it waits and asks
@@ -265,10 +266,11 @@ it step out of its house door when the place is loaded.
 
 An actor that walks into another cell moves into that cell's references, the way `MoveTo` moves one
 ([reference identity](../core/reference-identity.md#moved-references)). The cell it left is rebuilt
-without it. Until both cells are rebuilt it is in neither, and it keeps its package for 1 s and 120
-frames. Without this, a horse far from its plugin cell would vanish when that cell unloads. A
-vehicle follower, such as a cart, does the same in another loaded cell
-([vehicles](../world/vehicles.md)).
+without it. Until both cells are rebuilt it is in neither. It then keeps its package and its horse,
+however long the builds take: OpenSky asks whether the loaded scene of its cell is older than the
+newest change to that cell. Any other actor that is missing from the loaded cells was disabled or
+stands in an unloaded cell, and leaves the package runtime at once. A vehicle follower, such as a
+cart, moves in the same way ([vehicles](../world/vehicles.md)).
 
 OpenSky's choices: a line with no voice length lasts 3 s. A follower whose Morality cannot be
 read is treated as Morality 3, so it commits no crime.

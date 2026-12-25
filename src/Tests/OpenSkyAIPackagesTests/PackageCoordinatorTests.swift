@@ -48,11 +48,13 @@ struct PackageCoordinatorTests {
         #expect(world.contextReads == 1, "one context serves every actor in one advance")
 
         world.residents = []
-        coordinator.advance(by: 0.5)
-        #expect(coordinator.registeredActors.count == 1, "a short absence is a cell handoff")
-        for _ in 1 ..< PackageCoordinator.departureGraceFrames {
+        world.awaitingRebuild = [Self.guardKey]
+        for _ in 0 ..< 1000 {
             coordinator.advance(by: 0.5)
         }
+        #expect(coordinator.registeredActors.count == 1, "it waits for its cell with no limit")
+        world.awaitingRebuild = []
+        coordinator.advance(by: 0.01)
         #expect(coordinator.registeredActors.isEmpty)
         #expect(coordinator.readouts().isEmpty)
     }

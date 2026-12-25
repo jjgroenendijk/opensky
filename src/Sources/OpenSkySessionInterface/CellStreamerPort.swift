@@ -83,6 +83,8 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     /// A used load door left before its `Open` sequence ended.
     func loadDoorLeft(_ door: FormID)
     func requestRebuild(of location: CellSceneLocation)
+    /// Whether the loaded scene of `location` is older than the newest change to its cell.
+    func awaitsRebuild(of location: CellSceneLocation) -> Bool
     /// A rebuild that goes before the first loads still queued.
     func requestUrgentRebuild(of location: CellSceneLocation)
 }

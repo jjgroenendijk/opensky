@@ -61,7 +61,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](actors/face-morphs.md) |
 | Navigation | 512-unit gait rule | [navigation](ai/navigation.md) |
 | Static-pathing patrol | Points every 128 units along the curve; the closest-point distance on the ground plane; a long body steers with its end radius; a walk that cannot start is sent again | [static-pathing patrols](ai/static-pathing-patrols.md) |
-| Package departure grace | An actor missing from the resident cells keeps its package for 1 s and 120 frames | [package schedules](ai/package-schedules.md#walking-into-another-cell) |
 | Package steps in one call | 20 deep per actor; a deeper result waits for the next tick | [package schedules](ai/package-schedules.md#procedure-tree) |
 | Social look timing | A look lasts 10 s; a walker moves 5 units a second | [random conversations](dialogue/random-conversations.md) |
 | Body finder path retry | A finder that stands away from its body asks for a path each second; the game asks at each AI update | [random conversations](dialogue/random-conversations.md) |

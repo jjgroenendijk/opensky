@@ -19,23 +19,16 @@ extension PackageCoordinator {
     /// ticks every running tree.
     func advanceTrees(by delta: Float) {
         movement.beginFrame()
-        let ridden = Set(mounts.values)
+        endBrokenRides()
         let waiting = Set(executions.filter(\.value.runner.goesOn).keys)
         let placed = takePlacedSandboxes()
         for actor in Set(executions.keys).union(registeredActors.keys).sorted() {
-            guard ridden.contains(actor) else {
-                syncExecution(actor)
-                continue
-            }
-            if executions[actor]?.fromSchedule == true {
-                leaveExecution(of: actor)
-                settleKeptSeat(of: actor, next: nil)
-            }
+            syncExecution(actor)
         }
         pickAgain(placed)
         enterFurnitureInstantly()
         retryWaitingMoves()
-        for actor in executions.keys.sorted() where !ridden.contains(actor) {
+        for actor in executions.keys.sorted() {
             if waiting.contains(actor) {
                 goOn(actor)
             }
@@ -101,11 +94,12 @@ extension PackageCoordinator {
         apply(commands, actor: actor, endedBefore: kept?.isDone ?? false)
     }
 
-    /// A scene or alias package runs unless a follower command holds the actor or the actor
-    /// fights. The actor's own package also waits while a conversation or arrest holds the
-    /// actor, and while it is dead.
+    /// A ridden mount runs none. A scene or alias package runs unless a follower command holds
+    /// the actor or the actor fights. The actor's own package also waits while a conversation
+    /// or arrest holds the actor, and while it is dead.
     private func runsTree(_ actor: ReferenceKey, package: ResolvedPackage) -> Bool {
-        guard let runtime, let world, !commandedActors.contains(actor) else { return false }
+        guard let runtime, let world, !commandedActors.contains(actor), !isRidden(actor)
+        else { return false }
         let activity = world.packageActorActivity(actor)
         if runtime.hold(for: actor) != nil {
             return actor == .player || activity != .fighting

@@ -154,8 +154,9 @@ extension PackageRunningLeaf {
 }
 
 extension PackageCoordinator {
-    /// The actor was put somewhere else, so its steps ask for their walks again.
-    private func goOnFromHere(_ actor: ReferenceKey) {
+    /// The actor was put somewhere else, or came off its mount, so its steps ask for their
+    /// walks again.
+    func goOnFromHere(_ actor: ReferenceKey) {
         guard
             let execution = executions[actor],
             execution.runner.mover != nil || movement.waiting[actor] != nil,
