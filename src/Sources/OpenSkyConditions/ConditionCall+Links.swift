@@ -8,10 +8,16 @@ import OpenSkyWorldState
 
 nonisolated extension ConditionCall {
     /// What `key` links to under `keyword`; nil asks for the link without a keyword. An
-    /// alias's link takes the place of the placement's own.
+    /// alias's link takes the place of the placement's own. A link goes with its target.
     func linkedReferences(
         of key: ReferenceKey, keyword: ReferenceKey? = nil
     ) -> [ReferenceKey] {
+        writtenLinks(of: key, keyword: keyword).filter {
+            !context.referenceEnable.isDeleted($0)
+        }
+    }
+
+    private func writtenLinks(of key: ReferenceKey, keyword: ReferenceKey?) -> [ReferenceKey] {
         if keyword == nil, let created = context.aliasResolver?.createdLink(of: key) {
             return [created.namingPlayer]
         }
