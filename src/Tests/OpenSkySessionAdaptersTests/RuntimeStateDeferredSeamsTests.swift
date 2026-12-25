@@ -80,7 +80,7 @@ struct RuntimeStateDeferredSeamsTests {
     /// lies on the watch of a fight, and a guard in the arrest talk pursues no more.
     @Test func thePackagesOfTheGameAnswerTheirSteps() {
         let keys = (0 ..< 7).map { ReferenceKey.plugin(name: "base.esm", objectID: 0x20 + $0) }
-        host.fakeDialogue.talkStays = [keys[0]]
+        host.fakeDialogue.stays = [keys[0]]
         let loop = FakeCombatLoopRuntimePort()
         loop.aggroFleers = [keys[1]]
         host.fakeCombat.loop = loop

@@ -49,8 +49,8 @@ public protocol DialoguePort: AnyObject {
     /// The countdown of the open conversation ran out, so its menu closes.
     var countdownRanOut: Bool { get }
     var dialogueMode: DialogueModeState { get }
-    /// The speakers that stand with the player after their talk closed.
-    var talkStays: Set<ReferenceKey> { get }
+    /// The speakers that stand with the player after a talk or for a comment.
+    var stays: Set<ReferenceKey> { get }
     func advanceDialogueMode(now: Double) -> [DialogueCommand]
     /// Runs the end script of the response whose last part ended, once. True while it is not over.
     func waitsForEndScript() -> Bool
