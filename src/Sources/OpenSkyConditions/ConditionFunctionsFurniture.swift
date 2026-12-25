@@ -109,6 +109,11 @@ nonisolated public struct GraphVariableResolution: ConditionResolution {
     public var values: [ReferenceKey: [String: Int]] = [:]
     public var floats: [ReferenceKey: [String: Float]] = [:]
     public var graphs: [ReferenceKey: any GraphVariableReading] = [:]
+    /// The graph of a reference that is no actor, such as a door. Conditions run on the main
+    /// actor, as the whole simulation does.
+    public var objectGraph: (
+        @MainActor @Sendable (ReferenceKey) -> (any GraphVariableReading)?
+    )?
 
     public static let empty = GraphVariableResolution()
 
@@ -124,17 +129,23 @@ nonisolated public struct GraphVariableResolution: ConditionResolution {
 
     /// The integer value, from a running graph before a listed table.
     public func int(_ name: String, of actor: ReferenceKey) -> Float {
-        if let graph = graphs[actor] {
+        if let graph = graph(of: actor) {
             return Float(graph.graphVariableInt(name) ?? 0)
         }
         return Float(values[actor]?[name] ?? 0)
     }
 
     public func float(_ name: String, of actor: ReferenceKey) -> Float {
-        if let graph = graphs[actor] {
+        if let graph = graph(of: actor) {
             return graph.graphVariableFloat(name) ?? 0
         }
         return floats[actor]?[name] ?? 0
+    }
+
+    private func graph(of reference: ReferenceKey) -> (any GraphVariableReading)? {
+        graphs[reference] ?? objectGraph.flatMap { lookup in
+            MainActor.assumeIsolated { lookup(reference) }
+        }
     }
 }
 

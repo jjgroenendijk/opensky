@@ -27,9 +27,11 @@ public protocol AISeatingHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var idleWorld: any IdleWorldPort { get }
     var magicWorld: any MagicWorldPort { get }
+    var ragdoll: any RagdollPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
+    var worldState: any WorldStateStorePort { get }
 }
 
 /// Part of `AIWorldAdapter`, over its own narrow host.

@@ -56,6 +56,8 @@ public protocol IdlePort: AnyObject {
     func lastReport(of actor: ReferenceKey) -> IdleReport?
     @discardableResult func leaveFurniture(_ actor: ReferenceKey, exit: FurnitureExit)
         -> IdleReport?
+    /// Ends the actor's furniture state at once, so `GetSitting` answers 0.
+    func forgetFurniture(_ actor: ReferenceKey)
     @discardableResult func respondToFurnitureEvent(
         _ name: String, from actor: ReferenceKey
     ) -> FurnitureResponse?

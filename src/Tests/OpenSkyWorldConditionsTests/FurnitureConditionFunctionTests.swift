@@ -141,6 +141,23 @@ struct FurnitureConditionFunctionTests {
         #expect(try Self.returns(675, value: 0, context: context, name: "iMissing").isTrue)
     }
 
+    /// A door has no actor graph, so its own graph answers. An actor's graph goes first.
+    @MainActor
+    @Test func anObjectAnswersFromItsOwnGraph() throws {
+        var context = ConditionContext()
+        let key = Self.actor
+        context[resolution: GraphVariableResolution.self].objectGraph = { reference in
+            reference == key ? StubGraph(ints: ["iState": 2], floats: ["fOpen": 0.5]) : nil
+        }
+        #expect(try Self.returns(675, value: 2, context: context, name: "iState").isTrue)
+        #expect(try Self.returns(447, value: 0.5, context: context, name: "fOpen").isTrue)
+        context[resolution: GraphVariableResolution.self].graphs[key] = StubGraph(
+            ints: ["iState": 3], floats: [:]
+        )
+        #expect(try Self.returns(675, value: 3, context: context, name: "iState").isTrue)
+        #expect(try Self.returns(447, value: 0, context: context, name: "fOpen").isTrue)
+    }
+
     @Test func theCurrentFurnitureIsComparedByReferenceAndByBase() throws {
         let chair = ConditionEvaluatorFixture.subjectFormID
         let other = ConditionEvaluatorFixture.targetFormID

@@ -89,9 +89,34 @@ public final class ActorGraphWorldAdapter {
         )
     }
 
-    /// Every running graph's variables, the player's included.
+    /// Every running graph's variables: the actors', the player's of the view in use, and an
+    /// animated object's (docs/skyrim/scripting/condition-functions.md#graph-variables).
     public func graphVariableResolution() -> GraphVariableResolution {
-        graphs.variableResolution(player: game.gameSession?.playerGraph?.variables)
+        var resolution = graphs.variableResolution(
+            player: game.gameSession?.viewedPlayerGraph?.variables
+        )
+        resolution.objectGraph = { [weak game] reference in
+            guard
+                let game,
+                let formID = game.streamer.referenceEntry(key: reference)?.formID.rawValue
+            else { return nil }
+            let objects = game.objectAnimationWorld.objects
+            return ObjectGraphVariables { objects.variable(named: $0, on: formID) }
+        }
+        return resolution
+    }
+}
+
+/// The variables of an animated object's graph. A name or a graph it lacks gives nil.
+nonisolated private struct ObjectGraphVariables: GraphVariableReading {
+    let value: @MainActor @Sendable (String) -> BehaviorVariableValue?
+
+    func graphVariableInt(_ name: String) -> Int? {
+        MainActor.assumeIsolated { value(name)?.intValue }
+    }
+
+    func graphVariableFloat(_ name: String) -> Float? {
+        MainActor.assumeIsolated { value(name)?.realValue }
     }
 }
 

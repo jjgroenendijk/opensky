@@ -11,6 +11,7 @@ nonisolated public final class FakeLocomotionBridgePort: LocomotionBridgePort {
     public var actorState: ActorStateGraphInputs = FakeActorStateGraphInputsPort()
     public var footIk = false
     public var graph: BehaviorGraphInstance?
+    public var firstPersonGraph: BehaviorGraphInstance?
     public var isRunAllowed = false
     public var isCarryingHeavyItem = false
     public var isSprintAllowed = false

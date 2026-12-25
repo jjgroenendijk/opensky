@@ -52,6 +52,21 @@ struct ConditionActorSituationFunctionTests {
         }.failures == [.unavailableActorState])
     }
 
+    /// The placed subject is a REFR, and water hurts no object.
+    @MainActor
+    @Test func dangerousWaterAnswersForActorsOnly() throws {
+        let water = ActorWaterResolution { _ in true }
+        #expect(try Self.evaluate(332, equals: 0) {
+            $0[resolution: ActorWaterResolution.self] = water
+        } == .true)
+        #expect(try Self.evaluate(332, equals: 1) {
+            $0[resolution: ActorWaterResolution.self] = water
+            $0.subject = .player
+        } == .true)
+        #expect(try Self.evaluate(332, equals: 1) { $0.subject = .player }
+            .failures == [.unavailableActorState])
+    }
+
     @Test func fightingNPCsShareOneGroup() throws {
         let fighting = Self.actor(activity: .fighting)
         let states = [Self.subject: fighting, Self.target: fighting, .player: fighting]

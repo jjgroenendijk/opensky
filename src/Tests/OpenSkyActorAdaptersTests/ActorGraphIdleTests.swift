@@ -5,6 +5,7 @@ import OpenSkyActorAdapters
 @testable import OpenSkyActorPresentation
 import OpenSkyBehavior
 import OpenSkyConditions
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -13,6 +14,7 @@ import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import Testing
 
 @MainActor
@@ -31,6 +33,39 @@ struct ActorGraphIdleTests {
         // An actor that is not placed has no base whose embedded weapons could be pruned.
         graphs.actorLoadedWithoutGraph(Self.actor) { _ in false }
         #expect(host.fakeInventory.runtime == nil)
+    }
+
+    /// A placed object answers from its own graph, and a name that is not placed has none.
+    @Test func anObjectAnswersGraphVariablesFromItsOwnGraph() throws {
+        let graphs = ActorGraphWorldAdapter(game: host, stage: nil)
+        host.fakeActorGraphs.variableResolutionResult = .empty
+        let resolution = graphs.graphVariableResolution()
+        let objects = host.fakeObjectBehaviors
+        host.fakeObjectAnimationWorld.objects = objects
+        objects.variableResult = .real(2.5)
+        #expect(resolution.float("fOpen", of: Self.actor) == 0)
+        #expect(objects.variableCalls.isEmpty)
+        host.fakeStreamer.referenceEntryKeyResult = try FakeRuntimeStateWorld
+            .referenceEntry(objectID: 0x20)
+        #expect(resolution.float("fOpen", of: Self.actor) == 2.5)
+        objects.variableResult = .int(3)
+        #expect(resolution.int("iState", of: Self.actor) == 3)
+        #expect(objects.variableCalls.map(\.reference) == [0x20, 0x20])
+    }
+
+    @Test func thePlayersGraphFollowsTheView() {
+        let session = FakeGameSessionPort()
+        let bridge = FakeLocomotionBridgePort()
+        session.locomotion = bridge
+        let body = BehaviorFixture.instance(root: nil, table: BehaviorObjectTable())
+        let arms = BehaviorFixture.instance(root: nil, table: BehaviorObjectTable())
+        bridge.graph = body
+        session.movementModeValue = .walk
+        #expect(session.viewedPlayerGraph === body, "no arms yet")
+        bridge.firstPersonGraph = arms
+        #expect(session.viewedPlayerGraph === arms)
+        session.movementModeValue = .thirdPerson
+        #expect(session.viewedPlayerGraph === body)
     }
 
     /// No combat actor means no graph candidate; root motion moves a standing actor.
