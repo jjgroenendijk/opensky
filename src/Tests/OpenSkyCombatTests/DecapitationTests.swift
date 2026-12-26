@@ -62,6 +62,7 @@ struct DecapitationTests {
         step(coordinator, weaponAt: SIMD3(0, 0, 90))
         step(coordinator, weaponAt: SIMD3(0, 8, 90))
         #expect(coordinator.decapitate(Self.victim))
+        _ = coordinator.publishPoses()
         let velocity = try #require(coordinator.severedHeads[Self.victim]).body.linearVelocity
         #expect(abs(simd_length(velocity) - 250) < 0.01)
         #expect(abs(velocity.y - velocity.z) < 0.01)
@@ -71,6 +72,7 @@ struct DecapitationTests {
     @Test func withoutAKillerOnlyTheNeckCounts() throws {
         let coordinator = coordinator()
         #expect(coordinator.decapitate(Self.victim))
+        _ = coordinator.publishPoses()
         let velocity = try #require(coordinator.severedHeads[Self.victim]).body.linearVelocity
         #expect(simd_distance(velocity, SIMD3(0, 0, 250)) < 0.01)
     }
@@ -79,12 +81,36 @@ struct DecapitationTests {
         let coordinator = coordinator()
         world.onFurniture = [Self.victim]
         #expect(coordinator.decapitate(Self.victim))
+        _ = coordinator.publishPoses()
         let head = try #require(coordinator.severedHeads[Self.victim])
         #expect(head.body.linearVelocity == .zero)
     }
 
+    /// The rebuild of the cut body takes frames in which the clip goes on.
+    @Test func aHeadStaysOnTheNeckUntilItIsDrawnApart() throws {
+        let coordinator = coordinator()
+        world.drawsSeveredHeads = false
+        #expect(coordinator.decapitate(Self.victim))
+        _ = coordinator.publishPoses()
+        #expect(coordinator.severedHeads.isEmpty)
+        #expect(world.decapitations.isEmpty)
+
+        world.animatedBones["Bone2"] = MatrixMath.translation(SIMD3(0, 40, 60))
+        world.drawsSeveredHeads = true
+        _ = coordinator.publishPoses()
+        let head = try #require(coordinator.severedHeads[Self.victim])
+        #expect(simd_distance(head.restTransform.position, SIMD3(0, 40, 60)) < 0.01)
+        #expect(abs(simd_length(head.body.angularVelocity) - 3.57) < 0.01)
+        #expect(simd_length(simd_cross(
+            head.body.angularVelocity, head.body.linearVelocity
+        )) < 0.1, "it turns about the line of the throw")
+        #expect(world.decapitations == [Self.victim])
+    }
+
     @Test func aCutModelThatLoadsAgainBleedsButThrowsNothing() throws {
-        #expect(coordinator().decapitate(Self.victim))
+        let first = coordinator()
+        #expect(first.decapitate(Self.victim))
+        _ = first.publishPoses()
         let loaded = coordinator()
         _ = loaded.publishPoses()
         _ = loaded.publishPoses()

@@ -73,6 +73,11 @@ extension RagdollWorldAdapter {
         remains.showDecapitation(of: key)
     }
 
+    public func drawsSeveredHead(of key: ReferenceKey) -> Bool {
+        let formID = game.streamer.referenceEntry(key: key)?.formID
+        return formID.flatMap { game.renderer?.scene.severedHeadPlayback(for: $0) } != nil
+    }
+
     public var pairedKillers: [ReferenceKey: ReferenceKey] {
         recovery.pairedKillers
     }

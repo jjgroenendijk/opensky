@@ -33,13 +33,11 @@ struct MeshBodyPartHidingTests {
         MeshBodyPart(bodyPart: 143, indices: 6 ..< 9)
     ]
 
-    @Test func theBodyKeepsTheNeckAndTheHeadTheRest() throws {
+    @Test func theHeadKeepsItsPartsAndTheNeckShowsOnNeither() throws {
         let model = Model(meshes: [head(parts: faceParts)], materials: [], skippedShapeCount: 0)
-        let body = try #require(
-            model.keeping(DismemberCut(side: .body, keepsUnpartitioned: false)).meshes.first
-        )
-        #expect(body.indices == [0, 1, 2])
-        #expect(body.skinning?.bodyParts == [MeshBodyPart(bodyPart: 230, indices: 0 ..< 3)])
+        let body = model.keeping(DismemberCut(side: .body, keepsUnpartitioned: false))
+        #expect(body.meshes.isEmpty)
+        #expect(!DismemberSide.body.hides(51) && DismemberSide.head.hides(51), "the neck stump")
         let cut = try #require(
             model.keeping(DismemberCut(side: .head, keepsUnpartitioned: true)).meshes.first
         )

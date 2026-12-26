@@ -46,6 +46,8 @@ public final class RagdollCoordinator {
     var deathImpulses: [ReferenceKey: SIMD3<Float>] = [:]
     /// Each cut head of a resident body, falling or at rest.
     public internal(set) var severedHeads: [ReferenceKey: SeveredHead] = [:]
+    /// The way each head flies that is cut but not drawn apart yet.
+    var severedLaunches: [ReferenceKey: SIMD3<Float>] = [:]
     /// The weapons of the actors that may cut a head next.
     var weaponTracks: [ReferenceKey: WeaponTrack] = [:]
     /// Whether the scene holds cut-head poses, so an empty frame clears them once.

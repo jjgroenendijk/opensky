@@ -100,8 +100,9 @@ extension RagdollDeathEffects {
         }
     }
 
-    /// The pose of every resident cut head. A cut body that loads with no head in flight,
-    /// as after a save, drops its head where the neck is. A head stays while its cell
+    /// The pose of every resident cut head. A head leaves the neck, as the body is drawn now,
+    /// once the scene draws it as its own piece. One cut before a save drops there. A head stays
+    /// while its cell
     /// is resident and its body is cut, even through a frame its body has no pose.
     func severedHeadPoses() -> [UInt32: [String: float4x4]] {
         let cells = owner.world.residentRagdollCells
@@ -115,15 +116,20 @@ extension RagdollDeathEffects {
             let state = owner.store.component(ActorDeathState.self, for: key)
             guard
                 let node = state?.severedNode,
+                owner.severedHeads[key] != nil || owner.world.drawsSeveredHead(of: key),
                 let pose = owner.world.ragdollPose(of: key),
                 let head = owner.severedHeads[key] ?? SeveredHead(
                     key: key, cell: pose.cell, node: node,
                     pose: drawnPose(of: key, pose: pose),
-                    actorToWorld: pose.actorToWorld, rest: state?.severedHeadRest
+                    actorToWorld: pose.actorToWorld,
+                    bone: owner.definition(for: pose)?.bones.first { $0.boneName == node },
+                    launch: owner.severedLaunches[key],
+                    rest: state?.severedHeadRest
                 )
             else { continue }
             if owner.severedHeads.updateValue(head, forKey: key) == nil {
                 // A model that loads again is cut again: no throw, but the blood plays.
+                owner.severedLaunches[key] = nil
                 owner.world.showDecapitation(of: key)
             }
             poses[pose.reference.rawValue] = head.bonePose(actorToWorld: pose.actorToWorld)
@@ -150,6 +156,7 @@ extension RagdollDeathEffects {
             owner.deathTimes[key] = nil
             owner.recentHits[key] = nil
             owner.severedHeads[key] = nil
+            owner.severedLaunches[key] = nil
             owner.drawnRagdollBones[key] = nil
             owner.deathEffects.removedBodies += 1
         }

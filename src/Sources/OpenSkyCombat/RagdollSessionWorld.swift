@@ -117,6 +117,8 @@ public protocol RagdollSessionWorld: AnyObject {
     func decapitationCut(of key: ReferenceKey) -> DecapitationCut?
     /// The blood of a cut head, on the actor's body.
     func showDecapitation(of key: ReferenceKey)
+    /// Whether the scene draws the actor's cut head as a piece of its own yet.
+    func drawsSeveredHead(of key: ReferenceKey) -> Bool
     /// The killer of each actor in a running paired animation, by the victim.
     var pairedKillers: [ReferenceKey: ReferenceKey] { get }
     /// Whether the actor sits or lies on furniture.
