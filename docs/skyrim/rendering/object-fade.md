@@ -52,15 +52,41 @@ in, and its full model shows only inside the loaded cell grid.
 The rules hold in this order: a tree or base flag `0x40`, then `0x8000`, then `0x10000`, then the
 distances of any other object.
 
-## Decal shapes
+## Surface detail
 
-A lit shape with a decal flag also loses alpha by its own distance, in a straight line with no
-timer: whole while x / 7200 is at most 0.45, and gone from 0.5 on. The two numbers come from
-`Skyrim_Default.ini`; the program's own values are 0.05 and 0.06. x is the value
-[above](#the-distance), with M in it. The shader flag `No_Fade` stops this fade.
+The game keeps one number for each whole object, `v = d x (field of view / 80) / M / 7200`. All parts
+of an actor share it. The size of the object does not matter. The fades below follow it in a straight
+line, with no timer, and so do the [bones of a tree](../world/trees.md#bones).
+
+- A reference with the flag `0x8000` on its own record or its base record, and an object with an M
+  of 0 or less, use 0.2 in place of `(field of view / 80) / M`.
+- A tree uses the M of an object.
+- `v` stays 0 for the first-person body, for a base with the flag `0x40` that is not a tree, and for
+  the land near the player.
+
+### Decal shapes
+
+A lit shape with a decal flag loses alpha: whole while `v` is at most 0.45, and gone from 0.5 on. The
+two numbers come from `Skyrim_Default.ini`; the program's own values are 0.05 and 0.06. The shader
+flag `No_Fade` stops this fade.
 
 Example: with M = 5 and a field of view of 80 a decal begins to fade at 16,200 units and is gone at
 18,000.
+
+### Highlight and reflection
+
+The highlight of every lit shape is whole while `v` is at most 0.09 and gone from 0.10 on. Between
+them its strength is `(0.10 - v) / 0.01`. This scales the specular light of the sun and of point
+lights, both lobes of the [anisotropic
+highlight](surface-shading.md#anisotropic-highlight), the snow sparkles, and the strength of the
+screen-space reflection.
+
+The [environment map](surface-shading.md) of a shape with SLSF1 bit 7 fades in the same way. An eye
+with only bit 17 keeps its reflection. `No_Fade` stops neither fade.
+
+Example: an actor with M = 6 at a field of view of 80 keeps its whole highlight up to 3888 units, has
+half of it at 4104, and none from 4320. At a field of view of 100 it has none at 4104. With the flag
+`0x8000` the fade runs from 3240 to 3600 units, whatever the options are.
 
 ## The multiplier
 
