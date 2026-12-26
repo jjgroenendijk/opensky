@@ -79,6 +79,30 @@ struct SeatedEyeTests {
         ) < 0.01)
     }
 
+    /// A cart moves in the world step, after the camera step: the eye stays on the camera bone.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aSeatThatMovesLaterInTheFrameTakesTheEyeAlong() throws {
+        let bone = SIMD3<Float>(-43.8, -104, 187.6)
+        let session = try Self.session(bone: bone)
+        session.motion.seatedLookRules = {
+            SeatedLookRules(lookingEnabled: true, sittingAngleLimit: 0, lookDownLimit: 0.7)
+        }
+        session.movementSteps.seatPlayer(at: Self.seat, head: SIMD3(0, 10, 80))
+        session.motion.eyeSpring.reset()
+        session.rigSteps.placeFirstPersonEye()
+        let turned = Self.seat * MatrixMath.translation(SIMD3(3, 0, 0))
+            * MatrixMath.rotationZ(radians: 0.2)
+        session.movementSteps.seatPlayer(at: turned, head: SIMD3(0, 10, 80))
+        let eye = turned * SIMD4(bone, 1)
+        #expect(simd_distance(
+            session.freeFlyCamera.position, SIMD3(eye.x, eye.y, eye.z)
+        ) < 0.01)
+        let forward = turned.columns.1
+        #expect(simd_distance(
+            session.freeFlyCamera.forward, SIMD3(forward.x, forward.y, forward.z)
+        ) < 1e-4)
+    }
+
     /// A player that leaves the border region is back at its last good place after the frame.
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
     func aBorderRegionPutsThePlayerBack() throws {

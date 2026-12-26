@@ -65,8 +65,9 @@ extension GameSession.MovementSteps {
 
     /// Puts the body's root on a seat and the feet below the seat idle's `head` bone, given
     /// in the root's space. The seat holds without a head bone too: a walking step there
-    /// would drop the player out of the seat state. `placeFirstPersonEye` places the eye.
+    /// would drop the player out of the seat state. The first-person eye follows the seat.
     public func seatPlayer(at root: float4x4, head: SIMD3<Float>?) {
+        defer { session.rigSteps.followSeat() }
         session.motion.playerSeat = root
         session.motion.seatedHead = head.map { $0 * session.rigs.firstPersonScale }
             ?? session.motion.seatedHead
