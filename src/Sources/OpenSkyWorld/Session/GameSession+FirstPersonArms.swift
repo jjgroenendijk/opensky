@@ -40,22 +40,41 @@ extension GameSession.RigSteps {
             session.motion.eyeSpring.reset()
             return
         }
-        let bone = session.rigs.playerFirstPersonRig?.cameraBoneMatrix
-        let scale = session.rigs.firstPersonScale
-        let seat = session.motion.playerSeat
-        let isLinked = seat != nil && session.motion.seatedLookRules?() != nil
-        let root = seat.map { $0 * MatrixMath.scale(uniform: scale) } ?? PlayerBody.transform(
-            feetPosition: session.walkController.drawnFeetPosition,
-            yaw: session.freeFlyCamera.yaw, scale: scale
-        )
+        let root = eyeRoot
         let body = SIMD3(root.columns.3.x, root.columns.3.y, root.columns.3.z)
         let trail = session.motion.eyeSpring.follow(
             body, dt: session.lastCameraDelta,
             isFading: session.motion.isEyeSpringFading
         )
+        putEye(on: root, trail: trail)
+    }
+
+    /// Puts the eye on a seat that moved after this frame's camera step, as a cart does in
+    /// the world step. The spring keeps its offset, because no time has passed.
+    func followSeat() {
+        guard
+            session.movementMode == .walk, session.motion.playerSeat != nil,
+            !session.dialogueCameraSteps.isDialogueCameraEngaged
+        else { return }
+        putEye(on: eyeRoot, trail: session.motion.eyeSpring.offset)
+        updatePlayerFirstPersonPose()
+    }
+
+    /// The root the arms rig stands on: the seat's, or the body's on foot.
+    private var eyeRoot: float4x4 {
+        let scale = session.rigs.firstPersonScale
+        return session.motion.playerSeat.map { $0 * MatrixMath.scale(uniform: scale) }
+            ?? PlayerBody.transform(
+                feetPosition: session.walkController.drawnFeetPosition,
+                yaw: session.freeFlyCamera.yaw, scale: scale
+            )
+    }
+
+    private func putEye(on root: float4x4, trail: SIMD3<Float>) {
+        let bone = session.rigs.playerFirstPersonRig?.cameraBoneMatrix
         session.freeFlyCamera.position = FirstPersonCamera
             .eyePosition(root: root, cameraBone: bone) + trail
-        if let seat, isLinked {
+        if let seat = session.motion.playerSeat, session.motion.seatedLookRules?() != nil {
             faceSeatedView(seat: seat, cameraBone: bone)
         }
     }
