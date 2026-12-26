@@ -75,6 +75,22 @@ is made. That snapshot is the only way changeable runtime state reaches the buil
 to a cell already on screen queues a rebuild. The cell stays loaded and keeps drawing its old
 scene until the rebuild arrives ([runtime state](../saves/runtime-state.md)).
 
+## Build order
+
+One build runs at a time. The next one is chosen in this order:
+
+1. an urgent rebuild, such as the cell of a cart that a script just tethered;
+2. the first load of the center cell or one of its 8 neighbours;
+3. a rebuild of one of those 9 cells: the center cell and the oldest neighbour take turns;
+4. any other first load, nearest first;
+5. any other rebuild, oldest first.
+
+The 9 cells go first because a script can enable an actor beside the player, and the actor
+appears only after its cell is rebuilt. The game loads those cells first too
+([instant entry](../../skyrim/world/furniture-instant-entry.md)). After a rebuild of step 3, a
+first load of step 4 takes the next turn when one waits. Without this, cells beside the player that
+keep changing would keep the outer cells away.
+
 ## One serial queue, no locks
 
 The cell builder and the mesh and texture libraries are classes with changeable caches and no

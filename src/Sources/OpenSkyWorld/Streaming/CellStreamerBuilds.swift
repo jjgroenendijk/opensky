@@ -34,8 +34,8 @@ extension CellStreamer.BuildSteps {
         streamer.events.onCenterRegionsChanged?(regions)
     }
 
-    /// At most one build per frame. First loads go before world-state
-    /// rebuilds, so a new cell still arrives center-out. The world-state
+    /// At most one build per frame: the center cell and its neighbours first, new cells
+    /// before rebuilds, then the outer cells the same way. The world-state
     /// snapshot is taken here, the last main-thread moment before the build
     /// leaves for the serial runner.
     func dispatchNextBuild() {
@@ -48,8 +48,13 @@ extension CellStreamer.BuildSteps {
         if dispatchUrgentRebuild() {
             return
         }
+        if dispatchNearRebuild() {
+            return
+        }
+        streamer.nearRebuildWentLast = false
         if !streamer.requests.isEmpty {
-            let coordinate = streamer.requests.removeFirst()
+            let next = streamer.requests.firstIndex(where: streamer.coverage.isNearCenter) ?? 0
+            let coordinate = streamer.requests.remove(at: next)
             streamer.activeBuild = coordinate
             streamer.warmedCells.remove(coordinate)
             // Queued first, so the next cells' reads overlap this build.
@@ -76,6 +81,34 @@ extension CellStreamer.BuildSteps {
             return true
         }
         return false
+    }
+
+    /// Dispatches a rebuild of the center cell or a neighbour, unless one of those
+    /// cells still waits for its first load. After one, a waiting first load takes a turn, so
+    /// cells that keep changing never hold the outer cells back.
+    private func dispatchNearRebuild() -> Bool {
+        let isNear = streamer.coverage.isNearCenter
+        let loadsTakeTurn = streamer.nearRebuildWentLast && !streamer.requests.isEmpty
+        guard !loadsTakeTurn, !streamer.requests.contains(where: isNear) else { return false }
+        while let index = nextNearRebuild(isNear) {
+            let coordinate = streamer.rebuildRequests.remove(at: index)
+            guard streamer.core.beginRebuild(coordinate) else { continue }
+            streamer.centerRebuildWentLast = coordinate == streamer.grid.center
+            streamer.nearRebuildWentLast = true
+            streamer.activeBuild = coordinate
+            streamer.runner.enqueue(coordinate, state: streamer.stateSource())
+            return true
+        }
+        return false
+    }
+
+    /// The center cell, then a neighbour, and so on, so a center cell that keeps changing
+    /// never holds its neighbours back.
+    private func nextNearRebuild(_ isNear: (CellCoordinate) -> Bool) -> Int? {
+        let queue = streamer.rebuildRequests
+        let center = queue.firstIndex(of: streamer.grid.center)
+        let neighbour = queue.firstIndex { $0 != streamer.grid.center && isNear($0) }
+        return streamer.centerRebuildWentLast ? neighbour ?? center : center ?? neighbour
     }
 
     /// Takes the first rebuild request the core still accepts. A request whose

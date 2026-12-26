@@ -81,6 +81,10 @@ extension IdleWorldAdapter {
         placement.runsOwnGraph(actor)
     }
 
+    public func isGraphStarting(_ actor: ReferenceKey) -> Bool {
+        placement.isGraphStarting(actor)
+    }
+
     public func raiseIdleEvent(_ name: String, state: String?, on actor: ReferenceKey) -> Bool {
         placement.raiseIdleEvent(name, state: state, on: actor)
     }

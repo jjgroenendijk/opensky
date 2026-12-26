@@ -185,8 +185,7 @@ for the cell it was attributed to. A loaded cell is current while its build sequ
 mutation sequence. That one comparison drives everything:
 
 - A change to a loaded cell queues a rebuild. The cell stays loaded and the old scene keeps drawing
-  until the new one is ready. Rebuilds wait behind first loads, so a new cell still arrives from the
-  center outward.
+  until the new one is ready. The [build order](../world/cell-streaming.md#build-order) says when.
 - A change during a build for the same cell: the running build is always used, so the cell draws as
   early as possible. If it turns out older than the change, a rebuild is queued with a fresh
   snapshot. This also works around the build runner merging a coordinate that is still pending.

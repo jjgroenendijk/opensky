@@ -10,6 +10,7 @@ nonisolated public enum ScriptedIdleRefusal: String, Equatable, Sendable {
     case deadOrKnockedDown = "the actor is dead or knocked down"
     case otherTree = "the race does not use the idle's tree"
     case conditions = "the idle's conditions failed"
+    case noGraph = "the actor's behavior graph does not run yet"
     case graphRefused = "no graph took the event"
 }
 

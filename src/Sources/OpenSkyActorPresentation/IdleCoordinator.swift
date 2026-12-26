@@ -25,6 +25,9 @@ public protocol IdleWorld: AnyObject {
     var idleStateSequence: UInt64 { get }
     /// Whether the actor runs its own behavior graph, without building a condition context.
     func runsOwnGraph(_ actor: ReferenceKey) -> Bool
+    /// Whether the actor will run its own graph, which is not up yet. False for the rider of
+    /// a vehicle, which has none.
+    func isGraphStarting(_ actor: ReferenceKey) -> Bool
     /// The clock actor clips play on; nil without a renderer.
     var idleAnimationTime: Float? { get }
     /// A real-time clock in seconds that keeps running in menus; nil without a renderer.
@@ -134,6 +137,8 @@ public final class IdleCoordinator {
         var playing: Playing?
         /// The chosen idle while its plan or clip loads; it plays when both arrive.
         var waiting: Waiting?
+        /// A script's idle beside a pending instant furniture entry, which goes first.
+        var scripted: SavedIdlePlay?
         /// The idle a save keeps while `playing` or `waiting` holds it.
         var savedPlay: SavedIdlePlay?
     }
@@ -179,6 +184,11 @@ public final class IdleCoordinator {
         var source = ""
         /// The actor stood while the idle played, so a later walk is a new move.
         var stoodStill = false
+
+        /// A held idle that no graph has yet goes to the graph once it runs.
+        var canHandOver: Bool {
+            !throughGraph && (!end.isFinite || holdsLast) && graphEvent != nil
+        }
     }
 
     /// One loaded clip of an idle's chain and the triggers its generator raises.
@@ -335,6 +345,7 @@ public final class IdleCoordinator {
 
     private func step(_ actor: IdleActorPresence, now: Float) {
         guard !stopsEatingToMove(actor), var session = sessions[actor.key] else { return }
+        let entryWaited = session.scripted != nil && entryIsPending(of: actor.key)
         if var playing = session.playing {
             playing.repeatLoops(until: now)
             let due = playing.events.prefix { $0.time <= now }
@@ -371,6 +382,10 @@ public final class IdleCoordinator {
         sessions[actor.key] = session
         if let waiting = session.waiting {
             retry(waiting, on: actor.key, now: now)
+            return
+        }
+        if session.scripted != nil {
+            sendScripted(on: actor, entryWaited: entryWaited)
             return
         }
         if session.marker == nil, session.packageList != nil, now >= session.reselectAt {
@@ -434,6 +449,9 @@ extension IdleCoordinator {
         var failure: String?
         var seconds: Float = 0
         let holds = IdleCore.holds(plan, properties: chosen.record.properties)
+        if !holds, waitsForGraph(source: source, on: actor) {
+            return wait(waiting, on: actor, chosen: chosen, plan: plan)
+        }
         if let skeleton, let chain = clips?.chain(of: plan, skeleton: skeleton, holds: holds) {
             seconds = chain.followUps.isEmpty
                 ? (holds ? .infinity : IdleCore.playSeconds(
@@ -557,7 +575,7 @@ extension IdleCoordinator {
     /// runs, so the graph enters the idle's state and takes later events there.
     func handToGraph(_ playing: inout Playing, on actor: ReferenceKey) {
         guard
-            !playing.throughGraph, !playing.end.isFinite || playing.holdsLast, actor != .player,
+            playing.canHandOver, actor != .player,
             let event = playing.graphEvent, world?.runsOwnGraph(actor) == true,
             world?.raiseIdleEvent(event, state: nil, on: actor) == true
         else { return }
