@@ -74,6 +74,11 @@ nonisolated struct NIFLightingShaderProperty: Sendable {
         has(.faceGenDetailMap) && !isSkinTint
     }
 
+    /// SLSF1 bit 18 on a type 6 shape, which stores the hair colour.
+    var isHairTint: Bool {
+        shaderType == NIFLightingShaderType.hairTint && has(.hairSoftLighting)
+    }
+
     /// SLSF1 bit 21: skin the actor's skin colour tints.
     var isSkinTint: Bool {
         has(.faceGenRGBTint)

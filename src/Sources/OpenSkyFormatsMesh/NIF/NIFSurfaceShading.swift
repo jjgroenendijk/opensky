@@ -51,7 +51,6 @@ nonisolated extension NIFLightingShaderProperty {
             (multiLayer != nil, .multiLayer),
             (environment != nil, .environment),
             (shading.environmentMaskTexture != nil, .environmentMask),
-            (has(.hairSoftLighting), .hairSoftLighting),
             (has(.anisotropicLighting), .anisotropicLighting),
             (environment != nil && has(.envMapLightFade), .environmentLightFade),
             (has(.externalEmittance), .externalEmittance),
@@ -78,7 +77,7 @@ nonisolated extension NIFLightingShaderProperty {
         shading.emissiveMultiple = emissiveMultiple
         shading.lightingEffect1 = lightingEffect1
         shading.lightingEffect2 = lightingEffect2
-        shading.tintColor = isSkinTint || shaderType == ShaderType.hairTint ? tail.tintColor : nil
+        shading.tintColor = isSkinTint || isHairTint ? tail.tintColor : nil
         shading.environmentScale = shaderType == ShaderType.multiLayer
             ? tail.environmentStrength : tail.environmentMapScale
         shading.multiLayer = SurfaceShading.MultiLayer(

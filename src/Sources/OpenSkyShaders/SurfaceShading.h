@@ -79,18 +79,27 @@ struct LightGeometry
 {
     float3 normal;
     float3 toEye;
-    /// The hair strand direction, along +v, for anisotropic specular.
-    float3 strand;
+    /// The two normals of the anisotropic highlight, and what tints the second one's lobe:
+    /// the hair colour, or 0 on a shape that is not hair.
+    float3 softened;
+    float3 shifted;
+    float3 lobeTint;
     float gloss;
     float softWrap;
     float rimPower;
 };
 
-// Kajiya-Kay: the highlight follows the strand, so it is a band, not a spot.
-static inline float strandSpecular(LightGeometry geometry, float3 halfway)
+// docs/skyrim/rendering/surface-shading.md#anisotropic-highlight
+static inline float highlightLobe(float3 normal, float3 toLight, float3 halfway, float gloss)
 {
-    float along = dot(geometry.strand, halfway);
-    return pow(sqrt(saturate(1.0 - along * along)), geometry.gloss);
+    return pow(1.0 - min(abs(dot(normal, toLight) - dot(normal, halfway)), 1.0), gloss);
+}
+
+static inline float3 anisotropicHighlight(LightGeometry geometry, float3 toLight, float3 halfway)
+{
+    float soft = highlightLobe(geometry.softened, toLight, halfway, geometry.gloss);
+    float shifted = highlightLobe(geometry.shifted, toLight, halfway, geometry.gloss);
+    return (shifted * geometry.lobeTint + 0.7 * soft) * max(toLight.z, 0.0);
 }
 
 static void
@@ -102,10 +111,12 @@ addLight(thread LightSums &sums, LightGeometry geometry, float3 toLight, float3 
     sums.diffuse += colour * lambert;
     if (hasTerm(terms, ShadingTermSpecular)) {
         float3 halfway = normalize(toLight + geometry.toEye);
-        float highlight = hasTerm(terms, ShadingTermAnisotropicLighting)
-                              ? strandSpecular(geometry, halfway)
-                              : pow(max(dot(n, halfway), 0.0), geometry.gloss);
-        sums.specular += colour * highlight * step(0.0, facing);
+        if (hasTerm(terms, ShadingTermAnisotropicLighting)) {
+            sums.specular += colour * anisotropicHighlight(geometry, toLight, halfway);
+        } else {
+            float highlight = pow(max(dot(n, halfway), 0.0), geometry.gloss);
+            sums.specular += colour * highlight * step(0.0, facing);
+        }
     }
     if (hasTerm(terms, ShadingTermBackLighting)) {
         sums.back += colour * max(-facing, 0.0);

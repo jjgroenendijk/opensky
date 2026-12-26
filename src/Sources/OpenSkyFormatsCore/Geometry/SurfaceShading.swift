@@ -33,9 +33,7 @@ nonisolated public struct SurfaceShading: Hashable, Sendable {
         public static let parallax = Terms(rawValue: 1 << 11)
         /// `innerLayerTexture` shows under the diffuse, shifted by the view.
         public static let multiLayer = Terms(rawValue: 1 << 12)
-        /// Hair: the direct light is capped, so it does not go too bright.
-        public static let hairSoftLighting = Terms(rawValue: 1 << 13)
-        /// Specular along the strands, from the tangent, not the normal.
+        /// The two-lobe highlight of hair.
         public static let anisotropicLighting = Terms(rawValue: 1 << 14)
         /// The reflection is lit like the albedo. Without it the reflection adds unlit.
         public static let environmentLightFade = Terms(rawValue: 1 << 15)

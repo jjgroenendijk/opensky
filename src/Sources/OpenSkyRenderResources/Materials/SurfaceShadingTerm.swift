@@ -25,7 +25,7 @@ nonisolated public struct SurfaceShadingTerm: OptionSet, Hashable, Sendable {
     public static let parallax = Self(.parallax, .multiLayer)
     public static let vertexColorGamma = Self(.vertexColorGamma)
     public static let baseAmbient = Self(.baseAmbient)
-    public static let hairLighting = Self(.hairSoftLighting, .anisotropicLighting)
+    public static let hairLighting = Self(.anisotropicLighting)
     public static let sparkle = Self(.sparkle)
     public static let landscapeNoise = Self(.landscapeNoise)
     public static let materialDrawState = Self(.materialDrawState, .screenDoor)

@@ -66,7 +66,7 @@ nonisolated public enum SurfaceShadingSetting: String, CaseIterable, Sendable {
         case .parallax: "Height-mapped surfaces and the layer under ice and glass"
         case .vertexColorGamma: "Treat baked vertex colours as gamma values, as the game does"
         case .baseAmbient: "Indoors, add the single ambient colour to the six-axis ambient"
-        case .hairLighting: "Soft, capped light on hair and highlights along its strands"
+        case .hairLighting: "The soft, tinted highlights on hair"
         case .sparkle: "Small glints on snow and ice surfaces"
         case .landscapeNoise: "A noise texture that breaks up the colour of distant land"
         case .materialDrawState:

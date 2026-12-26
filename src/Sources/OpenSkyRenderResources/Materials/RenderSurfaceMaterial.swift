@@ -96,7 +96,6 @@ nonisolated public struct RenderSurfaceMaterial: Sendable {
         (.environmentMask, .environmentMask),
         (.parallax, .parallax),
         (.multiLayer, .multiLayer),
-        (.hairSoftLighting, .hairSoftLighting),
         (.anisotropicLighting, .anisotropicLighting),
         (.environmentLightFade, .environmentLightFade),
         (.externalEmittance, .externalEmittance),

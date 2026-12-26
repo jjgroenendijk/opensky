@@ -138,7 +138,7 @@ struct ModelSurfaceOverrideTests {
         let base = Self.model(colors: [])
         var hairShading = SurfaceShading()
         hairShading.tintColor = SIMD3(0.3, 0.3, 0.3)
-        hairShading.terms = [.hairSoftLighting]
+        hairShading.terms = [.anisotropicLighting]
         let hair = Material(
             diffuseTexture: "textures/hair.dds", normalTexture: nil, uvOffset: .zero,
             uvScale: SIMD2(1, 1), alpha: 1, glossiness: 80, specularColor: SIMD3(1, 1, 1),
@@ -146,7 +146,7 @@ struct ModelSurfaceOverrideTests {
             alphaTestThreshold: nil, tintsHair: true, shading: hairShading
         )
         var faceShading = SurfaceShading()
-        faceShading.terms = [.faceDetail, .hairSoftLighting, .softLighting]
+        faceShading.terms = [.faceDetail, .softLighting]
         faceShading.detailTexture = "textures/detail.dds"
         let scar = Material(
             diffuseTexture: "textures/scar.dds", normalTexture: nil, uvOffset: .zero,
