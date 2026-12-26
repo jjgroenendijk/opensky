@@ -1,22 +1,14 @@
-// The first-person eye, its field of view, and how the arms stay out of walls. No
-// readable data holds a FOV (no GMST, no `Skyrim_Default.ini` key), so it is our
-// setting. The eye is the rig's `Camera1st [Cam1]` bone, read every frame (z = 120.5 at
-// rest, not the capsule's 112), so animations that move it move the view.
-// See docs/skyrim/camera/first-person.md.
+// The first-person eye, its field of view, and how the arms stay out of walls. The eye is the
+// rig's `Camera1st [Cam1]` bone, read every frame (z = 120.5 at rest, not the capsule's 112), so
+// animations that move it move the view. See docs/skyrim/camera/first-person.md.
 
 import OpenSkyFormatsCore
 public import simd
 
 nonisolated public struct FirstPersonCamera: Equatable, Sendable {
-    /// The default vertical field of view, in radians: the same 65 degrees the
-    /// scene pass projects the world with (`RendererDraw`, `RendererOffscreen`).
-    /// Chosen as the default because no readable game data names another, and
-    /// asserted against the renderer by `FirstPersonCameraTests`.
-    public static let defaultFOVYRadians = MatrixMath.radians(fromDegrees: defaultFOVYDegrees)
-
-    /// The same angle in the unit the control presents, so the slider,
-    /// the override check, and the engine cannot disagree about "default".
-    public static let defaultFOVYDegrees: Float = 65
+    /// The default vertical field of view, in radians, of the world and the arms
+    /// (docs/skyrim/camera/field-of-view.md).
+    public static let defaultFOVYRadians = FieldOfView.vertical(number: FieldOfView.defaultNumber)
 
     /// How far the field of view may be pushed from the readout. Wide enough to
     /// cover the range a Skyrim player's own INI profile realistically holds

@@ -24,8 +24,8 @@ struct CraftingDeskWitnessTests {
         let screens = MenuScreensWorldAdapter(game: host)
         #expect(screens.tweenLevel.level == 1)
         #expect(!screens.tweenLevel.levelUpReady, "no level waits without leveling")
-        screens.setMenuViewOffset(MenuViewOffset(horizontalFOVDegrees: 10))
-        #expect(session.menuViewOffsetValue?.horizontalFOVDegrees == 10)
+        screens.setMenuViewOffset(MenuViewOffset(fieldOfViewDegrees: 10))
+        #expect(session.menuViewOffsetValue?.fieldOfViewDegrees == 10)
     }
 
     @Test func aBookNeedsTheItemStoreAndAReadNeedsTheScripts() {

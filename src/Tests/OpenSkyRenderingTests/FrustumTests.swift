@@ -12,7 +12,7 @@ import Testing
 struct FrustumTests {
     /// Camera at the world origin, looking north (+Y), world up +Z — so in
     /// eye space east (+X world) is right and up (+Z world) is up. Matches
-    /// Renderer's actual perspective params (65 deg vertical fov, near/far
+    /// Renderer's actual perspective params (the default vertical fov, near/far
     /// from Renderer.nearPlane/farPlane).
     static func makeFrustum(aspectRatio: Float = 16.0 / 9.0) -> Frustum {
         let view = MatrixMath.lookAt(
@@ -21,7 +21,7 @@ struct FrustumTests {
             up: SIMD3<Float>(0, 0, 1)
         )
         let projection = MatrixMath.perspective(
-            fovYRadians: MatrixMath.radians(fromDegrees: 65),
+            fovYRadians: FirstPersonCamera.defaultFOVYRadians,
             aspectRatio: aspectRatio,
             nearZ: Renderer.nearPlane,
             farZ: Renderer.farPlane

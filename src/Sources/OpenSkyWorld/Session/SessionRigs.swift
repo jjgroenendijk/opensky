@@ -44,6 +44,13 @@ public final class SessionRigs {
         playerBody?.firstPersonScale ?? 1
     }
 
+    /// Degrees the shown player skeleton adds to the field of view number, as in a sprint, a
+    /// block, or a bow zoom (docs/skyrim/camera/field-of-view.md#what-changes-it).
+    func fieldOfViewOffset(isFirstPerson: Bool) -> Float {
+        let animation = isFirstPerson ? playerFirstPersonRig?.animation : playerBody?.animation
+        return animation?.fieldOfViewOffset ?? 0
+    }
+
     /// The point the third-person camera orbits, at the camera bone of the player's skeleton.
     public func thirdPersonPivot(feet: SIMD3<Float>) -> SIMD3<Float> {
         ThirdPersonCamera.pivot(

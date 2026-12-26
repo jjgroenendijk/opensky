@@ -234,12 +234,4 @@ struct MatrixMathTests {
         )
         #expect((matrix * SIMD4<Float>(1, 0, 0, 0)).z > 0.19)
     }
-
-    @Test func aZoomScalesTheHalfAngleTangent() {
-        let fov = MatrixMath.radians(fromDegrees: 90)
-        let zoomed = MatrixMath.zoomedFieldOfView(fov, share: 0.5)
-        #expect(abs(tanf(zoomed / 2) - 0.5) < 1e-5)
-        #expect(MatrixMath.zoomedFieldOfView(fov, share: 1) == fov)
-        #expect(MatrixMath.zoomedFieldOfView(fov, share: .nan) == fov)
-    }
 }

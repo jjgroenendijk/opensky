@@ -272,7 +272,7 @@ nonisolated public enum DemoScene: Sendable {
 
     /// Warm-toned crate: bordered panel with a diagonal brace — asymmetric
     /// on purpose so flipped winding/UVs are visible immediately.
-    private static func crateTexture(device: any MTLDevice) throws -> any MTLTexture {
+    static func crateTexture(device: any MTLDevice) throws -> any MTLTexture {
         try texture(device: device, size: 64, label: "demo/crate") { x, y in
             let border = x < 6 || x > 57 || y < 6 || y > 57
             let brace = abs(x - y) < 4

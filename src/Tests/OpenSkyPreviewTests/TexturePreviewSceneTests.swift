@@ -51,9 +51,9 @@ struct TexturePreviewSceneTests {
         #expect(camera.eye.x == 0)
         #expect(camera.eye.z == 0)
         #expect(camera.eye.y < 0)
-        // Distance fits the quad height into the renderer's 65-deg fov.
+        // Distance fits the quad height into the renderer's default fov.
         let halfHeight = TexturePreviewScene.quadHeight / 2
-        let expected = halfHeight / tanf(MatrixMath.radians(fromDegrees: 65) / 2) * 1.02
+        let expected = halfHeight / tanf(FirstPersonCamera.defaultFOVYRadians / 2) * 1.02
         #expect(abs(-camera.eye.y - expected) < 0.01)
         // Black sun + white ambient -> fragment output == sampled texel.
         #expect(camera.sunColor == .zero)

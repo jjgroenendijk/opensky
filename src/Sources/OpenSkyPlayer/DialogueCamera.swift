@@ -68,8 +68,8 @@ nonisolated public struct DialogueCamera: Equatable, Sendable {
 
     /// Distance from the speaker's head at which `framedHeight` fills
     /// `framingFillFraction` of the view height:
-    /// `(height / 2 / fill) / tan(fov / 2)`. About 126 units for the standard
-    /// capsule and a 65-degree vertical field of view.
+    /// `(height / 2 / fill) / tan(fov / 2)`. About 170 units for the standard
+    /// capsule and the default field of view.
     public static func framingDistance(capsule: PlayerCapsule = .standard) -> Float {
         (framedHeight(capsule: capsule) / 2 / framingFillFraction) / tanf(fovYRadians / 2)
     }

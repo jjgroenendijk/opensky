@@ -67,7 +67,7 @@ struct ArcheryRuntimeTests {
     /// A crossbow release clip carries `bowZoomStop` right after `arrowRelease`.
     @Test func blockWhileDrawingZoomsUntilTheClipStopsIt() {
         let runtime = Self.runtime(world: FakeProjectileWorld())
-        runtime.zoomConditions = BowZoomInput(viewShare: 0.6)
+        runtime.zoomConditions = BowZoomInput(amount: 0.6)
         let zooming = ArcheryIntent(
             drawing: true, hasBowEquipped: true, deltaTime: 0.1, zooming: true
         )

@@ -57,6 +57,26 @@ struct PlayerFirstPersonRigTests {
         #expect(Self.rig(bones: ["NPC Root [Root]"]).cameraBoneIndex == nil)
     }
 
+    @Test func theCameraControlBonesHeightWidensTheView() {
+        let bones = ["NPC Root [Root]", "Camera Control"]
+        let pose = SkinnedPoseBuffer()
+        let playback = SkinnedPosePlayback(
+            skeleton: Self.skeleton(bones), pose: pose, models: []
+        )
+        #expect(playback.fieldOfViewOffset == 0)
+        let raised = HKABonePose(
+            translation: SIMD3(1, 2, 7.5), rotation: BehaviorPoseMath.identityRotation,
+            scale: SIMD3(repeating: 1)
+        )
+        pose.publish([raised, raised])
+        #expect(playback.fieldOfViewOffset == 7.5)
+    }
+
+    @Test func aSkeletonWithoutCameraControlLeavesTheViewAlone() {
+        let playback = SkinnedPosePlayback(skeleton: Self.skeleton(["NPC Root [Root]"]), models: [])
+        #expect(playback.fieldOfViewOffset == 0)
+    }
+
     @Test func aBuiltRigPosesBothViewsThroughTheGivenBuffers() {
         let rig = PlayerRenderRig(assembly: Self.assembly())
         let bodyPose = SkinnedPoseBuffer()

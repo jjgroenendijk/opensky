@@ -267,10 +267,10 @@ final class CombatPerkTerms {
         )
     }
 
-    /// `Mod Bow Zoom`: the share of the view a zoom keeps.
-    func bowZoomViewShare(bow: FormID?) -> Float {
+    /// `Mod Bow Zoom`: how strong a zoom is; 0 without the perk.
+    func bowZoomAmount(bow: FormID?) -> Float {
         perkValue(
-            1, at: .modBowZoom, on: .player,
+            0, at: .modBowZoom, on: .player,
             subjects: PerkEvaluationSubjects(owner: .player)
                 .binding(.weapon, to: items?.conditionSubject(of: bow))
         )

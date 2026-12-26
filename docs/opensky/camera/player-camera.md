@@ -65,8 +65,8 @@ The other framing values come from the capsule and the vertical field of view:
 | Quantity | Value | Source |
 | --- | --- | --- |
 | Fill fraction | 0.6 | Chosen, not measured: the one taste decision, made once |
-| Orbit distance | about 167 units | `(height / 2 / fill) / tan(fov / 2)` for a 128-unit capsule at a 65 degree vertical field of view |
-| Collision radius | about 16.4 units | The distance from the eye to a corner of the 10-unit near plane at 16:9, so the near plane never cuts a wall the probe cleared |
+| Orbit distance | about 226 units | `(height / 2 / fill) / tan(fov / 2)` for a 128-unit capsule at the default view, 50.5 degrees vertical |
+| Collision radius | about 13.9 units | The distance from the eye to a corner of the 10-unit near plane at 16:9, so the near plane never cuts a wall the probe cleared |
 | Minimum distance | 24 units | Wider than the 18-unit capsule radius, so a squeezed camera still sits outside the capsule |
 
 The orbit is a sphere: pitch raises the eye and shortens its horizontal reach at the same radius.

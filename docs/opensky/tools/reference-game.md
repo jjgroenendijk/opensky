@@ -340,9 +340,10 @@ at that folder lists every reference save in the load list.
 
 ### Field of view
 
-OpenSky's view is 65 degrees vertical. The batch file converts it at the window's 16:9 shape:
-65 degrees vertical becomes `fov 97.11`. A window of another shape needs the conversion at its own
-shape. The measurement is on [the Skyrim page](../../skyrim/ui/reference-game.md#field-of-view).
+Both games start at the same view, the number 80. The batch file turns OpenSky's vertical angle into
+the console's `fov` number, which holds for every window shape
+([field of view](../../skyrim/camera/field-of-view.md)). It gives the number twice, for the world and
+for the arms.
 
 ## Capture and compare
 

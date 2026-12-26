@@ -21,6 +21,7 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
     public let pose: SkinnedPoseBuffer
     private let meshes: [RenderMesh]
     private let boneIndex: SkeletonBoneIndex
+    private let fieldOfViewBone: Int?
     /// The revision last composed, so an unchanged pose costs one comparison.
     private let appliedRevision = Mutex<Int?>(nil)
     private let updatedBoneCount = Mutex(0)
@@ -43,6 +44,7 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
         self.sheathNodes = sheathNodes
         self.pose = pose
         boneIndex = SkeletonBoneIndex(names: skeleton.boneNames)
+        fieldOfViewBone = skeleton.boneNames.firstIndex(of: Self.fieldOfViewBoneName)
         var seen = Set<ObjectIdentifier>()
         meshes = models.flatMap(\.meshes).filter {
             $0.isSkinned && seen.insert(ObjectIdentifier($0)).inserted
@@ -77,6 +79,16 @@ nonisolated public final class SkinnedPosePlayback: RenderAnimation {
     private func rigMatrices(of bones: [HKABonePose]) -> [float4x4]? {
         guard !bones.isEmpty else { return nil }
         return attempt { try SkeletonPoseMath.worldMatrices(skeleton: skeleton, localPoses: bones) }
+    }
+
+    /// The bone whose height the game adds to the field of view, in degrees.
+    static let fieldOfViewBoneName = "Camera Control"
+
+    /// What the pose adds to the player's field of view number; 0 without the bone.
+    public var fieldOfViewOffset: Float {
+        let bones = pose.bones
+        guard let fieldOfViewBone, bones.indices.contains(fieldOfViewBone) else { return 0 }
+        return bones[fieldOfViewBone].translation.z
     }
 
     /// The graph's latest pose in rig space, one matrix per skeleton bone.

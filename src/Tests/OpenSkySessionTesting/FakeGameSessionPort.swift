@@ -82,7 +82,7 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var weather: WeatherSystem?
     public var worldTimeScale: Float = 0
     public var bowZoomTimeScale: Float = 0
-    public var bowZoomViewShare: Float = 0
+    public var bowZoomWeight: Float = 0
     public var worldSimPaused = false
 
     public init() {}

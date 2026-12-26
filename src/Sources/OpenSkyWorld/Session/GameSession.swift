@@ -76,10 +76,10 @@ public final class GameSession: RenderFrameDriver {
     public var playerTimeScale: Float = 1
     /// The bow zoom's share of normal speed for the world and the player (Steady Hand).
     public var bowZoomTimeScale: Float = 1
-    /// The bow zoom's share of the view's half-angle tangent; 1 is no zoom.
-    public var bowZoomViewShare: Float = 1
+    /// The weight of the bow zoom's graph layer; 0 is no zoom.
+    public var bowZoomWeight: Float = 0
 
-    /// The view's vertical field of view, with the bow zoom applied.
+    /// The view's vertical field of view, with what the player's clips add to it.
     public var viewFOVYRadians: Float {
         FrameInputs(owner: self).viewFOVYRadians
     }
@@ -338,9 +338,11 @@ extension GameSession {
         let owner: GameSession
 
         var viewFOVYRadians: Float {
-            MatrixMath.zoomedFieldOfView(
-                owner.rigSteps.sessionFOVYRadians,
-                share: owner.bowZoomViewShare
+            FieldOfView.adding(
+                degrees: owner.rigs.fieldOfViewOffset(
+                    isFirstPerson: owner.movementMode == .walk
+                ) + owner.menuViewOffset.fieldOfViewDegrees,
+                toVertical: owner.rigSteps.sessionFOVYRadians
             )
         }
 
@@ -367,9 +369,6 @@ extension GameSession {
             view.yaw += owner.menuViewOffset.yaw
             view.pitch = FreeFlyCamera.clampPitch(view.pitch + owner.menuViewOffset.pitch)
             var input = RenderFrameInput(view: view)
-            input.extraHorizontalFOVRadians = MatrixMath.radians(
-                fromDegrees: owner.menuViewOffset.horizontalFOVDegrees
-            )
             input.movementMode = owner.movementMode
             input.playerPosition = owner.movementMode == .fly
                 ? nil : owner.walkController.feetPosition

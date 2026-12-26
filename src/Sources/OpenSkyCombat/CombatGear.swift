@@ -1,6 +1,6 @@
 // The player's gear in combat: the readied hands, the worn items, the arrow, and the
-// bow zoom. Eagle Eye's `Mod Bow Zoom` sets the view
-// share, its bow `Mod Power Attack Stamina` the drain per second, and Steady Hand's
+// bow zoom. Eagle Eye's `Mod Bow Zoom` sets how strong
+// it is, its bow `Mod Power Attack Stamina` the drain per second, and Steady Hand's
 // `Bow Speed Bonus` the time scale while zoomed. See docs/skyrim/combat/archery.md.
 
 import OpenSkyCombatInterface
@@ -76,7 +76,7 @@ extension CombatShared {
             let stamina = ActorValueIdentity.index(named: "Stamina")
                 .flatMap { shared.world.actorValues(of: .player)?($0) }
             return BowZoomInput(
-                viewShare: shared.perks.bowZoomViewShare(bow: bow),
+                amount: shared.perks.bowZoomAmount(bow: bow),
                 hasStamina: (stamina ?? 1) >= 1,
                 timeIsSlowed: shared.isTimeSlowed
             )

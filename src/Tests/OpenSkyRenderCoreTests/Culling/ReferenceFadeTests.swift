@@ -1,5 +1,6 @@
 // Distance fades of placed references by category and size.
 
+import OpenSkyFormatsCore
 @testable import OpenSkyRenderCore
 import Testing
 
@@ -107,8 +108,9 @@ struct ReferenceFadeTests {
     @Test
     func theFieldOfViewScalesTheDistance() {
         let normal = FirstPersonCamera.defaultFOVYRadians
-        #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: normal) == 1)
-        #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: normal / 2) == 0.5)
+        #expect(abs(ReferenceFadeDistances.cameraFactor(fovYRadians: normal) - 1) < 1e-5)
+        let zoomed = FieldOfView.vertical(number: 50)
+        #expect(abs(ReferenceFadeDistances.cameraFactor(fovYRadians: zoomed) - 0.625) < 1e-5)
         #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: .nan) == 1)
         // At 5 a tree 1800 units away has a level of detail of 0.05.
         let objects = ReferenceFadeDistances(actors: 0, items: 0, objects: 5)

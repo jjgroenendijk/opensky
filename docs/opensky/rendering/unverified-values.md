@@ -43,7 +43,6 @@ rows are used.
 | Shadow lights at once | The 4 nearest the camera | [shadows](shadows.md#point-light-shadows) |
 | Water rings | Closed-form crests; 8 rings of 3 s; wading ring every 48 units at strength 0.4, under 150 units deep; floors 8, 4, 0.2 | [water](water.md#displacement-and-rain) |
 | Flow map plugin folder | The first plugin in the load order whose folder has the cell's file | [water](water.md#flow-maps) |
-| Fade camera factor | The view's vertical angle over 65 degrees stands for the game's field of view over 80 | [graphics options](graphics-options.md#reference-fade) |
 | Light fade default | Lights fade from 3500 to 4000 units when the cell gives no light fade distances | [lighting](lighting.md) |
 | Light choice order | A draw keeps the 7 reaching lights that cover it most | [surface shading](surface-shading.md#lights) |
 | Water sun visibility | The sun's share above the horizon; interior water has no sun | [water](water.md#surface) |

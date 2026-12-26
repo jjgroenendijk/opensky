@@ -14,7 +14,7 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     /// (`RendererDraw.swift`, `RendererOffscreen.swift`). Framing distance is
     /// meaningless without it, so it is stated here and asserted against the
     /// renderer by `ThirdPersonCameraTests`.
-    public static let fovYRadians = MatrixMath.radians(fromDegrees: 65)
+    public static let fovYRadians = FirstPersonCamera.defaultFOVYRadians
 
     /// How much of the frame's height the standing body should occupy. Chosen
     /// rather than measured: it is the one number here with no source in the
@@ -30,7 +30,7 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     /// Distance from the pivot at which a capsule-tall subject fills
     /// `framingFillFraction` of the view height:
     /// `(height / 2 / fill) / tan(fov / 2)`. With the standard capsule (128
-    /// units) and a 65-degree vertical fov this resolves to about 167 units.
+    /// units) and the default view this resolves to about 226 units.
     public static let orbitDistance =
         (PlayerCapsule.standard.height / 2 / framingFillFraction)
             / tanf(fovYRadians / 2)

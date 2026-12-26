@@ -35,7 +35,9 @@ struct PlayerScaleTests {
         return session
     }
 
-    fileprivate static func body(scale: Float, size: SIMD3<Float>? = nil) -> PlayerBody {
+    static func body(
+        scale: Float, size: SIMD3<Float>? = nil, animation: SkinnedPosePlayback? = nil
+    ) -> PlayerBody {
         let base = FormID(0x7)
         var visual = ResolvedActorVisual(
             appearance: ResolvedActorAppearanceFixture.bare(base: base),
@@ -58,7 +60,7 @@ struct PlayerScaleTests {
         assembly.bodySize = size
         return PlayerBody(
             assembly: assembly,
-            animation: SkinnedPosePlayback(skeleton: skeleton, models: [])
+            animation: animation ?? SkinnedPosePlayback(skeleton: skeleton, models: [])
         )
     }
 
