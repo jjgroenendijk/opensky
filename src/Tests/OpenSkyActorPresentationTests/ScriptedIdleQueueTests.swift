@@ -123,6 +123,38 @@ struct ScriptedIdleQueueTests {
         #expect(idles.reports[Self.dragon]?.chosen == "Bite")
     }
 
+    /// The scene draws an idle from the idle's start, not from the world clock.
+    @Test func anIdleDrawsFromItsOwnStart() throws {
+        let clip = try Self.clip()
+        let into = clip.animation.duration / 2
+        let bodies = [1, 2].map {
+            ActorAnimationPlayback(actor: FormID($0), clip: clip, models: [])
+        }
+        #expect(bodies[0].sharedClipKey == bodies[1].sharedClipKey)
+        bodies[0].play(clip, startingAt: 100, forSeconds: 1000)
+        bodies[1].play(clip, startingAt: 100 + into, forSeconds: 1000)
+        #expect(bodies[0].sharedClipKey != bodies[1].sharedClipKey)
+        #expect(bodies[0].sampleSharedPose(at: 100 + into)?.matrices
+            == clip.worldPose(at: into)?.matrices)
+        #expect(bodies[1].sampleSharedPose(at: 100 + into)?.matrices
+            == clip.worldPose(at: 0)?.matrices)
+    }
+
+    /// The clip's root motion runs from the idle's start, so the pose must too.
+    @Test func aRebuiltBodyGoesOnWithTheClipWhereItWas() throws {
+        let clip = try Self.clip()
+        let into = clip.animation.duration / 2
+        idles.sessions[Self.dragon] = IdleCoordinator.Session(
+            playing: IdleCoordinator.Playing(clip: clip, start: -into, end: 10)
+        )
+        let body = ActorAnimationPlayback(actor: FormID(0x32DB7), clip: clip, models: [])
+        idles.actorPlayback = { _ in body }
+        idles.advance()
+        let drawn = body.skeletonPose(at: 0)?.matrices
+        #expect(drawn == clip.worldPose(at: into)?.matrices)
+        #expect(drawn != clip.worldPose(at: 0)?.matrices)
+    }
+
     @Test func aDeadActorDropsItsWaitingIdle() throws {
         idles.sessions[Self.dragon] = try IdleCoordinator.Session(
             playing: entry(end: .infinity, throughGraph: true),

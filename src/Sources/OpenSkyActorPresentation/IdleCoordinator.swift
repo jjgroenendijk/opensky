@@ -366,7 +366,11 @@ public final class IdleCoordinator {
                 let playback = actorPlayback(actor.key),
                 ObjectIdentifier(playback) != playing.playback
             {
-                playback.play(playing.clip, startingAt: now, forSeconds: playing.end - now)
+                // From its own start, so the pose stays in step with the clip's root motion.
+                playback.play(
+                    playing.clip, startingAt: playing.start,
+                    forSeconds: playing.end - playing.start
+                )
                 playing.playback = ObjectIdentifier(playback)
                 session.playing = playing
             }
