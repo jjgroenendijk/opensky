@@ -1,3 +1,4 @@
+#include "DebugView.h"
 #include "GrassWind.h"
 
 // GRAS path: same material/lighting model as cutout static meshes, with one
