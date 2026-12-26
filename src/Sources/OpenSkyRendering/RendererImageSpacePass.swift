@@ -508,7 +508,10 @@ extension Renderer {
             quarterPivot: toneMapping.pivots,
             quarterExposure: toneMapping.exposures,
             radialBlur: SIMD4(radial.strength, radial.rampUp, radial.start, radial.rampDown),
-            blur: SIMD4(radial.downStart, Float(motion.radialTaps), 0, 0),
+            blur: SIMD4(
+                radial.downStart, Float(motion.radialTaps),
+                ImageSpaceMotion.radialStep(taps: motion.radialTaps), 0
+            ),
             bloom: motion.blooms
                 ? SIMD4(
                     ImageSpaceMotion.bloomRadius(hdr.bloomBlurRadius),
@@ -563,6 +566,12 @@ struct ImageSpaceMotion {
     /// The game's radial blur taps on each side of a pixel for its quality level 0 to 2.
     static func radialTaps(level: Int) -> Int {
         [2, 6, 10][min(max(level, 0), 2)]
+    }
+
+    /// The share of the blur's reach between two taps. The last tap lies at the full reach at
+    /// every quality level (docs/skyrim/rendering/image-space.md#blur-effects).
+    static func radialStep(taps: Int) -> Float {
+        1 / Float(max(taps, 1))
     }
 
     var blooms = false

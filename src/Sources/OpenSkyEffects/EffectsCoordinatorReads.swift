@@ -26,13 +26,14 @@ extension EffectsWorld {
 extension EffectRecordStore {
     /// Starts the `IMAD` `key` on `imageSpace`. False when the record is missing.
     func startModifier(
-        _ key: ReferenceKey, on imageSpace: inout ImageSpaceState,
-        strength: Float, fade: (looping: Bool, fadeIn: Float), target: ModifierTarget? = nil
+        _ key: ReferenceKey, on imageSpace: inout ImageSpaceState, strength: Float,
+        fade: (looping: Bool, fadeIn: Float) = (false, 0), stacks: Bool = false,
+        target: ModifierTarget? = nil
     ) -> Bool {
         guard let adapter = imageSpaceAdapters.record(key) else { return false }
         imageSpace.modifiers.start(
             adapter.record, key: key, strength: strength, looping: fade.looping,
-            fadeIn: fade.fadeIn, target: target
+            fadeIn: fade.fadeIn, stacks: stacks, target: target
         )
         return true
     }

@@ -205,11 +205,12 @@ public final class EffectsCoordinator {
         on imageSpace: inout ImageSpaceState
     ) -> Bool {
         records.startModifier(
-            key, on: &imageSpace, strength: strength, fade: (false, 0), target: target
+            key, on: &imageSpace, strength: strength, target: target
         )
     }
 
-    /// Starts one `IMAD` on `imageSpace`. False when the key names none.
+    /// Starts one more instance of an `IMAD` on `imageSpace`, as a script's `Apply` does.
+    /// False when the key names none.
     @discardableResult
     public func startModifier(
         _ key: ReferenceKey,
@@ -219,7 +220,7 @@ public final class EffectsCoordinator {
         on imageSpace: inout ImageSpaceState
     ) -> Bool {
         records.startModifier(
-            key, on: &imageSpace, strength: strength, fade: (looping, fadeIn)
+            key, on: &imageSpace, strength: strength, fade: (looping, fadeIn), stacks: true
         )
     }
 

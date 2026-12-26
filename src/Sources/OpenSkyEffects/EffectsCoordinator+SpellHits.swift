@@ -20,7 +20,7 @@ extension EffectsCoordinator {
             if
                 targets.contains(.player),
                 let modifier = records.resolve(link.imageSpaceModifier, fromPlugin: link.plugin),
-                startModifier(modifier, strength: 1, on: &imageSpace)
+                records.startModifier(modifier, on: &imageSpace, strength: 1)
             {
                 started += 1
             }
