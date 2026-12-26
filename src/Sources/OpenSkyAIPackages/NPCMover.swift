@@ -328,10 +328,11 @@ extension NPCMover {
             return NPCMoverStepPlan(speed: 0, gait: .walk, yaw: yaw)
         }
         let planned = stepPlan(frameTime: frameTime)
+        let steered = steerByVelocityObstacles(
+            speed: planned.speed, frameTime: frameTime, world: world
+        )
         return NPCMoverStepPlan(
-            speed: steerByVelocityObstacles(
-                speed: planned.speed, frameTime: frameTime, world: world
-            ),
+            speed: stairsSpeed(steered, atMost: planned.speed),
             gait: planned.gait, yaw: facing(planned.yaw, frameTime: frameTime)
         )
     }

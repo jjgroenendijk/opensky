@@ -1,5 +1,5 @@
-// A walk on a road of stairs material: no stuck check until the walker touches something newer
-// (docs/skyrim/ai/failed-paths.md#on-stairs-material).
+// A walk on a road of stairs material: no stuck check until the walker touches something newer,
+// and a raised speed (docs/skyrim/ai/failed-paths.md#on-stairs-material).
 
 @testable import OpenSkyAIPackages
 import OpenSkyEngineTesting
@@ -77,6 +77,17 @@ struct NPCStairsStuckTests {
         return runtime.takePathOutcomes()
     }
 
+    /// The speed of a walker that wants `walk`, once it has touched the road.
+    private static func speed(
+        wanting walk: Float, road: FormID = stairs, isStatic: Bool = false
+    ) -> Float? {
+        var mover = NPCMover(start: start(isStatic: isStatic))
+        for _ in 0 ..< 10 {
+            _ = mover.advance(by: 1.0 / 60, world: world(road: road, walk: walk))
+        }
+        return mover.lastStep?.speed
+    }
+
     @Test func aCartEndsTheWalkOfAWalkerItHolds() throws {
         let outcome = try #require(Self.outcomes(against: .cart).first)
         guard case let .failed(failure) = outcome.outcome else {
@@ -88,5 +99,32 @@ struct NPCStairsStuckTests {
 
     @Test func aWalkerWithTheRoadLastNeverGivesUp() {
         #expect(Self.outcomes(against: .oldWall).isEmpty)
+    }
+
+    @Test(arguments: [true, false])
+    func stairsRaiseASlowWalk(isStatic: Bool) throws {
+        let raised = try #require(Self.speed(wanting: 40, isStatic: isStatic))
+        #expect(abs(raised - 80) < 0.01)
+        let fast = try #require(Self.speed(wanting: 100, isStatic: isStatic))
+        #expect(abs(fast - 100) < 0.01)
+        let flat = try #require(Self.speed(wanting: 40, road: Self.metal, isStatic: isStatic))
+        #expect(abs(flat - 40) < 0.01)
+    }
+
+    @Test func aStopStaysAStop() {
+        #expect(NPCStairsWalk.raised(0) == 0)
+        #expect(NPCStairsWalk.raised(4.9) == 4.9)
+        #expect(NPCStairsWalk.raised(5) == 80)
+    }
+
+    /// Only a walker held on stairs pushes on at 80 to the end of its path.
+    @Test func aWalkerHeldOnStairsBrakesLess() {
+        var mover = NPCMover(start: Self.start())
+        #expect(mover.brakeEndSpeed == NPCPathEnd.endSpeed)
+        for _ in 0 ..< 180 {
+            _ = mover.advance(by: 1.0 / 60, world: Self.world(block: .oldWall))
+        }
+        #expect(mover.state == .moving)
+        #expect(mover.brakeEndSpeed == NPCStairsWalk.wanted)
     }
 }
