@@ -25,8 +25,6 @@ struct ActorAnimationClipPoseTests {
             let fresh = try Self.clip()
             let pose = try #require(clip.worldPose(at: time))
             #expect(try pose.matrices == #require(fresh.worldPose(at: time)).matrices)
-            #expect(clip.namedWorldTransforms(at: time) == pose.named)
-            #expect(clip.orderedWorldTransforms(at: time) == pose.matrices)
         }
     }
 

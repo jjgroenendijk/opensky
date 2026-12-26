@@ -33,7 +33,6 @@ nonisolated public final class ActorAnimationClip: Sendable {
     /// The newest sampled pose. Perception, head points, and ragdolls all read an actor's
     /// pose at the same frame time.
     private let newestPose = Mutex<(time: Float, pose: SkeletonPose)?>(nil)
-    private let newestNamed = Mutex<(time: Float, pose: [String: float4x4])?>(nil)
 
     public init(
         skeleton: HKASkeleton,
@@ -56,25 +55,6 @@ nonisolated public final class ActorAnimationClip: Sendable {
                 skeleton: skeleton, localPoses: skeleton.referencePose
             )
         } ?? []
-    }
-
-    /// The pose at `time` as skeleton-world matrices in bone order, which is
-    /// what a ragdoll hand-off reads. Nil where the clip cannot be sampled, the
-    /// same condition `namedWorldTransforms(at:)` returns nil on.
-    public func orderedWorldTransforms(at time: Float) -> [float4x4]? {
-        guard let pose = worldPose(at: time) else { return nil }
-        // A repeated name poses as its first bone, as skinning reads it. The skeleton parser
-        // guarantees one pose for each name.
-        return boneIndex.firstIndices.map { pose.matrices[$0] }
-    }
-
-    public func namedWorldTransforms(at time: Float) -> [String: float4x4]? {
-        if let newest = newestNamed.withLock({ $0 }), newest.time == time {
-            return newest.pose
-        }
-        guard let named = worldPose(at: time)?.named else { return nil }
-        newestNamed.withLock { $0 = (time, named) }
-        return named
     }
 
     /// The pose at `time` in skeleton bone order. Nil where the clip cannot be sampled.

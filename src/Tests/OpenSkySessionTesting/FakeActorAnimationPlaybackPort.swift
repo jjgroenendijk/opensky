@@ -16,6 +16,8 @@ nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPla
     public var lagBoneOffsets: [String: Float] = [:]
     public var pickShapesCalls: [PickShapesCall] = []
     public var pickShapesResult: [DrawnPickShape] = []
+    public var orderedPoseCalls: [Float] = []
+    public var orderedPoseResult: [float4x4]?
     public var playCalls: [PlayCall] = []
     public var skeletonPoseCalls: [Float] = []
     public var skeletonPoseResult: SkeletonPose?
@@ -75,6 +77,11 @@ nonisolated extension FakeActorAnimationPlaybackPort {
     ) -> [DrawnPickShape] {
         pickShapesCalls.append(PickShapesCall(place: place, start: start, length: length))
         return pickShapesResult
+    }
+
+    public func orderedPose(at time: Float) -> [float4x4]? {
+        orderedPoseCalls.append(time)
+        return orderedPoseResult
     }
 
     public func play(

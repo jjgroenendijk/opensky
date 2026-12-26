@@ -6,9 +6,11 @@ import OpenSkyBehavior
 import OpenSkyConditions
 import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyRendering
 import OpenSkyWorldInterface
 import Testing
 
@@ -121,6 +123,26 @@ struct ScriptedIdleQueueTests {
         idles.advance()
         #expect(idles.sessions[Self.dragon]?.scripted == nil)
         #expect(idles.reports[Self.dragon]?.chosen == "Bite")
+    }
+
+    /// A cut head or a new look builds the body again in the middle of its idle.
+    @Test func aRebuiltBodyGoesOnWithItsIdleInTheSameFrame() throws {
+        let clip = try Self.clip()
+        let old = try ActorAnimationPlayback(actor: FormID(1), clip: Self.clip(), models: [])
+        let new = try ActorAnimationPlayback(actor: FormID(1), clip: Self.clip(), models: [])
+        let head = try ActorAnimationPlayback(
+            actor: FormID(1), clip: Self.clip(), models: [], posesSeveredHead: true
+        )
+        let still = new.clip
+        old.play(clip, startingAt: 100, forSeconds: 50)
+        old.weaponsDrawn = true
+        RenderScene(instances: [], animations: [head, new])
+            .continueActors(of: RenderScene(instances: [], animations: [old]))
+        #expect(new.clip === clip)
+        #expect(head.clip !== clip)
+        #expect(new.weaponsDrawn)
+        _ = new.skeletonPose(at: 151)
+        #expect(new.clip === still)
     }
 
     /// The scene draws an idle from the idle's start, not from the world clock.

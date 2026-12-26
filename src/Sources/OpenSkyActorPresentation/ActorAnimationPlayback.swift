@@ -89,12 +89,22 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         }
     }
 
+    /// What the pose of one moment depends on.
+    nonisolated private struct PoseSource: Equatable {
+        let time: Float
+        let clip: ObjectIdentifier
+        let start: Float
+        let graphRevision: Int?
+    }
+
     public let actor: FormID
     public let female: Bool
     /// Where the cell build drew the actor, so a prop drawn later lands on it.
     public let transform: float4x4
     /// The clip this actor returns to when an override ends.
     private let idleClip: ActorAnimationClip
+    /// The newest named pose, because many rules read an actor in one frame.
+    private let newestNamed = Mutex<(source: PoseSource, pose: [String: float4x4])?>(nil)
     /// Changed on the main actor after the build queue hands the scene over.
     private let state: Mutex<State>
     private let meshes: [RenderMesh]
@@ -194,6 +204,17 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         return graphPose ?? clip.worldPose(at: clipTime)
     }
 
+    private func poseSource(at time: Float) -> PoseSource {
+        state.withLock { state in
+            let plays = state.overrideEnd > time
+            return PoseSource(
+                time: time, clip: ObjectIdentifier(plays ? state.clip : state.locomotionClip),
+                start: plays ? state.overrideStart : 0,
+                graphRevision: plays ? nil : state.graph?.buffer.revision
+            )
+        }
+    }
+
     /// True when the loaded 3D has a node named `node`, matched without case: a bone of
     /// its skeleton or one of its shapes.
     public func hasNode(named node: String) -> Bool {
@@ -210,6 +231,26 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
             let bones = state.overrideEnd == 0 ? state.graph?.boneIndex : nil
             return (bones ?? state.clip.boneIndex).index(of: bone) != nil
         }
+    }
+
+    /// Goes on with what the actor's replaced body played, from the same time, so no frame
+    /// draws the rebuilt body in its idle pose. Another skeleton starts afresh.
+    func continuePlaying(from old: ActorAnimationPlayback) {
+        guard old !== self, old.idleClip.skeletonMeshPath == idleClip.skeletonMeshPath
+        else { return }
+        var carried = old.state.withLock { $0 }
+        if carried.locomotionClip === old.idleClip {
+            carried.locomotionClip = idleClip
+        }
+        if carried.overrideEnd == 0 {
+            carried.clip = carried.locomotionClip
+        }
+        if old.lagBones?.bones != lagBones?.bones {
+            carried.lag = ActorLagBoneState()
+            carried.lagIndices = [:]
+            carried.lagMatrices = []
+        }
+        state.withLock { $0 = carried }
     }
 
     /// Hands the pose to the actor's behaviour graph: `pose` is what the graph publishes,
@@ -256,10 +297,11 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         }
     }
 
-    /// A graph-driven actor shares its pose with no other actor.
+    /// An actor that plays an idle from its own start, or that a graph drives, shares its
+    /// pose with no other actor.
     public var sharedClipKey: ObjectIdentifier {
         state.withLock { state in
-            state.overrideEnd == 0 && state.graph != nil
+            state.overrideEnd > 0 || state.graph != nil
                 ? ObjectIdentifier(self) : ObjectIdentifier(state.clip)
         }
     }
@@ -273,10 +315,7 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
     }
 
     public func sampleSharedPose(at time: Float) -> SkeletonPose? {
-        let graphPose = state.withLock { state in
-            state.overrideEnd == 0 ? state.graph?.current() : nil
-        }
-        return graphPose ?? clip.worldPose(at: time)
+        skeletonPose(at: time)
     }
 
     public func apply(
@@ -295,7 +334,9 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         let posed = HeadTrackingCore.apply(look, to: sheathed, parents: skeleton.parentIndices)
         return meshes.applySkinningPose(trailingLagBones(posed), updating: &updatedMeshes)
     }
+}
 
+nonisolated extension ActorAnimationPlayback {
     /// Where the actor stands now, which its lag bones trail.
     var placement: float4x4 {
         get { state.withLock { $0.placement } }
@@ -390,6 +431,35 @@ nonisolated extension [WornArmorAddon] {
 }
 
 nonisolated extension ActorAnimationPlayback {
+    /// The pose the scene draws at `time`, keyed by bone name, for every rule that asks
+    /// where a bone is.
+    public func namedPose(at time: Float) -> [String: float4x4]? {
+        let source = poseSource(at: time)
+        if let newest = newestNamed.withLock({ $0 }), newest.source == source {
+            return newest.pose
+        }
+        guard let named = skeletonPose(at: time)?.named else { return nil }
+        newestNamed.withLock { $0 = (source, named) }
+        return named
+    }
+
+    /// The drawn pose at `time` in the bone order of `clip.skeleton`, which a ragdoll starts
+    /// from. A bone the pose does not name keeps its bind place.
+    public func orderedPose(at time: Float) -> [float4x4]? {
+        guard let pose = skeletonPose(at: time) else { return nil }
+        let index = clip.boneIndex
+        if pose.bones === index {
+            return index.firstIndices.map { pose.matrices[$0] }
+        }
+        let bind = clip.bindWorldMatrices
+        return index.names.enumerated().map { bone, name in
+            if let posed = pose.bones.index(of: name) {
+                return pose.matrices[posed]
+            }
+            return bind.indices.contains(bone) ? bind[bone] : matrix_identity_float4x4
+        }
+    }
+
     /// The skinned meshes' posed bone spheres merged, as the game merges an actor's
     /// shape spheres into its root sphere (docs/skyrim/rendering/actor-culling.md).
     public var poseBound: BoundingSphere? {
