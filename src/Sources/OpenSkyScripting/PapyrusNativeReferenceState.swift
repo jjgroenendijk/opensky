@@ -38,6 +38,9 @@ extension PapyrusNativeFunctions.ReferenceStateNatives {
         scriptState("ObjectReference", moveBack, into: &registry) { _, bridge, key in
             bridge.worldState.reset(.transform, for: key)
             bridge.worldState.reset(.relocation, for: key)
+            if bridge.isNonPlayerActor(key), let home = bridge.placement(of: key) {
+                bridge.ports.actorAI?.placeScriptMoved(key, at: home.state.transform)
+            }
             return .returned(.none)
         }
     }

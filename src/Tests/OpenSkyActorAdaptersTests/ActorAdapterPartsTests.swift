@@ -95,8 +95,8 @@ struct ActorAdapterPartsTests {
         let pose = ReferenceTransformOverride(position: SIMD3(1, 2, 3))
         vehicles.placeScriptMoved(Self.actor, at: pose)
         let actors = host.fakeStreamer.actors
-        #expect(actors.stopActorCalls == [Self.actor])
-        #expect(actors.placeStandingActorCalls.map(\.transform) == [pose])
+        #expect(actors.placeMovedActorCalls.map(\.actor) == [Self.actor])
+        #expect(actors.placeMovedActorCalls.map(\.transform) == [pose])
     }
 
     @Test func aFollowerStayingInItsCellWritesNoState() {

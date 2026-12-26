@@ -115,6 +115,31 @@ struct OffscreenResumeTests {
         #expect(coordinator.waitingRuns.isEmpty)
     }
 
+    /// The walk of a loaded actor ends with its cell, and it goes on from where it was.
+    @Test func aWalkerWhoseCellUnloadsGoesOnFromWhereItWas() throws {
+        let (coordinator, world) = try Self.walker()
+        world.spaces[Self.actor] = Self.hall(0).space
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
+        coordinator.advance()
+        #expect(world.stoodArrivals == [Self.actor])
+        world.walkedTo[Self.actor] = SIMD3(700, 0, 0)
+        world.residents = []
+        coordinator.advance(by: 0.1)
+        #expect(world.offscreenMoves.first?.place.point.x == 700)
+    }
+
+    /// A script put it in another cell in the same moment, and that place stays.
+    @Test func aWalkerThatWasSentElsewhereStaysThere() throws {
+        let (coordinator, world) = try Self.walker()
+        world.spaces[Self.actor] = FakePackageWorld.stall.space
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
+        coordinator.advance()
+        world.walkedTo[Self.actor] = SIMD3(700, 0, 0)
+        world.residents = []
+        coordinator.advance(by: 0.1)
+        #expect(!world.offscreenMoves.contains { $0.place.point.x == 700 })
+    }
+
     /// A changed plugin can break a path.
     @Test func aPathThatNoLongerConnectsIsAskedAgain() throws {
         let (saved, now) = try Self.savedOnTheWay()

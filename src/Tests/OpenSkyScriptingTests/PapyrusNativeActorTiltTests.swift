@@ -100,6 +100,14 @@ struct PapyrusNativeActorTiltTests {
         #expect(actor.groundTilt == .zero)
     }
 
+    @Test func theWayBackToTheEditorPlacePlacesTheActorToo() throws {
+        let actor = try Actor()
+        let home = try #require(actor.session.bridge.placement(of: actor.key)).state.transform
+        #expect(actor.call("SetPosition", [.float(5), .float(6), .float(7)]) == .returned(.none))
+        #expect(actor.call("MoveToMyEditorLocation", []) == .returned(.none))
+        #expect(actor.actorAI.placed[actor.key] == home)
+    }
+
     @Test func theBridgeTurnsAnActorAndAnswersTheAnglesWritten() throws {
         let actor = try Actor()
         actor.tilt(SIMD3(0.4, -0.2, 1))

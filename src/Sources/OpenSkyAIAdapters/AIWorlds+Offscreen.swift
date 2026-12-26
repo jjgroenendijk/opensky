@@ -83,6 +83,16 @@ extension AIWorlds {
         offscreen.placeOffscreenActor(actor, at: place)
     }
 
+    public func haltDeparted(_ actor: ReferenceKey) -> SIMD3<Float>? {
+        packageState.game.streamer.actors.haltDepartedActor(actor)
+    }
+
+    /// A seat holds its actor at a place that is in no cell build.
+    public func standArrived(_ actor: ReferenceKey) {
+        guard packageActorSeat(actor) == nil else { return }
+        packageState.game.streamer.actors.standArrivedActor(actor)
+    }
+
     public func respawnOffscreenActors(gameSeconds: Double) {
         AITimedRespawnAdapter(game: packageState.game, schedule: offscreen)
             .respawn(hour: gameSeconds / GameClock.secondsPerHour)

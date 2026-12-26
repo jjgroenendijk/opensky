@@ -40,6 +40,14 @@ The running package goes along when an actor changes between loaded and unloaded
 in its other version. A patrol keeps its marker, a Wait its time, and an Activate its count, and no
 package fragment runs again.
 
+A walker whose cell unloads goes on from the point it reached. It keeps the place that a script or a
+door gave it instead, when that place is in another interior or worldspace.
+
+While an actor is loaded, its movement holds the place where it stands. A script's `MoveTo` ends the
+walk at the target ([the rule](../../skyrim/scripting/papyrus-moveto.md#other-actors)). When an
+actor's cell loads again, the place in the world state counts, not the place it held before. The
+held place stays only while the scene on screen is older than it.
+
 ## Respawn by time
 
 Each pass of the low level first tests the dead actors

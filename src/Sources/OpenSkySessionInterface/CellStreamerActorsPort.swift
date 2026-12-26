@@ -51,6 +51,12 @@ public protocol CellStreamerActorsPort {
     /// Opens a load door with its animation, for an NPC that uses it.
     func swingLoadDoor(_ door: FormID)
     func placeStandingActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride)
+    /// Ends the walk of an actor that something moved, after the write of its new place.
+    func placeMovedActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride)
+    /// Ends the walk of an actor that is no longer loaded, and returns where it was.
+    func haltDepartedActor(_ actor: ReferenceKey) -> SIMD3<Float>?
+    /// Stands an actor that is loaded again where its cell was built with it.
+    func standArrivedActor(_ actor: ReferenceKey)
     @discardableResult func releaseActorFacing(_ actor: ReferenceKey) -> Bool
     @discardableResult func releaseRiddenActor(_ actor: ReferenceKey) -> Bool
     func restActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride)

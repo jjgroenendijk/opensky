@@ -169,13 +169,12 @@ public struct AIOffscreenScheduleAdapter {
         let transform = bridge.placement(of: actor)?.state.transform
         var rotation = transform?.placement.rotation ?? .zero
         rotation.z = place.heading ?? rotation.z
-        game.worldState.set(
-            ReferenceTransformOverride(
-                position: place.point, rotation: rotation, scale: transform?.scale ?? 1
-            ),
-            for: actor, in: place.location
+        let placed = ReferenceTransformOverride(
+            position: place.point, rotation: rotation, scale: transform?.scale ?? 1
         )
+        game.worldState.set(placed, for: actor, in: place.location)
         bridge.relocate(actor, to: place.location, worldspace: place.worldspace)
+        game.streamer.actors.placeMovedActor(actor, at: placed)
     }
 
     /// An actor that leaves an interior may lock its doors behind it. Its doors are the far
