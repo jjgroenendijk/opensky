@@ -13,7 +13,7 @@ import simd
 import Testing
 
 @MainActor
-private final class FakeRaceMenuWorld: RaceMenuWorld, MenuInputConsumer {
+final class FakeRaceMenuWorld: RaceMenuWorld, MenuInputConsumer {
     let raceMenuLabels = RaceMenuLabels()
     var playerIdentity: PlayerIdentityState? = PlayerIdentityState(
         race: FormID(0x13746), isFemale: false, name: "Prisoner"
@@ -111,7 +111,7 @@ private final class FakeRaceMenuWorld: RaceMenuWorld, MenuInputConsumer {
 }
 
 @MainActor
-private final class AnyLayerOwner: MenuLayerOwner {
+final class AnyLayerOwner: MenuLayerOwner {
     func takeLayer(for _: any MenuLayerHolder) {}
     func release(by _: any MenuLayerHolder) {}
 }
@@ -196,6 +196,7 @@ struct RaceMenuCoordinatorTests {
         #expect(!menu.type("x"), "text goes elsewhere when not editing")
         menu.route(.button(.cancel))
         world.pick(0)
+        #expect(menu.type("Ada"))
         menu.route(.button(.accept))
         menu.finishClosing()
         #expect(!menu.isOpen)
@@ -288,6 +289,7 @@ struct RaceMenuCoordinatorTests {
         menu.applyMovieRequests(renderer: nil)
         #expect(menu.snapshot.doneStep == "question")
         world.pick(0)
+        #expect(menu.type("Ada"))
         menu.route(.button(.accept))
         menu.finishClosing()
         #expect(!menu.isOpen)
@@ -305,9 +307,8 @@ struct RaceMenuCoordinatorTests {
         #expect(world.questions.count == 1, "a second Done waits for the first answer")
         world.pick(0)
         #expect(menu.snapshot.doneStep == "name")
-        #expect(menu.type("\u{7F}\u{7F}\u{7F}\u{7F}\u{7F}\u{7F}\u{7F}\u{7F}"))
         menu.route(.button(.accept))
-        #expect(menu.isOpen, "an empty name does not close the menu")
+        #expect(menu.snapshot.doneStep == "name", "an empty name does not close the menu")
         menu.route(.button(.cancel))
         #expect(menu.isOpen && menu.snapshot.doneStep == nil, "cancel goes back to the menu")
         menu.route(.button(.xButton))
@@ -319,7 +320,7 @@ struct RaceMenuCoordinatorTests {
         menu.route(.button(.accept))
         menu.finishClosing()
         #expect(!menu.isOpen)
-        #expect(world.applied.last?.name == "PrisonerAda")
+        #expect(world.applied.last?.name == "Ada")
     }
 }
 
@@ -348,6 +349,7 @@ extension RaceMenuCoordinatorTests {
         #expect(menu.isOpen, "only a confirmed menu closes with the camera")
         menu.route(.button(.xButton))
         world.pick(0)
+        #expect(menu.type("Ada"))
         menu.route(.button(.accept))
         #expect(menu.isOpen && menu.isClosing)
         #expect(menu.snapshot.doneStep == "closing")
@@ -373,7 +375,7 @@ extension RaceMenuCoordinatorTests {
     }
 
     /// A movie with the panels the bridge looks for, and their built lists.
-    private static func panelMovie() throws -> SWFMovieRuntime {
+    static func panelMovie() throws -> SWFMovieRuntime {
         let clip: (UInt16, [SWFFixture.Tag]) -> SWFFixture.Tag = { id, tags in
             SWFDisplayFixture.spriteTag(
                 characterId: id, frameCount: 1, tags: tags + [SWFDisplayFixture.showFrameTag]
@@ -418,7 +420,8 @@ extension RaceMenuCoordinatorTests {
         menu.isNamingToFinish = true
         menu.typedName = "Ada!"
         menu.route(.button(.accept))
-        #expect(!menu.isClosing)
+        #expect(!menu.isClosing && !menu.isNamingToFinish)
+        menu.isNamingToFinish = true
         menu.typedName = "Ada A"
         menu.route(.button(.accept))
         #expect(menu.isClosing)

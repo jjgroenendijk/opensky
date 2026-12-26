@@ -48,6 +48,8 @@ final class GameMetalView: MTKView {
     var onCapturedKey: ((UInt32) -> Bool)?
     /// A menu that takes typed text, such as the race menu name; true when it did.
     var onTypedText: ((String) -> Bool)?
+    /// The Backspace key went down in a menu, or up.
+    var onEraseHeld: ((Bool) -> Void)?
     /// The console key; true when the developer console took it.
     var onConsoleKey: (() -> Bool)?
     /// Mouse wheel steps in a menu, positive away from the player.
@@ -74,6 +76,7 @@ final class GameMetalView: MTKView {
     /// characters, so the keys stay in place on any keyboard layout.
     private enum KeyCode {
         static let escape: UInt16 = 53
+        static let erase: UInt16 = 51
         static let textKeysExcluded: Set<UInt16> = [36, 76, 53]
         /// The control map's `Console` event, scan code 0x29: the key left of 1.
         static let console = DirectInputKeyCodes.macKeyCode(0x29) ?? 50
@@ -140,6 +143,9 @@ final class GameMetalView: MTKView {
     }
 
     override func keyUp(with event: NSEvent) {
+        if event.keyCode == KeyCode.erase {
+            onEraseHeld?(false)
+        }
         // Menus act on key-down; a held direction's key-up reaches a menu that
         // reads held keys. Other one-shot actions have no key-up.
         guard
@@ -360,9 +366,12 @@ extension GameMetalView {
         }
         guard
             !KeyCode.textKeysExcluded.contains(event.keyCode),
-            let text = event.characters, !text.isEmpty
-        else { return false }
-        return onTypedText?(text) == true
+            let text = event.characters, !text.isEmpty,
+            onTypedText?(text) == true else { return false }
+        if event.keyCode == KeyCode.erase {
+            onEraseHeld?(true)
+        }
+        return true
     }
 
     private func applyRepeat(_ event: NSEvent) {

@@ -14,7 +14,7 @@ import Testing
 /// Hands every request the same one-frame movie at once.
 @MainActor
 final class ImmediateMovies: MenuMovieLoading {
-    private let scene: SWFMovieScene
+    let scene: SWFMovieScene
     private(set) var paths: [String] = []
 
     var isAvailable: Bool {

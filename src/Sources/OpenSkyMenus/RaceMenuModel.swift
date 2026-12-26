@@ -131,10 +131,8 @@ nonisolated public struct RaceMenuModel: Equatable, Sendable {
     }
 
     mutating func setName(_ name: String) {
-        guard !isLimited else { return }
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        identity.name = String(trimmed.prefix(PlayerIdentityState.nameLimit))
+        guard !isLimited, !name.isEmpty else { return }
+        identity.name = String(name.prefix(PlayerIdentityState.nameLimit))
     }
 
     /// New options after a race or sex change. The face takes the race's first

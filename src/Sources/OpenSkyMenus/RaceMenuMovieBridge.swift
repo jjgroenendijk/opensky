@@ -26,7 +26,8 @@ nonisolated enum RaceMenuMovieBridge: Sendable {
         case race(Int)
         /// `id` is the slider's row in `RaceMenuModel.rows`.
         case slider(id: Int, value: Double)
-        case name(String)
+        /// The name field ended: with a text it was accepted, without one cancelled.
+        case name(String?)
         /// `ZoomPC(true)` on the Race and Head categories, `false` on Body.
         case zoom(Bool)
         case done
@@ -63,7 +64,7 @@ nonisolated enum RaceMenuMovieBridge: Sendable {
                 numbers.count >= 2 ? .slider(id: Int(numbers[1]), value: numbers[0]) : nil
             }
         }
-        forward("ChangeName") { _, text in text.map { .name($0) } }
+        forward("ChangeName") { _, text in .name(text) }
         runtime.registerHostFunction("ZoomPC") { call in
             let zoomIn: Bool? = switch call.arguments.first {
             case let .boolean(flag): flag

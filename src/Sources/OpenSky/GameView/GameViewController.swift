@@ -277,6 +277,9 @@ extension GameViewController {
         gameView.onGameScroll = { [weak self] steps in
             self?.cameraInput.addZoom(steps: steps)
         }
+        gameView.onEraseHeld = { [weak self] held in
+            self?.session?.raceMenu.holdErase(held)
+        }
         gameView.onTypedText = { [weak self] text in
             guard let session = self?.session else { return false }
             return session.raceMenu.type(text) || session.menuScreens.textEntry.type(text)

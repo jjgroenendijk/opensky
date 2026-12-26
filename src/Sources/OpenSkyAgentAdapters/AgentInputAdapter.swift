@@ -159,7 +159,7 @@ extension AgentInputAdapter {
     }
 
     /// One keyboard key, down and up, on the path a key in the window takes: the
-    /// Controls page's key wait first, then the action the key is bound to.
+    /// Controls page's key wait first, then a text field, then the action the key is bound to.
     public func pressKey(_ key: String) throws(AgentFailure) -> AgentJSON {
         let settings = game.playerSettings
         guard let code = settings.scanCode(named: key) else {
@@ -172,8 +172,8 @@ extension AgentInputAdapter {
             "key": .string(settings.keyName(code)), "scanCode": .init(Int(code))
         ]
         let inMenu = game.menuMode.isMenuMode
-        if inMenu, game.systemMenu.captureKey(scanCode: code) {
-            result["bound"] = .bool(true)
+        if inMenu, let taken = menuFieldTakes(scanCode: code) {
+            result[taken.name] = taken.value
             return .object(result)
         }
         let inMap = game.menuMode.topMenu == .mapMenu
@@ -196,6 +196,17 @@ extension AgentInputAdapter {
         }
         result["action"] = .string(action.rawValue)
         return .object(result)
+    }
+
+    /// The Controls page's key wait, or the open text field, takes the key first.
+    private func menuFieldTakes(scanCode code: UInt32) -> (name: String, value: AgentJSON)? {
+        if game.systemMenu.captureKey(scanCode: code) {
+            return ("bound", .bool(true))
+        }
+        guard let text = DirectInputKeyCodes.typedText(code), game.raceMenu.type(text) else {
+            return nil
+        }
+        return ("typed", .string(text))
     }
 
     public func typeText(_ text: String) throws(AgentFailure) -> AgentJSON {
