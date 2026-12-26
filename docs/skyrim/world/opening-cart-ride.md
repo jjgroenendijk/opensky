@@ -265,3 +265,34 @@ its sequences, so only the graph's sequence generator plays `AnimPlay`, and neve
 The 12 baked birds each fly 13,700 to 15,700 units in the 6.67 s, which is 2,060 to 2,350 units a
 second on average and up to about 4,000 to 5,000 in single frames. They end about 7,800 units
 away along the mesh's +Y axis. The flight is fast in the game too, but it plays only once.
+
+## The carts stop on the square
+
+Horse 1's Patrol5 ends at `000BF474` (14863, -80791). Horse 2's Patrol5 goes through `000C28DD`
+(14868, -81819) and `000BF472` (14640, -81544) to `00015B66` (14413, -80864). Cart 2 comes to rest
+with its origin near (14481, -81071) and its tail near (14562, -81314).
+
+The quest script makes cart 1 keyframed at stage 42 and cart 2 at stage 43, so from then on no body
+pushes them. Cart 1 unloads its prisoners at stage 50 and cart 2 at stage 54.
+
+The Imperial Captain (`000654F7`) walks in this order:
+
+| Scene phases | Package | Where |
+| --- | --- | --- |
+| Scene 3, 0 to 8 | `000F7B5F`, Travel | (15082, -81542) |
+| Scene 3, 9 to 16 | `000AA7BA`, Travel, fast walk | Marker `000AA7B9` (14772, -81697) |
+| Stage 60 to 80 | `000FF23E`, Travel, an alias package | The same marker |
+| Scene 4, 23 to 33 | `00101AF1`, Patrol with "Static Pathing?" | (14800, -81602) to (15607, -81303) |
+| Scene 4, after that | `000FF23D`, Travel | The block |
+
+Marker `000AA7B9` lies on the line of horse 2, about 430 units behind the parked tail of cart 2. The
+Captain leaves for it just after cart 1 stops.
+
+The two horses start 788 units apart and keep about that gap. Then horse 2 is about 90 units past
+the marker when horse 1 stops, and the Captain arrives about 5 s later, behind the cart. With a gap
+of more than 1,000 units the cart meets her on the way.
+
+Phase 33 of scene 4 waits until her patrol is done, with no time limit. A static-pathing patrol [has
+no stuck check](../ai/static-pathing-patrols.md#what-the-walk-leaves-out), so a Captain that a cart
+holds keeps the scene there for ever. A Travel package that is done tests its place at every update,
+and walks back when something pushed the actor away.
