@@ -117,7 +117,7 @@ struct AIPackageMovesStateTests {
         host.fakeStreamer.actors.moveActorResult = .started
         #expect(adapter
             .worlds.movePackageActor(PackageMove(Self.actor, to: .one, direct: false)) == .started)
-        host.fakeStreamer.actors.moveActorResult = .moverCapReached
+        host.fakeStreamer.actors.moveActorResult = .ridden
         #expect(adapter.worlds
             .movePackageActor(PackageMove(Self.actor, to: .one, direct: true)) == .busy)
         #expect(host.fakePackages.recordMoveCalls.map(\.actor) == [Self.actor, Self.actor])
@@ -161,13 +161,6 @@ struct AIPackageMovesStateTests {
         #expect(adapter.worlds.packageActorActivity(Self.actor) == .free)
         host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
         #expect(adapter.worlds.packageActorActivity(Self.actor) == .dead)
-    }
-
-    @Test func theMoverAlwaysHasRoomForThePlayer() {
-        let movement = host.fakeStreamer.actors.npcMovement
-        movement.hasRoomResult = false
-        #expect(adapter.worlds.packageMoverHasRoom(for: .player))
-        #expect(!adapter.worlds.packageMoverHasRoom(for: Self.actor))
     }
 }
 

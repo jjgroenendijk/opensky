@@ -136,8 +136,4 @@ extension AIPackageStateAdapter {
     public func isAIDisabled(_ actor: ReferenceKey) -> Bool {
         game.scripts.bridge?.scriptedState(of: actor).flag(ScriptedStateName.aiDisabled) == true
     }
-
-    public func packageMoverHasRoom(for actor: ReferenceKey) -> Bool {
-        actor == .player || game.streamer.npcMovement.hasRoom(for: actor)
-    }
 }

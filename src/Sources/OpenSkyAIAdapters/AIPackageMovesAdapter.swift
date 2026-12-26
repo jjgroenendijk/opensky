@@ -193,7 +193,7 @@ extension AIPackageMovesAdapter {
         game.packages.recordMove(result, for: actor)
         switch result {
         case .started: return .started
-        case .moverCapReached: return .busy
+        case .ridden: return .busy
         default: return .failed
         }
     }

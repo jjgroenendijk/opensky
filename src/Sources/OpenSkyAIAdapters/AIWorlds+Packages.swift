@@ -200,10 +200,6 @@ extension AIWorlds {
         packageState.isAIDisabled(actor)
     }
 
-    public func packageMoverHasRoom(for actor: ReferenceKey) -> Bool {
-        packageState.packageMoverHasRoom(for: actor)
-    }
-
     public func packageReference(
         _ target: Package.Target, actor: ReferenceKey, aliasQuest: FormID?
     ) -> ReferenceKey? {

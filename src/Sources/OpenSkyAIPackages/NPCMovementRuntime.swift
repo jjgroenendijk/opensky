@@ -120,11 +120,9 @@ public struct NPCMovementWorld {
 }
 
 public struct NPCMovementRuntime {
-    /// Named crowd cap. Only actors with an active request own a controller.
-    public static let maximumSimultaneousMovers = ActorMovementLimits.maximumSimultaneousMovers
-    /// CPU budget for all NPC locomotion at the cap in a 16.67 ms frame. The real-data
+    /// CPU budget for the locomotion of eight walkers in a 16.67 ms frame. The real-data
     /// measurement checks the drive against it, and the frame ledger reads it.
-    static let maximumCPUTimeMillisecondsAtCap: Double = 2
+    static let maximumCPUTimeMilliseconds: Double = 2
 
     public var onDrive: ((NPCLocomotionDriveUpdate) -> Void)?
     public var onPersist: ((NPCMovementPersistence) -> Void)?
@@ -138,9 +136,7 @@ public struct NPCMovementRuntime {
     /// Walks started and stopped per actor, for the readout.
     private var commandCounts: [ReferenceKey: NPCMoveCommandCounts] = [:]
     var parked: [ReferenceKey: NPCParkedMovement] = [:]
-    /// Actors turning on the spot. Not counted against the mover
-    /// cap: a turn runs no path, no collision sweep and no repath, so the CPU
-    /// budget the cap protects does not apply to it.
+    /// Actors turning on the spot.
     var facings: [ReferenceKey: NPCFacingHold] = [:]
     /// Mounts the player rides. Nothing else moves or turns them.
     var ridden: [ReferenceKey: NPCRiddenHold] = [:]
@@ -169,29 +165,9 @@ public struct NPCMovementRuntime {
         facings.count
     }
 
-    /// The walker that is not fighting and stands farthest from `point`, which gives up
-    /// its slot to a fighter; nil when every mover fights.
-    func walkerYielding(to point: SIMD3<Float>) -> ReferenceKey? {
-        movers.filter { !$0.value.isCombat }
-            .max { lhs, rhs in
-                let left = simd_distance(lhs.value.controller.feetPosition, point)
-                let right = simd_distance(rhs.value.controller.feetPosition, point)
-                return left == right ? lhs.key > rhs.key : left < right
-            }?.key
-    }
-
-    /// True when `actor` walks already or a mover slot is free.
-    public func hasRoom(for actor: ReferenceKey) -> Bool {
-        movers[actor] != nil || movers.count < Self.maximumSimultaneousMovers
-    }
-
+    /// Starts a walk, however many other actors walk. False for a mount the player rides.
     public mutating func start(_ start: NPCMoveStart) -> Bool {
         guard ridden[start.actor] == nil else { return false }
-        if !hasRoom(for: start.actor) {
-            guard start.isCombat, let walker = walkerYielding(to: start.placement.position)
-            else { return false }
-            stop(walker)
-        }
         commandCounts[start.actor, default: NPCMoveCommandCounts()].starts += 1
         var mover = NPCMover(start: start, drawnPlacement: drawnPlacement(of: start.actor))
         mover.turnRate = turnRate

@@ -199,7 +199,7 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceS
 
     /// Sends `key` walking to `point` through the NPC mover.
     /// - Returns: true when a path was found and the mover took it. False for an
-    ///   unreachable point or a full mover cap; the machine then tries another point.
+    ///   unreachable point; the machine then tries another point.
     @discardableResult
     func moveCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool
     /// The same with a pace; nil lets the mover pick its gait.

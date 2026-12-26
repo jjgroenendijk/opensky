@@ -49,8 +49,7 @@ public struct NPCMoveStart {
     public var boxHeight: Float = 128
     /// The actor's height times its race's height, which its speeds grow with.
     public var heightScale: Float = 1
-    /// A fighter's move: when every mover slot is taken, it takes the slot of a walker
-    /// that is not fighting, because the engaged cap matches the mover cap.
+    /// A fighter's move, whose doors and path searches follow the combat rules.
     public var isCombat = false
     /// The ground tilt, pitch then roll, apart from the stored angles in `placement`.
     public var tilt: SIMD2<Float> = .zero

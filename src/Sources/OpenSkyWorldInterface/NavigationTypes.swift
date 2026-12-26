@@ -243,5 +243,6 @@ nonisolated public enum NPCMoveCommandResult: Equatable, Sendable {
     /// The actor's race has `DATA` flag `0x200`.
     case immobile
     case noPath(NavigationPathMiss)
-    case moverCapReached
+    /// The player rides the actor, so nothing else walks it.
+    case ridden
 }

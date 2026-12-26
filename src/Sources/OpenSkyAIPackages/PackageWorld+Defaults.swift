@@ -86,10 +86,6 @@ extension PackageWorld {
         }
     }
 
-    public func packageMoverHasRoom(for _: ReferenceKey) -> Bool {
-        true
-    }
-
     public func packageActorHoldsIdleMarker(_: ReferenceKey) -> Bool {
         false
     }

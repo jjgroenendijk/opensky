@@ -25,7 +25,7 @@ nonisolated struct PackagePace: Equatable, Sendable {
 /// a walk that ends at once reports through `settled`.
 final class PackageMovement {
     weak let world: (any PackageWorld)?
-    /// Walks that found no free mover slot, or whose dragon is not down yet, by actor.
+    /// Walks that wait for their path request, or whose dragon is not down yet, by actor.
     var waiting: [ReferenceKey: PackagePendingMove] = [:]
     /// Where each flying actor's package sends it.
     var flights: [ReferenceKey: PackageFlight] = [:]
@@ -72,7 +72,7 @@ final class PackageMovement {
         flights.removeValue(forKey: actor)
     }
 
-    /// The waiting walks in the order they get a slot: scene and alias walks first, then
+    /// The waiting walks in the order they ask again: scene and alias walks first, then
     /// the others in the order they asked, so no actor waits for ever.
     func queue(held: (ReferenceKey) -> Bool) -> [(actor: ReferenceKey, points: [SIMD3<Float>])] {
         waiting.sorted { lhs, rhs in
@@ -89,9 +89,8 @@ final class PackageMovement {
         waiting[actor] = PackagePendingMove(points: points, ticket: ticket)
     }
 
-    /// A move that finds every mover slot taken waits in the queue. The room check comes
-    /// first, because a refused move would still pay for its path search. `points` ends at
-    /// the goal; the points before it are the markers of a static-pathing walk.
+    /// A move over the frame's request limit waits in the queue. `points` ends at the goal; the
+    /// points before it are the markers of a static-pathing walk.
     func request(
         _ actor: ReferenceKey, along points: [SIMD3<Float>],
         execution: PackageOverrideExecution?, walker: ReferenceKey
@@ -116,8 +115,7 @@ final class PackageMovement {
             move.asksFacing = machine.asksFacing
         }
         let result = world.map { world in
-            requestsLeft > 0 && world.packageMoverHasRoom(for: walker)
-                ? world.movePackageActor(move) : .busy
+            requestsLeft > 0 ? world.movePackageActor(move) : .busy
         }
         if result == .busy {
             queue(actor, along: points)

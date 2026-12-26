@@ -137,8 +137,6 @@ public protocol PackageWorld: AnyObject {
     /// The code-driven behaviour each actor is in, which picks an override package list.
     /// One call for all, so the world scans its actors once.
     func packageSituations(of actors: [ReferenceKey]) -> [ReferenceKey: PackageSituation]
-    /// False when every mover slot is taken and `actor` has none, so a move would wait.
-    func packageMoverHasRoom(for actor: ReferenceKey) -> Bool
     /// True while the idle runtime holds an idle marker for the actor.
     func packageActorHoldsIdleMarker(_ actor: ReferenceKey) -> Bool
     /// True for an actor that flies where its package sends it, such as a dragon.
