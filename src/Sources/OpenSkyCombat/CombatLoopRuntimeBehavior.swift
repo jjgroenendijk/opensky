@@ -1,8 +1,8 @@
 // The opponents' half of one fixed step: each engaged actor's machine, movement, clip,
 // and blow, landed through the player's own hit path. Engaged means living, not the
-// player or its ally, and hostile or pushed in. Nearest first, cut at
-// `maximumEngagedActors` (the mover's crowd cap); the cut is counted. Allies take what
-// is left of the cap. See docs/skyrim/combat/behavior.md.
+// player or its ally, and hostile or pushed in. Nearest first; past
+// `maximumFightingPlayer`, no actor starts a fight with the player, and those are counted.
+// See docs/skyrim/combat/behavior.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -122,9 +122,10 @@ extension CombatLoopRuntime {
                 }
                 .map { (actor: $0, distance: simd_distance($0.feet, player.feet)) }
                 .sorted { ($0.distance, $0.actor.key) < ($1.distance, $1.actor.key) }
-            owner.noteCrowdedOut(max(0, candidates.count - CombatLoopRuntime.maximumEngagedActors))
             let allies = playerAllies(among: actors)
-            let driven = candidates.prefix(CombatLoopRuntime.maximumEngagedActors).map(\.actor)
+            let driven = admitted(candidates.map(\.actor)) {
+                hostility[$0] == .hostile && foes[$0] == nil
+            }
             owner.playerListers = owner.playerListers
                 .filter { owner.behaviors[$0]?.isEngaged == true }
             for actor in driven {
@@ -139,11 +140,8 @@ extension CombatLoopRuntime {
             guard !owner.commanders.isEmpty else { return hostility }
             owner.driveAllies(
                 among: actors,
-                engaging: (
-                    BehaviorDrive
-                        .meleeTargets(driven.filter { owner.behaviors[$0.key]?.isEngaged == true }),
-                    CombatLoopRuntime.maximumEngagedActors - driven.count
-                ),
+                foes: BehaviorDrive
+                    .meleeTargets(driven.filter { owner.behaviors[$0.key]?.isEngaged == true }),
                 influences: influences, world: world
             )
             return hostility
@@ -387,6 +385,27 @@ extension CombatLoopRuntime {
 }
 
 extension CombatLoopRuntime.BehaviorDrive {
+    /// The candidates that may fight this step: an actor that already fights, one with
+    /// another foe, and new foes of the player up to the limit.
+    fileprivate func admitted(
+        _ candidates: [CombatActorObservation], wantsPlayer: (ReferenceKey) -> Bool
+    ) -> [CombatActorObservation] {
+        let engaged = { (key: ReferenceKey) in owner.behaviors[key]?.isEngaged == true }
+        var fighting = candidates.count { engaged($0.key) && wantsPlayer($0.key) }
+        var refused = 0
+        let admitted = candidates.filter { actor in
+            guard wantsPlayer(actor.key), !engaged(actor.key) else { return true }
+            guard fighting < CombatLoopRuntime.maximumFightingPlayer else {
+                refused += 1
+                return false
+            }
+            fighting += 1
+            return true
+        }
+        owner.noteCrowdedOut(refused)
+        return admitted
+    }
+
     /// Calm "lowers the Aggression" and Paralysis stops all movement: an actor in a
     /// fight leaves it and stands where it is.
     func holdStill(_ key: ReferenceKey, world: any CombatLoopWorld) {

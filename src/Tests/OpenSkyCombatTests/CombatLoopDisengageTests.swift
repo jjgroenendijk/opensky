@@ -188,9 +188,9 @@ struct CombatLoopDisengageTests {
 
     // MARK: - Crowds
 
-    @Test func severalOpponentsFightAtOnceWithinTheEngagementCap() {
+    @Test func twentyOpponentsFightThePlayerAndNoMoreJoin() {
         let world = FakeCombatWorld()
-        let keys = (1 ... CombatLoopRuntime.maximumEngagedActors + 2)
+        let keys = (1 ... CombatLoopRuntime.maximumFightingPlayer + 2)
             .map { ReferenceKey.generated(UInt64($0)) }
         world.actors = keys.enumerated().map { index, key in
             CombatActorObservation(
@@ -205,9 +205,8 @@ struct CombatLoopDisengageTests {
 
         Fixture.run(runtime, seconds: 1)
 
-        #expect(runtime.state.engagedCount == CombatLoopRuntime.maximumEngagedActors)
+        #expect(runtime.state.engagedCount == CombatLoopRuntime.maximumFightingPlayer)
         #expect(runtime.crowdedOutCount == 2)
-        // The nearest win, which is the stated rule.
         #expect(runtime.phase(of: keys[0])?.isEngaged == true)
         #expect(runtime.phase(of: keys[keys.count - 1]) == nil)
     }

@@ -1,5 +1,5 @@
 // NPC corridor following, door handoff, bounded recovery,
-// sparse persistence, and the crowd cap.
+// sparse persistence, and a crowd.
 
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsCore
@@ -177,23 +177,18 @@ struct NPCMovementRuntimeTests {
     }
 
     @Test
-    func simultaneousMoverCapRejectsOnlyTheNinthActor() {
+    func aWholeCrowdWalksAtOnce() {
         var runtime = NPCMovementRuntime()
         let path = Self.path(
             waypoints: [SIMD3(0, 0, 0), SIMD3(100, 0, 0)],
             target: SIMD3(100, 0, 0)
         )
-        for index in 0 ..< NPCMovementRuntime.maximumSimultaneousMovers {
+        for index in 0 ..< 40 {
             let key = ReferenceKey.plugin(name: "movement.esm", objectID: UInt32(index + 1))
             let started = runtime.start(Self.start(actor: key, path: path))
             #expect(started)
         }
-        let ninthStarted = runtime.start(Self.start(
-            actor: .plugin(name: "movement.esm", objectID: 99),
-            path: path
-        ))
-        #expect(!ninthStarted)
-        #expect(runtime.activeMoverCount == NPCMovementRuntime.maximumSimultaneousMovers)
+        #expect(runtime.activeMoverCount == 40)
     }
 }
 

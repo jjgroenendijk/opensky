@@ -7,8 +7,6 @@ public import OpenSkyWorldInterface
 
 /// Stores each property and records each call to `NPCMovementRuntimePort`.
 nonisolated public final class FakeNPCMovementRuntimePort: NPCMovementRuntimePort {
-    public var hasRoomCalls: [ReferenceKey] = []
-    public var hasRoomResult = false
     public var motionFactsCallCount = 0
     public var motionFactsResult: [ReferenceKey: ReferenceMotionFacts] = [:]
     public var pathAheadCalls: [ReferenceKey] = []
@@ -26,11 +24,6 @@ nonisolated public final class FakeNPCMovementRuntimePort: NPCMovementRuntimePor
 }
 
 nonisolated extension FakeNPCMovementRuntimePort {
-    public func hasRoom(for actor: ReferenceKey) -> Bool {
-        hasRoomCalls.append(actor)
-        return hasRoomResult
-    }
-
     public func motionFacts() -> [ReferenceKey: ReferenceMotionFacts] {
         motionFactsCallCount += 1
         return motionFactsResult

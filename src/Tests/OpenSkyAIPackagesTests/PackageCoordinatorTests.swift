@@ -138,14 +138,14 @@ struct PackageCoordinatorTests {
         let (coordinator, world) = try Self.coordinator()
         world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
         coordinator.advance()
-        world.moverSlotsFull = true
+        world.refusesMoves = true
         let override = PackageOverride(
             packages: [FormID(0x102)],
             owner: PackageOverrideOwner(source: FormID(0x4000), slot: 0), aliasQuest: nil
         )
         #expect(coordinator.runOverride(override, actor: Self.guardKey) == .running)
         coordinator.advance(by: 0.1)
-        world.moverSlotsFull = false
+        world.refusesMoves = false
         coordinator.advance(by: 0.1)
         coordinator.advance(by: 0.1)
         #expect(world.moves == Array(repeating: FakePackageWorld.place, count: 3))

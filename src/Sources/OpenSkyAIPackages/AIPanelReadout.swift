@@ -21,8 +21,8 @@ nonisolated enum AINavigationReadout: Sendable {
             "Cannot move \(actor): its race cannot move."
         case let .noPath(reason):
             "Cannot move \(actor): no navmesh path — \(missText(reason))."
-        case .moverCapReached:
-            "Cannot move \(actor): the mover cap is full."
+        case .ridden:
+            "Cannot move \(actor): the player rides it."
         }
     }
 

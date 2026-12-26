@@ -23,11 +23,9 @@ public final class CombatLoopRuntime: CombatControlling {
     /// `ActorValueRuntime.maximumStepsPerAdvance`.
     public static let maximumStepsPerAdvance = 8
 
-    /// Most actors that may hold a behavior machine at once. Equal to
-    /// `ActorMovementLimits.maximumSimultaneousMovers`, because each engaged actor
-    /// needs a mover. Past the cap the nearest win, and `crowdedOutCount` counts
-    /// the rest.
-    static let maximumEngagedActors = ActorMovementLimits.maximumSimultaneousMovers
+    /// With this many actors fighting the player, no other joins
+    /// (docs/skyrim/combat/loop.md#how-many-fight-the-player).
+    static let maximumFightingPlayer = 20
 
     /// How many incoming hits the trace keeps.
     static let traceLimit = 16

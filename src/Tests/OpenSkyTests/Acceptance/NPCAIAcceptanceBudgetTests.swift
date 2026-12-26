@@ -1,5 +1,5 @@
 // AI acceptance, budget half. Movers, perception, and combat ride the shipping
-// `animationUpdateBudgetMS`. `NPCMovementRuntime.maximumCPUTimeMillisecondsAtCap`
+// `animationUpdateBudgetMS`. `NPCMovementRuntime.maximumCPUTimeMilliseconds`
 // is a 2 ms slice of that budget, checked to fit inside it. Three fixed-step
 // clocks cap what a stalled frame can drive. Timings are synthetic.
 
@@ -49,7 +49,7 @@ struct NPCAIAcceptanceBudgetTests {
     /// budget nobody reconciles.
     @Test
     func theMoverSliceFitsInsideTheShippingAnimationBudget() {
-        let slice = NPCMovementRuntime.maximumCPUTimeMillisecondsAtCap
+        let slice = NPCMovementRuntime.maximumCPUTimeMilliseconds
         #expect(slice > 0)
         #expect(
             slice <= Self.configuration().animationUpdateBudgetMS,
@@ -133,52 +133,7 @@ struct NPCAIAcceptanceBudgetTests {
         #expect(chain.combat.phase(of: NPCAIAcceptanceChain.guardKey) == phase)
     }
 
-    // MARK: - Crowd bounds
-
-    /// The crowd cap is what makes the mover slice a fixed cost rather than a
-    /// per-NPC one. The ninth simultaneous request is refused, and refusing it
-    /// is an answer the readout prints rather than a silent drop.
-    @Test
-    func theCrowdCapRefusesTheNinthMoverAndSaysSo() {
-        var runtime = NPCMovementRuntime()
-        let path = NPCAIAcceptanceBudgetTests.straightPath()
-        let cap = NPCMovementRuntime.maximumSimultaneousMovers
-        for index in 0 ..< cap {
-            let started = runtime.start(Self.start(index: index, path: path))
-            #expect(started, "the cap refused mover \(index + 1) of \(cap)")
-        }
-        let ninth = runtime.start(Self.start(index: cap, path: path))
-        #expect(!ninth)
-        #expect(runtime.activeMoverCount == cap)
-
-        let refused = AINavigationReadout.moveResultText(.moverCapReached, actor: "Guard")
-        #expect(refused.contains("the mover cap is full"))
-    }
-
     // MARK: - Fixtures
-
-    private static func straightPath() -> NavigationPath {
-        NavigationPath(
-            waypoints: [SIMD3(0, 0, 0), SIMD3(400, 0, 0)],
-            doorCrossings: [],
-            stats: NavigationPathStats(nodesExpanded: 1, corridorTriangleCount: 1),
-            corridor: [],
-            cellSequences: [:],
-            target: SIMD3(400, 0, 0)
-        )
-    }
-
-    private static func start(index: Int, path: NavigationPath) -> NPCMoveStart {
-        NPCMoveStart(
-            actor: .generated(UInt64(index + 1)),
-            formID: FormID(UInt32(0x2000 + index)),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
-            scale: 1,
-            capsule: .standard,
-            configuration: .synthetic,
-            path: path
-        )
-    }
 
     /// A benchmark result whose only interesting axis is animation time; the
     /// other three sit comfortably inside their budgets so a failure names the

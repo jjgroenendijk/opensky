@@ -4,7 +4,6 @@ public import OpenSkyWorldInterface
 
 /// What the world adapters use of `NPCMovementRuntime`.
 public protocol NPCMovementRuntimePort {
-    func hasRoom(for actor: ReferenceKey) -> Bool
     func motionFacts() -> [ReferenceKey: ReferenceMotionFacts]
     /// The gait speed of a walking `actor`, its feet, and the waypoints still ahead.
     func pathAhead(of actor: ReferenceKey) -> (speed: Float, points: [SIMD3<Float>])?

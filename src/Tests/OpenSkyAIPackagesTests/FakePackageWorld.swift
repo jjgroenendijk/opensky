@@ -26,7 +26,7 @@ final class FakePackageWorld: PackageWorld {
     private(set) var dismounts: [ReferenceKey] = []
     /// The actors that walked into a cell that is not built with them yet.
     var awaitingRebuild: Set<ReferenceKey> = []
-    var moverSlotsFull = false
+    var refusesMoves = false
     var drivesPlayer = false
     var activity: PackageActorActivity = .free
     /// The actors that do something else than `activity`.
@@ -35,7 +35,6 @@ final class FakePackageWorld: PackageWorld {
     var finds: [ReferenceKey: PackageFind] = [:]
     var aliasStacks: [ReferenceKey: PackageAliasStack] = [:]
     var offscreenArrivals: [ReferenceKey: OffscreenActor] = [:]
-    var hasRoom = true
     var holdsIdleMarker = false
     var flies = false
     var flightPhase = DragonFlightPhase.grounded
@@ -202,7 +201,7 @@ final class FakePackageWorld: PackageWorld {
         walkRunBlends.append(move.walkRunBlend)
         moves.append(move.point)
         movers.append(move.actor)
-        return moverSlotsFull ? .busy : .started
+        return refusesMoves ? .busy : .started
     }
 
     func packagePatrolPath(
@@ -258,10 +257,6 @@ final class FakePackageWorld: PackageWorld {
 
     func packageFind(of reference: ReferenceKey, actor _: ReferenceKey) -> PackageFind {
         finds[reference] ?? PackageFind(reference: reference)
-    }
-
-    func packageMoverHasRoom(for _: ReferenceKey) -> Bool {
-        hasRoom
     }
 
     func packageActorHoldsIdleMarker(_: ReferenceKey) -> Bool {

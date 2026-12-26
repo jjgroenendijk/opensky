@@ -83,7 +83,7 @@ extension CellNPCMovers {
         start.walkRunBlend = walkRunBlend
         start.isCombat = isCombat
         let started = streamer.actors.npcMovement.start(start)
-        return started ? .started : .moverCapReached
+        return started ? .started : .ridden
     }
 
     /// The start of a walk on a path, whose query later requests repeat.

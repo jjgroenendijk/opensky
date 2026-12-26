@@ -161,7 +161,7 @@ final class NPCAIAcceptanceChain {
             configuration: .synthetic,
             path: path
         ))
-        return started ? .started : .moverCapReached
+        return started ? .started : .ridden
     }
 
     func setGuardHostile(_ hostile: Bool) {

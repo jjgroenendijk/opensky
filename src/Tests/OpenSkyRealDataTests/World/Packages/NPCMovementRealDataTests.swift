@@ -18,11 +18,13 @@ import Testing
 
 @MainActor
 struct NPCMovementRealDataTests {
+    private static let walkers = 8
+
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot), .tags(.perf, .slow))
-    func measuresVanillaGraphsAtMoverCap() throws {
+    func measuresEightWalkersAndTheirGraphs() throws {
         let root = try #require(RealDataEnvironment.dataRoot)
         let fileSystem = VirtualFileSystem(root: root)
-        let graphs = try (0 ..< NPCMovementRuntime.maximumSimultaneousMovers).map { _ in
+        let graphs = try (0 ..< Self.walkers).map { _ in
             try PlayerBehaviorGraph.load(fileSystem: fileSystem).instance
         }
         let frames = 240
@@ -37,7 +39,7 @@ struct NPCMovementRealDataTests {
         #expect(millisecondsPerFrame.isFinite)
         #expect(millisecondsPerFrame > 0)
         let kinematic = Self.measureKinematicMovers(frames: frames)
-        #expect(kinematic < NPCMovementRuntime.maximumCPUTimeMillisecondsAtCap)
+        #expect(kinematic < NPCMovementRuntime.maximumCPUTimeMilliseconds)
         print(
             "[INFO] \(graphs.count) vanilla NPC graphs: "
                 + "\(millisecondsPerFrame) ms/frame over \(frames) frames; "
@@ -55,7 +57,7 @@ struct NPCMovementRealDataTests {
             target: SIMD3(100_000, 0, 0)
         )
         var runtime = NPCMovementRuntime()
-        for index in 0 ..< NPCMovementRuntime.maximumSimultaneousMovers {
+        for index in 0 ..< walkers {
             _ = runtime.start(NPCMoveStart(
                 actor: .plugin(name: "measurement.esm", objectID: UInt32(index + 1)),
                 formID: FormID(UInt32(index + 1)),
