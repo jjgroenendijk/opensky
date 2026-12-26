@@ -53,6 +53,8 @@ nonisolated extension NIFLightingShaderProperty {
             (shading.environmentMaskTexture != nil, .environmentMask),
             (has(.anisotropicLighting), .anisotropicLighting),
             (environment != nil && has(.envMapLightFade), .environmentLightFade),
+            // An eye that has only the eye flag keeps its reflection at every distance.
+            (environment != nil && has(.environmentMapping), .environmentDistanceFade),
             (has(.externalEmittance), .externalEmittance),
             (sparkle, .sparkle),
             (snow, .snow),

@@ -21,7 +21,9 @@ nonisolated public struct SurfaceShadingTerm: OptionSet, Hashable, Sendable {
     public static let backLight = Self(.backLighting)
     public static let faceTint = Self(.faceTint, .faceDetail)
     public static let tintColor = Self(.tintColor, .skinTint)
-    public static let reflections = Self(.environment, .environmentMask, .environmentLightFade)
+    public static let reflections = Self(
+        .environment, .environmentMask, .environmentLightFade, .environmentDistanceFade
+    )
     public static let parallax = Self(.parallax, .multiLayer)
     public static let vertexColorGamma = Self(.vertexColorGamma)
     public static let baseAmbient = Self(.baseAmbient)

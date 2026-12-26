@@ -157,7 +157,8 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
                 alternateTextures: stat.model?.alternateTextures ?? [],
                 directionalMaterial: stat.directionalMaterial,
                 isNavmeshObstacle: stat.isNavmeshObstacle,
-                neverFades: stat.neverFades
+                neverFades: stat.neverFades,
+                onlyFadesIn: stat.onlyFadesIn
             )
         }
         if let base = modelBaseIndex[formID] {
@@ -170,7 +171,8 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
                 treeData: base.details.treeData,
                 isNavmeshObstacle: base.isNavmeshObstacle,
                 femaleModelPath: base.femaleModelPath,
-                neverFades: base.neverFades
+                neverFades: base.neverFades,
+                onlyFadesIn: base.onlyFadesIn
             )
         }
         return owner.interiorLighting.lightIndexBuildingIfNeeded()[formID]

@@ -140,6 +140,16 @@ struct NIFSurfaceShadingTests {
         #expect(!unlit.terms.contains(.environmentLightFade))
     }
 
+    /// Only SLSF1 bit 7 makes a reflection fade with the distance; an eye may lack it.
+    @Test func anEyeWithoutTheEnvironmentFlagKeepsItsReflection() throws {
+        let slots = [0: "eye.dds", 4: "cubemaps/eye.dds"]
+        let eye = try shading(type: 16, flags1: 0x8242_0301, flags2: 0x8021, slots: slots)
+        let both = try shading(type: 16, flags1: 0x8242_0381, flags2: 0x8021, slots: slots)
+        #expect(eye.terms.contains(.environment))
+        #expect(!eye.terms.contains(.environmentDistanceFade))
+        #expect(both.terms.contains(.environmentDistanceFade))
+    }
+
     @Test func aWindowWithExternalEmittanceTakesItsReferenceColour() throws {
         let window = try shading(type: 2, flags1: 0xA200_0301, flags2: 0x8061, slots: [
             0: "window.dds", 2: "window_g.dds"

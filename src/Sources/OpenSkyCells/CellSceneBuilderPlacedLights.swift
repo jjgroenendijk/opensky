@@ -18,6 +18,7 @@ nonisolated extension ResolvedBase {
             alternateTextures: light.details.model?.alternateTextures ?? [],
             isNavmeshObstacle: false,
             neverFades: light.neverFades,
+            onlyFadesIn: light.onlyFadesIn,
             fadesAsItem: light.flags.contains(.canBeCarried)
         )
     }

@@ -60,8 +60,10 @@ struct ReferenceFadeTests {
     func aDecalShapeFadesByItsOwnDistance() {
         let normal = ReferenceFadeDistances(actors: 6, items: 3, objects: 5)
         func lost(_ distance: Float, _ category: ReferenceFadeCategory = .object) -> Float {
-            normal.decalFade(category, bounds: ReferenceFadeBounds(
-                lower: lower, upper: upper, viewer: SIMD3(distance, 0, 0)
+            ReferenceFadeDistances.decalFade(detail: normal.surfaceDetail(
+                category, bounds: ReferenceFadeBounds(
+                    lower: lower, upper: upper, viewer: SIMD3(distance, 0, 0)
+                )
             ))
         }
         #expect(lost(16000) == 0)
@@ -69,6 +71,36 @@ struct ReferenceFadeTests {
         #expect(lost(18100) == 1)
         #expect(lost(11000, .item) == 1)
         #expect(lost(50000, .none) == 0)
+    }
+
+    /// An actor with a multiplier of 6 keeps its highlight to 3888 units, has half of it at
+    /// 4104, and none from 4320. A wider view fades it nearer.
+    @Test
+    func aHighlightFadesByTheMultiplierOfItsKind() {
+        func lost(
+            _ distance: Float, _ category: ReferenceFadeCategory, fades: ReferenceFadeDistances,
+            cameraFactor: Float = 1
+        ) -> Float {
+            ReferenceFadeDistances.highlightFade(detail: fades.surfaceDetail(
+                category, bounds: ReferenceFadeBounds(
+                    lower: lower, upper: upper, viewer: SIMD3(distance, 0, 0),
+                    cameraFactor: cameraFactor
+                )
+            ))
+        }
+        let normal = ReferenceFadeDistances(actors: 6, items: 3, objects: 9)
+        #expect(lost(3880, .actor, fades: normal) == 0)
+        #expect(abs(lost(4104, .actor, fades: normal) - 0.5) < 1e-3)
+        #expect(lost(4330, .actor, fades: normal) == 1)
+        #expect(lost(4104, .actor, fades: normal, cameraFactor: 1.25) == 1)
+        let ultra = ReferenceFadeDistances(actors: 15, items: 10, objects: 30)
+        #expect(lost(4104, .actor, fades: ultra) == 0)
+        // A tree goes by the object multiplier, and flag 0x8000 by 0.2 whatever the options.
+        #expect(abs(lost(6156, .tree, fades: normal) - 0.5) < 1e-3)
+        #expect(abs(lost(3420, .visibleWhenDistant, fades: ultra) - 0.5) < 1e-3)
+        #expect(lost(50000, .none, fades: normal) == 0)
+        #expect(normal.band(.tree, radius: 100) == nil)
+        #expect(normal.band(.visibleWhenDistant, radius: 100) == nil)
     }
 
     /// A wider view fades nearer: the distance is multiplied by the camera factor.

@@ -182,7 +182,9 @@ extension Renderer {
             return nil
         }
         let alphaFade = max(skyStaticFade(of: instance), instance.alphaFade)
-        let decalFade = decalFade(of: instance)
+        let detail = surfaceDetail(of: instance)
+        let decalFade = instance.fadesAsDecal
+            ? ReferenceFadeDistances.decalFade(detail: detail) : 0
         guard
             decalFade < 1,
             !instance.isRainRipple || rainRippleStrength > 0,
@@ -205,15 +207,16 @@ extension Renderer {
                 bend.strength ?? (instance.isRainRipple
                     ? 1 - rainRippleStrength : max(alphaFade, decalFade)),
                 max(fadeOut(of: instance), distanceFade)
-            )
+            ),
+            surfaceFade: SIMD4(ReferenceFadeDistances.highlightFade(detail: detail), 0, 0, 0)
         )
     }
 
-    /// The share of its opacity a decal shape has lost to its distance, 1 = not drawn.
-    private func decalFade(of instance: DrawInstance) -> Float {
+    /// See `ReferenceFadeDistances.surfaceDetail`.
+    private func surfaceDetail(of instance: DrawInstance) -> Float {
         let fades = sceneReferenceFades
-        guard instance.fadesAsDecal, fades.isOn, let bounds = instance.bounds else { return 0 }
-        return fades.decalFade(instance.fadeCategory, bounds: ReferenceFadeBounds(
+        guard fades.isOn, let bounds = instance.bounds else { return 0 }
+        return fades.surfaceDetail(instance.fadeCategory, bounds: ReferenceFadeBounds(
             lower: bounds.min, upper: bounds.max, viewer: frameInput.view.position,
             cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
         ))

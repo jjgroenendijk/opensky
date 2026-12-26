@@ -66,8 +66,10 @@ nonisolated public struct LightRecord: Sendable {
     public let fade: Float
     /// DATA value and weight, which only a light that can be carried uses.
     public let itemValue: ItemValue
-    /// Header flag 0x40 or 0x8000: the model never fades out with distance.
+    /// See `ModelBase.neverFadesFlag`.
     public let neverFades: Bool
+    /// See `ModelBase.onlyFadesInFlag`.
+    public let onlyFadesIn: Bool
 
     /// One of the three shadow types; without one the light is a plain omnidirectional light.
     public var castsShadows: Bool {
@@ -101,8 +103,8 @@ nonisolated public struct LightRecord: Sendable {
         var rest = try RecordFields(record: record, type: "LIGH", localized: localized)
         let recordID = rest.formID
         formID = recordID
-        neverFades = record.flags.rawValue
-            & (ModelBase.neverFadesFlag | ModelBase.onlyFadesInFlag) != 0
+        neverFades = record.flags.rawValue & ModelBase.neverFadesFlag != 0
+        onlyFadesIn = record.flags.rawValue & ModelBase.onlyFadesInFlag != 0
         var editorID: String?
         var decoded: DecodedData?
         var fade: Float = 1

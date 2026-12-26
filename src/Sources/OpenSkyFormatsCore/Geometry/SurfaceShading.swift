@@ -37,6 +37,8 @@ nonisolated public struct SurfaceShading: Hashable, Sendable {
         public static let anisotropicLighting = Terms(rawValue: 1 << 14)
         /// The reflection is lit like the albedo. Without it the reflection adds unlit.
         public static let environmentLightFade = Terms(rawValue: 1 << 15)
+        /// The reflection fades with the distance of the object, as the highlight does.
+        public static let environmentDistanceFade = Terms(rawValue: 1 << 13)
         /// The placed reference's emittance colour replaces `emissiveColor`.
         public static let externalEmittance = Terms(rawValue: 1 << 16)
         /// Glints from `sparkle`, on a shape with projected UVs and the multi-index snow flag.

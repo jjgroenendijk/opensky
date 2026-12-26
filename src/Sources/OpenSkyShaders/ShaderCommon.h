@@ -562,6 +562,8 @@ typedef struct
     /// InstanceTransform.grassParameters.xy on a mesh: the holes reference, 0 to 1, and the
     /// holes texture slot plus 1, or 0 when no membrane cuts holes in it.
     float2 holes [[flat]];
+    /// 1 less InstanceTransform.surfaceFade.x: the share of the highlight left.
+    float highlight [[flat]];
 } StaticVertexOut;
 
 typedef struct

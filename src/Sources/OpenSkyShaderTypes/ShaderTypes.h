@@ -277,6 +277,8 @@ typedef NS_ENUM(EnumBackingType, ShadingTerm)
     ShadingTermFireRefraction = 1 << 28,
     /// The reflection is lit with the albedo; without it the reflection adds unlit.
     ShadingTermEnvironmentLightFade = 1 << 21,
+    /// The reflection fades with the distance of the object, as its highlight does.
+    ShadingTermEnvironmentDistanceFade = 1 << 19,
     ShadingTermExternalEmittance = 1 << 22,
     ShadingTermSparkle = 1 << 23,
     ShadingTermLandscapeNoise = 1 << 24,
@@ -526,7 +528,7 @@ typedef struct
 } PointLightUniform;
 
 /// Per-INSTANCE transforms for the static-mesh path, in a tightly packed
-/// device-address array (stride = struct size: 160 bytes). The vertex shader
+/// device-address array (stride = struct size: 176 bytes). The vertex shader
 /// indexes it with [[instance_id]] from the group's base offset.
 typedef struct
 {
@@ -538,6 +540,8 @@ typedef struct
     /// Grass: x=wave period, y=motion phase. Mesh: x=holes reference, y=holes slot + 1 or 0;
     /// z=effect dimming, 0 none to 1 unseen; w=fade-out, 0 whole to 1 gone.
     vector_float4 grassParameters;
+    /// x the share of its highlight and reflection a mesh has lost to its distance, 0 to 1.
+    vector_float4 surfaceFade;
 } InstanceTransform;
 
 /// Terrain splat path (docs/opensky/rendering/scene-drawing.md): one draw per quadrant blends the

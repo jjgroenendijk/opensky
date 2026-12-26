@@ -172,7 +172,8 @@ extension Renderer {
             modelMatrix: instance.modelMatrix,
             normalMatrix: instance.normalMatrix,
             instanceColor: SIMD4(instance.color, 1),
-            grassParameters: SIMD4(instance.wavePeriod, instance.phase, 0, 0)
+            grassParameters: SIMD4(instance.wavePeriod, instance.phase, 0, 0),
+            surfaceFade: .zero
         )
         unsafe instanceTransformBuffer.contents()
             .advanced(by: index * stride)

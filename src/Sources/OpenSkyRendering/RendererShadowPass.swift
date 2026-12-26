@@ -407,7 +407,8 @@ extension Renderer {
                 modelMatrix: instance.modelMatrix,
                 normalMatrix: instance.normalMatrix,
                 instanceColor: SIMD4(1, 1, 1, 1),
-                grassParameters: .zero
+                grassParameters: .zero,
+                surfaceFade: .zero
             )
             unsafe buffer.contents()
                 .advanced(by: (base + written) * stride)

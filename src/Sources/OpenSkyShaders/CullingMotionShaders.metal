@@ -21,19 +21,23 @@ static bool cullBoxKeeps(constant CullParameters &parameters, float4 lower, floa
     return true;
 }
 
-// Mirrors `ReferenceFadeDistances.decalFade`.
-static float cullDecalFade(device const CullInstance &instance, constant CullParameters &parameters)
+// Mirrors `ReferenceFadeDistances.surfaceDetail`.
+static float
+cullSurfaceDetail(device const CullInstance &instance, constant CullParameters &parameters)
 {
     uint category = uint(instance.boundsMin.w);
-    if (instance.fadesAsDecal == 0 || category == 0 || category > 4 ||
-        instance.boundsMax.w <= 0.0 || parameters.fadeViewer.w <= 0.0) {
+    if (category == 0 || instance.boundsMax.w <= 0.0 || parameters.fadeViewer.w <= 0.0) {
         return 0.0;
     }
-    float multiplier = category == 4 ? 1.0 : parameters.fadeScales[category - 1];
+    float multiplier = 0.0;
+    if (category == 4) {
+        multiplier = 1.0;
+    } else if (category < 6) {
+        multiplier = category == 5 ? parameters.fadeScales.z : parameters.fadeScales[category - 1];
+    }
     float3 centre = (instance.boundsMin.xyz + instance.boundsMax.xyz) * 0.5;
     float distance = length(centre - parameters.fadeViewer.xyz) * parameters.fadeViewer.w;
-    float detail = distance * (multiplier > 0.0 ? 1.0 / multiplier : 0.2) / 7200.0;
-    return saturate((detail - 0.45) / 0.05);
+    return distance * (multiplier > 0.0 ? 1.0 / multiplier : 0.2) / 7200.0;
 }
 
 // Mirrors `ReferenceFadeDistances.step`: 0 whole, up to 1 dissolved, 2 faded out.
@@ -117,7 +121,8 @@ kernel void cullInstances(
             return;
         }
     }
-    float decalFade = cullDecalFade(instance, parameters);
+    float detail = cullSurfaceDetail(instance, parameters);
+    float decalFade = instance.fadesAsDecal != 0 ? saturate((detail - 0.45) / 0.05) : 0.0;
     if (fade > 1.0 || decalFade >= 1.0 ||
         !cullBoxKeeps(parameters, instance.boundsMin, instance.boundsMax) ||
         !cullBoxKeeps(parameters, instance.multiBoundMin, instance.multiBoundMax)) {
@@ -128,6 +133,7 @@ kernel void cullInstances(
     InstanceTransform transform = instance.transform;
     transform.grassParameters.z = decalFade;
     transform.grassParameters.w = fade;
+    transform.surfaceFade.x = saturate((detail - 0.09) / 0.01);
     output[instance.outputBase + slot] = transform;
 }
 

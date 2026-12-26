@@ -110,7 +110,7 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
     /// Flag 0x002 makes it an item, and the distant flag of a reference does nothing here.
     @Test(.enabled(if: Self.hasDevice), arguments: [
         (UInt32(0), UInt32(0), ReferenceFadeCategory.object), (0x2, 0, .item),
-        (0x2, 0x10000, .item), (0, 0x8000, .none)
+        (0x2, 0x10000, .item), (0, 0x8000, .visibleWhenDistant)
     ])
     func theModelFadesAsAnItemWhenItCanBeCarried(
         recordFlags: UInt32, referenceFlags: UInt32, category: ReferenceFadeCategory
