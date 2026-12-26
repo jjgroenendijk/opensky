@@ -19,7 +19,8 @@ rows are used.
 | Grass near lists | The draw distance plus 1,024 units, built again after the camera moves 512 to 1,024 units | [update bands](../core/update-bands.md#grass) |
 | Actor camera fade bodies | A bone body's node bound is half its length plus its radius; a movement capsule's bound is half its height; a hull is the sphere around its points | [actor camera fade](../camera/actor-camera-fade.md) |
 | Indirect light blur weights | A Gaussian of deviation 7 / 3 over the 15 taps | [post effects](post-effects.md#indirect-light) |
-| Far shadow cascade reuse | A far cascade map kept while it covers its slice, at most 2 or 4 frames, 0.25 degrees of sun turn, 10% wider fit | [shadows](shadows.md#far-cascade-reuse) |
+| Far shadow cascade reuse | A far cascade map kept while it covers its slice, at most 2 frames, 0.25 degrees of sun turn, 10% wider fit | [shadows](shadows.md#far-cascade-reuse) |
+| Shadow test points | The places of the 16 points: `frac(0.5 + i * (0.7548777, 0.5698403))` over a square of 4 texels each way; the low quality reads one | [shadows](shadows.md#sampling) |
 | Particle lifetime and limits | OpenSky's policies | [particles](particles.md) |
 | Interface HTML text lines | A line's height and baseline come from the field's own font and size, whatever size its `<font>` tags set | [SWF text](../ui/swf-text.md#html-text) |
 | Interface filters | A shadow, glow, or blur of 1.5 pixels or more draws 8 copies on an ellipse of half the blur, which together reach 0.99 alpha; the shadow alpha is the colour alpha times the strength, at most 1 | [SWF render layer](../ui/swf-layer.md#filters-and-blend-modes) |
@@ -39,8 +40,7 @@ rows are used.
 | Image space modifier weights | Two constants; at most 16 at once | [image space](image-space.md) |
 | Radial blur shape | 8 taps reaching `strength` percent to the centre; radius as a share of centre-to-corner; centre in 0-1 screen units | [image space](../../skyrim/rendering/image-space.md#blur-effects) |
 | Room lighting blend start | A loaded interior starts in its camera room without a blend; the light direction blends as a vector; fog with one side missing switches at half | [placed references](../world/placed-references.md#room-lighting) |
-| Shadow lights at once | 4 nearest the camera, skipped past 4,096 units outside the sphere; 512-texel faces | [shadows](shadows.md#point-light-shadows) |
-| Point shadow planes and offset | Near plane 8 units; 2-unit offset along the normal beside the game's depth bias | [shadows](shadows.md#point-light-shadows) |
+| Shadow lights at once | The 4 nearest the camera | [shadows](shadows.md#point-light-shadows) |
 | Water rings | Closed-form crests; 8 rings of 3 s; wading ring every 48 units at strength 0.4, under 150 units deep; floors 8, 4, 0.2 | [water](water.md#displacement-and-rain) |
 | Flow map plugin folder | The first plugin in the load order whose folder has the cell's file | [water](water.md#flow-maps) |
 | Fade camera factor | The view's vertical angle over 65 degrees stands for the game's field of view over 80 | [graphics options](graphics-options.md#reference-fade) |

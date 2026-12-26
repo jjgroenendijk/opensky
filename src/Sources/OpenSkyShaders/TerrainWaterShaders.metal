@@ -159,7 +159,7 @@ fragment float4 terrainFragment(
     }
     float3 normal = normalMaps ? terrainShadingNormal(in, normalXY) : normalize(in.normal);
     float lambert = saturate(dot(normal, -frame.sunDirection));
-    float shadow = sunShadowFactor(in.worldPosition, frame, shadowMap, auxiliary, shadowSampler);
+    float shadow = sunShadowFactor(in.worldPosition, 0, frame, shadowMap, auxiliary, shadowSampler);
     if (rayTracedShadows) {
         float traced = rayTracedSunShadow(in.worldPosition, normalize(in.normal), frame, rayScene);
         if (rayShadowView) {
@@ -168,8 +168,8 @@ fragment float4 terrainFragment(
         shadow = min(shadow, traced);
     }
     PointShadows pointShadows = pointShadowsAt(
-        in.worldPosition, normalize(in.normal), frame.cameraPosition, pointLights,
-        draw.pointLightCount, pointShadowMap, shadowSampler);
+        in.worldPosition, frame.cameraPosition, pointLights, draw.pointLightCount, pointShadowMap,
+        shadowSampler);
     float3 illumination =
         frame.sunColor * lambert * shadow + baseAmbient(frame) + directionalAmbient(normal, frame) +
         pointLighting(in.worldPosition, normal, pointLights, draw.pointLightCount, pointShadows);

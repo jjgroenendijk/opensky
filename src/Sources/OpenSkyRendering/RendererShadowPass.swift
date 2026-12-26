@@ -31,7 +31,7 @@ nonisolated public struct ShadowDrawStats: Equatable, Sendable {
     public var drawnInstances = 0
     /// (instance, cascade) pairs the frustum test skipped this frame.
     public var culledInstances = 0
-    /// Cascade slices actually rendered (2 low, 3 high).
+    /// Cascade slices drawn; a kept far cascade is not counted.
     public var cascadesRendered = 0
 
     public mutating func formMaximum(_ other: ShadowDrawStats) {
@@ -103,23 +103,14 @@ extension Renderer {
         sunShadowsEnabled && shadowQuality != .off
     }
 
-    /// Cascades to render: 2 for low (cheaper), 3 for high. The shadow map
-    /// keeps all ShadowConstantCascadeCount slices allocated either way; low
-    /// simply renders fewer and the shader pads the unused splits.
-    var shadowCascadeCount: Int {
-        shadowQuality == .low ? 2 : ShadowConstant.cascadeCount.rawValue
-    }
-
-    /// Sun-shadow far bound for the active quality.
+    /// How far the sun's shadows reach: the setting outdoors, the interior's own distance inside.
     var activeShadowDistance: Float {
-        let distance = shadowSettings.distance ?? Self.shadowDistance
-        return shadowQuality == .low ? min(distance, Self.shadowDistanceLow) : distance
+        shadowQuality == .low ? min(shadowReach, Self.shadowDistanceLow) : shadowReach
     }
 
-    /// PCF kernel radius bound into FrameUniforms: 0 -> single compare tap
-    /// (low), 1 -> the 3x3 kernel (high). Read by sunShadowFactor.
+    /// How far the points of one shadow test spread, in texels; 0 reads one point.
     var shadowSampleRadius: UInt32 {
-        shadowQuality == .low ? 0 : 1
+        shadowQuality == .low ? 0 : 4
     }
 
     /// Shadow instance-ring slots one frame slot can need: every scene
@@ -143,14 +134,22 @@ extension Renderer {
             : matrix_identity_float4x4
     }
 
-    /// Per-cascade far bounds packed for the shader, padded with the last real
-    /// bound (mirrors ShadowCascadeMath.cascadeIndex padding).
-    func shadowCascadeSplitBounds() -> SIMD4<Float> {
-        let lastFar = shadowCascades.last?.splitFar ?? activeShadowDistance
-        func far(_ index: Int) -> Float {
-            index < shadowCascades.count ? shadowCascades[index].splitFar : lastFar
+    /// Each cascade's far bound for the shader.
+    func shadowCascadeSplitBounds() -> SIMD2<Float> {
+        cascadeValues(\.splitFar)
+    }
+
+    func shadowCascadeBiases() -> SIMD2<Float> {
+        cascadeValues(\.depthBias)
+    }
+
+    /// One value per cascade; 0 without cascades, when no shader reads them.
+    private func cascadeValues(_ value: KeyPath<ShadowCascade, Float>) -> SIMD2<Float> {
+        var values = SIMD2<Float>()
+        for (index, cascade) in shadowCascades.prefix(values.scalarCount).enumerated() {
+            values[index] = cascade[keyPath: value]
         }
-        return SIMD4(far(0), far(1), far(2), lastFar)
+        return values
     }
 
     /// Recovers the vertical fov + aspect the projection was built with — the
@@ -184,6 +183,7 @@ extension Renderer {
         shadowsActiveThisFrame = false
         lastShadowDrawStats = ShadowDrawStats()
 
+        shadowSun.direction(of: sunTravelDirection, camera: frameInput.view.position)
         let plan = frameCascades(projection: projection)
         let cascades = plan.cascades
         updateRoomVisibility(viewProjection: projection * frameInput.view.viewMatrix())
@@ -191,7 +191,7 @@ extension Renderer {
         encodeGPUCulling(
             slot: slot,
             viewProjections: [projection * frameInput.view.viewMatrix()]
-                + cascades.map(\.viewProjection)
+                + cascades.map(\.casterViewProjection)
         )
         guard encodeAuxiliaryShadowViews(slot: slot, sunShadows: !cascades.isEmpty)
         else { return false }
@@ -226,12 +226,9 @@ extension Renderer {
             aspectRatio: aspect,
             nearPlane: Self.nearPlane,
             shadowDistance: activeShadowDistance,
-            sunDirection: sunTravelDirection,
-            cascadeCount: shadowCascadeCount,
-            lambda: Self.shadowSplitLambda,
-            shadowMapResolution: shadow.map.width,
-            casterBackup: Self.shadowCasterBackup,
-            residentBounds: residentCasterBounds()
+            sunDirection: shadowSun.current,
+            cascadeCount: ShadowConstant.cascadeCount.rawValue,
+            shadowMapResolution: shadow.map.width
         )
         request.farCascadeMargin = ShadowCascadeReuse.margin
         let fresh = ShadowCascadeMath.makeCascades(request)
@@ -250,9 +247,10 @@ extension Renderer {
             guard let encoder = makeShadowEncoder(cascade: index) else { return false }
             encoder.label = "Shadow Cascade \(index)"
             configureShadowEncoder(encoder)
+            encoder.setDepthClipMode(.clamp)
             let context = ShadowCascadeContext(
                 cascade: cascade,
-                frustum: Frustum(viewProjection: cascade.viewProjection),
+                frustum: Frustum(viewProjection: cascade.casterViewProjection),
                 encoder: encoder,
                 cullView: 1 + index
             )
@@ -285,30 +283,15 @@ extension Renderer {
         return true
     }
 
-    /// The depth state, winding, bias, and sampler every shadow view draws with.
+    /// The depth state, winding, and sampler every shadow view draws with.
     func configureShadowEncoder(_ encoder: any MTL4RenderCommandEncoder) {
         encoder.setArgumentTable(argumentTable, stages: [.vertex, .fragment])
         encoder.setDepthStencilState(depthState)
         encoder.setFrontFacing(.counterClockwise)
-        encoder.setDepthBias(Self.shadowDepthBias, slopeScale: Self.shadowSlopeScale, clamp: 0)
         argumentTable.setSamplerState(
             sampler.gpuResourceID,
             index: SamplerIndex.trilinear.rawValue
         )
-    }
-
-    /// World-AABB union of every resident caster (opaque + alphaTested +
-    /// terrain), used to clamp each cascade's caster backup. Only movable casters
-    /// merge here; the rest was built with the scene. nil when any caster is
-    /// unbounded (conservative: no clamp).
-    private func residentCasterBounds() -> ModelBounds? {
-        guard !shadowCasters.isUnbounded else { return nil }
-        var result = shadowCasters.fixed
-        for instance in shadowCasters.movable {
-            guard let bounds = drawn(instance).bounds else { return nil }
-            result = result.map { $0.union(bounds) } ?? bounds
-        }
-        return result
     }
 
     // MARK: - Caster culling + draw

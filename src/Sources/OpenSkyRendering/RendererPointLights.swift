@@ -81,7 +81,7 @@ extension Renderer {
                 shadow: pointShadows.uniform(sceneIndex: entry.index, light: light),
                 shadowAxis: PointShadowFrame.axis(of: light),
                 shadowUp: PointShadowFrame.up(of: light),
-                shadowCone: PointShadowFrame.cone(of: light, shadowDistance: pointShadowDistance)
+                shadowCone: PointShadowFrame.cone(of: light, shadowDistance: shadowReach)
             )
             unsafe pointLightBuffer.contents().advanced(by: (first + index) * stride)
                 .copyMemory(from: &uniform, byteCount: MemoryLayout<PointLightUniform>.size)

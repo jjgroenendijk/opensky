@@ -65,6 +65,7 @@ vertex StaticVertexOut staticMeshVertex(
     out.dimmed = instance.grassParameters.z;
     out.holes = instance.grassParameters.xy;
     out.highlight = 1.0 - instance.surfaceFade.x;
+    out.focusSlot = uint(instance.surfaceFade.y);
     setBasis(out, turn.rotation * upper3x3(instance.normalMatrix));
     return out;
 }
@@ -121,6 +122,7 @@ vertex StaticVertexOut skinnedMeshVertex(
     out.dimmed = instance.grassParameters.z;
     out.holes = instance.grassParameters.xy;
     out.highlight = 1.0 - instance.surfaceFade.x;
+    out.focusSlot = uint(instance.surfaceFade.y);
     setBasis(out, upper3x3(instance.normalMatrix) * skinBasis);
     return out;
 }
@@ -158,6 +160,7 @@ vertex StaticVertexOut morphedSkinnedMeshVertex(
     out.dimmed = instance.grassParameters.z;
     out.holes = instance.grassParameters.xy;
     out.highlight = 1.0 - instance.surfaceFade.x;
+    out.focusSlot = uint(instance.surfaceFade.y);
     setBasis(out, upper3x3(instance.normalMatrix) * skinBasis);
     return out;
 }
@@ -335,10 +338,10 @@ fragment float4 staticMeshFragment(
     if (!overlayPass) {
         normal = surfaceNormal(in, tangentFrame, uv, terms, maps, trilinear);
     }
-    float shadow =
-        draw.receivesShadows != 0
-            ? sunShadowFactor(in.worldPosition, frame, shadowMap, auxiliary, shadowSampler)
-            : 1.0;
+    float shadow = draw.receivesShadows != 0 ? sunShadowFactor(
+                                                   in.worldPosition, in.focusSlot, frame, shadowMap,
+                                                   auxiliary, shadowSampler)
+                                             : 1.0;
     if (rayTracedShadows) {
         float traced =
             draw.receivesShadows != 0
@@ -387,8 +390,8 @@ fragment float4 staticMeshFragment(
     bool reflectionLit = hasTerm(terms, ShadingTermEnvironmentLightFade);
     albedo += reflectionLit ? reflected : 0.0;
     PointShadows pointShadows = pointShadowsAt(
-        in.worldPosition, normalize(in.normal), frame.cameraPosition, pointLights,
-        draw.pointLightCount, pointShadowMap, shadowSampler, draw.receivesShadows != 0);
+        in.worldPosition, frame.cameraPosition, pointLights, draw.pointLightCount, pointShadowMap,
+        shadowSampler, draw.receivesShadows != 0);
     LitInput input = {albedo, toEye, tangentFrame[0], lobeTint, uv,
                       shadow, terms, pointShadows,    snowMask};
     float3 snowSpecular = 0.0;

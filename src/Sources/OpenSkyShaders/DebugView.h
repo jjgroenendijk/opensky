@@ -34,9 +34,6 @@ static inline float3 debugCascadeColor(int cascade)
     if (cascade == 1) {
         return float3(0.30, 0.80, 0.35);
     }
-    if (cascade == 2) {
-        return float3(0.25, 0.50, 0.95);
-    }
     return float3(0.35, 0.35, 0.35);
 }
 

@@ -105,39 +105,9 @@ extension Renderer {
         CameraClipPlanes(near: nearPlane, far: farPlane)
     }
 
-    /// Sun-shadow far bound (high quality): 3 exterior cells (4096 units each),
-    /// matching the resident streaming grid. Casters beyond it are un-shadowed
-    /// by design.
-    nonisolated public static var shadowDistance: Float {
-        12288
-    }
-
-    /// Low-quality sun-shadow far bound: 2 exterior cells. Shorter range +
-    /// fewer cascades (see shadowCascadeCount) trade shadow reach for cost.
+    /// The sun's shadow distance of the low quality, as in the game's low quality file.
     nonisolated static var shadowDistanceLow: Float {
-        8192
-    }
-
-    /// Light near plane extended backwards (toward the sun) by this many world
-    /// units so casters between the sun and a cascade slice still render.
-    nonisolated static var shadowCasterBackup: Float {
-        12288
-    }
-
-    /// Blend between uniform + logarithmic cascade splits (0 = uniform).
-    nonisolated static var shadowSplitLambda: Float {
-        0.7
-    }
-
-    /// Raster depth bias for the shadow pre-pass: constant + slope-scaled,
-    /// no clamp. Trades a little peter-panning for acne removal; tune against
-    /// the real install if either shows.
-    nonisolated static var shadowDepthBias: Float {
-        2
-    }
-
-    nonisolated static var shadowSlopeScale: Float {
-        3
+        3000
     }
 
     static func makeEndFrameEvent(device: any MTLDevice) throws -> any MTLSharedEvent {

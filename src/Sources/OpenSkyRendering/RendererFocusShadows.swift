@@ -1,6 +1,6 @@
 // Focus shadows: the actors nearest the camera each get a small sun-shadow map in the
-// auxiliary array. Only actors draw into them; the shader takes the darker of the
-// cascades and the focus map (docs/skyrim/rendering/shadows.md).
+// auxiliary array, which only that actor draws into and reads
+// (docs/skyrim/rendering/shadows.md#the-actors-own-map).
 
 import OpenSkyFormatsCore
 import OpenSkyRenderCore
@@ -12,12 +12,18 @@ struct FocusShadowFrame {
     var views: [float4x4] = []
     var strengths = SIMD4<Float>(repeating: 0)
     var extents = SIMD4<Float>(repeating: 1)
-    /// The largest bias any view needs, in depth units.
-    var bias: Float = 0
+    /// The actor of each view.
+    var owners: [UInt32] = []
 
     /// One of the frame uniforms' four matrices; identity pads the unused ones.
     func view(_ index: Int) -> float4x4 {
         index < views.count ? views[index] : matrix_identity_float4x4
+    }
+
+    /// `InstanceTransform.surfaceFade.y`: the actor's view plus 1, or 0 without one.
+    func slot(of owner: UInt32) -> Float {
+        guard owner != 0, let index = owners.firstIndex(of: owner) else { return 0 }
+        return Float(index + 1)
     }
 }
 
@@ -34,21 +40,17 @@ extension Renderer {
         let views = picks.enumerated().map { slice, pick in
             let target = pick.target
             let matrix = FocusShadowMath.viewProjection(
-                bounds: target.bounds, sunDirection: sunTravelDirection
+                bounds: target.bounds, sunDirection: shadowSun.current
             )
             let extent = min(Float(pick.size) / Float(AuxiliaryShadowResources.size), 1)
             frame.views.append(matrix)
             frame.strengths[slice] = pick.strength
             frame.extents[slice] = extent
-            frame.bias = max(
-                frame.bias,
-                FocusShadowMath.receiverBiasUnits / FocusShadowMath
-                    .depthRange(bounds: target.bounds)
-            )
+            frame.owners.append(target.owner)
             return AuxiliaryShadowView(
                 slice: slice, viewProjection: matrix,
                 excluding: RenderLayer.all.subtracting(.actors), drawsTerrain: false,
-                extent: extent
+                extent: extent, choice: .owner(target.owner)
             )
         }
         focusShadows = frame

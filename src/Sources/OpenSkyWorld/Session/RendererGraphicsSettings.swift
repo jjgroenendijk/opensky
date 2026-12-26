@@ -99,7 +99,7 @@ extension Renderer {
         )
         meshLODDistances = MeshLODDistances(
             level1: store.value(.meshLODLevel1), level2: store.value(.meshLODLevel2),
-            shadowDistance: shadowSettings.distance ?? Self.shadowDistance
+            shadowDistance: shadowSettings.distance ?? PointShadowMath.outdoorShadowDistance
         )
         let caps = PlayerSettingsCatalog.frameRateCapOptions
         frameRateCap = caps[min(max(Int(store.value(.frameRateCap)), 0), caps.count - 1)]

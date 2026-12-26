@@ -130,6 +130,8 @@ public final class Renderer: NSObject {
     public var shadowCascades: [ShadowCascade] = []
     /// The far cascade maps kept from earlier frames.
     var shadowCascadeReuse = ShadowCascadeReuse()
+    /// The direction this frame's sun shadow views look along.
+    var shadowSun = ShadowSunDirection()
     /// Whether encodeShadowPass rendered cascades this frame (drives the
     /// shader's shadowsEnabled flag). Reset every frame.
     public var shadowsActiveThisFrame = false
@@ -163,8 +165,6 @@ public final class Renderer: NSObject {
     /// Each region's weather `Effect Lighting` colour at this hour, set once per frame.
     public var regionEmittance = RegionEmittance()
 
-    /// The scene's caster bounds, built once per scene for the shadow pass.
-    private(set) lazy var shadowCasters = ShadowCasterBounds(scene: scene)
     /// Each actor's own draw groups, built once per scene for its membranes.
     private(set) lazy var actorGroupsByOwner = DrawGroup.actorGroupsByOwner(in: scene)
     /// Injected framing camera — source of the sun/ambient light and the
@@ -459,7 +459,6 @@ extension Renderer {
     static let pointLightPickCacheLimit = 16384
 
     private func sceneChanged() {
-        shadowCasters = ShadowCasterBounds(scene: scene)
         actorGroupsByOwner = DrawGroup.actorGroupsByOwner(in: scene)
         sceneAllocations = scene.residencyAllocations
         emittanceRegions = scene.emittanceRegions

@@ -288,7 +288,7 @@ static float4 litDecal(
     sampler shadowSampler)
 {
     float lambert = saturate(dot(normal, -frame.sunDirection));
-    float shadow = sunShadowFactor(world, frame, shadowMap, auxiliary, shadowSampler);
+    float shadow = sunShadowFactor(world, 0, frame, shadowMap, auxiliary, shadowSampler);
     float3 illumination =
         frame.sunColor * lambert * shadow + baseAmbient(frame) + directionalAmbient(normal, frame);
     float3 lit = diffuse.rgb * toLinear(illumination);

@@ -32,8 +32,6 @@ nonisolated public enum FocusShadowMath {
     /// The map doubles in size for each step this much closer to the camera.
     public static let doublingStep: Float = 450
     public static let smallestSize: Float = 50
-    /// The receiver bias in world units.
-    public static let receiverBiasUnits: Float = 2
 
     /// The nearest `count` targets inside `range`, nearest first.
     public static func pick(
@@ -87,11 +85,6 @@ nonisolated public enum FocusShadowMath {
             nearZ: 0.1 * radius, farZ: 2.2 * radius
         ))
         return projection * view
-    }
-
-    /// The depth the view covers, in world units.
-    public static func depthRange(bounds: ModelBounds) -> Float {
-        2.1 * radius(bounds)
     }
 
     static func radius(_ bounds: ModelBounds) -> Float {

@@ -14,6 +14,7 @@ extension Renderer {
         if !frameInput.isSceneComplex {
             treeClock.advance(worldTime: deltaTime, frameTime: frameTime ?? deltaTime)
         }
+        shadowSun.advance(seconds: frameTime ?? deltaTime)
         skyClouds?.drift.advance(
             seconds: deltaTime, velocities: frameInput.weather?.cloudVelocities ?? []
         )

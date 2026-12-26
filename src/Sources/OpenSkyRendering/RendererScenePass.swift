@@ -34,10 +34,11 @@ extension Renderer {
             fogDistances: light.fog.distances,
             fogEnabled: light.fog.enabled,
             timeOfDayHours: frameInput.timeOfDay, animationTime: animationTime,
-            shadowViewProjections: (
-                shadowCascadeMatrix(0), shadowCascadeMatrix(1), shadowCascadeMatrix(2)
-            ),
+            shadowViewProjections: (shadowCascadeMatrix(0), shadowCascadeMatrix(1)),
             shadowCascadeSplits: shadowCascadeSplitBounds(),
+            shadowCascadeBiases: shadowCascadeBiases(),
+            shadowCascadeOverlap: ShadowCascadeMath.overlap,
+            shadowDistance: activeShadowDistance,
             cameraForward: frameInput.view.forward, shadowsEnabled: shadowsActiveThisFrame ? 1 : 0,
             shadowInverseResolution: 1 / Float(shadow.map.width),
             shadowSampleRadius: shadowSampleRadius,
@@ -65,7 +66,6 @@ extension Renderer {
             focusShadowStrengths: focusShadows.strengths,
             focusShadowExtents: focusShadows.extents,
             focusShadowCount: UInt32(focusShadows.views.count),
-            focusShadowBias: focusShadows.bias,
             screenSpaceReflections: waterDepth.reflects ? 1 : 0,
             characterLight: characterLightUniform,
             grassLight: SIMD4(light.grassSunColor, grassOutputScale(fog: light.fog)),
@@ -208,7 +208,10 @@ extension Renderer {
                     ? 1 - rainRippleStrength : max(alphaFade, decalFade)),
                 max(fadeOut(of: instance), distanceFade)
             ),
-            surfaceFade: SIMD4(ReferenceFadeDistances.highlightFade(detail: detail), 0, 0, 0)
+            surfaceFade: SIMD4(
+                ReferenceFadeDistances.highlightFade(detail: detail),
+                focusShadows.slot(of: instance.owner), 0, 0
+            )
         )
     }
 

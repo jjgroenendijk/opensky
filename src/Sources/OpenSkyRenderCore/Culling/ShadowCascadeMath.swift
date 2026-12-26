@@ -1,27 +1,37 @@
-// CPU-side cascaded-shadow-map math: split scheme + per-cascade light-space
-// orthographic fit. Conventions match MatrixMath (RH, Metal clip z in [0, 1],
-// Skyrim Z-up world). No Metal device needed — pure, unit-tested geometry.
-// References: practical split scheme (Zhang et al., "Parallel-Split Shadow
-// Maps"), stable texel-snapping fit (Microsoft CascadedShadowMaps11 sample).
+// Fits the sun's shadow cascades to the camera view (docs/skyrim/rendering/shadows.md#the-slices).
+// Pure geometry in the conventions of MatrixMath: right-handed, clip z 0 to 1, world Z up.
 
-public import OpenSkyFormatsCore
+import OpenSkyFormatsCore
 public import simd
 
-/// One sun-shadow cascade: orthographic light-space transform plus the
-/// view-space depth range of the camera-frustum slice it covers.
+/// One sun-shadow cascade: its light-space transform and the slice of the view it covers.
 nonisolated public struct ShadowCascade: Sendable {
     public var viewProjection: simd_float4x4
+    /// The same view with its near plane at the light's eye. It decides what casts; a caster in
+    /// front of `viewProjection`'s near plane is flattened onto that plane.
+    public var casterViewProjection: simd_float4x4
+    /// Distances along the view. A slice starts before the end of the one in front of it.
     public var splitNear: Float
     public var splitFar: Float
+    /// Taken off a receiver's depth, as a share of the view's depth range.
+    public var depthBias: Float
 
-    public init(viewProjection: simd_float4x4, splitNear: Float, splitFar: Float) {
+    public init(
+        viewProjection: simd_float4x4,
+        casterViewProjection: simd_float4x4? = nil,
+        splitNear: Float,
+        splitFar: Float,
+        depthBias: Float = 0
+    ) {
         self.viewProjection = viewProjection
+        self.casterViewProjection = casterViewProjection ?? viewProjection
         self.splitNear = splitNear
         self.splitFar = splitFar
+        self.depthBias = depthBias
     }
 }
 
-/// Camera, sun, and cascade settings for `ShadowCascadeMath.makeCascades`.
+/// Camera, sun, and map settings for `ShadowCascadeMath.makeCascades`.
 /// Slice 0 starts at `nearPlane`; `shadowDistance` is the overall far bound.
 nonisolated public struct ShadowCascadeRequest: Sendable {
     public var cameraToWorld: simd_float4x4
@@ -31,10 +41,7 @@ nonisolated public struct ShadowCascadeRequest: Sendable {
     public var shadowDistance: Float
     public var sunDirection: SIMD3<Float>
     public var cascadeCount: Int
-    public var lambda: Float
     public var shadowMapResolution: Int
-    public var casterBackup: Float
-    public var residentBounds: ModelBounds?
     /// Every cascade after the first grows by this share of its radius on each
     /// side, so its map still covers the view after the camera moves a little.
     public var farCascadeMargin: Float = 0
@@ -47,10 +54,7 @@ nonisolated public struct ShadowCascadeRequest: Sendable {
         shadowDistance: Float,
         sunDirection: SIMD3<Float>,
         cascadeCount: Int,
-        lambda: Float,
-        shadowMapResolution: Int,
-        casterBackup: Float,
-        residentBounds: ModelBounds? = nil
+        shadowMapResolution: Int
     ) {
         self.cameraToWorld = cameraToWorld
         self.fovYRadians = fovYRadians
@@ -59,102 +63,54 @@ nonisolated public struct ShadowCascadeRequest: Sendable {
         self.shadowDistance = shadowDistance
         self.sunDirection = sunDirection
         self.cascadeCount = cascadeCount
-        self.lambda = lambda
         self.shadowMapResolution = shadowMapResolution
-        self.casterBackup = casterBackup
-        self.residentBounds = residentBounds
     }
 }
 
 nonisolated public enum ShadowCascadeMath: Sendable {
-    /// Practical (blended uniform + logarithmic) split scheme. Returns `count`
-    /// strictly increasing far bounds; last element is exactly `far`. Degenerate
-    /// input is clamped to a sane range rather than crashing.
-    public static func splitDistances(
-        near: Float,
-        far: Float,
-        count: Int,
-        lambda: Float
-    ) -> [Float] {
+    /// The length of the first slice, before the mean that places its end.
+    public static let firstSlice: Float = 1250
+    /// Two slices share this much of the view, where their shadows blend.
+    public static let overlap: Float = 100
+    /// The light's eye sits this far behind the camera.
+    public static let eyeDistance: Float = 15000
+    /// Room before and after the slice in the depth range.
+    static let depthRoom: Float = 20
+    static let firstBias: Float = 60 * 0.00025 * 0.3
+    static let laterBias: Float = 60.0 / 12000
+
+    /// The far end of each slice, the overlap included.
+    public static func splitDistances(near: Float, far: Float, count: Int) -> [Float] {
         let steps = max(count, 1)
         let safeNear = max(near, 1e-4)
         let safeFar = max(far, safeNear * (1 + 1e-4))
-        let blend = min(max(lambda, 0), 1)
-        let ratio = safeFar / safeNear
-        let range = safeFar - safeNear
-        var splits = [Float](repeating: 0, count: steps)
-        for step in 1 ... steps {
-            let fraction = Float(step) / Float(steps)
-            let uniform = safeNear + range * fraction
-            let logarithmic = safeNear * powf(ratio, fraction)
-            splits[step - 1] = blend * logarithmic + (1 - blend) * uniform
+        let first = min(firstSlice, safeFar / Float(steps)) / safeFar
+        return (0 ..< steps).map { step in
+            let share = steps == 1 ? 1 : first + (1 - first) * Float(step) / Float(steps - 1)
+            let uniform = safeNear + (safeFar - safeNear) * share
+            let logarithmic = safeNear * powf(safeFar / safeNear, share)
+            return (uniform + logarithmic) / 2 + overlap
         }
-        // pow rounding can drift the endpoint; pin it exactly to `far`.
-        splits[steps - 1] = safeFar
-        return splits
     }
 
-    /// One orthographic light-space cascade per frustum slice. Each cascade
-    /// fits a rotation-invariant square around its slice's bounding sphere and
-    /// snaps the origin to the shadow-map texel grid.
+    /// One parallel view along the sun per slice of the camera's view.
     public static func makeCascades(_ request: ShadowCascadeRequest) -> [ShadowCascade] {
         let count = max(request.cascadeCount, 1)
-        let resolution = max(request.shadowMapResolution, 1)
         let sun = normalizedSun(request.sunDirection)
-        let up = lightUp(sun)
-        let tanHalfFovY = tanf(max(request.fovYRadians, 1e-4) * 0.5)
+        let light = MatrixMath.lookAt(eye: .zero, target: sun, up: lightUp(sun))
         let splits = splitDistances(
-            near: request.nearPlane,
-            far: request.shadowDistance,
-            count: count,
-            lambda: request.lambda
+            near: request.nearPlane, far: request.shadowDistance, count: count
         )
-        var cascades: [ShadowCascade] = []
-        cascades.reserveCapacity(count)
-        for index in 0 ..< count {
-            let sliceNear = index == 0 ? request.nearPlane : splits[index - 1]
-            let sliceFar = splits[index]
-            let corners = sliceCorners(
-                cameraToWorld: request.cameraToWorld,
-                tanHalfFovY: tanHalfFovY,
-                aspectRatio: request.aspectRatio,
-                slice: (sliceNear, sliceFar)
+        return (0 ..< count).map { index in
+            fitCascade(
+                request,
+                slice: (
+                    index == 0 ? request.nearPlane : splits[index - 1] - overlap, splits[index]
+                ),
+                light: light,
+                isFirst: index == 0
             )
-            let viewProjection = fitCascade(
-                corners: corners,
-                light: (sun, up),
-                resolution: resolution,
-                casterBackup: request.casterBackup,
-                residentBounds: request.residentBounds,
-                margin: index == 0 ? 0 : request.farCascadeMargin
-            )
-            cascades.append(ShadowCascade(
-                viewProjection: viewProjection,
-                splitNear: sliceNear,
-                splitFar: sliceFar
-            ))
         }
-        return cascades
-    }
-
-    /// Cascade lookup mirrored by the MSL shader: first `i` in `0..<cascadeCount`
-    /// with `viewDepth <= splits[i]`, else the last cascade. Written as a plain
-    /// descending scan (no break) so the shader can mirror it verbatim.
-    static func cascadeIndex(
-        viewDepth: Float,
-        splits: SIMD4<Float>,
-        cascadeCount: Int
-    ) -> Int {
-        let count = min(max(cascadeCount, 1), 4)
-        var index = count - 1
-        var slot = count - 1
-        while slot >= 0 {
-            if viewDepth <= splits[slot] {
-                index = slot
-            }
-            slot -= 1
-        }
-        return index
     }
 
     // MARK: - Internal helpers (also used by tests to reconstruct the fit)
@@ -211,89 +167,55 @@ nonisolated public enum ShadowCascadeMath: Sendable {
         return (center, max(radius, 1e-4))
     }
 
-    /// Light view-projection for one slice: sphere-fit square ortho box, origin
-    /// snapped to the texel grid, near plane extended toward the sun by
-    /// `casterBackup` so casters between the sun and the slice still render.
-    public static func fitCascade(
-        corners: [SIMD3<Float>],
-        light: (sun: SIMD3<Float>, up: SIMD3<Float>),
-        resolution: Int,
-        casterBackup: Float,
-        residentBounds: ModelBounds? = nil,
-        margin: Float = 0
-    ) -> simd_float4x4 {
-        let (sun, up) = light
-        let sphere = boundingSphere(corners)
-        let lightView = MatrixMath.lookAt(
-            eye: sphere.center - sun * sphere.radius,
-            target: sphere.center,
-            up: up
-        )
-        var minBound = SIMD3<Float>(repeating: .greatestFiniteMagnitude)
-        var maxBound = SIMD3<Float>(repeating: -.greatestFiniteMagnitude)
-        for corner in corners {
-            let lightSpace = lightView * SIMD4<Float>(corner.x, corner.y, corner.z, 1)
-            minBound = simd_min(minBound, SIMD3<Float>(lightSpace.x, lightSpace.y, lightSpace.z))
-            maxBound = simd_max(maxBound, SIMD3<Float>(lightSpace.x, lightSpace.y, lightSpace.z))
+    /// The slice's square view. Its side comes from the slice's shape alone, so it keeps its size
+    /// as
+    /// the camera turns, and its corner moves in whole texels of the world.
+    static func fitCascade(
+        _ request: ShadowCascadeRequest,
+        slice: (near: Float, far: Float),
+        light: simd_float4x4,
+        isFirst: Bool
+    ) -> ShadowCascade {
+        let own = corners(of: slice, in: request, cameraToWorld: matrix_identity_float4x4)
+        let sphere = boundingSphere(own)
+        let pad = isFirst ? 0 : sphere.radius * max(request.farCascadeMargin, 0)
+        let side = 2 * (sphere.radius + pad)
+        let texel = side / Float(max(request.shadowMapResolution, 1))
+        let centre = light * request.cameraToWorld * SIMD4(sphere.center, 1)
+        let left = ((centre.x - side / 2) / texel).rounded(.down) * texel
+        let bottom = ((centre.y - side / 2) / texel).rounded(.down) * texel
+        // The light looks down its own -z, so a depth is -z.
+        let depths = own.map { -(light * request.cameraToWorld * SIMD4($0, 1)).z }
+        let near = (depths.min() ?? 0) - depthRoom
+        let far = (depths.max() ?? 0) + depthRoom
+        let eye = -(light * request.cameraToWorld.columns.3).z - eyeDistance
+        func view(from start: Float) -> simd_float4x4 {
+            MatrixMath.orthographic(OrthographicBounds(
+                left: left, right: left + side + 2 * texel,
+                bottom: bottom, top: bottom + side + 2 * texel,
+                nearZ: start, farZ: far + pad
+            )) * light
         }
-        // Fixed square extent (sphere diameter) keeps the texel size stable as
-        // the camera rotates; +2 texels of border guarantees the corners stay
-        // inside after the origin snaps down to the grid.
-        let pad = sphere.radius * max(margin, 0)
-        let diameter = 2 * (sphere.radius + pad)
-        let texelSize = diameter / Float(resolution)
-        let extent = diameter + 2 * texelSize
-        let originX = ((minBound.x - pad) / texelSize).rounded(.down) * texelSize
-        let originY = ((minBound.y - pad) / texelSize).rounded(.down) * texelSize
-        // Eye space looks down -z: nearest corner has the largest (least
-        // negative) z, so slice near = -maxZ. The casterBackup extension is
-        // clamped to resident geometry so it never reaches past what exists.
-        let sliceNearZ = -maxBound.z - pad
-        let residentNearZ = residentBounds.map {
-            residentNearLightZ($0, lightView: lightView)
-        }
-        let nearZ = clampedShadowNearZ(
-            sliceNearZ: sliceNearZ,
-            fullBackupNearZ: sliceNearZ - casterBackup,
-            residentNearZ: residentNearZ
+        // The bias is a share of the unpadded range, so the margin does not make it larger.
+        let share = isFirst ? firstBias : laterBias
+        return ShadowCascade(
+            viewProjection: view(from: near - pad),
+            casterViewProjection: view(from: min(eye, near - pad)),
+            splitNear: slice.near, splitFar: slice.far,
+            depthBias: share * (far - near) / (far - near + 2 * pad)
         )
-        let farZ = max(-minBound.z + pad, nearZ + 1e-4)
-        let ortho = MatrixMath.orthographic(OrthographicBounds(
-            left: originX,
-            right: originX + extent,
-            bottom: originY,
-            top: originY + extent,
-            nearZ: nearZ,
-            farZ: farZ
-        ))
-        return ortho * lightView
     }
 
-    /// Nearest-toward-sun light-space near distance of a world AABB: the max
-    /// light-space z of its eight corners, negated into
-    /// MatrixMath.orthographic's positive near-distance convention (eye looks
-    /// down -z, so the corner closest to the sun has the largest z).
-    public static func residentNearLightZ(
-        _ bounds: ModelBounds,
-        lightView: simd_float4x4
-    ) -> Float {
-        var maxZ = -Float.greatestFiniteMagnitude
-        for corner in bounds.corners {
-            let z = (lightView * SIMD4<Float>(corner.x, corner.y, corner.z, 1)).z
-            maxZ = max(maxZ, z)
-        }
-        return -maxZ
-    }
-
-    /// Pulls the light near plane back to resident geometry, which bounds every
-    /// caster. The result covers the slice, clips no resident caster, and never
-    /// reaches past `fullBackupNearZ`. A nil `residentNearZ` means no clamp.
-    public static func clampedShadowNearZ(
-        sliceNearZ: Float,
-        fullBackupNearZ: Float,
-        residentNearZ: Float?
-    ) -> Float {
-        guard let residentNearZ else { return fullBackupNearZ }
-        return min(sliceNearZ, max(fullBackupNearZ, residentNearZ))
+    /// The slice's 8 corners under the request's field of view.
+    static func corners(
+        of slice: (near: Float, far: Float), in request: ShadowCascadeRequest,
+        cameraToWorld: simd_float4x4
+    ) -> [SIMD3<Float>] {
+        sliceCorners(
+            cameraToWorld: cameraToWorld,
+            tanHalfFovY: tanf(max(request.fovYRadians, 1e-4) * 0.5),
+            aspectRatio: request.aspectRatio,
+            slice: slice
+        )
     }
 }
