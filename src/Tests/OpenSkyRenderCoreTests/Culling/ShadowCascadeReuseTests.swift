@@ -18,10 +18,8 @@ struct ShadowCascadeReuseTests {
             nearPlane: 1,
             shadowDistance: 2000,
             sunDirection: sun,
-            cascadeCount: 3,
-            lambda: 0.6,
-            shadowMapResolution: 2048,
-            casterBackup: 40
+            cascadeCount: 2,
+            shadowMapResolution: 2048
         )
         request.farCascadeMargin = ShadowCascadeReuse.margin
         return request
@@ -40,11 +38,7 @@ struct ShadowCascadeReuseTests {
             drawn.append(Self.plan(&reuse, Self.request()).redraws)
         }
         #expect(drawn == [
-            [true, true, true],
-            [true, false, false],
-            [true, true, false],
-            [true, false, false],
-            [true, true, true]
+            [true, true], [true, false], [true, true], [true, false], [true, true]
         ])
     }
 
@@ -54,30 +48,31 @@ struct ShadowCascadeReuseTests {
         let moved = Self.request(at: SIMD3(124, -60, 400))
         let second = Self.plan(&reuse, moved)
 
-        #expect(second.redraws == [true, false, false])
-        #expect(second.cascades[2].viewProjection == first.cascades[2].viewProjection)
+        #expect(second.redraws == [true, false])
+        #expect(second.cascades[1].viewProjection == first.cascades[1].viewProjection)
+        #expect(second.cascades[1].depthBias == first.cascades[1].depthBias)
         let fresh = ShadowCascadeMath.makeCascades(moved)
         #expect(second.cascades[0].viewProjection == fresh[0].viewProjection)
-        #expect(second.cascades[2].splitFar == fresh[2].splitFar)
+        #expect(second.cascades[1].splitFar == fresh[1].splitFar)
     }
 
     @Test func aViewOutsideTheOldMapOrATurnedSunDrawsAgain() {
         var reuse = ShadowCascadeReuse()
         _ = Self.plan(&reuse, Self.request())
-        let far = Self.plan(&reuse, Self.request(at: SIMD3(3000, -60, 400)))
-        #expect(far.redraws == [true, true, true])
+        let far = Self.plan(&reuse, Self.request(at: SIMD3(9000, -60, 400)))
+        #expect(far.redraws == [true, true])
 
         let turned = Self.plan(
-            &reuse, Self.request(at: SIMD3(3000, -60, 400), sun: SIMD3(0.4, 0.2, -1))
+            &reuse, Self.request(at: SIMD3(9000, -60, 400), sun: SIMD3(0.4, 0.2, -1))
         )
-        #expect(turned.redraws == [true, true, true])
+        #expect(turned.redraws == [true, true])
     }
 
     @Test func aResetDrawsEveryCascade() {
         var reuse = ShadowCascadeReuse()
         _ = Self.plan(&reuse, Self.request())
         reuse.reset()
-        #expect(Self.plan(&reuse, Self.request()).redraws == [true, true, true])
+        #expect(Self.plan(&reuse, Self.request()).redraws == [true, true])
     }
 
     @Test func theMarginWidensOnlyTheFarCascades() {
@@ -87,7 +82,7 @@ struct ShadowCascadeReuseTests {
         let wide = ShadowCascadeMath.makeCascades(Self.request())
         #expect(plain[0].viewProjection == wide[0].viewProjection)
         // A wider square maps the same world size to a smaller clip size.
-        #expect(Self.clipScale(wide[2]) < Self.clipScale(plain[2]))
+        #expect(Self.clipScale(wide[1]) < Self.clipScale(plain[1]))
     }
 
     /// Clip x per world unit: the length of the transform's first row.

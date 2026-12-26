@@ -199,7 +199,7 @@ typedef NS_ENUM(EnumBackingType, LightingConstant)
 /// cascade arrays; MapResolution is one shadow-array slice edge.
 typedef NS_ENUM(EnumBackingType, ShadowConstant)
 {
-    ShadowConstantCascadeCount = 3,
+    ShadowConstantCascadeCount = 2,
     /// Slices of the auxiliary array: the focus shadows, then the precipitation view.
     ShadowConstantFocusCount = 4,
     ShadowConstantPrecipitationSlice = 4,
@@ -368,18 +368,22 @@ typedef struct
     /// World -> light-clip transform per sun-shadow cascade. Valid only when
     /// shadowsEnabled != 0.
     matrix_float4x4 shadowViewProjections[ShadowConstantCascadeCount];
-    /// Per-cascade far bound (view-space depth along cameraForward), padded
-    /// with the last real bound. Mirrors ShadowCascadeMath.cascadeIndex.
-    vector_float4 shadowCascadeSplits;
+    /// Each cascade's far bound along cameraForward, the overlap included.
+    vector_float2 shadowCascadeSplits;
+    /// Taken off a receiver's depth in each cascade, in the view's depth units.
+    vector_float2 shadowCascadeBiases;
+    /// How much of the view two cascades share, where they blend.
+    float shadowCascadeOverlap;
+    /// Sun shadows fade out towards this distance from the camera.
+    float shadowDistance;
     /// Unit camera forward in world space — cascade selection projects the
     /// receiver onto it (matches the view matrix actually rendered).
     vector_float3 cameraForward;
     /// 0 -> shaders skip shadow sampling entirely (map may be stale/empty).
     unsigned int shadowsEnabled;
-    /// 1.0 / the shadow map width — PCF tap offset in UV space.
+    /// 1.0 / the shadow map width: one texel in UV space.
     float shadowInverseResolution;
-    /// PCF kernel radius: 0 -> one hardware depth-compare tap; r > 0 -> a
-    /// (2r+1)^2 tap box (1 gives 3x3). Read only when shadowsEnabled != 0.
+    /// How far the points of one shadow test spread, in texels; 0 reads one point.
     unsigned int shadowSampleRadius;
     /// 0 -> skyFragment uses its procedural time-of-day palette;
     /// 1 -> it uses the blended weather sky palette below; 2 -> the same, and the
@@ -423,8 +427,6 @@ typedef struct
     /// The share of the slice's side each focus view drew into.
     vector_float4 focusShadowExtents;
     unsigned int focusShadowCount;
-    /// Receiver depth bias of the focus views, in their depth units.
-    float focusShadowBias;
     /// 1: the water reflects the scene colour copy bound at TextureIndexSceneColor.
     unsigned int screenSpaceReflections;
     /// Character light on actors: x facing weight, y fill weight, z strength from the
@@ -516,14 +518,14 @@ typedef struct
     /// rgb radiance, w radial falloff exponent.
     vector_float4 colorFalloff;
     /// x its slice at TextureIndexPointShadowMap, or -1 for none. For a spot: y near plane,
-    /// z far plane, w receiver offset along the normal, in world units.
+    /// z far plane.
     vector_float4 shadow;
     /// xyz the shadow view's axis, the light's local +X; w 0 omni, 1 hemisphere, 2 spot.
     vector_float4 shadowAxis;
     /// xyz the light's local +Y, the up axis of a paraboloid view.
     vector_float4 shadowUp;
-    /// x tangent of a spot's half angle, y its edge exponent, z the depth bias in world
-    /// units, w the shadow distance the light fades out by, 0 when it does not fade.
+    /// x tangent of a spot's half angle, y its edge exponent, z the depth bias in
+    /// the view's stored depth, w the shadow distance the light fades out by, 0 when it does not fade.
     vector_float4 shadowCone;
 } PointLightUniform;
 
@@ -540,7 +542,8 @@ typedef struct
     /// Grass: x=wave period, y=motion phase. Mesh: x=holes reference, y=holes slot + 1 or 0;
     /// z=effect dimming, 0 none to 1 unseen; w=fade-out, 0 whole to 1 gone.
     vector_float4 grassParameters;
-    /// x the share of its highlight and reflection a mesh has lost to its distance, 0 to 1.
+    /// x the share of its highlight and reflection a mesh has lost to its distance, 0 to 1;
+    /// y the focus shadow of its actor plus 1, or 0.
     vector_float4 surfaceFade;
 } InstanceTransform;
 

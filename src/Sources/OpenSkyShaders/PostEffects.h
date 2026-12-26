@@ -150,13 +150,9 @@ static inline float postSunLit(
     if (cascade < 0) {
         return 1.0;
     }
-    float4 clip = frame.shadowViewProjections[cascade] * float4(world, 1.0);
-    float3 ndc = clip.xyz / clip.w;
-    if (any(abs(ndc.xy) > 1.0) || ndc.z < 0.0 || ndc.z > 1.0) {
-        return 1.0;
-    }
-    float2 uv = ndc.xy * float2(0.5, -0.5) + 0.5;
-    return shadowMap.sample_compare(compare, uv, cascade, ndc.z - shadowReceiverBias);
+    // The beams have a bias of their own (docs/skyrim/rendering/shadows.md#the-sunbeams).
+    float bias = cascade == 0 ? 0.01 : 0.0;
+    return cascadeShadowFactor(world, cascade, bias, 0.0, frame, shadowMap, compare);
 }
 
 // Value noise from 0 to 1 over a lattice of unit cells, smooth between the corners.
@@ -391,7 +387,7 @@ static inline float3 postSnowSparkle(
         return color;
     }
     float shadow =
-        sunShadowFactor(pixel.world, frame, traced.sunShadow, traced.focusShadow, compare);
+        sunShadowFactor(pixel.world, 0, frame, traced.sunShadow, traced.focusShadow, compare);
     float sparkle = snowSparkle(pixel.world, shadow, frame.cameraPosition) * share;
     if (sparkle <= 0.0) {
         return color;

@@ -40,8 +40,7 @@ struct PointShadowFrame {
         }
         let near = PointShadowMath.spotNear(spot.nearClip)
         return SIMD4(
-            Float(slice), near, PointShadowMath.farPlane(radius: light.radius, near: near),
-            PointShadowMath.receiverOffset
+            Float(slice), near, PointShadowMath.farPlane(radius: light.radius, near: near), 0
         )
     }
 
@@ -62,18 +61,20 @@ struct PointShadowFrame {
         }
     }
 
-    /// The stored bias times this is a share of the radius.
+    /// The stored bias times this is a share of the depth a view stores.
     static let biasScale: Float = 0.00025
 
-    /// The `PointLightUniform.shadowCone`: the spot's cone, the depth bias in world units
-    /// (docs/skyrim/rendering/shadows.md#the-depth-bias), and the distance the light fades out by,
+    /// The `PointLightUniform.shadowCone`: the spot's cone, the depth bias in the
+    /// view's depth (docs/skyrim/rendering/shadows.md#the-depth-bias), and the distance the light
+    /// fades out by,
     /// 0 when it does not fade.
     static func cone(of light: RenderPointLight, shadowDistance: Float) -> SIMD4<Float> {
         let fade = light.castsShadows && !light.neverFades ? shadowDistance : 0
+        let bias = light.shadowDepthBias * Self.biasScale
         guard light.castsShadows, case let .spot(spot) = light.shadowShape else {
-            return SIMD4(0, 1, light.shadowDepthBias * Self.biasScale * light.radius, fade)
+            return SIMD4(0, 1, bias, fade)
         }
-        return SIMD4(tan(spot.halfAngle), spot.edgeExponent, light.shadowDepthBias, fade)
+        return SIMD4(tan(spot.halfAngle), spot.edgeExponent, bias, fade)
     }
 }
 
@@ -83,10 +84,11 @@ extension Renderer {
         pointShadows.slices.count
     }
 
-    /// The shadow distance of the scene on screen: an interior has its own lighting.
-    var pointShadowDistance: Float {
+    /// The shadow distance of the scene on screen: an interior has its own.
+    var shadowReach: Float {
         activeLighting == nil
-            ? PointShadowMath.outdoorShadowDistance : PointShadowMath.interiorShadowDistance
+            ? shadowSettings.distance ?? PointShadowMath.outdoorShadowDistance : PointShadowMath
+            .interiorShadowDistance
     }
 
     /// The views of each picked shadow light; records the picks for the light uniforms.
@@ -105,7 +107,7 @@ extension Renderer {
         let frustum = Frustum(viewProjection: projectionMatrix * frameInput.view.viewMatrix())
         let picked = PointShadowMath.pick(
             candidates, viewer: frameInput.view.position,
-            limit: ShadowConstant.pointLightCount.rawValue, shadowDistance: pointShadowDistance
+            limit: ShadowConstant.pointLightCount.rawValue, shadowDistance: shadowReach
         ) { light in
             let extent = SIMD3(repeating: light.radius)
             return frustum.intersects(min: light.position - extent, max: light.position + extent)
@@ -129,7 +131,7 @@ extension Renderer {
                 slice: slice, viewProjection: matrix, excluding: [],
                 drawsTerrain: effects.loadingCover == nil, target: .pointLights,
                 paraboloid: paraboloid,
-                reach: ShadowReach(centre: position, radius: light.radius)
+                choice: .reach(ShadowReach(centre: position, radius: light.radius))
             )
         }
         if case let .spot(spot) = light.shadowShape {

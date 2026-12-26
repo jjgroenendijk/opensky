@@ -1,9 +1,9 @@
 ---
 type: Subsystem
 title: Cascaded sun shadows
-description: The depth-only cascade pre-pass - cascade fitting and texel snapping, the clamp to
-  resident casters, per-cascade caster culling, the hazard barrier, PCF sampling of the sun term,
-  quality levels, focus and point light shadows, and the fly-path budget.
+description: The depth-only cascade pre-pass - cascade fitting and texel snapping, per-cascade
+  caster culling, the hazard barrier, the soft edge, quality levels, focus and point light
+  shadows, and the fly-path budget.
 tags: [rendering, metal, shadows, engine]
 ---
 
@@ -11,39 +11,36 @@ tags: [rendering, metal, shadows, engine]
 
 The game's rules are on [the Skyrim page](../../skyrim/rendering/shadows.md).
 
-A depth-only pre-pass draws shadow casters into a shadow map array. The scene pass samples it with
-percentage-closer filtering (PCF: several depth comparisons averaged) and darkens only the direct
-sun
-term. This is standard cascaded shadow mapping, as described in
-[LearnOpenGL CSM](https://learnopengl.com/Guest-Articles/2021/CSM) and Microsoft's "Cascaded Shadow
-Maps" technique article.
+A depth-only pre-pass draws shadow casters into a shadow map array. The scene pass compares each
+receiver with it and darkens only the direct sun term. This is standard cascaded shadow mapping, as
+described in [LearnOpenGL CSM](https://learnopengl.com/Guest-Articles/2021/CSM) and Microsoft's
+"Cascaded Shadow Maps" technique article.
 
 ## Fitting the cascades
 
-- Split distances use the practical scheme: `lambda * log + (1 - lambda) * uniform` per split, with
-  lambda 0.7. Splits increase strictly, and the last one is the far distance.
-- For each slice, the eight world corners of the camera frustum slice go into light view space. The
-  light looks along the sun direction with up `(0, 0, 1)`, or `(1, 0, 0)` when the sun is near
+- The slices, their overlap, and the bias follow
+  [the game's rules](../../skyrim/rendering/shadows.md#the-slices).
+- The light looks along the sun direction with up `(0, 0, 1)`, or `(1, 0, 0)` when the sun is near
   vertical.
-- The extent is a square taken from the slice's bounding sphere, so it does not change when the
-  camera turns, with a one-texel border.
-- The origin snaps to the texel grid, so camera motion smaller than a texel cannot make shadows
-  shimmer.
-- The near plane moves back toward the sun, so casters outside the slice still write depth. It moves
-  back at most 12,288 units, and never past the box around the resident cells. The loaded cells are
-  the only casters, so a longer reach only wastes depth precision. This clamp does not change the
-  image. Any caster with no bounds turns the clamp off.
+- The view is a square with the diameter of the slice's bounding sphere, so its size does not change
+  when the camera turns. The radius is worked out in camera space, where no rounding error of a far
+  world position reaches it.
+- The square's corner moves in whole texels of a grid that is fixed in the world, so a moving camera
+  does not make shadow edges shimmer.
+- Each cascade has two transforms. The one the map is drawn with has near and far planes around the
+  slice. The other starts 15000 units behind the camera and picks the casters. A caster in front of
+  the drawn near plane lands on it, because the encoder clamps depth instead of clipping.
 
-The cascade for a fragment is the first whose far bound holds its view depth. The shader repeats the
-same rule. Unused cascade entries carry the last real bound. The orthographic projection is
-right-handed and maps z to Metal's 0 to 1, like the perspective projection.
+The cascade for a fragment is the first whose far bound holds its view depth; in the overlap the
+shader blends it with the next. The orthographic projection is right-handed and maps z to Metal's 0
+to 1, like the perspective projection.
 
 ## The pre-pass
 
-The shadow map is a `depth32Float` array with 3 slices, 2048 by 2048 unless the game's
+The shadow map is a `depth32Float` array with 2 slices, 2048 by 2048 unless the game's
 `iShadowMapResolution` asks for another power of two from 512 to 16384
 ([graphics options](graphics-options.md)). The game sets no top size; 16384 is the
-largest Metal texture, and its 3 slices take 3 GB. A new size builds a new array while the game
+largest Metal texture, and its 2 slices take 2 GB. A new size builds a new array while the game
 runs; the old one goes once the frames that use it finish. Each cascade gets one
 depth-only encoder, cleared to 1. The pre-pass runs on the same command buffer before the scene
 pass, in the window and offscreen alike.
@@ -73,39 +70,34 @@ all of these hold:
 
 - every corner of its new slice of the view projects inside the old map, depth included;
 - the sun has turned less than 0.25 degrees since the map was drawn;
-- the map is younger than its age limit: 2 frames for the second cascade, 4 for the third.
+- the map is younger than 2 frames.
 
-A kept map keeps its old light transform too, so the scene samples it where it was drawn.
+A kept map keeps its old light transform and bias too, so the scene samples it where it was drawn.
 To keep the map useful while the camera moves, each far cascade fits a square 10% wider
-on each side than its slice needs, which makes its texels 10% larger. A moving actor's far
-shadow lags by up to 3 frames. A new scene, shadows turned off, a new map size, or a new
+on each side than its slice needs, which makes its texels 10% larger. The bias
+keeps its length in units. A moving actor's far
+shadow lags by up to 1 frame. A new scene, shadows turned off, a new map size, or a new
 cascade count draws every cascade again.
-
-Acne control is a raster depth bias of 2 with slope scale 3, back-face culling, and a receiver-side
-bias of 0.0015 in normalized device coordinates.
 
 ## Sampling
 
-The scene shader computes view depth as `dot(worldPos - cameraPosition, cameraForward)`, picks the
-cascade, and moves the point into light clip space. A point outside 0 to 1, or past the last split,
-is lit. PCF uses `depth2d_array.sample_compare` with a radius: 0 is one tap, and r gives a
-(2r + 1) squared box, so radius 1 is 3 by 3. The result multiplies only the sun Lambert term.
-Ambient, directional ambient, and point lights are not touched. Static meshes and terrain both use
-it.
+The scene shader follows [the game's test](../../skyrim/rendering/shadows.md#the-test). A point
+outside the map is lit. The sampler blends the comparisons of 4 texels, and the shader takes the
+mean of 16 such points. Where the 16 points sit in their square is OpenSky's own choice: a sequence
+that spreads them evenly. Lamps and focus shadows use the same points. The result multiplies only the
+direct sun term.
+
+The sunbeam march reads one point per step.
 
 ## Quality levels
 
-| Quality | Cascades | Distance | PCF |
-| --- | --- | --- | --- |
-| High (default) | 3 | `fShadowDistance`, or 12,288 units (3 exterior cells) when it is 0 | 3 by 3 |
-| Low | 2 | The high distance, at most 8,192 units | One tap |
-| Off | 0 | | The pre-pass is skipped |
+| Quality | Distance | Sun test |
+| --- | --- | --- |
+| High (default) | Outdoors `fShadowDistance`, or 8000 when it is 0; 3000 in an interior | 16 points |
+| Low | The high distance, at most 3000 | One point |
+| Off | | The pre-pass is skipped |
 
-Low keeps all 3 slices allocated and draws fewer, so changing quality allocates nothing. The
-shader's
-padding already handles 2 cascades. The on and off switch is separate from quality, so turning
-shadows
-back on keeps the chosen quality.
+The on and off switch is separate from quality, so turning shadows back on keeps the chosen quality.
 
 ## Focus shadows
 
@@ -113,14 +105,11 @@ The game's rules for focus shadows are on the Skyrim page.
 
 OpenSky draws each map into the top-left corner of one 1,024 by 1,024 slice of a second depth
 array (the same array that holds the
-[rain occlusion view](../sky/precipitation.md#roof-occlusion)). Only actors draw into it,
-culled on the CPU, into rings of their own.
+[rain occlusion view](../sky/precipitation.md#roof-occlusion)). Only the map's own actor draws into
+it, culled on the CPU, into rings of their own.
 
-The shader takes the darker of the cascade result and every focus map that covers the point, each
-blended toward lit by its strength, with a 3 by 3 PCF and a receiver bias of 2 world units.
-So an actor's own shadow, and its shadow on the
-ground near it, stay sharp where the cascade is coarse. The focus views draw only while the sun
-cascades draw.
+Each drawn mesh instance carries the number of its actor's map, or 0. The shader reads that one map,
+so nobody else's skin and no ground reads it. The focus views draw only while the sun cascades draw.
 
 ## Point light shadows
 
@@ -146,12 +135,10 @@ while shadows are on. OpenSky picks the kind of view by the angle as the game do
   [the game's rule](../../skyrim/rendering/shadows.md#what-casts-into-a-paraboloid-view).
   All go through the auxiliary rings, culled by each view's frustum. A billboard casts
   from no light.
-- For an omni or hemisphere light the scene shader maps the receiver exactly at each pixel, reads
-  one texel, and compares with [the game's bias](../../skyrim/rendering/shadows.md#the-depth-bias).
-  The casters draw without a depth bias.
-- For a spot the scene shader moves the receiver 2 units along its normal against acne, takes the
-  depth bias off its distance along the axis, and compares one bilinear depth sample. The stored
-  bias counts as world units.
+- For an omni or hemisphere light the scene shader maps the receiver exactly at each pixel, takes
+  the 16 points around it, and compares with
+  [the game's bias](../../skyrim/rendering/shadows.md#the-depth-bias).
+- For a spot the shader compares the receiver's perspective depth at the same 16 points.
 - A spot's cone and a hemisphere's half apply also on a draw that receives no shadows, and also
   for a shadow light that got no views this frame. The factor scales only that light's term, on
   meshes and terrain.

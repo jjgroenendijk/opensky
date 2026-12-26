@@ -2,7 +2,7 @@
 // its slice of the view, so the frame skips drawing it
 // (docs/opensky/rendering/shadows.md#far-cascade-reuse).
 
-public import simd
+import simd
 
 /// The cascades one frame uses, and which of them it draws.
 nonisolated public struct ShadowCascadePlan: Sendable {
@@ -22,12 +22,12 @@ nonisolated public struct ShadowCascadeReuse: Sendable {
     public static let margin: Float = 0.1
     /// A far cascade is drawn again at least every this many frames, so a
     /// moving actor's far shadow lags by a few frames at most.
-    public static let maximumAge = [1, 2, 4, 4]
+    public static let maximumAge = [1, 2]
     /// The sun may turn this far, in radians, before a kept map is drawn again.
     public static let sunTolerance: Float = 0.25 * .pi / 180
 
     private struct Kept: Sendable {
-        var viewProjection: simd_float4x4
+        var cascade: ShadowCascade
         var age: Int
     }
 
@@ -55,28 +55,26 @@ nonisolated public struct ShadowCascadeReuse: Sendable {
         }
         sun = newSun
         resolution = request.shadowMapResolution
-        let tanHalfFovY = tanf(max(request.fovYRadians, 1e-4) * 0.5)
         var plan = ShadowCascadePlan(cascades: fresh, redraws: [])
         var next: [Kept] = []
         for (index, cascade) in fresh.enumerated() {
             if index < kept.count, index > 0 {
                 let old = kept[index]
-                let corners = ShadowCascadeMath.sliceCorners(
-                    cameraToWorld: request.cameraToWorld,
-                    tanHalfFovY: tanHalfFovY,
-                    aspectRatio: request.aspectRatio,
-                    slice: (cascade.splitNear, cascade.splitFar)
+                let corners = ShadowCascadeMath.corners(
+                    of: (cascade.splitNear, cascade.splitFar), in: request,
+                    cameraToWorld: request.cameraToWorld
                 )
                 let limit = Self.maximumAge[min(index, Self.maximumAge.count - 1)]
-                if old.age + 1 < limit, Self.covers(old.viewProjection, corners) {
-                    plan.cascades[index].viewProjection = old.viewProjection
+                if old.age + 1 < limit, Self.covers(old.cascade.viewProjection, corners) {
+                    plan.cascades[index].viewProjection = old.cascade.viewProjection
+                    plan.cascades[index].depthBias = old.cascade.depthBias
                     plan.redraws.append(false)
-                    next.append(Kept(viewProjection: old.viewProjection, age: old.age + 1))
+                    next.append(Kept(cascade: old.cascade, age: old.age + 1))
                     continue
                 }
             }
             plan.redraws.append(true)
-            next.append(Kept(viewProjection: cascade.viewProjection, age: 0))
+            next.append(Kept(cascade: cascade, age: 0))
         }
         kept = next
         return plan

@@ -83,7 +83,37 @@ static inline bool isPastRadius(PointLightUniform light, float distanceToLight)
     return distanceToLight >= light.positionRadius.w;
 }
 
-// Depth runs 0 at the near plane to 1 at the far one; the bias is taken off the distance.
+// The points one shadow test reads (docs/skyrim/rendering/shadows.md#the-test), spread evenly
+// over a square from -1 to 1. The places are OpenSky's (docs/opensky/unverified-values.md).
+constant uint shadowPointCount = 16;
+constant float shadowPointReach = 4.0;
+
+static inline float2 shadowPoint(uint index)
+{
+    return fract(0.5 + float(index) * float2(0.7548777, 0.5698403)) * 2.0 - 1.0;
+}
+
+// The lit share at `uv`; `reach` and `shift` are in UV, and a reach of 0 reads one point.
+static inline float filteredShadow(
+    depth2d_array<float> map,
+    sampler compare,
+    float2 uv,
+    uint slice,
+    float depth,
+    float reach,
+    float shift)
+{
+    if (reach <= 0.0) {
+        return map.sample_compare(compare, uv, slice, depth);
+    }
+    float lit = 0.0;
+    for (uint index = 0; index < shadowPointCount; ++index) {
+        lit += map.sample_compare(compare, uv + shadowPoint(index) * reach + shift, slice, depth);
+    }
+    return lit / float(shadowPointCount);
+}
+
+// Depth runs 0 at the near plane to 1 at the far one, as the perspective view stores it.
 static inline float pointShadowCompare(
     float2 ndc,
     float distanceAlong,
@@ -94,13 +124,14 @@ static inline float pointShadowCompare(
 {
     float near = light.shadow.y;
     float far = light.shadow.z;
-    float distance = max(distanceAlong - light.shadowCone.z, near);
+    float distance = max(distanceAlong, near);
     if (distance >= far) {
         return 1.0;
     }
     float2 uv = ndc * float2(0.5, -0.5) + 0.5;
-    float depth = far / (far - near) * (1.0 - near / distance);
-    return map.sample_compare(compare, uv, slice, depth);
+    float depth = far / (far - near) * (1.0 - near / distance) - light.shadowCone.z;
+    float reach = shadowPointReach / float(map.get_width());
+    return filteredShadow(map, compare, uv, slice, depth, reach, 0.0);
 }
 
 // A spot lights only its cone, 1 - r^e with r the tangent off the axis over the tangent of
@@ -129,10 +160,10 @@ spotShadowFactor(float3 offset, PointLightUniform light, depth2d_array<float> ma
     return edge * pointShadowCompare(ndc, along, uint(light.shadow.x), light, map, compare);
 }
 
-// The game's rule reads one texel, without smoothing. More than 1 unit behind the light's plane
-// a hemisphere light lights fully, and an omni light has a second view in the lower half.
-static inline float
-paraboloidShadowFactor(float3 offset, PointLightUniform light, depth2d_array<float> map)
+// More than 1 unit behind the light's plane a hemisphere light lights fully, and an omni light
+// has a second view in the lower half.
+static inline float paraboloidShadowFactor(
+    float3 offset, PointLightUniform light, depth2d_array<float> map, sampler compare)
 {
     float3 up = light.shadowUp.xyz;
     float3 right = cross(light.shadowAxis.xyz, up);
@@ -149,16 +180,22 @@ paraboloidShadowFactor(float3 offset, PointLightUniform light, depth2d_array<flo
     if (omni) {
         uv.y = uv.y * 0.5 + (behind ? 0.5 : 0.0);
     }
-    uint2 size = uint2(map.get_width(), map.get_height());
-    float stored = map.read(min(uint2(uv * float2(size)), size - 1), uint(light.shadow.x));
     float radius = max(light.positionRadius.w, 1e-6);
-    return stored >= saturate(reach / radius) - light.shadowCone.z / radius ? 1.0 : 0.0;
+    float depth = saturate(reach / radius) - light.shadowCone.z;
+    float texels = shadowPointReach / float(map.get_width());
+    float lit = 0.0;
+    for (uint index = 0; index < shadowPointCount; ++index) {
+        float2 at = uv + shadowPoint(index) * texels;
+        // A point must not read the other view's half of the layer.
+        at.y = omni && (at.y > 0.5) != behind ? uv.y : at.y;
+        lit += map.sample_compare(compare, at, uint(light.shadow.x), depth);
+    }
+    return lit / float(shadowPointCount);
 }
 
 // With `testsDepth` false, as for a draw that receives no shadows, only the spot's cone applies.
 static inline float pointShadowShapeFactor(
     float3 worldPosition,
-    float3 normal,
     PointLightUniform light,
     depth2d_array<float> map,
     sampler compare,
@@ -169,15 +206,14 @@ static inline float pointShadowShapeFactor(
     }
     float3 offset = worldPosition - light.positionRadius.xyz;
     if (light.shadowAxis.w == 2.0) {
-        return spotShadowFactor(offset + normal * light.shadow.w, light, map, compare);
+        return spotShadowFactor(offset, light, map, compare);
     }
-    return paraboloidShadowFactor(offset, light, map);
+    return paraboloidShadowFactor(offset, light, map, compare);
 }
 
 // A shadow light fades out with the receiver's distance from the camera: 1 - (d / D)^16.
 static inline float pointShadowFactor(
     float3 worldPosition,
-    float3 normal,
     float3 cameraPosition,
     PointLightUniform light,
     depth2d_array<float> map,
@@ -192,7 +228,7 @@ static inline float pointShadowFactor(
     if (light.shadow.x < 0.0 && light.shadowAxis.w != 2.0 && shadowDistance <= 0.0) {
         return 1.0;
     }
-    float lit = pointShadowShapeFactor(worldPosition, normal, light, map, compare, testsDepth);
+    float lit = pointShadowShapeFactor(worldPosition, light, map, compare, testsDepth);
     if (shadowDistance <= 0.0) {
         return lit;
     }
@@ -202,7 +238,6 @@ static inline float pointShadowFactor(
 
 static inline PointShadows pointShadowsAt(
     float3 worldPosition,
-    float3 normal,
     float3 cameraPosition,
     const device PointLightUniform *lights,
     uint count,
@@ -213,7 +248,7 @@ static inline PointShadows pointShadowsAt(
     PointShadows shadows = pointShadowsLit;
     for (uint index = 0; index < min(count, 8u); ++index) {
         float lit = pointShadowFactor(
-            worldPosition, normal, cameraPosition, lights[index], map, compare, testsDepth);
+            worldPosition, cameraPosition, lights[index], map, compare, testsDepth);
         if (index < 4) {
             shadows.low[index] = lit;
         } else {
@@ -274,112 +309,106 @@ static inline float rayTracedSunShadow(
     return hit.type == raytracing::intersection_type::none ? 1.0 : 0.0;
 }
 
-// Receiver-side depth-compare bias (NDC z). Trims residual self-shadow acne
-// the raster depth bias leaves behind; kept small to avoid peter-panning.
-constant float shadowReceiverBias = 0.0015;
-
-// Which cascade shades a receiver, or -1 when it lies beyond the last one.
-// Mirrors ShadowCascadeMath.cascadeIndex verbatim. Shared by sunShadowFactor
-// and the shadowCascade debug channel, so the picture the debug view draws is
-// the cascade the shading actually used.
+// Which cascade shades a receiver, or -1 past the last one. The shadowCascade debug channel
+// shows the same choice.
 static inline int sunShadowCascadeIndex(float3 worldPosition, constant FrameUniforms &frame)
 {
     float viewDepth = dot(worldPosition - frame.cameraPosition, frame.cameraForward);
-    if (viewDepth > frame.shadowCascadeSplits[ShadowConstantCascadeCount - 1]) {
-        return -1;
-    }
-    int cascade = ShadowConstantCascadeCount - 1;
-    for (int slot = ShadowConstantCascadeCount - 1; slot >= 0; --slot) {
-        if (viewDepth <= frame.shadowCascadeSplits[slot]) {
-            cascade = slot;
+    for (int cascade = 0; cascade < ShadowConstantCascadeCount; ++cascade) {
+        if (viewDepth <= frame.shadowCascadeSplits[cascade]) {
+            return cascade;
         }
     }
-    return cascade;
+    return -1;
 }
 
-// Sun-shadow attenuation from the cascades. Returns 1.0 (lit) when the point is
-// outside every cascade map. PCF radius comes from FrameUniforms.shadowSampleRadius
-// (0 = 1 tap, 1 = 3x3).
+// 0 where the receiver reads `cascade` alone, rising to 1 where the next one takes over.
+static inline float
+sunShadowOverlap(float3 worldPosition, int cascade, constant FrameUniforms &frame)
+{
+    if (cascade < 0 || cascade + 1 >= ShadowConstantCascadeCount) {
+        return 0.0;
+    }
+    float viewDepth = dot(worldPosition - frame.cameraPosition, frame.cameraForward);
+    float end = frame.shadowCascadeSplits[cascade];
+    return smoothstep(end - frame.shadowCascadeOverlap, end, viewDepth);
+}
+
+// The lit share in one cascade; 1 outside its map.
 static inline float cascadeShadowFactor(
     float3 worldPosition,
+    int cascade,
+    float bias,
+    float reach,
     constant FrameUniforms &frame,
     depth2d_array<float> shadowMap,
     sampler shadowSampler)
 {
-    int cascade = sunShadowCascadeIndex(worldPosition, frame);
+    float3 place = (frame.shadowViewProjections[cascade] * float4(worldPosition, 1.0)).xyz;
+    if (any(abs(place.xy) > 1.0) || place.z < 0.0 || place.z > 1.0) {
+        return 1.0;
+    }
+    float2 uv = place.xy * float2(0.5, -0.5) + 0.5;
+    float depth = place.z - bias;
+    return filteredShadow(shadowMap, shadowSampler, uv, cascade, depth, reach, 0.0);
+}
+
+// The lit share in the receiver's own actor's map. `focusSlot` is that map's number plus 1, or 0
+// for a surface with none (docs/skyrim/rendering/shadows.md#the-actors-own-map).
+static inline float focusShadowFactor(
+    float3 worldPosition,
+    uint focusSlot,
+    bool firstCascade,
+    constant FrameUniforms &frame,
+    depth2d_array<float> auxiliary,
+    sampler shadowSampler)
+{
+    if (focusSlot == 0 || focusSlot > frame.focusShadowCount) {
+        return 1.0;
+    }
+    uint view = focusSlot - 1;
+    float3 place = (frame.focusShadowViewProjections[view] * float4(worldPosition, 1.0)).xyz;
+    if (any(abs(place.xy) > 1.0) || place.z < 0.0 || place.z > 1.0) {
+        return 1.0;
+    }
+    float2 uv = (place.xy * float2(0.5, -0.5) + 0.5) * frame.focusShadowExtents[view];
+    float depth = place.z - (firstCascade ? 0.0135 : 0.015);
+    float texel = 1.0 / float(auxiliary.get_width());
+    float lit = filteredShadow(
+        auxiliary, shadowSampler, uv, view, depth, shadowPointReach * texel, 2.0 * texel);
+    return mix(1.0, lit, frame.focusShadowStrengths[view]);
+}
+
+// The sun's lit share of one receiver (docs/skyrim/rendering/shadows.md#the-mask).
+static inline float sunShadowFactor(
+    float3 worldPosition,
+    uint focusSlot,
+    constant FrameUniforms &frame,
+    depth2d_array<float> shadowMap,
+    depth2d_array<float> auxiliary,
+    sampler shadowSampler)
+{
+    int cascade = frame.shadowsEnabled == 0 ? -1 : sunShadowCascadeIndex(worldPosition, frame);
     if (cascade < 0) {
         return 1.0;
     }
-    float4 clip = frame.shadowViewProjections[cascade] * float4(worldPosition, 1.0);
-    float3 ndc = clip.xyz / clip.w;
-    if (ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < 0.0 || ndc.z > 1.0) {
-        return 1.0;
+    float reach = float(frame.shadowSampleRadius) * frame.shadowInverseResolution;
+    float lit = cascadeShadowFactor(
+        worldPosition, cascade, frame.shadowCascadeBiases[cascade], reach, frame, shadowMap,
+        shadowSampler);
+    float overlap = sunShadowOverlap(worldPosition, cascade, frame);
+    if (overlap > 0.0) {
+        float next = cascadeShadowFactor(
+            worldPosition, cascade + 1, frame.shadowCascadeBiases[cascade + 1], reach, frame,
+            shadowMap, shadowSampler);
+        lit = mix(lit, next, overlap);
     }
-    float2 uv = ndc.xy * float2(0.5, -0.5) + 0.5;
-    float compareDepth = ndc.z - shadowReceiverBias;
-    int radius = int(frame.shadowSampleRadius);
-    // Low quality: single hardware depth-compare tap, no PCF blur.
-    if (radius <= 0) {
-        return shadowMap.sample_compare(shadowSampler, uv, cascade, compareDepth);
-    }
-    float sum = 0.0;
-    float taps = 0.0;
-    for (int dy = -radius; dy <= radius; ++dy) {
-        for (int dx = -radius; dx <= radius; ++dx) {
-            float2 offset = float2(dx, dy) * frame.shadowInverseResolution;
-            sum += shadowMap.sample_compare(shadowSampler, uv + offset, cascade, compareDepth);
-            taps += 1.0;
-        }
-    }
-    return sum / taps;
-}
-
-// The focus shadows: sharp maps around the actors nearest the camera
-// (docs/skyrim/rendering/shadows.md). 1.0 where no focus map covers the point.
-static inline float focusShadowFactor(
-    float3 worldPosition,
-    constant FrameUniforms &frame,
-    depth2d_array<float> auxiliary,
-    sampler shadowSampler)
-{
-    float lit = 1.0;
-    uint count = min(frame.focusShadowCount, uint(ShadowConstantFocusCount));
-    float texel = 1.0 / float(auxiliary.get_width());
-    for (uint view = 0; view < count; ++view) {
-        float4 clip = frame.focusShadowViewProjections[view] * float4(worldPosition, 1.0);
-        float3 ndc = clip.xyz / clip.w;
-        if (any(abs(ndc.xy) > 1.0) || ndc.z < 0.0 || ndc.z > 1.0) {
-            continue;
-        }
-        float2 uv = (ndc.xy * float2(0.5, -0.5) + 0.5) * frame.focusShadowExtents[view];
-        float compareDepth = ndc.z - frame.focusShadowBias;
-        float sum = 0.0;
-        for (int dy = -1; dy <= 1; ++dy) {
-            for (int dx = -1; dx <= 1; ++dx) {
-                float2 offset = float2(dx, dy) * texel;
-                sum += auxiliary.sample_compare(shadowSampler, uv + offset, view, compareDepth);
-            }
-        }
-        lit = min(lit, mix(1.0, sum / 9.0, frame.focusShadowStrengths[view]));
-    }
-    return lit;
-}
-
-// Sun-shadow attenuation for one world-space receiver: the darker of the cascades and
-// the focus shadows. 1.0 (lit) when shadows are off.
-static inline float sunShadowFactor(
-    float3 worldPosition,
-    constant FrameUniforms &frame,
-    depth2d_array<float> shadowMap,
-    depth2d_array<float> auxiliary,
-    sampler shadowSampler)
-{
-    if (frame.shadowsEnabled == 0) {
-        return 1.0;
-    }
-    return min(
-        cascadeShadowFactor(worldPosition, frame, shadowMap, shadowSampler),
-        focusShadowFactor(worldPosition, frame, auxiliary, shadowSampler));
+    bool firstCascade = cascade == 0 && overlap <= 0.0;
+    lit = min(
+        lit,
+        focusShadowFactor(worldPosition, focusSlot, firstCascade, frame, auxiliary, shadowSampler));
+    float far = distance(worldPosition, frame.cameraPosition) / max(frame.shadowDistance, 1.0);
+    return mix(1.0, lit, 1.0 - pow(saturate(far), 16.0));
 }
 
 // x: how far between fog near and far, 0 to 1. y: how much fog covers the point.
@@ -473,6 +502,8 @@ typedef struct
     float2 holes [[flat]];
     /// 1 less InstanceTransform.surfaceFade.x: the share of the highlight left.
     float highlight [[flat]];
+    /// InstanceTransform.surfaceFade.y: its actor's focus shadow plus 1, or 0.
+    uint focusSlot [[flat]];
 } StaticVertexOut;
 
 typedef struct

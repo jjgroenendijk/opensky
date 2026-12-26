@@ -7,8 +7,6 @@ import simd
 nonisolated public enum PointShadowMath {
     /// The game draws only a few shadow lights at once; 4 is OpenSky's value.
     public static let lightLimit = 4
-    /// A spot's receiver moves this far along its normal before the test, against acne.
-    public static let receiverOffset: Float = 2
 
     /// A perspective view needs a near plane above 0, so a stored near clip of 0 or less uses
     /// this; OpenSky's value.

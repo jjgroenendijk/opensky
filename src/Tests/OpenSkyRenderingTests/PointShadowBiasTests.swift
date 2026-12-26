@@ -15,10 +15,12 @@ struct PointShadowBiasTests {
         return PointShadowFrame.cone(of: light, shadowDistance: 0).z
     }
 
-    @Test func theBiasGrowsWithTheRadius() {
-        #expect(Self.bias(.omni(.world), 1, radius: 1000) == 0.25)
-        #expect(Self.bias(.hemisphere(.world), 1, radius: 1000) == 0.25)
-        #expect(abs(Self.bias(.omni(.world), 30.64, radius: 1500) - 11.49) < 0.001)
+    /// The bias is a share of the depth the view stores, so the radius does not change it.
+    @Test func theBiasIsAShareOfTheStoredDepth() {
+        #expect(Self.bias(.omni(.world), 1, radius: 1000) == 0.00025)
+        #expect(Self.bias(.hemisphere(.world), 1, radius: 500) == 0.00025)
+        #expect(abs(Self.bias(.omni(.world), 30.64, radius: 1500) - 0.00766) < 1e-6)
+        #expect(Self.bias(Self.spot, 2, radius: 1000) == 0.0005)
     }
 
     private static func light(_ shape: PointShadowShape, casts: Bool = true) -> RenderPointLight {
@@ -33,13 +35,13 @@ struct PointShadowBiasTests {
         forward: [0, 0, -1], halfAngle: 0.5, nearClip: 5, edgeExponent: 1
     ))
 
-    /// Only a spot has planes and a receiver offset; without a slice there is no depth test.
+    /// Only a spot has planes; without a slice there is no depth test.
     @Test func aLightReadsItsOwnSlice() {
         let frame = PointShadowFrame(slices: [7: 2, 8: 3])
         #expect(frame.uniform(sceneIndex: 7, light: Self.light(.omni(.world))) == [2, 0, 0, 0])
         #expect(
             frame.uniform(sceneIndex: 8, light: Self.light(Self.spot))
-                == [3, 5, 500, PointShadowMath.receiverOffset]
+                == [3, 5, 500, 0]
         )
         #expect(frame.uniform(sceneIndex: 9, light: Self.light(Self.spot)).x == -1)
         #expect(frame.uniform(sceneIndex: nil, light: Self.light(Self.spot)).x == -1)

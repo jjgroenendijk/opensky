@@ -82,8 +82,17 @@ struct AuxiliaryShadowView {
     var extent: Float = 1
     /// A paraboloid view of a shadow light, which draws into its part of the slice.
     var paraboloid: PointShadowParaboloid?
-    /// The sphere a point light reaches. Its views share one caster list.
-    var reach: ShadowReach?
+    /// The only casters the view draws; nil draws all of them. Views in a row with one choice
+    /// share one caster list.
+    var choice: ShadowCasterChoice?
+}
+
+/// What one auxiliary view draws of the shadow casters.
+nonisolated enum ShadowCasterChoice: Equatable {
+    /// What a point light's sphere touches.
+    case reach(ShadowReach)
+    /// The one actor a focus shadow belongs to.
+    case owner(UInt32)
 }
 
 /// A point light's centre and radius.
@@ -111,10 +120,10 @@ extension Renderer {
             rings: resources.rings
         )
         var casters = auxiliaryCasters(for: nil)
-        var castersReach: ShadowReach?
+        var chosen: ShadowCasterChoice?
         for (number, view) in views.enumerated() {
-            if view.reach != castersReach {
-                castersReach = view.reach
+            if view.choice != chosen {
+                chosen = view.choice
                 casters = auxiliaryCasters(for: view)
             }
             guard let context = auxiliaryContext(for: view, auxiliary: resources.map) else {
@@ -175,11 +184,10 @@ extension Renderer {
         )
     }
 
-    /// A paraboloid view draws into its rows only, without the slope bias of the other views.
+    /// A paraboloid view draws into its rows only.
     private func limit(
         _ encoder: any MTL4RenderCommandEncoder, to rows: Range<Int>, width: Int
     ) {
-        encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
         encoder.setViewport(MTLViewport(
             originX: 0, originY: Double(rows.lowerBound), width: Double(width),
             height: Double(rows.count), znear: 0, zfar: 1
@@ -189,34 +197,30 @@ extension Renderer {
         ))
     }
 
-    /// The shadow groups cut down to the instances inside the view's reach; all of them without
-    /// one. A light has one kind of view, so its views share the list.
+    /// The shadow groups cut down to the instances the view chooses, if it chooses.
     private func auxiliaryCasters(for view: AuxiliaryShadowView?) -> AuxiliaryCasters {
         let groups = AuxiliaryCasters(
             opaque: frameDrawGroups.shadowOpaqueCasters,
             alphaTested: frameDrawGroups.shadowAlphaTestedCasters
         )
-        guard let view, let reach = view.reach else { return groups }
+        guard let view, let choice = view.choice else { return groups }
         let indices = view.paraboloid == nil
             ? \ShadowCasterList.casters : \ShadowCasterList.lightCasters
         return AuxiliaryCasters(
-            opaque: casters(of: groups.opaque, at: indices, reaching: reach),
-            alphaTested: casters(of: groups.alphaTested, at: indices, reaching: reach)
+            opaque: casters(of: groups.opaque, at: indices, choosing: choice),
+            alphaTested: casters(of: groups.alphaTested, at: indices, choosing: choice)
         )
     }
 
     /// Every kept group casts, so each index is a caster.
     private func casters(
         of list: ShadowCasterList, at indices: KeyPath<ShadowCasterList, [Int]>,
-        reaching reach: ShadowReach
+        choosing choice: ShadowCasterChoice
     ) -> ShadowCasterList {
         var kept = ShadowCasterList()
         for index in list[keyPath: indices] {
             var inside: [DrawInstance] = []
-            for placed in list.groups[index].instances {
-                if let bounds = drawn(placed).bounds, !reach.touches(bounds) {
-                    continue
-                }
+            for placed in list.groups[index].instances where isChosen(placed, by: choice) {
                 inside.append(placed)
             }
             guard !inside.isEmpty else { continue }
@@ -228,6 +232,13 @@ extension Renderer {
             ))
         }
         return kept
+    }
+
+    private func isChosen(_ placed: DrawInstance, by choice: ShadowCasterChoice) -> Bool {
+        switch choice {
+        case let .reach(reach): drawn(placed).bounds.map(reach.touches) ?? true
+        case let .owner(owner): placed.owner == owner
+        }
     }
 
     /// The views the options ask for this frame; records each one for the scene pass.

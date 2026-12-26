@@ -197,7 +197,7 @@ fragment float4 grassFragment(
     float lambert = saturate(dot(normal, -frame.sunDirection));
     float shadow =
         draw.receivesShadows != 0
-            ? sunShadowFactor(in.worldPosition, frame, shadowMap, auxiliary, shadowSampler)
+            ? sunShadowFactor(in.worldPosition, 0, frame, shadowMap, auxiliary, shadowSampler)
             : 1.0;
     // The game's grass light: the sun without the image space scale, at least 30 % of it
     // in shadow, plus the single ambient colour; then the output scale. The screen fog and

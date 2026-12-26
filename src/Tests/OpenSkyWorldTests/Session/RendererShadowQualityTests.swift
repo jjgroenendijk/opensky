@@ -4,6 +4,7 @@
 
 import Foundation
 import Metal
+import OpenSkyRenderCore
 @testable import OpenSkyRendering
 import OpenSkyTagsTesting
 import OpenSkyWorldFixtures
@@ -31,15 +32,15 @@ struct RendererShadowQualityTests {
         _ = try renderer.renderOffscreen(width: Self.width, height: Self.height)
 
         let stats = renderer.lastShadowDrawStats
-        #expect(stats.cascadesRendered == 3, "high quality renders 3 cascades")
+        #expect(stats.cascadesRendered == 2, "both cascades are drawn")
         #expect(stats.drawnInstances > 0, "near casters must render into the cascades")
         #expect(
             stats.culledInstances > 0,
             "the far tower instance must be culled from every cascade"
         )
         // Drawn is strictly below the naive every-instance-every-cascade count
-        // (3 instances x 3 cascades = 9): proves per-instance culling ran.
-        #expect(stats.drawnInstances < 9, "per-instance culling must skip the far tower")
+        // (3 instances x 2 cascades = 6): proves per-instance culling ran.
+        #expect(stats.drawnInstances < 6, "per-instance culling must skip the far tower")
     }
 
     @Test(.enabled(if: Self.hasMetal4Device))
@@ -89,6 +90,24 @@ struct RendererShadowQualityTests {
             let darker = ShadowSceneFixture.darkerPixelCount(on: shaded, off: off)
             #expect(darker > 50, "\(quality) cast no visible shadow (\(darker) darkened)")
         }
+    }
+
+    /// The shadow fades out with the distance, so past the shadow distance nothing is dark.
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func aShortShadowDistanceLeavesFarGroundLit() throws {
+        let device = try #require(ShadowSceneFixture.device)
+        func render(_ distance: Double, _ quality: ShadowQuality = .high) throws -> [UInt8] {
+            let renderer = try ShadowSceneFixture.makeRenderer(device: device)
+            renderer.shadowQuality = quality
+            renderer.shadowSettings = ShadowSettings(distance: distance, resolution: 0)
+            return try ShadowSceneFixture.readPixels(
+                texture: renderer.renderOffscreen(width: Self.width, height: Self.height)
+            )
+        }
+        let off = try render(0, .off)
+        #expect(try ShadowSceneFixture.darkerPixelCount(on: render(500), off: off) == 0)
+        #expect(try ShadowSceneFixture.darkerPixelCount(on: render(8000), off: off) > 50)
     }
 
     @Test(.enabled(if: Self.hasMetal4Device))
