@@ -32,9 +32,9 @@ the cart as a trailer on a tow line that has play, and wheels that have friction
   standing cart on a slope of up to about 27 degrees. A horse that slows down as a horse does
   keeps the line stretched, so the cart stops with it and does not roll on
   ([what the game shows](../../skyrim/world/cart-tow-rig.md#the-lag-in-the-game)).
-- The front axle swings toward the horse on a damped spring. It does not snap to face the horse,
-  so in and after a curve the cart sways a little.
-- The front axle, where the cart's origin is, turns to face the horse. The body trails it: the rear
+- The front axle, where the cart's origin is, always points at the horse, because the hitch
+  cannot move across its line ([what the code
+  adds](../../skyrim/world/cart-tow-rig.md#what-the-code-adds)). The body trails it: the rear
   axle follows the front one along the line between them, as a towed trailer does. So in a curve
   the front axle swivels against the body, by at most 40 degrees, the limit of the game's
   turntable hinge.
