@@ -1,7 +1,7 @@
 // A long body, such as a horse, walks as three capsules that turn and tilt as one shape. Its
 // end capsules stand on the ground. See docs/skyrim/physics/character-shapes.md#long-bodies.
 
-import OpenSkyPhysics
+public import OpenSkyPhysics
 import OpenSkyRenderCore
 public import OpenSkyWorldInterface
 import simd
@@ -32,6 +32,22 @@ nonisolated extension WalkController {
     /// Whether the body reaches into a shape that `query` finds.
     public func overlaps(yaw: Float, query: CollisionQuery) -> Bool {
         collider(yaw: yaw).overlaps(at: feetPosition, query: query)
+    }
+
+    /// Notes in `touched` what the body touches now.
+    public func note(
+        _ touched: inout TouchedBodies, yaw: Float, land: GroundSampler, query: CollisionQuery
+    ) {
+        let ground = land(SIMD2(feetPosition.x, feetPosition.y)).map {
+            TouchedBodies.Land(height: $0.height, material: $0.material)
+        }
+        touched.update(
+            collider(yaw: yaw),
+            at: TouchedBodies.Place(
+                feet: feetPosition, land: ground, stairs: configuration.stairMaterials
+            ),
+            query: query
+        )
     }
 
     /// `land` as the feet meet it. For a long body the height is where the feet are while an
