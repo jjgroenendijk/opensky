@@ -421,7 +421,7 @@ fragment float4 staticMeshFragment(
     }
     float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
     // Derivatives first: they need every pixel of the quad, before any discard.
-    float3x3 tangentFrame = cotangentFrame(normalize(in.normal), in.worldPosition, in.texcoord);
+    float3x3 tangentFrame = textureFrame(normalize(in.normal), in.worldPosition, in.texcoord);
     float3 toEyeTangent = toEye * tangentFrame;
     float2 uv = in.texcoord;
     if (hasTerm(terms, ShadingTermParallax)) {

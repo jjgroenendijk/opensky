@@ -22,20 +22,26 @@ static inline bool hasTerm(uint terms, ShadingTerm term)
     return (terms & uint(term)) != 0;
 }
 
-// Tangent along +u and bitangent along +v, from screen derivatives, so the
-// vertex layout needs no tangents. Mirrored UVs come out right by construction.
-static inline float3x3 cotangentFrame(float3 normal, float3 position, float2 uv)
+static inline float3 unitOrZero(float3 vector)
+{
+    return vector * rsqrt(max(length_squared(vector), 1e-12));
+}
+
+// Tangent along +u and bitangent along +v, of length 1 and square to the normal. The screen
+// derivatives give them, so the vertex layout needs none. The sign of the UV area cancels the
+// direction of the screen axes, a mirrored UV, and a back face. Both are 0 without a UV gradient.
+static inline float3x3 textureFrame(float3 normal, float3 position, float2 uv)
 {
     float3 dp1 = dfdx(position);
     float3 dp2 = dfdy(position);
     float2 duv1 = dfdx(uv);
     float2 duv2 = dfdy(uv);
-    float3 dp2perp = cross(dp2, normal);
-    float3 dp1perp = cross(normal, dp1);
-    float3 tangent = dp2perp * duv1.x + dp1perp * duv2.x;
-    float3 bitangent = dp2perp * duv1.y + dp1perp * duv2.y;
-    float scale = rsqrt(max(max(dot(tangent, tangent), dot(bitangent, bitangent)), 1e-20));
-    return float3x3(tangent * scale, bitangent * scale, normal);
+    float side = sign(duv1.x * duv2.y - duv2.x * duv1.y);
+    float3 tangent = unitOrZero(dp1 * duv2.y - dp2 * duv1.y) * side;
+    float3 bitangent = unitOrZero(dp2 * duv1.x - dp1 * duv2.x) * side;
+    return float3x3(
+        unitOrZero(tangent - normal * dot(tangent, normal)),
+        unitOrZero(bitangent - normal * dot(bitangent, normal)), normal);
 }
 
 // The value a file stores, from a texel the sampler decoded as sRGB.
