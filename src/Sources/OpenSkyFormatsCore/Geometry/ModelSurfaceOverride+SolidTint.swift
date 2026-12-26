@@ -13,10 +13,10 @@ nonisolated extension ModelSurfaceOverride {
         return worn
     }
 
-    /// A FaceGen shape as a skin-tint shape: no face tint, detail map, or hair lighting.
+    /// A FaceGen shape as a skin-tint shape: no face tint or detail map.
     static func skin(_ material: Material) -> Material {
         var shading = material.shading
-        shading.terms.remove([.faceDetail, .hairSoftLighting])
+        shading.terms.remove(.faceDetail)
         shading.detailTexture = nil
         return Material(
             diffuseTexture: material.diffuseTexture, normalTexture: material.normalTexture,

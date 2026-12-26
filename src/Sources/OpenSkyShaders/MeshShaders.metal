@@ -258,7 +258,9 @@ struct LitInput
 {
     float3 albedo;
     float3 toEye;
-    float3 strand;
+    /// +u, and the hair factor or 0, for the anisotropic highlight.
+    float3 tangent;
+    float3 lobeTint;
     float2 uv;
     float shadow;
     uint terms;
@@ -300,9 +302,21 @@ static float3 litSurface(
     thread float3 &snowSpecular)
 {
     uint terms = input.terms;
-    LightGeometry geometry = {normal.world,           input.toEye,
-                              input.strand,           max(draw.specular.a, 1.0),
-                              draw.lightingEffects.x, draw.lightingEffects.y};
+    float3 softened = normal.world;
+    float3 shifted = normal.world;
+    if (hasTerm(terms, ShadingTermAnisotropicLighting)) {
+        softened = normalize(0.5 * normal.world + normalize(in.normal));
+        shifted = normalize(softened - 0.05 * input.tangent);
+    }
+    LightGeometry geometry = {
+        normal.world,
+        input.toEye,
+        softened,
+        shifted,
+        input.lobeTint,
+        max(draw.specular.a, 1.0),
+        draw.lightingEffects.x,
+        draw.lightingEffects.y};
     LightSums sums = {0.0, 0.0, 0.0, 0.0, 0.0};
     addLight(sums, geometry, -frame.sunDirection, frame.sunColor * input.shadow, terms);
     float3 sunSpecular = sums.specular;
@@ -311,10 +325,6 @@ static float3 litSurface(
         input.pointShadows);
     if (!plainSurface && draw.layerCategory == RenderLayerBitActors) {
         sums.diffuse += characterLight(normal.world, input.toEye, frame);
-    }
-    if (hasTerm(terms, ShadingTermHairSoftLighting)) {
-        // nif.xml: keeps hair from going too bright under lights.
-        sums.diffuse = min(sums.diffuse, 1.0);
     }
     float3 ambient = directionalAmbient(normal.world, frame) + baseAmbient(frame);
     float3 emitted = emittedLight(in, input, draw, maps, trilinear);
@@ -544,10 +554,12 @@ fragment float4 staticMeshFragment(
         shadow = min(shadow, traced);
     }
     float3 vertexColour = in.color.rgb;
-    if (hasTerm(terms, ShadingTermTintColor) && !hasTerm(terms, ShadingTermSkinTint)) {
+    bool hair = hasTerm(terms, ShadingTermTintColor) && !hasTerm(terms, ShadingTermSkinTint);
+    if (hair) {
         // Hair: green moves the texture towards the hair colour, and nothing else darkens it.
         vertexColour = 1.0 + in.color.g * (draw.tintColor.rgb - 1.0);
     }
+    float3 lobeTint = hair ? vertexColour : 0.0;
     vertexColour = linearVertexColour(vertexColour, frame);
     float3 albedo = tintedDiffuse(diffuse.rgb, uv, terms, draw, maps, trilinear) * vertexColour;
     float snowMask = 0.0;
@@ -579,7 +591,8 @@ fragment float4 staticMeshFragment(
     PointShadows pointShadows = pointShadowsAt(
         in.worldPosition, normalize(in.normal), frame.cameraPosition, pointLights,
         draw.pointLightCount, pointShadowMap, shadowSampler, draw.receivesShadows != 0);
-    LitInput input = {albedo, toEye, tangentFrame[1], uv, shadow, terms, pointShadows, snowMask};
+    LitInput input = {albedo, toEye, tangentFrame[0], lobeTint, uv,
+                      shadow, terms, pointShadows,    snowMask};
     float3 snowSpecular = 0.0;
     float3 lit =
         litSurface(in, input, normal, frame, draw, pointLights, maps, trilinear, snowSpecular);

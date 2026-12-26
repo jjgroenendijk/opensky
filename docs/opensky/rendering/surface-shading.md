@@ -45,13 +45,11 @@ fade ([lighting](lighting.md)), and its falloff is `1 - saturate(d / r)^2`.
 | Back light | `colour * max(-N.L, 0)` | Albedo times the slot 7 back light map |
 | Rim light | `colour * pow(1 - saturate(N.V), LE2) * saturate(-L.V)` | Albedo times the slot 2 light mask |
 | Soft light | `colour * (f(saturate((N.L + LE1) / (1 + LE1))) - f(saturate(N.L)))`, `f(x) = x^2 (3 - 2x)` | Albedo times the slot 2 light mask |
-| Hair specular | `colour * pow(sqrt(1 - (T.H)^2), glossiness)` replaces the specular row | As specular |
+| Anisotropic highlight | The [game's two lobes](../../skyrim/rendering/surface-shading.md#anisotropic-highlight) replace the specular row | As specular |
 | Sparkle | `colour * step(0.5, sum * z * pow(R.L', w)) * saturate(N.H')`, below | Added to the specular, times the normal alpha |
 
-LE1 and LE2 are the two lighting effect floats of the shader property. T is the strand
-direction of an anisotropic hair shape, along +v of the texture (Kajiya-Kay model). A hair
-soft-lighting shape caps the summed direct diffuse light at 1, because `nif.xml` says the
-flag keeps hair "from going too bright under lights".
+LE1 and LE2 are the two lighting effect floats of the shader property. The highlight of hair reads
+the vertex normal beside the mapped one, and the +u direction of the fragment's tangent frame.
 The "Snow and ice sparkle" switch turns the sparkle term off too.
 
 Ambient is the six-axis directional ambient (`DALC`). Under a weather it is used alone. In an

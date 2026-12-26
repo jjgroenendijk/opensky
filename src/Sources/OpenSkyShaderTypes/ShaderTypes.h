@@ -271,7 +271,6 @@ typedef NS_ENUM(EnumBackingType, ShadingTerm)
     ShadingTermBaseAmbient = 1 << 17,
     /// The tint colour is a skin tone, which blends as a face tint does.
     ShadingTermSkinTint = 1 << 18,
-    ShadingTermHairSoftLighting = 1 << 19,
     ShadingTermAnisotropicLighting = 1 << 20,
     /// Shows the scene behind, bent by the normal map; fire refraction scrolls the map.
     ShadingTermRefraction = 1 << 27,

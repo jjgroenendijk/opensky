@@ -120,11 +120,15 @@ struct NIFSurfaceShadingTests {
     }
 
     /// The flags of a hair shape on the real install.
-    @Test func hairGetsSoftCappedAndStrandLighting() throws {
+    @Test func hairGetsTheAnisotropicHighlight() throws {
         let hair = try shading(type: 6, flags1: 0x8244_030B, flags2: 0x0020_80A1, slots: [
             0: "hair.dds"
         ], tail: [0.3, 2, 0.635, 0.604, 0.447])
-        #expect(hair.terms.isSuperset(of: [.hairSoftLighting, .anisotropicLighting]))
+        #expect(hair.terms.contains(.anisotropicLighting))
+        let plain = try shading(type: 6, flags1: 0x8240_030B, flags2: 0x0020_80A1, slots: [
+            0: "hair.dds"
+        ], tail: [0.3, 2, 0.635, 0.604, 0.447])
+        #expect(plain.tintColor == nil)
     }
 
     @Test func aReflectionFadesWithLightOnlyWithItsFlag() throws {
