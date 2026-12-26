@@ -25,34 +25,6 @@ extension IdleCoordinator.Playing {
 }
 
 extension IdleCoordinator.Playing {
-    /// The object change an annotation makes: nil when it changes nothing, else the
-    /// prop to show, or a nil prop to remove the one shown. The player has no playback,
-    /// so no prop.
-    mutating func applyAnimationObject(_ name: String) -> ActorPropAttachment?? {
-        guard
-            playback != nil,
-            let change = IdleCore.objectChange(
-                for: name, objects: animationObjects, shown: shownObject
-            )
-        else { return nil }
-        switch change {
-        case let .show(object):
-            guard let prop = Self.attachment(object.prop) else { return nil }
-            hasProp = true
-            shownObject = object
-            return .some(prop)
-        case .remove:
-            hasProp = false
-            shownObject = nil
-            return .some(nil)
-        }
-    }
-
-    static func attachment(_ prop: IdleProp) -> ActorPropAttachment? {
-        guard case let .attached(_, modelPath, bone) = prop else { return nil }
-        return ActorPropAttachment(modelPath: modelPath, bone: bone)
-    }
-
     /// A bone of the clip at `now`, in the actor's root frame.
     func boneMatrix(named bone: String, at now: Float) -> float4x4? {
         guard
@@ -141,15 +113,7 @@ extension IdleCoordinator {
         return skeleton.flatMap(IdleCore.graphProject(skeletonMeshPath:))
     }
 
-    /// Shows or removes the object an annotation names. It replaces the graph's prop,
-    /// because an actor carries one prop.
-    func applyAnimationObject(_ name: String, to playing: inout Playing, on actor: ReferenceKey) {
-        if let change = playing.applyAnimationObject(name) {
-            world?.setProp(change, on: actor)
-        }
-    }
-
-    /// Drops the prop of the idle that ends. A finite clip retires on its own; a held
+    /// Drops what the ending idle showed without a graph. A finite clip retires on its own; a held
     /// one is stopped.
     func endIdle(of actor: ReferenceKey) {
         positions[actor] = nil
@@ -159,9 +123,7 @@ extension IdleCoordinator {
         } else if !playing.end.isFinite {
             actorPlayback(actor)?.endOverride()
         }
-        if playing.hasProp {
-            world?.setProp(nil, on: actor)
-        }
+        endObjects(of: actor)
     }
 
     /// A bone of the clip `actor` plays now, in the actor's root frame. The player's

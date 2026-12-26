@@ -73,7 +73,7 @@ struct CellStreamerPortForwardersTests {
     }
 
     @Test func callsOnAnEmptyStreamerChangeNothing() {
-        streamer.setActorProp(ActorPropAttachment(modelPath: "a.nif", bone: "b"), on: FormID(1))
+        streamer.setActorProps([ActorPropAttachment(modelPath: "a.nif", bone: "b")], on: FormID(1))
         streamer.poseMovingCollision(bones: { _ in nil }, childMove: { _ in nil })
         streamer.leaveInterior(camera: .demo)
         #expect(!streamer.isInterior)

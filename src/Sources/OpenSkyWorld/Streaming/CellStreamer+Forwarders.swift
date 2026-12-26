@@ -97,8 +97,8 @@ extension CellStreamer {
         runtimeStates.currentCellLocation
     }
 
-    public func setActorProp(_ prop: ActorPropAttachment?, on actor: FormID) {
-        props.setActorProp(prop, on: actor)
+    public func setActorProps(_ props: [ActorPropAttachment], on actor: FormID) {
+        self.props.setActorProps(props, on: actor)
     }
 
     public func poseMovingCollision(

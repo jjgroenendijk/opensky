@@ -41,8 +41,8 @@ extension IdleWorldAdapter {
         placement.turnActor(actor, toHeading: heading, within: tolerance)
     }
 
-    public func setProp(_ prop: ActorPropAttachment?, on actor: ReferenceKey) {
-        placement.setProp(prop, on: actor)
+    public func setProps(_ props: [ActorPropAttachment], on actor: ReferenceKey) {
+        placement.setProps(props, on: actor)
     }
 
     public func pairedActorPose(of actor: ReferenceKey) -> PairedActorPose? {

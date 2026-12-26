@@ -16,13 +16,12 @@ struct AnimationObjectEventTests {
         #expect(AnimationObjectEvent.parse("SoundPlay.TestKey") == nil)
     }
 
-    @Test func editorIDsAreListedOnceInOrder() {
-        let texts = [
-            "AnimObjLoad.TestHead",
-            "HitFrame",
-            "AnimObjLoad.TestNeck",
-            "AnimObjDraw.testhead"
-        ]
-        #expect(AnimationObjectEvent.editorIDs(in: texts) == ["TestHead", "TestNeck"])
+    @Test func anEventWritesItsPayloadAfterADot() {
+        #expect(AnimationObjectEvent.load(editorID: "TestKey").text == "AnimObjLoad.TestKey")
+        #expect(AnimationObjectEvent.draw(editorID: "TestKey").text == "AnimObjDraw.TestKey")
+        #expect(BehaviorEvent(id: 1, name: "AnimObjDraw", payload: "TestKey").text
+            == "AnimObjDraw.TestKey")
+        #expect(BehaviorEvent(id: 1, name: "HitFrame").text == "HitFrame")
+        #expect(BehaviorEvent(id: 1, payload: "TestKey").text == nil)
     }
 }

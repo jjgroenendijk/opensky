@@ -11,9 +11,9 @@ import OpenSkyRuntimeState
 public import OpenSkyTerrain
 public import OpenSkyWorldInterface
 
-/// The prop one actor shows. `model` is nil while the build queue loads it.
+/// One prop on an actor. `model` is nil while the build queue loads it.
 nonisolated public struct ActorPropDraw {
-    public let prop: ActorPropAttachment
+    public var prop: ActorPropAttachment
     public var model: RenderModel?
     /// The prop's keys in the builder's caches, evicted when the prop goes.
     public var assets: CellAssets
@@ -27,24 +27,42 @@ nonisolated public struct ActorPropDraw {
         self.model = model
         self.assets = assets
     }
+
+    var isDrawn: Bool {
+        prop.isShown && model != nil
+    }
+}
+
+nonisolated extension ActorPropAttachment {
+    /// The same model on the same bone, shown or hidden.
+    func isSameObject(as other: Self) -> Bool {
+        modelPath == other.modelPath && bone == other.bone
+    }
 }
 
 extension CellStreamer.PropSteps {
-    /// Shows `prop` on a resident actor, or removes the actor's prop with nil.
-    public func setActorProp(_ prop: ActorPropAttachment?, on actor: FormID) {
-        guard streamer.doorState.actorProps[actor]?.prop != prop else { return }
-        let removed = streamer.doorState.actorProps.removeValue(forKey: actor)
-        let wasDrawn = removed?.model != nil
-        if let prop, let playback = residentActorPlayback(for: actor) {
-            streamer.doorState.actorProps[actor] = ActorPropDraw(prop: prop)
-            streamer.runner.enqueueActorProp(ActorPropRequest(
-                actor: actor, prop: prop, skeletonPath: playback.clip.skeletonMeshPath
-            ))
+    /// Replaces the props of a resident actor. A prop it keeps does not load again.
+    public func setActorProps(_ props: [ActorPropAttachment], on actor: FormID) {
+        let before = streamer.doorState.actorProps[actor] ?? []
+        guard before.map(\.prop) != props else { return }
+        let skeleton = residentActorPlayback(for: actor)?.clip.skeletonMeshPath
+        let after: [ActorPropDraw] = skeleton == nil ? [] : props.map { prop in
+            var draw = before.first { $0.prop.isSameObject(as: prop) } ?? ActorPropDraw(prop: prop)
+            draw.prop = prop
+            return draw
         }
-        if let removed {
-            streamer.coverage.evictUnused(removed.assets)
+        streamer.doorState.actorProps[actor] = after.isEmpty ? nil : after
+        if let skeleton {
+            for prop in props where !before.contains(where: { $0.prop.isSameObject(as: prop) }) {
+                streamer.runner.enqueueActorProp(ActorPropRequest(
+                    actor: actor, prop: prop, skeletonPath: skeleton
+                ))
+            }
         }
-        if wasDrawn {
+        for draw in before where !after.contains(where: { $0.prop.isSameObject(as: draw.prop) }) {
+            streamer.coverage.evictUnused(draw.assets)
+        }
+        if before.contains(where: \.isDrawn) || after.contains(where: \.isDrawn) {
             streamer.sink(viewScene(), nil)
         }
     }
@@ -55,17 +73,19 @@ extension CellStreamer.PropSteps {
         for entry in streamer.runner.drainCompletedActorProps() {
             let actor = entry.request.actor
             // A prop replaced or removed while it loaded is dropped.
-            guard streamer.doorState.actorProps[actor]?.prop == entry.request.prop else {
+            let index = streamer.doorState.actorProps[actor]?
+                .firstIndex { $0.prop.isSameObject(as: entry.request.prop) }
+            guard let index else {
                 streamer.coverage.evictUnused(entry.assets)
                 continue
             }
             switch entry.result {
             case let .success(model):
-                streamer.doorState.actorProps[actor]?.model = model
-                streamer.doorState.actorProps[actor]?.assets = entry.assets
+                streamer.doorState.actorProps[actor]?[index].model = model
+                streamer.doorState.actorProps[actor]?[index].assets = entry.assets
                 changed = true
             case let .failure(error):
-                streamer.doorState.actorProps.removeValue(forKey: actor)
+                streamer.doorState.actorProps[actor]?.remove(at: index)
                 streamer.coverage.evictUnused(entry.assets)
                 let path = entry.request.prop.modelPath
                 CellStreamer.logger.warning(
@@ -88,10 +108,10 @@ extension CellStreamer.PropSteps {
         }
         let base = streamer.interiorScene?.renderScene ?? streamer.composition.composedScene()
         let props = streamer.doorState.actorProps.sorted { $0.key.rawValue < $1.key.rawValue }
-            .compactMap { actor, draw -> RenderScene? in
-                guard let model = draw.model, let playback = base.actorPlayback(for: actor)
-                else { return nil }
-                return .actorProp(model, on: playback)
+            .flatMap { actor, draws -> [RenderScene] in
+                guard let playback = base.actorPlayback(for: actor) else { return [] }
+                return draws.filter(\.isDrawn).compactMap(\.model)
+                    .map { .actorProp($0, on: playback) }
             }
         return props.isEmpty ? base : RenderScene(merging: [base] + props)
     }
@@ -109,19 +129,21 @@ extension CellStreamer.PropSteps {
         let scenes = (streamer.interiorScene.map { [$0] } ?? []) +
             Array(streamer.composition.cells.values)
         var departed = CellAssets()
-        for (actor, draw) in streamer.doorState.actorProps
+        for (actor, draws) in streamer.doorState.actorProps
             where !scenes.contains(where: { $0.renderScene.actorPlayback(for: actor) != nil })
         {
             streamer.doorState.actorProps.removeValue(forKey: actor)
-            departed.meshKeys.formUnion(draw.assets.meshKeys)
-            departed.textureKeys.formUnion(draw.assets.textureKeys)
+            for draw in draws {
+                departed.meshKeys.formUnion(draw.assets.meshKeys)
+                departed.textureKeys.formUnion(draw.assets.textureKeys)
+            }
         }
         return departed
     }
 
     /// The keys of every prop that stays, so eviction keeps them.
     var actorPropAssets: CellAssets {
-        streamer.doorState.actorProps.values.reduce(into: CellAssets()) { assets, draw in
+        streamer.doorState.actorProps.values.joined().reduce(into: CellAssets()) { assets, draw in
             assets.meshKeys.formUnion(draw.assets.meshKeys)
             assets.textureKeys.formUnion(draw.assets.textureKeys)
         }

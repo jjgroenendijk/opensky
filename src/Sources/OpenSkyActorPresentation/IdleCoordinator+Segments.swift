@@ -35,11 +35,10 @@ extension IdleCoordinator {
             clipDuration: duration, seconds: duration
         ).map { IdleAnimationEvent(time: start + $0.time, name: $0.name) }
         return Playing(
-            clip: segment.clip, start: start, end: start + seconds, hasProp: playing.hasProp,
+            clip: segment.clip, start: start, end: start + seconds,
             exitEvents: playing.exitEvents, loopEnd: held && duration > 0 ? start + duration : nil,
             playback: playback.map(ObjectIdentifier.init), events: playing.events + events,
             marks: marks, followUps: followUps, holdsLast: playing.holdsLast,
-            animationObjects: playing.animationObjects, shownObject: playing.shownObject,
             throughGraph: playing.throughGraph, graphEvent: playing.graphEvent,
             source: playing.source
         )

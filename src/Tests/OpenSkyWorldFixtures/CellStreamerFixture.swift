@@ -31,6 +31,7 @@ public enum CellStreamerFixture {
     /// Synthetic built cell: empty draw list, optional bounds (so the first
     /// integrated cell can frame a camera) and asset keys (for eviction tests).
     public static func cellScene(
+        renderScene: RenderScene = RenderScene(instances: []),
         bounds: (min: SIMD3<Float>, max: SIMD3<Float>)? = (SIMD3(0, 0, 0), SIMD3(10, 10, 10)),
         meshKeys: Set<String> = [],
         textureKeys: Set<String> = [],
@@ -60,7 +61,7 @@ public enum CellStreamerFixture {
         )
         summary.complexSceneObjectCount = complexSceneObjects
         return CellScene(
-            renderScene: RenderScene(instances: []),
+            renderScene: renderScene,
             summary: summary,
             bounds: bounds,
             location: location,

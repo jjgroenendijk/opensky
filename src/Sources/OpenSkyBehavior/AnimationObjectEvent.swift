@@ -5,9 +5,9 @@
 import Foundation
 
 nonisolated public enum AnimationObjectEvent: Equatable, Sendable {
-    /// Readies the `ANIO` with this editor ID. OpenSky loads the model at the draw.
+    /// Loads the `ANIO` with this editor ID and attaches it hidden.
     case load(editorID: String)
-    /// Shows the `ANIO` with this editor ID on the actor that plays the clip.
+    /// Shows the `ANIO` with this editor ID, when an earlier event loaded it.
     case draw(editorID: String)
 
     /// The annotation names this parser reads, folded the way `HKXGapCensus` folds them.
@@ -31,14 +31,11 @@ nonisolated public enum AnimationObjectEvent: Equatable, Sendable {
         return nil
     }
 
-    /// The editor IDs the annotations name, each once, in first-seen order.
-    public static func editorIDs(in texts: [String]) -> [String] {
-        var seen = Set<String>()
-        return texts.compactMap(parse).compactMap { event in
-            let editorID = switch event {
-            case let .load(editorID), let .draw(editorID): editorID
-            }
-            return seen.insert(editorID.lowercased()).inserted ? editorID : nil
+    /// The event as a clip writes it.
+    public var text: String {
+        switch self {
+        case let .load(editorID): Self.load + "." + editorID
+        case let .draw(editorID): Self.draw + "." + editorID
         }
     }
 }
