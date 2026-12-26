@@ -11,6 +11,8 @@ nonisolated struct DynamicSampleAnswer {
     var hit: DynamicPenetration?
     /// Distance to the triangle that gave `hit`.
     var hitDistance: Float = .greatestFiniteMagnitude
+    /// Whether `hit` is at a triangle's rim.
+    var isEdge = false
     /// Distance to the nearest triangle the sample is outside of.
     var outsideDistance: Float = .greatestFiniteMagnitude
 }
@@ -26,7 +28,10 @@ nonisolated public struct DynamicContactScratch: Sendable {
     private var blocks = DynamicTriangleBlockCache()
     fileprivate var answers: [DynamicSampleAnswer] = []
     fileprivate var nearestFace: [Float] = []
-    fileprivate var nearest: [(distance: Float, penetration: DynamicPenetration?)?] = []
+    fileprivate var nearest: [DynamicSurfaceHit?] = []
+
+    /// How far above a face a seam may stand: a compressed mesh rounds its corners.
+    private static let seamSlack: Float = 0.1
 
     public init() {}
 }
@@ -78,6 +83,9 @@ nonisolated extension DynamicContactScratch {
                 if hit.depth > radius, answer.hitDistance > nearestFace[sampleIndex] {
                     continue
                 }
+                if answer.isEdge, isSeam(hit, sample: sampleIndex, of: count, radius: radius) {
+                    continue
+                }
                 contacts.append(DynamicContact(
                     body: index,
                     other: nil,
@@ -90,6 +98,19 @@ nonisolated extension DynamicContactScratch {
                     shapeReference: shape.reference
                 ))
             }
+        }
+    }
+
+    /// Whether an edge touch is only the seam of a face of another shape the same sample
+    /// touches: the touched point is not above that face, so the face alone holds the sample.
+    private func isSeam(
+        _ hit: DynamicPenetration, sample: Int, of count: Int, radius: Float
+    ) -> Bool {
+        let touched = -hit.normal * (radius - hit.depth)
+        return stride(from: sample, to: answers.count, by: count).contains { offset in
+            guard !answers[offset].isEdge, let face = answers[offset].hit else { return false }
+            return face.depth <= radius
+                && simd_dot(touched, face.normal) <= face.depth - radius + Self.seamSlack
         }
     }
 
@@ -158,6 +179,7 @@ nonisolated extension DynamicContactScratch {
                 normal: simd_normalize(world), depth: hit.depth * scale
             )
             answers[base + index].hitDistance = best.distance * scale
+            answers[base + index].isEdge = best.isEdge
         }
     }
 
@@ -165,7 +187,7 @@ nonisolated extension DynamicContactScratch {
     private static func accumulate(
         soup: (vertices: [SIMD3<Float>], indices: [UInt32]), range: Range<Int>,
         local: DynamicLocalSamples,
-        into nearest: inout [(distance: Float, penetration: DynamicPenetration?)?]
+        into nearest: inout [DynamicSurfaceHit?]
     ) {
         let (vertices, indices) = soup
         for offset in stride(from: range.lowerBound, to: range.upperBound, by: 3) {
@@ -200,7 +222,7 @@ nonisolated extension DynamicContactScratch {
     private static func accumulate(
         surface: DynamicSurfaceTriangle,
         local: DynamicLocalSamples,
-        into nearest: inout [(distance: Float, penetration: DynamicPenetration?)?]
+        into nearest: inout [DynamicSurfaceHit?]
     ) {
         for index in local.points.indices {
             guard

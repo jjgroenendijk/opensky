@@ -113,7 +113,7 @@ nonisolated extension DynamicBodyContacts {
     ) -> DynamicPenetration? {
         let vertices = soup.vertices
         let indices = soup.indices
-        var nearest: (distance: Float, penetration: DynamicPenetration?)?
+        var nearest: DynamicSurfaceHit?
         let end = indices.count - indices.count % 3
         let reach = LocalReach(
             point: point,
@@ -184,6 +184,15 @@ nonisolated struct LocalReach {
     }
 }
 
+/// One sample's answer from one triangle.
+nonisolated struct DynamicSurfaceHit: Sendable {
+    let distance: Float
+    /// Nil for a sample the triangle does not touch; it still hides what lies behind it.
+    var penetration: DynamicPenetration?
+    /// Whether the nearest point is on the triangle's rim and not under the sample.
+    var isEdge = false
+}
+
 /// One triangle with its bounds and oriented surface normal worked out in
 /// advance. Hoisting this out of the per-sample loop is most of the measured
 /// speedup.
@@ -193,6 +202,9 @@ nonisolated struct DynamicSurfaceTriangle: Sendable {
     let normal: SIMD3<Float>
     let lower: SIMD3<Float>
     let upper: SIMD3<Float>
+
+    /// How much farther than the plane the nearest point is before it counts as on the rim.
+    private static let edgeSlack: Float = 1e-3
 
     /// Nil for a degenerate triangle, which has no surface to speak of.
     init?(_ triangle: CollisionTriangle, orientation: DynamicSurfaceOrientation) {
@@ -207,10 +219,9 @@ nonisolated struct DynamicSurfaceTriangle: Sendable {
         upper = simd_max(simd_max(triangle.first, triangle.second), triangle.third)
     }
 
-    /// How far one sample sits from this triangle, and the penetration if it is
-    /// behind the front face by less than `radius`.
-    /// - Parameter nearerThan: the best distance found so far. The plane distance is
-    ///   a cheap lower bound, so a triangle that cannot win is skipped exactly.
+    /// How far one sample sits from this triangle, and how deep it touches. In front, the
+    /// push goes from the nearest point to the sample, so a ball past the rim rolls off.
+    /// - Parameter nearerThan: the best distance found so far, which skips a farther triangle.
     /// - Returns: nil when out of range or not nearest. A non-nil answer with no
     ///   penetration lets a near "outside" veto a far "deep inside".
     func surface(
@@ -218,7 +229,7 @@ nonisolated struct DynamicSurfaceTriangle: Sendable {
         radius: Float,
         recovery: Float,
         nearerThan best: Float = .greatestFiniteMagnitude
-    ) -> (distance: Float, penetration: DynamicPenetration?)? {
+    ) -> DynamicSurfaceHit? {
         let slack = radius + recovery
         guard
             point.x >= lower.x - slack, point.x <= upper.x + slack,
@@ -232,11 +243,27 @@ nonisolated struct DynamicSurfaceTriangle: Sendable {
         // depth the sample is nowhere near this piece of geometry, whatever the
         // infinite plane says.
         let distance = simd_distance(point, closest)
-        guard distance <= slack, distance < best else { return nil }
-        guard separation < radius else { return (distance: distance, penetration: nil) }
-        return (
-            distance: distance,
-            penetration: DynamicPenetration(normal: normal, depth: radius - separation)
+        let isEdge = distance > abs(separation) + Self.edgeSlack
+        if separation > 0 {
+            guard distance <= slack, distance < best else { return nil }
+            guard distance < radius else { return DynamicSurfaceHit(distance: distance) }
+            return DynamicSurfaceHit(
+                distance: distance,
+                penetration: DynamicPenetration(
+                    normal: isEdge ? (point - closest) / distance : normal,
+                    depth: radius - distance
+                ),
+                isEdge: isEdge
+            )
+        }
+        // A sharp rim is as near to the face the sample is behind as to the one it is in front
+        // of. The one in front knows the side, so the other counts as a little farther.
+        let ranked = isEdge ? distance + Self.edgeSlack : distance
+        guard distance <= slack, ranked < best else { return nil }
+        return DynamicSurfaceHit(
+            distance: ranked,
+            penetration: DynamicPenetration(normal: normal, depth: radius - separation),
+            isEdge: isEdge
         )
     }
 }
