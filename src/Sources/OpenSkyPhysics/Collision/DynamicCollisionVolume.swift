@@ -32,6 +32,8 @@ nonisolated public enum DynamicCollisionVolume: Sendable {
     /// is kept. Engine units, and deliberately loose: a decoded convex hull
     /// repeats a face once per triangle that shares it.
     private static let planeEpsilon: Float = 1e-3
+    /// Passes of the nearest-point search. Square edges need two.
+    private static let nearestPointPasses = 32
 
     /// The volume of `geometry`, or nil where it carries nothing solid.
     ///
@@ -147,9 +149,8 @@ nonisolated public enum DynamicCollisionVolume: Sendable {
     /// How deep a sphere of `radius` centred on `point` — both in this volume's
     /// own local frame — sits inside it, or nil where it does not touch.
     ///
-    /// The hull answer is the standard convex-vs-sphere test: the least
-    /// separated face plane decides, so a point strictly inside every plane is
-    /// pushed out along the face it is nearest to.
+    /// A point inside a hull is pushed out along the face it is nearest to, and one outside
+    /// away from the hull's nearest point, which may be on an edge.
     public func penetration(of point: SIMD3<Float>, radius: Float) -> DynamicPenetration? {
         switch self {
         case let .radial(first, second, volumeRadius):
@@ -173,8 +174,39 @@ nonisolated public enum DynamicCollisionVolume: Sendable {
                 }
             }
             guard leastSeparation < radius else { return nil }
-            return DynamicPenetration(normal: bestNormal, depth: radius - leastSeparation)
+            guard leastSeparation > 0 else {
+                return DynamicPenetration(normal: bestNormal, depth: radius - leastSeparation)
+            }
+            let offset = point - Self.nearestPoint(inside: planes, to: point)
+            let distance = max(simd_length(offset), leastSeparation)
+            guard distance < radius else { return nil }
+            let isEdge = distance > leastSeparation + Self.planeEpsilon
+            return DynamicPenetration(
+                normal: isEdge ? simd_normalize(offset) : bestNormal, depth: radius - distance
+            )
         }
+    }
+
+    /// The point nearest to `point` that is behind every plane, by Hildreth's method: pull it
+    /// back to each plane in turn, and give back what a later plane made needless.
+    private static func nearestPoint(
+        inside planes: [DynamicCollisionPlane], to point: SIMD3<Float>
+    ) -> SIMD3<Float> {
+        var nearest = point
+        var pulls = [Float](repeating: 0, count: planes.count)
+        for _ in 0 ..< nearestPointPasses {
+            var change: Float = 0
+            for (index, plane) in planes.enumerated() {
+                let pull = max(simd_dot(plane.normal, nearest) - plane.offset, -pulls[index])
+                pulls[index] += pull
+                nearest -= plane.normal * pull
+                change = max(change, abs(pull))
+            }
+            if change < planeEpsilon {
+                break
+            }
+        }
+        return nearest
     }
 
     /// Local-space AABB, skin included.
