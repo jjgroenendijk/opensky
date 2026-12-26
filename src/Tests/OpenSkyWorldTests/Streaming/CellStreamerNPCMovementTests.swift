@@ -3,13 +3,15 @@
 
 import Foundation
 import OpenSkyAIPackages
-import OpenSkyCells
+@testable import OpenSkyCells
+import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
 @testable import OpenSkyNavigation
 import OpenSkyPhysics
+import OpenSkyRenderCore
 @testable import OpenSkyTerrain
 @testable import OpenSkyWorld
 import OpenSkyWorldFixtures
@@ -132,6 +134,25 @@ struct CellStreamerNPCMovementTests {
         _ = streamer.actors.knockActor(Self.actor, velocity: SIMD3(0, 0, 100))
         #expect(streamer.actors.takeRiddenActor(.generated(999)) == nil, "no such resident")
         _ = streamer.actors.takeRiddenActor(Self.actor)
+    }
+
+    /// The cart shoves an actor it reaches, but not one of its own link.
+    @Test
+    func aCartShovesOnlyAnActorThatIsNotItsOwn() throws {
+        let cart = FormID(0x9100)
+        let away = SIMD3<Float>(-1000, 30, 0)
+        let streamer = try Self.streamerWithWalker(vehicles: [CellVehicleCollision(
+            reference: cart, placement: MatrixMath.translation(away),
+            shapes: [DynamicBodyScene.box(
+                center: away + SIMD3(0, 0, 100), half: SIMD3(60, 40, 100), reference: cart
+            )]
+        )])
+        #expect(!streamer.actors.clearVehiclePath(of: Self.actor), "the cart is far away")
+        streamer.actors.setVehiclePose(MatrixMath.translation(SIMD3(-40, 30, 0)), for: cart)
+        streamer.actors.publishVehicleLinks([Self.actor: [cart.rawValue]])
+        #expect(!streamer.actors.clearVehiclePath(of: Self.actor), "it belongs to the cart")
+        streamer.actors.publishVehicleLinks([:])
+        #expect(streamer.actors.clearVehiclePath(of: Self.actor))
     }
 
     /// Another character's push reaches a pushable resident; one that is not resident takes
@@ -281,7 +302,7 @@ extension CellStreamerNPCMovementTests {
     static func streamerWithWalker(
         beforeAttach: (CellStreamer) -> Void = { _ in }, shapes: [StaticCollisionShape] = [],
         doors: [PlacedDoor] = [], interactions: [FormID: PlacedInteraction] = [:],
-        water: WaterVolumeSet = .empty
+        water: WaterVolumeSet = .empty, vehicles: [CellVehicleCollision] = []
     ) throws -> CellStreamer {
         let runner = ManualCellBuildRunner()
         let streamer = CellStreamerFixture.makeStreamer(runner: runner, radius: 0)
@@ -307,6 +328,7 @@ extension CellStreamerNPCMovementTests {
             navmeshes: [NavigationRuntimeFixture.grid(id: 0x100, columns: 20, rows: 20)]
         )
         scene.waterVolumes = water
+        scene.vehicleCollision = vehicles
         runner.complete(cell, with: .success(scene))
         streamer.update(cameraPosition: camera)
         return streamer

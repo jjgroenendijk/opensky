@@ -29,6 +29,11 @@ nonisolated extension WalkController {
         )
     }
 
+    /// Whether the body reaches into a shape that `query` finds.
+    public func overlaps(yaw: Float, query: CollisionQuery) -> Bool {
+        collider(yaw: yaw).overlaps(at: feetPosition, query: query)
+    }
+
     /// `land` as the feet meet it. For a long body the height is where the feet are while an
     /// end capsule rests on the land under it. The higher end wins, and two ends that rest at
     /// once share the support normal.
