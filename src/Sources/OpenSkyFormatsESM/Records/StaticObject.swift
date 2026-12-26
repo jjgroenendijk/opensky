@@ -30,6 +30,8 @@ nonisolated public struct StaticObject: Sendable {
     public let isNavmeshObstacle: Bool
     /// See `ModelBase.neverFades`.
     public let neverFades: Bool
+    /// See `ModelBase.onlyFadesInFlag`.
+    public let onlyFadesIn: Bool
     public let skipped: FieldTally
 
     public var modelPath: String? {
@@ -41,8 +43,8 @@ nonisolated public struct StaticObject: Sendable {
         formID = rest.formID
         isEditorMarker = record.isEditorMarker
         isNavmeshObstacle = record.flags.rawValue & ModelBase.navmeshObstacleFlag != 0
-        neverFades = record.flags.rawValue
-            & (ModelBase.neverFadesFlag | ModelBase.onlyFadesInFlag) != 0
+        neverFades = record.flags.rawValue & ModelBase.neverFadesFlag != 0
+        onlyFadesIn = record.flags.rawValue & ModelBase.onlyFadesInFlag != 0
         editorID = rest.editorID()
         bounds = rest.bounds()
         model = rest.model()

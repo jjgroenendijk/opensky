@@ -397,7 +397,8 @@ private struct GPUCullSceneBuilder {
                 modelMatrix: instance.modelMatrix,
                 normalMatrix: instance.normalMatrix,
                 instanceColor: instance.instanceColor(regions: [:]),
-                grassParameters: .zero
+                grassParameters: .zero,
+                surfaceFade: .zero
             ),
             boundsMin: SIMD4(bounds?.min ?? .zero, Float(instance.fadeCategory.rawValue)),
             boundsMax: SIMD4(bounds?.max ?? .zero, bounds == nil ? 0 : 1),

@@ -60,6 +60,7 @@ vertex StaticVertexOut staticMeshVertex(
     out.fadeOut = instance.grassParameters.w;
     out.dimmed = instance.grassParameters.z;
     out.holes = instance.grassParameters.xy;
+    out.highlight = 1.0 - instance.surfaceFade.x;
     setBasis(out, turn.rotation * upper3x3(instance.normalMatrix));
     return out;
 }
@@ -115,6 +116,7 @@ vertex StaticVertexOut skinnedMeshVertex(
     out.fadeOut = instance.grassParameters.w;
     out.dimmed = instance.grassParameters.z;
     out.holes = instance.grassParameters.xy;
+    out.highlight = 1.0 - instance.surfaceFade.x;
     setBasis(out, upper3x3(instance.normalMatrix) * skinBasis);
     return out;
 }
@@ -151,6 +153,7 @@ vertex StaticVertexOut morphedSkinnedMeshVertex(
     out.fadeOut = instance.grassParameters.w;
     out.dimmed = instance.grassParameters.z;
     out.holes = instance.grassParameters.xy;
+    out.highlight = 1.0 - instance.surfaceFade.x;
     setBasis(out, upper3x3(instance.normalMatrix) * skinBasis);
     return out;
 }
@@ -362,7 +365,8 @@ static float3 litSurface(
                 sparkleLight(sparkleInput, colour, normalize(toLight), maps.detail, trilinear);
         }
     }
-    return toLinear(toGamma(input.albedo) * illumination + specular);
+    snowSpecular *= in.highlight;
+    return toLinear(toGamma(input.albedo) * illumination + specular * in.highlight);
 }
 
 // Additive pipelines add the colour as it is, so the shader applies the source factor.
@@ -586,6 +590,7 @@ fragment float4 staticMeshFragment(
     }
     float3 reflected =
         reflection(normal.world, toEye, normal.mask, uv, terms, draw, maps, trilinear);
+    reflected *= hasTerm(terms, ShadingTermEnvironmentDistanceFade) ? in.highlight : 1.0;
     bool reflectionLit = hasTerm(terms, ShadingTermEnvironmentLightFade);
     albedo += reflectionLit ? reflected : 0.0;
     PointShadows pointShadows = pointShadowsAt(
@@ -608,7 +613,7 @@ fragment float4 staticMeshFragment(
     float4 output = blendOutput(lit, shown, in.worldPosition, frame, draw);
     output.rgb = clampLitOutput(output.rgb, frame.litOutputScale);
     if (opaque) {
-        float reflection = reflectionMask(terms, normal.mask, draw.specular.rgb);
+        float reflection = reflectionMask(terms, normal.mask, draw.specular.rgb * in.highlight);
         output.a = packsSnow ? packSnow(snowMask, sheen) : sceneAlpha(snowMask, reflection);
     }
     return shownPixel(output, screenDoorHidden, behind, draw.additiveBlend);

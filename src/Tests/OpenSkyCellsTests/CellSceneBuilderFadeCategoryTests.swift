@@ -21,7 +21,8 @@ struct CellSceneBuilderFadeCategoryTests: CellSceneBuilderFixture {
 
     @Test(.enabled(if: Self.hasDevice), arguments: [
         ("CONT", UInt32(0), ReferenceFadeCategory.object), ("MISC", 0, .item),
-        ("MISC", 0x40, .none), ("MISC", 0x8000, .none), ("TREE", 0, .none)
+        ("MISC", 0x40, .none), ("MISC", 0x8000, .visibleWhenDistant), ("TREE", 0, .tree),
+        ("TREE", 0x40, .tree), ("TREE", 0x8000, .visibleWhenDistant)
     ])
     func theBaseRecordPicksTheMultiplier(
         type: String, flags: UInt32, category: ReferenceFadeCategory
@@ -43,7 +44,8 @@ struct CellSceneBuilderFadeCategoryTests: CellSceneBuilderFixture {
 
     /// A reference with flag 0x10000 has a range of its own, and 0x8000 goes before it.
     @Test(.enabled(if: Self.hasDevice), arguments: [
-        (UInt32(0x10000), ReferenceFadeCategory.distant), (0x18000, .none), (0x8000, .none)
+        (UInt32(0x10000), ReferenceFadeCategory.distant), (0x18000, .visibleWhenDistant),
+        (0x8000, .visibleWhenDistant)
     ])
     func theReferenceFlagsGoBeforeTheBase(
         flags: UInt32, category: ReferenceFadeCategory

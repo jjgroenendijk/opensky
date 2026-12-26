@@ -98,6 +98,7 @@ nonisolated public struct RenderSurfaceMaterial: Sendable {
         (.multiLayer, .multiLayer),
         (.anisotropicLighting, .anisotropicLighting),
         (.environmentLightFade, .environmentLightFade),
+        (.environmentDistanceFade, .environmentDistanceFade),
         (.externalEmittance, .externalEmittance),
         (.sparkle, .sparkle),
         (.landscapeNoise, .landscapeNoise),

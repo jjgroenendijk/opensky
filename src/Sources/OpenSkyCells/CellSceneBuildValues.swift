@@ -73,8 +73,10 @@ nonisolated public struct ResolvedBase: Sendable {
     public var isNavmeshObstacle: Bool
     /// ARMO `MOD4`, shown when the reference's owner is a female NPC.
     public var femaleModelPath: String?
-    /// Header flag 0x40 or 0x8000: no reference fades out with distance.
+    /// See `ModelBase.neverFadesFlag`.
     public var neverFades: Bool
+    /// See `ModelBase.onlyFadesInFlag`.
+    public var onlyFadesIn: Bool
     /// LIGH flag 0x002: the model fades as an item.
     public var fadesAsItem = false
 
@@ -82,7 +84,10 @@ nonisolated public struct ResolvedBase: Sendable {
     /// (docs/skyrim/rendering/object-fade.md#the-multiplier). An object that only fades in is
     /// whole at once here, because the fade jumps to its end for an object not drawn before.
     func fadeCategory(of reference: PlacedReference) -> ReferenceFadeCategory {
-        guard recordType != "TREE", !neverFades, !reference.onlyFadesIn else { return .none }
+        let isTree = recordType == "TREE"
+        guard isTree || !neverFades else { return .none }
+        guard !onlyFadesIn, !reference.onlyFadesIn else { return .visibleWhenDistant }
+        guard !isTree else { return .tree }
         guard !reference.isFullLOD || recordType == "LIGH" else { return .distant }
         return fadesAsItem || Self.itemTypes.contains(recordType) ? .item : .object
     }

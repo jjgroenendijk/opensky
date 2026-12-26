@@ -13,6 +13,10 @@ nonisolated public enum ReferenceFadeCategory: UInt32, Sendable {
     case object = 3
     /// A reference with record flag 0x10000, which has a fixed range of its own.
     case distant = 4
+    /// A tree: it never fades, and its surface detail goes by the object multiplier.
+    case tree = 5
+    /// Record flag 0x8000: it never fades out, and no option moves its surface detail.
+    case visibleWhenDistant = 6
 }
 
 nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
@@ -77,15 +81,24 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
         (objects > 0 ? cameraFactor / objects : 0.2) / 7200
     }
 
-    /// The share of its opacity a lit decal shape has lost to its distance, 0 to 1
-    /// (docs/skyrim/rendering/object-fade.md#decal-shapes).
-    public func decalFade(
+    /// The measure the decal and highlight fades of a whole object go by; 0 never fades
+    /// (docs/skyrim/rendering/object-fade.md#surface-detail).
+    public func surfaceDetail(
         _ category: ReferenceFadeCategory, bounds: ReferenceFadeBounds
     ) -> Float {
         guard category != .none else { return 0 }
-        let multiplier = multiplier(category)
-        let detail = bounds.distance * (multiplier > 0 ? 1 / multiplier : 0.2) / 7200
-        return simd_clamp((detail - 0.45) / 0.05, 0, 1)
+        let multiplier = category == .tree ? objects : multiplier(category)
+        return bounds.distance * (multiplier > 0 ? 1 / multiplier : 0.2) / 7200
+    }
+
+    /// The share of its opacity a lit decal shape has lost to its distance, 0 to 1.
+    public static func decalFade(detail: Float) -> Float {
+        simd_clamp((detail - 0.45) / 0.05, 0, 1)
+    }
+
+    /// The share of its highlight and reflection a lit shape has lost, 0 to 1.
+    public static func highlightFade(detail: Float) -> Float {
+        simd_clamp((detail - 0.09) / 0.01, 0, 1)
     }
 
     public var isOn: Bool {
@@ -94,7 +107,7 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
 
     public func multiplier(_ category: ReferenceFadeCategory) -> Float {
         switch category {
-        case .none: 0
+        case .none, .tree, .visibleWhenDistant: 0
         case .actor: actors
         case .item: items
         case .object: objects

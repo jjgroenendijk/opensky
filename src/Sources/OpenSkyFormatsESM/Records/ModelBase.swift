@@ -106,7 +106,11 @@ nonisolated public struct ModelBase: Sendable {
     public static let onlyFadesInFlag: UInt32 = 0x8000
 
     public var neverFades: Bool {
-        headerFlags & (Self.neverFadesFlag | Self.onlyFadesInFlag) != 0
+        headerFlags & Self.neverFadesFlag != 0
+    }
+
+    public var onlyFadesIn: Bool {
+        headerFlags & Self.onlyFadesInFlag != 0
     }
 
     /// FLOR and TREE produce. Nil when the record carries none of its fields.

@@ -71,6 +71,12 @@ multiplier by the base record, and the timed fade in and out. OpenSky runs it on
 paths, and draws nothing once a fade out ends. A fading object is drawn with the screen-door
 pattern: whole pixels go, a few more in each frame.
 
+Both paths also work out the [surface
+detail](../../skyrim/rendering/object-fade.md#surface-detail) of each instance from the bounds
+of its whole model. They write the lost share of the highlight into the instance's transform,
+and the mesh shader scales the highlight and the reflection by the rest. OpenSky's default field
+of view stands for the game's 80.
+
 ## Actor fade near the camera
 
 An actor the camera comes too close to fades out with the screen-door pattern. The
