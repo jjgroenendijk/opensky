@@ -14,6 +14,8 @@ public protocol ActorAnimationPlaybackPort: AnyObject {
     func pickShapes(
         placedBy place: float4x4, from start: SIMD3<Float>, within length: Float
     ) -> [DrawnPickShape]
+    /// The drawn pose at `time` in the bone order of `clip.skeleton`.
+    func orderedPose(at time: Float) -> [float4x4]?
     func play(_ clip: ActorAnimationClip, startingAt time: Float, forSeconds seconds: Float)
     func skeletonPose(at time: Float) -> SkeletonPose?
     /// The parent of each bone of `skeletonPose`, -1 at a root.

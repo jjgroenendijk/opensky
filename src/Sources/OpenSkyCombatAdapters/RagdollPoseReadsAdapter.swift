@@ -84,7 +84,7 @@ extension RagdollPoseReadsAdapter {
             let renderer = game.renderer,
             let actor = streamer.referenceEntry(key: key)?.placedActor,
             let playback = game.actorPlayback(for: key),
-            let animated = playback.clip.orderedWorldTransforms(at: renderer.animationTime)
+            let animated = playback.orderedPose(at: renderer.animationTime)
         else { return nil }
         let frame = streamer.drawnFrame(of: key, placed: actor.placement, scale: actor.scale)
         return RagdollActorPose(

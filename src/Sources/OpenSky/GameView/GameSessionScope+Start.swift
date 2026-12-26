@@ -109,7 +109,7 @@ extension GameSessionScope {
     /// The pose one actor's clip holds now, keyed by bone name.
     func animatedPose(for key: ReferenceKey) -> [String: float4x4]? {
         guard let renderer, let playback = actorPlayback(for: key) else { return nil }
-        return playback.clip.namedWorldTransforms(at: renderer.animationTime)
+        return playback.namedPose(at: renderer.animationTime)
     }
 }
 

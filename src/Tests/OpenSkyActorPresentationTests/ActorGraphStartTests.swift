@@ -4,8 +4,10 @@
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface
+import simd
 import Testing
 
 @MainActor
@@ -242,6 +244,33 @@ struct ActorGraphStartTests {
         )
         graphs.actorPlayback = { _ in playback }
         return Started(graphs: graphs, playback: playback, world: world)
+    }
+
+    /// Rules that ask for a bone get the graph's pose, as the drawing does.
+    @Test func boneReadersFollowTheGraphAndTheIdlesOwnStart() throws {
+        let playback = try Self.started(behavior: BehaviorProjectFixture.behavior).playback
+        let clip = playback.clip
+        let still = try #require(clip.worldPose(at: 2))
+        #expect(playback.namedPose(at: 2) == still.named)
+        #expect(playback.orderedPose(at: 2) == still.matrices)
+
+        let pose = SkinnedPoseBuffer()
+        var bones = BehaviorProjectFixture.rig.referencePose
+        bones[0] = HKABonePose(
+            translation: bones[0].translation + SIMD3(0, 40, -60), rotation: bones[0].rotation,
+            scale: bones[0].scale
+        )
+        pose.publish(bones)
+        playback.attachGraph(skeleton: BehaviorProjectFixture.rig, pose: pose)
+        let name = BehaviorProjectFixture.rig.boneNames[0]
+        let moved = try #require(playback.namedPose(at: 2)?[name])
+        #expect(moved != still.matrices[0])
+        #expect(playback.orderedPose(at: 2)?.first == moved)
+        #expect(playback.skeletonPose(at: 2)?.matrices.first == moved)
+
+        let into = clip.animation.duration / 2
+        playback.play(clip, startingAt: 3, forSeconds: 50)
+        #expect(playback.namedPose(at: 3 + into) == clip.worldPose(at: into)?.named)
     }
 
     @Test func aRestartedGraphStartsAgainAtTheNextTick() throws {

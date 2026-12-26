@@ -58,6 +58,9 @@ struct GameSessionScopeBuild {
             runner: session.runner,
             sink: { [weak renderer] scene, camera in
                 do {
+                    if let shown = renderer?.scene {
+                        scene.continueActors(of: shown)
+                    }
                     try renderer?.setScene(scene, camera: camera)
                 } catch {
                     logger.error(

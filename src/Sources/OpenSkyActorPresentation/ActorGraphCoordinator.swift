@@ -319,6 +319,8 @@ public final class ActorGraphCoordinator {
         lastVariables[actor] = entry.instance.variables
         entry.instance.deactivate()
         entry.playback?.detachGraph()
+        // A body rebuilt since the last step already took the graph over.
+        actorPlayback(actor)?.detachGraph()
         for wait in waits.removeValue(forKey: actor) ?? [] {
             world?.animationWaitFinished(token: wait.token, fired: false)
         }

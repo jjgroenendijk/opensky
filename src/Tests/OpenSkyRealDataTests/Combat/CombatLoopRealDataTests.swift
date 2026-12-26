@@ -14,6 +14,7 @@ import Metal
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyPhysics
@@ -91,7 +92,7 @@ struct CombatLoopRealDataTests {
             #expect(!clip.skeleton.boneNames.isEmpty, "\(path) bound to a rig with no bones")
             // The clip has to move bones the rig actually names, or the actor
             // would stand in its bind pose through the whole reaction.
-            let posed = clip.namedWorldTransforms(at: 0)
+            let posed = clip.worldPose(at: 0)?.named
             #expect(posed?.isEmpty == false, "\(path) sampled to no pose at all")
             #expect(
                 ActorAnimationClipLoader.holdSeconds(for: reaction) > 0,
