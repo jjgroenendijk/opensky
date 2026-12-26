@@ -219,7 +219,8 @@ is furniture.
 
 A furniture whose 3D has its own behaviour graph is linked under the graph of the actor that uses
 it. The link starts on the same sit-state changes as the seated collision: to 1 or 5, or from 0
-straight to 3 or 7. It ends when the sit state goes back to 0, so the furniture still hears the
+straight to 3 or 7. In an instant entry this is before the entry event reaches the actor's graph. It
+ends when the sit state goes back to 0, so the furniture still hears the
 whole exit. The link needs both graphs loaded at that moment; nothing tries again before the next
 sit-state change. It is skipped when the furniture is an actor such as a mount.
 

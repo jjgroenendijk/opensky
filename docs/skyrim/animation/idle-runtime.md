@@ -62,13 +62,24 @@ maximum. A zero maximum plays the clip once, unless the clip loops.
 ### Papyrus `PlayIdle`
 
 `PlayIdle` returns false at once when the actor has no AI process (with the warning "has no AI
-process"), is not in high processing, has sit state 1, 2, 4, 5, 6, or 8, is dead or in a
-blocking knock state, when the race does not use the idle's tree, or when the idle's own
-conditions fail. When the idle's clips must still load, it queues the idle and returns true
-before the graph is asked; a graph that then refuses the event reports nothing. Otherwise the
-event goes to the graph at once, and `PlayIdle` returns false when no graph takes it. A refused
-idle has no other effect, except that a true `bForceIdleStop` graph variable stops the current
-idle first.
+process"), is not in high processing, has sit state 1, 2, 4, 5, 6, or 8, is dead or in a blocking
+knock state, when the race does not use the idle's tree, or when the idle's own conditions fail.
+It also returns false when the actor has no behaviour graph, such as before its 3D is built, and
+nothing is kept for later. Otherwise the game looks for the clips that the event would play from
+the graph's present state. With no transition for the event, the clips that play now count. With
+at least one clip, the idle waits and `PlayIdle` returns true, also when the clips are in memory.
+With no clip, the event goes to the graph at once, and `PlayIdle` returns the graph's answer. A
+refused idle has no other effect, except that a true `bForceIdleStop` graph variable stops the
+current idle first.
+
+Each actor has one waiting idle, and a newer one replaces it. A step once per frame, before the
+graph update, sends the waiting idles whose clips are ready, so a script's idle reaches the graph
+in the next frame at the earliest. At that time the game checks again that the graph is there and
+that the actor is not dead, knocked down, or in a paired animation. It does not check the sit
+state or the idle's conditions again. When the graph refuses the event, the idle is lost, and the
+script is not told. The waiting idle is also removed when the actor leaves the High level, when
+its idle is stopped at once, and on a `Disable`. An [instant furniture
+entry](../world/furniture-instant-entry.md) waits in a place of its own.
 
 A clip generator's `m_mode` says how its clip plays: 0 once, 1 in a loop, 3 back and forth
 (`hkbClipGenerator` playback modes). A state whose clip loops does not end on its own in the game;

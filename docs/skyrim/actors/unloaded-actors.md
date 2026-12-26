@@ -19,8 +19,8 @@ frame. It does not change while Wait, Sleep, or a fast travel runs.
 
 | Level | Which actors | Update |
 | --- | --- | --- |
-| High | Has 3D, and its cell is attached: inside the active grid, or the player's interior | Every frame |
-| Middle-high | Has 3D, and its cell is loaded but not attached (in the cell buffer) | 0.05 / timescale game hours |
+| High | Has 3D or its 3D is queued to load, and its cell is attached: inside the active grid, or the player's interior | Every frame |
+| Middle-high | Has 3D or its 3D is queued to load, and its cell is loaded but not attached (in the cell buffer) | 0.05 / timescale game hours |
 | Middle-low | In a world's persistent cell and over 40960 units from the player, or its cell is in memory but it has no 3D | 0.15 / timescale game hours |
 | Low | Its cell is not loaded | 0.3 / timescale game hours |
 
@@ -304,6 +304,7 @@ An actor enabled from an initially disabled state does not get the start placeme
    search. They are done in turn, so the last one wins. The order follows the schedule: month, day,
    weekday, and most likely then hour.
 4. The actor picks its package as usual. A package without the flag does not place it.
+5. In an attached cell its 3D is queued, and it rises to High in the next frame, before the 3D exists.
 
 Such an actor can most likely still get a random point later: when it rises to High and then stands
 inside a place that spreads its actors, the rule of [arriving](#arriving-in-the-loaded-area) holds.

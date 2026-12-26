@@ -14,11 +14,18 @@ The instant entry puts an actor straight into its furniture:
 
 1. Reserve the marker and set the actor's quick flag.
 2. Set sit state 1, or 5 for a bed, which links the furniture graph.
-3. Send `ActionActivate` with the furniture as the target. The activate idle tree runs now, and
-   `IsEnteringInteractionQuick` reads 1.
-4. If the action succeeds, set sit state 3, or 7; if it fails, force the actor out with no exit
-   clip. Then clear the flag.
+3. Test `ActionActivate` with the furniture as the target. The activate idle tree runs now, and
+   `IsEnteringInteractionQuick` reads 1. This needs the actor's behaviour graph.
+4. Ask for the clips of the idle's event, before all waiting idles. If this succeeds, set sit state
+   3, or 7, at once; if it fails, force the actor out with no exit clip. Then clear the flag.
 5. With the furniture's 3D loaded, move the actor onto the marker with its heading at once.
+6. Send the event to the graph in a later frame, when the clips are ready. If the furniture is gone
+   or the graph refuses the event, the actor is forced out then.
+
+The waiting entry has its own place. A [`PlayIdle`](../animation/idle-runtime.md#papyrus-playidle) in
+the meantime passes the sit check and waits beside it, and neither replaces the other. The entry is
+sent first, also when both are ready in the same frame. Only when its clips still load and the idle's
+clips are ready is the idle sent first, and the graph can then refuse it.
 
 The move needs high or middle-high processing. It takes the marker's x and y offsets with z set
 to 0, through the furniture reference's position, rotation, and scale, so the actor stands at
@@ -48,7 +55,7 @@ always goes on to the marker search, and a free marker gets the instant entry. T
 - when the 3D of a flyer in the air is attached
   ([the 3D attach](dragon-package-flight.md#when-the-3d-is-attached)). That step first sets sit
   state 0 and clears the movement path, and after the pass it can start the cruise, even when the
-  pass has just seated the actor.
+  pass has just seated the actor. A flyer that already sat before the attach skips this step.
 
 The pass itself tests neither distance nor whether the actor already travels to the
 furniture. A flyer that heads for a perch never reserves a marker, so the door sweep always takes
@@ -135,6 +142,10 @@ sits him at the tower hole. An Enable gives the actor a new AI process, marks it
 set-up pass when its graph is built, moves it to its package's start location, and queues its
 3D. For a flyer whose Sit package's first furniture is a perch, that location step puts it on
 the perch with flying state 5. The pose set-up pass then seats Alduin by the instant entry, and
-stage 40's `PlayIdle` of `PerchTowerAttackSmashBite` breaks the wall. The game seats him before
-the 3D-attach step, as the wall opens in the game; when that step comes first, its cruising
-would take him off the perch.
+stage 40's `PlayIdle` of `PerchTowerAttackSmashBite` breaks the wall. The graph is built and the
+pass runs while the 3D is being built, so he sits before the 3D-attach step.
+
+`Enable` returns before the 3D exists: the script waits only until the work of the frame's end is
+done, normally one frame. A `PlayIdle` before the graph exists is lost, and the wall stays closed. So
+the bite depends on a fast load. The game always loads the 3D through its queue, and the player's cell
+and its 8 neighbours are the most urgent class.
