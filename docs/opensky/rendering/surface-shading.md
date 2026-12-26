@@ -99,7 +99,8 @@ A hair shape uses the hair factor in place of its vertex colour. Then, in this o
 Distant terrain and object LOD shade by their own rules ([LOD shading](lod-shading.md)).
 
 Parallax (type 3) shifts the texture coordinate before any sampling:
-`uv += V.xy * (height * 0.08 - 0.04)`, with V the view direction in the tangent frame.
+`uv += V.xy * (height * 0.08 - 0.04)`, with V the view direction in
+[model space](../../skyrim/rendering/surface-shading.md#parallax).
 
 Skyrim cube maps are DirectX cubes, Y up and left-handed. The world is Z up and
 right-handed, so the lookup swaps Y and Z.

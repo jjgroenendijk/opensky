@@ -161,8 +161,8 @@ static inline float3 cubeDirection(float3 world)
 static inline float2 innerLayerCoordinate(
     float2 uv, float3 toEyeTangent, float3 normalTangent, constant DrawUniforms &draw, float alpha)
 {
-    float3 mixedNormal =
-        normalize(mix(float3(0, 0, 1), normalTangent, saturate(draw.multiLayer.y)));
+    // The game leaves the mixed normal shorter than 1.
+    float3 mixedNormal = mix(float3(0, 0, 1), normalTangent, saturate(draw.multiLayer.y));
     float3 reflected = reflect(-toEyeTangent, mixedNormal);
     float3 transmitted = float3(reflected.xy, -reflected.z);
     float depth = draw.multiLayer.x * alpha / max(abs(transmitted.z), 0.0001);
