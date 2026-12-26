@@ -18,7 +18,7 @@ struct LightMapRenderTests {
         plain.emissiveColor = SIMD3(repeating: 0.8 * 102 / 255)
         plain.emissiveMultiple = 1
         let expected = try SurfaceProbe.pixel(
-            SurfaceProbe.material(shading: plain), maps: diffuse, ambient: 0
+            SurfaceProbe.material(shading: plain), maps: diffuse, light: .init(ambient: 0)
         )
         var glowing = plain
         glowing.terms = [.emissive, .glowMap]
@@ -27,7 +27,7 @@ struct LightMapRenderTests {
         let shown = try SurfaceProbe.pixel(
             SurfaceProbe.material(shading: glowing),
             maps: diffuse.merging(["glow": SIMD3(repeating: 102.0 / 255)]) { map, _ in map },
-            ambient: 0
+            light: .init(ambient: 0)
         )
         #expect(expected.y > 30, "the box is too dark to compare: \(expected)")
         #expect(SurfaceProbe.difference(shown, expected) <= 1, "\(shown), expected \(expected)")

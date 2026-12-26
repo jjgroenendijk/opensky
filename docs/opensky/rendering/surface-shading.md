@@ -22,9 +22,10 @@ rules in `src/gl/glproperty.cpp`. OpenSky follows their formulas.
 ## Normals
 
 The vertex layout has no tangents. The fragment builds the tangent frame from screen-space
-derivatives of the world position and the texture coordinate (a cotangent frame). The
-tangent follows +u and the bitangent +v, so mirrored UVs work without a sign bit.
-OpenSky takes normal-map red along +u and green along +v, as the probe on the Skyrim page found. The
+derivatives of the world position and the texture coordinate. Both axes have length 1 and are square
+to the vertex normal. The sign of the UV area on screen makes them follow +u and +v on a mirrored UV
+and on a back face too. `openskycli nif` prints how the stored vectors of a shape lie against its u
+and v. The
 vertex shader passes the model-to-world rotation, including the blended bone rotation of a skinned
 mesh, so the fragment can turn a model-space normal into world space. OpenSky builds smooth vertex
 normals from the triangles for a model-space shape, so the shadow offset and the lighting without

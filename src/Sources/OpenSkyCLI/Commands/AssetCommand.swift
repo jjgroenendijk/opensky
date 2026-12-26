@@ -42,6 +42,7 @@ enum AssetCommand {
                 print(
                     "block \(index): \(block.typeName) \(shape.object.name ?? "-") "
                         + "\(shape.positions.count) vertices, \(shape.indices.count / 3) triangles"
+                        + NIFTangentReport.summary(of: shape)
                 )
             }
         }
