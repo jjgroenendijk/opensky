@@ -438,6 +438,57 @@ extension CellStreamerRuntimeStateTests {
 // MARK: - Urgent rebuilds
 
 extension CellStreamerRuntimeStateTests {
+    /// The player crosses a cell border, so a far column of new cells waits. An actor enabled
+    /// beside the player still appears after one build, and the new cells take turns with it.
+    @Test
+    func aRebuildNearThePlayerTakesTurnsWithTheFarFirstLoads() {
+        var harness = Self.makeHarness(radius: 2)
+        Self.settle(&harness, at: Self.position(of: Self.coordinate(0, 0)))
+        let camera = Self.position(of: Self.coordinate(1, 0))
+        harness.streamer.update(cameraPosition: camera)
+        #expect(harness.streamer.requests.count == 4)
+
+        let near = Self.coordinate(1, 1)
+        let far = Self.coordinate(-1, 0)
+        Self.disable(0x41, in: harness, at: far)
+        Self.disable(0x40, in: harness, at: near)
+        let before = harness.runner.enqueued.count
+        for objectID in UInt32(0x50) ..< 0x56 {
+            Self.completeDispatchedBuilds(&harness)
+            harness.streamer.update(cameraPosition: camera)
+            Self.disable(objectID, in: harness, at: near)
+        }
+        let order = Array(harness.runner.enqueued.dropFirst(before))
+        #expect(order.first == near)
+        #expect(order.enumerated().allSatisfy { ($0.element == near) == ($0.offset % 2 == 0) })
+        #expect(!order.contains(far), "a far rebuild waits for the first loads")
+
+        Self.settle(&harness, at: camera)
+        #expect(harness.runner.enqueued.contains(far))
+        #expect(harness.streamer.runtimeStates.queuedRebuildCount == 0)
+    }
+
+    /// One script change can reach every near cell. The player's own cell shows it first, and
+    /// takes turns with its neighbours when it keeps changing.
+    @Test
+    func theCenterCellTakesTurnsWithItsNeighbours() {
+        var harness = Self.makeHarness(radius: 1)
+        let center = Self.coordinate(0, 0)
+        Self.settle(&harness, at: Self.position(of: center))
+        let neighbours = [Self.coordinate(-1, 1), Self.coordinate(1, 0)]
+        for (index, cell) in (neighbours + [center]).enumerated() {
+            Self.disable(0x40 + UInt32(index), in: harness, at: cell)
+        }
+        let before = harness.runner.enqueued.count
+        for objectID in UInt32(0x50) ..< 0x54 {
+            Self.completeDispatchedBuilds(&harness)
+            harness.streamer.update(cameraPosition: Self.position(of: center))
+            Self.disable(objectID, in: harness, at: center)
+        }
+        let order = Array(harness.runner.enqueued.dropFirst(before))
+        #expect(order == [center, neighbours[0], center, neighbours[1]], "\(order)")
+    }
+
     @Test
     func anUrgentRebuildGoesBeforeTheFirstLoads() {
         var harness = Self.makeHarness(radius: 1)

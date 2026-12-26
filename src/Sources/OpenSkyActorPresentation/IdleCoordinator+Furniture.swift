@@ -32,7 +32,7 @@ extension IdleCoordinator {
             furnitureUses[actor] = nil
             return false
         }
-        play(selection, on: actor, source: "instant", now: now)
+        play(selection, on: actor, source: Self.instantSource, now: now)
         entering.sitState = .sitting
         entering.isQuickEntry = false
         furnitureUses[actor] = entering
@@ -107,6 +107,14 @@ extension IdleCoordinator {
         furnitureUses[actor] = nil
         sittingBy[actor] = nil
         standingUntil[actor] = nil
+    }
+
+    /// The actor's idle and furniture end, a waiting idle too, with no exit clip.
+    public func startAnew(_ actor: ReferenceKey) {
+        endIdle(of: actor)
+        sessions[actor] = nil
+        savedPlays[actor] = nil
+        forgetFurniture(actor)
     }
 
     /// How long a loading exit idle may take before the actor just stands.

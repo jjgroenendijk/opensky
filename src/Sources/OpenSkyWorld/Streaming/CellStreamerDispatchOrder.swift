@@ -39,6 +39,14 @@ extension CellStreamer.CoverageSteps {
         }
     }
 
+    /// Whether `coordinate` is the center cell or one of its 8 neighbours, the most urgent
+    /// cells to load (docs/skyrim/world/furniture-instant-entry.md).
+    func isNearCenter(_ coordinate: CellCoordinate) -> Bool {
+        let center = streamer.grid.center
+        return abs(Int(coordinate.x) - Int(center.x)) <= 1
+            && abs(Int(coordinate.y) - Int(center.y)) <= 1
+    }
+
     private static func squaredDistance(_ lhs: CellCoordinate, _ rhs: CellCoordinate) -> Int {
         let deltaX = Int(lhs.x) - Int(rhs.x)
         let deltaY = Int(lhs.y) - Int(rhs.y)

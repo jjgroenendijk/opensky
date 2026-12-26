@@ -81,13 +81,16 @@ public final class CellStreamer {
     /// writable) cross-file for the inspection satellite.
     public internal(set) var requests: [CellCoordinate] = []
     /// Resident cells awaiting a world-state rebuild, oldest request first.
-    /// Kept apart from `requests` so first loads keep their center-out
-    /// priority; rebuilds are dispatched only once the load queue is drained.
+    /// Kept apart from `requests` so first loads keep their center-out order.
     /// Details in the CellStreamerRuntimeState satellite.
     public var rebuildRequests: [CellCoordinate] = []
     /// Cells whose rebuild goes before the first loads, such as the cell of a cart a
     /// script just tethered; kept until the rebuild is dispatched.
     public var urgentRebuilds: Set<CellCoordinate> = []
+    /// The last build was a rebuild near the center, so a waiting first load goes next.
+    var nearRebuildWentLast = false
+    /// The last rebuild near the center was the center cell, so a neighbour goes next.
+    var centerRebuildWentLast = false
     /// Highest journal sequence of a mutation attributed to each cell. A
     /// resident scene is current exactly while its `stateSequence` is at
     /// least this value.

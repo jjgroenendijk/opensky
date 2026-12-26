@@ -51,6 +51,12 @@ final class PairedIdleWorld: IdleWorld {
         ownGraphs.contains(actor)
     }
 
+    var startingGraphs: Set<ReferenceKey> = []
+
+    func isGraphStarting(_ actor: ReferenceKey) -> Bool {
+        startingGraphs.contains(actor)
+    }
+
     var idleAnimationTime: Float? {
         0
     }

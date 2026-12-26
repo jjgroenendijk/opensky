@@ -158,6 +158,12 @@ extension IdlePlacementAdapter {
         game.actorGraphWorld.graphs.instance(of: actor) != nil
     }
 
+    public func isGraphStarting(_ actor: ReferenceKey) -> Bool {
+        // The rider of a cart plays its clips with no graph, so no graph is on its way.
+        actor != .player && game.actorGraphWorld.canRunGraph(actor)
+            && game.actorGraphWorld.graphs.isStarting(actor)
+    }
+
     public func raiseIdleEvent(_ name: String, state: String?, on actor: ReferenceKey) -> Bool {
         guard actor == .player else {
             return game.actorGraphWorld.graphs.raise(name, on: actor)

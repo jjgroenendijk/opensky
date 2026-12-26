@@ -222,6 +222,20 @@ struct ActorGraphIdleTests {
         #expect(graphs.instanceCalls == [Self.actor])
     }
 
+    /// A cart's rider has no graph, so its exit idle must not wait for one.
+    @Test func onlyAnActorThatCanRunAGraphHasOneStarting() throws {
+        let idles = IdleWorldAdapter(game: host, stage: nil)
+        let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)
+        graphs.isStartingResult = true
+        host.fakeActorGraphWorld.canRunGraphResult = false
+        #expect(!idles.isGraphStarting(Self.actor))
+        host.fakeActorGraphWorld.canRunGraphResult = true
+        #expect(idles.isGraphStarting(Self.actor))
+        #expect(!idles.isGraphStarting(.player))
+        graphs.isStartingResult = false
+        #expect(!idles.isGraphStarting(Self.actor))
+    }
+
     /// An NPC's graph is asked whether it takes a pair's end; with no session the player's
     /// graph takes nothing.
     @Test func aPairEndIsAskedOfTheGraph() throws {
