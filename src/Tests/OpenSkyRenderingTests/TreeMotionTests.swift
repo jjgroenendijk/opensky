@@ -34,6 +34,11 @@ struct TreeMotionTests {
         #expect(bones.amplitude == SIMD4(0.135, 0.18, 0.153, 4))
         #expect(bones.frequency == SIMD4(2, 2, 1.6, 0))
         #expect(bones.share(detailPerUnit: 0.5) == SIMD4(0, 0, 0, 0.5))
+        var marked = tree
+        marked.ignoresFadeOptions = true
+        // All bones move up to a detail of 0.05: 1800 units, whatever the options say.
+        let fixed = TreeMotion.boneUniforms(marked, movingBones: 4).share(detailPerUnit: 0.5)
+        #expect(abs(fixed.w * 1800 - 0.05) < 1.0e-6)
         #expect(TreeMotion.boneUniforms(tree, movingBones: 0) == .still)
         #expect(TreeMotion.boneUniforms(nil, movingBones: 4) == .still)
     }

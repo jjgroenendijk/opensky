@@ -38,6 +38,8 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
     /// The game divides the camera's field of view by this to scale every distance.
     /// OpenSky's default view stands for it, so the default view fades as the game's.
     public static let cameraFactorFieldOfView = FirstPersonCamera.defaultFOVYRadians
+    /// The surface detail for each unit of distance of an object that no option moves.
+    public static let fixedDetailPerUnit: Float = 0.2 / 7200
     public static let off = Self(actors: 0, items: 0, objects: 0)
 
     /// The game's multipliers; 0 never fades that category.
