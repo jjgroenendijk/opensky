@@ -64,12 +64,21 @@ spots](path-fitting.md#stuck-spots) that all actors share.
 
 A frame with no wanted speed adds 0 to both sums, while the time goes on. So a walker that stands is
 never stuck. A [wait at a door](navigation.md#doors-on-the-path) adds nothing, and a turn in place
-and an idle most likely add nothing too. The check is off while the walker stands on stairs
-material.
+and an idle most likely add nothing too. The check is off [on stairs
+material](#on-stairs-material).
 
 Example: a walker of radius 20 wants 80 units a second and pushes against a fence. It has no
 acceleration values, so T is 1 s and D is 13.2 units. Just after 1 s the wanted length and the miss
 are both a little over 80. The miss is over 0.9 × 80, and 80 is over 13.2, so the path fails.
+
+### On stairs material
+
+The check reads the material of what the walker touches: a contact counts when its normal does not
+point down, on flat ground too. With several bodies touched, the last one decides. The check is off
+while the `MATT` record of that material has `FNAM` bit 0. So it is off on a flat road made of
+`MaterialStoneAsStairs`, such as the one inside Helgen's gate: a walk held there never fails, and
+the [fallback](#the-fallback) never starts from it. The window is emptied whenever the check turns
+off or on.
 
 ## Counting failures
 

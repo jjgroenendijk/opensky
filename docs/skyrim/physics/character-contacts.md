@@ -106,3 +106,35 @@ turns away from it for 0.2 s. The touched character turns, not the one that touc
 Example: a standing cart horse that another walking horse bumps at its rear quarter, head on,
 turns its rear away at about 1 radian a second for 0.2 s. Two horses that both stand never turn
 each other.
+
+## Contact with other moving bodies
+
+A rigid-body controller, which every human NPC has, is a body of mass 100 that never tips over. Any
+body that is not a character pushes it by ordinary contact solving, and the quarter-speed push above
+does not apply. So a [towed cart](../world/cart-tow-rig.md#what-the-code-adds) shoves an NPC along:
+
+- Each controller update writes the wanted velocity over the body's velocity, 0 for an NPC that
+  stands. The physics step then solves the contact, so the NPC leaves the step at the cart's speed.
+  It stops on the next update after the contact ends.
+- A walking NPC keeps the part of its walk that goes along or away from the contact.
+- The normal is the real one, not flattened. A contact steeper than 60 degrees whose normal points a
+  little up also gives a second, upright wall contact, so the NPC is not squeezed up a steep face.
+  Stairs material skips it.
+- The controller's friction is 1 while it stands and 0 while it moves. A pair of bodies uses the
+  square root of the product.
+- Only a keyframed platform carries a character that stands on it. A dynamic cart does not.
+- The NPC hardly slows the body down. Its force on a dynamic body is limited to 1000, in Havok
+  units: when stopping the body needs more, its mass counts less for that contact, by the same
+  factor. A static or keyframed body does not feel it at all.
+
+Example: a cart rolls at 125 units (1.79 Havok units) a second into a standing NPC. To cancel that
+speed in one step of 1/60 s, mass 100 needs a force of 1.79 x 60 x 100 = 10,700. So with one contact
+point the NPC counts as mass 100 / 10.7 = 9.3.
+
+The player's proxy puts no force on a dynamic body of mass 95 or more, so the player cannot push a
+cart, whose bodies weigh 130 each.
+
+Bodies that already overlap are pushed apart along the contact normal. Each step of 1/60 s takes off
+the smaller of 5% of the depth left and 1.17 units (70 units a second). Velocity further in is
+blocked, and a walk outwards adds to the push. The rule is the same for static, keyframed, and
+dynamic bodies. An NPC 20 units deep in a cart is free after about 1 s.
