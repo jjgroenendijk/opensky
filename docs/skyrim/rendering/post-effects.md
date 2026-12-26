@@ -111,7 +111,7 @@ The sum:
   in `depth ^ r`, where depth is the 0 to 1 depth buffer value. With `r` = 40 almost all
   slices lie far away, so the light shows as bright haze on distant land and on the sky.
 - Each slice adds `lit × density × phase`. `lit` is one tap of the
-  [sun cascades](shadows.md), and 1 past the last cascade. The phase is
+  [sun cascades](shadows.md#the-sunbeams), and 1 past the last cascade. The phase is
   `(1 - g²) / (4π (1 - g cos))` with the angle between the view ray and the sun.
 - A pixel takes the slices in front of it; the sky takes them all. The result is
   `intensity × sum / slice count`, times the light colour. It is added to the scene colour
