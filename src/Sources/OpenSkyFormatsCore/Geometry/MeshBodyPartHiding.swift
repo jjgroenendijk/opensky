@@ -82,13 +82,12 @@ nonisolated public enum DismemberSide: String, Equatable, Sendable {
     case body
     case head
 
-    /// Head, hair, long hair, circlet, ears, face, face jewelry, and the head's neck gore,
-    /// with their helmet and hood forms (130 to 150). 230, the neck, stays with the body.
-    public static let headSideBodyParts: Set<UInt16> = [
-        30, 31, 41, 42, 43, 44, 50, 55, 130, 131, 132, 141, 142, 143, 150
-    ]
-
+    /// Body parts 100 to 199 stay on the head and those below 100 on the body. 200 and up,
+    /// such as the neck, 230, show on neither (docs/skyrim/physics/ragdoll.md).
     public func hides(_ bodyPart: UInt16) -> Bool {
-        (self == .body) == Self.headSideBodyParts.contains(bodyPart)
+        switch self {
+        case .body: bodyPart >= 100
+        case .head: !(100 ..< 200).contains(bodyPart)
+        }
     }
 }

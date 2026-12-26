@@ -146,6 +146,12 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
         hidesGore ? .armourOnly : severable.map { .head(node: $0) }
     }
 
+    var drawsSeveredHeads = true
+
+    func drawsSeveredHead(of _: ReferenceKey) -> Bool {
+        drawsSeveredHeads
+    }
+
     func showDecapitation(of key: ReferenceKey) {
         decapitations.append(key)
     }

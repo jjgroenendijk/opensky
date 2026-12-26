@@ -79,19 +79,15 @@ extension RagdollCoordinator {
         of key: ReferenceKey, at node: String, pose: RagdollActorPose, state: ActorDeathState
     ) {
         let drawn = RagdollDeathEffects(owner: self).drawnPose(of: key, pose: pose)
-        // Read before the cut is stored, because that write rebuilds the body.
-        let launch = world.isOnFurniture(key) ? nil : DecapitationLaunch.direction(
+        // The write below rebuilds the body. Until the two pieces are drawn, the head stays on
+        // the neck; `severedHeadPoses` lets it go from there.
+        severedLaunches[key] = world.isOnFurniture(key) ? nil : DecapitationLaunch.direction(
             neck: Self.neckDirection(of: node, drawn: drawn, pose: pose),
             weapon: killer(of: key).flatMap { weaponTracks[$0]?.motion } ?? .zero
         )
         var cut = state
         cut.severedNode = node
         store.set(cut, for: key, in: pose.cell)
-        world.showDecapitation(of: key)
-        severedHeads[key] = SeveredHead(
-            key: key, cell: pose.cell, node: node, pose: drawn,
-            actorToWorld: pose.actorToWorld, launch: launch
-        )
         deathEffects.dismemberments += 1
     }
 

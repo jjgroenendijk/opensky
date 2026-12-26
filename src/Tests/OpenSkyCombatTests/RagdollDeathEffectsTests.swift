@@ -145,6 +145,7 @@ struct RagdollDeathEffectsTests {
         )
         #expect(!alive.isDead)
         #expect(alive.severedNode == "NPC Head [Head]")
+        _ = coordinator.publishPoses()
         #expect(coordinator.severedHeads[Self.victim] != nil)
         #expect(!coordinator.decapitate(Self.victim), "a cut head stays cut")
 
@@ -180,6 +181,7 @@ struct RagdollDeathEffectsTests {
         world.animatedBones = Self.neckAlongX
         Self.kill(coordinator, world)
         #expect(coordinator.dismember(Self.victim))
+        _ = coordinator.publishPoses()
         _ = coordinator.advance(events: [], controls: RagdollGraphControls(), delta: 0.1)
         let heads = coordinator.publishPoses().compactMap { command in
             if case let .publishSeveredHeads(poses) = command {
@@ -205,6 +207,29 @@ struct RagdollDeathEffectsTests {
         #expect(head.body.linearVelocity == .zero, "a head with no throw only drops")
     }
 
+    /// The skeleton's head body sits beside the bone, in the pose the skeleton was built in.
+    @Test
+    func aHeadTakesTheSkeletonsOwnBodyAndTurnsAboutItsCentre() throws {
+        let bone = try #require(
+            RagdollFixture.limb().definition.bones.first { $0.boneName == "Bone2" }
+        )
+        let place = MatrixMath.translation(SIMD3(5, 40, 60))
+        var head = try #require(SeveredHead(
+            key: Self.victim, cell: FakeRagdollSessionWorld.cell, node: "Bone2",
+            pose: ["Bone2": place], actorToWorld: matrix_identity_float4x4, bone: bone
+        ))
+        #expect(head.body.definition.mass == bone.body.mass)
+        #expect(simd_almost_equal_elements(head.boneFrame, place, 1e-3))
+        head.advance(by: 0.5, world: DynamicStepWorld())
+        let saved = try #require(SeveredHead(
+            key: Self.victim, cell: FakeRagdollSessionWorld.cell, node: "Bone2",
+            pose: ["Bone2": place], actorToWorld: matrix_identity_float4x4, bone: bone,
+            rest: head.restTransform
+        ))
+        #expect(simd_distance(saved.body.position, head.body.position) < 0.01)
+        #expect(saved.body.isSleeping)
+    }
+
     @Test
     func aDroppedHeadComesToRestOnTheFloor() throws {
         let floor = DynamicStepWorld(
@@ -219,7 +244,7 @@ struct RagdollDeathEffectsTests {
             head.advance(by: 1 / 60, world: floor)
         }
         #expect(head.body.isSleeping, "a sphere in its contact margin keeps the floor")
-        #expect(abs(head.body.position.z - SeveredHead.radius) < 2)
+        #expect(abs(head.body.position.z - head.body.definition.boundingRadius) < 2)
     }
 
     @Test
@@ -240,12 +265,16 @@ struct RagdollDeathEffectsTests {
         let drawn = try #require(published.first)
 
         #expect(coordinator.dismember(Self.victim))
+        _ = coordinator.publishPoses()
 
         let head = try #require(coordinator.severedHeads[Self.victim])
         let start = SIMD3(drawn.columns.3.x, drawn.columns.3.y, drawn.columns.3.z)
-        #expect(simd_distance(head.body.position, start) < 1, "not the standing pose at 120")
+        let place = head.restTransform.position
+        #expect(simd_distance(place, start) < 1, "not the standing pose at 120")
     }
+}
 
+extension RagdollDeathEffectsTests {
     @Test
     func aHeadKeepsFlyingThroughAFrameItsBodyHasNoPose() throws {
         let (coordinator, world) = Self.session()
@@ -253,6 +282,7 @@ struct RagdollDeathEffectsTests {
         world.animatedBones = Self.neckAlongX
         Self.kill(coordinator, world)
         #expect(coordinator.dismember(Self.victim))
+        _ = coordinator.publishPoses()
         let residents = world.ragdollResidents
 
         world.ragdollResidents = []
