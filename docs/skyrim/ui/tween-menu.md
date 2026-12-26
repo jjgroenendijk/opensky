@@ -101,8 +101,8 @@ fade ([image space](../rendering/image-space.md)).
 While the menu is open, the camera widens its view and turns a little toward the
 highlighted entry:
 
-- On open, the horizontal field of view grows by 10 degrees at a fixed 25 degrees a second,
-  so it takes 0.4 seconds.
+- On open, the [field of view number](../camera/field-of-view.md) grows by 10 degrees
+  at a fixed 25 degrees a second, so it takes 0.4 seconds.
 - A highlighted entry sets a turn target of 0.05 radians (about 2.9 degrees). Each frame the
   turn moves a share of the gap to its target: 4 times the frame time while open, 10 times
   while closing. A share of 1 or more lands on the target.

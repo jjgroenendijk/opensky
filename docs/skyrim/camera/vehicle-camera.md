@@ -117,8 +117,7 @@ slope of 19 degrees:
 | South, 180 | 19 degrees up | Level | The view looks up while the cart goes down |
 | 306, the road above Helgen | 11 degrees down | 15 degrees down | The trees lean 15 degrees, top to the left |
 
-In the reference game the trees on that road above Helgen lean about 13 degrees, top to the left,
-and the front board of the cart rises to the right.
+On that road above Helgen the front board of the cart also rises to the right.
 
 The clip's own tilt goes through the same build. It points `Camera1st` 4 to 6 degrees down, so the
 view has a small tilt on a flat road too.
@@ -304,7 +303,7 @@ velocity   = (offset - gap) / dt          the trailing point's own movement
 
 Other camera defaults in the game program: the hold delay before Toggle POV goes to third person
 is 0.25 s (`f1st3rdSwitchDelay`), the hold time before the third-person hold mode starts is 0 s
-(`fTogglePOVDelay`), and the first-person and world fields of view are both 80.
+(`fTogglePOVDelay`), and the first-person and world [fields of view](field-of-view.md) are both 80.
 
 ## The horse
 

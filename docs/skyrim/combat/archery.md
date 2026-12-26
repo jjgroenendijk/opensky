@@ -50,8 +50,9 @@ Every name comes from the behavior census over the install. Each is declared by 
 | `bowDrawStart` | The draw clip's own mark, fired back after `bowAttackStart` |
 
 The game never writes `bBowDrawn`: only the Dawnguard idle `CrossbowReleaseDuringReload` reads it,
-as a condition. `bowZoom`, `bowZoomAmt`, and `bAimActive` are not written either: no graph on the
-install reads them.
+as a condition. `bowZoom` and `bAimActive` are not written either: no graph on the install reads
+them. `bowZoomAmt` is written in each frame: `1hm_behavior.hkx` uses it as the weight of the zoom
+layer ([field of view](../camera/field-of-view.md#the-bow-zoom)).
 
 The crossbow release clips carry `bowZoomStop` right after `arrowRelease`. It ends the bow zoom
 (below).
@@ -175,14 +176,14 @@ records give the numbers:
 
 | Effect in the `PERK` | Entry point | Value | What it does |
 | --- | --- | --- | --- |
-| Eagle Eye | `Mod Bow Zoom` (20) | set 0.6 | Scales the zoom of the view |
+| Eagle Eye | `Mod Bow Zoom` (20) | set 0.6 | How strong [the zoom of the view](../camera/field-of-view.md#the-bow-zoom) is; 0 is no zoom |
 | Eagle Eye | `Mod Power Attack Stamina` (27), bow only | set 10 | Stamina drained per second while zoomed. The entry point starts from `fBowZoomStaminaDrainMult`, 0 in the install |
 | Steady Hand | `Bow Speed Bonus` actor value (78) | -0.5, then -0.25 more | The world and the player run at this speed while zoomed: 0.5 at rank 1, 0.25 at rank 2 |
 
 `Bow Speed Bonus` starts at `fDefaultBowSpeedBonus`, 1. The perk text says time slows by 25% and
 50%, but UESP notes that the real slowdown is 50% and 75%, which is what the records give
 (<https://en.uesp.net/wiki/Skyrim:Archery>, Bugs). The zoom starts when block is held, a
-shot is nocked or drawn, `Mod Bow Zoom` gives less than 1, and the player has stamina. It ends
+shot is nocked or drawn, `Mod Bow Zoom` gives more than 0, and the player has stamina. It ends
 when one of these stops. It also ends on `bowZoomStop`, and then waits until block comes up.
 
 While zoomed, stamina regeneration stays paused, and the pause lasts `fBowZoomStaminaRegenDelay`

@@ -55,9 +55,10 @@ A batch file holds standard console commands:
 ## Field of view
 
 The UESP console page says the console's default is "about 65" in one place and 75 in another, and
-it does not say which axis it measures. The console's `fov` is the horizontal angle across the whole
-window. So 65 degrees vertical in a 16:9 window is `fov 97.11`. A window of another shape needs the
-conversion at its own shape.
+it does not say which axis it measures. The console's `fov` is the horizontal angle of a 16:9
+window, and the game converts it for other shapes ([field of view](../camera/field-of-view.md)). So
+65 degrees vertical is `fov 97.11` in every window. The game starts at 80. Give the number twice,
+such as `fov 80 80`, or the arms go to 75 after some menus.
 
 ## Playing the opening fast
 
