@@ -73,7 +73,7 @@ Shader flags decide the tint of a face and of skin. The shader type number does 
 | --- | --- | --- |
 | Skin | SLSF1 bit 21 (`FaceGen_RGB_Tint`) | The actor's skin colour |
 | Face | SLSF1 bit 10 (`Facegen_Detail_Map`) without bit 21 | Slot 6, the face tint, and slot 3, the detail map |
-| Hair | Type 6 | The hair colour |
+| Hair | SLSF1 bit 18 (`Hair_Soft_Lighting`); type 6 stores the colour | The hair colour |
 
 All 1684 vanilla type 5 shapes set bit 21, and no other type does. The formulas are in
 [surface shading](../rendering/surface-shading.md#faces-skin-and-hair).
@@ -220,16 +220,14 @@ follow NifSkope's `glproperty.cpp`. SLSF1 and SLSF2 are shader flags 1 and 2.
 | Environment | Type 1 and SLSF1 bit 7, type 16 and SLSF1 bit 17, or multi-layer | Slot 4 cube map |
 | Environment mask | Environment | Slot 5; otherwise the normal alpha |
 | Multi-layer parallax | Type 11 and SLSF2 bit 24 | Slot 6 inner layer |
-| Tint colour | SLSF1 bit 21, or type 6 | None; the tail colour |
-| Hair soft light | SLSF1 bit 18 | None; caps the direct light |
-| Anisotropic specular | SLSF2 bit 21 | None; the highlight follows the strand |
+| Tint colour | SLSF1 bit 21, or bit 18 | None; the tail colour |
+| Anisotropic highlight | SLSF2 bit 21 | None; replaces the specular formula |
 | Reflection lit with the surface | Environment and SLSF2 bit 15 | Without the bit the reflection adds unlit |
 | External emittance | SLSF1 bit 29 | None; the reference's `XEMI` light or region colour replaces the emissive colour |
 | Sparkle | Type 10 or 14, SLSF1 bit 23, and SLSF2 bit 9 | The game's projected noise; the tail parameters |
 | Snow | SLSF2 bit 28 without bit 29, or SLSF1 bit 30; no LOD flag; improved snow on | None; the diffuse alpha is the mask |
 | Landscape noise | Type 18 | `textures\terrain\noise.dds`, which the shape does not name |
 
-nif.xml describes bit 18 as "keeps from going too bright under lights (hair shader only)".
 The 406 vanilla shapes with bit 29 are mostly lit windows (type 2), and their own emissive
 colour is black, so without the reference colour they do not glow.
 

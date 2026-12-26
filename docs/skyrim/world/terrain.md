@@ -27,8 +27,11 @@ the default ground texture, the same as a null `LTEX`
 
 Each land texture's `TXST` `TX01` is its normal map.
 
-The tangent frame follows the UVs: +u is east (+X) and +v is north (+Y). Green points along
-+v.
+The tangent frame follows the UVs: +u is east (+X) and +v is north (+Y). Red points along
++u and green along +v. The red axis is the direction of +u along the ground, square to the vertex
+normal, and the green axis is the cross product of the normal and the red axis. The game then uses
+`(x + 1) / 2` in place of the x of the red axis. On flat ground nothing changes. On a slope with the
+red axis (0.8, 0, 0.6) it uses (0.9, 0, 0.6).
 
 ## Snow ground
 
@@ -119,8 +122,8 @@ The whole sum for a land pixel outdoors, with the default settings:
    strength x specular colour`. The gloss is the `LTEX SNAM` powers blended by the layer
    weights, and the mask is the normal maps' alpha blended the same way. Each point light uses its
    own half vector and `(1 - saturate(d / r)^2)`; the first 4 also take their shadow. The strength
-   is a per-object specular fade: 1 up to 0.09, falling straight to 0 at 0.1. The specular colour
-   is white. The term is not multiplied by the texture or vertex colour.
+   is 1: near land has no [highlight fade](../rendering/object-fade.md#highlight-and-reflection).
+   The specular colour is white. The term is not multiplied by the texture or vertex colour.
 2. The snow subsurface pass changes `C` by the mask.
 3. The composite: `C' = (C + luma(rim + point specular) x share) x AO`, with the luma weights
    (0.3, 0.59, 0.11) and AO 1 on snow. A pixel that is not sky gets

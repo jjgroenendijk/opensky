@@ -151,6 +151,10 @@ So IDs 12 and 19 to 22 are never sent. The rows, in the order of their places:
   Light, Specularity, and Tree LOD fades, then Crosshair, Dialogue Subtitles, General Subtitles, and
   the depth of field intensity.
 
+The Shadow, Light, Specularity, and Tree LOD fade options do nothing: the game neither fills their
+rows nor acts on a change. The Actor, Item, and Object Fade options also move the [highlight
+fade](../rendering/object-fade.md#highlight-and-reflection).
+
 The Survival Mode row is on when the global `Survival_ModeToggle` (default object `SRVT`) is
 exactly 1. With any other value, or no such global, it is off. A change by the player writes 0 or 1
 to that global, and the default is off. The menu neither reads nor writes `Survival_ModeEnabled`

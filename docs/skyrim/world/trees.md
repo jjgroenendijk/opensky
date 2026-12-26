@@ -145,6 +145,8 @@ the tree's level of detail value, `v = d x c / m / 7200`:
 - `c` is the camera's detail factor, the world field of view in degrees / 80. It is 1 at the default
   field of view of 80, and it is set again in every frame;
 - `m` is the object fade-out multiplier, an INI value. When it is 0 or less, 0.2 stands for `c / m`.
+  It also does for a tree whose reference or base record has the flag `0x8000`, so no option changes
+  that tree.
 
 With `v` of 0.15 or more no bone moves; with `v` of 0.05 or less all of them move. With `c` of 1:
 

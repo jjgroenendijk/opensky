@@ -265,7 +265,7 @@ FaceGen heads use `BSDynamicTriShape`: a full `BSTriShape`, then (NifTools `nif.
 | Type | Field | Notes |
 | --- | --- | --- |
 | uint32 | Dynamic data size | Must be vertex count x 16 |
-| Vector4 x size / 16 | Current vertices | Finite float x, y, z, w. x, y, z is the position |
+| Vector4 x size / 16 | Current vertices | Finite float x, y, z, w. x, y, z is the position, w the bitangent X (0 on a head with a model-space map) |
 
 The inherited vertex count stays set even when its data size is 0. Real FaceGen files keep
 the positions in this tail. UVs, normals, colors, and bone weights are in the

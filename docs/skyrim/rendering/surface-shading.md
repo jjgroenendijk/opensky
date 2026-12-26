@@ -11,8 +11,13 @@ tags: [rendering, shading, material]
 
 ## Normals
 
-The stored NIF "tangent" follows +v and the "bitangent" follows +u. NifSkope maps normal-map red to
-the bitangent and green to the tangent, so red follows +u and green +v.
+The stored NIF "tangent" follows +v and the "bitangent" follows +u. Each channel of a normal map
+becomes `value x 2 - 1`. Red multiplies the bitangent, green the tangent, and blue the normal, and
+the sum is brought to length 1. So red above 0.5 tilts the normal towards growing u, and green above
+0.5 towards growing v, down the image. Nothing is negated, on a mirrored UV and on a back face too.
+
+Example: the pixel (0.75, 0.5, 1) gives (0.5, 0, 1), so the normal is (0.447, 0, 0.894) along u, v,
+and the vertex normal.
 
 A model-space normal map (`_msn`, SLSF1 bit 12) stores the normal in model space, not
 tangent space. Its channels are x in red, z in green, and y in blue.
@@ -61,14 +66,18 @@ The game's lit shader uses these terms for an opaque lit surface:
 - Point lights: at most 7 per draw, at most 4 of them with shadows. Each adds
   `colour x shadow x saturate(N . L) x (1 - saturate(distance / radius)^2)`.
 - Specular: `pow(saturate(N . H), glossiness) x normal-map alpha x specular strength x specular
-  colour`.
+  colour`. It [fades with the distance](object-fade.md#highlight-and-reflection) of the object,
+  and so does the environment map. A glossiness of 0 or less counts as 1. A shape with SLSF2 bit
+  21 uses the [anisotropic highlight](#anisotropic-highlight) instead.
 - Directional ambient (`DALC`): the mean of the six colours, plus, for each axis, the normal's
   part on that axis times (the second colour of the pair less the first) / 2. The pairs are in
   file order: X+ then X-, Y+ then Y-, Z+ then Z-. So an up-facing normal gets the mean plus
   (Z- less Z+) / 2.
 - Emissive: the colour times the emissive multiple, added.
-- Result: albedo times the light sum times the vertex colour, then the specular light added.
-  Fog follows in its own pass
+- Result: `C`, the albedo times the light sum times the vertex colour. The game limits it to
+  `C1 = min(C, C - F / 1.2 + 1)`, with `F` the colour `C` after fog, and only then adds the
+  specular light. The sum gets the same limit. Both start where the pixel is full white after the
+  [output scale](#output-clamp), so neither changes what is seen. Fog follows in its own pass
   ([weather fog](../sky/weather.md#fog)).
 
 A point light's colour is the `LIGH` colour times its dimmer and its distance fade
@@ -120,10 +129,10 @@ scales the soft light by 0.5.
 
 ### Faces, skin, and hair
 
-Which shapes these are is under [skin and face tints](../formats/nif-materials.md#skin-and-face-tints).
-They differ from other lit shapes only in the base colour. All values are stored values from 0
-to 1, per channel: `d` the diffuse map, `t` the face tint, `m` the detail map, and `c` the skin
-colour.
+Which shapes these are is under [skin and face
+tints](../formats/nif-materials.md#skin-and-face-tints). Faces and skin differ from other lit
+shapes only in the base colour. All values are stored values from 0 to 1, per channel: `d` the
+diffuse map, `t` the face tint, `m` the detail map, and `c` the skin colour.
 
 - **Face**: `(d^2 + 2 d t (1 - d)) x factor`. The factor is `(m + 1/255) x 255/64` for red and
   blue, and `m x 255/64` for green.
@@ -143,7 +152,50 @@ map a flat 64. Without a diffuse map it uses (128, 128, 255).
 
 **Hair**: the diffuse map times `1 + g (h - 1)`, with `h` the hair colour and `g` the green of
 the vertex colour. The rest of the vertex colour does not multiply hair. Example: `g` 0.5 and a
-hair colour channel of 0.4 give the factor 0.7, and `g` 0 leaves the hair texture as it is.
+hair colour channel of 0.4 give the factor 0.7, and `g` 0 leaves the hair texture as it is. SLSF1
+bit 18 (`Hair_Soft_Lighting`) selects this rule and the tinted highlight below. It does not soften
+or limit the light.
+
+### Anisotropic highlight
+
+A shape with SLSF2 bit 21 (`Anisotropic_Lighting`), such as hair, takes this highlight from the sun
+and from each point light:
+
+- `N` is the normal with the normal map, `Nv` the vertex normal, and `T` the direction of the
+  normal map's red channel (+u). `L`, `V`, and `H` are the directions to the light and to the eye,
+  and the half vector, in world space with z up.
+- `A = normalize(0.5 N + Nv)` and `B = normalize(A - 0.05 T)`.
+- `lobe(X) = (1 - min(|X . L - X . H|, 1))^glossiness`. The dot products are not clamped.
+- Each light adds `(lobe(B) x tint + 0.7 lobe(A)) x max(L.z, 0) x light colour x shadow`, with
+  `tint` the hair factor above. A shape that is not hair has only the `0.7 lobe(A)` part.
+- The sum takes the normal-map alpha, the specular strength, and the specular colour, as every
+  highlight does. The diffuse map does not multiply it.
+
+So a light overhead gives the full highlight and a light at the horizon gives none. Hair turned away
+from a light can still shine, because nothing tests `N . L`.
+
+Example: `N` = `Nv` = (0, -0.55, 0.835), `T` = (1, 0, 0), `V` = (0, -1, 0), `L` = (0.48, -0.36,
+0.8), glossiness 70, alpha 0.5, strength 1.82, specular colour (0.875, 0.941, 0.957), hair colour
+(0.635, 0.604, 0.447), green 1, and sun colour (1, 0.95, 0.9). The lobes are 0.591 for `A` and
+0.871 for `B`, and the highlight is (0.616, 0.612, 0.504).
+
+### Parallax
+
+`V` is the direction from the surface to the eye.
+
+- Plain parallax (type 3) adds `(V.x, V.y) x (height x 0.08 - 0.04)` to the UV. `V` is in the space
+  of the model here, not along u and v. Example: a height of 1 and a `V` of (0.6, 0, 0.8) add
+  (0.024, 0).
+- A multi-layer shape (type 11) takes `v`, the parts of `V` along u, v, and the normal. `n` is the
+  normal map's value, mixed from (0, 0, 1) by the refraction scale and not brought back to length 1.
+  With `r = 2 (v . n) n - v`, the inner layer is read at `uv x inner scale + r.xy x thickness x a /
+  (1024 x |r.z|)`, where `a` is the inner layer's alpha at the UV before the shift. Example: with a
+  flat normal map, `v` = (0.6, 0, 0.8), a thickness of 10, and `a` = 1, u moves by -0.0073.
+
+### Back faces
+
+The normal is never flipped: a back face takes the light of the front. Back faces draw only with
+SLSF2 bit 4.
 
 ### Character light
 
