@@ -167,6 +167,13 @@ struct OffscreenScheduleTests {
 
         coordinator.advance()
         #expect(world.offscreenMoves.count == 1, "an actor arrives once")
+
+        coordinator.startAnew(loaded)
+        coordinator.advance()
+        #expect(world.offscreenMoves.count == 2, "a restarted actor is placed again")
+        #expect(coordinator.registeredActors[loaded] == FormID(0x600))
+        coordinator.advance()
+        #expect(world.offscreenMoves.count == 2, "it restarts once")
     }
 
     @Test func aQuestAliasPackageGoesBeforeTheActorsOwn() throws {

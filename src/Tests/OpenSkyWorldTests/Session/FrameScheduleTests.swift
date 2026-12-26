@@ -71,7 +71,8 @@ struct FrameScheduleTests {
             .survivalMode, .miscStats, .scripts, .actorValues, .magicEffects, .breath, .archery,
             .grab, .ragdoll,
             .combatLoop,
-            .packages, .followerCommands, .perception, .idles, .riderDismounts, .dragonFlight,
+            .enabledActors, .packages, .followerCommands, .perception, .idles,
+            .riderDismounts, .dragonFlight,
             .actorGraphs, .vehicles, .farAwayModels, .furniture,
             .objectAnimation, .effectGraphs, .cloth,
             .dialogueCamera, .story

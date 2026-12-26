@@ -22,6 +22,8 @@ nonisolated public final class FakeWorldStateStorePort: WorldStateStorePort {
     public var incrementMiscStatCalls: [(name: String, amount: Int32)] = []
     public var incrementMiscStatResult = false
     public var journalEntries: [WorldStateJournalEntry] = []
+    public var journalEntriesCalls: [UInt64] = []
+    public var journalEntriesResult: [WorldStateJournalEntry] = []
     public var leveledRollCalls: [LeveledRollCall] = []
     public var leveledRollResult: LeveledRoll?
     public var miscStatsValue: MiscStatsState?
@@ -137,6 +139,11 @@ nonisolated extension FakeWorldStateStorePort {
     public func incrementMiscStat(_ name: String, by amount: Int32) -> Bool {
         incrementMiscStatCalls.append((name: name, amount: amount))
         return incrementMiscStatResult
+    }
+
+    public func journalEntries(since sequence: UInt64) -> [WorldStateJournalEntry] {
+        journalEntriesCalls.append(sequence)
+        return journalEntriesResult
     }
 
     public func leveledRoll(

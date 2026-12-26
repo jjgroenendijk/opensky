@@ -65,7 +65,7 @@ public protocol ActorStanceHost: AnyObject, SendableMetatype {
 
 /// Every host an `ActorWorldAdapter` reads, all one object.
 public typealias ActorWorldHosts = ActorBreathHost & ActorNamesHost & ActorStanceHost &
-    ActorWorldHost
+    ActorWorldHost & EnabledActorsHost
 
 /// Answers `ActorValueWorld` and the resident-actor reads from the streamer.
 public final class ActorWorldAdapter {
@@ -74,6 +74,7 @@ public final class ActorWorldAdapter {
     let names: ActorDisplayNames
     let breathStep: ActorBreathStep
     let farAwayModels: ActorFarAwayModelStep
+    let enabledActors: EnabledActorsStep
     /// `combatActors()` and what it was built from. A death, a move, or a residency
     /// change advances one of the revisions, so the next read builds it again.
     var actorList: (key: ActorListKey, actors: [CombatActorObservation])?
@@ -84,6 +85,7 @@ public final class ActorWorldAdapter {
         names = ActorDisplayNames(game: game)
         breathStep = ActorBreathStep(game: game)
         farAwayModels = ActorFarAwayModelStep(game: game)
+        enabledActors = EnabledActorsStep(game: game)
     }
 
     // MARK: - Resident actors

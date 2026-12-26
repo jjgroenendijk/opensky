@@ -2,10 +2,19 @@
 // `iState` a step writes back when the drunk tag changes.
 
 import OpenSkyBehavior
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyWorldInterface
 
 extension ActorGraphCoordinator {
+    /// Ends the actor's graph and forgets its variables; the next tick starts a new one.
+    public func startAnew(_ actor: ReferenceKey) {
+        guard running[actor]?.isLent != true else { return }
+        stop(actor)
+        lastVariables[actor] = nil
+        motions[actor] = nil
+    }
+
     /// Reads the switch and the cutoff from `store`.
     public func load(settings store: PlayerSettingsStore) {
         isEnabled = store.bool(.actorGraphs)

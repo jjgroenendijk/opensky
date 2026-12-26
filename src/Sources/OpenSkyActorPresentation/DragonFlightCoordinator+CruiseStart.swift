@@ -1,10 +1,19 @@
 // A dragon with a patrol to a Sky Marker, an Orbit, or a Hover is in the air from the start: it
 // cruises with no take-off clip. See docs/skyrim/world/dragon-package-flight.md#the-cruise-start.
 
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 
 extension DragonFlightCoordinator {
+    /// The dragon leaves its flight and starts as one whose 3D has just been attached
+    /// (docs/skyrim/world/dragon-package-flight.md#the-place-set-up).
+    public func startAnew(_ actor: ReferenceKey) {
+        guard let world, attached.remove(actor) != nil else { return }
+        drop(actor, world: world)
+        packageCircles[actor] = nil
+        hoverPoints[actor] = nil
+    }
+
     /// A flyer whose 3D has just been attached, with a patrol to a Sky Marker, an Orbit, or a
     /// Hover, is at the marker, the centre, or the hover point, cruising. Its graph hears of it
     /// later. A Hover then starts to hover where it is.

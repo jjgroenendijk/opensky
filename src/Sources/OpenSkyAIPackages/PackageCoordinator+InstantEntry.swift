@@ -79,7 +79,7 @@ extension PackageCoordinator {
 
     /// The actor's walk ends. A seat it sits in waits for its next package, and one it only
     /// reserved is free again.
-    private func dropSteps(of actor: ReferenceKey) {
+    func dropSteps(of actor: ReferenceKey) {
         let execution = executions.removeValue(forKey: actor)
         endTransientSteps(of: actor)
         heldSteps[actor] = nil

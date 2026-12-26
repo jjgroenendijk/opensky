@@ -242,4 +242,20 @@ struct ActorGraphStartTests {
         graphs.actorPlayback = { _ in playback }
         return Started(graphs: graphs, playback: playback, world: world)
     }
+
+    @Test func aRestartedGraphStartsAgainAtTheNextTick() throws {
+        let started = try Self.started(behavior: BehaviorProjectFixture.behavior)
+        let graphs = started.graphs
+        graphs.tick(deltaTime: 0)
+        graphs.setMotion(ActorGraphMotion(isMoving: true), for: Self.actor)
+        let first = try #require(graphs.instance(of: Self.actor))
+        graphs.startAnew(Self.actor)
+        #expect(graphs.isStarting(Self.actor))
+        #expect(graphs.lastVariables.isEmpty)
+        #expect(graphs.motions.isEmpty)
+        graphs.tick(deltaTime: 0)
+        #expect(graphs.instance(of: Self.actor) !== first)
+        #expect(!graphs.isStarting(Self.actor))
+        #expect(started.world.loadedWithoutGraph.isEmpty)
+    }
 }

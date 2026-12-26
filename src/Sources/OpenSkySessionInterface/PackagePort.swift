@@ -11,6 +11,8 @@ public protocol PackagePort: AnyObject {
     func advanceBumps(_ contacts: [BumpContact], now: Double) -> [BumpCommand]
     func clearOverride(owner: PackageOverrideOwner, actor: ReferenceKey)
     func evaluate(_ actor: ReferenceKey)
+    /// At the next update the loaded actor picks its package anew and starts at its place.
+    func startAnew(_ actor: ReferenceKey)
     /// What the package `actor` runs says about its look and its body.
     func packageLook(of actor: ReferenceKey) -> PackageLook
     func flightArrived(_ actor: ReferenceKey)

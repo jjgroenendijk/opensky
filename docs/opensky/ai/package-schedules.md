@@ -272,5 +272,15 @@ newest change to that cell. Any other actor that is missing from the loaded cell
 stands in an unloaded cell, and leaves the package runtime at once. A vehicle follower, such as a
 cart, moves in the same way ([vehicles](../world/vehicles.md)).
 
+A script can disable an actor and enable it again before the cell is rebuilt, so the actor never goes
+missing. A step before the packages reads such actors from the journal of the world state. Once the
+cell build with the enable has landed, it resets each one: its flight, idle, furniture, behaviour
+graph, and package. The actor then counts as newly loaded
+([the rule](../../skyrim/world/furniture-instant-entry.md#an-exterior-cell-that-attaches)). The build
+stands for the 3D that the game queues. A dragon loads for one second instead, which is OpenSky's
+choice, because its cell can be built sooner than its scene moves on. Alduin at the Helgen tower
+needs this: his scene gives him the perch package a few frames after his enable
+([phases](../../skyrim/dialogue/scenes.md#one-phase-frame-by-frame)).
+
 OpenSky's choices: a line with no voice length lasts 3 s. A follower whose Morality cannot be
 read is treated as Morality 3, so it commits no crime.

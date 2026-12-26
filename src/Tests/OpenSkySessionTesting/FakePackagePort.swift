@@ -15,6 +15,7 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var advanceBumpsResult: [BumpCommand] = []
     public var clearOverrideCalls: [(owner: PackageOverrideOwner, actor: ReferenceKey)] = []
     public var evaluateCalls: [ReferenceKey] = []
+    public var startAnewCalls: [ReferenceKey] = []
     public var packageLookCalls: [ReferenceKey] = []
     public var packageLookResult: PackageLook?
     public var flightArrivedCalls: [ReferenceKey] = []
@@ -103,6 +104,10 @@ nonisolated extension FakePackagePort {
 
     public func evaluate(_ actor: ReferenceKey) {
         evaluateCalls.append(actor)
+    }
+
+    public func startAnew(_ actor: ReferenceKey) {
+        startAnewCalls.append(actor)
     }
 
     public func packageLook(of actor: ReferenceKey) -> PackageLook {

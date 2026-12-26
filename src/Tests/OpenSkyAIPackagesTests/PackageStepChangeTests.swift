@@ -230,4 +230,20 @@ struct PackageStepChangeTests {
         coordinator.advance(by: 0.01)
         #expect(!coordinator.instantEntries.awaitsSession)
     }
+
+    /// The walk ends, and the package starts from its first step.
+    @Test func aRestartedActorPicksItsPackageAnew() throws {
+        let coordinator = try travel()
+        coordinator.advance()
+        coordinator.pausedSteps[Self.actor] = coordinator.executions[Self.actor]
+        coordinator.startAnew(Self.holder)
+        coordinator.startAnew(Self.actor)
+        #expect(coordinator.restarts == [Self.actor], "only a loaded actor restarts")
+        let moves = world.moves.count
+        coordinator.advance(by: 0.01)
+        #expect(coordinator.restarts.isEmpty)
+        #expect(coordinator.pausedSteps.isEmpty)
+        #expect(coordinator.executions[Self.actor] != nil)
+        #expect(world.moves.count == moves + 1, "it walks again")
+    }
 }
