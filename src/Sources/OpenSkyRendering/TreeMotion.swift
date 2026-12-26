@@ -3,6 +3,7 @@
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import OpenSkyRenderCore
 import simd
 
 /// `DrawUniforms.treeBoneAmplitude`, `treeBoneFrequency`, and the xyz of `treeBoneShare` of
@@ -13,6 +14,8 @@ nonisolated public struct TreeBoneUniforms: Equatable, Sendable {
     public var amplitude: SIMD4<Float>
     public var frequency: SIMD4<Float>
     public var center: SIMD3<Float>
+    /// See `TreeMotion.ignoresFadeOptions`.
+    public var ignoresFadeOptions = false
 
     public init(amplitude: SIMD4<Float>, frequency: SIMD4<Float>, center: SIMD3<Float>) {
         self.amplitude = amplitude
@@ -20,9 +23,13 @@ nonisolated public struct TreeBoneUniforms: Equatable, Sendable {
         self.center = center
     }
 
-    /// `treeBoneShare`, with the frame's level of detail per unit of distance in w.
+    /// `treeBoneShare`, with the level of detail per unit of distance in w: the frame's
+    /// `detailPerUnit`, or a fixed one.
     func share(detailPerUnit: Float) -> SIMD4<Float> {
-        SIMD4(center, detailPerUnit)
+        SIMD4(
+            center,
+            ignoresFadeOptions ? ReferenceFadeDistances.fixedDetailPerUnit : detailPerUnit
+        )
     }
 }
 
@@ -35,6 +42,9 @@ nonisolated public struct TreeMotion: Equatable, Sendable {
     public var boneFrequency: SIMD3<Float>
     /// The centre of the tree's world bounds in the frame of the mesh that is drawn.
     public var boundsCenter = SIMD3<Float>.zero
+    /// A tree marked visible when distant: neither an option nor the field of view changes
+    /// where its bones stop.
+    public var ignoresFadeOptions = false
 
     public init(
         leafAmplitude: Float, leafFrequency: Float,
@@ -58,11 +68,13 @@ nonisolated public struct TreeMotion: Equatable, Sendable {
     /// amplitudes are all 0 keeps its bones still.
     public static func boneUniforms(_ motion: TreeMotion?, movingBones: Int) -> TreeBoneUniforms {
         guard movingBones > 0, let motion, motion.boneAmplitude != .zero else { return .still }
-        return TreeBoneUniforms(
+        var bones = TreeBoneUniforms(
             amplitude: SIMD4(motion.boneAmplitude, Float(movingBones)),
             frequency: SIMD4(motion.boneFrequency, 0),
             center: motion.boundsCenter
         )
+        bones.ignoresFadeOptions = motion.ignoresFadeOptions
+        return bones
     }
 
     /// The motion for a mesh placed by `modelMatrix` in a tree with world bounds `bounds`.
