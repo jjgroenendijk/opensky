@@ -31,6 +31,11 @@ update:
 - There is no offset, no filter, and no smoothing.
 - The player's reference takes that position and the heading. So the body cannot turn on its own.
 
+The player's update first sets both roots to the reference's position and heading, with no tilt.
+The vehicle link then writes the whole body pose over that, before the bones get their world poses.
+So the eye's place is fixed in the cart, apart from the clip's own small motion. Its rotation is
+not, because of [the cart view mode](#the-cart-view-mode).
+
 The seat position comes from the first-person seat C clips. They hold the root still, apart from
 a fixed 3 degree turn, and move `Camera1st` to about (-43.8, -104, 187.6) from the root. The
 first-person graph has only seat C, so the player always rides there
@@ -41,11 +46,12 @@ first-person graph has only seat C, so the player always rides there
 The bob has two sources, and neither has a number of its own:
 
 - The cart's physics body. Its bounce and sway on the road reach the eye through the root, with
-  every axis. The wheel hulls and the ground make that motion
+  every axis; [the cart view mode](#the-cart-view-mode) then changes the rotation. The wheel hulls
+  and the ground make that motion
   ([how the cart moves up and down](../world/cart-tow-rig.md#how-the-cart-moves-up-and-down)). The view
   takes the body's pose at the end of the last physics step, with no interpolation, so at a frame
   rate other than 60 it judders too ([the physics step](../world/cart-tow-rig.md#the-physics-step)).
-- The first-person seat C clips. They move `Camera1st` and keep all three of its axes.
+- The first-person seat C clips. They move `Camera1st` about all three of its axes.
 
 The seat C clips, decoded from the install:
 
@@ -68,17 +74,54 @@ Nothing else adds to it:
 
 ## The cart view mode
 
-The game splits the eye node's world rotation into heading, pitch, and roll. It adds the
-[seated yaw offset](#looking-around-while-seated) to the heading and the player's look pitch to
-the pitch, then builds the rotation again. The cart view mode changes only the order of the axes:
+The game splits the eye node's world rotation into three angles, adds the
+[seated yaw offset](#looking-around-while-seated) and the player's look pitch, and builds a
+rotation again. The node's +Y is forward, +Z up, and +X right. Neither mode reads the player's
+heading or the cart's own angles.
 
-| Mode | Order of the split and the build | Effect |
-| --- | --- | --- |
-| Normal | Heading, pitch, roll | The roll is applied last, about the line of sight |
-| Cart | Heading, roll, pitch | The look pitch is applied last, inside the cart's tilted frame |
+In the normal mode the angles are heading, pitch, and roll. The build uses the same order and signs
+as the split. With no look input the view is the node's own rotation, so it is fixed in the cart.
 
-So in the cart mode, looking up or down follows the tilted cart. In both modes all four kinds of
-motion reach the view: pitch, roll, yaw, and height. None is dropped and none is smoothed.
+In the cart mode the build is not the reverse of the split. With `U`, `F`, and `R` the node's up,
+forward, and right axes in the world:
+
+```text
+a = atan2(U.north, U.up) + look pitch        plus is down
+b = asin(U.east)
+c = atan2(F.east, R.east) + yaw offset       plus is clockwise
+
+right   = ( cos b,          0,      sin b         )
+forward = ( sin a * sin b,  cos a,  -sin a * cos b )
+up      = ( -cos a * sin b, sin a,  cos a * cos b )
+
+then each (x, y, z) becomes (x cos c + y sin c, y cos c - x sin c, z)
+```
+
+The split takes the two tilts about the world's own axes, outside the heading. The build puts them
+inside the heading, so they turn with the view, and it turns the sign of `b` round. With no look
+input this gives:
+
+- The forward axis goes down by `U.north`.
+- The right axis goes up by `U.east`.
+
+A level node gives a level view with the right heading. A tilted one gives a view that is not fixed
+in the cart, and the compass heading of the slope decides how it turns. On a road that goes down
+by the slope `s` toward the heading `T`, the up axis leans down the road, so `U.north` is
+`sin s * cos T` and `U.east` is `sin s * sin T`. For a level eye that looks along a road with a
+slope of 19 degrees:
+
+| Road goes down toward | Forward axis | Right axis | In the picture |
+| --- | --- | --- | --- |
+| North, 0 | 19 degrees down | Level | The same as a view fixed in the cart |
+| East, 90 | Level | 19 degrees up | The trees lean 19 degrees, top to the right |
+| South, 180 | 19 degrees up | Level | The view looks up while the cart goes down |
+| 306, the road above Helgen | 11 degrees down | 15 degrees down | The trees lean 15 degrees, top to the left |
+
+In the reference game the trees on that road above Helgen lean about 13 degrees, top to the left,
+and the front board of the cart rises to the right.
+
+The clip's own tilt goes through the same build. It points `Camera1st` 4 to 6 degrees down, so the
+view has a small tilt on a flat road too.
 
 The mode is one global flag:
 
@@ -123,8 +166,8 @@ the player sits: `MQ101` in its stage fragment `Fragment_4`, and `CarriageSystem
 
 Vertical look is the player's look pitch, added to the eye node's pitch. While the sit state is 1
 to 4, the pitch is held between 90 degrees up and 40 degrees down. The 40 is a game setting that
-`Skyrim.esm` does not set. Both limits are relative to the eye node, so to the cart and the clip,
-not to the world.
+`Skyrim.esm` does not set. Both limits are relative to the eye node in the normal mode, so to the
+cart and the clip, and to the angle `a` in the cart mode.
 
 While a fade overlay is open, the game drops player input, except while the player has a vehicle
 link. So in the opening the player can look around during the fade in.
@@ -179,7 +222,7 @@ sequenceDiagram
     S->>C: looking control off
     Note over C: yaw offset runs back to 0 at 2 rad/s
     S->>G: IdleCartPrisonerCExit
-    Note over C: cart view mode off, normal axis order
+    Note over C: cart view mode off, the view is fixed to the eye node at once
     G->>C: ExitCartBegin, HeadTrackingOff, ZeroOutCameraPitch
     Note over C: roots leave the cart body, the clip's root motion moves the body
     Note over C: look pitch blends to 0 over 0.75 s, pitch input ignored

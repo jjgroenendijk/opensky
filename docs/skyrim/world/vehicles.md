@@ -253,8 +253,8 @@ a marker.
 
 The first-person graph has only seat C: its idle, sway, and exit states, and the same arm
 wildcards. So the player always rides in seat C. `IdleCartPrisonerCIdle` puts the player's
-camera in a cart view mode, and `IdleCartPrisonerCExit` ends it. The mode drops no axis: it
-applies the look pitch inside the cart's tilted frame. The C exit state also sends
+camera in a cart view mode, and `IdleCartPrisonerCExit` ends it. The mode changes how
+the view turns on a slope. The C exit state also sends
 `ZeroOutCameraPitch`, which blends the look pitch to level over 0.75 s. Both rides turn the
 looking control off before the exit, so the seated yaw offset runs back to the seat's facing
 ([camera on a vehicle](../camera/vehicle-camera.md#getting-out)).
