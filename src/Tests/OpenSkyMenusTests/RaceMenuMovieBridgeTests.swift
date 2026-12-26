@@ -57,9 +57,16 @@ struct RaceMenuMovieBridgeTests {
         runtime.callHost("ChangeDoubleMorph", arguments: [.number(0.5), .integer(5)])
         runtime.callHost("ChangeRace", arguments: [.integer(1)])
         runtime.callHost("ChangeName", arguments: [.string("Ada")])
+        runtime.callHost("ChangeName", arguments: [])
         runtime.callHost("ConfirmDone", arguments: [])
         runtime.callHost("PlaySound", arguments: [.string("UIMenuOK")])
-        #expect(log.requests == [.slider(id: 5, value: 0.5), .race(1), .name("Ada"), .done])
+        #expect(log.requests == [
+            .slider(id: 5, value: 0.5),
+            .race(1),
+            .name("Ada"),
+            .name(nil),
+            .done
+        ])
     }
 
     @Test func sliderValuesClampAndARaceIsPickedByPlace() throws {

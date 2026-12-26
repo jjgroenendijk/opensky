@@ -37,6 +37,18 @@ struct AgentKeyInputTests {
         #expect(host.fakeSystemMenu.captureKeyCalls.isEmpty)
     }
 
+    /// E accepts in a menu, but the name field takes it as a letter first.
+    @Test func aNameFieldTakesTheLetterOfTheKey() throws {
+        host.fakeMenuMode.isMenuMode = true
+        host.fakePlayerSettings.scanCodeResult = 0x12
+        host.fakePlayerSettings.actionResult = .menuAccept
+        host.fakeRaceMenu.typeResult = true
+        let result = try input.pressKey("E")
+        #expect(result["typed"] == "e")
+        #expect(result["action"] == nil)
+        #expect(host.fakeRaceMenu.typeCalls == ["e"])
+    }
+
     @Test func anUnboundKeyRunsNothing() throws {
         host.fakePlayerSettings.scanCodeResult = 0x3B
         let result = try input.pressKey("F1")

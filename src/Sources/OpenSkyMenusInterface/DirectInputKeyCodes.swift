@@ -55,6 +55,15 @@ nonisolated public enum DirectInputKeyCodes {
         }
     }
 
+    /// What a key types into a text field without Shift, or nil for a key that types nothing.
+    public static func typedText(_ scanCode: UInt32) -> String? {
+        switch scanCode {
+        case 0x39: " "
+        case 0x0E: "\u{8}"
+        default: letterName(scanCode)?.lowercased()
+        }
+    }
+
     /// The US keyboard rows of the DirectInput scan code table.
     private static let letterRows: [(first: UInt32, keys: String)] = [
         (0x02, "1234567890"), (0x10, "QWERTYUIOP"), (0x1E, "ASDFGHJKL"), (0x2C, "ZXCVBNM")

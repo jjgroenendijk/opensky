@@ -82,6 +82,7 @@ public final class RaceMenuCoordinator {
     let movies: (any MenuMovieLoading)?
     let hud: (any MenuLayerOwner)?
     var typedName = ""
+    var eraseRepeat = HeldKeyRepeat()
     /// The head look while the menu is open.
     public internal(set) var headLook: RaceMenuHeadLook?
     /// What the open menu took off, put back on when it closes.
@@ -115,6 +116,11 @@ public final class RaceMenuCoordinator {
 
     var movieError: String? {
         movie.error
+    }
+
+    /// The movie was asked for and is not on screen yet, as after a question covered it.
+    var movieIsComing: Bool {
+        movie.holdsLayer && !movieLoaded && movieError == nil
     }
 
     public var isOpen: Bool {
@@ -211,7 +217,7 @@ public final class RaceMenuCoordinator {
                 if !typedName.isEmpty {
                     typedName.removeLast()
                 }
-            } else if !character.isNewline, typedName.count < PlayerIdentityState.nameLimit {
+            } else if Self.isText(character), typedName.count < PlayerIdentityState.nameLimit {
                 typedName.append(character)
             }
         }

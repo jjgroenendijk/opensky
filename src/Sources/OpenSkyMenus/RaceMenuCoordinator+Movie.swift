@@ -29,6 +29,7 @@ extension RaceMenuCoordinator {
                 if let model = self?.model {
                     RaceMenuMovieBridge.publish(model, runtime: runtime)
                 }
+                self?.namesFieldPending = self?.isNamingToFinish == true
             }
         ), while: { [weak self] in self?.model != nil })
     }
@@ -52,7 +53,7 @@ extension RaceMenuCoordinator {
         guard !isClosing else { return }
         lookPointer(event)
         guard movieLoaded, let renderer = world?.renderer else {
-            if event.phase == .pressed {
+            if event.phase == .pressed, !movieIsComing {
                 route(.button(.accept))
             }
             return
@@ -72,6 +73,7 @@ extension RaceMenuCoordinator {
             return
         }
         showPendingNameField(renderer: renderer)
+        repeatErase(now: now)
         let rate = Double(renderer.swfRuntime?.movie.frameRate ?? 0)
         do {
             for _ in 0 ..< framePacer.ticks(at: now, frameRate: rate) {
@@ -92,6 +94,7 @@ extension RaceMenuCoordinator {
         pendingMovieRequests = []
         let rows = model.rows
         var done = false
+        var answers: [String?] = []
         var republish = false
         for request in requests {
             let before = (model.identity.race, model.identity.isFemale)
@@ -101,7 +104,7 @@ extension RaceMenuCoordinator {
                 guard rows.indices.contains(id) else { continue }
                 model.set(rows[id], to: Float(value))
                 republish = republish || Self.movesOtherSliders(rows[id])
-            case let .name(name): model.setName(name)
+            case let .name(name): answers.append(name)
             case let .zoom(zoomIn): isZoomedIn = zoomIn
             case .done: done = true
             }
@@ -119,6 +122,7 @@ extension RaceMenuCoordinator {
                 RaceMenuMovieBridge.finishChange(runtime: runtime)
             }
         }
+        answers.forEach(takeFieldAnswer)
         if done {
             requestDone()
         }

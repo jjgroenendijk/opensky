@@ -56,7 +56,7 @@ nonisolated public struct PlayerFace: Equatable, Sendable {
 }
 
 nonisolated public struct PlayerIdentityState: WorldStateComponent, Sendable {
-    public static let nameLimit = 64
+    public static let nameLimit = 26
 
     public var race: FormID
     public var isFemale: Bool
