@@ -113,9 +113,15 @@ Bethesda documents no rule for the dependent; this is OpenSky's reading of the s
 
 ## Prop
 
-OpenSky collects the payloads of the `HKBStringEventPayload` objects below the target state, and of
-the events the state sends as it is entered. It takes the bone from the `Prn` value, and a value
-without the bone's tag, such as `NPC R Hand`, takes the skeleton bone whose name starts with it.
+The rules are on [the Skyrim page](../../skyrim/animation/animation-events.md#animation-objects).
+An actor that runs its own graph gets its props from the events the graph sends, so the idle that
+plays has no part in it.
+
+An actor without a graph plays the clip alone. Then the idle stands in for the graph: it loads and
+shows the first `ANIO` that the payloads below the target state, or its enter events, name. It also
+hears the clip's annotations. These props go when the idle ends, because no graph sends their
+unload event. OpenSky takes the bone from the `Prn` value, and a value without the bone's tag, such
+as `NPC R Hand`, takes the skeleton bone whose name starts with it.
 
 A prop is not part of the cell build. The model loads once on the build queue, because the mesh
 library may only run there, and stays cached. The streamer then draws it beside the cell scene,

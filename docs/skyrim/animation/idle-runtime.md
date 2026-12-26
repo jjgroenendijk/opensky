@@ -172,13 +172,15 @@ A prop is a held object, such as a broom or a tankard. It is an `ANIO` record.
   plays. The payload is the editor ID of the `ANIO`. The payloads are in the
   `HKBStringEventPayload` objects below the target state, and in the events the state
   sends as it is entered. The headsman's `Executioner_State` in `MT_Behavior.hkx` is the
-  second kind: it sends `AnimObjDraw` with `AnimObjectExecutionerAxe` on enter.
+  second kind: it sends `AnimObjLoad`, then
+  `AnimObjDraw`, both with `AnimObjectExecutionerAxe`, on enter.
 - The `ANIO` mesh holds a `NiStringExtraData` named `Prn`. Its value is the bone the prop
   rides on, such as `AnimObjectR` or `NPC R Hand [RHnd]`
   ([NIF](../formats/nif.md#nistringextradata)). A value without the bone's tag, such as
   `NPC R Hand`, takes the skeleton bone whose name starts with it.
 - A clip can name an `ANIO` in its own annotations instead, as `AnimObjDraw.<editor ID>`. The
-  object shows when the annotation passes, and leaves at its unload event
+  object shows when the annotation passes.
+- The object outlives the idle: it leaves at its unload event
   ([animation objects](animation-events.md#animation-objects)).
 
 On the install, 48 idles of `0_Master.hkx` show a prop. The lute state in `mt_behavior.hkx`

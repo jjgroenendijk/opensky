@@ -87,12 +87,15 @@ the bind pose. Shards spread over the frame, so they fail it.
 Decoded clips are cached by skeleton path and gender. Each drawn actor gets a playback object owned
 by its cell, which is freed with the cell. The clip data can stay cached.
 
-One update samples each clip once, and actors that play the same clip share that sample. Each
-actor still has its own palette. The mesh cache shares the geometry and the textures, and each
-loaded actor gets a copy of each skinned mesh with its own bone matrices. So two actors with the
-same body can play different clips, and a ragdoll or a head turn on one does not move the other.
-The cost is one draw per actor for each skinned mesh, instead of one instanced draw for all of
-them.
+One update samples each clip once, and actors that stand or walk with the same clip share that
+sample. An actor that plays an idle or a combat clip does not: its pose starts where its own play
+started. A rebuilt body takes over the clip, its start, and the behaviour graph of the old body when
+the scene is swapped, so no frame draws it standing. Every rule that asks where a bone is (ragdolls,
+hits, gaze, capes) reads this same drawn pose, not the clip. Each actor still has its own palette.
+The mesh cache shares the geometry and the textures, and each loaded actor gets a copy of each
+skinned mesh with its own bone matrices. So two actors with the same body can play different clips,
+and a ragdoll or a head turn on one does not move the other. The cost is one draw per actor for each
+skinned mesh, instead of one instanced draw for all of them.
 
 Each of idle, walk, and run is a list of candidate names, tried in order. The first one that exists
 plays. The clip names and folders creatures use are on [the Skyrim

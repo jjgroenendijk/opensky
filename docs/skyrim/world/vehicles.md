@@ -178,12 +178,42 @@ one trigger near its end that makes the graph leave:
 | --- | --- | --- | --- | --- | --- |
 | A | 8.5 s | `OffsetBoundStandingStart` | 8.3 s | (-16, -380, -2) | about 170 degrees |
 | B | 11.0 s | `OffsetBoundStandingCartStart` | 9.0 s | (21, -375, -2) | about -170 degrees |
-| C | 15.67 s | `OffsetBoundStandingCartStart` | 15.47 s | (-8, -330, -2) | about 180 degrees |
+| C | 15.67 s | `OffsetBoundStandingCartStart` | 15.47 s | (-8, -330, -2) | about 167 degrees |
 | D | 18.0 s | `OffsetBoundStandingCartStart` | 17.8 s | (11, -288, 0) | about 180 degrees |
 | Driver | 5.67 s | `CartExit` | 5.47 s | (106, 6, 6) | about 100 degrees |
 
 The root motion is in the actor's own space: -Y is backwards. The times and the motion are in
 the clips and in `meshes\animationdatasinglefile.txt`.
+
+The exit starts at the place and heading the cart's root had in the last seated update. The travel
+and the turn count in full from the first frame. Only the pose blends in, over 0.5 s, on a smooth
+curve. The first frame of an exit clip is the seated pose, so nothing jumps.
+
+The clip's pose works against the travel: the root slides and turns under the body while the feet
+stay still in the world. For example, at seat A the left foot stands at (-4.9, -185.0, 112.6) from
+the cart's root at 0 s and at (-4.0, -185.9, 112.6) at 0.5 s. In that time the root moved 11.7 units
+back and turned 7 degrees. So a body hangs or swings in the air when the travel is late, is scaled
+by the blend, or comes without the turn.
+
+The cart's root is at ground level, and the heights are in the pose:
+
+| Part | Height above the cart's root |
+| --- | --- |
+| Foot bone on the bed | about 112; the sole is about 6 lower |
+| Body centre, seated | 139 |
+| Body centre, standing on the bed | about 170 |
+| Foot bone on the step | 58 to 60 |
+| Foot bone on the ground at the end | about 6 |
+
+So on flat ground the feet meet the ground. A root above the ground leaves the rider that much too
+high until `ExitCartEnd`, and then it falls. The moments of each clip, to about 0.5 s:
+
+| Seat | First visible move | Stands | On the step | On the ground |
+| --- | --- | --- | --- | --- |
+| A | 0.1 s | 1.5 s | 3 to 3.5 s | 4.5 s |
+| B | 1 s | 2.5 s | 5.5 to 6 s | 6.5 to 7 s |
+| C | 1 s | 2 to 2.5 s | 9.5 s | 12.5 to 13 s |
+| D | 1.3 to 2 s | 3.5 s | 14.5 s | 17 s |
 
 For the driver, `CartExit` is a plain transition from `Cart_State` to `Root`. For a prisoner,
 the trigger is an event of the arm layers in `mt_behavior.hkx`: the machines

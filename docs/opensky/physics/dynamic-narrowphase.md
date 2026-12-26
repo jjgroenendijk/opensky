@@ -13,8 +13,8 @@ contact with the static world comes from one sample point with a skin radius on 
 against the other surface. A hull's samples are its corners, and a radial volume's are its two
 segment ends. The only question asked of the other surface is: how deep is this sphere inside you?
 
-For a convex volume, the answer is the least separated face plane of a hull, or the closest point
-on the segment of a radial volume.
+For a convex volume, a sphere whose centre is inside is pushed out along the nearest face. One whose
+centre is outside is pushed away from the nearest point of the volume.
 
 ## Triangles need a side
 
@@ -60,6 +60,21 @@ The nearer face counts when the sample touches it, too. A bowl in the same shelf
 samples inside the skin of the board's top. The board's front edge is in another shape, 17 units
 away. Once the bowl came within reach of that edge, it was told it was 17 units inside, and was
 pushed out of the front of the shelf and off it.
+
+### The rim pushes from the rim
+
+A sphere in front of a triangle touches it at the triangle's nearest point, and the push goes from
+that point to the sphere's centre. Past the rim that direction is tilted, so a ball rolls off. The
+triangle's own plane is the wrong answer there: it reaches past the rim, and a ball 5 units past the
+board of a crate came to rest on the air beside it.
+
+Two cases need care:
+
+- Two faces that meet at a sharp rim are equally near to a sphere past it, which can be in front of
+  one and behind the other. The one in front wins.
+- A flat floor can be split into two shapes. Near the seam, one shape's face holds the ball, and the
+  other shape's rim would add a tilted push that turns it. A rim contact is dropped when the same
+  sample touches a face of another shape and the rim is not above that face.
 
 ### A triangle is prepared once
 
@@ -174,6 +189,5 @@ the first hit. Hit volumes and projectiles use it, and it checks the tunneling g
 tests above: an overlap test at sampled distances along the path, then bisection onto the first
 touching distance.
 
-Growing the static shapes by the swept radius is exact for spheres and capsules, and too large for
-triangles and hulls. So a sweep can report a hit a little early, never late. That is the safe side
-for both users. Ties break like the use-key ray: nearest first, then the lower reference FormID.
+The overlap test measures to the nearest point of a shape, so a sphere that passes beside the end of
+a wall does not hit it. Ties break like the use-key ray: nearest first, then the lower reference FormID.

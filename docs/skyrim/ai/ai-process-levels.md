@@ -54,6 +54,8 @@ changes. These things are lost:
 - a package that the game made itself, such as a warning after a crime. It ends when the level
   drops.
 
+Any number of actors can be High: each frame goes through the whole list.
+
 ## How often each level updates
 
 | Level | Update |

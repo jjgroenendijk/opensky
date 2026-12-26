@@ -80,7 +80,7 @@ To look at one record, reference, mesh, or cell without the game window, use
 | `input click --x <0..1> --y <0..1>` | Clicks the open menu there |
 | `input scroll <steps>` | Turns the mouse wheel by -20 to 20 steps; positive zooms in. Over the open map it zooms the map ([local map](../ui/local-map.md)); outside a menu it zooms the third-person camera, and from first person a step out goes to third person ([Toggle POV](../../skyrim/camera/player-camera.md#toggle-pov-and-the-mouse-wheel)). `state player` shows `pointOfView.zoom` |
 | `input text <text>` | Types into the open menu that takes text, such as the race menu's name row after `menuAccept` on it |
-| `input key <key>` | Presses and releases one keyboard key, by its shown name (`Space`, `E`) or scan code (`0x39`, `57`), on the path a key in the window takes. On the Controls page, while it waits for a key, the key becomes the row's binding (`bound`). Otherwise it fires the bound `action`, or nothing (`null`) |
+| `input key <key>` | Presses and releases one keyboard key, by its shown name (`Space`, `E`) or scan code (`0x39`, `57`), on the path a key in the window takes. On the Controls page, while it waits for a key, the key becomes the row's binding (`bound`). In the race menu's name field it types its character (`typed`). Otherwise it fires the bound `action`, or nothing (`null`) |
 
 | Action | Does |
 | --- | --- |

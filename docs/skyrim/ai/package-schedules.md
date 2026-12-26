@@ -50,11 +50,15 @@ The actor picks from the first list that gives a valid package:
 2. The script package, which `AddScriptPackage` gives (<https://ck.uesp.net/wiki/AddScriptPackage>).
    It needs no schedule or condition. Without "Must Complete" it goes at the next pick after it
    started; with it, it goes when its tree ends.
-3. The override list of the situation the actor is in.
-4. The quest alias packages, then the actor's own stack.
-5. The default list.
+3. The packages of each quest alias that holds it, then the actor's own stack.
+4. The default list.
 
-The situations are code-driven behaviours. The wiki names them but not their ranges.
+An override list is asked when its situation starts: first the list of each alias, in the [alias
+order](#alias-packages), then the actor's own. The first valid package wins. Without one, a
+spectator, a dead body or a guard warning gives the game's built-in behaviour. The combat list is
+asked at the start of combat and at each pick in combat. The normal package is picked first, and the
+combat package then replaces it, unless the normal one has Ignore Combat. The wiki names the
+situations but not their ranges.
 
 A combat override package runs in place of combat. When the actor is given a package whose
 interrupt override (`PKDT` offset 5) is 4, combat, the game sets Ignore Combat
@@ -214,10 +218,21 @@ navmesh](navigation-off-mesh.md#joining-the-navmesh)).
 
 ## Alias packages
 
-A quest alias can add packages to the actor in it (`ALPC`). While the quest runs, the selector
-picks from the alias packages first, then from the actor's own list. When several running quests
-hold the actor, the quest with the highest priority gives the packages. Source: the Creation Kit
-wiki page "Quest Alias Tab".
+A quest alias can add packages to the actor in it (`ALPC`), and override lists. While the quest
+runs, the pick asks the alias packages first, then the actor's own list. An actor in several aliases
+has the packages of all of them. The pick goes through one alias after the other, and takes the
+first package whose schedule and conditions pass. Source: the Creation Kit wiki pages
+[Package Stack](https://ck.uesp.net/wiki/Package_Stack) and
+[Quest Alias Tab](https://ck.uesp.net/wiki/Quest_Alias_Tab).
+
+The aliases are in the order of their quest's priority, the highest first. The order is settled when
+the alias takes the actor, and a save keeps it. An alias goes in front of one with the same
+priority, so the newest is asked first. With several of the same priority, the game finds the place
+by halving the list, and puts the new alias in front of the first equal one it meets.
+
+Example: at Helgen, `MQ101DragonAttack` (priority 81) and `MQ101` (priority 80) both hold Hadvar.
+Before the attack no package of the first passes, so he runs `MQ101HadvarUseIdleMarker5c` of the
+second: he stands at his marker and writes in the prisoner ledger.
 
 An alias package runs its machine, as a scene package does. A patrol's start marker is its first
 single-reference input (`PTDA`): a reference, or a reference alias of the quest. The path is the
@@ -248,6 +263,10 @@ the last marker of each patrol. Their routes, and the gate triggers that move th
 In the game, a walk to a target that moves is planned again once the target is more than the
 smaller of 0.75 × reach and 300 units from the walk's goal
 ([activate procedure](activate-procedure.md#reach)).
+
+No limit on how many actors walk at once is known, and an actor that walks is never stopped to make
+room for another. Some procedures add to the count of new path requests but are never turned away.
+While game hours pass in a wait, sleep, or jail, Travel, Patrol, and Sandbox are not turned away.
 
 ## A walk whose path fails
 

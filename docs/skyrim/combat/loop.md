@@ -199,6 +199,11 @@ A witness to an assault or a murder can help the victim against the attacker. Th
 witness to help the victim and not help the attacker. When the attacker is the player, the
 witness also stays angry with the player after the fight.
 
+## How many fight the player
+
+With 20 actors in a fight with the player, another NPC that tries to start one is refused. It goes on
+with what it did and can try again later. No limit is known for fights between NPCs.
+
 ## Transient caps
 
 The stuck-arrow limit is UESP's: "Only 15 missed arrows or bolts can be present at once"

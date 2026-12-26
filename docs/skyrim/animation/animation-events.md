@@ -90,12 +90,29 @@ skeleton key the player shows in the Thieves Guild
 
 | Event | Payload | Action |
 | --- | --- | --- |
-| `AnimObjLoad` | `ANIO` editor ID | Loads the model |
-| `AnimObjDraw` | `ANIO` editor ID | Shows the object on the actor that plays the clip |
+| `AnimObjLoad` | `ANIO` editor ID | Loads the model and attaches it, hidden |
+| `AnimObjDraw` | `ANIO` editor ID | Shows the object that an earlier load attached |
 | The object's `BNAM` event | none | Takes the object off again, such as `AnimObjectUnequip` |
 
-The execution clips at the chopping block name `DecapitationHeadGore` and `DecapitationNeckGore`.
-No record in the vanilla load order has those editor IDs, so nothing is drawn.
+The events come from the actor's graph: from a clip's annotation or from a state's own events, as
+`<event>.<editor ID>` or as an event with a payload. Starting an idle attaches nothing by itself.
+
+- The model hangs on the node its `Prn` value names.
+- A second load of an object the actor already has is ignored.
+- A draw with no earlier load shows nothing. When the model is still loading, the object shows as
+  soon as it is ready.
+- An actor can hold several objects, one for each `ANIO`. A new one does not replace another.
+- An object stays until the graph sends its `BNAM` event, which takes off every object of the actor
+  that names it, or until the actor's 3D is released. A second idle keeps it, unless its clips or
+  transitions send that event. After a release only new events from the graph bring an object back.
+- A name that matches no `ANIO` record does nothing, and the objects shown stay.
+
+For example, the headsman at the chopping block gets his axe from the state he waits in. The chop is
+another idle, and the axe stays in his hands. Hadvar's list and quill come from furniture: he uses
+the marker `HadvarWriteLedger`, and the state his enter idle leads to loads and draws
+`AnimObjectLedger` and `AnimObjectQuill`. Both leave with `AnimObjectUnequip` when he gets up. The
+execution clips also name `DecapitationHeadGore` and `DecapitationNeckGore`. No record in the
+vanilla load order has those editor IDs, so nothing is drawn.
 
 ## Events the graph handles
 

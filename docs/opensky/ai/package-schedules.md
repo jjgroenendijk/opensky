@@ -201,9 +201,10 @@ editor location, and near the reference that another data input names. The `move
 the NPC mover. The mover's arrival or give-up ends the move. A move that cannot start for another
 reason, such as no path, fails the machine.
 
-At most eight actors walk a path at once, to bound the cost; this limit is OpenSky's. A move
-that finds all eight slots taken waits in a queue, asked again on each tick: scene and alias
-walks first, then the others in the order they asked. A waiting move searches no path.
+A move over the [limit of path requests in a
+frame](../../skyrim/ai/package-schedules.md#a-walk-whose-path-fails) waits in a queue, asked again
+on each tick: scene and alias walks first, then the others in the order they asked. A waiting move
+searches no path.
 
 The action is done when the package ends, at the first success of a step with `FNAM`
 ([rules](../../skyrim/dialogue/scene-package-actions.md#the-end-of-the-action)).
@@ -239,6 +240,12 @@ A load first drops every walk of the old world without a write. A walk that ende
 actor back where it was before the load.
 
 ## Alias packages
+
+The order of the [aliases](../../skyrim/ai/package-schedules.md#alias-packages) that hold an actor
+is kept while the actor is registered. It is not saved: after a load, and when the actor goes
+between the loaded and the unloaded side, aliases of equal priority start in the order of their
+quest and alias IDs. A spectator, a witness of a dead body, or a warning guard without a valid
+override package goes on with its normal pick.
 
 OpenSky reads the markers from the plugins, so a path can go through cells that are not loaded.
 

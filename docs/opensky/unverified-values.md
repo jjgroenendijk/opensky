@@ -309,3 +309,4 @@ values](rendering/unverified-values.md).
 | Held weapon membrane | A weapon enchantment shader covers every held weapon model of the actor, not only the enchanted one | [effect shaders](../skyrim/formats/effect-shaders.md#weapon-enchantment-target) |
 | Missing water multiplier | A weather of form version 36 or above without `NAM0` component 14 multiplies the water by white; a `VTXT` grass share becomes a byte by truncating `share x 255` | [weather records](../skyrim/formats/weather.md#nam0-colors), [grass](../skyrim/world/grass.md#texture-shares) |
 | Bodies that come near at once | Bodies that join a walker's list in one step are ordered land, fixed bodies, carts, then other actors. A body joins from 7 units away | [navigation](ai/navigation.md#blocked-walks) |
+| Aliases of equal priority after a load | They take the actor in the order of quest ID, then alias ID, so the last one is asked first | [package schedules](ai/package-schedules.md#alias-packages) |

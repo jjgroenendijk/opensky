@@ -130,9 +130,12 @@ Middle-high. An actor that becomes High under a package with the flag draws.
   fully drawn sheathes it.
 - **A Travel step ends at High.** The actor takes the items out of both hands, once for each Travel
   step, and most likely its ammunition too.
-- **The game dresses the actor again.** It leaves weapons out.
+- **The game dresses the actor again**, also when its 3D is built. It leaves weapons out. Without the
+  flag, every living NPC equips the weapon it picks and shows it sheathed, in combat or not.
 - **A package without the flag replaces it.** The actor equips its best weapon at once, in the
-  update of the pick, also at Middle-high.
+  update of the pick, also at Middle-high. A package that a scene gives most likely does not do
+  this. For example, the first prisoner at the Helgen block carries a battleaxe. His packages have
+  the flag, the scene that walks him to the block gives one without it, and he shows no axe.
 - **Combat starts** without the ignore combat flag. The actor equips its best weapon.
 
 Example: a guard's patrol has weapon drawn, and his next package is a sandbox without it. He
