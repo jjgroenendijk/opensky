@@ -113,8 +113,8 @@ value with an x and a y part.
 - Yaw speed = look x × the "rotate in place, run" speed of the player's movement type. For
   `NPC_Default_MT` that is 180 degrees a second.
 - Pitch change in each frame = look y × 0.1 radians.
-- When the field of view is narrower than the default (80), the pitch change is also multiplied by
-  current ÷ default field of view.
+- When the [field of view](field-of-view.md) is narrower than the default (80), as in a block or a
+  bow zoom, the pitch change is also multiplied by current ÷ default field of view.
 
 ### Mouse
 

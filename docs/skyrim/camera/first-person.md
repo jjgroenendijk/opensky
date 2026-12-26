@@ -81,11 +81,9 @@ geometry nearer than their own hands.
 
 ## Field of view
 
-The install has no first-person field of view setting: no such game setting in `Skyrim.esm`, and no
-matching key in `Skyrim_Default.ini`. Vanilla's is a comfort setting, not a lens on the hands. The
-game program's own default for the first-person and the world field of view is 80. That is the
-horizontal angle at 4:3, about 64.3
-degrees vertical.
+The arms have their own field of view number, 80 by default, and a near plane of 5 units. The world
+is drawn with the world's number, also in first person. [Field of view](field-of-view.md) says what
+the number means and what changes it.
 
 ## Equipment
 
