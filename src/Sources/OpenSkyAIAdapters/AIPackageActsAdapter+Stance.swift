@@ -16,6 +16,7 @@ extension AIPackageActsAdapter {
     func stanceAction(_ action: PackageAction, actor: ReferenceKey) -> PackageActionResult? {
         switch action {
         case .emptyHands: emptyHands(of: actor)
+        case .leaveWeaponsOut: leaveWeaponsOut(of: actor)
         case .equipBestWeapon: equipBestWeapon(of: actor)
         case let .watchIntruder(intruder): speech.watch(intruder, from: actor)
         case let .useWeapon(use): weapon.use(use, by: actor)
@@ -44,13 +45,19 @@ extension AIPackageActsAdapter {
     }
 
     /// Right hand first, so a two-handed weapon is gone before the left hand is read.
-    func emptyHands(of actor: ReferenceKey) -> PackageActionResult {
+    func leaveWeaponsOut(of actor: ReferenceKey) -> PackageActionResult {
         let items = game.inventory.scriptItems
         for leftHand in [false, true] {
             if case let weapon?? = items.scriptEquippedWeapon(on: actor, leftHand: leftHand) {
                 _ = game.inventoryWorld.run(items.scriptUnequipItem(weapon, on: actor))
             }
         }
+        return .done
+    }
+
+    func emptyHands(of actor: ReferenceKey) -> PackageActionResult {
+        _ = leaveWeaponsOut(of: actor)
+        let items = game.inventory.scriptItems
         if case let shield?? = items.scriptEquippedShield(on: actor) {
             _ = game.inventoryWorld.run(items.scriptUnequipItem(shield, on: actor))
         }

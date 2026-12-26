@@ -21,6 +21,10 @@ nonisolated extension ActorPackageRuntime {
         return true
     }
 
+    func holdsScenePackage(_ actor: ReferenceKey) -> Bool {
+        actors[actor]?.holdsScenePackage == true
+    }
+
     /// The actor's scene package goes on here as it was in `other`.
     mutating func takeScenePackage(of actor: ReferenceKey, from other: Self?) {
         guard let state = other?.actors[actor], state.holdsScenePackage else { return }

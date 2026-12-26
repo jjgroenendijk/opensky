@@ -88,6 +88,13 @@ struct InventoryWorldAdapterTests {
         #expect(adapter.isFighting(Self.key))
     }
 
+    @Test func thePackageSaysWhetherWeaponsStayOut() {
+        #expect(!adapter.leavesWeaponsOut(Self.key))
+        host.fakePackages.leavesWeaponsOutResult = true
+        #expect(adapter.leavesWeaponsOut(Self.key))
+        #expect(host.fakePackages.leavesWeaponsOutCalls == [Self.key, Self.key])
+    }
+
     @Test func readoutsForwardToTheirPorts() {
         host.fakePlayer.isSneaking = true
         host.fakeStreamer.residents.appearanceSkipReasonsResult = ["no skeleton"]

@@ -32,6 +32,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var ignoresCombatResult = false
     public var weaponDrawnActorsCallCount = 0
     public var weaponDrawnActorsResult: Set<ReferenceKey> = []
+    public var leavesWeaponsOutCalls: [ReferenceKey] = []
+    public var leavesWeaponsOutResult = false
     public var combatHoldPlaceCalls: [ReferenceKey] = []
     public var combatHoldPlaceResult: CombatHoldPlace?
     public var movementSettledCalls: [(actor: ReferenceKey, reason: NPCMovementSettleReason)] = []
@@ -154,6 +156,11 @@ nonisolated extension FakePackagePort {
     public func weaponDrawnActors() -> Set<ReferenceKey> {
         weaponDrawnActorsCallCount += 1
         return weaponDrawnActorsResult
+    }
+
+    public func leavesWeaponsOut(_ actor: ReferenceKey) -> Bool {
+        leavesWeaponsOutCalls.append(actor)
+        return leavesWeaponsOutResult
     }
 
     public func combatHoldPlace(of actor: ReferenceKey) -> CombatHoldPlace? {

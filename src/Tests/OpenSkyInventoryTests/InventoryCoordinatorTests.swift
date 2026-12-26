@@ -479,6 +479,7 @@ extension InventoryCoordinatorTests {
         var teammates: Set<ReferenceKey> = []
         var deadActors: Set<ReferenceKey> = []
         var fighters: Set<ReferenceKey> = []
+        var unarmedActors: Set<ReferenceKey> = []
 
         /// Holding this key frees the quest items for it.
         var questTarget: ReferenceKey?

@@ -169,6 +169,14 @@ struct GearRoutineTests {
         #expect(scene.worn == [Fixture.cuirass, Fixture.helmet, Fixture.greatsword])
     }
 
+    @Test func aPackageWithWeaponsUnequippedDressesTheActorWithoutOne() throws {
+        let scene = try Self.scene()
+        #expect(scene.items.scriptUnequipAll(on: scene.actor).value)
+        scene.harness.world.unarmedActors = [scene.actor]
+        scene.harness.coordinator.teammateTrades.dressBareActors([scene.actor])
+        #expect(scene.worn == [Fixture.cuirass, Fixture.helmet])
+    }
+
     @Test func anActorThatWearsSomethingKeepsItWhenItsCellLoads() throws {
         let scene = try Self.scene()
         #expect(scene.items.scriptUnequipAll(on: scene.actor).value)
@@ -222,5 +230,9 @@ extension InventoryCoordinatorTests.FakeWorld {
 
     func isDead(_ key: ReferenceKey) -> Bool {
         deadActors.contains(key)
+    }
+
+    func leavesWeaponsOut(_ key: ReferenceKey) -> Bool {
+        unarmedActors.contains(key)
     }
 }
