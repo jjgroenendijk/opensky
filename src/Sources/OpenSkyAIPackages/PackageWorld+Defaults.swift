@@ -18,10 +18,6 @@ extension PackageWorld {
         nil
     }
 
-    public func packageAliasStacks() -> [ReferenceKey: PackageAliasStack] {
-        [:]
-    }
-
     public func packagePatrolPath(
         from _: Package.Target, actor _: ReferenceKey, aliasQuest _: FormID?
     ) -> [SIMD3<Float>]? {

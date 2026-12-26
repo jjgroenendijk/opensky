@@ -69,7 +69,7 @@ extension AIWorlds {
         packageMoves.movePackageActor(move)
     }
 
-    public func packageAliasStacks() -> [ReferenceKey: PackageAliasStack] {
+    public func packageAliasStacks() -> [ReferenceKey: [PackageAliasStack]] {
         packageMoves.packageAliasStacks()
     }
 

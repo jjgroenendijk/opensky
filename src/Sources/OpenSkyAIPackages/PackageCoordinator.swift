@@ -68,7 +68,7 @@ public protocol PackageWorld: AnyObject {
     func packageNextPlace(after reference: ReferenceKey) -> PackagePlaceStep?
     func movePackageActor(_ move: PackageMove) -> PackageMoveResult
     /// The packages each filled quest alias adds to its actor.
-    func packageAliasStacks() -> [ReferenceKey: PackageAliasStack]
+    func packageAliasStacks() -> [ReferenceKey: [PackageAliasStack]]
     /// The points a patrol walks, from its start marker along the linked references.
     func packagePatrolPath(
         from start: Package.Target, actor: ReferenceKey, aliasQuest: FormID?

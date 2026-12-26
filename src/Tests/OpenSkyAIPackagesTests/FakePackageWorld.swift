@@ -33,7 +33,7 @@ final class FakePackageWorld: PackageWorld {
     var activities: [ReferenceKey: PackageActorActivity] = [:]
     /// What an object list knows of each reference. The others are free things.
     var finds: [ReferenceKey: PackageFind] = [:]
-    var aliasStacks: [ReferenceKey: PackageAliasStack] = [:]
+    var aliasStacks: [ReferenceKey: [PackageAliasStack]] = [:]
     var offscreenArrivals: [ReferenceKey: OffscreenActor] = [:]
     var holdsIdleMarker = false
     var flies = false
@@ -360,7 +360,7 @@ extension FakePackageWorld {
         ownedCellIsLoaded
     }
 
-    func packageAliasStacks() -> [ReferenceKey: PackageAliasStack] {
+    func packageAliasStacks() -> [ReferenceKey: [PackageAliasStack]] {
         aliasStacks
     }
 }

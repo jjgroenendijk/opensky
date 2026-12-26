@@ -10,19 +10,6 @@ import OpenSkyWorldConditionFunctions
 public import OpenSkyWorldInterface
 public import OpenSkyWorldState
 
-/// The packages a quest alias adds ahead of its actor's own stack, from the
-/// highest-priority quest that holds the actor (<https://ck.uesp.net/wiki/Quest_Alias_Tab>).
-nonisolated public struct PackageAliasStack: Equatable, Sendable {
-    public let packages: [FormID]
-    /// The quest whose aliases the package locations name.
-    public let quest: FormID
-
-    public init(packages: [FormID], quest: FormID) {
-        self.packages = packages
-        self.quest = quest
-    }
-}
-
 nonisolated struct PackageHold: Equatable, Sendable {
     /// The quest whose aliases the package locations name.
     let aliasQuest: FormID?
@@ -162,18 +149,6 @@ nonisolated public struct ActorPackageRuntime {
         actors[actor]?.override
     }
 
-    /// Puts `stack` ahead of the actor's own packages and picks one now when it changed.
-    mutating func setAliasStack(
-        _ stack: PackageAliasStack?,
-        actor: ReferenceKey,
-        clock: GameClock,
-        context: () -> ConditionContext
-    ) {
-        guard actors[actor] != nil, actors[actor]?.aliasStack != stack else { return }
-        actors[actor]?.aliasStack = stack
-        reevaluate(actor: actor, clock: clock, context: context())
-    }
-
     /// Set when a scene or a quest alias gave the actor its current package, so its
     /// procedure runs. Nil for a package of the actor's own.
     func hold(for actor: ReferenceKey) -> PackageHold? {
@@ -183,10 +158,15 @@ nonisolated public struct ActorPackageRuntime {
         if let override = state.override {
             return PackageHold(aliasQuest: override.aliasQuest)
         }
-        if let alias = state.aliasStack, state.source == .alias, alias.packages.contains(current) {
-            return PackageHold(aliasQuest: alias.quest)
+        let quest: FormID? = switch state.source {
+        case .alias: state.aliasStacks.owner(of: current)
+        case let .situation(situation):
+            state.aliasStacks.first {
+                store.entries(of: $0.overrides[situation]).contains(current)
+            }?.quest
+        default: nil
         }
-        return nil
+        return quest.map { PackageHold(aliasQuest: $0) }
     }
 
     /// The quest whose alias holds the actor's package, if one does.
@@ -285,7 +265,7 @@ nonisolated public struct ActorPackageRuntime {
         var override: PackageOverride?
         /// The scene actions whose package another one replaced.
         var replacedOwners: [PackageOverrideOwner] = []
-        var aliasStack: PackageAliasStack?
+        var aliasStacks: [PackageAliasStack] = []
         var completing: FormID?
         /// The game day on which each "Once Per Day" package last ran
         /// (docs/skyrim/ai/package-schedules.md#when-to-pick-again).
