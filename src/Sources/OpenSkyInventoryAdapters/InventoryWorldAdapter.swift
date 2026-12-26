@@ -152,6 +152,10 @@ extension InventoryWorldAdapter: InventoryWorld {
         pickpocket.game.actorWorld.isInCombat(key)
     }
 
+    public func leavesWeaponsOut(_ key: ReferenceKey) -> Bool {
+        pickpocket.game.packages.leavesWeaponsOut(key)
+    }
+
     public func carryWeight(of key: ReferenceKey) -> Float? {
         pickpocket.carryWeight(of: key)
     }

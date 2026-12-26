@@ -27,6 +27,7 @@ public protocol InventoryPickpocketHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
     var magic: any MagicPort { get }
+    var packages: any PackagePort { get }
     var perception: any PerceptionPort { get }
     var scripts: any ScriptPort { get }
     var worldState: any WorldStateStorePort { get }

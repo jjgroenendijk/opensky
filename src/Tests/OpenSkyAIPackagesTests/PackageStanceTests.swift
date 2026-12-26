@@ -76,16 +76,17 @@ struct PackageStanceTests {
             flags: [.weaponsUnequipped], travels: true
         )
         coordinator.advance()
-        #expect(world.actions.isEmpty)
+        #expect(world.actions == [.leaveWeaponsOut], "its 3D loads without a weapon")
         coordinator.movementSettled(actor: Self.actor, reason: .arrival)
         coordinator.advance(by: 0.1)
         coordinator.advance(by: 0.1)
-        #expect(world.actions == [.emptyHands])
+        #expect(world.actions == [.leaveWeaponsOut, .emptyHands])
+        #expect(coordinator.leavesWeaponsOut(Self.actor))
         coordinator.runtime?.unregister(actor: Self.actor)
         coordinator.applyStances()
-        #expect(world.actions == [.emptyHands, .equipBestWeapon])
+        #expect(world.actions == [.leaveWeaponsOut, .emptyHands, .equipBestWeapon])
         coordinator.applyStances()
-        #expect(world.actions.count == 2)
+        #expect(world.actions.count == 3)
     }
 
     /// Near the player the flags end nothing. When the player went away and comes back, the

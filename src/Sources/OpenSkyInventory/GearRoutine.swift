@@ -41,7 +41,9 @@ extension InventoryCoordinator.GearRoutine {
                 : wearable(outfit, over: locked, in: catalog, holding: held),
             on: actor
         )
-        guard !coordinator.world.isDead(actor.key) else { return }
+        guard
+            !coordinator.world.isDead(actor.key), !coordinator.world.leavesWeaponsOut(actor.key)
+        else { return }
         wearBestWeapon(on: actor, held: held, equipment: equipment)
     }
 

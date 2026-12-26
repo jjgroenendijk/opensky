@@ -26,6 +26,8 @@ public protocol PackagePort: AnyObject {
     func ignoresCombat(_ actor: ReferenceKey) -> Bool
     /// The actors whose package holds the weapon drawn now.
     func weaponDrawnActors() -> Set<ReferenceKey>
+    /// Whether the running package keeps the actor from picking a weapon as it dresses.
+    func leavesWeaponsOut(_ actor: ReferenceKey) -> Bool
     /// The area a HoldPosition package gives the actor for a fight.
     func combatHoldPlace(of actor: ReferenceKey) -> CombatHoldPlace?
     func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason)

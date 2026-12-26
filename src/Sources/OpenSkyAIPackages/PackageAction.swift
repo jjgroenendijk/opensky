@@ -63,6 +63,8 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     case endLook(ReferenceKey)
     /// The actor takes the weapons and the shield out of its hands.
     case emptyHands
+    /// The actor's 3D loads without its weapons; a shield stays.
+    case leaveWeaponsOut
     /// The actor takes its best weapon in hand.
     case equipBestWeapon
 }

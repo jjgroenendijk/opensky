@@ -218,6 +218,8 @@ public final class PackageCoordinator {
     /// Each actor whose package has weapons unequipped, and the Travel steps that emptied its
     /// hands so far.
     var disarmedTravels: [ReferenceKey: Int] = [:]
+    /// The loaded actors whose first package has said whether they take a weapon.
+    var armedActors: Set<ReferenceKey> = []
 
     public func offscreenReadout(for actor: ReferenceKey) -> String? {
         offscreen.readout(for: actor)

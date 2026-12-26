@@ -53,6 +53,9 @@ public protocol InventoryWorld: AnyObject {
     func isDead(_ key: ReferenceKey) -> Bool
     /// Whether the actor `key` is in combat.
     func isFighting(_ key: ReferenceKey) -> Bool
+    /// Whether the actor's package keeps it from picking a weapon as it dresses
+    /// (docs/skyrim/formats/packages.md#weapon-flags).
+    func leavesWeaponsOut(_ key: ReferenceKey) -> Bool
     /// `key`'s current `CarryWeight`. Nil without actor values.
     func carryWeight(of key: ReferenceKey) -> Float?
     /// The game day `key` last caught the player pickpocketing, kept in the save.
@@ -116,6 +119,10 @@ extension InventoryWorld {
     }
 
     public func isFighting(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func leavesWeaponsOut(_: ReferenceKey) -> Bool {
         false
     }
 
