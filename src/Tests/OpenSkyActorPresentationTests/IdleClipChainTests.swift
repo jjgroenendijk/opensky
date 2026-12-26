@@ -48,15 +48,14 @@ struct IdleClipChainTests {
     }
 
     @Test func aPlayingClipPosesItsRootBoneUntilItEnds() throws {
-        var playing = try IdleCoordinator.Playing(
-            clip: Self.clip(), start: 0, end: 10, hasProp: false
+        let playing = try IdleCoordinator.Playing(
+            clip: Self.clip(), start: 0, end: 10
         )
         #expect(playing.boneMatrix(named: "Root", at: 0.1) != nil)
         #expect(playing.bone(named: "Root", at: 0.1) != nil)
         #expect(playing.boneForward(named: "Root", at: 0.1) != nil)
         #expect(playing.bone(named: "Root", at: 20) == nil)
         #expect(playing.boneMatrix(named: "Missing", at: 0.1) == nil)
-        #expect(playing.applyAnimationObject("AnimObjectLoad") == nil)
     }
 
     @Test func noConditionsFailAndAnAttackNamesBothActors() {

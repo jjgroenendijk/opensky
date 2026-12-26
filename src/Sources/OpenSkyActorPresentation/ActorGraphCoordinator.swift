@@ -62,6 +62,8 @@ public protocol ActorGraphWorld: AnyObject {
     var actorGraphViewer: SIMD3<Float>? { get }
     /// Each event a graph fires, by actor, in fire order.
     func actorGraphFired(_ event: String, from actor: ReferenceKey)
+    /// The declared events of one update, each payload after a dot, in fire order.
+    func actorGraphSentObjectEvents(_ events: [String], from actor: ReferenceKey)
     /// A wait that finished, by its token; true when its event fired.
     func animationWaitFinished(token: UInt64, fired: Bool)
     /// Moves a standing actor by its graph's root motion. A walking actor ignores it.
@@ -366,6 +368,7 @@ public final class ActorGraphCoordinator {
             )
             entry.pose.publish(entry.lastBones)
         }
+        world?.actorGraphSentObjectEvents(result.firedEvents.compactMap(\.text), from: actor)
         report(result.firedEvents.compactMap(\.name) + result.unboundEvents, from: actor)
         warnDropped(result.unmatchedAnnotations, by: entry)
     }

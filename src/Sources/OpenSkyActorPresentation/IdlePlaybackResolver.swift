@@ -4,7 +4,7 @@
 
 import Foundation
 public import OpenSkyBehavior
-public import OpenSkyFormatsAnimation
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
@@ -16,8 +16,6 @@ import Synchronization
 nonisolated public final class IdlePlaybackResolver {
     let files: any GameFileSource
     private let animatedObjects: TypedRecordStore<AnimatedObject>
-    /// The event names the response files changed, for the clips' object events.
-    private let eventChanges: ResponseEventChanges
     /// One per project folder, because referenced behavior names are relative.
     private var indexes: [String: BehaviorEventClipIndex] = [:]
     private var plans: [IdlePlanKey: IdlePlaybackPlan] = [:]
@@ -27,11 +25,9 @@ nonisolated public final class IdlePlaybackResolver {
     var motionProjects: [String: [IdleMotionProject]] = [:]
 
     public init(
-        files: any GameFileSource, animatedObjects: TypedRecordStore<AnimatedObject>,
-        eventChanges: ResponseEventChanges = [:]
+        files: any GameFileSource, animatedObjects: TypedRecordStore<AnimatedObject>
     ) {
         self.files = files
-        self.eventChanges = eventChanges
         self.animatedObjects = animatedObjects
     }
 
@@ -94,9 +90,7 @@ nonisolated public final class IdlePlaybackResolver {
                 event: event, path: .none(.eventNotInGraph), clipPath: nil, prop: .none
             )
         }
-        var plan = IdlePlaybackPlan(event: event, path: .namedClip, clipPath: named, prop: .none)
-        plan.animationObjects = animationObjects(clipPaths: [named], project: project)
-        return plan
+        return IdlePlaybackPlan(event: event, path: .namedClip, clipPath: named, prop: .none)
     }
 
     private func plan(
@@ -126,33 +120,9 @@ nonisolated public final class IdlePlaybackResolver {
             followUps: followUps,
             position: clip.position
         )
-        plan.animationObjects = animationObjects(clipPaths: plan.clipPaths, project: project)
         plan.rootMotion = clip.generatorName.flatMap { rootMotion(generator: $0, project: project) }
         plan.leavingTriggers = clip.leavingTriggers
         return plan
-    }
-
-    /// The `ANIO`s the clips' annotations name. A clip whose bytes do not hold the
-    /// vanilla event name, which is nearly every clip, is not decoded.
-    private func animationObjects(clipPaths: [String], project: String) -> [IdleAnimationObject] {
-        var texts: [String] = []
-        for path in clipPaths {
-            guard
-                let data = attempt({ try files.contents(forPath: path) }),
-                !eventChanges.isEmpty || data.range(of: Data("nimObj".utf8)) != nil,
-                let graph = attempt({ try HKXObjectGraph.decode(data) }),
-                let clips = attempt({ try HKASplineCompressedAnimation.animations(in: graph) })
-            else { continue }
-            texts += clips.flatMap(\.annotations).map(\.text)
-        }
-        return AnimationObjectEvent.editorIDs(in: eventChanges.engineEvents(texts))
-            .map { editorID in
-                IdleAnimationObject(
-                    editorID: editorID,
-                    prop: prop(payloads: [editorID], project: project),
-                    unloadEvent: animatedObjects.record(editorID: editorID)?.record.unloadEvent
-                )
-            }
     }
 
     /// Clips named after an event no transition takes. The second form is the clip of the
@@ -169,7 +139,7 @@ nonisolated public final class IdlePlaybackResolver {
     }
 
     /// The first payload that names an ANIO record.
-    private func prop(payloads: [String], project: String) -> IdleProp {
+    func prop(payloads: [String], project: String) -> IdleProp {
         for payload in payloads {
             guard let object = animatedObjects.record(editorID: payload) else { continue }
             guard
@@ -309,13 +279,10 @@ nonisolated extension IdlePlaybackResolver {
     /// The plan decode a worker runs. The resolver and its graph caches live on the worker.
     public static func planLoad(
         files: any GameFileSource,
-        animatedObjects: TypedRecordStore<AnimatedObject>,
-        eventChanges: ResponseEventChanges = [:]
+        animatedObjects: TypedRecordStore<AnimatedObject>
     ) -> @Sendable (IdlePlanKey) throws -> IdlePlaybackPlan {
         let box = IdlePlaybackResolverBox(
-            IdlePlaybackResolver(
-                files: files, animatedObjects: animatedObjects, eventChanges: eventChanges
-            )
+            IdlePlaybackResolver(files: files, animatedObjects: animatedObjects)
         )
         return { key in
             box.resolver
@@ -325,6 +292,19 @@ nonisolated extension IdlePlaybackResolver {
                         variables: key.variables
                     )
                 }
+        }
+    }
+
+    /// The model and bone lookup of an animation object, for a worker.
+    static func objectLoad(
+        files: any GameFileSource,
+        animatedObjects: TypedRecordStore<AnimatedObject>
+    ) -> @Sendable (AnimationObjectKey) throws -> IdleProp {
+        let box = IdlePlaybackResolverBox(
+            IdlePlaybackResolver(files: files, animatedObjects: animatedObjects)
+        )
+        return { key in
+            box.resolver.withLock { $0.prop(payloads: [key.editorID], project: key.project) }
         }
     }
 }

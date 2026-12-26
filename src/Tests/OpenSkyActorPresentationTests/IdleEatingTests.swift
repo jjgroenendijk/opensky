@@ -78,7 +78,7 @@ struct IdleEatingTests {
     @Test func aMealWaitsForItsIdle() throws {
         let idles = try idles(food: true)
         let clip = try Self.clip()
-        var playing = IdleCoordinator.Playing(clip: clip, start: 0, end: 10, hasProp: false)
+        var playing = IdleCoordinator.Playing(clip: clip, start: 0, end: 10)
         playing.source = "marker"
         idles.sessions[Self.actor] = IdleCoordinator.Session(playing: playing)
         let first = idles.eat(Self.actor)
@@ -121,7 +121,7 @@ struct IdleEatingTests {
     @Test func aStandingEaterThatStartsToMoveStopsItsIdle() throws {
         let idles = try idles(food: true)
         let clip = try Self.clip()
-        var playing = IdleCoordinator.Playing(clip: clip, start: 0, end: 10, hasProp: false)
+        var playing = IdleCoordinator.Playing(clip: clip, start: 0, end: 10)
         playing.source = IdleCoordinator.eatingSource
         idles.sessions[Self.actor] = IdleCoordinator.Session(playing: playing)
         var presence = IdleActorPresence(
@@ -180,7 +180,7 @@ struct IdleEatingTests {
         for (source, stops) in [
             (IdleCoordinator.eatingSource, true), (IdleCoordinator.seatedEatingSource, false)
         ] {
-            var playing = IdleCoordinator.Playing(clip: clip, start: 0, end: 10, hasProp: false)
+            var playing = IdleCoordinator.Playing(clip: clip, start: 0, end: 10)
             playing.source = source
             idles.sessions[Self.actor] = IdleCoordinator.Session(playing: playing)
             idles.stopEating(Self.actor)

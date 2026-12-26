@@ -37,8 +37,8 @@ public protocol IdleWorld: AnyObject {
     /// in radians. Nil when it cannot turn at all, such as a vehicle's rider.
     func turnActor(_ actor: ReferenceKey, toHeading heading: Float, within tolerance: Float)
         -> Float?
-    /// Shows a prop on the actor, or removes it with nil. It rebuilds no cell.
-    func setProp(_ prop: ActorPropAttachment?, on actor: ReferenceKey)
+    /// Replaces the animation objects on the actor. It rebuilds no cell.
+    func setProps(_ props: [ActorPropAttachment], on actor: ReferenceKey)
     /// Sends an idle's event to an actor that runs its own behavior graph. `state` is the
     /// graph state the event enters, when the graph walk found it. False when no graph took it.
     func raiseIdleEvent(_ name: String, state: String?, on actor: ReferenceKey) -> Bool
@@ -72,6 +72,8 @@ public struct IdleSessionData {
     public let conditionFunctions: ConditionFunctionRegistry
     /// Where plans load; nil runs them on the shared queue.
     public let planWorker: (any AssetLoadWorking<IdlePlanKey, IdlePlaybackPlan>)?
+    /// Where animation objects load; nil reads them on the shared queue.
+    public var objectWorker: (any AssetLoadWorking<AnimationObjectKey, IdleProp>)?
     /// The arrival radius and the pause between idles.
     public let markerSettings: IdleMarkerSettings
     /// The response files of the load order.
@@ -101,8 +103,7 @@ extension IdleSessionData {
     func planLoader() -> IdlePlanLoader {
         let load = IdlePlaybackResolver.planLoad(
             files: files,
-            animatedObjects: store.animatedObjects,
-            eventChanges: responses.eventChanges(isPlayer: false)
+            animatedObjects: store.animatedObjects
         )
         return IdlePlanLoader(worker: planWorker ?? SerialAssetLoadWorker(load: load))
     }
@@ -155,7 +156,6 @@ public final class IdleCoordinator {
         let start: Float
         /// Infinite while a looping state holds until another idle replaces it.
         let end: Float
-        var hasProp: Bool
         /// What the state sends when another idle replaces it before it ends.
         var exitEvents: [String] = []
         /// When a held idle's current loop ends and its annotations repeat.
@@ -171,9 +171,6 @@ public final class IdleCoordinator {
         var followUps: [Segment] = []
         /// The last clip of the chain holds until another idle replaces it.
         var holdsLast = false
-        /// The objects the clips' annotations name, and the one on the actor now.
-        var animationObjects: [IdleAnimationObject] = []
-        var shownObject: IdleAnimationObject?
         /// The actor's own graph plays the clips and sends their annotations.
         var throughGraph = false
         /// How the clip moves the actor's root; only a first segment carries one.
@@ -199,6 +196,7 @@ public final class IdleCoordinator {
 
     public let store: IdleStore?
     let plans: IdlePlanLoader?
+    let objects: AnimationObjectLedger?
     let clips: ActorClipLoader?
     var sessions: [ReferenceKey: Session] = [:]
     /// Whether the last idle that started sent its event to a graph that took it.
@@ -276,11 +274,13 @@ public final class IdleCoordinator {
         responseChanges = ActorResponseChanges(responses)
         markerClaims.arrivalRadius = markerSettings.arrivalRadius
         plans = data?.planLoader()
+        objects = data?.animationObjects()
     }
 
     /// Takes finished idle plans in. The frame calls it at its asset drain point.
     public func drainLoads() {
         plans?.drain()
+        refreshObjects()
     }
 
     public func advance() {
@@ -350,11 +350,10 @@ public final class IdleCoordinator {
             playing.repeatLoops(until: now)
             let due = playing.events.prefix { $0.time <= now }
             playing.events.removeFirst(due.count)
-            eventChanges(for: actor.key).engineEvents(due.map(\.name))
-                .forEach { applyAnimationObject($0, to: &playing, on: actor.key) }
             handToGraph(&playing, on: actor.key)
             session.playing = playing
             if !playing.throughGraph {
+                applyObjectEvents(due.map(\.name), on: actor.key, endsWithIdle: true)
                 due.forEach { world?.idleAnimationEvent($0.name, on: actor.key) }
             }
             if now >= playing.end, !playing.followUps.isEmpty {
@@ -537,7 +536,7 @@ extension IdleCoordinator {
         } ?? false
         lastStartRaised = raised
         // A graph that took the event plays the clips and sends their annotations; the
-        // idle only times them, to show its animation objects.
+        // idle only times them.
         let graphPlays = raised && playback != nil
         // Without a live graph, the trigger that would leave the state ends the idle, and
         // no clip of the state plays after it.
@@ -548,9 +547,14 @@ extension IdleCoordinator {
         if !graphPlays {
             playback?.play(clip, startingAt: now, forSeconds: seconds)
         }
-        let prop = playback == nil ? nil : Playing.attachment(plan.prop)
-        if prop != nil || sessions[actor]?.playing?.hasProp == true {
-            world?.setProp(prop, on: actor)
+        endObjects(of: actor)
+        if !graphPlays, case let .attached(editorID, _, _) = plan.prop {
+            // No graph sends the state's own payload events, so the idle does.
+            let events = [
+                AnimationObjectEvent.load(editorID: editorID).text,
+                AnimationObjectEvent.draw(editorID: editorID).text
+            ]
+            applyObjectEvents(events, on: actor, endsWithIdle: true)
         }
         let held = !seconds.isFinite
         let duration = segment.duration
@@ -562,11 +566,11 @@ extension IdleCoordinator {
             clipDuration: duration, seconds: held ? duration : seconds
         ).map { IdleAnimationEvent(time: now + $0.time, name: $0.name) }
         sessions[actor, default: Session()].playing = Playing(
-            clip: clip, start: now, end: now + seconds, hasProp: prop != nil,
+            clip: clip, start: now, end: now + seconds,
             exitEvents: plan.notify.exit, loopEnd: held && duration > 0 ? now + duration : nil,
             playback: playback.map(ObjectIdentifier.init), events: events, marks: marks,
             followUps: followUps, holdsLast: chain.holdsLast,
-            animationObjects: plan.animationObjects, throughGraph: graphPlays,
+            throughGraph: graphPlays,
             rootMotion: plan.rootMotion, graphEvent: plan.event
         )
     }

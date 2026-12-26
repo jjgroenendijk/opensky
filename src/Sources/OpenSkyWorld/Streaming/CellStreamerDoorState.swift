@@ -63,7 +63,7 @@ public final class CellStreamerDoorState {
     /// registered in `init`.
     public let triggerLog = TriggerEventLog()
     /// Idle props by actor, drawn outside the cell scenes (CellStreamerActorProps).
-    public var actorProps: [FormID: ActorPropDraw] = [:]
+    public var actorProps: [FormID: [ActorPropDraw]] = [:]
 
     public init() {}
 }

@@ -31,4 +31,8 @@ extension ActorGraphWorldAdapter {
         }
         graphEvents.actorGraphFired(fired, from: actor)
     }
+
+    public func actorGraphSentObjectEvents(_ events: [String], from actor: ReferenceKey) {
+        graphEventsHost.idleWorld.idles.hearObjectEvents(events, from: actor)
+    }
 }

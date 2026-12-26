@@ -1003,7 +1003,8 @@ targets += feature(
     tests: [
         "OpenSkyTagsTesting", "OpenSkyWorldConditions", "OpenSkyWeather", "OpenSkyNavigation",
         "OpenSkyTerrain", "OpenSkyRuntimeState", "OpenSkyActorPresentation", "OpenSkyPlayer",
-        "OpenSkyAIPackages", "OpenSkyCells", "OpenSkyRenderCore", "OpenSkyRenderResources",
+        "OpenSkyAIPackages", "OpenSkyBehavior", "OpenSkyCells", "OpenSkyRenderCore",
+        "OpenSkyRenderResources",
         "OpenSkyWorldTesting", "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyAudio",
         "OpenSkyConditions", "OpenSkyFeaturesTesting", "OpenSkyFormatsAnimation",
         "OpenSkyFormatsCore",

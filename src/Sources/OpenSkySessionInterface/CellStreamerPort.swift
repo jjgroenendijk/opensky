@@ -67,7 +67,7 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     /// The bodies of each resident door that cuts the navmesh while it is not closed.
     var navigationDoorPieces: [FormID: [NavigationObstaclePiece]] { get }
     func navigationObstacleCuts(near point: SIMD3<Float>, radius: Float) -> [NavigationObstacleCut]
-    func setActorProp(_ prop: ActorPropAttachment?, on actor: FormID)
+    func setActorProps(_ props: [ActorPropAttachment], on actor: FormID)
     var startAreaReady: Bool { get }
     var talk: TalkTargetingSeam { get set }
     var transitionInFlight: FormID? { get }

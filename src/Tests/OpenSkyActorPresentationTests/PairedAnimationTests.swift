@@ -75,7 +75,12 @@ final class PairedIdleWorld: IdleWorld {
         nil
     }
 
-    func setProp(_: ActorPropAttachment?, on _: ReferenceKey) {}
+    var props: [ReferenceKey: [ActorPropAttachment]] = [:]
+
+    func setProps(_ props: [ActorPropAttachment], on actor: ReferenceKey) {
+        self.props[actor] = props
+    }
+
     func idleAnimationEvent(_: String, on _: ReferenceKey) {}
 
     func raiseIdleEvent(_ name: String, state _: String?, on actor: ReferenceKey) -> Bool {

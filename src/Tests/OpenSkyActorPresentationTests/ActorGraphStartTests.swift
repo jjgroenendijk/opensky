@@ -25,6 +25,7 @@ private final class StartWorld: ActorGraphWorld {
     }
 
     func actorGraphFired(_: String, from _: ReferenceKey) {}
+    func actorGraphSentObjectEvents(_: [String], from _: ReferenceKey) {}
 
     private(set) var loadedWithoutGraph: [ReferenceKey] = []
 

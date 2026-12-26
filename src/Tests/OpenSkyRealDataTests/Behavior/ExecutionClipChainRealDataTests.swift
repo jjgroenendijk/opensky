@@ -70,7 +70,7 @@ struct ExecutionClipChainRealDataTests {
             .filter { names.contains($0.record.editorID ?? "") }
             .map { resolver.plan(for: store.inheritingBehaviorFile($0)) }
         try #require(plans.count == names.count)
-        let props = plans.flatMap { $0.animationObjects.map(\.prop) + [$0.prop] }
+        let props = plans.map(\.prop)
         let axe = props.first {
             if case let .attached(editorID, _, _) = $0 {
                 return editorID == "AnimObjectExecutionerAxe"

@@ -83,6 +83,27 @@ struct ActorGraphIdleTests {
         #expect(host.fakeStreamer.actors.moveStandingActorCalls.count == 1)
     }
 
+    @Test func theObjectEventsOfAGraphReachTheIdles() {
+        let idles = FakeIdlePort()
+        host.fakeIdleWorld.idles = idles
+        ActorGraphWorldAdapter(game: host, stage: nil)
+            .actorGraphSentObjectEvents(["AnimObjLoad.TestAxe"], from: Self.actor)
+        #expect(idles.hearObjectEventsCalls.map(\.events) == [["AnimObjLoad.TestAxe"]])
+        #expect(idles.hearObjectEventsCalls.map(\.actor) == [Self.actor])
+    }
+
+    @Test func onlyAPlacedActorGetsProps() throws {
+        let idles = IdleWorldAdapter(game: host, stage: nil)
+        let axe = ActorPropAttachment(modelPath: "testaxe.nif", bone: "Hand")
+        idles.setProps([axe], on: Self.actor)
+        #expect(host.fakeStreamer.setActorPropsCalls.isEmpty)
+        host.fakeStreamer.referenceEntryKeyResult = try PackageRuntimeFixture
+            .residentActor(0x20, base: 0x700)
+        idles.setProps([axe], on: Self.actor)
+        #expect(host.fakeStreamer.setActorPropsCalls.map(\.props) == [[axe]])
+        #expect(host.fakeStreamer.setActorPropsCalls.map(\.actor) == [FormID(0x20)])
+    }
+
     @Test func animationEventsReachCameraHeadAndEffectGraphs() {
         let events = AnimationEventWorldAdapter(game: host, stage: nil)
         events.shakeCamera(from: .one, strength: 2)

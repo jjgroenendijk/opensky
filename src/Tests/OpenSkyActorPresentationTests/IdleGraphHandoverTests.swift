@@ -21,7 +21,7 @@ struct IdleGraphHandoverTests {
             binding: spline.binding
         )
         return IdleCoordinator.Playing(
-            clip: clip, start: 0, end: end, hasProp: false, graphEvent: "IdleCartPrisonerCIdle"
+            clip: clip, start: 0, end: end, graphEvent: "IdleCartPrisonerCIdle"
         )
     }
 

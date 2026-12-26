@@ -96,7 +96,7 @@ nonisolated public enum BehaviorEventProbe {
                 instance.setVariable(.real(value), named: name)
             }
             let result = instance.update(deltaTime: timestep)
-            fired += result.firedEvents.compactMap(\.name) + result.unboundEvents
+            fired += result.firedEvents.compactMap(\.text) + result.unboundEvents
         }
         let states = instance.activeStates.map { state in
             "\(state.machineName ?? "?"): \(state.stateName ?? String(state.stateId))"

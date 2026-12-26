@@ -18,6 +18,11 @@ nonisolated public struct BehaviorEvent: Equatable, Sendable {
         self.name = name
         self.payload = payload
     }
+
+    /// The name with the payload after a dot, as a clip annotation writes them.
+    public var text: String? {
+        name.map { name in payload.map { name + "." + $0 } ?? name }
+    }
 }
 
 /// The two-phase event queue of one instance. `pending` holds what the next

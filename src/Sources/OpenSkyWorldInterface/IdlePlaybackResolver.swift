@@ -34,24 +34,6 @@ nonisolated public enum IdleProp: Equatable, Sendable {
     case noBone(editorID: String)
 }
 
-/// An `ANIO` a clip annotation names, such as `AnimObjDraw.AnimObjectSkeletonKey`.
-nonisolated public struct IdleAnimationObject: Equatable, Sendable {
-    public let editorID: String
-    public let prop: IdleProp
-    /// The `BNAM` event that takes the object off again.
-    public let unloadEvent: String?
-
-    public init(
-        editorID: String,
-        prop: IdleProp,
-        unloadEvent: String?
-    ) {
-        self.editorID = editorID
-        self.prop = prop
-        self.unloadEvent = unloadEvent
-    }
-}
-
 nonisolated public struct IdlePlaybackPlan: Equatable, Sendable {
     public let event: String?
     public let path: IdleServedPath
@@ -70,8 +52,6 @@ nonisolated public struct IdlePlaybackPlan: Equatable, Sendable {
     public var followUps: [IdlePlanSegment] = []
     /// Where the actor's graph is when the chain ends.
     public var position: BehaviorStatePosition?
-    /// The objects the clips' annotations show while they play.
-    public var animationObjects: [IdleAnimationObject] = []
     /// How the first clip moves the actor, such as a chair exit stepping it aside.
     public var rootMotion: AnimationRootMotion?
     /// The first clip's triggers that take the graph out of the state, such as the one near
@@ -108,7 +88,6 @@ nonisolated public struct IdlePlaybackPlan: Equatable, Sendable {
         triggers: [BehaviorClipTriggerEvent] = [],
         followUps: [IdlePlanSegment] = [],
         position: BehaviorStatePosition? = nil,
-        animationObjects: [IdleAnimationObject] = [],
         rootMotion: AnimationRootMotion? = nil
     ) {
         self.event = event
@@ -121,7 +100,6 @@ nonisolated public struct IdlePlaybackPlan: Equatable, Sendable {
         self.triggers = triggers
         self.followUps = followUps
         self.position = position
-        self.animationObjects = animationObjects
         self.rootMotion = rootMotion
     }
 }

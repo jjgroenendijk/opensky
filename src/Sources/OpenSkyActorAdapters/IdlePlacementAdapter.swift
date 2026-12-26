@@ -88,12 +88,12 @@ extension IdlePlacementAdapter {
         game.streamer.turnActor(actor, toHeading: heading, within: tolerance)
     }
 
-    public func setProp(_ prop: ActorPropAttachment?, on actor: ReferenceKey) {
+    public func setProps(_ props: [ActorPropAttachment], on actor: ReferenceKey) {
         let streamer = game.streamer
         guard
             let placed = streamer.referenceEntry(key: actor)?.placedActor
         else { return }
-        streamer.setActorProp(prop, on: placed.formID)
+        streamer.setActorProps(props, on: placed.formID)
     }
 
     /// A paired clip poses both actors from one root, so the partner takes the lead's

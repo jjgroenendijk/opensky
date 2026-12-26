@@ -261,32 +261,6 @@ nonisolated extension IdleCore {
     }
 }
 
-nonisolated extension IdleCore {
-    /// What an annotation does to the idle's animation object: `AnimObjDraw` shows a
-    /// named one, and the shown object's own unload event takes it off.
-    static func objectChange(
-        for name: String, objects: [IdleAnimationObject], shown: IdleAnimationObject?
-    ) -> IdleObjectChange? {
-        if
-            case let .draw(editorID)? = AnimationObjectEvent.parse(name),
-            let object = objects.first(where: {
-                $0.editorID.caseInsensitiveCompare(editorID) == .orderedSame
-            })
-        {
-            return .show(object)
-        }
-        if let unload = shown?.unloadEvent, name.caseInsensitiveCompare(unload) == .orderedSame {
-            return .remove
-        }
-        return nil
-    }
-}
-
-nonisolated enum IdleObjectChange: Equatable, Sendable {
-    case show(IdleAnimationObject)
-    case remove
-}
-
 /// One clip annotation an idle sends, at seconds from the idle's start.
 nonisolated struct IdleAnimationEvent: Equatable, Sendable {
     let time: Float

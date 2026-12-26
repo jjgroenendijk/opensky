@@ -75,7 +75,7 @@ struct ScriptedIdleQueueTests {
 
     private func entry(end: Float, throughGraph: Bool = false) throws -> IdleCoordinator.Playing {
         var playing = try IdleCoordinator.Playing(
-            clip: Self.clip(), start: 0, end: end, hasProp: false, graphEvent: "EnterPerch"
+            clip: Self.clip(), start: 0, end: end, graphEvent: "EnterPerch"
         )
         playing.source = IdleCoordinator.instantSource
         playing.throughGraph = throughGraph

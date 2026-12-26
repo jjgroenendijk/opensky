@@ -22,6 +22,7 @@ private final class OneActorGraphWorld: ActorGraphWorld {
     }
 
     func actorGraphFired(_: String, from _: ReferenceKey) {}
+    func actorGraphSentObjectEvents(_: [String], from _: ReferenceKey) {}
 
     func actorLoadedWithoutGraph(_: ReferenceKey, hasNode _: (String) -> Bool) {}
 
