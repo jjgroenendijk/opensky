@@ -2,6 +2,7 @@
 // The app fills it from the session; `ReferenceConsoleBatch` turns it into commands.
 
 import Foundation
+import OpenSkyFormatsCore
 
 nonisolated public struct ReferenceView: Codable, Equatable, Sendable {
     /// The player's feet, in the cell's space for an interior.
@@ -48,7 +49,8 @@ nonisolated public struct ReferenceView: Codable, Equatable, Sendable {
     }
 
     /// OpenSky's view when the game has not set one.
-    static let defaultFOVYDegrees: Float = 65
+    static let defaultFOVYDegrees = FieldOfView
+        .vertical(number: FieldOfView.defaultNumber) * 180 / .pi
 
     /// Skyrim's `setangle z`: 0 looks north (+Y) and turns clockwise.
     public var skyrimHeadingDegrees: Float {
@@ -71,20 +73,14 @@ nonisolated public struct ReferenceView: Codable, Equatable, Sendable {
         -pitchDegrees
     }
 
-    /// The reference window's shape: the launch default of 1280 x 720.
-    static let windowAspect: Float = 16 / 9
-
-    /// The console's `fov` is the horizontal angle across the whole window
-    /// (docs/opensky/tools/reference-game.md#field-of-view).
+    /// The console's `fov` (docs/skyrim/camera/field-of-view.md).
     public var skyrimFOVDegrees: Float {
-        let halfY = fovYDegrees * .pi / 360
-        return 2 * atan(tan(halfY) * Self.windowAspect) * 180 / .pi
+        FieldOfView.number(vertical: fovYDegrees * .pi / 180)
     }
 
     /// The inverse of `skyrimFOVDegrees`.
     static func fovY(fromSkyrimFOV fov: Float) -> Float {
-        let halfX = fov * .pi / 360
-        return 2 * atan(tan(halfX) / windowAspect) * 180 / .pi
+        FieldOfView.vertical(number: fov) * 180 / .pi
     }
 }
 

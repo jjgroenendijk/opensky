@@ -35,7 +35,8 @@ nonisolated public enum ReferenceConsoleBatch {
         if let weather = view.weatherFormID {
             unsafe lines.append("fw " + String(format: "%08X", weather))
         }
-        lines.append("fov \(number(view.skyrimFOVDegrees))")
+        let fov = number(view.skyrimFOVDegrees)
+        lines.append("fov \(fov) \(fov)")
         if toggles.hideMenus {
             lines.append("tm")
         }

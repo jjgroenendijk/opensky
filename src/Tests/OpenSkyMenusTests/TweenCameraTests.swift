@@ -11,10 +11,10 @@ struct TweenCameraTests {
         var camera = TweenCamera()
         camera.open()
         camera.step(dt: 0.2)
-        #expect(abs(camera.offset.horizontalFOVDegrees - 5) < 0.001)
+        #expect(abs(camera.offset.fieldOfViewDegrees - 5) < 0.001)
         camera.step(dt: 0.2)
         camera.step(dt: 0.2)
-        #expect(camera.offset.horizontalFOVDegrees == 10)
+        #expect(camera.offset.fieldOfViewDegrees == 10)
     }
 
     @Test func theViewTurnsTowardTheHighlightedEntry() {
@@ -40,7 +40,7 @@ struct TweenCameraTests {
         camera.highlight(.items)
         camera.step(dt: 0.2)
         #expect(camera.isActive)
-        #expect(abs(camera.offset.horizontalFOVDegrees - 5) < 0.001)
+        #expect(abs(camera.offset.fieldOfViewDegrees - 5) < 0.001)
         #expect(camera.offset.yaw == 0, "a highlight while closing does not turn the view")
         camera.step(dt: 0.2)
         #expect(!camera.isActive)
@@ -53,7 +53,7 @@ struct TweenCameraTests {
         #expect(menu.open { _ in })
         menu.tick(now: 1)
         menu.tick(now: 1.5)
-        #expect(world.viewOffsets.last?.horizontalFOVDegrees == 10)
+        #expect(world.viewOffsets.last?.fieldOfViewDegrees == 10)
         menu.route(.button(.cancel))
         menu.tick(now: 2)
         menu.tick(now: 2.5)

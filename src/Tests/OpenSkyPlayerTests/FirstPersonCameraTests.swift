@@ -16,8 +16,8 @@ struct FirstPersonCameraTests {
     @Test
     func defaultFieldOfViewMatchesTheWorldProjection() {
         #expect(
-            abs(FirstPersonCamera.defaultFOVYRadians - MatrixMath.radians(fromDegrees: 65))
-                < 1e-6
+            abs(FirstPersonCamera.defaultFOVYRadians - MatrixMath.radians(fromDegrees: 50.534))
+                < 1e-4
         )
     }
 

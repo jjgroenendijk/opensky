@@ -109,7 +109,7 @@ public enum OffscreenRendererFixture {
     ) -> (x: Int, y: Int)? {
         let viewMatrix = FreeFlyCamera(framing: camera).viewMatrix()
         let projection = MatrixMath.perspective(
-            fovYRadians: MatrixMath.radians(fromDegrees: 65),
+            fovYRadians: FirstPersonCamera.defaultFOVYRadians,
             aspectRatio: Float(width) / Float(height),
             nearZ: Renderer.nearPlane,
             farZ: Renderer.farPlane

@@ -102,8 +102,8 @@ struct StoryPlayerActTests {
         let archery = FakeArcheryRuntimePort()
         var zoom = BowZoom()
         zoom.update(BowZoomInput(
-            blockHeld: true, aiming: true, viewShare: 0.5, hasStamina: true
-        ))
+            blockHeld: true, aiming: true, amount: 0.5, hasStamina: true
+        ), dt: 1 / 60)
         archery.zoom = zoom
         host.fakeCombat.archery = archery
         #expect(newest?.act == .zoom)
@@ -118,8 +118,8 @@ struct StoryPlayerActTests {
         let archery = FakeArcheryRuntimePort()
         var zoom = BowZoom()
         zoom.update(BowZoomInput(
-            blockHeld: true, aiming: true, viewShare: 0.5, hasStamina: true
-        ))
+            blockHeld: true, aiming: true, amount: 0.5, hasStamina: true
+        ), dt: 1 / 60)
         archery.zoom = zoom
         host.fakeCombat.archery = archery
         #expect(newest?.act == .zoom)

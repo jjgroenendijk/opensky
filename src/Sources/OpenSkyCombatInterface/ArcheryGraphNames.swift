@@ -38,6 +38,8 @@ nonisolated public enum ArcheryGraphNames: Sendable {
 
     /// Ends the Eagle Eye zoom; the crossbow release clips carry it after the bolt leaves.
     public static let bowZoomStop = "bowZoomStop"
+    /// The weight of the additive zoom layer, which moves the field of view bone.
+    public static let bowZoomAmount = "bowZoomAmt"
 
     /// Every event the archery state machine and the zoom act on when the graph fires it.
     public static let observedEvents = [

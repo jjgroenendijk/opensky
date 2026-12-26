@@ -35,7 +35,7 @@ page.
   It also carries sky parameters for an exterior, water items, optional interior lighting, and point
   lights.
 - The camera framing for a bounding box looks at its center from the south-west and above, at a
-  distance of `radius / sin(fovY / 2) * 1.1`, so the enclosing sphere fits the 65 degree vertical
+  distance of `radius / sin(fovY / 2) * 1.1`, so the enclosing sphere fits the 50.5 degree vertical
   field of view. Very small boxes use at least 64 units.
 
 ## Pass order

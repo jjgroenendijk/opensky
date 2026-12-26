@@ -95,7 +95,7 @@ public protocol GameSessionPort: AnyObject {
     var worldTimeScale: Float { get set }
 
     var bowZoomTimeScale: Float { get }
-    var bowZoomViewShare: Float { get }
+    var bowZoomWeight: Float { get }
     var worldSimPaused: Bool { get set }
 }
 

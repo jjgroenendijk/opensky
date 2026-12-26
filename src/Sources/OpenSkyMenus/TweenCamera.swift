@@ -24,7 +24,7 @@ nonisolated public struct TweenCamera: Equatable, Sendable {
         isActive = true
         isClosing = false
         offset = .none
-        target = MenuViewOffset(horizontalFOVDegrees: Self.fovTargetDegrees)
+        target = MenuViewOffset(fieldOfViewDegrees: Self.fovTargetDegrees)
     }
 
     /// Turns toward the entry: yaw grows to the left, pitch grows upward.
@@ -52,12 +52,12 @@ nonisolated public struct TweenCamera: Equatable, Sendable {
         let ease = isClosing ? Self.closeEase : Self.openEase
         offset.yaw = Self.eased(offset.yaw, to: target.yaw, by: ease * dt)
         offset.pitch = Self.eased(offset.pitch, to: target.pitch, by: ease * dt)
-        let fovGap = target.horizontalFOVDegrees - offset.horizontalFOVDegrees
+        let fovGap = target.fieldOfViewDegrees - offset.fieldOfViewDegrees
         let fovStep = Self.fovDegreesPerSecond * dt
-        offset.horizontalFOVDegrees = abs(fovGap) <= fovStep
-            ? target.horizontalFOVDegrees
-            : offset.horizontalFOVDegrees + (fovGap > 0 ? fovStep : -fovStep)
-        if isClosing, offset.horizontalFOVDegrees == 0 {
+        offset.fieldOfViewDegrees = abs(fovGap) <= fovStep
+            ? target.fieldOfViewDegrees
+            : offset.fieldOfViewDegrees + (fovGap > 0 ? fovStep : -fovStep)
+        if isClosing, offset.fieldOfViewDegrees == 0 {
             offset = .none
             isActive = false
             isClosing = false

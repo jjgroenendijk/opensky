@@ -114,14 +114,12 @@ empty quiver stops the shot.
 
 ## Bow zoom
 
-OpenSky reads the `Mod Bow Zoom` value as the share of the view's half-angle tangent.
+OpenSky steps the weight of the zoom layer itself and adds its degrees to the
+[view](../../skyrim/camera/field-of-view.md#the-bow-zoom).
 
-`openskycli game state player` shows it under `bowZoom`: `zoomed`, `viewShare`, `timeScale`,
+`openskycli game state player` shows it under `bowZoom`: `zoomed`, `weight`, `timeScale`,
 `fovYDegrees`, and `staminaPauseSeconds`.
 
-- No source says what the `Mod Bow Zoom` number scales. OpenSky reads it as the share of the
-  half-angle tangent, which is how a camera zoom scales the image. A reference game capture of
-  the same scene has not checked it yet.
 - The pause after a zoom comes from the setting's name and its default, not from an observation.
 
 ## NPC archers

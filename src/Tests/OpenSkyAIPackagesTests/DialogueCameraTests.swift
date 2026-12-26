@@ -60,7 +60,6 @@ struct DialogueCameraTests {
     @Test
     func framingFovIsTheSharedWorldAngle() {
         #expect(DialogueCamera.fovYRadians == FirstPersonCamera.defaultFOVYRadians)
-        #expect(abs(DialogueCamera.fovYRadians - MatrixMath.radians(fromDegrees: 65)) < 1e-6)
     }
 
     // MARK: - Framing
@@ -157,7 +156,11 @@ struct DialogueCameraTests {
         let second = camera.resolve(subject: subject, collisionQuery: { _ in [] })
         #expect(first == second)
         #expect(first.eye.x.isFinite && first.eye.y.isFinite && first.eye.z.isFinite)
-        first = camera.resolve(subject: Self.subject, collisionQuery: { _ in [] })
+        let beside = DialogueCameraSubject(
+            headPosition: Self.speakerHead,
+            playerEyePosition: Self.speakerHead + SIMD3(0, Self.playerDistance, 0)
+        )
+        first = camera.resolve(subject: beside, collisionQuery: { _ in [] })
         #expect(first.eye != second.eye)
     }
 

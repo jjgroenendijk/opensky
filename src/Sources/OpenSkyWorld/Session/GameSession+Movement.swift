@@ -1,5 +1,6 @@
 // Renderer camera movement split from Renderer.swift for file-length limits.
 
+import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -110,6 +111,10 @@ extension GameSession.MovementSteps {
             input.releaseAll()
         }
         var frameInput = input.makeInput(dt: dt)
+        // A view narrower than the default turns up and down slower.
+        if session.movementMode.isPlayerControlled {
+            frameInput.lookUp *= min(1, FieldOfView.factor(vertical: session.viewFOVYRadians))
+        }
         if session.motion.isPlayerParalysed, session.movementMode.isPlayerControlled {
             frameInput = frameInput.holdingStill
         }

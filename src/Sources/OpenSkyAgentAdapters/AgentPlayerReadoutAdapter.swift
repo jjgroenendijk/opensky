@@ -170,8 +170,8 @@ struct AgentPlayerStatusReadout {
         } ?? .null
         result["casting"] = playerCasting()
         result["bowZoom"] = [
-            "zoomed": .bool(gameSession.bowZoomViewShare < 1),
-            "viewShare": .init(gameSession.bowZoomViewShare),
+            "zoomed": .bool(gameSession.bowZoomWeight > 0),
+            "weight": .init(gameSession.bowZoomWeight),
             "timeScale": .init(gameSession.bowZoomTimeScale),
             "fovYDegrees": .init(MatrixMath.degrees(fromRadians: gameSession.viewFOVYRadians)),
             "staminaPauseSeconds": .init(

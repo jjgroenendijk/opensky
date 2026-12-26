@@ -158,7 +158,7 @@ extension Renderer {
     private static func fovAspect(from projection: float4x4) -> (fovY: Float, aspect: Float) {
         let ys = projection.columns.1.y
         let xs = projection.columns.0.x
-        let fovY = ys > .ulpOfOne ? 2 * atanf(1 / ys) : MatrixMath.radians(fromDegrees: 65)
+        let fovY = ys > .ulpOfOne ? 2 * atanf(1 / ys) : FirstPersonCamera.defaultFOVYRadians
         let aspect = xs > .ulpOfOne ? ys / xs : 1
         return (fovY, aspect)
     }

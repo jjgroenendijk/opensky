@@ -43,7 +43,7 @@ public final class ArcheryRuntime {
     public var attackMultiplier: Float = 1
     /// The shooter's Weapon Speed Mult actor value; 0 or less counts as 1.
     public var speedMultiplier: Float = 1
-    /// What the zoom reads besides the keys: the perk share, stamina, and Slow Time.
+    /// What the zoom reads besides the keys: the perk's amount, stamina, and Slow Time.
     /// Written by the session each frame, like `attackMultiplier`.
     public var zoomConditions = BowZoomInput()
     public private(set) var zoom = BowZoom()
@@ -92,7 +92,7 @@ public final class ArcheryRuntime {
         var conditions = zoomConditions
         conditions.blockHeld = intent.zooming && intent.hasBowEquipped
         conditions.aiming = drawing || state.phase.isDrawing
-        zoom.update(conditions)
+        zoom.update(conditions, dt: step)
     }
 
     /// Abandons the draw in progress. The graph hears nothing: a sheathe or a stagger

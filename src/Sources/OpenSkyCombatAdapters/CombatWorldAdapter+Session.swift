@@ -126,7 +126,11 @@ extension CombatFrameSteps {
                 delta: delta
             )
             gameSession.bowZoomTimeScale = combat.bowZoomTimeScale
-            gameSession.bowZoomViewShare = combat.archery?.zoom.viewShare ?? 1
+            let weight = combat.archery?.zoom.weight ?? 0
+            if weight != gameSession.bowZoomWeight {
+                gameSession.bowZoomWeight = weight
+                locomotion.write(.real(weight), to: ArcheryGraphNames.bowZoomAmount)
+            }
             outcomes.run(commands)
         }
     }

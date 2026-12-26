@@ -40,7 +40,7 @@ nonisolated public struct SceneCamera: Sendable {
 
     /// Vertical fov the renderer projects with — framing distance derives
     /// from it so the framed box fits on screen at any aspect >= 1.
-    private static let fovYRadians = MatrixMath.radians(fromDegrees: 65)
+    private static let fovYRadians = FirstPersonCamera.defaultFOVYRadians
 
     /// Eye offset direction from the bounds center: south-west (-x, -y) and
     /// above (+z), matching the demo vantage. The demo sun sits in the

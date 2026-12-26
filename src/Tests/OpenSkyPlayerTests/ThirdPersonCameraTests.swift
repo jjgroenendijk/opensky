@@ -59,9 +59,7 @@ struct ThirdPersonCameraTests {
     /// projects with, or the body is framed for a camera nobody looks through.
     @Test
     func framingFovMatchesTheProjectionFov() {
-        #expect(
-            abs(ThirdPersonCamera.fovYRadians - MatrixMath.radians(fromDegrees: 65)) < 1e-6
-        )
+        #expect(ThirdPersonCamera.fovYRadians == FirstPersonCamera.defaultFOVYRadians)
     }
 
     private static let pivot = ThirdPersonCamera.pivot(feetPosition: .zero)

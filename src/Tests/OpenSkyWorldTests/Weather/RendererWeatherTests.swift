@@ -93,7 +93,7 @@ struct RendererWeatherTests {
         let pixels = try ShadowSceneFixture.readPixels(
             texture: gameSession.renderer.renderOffscreen(width: Self.width, height: Self.height)
         )
-        // At 65 degrees over 240 rows a row near the middle spans about 0.3 degrees.
+        // At 50.5 degrees over 240 rows a row near the middle spans about 0.2 degrees.
         func blue(row: Int) -> Int { Int(pixels[(row * Self.width + Self.width / 2) * 4]) }
         let horizon = Self.height / 2
         let whole = blue(row: horizon - 12)

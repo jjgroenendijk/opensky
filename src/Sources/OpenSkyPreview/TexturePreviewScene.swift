@@ -15,9 +15,9 @@ nonisolated enum TexturePreviewScene: Sendable {
     /// texture aspects never clip.
     static let quadHeight: Float = 1000
 
-    /// Must match the renderer's projection fov (65 deg) so the framing
+    /// Must match the renderer's projection fov so the framing
     /// distance below fills the frame vertically.
-    private static let fovYRadians = MatrixMath.radians(fromDegrees: 65)
+    private static let fovYRadians = FirstPersonCamera.defaultFOVYRadians
 
     /// Camera-facing quad in the X-Z plane (normal -Y, toward the camera),
     /// UV v=0 at the top (+Z) matching DDS row order, CCW winding as seen

@@ -2,6 +2,7 @@
 // `fLODFadeOutMultItems`, and `fLODFadeOutMultObjects`. A larger object stays
 // visible farther away. docs/skyrim/rendering/game-world-effects.md#reference-fades has the rule.
 
+import OpenSkyFormatsCore
 import simd
 
 /// Which fade multiplier a reference follows. Raw values are what the cull shader reads.
@@ -35,9 +36,6 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
     /// and back in below `fadeInShare`.
     public static let fadeOutShare: Float = 0.7
     public static let fadeInShare: Float = 0.3
-    /// The game divides the camera's field of view by this to scale every distance.
-    /// OpenSky's default view stands for it, so the default view fades as the game's.
-    public static let cameraFactorFieldOfView = FirstPersonCamera.defaultFOVYRadians
     /// The surface detail for each unit of distance of an object that no option moves.
     public static let fixedDetailPerUnit: Float = 0.2 / 7200
     public static let off = Self(actors: 0, items: 0, objects: 0)
@@ -67,7 +65,7 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
     /// What the distance to the camera is multiplied by: a wider view fades nearer.
     public static func cameraFactor(fovYRadians: Float) -> Float {
         guard fovYRadians.isFinite, fovYRadians > 0 else { return 1 }
-        return fovYRadians / cameraFactorFieldOfView
+        return FieldOfView.factor(vertical: fovYRadians)
     }
 
     /// The distance fade of a refracted actor whose sphere is `distance` from the camera: 1

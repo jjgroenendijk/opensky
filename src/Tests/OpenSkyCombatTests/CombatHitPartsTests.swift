@@ -215,11 +215,11 @@ struct CombatRulePartsTests {
 
     @Test func thePerkTermsReadTheirEntryPoints() {
         let world = FakeCoordinatorWorld()
-        world.perkFactors[.modBowZoom] = 0.5
+        world.perkAddends[.modBowZoom] = 0.5
         world.perkFactors[.modFallingDamage] = 0.25
         world.perkMultipliers[.player] = 2
         let perks = Self.coordinator(world).shared.perks
-        #expect(perks.bowZoomViewShare(bow: nil) == 0.5)
+        #expect(perks.bowZoomAmount(bow: nil) == 0.5)
         #expect(perks.fallingDamage(40, on: .player) == 10)
         #expect(perks.arrowRecoveryMultiplier(of: .player) == 2)
     }

@@ -82,9 +82,10 @@ they load at full detail.
 
 ## Field of view
 
-So the first-person field of view is an OpenSky setting. It defaults
-to the renderer's 65 degrees, is limited to 30 to 120, and applies to the whole frame, not only the
-arms. OpenSky's 65 matches the game's default.
+The view starts at the game's default, 50.5 degrees vertical
+([field of view](../../skyrim/camera/field-of-view.md)). A developer setting changes the first-person
+view from 30 to 120 degrees vertical. It applies to the whole frame, not only the arms. The rig that
+is shown gives the change from the player's clips, and `state view` prints the result.
 
 ## Equipment
 
