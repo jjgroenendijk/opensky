@@ -24,9 +24,20 @@ struct PackageAliasStackTests {
         let own = try PackageRuntimeFixture.package(id: 0x101, editorID: "Own")
         let alias = try PackageRuntimeFixture.package(id: 0x102, editorID: "Alias")
         let actor = try PackageRuntimeFixture.actorBase(id: 0x600, packages: [0x101])
-        let store = PackageStore(
-            packages: [own, alias],
-            actorTemplates: ActorTemplateResolver(actors: [0x600: actor], leveledActors: [:])
+        let store = try PackageStore(
+            packages: [
+                own, alias,
+                PackageRuntimeFixture.package(
+                    id: 0x103, schedule: Package.Schedule(
+                        month: -1, dayOfWeek: -1, date: 0, hour: 18, minute: 0,
+                        durationMinutes: 240
+                    )
+                ),
+                PackageRuntimeFixture.package(id: 0x104),
+                PackageRuntimeFixture.package(id: 0x105, flags: .ignoreCombat)
+            ],
+            actorTemplates: ActorTemplateResolver(actors: [0x600: actor], leveledActors: [:]),
+            formLists: [FormID(0x700): [FormID(0x104)]]
         )
         var runtime = ActorPackageRuntime(store: store, conditionFunctions: .standard)
         try runtime.register(actor: Self.actorKey, base: actor.formID)
@@ -40,16 +51,70 @@ struct PackageAliasStackTests {
         #expect(runtime.hold(for: Self.actorKey) == nil)
 
         let stack = PackageAliasStack(packages: [FormID(0x102)], quest: Self.quest)
-        runtime.setAliasStack(stack, actor: Self.actorKey, clock: GameClock(hour: 9)) {
+        runtime.setAliasStacks([stack], actor: Self.actorKey, clock: GameClock(hour: 9)) {
             ConditionContext()
         }
         #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x102))
         #expect(runtime.hold(for: Self.actorKey) == PackageHold(aliasQuest: Self.quest))
 
-        runtime.setAliasStack(nil, actor: Self.actorKey, clock: GameClock(hour: 9)) {
+        runtime.setAliasStacks([], actor: Self.actorKey, clock: GameClock(hour: 9)) {
             ConditionContext()
         }
         #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x101))
+    }
+
+    /// The second quest's package runs when none of the first quest's passes.
+    @Test func thePickGoesOnToTheNextQuest() throws {
+        var runtime = try runtime()
+        let other = FormID(0x901)
+        let stacks = [
+            PackageAliasStack(packages: [FormID(0x103)], quest: other, priority: 81),
+            PackageAliasStack(packages: [FormID(0x102)], quest: Self.quest, priority: 80)
+        ]
+        runtime.setAliasStacks(stacks, actor: Self.actorKey, clock: GameClock(hour: 9)) {
+            ConditionContext()
+        }
+        #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x102))
+        #expect(runtime.hold(for: Self.actorKey) == PackageHold(aliasQuest: Self.quest))
+        runtime.forceReevaluate(
+            actor: Self.actorKey, clock: GameClock(hour: 20), context: ConditionContext()
+        )
+        #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x103))
+        #expect(runtime.hold(for: Self.actorKey) == PackageHold(aliasQuest: other))
+    }
+
+    @Test func theNewestAliasOfAPriorityComesFirst() {
+        func stack(_ alias: UInt32, _ priority: UInt8) -> PackageAliasStack {
+            PackageAliasStack(packages: [], quest: Self.quest, alias: alias, priority: priority)
+        }
+        let first = [PackageAliasStack]().updated(to: [stack(1, 50), stack(2, 80), stack(3, 20)])
+        #expect(first.map(\.alias) == [2, 1, 3])
+        let second = first.updated(to: [stack(1, 50), stack(3, 20), stack(4, 50)])
+        #expect(second.map(\.alias) == [4, 1, 3], "a cleared alias leaves, the others stay")
+    }
+
+    @Test func anAliasOverrideListComesBeforeTheActorsOwn() throws {
+        var runtime = try runtime()
+        let stack = PackageAliasStack(
+            packages: [FormID(0x102)], quest: Self.quest, overrides: [.combat: FormID(0x700)]
+        )
+        let clock = GameClock(hour: 9)
+        runtime.setAliasStacks([stack], actor: Self.actorKey, clock: clock) { ConditionContext() }
+        #expect(runtime.hasOverrideLists(Self.actorKey))
+        runtime.setSituation(.combat, actor: Self.actorKey, clock: clock) { ConditionContext() }
+        #expect(runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x104))
+        #expect(runtime.hold(for: Self.actorKey) == PackageHold(aliasQuest: Self.quest))
+
+        let ignores = PackageAliasStack(
+            packages: [FormID(0x105)], quest: Self.quest, overrides: [.combat: FormID(0x700)]
+        )
+        runtime.setAliasStacks([ignores], actor: Self.actorKey, clock: clock) {
+            ConditionContext()
+        }
+        #expect(
+            runtime.currentPackage(for: Self.actorKey)?.package.formID == FormID(0x105),
+            "a package with Ignore Combat is not replaced"
+        )
     }
 
     @Test func aPatrolWalksEveryPointThenFinishes() {

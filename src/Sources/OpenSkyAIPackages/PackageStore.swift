@@ -90,6 +90,11 @@ nonisolated public struct PackageStore: Sendable {
         try actorTemplates.rolling(roll).resolvePackages(base: actorBase).packages
     }
 
+    /// The packages of a list; none for a list that is missing.
+    func entries(of list: FormID?) -> [FormID] {
+        list.flatMap { formLists[$0.rawValue] } ?? []
+    }
+
     /// The actor's own stack, its default list, and its override lists, read through
     /// the template chain and the FLST records.
     public func packageLists(
@@ -97,18 +102,17 @@ nonisolated public struct PackageStore: Sendable {
     ) throws -> ActorPackageLists {
         let resolved = try actorTemplates.rolling(roll).resolvePackages(base: actorBase)
         let ids = resolved.lists.value
-        let entries = { (list: FormID?) in list.flatMap { formLists[$0.rawValue] } ?? [] }
         var overrides: [PackageSituation: [FormID]] = [:]
         for (situation, list) in [
             (PackageSituation.spectator, ids.spectator),
             (.observeDeadBody, ids.observeDeadBody),
             (.guardWarn, ids.guardWarn),
             (.combat, ids.combat)
-        ] where !entries(list).isEmpty {
-            overrides[situation] = entries(list)
+        ] where !entries(of: list).isEmpty {
+            overrides[situation] = entries(of: list)
         }
         return ActorPackageLists(
-            own: resolved.packages.value, defaults: entries(ids.defaults), overrides: overrides
+            own: resolved.packages.value, defaults: entries(of: ids.defaults), overrides: overrides
         )
     }
 

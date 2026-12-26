@@ -52,7 +52,7 @@ nonisolated extension ActorPackageRuntime {
         guard let state = actors[actor], state.situation != situation else { return }
         actors[actor]?.situation = situation
         let listed = [state.situation, situation].compactMap(\.self)
-            .contains { state.lists.overrides[$0] != nil }
+            .contains { !overrideLists(of: state, in: $0).isEmpty }
         if listed {
             reevaluate(actor: actor, clock: clock, context: context())
         }
@@ -71,7 +71,7 @@ nonisolated extension ActorPackageRuntime {
     }
 
     /// A scene override is all the actor may run. Otherwise the script package, the
-    /// situation's list, the alias and own stack, then the default list.
+    /// situation's list, the alias stacks, the own stack, then the default list.
     func choose(
         for state: ActorState, clock: GameClock, context: inout ConditionContext,
         ranToday: Set<FormID>
@@ -87,14 +87,48 @@ nonisolated extension ActorPackageRuntime {
         {
             return (package, .script)
         }
-        var lists: [([FormID], PackageSource)] = []
-        if let situation = state.situation, let list = state.lists.overrides[situation] {
-            lists.append((list, .situation(situation)))
+        let overrides = state.situation.map { situation in
+            overrideLists(of: state, in: situation).map { ($0, PackageSource.situation(situation)) }
+        } ?? []
+        if state.situation == .combat, !overrides.isEmpty {
+            // The combat list replaces the normal pick, unless that one ignores combat.
+            let normal = choose(
+                in: normalLists(of: state), clock: clock, context: &context, ranToday: ranToday
+            )
+            if normal?.package.package.general.flags.contains(.ignoreCombat) == true {
+                return normal
+            }
+            return choose(in: overrides, clock: clock, context: &context, ranToday: ranToday)
+                ?? normal
         }
-        lists += [
-            (state.aliasStack?.packages ?? [], .alias), (state.lists.own, .own),
-            (state.lists.defaults, .defaults)
-        ]
+        return choose(
+            in: overrides + normalLists(of: state), clock: clock, context: &context,
+            ranToday: ranToday
+        )
+    }
+
+    /// The override lists of a situation in the order they are asked: each alias, then the
+    /// actor's own.
+    func overrideLists(of state: ActorState, in situation: PackageSituation) -> [[FormID]] {
+        let aliases = state.aliasStacks.map { store.entries(of: $0.overrides[situation]) }
+        return (aliases + [state.lists.overrides[situation] ?? []]).filter { !$0.isEmpty }
+    }
+
+    func hasOverrideLists(_ actor: ReferenceKey) -> Bool {
+        actors[actor].map {
+            !$0.lists.overrides.isEmpty || $0.aliasStacks.contains { !$0.overrides.isEmpty }
+        } ?? false
+    }
+
+    private func normalLists(of state: ActorState) -> [([FormID], PackageSource)] {
+        state.aliasStacks.map { ($0.packages, .alias) }
+            + [(state.lists.own, .own), (state.lists.defaults, .defaults)]
+    }
+
+    private func choose(
+        in lists: [([FormID], PackageSource)], clock: GameClock, context: inout ConditionContext,
+        ranToday: Set<FormID>
+    ) -> (package: ResolvedPackage, source: PackageSource)? {
         for (list, source) in lists where !list.isEmpty {
             if
                 let package = select(
@@ -111,7 +145,7 @@ nonisolated extension ActorPackageRuntime {
 nonisolated extension ActorPackageRuntime.ActorState {
     /// Every package the actor may pick, for the next schedule edge.
     var allPackages: [FormID] {
-        (override?.packages ?? []) + (aliasStack?.packages ?? []) + lists.own + lists.defaults
+        (override?.packages ?? []) + aliasStacks.flatMap(\.packages) + lists.own + lists.defaults
             + (situation.flatMap { lists.overrides[$0] } ?? [])
     }
 

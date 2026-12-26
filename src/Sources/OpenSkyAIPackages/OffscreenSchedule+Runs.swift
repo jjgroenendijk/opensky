@@ -229,7 +229,7 @@ extension OffscreenSchedule {
             runtime?.takeScenePackage(of: actor.key, from: departure.runtime)
         }
         actor.aliasQuest = runtime?.holdingQuest(for: actor.key)
-            ?? aliasStacks[actor.key]?.quest
+            ?? aliasStacks[actor.key]?.first?.quest
         let start = departure.start.flatMap { $0.place(near: actor.place) } ?? actor.place
         var context = ConditionContext()
         context.functions = functions

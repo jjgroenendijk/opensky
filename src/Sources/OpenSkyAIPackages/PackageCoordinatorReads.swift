@@ -43,7 +43,7 @@ extension ActorPackageRuntime {
     /// The actors with an override list. Only they are asked for their situation,
     /// because the answer changes nothing for the others.
     func actorsWithOverrideLists(among actors: [ReferenceKey]) -> [ReferenceKey] {
-        actors.filter { packageLists(for: $0)?.overrides.isEmpty == false }
+        actors.filter(hasOverrideLists)
     }
 
     /// Sets each listed actor's situation. A guard warns while its machine has warned;
@@ -62,15 +62,15 @@ extension ActorPackageRuntime {
         }
     }
 
-    /// Sets each actor's alias stack. Every actor reads one context, because the loop
+    /// Sets each actor's alias stacks. Every actor reads one context, because the loop
     /// changes only this runtime.
     mutating func setAliasStacks(
-        _ stacks: [ReferenceKey: PackageAliasStack], actors: [ReferenceKey],
+        _ stacks: [ReferenceKey: [PackageAliasStack]], actors: [ReferenceKey],
         clock: GameClock, context: () -> ConditionContext
     ) {
         var shared: ConditionContext?
         for actor in actors {
-            setAliasStack(stacks[actor], actor: actor, clock: clock) {
+            setAliasStacks(stacks[actor] ?? [], actor: actor, clock: clock) {
                 if let shared {
                     return shared
                 }

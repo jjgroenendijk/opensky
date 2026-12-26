@@ -182,7 +182,7 @@ struct OffscreenScheduleTests {
             key: Self.actor, base: FormID(0x600), place: Self.house
         )]
         world.aliasStacks = [
-            Self.actor: PackageAliasStack(packages: [FormID(0x102)], quest: FormID(0x900))
+            Self.actor: [PackageAliasStack(packages: [FormID(0x102)], quest: FormID(0x900))]
         ]
         coordinator.advance()
         #expect(world.offscreenPathGoals == [FakePackageWorld.stall])

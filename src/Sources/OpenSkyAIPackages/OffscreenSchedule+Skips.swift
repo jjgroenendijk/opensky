@@ -63,9 +63,11 @@ extension OffscreenSchedule {
             for: actor.key, during: pass.skip.gameSeconds, clock: pass.clock,
             context: pass.context
         ) ?? []
-        var asking = actor
-        asking.aliasQuest = aliasStacks[actor.key]?.quest
-        let places = packages.compactMap { firstPlace(of: $0, actor: asking, world: world) }
+        let places = packages.compactMap { package in
+            var asking = actor
+            asking.aliasQuest = aliasStacks[actor.key]?.owner(of: package.package.formID)
+            return firstPlace(of: package, actor: asking, world: world)
+        }
         guard var place = places.last else { return }
         place.heading = place.heading ?? actor.place.heading
         world.placeOffscreenActor(actor.key, at: place)

@@ -167,10 +167,10 @@ nonisolated extension Quest {
         public var packages: [FormID] = [] // ALPC
         public var displayName: FormID? // ALDN
         var voiceTypes: FormID? // VTCK
-        var spectatorOverride: FormID? // SPOR
-        var observeDeadBodyOverride: FormID? // OCOR
-        var guardWarnOverride: FormID? // GWOR
-        var combatOverride: FormID? // ECOR
+        public var spectatorOverride: FormID? // SPOR
+        public var observeDeadBodyOverride: FormID? // OCOR
+        public var guardWarnOverride: FormID? // GWOR
+        public var combatOverride: FormID? // ECOR
 
         public init(id: UInt32, category: AliasCategory) {
             self.id = id

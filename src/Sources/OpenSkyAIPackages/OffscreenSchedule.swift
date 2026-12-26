@@ -60,7 +60,7 @@ public final class OffscreenSchedule {
     /// The actors `place` moved since the last frame's trees ran.
     var placed: Set<ReferenceKey> = []
     /// The packages each quest alias gives its actor; they go before the actor's own.
-    public var aliasStacks: [ReferenceKey: PackageAliasStack] = [:]
+    public var aliasStacks: [ReferenceKey: [PackageAliasStack]] = [:]
 
     public func readout(for actor: ReferenceKey) -> String? {
         steps[actor]?.readout
@@ -227,7 +227,7 @@ public final class OffscreenSchedule {
         for actor: OffscreenActor, clock: GameClock, context: ConditionContext
     ) -> Bool {
         guard register(actor) else { return false }
-        runtime?.setAliasStack(aliasStacks[actor.key], actor: actor.key, clock: clock) {
+        runtime?.setAliasStacks(aliasStacks[actor.key] ?? [], actor: actor.key, clock: clock) {
             context
         }
         // A Low actor picks at every update, a Middle-low one by the hour rule

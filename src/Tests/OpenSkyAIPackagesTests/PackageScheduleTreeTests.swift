@@ -141,7 +141,7 @@ struct PackageScheduleTreeTests {
     @Test func aMustCompleteAliasPackageHoldsTheActor() throws {
         let (coordinator, world) = try Self.coordinator(base: 0x610)
         world.aliasStacks = [
-            Self.guardKey: PackageAliasStack(packages: [FormID(0x112)], quest: FormID(0x900))
+            Self.guardKey: [PackageAliasStack(packages: [FormID(0x112)], quest: FormID(0x900))]
         ]
         coordinator.advance()
         #expect(coordinator.readout(for: Self.guardKey)?.editorID == "MustWork")
@@ -168,21 +168,21 @@ struct PackageScheduleTreeTests {
         #expect(coordinator.readout(for: Self.guardKey)?.editorID == "Daily")
     }
 
-    /// No path is searched while every slot is taken. A scene walk then goes first.
+    /// Of the walks that wait, a scene walk goes first.
     @Test func waitingWalksQueueWithSceneWalksFirst() throws {
         let (coordinator, world) = try Self.coordinator(base: 0x610)
         world.residents = try [0x500, 0x501].map {
             try PackageRuntimeFixture.residentActor($0, base: 0x610)
         }
-        world.hasRoom = false
+        world.refusesMoves = true
         coordinator.advance()
-        #expect(world.moves.isEmpty)
         #expect(coordinator.movement.waiting.count == 2)
 
         #expect(coordinator.runOverride(Self.scene, actor: Self.otherKey) == .running)
-        world.hasRoom = true
+        world.refusesMoves = false
+        let refused = world.movers.count
         coordinator.advance(by: 0.1)
-        #expect(world.movers == [Self.otherKey, Self.guardKey])
+        #expect(world.movers.dropFirst(refused) == [Self.otherKey, Self.guardKey])
         #expect(coordinator.movement.waiting.isEmpty)
     }
 

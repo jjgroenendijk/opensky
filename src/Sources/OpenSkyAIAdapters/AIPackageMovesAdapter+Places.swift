@@ -302,20 +302,20 @@ extension AIPackageMovesAdapter {
 
 extension AIPackageMovesAdapter.Places {
     /// Each running quest's alias packages, the higher-priority quest first.
-    public func packageAliasStacks() -> [ReferenceKey: PackageAliasStack] {
+    public func packageAliasStacks() -> [ReferenceKey: [PackageAliasStack]] {
         guard let quests = game.scripts.bridge?.questRuntime else { return [:] }
-        var stacks: [ReferenceKey: PackageAliasStack] = [:]
+        var stacks: [ReferenceKey: [PackageAliasStack]] = [:]
         for quest in Self.aliasPackageQuests(quests.runningQuests()) {
             guard let table = attempt({ try quests.aliasState(of: quest.formID) })
             else { continue }
-            for alias in quest.aliases where !alias.packages.isEmpty {
-                guard
-                    let actor = table.reference(forAlias: alias.id),
-                    stacks[actor] == nil
-                else {
-                    continue
-                }
-                stacks[actor] = PackageAliasStack(packages: alias.packages, quest: quest.formID)
+            for alias in quest.aliases where alias.givesPackages {
+                guard let actor = table.reference(forAlias: alias.id) else { continue }
+                stacks[actor, default: []].append(
+                    PackageAliasStack(
+                        packages: alias.packages, quest: quest.formID, alias: alias.id,
+                        priority: quest.priority, overrides: alias.packageOverrides
+                    )
+                )
             }
         }
         return stacks
@@ -328,7 +328,7 @@ extension AIPackageMovesAdapter.Places {
     ) -> [Quest] {
         var result: [Quest] = []
         for entry in running
-            where entry.quest.aliases.contains(where: { !$0.packages.isEmpty })
+            where entry.quest.aliases.contains(where: \.givesPackages)
         {
             result.append(entry.quest)
         }
@@ -407,7 +407,7 @@ extension AIPackageMovesAdapter {
         places.packagePlace(of: location, actor: actor, aliasQuest: aliasQuest)
     }
 
-    func packageAliasStacks() -> [ReferenceKey: PackageAliasStack] {
+    func packageAliasStacks() -> [ReferenceKey: [PackageAliasStack]] {
         places.packageAliasStacks()
     }
 
@@ -428,5 +428,18 @@ extension FormIDResolver {
     /// The key of the reference a package names; `PlayerRef` is the player.
     func key(of reference: FormID) -> ReferenceKey? {
         ReferenceKey.resolve(reference, using: self)?.namingPlayer
+    }
+}
+
+nonisolated extension Quest.Alias {
+    var packageOverrides: [PackageSituation: FormID] {
+        [
+            .spectator: spectatorOverride, .observeDeadBody: observeDeadBodyOverride,
+            .guardWarn: guardWarnOverride, .combat: combatOverride
+        ].compactMapValues(\.self)
+    }
+
+    var givesPackages: Bool {
+        !packages.isEmpty || !packageOverrides.isEmpty
     }
 }
