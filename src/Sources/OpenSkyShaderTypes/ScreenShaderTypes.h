@@ -183,7 +183,8 @@ typedef struct
     vector_float4 quarterExposure;
     /// Radial blur: strength, ramp up, start, ramp down.
     vector_float4 radialBlur;
-    /// x radial blur down start, y radial taps N on each side of the pixel; zw unused.
+    /// x radial blur down start, y radial taps N on each side of the pixel, z the share
+    /// of the blur's reach between two taps; w unused.
     vector_float4 blur;
     /// Bloom: radius 1 to 7 in quarter-size texels, threshold, scale, receive threshold.
     /// Off at scale 0.

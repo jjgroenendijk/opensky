@@ -27,7 +27,7 @@ static float3 imageSpaceBlurredScene(
 // Radial blur (docs/skyrim/rendering/image-space.md#blur-effects): the amount rises from the start
 // and falls from the down start, each by 1 - 1 / (1 + ramp x (d - start)), with d the
 // screen distance to the centre. 2N + 1 taps of equal weight lie on the line through the
-// centre, `amount / 2` apart; the quality option picks N.
+// centre, `amount / N` apart, so the last one is `amount` away; the quality option picks N.
 static float3 imageSpaceRadialBlur(
     texture2d<float> scene,
     texture2d<float> screenBlurMap,
@@ -52,7 +52,7 @@ static float3 imageSpaceRadialBlur(
     if (amount <= 0.0) {
         return color;
     }
-    float2 step = toCentre / d * (amount * 0.5);
+    float2 step = toCentre / d * (amount * uniforms.blur.z);
     int taps = int(uniforms.blur.y);
     float3 sum = 0.0;
     for (int k = -taps; k <= taps; ++k) {

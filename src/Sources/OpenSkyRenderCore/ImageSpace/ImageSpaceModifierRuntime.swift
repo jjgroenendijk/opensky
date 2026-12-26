@@ -84,7 +84,8 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
     public init() {}
 
     /// Starts `adapter`. A one-shot start of a record already running does nothing, so a
-    /// burst of hits neither restarts nor stacks the flash; the low-health pulse stacks.
+    /// burst of hits neither restarts nor stacks the flash; a script's modifier and the
+    /// low-health pulse stack.
     /// Scripts may not pass 1; that pulse goes to 1.5.
     public mutating func start(
         _ adapter: ImageSpaceAdapter,
