@@ -1,6 +1,6 @@
 // A load replaces the world: no walk, turn, ride, or resting place of the old one stays.
 
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 
 extension NPCMovementRuntime {
@@ -19,5 +19,17 @@ extension NPCMovementRuntime {
         pathOutcomes = []
         doorOrders = []
         pendingCharacterPushes = []
+    }
+
+    /// Drops one actor without a write. It then stands where the world state puts it.
+    public mutating func drop(_ actor: ReferenceKey) {
+        if let mover = movers.removeValue(forKey: actor) {
+            onDrive?(NPCMover.WalkReads(owner: mover).stillDrive())
+        }
+        moverClocks.remove(actor)
+        facings[actor] = nil
+        ridden[actor] = nil
+        slides[actor] = nil
+        parked[actor] = nil
     }
 }

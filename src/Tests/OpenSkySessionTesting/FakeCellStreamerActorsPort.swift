@@ -43,6 +43,13 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
         actor: ReferenceKey,
         transform: ReferenceTransformOverride
     )] = []
+    public var placeMovedActorCalls: [
+        (actor: ReferenceKey, transform: ReferenceTransformOverride)
+    ] =
+        []
+    public var haltDepartedActorCalls: [ReferenceKey] = []
+    public var haltDepartedActorResult: SIMD3<Float>?
+    public var standArrivedActorCalls: [ReferenceKey] = []
     public var releaseActorFacingCalls: [ReferenceKey] = []
     public var releaseActorFacingResult = false
     public var releaseRiddenActorCalls: [ReferenceKey] = []
@@ -272,6 +279,19 @@ nonisolated extension FakeCellStreamerActorsPort {
         at transform: ReferenceTransformOverride
     ) {
         placeStandingActorCalls.append((actor: actor, transform: transform))
+    }
+
+    public func placeMovedActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
+        placeMovedActorCalls.append((actor: actor, transform: transform))
+    }
+
+    public func haltDepartedActor(_ actor: ReferenceKey) -> SIMD3<Float>? {
+        haltDepartedActorCalls.append(actor)
+        return haltDepartedActorResult
+    }
+
+    public func standArrivedActor(_ actor: ReferenceKey) {
+        standArrivedActorCalls.append(actor)
     }
 
     @discardableResult

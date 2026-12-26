@@ -138,6 +138,25 @@ struct AIPackageMovesStateTests {
         #expect(adapter.packageData() == nil)
     }
 
+    /// An actor that arrives on a seat stays on it.
+    @Test func aDepartedActorHaltsAndAnArrivedOneStandsUnlessItSits() {
+        let actors = host.fakeStreamer.actors
+        actors.haltDepartedActorResult = SIMD3(1, 2, 3)
+        #expect(adapter.worlds.haltDeparted(Self.actor) == SIMD3(1, 2, 3))
+        #expect(actors.haltDepartedActorCalls == [Self.actor])
+        adapter.worlds.standArrived(Self.actor)
+        #expect(actors.standArrivedActorCalls == [Self.actor])
+        host.fakeFurniture.occupancies[Self.actor] = FurnitureOccupancy(
+            seat: PackageSeat(
+                furniture: .generated(1), index: 0,
+                seat: FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
+            ),
+            entry: 1
+        )
+        adapter.worlds.standArrived(Self.actor)
+        #expect(actors.standArrivedActorCalls == [Self.actor])
+    }
+
     @Test func activityReadsDeathFirst() {
         #expect(adapter.worlds.packageActorActivity(Self.actor) == .free)
         host.fakeWorldState.componentResult = ActorDeathState(isDead: true)

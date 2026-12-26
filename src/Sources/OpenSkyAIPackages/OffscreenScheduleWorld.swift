@@ -103,6 +103,11 @@ public protocol OffscreenScheduleWorld: PackageWorld {
     /// True when the cell of `place` is loaded now.
     func isLoaded(_ place: OffscreenPlace) -> Bool
     func placeOffscreenActor(_ actor: ReferenceKey, at place: OffscreenPlace)
+    /// Ends the walk of an actor whose cell is no longer loaded. Returns where it was, or nil
+    /// when it did not walk.
+    func haltDeparted(_ actor: ReferenceKey) -> SIMD3<Float>?
+    /// Drops the pose an actor held before it left, now that its cell is loaded again.
+    func standArrived(_ actor: ReferenceKey)
     /// The game's `TimeScale` now.
     var offscreenTimescale: Float { get }
     /// A reading of milliseconds spent since the call, for the frame budget.

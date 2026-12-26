@@ -79,6 +79,9 @@ final class FakePackageWorld: PackageWorld {
     /// Whether an actor finds a point when it comes into the loaded area.
     var arrivesOnNavmesh = false
     private(set) var restStops = 0
+    /// Where a walker was when its cell unloaded.
+    var walkedTo: [ReferenceKey: SIMD3<Float>] = [:]
+    private(set) var stoodArrivals: [ReferenceKey] = []
     private(set) var offscreenMoves: [(actor: ReferenceKey, place: OffscreenPlace)] = []
     static let stall = OffscreenPlace(
         location: .exterior(CellCoordinate(x: 40, y: -24)), worldspace: "RiftenWorld",
@@ -318,14 +321,6 @@ final class FakePackageWorld: PackageWorld {
         placeHold
     }
 
-    func packageActorSeat(_: ReferenceKey) -> PackageSeat? {
-        occupiedSeat
-    }
-
-    func packageActorIsSeated(_: ReferenceKey) -> Bool {
-        occupiedSeat != nil
-    }
-
     func unseatPackageActor(_: ReferenceKey, from seat: PackageSeat?) {
         unseats.append(seat)
         if seat != nil {
@@ -343,6 +338,14 @@ final class FakePackageWorld: PackageWorld {
 }
 
 extension FakePackageWorld {
+    func packageActorSeat(_: ReferenceKey) -> PackageSeat? {
+        occupiedSeat
+    }
+
+    func packageActorIsSeated(_: ReferenceKey) -> Bool {
+        occupiedSeat != nil
+    }
+
     func setPackageActorSneaking(_: ReferenceKey, sneaks: Bool) {
         sneakChanges.append(sneaks)
     }
@@ -457,6 +460,14 @@ extension FakePackageWorld: OffscreenScheduleWorld {
             }
             return moved
         }
+    }
+
+    func haltDeparted(_ actor: ReferenceKey) -> SIMD3<Float>? {
+        walkedTo[actor]
+    }
+
+    func standArrived(_ actor: ReferenceKey) {
+        stoodArrivals.append(actor)
     }
 
     func offscreenLevel(of actor: OffscreenActor) -> AIProcessLevel {

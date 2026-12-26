@@ -524,6 +524,9 @@ extension PackageCoordinator {
             runtime: inout ActorPackageRuntime
         ) {
             let (actor, base) = (arrival.actor, arrival.base)
+            if !host.instantEntries.awaitsSession {
+                (world as? any OffscreenScheduleWorld)?.standArrived(actor)
+            }
             let roll = world.packageLeveledRoll(of: actor, base: base)
             guard
                 attempt({ try runtime.register(actor: actor, base: base, roll: roll) }) != nil
@@ -557,6 +560,7 @@ extension PackageCoordinator {
             var ended: [(actor: ReferenceKey, package: Package)] = []
             var goesOn: [OffscreenDeparture] = []
             for actor in departed {
+                let point = (host.world as? any OffscreenScheduleWorld)?.haltDeparted(actor)
                 if let package = host.takeEndedService(of: actor) {
                     ended.append((actor, package))
                 }
@@ -569,7 +573,8 @@ extension PackageCoordinator {
                         host.keepRun(of: actor, from: execution)
                     }
                     goesOn.append(OffscreenDeparture(
-                        actor: actor, execution: execution, start: start, runtime: left
+                        actor: actor, execution: execution, start: start, point: point,
+                        runtime: left
                     ))
                 }
                 host.heldSteps.removeValue(forKey: actor)

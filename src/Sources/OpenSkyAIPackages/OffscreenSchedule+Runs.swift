@@ -27,6 +27,8 @@ nonisolated struct OffscreenDeparture {
     let actor: ReferenceKey
     let execution: PackageOverrideExecution
     let start: PackageStart?
+    /// How far the actor walked; nil when it stood still.
+    var point: SIMD3<Float>?
     /// The loaded actors' packages as the actor left them, for a scene package it holds.
     var runtime: ActorPackageRuntime?
 }
@@ -215,6 +217,14 @@ extension OffscreenSchedule {
             let package = attempt({ try store?.resolve(execution.package) })
         else { return }
         var actor = offscreen
+        // The write of a script or a door that sent the actor elsewhere stays.
+        if
+            let point = departure.point, let start = departure.start,
+            SceneSpace.match(start.space, actor.place.space)
+        {
+            actor.place = actor.place.moved(to: point)
+            world.placeOffscreenActor(actor.key, at: actor.place)
+        }
         if departure.runtime?.override(for: actor.key) != nil, register(actor) {
             runtime?.takeScenePackage(of: actor.key, from: departure.runtime)
         }
