@@ -83,8 +83,9 @@ Nothing drives the wheels. They roll only because the ground holds them by frict
   cart's own bodies (carriage, `FrontBar`, and wheels) do not collide with each other either. The
   joints do not turn this collision off; the shared group does.
 - The cart still collides with other carts, other actors' character bodies, and other horses'
-  helper spheres. It does not collide with ragdoll bodies, because the props layer does not meet
-  the biped layer.
+  helper spheres. It [shoves an NPC ahead of
+  it](../physics/character-contacts.md#contact-with-other-moving-bodies) and hardly slows down. It
+  does not collide with ragdoll bodies, because the props layer does not meet the biped layer.
 - The cart also collides with static and animated-static bodies, such as walls and the leaves of a
   gate. A gate's leaves are keyframed, so as they open they push the cart aside, and nothing pushes
   them back ([sequence doors](../animation/object-animation.md#sequence-doors)).
