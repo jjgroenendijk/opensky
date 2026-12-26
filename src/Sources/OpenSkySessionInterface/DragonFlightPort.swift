@@ -15,6 +15,8 @@ public protocol DragonFlightPort: AnyObject {
     /// True when the dragon flies, so a death asked for now waits; the attempt is noted.
     func holdsDeath(of actor: ReferenceKey) -> Bool
     func tick(deltaTime: Float)
+    /// The dragon starts as one whose 3D has just been attached.
+    func startAnew(_ actor: ReferenceKey)
     /// Whether each loaded dragon flies, for a save.
     func savedFlights() -> [ReferenceKey: Bool]
     /// Gives each dragon of a loaded save its flight, once it is loaded.

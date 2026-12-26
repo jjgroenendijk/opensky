@@ -31,6 +31,9 @@ extension ActorWorldAdapter {
         guard let stage else { return }
         registerActorValues(stage: stage)
         let gameSession = stage.gameSession
+        gameSession.worldTick.register(.enabledActors) { [weak self] delta in
+            self?.enabledActors.advance(by: delta)
+        }
         gameSession.worldTick.register(.farAwayModels) { [weak self, weak gameSession] _ in
             self?.advanceFarAwayModels(camera: gameSession?.freeFlyCamera.position)
         }

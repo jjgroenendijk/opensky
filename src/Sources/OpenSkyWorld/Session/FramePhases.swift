@@ -38,6 +38,8 @@ public enum WorldTickStep: Int, FramePhase {
     case ragdoll
     /// Reads what melee, archery, and the ragdolls did this frame.
     case combatLoop
+    /// Before the packages, so an actor enabled again picks its package in the same frame.
+    case enabledActors
     /// Package conditions read quest, actor, and reference state.
     case packages
     /// After the packages, so a commanded follower's walk reads this frame's moves.

@@ -16,6 +16,7 @@ public protocol WorldStateStorePort: AnyObject {
     func frozenLeveledRoll(of key: ReferenceKey) -> FrozenLeveledRoll?
     @discardableResult func incrementMiscStat(_ name: String, by amount: Int32) -> Bool
     var journalEntries: [WorldStateJournalEntry] { get }
+    func journalEntries(since sequence: UInt64) -> [WorldStateJournalEntry]
     func leveledRoll(
         of key: ReferenceKey,
         base: FormID,

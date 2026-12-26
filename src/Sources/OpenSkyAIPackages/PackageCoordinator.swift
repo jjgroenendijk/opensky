@@ -265,6 +265,8 @@ public final class PackageCoordinator {
     var pursuits: [PackagePursuit] = []
     /// Actors that arrived with the loaded cells and may start on their seat.
     var instantEntries = PackageInstantEntries()
+    /// Loaded actors a script enabled again, for the next update.
+    var restarts: Set<ReferenceKey> = []
     /// Seats whose package ended while the actor sat in them, for the next package.
     var keptSeats: [ReferenceKey: PackageSeat] = [:]
     /// Where each actor stood when its current package was picked.
@@ -466,12 +468,13 @@ extension PackageCoordinator {
             if world.packageDrivesPlayer {
                 bases[.player] = PackageCoordinator.playerBase
             }
+            let restarted = endRestarts(residents: bases, runtime: &runtime, clock: clock)
             let change = PackageCore.reconcile(registered: host.registeredActors, residents: bases)
             let ended = departUnlessRebuilt(
                 change.departed, world: world, runtime: &runtime, clock: clock
             )
             for arrival in change.arrived {
-                register(arrival.actor, base: arrival.base, world: world, runtime: &runtime)
+                register(arrival, after: restarted, world: world, runtime: &runtime)
             }
 
             host.sharesFrameContext = true
@@ -495,7 +498,7 @@ extension PackageCoordinator {
                 runtime.pickAgain(clock: clock, context: live)
             }
             host.runtime = runtime
-            for (actor, package) in ended {
+            for (actor, package) in restarted.ended + ended {
                 world.reportProcedure(.end, actor: actor, package: package)
             }
             let arrivals = arrivals(
@@ -517,16 +520,19 @@ extension PackageCoordinator {
         }
 
         private func register(
-            _ actor: ReferenceKey, base: FormID, world: any PackageWorld,
+            _ arrival: PackageArrival, after restarted: PackageRestarts, world: any PackageWorld,
             runtime: inout ActorPackageRuntime
         ) {
+            let (actor, base) = (arrival.actor, arrival.base)
             let roll = world.packageLeveledRoll(of: actor, base: base)
             guard
                 attempt({ try runtime.register(actor: actor, base: base, roll: roll) }) != nil
             else { return }
             host.registeredActors[actor] = base
             runtime.setRidden(host.picksNothing(actor), actor: actor)
-            runtime.takeScenePackage(of: actor, from: host.offscreen.runtime)
+            runtime.takeScenePackage(
+                of: actor, from: restarted.scenes[actor] ?? host.offscreen.runtime
+            )
             host.offscreen.unregister(actor)
         }
 
@@ -545,7 +551,7 @@ extension PackageCoordinator {
 
         /// Actors of an unloaded cell, and disabled ones, leave the package runtime. Returns
         /// the service packages that end with them.
-        private func depart(
+        func depart(
             _ departed: [ReferenceKey], runtime: inout ActorPackageRuntime, clock: GameClock
         ) -> [(actor: ReferenceKey, package: Package)] {
             var ended: [(actor: ReferenceKey, package: Package)] = []

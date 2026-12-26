@@ -82,6 +82,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Dragon landing path heights | The curve's point heights run evenly from the dragon's height to the approach point's, before the stored-height raise | [dragon flight](world/dragon-flight.md) |
 | Graphless dragon turn share | A dragon without the graph's synced speed turns at its cruise speed's share of the turn gain, not the run speed's | [dragon flight](world/dragon-flight.md) |
 | Dragon package arrival | A package point counts as reached within the circle radius + 512 units, flat; the radius draw uses OpenSky's seed | [dragon flight](world/dragon-flight.md) |
+| Load time of an enabled dragon | 1 s from the enable until the dragon starts at the place of its package. In the game it is the time the 3D takes to load | [package schedules](ai/package-schedules.md#walking-into-another-cell) |
 | Dragon landing markers | The land and crash zone markers are the bases `DragonMarker` and `DragonMarkerCrashStrip`, matched by their editor IDs; only an injured dragon takes the combat land step | [dragon flight](world/dragon-flight.md) |
 | Ridden dragon recovery step | The point snaps to the player at once, because a trip is under way | [dragon riding](world/dragon-riding.md) |
 | Far tilt view cone | A far walker counts as seen within 55 degrees either side of the camera's forward axis | [actor tilt](actors/actor-tilt.md) |

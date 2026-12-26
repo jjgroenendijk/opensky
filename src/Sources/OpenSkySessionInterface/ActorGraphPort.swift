@@ -21,6 +21,8 @@ public protocol ActorGraphPort: AnyObject {
     /// Whether an active node of the actor's graph has a transition on the event now.
     func wouldTake(_ event: String, on actor: ReferenceKey) -> Bool
     func readout(for actor: ReferenceKey) -> ActorGraphReadout?
+    /// Ends the actor's graph and forgets its variables; the next tick starts a new one.
+    func startAnew(_ actor: ReferenceKey)
     func setMotion(_ motion: ActorGraphMotion, for actor: ReferenceKey)
     /// Crouches or stands the actor up, moving or not.
     func setSneaking(_ sneaks: Bool, for actor: ReferenceKey)

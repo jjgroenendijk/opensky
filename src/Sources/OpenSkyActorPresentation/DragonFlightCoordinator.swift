@@ -405,7 +405,7 @@ public final class DragonFlightCoordinator {
     }
 
     /// An actor that unloaded in the air drops to the ground under it.
-    private func drop(_ actor: ReferenceKey, world: any DragonFlightWorld) {
+    func drop(_ actor: ReferenceKey, world: any DragonFlightWorld) {
         guard let state = flights[actor] else { return }
         if state.phase == .perched {
             world.leavePerch(actor)
