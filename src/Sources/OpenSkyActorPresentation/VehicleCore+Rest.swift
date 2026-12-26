@@ -18,22 +18,20 @@ nonisolated extension VehicleCore {
         }
         let before = tow.motion
         let pose = movedPose(&tow, hitch: hitch, ground: ground, dt: dt)
-        let slow = abs(tow.motion.speed) < Self.restSpeed && abs(tow.motion.swing) < Self.restSwing
+        let slow = abs(tow.motion.speed) < Self.restSpeed
             && before.hitch.map { simd_distance_squared($0, tow.motion.hitch ?? .zero) < 1e-8 }
             == true
         tow.quietSeconds = dt > 0 && slow ? tow.quietSeconds + dt : 0
-        // Slow for half a swing of the tow line, so the turn of a swing is not rest.
+        // Slow for a while, so a cart that turns round on a slope is not at rest.
         tow.rest = tow.quietSeconds >= Self.restDelay
             ? VehicleTowRest(hitch: tow.motion.hitch ?? .zero, pose: pose) : nil
         return pose
     }
 
-    /// Below these the tow line moves the cart less than 0.02 units a frame, in units and
-    /// radians per second. On a slope the line chatters at the end of its play, which
+    /// Below these the tow line moves the cart less than 0.02 units a frame, in units
+    /// per second. On a slope the line chatters at the end of its play, which
     /// stricter limits never let rest.
     static let restSpeed: Float = 1
-    static let restSwing: Float = 0.01
-    /// Half the tow line's swing period, so a swing wider than 1/6 unit never rests.
     static let restDelay: Float = 0.5
 
     /// The pose a cart keeps while it and its hitch stand still: the game's cart is a

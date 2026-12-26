@@ -152,4 +152,28 @@ struct VehicleTowDynamicsTests {
         let cart = try #require(poses[Self.cart])
         #expect(simd_length(cart.position - [0, -100, 0]) < 0.01)
     }
+
+    /// The hitch cannot move across its line, so a cart that starts off its horse's path is
+    /// pulled onto it within a few line lengths, however long a frame lasts.
+    @Test(arguments: [30, 60, 120])
+    func aCartIsPulledOntoItsHorsesPathAtEveryFrameRate(rate: Int) throws {
+        var core = Self.towed()
+        let frame = 1 / Float(rate)
+        var cart = ReferenceTransformOverride(position: [0, -200, 0])
+        var horse = SIMD3<Float>.zero
+        for _ in 0 ... 6 * rate {
+            let pose = ReferenceTransformOverride(position: horse)
+            cart = try #require(
+                core.advance(base: { _ in pose }, ground: { _ in 0 }, dt: frame)[Self.cart]
+            )
+            horse.x += 150 * frame
+        }
+        let forward = VehicleCore.matrix(cart).columns.1
+        // A trailer on a stretched line L that starts square to the path is at
+        // tan(angle / 2) = exp(-distance / L).
+        let line = 200 + VehicleTowSpring.vanilla.play
+        let expected = line * sin(2 * atan(exp(-900 / line)))
+        #expect(abs(-cart.position.y - expected) < 1, "200 units to the side at first")
+        #expect(forward.x > 0.99, "and it points at its horse")
+    }
 }

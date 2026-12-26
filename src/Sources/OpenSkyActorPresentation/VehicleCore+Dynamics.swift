@@ -1,6 +1,6 @@
 // A towed cart's motion along its tow line: the hitch holds the shaft tip with some play,
-// so the cart lags a horse that starts, and its wheels hold it when the horse stops. Its
-// front axle swings toward the horse rather than snapping. See
+// so the cart lags a horse that starts, and its wheels hold it when the horse stops. The
+// shaft tip cannot move across the line, so the front axle always points at the horse. See
 // docs/skyrim/world/vehicles.md#towing and docs/skyrim/world/cart-tow-rig.md.
 
 import OpenSkyFormatsMesh
@@ -14,9 +14,6 @@ nonisolated public struct VehicleTowSpring: Equatable, Sendable {
     public var play: Float = 8
     /// The speed the wheels take off a free cart each second, as a share of gravity.
     public var friction: Float = 0.5
-    /// The front axle's swing toward the horse.
-    public var swingFrequency: Float = 7
-    public var swingDamping: Float = 0.5
     /// Gravity, in units per second squared.
     public var gravity: Float = 9.81 * NIFCollisionModel.havokToEngineScale
     /// The longest step of the solver, in seconds.
@@ -27,12 +24,10 @@ nonisolated public struct VehicleTowSpring: Equatable, Sendable {
     public init() {}
 }
 
-/// One frame of the tow line: how far the cart is past the link's length, where its front
-/// axle points and should point, and how the hitch and the ground move it.
+/// One frame of the tow line: how far the cart is past the link's length, and how the hitch
+/// and the ground move it.
 nonisolated struct VehicleTowInput {
     var stretch: Float
-    var heading: Float
-    var target: Float
     /// The hitch's speed along the line.
     var hitchSpeed: Float
     /// The rise of the ground per unit along the line toward the hitch.
@@ -40,20 +35,17 @@ nonisolated struct VehicleTowInput {
 }
 
 nonisolated extension VehicleCore {
-    /// The cart's distance past the link's length after `dt`, and its front axle's heading.
+    /// The cart's distance past the link's length after `dt`.
     static func towStep(
         _ motion: inout VehicleTowMotion, _ input: VehicleTowInput, dt: Float,
         spring: VehicleTowSpring = .vanilla
-    ) -> (stretch: Float, heading: Float) {
-        guard dt > 0, dt.isFinite else { return (input.stretch, input.target) }
+    ) -> Float {
+        guard dt > 0, dt.isFinite else { return input.stretch }
         let steps = max(1, Int((dt / spring.step).rounded(.up)))
         let tick = dt / Float(steps)
         let brake = spring.friction * spring.gravity * tick
-        let swingStiffness = spring.swingFrequency * spring.swingFrequency
-        let swingDamping = 2 * spring.swingDamping * spring.swingFrequency
         let slope = -spring.gravity * input.grade / (1 + input.grade * input.grade).squareRoot()
         var stretch = input.stretch
-        var heading = input.heading
         for _ in 0 ..< steps {
             // Inside the play the line is slack: only the slope and the wheels act.
             let free = motion.speed + slope * tick
@@ -63,17 +55,14 @@ nonisolated extension VehicleCore {
                 stretch = stretch > 0 ? spring.play : -spring.play
                 motion.speed = input.hitchSpeed
             }
-            let error = wrapped(input.target - heading)
-            motion.swing += (swingStiffness * error - swingDamping * motion.swing) * tick
-            heading = wrapped(heading + motion.swing * tick)
         }
-        return (stretch, heading)
+        return stretch
     }
 }
 
 nonisolated extension VehicleCore {
     /// The follower's distance behind the hitch this frame, after the tow line's spring;
-    /// sets `tow.heading`. On the first frame, the link's length and the heading toward the hitch.
+    /// points `tow.heading` at the hitch. On the first frame, the link's length.
     /// The follower moves along the line from where it was toward the hitch.
     static func towDistance(
         _ tow: inout VehicleTow, hitch: SIMD4<Float>, ground: (SIMD3<Float>) -> Float?,
@@ -83,17 +72,12 @@ nonisolated extension VehicleCore {
         let target = simd_length(flat) > 0.001 ? atan2(flat.x, flat.y) : tow.heading
         let here = SIMD3(hitch.x, hitch.y, hitch.z)
         defer { tow.motion.hitch = here }
-        guard let last = tow.motion.hitch else {
-            tow.heading = target
-            return tow.length
-        }
+        tow.heading = target
+        guard let last = tow.motion.hitch else { return tow.length }
         guard dt > 0, dt.isFinite else {
             // A frame with no time, such as a paused one, leaves a cart whose hitch
             // stood still where it is; a hitch that jumped takes it to the link's length.
-            guard simd_distance_squared(last, here) < 1e-8 else {
-                tow.heading = target
-                return tow.length
-            }
+            guard simd_distance_squared(last, here) < 1e-8 else { return tow.length }
             return simd_length(flat)
         }
         let line = SIMD2(sin(target), cos(target))
@@ -107,11 +91,8 @@ nonisolated extension VehicleCore {
         let input = VehicleTowInput(
             // The hitch has already moved this frame, and the step adds that move itself.
             stretch: simd_length(flat) - tow.length - hitchSpeed * dt,
-            heading: tow.heading, target: target,
             hitchSpeed: hitchSpeed, grade: tan(rise)
         )
-        let step = towStep(&tow.motion, input, dt: dt)
-        tow.heading = step.heading
-        return tow.length + step.stretch
+        return tow.length + towStep(&tow.motion, input, dt: dt)
     }
 }

@@ -77,8 +77,8 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | A kept seat with no next package | The actor gets up on the next package pass | [furniture](world/furniture.md#sitting-down-and-standing-up) |
 | Weapon change while drawn | Sheathe the old hand, then draw the new one | [combat graph names](combat/graph-names.md) |
 | Vehicle trailer and gait clips | An approximation of the game | [vehicles](world/vehicles.md) |
-| Cart tow line | Wheel friction of half of gravity on a free cart; front axle swing 7 rad/s at damping 0.5. The play of 8 units is the lag seen in the game | [vehicles](world/vehicles.md#towing) |
-| When a towed cart counts as standing | Speed under 1 unit/s and front axle swing under 0.01 rad/s for 0.5 s, behind a hitch that has not moved | [vehicles](world/vehicles.md) |
+| Cart tow line | Wheel friction of half of gravity on a free cart. The play of 8 units is the lag seen in the game | [vehicles](world/vehicles.md#towing) |
+| When a towed cart counts as standing | Speed under 1 unit/s for 0.5 s, behind a hitch that has not moved | [vehicles](world/vehicles.md) |
 | Dragon landing path heights | The curve's point heights run evenly from the dragon's height to the approach point's, before the stored-height raise | [dragon flight](world/dragon-flight.md) |
 | Graphless dragon turn share | A dragon without the graph's synced speed turns at its cruise speed's share of the turn gain, not the run speed's | [dragon flight](world/dragon-flight.md) |
 | Dragon package arrival | A package point counts as reached within the circle radius + 512 units, flat; the radius draw uses OpenSky's seed | [dragon flight](world/dragon-flight.md) |

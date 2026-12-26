@@ -66,7 +66,7 @@ nonisolated public struct VehicleTow: Equatable, Sendable {
     /// The heading of the body, from the rear axle to the front one. Nil follows `heading`.
     public var bodyHeading: Float?
     public var turns = VehicleWheelTurns()
-    /// The cart's speed and swing, for the tow line's dynamics.
+    /// The cart's speed, for the tow line's dynamics.
     public var motion = VehicleTowMotion()
     /// The pose the cart last came to rest in, and the hitch it rested behind. While the
     /// hitch stays there and the cart does not move, the pose holds with no ground search.
@@ -116,14 +116,11 @@ nonisolated public struct VehicleTowRest: Equatable, Sendable {
 nonisolated public struct VehicleTowMotion: Equatable, Sendable {
     /// The cart's speed toward the hitch, in units per second.
     public var speed: Float = 0
-    /// How fast the front axle turns, in radians per second.
-    public var swing: Float = 0
     /// Where the hitch was last frame, for its speed.
     public var hitch: SIMD3<Float>?
 
-    public init(speed: Float = 0, swing: Float = 0, hitch: SIMD3<Float>? = nil) {
+    public init(speed: Float = 0, hitch: SIMD3<Float>? = nil) {
         self.speed = speed
-        self.swing = swing
         self.hitch = hitch
     }
 }
