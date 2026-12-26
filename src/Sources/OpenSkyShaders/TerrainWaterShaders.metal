@@ -1,4 +1,5 @@
 #include "ShaderCommon.h"
+#include "DebugView.h"
 #include "LandSpecular.h"
 #include "SnowShading.h"
 
