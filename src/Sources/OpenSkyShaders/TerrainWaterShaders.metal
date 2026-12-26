@@ -74,12 +74,14 @@ static float2 snowLandNormalXY(texture2d<float> map, sampler trilinear, float2 u
 }
 
 /// The blended layer normals bend the vertex normal. East is made orthogonal to it,
-/// and north follows from the cross product.
+/// and north follows from the cross product. The game bends east on a slope: it uses
+/// (x + 1) / 2 for its x (docs/skyrim/world/terrain.md#normal-maps).
 static float3 terrainShadingNormal(TerrainVertexOut in, float2 blendedXY)
 {
     float3 vertexNormal = normalize(in.normal);
     float3 tangent = normalize(in.tangent - vertexNormal * dot(in.tangent, vertexNormal));
     float3 bitangent = cross(vertexNormal, tangent);
+    tangent.x = tangent.x * 0.5 + 0.5;
     float z = sqrt(saturate(1.0 - dot(blendedXY, blendedXY)));
     return normalize(tangent * blendedXY.x + bitangent * blendedXY.y + vertexNormal * z);
 }

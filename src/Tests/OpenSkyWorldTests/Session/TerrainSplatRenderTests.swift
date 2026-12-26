@@ -64,14 +64,36 @@ struct TerrainSplatRenderTests {
         #expect(bentRed + 64 < litRed, "tilted normals should darken: \(bentRed) vs \(litRed)")
     }
 
+    /// On a slope with the red axis (0.8, 0, 0.6) the game uses (0.9, 0, 0.6): a texel that
+    /// points along red lights the land as that normal does.
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func theRedAxisOfASlopeIsBent() throws {
+        let east = SIMD4<UInt8>(255, 128, 128, 0)
+        let shown = try Self.render(
+            normal: east, normalMapsEnabled: true, vertexNormal: SIMD3(-0.6, 0, 0.8)
+        )
+        let expected = try Self.render(
+            normal: east, normalMapsEnabled: false,
+            vertexNormal: simd_normalize(SIMD3(0.9, 0, 0.6))
+        )
+        let west = try #require(Self.project(SIMD3(64, 256, 0)))
+        let reds = [shown, expected].map { Int(Self.pixel($0, at: west)[2]) }
+        #expect(abs(reds[0] - reds[1]) <= 3, "\(reds)")
+    }
+
     // MARK: - Scene assembly
 
     private static let flatNormal = SIMD4<UInt8>(128, 128, 255, 255)
 
     @MainActor
-    private static func render(normal: SIMD4<UInt8>, normalMapsEnabled: Bool) throws -> [UInt8] {
+    private static func render(
+        normal: SIMD4<UInt8>, normalMapsEnabled: Bool, vertexNormal: SIMD3<Float> = SIMD3(0, 0, 1)
+    ) throws -> [UInt8] {
         let device = try #require(Self.device)
-        let scene = try Self.terrainScene(device: device, normal: normal)
+        let scene = try Self.terrainScene(
+            device: device, normal: normal, vertexNormal: vertexNormal
+        )
         let renderer = try OffscreenRendererFixture.makeRenderer(
             device: device, width: Self.width, height: Self.height,
             scene: scene,
@@ -87,7 +109,8 @@ struct TerrainSplatRenderTests {
     /// weight 0 on west vertices and 1 on east vertices.
     private static func terrainScene(
         device: any MTLDevice,
-        normal: SIMD4<UInt8>
+        normal: SIMD4<UInt8>,
+        vertexNormal: SIMD3<Float>
     ) throws -> RenderScene {
         let mesh = Mesh(
             name: "splat-quad",
@@ -95,7 +118,7 @@ struct TerrainSplatRenderTests {
             positions: [
                 SIMD3(0, 0, 0), SIMD3(512, 0, 0), SIMD3(512, 512, 0), SIMD3(0, 512, 0)
             ],
-            normals: Array(repeating: SIMD3(0, 0, 1), count: 4),
+            normals: Array(repeating: vertexNormal, count: 4),
             tangents: [],
             bitangents: [],
             uvs: [SIMD2(0, 1), SIMD2(1, 1), SIMD2(1, 0), SIMD2(0, 0)],
