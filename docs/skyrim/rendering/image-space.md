@@ -163,10 +163,11 @@ flowchart TD
   - `down = strength × (1 − 1 / (1 + rampDown × (d − downStart)))` when `d > downStart`,
     else 0;
   - `amount = max(up − down, 0)`; the step is the unit vector toward the centre times
-    `amount × 0.5`.
+    `amount / N`.
 
   The pixel averages taps at `k × step` for `k` from `−N` to `N`, all with the same weight.
-  The radial blur quality option picks `N` = 2, 6, or 10: 5, 13, or 21 taps. The ramps are
+  The radial blur quality option picks `N` = 2, 6, or 10: 5, 13, or 21 taps. So the last tap is
+  `amount` away at every quality; more taps only make the streak smoother. The ramps are
   rates: a larger value reaches full strength sooner.
 - **Full-screen blur.** The radius is the highest of the modifiers' curve values times their
   instance strengths, clamped to 0 to 7; the image space adds nothing. `n`, the radius rounded
@@ -185,13 +186,14 @@ Worked example, Whirlwind Sprint (`MAGShoutSprint03`, 3 s). The radial strength 
 to 0.9 at `t` = 0.02, to 0.6 at 0.13, and to 0 at 0.4. The ramp up falls from 0.2 to 0.1,
 the start is 0.1, and there is no ramp down. The blur radius peaks at 2.0 at `t` = 0.04 and
 is 0 by 0.46. At 0.06 s (`t` = 0.02), a pixel at the screen corner (`d` ≈ 0.71) gets
-`up = 0.9 × (1 − 1 / (1 + 0.2 × 0.61)) ≈ 0.098`, so its taps step 0.049 screen units toward
-the centre: a strong streak. The VATS modifier (`VATSImod`) holds a radial strength of
-0.125, a ramp up of 0.1, a start of 0.1, a motion blur of 0.25, and a depth of field of strength
-0.5 with the use-target flag on the far side only. Its winning record, in `Update.esm`, is not
-animatable, so these values hold until the modifier is removed. With no target its depth of
-field mixes half of the blurred copy into every pixel, the centre and the sky included. Its
-blur radius is 0, so it draws no full-screen blur.
+`up = 0.9 × (1 − 1 / (1 + 0.2 × 0.61)) ≈ 0.098`, so its taps reach 0.098 screen units to each
+side: a strong streak. With 5 taps they lie 0.049 apart, with 21 taps 0.0098.
+
+The VATS modifier (`VATSImod`) holds a radial strength of 0.125, a ramp up of 0.1, a start of 0.1, a
+motion blur of 0.25, and a depth of field of strength 0.5 with the use-target flag on the far side
+only. Its winning record, in `Update.esm`, is not animatable, so these values hold until the
+modifier is removed. With no target its depth of field mixes half of the blurred copy into every
+pixel, the centre and the sky included. Its blur radius is 0, so it draws no full-screen blur.
 
 ## Bloom and light scales
 

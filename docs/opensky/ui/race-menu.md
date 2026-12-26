@@ -14,8 +14,8 @@ on the player, so the save carries it. Each step of a row stores the identity at
 the drawn head follows the slider. Closing the menu queues `OnRaceSwitchComplete` on the
 player's scripts.
 
-`ChangeName` with a text sets the name. The call with no argument, which the movie makes when the
-field is cancelled, is dropped, so the name stays as it was.
+`ChangeName` answers the name field, and only while the field is up. The movie sends its text again
+when the field has faded out, and that late call is dropped.
 
 The world
 load reads each TRI once and keeps its highest `NoseType`, `EyesType`, and `LipType` target.

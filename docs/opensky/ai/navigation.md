@@ -1,8 +1,8 @@
 ---
 type: Subsystem
 title: Runtime navigation
-description: The loaded navmesh graph, path replacement, the funnel, NPC path following and its
-  movement cap, where the walk position is saved, and the world-space debug overlay.
+description: The loaded navmesh graph, path replacement, the funnel, NPC path following,
+  where the walk position is saved, and the world-space debug overlay.
 tags: [engine, world, navigation, navmesh, streaming, pathfinding, rendering, overlay]
 ---
 
@@ -69,7 +69,7 @@ for user actions and inspection are not limited.
 
 ## NPC path following
 
-At most eight NPCs move at once. A mover exists only after a path is found. An actor with no
+Any number of NPCs can walk at once. A mover exists only after a path is found. An actor with no
 target has no capsule, controller, or work.
 
 Each mover has a standard actor capsule and its own walk controller. It uses the same 120 Hz steps,
@@ -164,7 +164,7 @@ Each moving actor checks which trigger volumes it is in once per frame. The trig
 the actor when it is not the player, so scripts get that actor as `akActionRef`. When a move ends,
 the actor leaves any volumes it is still in.
 
-## Animation and the cap
+## Animation and its cost
 
 Movement and animation meet in one value: actor, direction, gait, yaw, and frame time. It has no
 writable transform, so a later combat or package system can use it without becoming a second owner
@@ -172,7 +172,7 @@ of movement. The app plays `mt_walkforward.hkx` or `mt_runforward.hkx` for the a
 clips play in place while the capsule moves the actor. Combat clips still interrupt and return
 ([actor animation](../animation/actor-animation.md)).
 
-Movers are capped at eight, with a 2 ms CPU budget for all of them in a 16.67 ms frame. Why NPCs
+Eight walkers have a CPU budget of 2 ms in a 16.67 ms frame. Why NPCs
 use in-place clips instead of full behavior graphs was measured, not guessed: eight vanilla
 behavior graphs cost more than the whole 2 ms budget even in an optimized build, before
 collision, paths, triggers, or drawing. The clip drive uses a small part of the budget.

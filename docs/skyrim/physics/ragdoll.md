@@ -88,11 +88,38 @@ In the install, a FaceGen head (`facegeom\skyrim.esm\0001327c.nif`) has partitio
 (154 triangles), 130 (1,466), and 143 (74). `DecapitatedNeck_1.nif` is all 51, and
 `DecapitatedHeadGoreHumanoidMale_1.nif` is all 150.
 
-The game throws the head at `fDecapInitialSpeed:Combat` (250) units per second. The direction is
-the sum of two directions of equal weight: from the head's parent node to the head, and the way
-the killer's weapon moves. Without a killer, only the first counts. The head is not thrown when
-the actor sits or lies on furniture; it only drops. When the game restores the actor, it takes one
-decapitation armour off and puts the head back.
+The cut happens in the frame of the `Decapitate` event or the next one. The game copies the head bone
+and everything below it, at the head bone's present place and rotation in the pose that plays. The
+copy hangs in the cell's 3D, but it is no reference of its own. The skin moves over by its partition:
+100 to 199 stay on the head, those below 100 stay on the body, and those from 200 show on neither.
+The body's own head bone is hidden and goes on with the clip.
+
+The copy is made before the worn models are built again, so that rebuild never moves the start.
+The head's body is a copy of the skeleton's body for the head bone, without its joints, on layer 32
+(`L_DEADBIP`). For a human:
+
+| Value | Human head |
+| --- | --- |
+| Shape | Capsule, radius 8.587, 0.8 units between its end points |
+| Centre, from the head bone | (-0.014, 2.758, 3.364) |
+| Mass | 4 |
+| Friction, rolling friction, restitution | 0.8, 0, and 0.8 |
+| Linear and angular damping per second | 0.1 and 0.25 |
+
+It meets land, statics, clutter, and other corpses. It passes through living actors and its own
+body, except for the forearms and hands once that body is a corpse. Nothing special stops it: it
+rests by the physics engine's usual rule for a slow body, so on a slope it may roll for some time.
+
+From that frame this body moves the head, with no speed at the start, and the actor's
+animation no longer has a part in it. The body plays its clip on. When the actor then dies, the
+ragdoll starts from the body's present pose, and the head stays where physics put it.
+
+The game throws the head at `fDecapInitialSpeed:Combat` (250) units per second. The direction is the
+sum of two directions of equal weight: from the head's parent node to the head, and the way the
+killer's weapon moves. Without a killer, only the first counts. The same vector is the spin: the
+head turns about the line it flies on, at about 3.57 radians per second. The head is not thrown when
+the actor sits or lies on furniture; it only drops, as at the chopping block in Helgen. When the
+game restores the actor, it takes one decapitation armour off and puts the head back.
 
 The blood is the decapitation effect of the actor's race (`RACE` `NAM7`), for example
 `BloodSprayDecap01` for `NordRace`. It plays on the actor's body, not on the flying head, for 5 s,

@@ -161,7 +161,7 @@ so a layer at strength 0 leaves the body texture almost as it is.
 | A slider callback | Sets that control, clamped to its range. `ChangeWeight`, `ChangeDoubleMorph` (sliders), `ChangePreset` (`NAMA` types), `ChangeHeadPreset`, `ChangeHeadPart`, `ChangeHairColorPreset`, `ChangeFaceDetails` (complexion), `ChangeTintingMask`, and `ChangeSex` |
 | `ZoomPC` | `true` frames the face, `false` the whole body |
 | `PlaySound` | Plays the named `SNDR` descriptor, as every menu does |
-| `ChangeName` | With the field's text: the name was accepted. With no argument: the field was cancelled. The field calls it when it accepts or cancels, and again with its text when its fade out ends |
+| `ChangeName` | With the field's text: the name was accepted. With no argument: the field was cancelled. The field calls it when it accepts or cancels, and again with no argument when its fade out ends. Each call ends one text mode |
 | `ConfirmDone` | Starts [Done](race-menu-done.md), as the Done key does |
 
 The game calls these back:
@@ -192,7 +192,8 @@ Ready Weapon key, `R` on PC ([control map](../formats/controlmap.md)). That key 
 
 The name field's buttons are `onAccept` and `onCancel` on
 `RaceSexMenuBaseInstance.RaceSexPanelsInstance.NameEntryInstance`, as in `textentry.swf`
-([text entry](text-entry.md)). Its key handler takes no key, so the game presses them.
+([text entry](text-entry.md)). Its key handler takes Enter as accept and
+Tab as cancel.
 
 Done, its question, and the name field are on [their own page](race-menu-done.md).
 

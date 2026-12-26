@@ -138,23 +138,23 @@ The cut:
 - The head keeps the head-only pieces and the cap.
 - The face, the head parts, and a piece on both sides, such as a hood, are drawn on both. Each
   side hides the triangles of the other side's partitions in `BSDismemberSkinInstance`
-  ([NIF skinning](../rendering/nif-skinning.md)). The head side is body parts 30, 31, 41 to 44, 50,
-  55, 130 to 132, 141 to 143, and 150, from nif.xml `BSDismemberBodyPartType` and the CK wiki
-  page above. The neck, 230, stays with the body. A mesh without partitions goes with the head
+  ([NIF skinning](../rendering/nif-skinning.md)) by the body part ranges of the
+  [game's cut](../../skyrim/physics/ragdoll.md). A mesh without partitions goes with the head
   when it is part of the face, and with the body when it is a worn piece.
 
-The head falls as one sphere body, 10 units in radius and 5 kg, against the static collision the
-ragdolls use. It starts at the head bone as the body is drawn, ragdoll included, so a head cut
-from a fallen body starts at its neck on the floor. It keeps the pose it was cut in. It flies 250
-units per second along the sum of two directions of equal weight: from its parent node to the
-head, and the way the killer's weapon moves. The killer is the lead of the paired animation, or
-else the attacker of a recent hit. OpenSky reads the weapon's motion from its place in the last
-two frames. The turn of 6 radians per second across the throw is OpenSky's choice. The head only
+The head falls as the skeleton's own body of the head bone, against the static collision the
+ragdolls use. A skeleton without one gives it a ball with the human values. The rebuild takes some
+frames. Until the scene draws the two pieces, the head stays on the neck and follows the clip. Then
+it starts at the head bone as the body is drawn, ragdoll included, so a head cut from a fallen body
+starts at its neck on the floor. It keeps the pose of that moment. It flies 250 units per second
+along the sum of two directions of equal weight: from its parent node to the head, and the way the
+killer's weapon moves. The killer is the lead of the paired animation, or else the attacker of a
+recent hit. OpenSky reads the weapon's motion from its place in the last two frames. The head only
 drops when the actor sits or lies on furniture. When a cut body loads again, the head only drops
-too, and the blood plays again.
-Once the head body sleeps, its resting place goes into the death state, and a save keeps it
-with the cut node. A cut body that loads with no resting place, such as one saved while the head
-still fell, drops its head from the neck. The head lasts as long as the body.
+too, and the blood plays again. Once the head body sleeps, its resting place goes into the death
+state, and a save keeps it with the cut node. A cut body that loads with no resting place, such as
+one saved while the head still fell, drops its head from the neck. The head lasts as long as the
+body.
 
 With gore off, the actor keeps its head. The death state only marks that the decapitation armour is
 on, and the body rebuilds with that armour in place of the worn pieces whose slots it shares.
