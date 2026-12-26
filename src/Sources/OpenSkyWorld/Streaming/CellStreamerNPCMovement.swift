@@ -284,6 +284,20 @@ extension CellStreamer.ActorSteps {
         )
     }
 
+    /// Lets a cart shove a standing resident actor ahead of it. False when none reaches it.
+    @discardableResult
+    func clearVehiclePath(of actor: ReferenceKey) -> Bool {
+        guard
+            !npcMovement.isWalking(actor), !npcMovement.isSliding(actor),
+            let start = slideStart(of: actor)
+        else { return false }
+        let own = streamer.npcMovementState.vehicleLinkedActors[actor] ?? []
+        return npcMovement.makeWay(
+            start, shape: movers.bodyShape(actor, scale: start.scale),
+            configuration: npcMovementConfiguration
+        ) { streamer.collision.vehicleCollisionCandidates(overlapping: $0, excluding: own) }
+    }
+
     /// Where a resident actor starts a slide, or nil when a vehicle carries it.
     private func slideStart(of actor: ReferenceKey) -> NPCFaceStart? {
         guard

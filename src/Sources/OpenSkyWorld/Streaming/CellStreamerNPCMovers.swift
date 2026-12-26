@@ -366,6 +366,15 @@ extension CellNPCMovers {
             streamer.actors.npcMovement.advance(by: frameTime, world: world)
             handOnPushes()
             driftStandingActors(world: world)
+            clearVehiclePaths(world: world)
+        }
+
+        /// Starts the slide of each standing actor that a cart it has no part in reaches.
+        private func clearVehiclePaths(world: NPCMovementWorld) {
+            guard !streamer.npcMovementState.vehiclePoses.isEmpty else { return }
+            for actor in world.standingActors() where actor.key != .player {
+                streamer.actors.clearVehiclePath(of: actor.key)
+            }
         }
 
         /// Starts the slide of each standing actor whose feet are in a current.

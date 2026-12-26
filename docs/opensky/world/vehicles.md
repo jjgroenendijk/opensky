@@ -102,6 +102,11 @@ of its long body ([character shapes](../physics/character-shapes.md)). The cart'
 also leaves it out. A seated player does not walk, so the cart cannot push the player out of the
 seat.
 
+A cart that rolls into a standing actor shoves it ahead ([contact with other moving
+bodies](../../skyrim/physics/character-contacts.md#contact-with-other-moving-bodies)). A standing
+actor does no collision work of its own, so each frame the streamer tests the actors near a moving
+cart, and starts a slide for one that overlaps it. The slide moves the actor out by the nearest side.
+
 When a follower leaves its carrier, it rests at its last pose. Until its cell is rebuilt, its
 collision stays at that pose; after the rebuild it is static again.
 

@@ -20,11 +20,21 @@ nonisolated private func capsuleResponseNormal(
     guard
         normal.z > 0,
         normal.z < minimumUp,
-        simd_length_squared(SIMD2(motion.x, motion.y)) > Float.ulpOfOne
+        !isVertical || motion.z == 0
     else { return normal }
     let horizontal = SIMD3<Float>(normal.x, normal.y, 0)
     let length = simd_length(horizontal)
     return length > Float.ulpOfOne ? horizontal / length : normal
+}
+
+nonisolated extension CapsuleWorldCollider {
+    /// Whether the body at `feet` reaches into a shape by more than a resting contact does.
+    public func overlaps(at feet: SIMD3<Float>, query: CandidateQuery) -> Bool {
+        let shapes = query(contactBounds(at: feet))
+        guard !shapes.isEmpty else { return false }
+        return contacts(at: feet, motion: .zero, shapes: shapes)
+            .contains { $0.depth > Self.contactTolerance }
+    }
 }
 
 nonisolated public struct CapsuleWorldCollider: Sendable {
@@ -110,6 +120,13 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
                 transform: shape.transform
             )
         case let .convexVertices(vertices, hullIndices):
+            if let exit = ConvexExit.contact(
+                of: part,
+                in: (vertices, hullIndices),
+                at: shape.transform
+            ) {
+                return [exit]
+            }
             return triangleContacts(
                 part: part,
                 motion: motion,
@@ -117,10 +134,14 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
                 transform: shape.transform
             )
         case let .box(halfExtents):
+            let mesh = (CollisionBox.vertices(halfExtents), CollisionBox.indices)
+            if let exit = ConvexExit.contact(of: part, in: mesh, at: shape.transform) {
+                return [exit]
+            }
             return triangleContacts(
                 part: part,
                 motion: motion,
-                mesh: (CollisionBox.vertices(halfExtents), CollisionBox.indices),
+                mesh: mesh,
                 transform: shape.transform
             )
         case let .sphere(radius):

@@ -49,4 +49,20 @@ struct CapsuleMoveQueryTests {
         #expect(result.position.x < 1.1)
         #expect(!result.contacts.isEmpty)
     }
+
+    /// A body whose core is inside a box leaves by the nearest side, also when it walks the
+    /// other way, and a move beside the box is not touched by the rule.
+    @Test func aBodyInsideABoxLeavesByTheNearestSide() {
+        let box = DynamicBodyScene.box(center: SIMD3(30, 0, 60), half: SIMD3(40, 200, 300))
+        let query = DynamicBodyScene.query([box])
+        #expect(Self.collider.overlaps(at: .zero, query: query))
+        var feet = SIMD3<Float>.zero
+        for _ in 0 ..< 60 {
+            feet = Self.collider.move(from: feet, displacement: SIMD3(1, 0, 0), query: query)
+                .position
+        }
+        #expect(abs(feet.x + 10 + PlayerCapsule.standard.radius) < 0.1)
+        #expect(!Self.collider.overlaps(at: feet, query: query))
+        #expect(!Self.collider.overlaps(at: SIMD3(-200, 0, 0), query: query))
+    }
 }
