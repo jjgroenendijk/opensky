@@ -39,4 +39,23 @@ struct NormalMapRenderTests {
         #expect(facing.x > 100, "\(facing)")
         #expect(away.x < 10, "\(away)")
     }
+
+    /// The view along -y shifts v by 0.04 times the sign of the height
+    /// (docs/skyrim/rendering/surface-shading.md#parallax). The texture is white above
+    /// the middle, where the pixel lies.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func plainParallaxTakesTheViewInTheSpaceOfTheModel() throws {
+        func pixel(height: Float) throws -> SIMD3<Int> {
+            var shading = SurfaceShading()
+            shading.terms = [.parallax]
+            shading.detailTexture = "height"
+            return try SurfaceProbe.pixel(
+                SurfaceProbe.material(shading: shading, diffuseTexture: "topOnly"),
+                maps: ["topOnly": .one, "height": SIMD3(repeating: height)]
+            )
+        }
+        let (raised, sunk) = try (pixel(height: 1), pixel(height: 0))
+        #expect(raised.x > 100, "\(raised)")
+        #expect(sunk.x < 10, "\(sunk)")
+    }
 }

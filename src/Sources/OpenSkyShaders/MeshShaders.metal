@@ -426,7 +426,10 @@ fragment float4 staticMeshFragment(
     float2 uv = in.texcoord;
     if (hasTerm(terms, ShadingTermParallax)) {
         float height = detailMap.sample(trilinear, uv).r;
-        uv += toEyeTangent.xy * (height * 0.08 - 0.04);
+        // The game takes the view direction in the space of the model here.
+        float3 toEyeModel =
+            normalize(float3(dot(in.basisX, toEye), dot(in.basisY, toEye), dot(in.basisZ, toEye)));
+        uv += toEyeModel.xy * (height * 0.08 - 0.04);
     }
     float4 diffuse = diffuseMap.sample(trilinear, uv);
     // The game samples a volume in this 2D slot as transparent black (docs/skyrim/formats/dds.md).
