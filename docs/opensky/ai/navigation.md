@@ -124,6 +124,11 @@ the actors a walker watches, and the walker plans again by the
 skeleton, and its capsule stands in without one. The search runs within the frame, so no old path is
 followed meanwhile.
 
+`TouchedBodies` keeps the list of near bodies for the [stairs
+rule](../../skyrim/ai/failed-paths.md#on-stairs-material), one list for each walk. All the shapes
+of a reference count as one body. A list that starts with several bodies puts the land first, then
+the fixed bodies, the carts, and the other actors.
+
 `NPCStuckCheck` is the window of the stuck check. The movement runtime reports how each navmesh walk
 ended, and the cell streamer counts the failures and plans the fallback. Both searches of the
 fallback run within the frame. The count and the waiting move are a world-state component, so the

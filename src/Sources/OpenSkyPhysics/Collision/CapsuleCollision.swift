@@ -289,6 +289,12 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
             .touching(obstaclePoint + normal * radii.obstacle)
     }
 
+    init(parts: [BodyCapsule], probe: StepProbeOrigin) {
+        self.parts = parts
+        self.probe = probe
+        stepRule = nil
+    }
+
     public init(capsule: PlayerCapsule, stepRule: CapsuleStepRule? = nil) {
         parts = [BodyCapsule(capsule)]
         probe = StepProbeOrigin(capsule)

@@ -12,14 +12,13 @@ extension NPCMover {
         frameTime: Float, world: NPCMovementWorld, emissions: inout NPCMoverEmissions
     ) {
         guard let step = lastStep, pathLeft > capsule.radius / 2 else { return }
-        if let ground = controller.groundMaterial, configuration.stairMaterials.contains(ground) {
-            return
-        }
         let wanted = plannedMove(of: step)
         let feet = controller.feetPosition
-        switch stuckCheck.note(
+        let verdict = stuckCheck.note(
             wanted: wanted, moved: step.moved, seconds: frameTime, limits: stuckLimits
-        ) {
+        )
+        guard !touched.isOnStairs else { return }
+        switch verdict {
         case .free:
             return
         case .smallMove where !isAtGoal && hasLeftNavmesh(world: world):

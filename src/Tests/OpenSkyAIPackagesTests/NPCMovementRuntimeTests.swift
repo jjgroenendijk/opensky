@@ -271,7 +271,8 @@ extension NPCMovementRuntimeTests {
     }
 
     static func start(
-        actor: ReferenceKey, path: NavigationPath, at position: SIMD3<Float> = .zero
+        actor: ReferenceKey, path: NavigationPath, at position: SIMD3<Float> = .zero,
+        configuration: PlayerMovementConfiguration = .synthetic
     ) -> NPCMoveStart {
         NPCMoveStart(
             actor: actor,
@@ -279,7 +280,7 @@ extension NPCMovementRuntimeTests {
             placement: PlacedReference.Placement(position: position, rotation: facingPlusX),
             scale: 1,
             capsule: .standard,
-            configuration: .synthetic,
+            configuration: configuration,
             path: path
         )
     }

@@ -5,6 +5,16 @@ import OpenSkyFormatsCore
 import simd
 
 nonisolated extension CapsuleWorldCollider {
+    /// The same body, wider by `reach` on every side.
+    func grown(by reach: Float) -> CapsuleWorldCollider {
+        CapsuleWorldCollider(
+            parts: parts.map {
+                BodyCapsule(first: $0.first, second: $0.second, radius: $0.radius + reach)
+            },
+            probe: probe
+        )
+    }
+
     /// How deep the body reaches into the shape it overlaps most, with its feet at `feet`.
     /// 0 when it touches nothing.
     public func deepestOverlap(at feet: SIMD3<Float>, query: CandidateQuery) -> Float {

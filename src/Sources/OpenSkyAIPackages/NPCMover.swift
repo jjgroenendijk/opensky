@@ -41,6 +41,8 @@ public struct NPCMover {
     /// The newest walk step: what it asked for and how far the body moved.
     public var lastStep: NPCMoveStepReadout?
     var stuckCheck = NPCStuckCheck()
+    /// The bodies the walker is near, for the stairs rule of the stuck check.
+    var touched = TouchedBodies()
     /// Why the walk failed, once it has given up.
     var failure: NPCPathFailure?
     /// Seconds the walker has pushed against another actor's body without moving.
@@ -237,6 +239,7 @@ public struct NPCMover {
         lastStep = WalkStep(owner: self, waypoint: waypoint).walk(
             controller: &controller, pace: pace, water: water, world: world
         )
+        noteTouchedBodies(world: world)
     }
 
     mutating func advancePastReachedWaypoints(
@@ -360,6 +363,20 @@ extension NPCMover {
             return min((height - feet) / dt, speed)
         }
 
+        /// The shapes near `mover`, every other body included. A horse that tows a cart does
+        /// not meet those on its carts.
+        static func solidQuery(
+            of mover: NPCMover, world: NPCMovementWorld
+        ) -> WalkController.CollisionQuery {
+            let blockers = world.towsCart(mover.actor)
+                ? world.bodiesBlockingCart(of: mover.actor, among: mover.neighbours)
+                : mover.neighbours
+            return NPCAvoidance.solidBodies(
+                blockers, feetHeight: mover.controller.feetPosition.z,
+                query: world.collisionQuery(for: mover.actor)
+            )
+        }
+
         func walk(
             controller: inout WalkController,
             pace: (step: NPCMoverStepPlan, frameTime: Float),
@@ -371,15 +388,7 @@ extension NPCMover {
             let maximumSpeed = WalkReads(owner: owner).currentSpeedLimit(
                 isSwimming: water.swimSurface != nil, gait: step.gait
             )
-            let ownQuery = world.collisionQuery(for: owner.actor)
-            // Every body is solid. A horse that tows a cart does not meet those on its carts.
-            let tows = world.towsCart(owner.actor)
-            let blockers = tows
-                ? world.bodiesBlockingCart(of: owner.actor, among: owner.neighbours)
-                : owner.neighbours
-            let query = NPCAvoidance.solidBodies(
-                blockers, feetHeight: controller.feetPosition.z, query: ownQuery
-            )
+            let query = Self.solidQuery(of: owner, world: world)
             let yaw = owner.yaw
             controller.tilt = owner.tilt
             let body = owner.movementSpeeds.swimBody
