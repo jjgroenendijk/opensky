@@ -88,39 +88,42 @@ struct SeatedLookTests {
         #expect(look.pitchBlend == nil)
     }
 
-    @Test
-    func theCartViewPutsTheLookPitchInsideTheTiltedFrame() {
-        // A cart rolled 10 degrees; the player looks 30 degrees up.
-        let roll = 10 * Self.degree
-        let eye = SeatedLook.rotation(heading: 0, pitch: 0, roll: roll, cartView: false)
+    /// A level eye along a road that goes down by `slope` toward `heading`, clockwise from +Y.
+    private static func eye(downBy slope: Float, toward heading: Float) -> simd_float3x3 {
+        SeatedLook.rotation(heading: -heading, pitch: -slope, roll: 0, cartView: false)
+    }
+
+    @Test(arguments: [
+        (heading: Float(0), forwardDown: Float(19), rightUp: Float(0)),
+        (90, 0, 19), (180, -19, 0), (306, 11.03, -15.27)
+    ])
+    func theCartViewTurnsWithTheHeadingOfTheSlope(
+        heading: Float, forwardDown: Float, rightUp: Float
+    ) {
         var look = SeatedLook()
-        look.lookPitch = 30 * Self.degree
-        let normal = look.view(eye: eye)
         look.isCartView = true
-        let cart = look.view(eye: eye)
-        let forward = SIMD3<Float>(0, 1, 0)
-        // The normal view pitches about the level side axis: forward stays in the Y-Z plane.
-        #expect(abs((normal * forward).x) < 1e-5)
-        // The cart view pitches about the rolled side axis, so forward leans sideways.
-        #expect(abs((cart * forward).x - sinf(roll) * sinf(30 * Self.degree)) < 1e-4)
-        // Both keep the roll and the pitch amount.
-        #expect(abs((normal * forward).z - sinf(30 * Self.degree)) < 1e-4)
+        let view = look.view(
+            eye: Self.eye(downBy: 19 * Self.degree, toward: heading * Self.degree)
+        )
+        #expect(abs(asinf(-view.columns.1.z) / Self.degree - forwardDown) < 0.02)
+        #expect(abs(asinf(view.columns.0.z) / Self.degree - rightUp) < 0.02)
     }
 
     @Test
-    func theAnglesRoundTrip() {
-        for cartView in [false, true] {
-            let matrix = SeatedLook.rotation(
-                heading: 0.4,
-                pitch: -0.2,
-                roll: 0.1,
-                cartView: cartView
-            )
-            let angles = SeatedLook.angles(of: matrix, cartView: cartView)
-            #expect(abs(angles.heading - 0.4) < 1e-5)
-            #expect(abs(angles.pitch + 0.2) < 1e-5)
-            #expect(abs(angles.roll - 0.1) < 1e-5)
-        }
+    func aLevelEyeGivesTheSameViewInBothModes() {
+        var look = SeatedLook()
+        look.yawOffset = 0.3
+        look.lookPitch = 0.2
+        let eye = Self.eye(downBy: 0, toward: 1.2)
+        let normal = look.view(eye: eye)
+        look.isCartView = true
+        #expect(simd_almost_equal_elements(look.view(eye: eye), normal, 1e-5))
+    }
+
+    @Test
+    func theNormalViewStaysOnTheEye() {
+        let eye = SeatedLook.rotation(heading: 0.4, pitch: -0.2, roll: 0.1, cartView: false)
+        #expect(simd_almost_equal_elements(SeatedLook().view(eye: eye), eye, 1e-5))
     }
 
     /// `ZeroOutCameraPitch` starts the blend; `ExitCartEnd` zeroes the yaw and drops the

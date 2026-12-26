@@ -120,8 +120,7 @@ nonisolated public struct SeatedLook: Equatable, Sendable {
 
     /// The view's rotation in the world: the eye node's rotation split into heading, pitch,
     /// and roll, with the offset added to the heading and the look pitch to the pitch, then
-    /// built again. The cart view builds heading, roll, pitch; the normal view heading,
-    /// pitch, roll. The frame faces +Y with +Z up, as an actor's root does.
+    /// built again. The frame faces +Y with +Z up, as an actor's root does.
     public func view(eye: simd_float3x3) -> simd_float3x3 {
         let angles = Self.angles(of: eye, cartView: isCartView)
         return Self.rotation(
@@ -137,14 +136,18 @@ nonisolated public struct SeatedLook: Equatable, Sendable {
         let roll: Float
     }
 
+    /// The cart view takes the tilts about the world's axes, so `rotation` does not undo it
+    /// (docs/skyrim/camera/vehicle-camera.md#the-cart-view-mode).
     static func angles(of matrix: simd_float3x3, cartView: Bool) -> Angles {
         let forward = matrix * SIMD3<Float>(0, 1, 0)
         let right = matrix * SIMD3<Float>(1, 0, 0)
         if cartView {
-            let heading = atan2f(right.y, right.x)
-            let roll = -asinf(min(max(right.z, -1), 1))
-            let local = (rotationZ(heading) * rotationY(roll)).transpose * forward
-            return Angles(heading: heading, pitch: atan2f(local.z, local.y), roll: roll)
+            let up = matrix * SIMD3<Float>(0, 0, 1)
+            return Angles(
+                heading: -atan2f(forward.x, right.x),
+                pitch: -atan2f(up.y, up.z),
+                roll: -asinf(min(max(up.x, -1), 1))
+            )
         }
         let heading = atan2f(-forward.x, forward.y)
         let pitch = asinf(min(max(forward.z, -1), 1))
