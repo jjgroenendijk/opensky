@@ -19,7 +19,9 @@ nonisolated enum NPCPathEnd {
     static let offPathRadii: Float = 5
 
     /// The highest speed from which `deceleration` still slows to `endSpeed` in `distance`.
-    static func topSpeed(distance: Float, deceleration: Float) -> Float {
+    static func topSpeed(
+        distance: Float, deceleration: Float, endSpeed: Float = endSpeed
+    ) -> Float {
         (endSpeed * endSpeed + 2 * max(deceleration, 0) * max(distance, 0)).squareRoot()
     }
 }
@@ -32,7 +34,8 @@ extension NPCMover {
         guard !isSwimming, let ramp = currentRamp else { return speed }
         return min(speed, NPCPathEnd.topSpeed(
             distance: curve?.remaining ?? distanceToStop,
-            deceleration: raceRamp.deceleration(ramp, run: self.speed(of: .run))
+            deceleration: raceRamp.deceleration(ramp, run: self.speed(of: .run)),
+            endSpeed: brakeEndSpeed
         ))
     }
 

@@ -52,6 +52,8 @@ nonisolated struct NPCStuckCheck: Equatable, Sendable {
     }
 
     private var frames: [Frame] = []
+    /// The walker missed most of its wanted move for long enough, however small it was.
+    private(set) var isHeld = false
 
     /// Adds one frame in which the walker wanted to go by `wanted` and went by `moved`.
     mutating func note(
@@ -71,14 +73,14 @@ nonisolated struct NPCStuckCheck: Equatable, Sendable {
         frames.removeFirst(dropped)
         let wantedLength = frames.reduce(0) { $0 + $1.wanted }
         let missedLength = frames.reduce(0) { $0 + $1.missed }
-        guard time > limits.seconds, missedLength > Self.missShare * wantedLength else {
-            return .free
-        }
+        isHeld = time > limits.seconds && missedLength > Self.missShare * wantedLength
+        guard isHeld else { return .free }
         return wantedLength > limits.distance ? .stuck : .smallMove
     }
 
     mutating func clear() {
         frames = []
+        isHeld = false
     }
 
     /// The zone the next request avoids: one radius beyond the wanted place, away from where

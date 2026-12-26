@@ -86,7 +86,8 @@ extension NPCMover {
                 remaining: distance, slowingDistance: NPCMover.runDistance
             )
         }
-        speed = speedAtPathEnd(speed)
+        let fastest = self.speed(of: isSwimming ? nextGait : .run)
+        speed = speedAtPathEnd(stairsSpeed(speed, atMost: fastest))
         var targetYaw = distance > 0 && !brakesAtEnd ? atan2f(delta.y, delta.x) : yaw
         if let curveDirection, simd_length(curveDirection) > 0 {
             targetYaw = atan2f(curveDirection.y, curveDirection.x)
