@@ -73,12 +73,62 @@ are both a little over 80. The miss is over 0.9 × 80, and 80 is over 13.2, so t
 
 ### On stairs material
 
-The check reads the material of what the walker touches: a contact counts when its normal does not
-point down, on flat ground too. With several bodies touched, the last one decides. The check is off
-while the `MATT` record of that material has `FNAM` bit 0. So it is off on a flat road made of
-`MaterialStoneAsStairs`, such as the one inside Helgen's gate: a walk held there never fails, and
-the [fallback](#the-fallback) never starts from it. The window is emptied whenever the check turns
-off or on.
+The check is off while the last body that the walker touches has a stairs material: a `MATT` record
+with `FNAM` bit 0. The slope does not matter. For example, the flat road inside Helgen's gate is
+made of `MaterialStoneAsStairs`. A walk that only this road holds never fails, and the
+[fallback](#the-fallback) never starts from it.
+
+The game keeps a list of the bodies near each character. It reads the list after each physics step:
+
+- A body joins at the end when its bounding box meets the character's box, which is a little larger
+  than the character. When a body leaves, the last one of the list takes its place. Nothing sorts
+  the list, and the ground has no special place in it.
+- The game visits the list from first to last. A body with no contact point is skipped. Any other
+  body replaces the result of the one before it.
+- The material of a body is the one of its first contact point whose normal points up or is level.
+  The normal points from the body to the character. A point counts up to about 7 units (0.1 Havok
+  units) away.
+- A body whose normals all point down, a body with no material, and another character are not
+  stairs.
+- When no body has a contact point, the last result stays.
+
+So a cart, a wall, or another character that the walker meets on such a road normally decides,
+because it joined the list after the road. The check then runs. The window is emptied whenever the
+check turns off or on, so the walk fails just over 1 s after the cart began to hold the walker. When
+the check was on before, on an ordinary road, the window still holds up to 2 s of free walking. The
+walk then fails after about 1.8 to 2 s.
+
+Example: the list is an old wall, the road, and a cart. The walker leaves the wall behind, and the
+cart takes the wall's place. Now the road is last, and the check is off.
+
+These rules are for a rigid-body controller, which every human NPC has. A proxy, such as a dragon's,
+keeps the first material it finds in each update.
+
+The window is measured on stairs too. Only its result is not used there.
+
+### The speed on stairs
+
+The same result raises a slow walk. On stairs material, a wanted speed from 5 up to 80 units a second
+becomes 80. The 5 is fixed, and the 80 is a setting of the pathfinding group of the INI file. Neither
+depends on the size of the actor. The order in each update is:
+
+1. The path and the [steering](velocity-obstacles.md#the-steering) choose a heading and a speed. A
+   stop stays a stop. A half speed of 40 becomes 80 in the next step.
+2. The stairs rule raises the speed.
+3. The [brake for the end of the path](static-pathing-patrols.md#slowing-at-the-end) lowers it.
+4. The run speed of the movement type limits it.
+5. The acceleration or the deceleration limits how fast the real speed follows.
+
+Example: a walker stands, wants 60, and accelerates at 370. On stairs it wants 80 and has it after
+0.22 s.
+
+The rule holds for every loaded actor that walks a path, a horse on a static-pathing Patrol
+included. It does not hold for the player, a horse that the player rides, a flyer, or an actor that
+is not loaded.
+
+A walker on a navmesh path that is held on stairs also brakes less. Held means that both conditions
+of the stuck check are true; the small-move limit D does not count. The speed that the brake aims at
+is then at least 80, not 5, until no distance is left.
 
 ## Counting failures
 

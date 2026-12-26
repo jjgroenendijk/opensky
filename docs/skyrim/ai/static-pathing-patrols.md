@@ -100,7 +100,8 @@ its movement type, its top speed is
 top speed = sqrt(5² + 2 x a x d)
 ```
 
-The wanted speed stays at or below this. The real speed changes in one frame by at most the
+The wanted speed stays at or below this, also where [stairs raise
+it](failed-paths.md#the-speed-on-stairs). The real speed changes in one frame by at most the
 acceleration, or the deceleration, times the frame time.
 
 A path over the navmesh slows down in the same way. The distance left is measured along the path. Where

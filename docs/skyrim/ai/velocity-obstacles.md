@@ -36,7 +36,8 @@ velocity. Each frame:
    second) within 1 s, and no [open navmesh edge](#open-navmesh-edges) within the walker's stopping
    time, is taken, and the blocked time goes back to 0.
 4. When the forward walk speed of the walker's movement type is below half the wanted speed,
-   the wanted heading at half speed is tried last, against moving actors only.
+   the wanted heading at half speed is tried last, against moving actors only. On stairs a half
+   speed below 80 [becomes 80](failed-paths.md#the-speed-on-stairs) afterwards.
 5. With no clear candidate the walker keeps its heading at speed 0, and the frame time adds
    to its blocked time.
 

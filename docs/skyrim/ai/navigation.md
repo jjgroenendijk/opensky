@@ -252,7 +252,9 @@ does](package-schedules.md#a-walk-whose-path-fails)).
   that moment. It belongs to the new path request and does not move. Without velocity obstacles a
   walker held by actors is never reported blocked.
 - The [stuck check](failed-paths.md#the-stuck-check), for a walker that something else holds. A cart
-  is not an actor, so a horse on a navmesh path behind a cart meets this check.
+  is not an actor, so a horse on a navmesh path behind a cart meets this check. A cart never cuts the
+  navmesh, moving or parked, because its base record has no obstacle flag. Its horse and the people
+  on it are actors, so they get avoid zones when they stand.
 
 ### Sizes and timers of the actor check
 
