@@ -267,7 +267,7 @@ struct MagicRuneReads {
     }
 
     func spellHitCandidates() -> [MeleeTarget] {
-        game.combat.projectileTargets() + [playerTarget]
+        game.combat.projectileTargets().filter { $0.key != .player } + [playerTarget]
     }
 
     private var playerTarget: MeleeTarget {
