@@ -69,6 +69,10 @@ nonisolated extension BehaviorGraphInstance {
         var handledEventIDs: Set<Int> = []
         /// The same for events only a referenced graph declares, by lowercased name.
         var handledUndeclaredEvents: Set<String> = []
+        /// True in the passes of an update that only handle events. No time goes by in them.
+        var isSettling = false
+        /// The walks this graph ever made, for the order of events.
+        var passesRun = 0
         /// When each state tagging generator started.
         var stateTags = BehaviorStateTagMemory()
     }

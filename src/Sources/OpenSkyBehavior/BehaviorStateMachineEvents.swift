@@ -262,3 +262,13 @@ nonisolated struct BehaviorStateMachineRandom: Equatable, Sendable {
         return weighted.last?.id
     }
 }
+
+nonisolated extension BehaviorGraphInstance {
+    /// Notes the order of the events, which opens and closes the transition intervals.
+    func noteEventsSeen(_ seen: [BehaviorEvent]) {
+        nodeMemory.passesRun += 1
+        for event in seen {
+            eventLastSeen[event.id] = nodeMemory.passesRun
+        }
+    }
+}

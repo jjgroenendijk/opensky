@@ -393,11 +393,8 @@ struct BehaviorStateMachineTests {
         ).instance()
         graph.update(deltaTime: Self.step)
         graph.raiseEvent(named: "go")
-        graph.update(deltaTime: Self.step)
-        // Both were raised during the transition update, so they are visible to
-        // the next one, exit first.
         let fired = graph.update(deltaTime: Self.step).firedEvents.map(\.name)
-        #expect(fired == ["leftLeft", "enteredRight"])
+        #expect(fired == ["go", "leftLeft", "enteredRight"])
     }
 
     private static let selfFlags = BehaviorTransitionFlag.disableCondition

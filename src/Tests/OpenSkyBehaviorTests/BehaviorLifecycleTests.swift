@@ -55,9 +55,6 @@ struct BehaviorLifecycleTests {
 
         #expect(graph.update(deltaTime: 1 / 30).firedEvents.isEmpty)
         graph.setVariable(.int(1), named: "iSelect")
-        // The deactivation happens at the end of this update, so its event is
-        // visible to the one after it.
-        #expect(graph.update(deltaTime: 1 / 30).firedEvents.isEmpty)
         #expect(
             graph.update(deltaTime: 1 / 30).firedEvents.map(\.name) == ["leftStopped"]
         )

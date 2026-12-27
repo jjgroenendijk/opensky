@@ -327,7 +327,7 @@ nonisolated public final class BehaviorGraphInstance {
     /// Advances the graph by one fixed timestep and returns the pose, root travel,
     /// and events. Order: queued events become active; the tree is walked depth
     /// first, bindings applied just before each node; nodes not reached are
-    /// deactivated; the event set is returned.
+    /// deactivated; the events this raised move the machines; the event set is returned.
     @discardableResult
     public func update(deltaTime: Float) -> BehaviorUpdateResult {
         UpdateStep(owner: self).update(deltaTime: deltaTime)
@@ -464,17 +464,23 @@ extension BehaviorGraphInstance {
 
         @discardableResult
         func update(deltaTime: Float) -> BehaviorUpdateResult {
-            let root = owner.root
-            let skeleton = owner.skeleton
             if !owner.isActive {
                 owner.activate()
             }
             let step = deltaTime.isFinite ? max(deltaTime, 0) : 0
             owner.tally.noteUpdate()
-            for event in owner.events.beginUpdate() {
-                owner.eventLastSeen[event.id] = owner.tally.updatesRun
-            }
             owner.time += step
+            let result = pass(step: step)
+            return owner.referenceAncestry.isEmpty ? settling(result) : result
+        }
+
+        /// One walk of the tree with the events that wait.
+        func pass(step: Float) -> BehaviorUpdateResult {
+            let root = owner.root
+            let skeleton = owner.skeleton
+            owner.noteEventsSeen(
+                owner.events.beginUpdate(isSettling: owner.nodeMemory.isSettling)
+            )
             owner.searchGlobalWildcards()
 
             let previouslyReached = owner.reachedThisUpdate
@@ -499,7 +505,10 @@ extension BehaviorGraphInstance {
             owner.stateTag = owner.stateTagThisUpdate
             owner.nodeMemory.stateTags.endUpdate()
             owner.playedSequences = owner.playedSequencesThisUpdate
-            owner.raiseSequenceKeys(step: step)
+            // The mesh moves with time, so a pass without time leaves its clock alone.
+            if !owner.nodeMemory.isSettling {
+                owner.raiseSequenceKeys(step: step)
+            }
             owner.synchronizedMark = owner.synchronizedMarkThisUpdate
             owner.deactivateNodes(previouslyReached.subtracting(owner.reachedThisUpdate))
             // The memo names the references this update ran; stale, it would keep a

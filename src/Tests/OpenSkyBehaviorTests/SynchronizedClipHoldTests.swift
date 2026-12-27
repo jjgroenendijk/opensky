@@ -37,10 +37,8 @@ struct SynchronizedClipHoldTests {
             #expect(graph.synchronizedMark?.clipProgress == 0)
         }
         graph.holdsSynchronizedClips = false
-        graph.update(deltaTime: 0.1)
-        #expect((graph.synchronizedMark?.clipProgress ?? 0) > 0)
-        // An event raised in one update is active, and returned, on the next.
         let fired = graph.update(deltaTime: 0.1).firedEvents.compactMap(\.name)
+        #expect((graph.synchronizedMark?.clipProgress ?? 0) > 0)
         #expect(fired == ["pairedStop"])
     }
 

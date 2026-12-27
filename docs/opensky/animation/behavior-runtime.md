@@ -42,19 +42,21 @@ transition effect can have many parents. Havok keys node state the same way.
 
 One update always runs these steps:
 
-1. Every event raised since the last update becomes the active event set. An event raised during
-   this update is not visible to it.
+1. Every event raised since the last update, from outside too, becomes the active event set. An
+   event raised during this walk is not visible to it.
 2. The generator tree is walked depth first from the root, with children in the order the class
    declares them. A node's bindings are applied just before it runs.
 3. Nodes reached last update but not this one are deactivated, in packfile order (section, then
    offset).
-4. The active event set closes and is returned.
+4. While a running node waits for an event that steps 2 and 3 raised, the root graph walks the tree
+   again with no time going by, at most 5 times. These are the passes of
+   [the order of events](../../skyrim/animation/behavior-runtime.md#the-order-of-events). When no
+   node waits for the rest, no walk is needed.
+5. The events of all walks are returned, each once.
 
-Step 1 is a choice, not an observation: no source consulted says when Havok makes a mid-update event
-visible. Deferring to the next update makes the result independent of the order of the walk. For
-example, an event raised by a clip trigger deep in the tree cannot reach a modifier that already
-ran. Step 3 uses packfile order for the same reason: a set read in hash order would fire
-deactivation events in a different order on every run.
+The travel comes from the first walk and the pose from the last. A modifier runs in each walk, so
+an event it raised in this update already is dropped in the later ones. Packfile order in step 3 keeps
+the events of a deactivation in the same order on every run.
 
 A node becomes active the first update it is reached, and inactive the first update it is not. A
 depth limit of 64 stops a cyclic graph and is counted, not recursed into.
@@ -68,7 +70,7 @@ Callers use names. `hkbVariableBindingSet` uses indexes. Both work.
 
 ## Events
 
-Events are also positional: index, name, and flags. A raised event waits for the next update. The
+Events are also positional: index, name, and flags. A raised event waits for the next pass. The
 waiting queue holds at most 256 and drops the oldest first. So a modifier that raises an event every
 update, with nothing reading it, cannot grow the queue without end.
 

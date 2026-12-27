@@ -1,14 +1,14 @@
 // The event queue one behavior graph instance owns. Events are declared by index
-// in `hkbBehaviorGraphData`. An event raised during an update lands in the next
-// update's queue, so two instances with the same inputs fire the same events in
-// the same order. See docs/skyrim/animation/behavior-runtime.md.
+// in `hkbBehaviorGraphData`. An event raised during a pass of an update waits for the next
+// pass, so two instances with the same inputs fire the same events in the same order. See
+// docs/skyrim/animation/behavior-runtime.md#the-order-of-events.
 
 import Foundation
 public import OpenSkyFormatsAnimation
 
 /// One raised event: which index, what it is called, and the string payload
 /// the authored data attached to it, if any.
-nonisolated public struct BehaviorEvent: Equatable, Sendable {
+nonisolated public struct BehaviorEvent: Hashable, Sendable {
     public let id: Int
     public let name: String?
     public let payload: String?
@@ -25,8 +25,8 @@ nonisolated public struct BehaviorEvent: Equatable, Sendable {
     }
 }
 
-/// The two-phase event queue of one instance. `pending` holds what the next
-/// update will see; `active` holds what the update in progress may test.
+/// The two-phase event queue of one instance. `pending` holds what the next pass will see;
+/// `active` holds what the pass in progress may test.
 nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
     /// Declared name per event index; nil where the graph declares none.
     public let names: [String?]
@@ -40,6 +40,12 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
     /// The events the graph flags as silent (`hkbEventInfo` flag 0x1), which no clip raises.
     let silentIDs: Set<Int>
     static let silentFlag: UInt32 = 0x1
+
+    /// The events of the update's earlier passes.
+    private var seen: Set<BehaviorEvent> = []
+    /// While true, an event the update already saw is not raised again. A modifier that raises
+    /// an event on every evaluation raises it once per update this way.
+    var dropsRepeats = false
 
     /// Raised but not yet promoted into an update.
     public private(set) var pending: [BehaviorEvent] = []
@@ -88,6 +94,11 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
         names.indices.contains(id) ? names[id] : nil
     }
 
+    /// Drops every event that waits for a pass.
+    mutating func discardPending() {
+        pending = []
+    }
+
     /// Drops every queued and active event, so a restarted graph hears none of them.
     public mutating func discardAll() {
         pending = []
@@ -101,7 +112,12 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
     /// naming an index this graph does not declare has nothing to raise.
     public mutating func raise(id: Int, payload: String? = nil) {
         guard names.indices.contains(id) else { return }
-        pending.append(BehaviorEvent(id: id, name: names[id], payload: payload))
+        append(BehaviorEvent(id: id, name: names[id], payload: payload))
+    }
+
+    private mutating func append(_ event: BehaviorEvent) {
+        guard !dropsRepeats || !seen.contains(event) else { return }
+        pending.append(event)
         if pending.count > Self.capacity {
             pending.removeFirst(pending.count - Self.capacity)
         }
@@ -122,19 +138,22 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
 
     /// Queues an event by name alone, for the referenced graph that declares it.
     public mutating func raise(undeclared name: String, payload: String? = nil) {
-        pending.append(BehaviorEvent(id: Self.undeclaredId, name: name, payload: payload))
-        if pending.count > Self.capacity {
-            pending.removeFirst(pending.count - Self.capacity)
-        }
+        append(BehaviorEvent(id: Self.undeclaredId, name: name, payload: payload))
     }
 
     // MARK: - Update phases
 
-    /// Promotes everything raised since the last update into the active set and
-    /// clears the pending set. Returns the newly active events in raise order.
+    /// Promotes everything raised since the last pass into the active set, each event with the
+    /// same payload once, and clears the pending set. Returns the newly active events in raise
+    /// order. `isSettling` marks a later pass of the same update.
     @discardableResult
-    public mutating func beginUpdate() -> [BehaviorEvent] {
-        active = pending
+    public mutating func beginUpdate(isSettling: Bool = false) -> [BehaviorEvent] {
+        if !isSettling {
+            seen = []
+        }
+        var added: Set<BehaviorEvent> = []
+        active = pending.filter { added.insert($0).inserted }
+        seen.formUnion(added)
         pending = []
         return active
     }
@@ -149,7 +168,7 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
         return fired
     }
 
-    /// True when `id` was raised before the update in progress began.
+    /// True when `id` was raised before the pass in progress began.
     func isActive(id: Int) -> Bool {
         guard id >= 0 else { return false }
         return active.contains { $0.id == id }

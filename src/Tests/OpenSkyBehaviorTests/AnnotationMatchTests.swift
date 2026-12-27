@@ -29,8 +29,7 @@ struct AnnotationMatchTests {
         graph.update(deltaTime: 0.05)
         let crossing = graph.update(deltaTime: 0.1)
         #expect(crossing.unboundEvents == ["SoundPlay.NPCHumanClap"])
-        // An event raised in one update is active, and returned, on the next.
-        let fired = graph.update(deltaTime: 0.1).firedEvents
+        let fired = crossing.firedEvents
             .map { "\($0.name ?? "")|\($0.payload ?? "")" }
         #expect(Set(fired) == ["SoundPlay|NPCHumanClap", "FootLeft|"])
     }
@@ -38,7 +37,8 @@ struct AnnotationMatchTests {
     @Test func anAnnotationNoFileDeclaresIsDropped() throws {
         let graph = try graph(declaring: ["FootLeft"])
         graph.update(deltaTime: 0.05)
-        #expect(graph.update(deltaTime: 0.1).unboundEvents.isEmpty)
-        #expect(graph.update(deltaTime: 0.1).firedEvents.compactMap(\.name) == ["FootLeft"])
+        let crossing = graph.update(deltaTime: 0.1)
+        #expect(crossing.unboundEvents.isEmpty)
+        #expect(crossing.firedEvents.compactMap(\.name) == ["FootLeft"])
     }
 }
