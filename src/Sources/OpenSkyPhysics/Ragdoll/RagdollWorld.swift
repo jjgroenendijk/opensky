@@ -260,12 +260,11 @@ nonisolated public struct RagdollWorld: Sendable {
             }
             guard
                 wasSettled.insert(entry.key).inserted,
-                let position = entry.instance.restingRootPosition,
-                let orientation = entry.instance.restingRootOrientation
+                let root = entry.instance.rootPose
             else { continue }
             settled[entry.key] = PlacedReference.Placement(
-                position: position,
-                rotation: MatrixMath.eulerAngles(of: orientation)
+                position: root.position,
+                rotation: MatrixMath.eulerAngles(of: root.orientation)
             )
         }
     }
