@@ -75,9 +75,9 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
         return simd_clamp((0.030 - detail) / 0.005, 0, 1)
     }
 
-    /// A tree's level of detail value for each unit between the camera and the tree
+    /// The level of detail value of a tree or a placed effect for each unit to the camera
     /// (docs/skyrim/world/trees.md#bones).
-    public func treeDetailPerUnit(cameraFactor: Float) -> Float {
+    public func objectDetailPerUnit(cameraFactor: Float) -> Float {
         (objects > 0 ? cameraFactor / objects : 0.2) / 7200
     }
 

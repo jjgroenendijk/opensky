@@ -68,7 +68,7 @@ nonisolated public struct ParticleEmitterController: Equatable, Sendable {
     }
 
     /// The keyed rate alone, whether the emitter is on or off.
-    func keyedRate(at seconds: Float) -> Float? {
+    public func keyedRate(at seconds: Float) -> Float? {
         guard let first = birthRate.first, let last = birthRate.last else { return nil }
         let time = timing.controllerTime(at: seconds)
         guard time > first.time else { return max(first.value, 0) }
@@ -166,27 +166,20 @@ nonisolated extension ParticleEmitter {
         by controllers: [ParticleModifierController],
         at seconds: Float
     ) -> ParticleEmitter {
-        var values = SIMD8<Float>(speed, initialRadius, lifeSpan, declination, planarAngle, 0, 0, 0)
-        var isActive = active
+        var emitter = self
         for controller in controllers where controller.modifierName == name {
+            let value = controller.value(at: seconds)
             switch controller.parameter {
-            case .active: isActive = controller.isActive(at: seconds) ?? isActive
-            case .emitterSpeed: values[0] = controller.value(at: seconds) ?? values[0]
-            case .initialRadius: values[1] = controller.value(at: seconds) ?? values[1]
-            case .lifeSpan: values[2] = controller.value(at: seconds) ?? values[2]
-            case .declination: values[3] = controller.value(at: seconds) ?? values[3]
-            case .planarAngle: values[4] = controller.value(at: seconds) ?? values[4]
+            case .active: emitter.active = controller.isActive(at: seconds) ?? emitter.active
+            case .emitterSpeed: emitter.speed = value ?? emitter.speed
+            case .initialRadius: emitter.initialRadius = value ?? emitter.initialRadius
+            case .lifeSpan: emitter.lifeSpan = value ?? emitter.lifeSpan
+            case .declination: emitter.declination = value ?? emitter.declination
+            case .planarAngle: emitter.planarAngle = value ?? emitter.planarAngle
             case .gravityStrength, .initialRotationSpeed: break
             }
         }
-        return ParticleEmitter(
-            name: name, order: order, active: isActive, speed: values[0],
-            speedVariation: speedVariation, declination: values[3],
-            declinationVariation: declinationVariation, planarAngle: values[4],
-            planarAngleVariation: planarAngleVariation, initialColor: initialColor,
-            initialRadius: values[1], radiusVariation: radiusVariation,
-            lifeSpan: values[2], lifeSpanVariation: lifeSpanVariation, shape: shape
-        )
+        return emitter
     }
 }
 

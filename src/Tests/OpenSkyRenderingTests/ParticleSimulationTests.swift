@@ -1,5 +1,6 @@
 // The particle simulation's force field and update switch, on engine values.
 
+import OpenSkyEngineTesting
 @testable import OpenSkyFormatsMesh
 @testable import OpenSkyRenderCore
 @testable import OpenSkyRendering
@@ -58,10 +59,10 @@ struct ParticleSimulationTests {
 
     @Test func aSystemWithoutAnUpdateControllerStandsStill() {
         for updates in [true, false] {
+            var controllers = ParticleControllerSet.steady(births: 6)
+            controllers.updatesSimulation = updates
             var simulator = ParticleSimulator(
-                definition: definition(
-                    controllers: ParticleControllerSet(updatesSimulation: updates)
-                ),
+                definition: definition(controllers: controllers),
                 placementTransform: matrix_identity_float4x4,
                 seed: 3
             )
@@ -70,6 +71,16 @@ struct ParticleSimulationTests {
             }
             #expect(simulator.particles.isEmpty == !updates)
         }
+    }
+
+    @Test func anEmitterWithoutAControllerGivesNoBirths() {
+        var simulator = ParticleSimulator(
+            definition: definition(), placementTransform: matrix_identity_float4x4, seed: 3
+        )
+        for _ in 0 ..< 10 {
+            simulator.advance(deltaTime: 0.05, wind: .calm, emissionScale: 1)
+        }
+        #expect(simulator.particles.isEmpty)
     }
 
     private func modifier(_ kind: ParticleModifier.Kind) -> ParticleModifier {

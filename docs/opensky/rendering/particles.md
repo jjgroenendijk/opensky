@@ -1,8 +1,7 @@
 ---
 type: Subsystem
 title: Particle playback
-description: CPU particle simulation from NIF particle systems, the interim birth-rate policy,
-  camera-facing billboards, blend families mapped from NIF alpha functions, wind input, and the
+description: CPU particle simulation from NIF particle systems, camera-facing billboards, blend families mapped from NIF alpha functions, wind input, and the
   Particles controls.
 tags: [rendering, particles, metal, weather]
 ---
@@ -29,13 +28,12 @@ Each playback owns a shared buffer with three ranges, one per frame in flight. I
 
 ## Simulation
 
-The simulation is deterministic for a seed and a sequence of fixed steps.
+The simulation is deterministic for a seed and a sequence of steps. Where and when a particle starts
+follows [the game's rules](../../skyrim/rendering/particle-motion.md#birth-rate).
 
-- Box, cylinder, and sphere emitters create particles in world space. A mesh emitter picks a
+- A mesh emitter picks a
   vertex, an edge, or a face of its shapes, as its `EmitFrom` value says. The start direction
   is the surface normal, the emission axis, or random, as its `VelocityType` says.
-- Speed, declination, planar angle, color, radius, and lifespan, each with its variation, set up a
-  new particle. A particle dies at the end of its lifespan.
 - Active modifiers run in file order. Gravity, drag, and wind follow
   [the game's rules](../../skyrim/rendering/particle-motion.md). Scale follows the decoded size
   curve. Modifiers that are not supported do nothing and show up in the parser's diagnostics.
@@ -49,10 +47,10 @@ The simulation is deterministic for a seed and a sequence of fixed steps.
 - A particle collider makes a particle bounce, or removes it when it dies on
   collision, where its path first meets a collider.
 
-An emitter with an `NiPSysEmitterCtlr` births at the keyed rate, sampled linearly at the
-controller's time. The time loops, reverses, or clamps between the start and stop times. While
-the on/off track is off, the emitter births nothing. A full system does not save births for
-later.
+The game's limit of 15 births counts for one frame. A far system steps less often
+([update bands](../core/update-bands.md)), so its limit grows with the 1/60 s frames that the step
+covers. The user's emission scale and the share of a master system multiply the births like the
+particle budget.
 
 A controller that a controller manager drives takes its keys and timing from one sequence.
 Until something plays a sequence, OpenSky plays one default sequence per controller, chosen
@@ -73,9 +71,7 @@ sequence that feeds the system, the system switches to those keys and timing and
 from 0. The living particles stay. A controller the sequence does not feed keeps its
 default-sequence keys. A sequence that feeds none of the system's controllers changes nothing.
 
-An emitter without a controller fills about a quarter of the capacity per average lifespan,
-clamped to 6 to 60 births per second. Both rates are times the user's emission scale. An
-offscreen render at an exact time resets to the seed and steps in 50 ms slices, so frame tests
+An offscreen render at an exact time resets to the seed and steps in 50 ms slices, so frame tests
 repeat.
 
 ## Drawing

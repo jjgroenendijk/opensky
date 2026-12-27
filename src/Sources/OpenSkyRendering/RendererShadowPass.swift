@@ -538,7 +538,7 @@ extension Renderer {
     private var frameTrees: ShadowCaster.FrameTrees {
         ShadowCaster.FrameTrees(
             clock: treeClock.seconds, camera: frameInput.view.position,
-            detailPerUnit: treeDetailPerUnit
+            detailPerUnit: objectDetailPerUnit
         )
     }
 

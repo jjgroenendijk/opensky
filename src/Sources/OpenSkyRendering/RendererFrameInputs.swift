@@ -79,9 +79,9 @@ extension Renderer {
 
     /// The leaf motion's distances, and the tree clock in z. The weather's wind does not move
     /// trees.
-    /// `ReferenceFadeDistances.treeDetailPerUnit` of the frame.
-    public var treeDetailPerUnit: Float {
-        referenceFades.treeDetailPerUnit(
+    /// `ReferenceFadeDistances.objectDetailPerUnit` of the frame.
+    public var objectDetailPerUnit: Float {
+        referenceFades.objectDetailPerUnit(
             cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
         )
     }

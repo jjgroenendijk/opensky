@@ -219,7 +219,8 @@ struct ParticlePlaybackTests {
             shaderPropertyRef: -1,
             alphaPropertyRef: -1,
             effectShader: nil,
-            alphaProperty: nil
+            alphaProperty: nil,
+            controllers: .steady(births: 7)
         )
     }
 

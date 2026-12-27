@@ -62,10 +62,8 @@ scale of the system multiplies each push, each distance, and the size. The rest:
   plus up to its fudge at random (inferred). It plays the frame count over its life. Past
   the end frame it goes back to the loop start frame. The frames index the subtexture
   offsets of `NiPSysData`.
-- Inherit velocity. A new particle in a world-space system takes, with the given chance in
-  percent, the inherit object's velocity times the multiplier plus or minus the variation.
-  The object is a node; when a controller or graph moves it, such as a weapon tip, its own
-  speed counts. Without an object, the system's velocity is used.
+- Inherit velocity. The object is a node; when a controller or graph moves it, such as a weapon tip,
+  its own speed counts. Without an object, the system's velocity is used.
 - Age death and spawn. A particle dies at the end of its life. The spawn modifier makes no
   particle, so only the mesh preview shows it.
 - Bound update. The skip count spreads the measuring of the bound over several steps

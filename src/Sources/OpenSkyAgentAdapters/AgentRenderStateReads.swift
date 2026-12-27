@@ -224,7 +224,7 @@ struct AgentRenderStateReads {
                     .map { AgentJSON($0) }
             ),
             "bonesMove": true,
-            "boneDetailPerUnit": .init(session.renderer.treeDetailPerUnit)
+            "boneDetailPerUnit": .init(session.renderer.objectDetailPerUnit)
         ]
     }
 

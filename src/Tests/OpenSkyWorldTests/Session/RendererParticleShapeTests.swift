@@ -33,7 +33,7 @@ struct RendererParticleShapeTests {
                 radiusVariation: 0, lifeSpan: 5, lifeSpanVariation: 0, shape: .sphere(radius: 0)
             )],
             modifiers: [], subtextureOffsets: [], shaderPropertyRef: -1, alphaPropertyRef: -1,
-            effectShader: nil, alphaProperty: nil, controllers: ParticleControllerSet()
+            effectShader: nil, alphaProperty: nil, controllers: .steady(births: 6)
         )
         definition.isStrip = strip
         definition.trailPointCount = trailPoints

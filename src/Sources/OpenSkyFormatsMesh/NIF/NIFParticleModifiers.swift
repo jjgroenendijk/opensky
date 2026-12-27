@@ -13,6 +13,11 @@ nonisolated enum NIFParticleModifierDecoder: Sendable {
         "NiPSysSphereEmitter", "NiPSysMeshEmitter", "BSPSysArrayEmitter"
     ]
 
+    /// The emitters that an emitter object places. An array emitter only takes its lines from it.
+    private static let volumeTypes: Set = [
+        "NiPSysBoxEmitter", "NiPSysCylinderEmitter", "NiPSysSphereEmitter"
+    ]
+
     static func isEmitter(_ typeName: String) -> Bool {
         emitterTypes.contains(typeName)
     }
@@ -26,8 +31,10 @@ nonisolated enum NIFParticleModifierDecoder: Sendable {
         var reader = BinaryReader(data)
         let base = try NIFParticleModifierHeader(reader: &reader, header: header)
         let birth = try EmitterBase(reader: &reader)
+        var start = reader
+        let objectRef = try volumeTypes.contains(typeName) ? start.readNIFRef() : -1
         let shape = try readShape(typeName: typeName, reader: &reader)
-        return ParticleEmitter(
+        var emitter = ParticleEmitter(
             name: base.name,
             order: base.order,
             active: base.active,
@@ -44,6 +51,8 @@ nonisolated enum NIFParticleModifierDecoder: Sendable {
             lifeSpanVariation: birth.lifeSpanVariation,
             shape: shape
         )
+        emitter.objectRef = objectRef
+        return emitter
     }
 
     /// Decodes a non-emitter NiPSysModifier subclass into an engine modifier.
