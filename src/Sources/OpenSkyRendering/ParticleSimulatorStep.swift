@@ -18,6 +18,9 @@ nonisolated extension ParticleSimulator {
         particles = []
         var dead = RangeSet<Int>()
         for index in live.indices.reversed() {
+            // A new particle moves only for the part of the step it lived.
+            let deltaTime = live[index].firstStep ?? deltaTime
+            live[index].firstStep = nil
             live[index].age += deltaTime
             if live[index].trail?.isCut == true || live[index].age >= live[index].lifetime {
                 if !shrinkTrail(of: &live[index], deltaTime: deltaTime) {

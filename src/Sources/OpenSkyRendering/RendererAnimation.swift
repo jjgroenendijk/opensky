@@ -75,6 +75,13 @@ extension Renderer {
         let viewer = frameInput.view.position
         let emitters = playbacks.map(\.masterEmitter)
         let shares = MasterParticleEmitters.shares(emitters, viewer: viewer)
+        // Every live particle counts toward the game's budget.
+        let density = VisualEffectRuntime.particleDensity(
+            liveCount: emitters.reduce(0) { $0 + $1.live }
+        ) * particleEmissionScale
+        let detailPerUnit = sceneReferenceFades.objectDetailPerUnit(
+            cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
+        )
         for (index, playback) in playbacks.enumerated() {
             guard
                 let step = particleBands.step(
@@ -85,7 +92,8 @@ extension Renderer {
             playback.advance(
                 deltaTime: step,
                 wind: frameInput.wind,
-                emissionScale: shares[index] * particleEmissionScale
+                emissionScale: shares[index] * density,
+                detail: simd_distance(emitters[index].position, viewer) * detailPerUnit
             )
         }
     }

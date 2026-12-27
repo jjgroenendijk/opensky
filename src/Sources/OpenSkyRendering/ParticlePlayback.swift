@@ -31,13 +31,14 @@ nonisolated public struct SimulatedParticle: Equatable, Sendable {
     var axis = SIMD3<Float>(0, 0, 1)
     /// The sub-texture start frame, loop start frame, and frame count this particle drew.
     var frames = SIMD3<Float>.zero
+    /// The seconds its first update moves it by; nil once it had that update.
+    var firstStep: Float?
     /// The way it has come, of a strip system's particle.
     var trail: ParticleTrail?
 }
 
-/// Pure simulation. An emitter with a `NiPSysEmitterCtlr` births at its keyed rate.
-/// One without falls back to about a quarter of capacity per average lifetime, an
-/// OpenSky choice and not an engine constant.
+/// Pure simulation. An emitter births at the keyed rate of its `NiPSysEmitterCtlr`, and one
+/// without a controller gives no births.
 nonisolated public struct ParticleSimulator: Sendable {
     public static let maximumCapacity = 2048
 
@@ -72,9 +73,10 @@ nonisolated public struct ParticleSimulator: Sendable {
     /// The target nodes of a particle array, as world-space lines; empty when no array
     /// technique runs.
     public internal(set) var arrayTargets: [ParticleArraySegment] = []
-    private var birthAccumulator: Float = 0
-    private var controlledAccumulators: [Float] = []
-    private var nextEmitter = 0
+    private var birthCarries: [ParticleBirthCarry] = []
+    /// What the distance to the camera does to new particles, now and one update before.
+    private(set) var distanceScale = ParticleDistanceScale()
+    private var distanceScaleBefore = ParticleDistanceScale()
 
     public init(definition: ParticleSystemDefinition, placementTransform: float4x4, seed: UInt64) {
         self.definition = definition
@@ -89,9 +91,9 @@ nonisolated public struct ParticleSimulator: Sendable {
         particles.removeAll(keepingCapacity: true)
         bound = ParticleBound()
         random = ParticleRandom(seed: seed)
-        birthAccumulator = 0
-        controlledAccumulators.removeAll()
-        nextEmitter = 0
+        birthCarries.removeAll()
+        distanceScale = ParticleDistanceScale()
+        distanceScaleBefore = distanceScale
         elapsed = 0
         controllers = definition.defaultControllers
         sequences = []
@@ -136,7 +138,10 @@ nonisolated public struct ParticleSimulator: Sendable {
         bound.restart(with: particles)
     }
 
-    public mutating func advance(deltaTime: Float, wind: WindState, emissionScale: Float) {
+    /// `detail` is the camera distance as `BSPSysLODModifier` measures it.
+    public mutating func advance(
+        deltaTime: Float, wind: WindState, emissionScale: Float, detail: Float = 0
+    ) {
         let deltaTime = simd_clamp(deltaTime, 0, 0.1)
         guard deltaTime > 0, definition.updatesSimulation else { return }
         emitterVelocity = pendingDisplacement / deltaTime
@@ -148,64 +153,45 @@ nonisolated public struct ParticleSimulator: Sendable {
         activeModifiers = definition.modifiers
             .map { $0.controlled(by: controllers.modifiers, at: elapsed) }
             .filter(\.active).sorted { $0.order < $1.order }
-        updateExisting(deltaTime: deltaTime, wind: wind)
+        emit(deltaTime: deltaTime, density: max(emissionScale, 0))
         elapsed += deltaTime
-        let emitters = currentEmitters
-        let controlled = emitters.map(controllerRate(for:))
-        if controlled.allSatisfy({ $0 == nil }) {
-            emit(deltaTime: deltaTime, scale: max(emissionScale, 0))
-        } else {
-            emitControlled(
-                emitters: emitters, rates: controlled, deltaTime: deltaTime,
-                scale: max(emissionScale, 0)
-            )
-        }
+        distanceScaleBefore = distanceScale
+        distanceScale = ParticleDistanceScale(modifiers: activeModifiers, detail: detail)
+        updateExisting(deltaTime: deltaTime, wind: wind)
         startTrails()
         bound.measure(particles, modifiers: activeModifiers, capacity: capacity)
     }
 
-    /// The keyed birth rate of the controller that names this emitter. A file with
-    /// one emitter and one unnamed controller pairs them.
-    private func controllerRate(for emitter: ParticleEmitter) -> Float? {
+    /// The controller that names this emitter. A file with one emitter and one unnamed
+    /// controller pairs them.
+    private func controller(of emitter: ParticleEmitter) -> ParticleEmitterController? {
         let controllers = controllers.emitters
-        let named = controllers.first { $0.modifierName != nil && $0.modifierName == emitter.name }
-        let only = controllers.count == 1 && definition.emitters.count == 1 ? controllers
-            .first : nil
-        return (named ?? only)?.birthRate(at: elapsed)
+        let only = controllers.count == 1 && definition.emitters.count == 1
+        return controllers.first { $0.modifierName != nil && $0.modifierName == emitter.name }
+            ?? (only ? controllers.first : nil)
     }
 
-    private mutating func emitControlled(
-        emitters: [ParticleEmitter],
-        rates: [Float?],
-        deltaTime: Float,
-        scale: Float
-    ) {
-        guard capacity > 0, scale > 0 else { return }
-        if controlledAccumulators.count != emitters.count {
-            controlledAccumulators = Array(repeating: 0, count: emitters.count)
+    /// Makes the new particles of a step. The youngest is born at its end, and the others
+    /// each one rate interval earlier.
+    private mutating func emit(deltaTime: Float, density: Float) {
+        let step = ParticleBirthStep(
+            start: elapsed, end: elapsed + deltaTime, scale: distanceScale.births,
+            scaleBefore: distanceScaleBefore.births
+        )
+        if birthCarries.count != definition.emitters.count {
+            birthCarries = Array(repeating: .init(), count: definition.emitters.count)
         }
-        let share = fallbackRate(emitters) / Float(emitters.count)
-        for (index, emitter) in emitters.enumerated() {
-            let rate = rates[index] ?? share
-            // A full system does not bank births for later.
-            controlledAccumulators[index] = min(
-                controlledAccumulators[index] + rate * scale * deltaTime, Float(capacity)
-            )
-            let births = min(Int(controlledAccumulators[index]), capacity - particles.count)
-            guard births > 0 else { continue }
-            controlledAccumulators[index] -= Float(births)
-            for _ in 0 ..< births {
-                particles.append(makeParticle(emitter: emitter))
+        for (index, resting) in definition.emitters.enumerated() {
+            let emitter = resting.controlled(by: controllers.modifiers, at: elapsed)
+            guard emitter.active, let controller = controller(of: emitter) else { continue }
+            let births = controller.births(in: step, density: density, carry: &birthCarries[index])
+            let rate = (controller.keyedRate(at: elapsed + deltaTime / 2) ?? 0) * step.scale
+            for birth in 0 ..< min(births, capacity - particles.count) {
+                var particle = makeParticle(emitter: emitter)
+                particle.firstStep = rate > 0 ? min(Float(birth) / rate, deltaTime) : 0
+                particles.append(particle)
             }
         }
-    }
-
-    private func fallbackRate(_ emitters: [ParticleEmitter]) -> Float {
-        let averageLife = max(
-            emitters.reduce(0) { $0 + max($1.lifeSpan, 0.1) } / Float(max(emitters.count, 1)),
-            0.1
-        )
-        return simd_clamp(Float(capacity) * 0.25 / averageLife, 6, 60)
     }
 
     /// The active emitters, with their parameter controllers applied now.
@@ -219,25 +205,12 @@ nonisolated public struct ParticleSimulator: Sendable {
     mutating func setControllers(_ set: ParticleControllerSet) {
         controllers = set
         elapsed = 0
-        controlledAccumulators.removeAll()
+        birthCarries.removeAll()
     }
 
     /// False while the system's `NiVisController` hides it.
     public var isVisible: Bool {
         controllers.visibility?.isVisible(at: elapsed) ?? true
-    }
-
-    private mutating func emit(deltaTime: Float, scale: Float) {
-        let emitters = currentEmitters
-        guard capacity > 0, !emitters.isEmpty, particles.count < capacity, scale > 0 else { return }
-        birthAccumulator += fallbackRate(emitters) * scale * deltaTime
-        let births = min(Int(birthAccumulator), capacity - particles.count)
-        birthAccumulator -= Float(births)
-        for _ in 0 ..< births {
-            let emitter = emitters[nextEmitter % emitters.count]
-            nextEmitter += 1
-            particles.append(makeParticle(emitter: emitter))
-        }
     }
 
     var colourRamp: ParticleColourRamp? {
@@ -418,9 +391,13 @@ nonisolated public final class ParticlePlayback: Sendable {
         return effectBuffer.gpuAddress + UInt64(offset)
     }
 
-    func advance(deltaTime: Float, wind: WindState, emissionScale: Float) {
+    func advance(
+        deltaTime: Float, wind: WindState, emissionScale: Float, detail: Float = 0
+    ) {
         state.withLock {
-            $0.simulator.advance(deltaTime: deltaTime, wind: wind, emissionScale: emissionScale)
+            $0.simulator.advance(
+                deltaTime: deltaTime, wind: wind, emissionScale: emissionScale, detail: detail
+            )
             $0.simulationTime += max(deltaTime, 0)
         }
     }

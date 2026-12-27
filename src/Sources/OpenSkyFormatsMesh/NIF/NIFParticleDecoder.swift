@@ -146,10 +146,13 @@ nonisolated extension NIFFile {
                 guard ref >= 0 else { continue } // -1 = empty chain slot
                 let modBlock = try self.block(at: Int(ref))
                 if NIFParticleModifierDecoder.isEmitter(modBlock.typeName) {
-                    let emitter = try NIFParticleModifierDecoder.emitter(
+                    var emitter = try NIFParticleModifierDecoder.emitter(
                         typeName: modBlock.typeName,
                         data: modBlock.data,
                         header: file.header
+                    )
+                    emitter.objectTransform = try transform(
+                        of: emitter.objectRef, systemTransform: systemTransform
                     )
                     try emitters.append(withMeshGeometry(emitter, systemTransform: systemTransform))
                 } else if

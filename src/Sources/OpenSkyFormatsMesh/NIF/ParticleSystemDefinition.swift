@@ -108,20 +108,25 @@ nonisolated public struct ParticleEmitter: Equatable, Sendable {
     public let name: String?
     /// nif.xml NiPSysModifierOrder — position in the modifier chain.
     public let order: UInt32
-    public let active: Bool
-    public let speed: Float
+    public internal(set) var active: Bool
+    public internal(set) var speed: Float
     public let speedVariation: Float
-    public let declination: Float
+    public internal(set) var declination: Float
     public let declinationVariation: Float
-    public let planarAngle: Float
+    public internal(set) var planarAngle: Float
     public let planarAngleVariation: Float
     /// RGBA birth color in [0, 1].
     public let initialColor: SIMD4<Float>
-    public let initialRadius: Float
+    public internal(set) var initialRadius: Float
     public let radiusVariation: Float
-    public let lifeSpan: Float
+    public internal(set) var lifeSpan: Float
     public let lifeSpanVariation: Float
-    public let shape: Shape
+    public internal(set) var shape: Shape
+    /// The emitter object's transform in the system's space: it places a volume emitter's
+    /// births and turns their direction.
+    public internal(set) var objectTransform = matrix_identity_float4x4
+    /// A volume emitter's object block; -1 = none.
+    var objectRef: Int32 = -1
 
     public init(
         name: String?,

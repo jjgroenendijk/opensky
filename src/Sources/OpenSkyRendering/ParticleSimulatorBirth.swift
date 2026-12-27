@@ -9,15 +9,16 @@ import simd
 nonisolated extension ParticleSimulator {
     mutating func makeParticle(emitter: ParticleEmitter) -> SimulatedParticle {
         let modelTransform = placementTransform * definition.worldTransform
-        let birth = sampleBirth(shape: emitter.shape)
+        let scale = modelTransform.particleScale
+        let birth = sampleBirth(emitter)
         let worldPosition4 = modelTransform * SIMD4(birth.position, 1)
         let declination = emitter.declination + random.signed() * emitter.declinationVariation
         let planar = emitter.planarAngle + random.signed() * emitter.planarAngleVariation
-        let localDirection = birth.direction ?? SIMD3(
+        let localDirection = birth.direction ?? emitter.objectTransform.turned(SIMD3(
             sin(declination) * cos(planar),
             sin(declination) * sin(planar),
             cos(declination)
-        )
+        ))
         let worldVelocity4 = modelTransform * SIMD4(localDirection, 0)
         let transformedDirection = SIMD3(
             worldVelocity4.x, worldVelocity4.y, worldVelocity4.z
@@ -25,16 +26,17 @@ nonisolated extension ParticleSimulator {
         let directionLength = simd_length(transformedDirection)
         let direction = directionLength > .ulpOfOne
             ? transformedDirection / directionLength : SIMD3<Float>(0, 0, 1)
-        let speed = max(emitter.speed + random.signed() * emitter.speedVariation, 0)
-        let lifetime = max(emitter.lifeSpan + random.signed() * emitter.lifeSpanVariation, 0.01)
+        // The variation of the speed and the life span counts half to each side.
+        let speed = emitter.speed + random.signed() * emitter.speedVariation / 2
+        let lifetime = max(emitter.lifeSpan + random.signed() * emitter.lifeSpanVariation / 2, 0.01)
         let radius = max(emitter.initialRadius + random.signed() * emitter.radiusVariation, 0.01)
+            * distanceScale.size * scale
         let atlasCount = max(definition.subtextureOffsets.count, 1)
-        let initialRampColour = colourRamp?.colour(at: 0) ?? SIMD4(repeating: 1)
         var particle = SimulatedParticle(
             position: SIMD3(worldPosition4.x, worldPosition4.y, worldPosition4.z),
-            velocity: direction * speed,
+            velocity: direction * (speed * scale),
             initialColor: emitter.initialColor,
-            color: emitter.initialColor * initialRampColour,
+            color: colourRamp?.colour(at: 0) ?? emitter.initialColor,
             initialRadius: radius,
             radius: radius,
             age: 0,
@@ -47,13 +49,14 @@ nonisolated extension ParticleSimulator {
 
     /// Birth position in system space, and a start direction when the shape sets one.
     private mutating func sampleBirth(
-        shape: ParticleEmitter.Shape
+        _ emitter: ParticleEmitter
     ) -> (position: SIMD3<Float>, direction: SIMD3<Float>?) {
-        if case let .array(source) = shape {
+        if case let .array(source) = emitter.shape {
             return (arrayPosition(source), nil)
         }
-        guard case let .mesh(source) = shape else {
-            return (samplePosition(shape: shape), nil)
+        guard case let .mesh(source) = emitter.shape else {
+            let place = emitter.objectTransform * SIMD4(samplePosition(shape: emitter.shape), 1)
+            return (SIMD3(place.x, place.y, place.z), nil)
         }
         let sampler = MeshEmitterSampler(source: source)
         let point = sampler.sample { random.unit() }
@@ -94,18 +97,18 @@ nonisolated extension ParticleSimulator {
                 * 0.5
         case let .cylinder(radius, height):
             let angle = random.unit() * 2 * Float.pi
-            let distance = sqrt(random.unit()) * radius
+            let distance = random.unit() * radius
             return SIMD3(
                 cos(angle) * distance,
                 sin(angle) * distance,
                 random.signed() * height * 0.5
             )
         case let .sphere(radius):
-            let z = random.signed()
-            let angle = random.unit() * 2 * Float.pi
-            let radial = pow(random.unit(), 1 / 3 as Float) * radius
-            let xy = sqrt(max(1 - z * z, 0))
-            return SIMD3(xy * cos(angle), xy * sin(angle), z) * radial
+            // Two even angles, so more start near the middle and the poles.
+            let tilt = random.unit() * 2 * Float.pi
+            let turn = random.unit() * 2 * Float.pi
+            return SIMD3(sin(tilt) * cos(turn), sin(tilt) * sin(turn), cos(tilt))
+                * (random.unit() * radius)
         case .mesh, .array:
             return .zero
         }
@@ -138,7 +141,9 @@ nonisolated extension ParticleSimulator {
             case let .inheritVelocity(inherit):
                 // A local-space system already carries its particles along.
                 guard definition.worldSpace, random.unit() * 100 < inherit.chance else { continue }
-                let share = inherit.multiplier + random.signed() * inherit.variation
+                let low = max(inherit.multiplier * (1 - inherit.variation), 0)
+                let high = inherit.multiplier * (1 + inherit.variation)
+                let share = low + random.unit() * (high - low)
                 particle.velocity += inheritVelocity * share
             default:
                 break

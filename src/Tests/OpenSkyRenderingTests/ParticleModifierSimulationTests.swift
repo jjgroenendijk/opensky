@@ -1,6 +1,7 @@
 // The particle simulation with the gravity, drag, rotation, sub-texture, inherit
 // velocity, and age death modifiers, on engine values.
 
+import OpenSkyEngineTesting
 @testable import OpenSkyFormatsMesh
 @testable import OpenSkyRenderCore
 @testable import OpenSkyRendering
@@ -119,7 +120,7 @@ struct ParticleModifierSimulationTests {
             alphaPropertyRef: -1,
             effectShader: nil,
             alphaProperty: nil,
-            controllers: ParticleControllerSet()
+            controllers: .steady(births: 8)
         )
         return ParticleSimulator(
             definition: definition, placementTransform: matrix_identity_float4x4, seed: 7

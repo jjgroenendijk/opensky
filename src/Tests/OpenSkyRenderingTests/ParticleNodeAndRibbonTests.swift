@@ -1,6 +1,7 @@
 // Emitters that ride moved nodes, the inherit object's velocity, the spin axis of mesh
 // particles, and sequence switches.
 
+import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
@@ -25,7 +26,7 @@ struct ParticleNodeAndRibbonTests {
         simulator.move(
             to: matrix_identity_float4x4, nodeDeltas: ["arm": Self.translation([0, 0, 100])]
         )
-        // The fallback rate of 8 a second needs a few steps for the first birth.
+        // A rate of 8 a second needs a few steps for the first birth.
         for _ in 0 ..< 3 {
             simulator.advance(deltaTime: 0.1, wind: .calm, emissionScale: 1)
         }
@@ -192,7 +193,7 @@ struct ParticleNodeAndRibbonTests {
             alphaPropertyRef: -1,
             effectShader: nil,
             alphaProperty: nil,
-            controllers: ParticleControllerSet()
+            controllers: .steady(births: 8)
         )
     }
 }

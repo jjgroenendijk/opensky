@@ -1,6 +1,7 @@
 // Particle arrays: births on source lines, and the walk over a target's nodes.
 // Rules: docs/skyrim/formats/art-objects.md#particle-arrays.
 
+import OpenSkyEngineTesting
 import OpenSkyFormatsMesh
 import OpenSkyRenderCore
 @testable import OpenSkyRendering
@@ -99,7 +100,8 @@ struct ParticleArrayTests {
             shaderPropertyRef: -1,
             alphaPropertyRef: -1,
             effectShader: nil,
-            alphaProperty: nil
+            alphaProperty: nil,
+            controllers: .steady(births: 6)
         )
         return ParticleSimulator(definition: definition, placementTransform: placement, seed: 5)
     }

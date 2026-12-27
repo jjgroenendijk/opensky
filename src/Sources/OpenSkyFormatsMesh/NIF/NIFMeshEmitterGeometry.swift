@@ -57,13 +57,8 @@ nonisolated enum NIFMeshEmitterGeometry {
 
 nonisolated extension ParticleEmitter {
     func replacingShape(_ shape: Shape) -> ParticleEmitter {
-        ParticleEmitter(
-            name: name, order: order, active: active, speed: speed,
-            speedVariation: speedVariation, declination: declination,
-            declinationVariation: declinationVariation, planarAngle: planarAngle,
-            planarAngleVariation: planarAngleVariation, initialColor: initialColor,
-            initialRadius: initialRadius, radiusVariation: radiusVariation,
-            lifeSpan: lifeSpan, lifeSpanVariation: lifeSpanVariation, shape: shape
-        )
+        var emitter = self
+        emitter.shape = shape
+        return emitter
     }
 }

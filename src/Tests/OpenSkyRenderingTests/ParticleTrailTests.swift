@@ -1,6 +1,7 @@
 // The trail a strip particle leaves, and the bound a particle system is culled by
 // (docs/skyrim/rendering/particles.md).
 
+import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsMesh
 @testable import OpenSkyRenderCore
@@ -172,7 +173,7 @@ struct ParticleTrailTests {
                 lifeSpan: 0.5, lifeSpanVariation: 0, shape: .sphere(radius: 0)
             )],
             modifiers: [], subtextureOffsets: [], shaderPropertyRef: -1, alphaPropertyRef: -1,
-            effectShader: nil, alphaProperty: nil, controllers: ParticleControllerSet()
+            effectShader: nil, alphaProperty: nil, controllers: .steady(births: 6)
         )
         definition.isStrip = strip
         definition.trailPointCount = 12
