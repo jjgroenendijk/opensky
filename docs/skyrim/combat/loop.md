@@ -58,8 +58,11 @@ for a detection check of it at once.
 A hit adds the attacker while the hit is processed, and starts combat for a victim that was not
 fighting. The attacker is not added when the victim is dead or is the attacker itself, when the
 weapon has the Non-hostile flag, or when the attacker is a friend or an ally of the victim and is
-not Frenzied. The player's blows on friends and allies go through the
-[friendly fire](../ai/hostility.md#friendly-fire) count first.
+not Frenzied. A victim that already fights somebody else also refuses an attacker it cannot be
+hostile to, unless that one is Frenzied. A neutral NPC whose blow goes astray is such an attacker,
+as long as the victim is not on its own list. A swing or an arrow that misses adds nobody. The
+player's blows on friends and allies go through the [friendly
+fire](../ai/hostility.md#friendly-fire) count first.
 
 An actor that starts combat with another one, without a hit, puts only that one on its own list. The
 other is not alerted, and adds the attacker by one of the four ways.
@@ -67,6 +70,28 @@ other is not alerted, and adds the attacker by one of the four ways.
 A target on the list is not tested again for hostility, so two neutral NPCs that a script sends
 against each other fight on. A target leaves the list by the rules of
 [keeping a combat target](../ai/detection.md#keeping-a-combat-target).
+
+A dead target stays on the list until the group's next check, about one second. A script's
+`StopCombat` takes the actor off the list of every group at once.
+
+## Whom a blow may harm
+
+An NPC in combat does no damage with a [melee blow](melee.md#targets), a bash, or an arrow to an
+actor that is not on the target list of its group. Such a melee blow puts nobody on a list and
+reflects nothing. An NPC that is not in combat, and the player, may harm anybody. The player's
+arrows and explosions spare only a ridden dragon.
+
+| An NPC in combat, victim not on its group's list | Result |
+| --- | --- |
+| Melee blow, bash, or arrow | No damage, also when its package has the "Ignore Combat" flag |
+| Blow of its explosion | No damage, unless its package has the "Ignore Combat" flag |
+| Hostile effect of a spell, an enchantment, or a poison | None, unless its package has the "Ignore Combat" flag |
+
+The enchantment and the poison come before the blow. A ghost takes neither blow nor hostile effect.
+An NPC's explosion never strikes that NPC, but the player's own can strike the player.
+
+Example: a guard swings at a bandit and the blade also meets a farmer. The farmer loses nothing,
+because the guard's group has only the bandit on its list.
 
 ## Which target an actor chooses
 
