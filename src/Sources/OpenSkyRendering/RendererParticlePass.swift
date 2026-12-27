@@ -29,7 +29,7 @@ extension Renderer {
         var bound: (mode: ParticleBlendMode, ribbons: Bool)?
         for item in items {
             let (offset, count) = item.prepareBuffer(
-                slot: state.slot, viewer: sorted ? frameInput.view.position : nil
+                slot: state.slot, viewer: frameInput.view.position, sorted: sorted
             )
             guard count >= 1 else { continue }
             let ribbons = item.drawsRibbons

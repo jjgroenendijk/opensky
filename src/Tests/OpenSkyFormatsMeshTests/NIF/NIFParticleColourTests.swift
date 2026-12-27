@@ -11,7 +11,7 @@ import Testing
 @Suite(.tags(.parser))
 struct NIFParticleColourTests {
     /// The colour modifier holds colour 1, blends to colour 2, holds it, then
-    /// blends to colour 3, while alpha fades in at birth and out before death.
+    /// blends to colour 3, while the alpha follows only the two fades.
     @Test func simpleColourModifierDecodesItsRamp() throws {
         let colours: [SIMD4<Float>] = [SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0.4), SIMD4(0, 0, 1, 0)]
         let block = NIFParticleFixture.simpleColourModifier(
@@ -35,10 +35,10 @@ struct NIFParticleColourTests {
         }
         #expect(ramp.colours == colours)
         #expect(ramp.colour(at: 0) == SIMD4(1, 0, 0, 0))
-        #expect(ramp.colour(at: 0.45) == colours[1])
+        #expect(simd_distance(ramp.colour(at: 0.45), SIMD4(0, 1, 0, 0.4 * 0.55 / 0.75)) < 1e-5)
         let blended = ramp.colour(at: 0.25)
         #expect(abs(blended.x - 0.5) < 1e-5 && abs(blended.y - 0.5) < 1e-5)
-        #expect(abs(ramp.colour(at: 0.75).w - 0.2) < 1e-5)
+        #expect(abs(ramp.colour(at: 0.75).w - 0.4 / 3) < 1e-5)
         #expect(abs(ramp.colour(at: 1).w) < 1e-5)
     }
 }
