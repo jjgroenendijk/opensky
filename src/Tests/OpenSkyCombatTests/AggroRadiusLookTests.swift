@@ -31,6 +31,7 @@ struct AggroRadiusLookTests {
         #expect(world.looks[Fixture.opponent] == AggroLook(
             target: .player, seconds: CombatFightJoining.aggroLookSeconds
         ))
+        #expect(world.packageResumes == [Fixture.opponent], "the warning stopped its walk")
     }
 
     /// The reaction test alone: a teammate counts as the player, and a guard that is a

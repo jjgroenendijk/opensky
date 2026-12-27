@@ -95,6 +95,7 @@ extension CombatFightJoining {
             for (key, watch) in owner.aggroWatches where live[key] == nil {
                 if hostility[key] == .neutral, !attackers.contains(key) {
                     world.raiseCombatEvent(AggroRadiusRule.sheatheEvent, on: key)
+                    world.resumeCombatPackage(for: key)
                 }
                 world.lookCombatActor(
                     key,

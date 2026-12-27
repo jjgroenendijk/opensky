@@ -260,6 +260,21 @@ extension PackageCoordinator {
         }
     }
 
+    /// Starts the tree of the package picked just now. When it is the one that already runs, a
+    /// walk that something else stopped is asked for again.
+    func goOnWalking(_ actor: ReferenceKey) {
+        syncExecution(actor)
+        if executions[actor]?.runner.mover != nil {
+            movement.walkOn(actor)
+        }
+    }
+
+    /// A fight, a talk, or another act stopped the walk of a package that still runs.
+    func noteHalt(of actor: ReferenceKey, reason: NPCMovementSettleReason) {
+        guard reason == .halt else { return }
+        movement.noteHalt(of: mounts.first { $0.value == actor }?.key ?? actor)
+    }
+
     func requestMove(_ actor: ReferenceKey, along points: [SIMD3<Float>]) {
         guard !gettingOff.contains(actor) else {
             movement.queue(actor, along: points)

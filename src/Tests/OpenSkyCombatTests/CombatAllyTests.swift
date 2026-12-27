@@ -155,6 +155,7 @@ struct CombatAllyTests {
         runtime.dismiss(Self.ally)
         #expect(runtime.allies(of: .player).isEmpty)
         #expect(world.stopRequests.contains(Self.ally))
+        #expect(world.packageResumes.contains(Self.ally))
         #expect(!runtime.engagesWithoutPerceiving(Self.ally))
     }
 
