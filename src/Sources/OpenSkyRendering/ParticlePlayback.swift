@@ -520,6 +520,42 @@ nonisolated public final class ParticlePlayback: Sendable {
         return lightning != nil || definition.isStrip
     }
 
+    /// Lets every system of `rebuilt` that `scene` drew before go on with its particles. A
+    /// change in a cell builds all its systems anew, and the fires must not start again.
+    static func carry(from scene: [ParticlePlayback], to rebuilt: [ParticlePlayback]) {
+        let kept = Set(rebuilt.map(ObjectIdentifier.init))
+        let departed = scene.filter { !kept.contains(ObjectIdentifier($0)) }
+        guard !departed.isEmpty else { return }
+        let known = Set(scene.map(ObjectIdentifier.init))
+        var bySystem = Dictionary(grouping: departed.reversed(), by: \.system)
+        for playback in rebuilt where !known.contains(ObjectIdentifier(playback)) {
+            guard let before = bySystem[playback.system]?.popLast() else { continue }
+            playback.goOn(from: before)
+        }
+    }
+
+    /// What stays the same when the cell of the system is built again.
+    private struct System: Hashable {
+        let seed: UInt64
+        let path: String
+        let name: String
+        let capacity: Int
+    }
+
+    private var system: System {
+        System(seed: seed, path: sourcePath, name: name, capacity: instanceCapacity)
+    }
+
+    private func goOn(from before: ParticlePlayback) {
+        let old = before.state.withLock { $0 }
+        state.withLock {
+            $0 = old
+            if restPlacement != before.restPlacement {
+                $0.simulator.move(to: restPlacement)
+            }
+        }
+    }
+
     public func seek(to time: Float, wind: WindState, emissionScale: Float) {
         let target = max(time, 0)
         state.withLock {

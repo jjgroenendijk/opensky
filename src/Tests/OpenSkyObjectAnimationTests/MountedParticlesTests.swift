@@ -160,4 +160,25 @@ struct MountedParticlesTests {
     }
 
     /// Any change in a cell builds its objects again. A sequence that ran must not start over.
+    @Test func aRebuiltObjectGoesOnWithItsSequence() throws {
+        let asset = try BehaviorProjectFixture.asset()
+        let world = ParticleMeshWorld()
+        world.objects = [CellAnimatedObject(
+            reference: 0x10, asset: asset, pose: SkinnedPoseBuffer(),
+            placement: matrix_identity_float4x4
+        )]
+        let objects = ObjectBehaviorCoordinator(world: world, files: { nil })
+        objects.sync()
+        let running = try #require(objects.running[0x10])
+        let opening = [PlayedSequence(name: "Open", weight: 1)]
+        running.clocks.play(opening, of: nil, on: &running.animator, deltaTime: 0)
+        running.clocks.play(opening, of: nil, on: &running.animator, deltaTime: 2)
+        world.objects = [CellAnimatedObject(
+            reference: 0x10, asset: asset, pose: SkinnedPoseBuffer(),
+            placement: matrix_identity_float4x4
+        )]
+        objects.sync()
+        let now = running.clocks.play(opening, of: nil, on: &running.animator, deltaTime: 0.5)
+        #expect(now.map(\.seconds) == [2.5])
+    }
 }

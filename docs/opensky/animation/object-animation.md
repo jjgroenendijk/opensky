@@ -36,7 +36,8 @@ publishes its bones. Clips load off the main actor and arrive at the next step.
 
 An object never walks, so no bone is a root whose travel is taken out of the pose. A rebuilt
 cell brings a new pose buffer. The object keeps its graph, its state, and the waits on it, and
-poses the new buffer, so a lever pulled just before a rebuild still ends its pull.
+poses the new buffer, so a lever pulled just before a rebuild still ends its pull. The clocks of the
+mesh's sequences run on too, so a wall that broke does not break again.
 
 A clip trigger at time 0 fires on the update that starts the clip, as an annotation at 0 does.
 The Nordic retractable bridge so plays `DRSRetractableBridgeWoodDownA` as it starts to lower,

@@ -23,6 +23,11 @@ fresh playback state, seeded by its form ID and the system index. The render sce
 playbacks while its cell is loaded, and the instance buffers and effect textures are part of the
 scene's residency. Unloading the cell frees them.
 
+A change in a cell builds the whole cell again, and with it new playbacks. When the renderer takes
+the new scene, each new playback goes on from the old one of the same reference and system: its
+particles, its clock, and its sequences. So a fire keeps burning while something else in its cell
+changes. A system that the old scene did not have starts empty.
+
 Each playback owns a shared buffer with three ranges, one per frame in flight. Its capacity is the
 `NiPSysData` `BS Max Vertices`, clamped to 2,048 per system.
 

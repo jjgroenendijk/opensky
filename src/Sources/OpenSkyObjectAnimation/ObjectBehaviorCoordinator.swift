@@ -52,13 +52,13 @@ public final class ObjectBehaviorCoordinator {
         }
 
         /// A rebuilt cell brings a new pose buffer and rig for the same object. The graph
-        /// keeps its state, so a script that waits for its end event still gets it.
+        /// keeps its state, so a script that waits for its end event still gets it. The clocks
+        /// run on too, or a wall that broke would break again.
         func rebind(to rebuilt: CellAnimatedObject, time: Float) {
             object = rebuilt
             particleRig = makeParticleRig()
             animator = rebuilt.nodes?.nodes
                 .map { NIFNodeAnimator(animation: $0.animation, time: time) }
-            clocks = MeshSequenceClocks()
             if rebuilt.nodes == nil, !graphBones.isEmpty {
                 rebuilt.pose.publish(graphBones)
             }
