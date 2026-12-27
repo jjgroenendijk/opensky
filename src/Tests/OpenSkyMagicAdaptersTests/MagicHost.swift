@@ -27,6 +27,7 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSound
     let fakeHazardWorld = FakeHazardWorldPort()
     let fakeHazards = FakeHazardPort()
     let fakeHUD = FakeHUDPort()
+    let fakeIdleWorld = FakeIdleWorldPort()
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeMagic = FakeMagicPort()
@@ -47,6 +48,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSound
 
     var ragdoll: any RagdollPort {
         fakeRagdoll
+    }
+
+    var idleWorld: any IdleWorldPort {
+        fakeIdleWorld
     }
 
     var actorGraphs: any ActorGraphPort {

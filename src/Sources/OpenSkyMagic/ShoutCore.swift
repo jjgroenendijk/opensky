@@ -14,8 +14,6 @@ nonisolated public struct ShoutSettings: Equatable, Sendable {
     public var secondWordHold: Float = 0.2
     /// `fShoutTime2`: the hold that reaches the third word.
     public var thirdWordHold: Float = 0.9
-    /// Ours: a released shout fires after this long when no graph raises the event.
-    public var fireWithoutGraphAfter: Float = 1.5
     /// `fShoutTimeout`: a voice cast not ended this long after the request is cancelled.
     public var timeout: Float = 8
 
@@ -43,10 +41,12 @@ nonisolated public enum ShoutPhase: Equatable, Sendable {
 /// What one frame of the machine asks of the coordinator.
 nonisolated public enum ShoutStep: Equatable, Sendable {
     case none
-    /// Raise `shoutRelease` on the player's graph.
+    /// Perform `ActionVoiceRelease`.
     case release(words: Int)
     /// Cast the spell of word `words` now.
     case fire(words: Int)
+    /// The timeout passed: the shout is over without its spell.
+    case cancel
 }
 
 nonisolated public struct ShoutMachine: Equatable, Sendable {
@@ -55,6 +55,10 @@ nonisolated public struct ShoutMachine: Equatable, Sendable {
     public private(set) var cooldown: Float = 0
     /// The length of the running cooldown, for the readout.
     public private(set) var cooldownTotal: Float = 0
+    /// Seconds since the press.
+    private var age: Float = 0
+    /// The graph raised `BeginCastVoice`, which the release waits for.
+    private var hasBegun = false
 
     public init() {}
 
@@ -74,6 +78,13 @@ nonisolated public struct ShoutMachine: Equatable, Sendable {
     mutating func begin() {
         guard isIdle, cooldown <= 0 else { return }
         phase = .inhaling(held: 0)
+        age = 0
+        hasBegun = false
+    }
+
+    /// Ends the shout without its spell and without a cooldown.
+    mutating func cancel() {
+        phase = .idle
     }
 
     public mutating func startCooldown(_ seconds: Float) {
@@ -81,19 +92,27 @@ nonisolated public struct ShoutMachine: Equatable, Sendable {
         cooldownTotal = cooldown
     }
 
-    /// One frame. `fired` is true when the graph raised `Voice_SpellFire_Event`.
+    /// One frame, with what the graph said since the last one.
     public mutating func advance(
-        input: (held: Bool, fired: Bool), delta: Float, unlockedWords: Int, settings: ShoutSettings
+        input: (held: Bool, news: VoiceGraphNews), delta: Float, unlockedWords: Int,
+        settings: ShoutSettings
     ) -> ShoutStep {
-        let (held, fired) = input
+        let (held, news) = input
         cooldown = max(0, cooldown - max(0, delta))
+        guard !isIdle else { return .none }
+        age += max(0, delta)
+        hasBegun = hasBegun || news.began
+        guard age < settings.timeout else {
+            cancel()
+            return .cancel
+        }
         switch phase {
         case .idle:
             return .none
         case let .inhaling(time):
             let now = held ? time + max(0, delta) : time
             let full = now >= ShoutCore.fullChargeHold(unlocked: unlockedWords, settings: settings)
-            guard !held || full else {
+            guard !held || full, hasBegun else {
                 phase = .inhaling(held: now)
                 return .none
             }
@@ -102,7 +121,7 @@ nonisolated public struct ShoutMachine: Equatable, Sendable {
             return .release(words: words)
         case let .exhaling(words, waited):
             let waited = waited + max(0, delta)
-            guard fired || waited >= settings.fireWithoutGraphAfter else {
+            guard news.fired else {
                 phase = .exhaling(words: words, waited: waited)
                 return .none
             }
@@ -119,13 +138,10 @@ nonisolated public enum ShoutCore {
         return max(1, min(reached, unlocked))
     }
 
-    /// The hold that reaches the last unlocked word, where the shout releases itself.
+    /// Where a held shout releases itself: at `fShoutTime1` with one word, else at
+    /// `fShoutTime2`.
     public static func fullChargeHold(unlocked: Int, settings: ShoutSettings) -> Float {
-        switch unlocked {
-        case ...1: 0
-        case 2: settings.secondWordHold
-        default: settings.thirdWordHold
-        }
+        unlocked > 1 ? settings.thirdWordHold : settings.secondWordHold
     }
 
     /// The word's recovery times `ShoutRecoveryMult`, base 1. UESP "Skyrim:Fortify Shouts":

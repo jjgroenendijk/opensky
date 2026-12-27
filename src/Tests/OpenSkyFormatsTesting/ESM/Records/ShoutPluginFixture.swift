@@ -31,14 +31,30 @@ public enum ShoutPluginFixture {
         return try SpellStoreFixture.plugin(records: records)
     }
 
-    private static func spell(_ formID: UInt32, _ editorID: String, _ name: String) -> Data {
+    /// Two words with one concentration spell, `spell1`, which breathes for `seconds`: the
+    /// shape of a dragon's vanilla fire breath.
+    public static func breath(seconds: Float) throws -> ESMFile {
+        var records = SpellStoreFixture.effectRecords
+        records.append(spell(
+            Form.spell1, "DragonFire", "Fire Breath",
+            spit: SpellFixture.spit(castingType: 2, delivery: 0, castDuration: seconds)
+        ))
+        records.append(word(Form.word1, "FireBreathWord1", full: "Y3", translation: "Yol"))
+        records.append(word(Form.word2, "FireBreathWord2", full: "Toor", translation: "Toor"))
+        records.append(shoutRecord(firstWord: Form.word1, secondSpell: Form.spell1))
+        return try SpellStoreFixture.plugin(records: records)
+    }
+
+    private static func spell(
+        _ formID: UInt32, _ editorID: String, _ name: String, spit: Data = SpellFixture.spit()
+    ) -> Data {
         ESMFixture.record(
             "SPEL",
             formID: formID,
             data: SpellStoreFixture.spellFields(
                 editorID: editorID,
                 name: name,
-                spit: SpellFixture.spit(),
+                spit: spit,
                 effects: [SpellStoreFixture.EffectSpec(0x50, magnitude: 10)]
             )
         )
@@ -59,14 +75,16 @@ public enum ShoutPluginFixture {
         )
     }
 
-    private static func shoutRecord(firstWord: UInt32) -> Data {
+    private static func shoutRecord(
+        firstWord: UInt32, secondSpell: UInt32 = Form.spell2
+    ) -> Data {
         var fields = ESMFixture.field("EDID", ESMFixture.zstring("FireBreath"))
         fields += ESMFixture.field("FULL", ESMFixture.zstring("Fire Breath"))
         fields += InventoryFixture.formIDField("MDOB", 0x0C01)
         fields += ESMFixture.field("DESC", ESMFixture.zstring("Your voice is fire."))
         for entry in [
             ShoutFixture.WordSpec(word: firstWord, spell: Form.spell1, recovery: 20),
-            ShoutFixture.WordSpec(word: Form.word2, spell: Form.spell2, recovery: 45),
+            ShoutFixture.WordSpec(word: Form.word2, spell: secondSpell, recovery: 45),
             ShoutFixture.WordSpec(word: 0, spell: 0, recovery: 0)
         ] {
             fields += ESMFixture.field("SNAM", ShoutFixture.wordEntry(entry))

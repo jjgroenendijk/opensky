@@ -31,13 +31,15 @@ extension MagicCoordinator.ShoutVoice {
 }
 
 extension MagicCoordinator.ShoutState {
-    /// The player's shout lasts after its spell until the graph's `IsShouting` is false, or
-    /// until the timeout from its start.
+    /// The player's shout lasts after its spell until its breath is over and the graph's
+    /// `IsShouting` is false, or until the timeout from its start.
     mutating func ageFiredShout(by step: Float, isShouting: Bool?, timeout: Float) {
         guard let age = playerShoutAge else { return }
         playerShoutAge = age + step
         guard firedWords != nil else { return }
-        if isShouting != true || age + step >= timeout {
+        let isBreathing = breaths[.player] != nil
+        if age + step >= timeout || !(isBreathing || isShouting == true) {
+            breaths[.player] = nil
             firedWords = nil
             playerShoutAge = nil
         }

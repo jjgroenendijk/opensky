@@ -12,6 +12,8 @@ nonisolated public struct NPCVoiceCastReadout: Equatable, Sendable {
     public let recoverySeconds: Float
     /// The `DIAL` subtypes of the voice power lines spoken, in order.
     public var lines: [String] = []
+    /// Seconds the breath of a concentration shout has lasted; nil without a breath.
+    public var breathSeconds: Float?
 
     public init(spell: ReferenceKey?, words: Int, seconds: Float, recoverySeconds: Float) {
         self.spell = spell
@@ -19,6 +21,22 @@ nonisolated public struct NPCVoiceCastReadout: Equatable, Sendable {
         self.seconds = seconds
         self.recoverySeconds = recoverySeconds
     }
+}
+
+/// A default action of the voice. The idle tree under it picks the event for the body
+/// (docs/skyrim/magic/shouts.md#voice-actions).
+nonisolated public enum VoiceAction: String, Sendable {
+    case start = "ActionVoice"
+    case release = "ActionVoiceRelease"
+    case interrupt = "ActionVoiceInterrupt"
+}
+
+/// How far the shout a Shout package asked for is.
+nonisolated public enum PackageShoutProgress: Equatable, Sendable {
+    /// The voice casts, or has just gone quiet without its spell.
+    case waiting
+    /// The spell fired and the voice is free.
+    case spoken
 }
 
 /// The graph bools a voice cast reads and writes (docs/skyrim/magic/shouts.md#an-npc-shout).
