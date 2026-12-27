@@ -12,7 +12,13 @@ import OpenSkyMagicFixtures
 @testable import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
 @testable import OpenSkyWorldState
+import simd
 import Testing
+
+/// A world that has only the defaults of the later archetypes.
+private final class BareArchetypeWorld: MagicArchetypeWorld {
+    func markThrownByPlayer(_: ReferenceKey) {}
+}
 
 @MainActor
 struct MagicCoordinatorSeamTests {
@@ -89,5 +95,9 @@ struct MagicCoordinatorSeamTests {
         let staff = HeldStaff(profile: profile, spell: spell)
         #expect(staff.profile.isStaff)
         #expect(staff.spell.displayName == spell.displayName)
+    }
+
+    @Test func aWorldWithoutHazardsPlacesNone() {
+        #expect(!BareArchetypeWorld().placeHazard(.player, at: .zero, along: SIMD3(1, 0, 0)))
     }
 }

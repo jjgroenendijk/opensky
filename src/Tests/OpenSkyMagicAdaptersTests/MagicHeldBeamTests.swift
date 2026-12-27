@@ -62,4 +62,15 @@ struct MagicHeldBeamTests {
         host.fakeEffectsWorld.effectBonesResult = [SpellHand.right.magicNode: bone]
         #expect(held.handPosition(hand) == SIMD3(1, 2, 3))
     }
+
+    /// Both hands feed one dual cast, and it leaves the left hand.
+    @Test func aDualCastLeavesTheLeftHand() throws {
+        var hand = try Self.hand(.right)
+        #expect(hand.payload.hand == .right)
+        #expect(!hand.payload.isDualCast)
+        hand.dualEntries = []
+        #expect(hand.payload.hand == .left)
+        #expect(hand.payload.isDualCast)
+        #expect(hand.payload.caster == Self.actor)
+    }
 }

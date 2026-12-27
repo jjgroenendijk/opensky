@@ -99,6 +99,12 @@ final class FakeMagicWorld: MagicWorld {
         return canFireProjectile
     }
 
+    var launchesFlames = false
+
+    func launchesFlame(_: SpellPayload) -> Bool {
+        launchesFlames
+    }
+
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
         aimRequests.append((range, caster))
         return aim

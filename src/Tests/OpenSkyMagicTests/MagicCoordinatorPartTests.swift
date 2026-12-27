@@ -58,6 +58,9 @@ struct MagicCoordinatorPartTests {
         _ = bridge.reportSkillUse(SkillUseEvent(actor: .player, action: .lockpick, amount: 1))
         #expect(world.skillUses.count == 1)
         #expect(bridge.spellHitCandidates().isEmpty)
+        #expect(!bridge.launchesFlame(Self.payload()))
+        world.launchesFlames = true
+        #expect(bridge.launchesFlame(Self.payload()))
         bridge.spellLanded(Self.payload(), at: SIMD3(0, 0, 0))
         #expect(coordinator.magicLights.isEmpty)
     }

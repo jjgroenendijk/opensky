@@ -107,6 +107,10 @@ extension CombatAcceptanceChain: BareMeleeWorld {
 // MARK: - Archery
 
 extension CombatAcceptanceChain: ProjectileWorld {
+    func flamePasses(_: ReferenceKey, from _: ReferenceKey) -> Bool {
+        false
+    }
+
     func placedMineTriggers(sparing _: ReferenceKey?) -> [MeleeTarget] {
         []
     }

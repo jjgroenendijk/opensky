@@ -222,10 +222,6 @@ extension ProjectileWorld {
         false
     }
 
-    public func flamePasses(_: ReferenceKey, from _: ReferenceKey) -> Bool {
-        false
-    }
-
     public func mineTriggers(for shooter: ReferenceKey) -> [MeleeTarget] {
         projectileTargets().filter { $0.key != shooter }
     }
