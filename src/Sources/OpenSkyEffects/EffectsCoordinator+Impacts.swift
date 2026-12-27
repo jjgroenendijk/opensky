@@ -17,10 +17,16 @@ public import simd
 /// The particle systems one live effect owns, and where they were placed.
 struct EffectParticles {
     let playbacks: [ParticlePlayback]
+    let addOns: [AddOnParticles]
     var placement: float4x4
     /// False while the model was not loaded when the playbacks were built, so the next
     /// frame builds them again.
     var settled: Bool
+
+    /// Its own systems, then those born at its add-on nodes.
+    var all: [ParticlePlayback] {
+        playbacks + addOns.flatMap(\.playbacks)
+    }
 }
 
 extension EffectsCoordinator {

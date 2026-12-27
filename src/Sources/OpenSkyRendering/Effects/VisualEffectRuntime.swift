@@ -84,6 +84,17 @@ nonisolated public struct VisualEffectInstance: Equatable, Sendable {
 }
 
 /// One effect model to draw this frame.
+/// When a kind of model feeds the shared particle systems with its add-on nodes
+/// (docs/skyrim/formats/nif-extra-data.md#add-on-nodes).
+nonisolated public enum AddOnFeed: Equatable, Sendable {
+    /// Hit art and casting art.
+    case never
+    /// A projectile: when the model's `BSXFlags` name add-on nodes.
+    case whenFlagged
+    /// An impact, an explosion's one-shot model, and a splash.
+    case always
+}
+
 nonisolated public struct VisualEffectModel: Equatable, Sendable {
     public let path: String
     public let transform: float4x4
@@ -97,6 +108,8 @@ nonisolated public struct VisualEffectModel: Equatable, Sendable {
     public var anchor: EffectAnchor?
     /// A beam's length, which stretches the model's shapes to it; nil for any other model.
     public var beamLength: Float?
+    /// Whether the model's add-on nodes give births to the shared particle systems.
+    public var addOns = AddOnFeed.never
 
     public init(path: String, transform: float4x4, instanceID: Int? = nil) {
         self.path = path
@@ -245,6 +258,7 @@ nonisolated public struct VisualEffectRuntime: Sendable {
             }
             var model = VisualEffectModel(path: path, transform: transform, instanceID: instance.id)
             model.anchor = instance.anchor
+            model.addOns = [.impact, .explosion].contains(instance.cause) ? .always : .never
             return model
         }
     }

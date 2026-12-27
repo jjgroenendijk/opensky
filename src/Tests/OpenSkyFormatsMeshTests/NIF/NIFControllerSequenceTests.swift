@@ -39,6 +39,7 @@ struct NIFControllerSequenceTests {
             try NIFFile(data: managedFile(controllerType: "BSPSysMultiTargetEmitterCtlr"))
                 .particleSystems().first?.emitterControllers ?? []
         #expect(controllers.map(\.birthRate) == [[NIFKey(time: 0, value: 7)]])
+        #expect(controllers.map(\.nodeLimit) == [4], "Max Emitters of the file")
     }
 
     @Test func defaultSequencePrefersIdleThenLoopThenFirst() {

@@ -156,6 +156,7 @@ struct NIFBlockDecoderTests {
         let nodes = try file.addOnNodes()
         #expect(nodes.map(\.index) == [5])
         #expect(nodes.first?.name == "AddOnNode5")
+        #expect(nodes.first?.nodeNames.first == "addonnode5", "then the nodes above it")
         #expect(nodes.first?.transform.columns.3 == SIMD4(0, 0, 10, 1))
     }
 

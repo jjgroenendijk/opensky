@@ -21,6 +21,7 @@ import simd
 /// state, not the coordinator.
 final class EffectModelDrawing {
     let meshes: MeshLibrary?
+    private let addOns: SharedAddOnModels
     /// Poses effect models that run their own animation graph.
     weak var posing: (any EffectModelPosing)?
     private(set) var failedModels: Set<String> = []
@@ -30,8 +31,9 @@ final class EffectModelDrawing {
     /// `sParticleArrayAttachExcludeList` and the rest of the particle array settings.
     var arraySettings = ParticleArraySettings.vanilla
 
-    init(meshes: MeshLibrary?) {
+    init(meshes: MeshLibrary?, addOns: SharedAddOnModels) {
         self.meshes = meshes
+        self.addOns = addOns
     }
 
     /// Hands the renderer this frame's models: the effects' own, posed where a graph runs
@@ -46,7 +48,7 @@ final class EffectModelDrawing {
         let all = models.effects + models.extra
         try syncParticles(all, posed: posed, renderer: renderer)
         let meshParticles = particles.keys.sorted()
-            .flatMap { particles[$0]?.playbacks ?? [] }
+            .flatMap { particles[$0]?.all ?? [] }
             .flatMap { $0.meshPlacements() } + renderer.scene.meshParticlePlacements
         guard !all.isEmpty || !meshParticles.isEmpty || drewModels else { return }
         let placements = models.effects.compactMap { model -> RenderPlacement? in
@@ -113,7 +115,7 @@ final class EffectModelDrawing {
         let origin = effect.placement.columns.3
         return (
             SIMD3(origin.x, origin.y, origin.z),
-            effect.playbacks.map { ($0.name, $0.liveCount) }
+            effect.all.map { ($0.name, $0.liveCount) }
         )
     }
 
@@ -137,9 +139,11 @@ final class EffectModelDrawing {
                     for playback in existing.playbacks {
                         playback.move(to: model.transform, nodeDeltas: nodes)
                     }
+                    existing.addOns.forEach { $0.move(with: model.transform, nodeDeltas: nodes) }
                     existing.placement = model.transform
                 } else if existing.placement != model.transform {
                     existing.playbacks.forEach { $0.move(to: model.transform) }
+                    existing.addOns.forEach { $0.move(with: model.transform, nodeDeltas: [:]) }
                     existing.placement = model.transform
                 }
                 live[id] = existing
@@ -152,19 +156,51 @@ final class EffectModelDrawing {
                     stretch: stretch(of: model, meshes: meshes)
                 )
             } ?? []
-            live[id] = EffectParticles(
-                playbacks: playbacks, placement: model.transform,
-                settled: known || !playbacks.isEmpty
+            let isSettled = known || !playbacks.isEmpty
+            let started = EffectParticles(
+                playbacks: playbacks,
+                addOns: isSettled ? addOnParticles(of: model, id: id, meshes: meshes) : [],
+                placement: model.transform, settled: isSettled
             )
-            changed = changed || !playbacks.isEmpty
+            live[id] = started
+            changed = changed || !started.all.isEmpty
         }
         changed = changed || particles.keys.contains { id in
-            live[id] == nil && particles[id]?.playbacks.isEmpty == false
+            live[id] == nil && particles[id]?.all.isEmpty == false
         }
         particles = live
         if changed {
             try renderer
-                .setEffectParticles(live.keys.sorted().flatMap { live[$0]?.playbacks ?? [] })
+                .setEffectParticles(live.keys.sorted().flatMap { live[$0]?.all ?? [] })
+        }
+    }
+}
+
+extension EffectModelDrawing {
+    /// The shared particles born at the add-on nodes of `model`.
+    private func addOnParticles(
+        of model: VisualEffectModel, id: Int, meshes: MeshLibrary
+    ) -> [AddOnParticles] {
+        let extra = meshes.extraData
+        switch model.addOns {
+        case .never: return []
+        case .whenFlagged where !extra.flagsAddOns(forPath: model.path): return []
+        case .whenFlagged, .always: break
+        }
+        return extra.addOnNodes(forPath: model.path).enumerated().compactMap { index, node in
+            guard let path = addOns.paths[node.index] else { return nil }
+            let playbacks = attempt { () -> [ParticlePlayback] in
+                _ = try meshes.model(path: path)
+                return try meshes.particlePlaybacks(
+                    path: path,
+                    placementTransform: AddOnParticles.place(
+                        of: node, in: model.transform, nodeDeltas: [:]
+                    ),
+                    formID: UInt32(truncatingIfNeeded: id &* 64 &+ index),
+                    masterGroup: node.index
+                )
+            } ?? []
+            return playbacks.isEmpty ? nil : AddOnParticles(node: node, playbacks: playbacks)
         }
     }
 }

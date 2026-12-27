@@ -191,6 +191,11 @@ nonisolated extension NIFFile {
         return []
     }
 
+    /// Whether the model says that it holds add-on nodes.
+    public var flagsAddOns: Bool {
+        bsxFlags.contains(.addon)
+    }
+
     /// The half size of the root's `BBX` bound; nil when the model has none.
     public var boundHalfExtents: SIMD3<Float>? {
         bound?.halfSize

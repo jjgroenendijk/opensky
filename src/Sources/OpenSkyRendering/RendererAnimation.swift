@@ -73,24 +73,19 @@ extension Renderer {
         let playbacks = scene.particles + effects.particles
         particleBands.keep(playbacks)
         let viewer = frameInput.view.position
-        let positions = playbacks.map { playback in
-            let placement = playback.simulator.placementTransform.columns.3
-            return SIMD3(placement.x, placement.y, placement.z)
-        }
-        let quiet = MasterParticleEmitters.quiet(
-            groups: playbacks.map(\.masterGroup), positions: positions, viewer: viewer
-        )
+        let emitters = playbacks.map(\.masterEmitter)
+        let shares = MasterParticleEmitters.shares(emitters, viewer: viewer)
         for (index, playback) in playbacks.enumerated() {
             guard
                 let step = particleBands.step(
-                    of: playback, at: positions[index],
+                    of: playback, at: emitters[index].position,
                     viewer: viewer, deltaTime: deltaTime
                 )
             else { continue }
             playback.advance(
                 deltaTime: step,
                 wind: frameInput.wind,
-                emissionScale: quiet.contains(index) ? 0 : particleEmissionScale
+                emissionScale: shares[index] * particleEmissionScale
             )
         }
     }

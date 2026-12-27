@@ -133,7 +133,7 @@ public final class EffectsCoordinator {
     ) {
         self.records = records
         self.meshes = meshes
-        drawing = EffectModelDrawing(meshes: meshes)
+        drawing = EffectModelDrawing(meshes: meshes, addOns: SharedAddOnModels(records: records))
         self.world = world
         bloodSettings = blood
         screenBlood.settings = blood
