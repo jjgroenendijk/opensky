@@ -334,7 +334,8 @@ container always plays them. In `Skyrim.esm` 39 containers set `0x01`, and only 
 ### The owner in the prompt
 
 With flag `0x04`, the second line of the activate prompt is the owner's name, "'s ", and the
-container's name. " (Empty)" may follow. The first line is Search, Unlock, Take All, or Steal from.
+container's name. The first line is Search, Unlock, Take All, or Steal from. A third line can say
+that it is [empty](../ui/hud.md#an-empty-container).
 
 - The owner is the reference's own owner, else the owner of its encounter zone, else the cell's.
 - A faction gives its full name. A faction with no name gives an empty one: "'s Burial Urn".
