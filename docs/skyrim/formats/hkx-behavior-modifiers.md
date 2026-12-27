@@ -16,7 +16,10 @@ start at 0x50.
 ## Transition and condition classes
 
 `hkbTransitionEffect`, size 80, comes from `hkbGenerator` and adds `i8 m_selfTransitionMode`
-at 0x48 and `i8 m_eventMode` at 0x49. `hkbBlendingTransitionEffect`, size 144, comes from it:
+at 0x48 and `i8 m_eventMode` at 0x49: 0 project default, 1 both sides, 2 ignore the
+from-generator, 3 ignore the to-generator
+([its effect](../animation/behavior-state-machines.md#events-during-a-crossfade)).
+`hkbBlendingTransitionEffect`, size 144, comes from it:
 
 | off | field | type | notes |
 | --- | --- | --- | --- |
