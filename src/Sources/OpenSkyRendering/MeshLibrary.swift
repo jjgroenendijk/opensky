@@ -44,7 +44,8 @@ nonisolated public final class MeshLibrary {
     var modelTextureKeys: [String: Set<String>] = [:]
     /// Immutable particle definitions decoded beside each normal model. A
     /// placed ref gets fresh playback state while sharing cached texture/GPU
-    /// resources through TextureLibrary.
+    /// resources through TextureLibrary. `evict` keeps them: an animated or posed copy of
+    /// the model can still be cached, and it reads the same definitions.
     public var particleDefinitions: [String: [ParticleSystemDefinition]] = [:]
     /// Mesh keys resolved since the last drain, so a cell build can record its
     /// mesh working set (for eviction keep-sets). Build-queue confined.
@@ -341,7 +342,6 @@ nonisolated public final class MeshLibrary {
             skippedShapes.removeValue(forKey: key)
             modelBounds.removeValue(forKey: key)
             modelTextureKeys.removeValue(forKey: key)
-            particleDefinitions.removeValue(forKey: key)
         }
         return freed
     }
