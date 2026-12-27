@@ -72,15 +72,35 @@ struct WeatherRuntimeTests {
 
     // MARK: - Wind
 
+    /// The new direction counts at once; only the speed mixes.
     @Test func windFromDataAndBlend() {
         let east = WindState(direction: SIMD2(1, 0), speed: 1, meanderRange: 20)
-        let north = WindState(direction: SIMD2(0, 1), speed: 1, meanderRange: 40)
-        let mid = WindState.blend(east, north, 0.5)
-        #expect(abs(mid.meanderRange - 30) < 1e-4)
-        // Halfway between +X and +Y points into the first quadrant.
-        #expect(mid.direction.x > 0 && mid.direction.y > 0)
-        #expect(WindState.blend(east, north, 0) == east)
-        #expect(WindState.blend(east, north, 1).direction.y > 0.99)
+        let north = WindState(direction: SIMD2(0, 1), speed: 0.5, meanderRange: 40)
+        let start = WindState.blend(east, north, 0)
+        #expect(start == WindState(direction: SIMD2(0, 1), speed: 1, meanderRange: 40))
+        #expect(WindState.blend(east, north, 0.5).speed == 0.75)
+        #expect(WindState.blend(east, north, 1) == north)
+    }
+
+    /// The range counts half to each side, and particles blow a quarter turn from the rain.
+    @Test func windTurnsInsideItsRange() {
+        let wind = WindState(direction: SIMD2(1, 0), speed: 1, meanderRange: 180)
+        #expect(simd_distance(wind.turned(byShare: 1).direction, SIMD2(0, 1)) < 1e-5)
+        #expect(simd_distance(wind.turned(byShare: -1).direction, SIMD2(0, -1)) < 1e-5)
+        #expect(wind.turned(byShare: 0) == wind)
+        #expect(wind.particleDirection == SIMD2(0, 1))
+    }
+
+    @Test func aNewWeatherDrawsAWindTurnThatStays() throws {
+        let system = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
+        system.forceWeather(FormID(0x100), transition: .instant)
+        let turn = system.windTurn
+        #expect(abs(turn) <= 1)
+        system.update(hour: 12)
+        system.forceWeather(FormID(0x100), transition: .instant)
+        #expect(system.windTurn == turn)
+        system.forceWeather(FormID(0x200), transition: .timed)
+        #expect(system.windTurn != turn)
     }
 
     // MARK: - Resolved blend

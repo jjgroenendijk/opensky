@@ -150,11 +150,11 @@ nonisolated public struct TimeOfDayWeights: Equatable, Sendable {
 /// Published wind for precipitation, grass, particles, and later audio. Vector
 /// form keeps blends across transitions continuous through direction wrap.
 nonisolated public struct WindState: Equatable, Sendable {
-    /// Unit direction the wind blows toward, in the worldspace XY plane.
+    /// Unit direction that rain and snow drift toward, in the worldspace XY plane.
     public let direction: SIMD2<Float>
     /// 0-1 wind speed (WTHR DATA Wind Speed).
     public let speed: Float
-    /// Degrees of meander around `direction` (WTHR DATA Wind Direction Range).
+    /// Degrees around `direction`, half to each side (WTHR DATA Wind Direction Range).
     public let meanderRange: Float
 
     public static let calm = WindState(direction: SIMD2(1, 0), speed: 0, meanderRange: 0)
@@ -171,23 +171,31 @@ nonisolated public struct WindState: Equatable, Sendable {
         )
     }
 
-    /// Blends velocity vectors (dir * speed) so opposing winds cross through
-    /// calm rather than snapping 180 degrees; renormalizes the result.
+    /// A weather change: the wind has the new direction at once, and only its speed mixes
+    /// (docs/skyrim/sky/weather.md#wind).
     public static func blend(_ lhs: WindState, _ rhs: WindState, _ time: Float) -> WindState {
         let time = simd_clamp(time, 0, 1)
-        let velocity = simd_mix(
-            lhs.direction * lhs.speed,
-            rhs.direction * rhs.speed,
-            SIMD2(repeating: time)
-        )
-        let speed = simd_length(velocity)
-        let direction = speed > 1e-5 ? velocity / speed
-            : simd_normalize(simd_mix(lhs.direction, rhs.direction, SIMD2(repeating: time)))
         return WindState(
-            direction: direction,
-            speed: speed,
-            meanderRange: lhs.meanderRange * (1 - time) + rhs.meanderRange * time
+            direction: rhs.direction, speed: simd_mix(lhs.speed, rhs.speed, time),
+            meanderRange: rhs.meanderRange
         )
+    }
+
+    /// The wind at a drawn angle: `share`, -1 to 1, of the range to each side.
+    public func turned(byShare share: Float) -> WindState {
+        let angle = share * meanderRange / 2 * .pi / 180
+        return WindState(
+            direction: SIMD2(
+                direction.x * cos(angle) - direction.y * sin(angle),
+                direction.x * sin(angle) + direction.y * cos(angle)
+            ),
+            speed: speed, meanderRange: meanderRange
+        )
+    }
+
+    /// Where NIF particles are pushed: a quarter turn from `direction`, which rain follows.
+    public var particleDirection: SIMD2<Float> {
+        SIMD2(-direction.y, direction.x)
     }
 }
 

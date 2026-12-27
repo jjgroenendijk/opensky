@@ -60,6 +60,8 @@ nonisolated public final class WeatherSystem {
     public internal(set) var pendingBaseWeather: FormID?
     /// After a released or expired override, the next free update chooses again.
     var choosesAfterRelease = false
+    /// Where in its range the current weather's wind blows, -1 to 1.
+    var windTurn: Float = 0
     /// How many times faster the running transition advances; 1 unless accelerated.
     var transitionSpeed: Float = 1
     /// Cached resolve at the last update — recomputed only on update().
@@ -81,6 +83,7 @@ nonisolated public final class WeatherSystem {
         fromWeather = initial
         toWeather = initial
         regionWeathers = RegionWeathers(active: initial)
+        drawWindTurn()
     }
 
     /// Convenience: resolve the store + worldspace from an ESM file by editor
@@ -99,17 +102,6 @@ nonisolated public final class WeatherSystem {
     }
 
     // MARK: Published outputs
-
-    /// Current published wind (blended across a transition). Calm when no
-    /// weather is active.
-    public var currentWind: WindState {
-        resolvedWeather?.wind ?? .calm
-    }
-
-    /// The speed of `currentWind`, 0 to 1.
-    public var windSpeed: Float {
-        currentWind.speed
-    }
 
     /// FormID of the weather being transitioned toward, nil when inactive.
     public var currentWeatherID: FormID? {
@@ -297,6 +289,12 @@ nonisolated public final class WeatherSystem {
         // Settle any in-flight blend to its current visual before starting the
         // next, so back-to-back changes never pop.
         let source = transitionProgress >= 1 ? toWeather : fromWeather
+        let changes = weather != toWeather
+        defer {
+            if changes {
+                drawWindTurn()
+            }
+        }
         switch transition {
         case .instant:
             fromWeather = weather
@@ -349,11 +347,6 @@ nonisolated public final class WeatherSystem {
         // Smoothstep the blend factor for an eased cross-fade.
         let time = transitionProgress * transitionProgress * (3 - 2 * transitionProgress)
         resolvedWeather = ResolvedWeather.blend(source, target, time)
-    }
-
-    /// Whether the sun-gaze test's hours hold: the climate's sunrise begin to sunset end.
-    public func isSunHours(hour: Float) -> Bool {
-        TimeOfDayWeights.isSunHours(hour, timing: climateTiming())
     }
 
     func climateTiming() -> Climate.Timing? {
