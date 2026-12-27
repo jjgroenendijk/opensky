@@ -154,6 +154,7 @@ nonisolated extension NIFFile {
                     emitter.objectTransform = try transform(
                         of: emitter.objectRef, systemTransform: systemTransform
                     )
+                    emitter.objectNodes = objectNodes(of: emitter.objectRef)
                     try emitters.append(withMeshGeometry(emitter, systemTransform: systemTransform))
                 } else if
                     let placed = try placedModifier(

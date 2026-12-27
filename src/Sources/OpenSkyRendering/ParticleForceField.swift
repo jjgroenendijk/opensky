@@ -15,21 +15,29 @@ nonisolated struct ParticleForceField {
     private let toWorld: float4x4
 
     /// `modifiers` are the active ones; `modelTransform` takes system space to the world. Its
-    /// scale also counts for a world-space system.
-    init(modifiers: [ParticleModifier], modelTransform: float4x4, worldSpace: Bool = true) {
+    /// scale also counts for a world-space system. `movement` gives what the named nodes moved
+    /// by since the rest pose, in system space.
+    init(
+        modifiers: [ParticleModifier], modelTransform: float4x4, worldSpace: Bool = true,
+        movement: ([String]) -> float4x4 = { _ in matrix_identity_float4x4 }
+    ) {
         let scale = modelTransform.particleScale
         toWorld = modelTransform
         toSystem = modelTransform.inverse
         for modifier in modifiers {
+            let toPlace = modelTransform * movement(modifier.objectNodes)
             switch modifier.kind {
             case let .bomb(bomb):
-                bombs.append(bomb.transformed(by: modelTransform).scaled(by: scale))
+                bombs.append(bomb.transformed(by: toPlace).scaled(by: scale))
             case var .gravity(gravity):
                 gravity.worldAligned = gravity.worldAligned && worldSpace
-                gravities.append(gravity.transformed(by: modelTransform).scaled(by: scale))
+                gravities.append(gravity.transformed(by: toPlace).scaled(by: scale))
             case let .drag(drag):
-                drags.append(drag.transformed(by: modelTransform).scaled(by: scale))
-            case let .colliders(list): colliders += list.map { $0.transformed(by: modelTransform) }
+                drags.append(drag.transformed(by: toPlace).scaled(by: scale))
+            case let .colliders(list):
+                colliders += list.map {
+                    $0.transformed(by: modelTransform * movement($0.objectNodes))
+                }
             case let .recycleBound(bound): recycleBounds.append(bound)
             default: break
             }

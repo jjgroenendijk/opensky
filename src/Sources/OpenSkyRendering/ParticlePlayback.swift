@@ -238,6 +238,18 @@ nonisolated extension ParticleSimulator {
         return matrix_identity_float4x4
     }
 
+    /// What an object of the model moved by since the rest pose, in this system's space at rest.
+    /// `chain` names the object and the nodes above it.
+    func movement(of chain: [String]) -> float4x4 {
+        guard !nodeDeltas.isEmpty, !chain.isEmpty else { return matrix_identity_float4x4 }
+        let rest = definition.worldTransform
+        let system = Self.delta(of: definition.ancestorNodes, in: nodeDeltas) * rest
+        guard abs(system.determinant) > .leastNormalMagnitude else {
+            return matrix_identity_float4x4
+        }
+        return system.inverse * Self.delta(of: chain, in: nodeDeltas) * rest
+    }
+
     /// The inherit object of the first inherit velocity modifier that names one.
     private var inheritObject: ParticleInheritVelocity? {
         for modifier in definition.modifiers {

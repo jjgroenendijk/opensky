@@ -13,18 +13,11 @@ nonisolated enum NIFMeshEmitterGeometry {
         try file.triShape(of: block)
     }
 
-    static func append(
-        _ shape: NIFTriShape,
-        transform: float4x4,
-        to source: inout MeshEmitterSource
-    ) {
-        let first = source.positions.count
-        guard
-            !shape.positions.isEmpty,
-            first + shape.positions.count <= maximumVertices
-        else { return }
+    /// The shape with `transform` applied; nil for one without vertices or with too many.
+    static func part(_ shape: NIFTriShape, transform: float4x4) -> MeshEmitterSource.Part? {
+        guard !shape.positions.isEmpty, shape.positions.count <= maximumVertices else { return nil }
+        var part = MeshEmitterSource.Part(transform: transform)
         let hasNormals = shape.normals.count == shape.positions.count
-            && source.normals.count == first
         let normalMatrix = simd_float3x3(
             SIMD3(transform.columns.0.x, transform.columns.0.y, transform.columns.0.z),
             SIMD3(transform.columns.1.x, transform.columns.1.y, transform.columns.1.z),
@@ -32,15 +25,12 @@ nonisolated enum NIFMeshEmitterGeometry {
         ).inverse.transpose
         for (index, position) in shape.positions.enumerated() {
             let moved = transform * SIMD4(position, 1)
-            source.positions.append(SIMD3(moved.x, moved.y, moved.z))
+            part.positions.append(SIMD3(moved.x, moved.y, moved.z))
             if hasNormals {
                 let normal = normalMatrix * shape.normals[index]
                 let length = simd_length(normal)
-                source.normals.append(length > 1e-6 ? normal / length : SIMD3(0, 0, 1))
+                part.normals.append(length > 1e-6 ? normal / length : SIMD3(0, 0, 1))
             }
-        }
-        if !hasNormals {
-            source.normals.removeAll()
         }
         var index = 0
         while index + 2 < shape.indices.count {
@@ -50,8 +40,9 @@ nonisolated enum NIFMeshEmitterGeometry {
             )
             index += 3
             guard triangle.max() < UInt32(shape.positions.count) else { continue }
-            source.triangles.append(triangle &+ UInt32(first))
+            part.triangles.append(triangle)
         }
+        return part
     }
 }
 

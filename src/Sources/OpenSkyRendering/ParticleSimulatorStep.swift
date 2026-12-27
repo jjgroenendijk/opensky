@@ -10,7 +10,8 @@ nonisolated extension ParticleSimulator {
         let model = placementTransform * definition.worldTransform
         let push = push(of: wind, model: model)
         let field = ParticleForceField(
-            modifiers: activeModifiers, modelTransform: model, worldSpace: definition.worldSpace
+            modifiers: activeModifiers, modelTransform: model, worldSpace: definition.worldSpace,
+            movement: movement(of:)
         )
         // A local array: an element of `particles` passed inout to a method of `self`
         // made Swift copy the whole simulator and its particles for each particle.

@@ -31,9 +31,9 @@ Each playback owns a shared buffer with three ranges, one per frame in flight. I
 The simulation is deterministic for a seed and a sequence of steps. Where and when a particle starts
 follows [the game's rules](../../skyrim/rendering/particle-motion.md#birth-rate).
 
-- A mesh emitter picks a
-  vertex, an edge, or a face of its shapes, as its `EmitFrom` value says. The start direction
-  is the surface normal, the emission axis, or random, as its `VelocityType` says.
+- A mesh emitter picks a point and a direction on its shapes by
+  [the game's rules](../../skyrim/rendering/particle-motion.md#start-place). Its geometry comes from
+  the drawing data of the shapes.
 - Active modifiers run in file order. Gravity, drag, and wind follow
   [the game's rules](../../skyrim/rendering/particle-motion.md). Scale follows the decoded size
   curve. Modifiers that are not supported do nothing and show up in the parser's diagnostics.

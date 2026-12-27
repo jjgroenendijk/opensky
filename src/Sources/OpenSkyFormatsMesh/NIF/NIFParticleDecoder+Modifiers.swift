@@ -18,7 +18,7 @@ nonisolated extension NIFFile.ParticleWalker {
             let bomb = try NIFBombModifier(reader: &reader, header: file.header)
             return try ParticleModifier(
                 bomb.header, kind: .bomb(bomb.bomb(objectTransform: place(bomb.bombObjectRef)))
-            )
+            ).standing(at: objectNodes(of: bomb.bombObjectRef))
         case NIFRecycleBoundModifier.typeName:
             let recycle = try NIFRecycleBoundModifier(reader: &reader, header: file.header)
             let origin = try place(recycle.boundObjectRef).columns.3
@@ -34,7 +34,7 @@ nonisolated extension NIFFile.ParticleWalker {
             let gravity = try NIFGravityModifier(reader: &reader, header: file.header)
             return try ParticleModifier(gravity.header, kind: .gravity(
                 placed(gravity, by: place(gravity.gravityObjectRef))
-            ))
+            )).standing(at: objectNodes(of: gravity.gravityObjectRef))
         case NIFDragModifier.typeName:
             let drag = try NIFDragModifier(reader: &reader, header: file.header)
             var placed = try drag.drag.transformed(by: place(drag.dragObjectRef))
@@ -42,15 +42,13 @@ nonisolated extension NIFFile.ParticleWalker {
                 placed.percentage = 0
             }
             return ParticleModifier(drag.header, kind: .drag(placed))
+                .standing(at: objectNodes(of: drag.dragObjectRef))
         case NIFInheritVelocityModifier.typeName:
             let modifier = try NIFInheritVelocityModifier(reader: &reader, header: file.header)
             var inherit = modifier.inherit
             let ref = modifier.inheritObjectRef
             if ref >= 0, Int(ref) < file.blocks.count, parents[Int(ref)] != nil {
-                var prefix = BinaryReader(file.blocks[Int(ref)].data)
-                let name = try NIFObjectPrefix(reader: &prefix, header: file.header).name
-                inherit.objectNodes = (name.map { [$0.lowercased()] } ?? [])
-                    + file.nodeNames(above: Int(ref), parents: file.nodeParents())
+                inherit.objectNodes = objectNodes(of: ref)
                 let origin = try place(ref).columns.3
                 inherit.objectOrigin = SIMD3(origin.x, origin.y, origin.z)
             }
@@ -117,10 +115,11 @@ nonisolated extension NIFFile.ParticleWalker {
                 throw NIFError.malformed("particle collider ref \(next) is \(block.typeName)")
             }
             var reader = BinaryReader(block.data)
-            let collider = try NIFParticleCollider(reader: &reader, planar: planar)
-            try colliders
-                .append(collider.collider(objectTransform: place(collider.colliderObjectRef)))
-            next = collider.nextColliderRef
+            let stored = try NIFParticleCollider(reader: &reader, planar: planar)
+            var collider = try stored.collider(objectTransform: place(stored.colliderObjectRef))
+            collider.objectNodes = objectNodes(of: stored.colliderObjectRef)
+            colliders.append(collider)
+            next = stored.nextColliderRef
         }
         return colliders
     }
@@ -132,6 +131,16 @@ nonisolated extension NIFFile.ParticleWalker {
         var reader = try BinaryReader(block(at: Int(ref)).data)
         let object = try NIFObjectPrefix(reader: &reader, header: file.header)
         return systemTransform.inverse * parent * object.localTransform
+    }
+
+    /// The names of the object at `ref` and of the nodes above it, lowercased, nearest first.
+    func objectNodes(of ref: Int32) -> [String] {
+        guard ref >= 0, Int(ref) < file.blocks.count, parents[Int(ref)] != nil else { return [] }
+        var reader = BinaryReader(file.blocks[Int(ref)].data)
+        let name = attempt { try NIFObjectPrefix(reader: &reader, header: file.header).name }
+            .flatMap(\.self)
+        return (name.map { [$0.lowercased()] } ?? [])
+            + file.nodeNames(above: Int(ref), parents: file.nodeParents())
     }
 
     /// Fills a mesh emitter with its shapes' geometry in the system's space.
@@ -147,8 +156,18 @@ nonisolated extension NIFFile.ParticleWalker {
             else { continue }
             let local = toSystem * (parents[index] ?? matrix_identity_float4x4)
                 * shape.object.localTransform
-            NIFMeshEmitterGeometry.append(shape, transform: local, to: &source)
+            guard var part = NIFMeshEmitterGeometry.part(shape, transform: local) else { continue }
+            part.objectNodes = objectNodes(of: ref)
+            source.parts.append(part)
         }
         return emitter.replacingShape(.mesh(source))
+    }
+}
+
+nonisolated extension ParticleModifier {
+    fileprivate func standing(at objectNodes: [String]) -> ParticleModifier {
+        var modifier = self
+        modifier.objectNodes = objectNodes
+        return modifier
     }
 }
