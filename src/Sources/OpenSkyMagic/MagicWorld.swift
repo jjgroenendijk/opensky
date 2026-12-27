@@ -43,6 +43,8 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
     /// Launches a spell projectile. False when the session cannot fly one.
     @discardableResult
     func fireSpellProjectile(_ payload: SpellPayload) -> Bool
+    /// Whether `payload` keeps a flame projectile alive while it is cast.
+    func launchesFlame(_ payload: SpellPayload) -> Bool
     /// What `caster`'s aim ray reaches, out to `range`.
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim
     /// Where a target-location cast lands: the player's ray starts at the casting hand.
@@ -214,6 +216,10 @@ extension MagicWorld {
 
     public func runeTriggers(for _: ReferenceKey) -> [MeleeTarget] {
         []
+    }
+
+    public func launchesFlame(_: SpellPayload) -> Bool {
+        false
     }
 
     public func spellHitCandidates() -> [MeleeTarget] {

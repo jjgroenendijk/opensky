@@ -78,6 +78,12 @@ public protocol EffectsPort: AnyObject {
     var beams: [LightningBeam] { get }
 
     func showBeam(_ beam: LightningBeam)
+    /// The flames that live now.
+    var flames: [LiveFlame] { get }
+    /// Replaces the shown flames.
+    func showFlames(_ flames: [LiveFlame])
+    /// The widest declination variation of a model's particle emitters; nil without one.
+    func widestDeclinationVariation(ofModel path: String) -> Float?
 
     func addFlashLight(_ flash: FlashLight)
     /// How far the load of an explosion's model is, with its times. The first call starts it.

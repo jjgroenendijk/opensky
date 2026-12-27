@@ -32,9 +32,11 @@ extension CasterRuntime {
                 let key = state.spell,
                 let spell = castable(key)
             else { return nil }
-            return ConcentratingHand(
+            var hand = ConcentratingHand(
                 caster: slot.caster, hand: slot.hand, spell: spell, held: state.held
             )
+            hand.dualEntries = state.isDualCast ? dualCastEntries(of: spell) : nil
+            return hand
         }.sorted { ("\($0.caster)", $0.hand.rawValue) < ("\($1.caster)", $1.hand.rawValue) }
     }
 

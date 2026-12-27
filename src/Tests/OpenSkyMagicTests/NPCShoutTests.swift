@@ -166,6 +166,8 @@ struct NPCShoutTests {
         voice.hearNPCGraphEvent("Voice_SpellFire_Event", from: Self.dragon)
         _ = voice.advanceNPCShouts(delta: 0.1) { _ in true }
         #expect(voice.npcVoiceCast(of: Self.dragon)?.breathSeconds == 0)
+        #expect(voice.breathingVoices.map(\.caster) == [Self.dragon])
+        #expect(voice.breathingVoices.first?.payload.caster == Self.dragon)
         #expect(deliveries() == 1)
 
         var commands: [MagicCommand] = []
@@ -177,6 +179,7 @@ struct NPCShoutTests {
         #expect(!commands.contains(stop))
         commands = voice.advanceNPCShouts(delta: 0.25) { _ in true }
         #expect(commands.contains(stop))
+        #expect(voice.breathingVoices.isEmpty)
         #expect(voice.npcVoiceCast(of: Self.dragon)?.breathSeconds == nil)
         _ = voice.advanceNPCShouts(delta: 0.1) { _ in false }
         #expect(voice.npcVoiceCast(of: Self.dragon)?.words == 0)

@@ -31,6 +31,12 @@ final class FakeProjectileWorld: ProjectileWorld {
         location: .exterior(CellCoordinate(x: 0, y: 0))
     )
     var targets: [MeleeTarget] = []
+    var flamesPass: Set<ReferenceKey> = []
+
+    func flamePasses(_ target: ReferenceKey, from _: ReferenceKey) -> Bool {
+        flamesPass.contains(target)
+    }
+
     var unarmedSet: FormID?
 
     func unarmedImpactDataSet(of _: ReferenceKey) -> FormID? {

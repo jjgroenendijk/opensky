@@ -4,6 +4,11 @@
 import OpenSkyFormatsESM
 
 extension CombatProjectileWorldPart {
+    func flamePasses(_ target: ReferenceKey, from shooter: ReferenceKey) -> Bool {
+        shared.world.movement.isGhost(target)
+            || (shooter == .player && target == shared.world.playerMount)
+    }
+
     func applyProjectileDestruction(
         _ amount: Float, to reference: FormID, by shooter: ReferenceKey
     ) -> Bool {

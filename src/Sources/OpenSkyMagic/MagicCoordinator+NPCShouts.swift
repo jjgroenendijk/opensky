@@ -103,6 +103,11 @@ extension MagicCoordinator.ShoutVoice {
         return shout.words[words - 1].spell?.key
     }
 
+    public var breathingVoices: [BreathingVoice] {
+        coordinator.shoutState.breaths.sorted { $0.key < $1.key }
+            .map { BreathingVoice(caster: $0.key, spell: $0.value.spell) }
+    }
+
     public func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey) {
         coordinator.hearNPCSpellFire(event, from: actor)
         guard coordinator.shoutState.npcVoices[actor] != nil else { return }

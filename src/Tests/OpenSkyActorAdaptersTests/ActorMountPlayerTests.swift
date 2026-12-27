@@ -12,10 +12,12 @@ import OpenSkyGameData
 import OpenSkyObjectAnimation
 import OpenSkyPhysics
 import OpenSkyPlayer
+import OpenSkyRendering
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -323,5 +325,19 @@ extension ActorMountPlayerTests {
         )
         host.fakeMagic.archetypeActions.castStrengthResult = 0.5
         #expect(effects.character(of: Self.actor)?.castStrength == 0.5)
+    }
+
+    /// A flame's model runs its graph at the flame's place, with the length of the flame.
+    @Test func aFlameRunsItsModelsGraph() {
+        var place = matrix_identity_float4x4
+        place.columns.3 = SIMD4(1, 2, 3, 1)
+        host.fakeEffects.visualEffectsValue = VisualEffectRuntime()
+        host.fakeEffects.flames = [LiveFlame(
+            number: 1, model: "flame.nif", transform: place, light: nil, lengthShare: 0.25
+        )]
+        let graphs = EffectGraphWorldAdapter(game: host).attachedSubGraphs()
+        #expect(graphs.map(\.modelPath) == ["flame.nif"])
+        #expect(graphs.first?.variables == ["fFlameProjectileLength": 0.25])
+        #expect(graphs.first?.anchor == .point(SIMD3(1, 2, 3)))
     }
 }

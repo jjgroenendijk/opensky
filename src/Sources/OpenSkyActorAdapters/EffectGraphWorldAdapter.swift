@@ -39,7 +39,7 @@ public final class EffectGraphWorldAdapter {
 
 extension EffectGraphWorldAdapter: EffectGraphWorld {
     public func attachedSubGraphs() -> [AttachedSubGraph] {
-        effectSubGraphs() + armorAddonSubGraphs()
+        effectSubGraphs() + flameSubGraphs() + armorAddonSubGraphs()
     }
 
     public func character(of actor: ReferenceKey) -> SubGraphCharacter? {
@@ -90,6 +90,19 @@ extension EffectGraphWorldAdapter: EffectGraphWorld {
                 id: .effect(instance.id), anchor: anchor, name: instance.spec.name,
                 modelPath: model, hand: hand
             )
+        }
+    }
+
+    /// The graph of a flame model blends its sequences by the flame's length
+    /// (docs/skyrim/magic/flame-spells.md#the-model).
+    private func flameSubGraphs() -> [AttachedSubGraph] {
+        game.effects.flames.map { flame in
+            var graph = AttachedSubGraph(
+                id: .effect(flame.instanceID), anchor: .point(flame.position), name: flame.model,
+                modelPath: flame.model
+            )
+            graph.variables = ["fFlameProjectileLength": flame.lengthShare]
+            return graph
         }
     }
 

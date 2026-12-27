@@ -34,6 +34,9 @@ extension CasterRuntime {
             guard world.fireSpellProjectile(payload) else { return 0 }
             tally.noteProjectile()
             return 0
+        case .aimed where world.launchesFlame(payload):
+            // The flame hits through its own launches, not through the aim ray.
+            return 0
         case .aimed, .targetActor:
             return world.applyAtAim(
                 payload,

@@ -14,14 +14,37 @@ public final class MagicPartState {
     var beamLaunches: [CastingLightSlot: Int] = [:]
     /// How many launches of each concentrating hand detection has heard.
     var heardLaunches: [CastingLightSlot: Int] = [:]
-    /// Seconds until each concentrating hand launches its flame again.
-    var flameTimers: [CastingLightSlot: Float] = [:]
+    /// The flame of each held spell and each breath.
+    var flames: [FlameSlot: HeldFlameState] = [:]
+    private var flameCount = 0
     /// Turns the ring of rays each flame launch casts.
     var flameRandom = ConditionRandom()
     /// Race and base keywords never change in a session, and a lookup decodes the record.
     public var actorKeywordAnswers: [ActorKeywordQuery: Bool] = [:]
 
     init() {}
+
+    /// The flame that lives in `slot`, or a new one.
+    func flame(in slot: FlameSlot) -> HeldFlameState {
+        if let known = flames[slot] {
+            return known
+        }
+        flameCount += 1
+        return HeldFlameState(number: flameCount)
+    }
+}
+
+/// Who casts a flame and from which hand; no hand is the voice.
+nonisolated struct FlameSlot: Hashable, Sendable {
+    let caster: ReferenceKey
+    let hand: SpellHand?
+}
+
+nonisolated struct HeldFlameState: Sendable {
+    let number: Int
+    /// Seconds until the next launch; nil before the first.
+    var timer: Float?
+    var lengthShare: Float = 1
 }
 
 /// One hand of one caster that holds a casting light.

@@ -149,9 +149,9 @@ struct ProjectilePayloadLanding {
     /// A spell that struck geometry rather than an actor still applies: its
     /// area entries reach whoever was standing near the wall. One that reaches
     /// nobody reports nil, which is what an area of zero against a wall is.
-    private func applySpell(
-        _ projectile: LiveProjectile,
-        impact: ProjectileImpact
+    @discardableResult
+    func applySpell(
+        _ projectile: LiveProjectile, impact: ProjectileImpact, sendsHitEvent: Bool = true
     ) -> SpellHitReport? {
         guard var payload = projectile.payload.spell, let world else { return nil }
         payload.isFromProjectile = true
@@ -167,7 +167,7 @@ struct ProjectilePayloadLanding {
             world.spellLanded(payload, at: impact.position)
             return nil
         }
-        if let struck = impact.target, payload.sendsHitEvent {
+        if let struck = impact.target, payload.sendsHitEvent, sendsHitEvent {
             // `akSource` is left nil rather than filled with the spell: the
             // event carries a `FormID` and a cast spell is addressed by
             // `ReferenceKey`, which is a load-order identity a raw FormID
@@ -205,7 +205,7 @@ struct ProjectilePayloadLanding {
 
     /// The IPCT chain for a hit, played where the world can play it. A weapon's shot on an
     /// actor leaves blood, from the weapon's or the race's set, and no mark of its own.
-    private func playImpact(of impact: ProjectileImpact, projectile: LiveProjectile) {
+    func playImpact(of impact: ProjectileImpact, projectile: LiveProjectile) {
         guard let world, let impacts else { return }
         let payload = projectile.payload
         // A spell shows its MGEF impact data set, an arrow its bow's `INAM`.
@@ -264,7 +264,7 @@ struct ProjectilePayloadLanding {
         )
     }
 
-    private func damageStruckObject(_ projectile: LiveProjectile, impact: ProjectileImpact) {
+    func damageStruckObject(_ projectile: LiveProjectile, impact: ProjectileImpact) {
         guard
             !impact.isActor, !projectile.hasBounced,
             projectile.payload.arrow?.options.contains(.dealsNoDamage) != true,

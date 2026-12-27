@@ -51,4 +51,28 @@ struct LightModelNodesTests {
         #expect(data.lightNodes(forPath: "missing.nif") == nil)
         #expect(data.lightNodes(forPath: "") == nil)
     }
+
+    /// The widest declination variation among a model's emitters; none without an emitter.
+    @Test func theWidestEmitterVariationOfAModel() {
+        func emitter(_ variation: Float) -> NIFFixture.Block {
+            NIFFixture.Block("NiPSysSphereEmitter", NIFParticleFixture.sphereEmitter(
+                base: NIFParticleFixture.modifierBase(),
+                emitter: NIFParticleFixture.emitterBase(declinationVariation: variation), radius: 1
+            ))
+        }
+        let flame = NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(children: [1])),
+            .init("NiParticleSystem", NIFParticleFixture.particleSystemSSE(
+                dataRef: -1, modifierRefs: [2, 3]
+            )),
+            emitter(0.05), emitter(0.09)
+        ], roots: [0])
+        let data = MeshExtraData(fileSystem: InMemoryFileSource(files: [
+            "meshes/flame.nif": flame, "meshes/plain.nif": Self.model(named: "Other")
+        ]))
+        #expect(data.widestDeclinationVariation(forPath: "flame.nif") == 0.09)
+        #expect(data.widestDeclinationVariation(forPath: "Flame.nif") == 0.09)
+        #expect(data.widestDeclinationVariation(forPath: "plain.nif") == nil)
+        #expect(data.widestDeclinationVariation(forPath: "") == nil)
+    }
 }

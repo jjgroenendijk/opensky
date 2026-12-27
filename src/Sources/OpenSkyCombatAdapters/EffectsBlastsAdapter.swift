@@ -229,7 +229,15 @@ extension EffectsBlastsAdapter {
                 )
             }
         }
-        return flying + flashes + beams
+        let flames = game.effects.flames.compactMap { flame in
+            flame.light.flatMap { light in
+                let node = game.effects.lightNodes(ofModel: flame.model)?.light
+                    ?? matrix_identity_float4x4
+                let place = (flame.transform * node).columns.3
+                return renderLight(light, at: SIMD3(place.x, place.y, place.z), strength: 1)
+            }
+        }
+        return flying + flashes + beams + flames
     }
 
     /// One `LIGH` at `position`, its colour scaled by `strength`, and by its own fade value

@@ -55,6 +55,10 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var flashLights: [FlashLight] = []
     public var beams: [LightningBeam] = []
     public var showBeamCalls: [LightningBeam] = []
+    public var flames: [LiveFlame] = []
+    public var showFlamesCalls: [[LiveFlame]] = []
+    public var widestDeclinationVariationCalls: [String] = []
+    public var widestDeclinationVariationResult: Float?
     public var addFlashLightCalls: [FlashLight] = []
     public var explosionModelStateCalls: [String] = []
     public var explosionModelStateResult: ExplosionModelState?
@@ -446,6 +450,15 @@ nonisolated extension FakeEffectsPort {
 
     public func showBeam(_ beam: LightningBeam) {
         showBeamCalls.append(beam)
+    }
+
+    public func showFlames(_ flames: [LiveFlame]) {
+        showFlamesCalls.append(flames)
+    }
+
+    public func widestDeclinationVariation(ofModel path: String) -> Float? {
+        widestDeclinationVariationCalls.append(path)
+        return widestDeclinationVariationResult
     }
 
     public func addFlashLight(_ flash: FlashLight) {

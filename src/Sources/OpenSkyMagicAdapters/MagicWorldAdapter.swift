@@ -263,7 +263,9 @@ final class MagicFrameSteps {
             let hands = coordinator?.caster?.concentratingHands ?? []
             self?.castSounds.noteHeldCasts(hands)
             self?.heldMagic.launchHeldBeams(hands)
-            self?.heldMagic.launchHeldFlames(hands, delta: delta)
+            self?.heldMagic.launchHeldFlames(
+                hands, voices: coordinator?.shoutVoice.breathingVoices ?? [], delta: delta
+            )
             self?.heldMagic.publishMagicLights()
             self?.heldMagic.publishSummonFades()
             gameSession?.motion.isPlayerParalysed = coordinator?.archetypeActions

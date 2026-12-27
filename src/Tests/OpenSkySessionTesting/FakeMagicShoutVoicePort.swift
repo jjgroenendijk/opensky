@@ -26,6 +26,7 @@ nonisolated public final class FakeMagicShoutVoicePort: MagicShoutVoicePort {
     public var hearNPCGraphEventCalls: [(event: String, actor: ReferenceKey)] = []
     public var npcVoiceCastCalls: [ReferenceKey] = []
     public var npcVoiceCastResult: NPCVoiceCastReadout?
+    public var breathingVoices: [BreathingVoice] = []
 
     public init() {}
 }

@@ -109,6 +109,9 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     /// naming the same three fields would only be able to disagree with it.
     func projectileTargets() -> [MeleeTarget]
 
+    /// Whether the rays of a flame pass `target`: a ghost, or the mount the shooter rides.
+    func flamePasses(_ target: ReferenceKey, from shooter: ReferenceKey) -> Bool
+
     /// First static-collision touch along `query`, or nil where it is clear.
     /// Normally `ShapeSweeper.firstHit` over the streamer's broadphase.
     func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit?
@@ -216,6 +219,10 @@ extension ProjectileWorld {
     }
 
     public func projectileIsSneakAttack(by _: ReferenceKey, on _: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func flamePasses(_: ReferenceKey, from _: ReferenceKey) -> Bool {
         false
     }
 
