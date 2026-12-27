@@ -50,10 +50,6 @@ nonisolated public enum InventoryMenuMovieBridge: Sendable {
     public static let categoryListPath = "\(listsPath)/CategoriesListHolder/List_mc"
     public static let itemListPath = "\(listsPath)/ItemsListHolder/List_mc"
     public static let bottomBarPath = "\(menuPath)/BottomBar_mc"
-    /// The two totals are `TextField` instances on the player info card.
-    public static let playerInfoPath = "\(bottomBarPath)/PlayerInfoCard_mc"
-    public static let goldFieldPath = "\(playerInfoPath)/PlayerGoldValue"
-    public static let carryWeightFieldPath = "\(playerInfoPath)/CarryWeightValue"
 
     /// `PLATFORM_PC_KBMOUSE`, the value the movie's platform switch expects for
     /// keyboard and mouse. Same constant the system menu passes.
@@ -164,7 +160,6 @@ nonisolated public enum InventoryMenuMovieBridge: Sendable {
             model.selectedIndex, count: entries.count,
             atPath: itemListPath, runtime: runtime
         )
-        publishTotals(model, runtime: runtime)
         if !entries.isEmpty, showsItems(runtime: runtime) {
             ItemCardSubMenuBridge.fadeInCard(runtime: runtime)
         }

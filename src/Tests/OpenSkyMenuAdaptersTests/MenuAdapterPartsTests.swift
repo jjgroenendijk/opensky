@@ -8,6 +8,7 @@ import OpenSkyMagicInterface
 @testable import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyProgressionInterface
 import OpenSkySessionTesting
 import Testing
 
@@ -73,7 +74,17 @@ struct MenuAdapterPartsTests {
         let card = MagicMenuSpellCard(kind: .activeEffect(secondsLeft: 5), effects: "Burns")
         let menu = host.fakeMagic.magicMenu
         menu.magicMenuCategoryOrder = ["DESTRUCTION", "SHOUTS"]
-        var flames = MagicMenuSpell(name: "Flames", isReadied: true, category: "DESTRUCTION")
+        var flamesCard = MagicMenuSpellCard(
+            kind: .spell, effects: "", cost: 1, costIsPerSecond: true, level: "Novice"
+        )
+        flamesCard.magicSkill = 20
+        host.fakeProgression.skillsMenuSkills = [SkillsMenuSkill(
+            index: 20, name: "Destruction", description: "", level: 25, progress: 0.5,
+            legendaryCount: 0, canMakeLegendary: false
+        )]
+        var flames = MagicMenuSpell(
+            name: "Flames", isReadied: true, category: "DESTRUCTION", card: flamesCard
+        )
         flames.displayObject = ResolvedFormID(plugin: "Skyrim.esm", objectID: 0x50)
         menu.magicMenuSpells = [flames]
         menu.magicMenuShouts = [MagicMenuSpell(
@@ -87,7 +98,11 @@ struct MenuAdapterPartsTests {
         let tabs = MenuScreensGiftListsAdapter(game: host).magicMenuCategories
         #expect(tabs.map(\.label) == ["All", "DESTRUCTION", "SHOUTS", "ACTIVE EFFECTS"])
         #expect(tabs[1].rows.first?.displayObject == flames.displayObject)
+        #expect(tabs[1].rows.first?.spellCard?.school == .init(
+            name: "Destruction", level: 25, percent: 50
+        ))
         #expect(tabs[2].rows.first?.spellCard?.effects == "Push")
+        #expect(tabs[2].rows.first?.spellCard?.school == nil)
         let effect = tabs[3].rows.first
         #expect(effect?.spellCard == card)
         #expect(effect?.isNegative == true)

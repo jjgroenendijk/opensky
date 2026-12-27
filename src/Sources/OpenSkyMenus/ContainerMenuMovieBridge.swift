@@ -52,10 +52,8 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
     public static let itemListPath = "\(listsPath)/ItemsListHolder/List_mc"
     public static let bottomBarPath = "\(menuPath)/BottomBar_mc"
     public static let playerInfoPath = "\(bottomBarPath)/PlayerInfoCard_mc"
-    public static let goldFieldPath = "\(playerInfoPath)/PlayerGoldValue"
-    public static let carryWeightFieldPath = "\(playerInfoPath)/CarryWeightValue"
     /// The merchant's purse. It lives on the player info card's `Barter` frame,
-    /// so it does not exist until `SetBarterInfo` has moved the card there.
+    /// so it does not exist until `UpdatePlayerInfo` has moved the card there.
     public static let vendorGoldFieldPath = "\(playerInfoPath)/VendorGoldValue"
 
     /// `PLATFORM_PC_KBMOUSE`, the same constant the other two menus pass.
@@ -63,18 +61,13 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
 
     // MARK: - The barter contract
 
-    /// Purse properties `BarterMenu` defines on its menu instance, read back off
-    /// the movie after bring-up (docs/skyrim/items/barter.md).
-    public static let playerGoldName = "iPlayerGold"
+    /// The merchant's purse, which `BarterMenu.UpdatePlayerInfo` stores on its menu
+    /// instance (docs/skyrim/items/barter.md).
     public static let vendorGoldName = "iVendorGold"
     /// `BarterMenu.SetBarterMultipliers(afBuyMult, afSellMult)`, a method on the
     /// menu instance rather than a `GameDelegate` callback, so it is invoked
     /// with a path.
     public static let barterMultiplierCallback = "SetBarterMultipliers"
-    /// `BottomBar.SetBarterInfo(aiPlayerGold, aiVendorGold, aiGoldDelta,
-    /// astrVendorName)` — the call that moves the player info card onto its
-    /// `Barter` frame and fills the vendor purse.
-    public static let barterInfoCallback = "SetBarterInfo"
 
     // MARK: - Host functions
 
@@ -177,7 +170,9 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
             pane.selectedIndex, count: entries.count,
             atPath: itemListPath, runtime: runtime
         )
-        publishTotals(model, runtime: runtime)
+        if model.mode == .barter {
+            publishMultipliers(model, runtime: runtime)
+        }
         if !entries.isEmpty, InventoryMenuMovieBridge.showsItems(runtime: runtime) {
             ItemCardSubMenuBridge.fadeInCard(runtime: runtime)
         }

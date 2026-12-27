@@ -70,6 +70,7 @@ final class FakeMenuScreenWorld: MenuScreenWorld, MenuInputConsumer {
     var questions: [(text: String, answer: (Bool) -> Void)] = []
     var shoutSteps: [Int: ShoutUnlockStep] = [:]
     var boxes: [String] = []
+    var itemMenuBar = ItemMenuBar()
 
     func showHUDNotification(_ text: String) {
         hudLines.append(text)

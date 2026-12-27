@@ -6,6 +6,7 @@ import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
 public import OpenSkyMenus
 public import OpenSkyMenusInterface
+import OpenSkyProgressionInterface
 import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 
@@ -19,6 +20,7 @@ public protocol MenuScreensGiftListsHost: AnyObject, SendableMetatype {
     var streamer: any CellStreamerPort { get }
     var menuRecords: (any MenuRecordsPort)? { get }
     var mapWorld: any MapWorldPort { get }
+    var progression: any ProgressionPort { get }
     var scripts: any ScriptPort { get }
 }
 
@@ -33,11 +35,14 @@ extension MenuScreensGiftListsAdapter {
     /// effects on the player. A tab with no rows is left out.
     var magicMenuCategories: [ItemListCategory] {
         let menu = game.magic.magicMenu
+        let skills = game.progression.skillsMenuSkills
         let spells = menu.magicMenuSpells.enumerated().map { index, spell in
-            (category: spell.category, row: Self.row(of: spell, tag: index))
+            (category: spell.category, row: Self.row(of: spell, tag: index, skills: skills))
         }
         let shouts = menu.magicMenuShouts.enumerated().map { index, shout in
-            (category: shout.category, row: Self.row(of: shout, tag: Self.shoutTagBase + index))
+            (category: shout.category, row: Self.row(
+                of: shout, tag: Self.shoutTagBase + index, skills: skills
+            ))
         }
         let order = menu.magicMenuCategoryOrder
         let tabs = order.compactMap { title -> ItemListCategory? in
@@ -57,10 +62,19 @@ extension MenuScreensGiftListsAdapter {
         return [all] + tabs + effectsTab
     }
 
-    private static func row(of spell: MagicMenuSpell, tag: Int) -> ItemListRow {
+    private static func row(
+        of spell: MagicMenuSpell, tag: Int, skills: [SkillsMenuSkill]
+    ) -> ItemListRow {
+        var card = spell.card
+        let school = spell.card?.magicSkill
+        card?.school = skills.first { $0.index == school }.map {
+            MagicMenuSpellCard.School(
+                name: $0.name, level: Int($0.level), percent: $0.progress * 100
+            )
+        }
         var row = ItemListRow(
             tag: UInt32(tag), name: spell.name, isEquipped: spell.isReadied,
-            hands: spell.hands, spellCard: spell.card
+            hands: spell.hands, spellCard: card
         )
         row.displayObject = spell.displayObject
         return row

@@ -12,39 +12,8 @@ public import OpenSkyMenusInterface
 public import OpenSkyRendering
 
 nonisolated extension ContainerMenuMovieBridge {
-    // MARK: - Totals
-
-    /// The bottom bar. The player's gold and carry weight are `TextField`s
-    /// filled with the GFx `SetText` extension. The merchant's purse goes
-    /// through `SetBarterInfo`, which also moves the player info card onto its
-    /// `Barter` frame, so that `VendorGoldValue` exists at all.
-    public static func publishTotals(_ model: ContainerMenuModel, runtime: SWFMovieRuntime) {
-        if model.mode == .barter {
-            publishBarterInfo(model, runtime: runtime)
-        }
-        setText("\(model.playerGold)", atPath: goldFieldPath, runtime: runtime)
-        unsafe setText(
-            String(format: "%.0f", model.player.carriedWeight),
-            atPath: carryWeightFieldPath,
-            runtime: runtime
-        )
-    }
-
-    /// `BottomBar.SetBarterInfo(aiPlayerGold, aiVendorGold, aiGoldDelta,
-    /// astrVendorName)` plus `BarterMenu.SetBarterMultipliers(afBuyMult,
-    /// afSellMult)`. The gold delta is zero: quantity selection and the confirm
-    /// step are not driven, so nothing is pending (docs/skyrim/items/barter.md).
-    public static func publishBarterInfo(_ model: ContainerMenuModel, runtime: SWFMovieRuntime) {
-        runtime.callMovie(
-            barterInfoCallback,
-            atPath: bottomBarPath,
-            arguments: [
-                .integer(Int(model.playerGold)),
-                .integer(Int(model.containerGold)),
-                .integer(0),
-                .string(model.containerName)
-            ]
-        )
+    /// `BarterMenu.SetBarterMultipliers(afBuyMult, afSellMult)`, which the movie's prices use.
+    static func publishMultipliers(_ model: ContainerMenuModel, runtime: SWFMovieRuntime) {
         let factor = model.pricing.basePriceFactor
         runtime.callMovie(
             barterMultiplierCallback,
@@ -54,14 +23,6 @@ nonisolated extension ContainerMenuMovieBridge {
                 .number(factor > 0 ? model.pricing.sellModifier / factor : 0)
             ]
         )
-        guard let menu = runtime.node(atPath: menuPath, from: runtime.root) else { return }
-        menu.object.assign(.integer(Int(model.playerGold)), for: playerGoldName)
-        menu.object.assign(.integer(Int(model.containerGold)), for: vendorGoldName)
-    }
-
-    private static func setText(_ text: String, atPath path: String, runtime: SWFMovieRuntime) {
-        guard runtime.node(atPath: path, from: runtime.root) != nil else { return }
-        runtime.callMovie("SetText", atPath: path, arguments: [.string(text)])
     }
 
     // MARK: - Readback

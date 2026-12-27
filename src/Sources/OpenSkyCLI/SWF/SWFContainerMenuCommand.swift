@@ -48,6 +48,7 @@ enum SWFContainerMenuCommand {
         ContainerMenuMovieBridge.publish(model, runtime: runtime)
         ItemCardSubMenuBridge.showItemsList(runtime: runtime)
         ContainerMenuMovieBridge.publish(model, runtime: runtime)
+        publishBar(model, runtime: runtime)
         for _ in 0 ..< ticks {
             runtime.advance()
         }
@@ -202,6 +203,7 @@ enum SWFContainerMenuCommand {
         rebuilt.restore(from: model)
         model = rebuilt
         ContainerMenuMovieBridge.publish(model, runtime: runtime)
+        publishBar(model, runtime: runtime)
         runtime.advance()
     }
 
@@ -229,6 +231,11 @@ enum SWFContainerMenuCommand {
             )
             return "stored \(entry.name)"
         }
+    }
+
+    private static func publishBar(_ model: ContainerMenuModel, runtime: SWFMovieRuntime) {
+        ItemMenuBar(gold: model.playerGold, carried: model.player.carriedWeight)
+            .publish(for: model, runtime: runtime)
     }
 
     private static func drive(

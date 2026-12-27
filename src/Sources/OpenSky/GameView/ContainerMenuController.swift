@@ -86,8 +86,11 @@ final class ContainerMenuController {
         ContainerMenuDeals(game: game)
     }
 
-    /// The player's own damage and armour, for the card and the barter bar.
+    /// The player's own damage and armour, for the card.
     let shownGearStats: () -> ShownGearStats
+    /// Reads the player's numbers for the bar.
+    fileprivate let readBar: () -> ItemMenuBar
+    fileprivate var bar = ItemMenuBar()
     /// The player's name, for the first tab of the player's block.
     fileprivate let playerName: () -> String
     /// Whether a copy with this owner and value in this container shows its name in red.
@@ -100,6 +103,7 @@ final class ContainerMenuController {
         books: @escaping () -> any BookMenuPort,
         playerName: @escaping () -> String,
         shownGearStats: @escaping () -> ShownGearStats,
+        bar: @escaping () -> ItemMenuBar,
         marksTheft: @escaping (ItemOwner?, Int32, ReferenceKey) -> Bool
     ) {
         self.game = game
@@ -107,6 +111,7 @@ final class ContainerMenuController {
         self.books = books
         self.playerName = playerName
         self.shownGearStats = shownGearStats
+        readBar = bar
         self.marksTheft = marksTheft
         movie = MenuMovieSession(
             movies: game.swfMovies, hud: game.hud, label: "container menu movie",
@@ -229,23 +234,18 @@ final class ContainerMenuController {
         let model = model
         let cards = game.inventory.itemCards
         let stats = shownGearStats()
-        // The cards are read here, so the menu bridge's lookup captures no main-actor state.
-        let shown = [model.selectedEntry].compactMap(\.self)
-            + model.player.allEntries.filter(\.isEquipped)
-        var known: [FormID: InventoryItemCard] = [:]
-        for entry in shown where known[entry.item] == nil {
-            known[entry.item] = cards.itemCard(for: entry.item)
+        var card = InventoryMenuMovieBridge.card(for: model.selectedEntry, stats: stats) {
+            cards.itemCard(for: $0)
         }
-        let lookup = known
-        let card = InventoryMenuMovieBridge.card(for: model.selectedEntry, stats: stats) {
-            lookup[$0]
-        }
-        let player = ContainerMenuMovieBridge
-            .playerInfo(of: model.player.allEntries, stats: stats) { lookup[$0] }
+        let numbers = GearNumbers(items: game.inventory.itemDefinitions, stats: stats)
+        card = bar.comparing(
+            card, with: model.selectedEntry, isOwn: model.side == .player, numbers: numbers
+        )
+        let (shown, bar) = (card, bar)
         movie.publish {
             ContainerMenuMovieBridge.publish(model, runtime: $0)
-            ContainerMenuMovieBridge.publishPlayerInfo(player, runtime: $0)
-            InventoryMenuMovieBridge.publishItemCard(card, runtime: $0)
+            InventoryMenuMovieBridge.publishItemCard(shown, runtime: $0)
+            bar.publish(for: model, runtime: $0)
         }
     }
 
@@ -482,6 +482,7 @@ extension ContainerMenuTransfers {
         }
         refreshed.restore(from: owner.model)
         owner.model = refreshed
+        owner.bar = owner.readBar()
         owner.publishModel()
     }
 

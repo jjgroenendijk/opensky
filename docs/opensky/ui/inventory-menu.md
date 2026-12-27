@@ -91,6 +91,15 @@ category in the engine, and up and down move the row.
 
 Every change reads the inventory again and writes it to the movie, so weight and gold stay current.
 
+## Bottom bar
+
+[The bar](../../skyrim/ui/item-menu-bar.md) gets one object from `ItemMenuBar`, in the inventory,
+container, barter, and magic menus. `ItemMenuBarReader` reads the player for it each time the rows
+are read again. The movie draws the texts and meters.
+
+`WornGear` holds the damage and rating of what the player wears, and works out the number in
+brackets for the selected row. The item card carries it to the movie.
+
 ## Refused actions
 
 `ItemRefusalRule` refuses the actions of [the Skyrim

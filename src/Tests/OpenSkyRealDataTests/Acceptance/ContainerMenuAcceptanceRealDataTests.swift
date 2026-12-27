@@ -216,6 +216,8 @@ struct ContainerMenuAcceptanceRealDataTests {
     private func publish(_ model: ContainerMenuModel, renderer: Renderer) throws {
         try renderer.updateSWFRuntime { runtime in
             ContainerMenuMovieBridge.publish(model, runtime: runtime)
+            ItemMenuBar(gold: model.playerGold, carried: model.player.carriedWeight)
+                .publish(for: model, runtime: runtime)
         }
         try renderer.advanceSWFRuntime()
     }

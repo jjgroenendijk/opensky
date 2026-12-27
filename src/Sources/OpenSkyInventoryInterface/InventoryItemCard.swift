@@ -19,6 +19,9 @@ nonisolated public struct InventoryItemCard: Equatable, Sendable {
     public var damage: Int?
     /// An armour piece's rating: the base, until the menu applies skill and perks.
     public var armourRating: Float?
+    /// What this item would add to the player's damage or armour rating; nil shows none.
+    public var damageChange: Int?
+    public var armourChange: Int?
     /// The skill of an armour piece's weight class, such as "Light Armor"; empty for clothing.
     public var skillText: String?
     /// How warm an armour piece is; nil outside survival mode.

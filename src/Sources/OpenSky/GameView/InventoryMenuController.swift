@@ -13,6 +13,7 @@ import OpenSkyGameData
 import OpenSkyInventory
 import OpenSkyInventoryInterface
 import OpenSkyMagic
+import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyRendering
@@ -53,6 +54,9 @@ final class InventoryMenuController {
     /// The 3D item beside the list. Off leaves the world behind the menu bare.
     var previewEnabled = true
     let itemPreview: ItemPreviewControls
+    /// Reads the player's numbers for the bar.
+    private let readBar: () -> ItemMenuBar
+    private var bar = ItemMenuBar()
     /// The movie's own quantity slider is open, so keys go to the movie.
     var movieQuantityOpen = false
     /// Set by a movie answer to `DropItem`, so a drop the movie ignored falls back.
@@ -62,11 +66,12 @@ final class InventoryMenuController {
 
     init(
         game: any InventoryMenuHost, itemPreview: ItemPreviewControls,
-        itemDetails: InventoryMenuItemDetails
+        itemDetails: InventoryMenuItemDetails, bar: @escaping () -> ItemMenuBar
     ) {
         self.game = game
         self.itemDetails = itemDetails
         self.itemPreview = itemPreview
+        readBar = bar
         movie = MenuMovieSession(
             movies: game.swfMovies, hud: game.hud, label: "inventory menu movie",
             logger: Self.logger
@@ -128,6 +133,7 @@ final class InventoryMenuController {
             refreshed.markBestInClass(BestInClass(items: items, stats: game.combat.shownGearStats))
         }
         model = refreshed
+        bar = readBar()
         publishModel()
     }
 
@@ -135,13 +141,17 @@ final class InventoryMenuController {
         let model = model
         let item = model.selectedEntry?.item
         let stats = game.combat.shownGearStats
-        let card = InventoryMenuMovieBridge.card(for: model.selectedEntry, stats: stats) {
+        var card = InventoryMenuMovieBridge.card(for: model.selectedEntry, stats: stats) {
             itemDetails.card(for: $0)
         }
+        let numbers = GearNumbers(items: game.inventory.itemDefinitions, stats: stats)
+        card = bar.comparing(card, with: model.selectedEntry, numbers: numbers)
+        let (shown, bar) = (card, bar)
         let charge = itemDetails.chargePercent(of: item)
         movie.publish {
             InventoryMenuMovieBridge.publish(model, runtime: $0)
-            InventoryMenuMovieBridge.publishItemCard(card, charge: charge, runtime: $0)
+            InventoryMenuMovieBridge.publishItemCard(shown, charge: charge, runtime: $0)
+            bar.publish(runtime: $0)
         }
     }
 

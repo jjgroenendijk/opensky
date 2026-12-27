@@ -92,11 +92,8 @@ the movie while one is open.
 Without a movie, the engine asks with its own prompts: left and right change the count by one,
 up and down by ten, and accept confirms.
 
-The barter movie scales the card's value by `fBuyMult` or `fSellMult` itself. OpenSky sets `damage`
-to the best equipped weapon's damage and `armor` to the sum of the worn pieces' ratings plus the
-`Damage Resist` actor value, each after skill and perks as the [item
-card](../ui/inventory-menu.md#item-card) shows them. It leaves `warmth` unset, so the movie hides
-that line.
+The barter movie scales the card's value by `fBuyMult` or `fSellMult` itself. The bar under the
+list is described in [the inventory menu](../ui/inventory-menu.md#bottom-bar).
 
 ## The two-pane list
 
