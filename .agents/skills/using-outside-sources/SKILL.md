@@ -67,7 +67,8 @@ Unsure -> treat it as the higher tier, ask the user, then add the source to the 
 The session that writes OpenSky code never reads a Tier 2 source or the game program. The
 `cleanroom-reader` agent (`.claude/agents/cleanroom-reader.md`) reads it and returns a prose
 description. It edits nothing in the repo, so it cannot collide with the main session's
-worktree.
+worktree. So start the read as soon as the question comes up, also while a game, a build, or a test
+runs, and go on with work that does not need the answer.
 
 1. Look for a Tier 1 source first: the UESP mirror, the install's data, or the reference
    game. Use a read when they do not answer the question.

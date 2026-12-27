@@ -70,8 +70,8 @@ needs time, input, or game state.
 8. Look with `game screenshot`. It writes to `.logs/game-screenshot/<UTC>/` by default.
 9. End with `game quit` in the same command batch as the checks, and confirm with `pgrep`
    that the app is gone. Close it before any step that does not drive it, such as an edit,
-   a build, a test, or a clean-room read, even when another capture follows soon: a running
-   game slows the whole machine, and a new launch costs less.
+   a build, or a test, even when another capture follows soon: a running game slows the whole
+   machine, and a new launch costs less. A clean-room read never waits for this.
 
 For a check that must repeat, write a JSONL script with `expect` objects and run it with
 `game run <file>`; it stops at the first failed line. `--record <file>` on any call
