@@ -128,6 +128,17 @@ struct CombatStrengthMusicTests {
         #expect(!runtime.musicThreat.wanted)
     }
 
+    @Test @MainActor func aFightersStrengthIsMeasuredAgain() {
+        let (runtime, world) = Fixture.session()
+        world.strengthFacts[Fixture.opponent] = CombatStrengthFacts(unarmedDamage: 1, health: 10)
+        Fixture.engage(runtime, world)
+        Fixture.run(runtime, seconds: 2)
+        #expect(runtime.musicThreat.enemyStrength == 10)
+        world.strengthFacts[Fixture.opponent] = CombatStrengthFacts(unarmedDamage: 1, health: 4)
+        Fixture.run(runtime, seconds: 3)
+        #expect(runtime.musicThreat.enemyStrength == 4)
+    }
+
     @Test @MainActor func aFightAgainstStrongEnemiesStartsMusic() {
         let (runtime, world) = Fixture.session()
         Fixture.engage(runtime, world)

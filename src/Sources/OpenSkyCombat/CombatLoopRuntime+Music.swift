@@ -126,7 +126,7 @@ extension CombatLoopRuntime {
                     fighter.strength = known.strength
                     fighter.age = known.age + seconds
                 } else {
-                    fighter.strength = strength(of: key, world: world)
+                    fighter.strength = measuredStrength(of: key, world: world)
                 }
                 if let known {
                     let isHurt = fighter.health < known.health
@@ -146,6 +146,12 @@ extension CombatLoopRuntime {
             if key != .player, let cached = owner.musicState.fighters[key] {
                 return cached.strength
             }
+            return measuredStrength(of: key, world: world)
+        }
+
+        private func measuredStrength(
+            of key: ReferenceKey, world: any CombatLoopWorld
+        ) -> Float {
             guard let facts = world.combatStrengthFacts(of: key) else { return 0 }
             let factors = world.combatArmourFactors
             let value = CombatStrength.strength(
