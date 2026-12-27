@@ -92,7 +92,7 @@ nonisolated extension BehaviorGraphInstance.VariableModifiers {
     /// Raises a graph event by name, or keeps it as unbound when the graph
     /// declares no such event, like a `SoundPlay.` request.
     func raiseOrReport(named name: String) {
-        if !graph.events.raise(named: name) {
+        if !graph.events.raise(named: name), !graph.events.isMuted {
             graph.unboundEvents.append(name)
         }
     }

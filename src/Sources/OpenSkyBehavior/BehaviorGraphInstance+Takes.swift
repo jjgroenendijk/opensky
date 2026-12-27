@@ -30,7 +30,7 @@ nonisolated extension BehaviorGraphInstance {
     ) -> Bool {
         if let id = events.index(of: name) {
             let machines = StateMachines(graph: self)
-            for target in reachedThisUpdate {
+            for target in reachedThisUpdate where !isSilenced(target) {
                 guard
                     let machine = object(at: target, as: HKBStateMachine.self),
                     let state = machineMemory.machineStates[target], state.isEntered
@@ -50,7 +50,7 @@ nonisolated extension BehaviorGraphInstance {
             }
         }
         return referencedGraphs.values.contains {
-            $0?.isActive == true && $0?.hasActiveTransition(on: name, where: matches) == true
+            $0?.hearsEvents == true && $0?.hasActiveTransition(on: name, where: matches) == true
         }
     }
 }

@@ -74,6 +74,22 @@ nonisolated public enum BehaviorBlendCurve: Sendable {
     }
 }
 
+/// Which side of a blend takes no part in events.
+nonisolated enum BehaviorSilentSide {
+    case from
+    case to
+
+    /// From `hkbBlendingTransitionEffect::m_eventMode`. Mode 0 asks the project, and every
+    /// vanilla project says 2.
+    init?(eventMode: Int) {
+        switch eventMode {
+        case 1: return nil
+        case 3: self = .to
+        default: self = .from
+        }
+    }
+}
+
 /// One crossfade in progress inside a state machine. Built when the transition
 /// starts and stepped by every update until it is finished.
 nonisolated struct BehaviorTransition: Equatable, Sendable {
@@ -165,6 +181,10 @@ nonisolated struct BehaviorMachineState: Equatable, Sendable {
     /// True between entering the start state and deactivation.
     var isEntered = false
     var transition: BehaviorTransition?
+    /// The nodes the running blend keeps silent.
+    var silenced: Set<HKXPointerTarget> = []
+    /// The state's exit events went out when the state of a machine above was left.
+    var hasSentExit = false
 }
 
 /// What one machine is doing now, in names rather than ids. Published per update, so a

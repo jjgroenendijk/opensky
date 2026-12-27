@@ -37,6 +37,8 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
     ) -> BehaviorPose {
         let (target, bound, depth) = (visit.target, visit.bound, visit.depth)
         var state = graph.machineMemory.machineStates[target] ?? BehaviorMachineState()
+        let silenced = state.silenced
+        graph.machineMemory.silenced.formUnion(silenced)
         if !state.isEntered {
             enterStartState(&state, machine: machine, at: target, bound: bound)
         }
@@ -52,6 +54,11 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         // the pose it is leaving, and one that reaches its duration is dropped
         // here rather than posed at a weight of exactly 1.
         advanceTransition(&state, machine: machine, deltaTime: deltaTime)
+        graph.machineMemory.silenced.subtract(silenced)
+        graph.machineMemory.silenced.formUnion(state.silenced)
+        if state.transition == nil {
+            state.silenced = []
+        }
         graph.machineMemory.machineStates[target] = state
         publishMachineOutputs(machine, at: target, currentStateId: state.currentStateId)
         // Reported before the pose walk rather than after it, so a machine
@@ -102,6 +109,7 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
             stateId = first
         }
         state.isEntered = true
+        state.hasSentExit = false
         state.previousStateId = -1
         state.currentStateId = stateId
         state.transition = nil
@@ -294,12 +302,15 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         _ move: BehaviorStateMove, in state: inout BehaviorMachineState, machine: HKBStateMachine
     ) {
         let (info, stateId) = (move.info, move.stateId)
+        let silent = silentSide(for: info)
         guard var effect = move.effect else {
+            silence(silent, movingTo: stateId, in: &state, machine: machine)
             return switchState(&state, to: stateId, machine: machine, transition: nil)
         }
         effect.priority = info.priority
         effect.interrupted = state.transition.map { [$0] } ?? []
         effect.trim(to: machine.maxSimultaneousTransitions)
+        silence(silent, movingTo: stateId, in: &state, machine: machine)
         guard info.flags & BehaviorTransitionFlag.delayStateChange != 0 else {
             return switchState(&state, to: stateId, machine: machine, transition: effect)
         }
@@ -323,6 +334,8 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         transition: BehaviorTransition?
     ) {
         raiseNotifyEvents(of: state.currentStateId, machine: machine, entering: false)
+        sendInnerExits(ofState: state.currentStateId, keeping: stateId, machine: machine)
+        state.hasSentExit = false
         restartGenerator(ofState: stateId, leaving: state.currentStateId, machine: machine)
         var effect = transition
         effect?.fromStateId = state.currentStateId

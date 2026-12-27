@@ -102,7 +102,7 @@ nonisolated extension BehaviorGraphInstance.Blenders {
     private func applyPoseMatchEvents(
         _ matching: HKBPoseMatchingGenerator, _ state: inout BehaviorPoseMatchState
     ) {
-        for event in graph.events.active {
+        for event in graph.events.heard {
             if event.id == matching.startPlayingEventId {
                 state.isMatching = false
             } else if event.id == matching.startMatchingEventId {

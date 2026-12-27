@@ -11,19 +11,23 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
     /// Raises a state's `m_enterNotifyEvents` or `m_exitNotifyEvents`, in
     /// authored order.
     func raiseNotifyEvents(of stateId: Int, machine: HKBStateMachine, entering: Bool) {
-        guard let entry = stateInfo(of: machine, id: stateId) else { return }
-        let target = entering
-            ? entry.info.enterNotifyEvents
-            : entry.info.exitNotifyEvents
-        guard
-            let target,
-            let array = graph.object(at: target, as: HKBStateMachineEventPropertyArray.self)
-        else {
-            return
-        }
-        for event in array.events {
+        for event in notifyEvents(of: stateId, machine: machine, entering: entering) {
             graph.raise(event)
         }
+    }
+
+    func exitEvents(of stateId: Int, machine: HKBStateMachine) -> [HKBEventProperty] {
+        notifyEvents(of: stateId, machine: machine, entering: false)
+    }
+
+    private func notifyEvents(
+        of stateId: Int, machine: HKBStateMachine, entering: Bool
+    ) -> [HKBEventProperty] {
+        guard
+            let info = stateInfo(of: machine, id: stateId)?.info,
+            let target = entering ? info.enterNotifyEvents : info.exitNotifyEvents
+        else { return [] }
+        return graph.object(at: target, as: HKBStateMachineEventPropertyArray.self)?.events ?? []
     }
 
     /// The deactivation half of a machine's lifecycle: the state it was in
@@ -32,9 +36,12 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
     func noteMachineDeactivation(of machine: HKBStateMachine, at target: HKXPointerTarget) {
         guard var state = graph.machineMemory.machineStates[target], state.isEntered else { return }
         graph.machineMemory.wildcardEntries[target] = nil
-        raiseNotifyEvents(of: state.currentStateId, machine: machine, entering: false)
+        if !state.hasSentExit {
+            raiseNotifyEvents(of: state.currentStateId, machine: machine, entering: false)
+        }
         state.isEntered = false
         state.transition = nil
+        state.silenced = []
         graph.machineMemory.machineStates[target] = state
         publishMachineDeactivation(at: target)
     }

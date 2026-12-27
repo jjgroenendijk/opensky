@@ -80,12 +80,14 @@ nonisolated extension BehaviorGraphInstance {
     private func isEventListenedFor(_ name: String) -> Bool {
         if
             let id = events.index(of: name),
-            reachedThisUpdate.contains(where: { object(at: $0)?.listens(for: id) == true })
+            reachedThisUpdate.contains(where: {
+                !isSilenced($0) && object(at: $0)?.listens(for: id) == true
+            })
         {
             return true
         }
         return referencedGraphs.values.contains {
-            $0?.isActive == true && $0?.isEventListenedFor(name) == true
+            $0?.hearsEvents == true && $0?.isEventListenedFor(name) == true
         }
     }
 }
