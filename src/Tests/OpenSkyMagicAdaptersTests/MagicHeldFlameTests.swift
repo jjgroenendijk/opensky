@@ -171,6 +171,39 @@ struct MagicHeldFlameTests {
         #expect(simd_distance(stance.aim, SIMD3(0, 1, 0)) < 0.0001)
     }
 
+    /// `RACE` with the flag that aims from the casting node, bit 16 of the flags at 0x20.
+    private static func nodeAimingRace() throws -> Race {
+        var data = Data(count: 0x20)
+        data.appendUInt32(0x0001_0000)
+        data.append(Data(count: 128 - data.count))
+        return try Race(
+            record: ESMFixture.parseRecord(ESMFixture.record(
+                "RACE", formID: 0x700, data: ESMFixture.field("DATA", data)
+            )),
+            localized: false
+        )
+    }
+
+    /// Such a race takes its aim from the turn of the node, without the actor's scale. A node
+    /// scaled to nothing has no turn, so the aim at the target counts.
+    @Test func aRaceThatAimsFromItsNodeTakesTheTurnOfTheNode() throws {
+        let flames = try flames()
+        host.fakeEffectsWorld.raceResult = try Self.nodeAimingRace()
+        let turn = float4x4(simd_quatf(angle: .pi / 2, axis: SIMD3(0, 0, 1)))
+        let slot = FlameSlot(caster: .player, hand: .right)
+        host.fakeEffectsWorld.effectBonesResult = [
+            SpellHand.right.magicNode: Self.node(at: SIMD3(10, 5, 90), scale: 2) * turn
+        ]
+        let stance = try #require(flames.stance(of: slot))
+        #expect(stance.origin == SIMD3(10, 5, 90))
+        #expect(simd_distance(stance.aim, SIMD3(-1, 0, 0)) < 0.0001)
+        #expect(abs(simd_length(stance.transform.columns.0) - 1) < 0.0001)
+        host.fakeEffectsWorld.effectBonesResult = [
+            SpellHand.right.magicNode: Self.node(at: SIMD3(10, 5, 90), scale: 0)
+        ]
+        #expect(try simd_distance(#require(flames.stance(of: slot)).aim, SIMD3(1, 0, 0)) < 0.0001)
+    }
+
     @Test func aFlattenedNodeOrNoAimGivesNoFlame() throws {
         let flames = try flames()
         host.fakeGameSession = nil

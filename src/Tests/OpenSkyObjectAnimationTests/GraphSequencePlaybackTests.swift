@@ -4,6 +4,8 @@
 import OpenSkyFormatsCore
 import OpenSkyFormatsMesh
 @testable import OpenSkyObjectAnimation
+import OpenSkyPlayer
+@testable import OpenSkyRendering
 import simd
 import Testing
 
@@ -82,5 +84,26 @@ struct GraphSequencePlaybackTests {
         #expect(abs((animator?.locals[1].rotation.angle ?? 0) - 0.5) < 0.001)
         play(1)
         #expect(animator?.locals[1].translation == SIMD3(0, 800, 0))
+    }
+
+    /// Each running effect times its sequences on its own clocks.
+    @Test @MainActor func aRunningEffectPlaysTheSequencesOfItsModel() throws {
+        let nodes = try #require(
+            NodeControllerRig(animation: Self.animation, lagOnly: true, sequences: [Self.spin])
+        )
+        let rig = try #require(EffectPoseRig(nodes: nodes, graph: nil))
+        let running = EffectModelPoser.Running(
+            path: "flame.nif", rig: rig,
+            copy: EffectModelPoser.Copy(
+                model: RenderModel(meshes: [], renderMaterials: []), skeleton: rig.skeleton,
+                makePlayback: { SkinnedPosePlayback(skeleton: $0, pose: $1, models: [$2]) }
+            )
+        )
+        #expect(running.animator?.locals[1] == .identity)
+        running.clocks.play(
+            [PlayedSequence(name: "AnimIdle")], of: rig.nodes, on: &running.animator,
+            deltaTime: 0.1
+        )
+        #expect(running.animator?.locals[1].translation == SIMD3(0, 0, 7))
     }
 }

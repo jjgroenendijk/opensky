@@ -101,11 +101,6 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
         names.indices.contains(id) ? names[id] : nil
     }
 
-    /// Drops every event that waits for a pass.
-    mutating func discardPending() {
-        pending = []
-    }
-
     /// Drops every queued and active event, so a restarted graph hears none of them.
     public mutating func discardAll() {
         pending = []

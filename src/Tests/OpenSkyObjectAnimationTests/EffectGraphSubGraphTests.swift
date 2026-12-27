@@ -4,8 +4,10 @@
 import OpenSkyActorPresentation
 import OpenSkyBehavior
 import OpenSkyEngineTesting
-import OpenSkyFormatsAnimation
+@testable import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 @testable import OpenSkyObjectAnimation
+import OpenSkyPlayer
 import OpenSkyWorldInterface
 import simd
 import Testing
@@ -91,6 +93,29 @@ struct EffectGraphSubGraphTests {
         world.attached = [flame]
         effects.tick(deltaTime: 0.1)
         #expect(graph.variable(named: "fFlameProjectileLength")?.realValue == 0.5)
+    }
+
+    /// The poser hands on the sequences that the effect's graph plays.
+    @Test func thePoserReadsTheSequencesOfTheGraph() {
+        var table = BehaviorObjectTable()
+        let root = table.add(
+            BGSGamebryoSequenceGenerator(
+                node: BehaviorFixture.nodeHeader("charge"),
+                sequence: "mCharge", blendModeFunction: 0, percent: 1, unresolved: []
+            ),
+            at: 0x100
+        )
+        let (effects, world) = Fixture.running([(
+            Fixture.effect(1, on: Fixture.caster),
+            BehaviorFixture.instance(root: root, table: table)
+        )])
+        defer { withExtendedLifetime(world) {} }
+        let poser = EffectModelPoser(
+            files: { nil }, meshes: { nil }, graphs: effects,
+            makePlayback: { SkinnedPosePlayback(skeleton: $0, pose: $1, models: [$2]) }
+        )
+        #expect(poser.playedSequences(ofEffect: 1) == [PlayedSequence(name: "mCharge")])
+        #expect(poser.playedSequences(ofEffect: 2).isEmpty)
     }
 
     /// A worn tail reads its actor's two sampled speeds at each step.

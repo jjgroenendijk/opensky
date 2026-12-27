@@ -218,10 +218,6 @@ extension MagicWorld {
         []
     }
 
-    public func launchesFlame(_: SpellPayload) -> Bool {
-        false
-    }
-
     public func spellHitCandidates() -> [MeleeTarget] {
         []
     }

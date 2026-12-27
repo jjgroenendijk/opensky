@@ -48,9 +48,3 @@ public protocol EffectModelPosing: AnyObject {
     /// How far the load of an explosion's model is, with its times. The first call starts it.
     func explosionModelState(_ path: String) -> ExplosionModelState
 }
-
-extension EffectModelPosing {
-    public func playedSequences(ofEffect _: Int) -> [PlayedSequence] {
-        []
-    }
-}
