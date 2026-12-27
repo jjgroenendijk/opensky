@@ -35,6 +35,7 @@ public protocol MagicWorldHost: AnyObject, SendableMetatype {
     var magic: any MagicPort { get }
     var mapWorld: any MapWorldPort { get }
     var mountWorld: any MountWorldPort { get }
+    var packages: any PackagePort { get }
     var scripts: any ScriptPort { get }
 }
 
@@ -105,6 +106,15 @@ public final class MagicWorldAdapter {
     /// Only the player rides.
     public func isOnFlyingMount(_ key: ReferenceKey) -> Bool {
         key == .player && !game.mountWorld.flyingMounts.isEmpty
+    }
+
+    public func caster(_ caster: ReferenceKey, mayHarm target: ReferenceKey) -> Bool {
+        SpellFoes(combat: game.combat, factions: game.factions, packages: game.packages)
+            .mayHarm(target, by: caster)
+    }
+
+    public func refusesMagic(_ key: ReferenceKey) -> Bool {
+        game.scripts.bridge?.actorFlags(of: key)?.contains(.ghost) == true
     }
 
     public func forgetPickpocketCatch(of key: ReferenceKey) {

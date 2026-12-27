@@ -78,6 +78,10 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
     func raiseSkillFromBook(_ skill: Int32, points: Int) -> Int
     /// The player ate `item`, an ingredient, which teaches its first effect.
     func playerAteIngredient(_ item: FormID)
+    /// Whether a hostile effect of `caster` works on `target`.
+    func caster(_ caster: ReferenceKey, mayHarm target: ReferenceKey) -> Bool
+    /// A ghost, on which no spell works.
+    func refusesMagic(_ key: ReferenceKey) -> Bool
     /// Whether `target` faces `source` within a ward's front arc.
     func actor(_ target: ReferenceKey, faces source: ReferenceKey) -> Bool
     /// Whether no placed geometry stands between `point` and `target`.

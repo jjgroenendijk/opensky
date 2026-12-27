@@ -34,9 +34,11 @@ public enum SpellHitApplication {
         var report = SpellHitReport()
         for target in hit.targets {
             guard let holder = holders[target.key] else { continue }
-            let reaching = perkScaling(
-                entries(of: hit.payload, reaching: target, settings: settings), target.key
+            let working = defences.working(
+                entries(of: hit.payload, reaching: target, settings: settings),
+                of: hit.payload, on: target.key, runtime: runtime
             )
+            let reaching = perkScaling(working, target.key)
             guard !reaching.isEmpty else { continue }
             switch defences.defend(
                 (target, holder), entries: reaching, hit: hit, runtime: runtime
@@ -185,6 +187,10 @@ public struct SpellHitDefences {
         true
     }
 
+    /// Whether a hostile effect of `caster` works on `target` at all.
+    var mayHarm: (_ target: ReferenceKey, _ caster: ReferenceKey) -> Bool = { _, _ in true }
+    /// A ghost, on which no spell works.
+    var refusesMagic: (_ target: ReferenceKey) -> Bool = { _ in false }
     /// Whether nothing solid stands between `impact` and the bystander.
     var reaches: (_ target: ReferenceKey, _ impact: SIMD3<Float>) -> Bool = { _, _ in true }
     /// The `Mod Ward Magicka Absorption Pct` share a ward holder gets back.
@@ -195,6 +201,20 @@ public struct SpellHitDefences {
     public static let none = SpellHitDefences()
 
     public init() {}
+
+    /// The entries that work on `target`: none on a ghost, and no hostile one when the caster
+    /// may not harm it (docs/skyrim/magic/spell-delivery.md#who-may-be-harmed).
+    func working(
+        _ entries: [MagicItemEffect], of payload: SpellPayload, on target: ReferenceKey,
+        runtime: ActiveEffectRuntime
+    ) -> [MagicItemEffect] {
+        guard !refusesMagic(target) else { return [] }
+        guard !payload.hasNoCaster, !mayHarm(target, payload.caster) else { return entries }
+        return entries.filter {
+            runtime.effects.resolve($0, fromPlugin: payload.sourcePlugin)?
+                .effect.data?.flags.contains(.hostile) != true
+        }
+    }
 
     /// Runs the defences for one target, changing its actor values as they act.
     /// `entries` are the ones that reach the target, before resistance.

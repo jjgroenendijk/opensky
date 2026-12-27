@@ -42,6 +42,9 @@ final class FakeMagicWorld: MagicWorld {
     var npcs: Set<ReferenceKey> = []
     /// Resident actors beside the player.
     var holders: [ReferenceKey: ActorValueHolder] = [:]
+    var ghosts: Set<ReferenceKey> = []
+    /// Actors that no other actor's hostile effect may harm.
+    var spared: Set<ReferenceKey> = []
     private(set) var notifications: [String] = []
     private(set) var cloakRadii: [Float] = []
     private(set) var knocks: [(targets: [ReferenceKey], source: ReferenceKey)] = []
@@ -57,6 +60,14 @@ final class FakeMagicWorld: MagicWorld {
 
     func globalValue(editorID: String) -> Float? {
         globals[editorID]
+    }
+
+    func caster(_: ReferenceKey, mayHarm target: ReferenceKey) -> Bool {
+        !spared.contains(target)
+    }
+
+    func refusesMagic(_ key: ReferenceKey) -> Bool {
+        ghosts.contains(key)
     }
 
     func actorValueHolder(for key: ReferenceKey) -> ActorValueHolder? {

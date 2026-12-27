@@ -37,6 +37,26 @@ extension SpellHitTests {
         )
     }
 
+    /// A hostile spell of a caster that may not harm the actor does nothing, and neither does
+    /// any spell on a ghost.
+    @Test func aSparedActorAndAGhostTakeNoSpell() throws {
+        var spared = SpellHitDefences()
+        spared.mayHarm = { target, caster in target != Self.victim || caster != .player }
+        var ghost = SpellHitDefences()
+        ghost.refusesMagic = { $0 == Self.victim }
+        for defences in [spared, ghost] {
+            var harness = try harness()
+            let holder = Self.holder()
+            let report = try strike(on: holder, harness: &harness, defences: defences)
+            #expect(report.entryCount == 0)
+            #expect(harness.values.current(of: holder).health == 100)
+        }
+        var harness = try harness()
+        let holder = Self.holder()
+        _ = try strike(on: holder, harness: &harness, defences: spared) { $0.hasNoCaster = true }
+        #expect(harness.values.current(of: holder).health == 50, "nobody cast it")
+    }
+
     /// The firebolt's 50 points go into the ward, not into health.
     @Test func aFacingWardTakesTheSpellsMagnitude() throws {
         var harness = try harness()
