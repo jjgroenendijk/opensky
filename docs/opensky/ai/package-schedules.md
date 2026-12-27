@@ -190,7 +190,8 @@ it holds one, the selector picks once from the action's packages, and makes no p
 the scene package of an unloaded actor. The package and its steps go with the actor when its cell loads
 or unloads.
 
-In a fight the steps of a scene package wait, and they go on after it. A save does not hold the
+In a fight the steps of a scene package wait, and they go on after it. A dead actor runs none of
+them, so a body that comes to rest does not count as the end of a walk. A save does not hold the
 package. A load and a new game take every package away, and a scene that is still running gives its
 package again.
 

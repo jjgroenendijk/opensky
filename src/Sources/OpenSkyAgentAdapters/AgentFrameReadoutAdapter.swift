@@ -110,6 +110,8 @@ extension AgentFrameReadoutAdapter {
             "fps": .number(stats.fps), "frameMS": .number(stats.frameMS),
             "maxFrameMS": .number(stats.maxFrameMS),
             "skippedFrames": .init(game.gameSession?.renderer.skippedFrames ?? 0),
+            "sceneSwaps": .init(game.gameSession?.renderer.scene.swapCount ?? 0),
+            "posedRagdolls": .init(game.gameSession?.renderer.scene.ragdollPoses.count ?? 0),
             "gpuMS": stats.gpuMS.map(AgentJSON.number) ?? .null,
             "memoryMB": MemoryFootprint.physFootprintMB().map(AgentJSON.number) ?? .null,
             "interpolation": interpolationState(),

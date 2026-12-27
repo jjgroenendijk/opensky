@@ -84,7 +84,6 @@ struct FrameScheduleTests {
         let streaming = order.firstIndex(of: .streaming) ?? order.endIndex
         let hud = order.firstIndex(of: .hud) ?? order.startIndex
         #expect(streaming < hud)
-        #expect(order.firstIndex(of: .melee) ?? 0 < order.firstIndex(of: .ragdoll) ?? 0)
     }
 
     @Test func meleeRunsBeforeTheActorStateGraphReadsIt() {

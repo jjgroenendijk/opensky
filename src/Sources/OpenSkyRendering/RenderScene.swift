@@ -309,6 +309,8 @@ nonisolated public struct RenderScene: Sendable {
     public var ragdollPoses: [UInt32: [String: float4x4]] = [:]
     /// The pose of each falling or resting cut head, keyed by the actor it came from.
     public var severedHeadPoses: [UInt32: [String: float4x4]] = [:]
+    /// How many scenes this renderer drew before this one, for the readout.
+    public internal(set) var swapCount = 0
     /// The interior's rooms and portals; nil turns room culling off.
     public let rooms: RoomPortalGraph?
     /// The placement each moving reference was built with, so a live pose becomes a

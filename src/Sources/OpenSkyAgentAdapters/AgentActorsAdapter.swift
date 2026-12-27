@@ -214,8 +214,12 @@ extension AgentActorsAdapter {
 
         func ragdollBodies(of key: ReferenceKey) -> AgentJSON {
             guard let ragdoll = game.ragdoll.runtime?.world.instance(for: key) else { return .null }
-            return .array(zip(ragdoll.definition.bones, ragdoll.bodies).map { bone, body in
-                ["bone": .string(bone.boneName), "position": .init(body.originPosition)]
+            return .array(ragdoll.definition.bones.map { bone in
+                let place = ragdoll.position(ofBone: bone.boneName)
+                return [
+                    "bone": .string(bone.boneName),
+                    "position": place.map { AgentJSON($0) } ?? .null
+                ]
             })
         }
     }

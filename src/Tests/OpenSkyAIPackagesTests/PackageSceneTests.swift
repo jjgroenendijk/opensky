@@ -223,6 +223,21 @@ struct PackageSceneTests {
         #expect(world.scriptEvents == events, "the same steps go on")
     }
 
+    /// A body that comes to rest would else count as the end of the walk of a scene step.
+    @Test func aDeadActorHasNoScenePackage() throws {
+        let (coordinator, world) = try Self.loaded()
+        _ = coordinator.runOverride(Self.action(0, [Self.walk]), actor: Self.actor)
+        #expect(coordinator.executions[Self.actor] != nil)
+        world.activity = .dead
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.executions.isEmpty)
+        let moves = world.moves.count
+        coordinator.movementSettled(actor: Self.actor, reason: .arrival)
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.executions.isEmpty)
+        #expect(world.moves.count == moves)
+    }
+
     @Test func anActorNoUpdateListedWaits() throws {
         let (coordinator, world) = try Self.coordinator()
         let action = Self.action(0, [Self.walk])

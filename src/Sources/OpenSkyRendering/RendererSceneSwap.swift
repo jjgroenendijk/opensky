@@ -26,7 +26,12 @@ extension Renderer {
         // Old scene allocations retire as a whole; anything the new scene
         // shares is filtered out at purge time (live-set check), not here.
         var retiring = sceneAllocations
+        // A swap after this frame's poses came would else draw every fallen body standing.
+        let old = scene
         scene = newScene
+        scene.ragdollPoses = old.ragdollPoses
+        scene.severedHeadPoses = old.severedHeadPoses
+        scene.swapCount = old.swapCount + 1
         // A kept far shadow map still shows the old scene's casters.
         shadowCascadeReuse.reset()
         if let newCamera {

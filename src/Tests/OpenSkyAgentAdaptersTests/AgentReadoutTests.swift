@@ -358,6 +358,8 @@ extension AgentReadoutTests {
         }
         #expect(bodies.count == 2)
         #expect(object(bodies[0])["bone"] != nil)
+        let root = try #require(ragdolls.instance(for: dead)?.rootPose)
+        #expect(object(bodies[0])["position"] == .init(root.position), "the bone, not the feet")
         #expect(object(rows[1])["ragdoll"] == .null)
         let under = object(object(rows[0])["breath"] ?? .null)
         #expect(under["seconds"] == .init(Float(17)))

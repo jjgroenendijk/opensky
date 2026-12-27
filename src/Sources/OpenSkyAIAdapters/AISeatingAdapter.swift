@@ -1,6 +1,7 @@
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 public import OpenSkyAIPackages
+import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyFormatsAnimation
@@ -104,7 +105,9 @@ extension AISeatingAdapter {
     }
 
     public func unseatPackageActor(_ actor: ReferenceKey, from seat: PackageSeat?) {
-        if seat != nil, game.furniture.occupancies[actor]?.seat == seat {
+        if game.actorWorld.combatActor(key: actor)?.isDead == true {
+            poses.leaveAtOnce(actor)
+        } else if seat != nil, game.furniture.occupancies[actor]?.seat == seat {
             game.furniture.stand(actor)
         } else {
             game.furniture.releaseReservations(of: actor)

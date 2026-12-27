@@ -61,10 +61,8 @@ extension RagdollWorldAdapter {
             if let streamer = self?.game.streamer {
                 ragdoll.runtime?.solveLinks(to: &streamer.dynamicBodies, frameTime: delta)
             }
-        }
-        gameSession.frameSteps.register(.ragdoll) { [weak self] _ in
-            guard let self else { return }
-            run(game.ragdoll.publishPoses())
+            // A pose is relative to the actor's place, which this tick just moved to its body.
+            self?.run(ragdoll.publishPoses())
         }
     }
 }

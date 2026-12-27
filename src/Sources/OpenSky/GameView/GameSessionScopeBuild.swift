@@ -52,7 +52,10 @@ struct GameSessionScopeBuild {
     static func makeStreamer(session: CellSession, renderer: Renderer, radius: Int32)
         -> CellStreamer
     {
-        CellStreamer(
+        // A swap keeps the poses of the fallen, and those of the last session are not ours.
+        renderer.scene.ragdollPoses = [:]
+        renderer.scene.severedHeadPoses = [:]
+        return CellStreamer(
             center: CellCoordinate(x: FirstRenderCell.gridX, y: FirstRenderCell.gridY),
             radius: radius,
             runner: session.runner,
