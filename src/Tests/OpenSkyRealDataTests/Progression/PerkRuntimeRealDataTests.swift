@@ -24,7 +24,7 @@ struct PerkRuntimeRealDataTests {
     private static let baseDamage: Float = 10
 
     @MainActor
-    private static func runtime(root: GameDataRoot) -> (PerkRuntime, PerkStore) {
+    static func runtime(root: GameDataRoot) -> (PerkRuntime, PerkStore) {
         let store = PerkStoreLoader.load(root: root)
         var conditions = ConditionContext(functions: .standard)
         conditions.data = ConditionDataResolution(
@@ -44,7 +44,7 @@ struct PerkRuntimeRealDataTests {
     }
 
     /// The Iron Sword, whose keyword `WeapTypeSword` the Armsman weapon tab asks for.
-    private static let ironSword = PerkEvaluationSubjects(owner: .player).binding(
+    static let ironSword = PerkEvaluationSubjects(owner: .player).binding(
         .weapon,
         to: ConditionFormSubject(id: ResolvedFormID(plugin: "Skyrim.esm", objectID: 0x012EB7))
     )
@@ -73,7 +73,7 @@ struct PerkRuntimeRealDataTests {
             weapon: weapon,
             block: nil,
             settings: .synthetic,
-            attackMultiplier: multiplier
+            strike: WeaponStrike(damage: Self.baseDamage * multiplier)
         )
 
         #expect(multiplier > 1)

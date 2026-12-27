@@ -90,14 +90,8 @@ extension CombatAcceptanceChain: BareMeleeWorld {
         bridge.write(value, to: name)
     }
 
-    /// The M15 chain carries unenchanted weapons and no effect runtime, so the
-    /// fortify term is the 1 the formula reduces to for a character with none and
-    /// an enchanted hit is the documented "this world cannot apply one" nil.
-    /// `EnchantmentRuntimeTests` covers both paths.
-    func meleeAttackMultiplier(handType: CombatHandType) -> Float {
-        1
-    }
-
+    /// The chain carries unenchanted weapons and no effect runtime.
+    /// `EnchantmentRuntimeTests` covers an enchanted hit.
     @discardableResult
     func applyWeaponEnchantment(_ hit: WeaponEnchantmentHit) -> WeaponEnchantmentReport? {
         nil

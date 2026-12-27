@@ -15,9 +15,8 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
     public var attacker = MeleeAttacker(key: .generated(0), feet: SIMD3<Float>(), facing: 0)
     public var targets: [MeleeTarget] = []
     public var blocks: [ReferenceKey: MeleeBlockKind] = [:]
-    /// The fortify multiplier the runtime asks for. 1 is what the
-    /// formula reduces to for a character with no fortify effect.
-    public var attackMultiplier: Float = 1
+    /// The terms every hit gets. `plain` leaves the weapon's own damage.
+    public var strike = WeaponStrike.plain
     /// The player's stamina; nil pays for everything without counting.
     public var stamina: Float?
     public private(set) var staminaPaid: [Float] = []
@@ -118,8 +117,8 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
         blocks[target]
     }
 
-    public func meleeAttackMultiplier(handType: CombatHandType) -> Float {
-        attackMultiplier
+    public func meleeStrike(_: CombatBlow, on _: ReferenceKey) -> WeaponStrike {
+        strike
     }
 
     @discardableResult
@@ -194,8 +193,8 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
         ownsPowerBash
     }
 
-    public func meleeBashSource() -> (blockSkill: Float, shieldRating: Float?) {
-        (50, shieldRating)
+    public var meleeBashesWithShield: Bool {
+        shieldRating != nil
     }
 
     public func writeCombatVariable(_ value: BehaviorVariableValue, named name: String) {

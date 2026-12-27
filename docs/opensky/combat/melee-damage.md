@@ -19,16 +19,18 @@ changes nothing.
 Block skill is the actor's `Block` actor value. An actor whose values cannot be read uses 15, the
 starting value UESP gives.
 
-### Two bonus terms
+## The strike
 
-They are separate because they act on opposite sides. One term would let the target's ring change
-the attacker's damage. The attacker's term applies after the blocked fraction, because the block
-formula scales on the base `WEAP` damage, not the enchanted damage. So a fortified attacker deals
-more through a block, without the block growing to match.
+A strike holds the damage before armour as one running number, because each perk entry point takes
+the number the terms before it made. A list of factors could not carry a perk that adds points. The
+player's swing, an NPC's blow, a bash, and an arrow all go through the same steps. Only the number
+they start from differs: an arrow brings the damage it left the bow with.
 
-## Skill, sneak attacks and armour
+Working out a strike changes nothing in the world, because the test for a kill move asks for the
+damage before the hit lands. The landed hit reports the skill use, the notices, and the statistics.
 
-OpenSky reads `fCombatSneakAttackBonusMult` as a percent scale on the same product. Only the player
-sneak attacks, because the player has no detection state toward an NPC.
+## Sneak attacks
+
+Only the player sneak attacks, because the player has no detection state toward an NPC.
 
 An arrow gives 30 / 12 = 2.5 Sneak experience.

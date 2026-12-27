@@ -338,7 +338,7 @@ struct EffectsTrapWeapon {
         else { return false }
         var payload = ArrowPayload(
             damage: ArcheryDamage.resolve(
-                bowDamage: Float(bow.damage), arrowDamage: arrow.damage, skill: 0
+                bowDamage: Float(bow.damage), arrowDamage: arrow.damage
             ),
             weapon: weaponID,
             ammunition: arrow.item,

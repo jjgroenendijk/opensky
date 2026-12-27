@@ -31,7 +31,9 @@ struct CombatPerkTermsTests {
         return world
     }
 
-    private static let sword = CombatBlow(attacker: .player, handType: .sword, baseDamage: 10)
+    private static let sword = CombatBlow(
+        attacker: .player, weapon: FormID(0x0123), handType: .sword, baseDamage: 10
+    )
 
     /// Both sides' damage perks scale the blow; `Calculate Weapon Damage` adds to the base.
     @Test func bothSidesDamagePerksScaleTheBlow() {
@@ -41,9 +43,7 @@ struct CombatPerkTermsTests {
         world.perkAddends[.calculateWeaponDamage] = 20
         let strike = Self.coordinator(world).shared.strikes.strike(Self.sword, on: Self.guardKey)
 
-        #expect(strike.perkMultiplier == 0.75)
-        #expect(strike.weaponDamageBonus == 20)
-        #expect(strike.damage(base: 10) == 22.5)
+        #expect(strike.damage == 22.5)
         #expect(world.perkQuestions[.modAttackDamage]?[.target] == Self.guardKey)
         #expect(world.perkQuestions[.modIncomingDamage]?[.perkOwner] == Self.guardKey)
         #expect(world.perkQuestions[.modIncomingDamage]?[.attacker] == .player)
@@ -60,22 +60,28 @@ struct CombatPerkTermsTests {
         let strike = coordinator.shared.strikes.strike(Self.sword, on: Self.guardKey)
 
         #expect(strike.isCritical)
-        #expect(strike.damage(base: 10) == 17)
+        #expect(strike.damage == 17)
     }
 
-    /// A bash takes `Mod Bashing Damage` and none of the swing's attack terms.
-    @Test func aBashTakesTheBashPerkAlone() {
+    /// A weapon bash of 10 at Block 50 is 3 for the player, and its attack data halves it. A
+    /// critical hit adds nothing.
+    @Test func aBashTakesTheBashPerk() throws {
         let world = Self.detected()
+        let block = try #require(ActorValueIdentity.index(named: "Block"))
+        world.values[.player] = [block: 50]
+        var attack = RaceAttack.Properties()
+        attack.damageMultiplier = 0.5
+        world.attackDatas[.player] = [CombatGraphNames.bashStart: attack]
         world.perkFactors[.modBashingDamage] = 2
-        world.perkFactors[.modAttackDamage] = 3
         world.perkAddends[.calculateCriticalChance] = 100
+        world.perkAddends[.calculateCriticalDamage] = 7
         var bash = Self.sword
         bash.kind = .bash
         let strike = Self.coordinator(world).shared.strikes.strike(bash, on: Self.guardKey)
 
-        #expect(strike.bashMultiplier == 2)
-        #expect(strike.perkMultiplier == 1)
-        #expect(!strike.isCritical)
+        #expect(abs((strike.damage ?? 0) - 3) < 1e-4)
+        #expect(strike.isCritical)
+        #expect(strike.sneakMultiplier == 1)
     }
 
     @Test func aPowerAttackAndTheStaggerTakeTheirPerks() {
@@ -87,7 +93,7 @@ struct CombatPerkTermsTests {
         power.kind = .power
         let strike = Self.coordinator(world).shared.strikes.strike(power, on: Self.guardKey)
 
-        #expect(strike.powerMultiplier == 1.25)
+        #expect(strike.damage == 12.5)
         #expect(strike.staggerMultiplier == 0.5)
     }
 
@@ -132,11 +138,11 @@ struct CombatPerkTermsTests {
         world.perkSpells[.applyCombatHitSpell] = try Self.spell()
         let coordinator = Self.coordinator(world)
 
-        coordinator.shared.perks.applyPerkHitSpell(Self.sword, on: Self.guardKey)
+        var fist = Self.sword
+        fist.weapon = nil
+        coordinator.shared.perks.applyPerkHitSpell(fist, on: Self.guardKey)
         #expect(world.spellHits.isEmpty)
-        var armed = Self.sword
-        armed.weapon = FormID(0x0123)
-        coordinator.shared.perks.applyPerkHitSpell(armed, on: Self.guardKey)
+        coordinator.shared.perks.applyPerkHitSpell(Self.sword, on: Self.guardKey)
         #expect(world.spellHits.map(\.targets.first?.key) == [Self.guardKey])
         #expect(world.spellHits.first?.payload.caster == .player)
     }

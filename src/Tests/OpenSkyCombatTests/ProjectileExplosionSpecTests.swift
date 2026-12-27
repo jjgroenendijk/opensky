@@ -55,7 +55,7 @@ struct ProjectileExplosionSpecTests {
         var shot = LiveProjectile(
             id: 1, shooter: .player, profile: Self.profile(),
             payload: .arrow(ArrowPayload(
-                damage: ArcheryDamage.resolve(bowDamage: 0, arrowDamage: 0, skill: 0)
+                damage: ArcheryDamage.resolve(bowDamage: 0, arrowDamage: 0)
             )),
             launchPosition: .zero, launchDirection: SIMD3(1, 0, 0), location: nil,
             state: ProjectileFlight.launch(

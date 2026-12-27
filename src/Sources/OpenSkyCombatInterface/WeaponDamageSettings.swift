@@ -22,11 +22,6 @@ nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
     public var sneakTwoHandedAxe: Float = 2
     /// `fCombatSneakHandMult`: an unarmed sneak attack.
     public var sneakHand: Float = 2
-    /// `fDamageSneakAttackMult`: multiplies every sneak attack.
-    public var sneakAttackMult: Float = 1
-    /// `fCombatSneakAttackBonusMult`, in percent. No source states its use; a combat
-    /// mod lowers it on hard settings, so it is read as a percent scale.
-    public var sneakAttackBonusPercent: Float = 100
     /// `fArmorScalingFactor`: percent of damage each point of armour rating stops.
     public var armorScalingFactor: Float = 0.12
     /// `fArmorBaseFactor`: fraction each worn light or heavy piece stops.
@@ -40,7 +35,7 @@ nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
     public var maxArmorRating: Float = 80
     /// `fClothingArmorScale`: the factor on a clothing piece's rating.
     public var clothingArmorScale: Float = 1
-    /// `fCombatUnarmedCritDamageMult`: an unarmed critical adds this share of the base damage.
+    /// `fCombatUnarmedCritDamageMult`: an unarmed critical adds this share of the running damage.
     public var unarmedCriticalMult: Float = 1
     /// `fSneakAttackSkillUsageMelee`: Sneak experience per melee sneak attack.
     public var sneakSkillUseMelee: Float = 30
@@ -52,11 +47,8 @@ nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
     /// The sound that plays with the critical notice.
     public static let criticalSound = "UISneakAttack"
 
-    /// UESP "Skyrim:Sneak": "Melee sneak attacks give 12x as much as ranged sneak
-    /// attacks." No setting holds the ranged amount.
-    public var sneakSkillUseRanged: Float {
-        sneakSkillUseMelee / 12
-    }
+    /// Sneak experience per ranged sneak attack. No setting holds it.
+    public static let sneakSkillUseRanged: Float = 2.5
 
     public static let vanilla = Self()
 
@@ -88,8 +80,6 @@ nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
         store.read("fCombatSneak2HSwordMult", into: &settings, \.sneakTwoHandedSword)
         store.read("fCombatSneak2HAxeMult", into: &settings, \.sneakTwoHandedAxe)
         store.read("fCombatSneakHandMult", into: &settings, \.sneakHand)
-        store.read("fDamageSneakAttackMult", into: &settings, \.sneakAttackMult)
-        store.read("fCombatSneakAttackBonusMult", into: &settings, \.sneakAttackBonusPercent)
         store.read("fArmorScalingFactor", into: &settings, \.armorScalingFactor)
         store.read("fArmorBaseFactor", into: &settings, \.armorBaseFactor)
         store.read("fArmorRatingBase", into: &settings, \.armorRatingBase)

@@ -54,7 +54,9 @@ struct CombatFrameSteps {
         if isPlayerControlled {
             archery.bow = CombatCore.bow(worn: gear.wornItems())
             archery.arrow = gear.selectedArrow(bolts: archery.bow.handType == .crossbow)
-            archery.attackMultiplier = gear.archeryAttackMultiplier()
+            archery.skillMultiplier = shared.strikes
+                .skillMultiplier(of: .player, with: archery.bow.handType)
+            archery.weaponMult = shared.weaponDamage.weaponMult
             archery.speedMultiplier = gear.weaponSpeedMultiplier()
             archery.zoomConditions = gear.bowZoomConditions(bow: archery.bow.weapon)
             var intent = intent

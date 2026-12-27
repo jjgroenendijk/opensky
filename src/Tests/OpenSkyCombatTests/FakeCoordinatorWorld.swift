@@ -52,6 +52,7 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     var unhurt: Set<ReferenceKey> = []
     /// The race attack data of each actor, by its graph event.
     var attackDatas: [ReferenceKey: [String: RaceAttack.Properties]] = [:]
+    var referenceScales: [ReferenceKey: Float] = [:]
     var knockedDown: Set<ReferenceKey> = []
     var flyers: Set<ReferenceKey> = []
     /// Actors whose package ignores combat.
@@ -432,6 +433,10 @@ extension FakeCoordinatorWorld {
 
     func attackData(of key: ReferenceKey, event: String) -> RaceAttack.Properties? {
         attackDatas[key]?[event]
+    }
+
+    func referenceScale(of key: ReferenceKey) -> Float {
+        referenceScales[key] ?? 1
     }
 
     func isKnockedDown(_ key: ReferenceKey) -> Bool {

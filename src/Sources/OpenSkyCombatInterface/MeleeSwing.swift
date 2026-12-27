@@ -8,14 +8,14 @@ import simd
 /// Everything a swing needs to know about the weapon making it.
 nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
     /// WEAP DATA base damage.
-    public let damage: Float
+    public private(set) var damage: Float
     /// WEAP DNAM `reach` multiplier.
     public let reach: Float
     /// WEAP DNAM `speed`, written to `weaponSpeedMult`.
     public let speed: Float
     /// WEAP DNAM `stagger` magnitude, written to `staggerMagnitude` on the
     /// target's graph.
-    public let stagger: Float
+    public private(set) var stagger: Float
     /// The WEAP itself, for the readout and the impact-data lookup. Nil for an
     /// unarmed swing.
     public let weapon: FormID?
@@ -37,6 +37,10 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
     /// WEAP `BAMT`: the material a blow blocked with this weapon strikes
     /// (docs/skyrim/formats/footstep.md#ipds).
     public var blockMaterial: FormID?
+    /// What this copy's tempering adds to the record's damage.
+    public private(set) var tempering: Float = 0
+    /// False for a blow that hurts nobody, whatever its attacker's perks and values add.
+    public private(set) var dealsDamage = true
 
     public init(
         damage: Float,
@@ -62,8 +66,8 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
 
     /// The profile of a bare-handed swing on a session with no unarmed WEAP
     /// record. One point of damage and a reach multiplier of 1, so the swing
-    /// reaches exactly `fCombatDistance`. A hit without a weapon record has stagger 1.
-    public static let unarmed = MeleeWeaponProfile(damage: 1, reach: 1, stagger: 1)
+    /// reaches exactly `fCombatDistance`.
+    public static let unarmed = MeleeWeaponProfile(damage: 1, reach: 1)
 
     /// A hand holding a readied spell. It only carries `CombatHandType.spell` into
     /// `iRightHandType` for `magicbehavior.hkx`; that hand's button goes to the cast loop.
@@ -71,34 +75,22 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
 
     /// This profile with the tempering bonus of a copy at `level` added.
     public func tempered(level: Int32) -> MeleeWeaponProfile {
-        dealing(damage: damage + Tempering.bonus(level: level, isBodyArmor: false))
+        var profile = self
+        profile.tempering += Tempering.bonus(level: level, isBodyArmor: false)
+        return profile
     }
 
-    /// This profile dealing `damage` instead of its own, for tempering and a bash.
-    public func dealing(damage: Float) -> MeleeWeaponProfile {
-        dealing(damage: damage, stagger: stagger)
+    public var temperedDamage: Float {
+        damage + tempering
     }
 
     /// A blow that hurts and staggers nobody.
     public var harmless: MeleeWeaponProfile {
-        dealing(damage: 0, stagger: 0)
-    }
-
-    private func dealing(damage: Float, stagger: Float) -> MeleeWeaponProfile {
-        var profile = MeleeWeaponProfile(
-            damage: damage,
-            reach: reach,
-            speed: speed,
-            stagger: stagger,
-            weapon: weapon,
-            impactDataSet: impactDataSet,
-            handType: handType,
-            enchantment: enchantment,
-            weight: weight
-        )
-        profile.isNonHostile = isNonHostile
-        profile.bashImpactDataSet = bashImpactDataSet
-        profile.blockMaterial = blockMaterial
+        var profile = self
+        profile.damage = 0
+        profile.tempering = 0
+        profile.stagger = 0
+        profile.dealsDamage = false
         return profile
     }
 

@@ -1,13 +1,11 @@
-// The fortify multipliers of the melee, archery, and block formulas. Each action
-// adds an enchantment value and a potion value, because a worn item moves the
-// first and a potion the second. Magnitudes are percentage points.
-// Documented in docs/skyrim/magic/item-enchantments.md.
+// The fortify multiplier of the block formula: an enchantment value plus a potion value.
+// Magnitudes are percentage points. Documented in docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 import OpenSkyActorsInterface
 import OpenSkyFormatsESM
 
-/// The fortify multipliers the damage formulas take.
+/// The fortify multiplier the block formula takes.
 ///
 /// Pure arithmetic over a value reader, with no store and no world, so every
 /// number below is a plain assertion in a test rather than something only a running
@@ -16,34 +14,8 @@ nonisolated public enum CombatFortifyBonus: Sendable {
     /// Percentage points per unit of multiplier.
     public static let pointsPerWhole: Float = 100
 
-    /// One-Handed Modifier and One-Handed Power Modifier.
-    static let oneHandedIndices = indices("One-Handed Modifier", "One-Handed Power Modifier")
-    /// Two-Handed Modifier and Two-Handed Power Modifier.
-    static let twoHandedIndices = indices("Two-Handed Modifier", "Two-Handed Power Modifier")
-    /// Marksman Modifier and Marksman Power Modifier, which is what a bow reads.
-    public static let archeryIndices = indices("Marksman Modifier", "Marksman Power Modifier")
     /// Block Modifier and Block Power Modifier.
     static let blockIndices = indices("Block Modifier", "Block Power Modifier")
-
-    /// The multiplier a melee swing with `handType` earns.
-    ///
-    /// Which pair is read follows the animation family the weapon belongs to,
-    /// because that is the only thing this engine knows about a swing that
-    /// distinguishes one-handed from two-handed. An empty hand reads neither: an
-    /// unarmed hit is neither a one-handed nor a two-handed attack.
-    static func melee(handType: CombatHandType, reading value: (Int32) -> Float?) -> Float {
-        switch handType {
-        case .sword, .dagger, .axe, .mace: multiplier(of: oneHandedIndices, reading: value)
-        case .greatsword, .battleaxe: multiplier(of: twoHandedIndices, reading: value)
-        case .bow, .crossbow: multiplier(of: archeryIndices, reading: value)
-        default: 1
-        }
-    }
-
-    /// The multiplier a bow shot earns.
-    static func archery(reading value: (Int32) -> Float?) -> Float {
-        multiplier(of: archeryIndices, reading: value)
-    }
 
     /// The multiplier a block earns, which multiplies the blocked fraction.
     static func block(reading value: (Int32) -> Float?) -> Float {

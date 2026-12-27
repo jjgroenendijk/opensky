@@ -25,49 +25,14 @@ struct PerkSeamTests {
         return (perks, store)
     }
 
-    /// `Mod Attack Damage` is what a swing folds in beside its fortify term:
-    /// 10 base damage with a 1.2 perk lands 12.
-    @Test func aDamagePerkMovesTheMeleeNumber() throws {
+    /// `Mod Attack Damage` scales the running damage of a hit: 10 with a 1.2 perk is 12.
+    @Test func aDamagePerkMovesTheDamage() throws {
         var (perks, _) = try armedRuntime(PerkRuntimeFixture.Perk.damageRank1)
-        let weapon = MeleeWeaponProfile(damage: 10, reach: 1, speed: 1, handType: .sword)
-
-        let unarmedByPerks = MeleeDamage.resolve(
-            weapon: weapon, block: nil, settings: .synthetic
-        )
         let multiplier = perks.multiplier(
             at: PerkRuntimeFixture.attackDamage, on: .player,
             subjects: PerkRuntimeFixture.armedPlayer
         )
-        let withPerk = MeleeDamage.resolve(
-            weapon: weapon,
-            block: nil,
-            settings: .synthetic,
-            attackMultiplier: multiplier
-        )
-
-        #expect(unarmedByPerks.applied == 10)
         #expect(multiplier == 1.2)
-        #expect(withPerk.applied == 12)
-        #expect(withPerk.wasFortified)
-    }
-
-    /// A bow shot reads the same entry point, which is what makes Overdraw and
-    /// Armsman one implementation.
-    @Test func aDamagePerkMovesTheArcheryNumber() throws {
-        var (perks, _) = try armedRuntime(PerkRuntimeFixture.Perk.damageRank1)
-
-        let base = ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, skill: 0)
-        let withPerk = ArcheryDamage.resolve(
-            bowDamage: 10,
-            arrowDamage: 0,
-            skill: 0,
-            bonusMultiplier: perks.multiplier(
-                at: PerkRuntimeFixture.attackDamage, on: .player,
-                subjects: PerkRuntimeFixture.armedPlayer
-            )
-        )
-
-        #expect(abs(withPerk.applied - base.applied * 1.2) < 0.0001)
     }
 
     /// `Mod Percent Blocked` multiplies the blocked fraction, which is where

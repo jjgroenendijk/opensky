@@ -38,13 +38,14 @@ public final class ArcheryRuntime {
     /// launches, and the FormID the inventory consumes. Nil with an empty
     /// quiver, and then a press shows `sNoArrows` instead of drawing.
     public var arrow: ArcheryAmmunition?
-    /// The shooter's fortify multiplier, `ArcheryDamage`'s `bonusMultiplier`. Written by
-    /// the session on the same frame as `bow` and `arrow`; 1 until then.
-    public var attackMultiplier: Float = 1
+    /// The shooter's Archery damage factor and `fDamageWeaponMult`. Written by the session
+    /// on the same frame as `bow` and `arrow`; 1 until then.
+    public var skillMultiplier: Float = 1
+    var weaponMult: Float = 1
     /// The shooter's Weapon Speed Mult actor value; 0 or less counts as 1.
     public var speedMultiplier: Float = 1
     /// What the zoom reads besides the keys: the perk's amount, stamina, and Slow Time.
-    /// Written by the session each frame, like `attackMultiplier`.
+    /// Written by the session each frame, like `skillMultiplier`.
     public var zoomConditions = BowZoomInput()
     public private(set) var zoom = BowZoom()
 
@@ -143,10 +144,10 @@ public final class ArcheryRuntime {
             damage: ArcheryDamage.resolve(
                 bowDamage: bow.damage,
                 arrowDamage: arrow.damage,
+                tempering: bow.tempering,
+                weaponMult: weaponMult,
                 drawFraction: lastDrawFraction,
-                // The hit's strike applies the live Archery term, so the shot adds none.
-                skill: 0,
-                bonusMultiplier: attackMultiplier
+                skillMultiplier: skillMultiplier
             ),
             weapon: bow.weapon,
             ammunition: consumesArrow ? arrow.item : nil,

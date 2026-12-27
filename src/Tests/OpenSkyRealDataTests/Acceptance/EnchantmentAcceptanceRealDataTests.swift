@@ -15,6 +15,8 @@ import OpenSkyConditions
 @testable import OpenSkyGameData
 @testable import OpenSkyMagic
 @testable import OpenSkyMagicInterface
+@testable import OpenSkyProgression
+import OpenSkyProgressionInterface
 import OpenSkyTagsTesting
 import OpenSkyWorldConditions
 @testable import OpenSkyWorldState
@@ -148,7 +150,9 @@ struct EnchantmentAcceptanceRealDataTests {
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
     @MainActor
     func anEnchantedWeaponAppliesItsEffectsAndAFortifyArmorChangesADamageNumber() throws {
-        let indexes = try Indexes(root: #require(RealDataEnvironment.dataRoot))
+        let root = try #require(RealDataEnvironment.dataRoot)
+        let indexes = try Indexes(root: root)
+        let perks = try Self.fortifyPerks(root: root)
         var session = Session(indexes: indexes)
         let target = Self.target
 
@@ -200,7 +204,7 @@ struct EnchantmentAcceptanceRealDataTests {
         // 4. A real Fortify One-Handed armour enchantment, worn.
         let oneHanded = try #require(ActorValueIdentity.index(named: "One-Handed Modifier"))
         let armor = try #require(indexes.firstWornProfile(moving: oneHanded))
-        let plainDamage = Self.damage(reading: session.effects.values)
+        let plainDamage = Self.damage(perks, reading: session.effects.values)
         let worn = WornEnchantmentApplication.reconcile(
             worn: [armor], on: .player, using: &session.effects
         )
@@ -209,15 +213,14 @@ struct EnchantmentAcceptanceRealDataTests {
         #expect(points > 0)
 
         // 5. The damage number moved, by exactly the documented multiplier.
-        let fortifiedDamage = Self.damage(reading: session.effects.values)
-        #expect(fortifiedDamage.applied > plainDamage.applied)
-        #expect(fortifiedDamage.attackMultiplier == 1 + points / 100)
-        #expect(fortifiedDamage.applied == plainDamage.base * fortifiedDamage.attackMultiplier)
+        let fortifiedDamage = Self.damage(perks, reading: session.effects.values)
+        #expect(plainDamage == 10)
+        #expect(abs(fortifiedDamage - 10 * (1 + points / 100)) < 0.001)
 
         // 6. Taking it off puts the number back.
         WornEnchantmentApplication.removeAll(on: .player, using: &session.effects)
         #expect(session.effects.values.value(at: oneHanded, on: .player) == 0)
-        #expect(Self.damage(reading: session.effects.values).applied == plainDamage.applied)
+        #expect(Self.damage(perks, reading: session.effects.values) == plainDamage)
 
         try writeSummary(Outcome(
             weapon: weapon,
@@ -229,19 +232,26 @@ struct EnchantmentAcceptanceRealDataTests {
         ))
     }
 
-    /// One landed one-handed swing of a fixed ten-point weapon, unblocked, with
-    /// whatever fortify the reader reports. A fixed weapon rather than the real
-    /// one, so the only thing that can move the number is the enchantment.
+    /// `PerkSkillBoosts`, the player's perk that turns the fortify values into damage.
     @MainActor
-    private static func damage(reading values: any ActorValueAccess) -> MeleeDamageResult {
-        MeleeDamage.resolve(
-            weapon: MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword),
-            block: nil,
-            settings: .synthetic,
-            attackMultiplier: CombatFortifyBonus.melee(handType: .sword) {
-                values.value(at: $0, on: .player)
-            }
-        )
+    private static func fortifyPerks(root: GameDataRoot) throws -> PerkRuntime {
+        var (perks, store) = PerkRuntimeRealDataTests.runtime(root: root)
+        let boosts = try #require(store.perk(editorID: "PerkSkillBoosts"))
+        perks.add(ReferenceKey(resolved: boosts.id), to: .player)
+        return perks
+    }
+
+    /// A fixed ten damage with an Iron Sword after the player's perks.
+    @MainActor
+    private static func damage(
+        _ perks: PerkRuntime, reading values: any ActorValueAccess
+    ) -> Float {
+        var perks = perks
+        return perks.modify(
+            10, at: .modAttackDamage, on: .player,
+            subjects: PerkRuntimeRealDataTests.ironSword,
+            actorValue: { values.value(at: $0, on: .player) }
+        ).value
     }
 
     /// Everything the run measured, so the writer takes one argument rather than
@@ -252,7 +262,7 @@ struct EnchantmentAcceptanceRealDataTests {
         let health: (before: Float, after: Float)
         let armor: ItemEnchantmentProfile
         let points: Float
-        let damage: (plain: MeleeDamageResult, fortified: MeleeDamageResult)
+        let damage: (plain: Float, fortified: Float)
     }
 
     /// A summary into gitignored `.logs/`, so a pull request can link the run
@@ -280,8 +290,7 @@ struct EnchantmentAcceptanceRealDataTests {
         target health:  \(health.0) -> \(health.1)
         worn armor:     \(armor.item) \(armor.name)
         fortify points: \(points)
-        melee damage:   \(damage.0.applied) -> \(damage.1.applied) \
-        (x\(damage.1.attackMultiplier))
+        melee damage:   \(damage.0) -> \(damage.1)
 
         """
         try text.write(

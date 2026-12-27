@@ -37,7 +37,7 @@ struct ProjectileRuntimeTests {
         ProjectileShot.arrow(
             profile: profile,
             damage: ArcheryDamage.resolve(
-                bowDamage: damage, arrowDamage: 0, skill: 0
+                bowDamage: damage, arrowDamage: 0
             ),
             weapon: FormID(0x0001_397E),
             ammunition: ammunition

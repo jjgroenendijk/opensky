@@ -11,6 +11,7 @@ nonisolated extension PerkEntryPoint {
     public static let calculateCriticalChance = PerkEntryPoint(rawValue: 1)
     public static let calculateCriticalDamage = PerkEntryPoint(rawValue: 2)
     public static let getMaxCarryWeight = PerkEntryPoint(rawValue: 10)
+    public static let modEnemyCriticalChance = PerkEntryPoint(rawValue: 17)
     public static let modSneakAttackMult = PerkEntryPoint(rawValue: 18)
     public static let modSpellMagnitude = PerkEntryPoint(rawValue: 29)
     public static let modSpellDuration = PerkEntryPoint(rawValue: 30)
@@ -84,6 +85,7 @@ nonisolated extension PerkEntryPoint {
     /// Every entry point above. An entry point outside this set changes nothing in game.
     public static let engineRead: Set<PerkEntryPoint> = [
         calculateWeaponDamage, calculateCriticalChance, calculateCriticalDamage,
+        modEnemyCriticalChance,
         modSneakAttackMult, modBashingDamage, modFallingDamage, modPowerAttackStamina,
         modPowerAttackDamage,
         modIncomingStagger, modTargetStagger, modIncomingDamage, modTargetDamageResistance,

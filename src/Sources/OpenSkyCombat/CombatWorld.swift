@@ -253,6 +253,8 @@ public protocol CombatWorld: AnyObject {
     /// False when `key` already has it.
     @discardableResult
     func contractDisease(_ disease: ReferenceKey, on key: ReferenceKey) -> Bool
+    /// The scale of `key`'s placed reference alone, the one `SetScale` changes.
+    func referenceScale(of key: ReferenceKey) -> Float
     /// How far `key`'s attack clips carry it up to their hits, for these hand types.
     func attackTravel(of key: ReferenceKey, right: CombatHandType, left: CombatHandType) -> Float
     /// The lowercased attack events `key`'s project has clips for at these hand types, or nil
@@ -277,6 +279,10 @@ extension CombatWorld {
 
     public func attackData(of _: ReferenceKey, event _: String) -> RaceAttack.Properties? {
         nil
+    }
+
+    public func referenceScale(of _: ReferenceKey) -> Float {
+        1
     }
 
     public func attackEvents(

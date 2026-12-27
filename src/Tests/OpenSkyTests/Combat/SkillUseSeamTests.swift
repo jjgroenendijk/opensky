@@ -58,7 +58,7 @@ struct SkillUseSeamTests {
     @Test func aFortifiedSwingStillReportsTheBaseWeaponDamage() {
         let world = FakeMeleeWorld()
         world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
-        world.attackMultiplier = 2
+        world.strike = WeaponStrike(damage: 20)
         let runtime = MeleeCombatRuntime(settings: .synthetic, world: world)
         runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword)
 

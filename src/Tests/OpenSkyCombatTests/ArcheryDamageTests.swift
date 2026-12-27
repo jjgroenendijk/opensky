@@ -8,9 +8,10 @@ import Testing
 
 struct ArcheryDamageTests {
     @Test func aFullDrawAddsTheBowAndTheArrow() {
-        // Hunting bow 7 plus iron arrow 8 = 15, at the default skill 15:
-        // 15 * (1 + 15/200) = 15 * 1.075 = 16.125.
-        let result = ArcheryDamage.resolve(bowDamage: 7, arrowDamage: 8)
+        // Hunting bow 7 plus iron arrow 8 = 15, at Archery 15: 15 * 1.075 = 16.125.
+        let result = ArcheryDamage.resolve(
+            bowDamage: 7, arrowDamage: 8, skillMultiplier: 1.075
+        )
 
         #expect(result.bowDamage == 7)
         #expect(result.arrowDamage == 8)
@@ -19,31 +20,21 @@ struct ArcheryDamageTests {
         #expect(abs(result.applied - 16.125) < 0.0001)
     }
 
-    @Test func theSkillTermIsOneHalfPercentPerPoint() {
-        let novice = ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 10, skill: 0)
-        let master = ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 10, skill: 100)
-
-        #expect(abs(novice.applied - 20) < 0.0001)
-        // 20 * (1 + 100/200) = 30.
-        #expect(abs(master.applied - 30) < 0.0001)
+    /// The setting scales the bow and the arrow; the tempering comes after it, and the
+    /// skill scales all three.
+    @Test func temperingIsAddedBeforeTheSkill() {
+        let result = ArcheryDamage.resolve(
+            bowDamage: 10, arrowDamage: 10, tempering: 4, weaponMult: 2, skillMultiplier: 1.5
+        )
+        #expect(abs(result.applied - 66) < 0.0001)
     }
 
     @Test func aPartialDrawScalesTheWholeCombination() {
         let result = ArcheryDamage.resolve(
-            bowDamage: 7, arrowDamage: 8, drawFraction: 0.35, skill: 0
+            bowDamage: 7, arrowDamage: 8, drawFraction: 0.35
         )
 
         #expect(abs(result.applied - 15 * 0.35) < 0.0001)
-    }
-
-    @Test func thePerkAndEnchantmentTermIsOneUntilM18SuppliesIt() {
-        let plain = ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, skill: 0)
-        let perked = ArcheryDamage.resolve(
-            bowDamage: 10, arrowDamage: 0, skill: 0, bonusMultiplier: 1.2
-        )
-
-        #expect(abs(plain.applied - 10) < 0.0001)
-        #expect(abs(perked.applied - 12) < 0.0001)
     }
 
     // MARK: - The draw curve
@@ -90,7 +81,7 @@ struct ArcheryDamageTests {
 
     @Test func nonFiniteInputsProduceNoDamageRatherThanNaN() {
         let result = ArcheryDamage.resolve(
-            bowDamage: .nan, arrowDamage: .infinity, drawFraction: .nan, skill: .nan
+            bowDamage: .nan, arrowDamage: .infinity, drawFraction: .nan, skillMultiplier: .nan
         )
 
         #expect(result.bowDamage == 0)
@@ -100,8 +91,8 @@ struct ArcheryDamageTests {
     }
 
     @Test func theDrawFractionIsClampedIntoZeroToOne() {
-        let over = ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, drawFraction: 5, skill: 0)
-        let under = ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, drawFraction: -5, skill: 0)
+        let over = ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, drawFraction: 5)
+        let under = ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, drawFraction: -5)
 
         #expect(abs(over.applied - 10) < 0.0001)
         #expect(under.applied == 0)

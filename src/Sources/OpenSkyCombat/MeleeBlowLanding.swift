@@ -19,7 +19,8 @@ import simd
 struct MeleeBlowLanding {
     let world: any MeleeCombatWorld
     let weapon: MeleeWeaponProfile
-    let kind: MeleeStrikeKind
+    /// The swing, as the perk terms read it.
+    let blow: CombatBlow
     let skillUses: MeleeSkillUseSettings
     let staggers: StaggerSettings
     let impacts: MeleeImpactResolver?
@@ -93,15 +94,8 @@ struct MeleeBlowLanding {
 
     // MARK: - Private
 
-    /// The swing, as the perk terms read it.
-    private var blow: CombatBlow {
-        CombatBlow(
-            attacker: world.meleeAttacker.key,
-            weapon: weapon.weapon,
-            handType: weapon.handType,
-            kind: kind,
-            baseDamage: weapon.damage
-        )
+    private var kind: MeleeStrikeKind {
+        blow.kind
     }
 
     /// Reports what this blow taught both characters (`MeleeSkillUses`).
@@ -113,7 +107,7 @@ struct MeleeBlowLanding {
             kind: kind,
             damage: damage,
             landed: landed,
-            bashedWithShield: kind.isBash && world.meleeBashSource().shieldRating != nil,
+            bashedWithShield: kind.isBash && world.meleeBashesWithShield,
             weapon: world.meleeResolvedWeapon(weapon.weapon)
         )
         for use in MeleeSkillUses.events(for: blow, settings: skillUses) {
@@ -192,11 +186,11 @@ struct MeleeBlowLanding {
     private func reactionHit(on target: ReferenceKey, damage: MeleeDamageResult) -> HitReactionHit {
         var hit = HitReactionHit()
         hit.facts = world.meleeHitFacts(
-            on: target, event: kind.attackEvent, weaponStagger: weapon.stagger
+            on: target, event: blow.attackEvent ?? kind.attackEvent, weaponStagger: weapon.stagger
         )
         hit.handType = weapon.handType
         hit.isBash = kind.isBash
-        hit.bashesWithShield = kind.isBash && world.meleeBashSource().shieldRating != nil
+        hit.bashesWithShield = kind.isBash && world.meleeBashesWithShield
         hit.wasBlocked = damage.wasBlocked
         hit.perkMultiplier = damage.strike.staggerMultiplier
         return hit

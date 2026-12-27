@@ -20,7 +20,7 @@ struct NPCBashTests {
         return NPCAttack(event: "bashStart", data: data)
     }
 
-    @Test func aBashAttackMakesABashBlowThatDealsTheBashDamage() {
+    @Test func aBashAttackMakesABashBlow() {
         let bash = CombatNPCBlowLanding.blow(
             by: Self.opponent, weapon: .unarmed, attack: Self.attack(.bash)
         )
@@ -29,26 +29,7 @@ struct NPCBashTests {
             by: Self.opponent, weapon: .unarmed, attack: Self.attack([.bash, .powerAttack])
         )
         #expect(power.kind == .powerBash)
-        let world = FakeCombatWorld()
-        let landing = CombatNPCBlowLanding(
-            world: world, settings: .synthetic, skillUses: .vanilla, staggers: .vanilla
-        )
-        let sword = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword)
-        let plain = landing.appliedDamage(by: Self.opponent, weapon: sword, on: .player)
-        let bashed = landing.appliedDamage(
-            by: Self.opponent, weapon: sword, on: .player, attack: Self.attack(.bash)
-        )
-        let source = BashSource(
-            weaponDamage: 10, shieldRating: nil,
-            blockSkill: world.combatBlockSkill(of: Self.opponent)
-        )
-        let expected = MeleeBash.damage(source, isPlayer: false, isPower: false, settings: .vanilla)
-        #expect(abs(bashed / plain - expected / 10) < 0.001)
-        world.shieldRatings[Self.opponent] = 30
-        let shielded = landing.appliedDamage(
-            by: Self.opponent, weapon: sword, on: .player, attack: Self.attack(.bash)
-        )
-        #expect(shielded > bashed)
+        #expect(power.attackEvent == "bashStart")
     }
 
     @Test func theBashPoolTakesOnlyRightHandBashes() {

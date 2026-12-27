@@ -25,7 +25,7 @@ struct ProjectileArrowImpactTests {
                 range: 4000,
                 collisionRadius: 2
             ),
-            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0),
+            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0),
             weapon: FormID(0x0001_397E),
             ammunition: FormID(0x0001_397D),
             impactDataSet: FormID(0x400)
@@ -51,7 +51,7 @@ struct ProjectileArrowImpactTests {
         let profile = ProjectileProfile(
             speed: 1000, gravityFactor: 0, range: 4000, collisionRadius: 2
         )
-        let damage = ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0)
+        let damage = ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0)
         func shoot() {
             _ = runtime.fire(ProjectileShot.arrow(profile: profile, damage: damage))
             for _ in 0 ..< 60 {
@@ -81,7 +81,7 @@ struct ProjectileArrowImpactTests {
             profile: ProjectileProfile(
                 speed: 1000, gravityFactor: 0, range: 4000, collisionRadius: 2
             ),
-            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0),
+            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0),
             impactDataSet: FormID(0x400)
         ))
         for _ in 0 ..< 60 {

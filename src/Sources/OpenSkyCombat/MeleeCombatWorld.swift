@@ -46,11 +46,6 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
     /// Where the player is standing and which way they face, this frame.
     var meleeAttacker: MeleeAttacker { get }
 
-    /// The attacker's fortify multiplier for a swing with `handType`, which is
-    /// `MeleeDamage`'s `attackMultiplier`. The session answers; without actor values
-    /// it answers 1.
-    func meleeAttackMultiplier(handType: CombatHandType) -> Float
-
     /// Deals a swing's damage to a destructible object.
     func damageMeleeDestructible(_ object: ReferenceKey, amount: Float)
     /// The player's eye and the view direction, or nil without a camera.
@@ -92,8 +87,8 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
     func payMeleeStamina(_ cost: Float) -> Bool
     /// Whether the player owns the Power Bash perk.
     func canPowerBash() -> Bool
-    /// The player's Block skill, and the base rating of its shield or nil without one.
-    func meleeBashSource() -> (blockSkill: Float, shieldRating: Float?)
+    /// Whether the player wears a shield, which a bash then uses.
+    var meleeBashesWithShield: Bool { get }
     /// The `BIDS` impact set of the shield the player wears, or nil without one.
     func meleeShieldBashImpactDataSet() -> FormID?
     /// The load-order identity of `weapon`, which a skill use names as its object.
@@ -218,8 +213,8 @@ nonisolated extension MeleeCombatWorld {
         false
     }
 
-    public func meleeBashSource() -> (blockSkill: Float, shieldRating: Float?) {
-        (MeleeDamage.defaultBlockSkill, nil)
+    public var meleeBashesWithShield: Bool {
+        false
     }
 
     public func meleeShieldBashImpactDataSet() -> FormID? {

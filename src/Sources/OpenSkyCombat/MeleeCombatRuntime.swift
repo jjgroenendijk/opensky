@@ -83,6 +83,8 @@ public final class MeleeCombatRuntime {
     public internal(set) var powerDirection: MeleePowerDirection?
     /// The race attack data (`ATKD`) of the strike in progress, nil without any.
     var strikeAttack: RaceAttack.Properties?
+    /// The start event of the strike in progress.
+    var strikeEvent: String?
     var hold = MeleeHold()
     var pendingPower = false
     /// A press resolved mid-swing, waiting for the combo window.
@@ -216,6 +218,7 @@ public final class MeleeCombatRuntime {
         strikeKind = .normal
         powerDirection = nil
         strikeAttack = nil
+        strikeEvent = nil
     }
 
     // MARK: - Private
@@ -356,7 +359,7 @@ public final class MeleeCombatRuntime {
         let damage = MeleeSwingDamage(owner: self)
             .resolveDamage(on: hit.target, weapon: weapon, world: world)
         let landing = MeleeBlowLanding(
-            world: world, weapon: weapon, kind: strikeKind,
+            world: world, weapon: weapon, blow: blow(world: world, weapon: weapon),
             skillUses: skillUses, staggers: staggers, impacts: impacts
         )
         let staggered = landing.land(hit, damage: damage, random: &staggerRandom)
@@ -379,7 +382,7 @@ private enum RedrawPhase: Equatable {
     case unequipped
 }
 
-/// The damage of the swing in progress, with its power or bash terms.
+/// The damage of the swing in progress.
 @MainActor
 struct MeleeSwingDamage {
     let owner: MeleeCombatRuntime

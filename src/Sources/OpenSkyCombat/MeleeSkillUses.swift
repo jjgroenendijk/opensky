@@ -51,7 +51,7 @@ nonisolated enum MeleeSkillUses {
         for blow: MeleeSkillUseBlow, settings: MeleeSkillUseSettings
     ) -> [SkillUseEvent] {
         let damage = blow.damage
-        let raw = damage.base * damage.attackMultiplier
+        let raw = damage.incoming
         var uses: [SkillUseEvent] = []
         // The weapon skill counts only against health that can be damaged
         // (<https://en.uesp.net/wiki/Skyrim:One-handed>).
@@ -92,7 +92,7 @@ nonisolated enum MeleeSkillUses {
             actor: blow.attacker,
             action: .bash,
             amount: settings.bash(
-                damage: blow.damage.base * blow.damage.attackMultiplier,
+                damage: blow.damage.incoming,
                 withShield: blow.bashedWithShield
             ),
             advanceAction: .bash

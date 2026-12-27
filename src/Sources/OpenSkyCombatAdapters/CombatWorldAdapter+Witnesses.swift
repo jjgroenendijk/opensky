@@ -103,6 +103,10 @@ extension CombatWorldAdapter {
         impactEffects.attackData(of: key, event: event)
     }
 
+    public func referenceScale(of key: ReferenceKey) -> Float {
+        actorFacts.referenceScale(of: key)
+    }
+
     public func attackEvents(
         of key: ReferenceKey, right: CombatHandType, left: CombatHandType
     ) -> Set<String>? {

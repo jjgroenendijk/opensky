@@ -18,22 +18,22 @@ nonisolated public enum ArcheryDamage: Sendable {
     /// The hold that gives full power at speed 1.
     static let fullDrawTime: Float = 1.6667
 
-    /// What one landed arrow takes off the target's health. `drawFraction` is 0...1 (1 is
-    /// a full draw). `bonusMultiplier` folds perks, enchantments and potions; 1 for none.
-    /// `CombatFortifyBonus.archery` supplies the enchantment and potion part.
+    /// The damage an arrow leaves the bow with (docs/skyrim/combat/archery.md#damage).
+    /// `drawFraction` is 0...1, and 1 is a full draw. `skillMultiplier` is the shooter's
+    /// Archery factor.
     public static func resolve(
         bowDamage: Float,
         arrowDamage: Float,
+        tempering: Float = 0,
+        weaponMult: Float = 1,
         drawFraction: Float = 1,
-        skill: Float = defaultArcherySkill,
-        bonusMultiplier: Float = 1
+        skillMultiplier: Float = 1
     ) -> ArcheryDamageResult {
         let bow = clamp(bowDamage)
         let arrow = clamp(arrowDamage)
         let draw = min(max(clamp(drawFraction), 0), 1)
-        let skillTerm = 1 + clamp(skill) / 200
-        let bonus = bonusMultiplier.isFinite ? max(0, bonusMultiplier) : 1
-        let applied = (bow + arrow) * draw * skillTerm * bonus
+        let applied = ((bow + arrow) * clamp(weaponMult) + clamp(tempering))
+            * clamp(skillMultiplier) * draw
         return ArcheryDamageResult(
             bowDamage: bow,
             arrowDamage: arrow,

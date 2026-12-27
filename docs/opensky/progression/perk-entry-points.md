@@ -14,10 +14,6 @@ page](../../skyrim/progression/perk-entry-points.md).
 
 Rules that are a reading of the wiki, not a measured fact:
 
-- The critical chance starts at the `Critical Chance` actor value, 0 without effects, as the
-  wiki says. `CRDT` "% Mult" scales the chance. The damage starts at `CRDT` damage and is added
-  after every factor, before the block, so tempering does not raise it. A bash is never a
-  critical. The `CRDT` spell is not cast.
 - Only the first passing select-spell effect at an entry point lands. Vanilla perks such as
   Warmaster and Paralyzing Strike share one condition, so with both owned only the higher
   priority one applies. This matches the known game limit that one combat-hit spell applies per

@@ -80,11 +80,11 @@ struct CombatHitActorValueTests {
             world: world, data: CombatSessionData(combat: .synthetic, archery: .synthetic)
         )
         let blow = CombatBlow(attacker: Self.guardKey, handType: .sword, baseDamage: 10)
-        #expect(coordinator.shared.strikes.strike(blow, on: .player).damage(base: 10) == 5)
+        #expect(coordinator.shared.strikes.strike(blow, on: .player).damage == 5)
         let unset = CombatBlow(
             attacker: .generated(2), handType: .sword, baseDamage: 10
         )
-        #expect(coordinator.shared.strikes.strike(unset, on: .player).damage(base: 10) == 10)
+        #expect(coordinator.shared.strikes.strike(unset, on: .player).damage == 10)
         #expect(ActorValueIdentity.index(named: "Attack Damage Mult") == ActorValueIndex
             .attackDamageMult)
         #expect(ActorValueIdentity.index(named: "Reflect Damage") == ActorValueIndex.reflectDamage)

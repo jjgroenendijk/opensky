@@ -21,8 +21,6 @@ struct CombatNPCBlowLanding {
     let settings: CombatSettings
     let skillUses: MeleeSkillUseSettings
     let staggers: StaggerSettings
-    /// The bash damage ranges.
-    var powerAttacks = PowerAttackSettings.vanilla
     /// The hand whose weapon lands.
     var hand = MeleeStrikeHand.right
     /// What a UseWeapon package changes about the blow.
@@ -140,15 +138,9 @@ struct CombatNPCBlowLanding {
     static func blow(
         by actor: ReferenceKey, weapon: MeleeWeaponProfile, attack: NPCAttack? = nil
     ) -> CombatBlow {
-        var blow = CombatBlow(
-            attacker: actor,
-            weapon: weapon.weapon,
-            handType: weapon.handType,
-            kind: kind(of: attack),
-            baseDamage: weapon.damage
+        CombatBlow(
+            attacker: actor, swinging: weapon, kind: kind(of: attack), attackEvent: attack?.event
         )
-        blow.attackEvent = attack?.event
-        return blow
     }
 
     static func kind(of attack: NPCAttack?) -> MeleeStrikeKind {
@@ -182,30 +174,14 @@ struct CombatNPCBlowLanding {
     private func damage(
         of blow: CombatBlow, weapon: MeleeWeaponProfile, on target: ReferenceKey
     ) -> MeleeDamageResult {
-        let strike = world.combatStrike(blow, on: target)
-        return MeleeDamage.resolve(
-            weapon: blow.kind.isBash ? bashing(weapon, blow: blow, strike: strike) : weapon,
+        MeleeDamage.resolve(
+            weapon: weapon,
             block: world.combatBlock(of: target),
             settings: settings,
             blockSkill: world.combatBlockSkill(of: target),
             bonusMultiplier: world.combatBlockMultiplier(of: target),
-            strike: strike
+            strike: world.combatStrike(blow, on: target)
         )
-    }
-
-    /// A bash deals the bash damage of the attacker's shield, or else its weapon, instead
-    /// of the weapon's own (docs/skyrim/combat/blocking.md#bash).
-    private func bashing(
-        _ weapon: MeleeWeaponProfile, blow: CombatBlow, strike: WeaponStrike
-    ) -> MeleeWeaponProfile {
-        let source = BashSource(
-            weaponDamage: weapon.damage,
-            shieldRating: world.combatShieldRating(of: blow.attacker),
-            blockSkill: world.combatBlockSkill(of: blow.attacker)
-        )
-        return weapon.dealing(damage: strike.bashMultiplier * MeleeBash.damage(
-            source, isPlayer: false, isPower: blow.kind == .powerBash, settings: powerAttacks
-        ))
     }
 
     /// The reverse of the player's own swing report. NPC blows are plain swings, and

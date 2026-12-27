@@ -27,7 +27,7 @@ struct NonHostileWeaponTests {
 
     @Test func theFlagCarriesIntoTheSwingProfile() throws {
         #expect(try Self.profile(moreFlags: 0x1000).isNonHostile)
-        #expect(try Self.profile(moreFlags: 0x1000).dealing(damage: 3).isNonHostile)
+        #expect(try Self.profile(moreFlags: 0x1000).harmless.isNonHostile)
         #expect(try !Self.profile(moreFlags: 0).isNonHostile)
     }
 }

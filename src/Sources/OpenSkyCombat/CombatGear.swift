@@ -61,11 +61,6 @@ extension CombatShared {
             )
         }
 
-        func archeryAttackMultiplier() -> Float {
-            guard let values = shared.world.actorValues(of: .player) else { return 1 }
-            return CombatFortifyBonus.archery(reading: values)
-        }
-
         func weaponSpeedMultiplier() -> Float {
             ActorValueIdentity.index(named: "Weapon Speed Mult")
                 .flatMap { shared.world.actorValues(of: .player)?($0) } ?? 1

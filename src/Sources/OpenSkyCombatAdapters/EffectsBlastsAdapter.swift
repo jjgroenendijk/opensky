@@ -437,7 +437,7 @@ extension EffectsBlastsAdapter {
         ) -> Bool {
             guard let runtime = owner.game.combat.archery else { return false }
             var payload = ArrowPayload(
-                damage: ArcheryDamage.resolve(bowDamage: 0, arrowDamage: 0, skill: 0)
+                damage: ArcheryDamage.resolve(bowDamage: 0, arrowDamage: 0)
             )
             payload.spendsAmmunition = false
             let shooter = ProjectileShooter(
