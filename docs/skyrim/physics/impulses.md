@@ -10,7 +10,8 @@ tags: [engine, combat, physics, water]
 
 A push moves an actor along the ground on its capsule, or gives a loose object (a dynamic
 body, see [dynamic bodies](dynamic-bodies.md)) an impulse. An impulse is a sudden
-change of momentum, in kilogram units per second.
+change of momentum, in kilogram units per second. It wakes a resting body and all that
+touches it ([how bodies come to rest](rest.md)).
 
 Sources: the setting values come from the install. A setting
 the install does not define keeps its default from the CK wiki settings list

@@ -30,6 +30,9 @@ The install confirms `hkHalf`: every `m_gravityFactor` reads `0x3F80`, which is 
 
 ## Rigid bodies and joints
 
+For an actor, the game simulates the bodies of the skeleton NIF in place of these
+([ragdoll skeleton data](../physics/ragdoll-solver.md#building-a-ragdoll)).
+
 `hkpRigidBody`, size 720. A ragdoll needs only these members:
 
 | Offset | Member |

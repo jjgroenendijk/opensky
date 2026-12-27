@@ -18,6 +18,8 @@ interacted with, or otherwise influenced by the player"
 ([source](https://ck.uesp.net/wiki/Bethesda_Tutorial_Clutter)). A script's `SetMotionType`
 still wins.
 
+When a moving body stops being simulated is on [how bodies come to rest](rest.md).
+
 ## The player's shove
 
 The game scales the push of the player by the body's mass and collision layer.

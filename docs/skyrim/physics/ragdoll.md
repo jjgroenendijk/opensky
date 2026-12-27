@@ -68,9 +68,9 @@ living actor that is knocked down.
 - The heading is the Z angle of that body's rotation. The X and Y angles do not change.
 - Both follow after the physics step, in each frame in which the graph updates. There is no smallest
   distance. A body that lies still changes nothing, and a later push or drag moves the position again.
-- The same step writes the lying pose to the bones, from the same state of the bodies. The animation
-  never writes the bones during a full ragdoll: its pose is only the target of the powered bodies. So
-  no frame shows a standing pose, or an old pose at a new place.
+- The same step writes the lying pose to the bones, from the same state of the bodies. The
+  animation never writes the bones during a full ragdoll. Only the bodies of an actor that gets up
+  follow it. So no frame shows a standing pose, or an old pose at a new place.
 - An actor far away updates less often. Its pose and its position then wait together.
 - This is the normal position of the actor. Scripts, distance checks, and the save use it.
 - When the body crosses into another cell, the actor moves to that cell shortly after.
@@ -94,8 +94,13 @@ marked stolen (UESP, "Skyrim:Crime" and "Skyrim:Drelas' Cottage").
 The game works the same way: only a bone with a rigid body gets physics, and the other bones follow
 it. A powered modifier's bone weights set how hard each body is pulled toward the animated pose;
 they never take a body out of the simulation.
-`0_master.hkx` has exactly one instance of the class, `DriveRagdollRB`, which blends over 0.5
-seconds. Havok drives the bones with constraint motors toward the pose the animation holds now.
+`0_master.hkx` has one rigid body control, `DriveRagdollRB`, which blends over 0.5 seconds. It also
+has two powered modifiers. `PoweredRagdollNoMatching` has a force of 0, so a corpse is limp.
+`PoweredRagdollMatching` has a force of up to 200. It pulls the bones toward the pose of the animation
+while the actor gets up.
+
+A corpse stops moving by the [rest rule](rest.md): all its bodies rest in one step, and no timer after
+the death does it.
 
 ## Death effects
 
@@ -154,7 +159,7 @@ The head's body is a copy of the skeleton's body for the head bone, without its 
 
 It meets land, statics, clutter, and other corpses. It passes through living actors and its own
 body, except for the forearms and hands once that body is a corpse. Nothing special stops it: it
-rests by the physics engine's usual rule for a slow body, so on a slope it may roll for some time.
+[rests](rest.md) like every other body, so on a slope it may roll for some time.
 
 From that frame this body moves the head, with no speed at the start, and the actor's
 animation no longer has a part in it. The body plays its clip on. When the actor then dies, the
