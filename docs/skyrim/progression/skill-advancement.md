@@ -69,7 +69,7 @@ into account."
 | --- | --- | --- |
 | Melee hit that lands | One-Handed or Two-Handed, by animation type | The weapon's base damage |
 | Arrow that lands | Archery | The bow's base damage |
-| Blow blocked | Block | Raw damage the block took, times `fBlockSkillUseMult` (2) with a shield or `fWeaponBlockSkillUseMult` (1) with a weapon |
+| Hit blocked, melee or arrow | Block | The damage before armour, less the damage that lands. A shield and a weapon count the same |
 | Bash that lands | Block | `fShieldBashSkillUseBase` (5) with a shield, `fWeaponBashSkillUseBase` (1) without |
 | Blow taken in armor | Heavy or Light Armor, by a roll | Raw damage of the blow |
 | Spell cast | The effect's `MGEF` magic skill | Spell base cost times the effect's skill usage multiplier |

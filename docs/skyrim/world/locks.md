@@ -27,7 +27,8 @@ for `XLOC`, and the install's GMSTs for every number a setting names. The `XLOC`
 
 `iLockLevelMaxVeryEasy` (1) bounds Novice; a plugin that raises it widens Novice. A value
 between two rows falls in the higher band, so Papyrus `SetLockLevel(30)` is Adept. The names
-come from the `sLockLevelName*` string settings, and the prompt verb from `sUnlock`.
+come from the `sLockLevelName*` string settings, and the prompt verb from `sUnlock`. The prompt shows
+the name on [its third line](../ui/activate-prompt.md#the-third-line).
 
 ## Leveled locks
 

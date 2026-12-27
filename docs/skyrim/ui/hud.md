@@ -38,7 +38,7 @@ zero centers the movie's north marker, and that publishing a prompt does not mov
 | Argument | Meaning |
 | --- | --- |
 | `abActivate` | The target can be activated. False hides the text and the button |
-| `aName` | The verb, a new line, the name, and sometimes a third line |
+| `aName` | The [text](activate-prompt.md): the verb, a new line, the name, and sometimes a third line |
 | `abShowButton` | Shows the button. False for a target only telekinesis can reach |
 | `abTextOnly` | True for a target only telekinesis can reach: the name shows, and the crosshair stays the same |
 | `abFavorMode` | The player gives a follower an order |
@@ -48,19 +48,21 @@ zero centers the movie's north marker, and that publishing a prompt does not mov
 
 The movie shows the weight with at most one decimal, and the value rounded.
 
-The button is the picture of the key bound to Activate, E by default, 26 pixels high and left of the
-text. The keyboard binding comes before the mouse binding, and a gamepad in use shows its own. The
-game sends the key with `RefreshActivateButtonArt` when the controls or the device change. A key with
-no picture draws nothing.
+The button is the [picture of the key](activate-prompt.md#the-picture-of-the-key) bound to Activate,
+E by default, left of the text. The game sends the key with `RefreshActivateButtonArt` when the
+controls or the device change.
 
 The prompt hides when nothing is targeted, when Activate is disabled, when a perk refuses the
-target, when the target gives no text, and when the target is an actor that fights the player, unless
-the player gives an order. A menu does not clear the prompt; its HUD mode hides it.
+target, when the target gives no text, and when the target is an actor that fights the player. For
+such an actor `abActivate` and `abShowButton` are false and the name is empty. It keeps its prompt
+while the player gives an order, and when a script allowed its dialogue while it bleeds out
+(`AllowBleedoutDialogue`). A menu does not clear the prompt; its HUD mode hides it.
 
 ### An empty container
 
-When a container holds nothing the player could see, the third line is a small diamond picture, 10 by
-15 pixels, and the text of `sEmpty` ("Empty"). It stands where a lock's level would, and shows with
+When a container holds nothing the player could see, the [third
+line](activate-prompt.md#the-third-line) is a small diamond picture and the text of `sEmpty`
+("Empty"). It takes the place of a lock's level, also when the container is locked, and shows with
 every verb. The player need not have opened the container before.
 
 - Items with no name, items marked non-playable, and lights that cannot be carried do not count. The
