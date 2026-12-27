@@ -54,6 +54,14 @@ nonisolated public struct ParticleBomb: Equatable, Sendable {
         )
     }
 
+    /// The bomb in a system drawn at `scale`.
+    public func scaled(by scale: Float) -> ParticleBomb {
+        ParticleBomb(
+            position: position, axis: axis, decay: decay * scale, deltaV: deltaV * scale,
+            decayType: decayType, symmetry: symmetry
+        )
+    }
+
     /// The change in velocity per second for a particle at `point`.
     public func acceleration(at point: SIMD3<Float>) -> SIMD3<Float> {
         let offset = point - position
@@ -63,7 +71,9 @@ nonisolated public struct ParticleBomb: Equatable, Sendable {
         case .planar: axis * (simd_dot(offset, axis) < 0 ? -1 : 1)
         }
         let distance = symmetry == .planar ? abs(simd_dot(offset, axis)) : simd_length(direction)
-        guard simd_length_squared(direction) > 1e-12 else { return .zero }
+        // The cutoff uses the full distance, whatever the shape.
+        let isInReach = decayType == .none || simd_length(offset) <= decay
+        guard isInReach, simd_length_squared(direction) > 1e-12 else { return .zero }
         return simd_normalize(direction) * deltaV * falloff(distance)
     }
 

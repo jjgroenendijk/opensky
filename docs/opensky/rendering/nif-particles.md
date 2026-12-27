@@ -52,23 +52,12 @@ feeds the system, so the graph can switch between them
 
 ## Parameter modifiers
 
-What OpenSky does with them. nif.xml names the fields but not their exact effect, so the
-items marked "inferred" are OpenSky's reading, not confirmed against the game:
+Gravity, drag, rotation, and the wind follow [the game's
+rules](../../skyrim/rendering/particle-motion.md). OpenSky keeps the particles in world space, so the
+scale of the system multiplies each push, each distance, and the size. The rest:
 
-- Gravity. A planar pull adds `axis * strength` to the velocity each second. A spherical
-  pull points at the gravity object and fades by `exp(-decay * distance)` (inferred). The
-  axis turns with the gravity object unless the modifier is world aligned. Turbulence adds a
-  random push of up to `turbulence * turbulenceScale` per second on each axis (inferred).
-- Drag. A particle within `range` of the drag object, measured along the axis, loses
-  `percentage` of its speed each 1/30 second (inferred). Past the range the drag fades to
-  none over `rangeFalloff`.
-- Rotation. Each particle starts at the angle plus or minus its variation, and spins at the
-  speed plus or minus its variation. With random speed sign, half spin the other way. Each
-  update adds the time step times the speed to the angle. An angle above 10 pi starts again
-  at 0; otherwise one whole turn comes off an angle above 2 pi. A negative angle is not
-  wrapped (behaviour observed in the game). A
-  billboard turns in the screen plane, because it has one free turn. A mesh particle spins
-  about the axis, or about its own random axis when random axis is set.
+- A billboard turns in the screen plane, because it has one free turn. A mesh particle spins about the
+  axis, or about its own random axis when random axis is set.
 - Sub-texture. A particle picks its start frame, loop start frame, and frame count, each
   plus up to its fudge at random (inferred). It plays the frame count over its life. Past
   the end frame it goes back to the loop start frame. The frames index the subtexture
@@ -93,10 +82,7 @@ A system with no controller chain at all steps anyway, so synthetic test meshes 
 Each object Ptr names a node; OpenSky places the bomb or collider at that node's origin in
 the system's space, and the simulation moves it to the world with the system. Semantics:
 
-- Bomb: a push of `delta V` per second away from the bomb (negative pulls). Spherical
-  pushes away from the point, cylindrical away from the axis line, planar along the axis
-  on each side. The push fades with no decay (1), linear decay (`1 - d / decay`), or
-  exponential decay (`exp(-d / decay)`).
+- Bomb: a push by [the game's rules](../../skyrim/rendering/particle-motion.md#bomb).
 - Collider: a particle that hits it dies or bounces, by the game's
   [rules](../../skyrim/formats/nif-particles.md#force-modifiers).
 - Recycle bound: a particle that leaves the box comes back in on the other side, so a

@@ -36,8 +36,8 @@ struct ParticlePlaybackTests {
         #expect(!calm.particles.isEmpty)
         #expect(calm.particles.count <= definition.maxParticles)
         #expect(calm.particles.map(\.lifetime).allSatisfy { $0 > 0 })
-        #expect(windy.particles.map(\.position.x).reduce(0, +)
-            > calm.particles.map(\.position.x).reduce(0, +))
+        #expect(windy.particles.map(\.position.y).reduce(0, +)
+            > calm.particles.map(\.position.y).reduce(0, +))
 
         var repeatRun = ParticleSimulator(
             definition: definition,

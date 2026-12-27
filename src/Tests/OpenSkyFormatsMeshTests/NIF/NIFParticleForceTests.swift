@@ -82,8 +82,9 @@ struct NIFParticleForceTests {
         }
         #expect(bomb(.none, .spherical).acceleration(at: SIMD3(8, 0, 0)) == SIMD3(4, 0, 0))
         #expect(bomb(.linear, .spherical).acceleration(at: SIMD3(3, 0, 0)) == .zero)
-        let planar = bomb(.exponential, .planar).acceleration(at: SIMD3(5, 0, -2))
+        let planar = bomb(.exponential, .planar).acceleration(at: SIMD3(0, 0, -2))
         #expect(simd_distance(planar, SIMD3(0, 0, -4 * exp(-1))) < 1e-5)
+        #expect(bomb(.exponential, .planar).acceleration(at: SIMD3(2, 0, -1)) == .zero, "too far")
         let cylinder = bomb(.none, .cylindrical).acceleration(at: SIMD3(0, 3, 7))
         #expect(cylinder == SIMD3(0, 4, 0))
     }

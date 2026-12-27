@@ -13,7 +13,7 @@ struct ParticleModifierSimulationTests {
             position: .zero, axis: SIMD3(0, 0, -1), decay: 0, strength: 10, force: .planar
         )
         let drag = ParticleDrag(
-            position: .zero, axis: .zero, percentage: 0.5, range: .greatestFiniteMagnitude,
+            position: .zero, axis: SIMD3(1, 0, 0), percentage: 0.5, range: .greatestFiniteMagnitude,
             rangeFalloff: 0
         )
         let field = ParticleForceField(
@@ -27,7 +27,7 @@ struct ParticleModifierSimulationTests {
             atlasIndex: 0
         )
         #expect(field.move(&particle, deltaTime: 1 / 30, random: &random))
-        #expect(simd_distance(particle.velocity, SIMD3(5, 0, -1 / 6)) < 1e-4)
+        #expect(simd_distance(particle.velocity, SIMD3(5, 0, -16.0 / 30)) < 1e-4)
     }
 
     @Test func rotationTurnsEachBillboardFromItsStartAngle() {

@@ -36,9 +36,9 @@ The simulation is deterministic for a seed and a sequence of fixed steps.
   is the surface normal, the emission axis, or random, as its `VelocityType` says.
 - Speed, declination, planar angle, color, radius, and lifespan, each with its variation, set up a
   new particle. A particle dies at the end of its lifespan.
-- Active modifiers run in file order. Gravity changes velocity. Wind adds the live weather vector
-  times the NIF strength. Scale follows the decoded size curve. Modifiers that are not supported do
-  nothing and show up in the parser's diagnostics.
+- Active modifiers run in file order. Gravity, drag, and wind follow
+  [the game's rules](../../skyrim/rendering/particle-motion.md). Scale follows the decoded size
+  curve. Modifiers that are not supported do nothing and show up in the parser's diagnostics.
 - Radius and alpha fade in at birth and out at death, so particles do not pop.
 - Subtexture offsets pick each particle's rectangle in the texture atlas. A sub-texture
   modifier sets the start frame, the loop start, and the frame count, so a particle plays its
@@ -46,7 +46,7 @@ The simulation is deterministic for a seed and a sequence of fixed steps.
 - A rotation modifier sets each particle's start angle and spin speed, with their variations.
 - An inherit velocity modifier adds a share of the emitter's velocity to a new particle in a
   world-space system.
-- Drag slows a particle. A particle collider makes it bounce, or removes it when it dies on
+- A particle collider makes a particle bounce, or removes it when it dies on
   collision, where its path first meets a collider.
 
 An emitter with an `NiPSysEmitterCtlr` births at the keyed rate, sampled linearly at the
@@ -178,5 +178,6 @@ takes that node's velocity, such as a weapon tip's, not the system's.
 ## Wind
 
 The renderer publishes the blended weather wind, and every live frame passes it to the active
-`BSWind` modifiers. Calm or no weather is zero. The far-to-near sort is the player setting
+`BSWind` modifiers, a [quarter turn](../../skyrim/sky/weather.md#wind) from the drift of the rain.
+Calm or no weather is zero. The far-to-near sort is the player setting
 `rendering.particleSorting`, which the launcher's Graphics page shows.

@@ -7,10 +7,10 @@ import simd
 
 nonisolated extension ParticleSimulator {
     mutating func updateExisting(deltaTime: Float, wind: WindState) {
-        let windVector = SIMD3(wind.direction.x * wind.speed, wind.direction.y * wind.speed, 0)
+        let model = placementTransform * definition.worldTransform
+        let push = push(of: wind, model: model)
         let field = ParticleForceField(
-            modifiers: activeModifiers,
-            modelTransform: placementTransform * definition.worldTransform
+            modifiers: activeModifiers, modelTransform: model, worldSpace: definition.worldSpace
         )
         // A local array: an element of `particles` passed inout to a method of `self`
         // made Swift copy the whole simulator and its particles for each particle.
@@ -29,7 +29,7 @@ nonisolated extension ParticleSimulator {
                 live[index].rotation, by: live[index].rotationSpeed * deltaTime
             )
             for modifier in activeModifiers {
-                apply(modifier, to: &live[index], wind: windVector * deltaTime)
+                apply(modifier, to: &live[index], wind: push * deltaTime)
             }
             if field.move(&live[index], deltaTime: deltaTime, random: &random) {
                 live[index].extendTrail(deltaTime: deltaTime, life: trailLife)
@@ -39,6 +39,14 @@ nonisolated extension ParticleSimulator {
         }
         live.removeSubranges(dead)
         particles = live
+    }
+
+    /// The push per second of a wind modifier with a strength of 1. The wind is in the
+    /// system's own space (docs/skyrim/rendering/particle-motion.md#wind).
+    private func push(of wind: WindState, model: float4x4) -> SIMD3<Float> {
+        let flat = SIMD3(wind.particleDirection, 0)
+        let direction = definition.worldSpace ? flat : model.turned(flat)
+        return direction * (100 * wind.speed * model.particleScale)
     }
 
     /// Applies a modifier that changes a live particle by its age. `wind` is this step's push.
