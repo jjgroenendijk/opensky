@@ -324,6 +324,18 @@ extension Renderer {
         let vertex: String
         let fragment: String
         let label: String
+
+        /// The fragment that blends with the frame itself, in stored values. A product needs
+        /// none (docs/opensky/rendering/image-space.md#blending).
+        func fragment(_ mode: ParticleBlendMode, isFloat: Bool) -> String {
+            let isParticle = fragment == "particleFragment"
+            return switch mode {
+            case .alpha: fragment + (isParticle && !isFloat ? "GammaMixDithered" : "GammaMix")
+            case .additive: fragment + "GammaAdd"
+            case .additiveOne: fragment + (isParticle ? "GammaAddOne" : "GammaAdd")
+            case .multiply: fragment
+            }
+        }
     }
 
     /// One pipeline per blend mode for a vertex and fragment function pair.
@@ -434,10 +446,9 @@ extension Renderer {
         vertexFunction.name = names.vertex
         let fragmentFunction = MTL4LibraryFunctionDescriptor()
         fragmentFunction.library = library
-        let mixesInGamma = mode == .alpha && names.fragment == "particleFragment"
-        fragmentFunction.name = !mixesInGamma ? names.fragment
-            : view.colorPixelFormat == .rgba16Float ? "particleFragmentGammaMix"
-            : "particleFragmentGammaMixDithered"
+        fragmentFunction.name = names.fragment(
+            mode, isFloat: view.colorPixelFormat == .rgba16Float
+        )
         let descriptor = MTL4RenderPipelineDescriptor()
         descriptor.label = "\(names.label).\(mode)"
         descriptor.rasterSampleCount = view.sampleCount
@@ -447,21 +458,10 @@ extension Renderer {
             throw RendererError.pipelineAttachmentMissing
         }
         color.pixelFormat = view.colorPixelFormat
-        color.blendingState = mixesInGamma ? .disabled : .enabled
-        switch mode {
-        case .alpha:
-            color.sourceRGBBlendFactor = .sourceAlpha
-            color.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        case .additive:
-            color.sourceRGBBlendFactor = .sourceAlpha
-            color.destinationRGBBlendFactor = .one
-        case .additiveOne:
-            color.sourceRGBBlendFactor = .one
-            color.destinationRGBBlendFactor = .one
-        case .multiply:
-            color.sourceRGBBlendFactor = .destinationColor
-            color.destinationRGBBlendFactor = .zero
-        }
+        color.blendingState = mode == .multiply ? .enabled : .disabled
+        // Every other mode blends stored values in its fragment.
+        color.sourceRGBBlendFactor = .destinationColor
+        color.destinationRGBBlendFactor = .zero
         color.rgbBlendOperation = .add
         color.sourceAlphaBlendFactor = .one
         color.destinationAlphaBlendFactor = .oneMinusSourceAlpha

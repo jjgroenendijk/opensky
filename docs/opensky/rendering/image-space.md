@@ -45,10 +45,19 @@ gamma(c) = c^(1/2.2)    linear(c) = c^2.2
 
 Example: a grey card of stored value 0.6 at alpha 0.05 over black. Mixed in gamma space the
 pixel is 0.03, about 8 out of 255. Mixed in linear light and then encoded, it is about 0.13,
-about 33 out of 255. Additive and multiply blends keep the hardware blend: they are not
-mixes, and the sum or product is what the game draws.
+about 33 out of 255.
 
-OpenSky mixes alpha-blended particles and ribbons in gamma space too, from tile memory. Its
+An additive shape or particle adds its stored value the same way:
+
+```text
+result = linear( gamma(behind) + gamma(source) * alpha )
+```
+
+Example: a flame of stored value 0.5 at alpha 0.5 over a wall of 0.4 gives 0.65. The hardware sum of
+linear light would give 0.52, so a stack of thin flames would stay dim. A product needs no such step,
+because the product of two linear values is the linear value of the product.
+
+OpenSky blends particles and ribbons in gamma space too, from tile memory. Its
 window draws into a half-float target, so the mix is exact. An offscreen frame in an 8-bit
 target adds up to half a level of noise to each mix before the store, so a step smaller than
 one level still counts on average.

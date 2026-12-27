@@ -6,7 +6,7 @@ import Foundation
 import simd
 
 /// The pair of blend modes, as the file writes it, of a shape that multiplies the frame. The
-/// fog goes by it (docs/skyrim/formats/nif-materials.md#fog-by-the-blend-pair). The model
+/// fog goes by it (docs/skyrim/rendering/effect-shapes.md#fog-by-the-blend-pair). The model
 /// cache keeps the raw value.
 nonisolated public enum MultiplyBlend: UInt8, Hashable, Sendable {
     /// `DEST_COLOR`, `ZERO`.

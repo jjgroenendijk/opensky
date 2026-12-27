@@ -1,5 +1,5 @@
 // The `Effect Lighting` colour a region's weather gives to references whose `XEMI`
-// names the region (docs/skyrim/formats/nif-materials.md#effect-shapes).
+// names the region (docs/skyrim/rendering/effect-shapes.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -63,7 +63,7 @@ nonisolated extension WeatherSystem {
 }
 
 /// The one weather each emittance region holds
-/// (docs/skyrim/formats/nif-materials.md#region-emittance-in-the-game).
+/// (docs/skyrim/rendering/effect-shapes.md#region-emittance-in-the-game).
 nonisolated struct RegionWeathers {
     /// The weather of a region whose list gives none.
     static let fallback = FormID(0x15E)

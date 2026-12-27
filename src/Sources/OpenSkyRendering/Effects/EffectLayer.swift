@@ -280,12 +280,8 @@ public final class EffectLayer {
         guard let color = descriptor.colorAttachments[0] else {
             throw RendererError.pipelineAttachmentMissing
         }
+        // The fragment adds stored values itself (docs/opensky/rendering/image-space.md#blending).
         color.pixelFormat = view.colorPixelFormat
-        color.blendingState = .enabled
-        color.sourceRGBBlendFactor = .one
-        color.destinationRGBBlendFactor = .one
-        color.sourceAlphaBlendFactor = .zero
-        color.destinationAlphaBlendFactor = .one
         return try compiler.makeRenderPipelineState(descriptor: descriptor)
     }
 }

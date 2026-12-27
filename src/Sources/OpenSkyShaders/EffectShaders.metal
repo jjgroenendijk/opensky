@@ -169,9 +169,7 @@ static float4 particleColor(
         return float4(multiplyFactor(rgb, alpha, effect.flags, in.worldPosition, frame), alpha);
     }
     bool adds = effect.lighting.y > 0.5 && (effect.flags & EffectFlagPlainFog) == 0;
-    float3 fogged = adds ? applyAdditiveFog(rgb, in.worldPosition, frame)
-                         : applyBlendedFog(rgb, in.worldPosition, frame);
-    return float4(fogged, alpha);
+    return float4(effectOutput(rgb, blendedFogAt(in.worldPosition, frame).y, adds, frame), alpha);
 }
 
 fragment float4 particleFragment(PARTICLE_FRAGMENT_ARGUMENTS)
@@ -207,6 +205,23 @@ fragment float4 particleFragmentGammaMix(PARTICLE_FRAGMENT_ARGUMENTS, float4 beh
         particleColor(
             in, frame, effect, pointLights, sourceMap, palette, sceneDepth, auxiliary, trilinear),
         behind);
+}
+
+// `SRC_ALPHA, ONE`: the stored value times its alpha joins the stored value behind it.
+fragment float4 particleFragmentGammaAdd(PARTICLE_FRAGMENT_ARGUMENTS, float4 behind [[color(0)]])
+{
+    float4 source = particleColor(
+        in, frame, effect, pointLights, sourceMap, palette, sceneDepth, auxiliary, trilinear);
+    return float4(
+        gammaAdd(source.rgb, source.a, behind.rgb), source.a + behind.a * (1.0 - source.a));
+}
+
+// `ONE, ONE` of an effect shader record: the alpha does not weigh the colour.
+fragment float4 particleFragmentGammaAddOne(PARTICLE_FRAGMENT_ARGUMENTS, float4 behind [[color(0)]])
+{
+    float4 source = particleColor(
+        in, frame, effect, pointLights, sourceMap, palette, sceneDepth, auxiliary, trilinear);
+    return float4(gammaAdd(source.rgb, 1.0, behind.rgb), source.a + behind.a * (1.0 - source.a));
 }
 
 // An 8-bit target would round a step smaller than one level away, so the mix adds up to
@@ -464,14 +479,15 @@ fragment float4 projectedDecalFragment(
 
 // Effect-shader membrane over the target's meshes (docs/skyrim/formats/effect-shaders.md, "How the
 // game draws a membrane"). The fill texture scrolls over the mesh UV; the edge term rises at
-// grazing angles. Blending is one + one, so the colour is already weighted by its alpha.
+// grazing angles. The stored colour, already weighted by its alpha, adds to the frame.
 fragment float4 membraneFragment(
     StaticVertexOut in [[stage_in]],
     constant FrameUniforms &frame [[buffer(BufferIndexFrameUniforms)]],
     constant MembraneUniforms &membrane [[buffer(BufferIndexMembraneUniforms)]],
     texture2d<float> fillMap [[texture(TextureIndexMembraneFill)]],
     texture2d<float> palette [[texture(TextureIndexMembranePalette)]],
-    sampler trilinear [[sampler(SamplerIndexTrilinear)]])
+    sampler trilinear [[sampler(SamplerIndexTrilinear)]],
+    float4 behind [[color(0)]])
 {
     float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
     float facing = saturate(abs(dot(normalize(in.normal), toEye)));
@@ -480,6 +496,8 @@ fragment float4 membraneFragment(
     float4 texel = (flags & MembraneFlagFillTexture) != 0u
                        ? fillMap.sample(trilinear, in.texcoord * membrane.uv.xy + membrane.uv.zw)
                        : float4(0.0, 0.0, 0.0, 1.0);
+    texel.rgb = storedTexel(texel.rgb);
+    float3 fillColour = storedTexel(membrane.fill.rgb);
     float fillAlpha = membrane.fill.a;
     float edgeAlpha = membrane.params.x;
     float scale = membrane.params.w;
@@ -490,18 +508,19 @@ fragment float4 membraneFragment(
         alpha = (flags & MembraneFlagPaletteAlpha) != 0u
                     ? palette.sample(trilinear, float2(texel.a, base)).a
                     : base;
-        float3 tint = (flags & MembraneFlagPaletteColor) != 0u
-                          ? palette.sample(trilinear, float2(texel.g, membrane.params.z)).rgb
-                          : (texel.rgb + membrane.fill.rgb);
+        float3 tint =
+            (flags & MembraneFlagPaletteColor) != 0u
+                ? storedTexel(palette.sample(trilinear, float2(texel.g, membrane.params.z)).rgb)
+                : (texel.rgb + fillColour);
         color = tint * scale * alpha;
     } else {
         float fill = texel.a * fillAlpha;
-        color = (texel.rgb + membrane.fill.rgb) * scale * fill +
-                edge * edge * edgeAlpha * membrane.edge.rgb;
+        color = (texel.rgb + fillColour) * scale * fill +
+                edge * edge * edgeAlpha * storedTexel(membrane.edge.rgb);
         alpha = fill + edge * edgeAlpha;
     }
     if (alpha < membrane.params.y) {
         discard_fragment();
     }
-    return float4(color, 0.0);
+    return float4(gammaAdd(toLinear(color * frame.litOutputScale), 1.0, behind.rgb), behind.a);
 }

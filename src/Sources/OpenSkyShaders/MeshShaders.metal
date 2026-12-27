@@ -165,7 +165,7 @@ vertex StaticVertexOut morphedSkinnedMeshVertex(
     return out;
 }
 
-// Additive pipelines add the colour as it is, so the shader applies the source factor.
+// An additive colour keeps its alpha here: `shownPixel` adds the two to the frame.
 // Opaque: alpha only gates the test, as the premultiplied frame shows a lower one as white.
 static inline float4 blendOutput(
     float3 colour,
@@ -178,7 +178,7 @@ static inline float4 blendOutput(
         bool plainFog = (draw.effectFlags & EffectFlagPlainFog) != 0;
         float3 added = plainFog ? applyBlendedFog(colour, worldPosition, frame)
                                 : applyAdditiveFog(colour, worldPosition, frame);
-        return float4(draw.additiveBlend == 1 ? added * alpha : added, alpha);
+        return float4(added, draw.additiveBlend == 1 ? alpha : 1.0);
     }
     if (alphaBlendEnabled) {
         return float4(applyBlendedFog(colour, worldPosition, frame), alpha);
@@ -186,13 +186,17 @@ static inline float4 blendOutput(
     return float4(applyFog(colour, worldPosition, frame), 1.0);
 }
 
-// Drops a screen-door pixel after its quad's texture reads; mixes a blended pixel.
+// Drops a screen-door pixel after its quad's texture reads; mixes or adds a blended pixel.
 static inline float4 shownPixel(float4 colour, bool hidden, float4 behind, uint additiveBlend)
 {
     if (!solidSurface && hidden) {
         discard_fragment();
     }
-    return alphaBlendEnabled && additiveBlend == 0 ? gammaBlend(colour, behind) : colour;
+    if (!alphaBlendEnabled) {
+        return colour;
+    }
+    return additiveBlend == 0 ? gammaBlend(colour, behind)
+                              : float4(gammaAdd(colour.rgb, colour.a, behind.rgb), behind.a);
 }
 
 fragment float4 staticMeshFragment(
@@ -332,7 +336,13 @@ fragment float4 staticMeshFragment(
                 multiplyFactor(lit, alpha * opacity, draw.effectFlags, in.worldPosition, frame);
             return float4(toLinear(toGamma(behind.rgb) * toGamma(factor)), behind.a);
         }
-        float4 effectColour = blendOutput(lit, alpha * opacity, in.worldPosition, frame, draw);
+        bool adds = draw.additiveBlend != 0;
+        bool blends = alphaBlendEnabled || adds;
+        float fog =
+            (blends ? blendedFogAt(in.worldPosition, frame) : fogAt(in.worldPosition, frame)).y;
+        bool toBlack = adds && (draw.effectFlags & EffectFlagPlainFog) == 0;
+        float shown = !blends ? 1.0 : (draw.additiveBlend == 2 ? 1.0 : alpha * opacity);
+        float4 effectColour = float4(effectOutput(lit, fog, toBlack, frame), shown);
         return shownPixel(effectColour, screenDoorHidden, behind, draw.additiveBlend);
     }
     if (!overlayPass) {
