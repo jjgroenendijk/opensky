@@ -32,6 +32,15 @@ struct CombatMotionTests {
         #expect(host.fakeStreamer.collision.staticCollisionCandidatesCalls.count == 1)
     }
 
+    @Test func aFightTakesTheWalkerFromThePackage() {
+        host.fakeStreamer.actors.moveActorResult = .immobile
+        #expect(!adapter.movement.moveActor(Self.foe, to: .one))
+        #expect(host.fakePackages.movementSettledCalls.isEmpty)
+        host.fakeStreamer.actors.moveActorResult = .started
+        #expect(adapter.movement.moveActor(Self.foe, to: .one))
+        #expect(host.fakePackages.movementSettledCalls.map(\.reason) == [.halt])
+    }
+
     @Test func aPackageOrDisabledAIKeepsAnActorOutOfCombat() {
         #expect(!adapter.movement.packageIgnoresCombat(Self.foe))
         host.fakeAiWorld.isAIDisabledResult = true
