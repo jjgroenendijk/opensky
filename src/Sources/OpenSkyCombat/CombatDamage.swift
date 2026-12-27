@@ -45,10 +45,8 @@ extension CombatShared {
             let part = parts.struckPart(
                 of: target, by: (attacker, hand), kind: kind, at: point
             )
-            let scaled = DifficultyDamage.scaled(
-                amount, attackerIsPlayer: attacker == .player, targetIsPlayer: target == .player,
-                multipliers: difficultyMultipliers
-            ) * (shared.world.isInKillMove(target) ? KillMoveAttempt.damageMultiplier : 1)
+            let scaled = amount * difficultyMultipliers.factor(onPlayer: target == .player)
+                * (shared.world.isInKillMove(target) ? KillMoveAttempt.damageMultiplier : 1)
             let health = shared.world.health(of: target)
             let landed = shared.world.damageHealth(by: scaled, of: target)
             if landed, let health, let attacker {
@@ -157,8 +155,7 @@ extension CombatShared {
 
         /// The defender's `Reflect Damage` is a percent chance. A reflected blow does not
         /// spare the defender, and it is the damage after armour and block, so UESP's
-        /// "reduced by the defender's armour" holds. The defender counts as the attacker
-        /// for difficulty: a player's reflected blow is scaled by "player deals".
+        /// "reduced by the defender's armour" holds.
         func reflectMeleeDamage(
             _ amount: Float,
             from defender: ReferenceKey,
@@ -179,8 +176,7 @@ extension CombatShared {
         @discardableResult
         func applyFall(height: Float, speed: Float, to actor: ReferenceKey) -> Float {
             let perked = fallDamage(height: height, speed: speed, to: actor)
-            // UESP: easier levels lower the player's fall damage; harder ones do not raise it.
-            let scale = actor == .player ? min(difficultyMultipliers.damageToPlayer.value, 1) : 1
+            let scale = difficultyMultipliers.landingFactor(onPlayer: actor == .player)
             let damage = max(perked * scale, 0)
             if damage > 0 {
                 _ = shared.world.damageHealth(by: damage, of: actor)
@@ -268,10 +264,7 @@ extension CombatShared {
             else {
                 return false
             }
-            let scaled = DifficultyDamage.scaled(
-                damage, attackerIsPlayer: attacker == .player, targetIsPlayer: target == .player,
-                multipliers: difficultyMultipliers
-            )
+            let scaled = damage * difficultyMultipliers.factor(onPlayer: target == .player)
             return health.current - scaled <= 0 && shared.world.canBeKilled(target, by: attacker)
         }
     }

@@ -41,6 +41,8 @@ nonisolated public final class FakeCombatPort: CombatPort {
     public var combatActorResult: CombatActorObservation?
     public var combatLoopSnapshotValue: CombatLoopSnapshot?
     public var difficultyValue: DifficultyLevel?
+    public var difficultyFactorCalls: [ReferenceKey] = []
+    public var difficultyFactorResult: Float = 0
     public var engagedEnemyCalls: [SIMD3<Float>] = []
     public var engagedEnemyResult: CombatActorObservation?
     public var explosions: ExplosionRuntime = FakeExplosionRuntimePort()
@@ -257,6 +259,11 @@ nonisolated extension FakeCombatPort {
             return difficultyValue
         }
         set { difficultyValue = newValue }
+    }
+
+    public func difficultyFactor(onDamageTo victim: ReferenceKey) -> Float {
+        difficultyFactorCalls.append(victim)
+        return difficultyFactorResult
     }
 
     public func engagedEnemy(playerFeet: SIMD3<Float>) -> CombatActorObservation? {

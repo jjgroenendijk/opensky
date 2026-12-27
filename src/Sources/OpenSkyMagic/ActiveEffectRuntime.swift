@@ -52,6 +52,9 @@ public struct ActiveEffectRuntime {
         key == .player ? .player : nil
     }
 
+    /// The difficulty's factor on the health an effect takes from an actor.
+    var healthLossFactor: (ActorValueHolder) -> Float = { _ in 1 }
+
     /// What kind of record a source is, for the cures.
     var sourceCategory: (ActiveEffectSource) -> ActiveEffectSourceCategory = { _ in .other }
     /// Whether an actor carries `ActorTypeUndead`, for Turn Undead.

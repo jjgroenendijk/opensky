@@ -10,17 +10,22 @@ import OpenSkyPhysics
 import Testing
 
 struct DifficultySettingsTests {
-    @Test func damageScalesOnlyBetweenThePlayerAndOthers() {
+    @Test func onlyTheVictimPicksTheMultiplier() {
         let master = DifficultySettings.synthetic.multipliers(.master)
-        #expect(DifficultyDamage.scaled(
-            10, attackerIsPlayer: true, targetIsPlayer: false, multipliers: master
-        ) == 5)
-        #expect(DifficultyDamage.scaled(
-            10, attackerIsPlayer: false, targetIsPlayer: true, multipliers: master
-        ) == 20)
-        #expect(DifficultyDamage.scaled(
-            10, attackerIsPlayer: false, targetIsPlayer: false, multipliers: master
-        ) == 10)
+        #expect(master.factor(onPlayer: true) == 2)
+        #expect(master.factor(onPlayer: false) == 0.5)
+    }
+
+    /// A landing gets lighter, never heavier.
+    @Test func aLandingUsesOnlyAMultiplierBelowOne() {
+        let (novice, master) = (
+            DifficultySettings.synthetic.multipliers(.novice),
+            DifficultySettings.synthetic.multipliers(.master)
+        )
+        #expect(novice.landingFactor(onPlayer: true) == 0.5)
+        #expect(novice.landingFactor(onPlayer: false) == 1)
+        #expect(master.landingFactor(onPlayer: true) == 1)
+        #expect(master.landingFactor(onPlayer: false) == 0.5)
     }
 
     @Test func aStoredIndexOutOfRangeIsAdept() {

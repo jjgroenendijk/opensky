@@ -113,6 +113,10 @@ public final class MagicWorldAdapter {
             .mayHarm(target, by: caster)
     }
 
+    public func healthLossFactor(of victim: ReferenceKey) -> Float {
+        game.combat.difficultyFactor(onDamageTo: victim)
+    }
+
     public func refusesMagic(_ key: ReferenceKey) -> Bool {
         game.scripts.bridge?.actorFlags(of: key)?.contains(.ghost) == true
     }

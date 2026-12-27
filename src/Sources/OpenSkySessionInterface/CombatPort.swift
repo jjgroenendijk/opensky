@@ -36,6 +36,8 @@ public protocol CombatPort: AnyObject {
     func combatActor(key: ReferenceKey) -> CombatActorObservation?
     var combatLoopSnapshot: CombatLoopSnapshot { get }
     var difficulty: DifficultyLevel { get set }
+    /// The factor of the difficulty on damage where only the victim counts, as for magic.
+    func difficultyFactor(onDamageTo victim: ReferenceKey) -> Float
     func engagedEnemy(playerFeet: SIMD3<Float>) -> CombatActorObservation?
     var explosions: ExplosionRuntime { get }
     @discardableResult func forceKnockBack(_ target: ReferenceKey, damage: Float) -> HitKnock?

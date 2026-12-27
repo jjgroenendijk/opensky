@@ -14,6 +14,9 @@ extension MagicCoordinator.ArchetypeLookups {
             runtime.holderResolver = { [weak coordinator] key in
                 coordinator?.world.actorValueHolder(for: key)
             }
+            runtime.healthLossFactor = { [weak coordinator] holder in
+                coordinator?.world.healthLossFactor(of: holder.key) ?? 1
+            }
             runtime.isUndead = { [weak coordinator] holder in
                 coordinator?.world.actorHasKeyword(Self.undeadKeyword, on: holder) ?? false
             }

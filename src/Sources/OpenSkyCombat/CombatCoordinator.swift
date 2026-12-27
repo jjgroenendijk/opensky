@@ -4,8 +4,9 @@
 
 import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyPhysics
 
 /// Owns the combat runtimes and reads the world through `CombatWorld`.
 public final class CombatCoordinator {
@@ -68,6 +69,10 @@ public final class CombatCoordinator {
     public var difficulty: DifficultyLevel {
         get { shared.difficulty }
         set { shared.difficulty = newValue }
+    }
+
+    public func difficultyFactor(onDamageTo victim: ReferenceKey) -> Float {
+        shared.damage.difficultyMultipliers.factor(onPlayer: victim == .player)
     }
 
     /// A Slow Time effect runs; the app sets it each frame. A bow zoom cannot start then.

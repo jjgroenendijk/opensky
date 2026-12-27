@@ -1,4 +1,4 @@
-// Whom a blow of a fighting NPC hurts
+// Whom a blow of a fighting NPC hurts, and what the difficulty makes of it
 // (docs/skyrim/combat/loop.md#whom-a-blow-may-harm).
 
 import OpenSkyActorsInterface
@@ -50,5 +50,17 @@ struct BlowTargetTests {
         let damage = coordinator.shared.damage
         #expect(coordinator.applyHealthDamage(5, to: Self.farmer, attacker: Self.mage))
         #expect(!damage.applyHealthDamage(5, to: Self.farmer, attacker: Self.mage, kind: .ranged))
+    }
+
+    /// On Master an NPC loses half, whoever strikes it, and the player loses double.
+    @Test func theVictimDecidesTheDifficultyOfABlow() {
+        let coordinator = coordinator()
+        coordinator.difficulty = .master
+        coordinator.applyHealthDamage(8, to: Self.farmer, attacker: Self.mage)
+        coordinator.applyHealthDamage(8, to: Self.farmer, attacker: .player)
+        coordinator.applyHealthDamage(8, to: .player, attacker: .player)
+        #expect(world.damage.map(\.amount) == [4, 4, 16])
+        #expect(coordinator.difficultyFactor(onDamageTo: Self.farmer) == 0.5)
+        #expect(coordinator.difficultyFactor(onDamageTo: .player) == 2)
     }
 }

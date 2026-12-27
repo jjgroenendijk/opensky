@@ -42,6 +42,8 @@ final class FakeMagicWorld: MagicWorld {
     var npcs: Set<ReferenceKey> = []
     /// Resident actors beside the player.
     var holders: [ReferenceKey: ActorValueHolder] = [:]
+    /// The difficulty's factor on the health magic takes, by victim.
+    var healthLossFactors: [ReferenceKey: Float] = [:]
     var ghosts: Set<ReferenceKey> = []
     /// Actors that no other actor's hostile effect may harm.
     var spared: Set<ReferenceKey> = []
@@ -64,6 +66,10 @@ final class FakeMagicWorld: MagicWorld {
 
     func caster(_: ReferenceKey, mayHarm target: ReferenceKey) -> Bool {
         !spared.contains(target)
+    }
+
+    func healthLossFactor(of victim: ReferenceKey) -> Float {
+        healthLossFactors[victim] ?? 1
     }
 
     func refusesMagic(_ key: ReferenceKey) -> Bool {
