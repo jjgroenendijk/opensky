@@ -1,6 +1,7 @@
 // The Shout package procedure: the actor gets up and turns to face its target, any
 // reference, or only its head, waits while another actor blocks the line, then voice
-// casts the highest word of the shout. See docs/skyrim/magic/shouts.md#an-npc-shout.
+// casts the highest word of the shout and waits until it is spoken. See
+// docs/skyrim/magic/shouts.md#an-npc-shout.
 
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
@@ -47,20 +48,28 @@ extension AIPackageShoutAdapter {
     ) -> PackageActionResult {
         guard request.selector != nil, let holder = game.actorWorld.actorValueHolder(for: actor)
         else { return .failed }
+        let voice = game.magic.shoutVoice
+        // A shout under way: done once its spell is out and the voice is free.
+        if let progress = voice.packageShout(of: actor) {
+            return progress == .spoken ? .done : wait
+        }
         // A selector that gives no shout waits for ever; it does not fail.
         guard let spell = spell(of: request.selector, holder: holder, namedSpell: namedSpell)
-        else { return .retry(afterSeconds: ShoutPackageAim.retrySeconds) }
+        else { return wait }
         if let wait = readiness(of: actor, for: request, aimPoint: aimPoint) {
             return wait
         }
-        // A voice already busy ends the procedure without a shout.
-        guard (game.magic.shoutVoice.npcVoiceCast(of: actor)?.words ?? 0) == 0 else {
+        // A voice busy with another cast loses it, and the procedure ends without a shout.
+        guard (voice.npcVoiceCast(of: actor)?.words ?? 0) == 0 else {
+            voice.interruptVoice(of: actor)
             return .done
         }
-        guard game.magic.shoutVoice.npcShout(spell, by: holder) else {
-            return .retry(afterSeconds: ShoutPackageAim.retrySeconds)
-        }
-        return .lasts(seconds: ShoutPackageAim.castSeconds)
+        _ = voice.startPackageShout(spell, by: holder)
+        return wait
+    }
+
+    private var wait: PackageActionResult {
+        .retry(afterSeconds: ShoutPackageAim.checkSeconds)
     }
 
     /// Nil once the actor is ready: it faces the target, or only looks at it with Just
@@ -74,20 +83,20 @@ extension AIPackageShoutAdapter {
             let target = request.target,
             let shouter = game.actorWorld.combatActor(key: actor),
             let aim = aimPoint(target)
-        else { return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds) }
+        else { return wait }
         if !request.options.justHeadtracks {
             if game.furniture.occupancies[actor] != nil {
                 // A seated actor first gets up, and does nothing else on that update.
                 game.furniture.stand(actor)
-                return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
+                return wait
             }
             if !ShoutPackageAim.faces(yaw: shouter.yaw, from: shouter.feet, to: aim) {
                 game.streamer.faceActor(actor, towards: aim)
-                return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
+                return wait
             }
         }
         if request.options.holdsWhenBlocked, isBlocked(shouter, target: target, at: aim) {
-            return .retry(afterSeconds: ShoutPackageAim.blockedCheckSeconds)
+            return wait
         }
         return nil
     }

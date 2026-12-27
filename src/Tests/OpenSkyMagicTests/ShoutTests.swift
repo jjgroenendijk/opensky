@@ -33,7 +33,8 @@ struct ShoutTests {
             var held: Float = 0
             repeat {
                 commands += coordinator.shoutVoice.advanceShout(
-                    held: true, delta: ShoutTests.frame, events: [], isPlayerControlled: true
+                    held: true, delta: ShoutTests.frame,
+                    events: held == 0 ? [ShoutGraphNames.begin] : [], isPlayerControlled: true
                 )
                 held += ShoutTests.frame
             } while held < seconds
@@ -93,7 +94,10 @@ struct ShoutTests {
     @Test func aTapShoutsOneWordOnTheGraphEvent() throws {
         var trial = try session()
         let commands = trial.shout(holding: Self.frame)
-        #expect(commands == [.playerGraphEvent(ShoutGraphNames.release), .playerShouted(words: 1)])
+        #expect(commands == [
+            .voiceAction(.start, actor: .player), .voiceAction(.release, actor: .player),
+            .playerShouted(words: 1)
+        ])
         #expect(trial.world.spellCasts == [spell(ShoutPluginFixture.Form.spell1)])
         #expect(trial.coordinator.shoutMachine.cooldownTotal == 20)
         let recovery = trial.coordinator.shoutVoice.npcVoiceCast(of: .player)?.recoverySeconds
@@ -121,10 +125,10 @@ struct ShoutTests {
         }
     }
 
-    /// The fixture has two words, so a hold past `fShoutTime1` releases by itself.
+    /// The fixture has two words, so a hold releases by itself at `fShoutTime2`.
     @Test func aFullHoldShoutsEveryUnlockedWord() throws {
         var trial = try session()
-        _ = trial.shout(holding: 0.5)
+        _ = trial.shout(holding: 0.95)
         #expect(trial.world.spellCasts == [spell(ShoutPluginFixture.Form.spell2)])
         #expect(trial.coordinator.shoutState.lastShout == .shouted(
             shout: "Fire Breath",
@@ -137,7 +141,7 @@ struct ShoutTests {
     @Test func theGraphHearsTheWishOnlyWhileInhaling() throws {
         let trial = try session()
         _ = trial.coordinator.shoutVoice.advanceShout(
-            held: true, delta: Self.frame, events: [], isPlayerControlled: true
+            held: true, delta: Self.frame, events: [ShoutGraphNames.begin], isPlayerControlled: true
         )
         #expect(trial.coordinator.shoutMachine.wantsVoice)
         _ = trial.coordinator.shoutVoice.advanceShout(
@@ -187,17 +191,39 @@ struct ShoutTests {
         #expect(trial.coordinator.shoutState.lastShout == .refused(.notAllowed))
     }
 
-    /// With no graph, the spell still leaves once the wait runs out.
-    @Test func noGraphEventStillFiresAfterTheWait() throws {
+    /// Only the graph's event fires the spell; without it the timeout ends the shout.
+    @Test func withoutTheGraphEventTheShoutIsLostAtTheTimeout() throws {
         var trial = try session()
         _ = trial.shout(holding: Self.frame, fire: false)
-        #expect(trial.world.spellCasts.isEmpty)
+        #expect(!trial.coordinator.shoutMachine.isIdle)
         _ = trial.coordinator.shoutVoice.advanceShout(
-            held: false, delta: 2, events: [], isPlayerControlled: true
+            held: false, delta: 8, events: [], isPlayerControlled: true
         )
-        #expect(trial.world.spellCasts.count == 1)
+        #expect(trial.coordinator.shoutMachine.isIdle)
+        #expect(trial.coordinator.shoutState.voicedShout == nil)
+        #expect(trial.world.spellCasts.isEmpty)
+        #expect(trial.coordinator.shoutMachine.cooldown == 0)
     }
 
+    /// A release the body cannot perform, or `InterruptCast`, ends the shout with no spell.
+    @Test(arguments: [true, false]) func aBrokenOffShoutHasNoSpell(failsRelease: Bool) throws {
+        var trial = try session()
+        _ = trial.shout(holding: Self.frame, fire: false)
+        let voice = trial.coordinator.shoutVoice
+        if failsRelease {
+            voice.voiceReleaseFailed(of: .player)
+        }
+        let commands = voice.advanceShout(
+            held: false, delta: Self.frame,
+            events: failsRelease ? [] : [ShoutGraphNames.interrupt], isPlayerControlled: true
+        )
+        #expect(commands == [.voiceAction(.interrupt, actor: .player)])
+        #expect(trial.coordinator.shoutMachine.isIdle)
+        #expect(trial.world.spellCasts.isEmpty)
+    }
+}
+
+extension ShoutTests {
     @Test func aWordNeedsADragonSoul() throws {
         let trial = try session()
         let file = try ShoutPluginFixture.plugin()

@@ -120,6 +120,12 @@ public protocol MagicWeaponEnchantmentsPort {
 /// Shouts the player and NPCs voice.
 public protocol MagicShoutVoicePort {
     @discardableResult func npcShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool
+    /// Starts the shout of a Shout package. False when the voice cannot start.
+    func startPackageShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool
+    /// How far the package's shout is. Nil when none runs, so the package starts one.
+    func packageShout(of actor: ReferenceKey) -> PackageShoutProgress?
+    /// The body has no way to perform the release, so the shout ends without its spell.
+    func voiceReleaseFailed(of actor: ReferenceKey)
     func npcShouts(of holder: ActorValueHolder) -> [ResolvedShout]
     func restoreShoutCooldown(_ seconds: Float)
     func advanceShout(
@@ -128,14 +134,15 @@ public protocol MagicShoutVoicePort {
         events: [String],
         isPlayerControlled: Bool
     ) -> [MagicCommand]
-    /// Takes the spell of a shout that has not fired. False when there was none.
+    /// Ends a breath, or takes the spell of a shout that has not fired. False when there was
+    /// neither.
     @discardableResult func interruptVoice(of actor: ReferenceKey) -> Bool
     /// One frame of every NPC voice cast: its lines, its spell, and its recovery.
     /// `isShouting` reads the actor graph's `IsShouting`, nil when it has none.
     func advanceNPCShouts(
         delta: Float, isShouting: (ReferenceKey) -> Bool?
     ) -> [MagicCommand]
-    /// An NPC graph fired `event`; the spell event fires that actor's voice cast.
+    /// An NPC graph fired `event`, which may start, fire, or break off its voice cast.
     func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey)
     /// The voice cast `actor` runs now, or nil.
     func npcVoiceCast(of actor: ReferenceKey) -> NPCVoiceCastReadout?

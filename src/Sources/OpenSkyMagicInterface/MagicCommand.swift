@@ -19,6 +19,11 @@ nonisolated public enum MagicCommand: Equatable, Sendable {
     case actorGraphFlag(String, value: Bool, actor: ReferenceKey)
     /// An NPC's shout speaks one voice power line, by its `DIAL` subtype.
     case voicePowerLine(FourCC, actor: ReferenceKey)
+    /// The actor, the player too, performs a voice action
+    /// (docs/skyrim/magic/shouts.md#voice-actions).
+    case voiceAction(VoiceAction, actor: ReferenceKey)
+    /// The shout goes in the actor's voice slot, which the voice idles read.
+    case equipShout(ReferenceKey, actor: ReferenceKey)
     /// A rune went off: set off its `PROJ`'s explosion at the point.
     case detonateRune(SpellPayload, at: SIMD3<Float>)
     /// Start or stop a casting hand's sound, a load-order `SNDR`, at the caster.

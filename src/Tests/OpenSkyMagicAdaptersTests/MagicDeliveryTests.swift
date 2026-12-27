@@ -326,6 +326,29 @@ extension MagicDeliveryTests {
         #expect(adapter.shoutCooldown(recovery: 10, multiplier: 1) > 0)
     }
 
+    /// The action's idle tree names the event. A start that fails is ignored; a release that
+    /// fails breaks the shout off.
+    @Test func aVoiceActionRaisesTheEventOfItsIdle() {
+        let voice = FakeMagicShoutVoicePort()
+        host.fakeMagic.shoutVoice = voice
+        let idles = FakeIdlePort()
+        host.fakeIdleWorld.idles = idles
+        idles.actionEventResult = "shoutRelease"
+        host.fakeActorGraphs.raiseResult = true
+        adapter.archetypeEffects.run([.voiceAction(.release, actor: Self.foe)])
+        #expect(idles.actionEventCalls.map(\.action) == ["ActionVoiceRelease"])
+        #expect(host.fakeActorGraphs.raiseCalls.map(\.event) == ["shoutRelease"])
+        #expect(voice.voiceReleaseFailedCalls.isEmpty)
+
+        host.fakeActorGraphs.raiseResult = false
+        adapter.archetypeEffects.run([
+            .voiceAction(.start, actor: Self.foe), .voiceAction(.release, actor: Self.foe)
+        ])
+        idles.actionEventResult = nil
+        adapter.archetypeEffects.run([.voiceAction(.release, actor: .player)])
+        #expect(voice.voiceReleaseFailedCalls == [Self.foe, .player])
+    }
+
     @Test func aShoutingNPCAsksForItsVoicePowerLine() {
         adapter.archetypeEffects.run([.voicePowerLine("VPSL", actor: Self.foe)])
         #expect(host.fakeDialogue.npcLineCalls.map(\.speaker) == [Self.foe])

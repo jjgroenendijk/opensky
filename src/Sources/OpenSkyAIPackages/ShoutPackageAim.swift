@@ -6,17 +6,12 @@ import simd
 nonisolated public enum ShoutPackageAim {
     /// `fAIShoutToleranceDegrees`.
     public static let toleranceRadians: Float = 5 * .pi / 180
-    /// `fAIShoutRetryDelaySeconds`: the wait after a shout that could not start.
-    public static let retrySeconds: Float = 4
-    /// How often a turning actor checks its facing again.
-    public static let turnCheckSeconds: Float = 0.1
-    /// The wait for the spell after the cast starts: the graph's fallback time.
-    public static let castSeconds: Float = 1.5
+    /// How often a procedure that waits looks again: for its shout, its target, its facing,
+    /// a free line, or the end of its cast.
+    public static let checkSeconds: Float = 0.1
 
     /// The cone around the shouter's body heading in which a nearer actor blocks.
     public static let blockRadians: Float = 10 * .pi / 180
-    /// How long a blocked shout waits before it looks again.
-    public static let blockedCheckSeconds: Float = 0.1
 
     /// Hold When Blocked: another actor nearer than the target, by 3D distance, whose
     /// yaw is within 10° of the shouter's body heading. The caller leaves out the shouter,

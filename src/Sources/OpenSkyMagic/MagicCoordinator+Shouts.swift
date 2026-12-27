@@ -1,12 +1,12 @@
-// The player's shout: the key feeds `ShoutMachine`, the graph hears `bWantCastVoice`
-// and `shoutRelease`, and the spell of the shouted word fires on the exhale's
+// The player's shout: the key feeds `ShoutMachine`, the graph hears `bWantCastVoice` and the
+// voice actions, and the spell of the shouted word fires on the exhale's
 // `Voice_SpellFire_Event`. Entry point 82 (Mod Shout OK) gates it. See docs/skyrim/magic/shouts.md.
 
 import Foundation
 import OpenSkyActorsInterface
 import OpenSkyConditions
 import OpenSkyFormatsCore
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
@@ -15,14 +15,16 @@ import OpenSkyWorldState
 
 /// The graph names a shout uses (`0_master.hkx`, `shout_behavior.hkx`).
 nonisolated public enum ShoutGraphNames: Sendable {
-    /// Raised at the release; the graph plays the exhale.
-    public static let release = "shoutRelease"
+    /// The graph's answer to `bWantCastVoice`: the voice may start.
+    public static let begin = "BeginCastVoice"
+    /// Breaks the voice cast off.
+    public static let interrupt = "InterruptCast"
     /// The exhale clips' annotation at the frame the voice leaves the mouth. Two
     /// vanilla clips spell it `Voice_Spellfire_Event`, so the match ignores case.
     public static let spellFire = "Voice_SpellFire_Event"
 
     /// Every event the shout runtime acts on when the graph fires it.
-    public static let observedEvents = [spellFire]
+    public static let observedEvents = [begin, spellFire, interrupt]
 }
 
 nonisolated enum ShoutRefusal: Equatable, Sendable {
@@ -65,149 +67,6 @@ extension MagicCoordinator.ShoutVoice {
         ShoutChecks(voice: self).npcShouts(of: holder)
     }
 
-    /// An NPC starts a voice cast of `spell`, a word's spell. False while its voice
-    /// recovers or casts, or when no shout has the spell. See docs/skyrim/magic/shouts.md.
-    @discardableResult
-    public func npcShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool {
-        let key = holder.key
-        guard
-            coordinator.caster != nil,
-            coordinator.shoutState.npcVoices[key] == nil,
-            (coordinator.shoutState.npcRecovery[key] ?? 0) <= 0,
-            let slot = wordSlot(of: spell)
-        else { return false }
-        coordinator.shoutState.npcVoices[key] = NPCVoiceCast(spell: spell, words: slot.words)
-        coordinator.shoutState.npcFireHeard.remove(key)
-        coordinator.shoutState.voiceLines[key] = []
-        coordinator.pendingCommands.append(
-            .actorGraphFlag(NPCVoiceGraphNames.wantCastVoice, value: true, actor: key)
-        )
-        return true
-    }
-
-    /// `InterruptCast` on the voice caster: a shout still in its words is lost. Its steps go
-    /// on to their end, fire nothing, and start no recovery.
-    @discardableResult
-    public func interruptVoice(of actor: ReferenceKey) -> Bool {
-        guard actor == .player else {
-            return coordinator.shoutState.npcVoices[actor]?.interrupt() ?? false
-        }
-        defer { coordinator.shoutState.voicedShout = nil }
-        return coordinator.shoutState.voicedShout != nil
-    }
-
-    /// The spell of the word the actor shouts now, until it leaves. The player's word is
-    /// the one the hold has reached.
-    func voicedSpell(of actor: ReferenceKey) -> ReferenceKey? {
-        guard actor == .player else {
-            let cast = coordinator.shoutState.npcVoices[actor]
-            return cast.flatMap { $0.hasFired || $0.isInterrupted ? nil : $0.spell }
-        }
-        guard
-            let shout = coordinator.shoutState.voicedShout.flatMap({ coordinator.shouts[$0] }),
-            let words = voicedWords(of: shout), shout.words.indices.contains(words - 1)
-        else { return nil }
-        return shout.words[words - 1].spell?.key
-    }
-
-    public func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey) {
-        coordinator.hearNPCSpellFire(event, from: actor)
-        guard
-            coordinator.shoutState.npcVoices[actor] != nil,
-            event.caseInsensitiveCompare(ShoutGraphNames.spellFire) == .orderedSame
-        else { return }
-        coordinator.shoutState.npcFireHeard.insert(actor)
-    }
-
-    /// The actor's voice cast and recovery; for the player, the lines of its last shout.
-    public func npcVoiceCast(of actor: ReferenceKey) -> NPCVoiceCastReadout? {
-        let state = coordinator.shoutState
-        let recovery = actor == .player
-            ? max(coordinator.shoutMachine.cooldown, 0) : state.npcRecovery[actor] ?? 0
-        let cast = state.npcVoices[actor]
-        let lines = state.voiceLines[actor] ?? []
-        guard cast != nil || recovery > 0 || !lines.isEmpty else { return nil }
-        var readout = NPCVoiceCastReadout(
-            spell: cast.flatMap { $0.hasFired || $0.isInterrupted ? nil : $0.spell },
-            words: cast?.words ?? 0,
-            seconds: cast?.clock ?? state.playerVoiceClock ?? 0, recoverySeconds: recovery
-        )
-        readout.lines = lines.map(\.subtype.description)
-        return readout
-    }
-
-    public func advanceNPCShouts(
-        delta: Float, isShouting: (ReferenceKey) -> Bool?
-    ) -> [MagicCommand] {
-        let step = delta.isFinite ? max(delta, 0) : 0
-        var state = coordinator.shoutState
-        state.npcRecovery = state.npcRecovery.compactMapValues { $0 - step > 0 ? $0 - step : nil }
-        for (actor, var cast) in state.npcVoices.sorted(by: { $0.key < $1.key }) {
-            let steps = cast.advance(
-                delta: step, heardFire: state.npcFireHeard.contains(actor),
-                isShouting: cast.hasFired ? isShouting(actor) : nil,
-                settings: coordinator.rules.shouts
-            )
-            state.npcVoices[actor] = cast
-            for voiceStep in steps {
-                switch voiceStep {
-                case let .line(line):
-                    state.voiceLines[actor, default: []].append(line)
-                    coordinator.pendingCommands.append(.voicePowerLine(line.subtype, actor: actor))
-                case .fire:
-                    state.npcRecovery[actor] = fireNPCShout(cast, by: actor)
-                    coordinator.pendingCommands.append(.actorGraphFlag(
-                        NPCVoiceGraphNames.wantCastVoice, value: false, actor: actor
-                    ))
-                case .end:
-                    // A cancel keeps the recovery of a fired spell; before firing there is none.
-                    state.npcVoices[actor] = nil
-                    if !cast.hasFired {
-                        coordinator.pendingCommands.append(.actorGraphFlag(
-                            NPCVoiceGraphNames.wantCastVoice, value: false, actor: actor
-                        ))
-                    }
-                }
-            }
-        }
-        state.npcFireHeard = []
-        state.ageFiredShout(
-            by: step, isShouting: isShouting(.player), timeout: coordinator.rules.shouts.timeout
-        )
-        coordinator.shoutState = state
-        return coordinator.frameStep.takeCommands()
-    }
-
-    /// Fires the word's spell and returns the voice's recovery: the word's recovery time
-    /// times the actor's `Shout Recovery Mult`.
-    private func fireNPCShout(_ cast: NPCVoiceCast, by actor: ReferenceKey) -> Float? {
-        guard
-            let caster = coordinator.caster,
-            let holder = coordinator.world.actorValueHolder(for: actor),
-            let slot = wordSlot(of: cast.spell),
-            let resolved = slot.word.spell
-        else { return nil }
-        coordinator.casterBridge.spellWasCast(cast.spell, by: actor)
-        _ = caster.apply(resolved, caster: holder)
-        let multiplier = ActorValueIdentity.index(named: "Shout Recovery Mult")
-            .flatMap { coordinator.effects?.values.value(at: $0, on: holder) } ?? 1
-        let recovery = ShoutCore.cooldown(
-            recovery: slot.word.entry.recoveryTime,
-            multiplier: multiplier
-        )
-        return recovery > 0 ? recovery : nil
-    }
-
-    /// The shout word whose spell is `spell`, and its slot counted from 1.
-    private func wordSlot(of spell: ReferenceKey) -> (word: ResolvedShoutWord, words: Int)? {
-        for shout in coordinator.shouts.values {
-            if let index = shout.words.firstIndex(where: { $0.spell?.key == spell }) {
-                return (shout.words[index], index + 1)
-            }
-        }
-        return nil
-    }
-
     var equippedShout: ResolvedShout? {
         coordinator.world.shoutKnowledge.equipped.flatMap { coordinator.shouts[$0] }
     }
@@ -241,18 +100,30 @@ extension MagicCoordinator.ShoutVoice {
             .map { $0 - delta }
             .flatMap { $0 > 0 ? $0 : nil }
         let held = keyHeld || panelHeld
-        let fired = events
-            .contains { $0.caseInsensitiveCompare(ShoutGraphNames.spellFire) == .orderedSame }
+        var news = VoiceGraphNews()
+        for event in events {
+            news.note(event)
+        }
+        if news.began, !coordinator.shoutMachine.isIdle {
+            coordinator.pendingCommands.append(.voiceAction(.start, actor: .player))
+        }
+        breathe(for: .player, delta: delta, isInterrupted: news.interrupted)
+        if news.interrupted, coordinator.shoutState.voicedShout != nil {
+            coordinator.shoutMachine.cancel()
+            coordinator.shoutState.voicedShout = nil
+            coordinator.pendingCommands.append(.voiceAction(.interrupt, actor: .player))
+        }
         let unlocked = coordinator.shoutState.voicedShout.flatMap { coordinator.shouts[$0] }
             .map(unlockedWordCount) ?? 0
         switch coordinator.shoutMachine.advance(
-            input: (held, fired), delta: delta, unlockedWords: unlocked,
+            input: (held, news), delta: delta, unlockedWords: unlocked,
             settings: coordinator.rules.shouts
         ) {
         case .none: break
         case .release: coordinator.pendingCommands
-            .append(.playerGraphEvent(ShoutGraphNames.release))
+            .append(.voiceAction(.release, actor: .player))
         case let .fire(words): fireShout(words: words)
+        case .cancel: coordinator.shoutState.voicedShout = nil
         }
         advancePlayerVoiceLines(delta: delta, unlocked: unlocked)
         return coordinator.frameStep.takeCommands()
@@ -338,6 +209,7 @@ extension MagicCoordinator.ShoutVoice {
         // First, because a cast ends Etherealize and Become Ethereal starts it.
         coordinator.casterBridge.spellWasCast(spell.key, by: .player)
         _ = caster.apply(spell, caster: holder)
+        startBreath(of: spell, by: .player)
         let multiplier = ActorValueIdentity.index(named: "Shout Recovery Mult")
             .flatMap { coordinator.effects?.values.value(at: $0, on: .player) } ?? 1
         let cooldown = ShoutCore.cooldown(

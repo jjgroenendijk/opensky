@@ -29,6 +29,11 @@ struct AIPackageShoutTests {
         rawKind: 1, value: ShoutPluginFixture.Form.shout, countOrDistance: 0
     )
 
+    /// What every wait of the procedure answers.
+    private static let wait = PackageActionResult.retry(
+        afterSeconds: ShoutPackageAim.checkSeconds
+    )
+
     init() throws {
         host.fakeStreamer.residents.residentReferenceIndexResult = .empty
         let bridge = FakePapyrusWorldStateBridgePort()
@@ -77,53 +82,67 @@ struct AIPackageShoutTests {
     }
 
     /// Hold When Blocked waits while a living actor stands nearer in the line.
-    @Test func aBlockedShoutWaits() {
+    @Test(arguments: [true, false]) func aBlockedShoutWaits(blocked: Bool) {
         voice.npcShoutsResult = Array(store.shouts.values)
-        voice.npcShoutResult = true
-        let options = ShoutPackageOptions(holdsWhenBlocked: true)
+        let marker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0xA700C)
         host.fakeActorWorld.combatActorsResult = [CombatActorObservation(
-            key: .generated(7), feet: SIMD3(-1, 0, 0), name: "guard"
+            key: .generated(7), feet: SIMD3(0, blocked ? 100 : -100, 0), name: "guard"
         )]
-        #expect(shout(Self.shoutType, options: options) != .retry(
-            afterSeconds: ShoutPackageAim.blockedCheckSeconds
-        ), "an actor behind the shouter does not block")
+        let request = AIPackageShoutAdapter.Request(
+            selector: Self.shoutType, target: marker,
+            options: ShoutPackageOptions(holdsWhenBlocked: true)
+        )
+        #expect(adapter.packageActs.shout.shout(
+            request, by: Self.dragon, namedSpell: { _ in nil },
+            aimPoint: { _ in SIMD3(0, 1000, 0) }
+        ) == Self.wait)
+        #expect(voice.startPackageShoutCalls.isEmpty == blocked)
+    }
+
+    /// The procedure ends when the spell is out and the voice is free.
+    @Test func theProcedureWaitsForItsShout() {
+        voice.packageShoutResult = .waiting
+        #expect(shout(Self.shoutType) == Self.wait)
+        #expect(voice.startPackageShoutCalls.isEmpty)
+        voice.packageShoutResult = .spoken
+        #expect(shout(Self.shoutType) == .done)
     }
 
     /// Just Headtrack leaves the body, and a voice already busy ends the procedure.
     @Test func justHeadtrackCastsAndABusyVoiceEndsTheProcedure() {
         voice.npcShoutsResult = Array(store.shouts.values)
-        voice.npcShoutResult = true
+        voice.startPackageShoutResult = true
         host.fakeActorWorld.combatActorResult = CombatActorObservation(
             key: Self.dragon, feet: SIMD3(0, 0, 0), name: "dragon"
         )
         #expect(shout(Self.shoutType, options: ShoutPackageOptions(justHeadtracks: true))
-            == .lasts(seconds: ShoutPackageAim.castSeconds))
+            == Self.wait)
         voice.npcVoiceCastResult = NPCVoiceCastReadout(
             spell: nil, words: 2, seconds: 1, recoverySeconds: 0
         )
         #expect(shout(Self.shoutType) == .done)
+        #expect(voice.interruptVoiceCalls == [Self.dragon])
     }
 
     @Test func theShoutTypeCastsTheHighestWordOfTheFirstShout() {
         voice.npcShoutsResult = Array(store.shouts.values)
-        voice.npcShoutResult = true
-        #expect(shout(Self.shoutType) == .lasts(seconds: ShoutPackageAim.castSeconds))
+        voice.startPackageShoutResult = true
+        #expect(shout(Self.shoutType) == Self.wait)
         let spell = ReferenceKey.plugin(
             name: "skyrim.esm", objectID: ShoutPluginFixture.Form.spell2
         )
-        #expect(voice.npcShoutCalls.map(\.spell) == [spell])
+        #expect(voice.startPackageShoutCalls.map(\.spell) == [spell])
     }
 
     @Test func aNamedShoutThatCannotStartRetries() {
-        #expect(shout(Self.namedShout) == .retry(afterSeconds: ShoutPackageAim.retrySeconds))
-        #expect(voice.npcShoutCalls.count == 1)
+        #expect(shout(Self.namedShout) == Self.wait)
+        #expect(voice.startPackageShoutCalls.count == 1)
     }
 
     /// A selector that gives no shout waits for ever; only a missing selector fails.
     @Test func noShoutWaitsAndNoSelectorFails() {
-        let wait = PackageActionResult.retry(afterSeconds: ShoutPackageAim.retrySeconds)
-        #expect(shout(Self.shoutType) == wait)
-        #expect(shout(Package.Target(rawKind: 2, value: 11, countOrDistance: 0)) == wait)
+        #expect(shout(Self.shoutType) == Self.wait)
+        #expect(shout(Package.Target(rawKind: 2, value: 11, countOrDistance: 0)) == Self.wait)
         #expect(adapter.worlds.packageAction(
             .shout(nil, at: Self.dragon, options: ShoutPackageOptions()), actor: Self.dragon
         ) == .failed)
@@ -133,7 +152,7 @@ struct AIPackageShoutTests {
     /// one that resolves to nothing is looked for again on the next update.
     @Test func aMarkerIsATargetAndAMissingTargetWaits() {
         voice.npcShoutsResult = Array(store.shouts.values)
-        voice.npcShoutResult = true
+        voice.startPackageShoutResult = true
         let marker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0xA700C)
         let acts = adapter.packageActs
         let request = AIPackageShoutAdapter.Request(
@@ -143,27 +162,27 @@ struct AIPackageShoutTests {
         #expect(acts.shout.shout(
             request, by: Self.dragon, namedSpell: { _ in nil },
             aimPoint: { $0 == marker ? SIMD3(90000, 0, 8) : nil }
-        ) == .lasts(seconds: ShoutPackageAim.castSeconds))
+        ) == Self.wait)
         #expect(acts.shout.shout(
             request, by: Self.dragon, namedSpell: { _ in nil }, aimPoint: { _ in nil }
-        ) == .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds))
+        ) == Self.wait)
     }
 
     /// Without Just Headtrack a seated shouter gets up first, and does nothing else on
     /// that update. With it, the shouter stays seated.
     @Test func aSeatedShouterStandsUnlessItOnlyTurnsItsHead() {
         voice.npcShoutsResult = Array(store.shouts.values)
-        voice.npcShoutResult = true
+        voice.startPackageShoutResult = true
         let seat = PackageSeat(
             furniture: .generated(9), index: 0,
             seat: FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
         )
         host.fakeFurniture.occupancies[Self.dragon] = FurnitureOccupancy(seat: seat, entry: 1)
         #expect(shout(Self.shoutType, options: ShoutPackageOptions(justHeadtracks: true))
-            == .lasts(seconds: ShoutPackageAim.castSeconds))
+            == Self.wait)
         #expect(host.fakeFurniture.standCalls.isEmpty)
         #expect(shout(Self.shoutType)
-            == .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds))
+            == Self.wait)
         #expect(host.fakeFurniture.standCalls.map(\.actor) == [Self.dragon])
     }
 

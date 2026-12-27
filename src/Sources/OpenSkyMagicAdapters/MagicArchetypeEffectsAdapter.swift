@@ -12,6 +12,7 @@ import OpenSkyMagic
 public import OpenSkyMagicInterface
 import OpenSkyPlayer
 import OpenSkyRendering
+import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWorld
 import simd
@@ -44,7 +45,7 @@ public struct MagicArchetypeEffectsAdapter {
 
 extension MagicArchetypeEffectsAdapter {
     public func run(_ commands: [MagicCommand]) {
-        for command in commands where !present(command) {
+        for command in commands where !present(command) && !voiceLines.voice(command) {
             perform(command)
         }
     }
@@ -98,8 +99,10 @@ extension MagicArchetypeEffectsAdapter {
         case let .actorGraphEvent(name, actor): game.actorGraphs.raise(name, on: actor)
         case let .actorGraphFlag(name, value, actor):
             game.actorGraphs.setVariable(.bool(value), named: name, on: actor)
-        case let .voicePowerLine(subtype, actor):
-            voiceLines.speakVoicePower(subtype, by: actor)
+        case let .equipShout(shout, actor):
+            game.scripts.bridge?.updateScriptedState(of: actor) {
+                $0.setForm(ScriptedStateName.equippedShout, shout)
+            }
         case let .detonateRune(payload, position): spellDelivery.detonateRune(
                 payload,
                 at: position
@@ -280,8 +283,4 @@ struct MagicCloakReach {
             )
         }
     }
-}
-
-extension MagicArchetypeEffectsAdapter {
-    // A shout's voice power line, picked from its topic like any combat line.
 }
