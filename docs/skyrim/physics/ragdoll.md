@@ -26,7 +26,16 @@ stops](../animation/actor-state-graph.md#when-a-graph-stops)).
 
 The game keeps the pose of each bone of a corpse: it captures each body's pose from the live ragdoll
 in the same form as a placed reference's `XRGD` ([placed
-references](../formats/placed-references.md)).
+references](../formats/placed-references.md)). It does so when the 3D of a dead or knocked-down actor
+that physics has moved is released, for example when it is disabled. The next load puts the pose back
+on the bones and the bodies. Without a stored pose, a dead actor falls from its start pose.
+
+A change of worn items, such as looting a boot, rebuilds only the worn models. The skeleton, the
+graph, and the bodies stay, so the corpse never stands up for a frame.
+
+A dead or knocked-down actor starts no idle, from a package or from `PlayIdle`. The human graph sends
+`AnimObjectUnequip` when it enters a death clip or the ragdoll, so a held [animation
+object](../animation/animation-events.md#animation-objects) disappears at the moment of death.
 
 A death has two moments. At "dying" the kill happens and the body can be looted. "Dead" comes when a
 timer ends ([dying and dead](../scripting/papyrus-actor-natives.md#dying-and-dead)). The timer does
@@ -59,6 +68,10 @@ living actor that is knocked down.
 - The heading is the Z angle of that body's rotation. The X and Y angles do not change.
 - Both follow after the physics step, in each frame in which the graph updates. There is no smallest
   distance. A body that lies still changes nothing, and a later push or drag moves the position again.
+- The same step writes the lying pose to the bones, from the same state of the bodies. The animation
+  never writes the bones during a full ragdoll: its pose is only the target of the powered bodies. So
+  no frame shows a standing pose, or an old pose at a new place.
+- An actor far away updates less often. Its pose and its position then wait together.
 - This is the normal position of the actor. Scripts, distance checks, and the save use it.
 - When the body crosses into another cell, the actor moves to that cell shortly after.
 
