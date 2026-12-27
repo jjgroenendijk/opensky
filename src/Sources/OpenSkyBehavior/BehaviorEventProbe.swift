@@ -41,6 +41,8 @@ nonisolated public enum BehaviorEventProbe {
     }
 
     static let timestep: Float = 1.0 / 30.0
+    /// One second.
+    public static let defaultUpdates = 30
 
     /// Runs `idleUpdates`, then each event followed by `updatesPerEvent` updates.
     /// `variables` are written before every update.
@@ -48,8 +50,8 @@ nonisolated public enum BehaviorEventProbe {
         path: String,
         events: [String],
         variables: [String: Float] = [:],
-        idleUpdates: Int = 30,
-        updatesPerEvent: Int = 30,
+        idleUpdates: Int = defaultUpdates,
+        updatesPerEvent: Int = defaultUpdates,
         fileSystem: VirtualFileSystem
     ) throws -> [Step] {
         let key = path.lowercased().replacingOccurrences(of: "/", with: "\\")
