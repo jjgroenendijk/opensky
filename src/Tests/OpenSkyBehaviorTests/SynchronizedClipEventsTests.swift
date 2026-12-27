@@ -83,8 +83,7 @@ struct SynchronizedClipGraphEventsTests {
 
     @Test func theLeadHearsOnlyItsOwnEventsWithoutThePrefix() throws {
         let graph = try graph()
-        graph.update(deltaTime: 0.6)
-        let fired = graph.update(deltaTime: 0.1).firedEvents.compactMap(\.name)
+        let fired = graph.update(deltaTime: 0.6).firedEvents.compactMap(\.name)
         #expect(Set(fired) == ["pairedStop", "SoundPlay.X"])
         #expect(graph.unboundEvents.isEmpty)
     }

@@ -89,7 +89,7 @@ nonisolated extension BehaviorGraphInstance {
         sequenceClock?.lastPassed ?? []
     }
 
-    /// Raises each text key the played sequences passed; the graph takes them next update.
+    /// Raises each text key the played sequences passed; the graph takes them in this update.
     func raiseSequenceKeys(step: Float) {
         guard var clock = sequenceClock else { return }
         let passed = clock.advance(playing: gamebryoSequences, by: step)

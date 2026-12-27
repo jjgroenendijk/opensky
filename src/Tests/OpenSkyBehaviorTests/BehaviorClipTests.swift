@@ -71,10 +71,8 @@ struct BehaviorClipTests {
             )],
             events: ["mark"]
         )
-        // The trigger is raised during the first update, so it is visible to
-        // the second: nothing a node raises is visible to its own update.
-        #expect(graph.update(deltaTime: 0.6).firedEvents.isEmpty)
-        #expect(graph.update(deltaTime: 0.1).firedEvents.map(\.name) == ["mark"])
+        #expect(graph.update(deltaTime: 0.4).firedEvents.isEmpty)
+        #expect(graph.update(deltaTime: 0.2).firedEvents.map(\.name) == ["mark"])
         #expect(graph.update(deltaTime: 0.1).firedEvents.isEmpty)
     }
 
@@ -85,7 +83,6 @@ struct BehaviorClipTests {
             triggers: [BehaviorTriggerSpec(localTime: 0, eventId: 0)],
             events: ["sound"]
         )
-        graph.update(deltaTime: 0.1)
         #expect(graph.update(deltaTime: 0.1).firedEvents.map(\.name) == ["sound"])
         #expect(graph.update(deltaTime: 0.1).firedEvents.isEmpty)
     }
@@ -106,9 +103,8 @@ struct BehaviorClipTests {
         )
         graph.update(deltaTime: 0.5)
         #expect(graph.update(deltaTime: 0.1).firedEvents.isEmpty)
-        // 0.5 + 0.4 = 0.9, which steps over the 0.8 mark.
-        graph.update(deltaTime: 0.3)
-        #expect(graph.update(deltaTime: 0.05).firedEvents.map(\.name) == ["mark"])
+        // 0.6 + 0.3 = 0.9, which steps over the 0.8 mark.
+        #expect(graph.update(deltaTime: 0.3).firedEvents.map(\.name) == ["mark"])
     }
 
     /// A positive offset from the end names a time past the clip, which nothing
@@ -159,10 +155,8 @@ struct BehaviorClipTests {
         let (graph, _) = try annotatedGraph(
             annotations: [(time: 0.5, text: "FootLeft")], events: ["FootLeft"]
         )
-        // Raised during the first update, so visible to the second — the same
-        // one-update latency every event in this evaluator has.
-        #expect(graph.update(deltaTime: 0.6).firedEvents.isEmpty)
-        #expect(graph.update(deltaTime: 0.1).firedEvents.map(\.name) == ["FootLeft"])
+        #expect(graph.update(deltaTime: 0.4).firedEvents.isEmpty)
+        #expect(graph.update(deltaTime: 0.2).firedEvents.map(\.name) == ["FootLeft"])
         #expect(graph.update(deltaTime: 0.1).firedEvents.isEmpty)
     }
 
@@ -188,7 +182,6 @@ struct BehaviorClipTests {
         let (graph, _) = try annotatedGraph(
             annotations: [(time: 0, text: "BeginWeaponDraw")], events: ["BeginWeaponDraw"]
         )
-        #expect(graph.update(deltaTime: 0.1).firedEvents.isEmpty)
         #expect(
             graph.update(deltaTime: 0.1).firedEvents.map(\.name) == ["BeginWeaponDraw"]
         )

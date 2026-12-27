@@ -121,9 +121,8 @@ struct BehaviorStateMachineNestingTests {
         let graph = NestedGraph().instance()
         graph.update(deltaTime: Self.step)
         graph.raiseEvent(named: "go")
-        graph.update(deltaTime: Self.step)
         let fired = graph.update(deltaTime: Self.step).firedEvents.map(\.name)
-        #expect(fired == ["outerExit", "outerEnter", "innerEnter"])
+        #expect(fired == ["go", "outerExit", "outerEnter", "innerEnter"])
     }
 
     /// Leaving the outer state deactivates the nested machine, which raises the

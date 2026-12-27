@@ -32,6 +32,9 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
         let step = BehaviorModifierStep(
             target: target, node: node, bound: bound, deltaTime: deltaTime, depth: depth
         )
+        let droppedRepeats = graph.events.dropsRepeats
+        graph.events.dropsRepeats = graph.nodeMemory.isSettling
+        defer { graph.events.dropsRepeats = droppedRepeats }
         return run(node.object, step, to: pose)
     }
 

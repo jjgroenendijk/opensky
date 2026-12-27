@@ -104,8 +104,7 @@ struct BehaviorVariableModifierTests {
         graph.setVariable(.int(0), named: "iStance")
         fired += firedNames(graph, updates: 1)
         graph.setVariable(.int(1), named: "iStance")
-        // An event raised in one update is reported by the next.
-        fired += firedNames(graph, updates: 2)
+        fired += firedNames(graph, updates: 1)
         #expect(fired.count { $0 == "once" } == 1)
         #expect(fired.count { $0 == "onTrue" } == 4)
         #expect(fired.count { $0 == "rising" } == 2)

@@ -21,14 +21,12 @@ struct CartExitGraphRealDataTests {
     func theQuickExitLeavesTheCartStateAtOnce() throws {
         let instance = try seatedInstance()
         #expect(instance.raiseEvent(named: "IdleCartExitInstant"))
-        // One update enters the state. The next one reads the `IdleStop` that the states above
-        // it send on entry, which moves the idle machine on.
-        step(instance, seconds: Self.timestep)
-        let names = instance.activeStates.compactMap(\.stateName)
-        #expect(names.contains("SpecialCartExitIdle"), "\(names)")
-        #expect(!names.contains("Cart_State"), "\(names)")
-        let fired = step(instance, seconds: 0.5)
+        // Only `SpecialCartExitIdle` sends both events here. The `IdleStop` that the states above
+        // it send on entry moves the idle machine on in the same update.
+        let fired = step(instance, seconds: Self.timestep)
         #expect(fired.isSuperset(of: ["ExitCartBegin", "ExitCartEnd"]), "fired: \(fired.sorted())")
+        let names = instance.activeStates.compactMap(\.stateName)
+        #expect(!names.contains("Cart_State"), "\(names)")
     }
 
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))

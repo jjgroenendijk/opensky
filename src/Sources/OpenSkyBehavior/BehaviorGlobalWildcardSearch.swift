@@ -34,10 +34,14 @@ nonisolated extension BehaviorGraphInstance {
         }
     }
 
-    /// The events of this update, and those the referenced graphs raised for theirs.
+    /// The events of this pass, and those the referenced graphs raised for theirs.
     private func waitingEventNames() -> [String] {
+        eventNames(startingWith: events.active)
+    }
+
+    private func eventNames(startingWith own: [BehaviorEvent]) -> [String] {
         var seen: Set<String> = []
-        var names = events.active.compactMap(\.name)
+        var names = own.compactMap(\.name)
         for graph in runningGraphs().values where graph !== self {
             names += graph.events.pending.compactMap(\.name)
         }
@@ -45,7 +49,12 @@ nonisolated extension BehaviorGraphInstance {
         return names
     }
 
-    private func globalWildcards() -> BehaviorGlobalWildcardList {
+    /// The events that wait for the next pass, here and in the running referenced graphs.
+    func pendingEventNames() -> [String] {
+        eventNames(startingWith: events.pending)
+    }
+
+    func globalWildcards() -> BehaviorGlobalWildcardList {
         if let known = machineMemory.globalWildcards {
             return known
         }

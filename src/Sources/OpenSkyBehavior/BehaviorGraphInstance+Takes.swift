@@ -40,7 +40,7 @@ nonisolated extension BehaviorGraphInstance {
                     .transitions
                 let arrays = [own, machine.wildcardTransitions].compactMap(\.self)
                     .compactMap { object(at: $0, as: HKBStateMachineTransitionInfoArray.self) }
-                if arrays.contains(where: { array in
+                if machine.movesOnItsOwn(event: id) || arrays.contains(where: { array in
                     array.transitions.contains {
                         $0.eventId == id && matches(machines, running, $0)
                     }

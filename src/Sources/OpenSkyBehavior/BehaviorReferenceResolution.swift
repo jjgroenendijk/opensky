@@ -1,7 +1,7 @@
 // Resolves `hkbBehaviorReferenceGenerator`: each referenced file (`mt_behavior.hkx`)
 // becomes its own instance with the parent's skeleton and clip source. Variables pass
 // down by name, and each one the child writes passes back up; events pass both ways
-// one update late. Only the child's `pending`
+// one pass late. Only the child's `pending`
 // queue goes up, so events do not echo forever. A reference reached twice runs once,
 // and an ancestor cycle is refused by name. See docs/skyrim/animation/behavior-clips.md.
 
@@ -43,6 +43,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         pushVariables(into: child)
         pushEvents(into: child, key: key)
         child.holdsSynchronizedClips = graph.holdsSynchronizedClips
+        child.nodeMemory.isSettling = graph.nodeMemory.isSettling
         let result = child.update(deltaTime: deltaTime)
         if child.isWaitingForClip {
             graph.isWaitingForClip = true
@@ -156,7 +157,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
     }
 
     /// Raises what the child's own nodes raised during its update back on the
-    /// parent, visible to the parent's next update.
+    /// parent, visible to the parent's next pass.
     ///
     /// The child's `pending` queue, not the `firedEvents` its update returned:
     /// see the echo note in this file's header comment.
