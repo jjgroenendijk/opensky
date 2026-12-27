@@ -44,6 +44,7 @@ struct CellStreamerPortForwardersTests {
     @Test func aReferenceSourceWithoutCellsNamesNoPlayerCell() {
         #expect(BareReferenceSource().playerCellLocation == nil)
         #expect(BareReferenceSource().residentWorldspace == nil)
+        #expect(BareReferenceSource().enableParent(formID: FormID(0x210)) == nil)
     }
 
     /// An exterior home names its worldspace, so a city cell is not read as Tamriel's.
@@ -61,6 +62,9 @@ struct CellStreamerPortForwardersTests {
         ))
         #expect(home.home == .exterior(CellCoordinate(x: 0, y: 0)), "the cell its position is in")
         #expect(home.worldspace == "RiftenWorld")
+        let parent = try #require(streamer.enableParent(formID: FormID(0x210)))
+        #expect(parent.key == .plugin(name: "skyrim.esm", objectID: 0x210))
+        #expect(parent.formID == home.entry.formID)
     }
 
     @Test func anEmptyStreamerHasNothingInFlight() {

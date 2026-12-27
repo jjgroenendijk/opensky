@@ -24,7 +24,7 @@ extension PapyrusWorldStateBridge.ReferenceReads {
         let resolver = EnableParentResolver(
             delta: { store.delta(for: $0) },
             parent: { [references = bridge.ports.references] in
-                references?.referenceEntry(formID: $0)
+                references?.enableParent(formID: $0)
             }
         )
         state.enableState = ReferenceEnableState(isEnabled: resolver.isEnabled(entry))

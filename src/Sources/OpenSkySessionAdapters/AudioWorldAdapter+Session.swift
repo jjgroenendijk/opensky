@@ -52,7 +52,7 @@ extension AudioWorldAdapter {
         stage.gameSession.audio.placedSoundSources = { [weak self, weak streamer] in
             guard let self else { return [] }
             return LightSoundSources(owner: self)
-                .sources { streamer?.referenceEntry(formID: $0) }
+                .sources { streamer?.enableParent(formID: $0) }
         }
         stage.gameSession.audio.projectileSoundSources = { [weak self] in
             self?.projectileSoundSources() ?? []
