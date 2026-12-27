@@ -56,6 +56,7 @@ struct CombatMagicInfluenceTests {
         CombatLoopFixture.run(runtime, seconds: 1)
         #expect(runtime.phase(of: CombatLoopFixture.opponent) == .idle)
         #expect(world.stopRequests.contains(CombatLoopFixture.opponent))
+        #expect(world.packageResumes == [CombatLoopFixture.opponent])
     }
 
     /// A package with the Ignore Combat flag: the actor "will not fight or flee"
@@ -68,6 +69,7 @@ struct CombatMagicInfluenceTests {
         CombatLoopFixture.run(runtime, seconds: 1)
         #expect(runtime.phase(of: CombatLoopFixture.opponent) == .idle)
         #expect(!runtime.state.isPlayerInCombat)
+        #expect(world.packageResumes == [CombatLoopFixture.opponent], "its package goes on")
     }
 
     @Test func aParalysedActorDealsNoBlows() {

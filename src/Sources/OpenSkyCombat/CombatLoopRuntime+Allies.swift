@@ -40,6 +40,7 @@ extension CombatLoopRuntime {
         raised.remove(actor)
         parkBehavior(of: actor)
         world?.stopCombatMovement(of: actor)
+        world?.resumeCombatPackage(for: actor)
         retireBehavior(of: actor)
     }
 

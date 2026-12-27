@@ -447,11 +447,12 @@ extension CombatLoopRuntime.BehaviorDrive {
         owner.machines[key]?.isEngaged == true
     }
 
-    /// Calm "lowers the Aggression" and Paralysis stops all movement: an actor in a
-    /// fight leaves it and stands where it is.
+    /// Calm, Paralysis, or a package with Ignore Combat ends the fight's own movement, and the
+    /// package goes on (docs/skyrim/combat/groups.md#ignore-combat).
     func holdStill(_ key: ReferenceKey, world: any CombatLoopWorld) {
         guard let phase = owner.machines[key]?.phase, phase != .idle else { return }
         owner.parkBehavior(of: key)
         world.stopCombatMovement(of: key)
+        world.resumeCombatPackage(for: key)
     }
 }

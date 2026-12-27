@@ -95,6 +95,35 @@ struct PackageSceneTests {
         #expect(coordinator.readout(for: Self.actor)?.currentPackage == Self.walk)
     }
 
+    /// A fight that ends stops the walk of a package that went on during the fight.
+    @Test func aStoppedWalkIsAskedForAgainWhenThePackageGoesOn() throws {
+        let (coordinator, world) = try Self.loaded()
+        let action = Self.action(0, [Self.walk])
+        #expect(coordinator.runOverride(action, actor: Self.actor) == .running)
+        coordinator.advance()
+        let goal = try #require(world.moves.last)
+        #expect(world.moves.count == 1)
+
+        coordinator.resume(Self.actor)
+        coordinator.advance()
+        #expect(world.moves.count == 1, "the walk still goes on")
+
+        coordinator.movementSettled(actor: Self.actor, reason: .halt)
+        coordinator.advance()
+        #expect(world.moves.count == 1, "whoever stopped it decides when it goes on")
+        coordinator.resume(Self.actor)
+        coordinator.advance()
+        #expect(world.moves == [goal, goal])
+
+        coordinator.movementSettled(actor: Self.actor, reason: .halt)
+        coordinator.movementSettled(actor: Self.actor, reason: .arrival)
+        coordinator.advance()
+        let moves = world.moves
+        coordinator.resume(Self.actor)
+        coordinator.advance()
+        #expect(world.moves == moves, "a walk that arrived is not asked for again")
+    }
+
     @Test func anActionWithNothingToRunLeavesTheActorItsOwnPackage() throws {
         let (coordinator, world) = try Self.loaded()
         world.packageClock = GameClock(hour: 13)

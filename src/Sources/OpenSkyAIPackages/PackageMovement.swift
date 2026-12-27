@@ -31,6 +31,10 @@ final class PackageMovement {
     var flights: [ReferenceKey: PackageFlight] = [:]
     /// The gait a running step asked for, which overrides the package's preferred speed.
     var paces: [ReferenceKey: PackagePace] = [:]
+    /// The points of the newest walk of each actor.
+    private var walks: [ReferenceKey: [SIMD3<Float>]] = [:]
+    /// The walks that something other than the package stopped, such as the end of a fight.
+    private var halted: [ReferenceKey: [SIMD3<Float>]] = [:]
     private var nextTicket = 0
     /// How many paths the packages may still ask for in this frame
     /// (docs/skyrim/ai/package-schedules.md#a-walk-whose-path-fails).
@@ -63,8 +67,31 @@ final class PackageMovement {
     }
 
     func forget(_ actor: ReferenceKey) {
-        waiting[actor] = nil
+        endWalk(of: actor)
         paces[actor] = nil
+    }
+
+    /// The package itself wants no walk any more.
+    func endWalk(of actor: ReferenceKey) {
+        waiting[actor] = nil
+        noteEnd(of: actor)
+    }
+
+    /// The walk arrived or gave up, so there is none to go on with.
+    func noteEnd(of actor: ReferenceKey) {
+        walks[actor] = nil
+        halted[actor] = nil
+    }
+
+    func noteHalt(of actor: ReferenceKey) {
+        halted[actor] = walks.removeValue(forKey: actor)
+    }
+
+    /// The step goes on at the same place and plans a new path
+    /// (docs/skyrim/ai/package-schedules.md#when-to-pick-again).
+    func walkOn(_ actor: ReferenceKey) {
+        guard let points = halted.removeValue(forKey: actor), waiting[actor] == nil else { return }
+        queue(actor, along: points)
     }
 
     func drop(_ actor: ReferenceKey) {
@@ -100,6 +127,8 @@ final class PackageMovement {
             return
         }
         turnedAway = turnedAway || requestsLeft <= 0
+        halted[actor] = nil
+        walks[actor] = points
         var move = PackageMove(
             walker, to: point,
             direct: execution?.isDirect ?? false,

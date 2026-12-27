@@ -75,6 +75,8 @@ public struct StorySocialActsAdapter {
             game.aiWorld.stopPackageActor(actor)
             game.packages.releaseCommanded(actor)
         case let .halt(actor):
+            // One that was near the body from the start never walked, so nothing holds it yet.
+            game.packages.holdCommanded(actor)
             game.aiWorld.stopPackageActor(actor)
         default: return false
         }

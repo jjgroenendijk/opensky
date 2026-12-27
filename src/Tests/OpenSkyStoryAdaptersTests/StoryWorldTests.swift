@@ -96,6 +96,14 @@ struct StoryWorldTests {
         #expect(host.fakeStreamer.actors.turnActorCalls.map(\.heading) == [0])
     }
 
+    /// A finder next to the body never walked to it, and its package goes on after the visit.
+    @Test func aStopAtABodyHoldsThePackageUntilTheVisitEnds() {
+        adapter.socialActs.run([.halt(Self.actor)])
+        #expect(host.fakePackages.holdCommandedCalls == [Self.actor])
+        adapter.socialActs.run([.stopWalking(Self.actor)])
+        #expect(host.fakePackages.releaseCommandedCalls == [Self.actor])
+    }
+
     @Test func aSocialEventGoesToTheStoryQueue() {
         let social = FakeSocialEventPort()
         var event = StoryEventData(event: "ADIA")

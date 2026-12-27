@@ -333,10 +333,10 @@ extension PackageCoordinator.CommandSteps {
             movement.endPace(of: actor, besides: tagged.leaf)
             host.requestMove(actor, along: points)
         case .stop:
-            movement.waiting[actor] = nil
+            movement.endWalk(of: actor)
             world?.stopPackageActor(host.mounts[actor] ?? actor)
         case let .turn(heading):
-            movement.waiting[actor] = nil
+            movement.endWalk(of: actor)
             world?.stopPackageActor(actor)
             _ = world?.turnPackageActor(
                 actor, toHeading: heading,

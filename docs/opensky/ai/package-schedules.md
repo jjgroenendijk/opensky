@@ -256,6 +256,10 @@ In OpenSky, a walk that ends reports its rest pose after the movement runtime st
 so a listener may start the next move at once, as a patrol does at each marker. A report during the
 runtime's update would be overwritten by that update's older copy.
 
+Something else can stop a walk while the package runs on, such as the end of a fight. The package
+keeps the points of that walk. It asks for them again when it is picked again and the pick gives the
+same package.
+
 ## Travel arrival
 
 A Travel whose radius is above the base radius of its place ends where the actor enters that radius,

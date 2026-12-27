@@ -339,7 +339,7 @@ public final class PackageCoordinator {
             context: world.packageConditionContext(clock: clock)
         )
         self.runtime = runtime
-        syncExecution(actor)
+        goOnWalking(actor)
     }
 
     /// Picks `actor`'s package again now, as `EvaluatePackage` asks. An actor that only
@@ -359,7 +359,7 @@ public final class PackageCoordinator {
             actor: actor, clock: clock, context: world.packageConditionContext(clock: clock)
         )
         self.runtime = runtime
-        syncExecution(actor)
+        goOnWalking(actor)
     }
 
     /// The frame's shared context inside `advance(by:)`, else a fresh one.
@@ -391,9 +391,10 @@ public final class PackageCoordinator {
         switch reason {
         case .arrival: event = .arrived
         case .giveUp: event = reachedFurniture(actor) ? .arrived : .movementFailed
-        default: return
+        default: return noteHalt(of: actor, reason: reason)
         }
         let rider = mounts.first { $0.value == actor }?.key ?? actor
+        movement.noteEnd(of: rider)
         guard !commandedActors.contains(rider), let mover = executions[rider]?.runner.mover
         else { return }
         let atMarker = event == .arrived && arrivesAtIdleMarker(rider, leaf: mover)
