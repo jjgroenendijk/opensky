@@ -256,6 +256,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceS
     ///   played becomes visible in the readout instead of being assumed.
     @discardableResult
     func raiseCombatEvent(_ name: String, on target: ReferenceKey?) -> Bool
+    /// The UseWeapon package of `shooter` ended: its shots still in the air may start a fight.
+    func endPackageShots(by shooter: ReferenceKey)
 
     /// Writes one census-named variable on the player's graph.
     func writeCombatVariable(_ value: BehaviorVariableValue, named name: String)
@@ -446,6 +448,8 @@ nonisolated extension CombatLoopWorld {
     }
 
     public func noteCombatHitReaction(_: HitReactionReport) {}
+
+    public func endPackageShots(by _: ReferenceKey) {}
 
     public func combatHealth(of _: ReferenceKey) -> Float {
         100

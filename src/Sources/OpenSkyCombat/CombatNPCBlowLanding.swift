@@ -58,17 +58,12 @@ struct CombatNPCBlowLanding {
         let (actor, feet) = actor
         let attack = strike.attack
         let weapon = options.contains(.dealsNoDamage) ? strike.profile.harmless : strike.profile
-        let isKnown = !options.contains(.hidesAttacker)
         var blow = Self.blow(by: actor, weapon: weapon, attack: attack)
         blow.hand = hand
         let damage = damage(of: blow, weapon: weapon, on: target)
-        let landed = isKnown
-            ? world.applyCombatBlow(damage.applied, to: target, blow: blow)
-            : world.applyCombatDamage(damage.applied, to: target)
+        let landed = world.applyCombatBlow(damage.applied, to: target, blow: blow)
         if landed {
-            if isKnown {
-                world.applyCombatHitSpell(blow, on: target)
-            }
+            world.applyCombatHitSpell(blow, on: target)
             passDisease(of: blow, to: target, random: &random)
             if
                 let knockdown = attack?.data.knockdown, knockdown > 0,
@@ -94,7 +89,7 @@ struct CombatNPCBlowLanding {
             damage: landed ? damage.applied : 0
         )
         event.isNonHostile = weapon.isNonHostile
-        event.isFromNobody = !isKnown
+        event.startsNoFight = options.contains(.startsNoFight)
         world.reportScriptHit(event)
         if target == world.combatPlayer.key {
             noteSkillUse(from: actor, weapon: weapon, result: (damage, landed))

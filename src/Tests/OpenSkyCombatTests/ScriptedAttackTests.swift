@@ -99,7 +99,7 @@ struct ScriptedAttackTests {
         runtime.hearGraphEvent(CombatGraphNames.hitFrame, from: Self.archer)
         #expect(world.damage[Self.victim] == nil, "the sword swings at the air")
         var sure = far
-        sure.options = [.alwaysHits, .hidesAttacker]
+        sure.options = [.alwaysHits, .startsNoFight]
         ask(sure)
         ask(sure)
         runtime.hearGraphEvent(CombatGraphNames.hitFrame, from: Self.archer)

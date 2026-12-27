@@ -125,7 +125,7 @@ struct UseWeaponProcedureTests {
             ).build(resolver: Places()).setup
         }
         let first = setup()
-        #expect(first.weaponUse?.options == [.alwaysHits, .dealsNoDamage, .hidesAttacker])
+        #expect(first.weaponUse?.options == [.alwaysHits, .dealsNoDamage, .startsNoFight])
         #expect(first.weaponUse?.headtracks == true)
         #expect(first.barrages.limit == 4)
         #expect(first.barrages.size?.minimum == 2)

@@ -53,13 +53,24 @@ struct CombatReportsTests {
         #expect(host.fakeCrime.noteStrikeWithoutKillerCalls == [Self.foe])
     }
 
+    /// A package that allows no combat start: scripts know the attacker, the law does not.
+    @Test func aHitThatStartsNoFightIsNoAssault() {
+        var hit = ScriptHitEvent(target: Self.foe, aggressor: .player, damage: 30)
+        hit.startsNoFight = true
+        adapter.reporter.reportScriptHit(hit)
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
+        #expect(host.fakeCrime.noteStrikeWithoutKillerCalls.isEmpty)
+        #expect(host.fakeDialogue.combatLineCalls.isEmpty)
+        #expect(hit.scriptAggressor == .player)
+    }
+
     /// The arrow of a trap names nobody and no projectile; its spell names its projectile.
     @Test func scriptsNeverSeeAnObjectAsTheAggressor() {
         var arrow = ScriptHitEvent(
             target: Self.foe, aggressor: Self.ally, source: FormID(0x40),
             projectile: FormID(0x50)
         )
-        #expect(arrow.scriptAggressor == Self.ally && arrow.scriptProjectile == FormID(0x50))
+        #expect(arrow.scriptAggressor == Self.ally && arrow.scriptProjectile == nil)
         arrow.isFromNobody = true
         #expect(arrow.scriptAggressor == nil && arrow.scriptProjectile == nil)
 

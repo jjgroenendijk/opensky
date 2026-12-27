@@ -132,7 +132,7 @@ extension PackageProcedureInputs {
             use.options.insert(option)
         }
         if !isOn(WeaponInput.startsCombat) {
-            use.options.insert(.hidesAttacker)
+            use.options.insert(.startsNoFight)
         }
         use.headtracks = isOn(WeaponInput.headtracks)
         setup.weaponUse = use
