@@ -43,7 +43,8 @@ install with a field census.
 | 32 | FormID | `IPDS` |
 | 36 | FormID | `SNDR` |
 
-A null FormID reads as no link.
+A null FormID reads as no link. The game loads the image-space modifier and the `IPDS`, and never
+uses them. No vanilla hazard has an `IPDS`.
 
 ## PHZD and PGRE
 
@@ -84,10 +85,13 @@ Example: a spell with a 10-foot effect area and a 6-second duration lands on a `
 5 with flags `0x0A`. The hazard covers 10 x 22 = 220 units and lasts 6 s. Without the flags it
 covers 110 units and lasts its `HAZD` lifetime.
 
+The game asks a launched hazard to end when its cell detaches, unless its lifetime is below 0. How a
+hazard starts, turns, shows, and ends is on [hazard looks](../magic/hazard-looks.md).
+
 Rules for a new launched hazard:
 
 - The count limit applies only to a hazard whose creator is the player. When the player already
-  has that many live copies of the `HAZD`, the oldest is removed first. A limit of 0 means no limit.
+  has that many live copies of the `HAZD`, the oldest is ended first. A limit of 0 means no limit.
   An NPC's hazards have no limit.
 - A projectile's impact makes no hazard when the same creator already has the same `HAZD` whose
   centre is closer than 22 x radius x sqrt(`fHazardSpacingMult`) (0.8).
@@ -98,7 +102,8 @@ A placed `PHZD` behaves like this:
 
 - It takes the `HAZD` radius, has no time limit, and counts toward no limit.
 - With `HAZD` flag `0x10` (drop to ground), the first time its model loads the game casts a ray
-  from 32 units above it straight down, and moves the hazard to the hit point.
+  from 32 units above it to 1024 units below it, and moves the hazard to the hit point. Without a
+  hit it stays. A launched hazard follows the same rule. The rotation does not change.
 - Every `HAZD` target interval, and only while its cell is attached, every actor in high
   process within the radius (3D distance) gets the spell, unless flag `0x01` (affects player
   only) is set; the player is always tested. A target that already has the spell is skipped.

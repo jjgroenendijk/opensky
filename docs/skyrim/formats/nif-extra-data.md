@@ -74,15 +74,16 @@ model at the node. The kind of model that holds the node decides what it gets:
 
 | Model | Shared particles | Own copy |
 | --- | --- | --- |
-| Placed reference, worn or held item | Yes | With `BSXFlags` bit 4 |
+| Placed reference, [hazard](../magic/hazard-looks.md) | With `BSXFlags` bit 4 | With `BSXFlags` bit 4 |
+| Worn or held item | Yes | With `BSXFlags` bit 4 |
 | Projectile | With `BSXFlags` bit 4 | No |
 | Impact, the one-shot model of an explosion, water splash | Yes | No |
 | Hit art and casting art | No | No |
 
 Each new particle takes the node's place, rotation, and scale at its birth, so the births follow a
 node that a sequence moves. A living particle of a world-space system flies on from where it was
-born. A hidden node gives no births, and a hidden branch of a model is skipped. With flag bit 0 the
-node keeps zero world rotation.
+born, also when the model with the node is gone. A hidden node gives no births, and a hidden branch
+of a model is skipped. With flag bit 0 the node keeps zero world rotation.
 
 ## What uses the rest
 
