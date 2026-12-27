@@ -76,6 +76,8 @@ public struct CellStreamerNPCMovementState {
     /// The race's angular tolerance in degrees; nil keeps the default.
     public var angularTolerance: ((ReferenceKey) -> Float?)?
     var movementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)?
+    /// The actors a ragdoll moved since their last write.
+    var movingBodies: Set<ReferenceKey> = []
     /// Rest writes no resident build has drawn yet, oldest first, per actor.
     var unbakedRests: [ReferenceKey: [NPCUnbakedRest]] = [:]
     /// The rest write in progress, so its store mutation rebuilds no cell.
@@ -563,12 +565,14 @@ extension CellStreamer.ActorSteps {
     /// Writes all active actors once immediately before a save snapshot.
     public func persistNPCMovementForSave() {
         movers.holdingRests { npcMovement.persistForSave() }
+        persistMovingBodies()
         movers.persistPathFallbacks()
     }
 
     /// A load or a new game replaced the world state: every actor stands where that puts it.
     public func dropNPCMovement() {
         npcMovement.dropAll()
+        streamer.npcMovementState.movingBodies = []
         streamer.npcMovementState.unbakedRests = [:]
         onNPCPosesChanged?(npcMovement.instanceDeltas())
     }

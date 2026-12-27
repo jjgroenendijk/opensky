@@ -87,6 +87,9 @@ public protocol RagdollSessionWorld: AnyObject {
     var ragdollResidents: [RagdollResident] { get }
     /// Every resident cell. A ragdoll in any other cell stops simulating.
     var residentRagdollCells: Set<CellSceneLocation> { get }
+    /// Ends the movement of an actor that dies. Returns the direction it moved in, or faced
+    /// when it stood, as a unit vector.
+    func haltDying(_ key: ReferenceKey) -> SIMD3<Float>
     func hasZeroHealth(_ key: ReferenceKey) -> Bool
     /// Nil where the actor has no animation playback.
     func ragdollPose(of key: ReferenceKey) -> RagdollActorPose?

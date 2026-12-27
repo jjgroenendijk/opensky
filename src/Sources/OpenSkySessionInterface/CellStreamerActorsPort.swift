@@ -53,6 +53,11 @@ public protocol CellStreamerActorsPort {
     func placeStandingActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride)
     /// Ends the walk of an actor that something moved, after the write of its new place.
     func placeMovedActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride)
+    /// Puts an actor where the root body of its ragdoll is, and writes the place once the
+    /// body rests or a save asks for it.
+    func followBody(
+        of actor: ReferenceKey, to position: SIMD3<Float>, heading: Float, isAtRest: Bool
+    )
     /// Ends the walk of an actor that is no longer loaded, and returns where it was.
     func haltDepartedActor(_ actor: ReferenceKey) -> SIMD3<Float>?
     /// Stands an actor that is loaded again where its cell was built with it.

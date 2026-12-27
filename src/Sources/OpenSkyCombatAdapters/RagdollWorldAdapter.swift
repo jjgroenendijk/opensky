@@ -124,6 +124,11 @@ public final class RagdollWorldAdapter {
                     owner.recovery.enterKnockdown(key)
                 case let .getUp(key, feet, yaw):
                     owner.recovery.getUp(key, feet: feet, yaw: yaw)
+                case let .followBody(key, place):
+                    game.streamer.actors.followBody(
+                        of: key, to: place.position, heading: place.heading,
+                        isAtRest: place.isAtRest
+                    )
                 case let .endKnockdown(key):
                     owner.recovery.endKnockdown(key)
                 }

@@ -71,6 +71,10 @@ public final class RagdollCoordinator {
     var placedDeathsApplied: Set<ReferenceKey> = []
     /// The record pose the next activation of an actor starts from.
     var storedPoses: [ReferenceKey: RagdollStoredPose] = [:]
+    /// The speed each dying actor's bodies keep when no hit force pushes them.
+    var deathDrifts: [ReferenceKey: SIMD3<Float>] = [:]
+    /// Where each ragdoll last put its actor.
+    var followedBodies: [ReferenceKey: RagdollBodyPlace] = [:]
     /// The corpses a Reanimate effect raises, until they live.
     var corpseRises: [ReferenceKey: CorpseRise] = [:]
 
@@ -107,6 +111,7 @@ public final class RagdollCoordinator {
         }
         // A graph-driven death spawns its ragdoll frames later; keep its push until then.
         deathImpulses = deathImpulses.filter { runtime.pendingHandOffs.contains($0.key) }
+        deathDrifts = deathDrifts.filter { runtime.pendingHandOffs.contains($0.key) }
         runtime.blendDuration = controls.blendDuration
             ?? HKBRigidBodyRagdollControlsModifier.vanillaBlendDuration
         runtime.motor = controls.powered.map(RagdollMotor.init)
@@ -114,7 +119,8 @@ public final class RagdollCoordinator {
         runtime.advance(by: delta)
         RagdollDeathEffects(owner: self).advanceSeveredHeads(by: delta)
         advanceCorpseRises(delta: delta, runtime: runtime)
-        return recoveries + murders + advanceKnockdowns(delta: delta, runtime: runtime)
+        let knocks = advanceKnockdowns(delta: delta, runtime: runtime)
+        return recoveries + murders + knocks + followBodies(runtime: runtime)
     }
 
     /// Rebuilt each frame, so a corpse whose cell unloaded stops being drawn as
@@ -155,9 +161,9 @@ public final class RagdollCoordinator {
             let actor = ragdollActor(for: key),
             let animated = world.animatedPose(of: key)
         else { return nil }
-        let weight = knockdowns.ragdollWeight(of: key).map { min($0, instance.simulationWeight) }
         let bones = instance.blendedBoneMatrices(
-            animated: animated, worldToActor: actor.actorToWorld.inverse, weight: weight
+            animated: animated, worldToActor: actor.actorToWorld.inverse,
+            weight: knockdowns.ragdollWeight(of: key)
         )
         drawnRagdollBones[key] = bones
         return bones
@@ -330,6 +336,7 @@ extension RagdollCoordinator: RagdollWorldSeam {
             definition: definition,
             animatedBoneMatrices: stored ?? pose.animatedBoneMatrices,
             actorToWorld: pose.actorToWorld,
+            velocity: deathDrifts[key] ?? .zero,
             impulse: deathImpulses[key] ?? .zero
         )
     }

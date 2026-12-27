@@ -1,6 +1,20 @@
 public import OpenSkyFormatsESM
 public import simd
 
+/// Where the root body of a ragdoll puts its actor.
+nonisolated public struct RagdollBodyPlace: Equatable, Sendable {
+    public let position: SIMD3<Float>
+    /// The Z angle of a reference: clockwise from north, in radians.
+    public let heading: Float
+    public let isAtRest: Bool
+
+    public init(position: SIMD3<Float>, heading: Float, isAtRest: Bool) {
+        self.position = position
+        self.heading = heading
+        self.isAtRest = isAtRest
+    }
+}
+
 /// One change to the world outside the ragdoll domain.
 nonisolated public enum RagdollCommand: Equatable, Sendable {
     /// An actor died this frame: crime records the murder, the kill camera may run.
@@ -20,6 +34,8 @@ nonisolated public enum RagdollCommand: Equatable, Sendable {
     /// The actor starts its get-up clip, standing at `feet` and facing `yaw`, or as it
     /// faced when no neck bone shows the way.
     case getUp(ReferenceKey, feet: SIMD3<Float>, yaw: Float?)
+    /// The actor, dead or knocked down, is where the root body of its ragdoll is.
+    case followBody(ReferenceKey, RagdollBodyPlace)
     /// The knockdown is over: the actor stood up, died, or left the loaded cells.
     case endKnockdown(ReferenceKey)
 }

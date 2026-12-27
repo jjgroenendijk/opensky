@@ -118,6 +118,13 @@ nonisolated public struct KnockdownTracker: Equatable, Sendable {
 
     /// How much of the drawn pose the ragdoll owns: all of it while down, fading to none
     /// while getting up. Nil when the actor is not knocked down.
+    func isGettingUp(_ key: ReferenceKey) -> Bool {
+        if case .gettingUp = phases[key] {
+            return true
+        }
+        return false
+    }
+
     func ragdollWeight(of key: ReferenceKey) -> Float? {
         switch phases[key] {
         case .down: 1
