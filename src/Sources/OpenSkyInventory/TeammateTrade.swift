@@ -47,33 +47,6 @@ extension InventoryCoordinator.TeammateTrades {
         return TeammateTradeRule.refusal(transfer, facts)
     }
 
-    /// Takes everything but the follower's starting outfit.
-    public func takeAllFromTeammate(_ teammate: InventoryHolder) -> ItemActionOutcome {
-        guard let runtime = coordinator.runtime else { return .unavailable }
-        let session = ContainerSession(runtime: runtime, container: teammate)
-        defer { session.reportTheft() }
-        var moved: [InventoryStack] = []
-        var seen: Set<FormID> = []
-        do {
-            for stack in runtime.inventory.inventory(of: teammate).stacks
-                where seen.insert(stack.item).inserted
-            {
-                let carried = runtime.inventory.count(of: stack.item, in: teammate)
-                let count = carried - outfitCount(of: stack.item, on: teammate)
-                guard count > 0 else { continue }
-                try session.take(stack.item, count: count)
-                moved.append(InventoryStack(item: stack.item, count: count))
-            }
-        } catch {
-            return .failed(action: "Take all", reason: String(describing: error))
-        }
-        coordinator.containerTrade.reportTaken(moved, from: session)
-        for stack in moved where redress(teammate, after: stack.item) {
-            break
-        }
-        return .tookAll(moved)
-    }
-
     /// The held copies of each item that the follower's default outfit gave it.
     public func teammateOutfit(of teammate: InventoryHolder) -> [FormID: Int32] {
         guard
@@ -106,9 +79,5 @@ extension InventoryCoordinator.TeammateTrades {
     /// Dresses each actor of `keys` that wears nothing, as its cell loads.
     public func dressBareActors(_ keys: [ReferenceKey]) {
         coordinator.gearRoutine.dressBare(keys)
-    }
-
-    private func outfitCount(of item: FormID, on teammate: InventoryHolder) -> Int32 {
-        teammateOutfit(of: teammate)[item] ?? 0
     }
 }

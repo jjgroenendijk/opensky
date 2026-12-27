@@ -62,16 +62,4 @@ struct TeammateRedressTests {
         #expect(worn.isSuperset(of: [Fixture.cuirass, Fixture.gauntlets, Fixture.greatsword]))
         #expect(!worn.contains(Fixture.sword))
     }
-
-    @Test func takingEverythingDressesWhatIsLeft() throws {
-        let harness = try InventoryCoordinatorTests.harness()
-        let coordinator = harness.coordinator
-        let inventory = try #require(coordinator.equipment?.inventory)
-        let follower = InventoryHolder(key: .generated(43), owner: .generated)
-        try inventory.add(Fixture.cuirass, count: 1, to: follower)
-        _ = try coordinator.equipment?.equip(Fixture.cuirass, on: follower)
-        _ = coordinator.teammateTrades.takeAllFromTeammate(follower)
-        #expect(inventory.count(of: Fixture.cuirass, in: .player) == 1)
-        #expect(coordinator.equipment?.equipped(on: follower).isEmpty == true)
-    }
 }

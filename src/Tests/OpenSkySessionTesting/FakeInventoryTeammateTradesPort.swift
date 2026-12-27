@@ -6,8 +6,6 @@ public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `InventoryTeammateTradesPort`.
 nonisolated public final class FakeInventoryTeammateTradesPort: InventoryTeammateTradesPort {
-    public var takeAllFromTeammateCalls: [InventoryHolder] = []
-    public var takeAllFromTeammateResult: ItemActionOutcome?
     public var teammateOutfitCalls: [InventoryHolder] = []
     public var teammateOutfitResult: [FormID: Int32] = [:]
     public var teammateRefusalCalls: [TeammateRefusalCall] = []
@@ -55,14 +53,6 @@ extension FakeInventoryTeammateTradesPort {
 }
 
 nonisolated extension FakeInventoryTeammateTradesPort {
-    public func takeAllFromTeammate(_ teammate: InventoryHolder) -> ItemActionOutcome {
-        takeAllFromTeammateCalls.append(teammate)
-        guard let takeAllFromTeammateResult else {
-            preconditionFailure("FakeInventoryTeammateTradesPort.takeAllFromTeammate has no result")
-        }
-        return takeAllFromTeammateResult
-    }
-
     public func teammateOutfit(of teammate: InventoryHolder) -> [FormID: Int32] {
         teammateOutfitCalls.append(teammate)
         return teammateOutfitResult

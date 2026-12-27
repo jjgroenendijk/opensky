@@ -269,7 +269,6 @@ public protocol InventoryScriptItemsPort {
 
 /// Trading with a teammate: what they carry, refuse, and wear.
 public protocol InventoryTeammateTradesPort {
-    func takeAllFromTeammate(_ teammate: InventoryHolder) -> ItemActionOutcome
     func teammateOutfit(of teammate: InventoryHolder) -> [FormID: Int32]
     func teammateRefusal(
         _ transfer: ContainerTransfer,

@@ -45,28 +45,28 @@ struct ContainerMenuReading {
         }
     }
 
-    /// Ready Weapon stores the player's row. On the container's side it takes all, but not
-    /// from a follower or a pocket.
+    /// Ready Weapon stores the player's row. On the container's side it takes all.
     private func storeOrTakeAll() {
         guard owner.mode == .container else { return }
         if side == .player {
             owner.activateSelection()
-        } else if owner.teammateTarget == nil, owner.pickpocketTarget == nil {
+        } else {
             takeAll()
         }
     }
 
+    /// Moves everything and closes the menu. A follower's trade and a pocket have no Take
+    /// All (docs/skyrim/items/barter.md#take-all).
     func takeAll() {
+        guard
+            owner.mode == .container, owner.pickpocketTarget == nil, owner.teammateTarget == nil
+        else { return }
         guard owner.game.inventory.runtime != nil, let container = owner.container else {
             owner.note(InventoryCore.noRuntimeText)
             return
         }
-        guard owner.mode == .container, owner.pickpocketTarget == nil else {
-            owner.note("Take all is a container action, not a barter or pickpocket one.")
-            return
-        }
-        owner.note(owner.deals.takeAll(from: container, teammate: owner.teammateTarget != nil))
-        owner.refreshModel()
+        owner.note(owner.deals.takeAll(from: container))
+        owner.close()
     }
 
     /// The movie's `EquipItem`.
