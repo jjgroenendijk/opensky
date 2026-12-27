@@ -29,12 +29,14 @@ install with a field census.
 
 Without `DNAM` the cap and the flags are 0. With `0x1`, there is one copy of the node's model for
 the `ADDN`: one shared master particle system. Each reference's addon node is an emitter position
-in its list, and drops out when it is hidden or its reference unloads. Each emitter step spawns
-the particles at the listed positions, from one particle pool, and shares the step's particle
-count out over the active positions. At most 20 positions are active at once. When the emitter's
-limit is below the number of positions, only the positions nearest one point emit, most likely the
-camera. Where the game reads the cap is not known. Without `0x1`, each reference gets its own copy
-of the model.
+in its list, and drops out when it is hidden or its reference unloads. Each emitter step spawns the
+particles at the listed positions, from one particle pool. Each position gets the full particle
+count of the step, up to a limit of positions per step in the particle file. With more active
+positions than that, only the ones nearest one point emit, most likely the camera, and each gets
+count × limit ÷ active positions, rounded down, but at least 1. The `BSMasterParticleSystem` of the
+file sets how many positions can be active, 20 by default. The game does not use the cap of the
+record. All vanilla records have `0x1`. Without `0x1`, each reference gets its own copy of the
+model.
 
 With `0x2`, the game loads the model when the game data loads, and with `0x1` builds the master
 particle system then and never frees it. Without `0x2`, the master is built the first time a

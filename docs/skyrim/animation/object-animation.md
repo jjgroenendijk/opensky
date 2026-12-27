@@ -51,29 +51,54 @@ wait was not found.
 
 ## Mesh sequences
 
-A graph state can play a `BGSGamebryoSequenceGenerator`. It names an `NiControllerSequence` of
-the object's own mesh, such as `AnimIdle` of the windmill fan
-`architecture\farmhouse\farmhousewindmill\farmhousewindmillfan.nif`. Confirmed on the install:
-91 behaviour files use the generator, among them windmills, forges, wayshrines, and traps.
-A generator plays its sequence at the sequence's own `NiControllerSequence`
-frequency, on the graph's clock. It always plays at full weight: the generator's blend mode
-(0 none, 1 percent, 2 one minus percent) and its percent are never read. The generator
-starts at weight 1 with no ease in or out. It sets no bones, so it takes no share of a clip it is
-blended with ([bones nobody sets](behavior-runtime.md#bones-nobody-sets)). A name the mesh does not
-have plays nothing and gives no error. The time starts at 0 when the
-generator starts and wraps at the sequence length when the sequence loops. The generator's
-own events fire when the time passes them. A "delayed activate" flag puts the start off until
-the first update. The game advances an object's graph once per frame by the world
-frame time times the target time multiplier, and by a kill-camera factor while that camera is on.
-A sequence writes only the nodes it has tracks for, and only the keyed parts: position, rotation, or
-scale. The graph writes the position and rotation of every skeleton bone, but not the scale. The
-sequence is written later in the frame, so it wins on a node both write. The mesh's controller
-manager is off, so a sequence is never advanced twice in a frame. A clamp
-sequence plays once. A mesh
-that names `GenericBehaviors\IdlePlayIdle.hkx` holds the one-frame `AnimIdle` pose until the
-event `PlayAnim01`, plays `AnimPlay`, and goes back to idle at the text key `end`. The bird flock
-on the opening road works this way
-([opening cart ride](../world/opening-cart-ride.md#the-birds-on-the-road)).
+A graph state can play a `BGSGamebryoSequenceGenerator`. It names an `NiControllerSequence` of the
+object's own mesh, such as `AnimIdle` of the windmill fan
+`architecture\farmhouse\farmhousewindmill\farmhousewindmillfan.nif`. Confirmed on the install: 91
+behaviour files use the generator, among them windmills, forges, wayshrines, and traps. A generator
+plays its sequence at the sequence's own `NiControllerSequence` frequency, on the graph's clock.
+Its weight follows the generator's blend mode ([blended sequences](#blended-sequences)), with no
+ease in or out. It sets no bones, so it takes no share of a clip it is blended with ([bones nobody
+sets](behavior-runtime.md#bones-nobody-sets)). A name the mesh does not have plays nothing and
+gives no error. The time starts at 0 when the generator starts and wraps at the sequence length
+when the sequence loops. The generator's own events fire when the time passes them. A "delayed
+activate" flag puts the start off until the first update. The game advances an object's graph once
+per frame by the world frame time times the target time multiplier, and by a kill-camera factor
+while that camera is on. A sequence writes only the nodes it has tracks for, and only the keyed
+parts: position, rotation, or scale. The graph writes the position and rotation of every skeleton
+bone, but not the scale. The sequence is written later in the frame, so it wins on a node both
+write. The mesh's controller manager is off, so a sequence is never advanced twice in a frame. A
+clamp sequence plays once. A mesh that names `GenericBehaviors\IdlePlayIdle.hkx` holds the
+one-frame `AnimIdle` pose until the event `PlayAnim01`, plays `AnimPlay`, and goes back to idle at
+the text key `end`. The bird flock on the opening road works this way ([opening cart
+ride](../world/opening-cart-ride.md#the-birds-on-the-road)).
+
+### Blended sequences
+
+In every graph update, just before the sequence moves to its new time, the game sets the weight of
+the sequence, held between 0 and 1:
+
+| Blend mode | Weight |
+| --- | --- |
+| 0, none, or an unknown value | 1 |
+| 1, percent | The percent |
+| 2, one minus percent | 1 minus the percent |
+
+A percent can be bound to a graph variable, and a change of the variable then works at the next
+update. The weights of the graph's own blenders are not used.
+
+The game mixes per target: one part of a node, one shader value, or one emitter value. When only
+one running sequence writes a target, the target gets the full value, even at weight 0. When
+several write it, the highest priority takes all, and each share among equal priorities is the
+weight divided by the sum of the weights. When the sum is 0, nothing is written. A sequence without
+keys for one part, such as the scale, is left out of the mix of that part only.
+
+Positions, scales, and floats are weighted means. A rotation is a weighted sum of quaternions,
+turned to the short way first and made unit length after. A yes-or-no value, such as "emitter on",
+is yes from a weighted mean of 0.5 up. The rule is the same for a placed object and for a
+projectile model.
+
+Example: `FireSprayFX01.nif` at a flame length of 0.5 plays `mSprayLong` and `mSprayShort` at 0.5
+each. Its `Mover00` is at 800 in one and at 110 in the other, so it stands at 455.
 
 ## Moving collision
 
