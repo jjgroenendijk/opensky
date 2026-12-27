@@ -52,9 +52,9 @@ Each record keeps one grid for as long as the weather draws it:
 
 Each frame:
 
-- The velocity is the wind (500 x the weather's wind speed, along its wind direction) plus the
-  fall speed downwards. The scroll moves by the velocity and wraps by the box size. The spin
-  moves by the spin speed.
+- The velocity is the wind (500 x the weather's wind speed, along its
+  [wind direction](weather.md#wind)) plus the fall speed downwards. The scroll moves by the velocity
+  and wraps by the box size. The spin moves by the spin speed.
 - The box centre sits half a box ahead of the camera along the view.
 - A weather draws `ceil(density)` layers, at most 10. Layer `i` has alpha
   `saturate(density - i)`.
