@@ -14,6 +14,14 @@ extension CombatLoopRuntime {
         archers.castChecks[caster]?.aimsNormally ?? false
     }
 
+    public func combatVelocity(of key: ReferenceKey) -> SIMD3<Float> {
+        guard
+            let track = archers.targetTracks[key],
+            stepSeconds - track.step <= Double(Self.fixedStepSeconds) * 1.5
+        else { return .zero }
+        return track.velocity
+    }
+
     /// The actors that the combat group of `key` fights: their targets and their attackers.
     /// The group is every fighter with the same target or the same commander.
     func groupTargets(of key: ReferenceKey) -> Set<ReferenceKey> {

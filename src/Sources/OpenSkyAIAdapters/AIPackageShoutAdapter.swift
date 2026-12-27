@@ -64,7 +64,9 @@ extension AIPackageShoutAdapter {
             voice.interruptVoice(of: actor)
             return .done
         }
-        _ = voice.startPackageShout(spell, by: holder)
+        if let target = request.target {
+            _ = voice.startPackageShout(spell, at: target, by: holder)
+        }
         return wait
     }
 

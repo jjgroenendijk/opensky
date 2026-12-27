@@ -9,8 +9,10 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeMagicShoutVoicePort: MagicShoutVoicePort {
     public var npcShoutCalls: [(spell: ReferenceKey, holder: ActorValueHolder)] = []
     public var npcShoutResult = false
-    public var startPackageShoutCalls: [(spell: ReferenceKey, holder: ActorValueHolder)] = []
+    public var startPackageShoutCalls: [StartPackageShoutCall] = []
     public var startPackageShoutResult = false
+    public var packageShoutTargetCalls: [ReferenceKey] = []
+    public var packageShoutTargetResult: ReferenceKey?
     public var packageShoutCalls: [ReferenceKey] = []
     public var packageShoutResult: PackageShoutProgress?
     public var voiceReleaseFailedCalls: [ReferenceKey] = []
@@ -32,6 +34,20 @@ nonisolated public final class FakeMagicShoutVoicePort: MagicShoutVoicePort {
 }
 
 extension FakeMagicShoutVoicePort {
+    nonisolated public struct StartPackageShoutCall: CustomStringConvertible {
+        public let spell: ReferenceKey
+        public let target: ReferenceKey
+        public let holder: ActorValueHolder
+
+        public var description: String {
+            [
+                "spell: " + String(describing: spell),
+                "target: " + String(describing: target),
+                "holder: " + String(describing: holder)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct AdvanceShoutCall: CustomStringConvertible {
         public let held: Bool
         public let delta: Float
@@ -56,9 +72,20 @@ nonisolated extension FakeMagicShoutVoicePort {
         return npcShoutResult
     }
 
-    public func startPackageShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool {
-        startPackageShoutCalls.append((spell: spell, holder: holder))
+    public func startPackageShout(
+        _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder
+    ) -> Bool {
+        startPackageShoutCalls.append(StartPackageShoutCall(
+            spell: spell,
+            target: target,
+            holder: holder
+        ))
         return startPackageShoutResult
+    }
+
+    public func packageShoutTarget(of actor: ReferenceKey) -> ReferenceKey? {
+        packageShoutTargetCalls.append(actor)
+        return packageShoutTargetResult
     }
 
     public func packageShout(of actor: ReferenceKey) -> PackageShoutProgress? {

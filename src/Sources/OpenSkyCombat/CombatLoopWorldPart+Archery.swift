@@ -72,7 +72,8 @@ extension CombatLoopWorldPart {
             guard let arrow = arrow(of: shooter.key, for: bow) else { return nil }
             let origin = launchOrigin(of: shooter, hand: bow.handType)
             return NPCArcheryAim.lead(
-                from: origin, to: point, velocity: velocity, speed: arrow.profile.speed
+                from: origin, to: point, velocity: velocity, speed: arrow.profile.speed,
+                gravity: arrow.profile.aimGravity
             )
         }
 
@@ -91,13 +92,14 @@ extension CombatLoopWorldPart {
                     from: origin,
                     to: centre,
                     velocity: velocity,
-                    speed: profile.speed
+                    speed: profile.speed,
+                    gravity: profile.aimGravity
                 ),
                 random: &random
             )
             return NPCArcheryAim.ballistic(
                 from: origin, to: aimed, speed: profile.speed,
-                gravity: PhysicsStep.gravity * profile.effectiveGravityFactor
+                gravity: profile.aimGravity
             )
         }
 

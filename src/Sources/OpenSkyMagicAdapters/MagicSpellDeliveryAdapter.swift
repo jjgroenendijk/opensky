@@ -24,6 +24,7 @@ public protocol MagicSpellDeliveryHost: AnyObject, SendableMetatype {
     var effectsWorld: any EffectsWorldPort { get }
     var factions: any FactionPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var magic: any MagicPort { get }
     var streamer: any CellStreamerPort { get }
     var worldRecords: (any WorldRecordsPort)? { get }
     var worldState: any WorldStateStorePort { get }
@@ -46,7 +47,7 @@ extension MagicSpellDeliveryAdapter {
         else { return false }
         return runtime.projectiles.fire(
             ProjectileShot.spell(profile: profile, payload: payload),
-            from: aimedWithNoise(shooter, casting: payload)
+            from: aimed(shooter, casting: payload, flying: profile)
         ) != nil
     }
 
@@ -97,12 +98,13 @@ extension MagicSpellDeliveryAdapter {
         )
     }
 
-    /// An NPC's shot aimed with the tracker noise of its spell's casting type. The player
-    /// aims with the crosshair.
-    func aimedWithNoise(
-        _ shooter: ProjectileShooter, casting payload: SpellPayload
+    /// An NPC's shot ahead of its moving target, with the noise of its combat aim. The
+    /// player aims with the crosshair.
+    func aimed(
+        _ shooter: ProjectileShooter, casting payload: SpellPayload,
+        flying profile: ProjectileProfile
     ) -> ProjectileShooter {
-        Aiming(owner: self).aimedWithNoise(shooter, casting: payload)
+        Aiming(owner: self).aimed(shooter, casting: payload, flying: profile)
     }
 
     /// An NPC casts at whom it fights: the player, an ally, or a foe of its commander. The
@@ -134,7 +136,8 @@ extension MagicSpellDeliveryAdapter {
         Aiming(owner: self).actorCastOrigin(of: key)
     }
 
-    /// Where an NPC aims: at a body point of its combat target, else of the player. See
+    /// Where an NPC aims: at the target of its package's shout, else at a body point of its
+    /// combat target, else of the player. See
     /// docs/skyrim/ai/body-points.md#the-aim-point-of-an-npc.
     public func castTarget(of caster: ReferenceKey) -> SIMD3<Float> {
         castTarget(of: caster, aimsLow: false)
@@ -143,6 +146,12 @@ extension MagicSpellDeliveryAdapter {
     /// As above, at the lower body point for a large blast. The middle of the capsule stands
     /// in for a target without body points.
     func castTarget(of caster: ReferenceKey, aimsLow: Bool) -> SIMD3<Float> {
+        if
+            let key = game.magic.shoutVoice.packageShoutTarget(of: caster),
+            let point = game.aiWorld.shoutAimPoint(of: key)
+        {
+            return point
+        }
         if
             let key = game.combat.loop?.combatTarget(of: caster), key != .player,
             let target = game.combat.combatActor(key: key)
@@ -373,30 +382,34 @@ extension MagicSpellDeliveryAdapter.Aiming {
         return aim
     }
 
-    /// An NPC's shot aimed with the tracker noise of its spell's casting type. The player
-    /// aims with the crosshair.
-    func aimedWithNoise(
-        _ shooter: ProjectileShooter, casting payload: SpellPayload
+    func aimed(
+        _ shooter: ProjectileShooter, casting payload: SpellPayload,
+        flying profile: ProjectileProfile
     ) -> ProjectileShooter {
         guard
             shooter.key != .player, let projectiles = owner.game.combat.archery?.projectiles,
             owner.game.effectsWorld.race(of: shooter.key)?.flags
                 .contains(.aimsFromMagicNode) != true
         else { return shooter }
-        let blast = owner.launchProfile(of: payload).flatMap {
-            owner.game.combat.explosions.spec(of: $0)
-        }
+        let blast = owner.game.combat.explosions.spec(of: profile)
         let isLarge = owner.game.combat.archery?.settings.aimsLow(
             explosionRadius: blast?.radius ?? 0,
             spellArea: payload.entries.map(\.area).max() ?? 0
         ) ?? false
         let aimsLow = isLarge && owner.game.combat.loop?
             .castAimsNormally(by: shooter.key) != true
-        let target = owner.castTarget(of: shooter.key, aimsLow: aimsLow)
-        let aimed = projectiles.npcSpellAim(at: target, concentration: payload.isConcentration)
+        let shoutTarget = owner.game.magic.shoutVoice.packageShoutTarget(of: shooter.key)
+        let loop = owner.game.combat.loop
+        let target = shoutTarget ?? loop?.combatTarget(of: shooter.key) ?? .player
+        let direction = projectiles.npcSpellAim(NPCSpellAim(
+            origin: shooter.origin,
+            point: owner.castTarget(of: shooter.key, aimsLow: aimsLow),
+            velocity: loop?.combatVelocity(of: target) ?? .zero,
+            profile: profile, isNoisy: !payload.isConcentration && shoutTarget == nil
+        ))
+        guard let direction else { return shooter }
         return ProjectileShooter(
-            key: shooter.key, origin: shooter.origin,
-            aim: ProjectileFlight.normalized(aimed - shooter.origin),
+            key: shooter.key, origin: shooter.origin, aim: direction,
             isFirstPerson: false, location: shooter.location
         )
     }

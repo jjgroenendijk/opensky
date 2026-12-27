@@ -197,13 +197,29 @@ struct ProjectileBounceTests {
         #expect(settings.holds(material: Self.stone))
     }
 
-    @Test func aNPCSpellAimsWithNoiseOnlyWhenItIsNotConcentration() {
+    @Test func aNPCSpellAimsAheadAndOnlyACombatAimIsNoisy() throws {
         let runtime = ProjectileRuntime(settings: .synthetic, world: nil)
-        let point = SIMD3<Float>(100, 0, 0)
+        var profile = ProjectileProfile(speed: 1000, gravityFactor: 0)
+        func aim(noisy: Bool, sideways: Float) -> SIMD3<Float>? {
+            runtime.npcSpellAim(NPCSpellAim(
+                origin: .zero, point: SIMD3(1000, 0, 0), velocity: SIMD3(0, sideways, 0),
+                profile: profile, isNoisy: noisy
+            ))
+        }
+        #expect(aim(noisy: false, sideways: 0) == SIMD3(1, 0, 0))
+        let noisy = try #require(aim(noisy: true, sideways: 0))
+        #expect(noisy != SIMD3(1, 0, 0) && noisy.x > 0.999)
+        // One second of flight: 100 units to the side.
+        let led = try #require(aim(noisy: false, sideways: 100))
+        #expect(abs(led.y / led.x - 0.1) < 0.001)
 
-        #expect(runtime.npcSpellAim(at: point, concentration: true) == point)
-        let aimed = runtime.npcSpellAim(at: point, concentration: false)
-        let reach: Float = 0.5 * 16 * 1.7321 + 0.001
-        #expect(simd_length(aimed - point) <= reach)
+        profile.gravityFactor = 1
+        #expect(try #require(aim(noisy: false, sideways: 0)).z > 0)
+        for kind in [Projectile.Kind.beam, .flame] {
+            profile.kind = kind
+            #expect(aim(noisy: false, sideways: 100) == SIMD3(1, 0, 0))
+        }
+        profile.correctsCombatAim = false
+        #expect(aim(noisy: false, sideways: 100) == nil)
     }
 }

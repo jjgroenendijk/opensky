@@ -4,7 +4,9 @@
 // See docs/skyrim/combat/projectiles.md#pick-up-bounce-and-stick-in-the-game.
 
 import Foundation
-import OpenSkyCombatInterface
+public import OpenSkyCombatInterface
+import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyPhysics
 import simd
@@ -70,12 +72,24 @@ extension ProjectileLandings {
 }
 
 extension ProjectileRuntime {
-    /// Where an NPC aims a spell at `point`: the tracker noise of
-    /// `NPCArcheryAim.spellAimVariance`. See docs/skyrim/combat/archery.md#npc-archers.
-    public func npcSpellAim(at point: SIMD3<Float>, concentration: Bool) -> SIMD3<Float> {
-        NPCArcheryAim.noisy(
-            point, random: &spellAimRandom,
-            variance: NPCArcheryAim.spellAimVariance(concentration: concentration)
+    /// The launch direction of an NPC's aimed spell, or nil when its `PROJ` keeps the
+    /// caster's own aim. See docs/skyrim/combat/archery.md#the-aim.
+    public func npcSpellAim(_ aim: NPCSpellAim) -> SIMD3<Float>? {
+        let profile = aim.profile
+        guard profile.correctsCombatAim else { return nil }
+        // A beam or a flame arrives at once.
+        let isInstant = profile.kind == .beam || profile.kind == .flame
+        let gravity = isInstant ? 0 : profile.aimGravity
+        let led = isInstant ? aim.point : NPCArcheryAim.lead(
+            from: aim.origin, to: aim.point, velocity: aim.velocity, speed: profile.speed,
+            gravity: gravity
+        )
+        let point = NPCArcheryAim.noisy(
+            led, random: &spellAimRandom,
+            variance: NPCArcheryAim.spellAimVariance(concentration: !aim.isNoisy)
+        )
+        return NPCArcheryAim.ballistic(
+            from: aim.origin, to: point, speed: profile.speed, gravity: gravity
         )
     }
 }
