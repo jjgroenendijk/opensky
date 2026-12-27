@@ -106,18 +106,18 @@ nonisolated public struct ActiveHazard: Equatable, Sendable {
     public let spec: HazardSpec
     public let position: SIMD3<Float>
     public let source: HazardSource
-    /// Who launched it; nil for a placed hazard or one an explosion or a script made.
+    /// Who made it; nil for a placed hazard.
     public var creator: ReferenceKey?
+    /// Whether a spell launched it, so it hurts only actors hostile to its creator.
+    public var isLaunched = false
     /// A placed hazard's `XSCL`, which sizes its model only.
     public var scale: Float = 1
     /// The turn of the model: a placed hazard's reference, or the surface it was made on.
     public var rotation = matrix_identity_float3x3
     public package(set) var age: Float = 0
-    /// Seconds until each actor in the radius may be hit again.
-    public package(set) var cooldowns: [ReferenceKey: Float] = [:]
     /// Steps on which this hazard hit at least one actor.
     public package(set) var tickCount = 0
-    /// A placed hazard's seconds until its next test; at or below zero the next step tests.
+    /// Seconds since the last test, or since the hazard began.
     public package(set) var intervalClock: Float = 0
 
     /// Only a spawned hazard expires: a placed one lives while its cell is resident

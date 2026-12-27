@@ -60,7 +60,7 @@ struct HazardLaunchTests {
         launch.isConcentration = true
         let far = SIMD3<Float>(1000, 0, 0)
         #expect(!runtime.admits(spec, at: far, launch: launch, settings: HazardLaunchSettings()))
-        _ = runtime.step(0.1, candidates: [])
+        _ = runtime.step(0.1, among: HazardCandidates([]))
         #expect(runtime.admits(spec, at: far, launch: launch, settings: HazardLaunchSettings()))
     }
 }

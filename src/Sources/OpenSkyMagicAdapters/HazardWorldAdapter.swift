@@ -32,6 +32,8 @@ public struct HazardWorldDependencies {
     public let projectileProfile: (ReferenceKey) -> ProjectileProfile?
     /// The actor `SetActorCause` stored on a reference.
     public var actorCause: (ReferenceKey) -> ReferenceKey? = { _ in nil }
+    /// Whether the first actor is hostile to the second, who cast the hazard.
+    public var isHostile: (ReferenceKey, ReferenceKey) -> Bool = { _, _ in true }
 
     public init(
         hazards: @escaping () -> HazardCoordinator,
@@ -171,6 +173,10 @@ extension HazardWorldAdapter: HazardWorld {
 }
 
 extension HazardWorldAdapter {
+    public func actor(_ actor: ReferenceKey, isHostileTo creator: ReferenceKey) -> Bool {
+        dependencies.isHostile(actor, creator)
+    }
+
     public func hazardCause(of hazard: ReferenceKey) -> ReferenceKey? {
         dependencies.actorCause(hazard)
     }

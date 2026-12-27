@@ -348,6 +348,11 @@ extension GameSessionScopeFactories {
             }
         )
         dependencies.actorCause = { [unowned scope] in scope.scripts.bridge?.actorCause(of: $0) }
+        dependencies.isHostile = { [unowned scope] actor, creator in
+            SpellFoes(
+                combat: scope.combat, factions: scope.factions, packages: scope.packages
+            ).isHostile(actor, to: creator)
+        }
         return HazardWorldAdapter(dependencies, stage: scope.stage)
     }
 
