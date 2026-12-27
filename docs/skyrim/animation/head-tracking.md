@@ -176,8 +176,8 @@ The distance counts only for the pick. Once the player is the default target, no
 drops the player: the player stays until another valid candidate is picked, or until the looker's
 line-of-sight flag is off, which clears the target at once. That test runs on every run of the
 actor's head tracking update, not only when its check timer runs out, and it leaves the hold timer
-as it is. An actor outside the distance gate, or past the frame's limit of actors, skips the update
-that frame.
+as it is. An actor outside the distance gate, or past the frame's limit of actors, skips the
+update that frame. Its graph head tracking is then off for the frame.
 
 Each detection update stores three facts about the looker and the player:
 
@@ -275,13 +275,14 @@ code uses them, with or without the race flag:
 
 ### Through the behaviour graph
 
-A race with `DATA` flag `0x8000` ([RACE DATA](../formats/race-data.md)) also
-drives the look through its graph. The look target goes to the graph variable `TargetLocation`,
-and graph head tracking is turned on; with no target it is turned off. When the actor's own
-head-track flag is set, the graph bool `LookAtOutOfRange` makes the body turn toward the target.
-The combat head-tracking angle is `LookAtHeadingMaxAngle` times 2. A scene line waits for
-`LookAtOutOfRange` only in [one rare case](../dialogue/scenes.md#facing-the-listener). A race
-without the flag runs none of this.
+A race with `DATA` flag `0x8000` ([RACE DATA](../formats/race-data.md)) also drives the look
+through its graph. The look target goes to the graph variable `TargetLocation`, and graph head
+tracking is turned on; with no target it is turned off, and `TargetLocation` keeps its last value.
+A graph can switch the look off by state, as a dragon's does [on some
+perches](../magic/shouts.md#a-breath-from-a-perch). When the actor's own head-track flag is set,
+the graph bool `LookAtOutOfRange` makes the body turn toward the target. The combat head-tracking
+angle is `LookAtHeadingMaxAngle` times 2. A scene line waits for `LookAtOutOfRange` only in [one
+rare case](../dialogue/scenes.md#facing-the-listener). A race without the flag runs none of this.
 
 ### The reach of the head
 

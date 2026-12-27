@@ -107,8 +107,7 @@ without Just Headtrack the actor first travels there.
 | An actor | Its head: the race's head body-part node, else its position plus 0.85 times its height, times 0.57 while it crouches |
 | Any other reference | Its position plus the centre of its bound box, not turned or scaled. The box is the loaded 3D's box, else the base's `OBND` |
 
-A head that tracks a reference that is not an actor looks at the centre of its loaded 3D's world
-bound, when that is not zero, else at the same point as the aim.
+A head that tracks a reference that is not an actor looks at the reference's own position.
 
 A target that resolves to nothing, such as an empty alias, a deleted reference, or a target of
 kind 1 or 2 ([package target kinds](../formats/packages.md#procedure-tree)), is looked for
@@ -153,9 +152,11 @@ Each update the actor looks at the target and equips the shout. It is ready when
   is nearer than a distance of 0.
 
 A target of kind 6 is the shouter itself. With Just Headtrack it resolves at once and the actor is
-ready at once on each update. The head tracks the shouter's own bound centre, and the cast's
-target is the shouter. `dunCGAlduinAShoutWhilePerchedPkg` works this way: Alduin breathes fire from
-the perch along his head, with no target to turn to.
+ready at once on each update. The head tracks nothing, because a look target that is the actor
+itself [turns graph head tracking off](../animation/head-tracking.md#what-an-actor-looks-at), and
+the cast's target is the shouter. `dunCGAlduinAShoutWhilePerchedPkg` works this way: Alduin
+breathes fire from the perch along his casting node, as [his clip](#a-breath-from-a-perch) turns
+it.
 
 Once ready, and when the voice is free, the actor casts the shout with the target as the
 cast's target. What the target does depends on the spell's delivery:
@@ -178,12 +179,14 @@ The cast start itself does not test if the actor sits. A dragon's graph sends `B
 while `bWantCastVoice` is true and `IsShouting` and `IsBusy` are false.
 
 A race with flag 0x00010000 in `RACE DATA`, `aimsFromMagicNode`, aims a spell along its casting
-node's own heading and pitch when that node exists. The target is not used and there is no lead.
+node's own heading and pitch when that node exists. Both come from the node's Y axis: its flat
+direction, and its angle above or below the horizon, at most 89°. The roll is dropped. Nothing is
+added, neither the actor's pitch nor a tilt-up angle. The target is not used and there is no lead.
 `DragonRace` has the flag, and a voice casts from `NPC Head MagicNode [Hmag]`, so a dragon's
-breath goes where its head points. A concentration spell, such as `VoiceDragonFire01` (cast
-time 2.4 s), launches again on the projectile's interval. On each frame the projectile moves to
-the casting node and turns with the node for a flagged race, and else with the actor's aim heading
-and pitch. The target is not read again.
+breath goes where that node points, which is not the direction of the skull. A concentration
+spell, such as `VoiceDragonFire01` (cast time 2.4 s), launches again on the projectile's interval.
+On each frame the projectile moves to the casting node and turns with the node for a flagged race,
+and else with the actor's aim heading and pitch. The target is not read again.
 
 The breath of a concentration shout runs like this:
 
@@ -197,6 +200,31 @@ The breath of a concentration shout runs like this:
 
 Example: `VoiceDragonFire01` breathes for 2.4 s. An NPC shouts three words, so the fire starts at
 least 0.9 s after the request, and the 8 s limit below counts from the request too.
+
+### A breath from a perch
+
+The dragon's graph has one look-at part. It turns `NPC Neck1` to `NPC Neck5` by at most 180° each,
+`NPC Head` by at most 45°, and `NPC Head MagicNode [Hmag]` by at most 10°. So where it is on, it
+also bends the fire toward the target. The perch state switches it by `bCanLookAtTarget`:
+
+| Perch state | Look-at |
+| --- | --- |
+| Tower hole: idle, bite, and shout | Off |
+| Tower, word wall, and rock: idle and shout | On, within 120°. Past the limit the head still turns as far as it can |
+| Roar and stagger on these perches, and the lake perch | Off |
+
+The graph has no aim variables. So on the tower hole only the clips move the neck, the head, and
+the casting node. The breath clip `Special_AlduinTowerExhale.hkx` turns the casting node against
+the skull, from +6° to about −45° in its first 0.17 s, and holds it there until about 2.7 s. In
+the table the heading counts from the dragon's own, positive to the right:
+
+| Clip time | Fire heading | Fire pitch | Skull pitch |
+| --- | --- | --- | --- |
+| 0.33 s, the fire starts | −4° | 37° down | 7° up |
+| 1.0 s | −6° | 35° down | 8° up |
+| 1.5 s | +8° | 34° down | 6° up |
+| 2.0 s | +9° | 32° down | 8° up |
+| 2.67 s | −24° | 39° down | 8° down |
 
 An NPC always shouts the highest word slot, from 3 down to 1, that has both a word and a spell.
 No NPC path checks which words are unlocked, and the procedure has no word count.
