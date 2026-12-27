@@ -29,6 +29,8 @@ struct MeleeBlowLanding {
     func land(
         _ hit: MeleeHit, damage: MeleeDamageResult, random: inout ConditionRandom
     ) -> Bool {
+        // Before the damage, because only a hit on a living actor counts.
+        world.reportMeleeStrike(damage.strike, blow: blow, on: hit.target)
         let landed = world.applyMeleeDamage(damage.applied, to: hit.target, at: hit.position)
         if damage.wasBlocked {
             world.applyBlockStamina(damage, to: hit.target)

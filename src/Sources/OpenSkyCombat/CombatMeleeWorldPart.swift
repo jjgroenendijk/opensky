@@ -114,12 +114,16 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     }
 
     func meleeStrike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike {
+        shared.strikes.strike(blow, on: target)
+    }
+
+    func reportMeleeStrike(
+        _ strike: WeaponStrike, blow: CombatBlow, on target: ReferenceKey
+    ) {
         let strikes = shared.strikes
-        let strike = strikes.strike(blow, on: target)
         strikes.reportSneakAttack(strike, ranged: false)
         strikes.countCriticalStats(strike, blow: blow, on: target)
         strikes.reportCriticalStrike(strike, blow: blow, on: target)
-        return strike
     }
 
     func meleeResolvedWeapon(_ weapon: FormID?) -> ResolvedFormID? {
