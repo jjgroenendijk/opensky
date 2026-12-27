@@ -94,8 +94,9 @@ struct MeleePowerAttackTests {
             == CombatGraphNames.attackPowerStartInPlace)
     }
 
-    /// A 10-weight weapon: (20 + 10) * 2 = 60 stamina, and twice the damage.
-    @Test func aHeldPressPaysStaminaAndDoublesTheHit() {
+    /// A 10-weight weapon: (20 + 10) * 2 = 60 stamina. Only the race's attack data makes
+    /// the hit stronger, and this world has none.
+    @Test func aHeldPressPaysStaminaAndStartsAPowerAttack() {
         let world = FakeMeleeWorld()
         world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
         world.stamina = 100
@@ -112,7 +113,7 @@ struct MeleePowerAttackTests {
         #expect(world.raised.contains(CombatGraphNames.attackPowerStartInPlace))
         #expect(!world.raised.contains(CombatGraphNames.attackStart))
         #expect(world.staminaPaid == [60])
-        #expect(world.damage == [.generated(1): 20])
+        #expect(world.damage == [.generated(1): 10])
         #expect(runtime.trace.last?.kind == .power)
         // The power attack teaches the weapon skill and says how it was used.
         #expect(world.skillUses.first?.action == .weaponHit(.handToHand))
@@ -146,7 +147,6 @@ struct MeleePowerAttackTests {
         #expect(runtime.strikeKind == .normal)
     }
 
-    /// A shield of rating 20 at Block 50 for the player: 20 * 0.5 * (0.1 + 0.5 * 0.15).
     @Test func aPressWithTheGuardUpBashes() {
         let world = FakeMeleeWorld()
         world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
@@ -159,8 +159,6 @@ struct MeleePowerAttackTests {
 
         #expect(world.raised.contains(CombatGraphNames.bashStart))
         #expect(world.staminaPaid == [35])
-        let applied = world.damage[.generated(1)] ?? 0
-        #expect(abs(applied - 1.75) < 1e-4)
         // A shield bash teaches Block `fShieldBashSkillUseBase`, not the weapon skill.
         #expect(world.skillUses.first?.action == .bash)
         #expect(world.skillUses.first?.amount == 5)
@@ -168,28 +166,23 @@ struct MeleePowerAttackTests {
         #expect(world.poisonHits.isEmpty, "a bash never carries the poison")
     }
 
+    /// A weapon of 10 and a shield of 20, both at Block 50 for the player.
     @Test func bashDamageFollowsTheBlockSkill() {
         let settings = PowerAttackSettings.vanilla
-        let weapon = MeleeBash.damage(
-            BashSource(weaponDamage: 10, shieldRating: nil, blockSkill: 50),
-            isPlayer: true, isPower: false, settings: settings
-        )
-        #expect(abs(weapon - 1.5) < 1e-5)
-        let shield = MeleeBash.damage(
-            BashSource(weaponDamage: 10, shieldRating: 20, blockSkill: 0),
-            isPlayer: false, isPower: true, settings: settings
-        )
-        #expect(abs(shield - 1.5) < 1e-5)
+        let weapon = 10 * settings.weaponBash.factor(blockSkill: 50, isPlayer: true)
+        #expect(abs(weapon - 3) < 1e-5)
+        let shield = 20 * settings.shieldBash.factor(blockSkill: 50, isPlayer: true)
+        #expect(abs(shield - 3.5) < 1e-5)
+        let npcShield = 20 * settings.shieldBash.factor(blockSkill: 0, isPlayer: false)
+        #expect(abs(npcShield - 1) < 1e-5)
     }
 
     @Test func settingsComeFromTheLoadOrder() throws {
         let store = try GameSettingFixture.store([
-            "fPowerAttackDefaultBonus": .float(0.5),
             "fStaminaBashBase": .float(20),
             "fWeaponBashMax": .float(0.4)
         ])
         let settings = PowerAttackSettings.resolve(store: store)
-        #expect(settings.damageBonus == 0.5)
         #expect(settings.bashStamina == 20)
         #expect(settings.weaponBash.max == 0.4)
         #expect(settings.weaponBash.playerMax == 0.5)

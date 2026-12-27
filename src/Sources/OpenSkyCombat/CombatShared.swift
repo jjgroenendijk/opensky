@@ -20,6 +20,7 @@ final class CombatShared {
     var riddenMountGate: RiddenMountGateRead = { _ in nil }
     let difficultySettings: DifficultySettings
     let weaponDamage: WeaponDamageSettings
+    let powerAttacks: PowerAttackSettings
     let stamina: StaminaSettings
     let staggers: StaggerSettings
     let falls: FallDamageSettings
@@ -66,6 +67,7 @@ final class CombatShared {
         impacts = data?.impacts
         difficultySettings = data?.difficulty ?? .synthetic
         weaponDamage = data?.weaponDamage ?? .vanilla
+        powerAttacks = data?.powerAttacks ?? .vanilla
         stamina = data?.stamina ?? .vanilla
         staggers = data?.staggers ?? .vanilla
         combatAI = data?.combatAI ?? .vanilla

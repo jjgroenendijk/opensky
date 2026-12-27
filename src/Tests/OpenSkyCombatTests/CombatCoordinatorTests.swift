@@ -115,17 +115,6 @@ struct CombatCoordinatorTests {
         #expect(targets.first?.feet == SIMD3(10, 0, 0))
     }
 
-    /// The perks are in the strike, so a fortify effect alone moves this term.
-    @Test func theAttackMultiplierFoldsFortify() throws {
-        let world = FakeCoordinatorWorld()
-        let coordinator = Self.coordinator(world)
-        #expect(coordinator.meleeWorld.meleeAttackMultiplier(handType: .sword) == 1)
-        let oneHanded = try #require(CombatFortifyBonus.oneHandedIndices.first)
-        world.values[.player] = [oneHanded: 50]
-        world.perkFactors[.modAttackDamage] = 2
-        #expect(coordinator.meleeWorld.meleeAttackMultiplier(handType: .sword) == 1.5)
-    }
-
     @Test func anUnawareTargetTakesASneakAttack() {
         let world = FakeCoordinatorWorld()
         let coordinator = Self.coordinator(world)
@@ -180,23 +169,16 @@ struct CombatCoordinatorTests {
         let twoHanded = try #require(ActorValueIdentity.index(named: "Two-Handed"))
         world.values[.player] = [twoHanded: 100]
         world.values[Self.guardKey] = [twoHanded: 100]
-        #expect(coordinator.shared.strikes.strike(
-            CombatBlow(attacker: .player, handType: .battleaxe),
-            on: Self.guardKey
-        )
-        .skillMultiplier == 1.5)
-        #expect(coordinator.shared.strikes.strike(
-            CombatBlow(attacker: Self.guardKey, handType: .battleaxe),
-            on: .player
-        )
-        .skillMultiplier == 3)
+        let strikes = coordinator.shared.strikes
+        #expect(strikes.skillMultiplier(of: .player, with: .battleaxe) == 1.5)
+        #expect(strikes.skillMultiplier(of: Self.guardKey, with: .battleaxe) == 3)
     }
 
     @Test func aBlockCostsAQuarterOfTheIncomingBlow() {
         let world = FakeCoordinatorWorld()
         let coordinator = Self.coordinator(world)
         let blocked = MeleeDamageResult(
-            base: 20, blockedFraction: 0.5, applied: 10, attackMultiplier: 2
+            base: 20, incoming: 40, blockedFraction: 0.5, applied: 10
         )
         coordinator.meleeWorld.applyBlockStamina(blocked, to: .player)
         #expect(world.staminaDamage.map(\.amount) == [10])

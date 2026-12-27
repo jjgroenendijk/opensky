@@ -18,7 +18,7 @@ final class CombatPerkTerms {
     let staggers: StaggerSettings
     /// The critical-hit, arrow-deflect, knock, and reflect rolls.
     var random = ConditionRandom()
-    /// `fCombatUnarmedCritDamageMult`: an unarmed critical's share of the base damage.
+    /// `fCombatUnarmedCritDamageMult`: an unarmed critical's share of the running damage.
     var unarmedCriticalMult: Float = 1
     /// The player's crouch last frame, so a sneak entry casts its perk spell once.
     var wasPlayerSneaking = false
@@ -46,7 +46,15 @@ final class CombatPerkTerms {
     /// The attacker owns the perk; the weapon and the target are bound.
     func attackSubjects(_ blow: CombatBlow, on target: ReferenceKey) -> PerkEvaluationSubjects {
         PerkEvaluationSubjects(owner: blow.attacker, target: target)
-            .binding(.weapon, to: items?.conditionSubject(of: blow.weapon))
+            .binding(.weapon, to: weaponSubject(of: blow))
+    }
+
+    /// The weapon a perk tests. Bare hands count as the `Unarmed` record, and a bash has none.
+    private func weaponSubject(of blow: CombatBlow) -> ConditionFormSubject? {
+        guard !blow.kind.isBash else { return nil }
+        return items?.conditionSubject(
+            of: blow.isBareHanded ? MeleeImpactChoice.defaultUnarmedWeapon : blow.weapon
+        )
     }
 
     /// The attacker's perks on the damage `hit` deals to one limb.
@@ -63,37 +71,7 @@ final class CombatPerkTerms {
     /// The struck actor owns the perk; the attacker and its weapon are bound.
     func defenceSubjects(_ blow: CombatBlow, on target: ReferenceKey) -> PerkEvaluationSubjects {
         PerkEvaluationSubjects(owner: target, attacker: blow.attacker)
-            .binding(.attackerWeapon, to: items?.conditionSubject(of: blow.weapon))
-    }
-
-    /// The perk terms of `blow`. A bash takes neither the attack-damage perks nor a
-    /// critical, as it takes no fortify term.
-    func applyPerkTerms(to strike: inout WeaponStrike, blow: CombatBlow, on target: ReferenceKey) {
-        let attack = attackSubjects(blow, on: target)
-        let owner = PerkEvaluationSubjects(owner: blow.attacker, target: target)
-        if blow.kind.isBash {
-            strike.bashMultiplier = perkValue(
-                1, at: .modBashingDamage, on: blow.attacker, subjects: owner
-            )
-        } else {
-            let damage = perkValue(
-                blow.baseDamage, at: .calculateWeaponDamage, on: blow.attacker, subjects: attack
-            )
-            strike.weaponDamageBonus = damage - blow.baseDamage
-            strike.perkMultiplier = perkValue(
-                1, at: .modAttackDamage, on: blow.attacker, subjects: attack
-            )
-            rollCritical(into: &strike, blow: blow, subjects: attack)
-        }
-        if blow.kind == .power {
-            strike.powerMultiplier = perkValue(
-                1, at: .modPowerAttackDamage, on: blow.attacker, subjects: attack
-            )
-        }
-        strike.perkMultiplier *= perkValue(
-            1, at: .modIncomingDamage, on: target, subjects: defenceSubjects(blow, on: target)
-        )
-        strike.staggerMultiplier = staggerMultiplier(from: blow.attacker, on: target)
+            .binding(.attackerWeapon, to: weaponSubject(of: blow))
     }
 
     /// The attacker's and the target's stagger perks, for a swing, a bash, or an arrow.
@@ -107,30 +85,42 @@ final class CombatPerkTerms {
         )
     }
 
-    /// CK wiki "Perk Entry Point": the chance starts at 0 without perks, and `CRDT`
-    /// scales it. The critical damage starts at the weapon's `CRDT` damage; a fist has
-    /// no `CRDT`, so its critical adds the base damage times `fCombatUnarmedCritDamageMult`.
-    private func rollCritical(
-        into strike: inout WeaponStrike, blow: CombatBlow, subjects: PerkEvaluationSubjects
-    ) {
-        let critical = blow.weapon.flatMap { items?.weapon($0)?.criticalData }
+    /// Whether `blow` is a critical hit, rolled in steps of 0.1 percent
+    /// (docs/skyrim/combat/melee-damage.md#critical-hits).
+    func rollsCritical(_ blow: CombatBlow, on target: ReferenceKey) -> Bool {
+        let swingsWeapon = !blow.isBareHanded && !blow.kind.isBash
         let base = ActorValueIdentity.index(named: "Critical Chance")
             .flatMap { world.actorValues(of: blow.attacker)?($0) } ?? 0
+        let weapon = swingsWeapon ? criticalData(of: blow)?.percentMultiplier ?? 1 : 1
+        let condition: Float = swingsWeapon && blow.launchDamage == nil ? 0.2 : 1
         let chance = perkValue(
-            base, at: .calculateCriticalChance, on: blow.attacker, subjects: subjects
-        ) * (critical?.percentMultiplier ?? 1)
-        guard chance > 0, Float(random.percent()) < chance else { return }
-        strike.isCritical = true
-        if blow.handType == .handToHand {
-            strike.criticalBaseShare = unarmedCriticalMult
-            return
-        }
-        strike.criticalDamage = perkValue(
-            Float(critical?.damage ?? 0),
-            at: .calculateCriticalDamage,
-            on: blow.attacker,
-            subjects: subjects
+            perkValue(
+                base * weapon * condition, at: .calculateCriticalChance, on: blow.attacker,
+                subjects: attackSubjects(blow, on: target)
+            ),
+            at: .modEnemyCriticalChance, on: target,
+            subjects: PerkEvaluationSubjects(owner: target, target: blow.attacker)
+                .binding(.weapon, to: weaponSubject(of: blow))
         )
+        guard chance > 0 else { return false }
+        return (random.unit() * 1000).rounded(.down) / 10 < chance
+    }
+
+    /// What a critical hit adds to the `running` damage. A bash adds nothing.
+    func criticalDamage(
+        of blow: CombatBlow, on target: ReferenceKey, running: Float
+    ) -> Float {
+        guard !blow.kind.isBash else { return 0 }
+        return perkValue(
+            blow.isBareHanded
+                ? unarmedCriticalMult * running : Float(criticalData(of: blow)?.damage ?? 0),
+            at: .calculateCriticalDamage, on: blow.attacker,
+            subjects: attackSubjects(blow, on: target)
+        )
+    }
+
+    private func criticalData(of blow: CombatBlow) -> Weapon.CriticalData? {
+        blow.weapon.flatMap { items?.weapon($0)?.criticalData }
     }
 
     /// The spell of the attacker's first passing `Apply Combat Hit Spell` effect, or

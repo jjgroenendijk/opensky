@@ -157,7 +157,7 @@ struct ExplosionOriginTests {
         profile.explosion = FormID(0x900)
         profile.explosionTimer = 0.5
         runtime.fire(ProjectileShot(profile: profile, payload: .arrow(ArrowPayload(
-            damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 5, skill: 0),
+            damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 5),
             ammunition: FormID(0x0001_397D)
         ))))
         blast.objectCauses = [Self.barrel: .player]

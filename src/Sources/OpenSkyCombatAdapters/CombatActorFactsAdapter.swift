@@ -224,6 +224,12 @@ extension CombatActorFactsAdapter {
         runtime.damage(.stamina, by: amount, on: holder)
     }
 
+    public func referenceScale(of key: ReferenceKey) -> Float {
+        let scale = game.worldState.component(ReferenceTransformOverride.self, for: key)?.scale
+            ?? game.streamer.referenceEntry(key: key)?.placedActor?.scale ?? 1
+        return scale.isFinite && scale > 0 ? scale : 1
+    }
+
     public func pauseBowZoomStamina() {
         guard let runtime = game.actorValues.runtime else { return }
         runtime.pauseRegeneration(

@@ -42,10 +42,10 @@ Where it applies:
 
 - Format parsers. A parser takes `Data` and returns a value or throws. Example:
   `XWMFile.init(data:)`. The code that finds and reads the file is the shell.
-- Game rules. Example: `ArcheryDamage.resolve(bowDamage:arrowDamage:drawFraction:skill:bonusMultiplier:)`
-  is a pure function. `ArcheryState.handle(_:)` is a value-type state machine: one graph
-  event in, one state change out. `ArcheryRuntime` is the shell. It feeds graph events to the
-  state and spawns projectiles into the world.
+- Game rules. Example: `ArcheryDamage.drawFraction(heldSeconds:speed:)` is a pure function.
+  `ArcheryState.handle(_:)` is a value-type state machine: one graph event in, one state change
+  out. `ArcheryRuntime` is the shell. It feeds graph events to the state and spawns projectiles
+  into the world.
 
 Where it does not apply:
 

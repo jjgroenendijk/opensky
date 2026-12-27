@@ -18,9 +18,8 @@ extension CombatShared {
         func strike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike {
             var strike = WeaponStrike()
             let attack = shared.perks.attackSubjects(blow, on: target)
-            strike.skillMultiplier = skillMultiplier(of: blow.attacker, with: blow.handType)
             if isSneakAttack(by: blow.attacker, on: target) {
-                let family = WeaponStrikeRules.sneakMultiplier(
+                let family = blow.kind.isBash ? 1 : WeaponStrikeRules.sneakMultiplier(
                     handType: blow.handType, settings: shared.weaponDamage
                 )
                 strike.sneakMultiplier = shared.perks.perkValue(
@@ -39,21 +38,10 @@ extension CombatShared {
                     targetValue: value
                 )
             }
-            if
-                let mult = shared.world
-                    .actorValues(of: blow.attacker)?(ActorValueIndex.attackDamageMult)
-            {
-                strike.attackDamageMultiplier = mult
-            }
-            if
-                let data = shared.world.attackData(
-                    of: blow.attacker,
-                    event: blow.attackEvent ?? blow.kind.attackEvent
-                )
-            {
-                strike.attackDataMultiplier = data.damageMultiplier
-            }
-            shared.perks.applyPerkTerms(to: &strike, blow: blow, on: target)
+            strike.staggerMultiplier = shared.perks.staggerMultiplier(
+                from: blow.attacker, on: target
+            )
+            StrikeDamage(shared: shared, blow: blow, target: target).resolve(into: &strike)
             return strike
         }
 
@@ -73,8 +61,8 @@ extension CombatShared {
         /// A sneak attack the player landed: Sneak experience and the HUD notice.
         func reportSneakAttack(_ strike: WeaponStrike, ranged: Bool) {
             guard strike.isSneakAttack else { return }
-            let amount = ranged ? shared.weaponDamage.sneakSkillUseRanged : shared.weaponDamage
-                .sneakSkillUseMelee
+            let amount = ranged
+                ? WeaponDamageSettings.sneakSkillUseRanged : shared.weaponDamage.sneakSkillUseMelee
             _ = shared.world.reporter.reportSkillUse(SkillUseEvent(
                 actor: .player,
                 action: .sneakAttack,
@@ -125,9 +113,8 @@ extension CombatShared {
 
         /// The blow before the block, so a stronger hit costs more to stop.
         func applyBlockStamina(_ damage: MeleeDamageResult, to blocker: ReferenceKey) {
-            let incoming = damage.strike.damage(base: damage.base, attack: damage.attackMultiplier)
             shared.world.damageStamina(
-                by: shared.stamina.blockCost(incomingDamage: incoming),
+                by: shared.stamina.blockCost(incomingDamage: damage.incoming),
                 of: blocker
             )
         }
@@ -152,12 +139,8 @@ extension CombatShared {
                 .flatMap { shared.world.actorValues(of: key)?($0) } ?? MeleeDamage.defaultBlockSkill
         }
 
-        /// UESP "Skyrim:Block": a shield bash uses the shield's base rating, without tempering.
-        func meleeBashSource() -> (blockSkill: Float, shieldRating: Float?) {
-            (combatBlockSkill(of: .player), shieldRating(of: .player))
-        }
-
-        /// The base armour rating of the shield `key` wears, or nil without one.
+        /// The base armour rating of the shield `key` wears, without tempering, or nil
+        /// without one.
         func shieldRating(of key: ReferenceKey) -> Float? {
             shieldArmor(of: key).map { Float($0.armorRating & 0xFFFF) / 100 }
         }
@@ -188,7 +171,7 @@ extension CombatShared {
             return CombatCore.block(
                 of: target,
                 playerIsBlocking: isBlocking,
-                playerShieldRating: isBlocking ? meleeBashSource().shieldRating : nil,
+                playerShieldRating: isBlocking ? shieldRating(of: target) : nil,
                 machineBlock: target == .player ? nil : npcBlock(of: target)
             )
         }

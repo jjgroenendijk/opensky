@@ -122,10 +122,11 @@ struct ArcheryRuntimeTests {
     }
 
     /// The damage a shot carries is the documented combination, fixed at
-    /// launch: 7 + 8 at skill 15 is 15 * 1.075 = 16.125 at a full draw.
+    /// launch: 7 + 8 at Archery 15 is 15 * 1.075 = 16.125 at a full draw.
     @Test func theLoosedShotCarriesTheDocumentedDamageCombination() {
         let world = FakeProjectileWorld()
         let runtime = Self.runtime(world: world)
+        runtime.skillMultiplier = 1.075
         // Past the full draw at speed 1 (1.6667 s, 100 frames).
         for _ in 0 ..< 130 {
             runtime.acceptFrame(Self.held(true))
@@ -138,8 +139,7 @@ struct ArcheryRuntimeTests {
         #expect(damage?.bowDamage == 7)
         #expect(damage?.arrowDamage == 8)
         #expect(damage?.drawFraction == 1)
-        // The hit applies the Archery term, so the shot carries none: (7 + 8) x 1.
-        #expect(abs((damage?.applied ?? 0) - 15) < 0.001)
+        #expect(abs((damage?.applied ?? 0) - 16.125) < 0.001)
     }
 
     @Test func aSnapShotCarriesTheMinimumDrawFraction() {

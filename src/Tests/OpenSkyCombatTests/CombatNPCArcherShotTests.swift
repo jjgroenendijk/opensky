@@ -40,6 +40,9 @@ struct CombatNPCArcherShotTests {
             targetVelocity: SIMD3(0, 100, 0), bow: part.combatWeapon(of: Self.foe)
         ))
         #expect(coordinator.shared.archeryRandom != before)
+        // (7 + 8) at Archery 40, where an NPC's factor is 1.8.
+        let arrow = coordinator.shared.archery?.projectiles.live.first?.payload.arrow
+        #expect(abs((arrow?.damage.applied ?? 0) - 27) < 0.001)
         #expect(world.spentAmmunition.map(\.item) == [FormID(0x810)])
         #expect(world.spentAmmunition.map(\.key) == [Self.foe])
         // The aim leads a moving target along its velocity.

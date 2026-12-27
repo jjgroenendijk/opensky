@@ -31,11 +31,6 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         shared.world.movement.actorGraphHandled(event, on: .player)
     }
 
-    func meleeAttackMultiplier(handType: CombatHandType) -> Float {
-        guard let values = shared.world.actorValues(of: .player) else { return 1 }
-        return CombatFortifyBonus.melee(handType: handType, reading: values)
-    }
-
     func meleeTargets() -> [MeleeTarget] {
         let mount = shared.world.playerMount
         return shared.world.residentActors().compactMap { actor in
@@ -158,8 +153,8 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         shared.strikes.canPowerBash()
     }
 
-    func meleeBashSource() -> (blockSkill: Float, shieldRating: Float?) {
-        shared.strikes.meleeBashSource()
+    var meleeBashesWithShield: Bool {
+        shared.strikes.shieldRating(of: .player) != nil
     }
 
     func meleeShieldBashImpactDataSet() -> FormID? {

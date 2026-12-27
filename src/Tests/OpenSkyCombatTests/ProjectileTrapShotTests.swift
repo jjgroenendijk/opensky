@@ -19,7 +19,7 @@ struct ProjectileTrapShotTests {
         world.targets = [MeleeTarget(key: .player, feet: SIMD3(500, 0, -64))]
         let runtime = ProjectileRuntime(settings: .synthetic, world: world)
         var payload = ArrowPayload(
-            damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 5, skill: 0),
+            damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 5),
             ammunition: dart
         )
         payload.spendsAmmunition = false
@@ -59,7 +59,7 @@ struct ProjectileTrapShotTests {
         let shot = ProjectileShot(
             profile: ProjectileProfile(speed: 1000, gravityFactor: 0, range: 4000),
             payload: .arrow(ArrowPayload(
-                damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 5, skill: 0),
+                damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 5),
                 ammunition: FormID(0x0001_397D)
             ))
         )

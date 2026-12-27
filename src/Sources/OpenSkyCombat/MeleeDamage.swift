@@ -19,44 +19,37 @@ nonisolated public enum MeleeBlockKind: Equatable, Sendable {
 /// One resolved hit's damage accounting, kept whole so a readout can explain a
 /// number rather than just show it.
 nonisolated public struct MeleeDamageResult: Equatable, Sendable {
-    /// WEAP base damage before anything reduced it.
+    /// The damage of the weapon's record.
     public let base: Float
+    /// The damage before armour.
+    public let incoming: Float
     /// The fraction the block absorbed, after the cap. Zero when unblocked.
     let blockedFraction: Float
     /// What actually comes off health.
     let applied: Float
-    /// The attacker's fortify multiplier this result was resolved with, so a
-    /// readout can show why the number is not the WEAP one. 1 for a character
-    /// with no fortify effect.
-    public let attackMultiplier: Float
-    /// Skill, sneak-attack, and armour terms.
+    /// The sneak attack, critical hit, and armour terms.
     public let strike: WeaponStrike
     /// What the target blocked with, or nil when it did not block.
     let block: MeleeBlockKind?
 
     init(
         base: Float,
+        incoming: Float? = nil,
         blockedFraction: Float,
         applied: Float,
-        attackMultiplier: Float = 1,
         strike: WeaponStrike = .plain,
         block: MeleeBlockKind? = nil
     ) {
         self.base = base
+        self.incoming = incoming ?? base
         self.blockedFraction = blockedFraction
         self.applied = applied
-        self.attackMultiplier = attackMultiplier
         self.strike = strike
         self.block = block
     }
 
     var wasBlocked: Bool {
         blockedFraction > 0
-    }
-
-    /// Whether a fortify effect moved the number away from the WEAP base.
-    var wasFortified: Bool {
-        attackMultiplier != 1
     }
 }
 
@@ -67,7 +60,7 @@ nonisolated public enum MeleeDamage: Sendable {
 
     /// What one landed swing takes off the target's health. `block` is nil when the
     /// target was not blocking. `bonusMultiplier` is the blocker's
-    /// `CombatFortifyBonus.block`; `attackMultiplier` the attacker's `melee(handType:)`.
+    /// `CombatFortifyBonus.block`.
     static func resolve(
         weapon: MeleeWeaponProfile,
         block: MeleeBlockKind?,
@@ -75,17 +68,15 @@ nonisolated public enum MeleeDamage: Sendable {
         blockSkill: Float = defaultBlockSkill,
         isPowerAttack: Bool = false,
         bonusMultiplier: Float = 1,
-        attackMultiplier: Float = 1,
         strike: WeaponStrike = .plain
     ) -> MeleeDamageResult {
         let base = weapon.damage.isFinite ? max(0, weapon.damage) : 0
-        let attack = attackMultiplier.isFinite ? max(0, attackMultiplier) : 1
+        let tempered = weapon.temperedDamage
+        let incoming = strike.damage ?? (tempered.isFinite ? max(0, tempered) : 0)
+        let passed = strike.afterArmour(incoming)
         guard let block else {
             return MeleeDamageResult(
-                base: base,
-                blockedFraction: 0,
-                applied: strike.damage(base: base, attack: attack),
-                attackMultiplier: attack,
+                base: base, incoming: incoming, blockedFraction: 0, applied: passed,
                 strike: strike
             )
         }
@@ -98,12 +89,8 @@ nonisolated public enum MeleeDamage: Sendable {
             bonusMultiplier: bonusMultiplier
         )
         return MeleeDamageResult(
-            base: base,
-            blockedFraction: fraction,
-            applied: strike.damage(base: base, attack: attack) * (1 - fraction),
-            attackMultiplier: attack,
-            strike: strike,
-            block: block
+            base: base, incoming: incoming, blockedFraction: fraction,
+            applied: passed * (1 - fraction), strike: strike, block: block
         )
     }
 

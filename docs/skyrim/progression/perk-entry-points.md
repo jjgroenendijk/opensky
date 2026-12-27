@@ -23,9 +23,10 @@ defence perks, with the attacker and its weapon bound.
 
 | Entry point | Id | Where |
 | --- | --- | --- |
-| Calculate Weapon Damage | 0 | the damage after skill and tempering, such as Silver vs undead |
+| Calculate Weapon Damage | 0 | the running damage, such as Silver vs undead |
 | Calculate My Critical Hit Chance | 1 | the critical chance, in percent |
 | Calculate My Critical Hit Damage | 2 | the critical damage |
+| Mod Enemy Critical Hit Chance | 17 | the critical chance of a hit on the perk's owner |
 | Mod Sneak Attack Mult | 18 | the sneak-attack factor |
 | Mod Bashing Damage | 26 | a bash |
 | Mod Power Attack Stamina | 27 | the stamina a player power attack costs |

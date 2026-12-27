@@ -160,7 +160,11 @@ extension CombatLoopWorldPart {
             owner.shared.archeryRandom = random
             var payload = ArrowPayload(
                 damage: ArcheryDamage.resolve(
-                    bowDamage: shot.bow.damage, arrowDamage: arrow.damage, skill: 0
+                    bowDamage: shot.bow.damage, arrowDamage: arrow.damage,
+                    tempering: shot.bow.tempering,
+                    weaponMult: owner.shared.weaponDamage.weaponMult,
+                    skillMultiplier: owner.shared.strikes
+                        .skillMultiplier(of: key, with: shot.bow.handType)
                 ),
                 weapon: shot.bow.weapon,
                 ammunition: arrow.item

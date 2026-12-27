@@ -31,7 +31,7 @@ struct ProjectileStuckActivationTests {
         profile.activation = activation
         runtime.fire(ProjectileShot.arrow(
             profile: profile,
-            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0),
+            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0),
             weapon: FormID(0x0001_397E),
             ammunition: FormID(0x0001_397D)
         ))

@@ -217,18 +217,18 @@ extension CombatProjectileWorldPart {
                     at: point
                 )
             }
-            let blow = CombatBlow(
-                attacker: shooter, weapon: weapon.item, handType: weapon.handType,
-                baseDamage: amount
+            var blow = CombatBlow(
+                attacker: shooter, weapon: weapon.item, handType: weapon.handType
             )
+            blow.launchDamage = amount
             let strikes = owner.shared.strikes
             let strike = strikes.strike(blow, on: target)
             strikes.reportSneakAttack(strike, ranged: true)
             strikes.countCriticalStats(strike, blow: blow, on: target)
             strikes.reportCriticalStrike(strike, blow: blow, on: target)
             let landed = damage.applyHealthDamage(
-                strike.damage(base: amount), to: target, attacker: shooter, kind: .ranged,
-                weapon: weapon.item, at: point
+                strike.afterArmour(strike.damage ?? amount), to: target,
+                attacker: shooter, kind: .ranged, weapon: weapon.item, at: point
             )
             if landed {
                 owner.shared.perks.applyPerkHitSpell(blow, on: target)

@@ -32,7 +32,7 @@ struct WeaponStrikeRulesTests {
         #expect(WeaponStrikeRules.weaponResistFraction(targetValue: -20) == 0)
         var strike = WeaponStrike(armorFraction: 0.5)
         strike.weaponResistFraction = 0.5
-        #expect(strike.damage(base: 40) == 10)
+        #expect(strike.afterArmour(40) == 10)
     }
 
     @Test func sneakAttacksMultiplyByWeaponFamily() {
@@ -40,9 +40,6 @@ struct WeaponStrikeRulesTests {
         #expect(WeaponStrikeRules.sneakMultiplier(handType: .greatsword, settings: settings) == 2)
         #expect(WeaponStrikeRules.sneakMultiplier(handType: .handToHand, settings: settings) == 2)
         #expect(WeaponStrikeRules.sneakMultiplier(handType: .bow, settings: settings) == 2)
-        var halved = settings
-        halved.sneakAttackBonusPercent = 50
-        #expect(WeaponStrikeRules.sneakMultiplier(handType: .sword, settings: halved) == 1.5)
     }
 
     /// Two heavy pieces of 20 and 10 at Heavy Armor 100 on the player: 30 * 1.4 = 42
@@ -76,14 +73,17 @@ struct WeaponStrikeRulesTests {
         ) == 0.8)
     }
 
-    @Test func theStrikeScalesTheBlockedDamage() {
-        let strike = WeaponStrike(skillMultiplier: 1.5, sneakMultiplier: 3, armorFraction: 0.5)
+    /// The strike's own damage replaces the weapon's, and armour halves it.
+    @Test func theStrikesDamageGoesThroughTheArmour() {
+        let strike = WeaponStrike(damage: 45, sneakMultiplier: 3, armorFraction: 0.5)
         let result = MeleeDamage.resolve(
             weapon: MeleeWeaponProfile(damage: 10, reach: 1),
             block: nil,
             settings: .synthetic,
             strike: strike
         )
+        #expect(result.base == 10)
+        #expect(result.incoming == 45)
         #expect(result.applied == 22.5)
         #expect(result.strike.isSneakAttack)
     }
@@ -105,13 +105,5 @@ struct WeaponStrikeRulesTests {
         #expect(resolved.maxArmorRating == 90)
         #expect(resolved.armorRatingPlayerMax == 2)
         #expect(resolved.sneakHand == 2)
-    }
-
-    @Test func anUnarmedCriticalAddsItsShareOfTheBaseDamage() {
-        var strike = WeaponStrike.plain
-        strike.criticalBaseShare = 1
-        #expect(strike.damage(base: 10) == 20)
-        strike.criticalBaseShare = 0.5
-        #expect(strike.damage(base: 10, attack: 2) == 25)
     }
 }

@@ -55,7 +55,7 @@ extension CombatLoopWorldPart {
 
         private func weaponFigure(_ weapon: MeleeWeaponProfile, of key: ReferenceKey) -> Float {
             CombatStrength.weaponFigure(
-                damage: weapon.damage,
+                damage: weapon.temperedDamage,
                 skillMultiplier: owner.shared.strikes
                     .skillMultiplier(of: key, with: weapon.handType),
                 speed: weapon.speed,

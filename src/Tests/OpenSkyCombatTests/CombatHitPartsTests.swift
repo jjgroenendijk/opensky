@@ -42,7 +42,7 @@ struct CombatHitPartsTests {
         part.applyMeleeHitSpell(blow, on: Self.foe)
         #expect(world.spellHits.isEmpty)
         #expect(!part.canPowerBash())
-        #expect(part.meleeBashSource().shieldRating == nil)
+        #expect(!part.meleeBashesWithShield)
         #expect(!part.meleeBlockGear(of: Self.foe).wearsShield)
         #expect(part.meleeShieldBashImpactDataSet() == nil)
     }
@@ -111,7 +111,7 @@ struct CombatHitPartsTests {
         _ = runtime.fire(
             ProjectileShot.arrow(
                 profile: profile,
-                damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, skill: 0),
+                damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0),
                 weapon: FormID(0x0001_397E)
             ),
             from: ProjectileShooter(
@@ -138,7 +138,7 @@ struct CombatHitPartsTests {
         profile.visuals.muzzleFlashDuration = 0.1
         _ = runtime.fire(ProjectileShot.arrow(
             profile: profile,
-            damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, skill: 0),
+            damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0),
             weapon: FormID(0x0001_397E)
         ))
         let flashes = coordinator.takeCommands().filter {
@@ -361,7 +361,7 @@ struct CombatRulePartsTests {
         let loop = try #require(coordinator.loop)
         let steps = CombatFrameSteps(shared: coordinator.shared)
         var arrow = ArrowPayload(damage: ArcheryDamage.resolve(
-            bowDamage: 10, arrowDamage: 5, skill: 0
+            bowDamage: 10, arrowDamage: 5
         ))
         arrow.stagger = 1
         var trace = ProjectileTrace(

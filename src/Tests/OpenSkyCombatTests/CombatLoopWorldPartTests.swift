@@ -90,9 +90,9 @@ struct CombatLoopWorldPartTests {
         )
     }
 
-    /// The arrow of an NPC counts its Archery skill and the armour of its target; an arrow
-    /// from a shooter with no bow, such as a trap, keeps its damage.
-    @Test func anNPCsArrowCountsItsSkillAndTheArmourItHits() throws {
+    /// An arrow already counted the Archery skill when it left the bow, so its hit adds only
+    /// the armour of its target, with or without a bow in the shooter's hands.
+    @Test func anNPCsArrowCountsTheArmourItHits() throws {
         let world = FakeCoordinatorWorld()
         let part = try Self.archerCoordinator(world).projectileWorld
         let archery = try #require(ActorValueIdentity.index(named: "Archery"))
@@ -104,8 +104,8 @@ struct CombatLoopWorldPartTests {
         world.values[.player] = [resist: 100]
         #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: .zero))
         let amounts = world.damage.map(\.amount)
-        #expect(amounts.prefix(2) == [10, 20])
-        #expect(abs(amounts[2] - 20 * 0.88) < 0.001)
+        #expect(amounts.prefix(2) == [10, 10])
+        #expect(abs(amounts[2] - 10 * 0.88) < 0.001)
     }
 
     /// An NPC fights with its first equipped weapon; a bow makes it an archer.

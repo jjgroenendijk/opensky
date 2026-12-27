@@ -6,8 +6,6 @@ import Foundation
 public import OpenSkyGameData
 
 nonisolated public struct PowerAttackSettings: Equatable, Sendable {
-    /// `fPowerAttackDefaultBonus`: a power attack deals `1 + bonus` times the damage.
-    public var damageBonus: Float = 1
     /// `fStaminaAttackWeaponBase`, `fStaminaAttackWeaponMult`, and
     /// `fPowerAttackStaminaPenalty`: the cost is `(base + weight * mult) * penalty`.
     public var staminaWeaponBase: Float = 20
@@ -29,8 +27,6 @@ nonisolated public struct PowerAttackSettings: Equatable, Sendable {
     public var shieldBash = BashRange(playerMin: 0.1, playerMax: 0.25, min: 0.05, max: 0.25)
 
     public static let vanilla = Self()
-    /// UESP "Skyrim:Combat": a power bash deals three times a bash. No setting holds it.
-    public static let powerBashMultiplier: Float = 3
 
     public init() {}
 
@@ -49,7 +45,6 @@ nonisolated public struct PowerAttackSettings: Equatable, Sendable {
 
     public static func resolve(store: GameSettingStore) -> Self {
         var settings = vanilla
-        store.read("fPowerAttackDefaultBonus", into: &settings, \.damageBonus)
         store.read("fStaminaAttackWeaponBase", into: &settings, \.staminaWeaponBase)
         store.read("fStaminaAttackWeaponMult", into: &settings, \.staminaWeaponMult)
         store.read("fPowerAttackStaminaPenalty", into: &settings, \.staminaPenalty)

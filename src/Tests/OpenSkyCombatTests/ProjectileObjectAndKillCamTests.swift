@@ -26,7 +26,7 @@ struct ProjectileObjectAndKillCamTests {
     private static func shot(profile: ProjectileProfile) -> ProjectileShot {
         ProjectileShot.arrow(
             profile: profile,
-            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0),
+            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0),
             weapon: FormID(0x0001_397E),
             ammunition: FormID(0x0001_397D)
         )
@@ -61,7 +61,7 @@ struct ProjectileObjectAndKillCamTests {
         )
         profile.destructionDamage = enchantment
         var arrow = ArrowPayload(
-            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0, skill: 0)
+            damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0)
         )
         #expect(ProjectilePayload.arrow(arrow).destructionDamage == 15)
         arrow.enchantment = profile

@@ -25,7 +25,8 @@ struct MeleeDamageTests {
     @Test func aTemperedWeaponHitsHarder() {
         let fine = MeleeWeaponProfile(damage: 7, reach: 1, weapon: FormID(0x12EB7))
             .tempered(level: 1)
-        #expect(fine.damage == 8)
+        #expect(fine.damage == 7)
+        #expect(fine.temperedDamage == 8)
         #expect(fine.weapon == FormID(0x12EB7))
         #expect(MeleeDamage.resolve(weapon: fine, block: nil, settings: settings).applied == 8)
         #expect(fine.tempered(level: 0) == fine)

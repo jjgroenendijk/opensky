@@ -442,7 +442,6 @@ extension CombatLoopRuntime.BehaviorStrikes {
             world: world, settings: settings, skillUses: owner.tuning.skillUses,
             staggers: owner.tuning.staggers
         )
-        landing.powerAttacks = owner.tuning.powerAttacks
         landing.hand = owner.swings.landingHand
         return landing
     }
@@ -483,7 +482,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
                 let object, owner.scriptedOptions(of: actor.key)?.contains(.dealsNoDamage) != true
             else { return }
             let damage = strikes.landing(world).appliedDamage(
-                by: actor.key, weapon: weapon, on: object
+                by: actor.key, weapon: weapon, on: object,
+                attack: owner.swings.pickedAttacks[actor.key]
             )
             world.damageCombatDestructible(object, amount: damage)
         }
