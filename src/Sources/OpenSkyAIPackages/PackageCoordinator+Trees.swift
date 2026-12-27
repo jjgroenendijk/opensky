@@ -107,11 +107,13 @@ extension PackageCoordinator {
 
     /// A ridden mount runs none. A scene or alias package runs unless a follower command holds
     /// the actor or the actor fights. The actor's own package also waits while a conversation
-    /// or arrest holds the actor, and while it is dead.
+    /// or arrest holds the actor. A dead actor has no package at all
+    /// (docs/skyrim/scripting/condition-functions-states.md).
     private func runsTree(_ actor: ReferenceKey, package: ResolvedPackage) -> Bool {
         guard let runtime, let world, !commandedActors.contains(actor), !isRidden(actor)
         else { return false }
         let activity = world.packageActorActivity(actor)
+        guard activity != .dead else { return false }
         if runtime.hold(for: actor) != nil {
             return actor == .player || activity != .fighting
                 || runtime.fights(actor, running: package)

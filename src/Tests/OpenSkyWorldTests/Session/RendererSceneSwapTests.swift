@@ -115,6 +115,30 @@ struct RendererSceneSwapTests {
         #expect(Self.litPixelCount(texture: third) > 0)
     }
 
+    /// A prop or a streamed cell replaces the scene between two pose updates.
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func aSwapKeepsFallenBodiesAndHeadsWhereTheyLie() throws {
+        let device = try #require(Self.device)
+        let renderer = try OffscreenRendererFixture.makeRenderer(
+            device: device, width: Self.width, height: Self.height,
+            scene: Self.crateScene(device: device, count: 1),
+            camera: Self.camera,
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+        let (corpse, head): (UInt32, UInt32) = (0x801, 0x802)
+        let lying = MatrixMath.translation(SIMD3(10, 20, 5))
+        renderer.scene.ragdollPoses = [corpse: ["Pelvis": lying]]
+        renderer.scene.severedHeadPoses = [head: ["Head": lying]]
+        let swaps = renderer.scene.swapCount
+
+        try renderer.setScene(Self.crateScene(device: device, count: 2))
+
+        #expect(renderer.scene.ragdollPoses[corpse]?["Pelvis"] == lying)
+        #expect(renderer.scene.severedHeadPoses[head]?["Head"] == lying)
+        #expect(renderer.scene.swapCount == swaps + 1)
+    }
+
     @Test(.enabled(if: Self.hasMetal4Device))
     @MainActor
     func swapToEmptySceneRendersClear() throws {

@@ -83,6 +83,15 @@ struct AISeatLossTests {
         #expect(idles.forgetFurnitureCalls == [Self.actor])
     }
 
+    /// The package of a dead actor ends, and its seat with it, without a getting-up clip.
+    @Test func aDeadActorDoesNotGetUp() {
+        host.fakeFurniture.occupancies[Self.actor] = FurnitureOccupancy(seat: Self.seat, entry: 1)
+        apply(.killed)
+        adapter.seating.unseatPackageActor(Self.actor, from: Self.seat)
+        #expect(host.fakeFurniture.vacateCalls == [Self.actor])
+        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
+    }
+
     @Test func aRisingActorThatUnloadsStopsRising() {
         host.fakeFurniture.exits[Self.actor] = FurnitureOccupancy(seat: Self.seat, entry: 1)
         adapter.seating.poses.releaseMovedActors()
