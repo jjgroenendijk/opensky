@@ -14,15 +14,21 @@ nonisolated struct ParticleForceField {
     private let toSystem: float4x4
     private let toWorld: float4x4
 
-    /// `modifiers` are the active ones; `modelTransform` takes system space to the world.
-    init(modifiers: [ParticleModifier], modelTransform: float4x4) {
+    /// `modifiers` are the active ones; `modelTransform` takes system space to the world. Its
+    /// scale also counts for a world-space system.
+    init(modifiers: [ParticleModifier], modelTransform: float4x4, worldSpace: Bool = true) {
+        let scale = modelTransform.particleScale
         toWorld = modelTransform
         toSystem = modelTransform.inverse
         for modifier in modifiers {
             switch modifier.kind {
-            case let .bomb(bomb): bombs.append(bomb.transformed(by: modelTransform))
-            case let .gravity(gravity): gravities.append(gravity.transformed(by: modelTransform))
-            case let .drag(drag): drags.append(drag.transformed(by: modelTransform))
+            case let .bomb(bomb):
+                bombs.append(bomb.transformed(by: modelTransform).scaled(by: scale))
+            case var .gravity(gravity):
+                gravity.worldAligned = gravity.worldAligned && worldSpace
+                gravities.append(gravity.transformed(by: modelTransform).scaled(by: scale))
+            case let .drag(drag):
+                drags.append(drag.transformed(by: modelTransform).scaled(by: scale))
             case let .colliders(list): colliders += list.map { $0.transformed(by: modelTransform) }
             case let .recycleBound(bound): recycleBounds.append(bound)
             default: break
@@ -41,12 +47,14 @@ nonisolated struct ParticleForceField {
         }
         for gravity in gravities {
             particle.velocity += gravity.acceleration(at: particle.position) * deltaTime
-            guard gravity.turbulence > 0 else { continue }
+            guard gravity.turbulencePush > 0 else { continue }
             let push = SIMD3(random.signed(), random.signed(), random.signed())
-            particle.velocity += push * gravity.turbulence * gravity.turbulenceScale * deltaTime
+            particle.velocity += push * gravity.turbulencePush * deltaTime
         }
         for drag in drags {
-            particle.velocity *= drag.retained(at: particle.position, deltaTime: deltaTime)
+            particle.velocity = drag.slowed(
+                particle.velocity, at: particle.position, deltaTime: deltaTime
+            )
         }
         let start = particle.position
         var end = start + particle.velocity * deltaTime
@@ -71,5 +79,19 @@ nonisolated struct ParticleForceField {
         }
         let world = toWorld * SIMD4(local, 1)
         return SIMD3(world.x, world.y, world.z)
+    }
+}
+
+nonisolated extension float4x4 {
+    /// The size a system placed by this transform draws and moves its particles at.
+    var particleScale: Float {
+        simd_length(SIMD3(columns.0.x, columns.0.y, columns.0.z))
+    }
+
+    /// `direction` turned by this transform, unit length; not moved or scaled.
+    func turned(_ direction: SIMD3<Float>) -> SIMD3<Float> {
+        let turned = self * SIMD4(direction, 0)
+        let length = simd_length(turned)
+        return length > .ulpOfOne ? SIMD3(turned.x, turned.y, turned.z) / length : direction
     }
 }

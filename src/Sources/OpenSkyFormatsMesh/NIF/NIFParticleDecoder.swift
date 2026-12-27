@@ -72,12 +72,12 @@ nonisolated extension NIFFile {
         return names
     }
 
-    fileprivate struct ParticleWalker {
+    struct ParticleWalker {
         let file: NIFFile
         let keepingRoot: Bool
         /// Systems in walk order. They decode after the walk, because a mesh
         /// emitter needs the transform of a shape found later.
-        var found: [FoundSystem] = []
+        fileprivate var found: [FoundSystem] = []
         /// The parent transform of every block the walk reached.
         var parents: [Int: float4x4] = [:]
         lazy var visibility = NIFParticleVisibilityFilter(file: file)
@@ -189,133 +189,6 @@ nonisolated extension NIFFile {
             return definition
         }
 
-        /// A modifier whose refs need the graph: the bomb, gravity, drag, age death, the
-        /// colliders, and the recycle bound. Nil for any other type.
-        private func placedModifier(
-            _ block: NIFBlock,
-            systemTransform: float4x4
-        ) throws -> ParticleModifier? {
-            var reader = BinaryReader(block.data)
-            let place = { try transform(of: $0, systemTransform: systemTransform) }
-            switch block.typeName {
-            case NIFBombModifier.typeName:
-                let bomb = try NIFBombModifier(reader: &reader, header: file.header)
-                return try ParticleModifier(
-                    bomb.header, kind: .bomb(bomb.bomb(objectTransform: place(bomb.bombObjectRef)))
-                )
-            case NIFRecycleBoundModifier.typeName:
-                let recycle = try NIFRecycleBoundModifier(reader: &reader, header: file.header)
-                let origin = try place(recycle.boundObjectRef).columns.3
-                return ParticleModifier(
-                    recycle.header,
-                    kind: .recycleBound(recycle.bound(objectPosition: SIMD3(
-                        origin.x,
-                        origin.y,
-                        origin.z
-                    )))
-                )
-            case NIFGravityModifier.typeName:
-                let gravity = try NIFGravityModifier(reader: &reader, header: file.header)
-                return try ParticleModifier(gravity.header, kind: .gravity(
-                    gravity.gravity.transformed(by: place(gravity.gravityObjectRef))
-                ))
-            case NIFDragModifier.typeName:
-                let drag = try NIFDragModifier(reader: &reader, header: file.header)
-                return try ParticleModifier(drag.header, kind: .drag(
-                    drag.drag.transformed(by: place(drag.dragObjectRef))
-                ))
-            case NIFInheritVelocityModifier.typeName:
-                let modifier = try NIFInheritVelocityModifier(reader: &reader, header: file.header)
-                var inherit = modifier.inherit
-                let ref = modifier.inheritObjectRef
-                if ref >= 0, Int(ref) < file.blocks.count, parents[Int(ref)] != nil {
-                    var prefix = BinaryReader(file.blocks[Int(ref)].data)
-                    let name = try NIFObjectPrefix(reader: &prefix, header: file.header).name
-                    inherit.objectNodes = (name.map { [$0.lowercased()] } ?? [])
-                        + file.nodeNames(above: Int(ref), parents: file.nodeParents())
-                    let origin = try place(ref).columns.3
-                    inherit.objectOrigin = SIMD3(origin.x, origin.y, origin.z)
-                }
-                return ParticleModifier(modifier.header, kind: .inheritVelocity(inherit))
-            case NIFAgeDeathModifier.typeName:
-                let death = try NIFAgeDeathModifier(reader: &reader, header: file.header)
-                let spawn = death.spawnsOnDeath ? try spawn(at: death.spawnModifierRef) : nil
-                return ParticleModifier(death.header, kind: .ageDeath(spawn: spawn))
-            case NIFColliderManager.typeName:
-                let manager = try NIFColliderManager(reader: &reader, header: file.header)
-                return try ParticleModifier(
-                    manager.header, kind: .colliders(colliders(
-                        from: manager.colliderRef,
-                        place: place
-                    ))
-                )
-            default:
-                return nil
-            }
-        }
-
-        /// The parameters of the spawn modifier at `ref`; nil for no modifier.
-        private func spawn(at ref: Int32) throws -> ParticleSpawn? {
-            guard ref >= 0 else { return nil }
-            let block = try block(at: Int(ref))
-            guard block.typeName == NIFSpawnModifier.typeName else {
-                throw NIFError.malformed("spawn modifier ref \(ref) is \(block.typeName)")
-            }
-            var reader = BinaryReader(block.data)
-            _ = try NIFParticleModifierHeader(reader: &reader, header: file.header)
-            return try NIFSpawnModifier.body(&reader)
-        }
-
-        /// The colliders along the next-collider links from `ref`.
-        private func colliders(
-            from ref: Int32,
-            place: (Int32) throws -> float4x4
-        ) throws -> [ParticleCollider] {
-            var colliders: [ParticleCollider] = []
-            var visited: Set<Int32> = []
-            var next = ref
-            while next >= 0, visited.insert(next).inserted {
-                let block = try block(at: Int(next))
-                let planar = block.typeName == NIFParticleCollider.planarType
-                guard planar || block.typeName == NIFParticleCollider.sphericalType else {
-                    throw NIFError.malformed("particle collider ref \(next) is \(block.typeName)")
-                }
-                var reader = BinaryReader(block.data)
-                let collider = try NIFParticleCollider(reader: &reader, planar: planar)
-                try colliders
-                    .append(collider.collider(objectTransform: place(collider.colliderObjectRef)))
-                next = collider.nextColliderRef
-            }
-            return colliders
-        }
-
-        /// The transform of the object at `ref` in the system's space. Identity for
-        /// no object, or for one the walk did not reach.
-        private func transform(of ref: Int32, systemTransform: float4x4) throws -> float4x4 {
-            guard ref >= 0, let parent = parents[Int(ref)] else { return matrix_identity_float4x4 }
-            var reader = try BinaryReader(block(at: Int(ref)).data)
-            let object = try NIFObjectPrefix(reader: &reader, header: file.header)
-            return systemTransform.inverse * parent * object.localTransform
-        }
-
-        /// Fills a mesh emitter with its shapes' geometry in the system's space.
-        private func withMeshGeometry(
-            _ emitter: ParticleEmitter,
-            systemTransform: float4x4
-        ) throws -> ParticleEmitter {
-            guard case var .mesh(source) = emitter.shape else { return emitter }
-            let toSystem = systemTransform.inverse
-            for ref in source.meshRefs where ref >= 0 {
-                let index = Int(ref)
-                guard let shape = try NIFMeshEmitterGeometry.shape(block(at: index), file)
-                else { continue }
-                let local = toSystem * (parents[index] ?? matrix_identity_float4x4)
-                    * shape.object.localTransform
-                NIFMeshEmitterGeometry.append(shape, transform: local, to: &source)
-            }
-            return emitter.replacingShape(.mesh(source))
-        }
-
         /// Resolves the NiPSysData ref; nil ref -> no capacity. A ref to a
         /// non-data block is malformed, same discipline as the walk.
         private func decodeData(ref: Int32) throws -> NIFParticleData? {
@@ -340,7 +213,7 @@ nonisolated extension NIFFile {
             }
         }
 
-        private func block(at index: Int) throws -> NIFBlock {
+        func block(at index: Int) throws -> NIFBlock {
             guard index >= 0, index < file.blocks.count else {
                 throw NIFError.malformed(
                     "block ref \(index) out of range (\(file.blocks.count) blocks)"

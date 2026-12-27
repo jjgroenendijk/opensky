@@ -18,13 +18,17 @@ nonisolated public struct ParticleGravity: Equatable, Sendable {
     /// Unit length. With `worldAligned`, the axis is in world space.
     public var axis: SIMD3<Float>
     public var decay: Float
-    /// Units per second the pull adds to a particle's speed each second.
+    /// The pull as the file stores it; the game multiplies it by `strengthFactor`.
     public var strength: Float
     public var force: Force
-    /// Random push, units per second squared, times `turbulenceScale`.
     public var turbulence: Float
     public var turbulenceScale: Float
     public var worldAligned: Bool
+    /// False when the modifier names no gravity object. It then does nothing.
+    public var hasObject = true
+
+    static let strengthFactor: Float = 1.6
+    static let turbulenceFactor: Float = 500
 
     init(
         position: SIMD3<Float>, axis: SIMD3<Float>, decay: Float, strength: Float, force: Force,
@@ -53,32 +57,53 @@ nonisolated public struct ParticleGravity: Equatable, Sendable {
         return moved
     }
 
-    /// The change in velocity per second at `point`, without turbulence. A
-    /// spherical pull points at the object and fades by `exp(-decay * distance)`.
+    /// The gravity in a system drawn at `scale`, whose particles move that much farther.
+    public func scaled(by scale: Float) -> ParticleGravity {
+        var scaled = self
+        scaled.strength *= scale
+        scaled.turbulence *= scale
+        scaled.decay /= max(scale, .leastNormalMagnitude)
+        return scaled
+    }
+
+    /// The change in velocity per second at `point`, without turbulence
+    /// (docs/skyrim/rendering/particle-motion.md#gravity).
     public func acceleration(at point: SIMD3<Float>) -> SIMD3<Float> {
+        guard hasObject else { return .zero }
+        let pull = strength * Self.strengthFactor
+        let offset = position - point
         switch force {
         case .planar:
-            return axis * strength
+            return axis * pull * fade(at: abs(simd_dot(offset, axis)))
         case .spherical:
-            let offset = position - point
             let distance = simd_length(offset)
             guard distance > 1e-6 else { return .zero }
-            let fade = decay > 0 ? exp(-decay * distance) : 1
-            return offset / distance * strength * fade
+            // The game's own quirk: with both, the pull follows the axis.
+            let direction = decay > 0 && turbulence > 0 ? axis : offset / distance
+            return direction * pull * fade(at: distance)
         }
+    }
+
+    /// The most that turbulence changes each axis of the velocity per second.
+    public var turbulencePush: Float {
+        hasObject ? turbulence * turbulenceScale * Self.turbulenceFactor : 0
+    }
+
+    private func fade(at distance: Float) -> Float {
+        decay > 0 ? exp(-decay * distance) : 1
     }
 }
 
-/// `NiPSysDragModifier`: slows particles near the drag object.
+/// `NiPSysDragModifier`: slows particles near the drag object, along its axis only.
 nonisolated public struct ParticleDrag: Equatable, Sendable {
     public var position: SIMD3<Float>
-    /// Unit length; the range is measured along it.
+    /// Unit length.
     public var axis: SIMD3<Float>
-    /// The share of the speed lost each thirtieth of a second.
+    /// The share of the speed along the axis lost each thirtieth of a second.
     public var percentage: Float
     /// Full drag within this distance of the object.
     public var range: Float
-    /// Drag fades to none over this distance past `range`.
+    /// The distance where the drag has faded to none.
     public var rangeFalloff: Float
 
     init(
@@ -102,14 +127,26 @@ nonisolated public struct ParticleDrag: Equatable, Sendable {
         return moved
     }
 
-    /// The factor a particle's velocity keeps after `deltaTime` seconds at `point`.
-    public func retained(at point: SIMD3<Float>, deltaTime: Float) -> Float {
-        let distance = simd_length_squared(axis) > 0
-            ? abs(simd_dot(point - position, axis)) : simd_distance(point, position)
-        let past = distance - range
-        let strength: Float = past <= 0 ? 1 : rangeFalloff > 0 ? max(0, 1 - past / rangeFalloff) : 0
-        let loss = simd_clamp(percentage * strength, 0, 1)
-        return pow(1 - loss, deltaTime * 30)
+    /// The drag in a system drawn at `scale`.
+    public func scaled(by scale: Float) -> ParticleDrag {
+        var scaled = self
+        scaled.range *= scale
+        scaled.rangeFalloff *= scale
+        return scaled
+    }
+
+    /// `velocity` after `deltaTime` seconds at `point`
+    /// (docs/skyrim/rendering/particle-motion.md#drag).
+    public func slowed(
+        _ velocity: SIMD3<Float>, at point: SIMD3<Float>, deltaTime: Float
+    ) -> SIMD3<Float> {
+        let distance = simd_distance(point, position)
+        var share: Float = distance <= range ? 1 : 0
+        if distance > range, distance < rangeFalloff {
+            share = 1 - (distance - range) / (rangeFalloff - range)
+        }
+        let loss = simd_clamp(percentage * share * 30 * deltaTime, 0, 1)
+        return velocity - axis * (simd_dot(velocity, axis) * loss)
     }
 }
 

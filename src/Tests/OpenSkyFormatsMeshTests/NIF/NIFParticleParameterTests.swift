@@ -81,7 +81,7 @@ struct NIFParticleParameterTests {
             return
         }
         #expect(gravity.position == SIMD3(0, 0, 50))
-        #expect(gravity.acceleration(at: .zero) == SIMD3(0, 0, 4))
+        #expect(gravity.acceleration(at: .zero) == SIMD3(0, 0, 6.4))
         guard case let .ageDeath(spawn?) = modifiers.last?.kind else {
             Issue.record("expected a death spawn, got \(String(describing: modifiers.last?.kind))")
             return
@@ -138,15 +138,17 @@ struct NIFParticleParameterTests {
             position: .zero, axis: .zero, decay: 0.5, strength: 2, force: .spherical
         )
         let pull = sphere.acceleration(at: SIMD3(2, 0, 0))
-        #expect(abs(pull.x + 2 * exp(-1)) < 1e-5)
+        #expect(abs(pull.x + 3.2 * exp(-1)) < 1e-5)
     }
 
     @Test func dragSlowsOnlyInsideItsRange() {
         let drag = ParticleDrag(
             position: .zero, axis: SIMD3(0, 0, 1), percentage: 0.1, range: 5, rangeFalloff: 0
         )
-        #expect(abs(drag.retained(at: SIMD3(100, 0, 2), deltaTime: 1 / 30) - 0.9) < 1e-5)
-        #expect(drag.retained(at: SIMD3(0, 0, 8), deltaTime: 1 / 30) == 1)
+        let velocity = SIMD3<Float>(0, 0, 10)
+        let near = drag.slowed(velocity, at: SIMD3(4, 0, 2), deltaTime: 1 / 30)
+        #expect(simd_distance(near, SIMD3(0, 0, 9)) < 1e-5)
+        #expect(drag.slowed(velocity, at: SIMD3(100, 0, 2), deltaTime: 1 / 30) == velocity)
     }
 
     @Test func subTextureFramesLoopBackToTheLoopStart() {

@@ -128,9 +128,11 @@ struct NIFParticleTests {
         // Four non-emitter modifiers, in chain order.
         try #require(decoded.modifiers.count == 4)
         #expect(decoded.modifiers[0].kind == .ageDeath(spawn: nil))
-        #expect(decoded.modifiers[1].kind == .gravity(ParticleGravity(
+        var gravity = ParticleGravity(
             position: .zero, axis: SIMD3(0, 0, -1), decay: 0, strength: 9.8, force: .planar
-        )))
+        )
+        gravity.hasObject = false
+        #expect(decoded.modifiers[1].kind == .gravity(gravity))
         #expect(decoded.modifiers[1].order == 4)
         #expect(decoded.modifiers[1].name == "Gravity")
         #expect(decoded.modifiers[2].kind == .scale(scales: [0.1, 0.5, 1.0]))
