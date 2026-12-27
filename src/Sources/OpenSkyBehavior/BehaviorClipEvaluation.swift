@@ -303,12 +303,12 @@ nonisolated extension BehaviorGraphInstance.Clips {
         let base = clip.isAdditive
             ? BehaviorPoseMath.unchanged(boneCount: graph.skeleton.referencePose.count).bones
             : graph.skeleton.referencePose
-        return BehaviorPose(
-            bones: BehaviorPoseMath.applying(
-                mirror?.mirroring(samples, isAdditive: clip.isAdditive) ?? samples, to: base
-            ),
-            isAdditive: clip.isAdditive
+        let samples = mirror?.mirroring(samples, isAdditive: clip.isAdditive) ?? samples
+        var pose = BehaviorPose(
+            bones: BehaviorPoseMath.applying(samples, to: base), isAdditive: clip.isAdditive
         )
+        pose.unset = .missing(from: samples, count: base.count)
+        return pose
     }
 
     /// Raises each clip annotation the update stepped over, by name, measured from the

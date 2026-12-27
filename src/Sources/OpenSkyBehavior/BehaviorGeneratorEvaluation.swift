@@ -103,7 +103,11 @@ nonisolated extension BehaviorGraphInstance.Generators {
             let pose = graph.skeleton.absolute(evaluateGenerator(
                 at: wrapper.generator, depth: next, deltaTime: deltaTime
             ))
-            return graph.applyModifier(at: wrapper.modifier, to: pose, deltaTime: deltaTime)
+            var result = graph.applyModifier(
+                at: wrapper.modifier, to: pose, deltaTime: deltaTime
+            )
+            result.setBones(movedFrom: pose)
+            return result
         case let machine as HKBStateMachine:
             return graph.stateMachines.evaluateStateMachine(
                 machine, inner, deltaTime: deltaTime
@@ -151,7 +155,7 @@ nonisolated extension BehaviorGraphInstance.Generators {
             if let name = sequence.sequence, !name.isEmpty {
                 graph.gamebryoSequencesThisUpdate.append(name)
             }
-            return graph.skeleton.restPose
+            return graph.skeleton.unsetPose
         default:
             graph.tally.noteUnevaluatedGenerator(object.className)
             return graph.skeleton.restPose

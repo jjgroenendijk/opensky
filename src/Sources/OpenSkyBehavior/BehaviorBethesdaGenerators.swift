@@ -38,10 +38,7 @@ nonisolated extension BehaviorGraphInstance.Generators {
             for bone in pose.bones.indices
                 where weights.indices.contains(bone) && weights[bone] > 0
             {
-                guard child.bones.indices.contains(bone) else { continue }
-                pose.bones[bone] = BehaviorPoseMath.blend(
-                    pose.bones[bone], child.bones[bone], weight: min(weights[bone], 1)
-                )
+                pose.mix(bone: bone, of: child, weight: min(weights[bone], 1))
             }
         }
         return pose

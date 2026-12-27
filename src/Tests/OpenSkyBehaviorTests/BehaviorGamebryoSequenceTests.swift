@@ -24,4 +24,52 @@ struct BehaviorGamebryoSequenceTests {
         graph.deactivate()
         #expect(graph.gamebryoSequences.isEmpty)
     }
+
+    /// The Helgen tower wall: a clip and a mesh sequence, each at weight 1. The sequence sets
+    /// no bone, so the clip moves its bones the whole way.
+    @Test func aSequenceTakesNoShareOfABlend() {
+        var table = BehaviorObjectTable()
+        let clip = table.add(
+            BehaviorFixture.clipGenerator("open", animationName: "right"), at: 0x100
+        )
+        let sequence = Self.sequence(in: &table, at: 0x110)
+        for children in [[clip, sequence], [sequence, clip]] {
+            let weighted = children.enumerated().map { index, child in
+                table.add(
+                    BehaviorFixture.blenderChild(generator: child, weight: 1),
+                    at: 0x200 + index * 0x10 + (children[0] == clip ? 0 : 0x40)
+                )
+            }
+            let root = table.add(
+                BehaviorFixture.blender("Blend00", children: weighted),
+                at: children[0] == clip ? 0x300 : 0x310
+            )
+            let graph = BehaviorFixture.instance(
+                root: root, table: table,
+                clips: BehaviorFixture.staticClipPair(left: 0, right: 10)
+            )
+            #expect(abs(graph.update(deltaTime: 0.1).bones[1].translation.x - 10) < 1e-4)
+            #expect(graph.gamebryoSequences == ["playanim02"])
+        }
+    }
+
+    /// Nothing sets the bone, so it rests.
+    @Test func aBoneNobodySetsTakesTheReferencePose() {
+        var table = BehaviorObjectTable()
+        let root = Self.sequence(in: &table, at: 0x100)
+        let graph = BehaviorFixture.instance(root: root, table: table)
+        #expect(graph.update(deltaTime: 0.1).bones == BehaviorFixture.skeleton().referencePose)
+    }
+
+    private static func sequence(
+        in table: inout BehaviorObjectTable, at offset: Int
+    ) -> HKXPointerTarget {
+        table.add(
+            BGSGamebryoSequenceGenerator(
+                node: BehaviorFixture.nodeHeader("sequence"),
+                sequence: "playanim02", blendModeFunction: 0, percent: 1, unresolved: []
+            ),
+            at: offset
+        )
+    }
 }
