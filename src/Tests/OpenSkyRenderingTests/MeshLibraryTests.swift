@@ -334,6 +334,29 @@ extension MeshLibraryTests {
 }
 
 extension MeshLibraryTests {
+    /// The distant view can load and drop its own copy of the mesh while the object stays.
+    @Test(.enabled(if: Self.hasDevice)) func anObjectKeepsItsParticlesWhenAnotherCopyGoes() throws {
+        let device = try #require(Self.device)
+        try writeLooseFile("meshes/fx/mill.nif", fireNIF())
+        let library = try library(device: device)
+        let surface = ModelSurfaceOverride(diffuseTexture: nil, normalTexture: nil, tint: nil)
+        func object() throws -> RenderModel {
+            try library.animatedObjectModel(
+                path: "meshes\\fx\\mill.nif", bones: [], reference: 7, surface: surface
+            )
+        }
+        let first = try object()
+        _ = library.drainTouchedKeys()
+        _ = try library.model(path: "meshes\\fx\\mill.nif")
+        library.evict(dropping: library.drainTouchedKeys())
+        #expect(try object() === first)
+        #expect(library.knowsParticles(path: "meshes\\fx\\mill.nif"))
+        #expect(try library.particlePlaybacks(
+            path: "meshes\\fx\\mill.nif", surface: surface,
+            placementTransform: matrix_identity_float4x4, formID: 7
+        ).count == 1)
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func modelWithOnlyAddOnNodesLoads() throws {
         let device = try #require(Self.device)
         try writeLooseFile("meshes/fire.nif", NIFFixture.file(blocks: [
