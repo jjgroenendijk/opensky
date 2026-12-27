@@ -40,8 +40,8 @@ into the program.
   attack chances, without bashes and left-hand attacks. An attack that costs stamina needs stamina
   above 0.
 - **Bow.** The actor starts the draw and waits 2.0 s. It lets go when the bow is fully drawn, the
-  aim is right, and nothing blocks. The weapon is drawn fully before the draw starts, and the 2.0 s
-  count from the pull of the string. The aim goes to the target's torso and allows for the target's
+  aim is right, and nothing blocks. The 2.0 s count from the moment the graph accepts the draw. The
+  aim goes to the target's torso and allows for the target's
   movement and the arrow's speed and gravity. It is worked out again at the release.
 - **Staff.** The procedure casts no spell. It treats the staff as a melee weapon and sends the swing
   events of the race's list. A human body with a drawn staff stands in the magic stance, which
@@ -49,7 +49,19 @@ into the program.
   list too. No attack counts, and the actor asks again on every update, with no time limit. So the
   actor most likely stands with the staff ready and faces the target until the package ends. What
   another body does with a staff is not known.
-- An attack whose animation does not finish within 10 s is tried again and not counted.
+- An attack whose animation does not finish within 10 s is tried again and not counted. For a bow
+  the 10 s start at the release.
+
+The actor asks for the bow's draw from the clip mark `weaponDraw` on, while the equip clip still
+plays. The graph refuses until it has left the equip state, and the actor asks again on every
+update.
+When something ends a draw during the 2.0 s, the actor asks for a new one only after they are over.
+When a draw ends after the release was asked for, but before the arrow left, the shot does not
+count,
+and the actor asks again in that update.
+
+Example: the equip clip starts at 0 s. `weaponDraw` is at 0.53 s, the graph accepts the draw at 1.17
+s, the bow is drawn at 2.83 s, and the arrow leaves at 3.2 s.
 
 A barrage is a group of attacks. Without "Pause between Barrages?" its size is 1. With it, the size
 is random from the minimum up to, but not including, the maximum; two equal values give that number.

@@ -58,8 +58,8 @@ machine's `m_wildcardTransitions`, which apply from any state. A candidate fires
 hold:
 
 - `FLAG_DISABLED` is clear.
-- Its `m_eventId` is in the active event set. So an event raised during an update moves the machine
-  on the next update, like every other event.
+- Its event arrives. An event raised during an update moves the machine at the end of that same
+  update ([the order of events](behavior-runtime.md#the-order-of-events)).
 - Its `m_toStateId` names an enabled state. The state must differ from the current one, unless the
   transition has `FLAG_ALLOW_SELF_TRANSITION_BY_TRANSITION_INFO`.
 - If `FLAG_USE_TRIGGER_INTERVAL` or `FLAG_USE_INITIATE_INTERVAL` is set, that interval is open. An
@@ -137,8 +137,10 @@ The `Cart` machine inside it has seven wildcards with flags `0xd00`, among them
 `IdleCartPrisonerCIdle`, `IdleCartDriverIdleStill`, and the five sway events. The other cart events
 carry `0x900`, without the global bit.
 
-The state changes when the transition starts: `currentStateId` becomes the destination, the exit
-and enter events fire, and the effect only fades out the old pose. `FLAG_DELAY_STATE_CHANGE`
+The state changes when the transition starts: `currentStateId` becomes the destination, and the
+effect only fades out the old pose. The exit events of the old state, those of the machines active
+inside it, and the enter events of the new state go into the event queue at that moment. Their
+own effect never drops them. `FLAG_DELAY_STATE_CHANGE`
 postpones that: the source state stays current until the effect ends. It is set on 14 of the
 3,769 transitions in the vanilla player graph. A transition with no effect ends every blend and
 switches at once.
@@ -243,7 +245,34 @@ inside a plain parenthesis is an error, so that stagger transition never fires.
 by `hkbBlendCurveUtils::BlendCurve`. The vanilla player graph uses two curves, 389 smooth and 8
 linear: smooth is `3t^2 - 2t^3`, and linear is `t`.
 
-A null `m_transition` and a zero `m_duration` both mean a cut. 198 of the 397 blending effects in
-the vanilla player graph have a zero duration. The clock runs after selection, so a transition that
+A null `m_transition` is a cut: the old state stops at once and raises nothing more. A zero
+`m_duration` shows the new pose at once, but the old state runs for one more update, with its events
+handled by the event mode below. 198 of the 397 blending effects in the vanilla player graph have a
+zero duration. The clock runs after selection, so a transition that
 starts in an update already shows one step of its crossfade. One that reaches its duration is
 dropped, not drawn at a weight of exactly 1.
+
+### Events during a crossfade
+
+`m_eventMode` of the effect says which side takes part in events while the effect runs:
+
+| Value | Meaning |
+| --- | --- |
+| 0 | The project's `m_defaultEventMode`, which is 2 in all 119 vanilla projects |
+| 1 | Both sides |
+| 2 | The old side is ignored |
+| 3 | The new side is ignored |
+
+Of 2,031 blending effects in the install, 1,871 have mode 0, 149 have mode 1, 11 have mode 2, and
+none has mode 3.
+
+An ignored side raises nothing that the graph, the sounds, or the scripts hear: no clip trigger, no
+annotation, no modifier event, and no enter or exit event of a machine inside it. It receives
+nothing either, so a machine inside it takes no transition. Its pose, clip times, and variables go
+on. The rule covers every node below the ignored side, nested machines and referenced files too.
+When
+a transition interrupts a running blend, that whole blend is the old side. A transition of a state
+to itself ignores nothing.
+
+Example: an equip clip has a footstep mark in its last 0.2 s, and the graph leaves the equip state
+0.3 s before the end with a blend of 0.2 s in mode 0. The mark is not heard.

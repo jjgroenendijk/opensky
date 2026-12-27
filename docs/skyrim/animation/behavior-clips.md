@@ -86,7 +86,9 @@ generator, so:
 - its time is measured in the animation, so the window start is subtracted before the test;
 - an annotation outside the window was cut away and never fires.
 
-Inside a blend, every child with a weight above 0 raises its own triggers and annotations. Two
+Inside a blend, every child with a weight above 0 raises its own triggers and annotations. A state
+that a transition fades out is different: most often it raises none
+([crossfades](behavior-state-machines.md#events-during-a-crossfade)). Two
 blended walk clips that both mark `FootLeft` raise it twice in one cycle, a few frames apart. A
 clip that starts fresh begins at its authored start; only a child that joins a running
 synchronised blend takes the blend's phase. So a walk that stops and starts again often plays its
@@ -107,11 +109,13 @@ holds for triggers and annotations.
 A clip generator with flag 0x10 raises none of its animation's annotations, only its authored
 triggers. 831 vanilla clips set it, and 816 of those have authored triggers: the author placed the
 marks by hand. Without the flag nothing looks for doubles, so an annotation and an authored trigger
-that name the same event raise it twice. A clip never raises an event that its graph marks as silent
+that name the same event raise it twice, unless both fall in the same update with the same payload.
+A clip never raises an event that its graph marks as silent
 (event flag 0x1).
 
 A play-once clip with flag 0x1 keeps moving after its end. Each update gives the travel and the turn
-of the clip's last piece, a piece as long as the update's time step. So the actor keeps the speed and
+of the clip's last piece, a piece as long as the update's time step. So the actor keeps the speed
+and
 the turn rate of the clip's end. The playback speed does not count here: a clip that played twice as
 fast goes on at its normal speed. A clip that plays backwards uses its first piece. The update that
 reaches the end stops at the end and adds nothing. The pose stays on the last frame, and no more

@@ -116,6 +116,9 @@ vanilla load order has those editor IDs, so nothing is drawn.
 
 ## Events the graph handles
 
+A state also raises events when it is entered or left. For example, `attackStop` comes from some
+clips, and also from entering the ready state of `1hm_behavior.hkx`.
+
 A behaviour graph raises an annotation that it declares as one of its own events
 ([behavior clips](behavior-clips.md)). A transition, an event-driven modifier, or another
 node can wait for it, and the graph acts without the game code. Examples on the install:
@@ -191,7 +194,8 @@ Outside a paired clip, a listener hears only events the graph declares, by the m
 
 ## Events the game ignores
 
-Some events reach no graph listener and no game system. The game takes no action on them. They include:
+Some events reach no graph listener and no game system. The game takes no action on them. They
+include:
 
 - `StartAnimationDriven`, sent by about 29 creature attack clips. The graph
   variable, not the event, says whether the animation moves the actor

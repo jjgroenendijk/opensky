@@ -33,6 +33,30 @@ use the quad list.
 
 Events are also positional: index, name, and flags.
 
+### The order of events
+
+An event the game sends, such as `bowAttackStart`, does not wait. The graph handles it at once, and
+the game learns at once whether the graph took it. The exit and enter events of a transition it
+starts wait for the next update.
+
+One update of the graph does this:
+
+1. Every active node updates, children before parents. Clips, modifiers, and machines put the
+   events they raise in a queue.
+2. The queue is handled in passes. A pass takes the events that are in the queue at its start. The
+   same event with the same payload counts once. Each event goes to the active nodes, and the set of
+   active nodes is worked out again after an event that changed a state.
+3. Events raised during a pass, such as the enter events of a new state, are handled in the next
+   pass of the same update. There are at most 5 passes. Events left after the fifth are lost, and
+   nobody hears them.
+4. The sounds, the scripts, and the game hear the events when all graphs of the actor are done.
+
+So an event is handled in the update that raised it, before any later request of the game.
+
+Example: `WeapEquip_Out` ends the bow's equip state. The ready state that follows raises
+`attackStop` when it is entered, and `attackStop` ends a bow draw. Both are handled in the same
+update. The draw that the actor asks for next is not touched by them.
+
 A name, of an event or a variable, matches without case. The game shows this: the vanilla
 `trapbase` script raises `loop` and `reset` on the swinging blade graph, which declares `Loop` and
 `Reset`, and the blade swings.
