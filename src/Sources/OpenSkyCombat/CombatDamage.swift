@@ -29,14 +29,18 @@ extension CombatShared {
             weapon: FormID? = nil,
             at point: SIMD3<Float>? = nil,
             hand: MeleeStrikeHand = .right,
-            isBash: Bool = false
+            isBash: Bool = false,
+            isReflected: Bool = false
         ) -> Bool {
             // Read first: the swing that ends the attacker's Etherealize deals no damage.
             let attackerIsEthereal = attacker.map(isEthereal) ?? false
             if kind == .melee, let attacker, !isEthereal(target) {
                 shared.world.gearReads.breakConcealment(of: attacker)
             }
-            guard amount > 0, !isEthereal(target), !attackerIsEthereal else { return false }
+            guard
+                amount > 0, !isEthereal(target), !attackerIsEthereal,
+                isReflected || mayHarm(target, by: attacker, kind: kind)
+            else { return false }
             let parts = BodyPartHits(shared: shared)
             let part = parts.struckPart(
                 of: target, by: (attacker, hand), kind: kind, at: point
@@ -80,6 +84,19 @@ extension CombatShared {
                 }
             }
             return landed
+        }
+
+        /// Whether a blow of `attacker` hurts `target`: an NPC in combat hurts only its targets
+        /// (docs/skyrim/combat/loop.md#whom-a-blow-may-harm). `.other` is an explosion's blow.
+        private func mayHarm(
+            _ target: ReferenceKey, by attacker: ReferenceKey?, kind: CombatHitKind
+        ) -> Bool {
+            guard
+                let attacker, attacker != .player, attacker != target, let loop = shared.loop
+            else { return true }
+            let foes = loop.combatTargets(of: attacker)
+            return foes.isEmpty || foes.contains(target)
+                || kind == .other && shared.world.movement.packageIgnoresCombat(attacker)
         }
 
         func isEthereal(_ key: ReferenceKey) -> Bool {
@@ -154,7 +171,7 @@ extension CombatShared {
                 Float(shared.perks.random.percent()) < chance
             else { return }
             // `.other`, so the reflected blow cannot reflect again.
-            applyHealthDamage(amount, to: attacker, attacker: defender, kind: .other)
+            applyHealthDamage(amount, to: attacker, attacker: defender, isReflected: true)
         }
 
         /// Hurts `actor` for a fall of `height` units that landed at `speed`. Water ends a
