@@ -163,8 +163,11 @@ non-playable `AMMO` never joins.
 
 Only a hit on the shield's own collision body can deflect. The chance is the perk entry point Mod
 Shield Deflect Arrow Chance, from 0, at most 100. A deflected arrow bounces, as on a material that
-does not hold arrows. The weapon's enchantment and Apply Combat Hit Spell still run. Whether the
-physical damage is cancelled was not found.
+does not hold arrows. The weapon's enchantment and Apply Combat Hit Spell still run, and so does the
+damage, less what a [block](melee-damage.md#what-a-block-needs) stops.
+
+Without a deflection, the material of the shield decides. The two shield materials of `Skyrim.esm`,
+for light and heavy shields, let arrows stick. The plain metal materials make them bounce.
 
 ## Aim help in the game
 

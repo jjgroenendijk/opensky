@@ -183,8 +183,8 @@ prompt tests for a fight with the player, and not for hostility:
 | The player sneaks, and the actor is a teammate or commanded by the player | As when the player stands |
 | The player sneaks | Pickpocket, when the race allows it, else none |
 
-Example: a bandit that has not noticed the player shows "Talk Bandit", although it is hostile. The
-prompt is empty while it attacks the player, and it is back once the fight has stopped, also when
+Example: a bandit that has not noticed the player shows "Talk" and "Bandit", although it is hostile.
+The prompt is empty while it attacks the player, and it is back once the fight has stopped, also when
 the bandit still holds its weapon. A villager who fights a bandit keeps the Talk prompt.
 
 The start or the end of a fight does not rebuild the prompt while the target stays the same. The old
@@ -337,8 +337,8 @@ A child player is not tested. The game never shows `sNoChildUse`, `sNoTalkFleein
 A door or container with `XLOC` lock data checks the lock at the start of its own use, after its
 `OnActivate` event. A carried key
 unlocks it and the press goes on. A pickable lock opens the lockpicking menu instead; a "requires
-key" lock refuses. The prompt reads "Unlock" and the name gains the difficulty, such as "Chest
-(Adept)". See [locks](locks.md).
+key" lock refuses. The prompt shows the level on [its third
+line](../ui/activate-prompt.md#the-third-line). See [locks](locks.md).
 
 ## Harvesting
 
@@ -365,6 +365,7 @@ install has 240 hours, which is 10 game days.
 
 ### In the game
 
+The texts are on [the activate prompt](../ui/activate-prompt.md) page.
 The prompt text is not rebuilt every frame. A "crosshair changed" mark is set by: a new activate
 or telekinesis target, the follower "Wait Here" display turning on or off, a door unlocked, an
 actor dying (with a kill move or not), an object grabbed or released or let go by telekinesis,
@@ -378,12 +379,12 @@ flowchart TD
     C -- yes --> B
     C -- no --> D[Target's action word, such as Ride]
     D --> E{Set Activate Label gives text?}
-    E -- yes --> F[That text replaces the word]
-    E -- no --> G[Keep the word]
+    E -- yes --> F[That text alone]
+    E -- no --> G[Word and name]
     F --> H{Telekinesis target only?}
     G --> H
     H -- yes --> I[The name alone]
-    H -- no --> J[Word and name]
+    H -- no --> J[Send the text]
 ```
 
 While activation is disabled the mark is set in every update, so the empty prompt is sent every

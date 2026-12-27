@@ -71,7 +71,8 @@ stagger or recoil animation replaces it. The only camera effect is the flash and
 ### The blocked flag
 
 The hit's first "blocked" flag is set when the target's animation graph says "blocking" and the hit
-comes from its front. The front test uses the projectile when there is one. The flag does not
+[can be blocked](melee-damage.md#what-a-block-needs): a melee hit from its front, or an arrow that
+strikes the body of the shield. The flag does not
 depend on the share that was blocked. Block Hit and the attacker's recoil do not use it: they need
 a blocked share above 0. So one hit can stagger the target and then make it play Block Hit.
 

@@ -46,7 +46,8 @@ bare hands = UnarmedDamage * ATKD
 - Bare hands are a hit with no weapon in the hand: fists, claws, and bites. UnarmedDamage is actor
   value 35. The skill, tempering, and MeleeDamage take no part. Gauntlets do nothing on their own; a
   perk such as Fists of Steel raises the actor value.
-- An empty left hand counts as the weapon of the right hand when that weapon needs both hands.
+- An empty left hand counts as the weapon of the right hand when that weapon needs both hands: a
+  two-handed sword or axe, a bow, or a crossbow.
 - A weapon record of the hand-to-hand type adds UnarmedDamage in place of MeleeDamage. The game's own
   `Unarmed` record counts as bare hands.
 - A bow, a crossbow, and a staff add neither value. Their term is on the
@@ -95,16 +96,17 @@ chance in percent = CritChance * CRDT percent multiplier * condition
 condition         = 0.2 for a melee weapon, 1 for bare hands, an arrow, or a bolt
 ```
 
-The `Calculate My Critical Hit Chance` perks change the chance, then the target's own critical
-chance entry point. The roll has steps of 0.1 percent. Many weapons, such as the Iron Sword, have a
-`CRDT` multiplier of 0, so only a perk gives them a chance. For bare hands the multiplier is 1.
+The `Calculate My Critical Hit Chance` perks change the chance, then the target's own perks at entry
+point 17, which no perk of the install uses. The roll has steps of 0.1 percent. Many weapons, such as
+the Iron Sword, have a `CRDT` multiplier of 0, so only a perk gives them a chance. For bare hands and
+a bash the multiplier is 1.
 
 The critical damage of a weapon is its `CRDT` damage. Bare hands have no `CRDT`; theirs is
 `fCombatUnarmedCritDamageMult` (1) times the running number after the sneak factor. Both go through
 the `Calculate My Critical Hit Damage` perks. The result is added after the sneak factor, so the
 skill, the `ATKD` multiplier, the fortify effects, and the sneak factor do not scale a weapon's
 critical damage. The kill move factor, `AttackDamageMult`, armour, and the block do. A bash can roll
-a critical hit, but adds no critical damage.
+a critical hit and shows its message, but adds no critical damage.
 
 Example: a Nord's critical punch does 4 + 4 = 8, and a critical power punch 8 + 8 = 16.
 
@@ -124,14 +126,15 @@ family's setting. Only the player's hits get this factor.
 | Battleaxe, warhammer | `fCombatSneak2HAxeMult` | 2 |
 | Unarmed | `fCombatSneakHandMult` | 2 |
 | Bow, crossbow | One each, not set in `Skyrim.esm` | 2 |
+| Any bash | None | 1 |
 
 Nothing reads `fDamageSneakAttackMult` or `fCombatSneakAttackBonusMult`. A target that is already
 fighting the player is never surprised. The `Mod Sneak Attack Mult` perks, such as Backstab, change
 the factor.
 
 A landed sneak attack gives Sneak experience: `fSneakAttackSkillUsageMelee` (30) for a melee hit.
-UESP "Skyrim:Sneak" says "Melee sneak attacks give 12x as much as ranged sneak attacks", and no
-setting holds the ranged amount. The HUD shows
+UESP "Skyrim:Sneak" says "Melee sneak attacks give 12x as much as ranged sneak attacks": the ranged
+amount is 2.5, a value of the program. The HUD shows
 `sSuccessfulSneakAttackMain`, the multiplier with one decimal, and `sSuccessfulSneakAttackEnd`:
 "Sneak attack for 3.0X damage!".
 
@@ -169,8 +172,20 @@ and raised bare hands. `power` is `fBlockPowerAttackMult` for a power attack and
 - The other line uses the attacker's weapon, not the blocker's. UESP "Skyrim:Block" says so too. The
   other reading would make a warhammer the best thing to block with.
 - Bare hands have a base damage of 0 here, so a block against a punch or a bite stops only the flat
-  0.3. An arrow is blocked only when it strikes the shield.
+  0.3. An arrow uses the shield line, without the power factor.
 - Nothing reads `fBlockSkillMult`, `fBlockMax`, or `fBlockAmountWeaponMult`.
+
+### What a block needs
+
+- A melee hit: the direction to the attacker is at most 35 degrees to either side of the blocker's
+  heading. This is `fCombatHitConeAngle`, which no data file sets. Height and pitch do not count, and
+  the attack's own strike angle takes no part. For a player on foot, the free-look turn of the camera
+  is added to the heading.
+- An arrow: it strikes the collision body of the shield, and the target is blocking. No angle counts.
+  An arrow that strikes the body behind a raised shield is not blocked.
+
+A hit that fails this is not blocked at all: it is not reduced, costs no stamina, and teaches no
+Block skill. Example: an attacker 30 degrees to the side is blocked, and one at 40 degrees is not.
 
 Example: the 15.4 power attack above lands on an NPC with Block 40 and an iron shield (20). `S` is
 1.6, and the raw fraction is `1.6 * 20 * 0.2 / 100 + 0.45 = 0.514`. The power attack makes it
@@ -214,7 +229,8 @@ event follows the movement keys: `attackPowerStartForward`, `attackPowerStartBac
 `attackPowerStartLeft`, `attackPowerStartRight`, or `attackPowerStartInPlace`. All five are
 declared by `0_master.hkx` on the install.
 
-A power attack costs stamina when it starts (UESP "Skyrim:Combat"):
+A power attack costs stamina (UESP "Skyrim:Combat"), paid at the [hit
+frame](attack-data.md#stamina):
 
 ```text
 cost = (fStaminaAttackWeaponBase + weaponWeight * fStaminaAttackWeaponMult)
@@ -241,7 +257,11 @@ through the [same order](#the-order-of-the-terms) as a hit, from the reference s
 pairs are `fShieldBashPCMin`/`fShieldBashPCMax` and `fWeaponBashPCMin`/`fWeaponBashPCMax` for the
 player, and the same names without `PC` for an NPC. `Skyrim.esm` carries only `fShieldBashMin`,
 `fShieldBashMax`, `fShieldBashPCMax`, and `fWeaponBashMax`. The others keep the values UESP lists.
-A bash is not scaled by fortify effects, which UESP states.
+
+The perks of a bash get no weapon to test, whatever the hands hold. So a perk entry with a condition
+on the weapon does nothing. UESP says that a bash is not scaled by fortify effects, and this is why:
+their entries want a weapon keyword. The Marksman Power Modifier has no condition, so a marksman
+potion does scale the player's bash.
 
 ## Reflect Damage
 

@@ -73,7 +73,8 @@ UESP "Skyrim:Stamina" gives the costs.
 ```text
 sprint, per second = fSprintStaminaDrainMult * (fSprintStaminaWeightBase
                      + wornWeight * fSprintStaminaWeightMult)
-block              = fStaminaBlockBase + fStaminaBlockDmgMult * incomingDamage
+block              = fStaminaBlockBase + fStaminaBlockDmgMult * blocked * damageBeforeArmour
+                     + 5 * stagger
 ```
 
 With the vanilla 7, 1, and 0.02, a sprint costs 7 a second plus 2% for each unit of worn
@@ -82,7 +83,11 @@ player stands still. When the bar is empty, the sprint key runs instead; it spri
 regeneration refills the bar. Each drain is damage, so it also starts the pause after damage
 above.
 
-A blocked blow costs the blocker stamina, for the player and for an NPC. `incomingDamage` is the
-blow before the block: base damage, fortify bonus, skill, sneak, and armour
-([melee damage](../combat/melee-damage.md)). UESP says only that a block uses "a small amount" of
-stamina, so the meaning of `incomingDamage` is read from the setting's name.
+A blocked hit costs the blocker stamina, for the player and for an NPC, melee or arrow. It costs
+nothing when the blocked fraction or the blocker's stamina is 0. `blocked` is the [blocked
+fraction](../combat/melee-damage.md#the-block-formula). `damageBeforeArmour` holds every term of the
+hit up to the kill move factor and `AttackDamageMult`. `stagger` is the hit's [stagger
+strength](../combat/hit-reactions.md#stagger-magnitude), and 5 is a value of the program.
+
+Example: with the install's 0 and 0.25, a hit of 20 with no stagger and a blocked fraction of 0.5
+costs `0.25 * 0.5 * 20 = 2.5`.
