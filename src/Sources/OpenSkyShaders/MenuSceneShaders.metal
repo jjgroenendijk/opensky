@@ -28,12 +28,12 @@ vertex MenuSceneVertexOut menuSceneVertex(
     return out;
 }
 
-fragment float4 menuSceneFragment(
-    MenuSceneVertexOut in [[stage_in]],
-    constant MenuSceneUniforms &draw [[buffer(BufferIndexMenuSceneUniforms)]],
-    texture2d<float> sourceMap [[texture(TextureIndexDiffuse)]],
-    texture2d<float> palette [[texture(TextureIndexEffectPalette)]],
-    sampler trilinear [[sampler(SamplerIndexTrilinear)]])
+static float4 menuSceneColor(
+    MenuSceneVertexOut in,
+    constant MenuSceneUniforms &draw,
+    texture2d<float> sourceMap,
+    texture2d<float> palette,
+    sampler trilinear)
 {
     float4 base = draw.hasTexture != 0 ? sourceMap.sample(trilinear, in.texcoord) : float4(1.0);
     float3 toEye = normalize(draw.cameraPosition.xyz - in.worldPosition);
@@ -43,8 +43,45 @@ fragment float4 menuSceneFragment(
         EffectTerms{
             draw.effectFlags, draw.effectFalloff, draw.effectBaseColor, draw.effectBaseColorScale},
         palette, 1.0);
+    shaded.rgb = toLinear(shaded.rgb);
     if (draw.cameraPosition.w > 0.0 && shaded.a <= draw.cameraPosition.w) {
         discard_fragment();
     }
     return draw.isOpaque != 0 ? float4(shaded.rgb, 1.0) : shaded;
+}
+
+fragment float4 menuSceneFragment(
+    MenuSceneVertexOut in [[stage_in]],
+    constant MenuSceneUniforms &draw [[buffer(BufferIndexMenuSceneUniforms)]],
+    texture2d<float> sourceMap [[texture(TextureIndexDiffuse)]],
+    texture2d<float> palette [[texture(TextureIndexEffectPalette)]],
+    sampler trilinear [[sampler(SamplerIndexTrilinear)]])
+{
+    return menuSceneColor(in, draw, sourceMap, palette, trilinear);
+}
+
+// The menus blend stored values as the world does
+// (docs/skyrim/rendering/effect-shapes.md#the-blend).
+fragment float4 menuSceneFragmentGammaMix(
+    MenuSceneVertexOut in [[stage_in]],
+    constant MenuSceneUniforms &draw [[buffer(BufferIndexMenuSceneUniforms)]],
+    texture2d<float> sourceMap [[texture(TextureIndexDiffuse)]],
+    texture2d<float> palette [[texture(TextureIndexEffectPalette)]],
+    sampler trilinear [[sampler(SamplerIndexTrilinear)]],
+    float4 behind [[color(0)]])
+{
+    return gammaBlend(menuSceneColor(in, draw, sourceMap, palette, trilinear), behind);
+}
+
+fragment float4 menuSceneFragmentGammaAdd(
+    MenuSceneVertexOut in [[stage_in]],
+    constant MenuSceneUniforms &draw [[buffer(BufferIndexMenuSceneUniforms)]],
+    texture2d<float> sourceMap [[texture(TextureIndexDiffuse)]],
+    texture2d<float> palette [[texture(TextureIndexEffectPalette)]],
+    sampler trilinear [[sampler(SamplerIndexTrilinear)]],
+    float4 behind [[color(0)]])
+{
+    float4 source = menuSceneColor(in, draw, sourceMap, palette, trilinear);
+    return float4(
+        gammaAdd(source.rgb, source.a, behind.rgb), source.a + behind.a * (1.0 - source.a));
 }

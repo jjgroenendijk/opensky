@@ -33,6 +33,20 @@ static inline float4 gammaBlend(float4 source, float4 behind)
     return float4(toLinear(mixed), source.a + behind.a * (1.0 - source.a));
 }
 
+// The game adds stored values too, so the sum needs the colour behind it as well
+// (docs/skyrim/rendering/effect-shapes.md#the-blend).
+static inline float3 gammaAdd(float3 source, float alpha, float3 behind)
+{
+    return toLinear(toGamma(behind) + toGamma(source) * alpha);
+}
+
+// The number in the file of a texel that its sRGB texture format made linear.
+static inline float3 storedTexel(float3 texel)
+{
+    float3 curve = 1.055 * pow(max(texel, 0.0031308), 1.0 / 2.4) - 0.055;
+    return select(curve, texel * 12.92, texel <= 0.0031308);
+}
+
 // The game's rule: the mean of the six colours, plus each normal part times half of the
 // pair's second colour less its first, in file order (docs/skyrim/rendering/surface-shading.md).
 static inline float3 directionalAmbient(float3 normal, constant FrameUniforms &frame)

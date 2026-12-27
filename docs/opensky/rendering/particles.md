@@ -83,10 +83,12 @@ system is not drawn when [the bound](../../skyrim/rendering/particles.md#the-bou
 particles lies outside the view. Its simulation still runs, so it looks the same when it comes back
 into view.
 
-The fragment shader shades a particle like an effect shape that faces the eye
-([effect shapes](nif-materials.md#effect-shapes)): the system's base color, palette,
-falloff, soft effect, effect lighting, and point lights. The particle color is the vertex color
-and alpha. An effect shader takes it only when its `Vertex_Colors` flag (SLSF2 bit 5) is on:
+The fragment shader shades a particle like an effect shape that faces the eye ([effect
+shapes](nif-materials.md#effect-shapes)): the system's base color, palette, soft effect, effect
+lighting, and point lights. Textures arrive as linear values, so the shader first takes them back
+to the stored values the game multiplies ([the
+colour](../../skyrim/rendering/effect-shapes.md#the-colour)). The particle color is the vertex
+color and alpha. An effect shader takes it only when its `Vertex_Colors` flag (SLSF2 bit 5) is on:
 
 | `Vertex_Colors` | `Vertex_Alpha` | A particle's own color and alpha |
 | --- | --- | --- |

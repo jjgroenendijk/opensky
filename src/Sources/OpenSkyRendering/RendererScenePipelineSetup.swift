@@ -282,16 +282,8 @@ extension Renderer {
             throw RendererError.pipelineAttachmentMissing
         }
         color.pixelFormat = view.colorPixelFormat
-        if variant.additive {
-            color.blendingState = .enabled
-            color.sourceRGBBlendFactor = .one
-            color.destinationRGBBlendFactor = .one
-            color.rgbBlendOperation = .add
-            color.sourceAlphaBlendFactor = .zero
-            color.destinationAlphaBlendFactor = .one
-            color.alphaBlendOperation = .add
-        }
-        // A blended surface mixes with the colour behind it in its fragment function, in
+        // A blended surface mixes with, or adds to, the colour behind it in its fragment function,
+        // in
         // gamma space (docs/skyrim/rendering/image-space.md#blending), so hardware blending stays
         // off.
         return try compiler.makeRenderPipelineState(descriptor: descriptor)

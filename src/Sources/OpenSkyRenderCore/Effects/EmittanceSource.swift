@@ -1,5 +1,5 @@
 // Where a placed reference's `XEMI` emittance colour comes from
-// (docs/skyrim/formats/nif-materials.md#effect-shapes).
+// (docs/skyrim/rendering/effect-shapes.md).
 
 import simd
 
