@@ -53,6 +53,9 @@ nonisolated extension BehaviorGraphInstance.Generators {
         guard let node = graph.compiledNode(at: target) else { return graph.skeleton.restPose }
         graph.markReached(target)
         graph.tally.noteGenerator()
+        let wasMuted = graph.events.isMuted
+        graph.events.isMuted = graph.isSilenced(target)
+        defer { graph.events.isMuted = wasMuted }
         if graph.isDisabled(node) {
             graph.tally.note(.disabledNode)
             return graph.skeleton.restPose

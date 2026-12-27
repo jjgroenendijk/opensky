@@ -31,6 +31,8 @@ nonisolated public final class BehaviorFileCaches {
     var globalWildcards: [BehaviorGlobalWildcardKey: BehaviorGlobalWildcardList] = [:]
     /// The lowercased event names of every file this one references, found once.
     var referencedEventNames: Set<String>?
+    /// The nodes at and below a node, found once.
+    var subtrees: [HKXPointerTarget: Set<HKXPointerTarget>] = [:]
 
     public init() {}
 }
@@ -485,6 +487,7 @@ extension BehaviorGraphInstance {
 
             let previouslyReached = owner.reachedThisUpdate
             owner.reachedThisUpdate = []
+            owner.machineMemory.silenced = []
             owner.activeStatesThisUpdate = []
             owner.stateTagThisUpdate = nil
             owner.nodeMemory.stateTags.beginUpdate()

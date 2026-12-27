@@ -46,6 +46,13 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
     /// While true, an event the update already saw is not raised again. A modifier that raises
     /// an event on every evaluation raises it once per update this way.
     var dropsRepeats = false
+    /// While true, nothing is raised or heard: the node that runs is on the silent side of a
+    /// blend (docs/skyrim/animation/behavior-state-machines.md#events-during-a-crossfade).
+    var isMuted = false
+    /// The events the running node hears.
+    var heard: [BehaviorEvent] {
+        isMuted ? [] : active
+    }
 
     /// Raised but not yet promoted into an update.
     public private(set) var pending: [BehaviorEvent] = []
@@ -116,7 +123,7 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
     }
 
     private mutating func append(_ event: BehaviorEvent) {
-        guard !dropsRepeats || !seen.contains(event) else { return }
+        guard !isMuted, !dropsRepeats || !seen.contains(event) else { return }
         pending.append(event)
         if pending.count > Self.capacity {
             pending.removeFirst(pending.count - Self.capacity)
@@ -171,6 +178,6 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
     /// True when `id` was raised before the pass in progress began.
     func isActive(id: Int) -> Bool {
         guard id >= 0 else { return false }
-        return active.contains { $0.id == id }
+        return heard.contains { $0.id == id }
     }
 }

@@ -32,9 +32,10 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
         let step = BehaviorModifierStep(
             target: target, node: node, bound: bound, deltaTime: deltaTime, depth: depth
         )
-        let droppedRepeats = graph.events.dropsRepeats
+        let queue = (graph.events.dropsRepeats, graph.events.isMuted)
         graph.events.dropsRepeats = graph.nodeMemory.isSettling
-        defer { graph.events.dropsRepeats = droppedRepeats }
+        graph.events.isMuted = graph.isSilenced(target)
+        defer { (graph.events.dropsRepeats, graph.events.isMuted) = queue }
         return run(node.object, step, to: pose)
     }
 
@@ -127,7 +128,7 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
         at target: HKXPointerTarget
     ) {
         var state = graph.markReached(target)
-        let occurrences = graph.events.active.count { $0.id == counter.eventToCheckFor.id }
+        let occurrences = graph.events.heard.count { $0.id == counter.eventToCheckFor.id }
         guard occurrences > 0 else {
             graph.nodeStates[target] = state
             return
@@ -164,7 +165,10 @@ nonisolated extension BehaviorGraphInstance.Modifiers {
 nonisolated extension BehaviorGraphInstance.Modifiers {
     /// Runs the deactivation hooks of `targets` and forgets their state.
     func deactivateNodes(_ targets: Set<HKXPointerTarget>) {
+        let wasMuted = graph.events.isMuted
+        defer { graph.events.isMuted = wasMuted }
         for target in targets.sorted(by: BehaviorGraphInstance.isOrderedBefore) {
+            graph.events.isMuted = graph.isSilenced(target)
             if let object = graph.object(at: target) {
                 noteDeactivation(of: object, at: target)
             }

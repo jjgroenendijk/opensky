@@ -176,12 +176,13 @@ public enum BehaviorStateMachineFixture {
         duration: Float,
         blendCurve: Int = BehaviorBlendCurve.smooth,
         flags: Int = 0,
-        selfTransitionMode: Int = 0
+        selfTransitionMode: Int = 0,
+        eventMode: Int = 0
     ) -> HKBBlendingTransitionEffect {
         HKBBlendingTransitionEffect(
             node: BehaviorFixture.nodeHeader("crossfade"),
             selfTransitionMode: selfTransitionMode,
-            eventMode: 0,
+            eventMode: eventMode,
             duration: duration,
             toGeneratorStartTimeFraction: 0,
             flags: flags,

@@ -19,6 +19,8 @@ nonisolated extension BehaviorGraphInstance {
         var nextStartStates: [HKXPointerTarget: BehaviorNextStartState] = [:]
         /// The global wildcards each active machine takes in this update, in list order.
         var wildcardEntries: [HKXPointerTarget: [BehaviorGlobalWildcardEntry]] = [:]
+        /// The nodes on the silent side of a running blend.
+        var silenced: Set<HKXPointerTarget> = []
         /// The state machines' own random source, for random start states and transitions.
         var stateMachineRandom = BehaviorStateMachineRandom()
     }
@@ -71,6 +73,8 @@ nonisolated extension BehaviorGraphInstance {
         var handledUndeclaredEvents: Set<String> = []
         /// True in the passes of an update that only handle events. No time goes by in them.
         var isSettling = false
+        /// True for a referenced graph that is on the silent side of a blend as a whole.
+        var isSilenced = false
         /// The walks this graph ever made, for the order of events.
         var passesRun = 0
         /// When each state tagging generator started.

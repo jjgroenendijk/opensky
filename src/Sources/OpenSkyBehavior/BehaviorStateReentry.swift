@@ -13,25 +13,34 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         guard
             stateId != currentId,
             let incoming = stateInfo(of: machine, id: stateId) else { return }
-        var kept: Set<HKXPointerTarget> = []
-        if let outgoing = stateInfo(of: machine, id: currentId)?.info.generator {
-            collectSubtree(at: outgoing, depth: 0, into: &kept)
-        }
-        var restarted: Set<HKXPointerTarget> = []
-        if let generator = incoming.info.generator {
-            collectSubtree(at: generator, depth: 0, into: &restarted)
-        }
-        let stale = restarted.subtracting(kept).filter { graph.nodeStates[$0] != nil }
+        let stale = subtree(at: incoming.info.generator)
+            .subtracting(subtree(ofState: currentId, machine: machine))
+            .filter { graph.nodeStates[$0] != nil }
         guard !stale.isEmpty else { return }
         graph.deactivateNodes(stale)
     }
 
     /// Deactivates every running node of a state that is entered again.
     func restartGenerator(ofState stateId: Int, machine: HKBStateMachine) {
-        guard let generator = stateInfo(of: machine, id: stateId)?.info.generator else { return }
-        var restarted: Set<HKXPointerTarget> = []
-        collectSubtree(at: generator, depth: 0, into: &restarted)
-        graph.deactivateNodes(restarted.filter { graph.nodeStates[$0] != nil })
+        graph.deactivateNodes(
+            subtree(ofState: stateId, machine: machine).filter { graph.nodeStates[$0] != nil }
+        )
+    }
+
+    /// The nodes of a state: its generator and all below it, in this file.
+    func subtree(ofState stateId: Int, machine: HKBStateMachine) -> Set<HKXPointerTarget> {
+        subtree(at: stateInfo(of: machine, id: stateId)?.info.generator)
+    }
+
+    private func subtree(at root: HKXPointerTarget?) -> Set<HKXPointerTarget> {
+        guard let root else { return [] }
+        if let known = graph.fileCaches?.subtrees[root] {
+            return known
+        }
+        var nodes: Set<HKXPointerTarget> = []
+        collectSubtree(at: root, depth: 0, into: &nodes)
+        graph.fileCaches?.subtrees[root] = nodes
+        return nodes
     }
 
     private func collectSubtree(

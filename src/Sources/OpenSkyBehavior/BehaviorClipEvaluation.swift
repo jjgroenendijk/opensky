@@ -286,12 +286,13 @@ nonisolated extension BehaviorGraphInstance.Clips {
             noteUnmatched(text, clipGenerator: clipGenerator)
             return
         }
-        guard !graph.events.silentIDs.contains(id) else { return }
+        guard !graph.events.silentIDs.contains(id), !graph.events.isMuted else { return }
         graph.events.raise(id: id, payload: payload)
         graph.unboundEvents.append(text)
     }
 
     private func noteUnmatched(_ text: String, clipGenerator: String) {
+        guard !graph.events.isMuted else { return }
         graph.unmatchedAnnotations.append(BehaviorUnmatchedEvent(
             clipGenerator: clipGenerator, name: text, graph: graph.graphName ?? ""
         ))

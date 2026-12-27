@@ -41,7 +41,10 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         }
         let key = Self.referenceKey(name)
         pushVariables(into: child)
-        pushEvents(into: child, key: key)
+        child.nodeMemory.isSilenced = graph.events.isMuted
+        if !child.nodeMemory.isSilenced {
+            pushEvents(into: child, key: key)
+        }
         child.holdsSynchronizedClips = graph.holdsSynchronizedClips
         child.nodeMemory.isSettling = graph.nodeMemory.isSettling
         let result = child.update(deltaTime: deltaTime)
@@ -49,9 +52,13 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
             graph.isWaitingForClip = true
         }
         graph.referencedResults[name] = result
-        graph.unboundEvents += result.unboundEvents
-        graph.unmatchedAnnotations += result.unmatchedAnnotations
-        pullEvents(from: child, key: key)
+        if child.nodeMemory.isSilenced {
+            graph.pulledEventNames[key] = nil
+        } else {
+            graph.unboundEvents += result.unboundEvents
+            graph.unmatchedAnnotations += result.unmatchedAnnotations
+            graph.pulledEventNames[key] = pullEvents(from: child)
+        }
         pullVariables(from: child)
         graph.activeStatesThisUpdate += child.activeStates
         graph.playedSequencesThisUpdate += child.playedSequences
@@ -77,7 +84,12 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         }
         // The child is between updates, so its last update's writes must not count as fresh.
         child.variablesWrittenThisUpdate = []
+        child.nodeMemory.isSilenced = graph.events.isMuted
+        child.events.discardAll()
         child.deactivate()
+        _ = pullEvents(from: child)
+        child.events.discardAll()
+        child.nodeMemory.isSilenced = false
         pullVariables(from: child)
     }
 
@@ -161,7 +173,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
     ///
     /// The child's `pending` queue, not the `firedEvents` its update returned:
     /// see the echo note in this file's header comment.
-    private func pullEvents(from child: BehaviorGraphInstance, key: String) {
+    private func pullEvents(from child: BehaviorGraphInstance) -> Set<String> {
         var raised: Set<String> = []
         for event in child.events.pending {
             guard let name = event.name else { continue }
@@ -171,7 +183,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
                 graph.unboundEvents.append(name)
             }
         }
-        graph.pulledEventNames[key] = raised
+        return raised
     }
 
     /// Behavior names are compared case-insensitively on the file name alone,
