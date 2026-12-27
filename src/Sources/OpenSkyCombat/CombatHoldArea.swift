@@ -118,13 +118,13 @@ extension CombatLoopRuntime {
         func advance(
             _ actor: CombatActorObservation, target: ReferenceKey, world: any CombatLoopWorld
         ) {
-            guard owner.behaviors[actor.key]?.isEngaged == true else { return }
+            guard owner.machines[actor.key]?.isEngaged == true else { return }
             var area = owner.holdAreas[actor.key] ?? CombatHoldArea()
             area.advance(
                 by: CombatLoopRuntime.fixedStepSeconds, target: target,
                 read: { world.combatHoldPlace(of: actor.key) },
                 counts: {
-                    owner.behaviors[actor.key]?.phase != .fleeing
+                    owner.machines[actor.key]?.phase != .fleeing
                         && longestRange(of: actor, world: world) >= CombatHoldArea.shortestRange
                 }
             )

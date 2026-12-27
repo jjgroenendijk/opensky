@@ -65,7 +65,7 @@ extension CombatShared.CombatStrikes {
             facts.targetStaggered = state?.isStaggering ?? false
             return
         }
-        let phase = shared.loop?.behaviors[target]?.phase
+        let phase = shared.loop?.machines[target]?.phase
         facts.targetRecoils = shared.loop?.isRecoiling(target) ?? false
         facts.targetStaggered = phase == .staggered && !facts.targetRecoils
         facts.targetAttacks = phase == .windup

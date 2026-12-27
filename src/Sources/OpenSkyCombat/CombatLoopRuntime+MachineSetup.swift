@@ -19,9 +19,12 @@ extension CombatLoopRuntime {
         }
 
         /// Gives a running machine the style and shield its fighter has now.
-        func retune(_ machine: inout CombatBehaviorMachine, of key: ReferenceKey) {
-            guard machine.retuneIsDue(after: CombatLoopRuntime.fixedStepSeconds) else { return }
-            machine.settings = settings(for: key)
+        func retune(_ box: CombatMachineBox, of key: ReferenceKey) {
+            guard box.machine.retuneIsDue(after: CombatLoopRuntime.fixedStepSeconds)
+            else { return }
+            // Read first: the world may ask for this machine's phase meanwhile.
+            let tuned = settings(for: key)
+            box.machine.settings = tuned
         }
 
         private func settings(for key: ReferenceKey) -> CombatBehaviorSettings {

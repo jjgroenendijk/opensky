@@ -34,7 +34,7 @@ extension CombatFightJoining {
     /// - Returns: true when it was in a fight.
     @discardableResult
     private func leaveFight(_ key: ReferenceKey, world: any CombatLoopWorld) -> Bool {
-        guard owner.behaviors[key]?.isEngaged == true else { return false }
+        guard owner.machines[key]?.isEngaged == true else { return false }
         CombatLoopRuntime.FightSteps(owner: owner).endFight(of: key, world: world)
         owner.targets[key] = nil
         owner.targetPicks[key] = nil
@@ -55,7 +55,7 @@ extension CombatFightJoining {
             owner.targets[attacker] = nil
             owner.targetPicks[attacker] = nil
             guard
-                owner.behaviors[attacker]?.isEngaged == true,
+                owner.machines[attacker]?.isEngaged == true,
                 !hasAnotherTarget(attacker, world: world) else { continue }
             CombatLoopRuntime.FightSteps(owner: owner).endFight(of: attacker, world: world)
         }
@@ -69,7 +69,7 @@ extension CombatFightJoining {
         return owner.playerListers.contains(key) || owner.commanders[key] != nil
             || foes.contains { world.combatAwareness(of: key, toward: $0).isDetected }
             || owner.targets.contains {
-                $0.value == key && owner.behaviors[$0.key]?.isEngaged == true
+                $0.value == key && owner.machines[$0.key]?.isEngaged == true
             }
     }
 }

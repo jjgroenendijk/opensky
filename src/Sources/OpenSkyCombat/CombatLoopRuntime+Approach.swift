@@ -71,7 +71,7 @@ extension CombatLoopRuntime.BehaviorInputReads {
             // The machine is a large value, so the cheap tests come first.
             owner.targets[key] == player
                 && fighter.counts(against: target.feet, now: owner.stepSeconds)
-                && owner.behaviors[key]?.isEngaged == true
+                && owner.machines[key]?.isEngaged == true
         })
         owner.playerGroup = CombatPlayerGroup(step: now, feet: target.feet, size: size)
         return size

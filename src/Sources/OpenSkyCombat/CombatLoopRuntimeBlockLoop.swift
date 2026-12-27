@@ -79,7 +79,7 @@ extension CombatLoopRuntime.BehaviorInputReads {
             actions.reach = reach(of: melee.weapon, scale: world.combatPlayer.scale, unarmed: nil)
             return actions
         }
-        let phase = owner.behaviors[target.key]?.phase
+        let phase = owner.machines[target.key]?.phase
         actions.attack = phase == .windup ? .draw : phase == .contact ? .swing : .none
         let picked = owner.swings.pickedAttacks[target.key]
         actions.isPowerAttack = picked?.isPowerAttack ?? false
@@ -158,14 +158,14 @@ extension CombatLoopRuntime.BehaviorInputReads {
     private func fights(
         _ actor: ReferenceKey, _ other: ReferenceKey, world: any CombatLoopWorld
     ) -> Bool {
-        (owner.behaviors[other]?.isEngaged == true && owner.targets[other] == actor)
+        (owner.machines[other]?.isEngaged == true && owner.targets[other] == actor)
             || world.combatIsHostile(actor, toward: other)
     }
 
     private func strikeCone(
         of actor: CombatActorObservation, weapon: MeleeWeaponProfile, world: any CombatLoopWorld
     ) -> MeleeStrikeCone {
-        let reach = owner.behaviors[actor.key]?.isBashing == true ? bashReach(of: actor)
+        let reach = owner.machines[actor.key]?.isBashing == true ? bashReach(of: actor)
             : reach(of: weapon, scale: actor.scale, unarmed: actor.unarmedReach)
         var body = MeleeTarget(key: actor.key, feet: actor.feet, capsule: actor.capsule)
         body.bodyRadius = bodyRadius(of: actor.key, world: world)

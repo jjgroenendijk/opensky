@@ -17,7 +17,7 @@ extension CombatLoopRuntime {
     /// The actors that the combat group of `key` fights: their targets and their attackers.
     /// The group is every fighter with the same target or the same commander.
     func groupTargets(of key: ReferenceKey) -> Set<ReferenceKey> {
-        let fighters = targets.filter { behaviors[$0.key]?.isEngaged == true }
+        let fighters = targets.filter { machines[$0.key]?.isEngaged == true }
         let commander = commanders[key]
         var members = Set(fighters.filter { fighter in
             fighter.value == targets[key]
@@ -54,7 +54,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         _ actor: CombatActorObservation, at target: MeleeTarget, world: any CombatLoopWorld
     ) -> Bool {
         let step = CombatLoopRuntime.fixedStepSeconds
-        guard let option = owner.behaviors[actor.key]?.chargedAttack(after: step)
+        guard let option = owner.machines[actor.key]?.chargedAttack(after: step)
         else { return true }
         var check = owner.archers.castChecks[actor.key] ?? FiringCheck()
         let offset = target.feet - actor.feet

@@ -49,7 +49,7 @@ extension CombatLoopRuntime {
                 feet: actor.feet, radius: actor.capsule.radius, health: health,
                 speed: CombatLoopRuntime.dodgeSpeed
             )
-            if owner.behaviors[actor.key]?.phase == .approaching {
+            if owner.machines[actor.key]?.phase == .approaching {
                 fighter.isMoving = true
                 fighter.goal = goal
             }

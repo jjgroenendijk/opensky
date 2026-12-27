@@ -20,7 +20,7 @@ extension CombatLoopRuntime.BehaviorInputReads {
         let runtime = owner
         var book = runtime.places[target.key] ?? CombatPlaceBook()
         book.keep { key in
-            runtime.targets[key] == target.key && runtime.behaviors[key]?.isEngaged == true
+            runtime.targets[key] == target.key && runtime.machines[key]?.isEngaged == true
         }
         runtime.places[target.key] = book.arcs.isEmpty ? nil : book
         let offset = actor.feet - target.feet
