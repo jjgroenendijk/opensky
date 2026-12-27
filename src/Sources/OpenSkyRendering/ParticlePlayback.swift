@@ -252,7 +252,7 @@ nonisolated public struct ParticleSimulator: Sendable {
 
 nonisolated extension ParticleSimulator {
     /// The change of the nearest moved node in `chain`, or identity when none moved.
-    static func delta(of chain: [String], in deltas: [String: float4x4]) -> float4x4 {
+    public static func delta(of chain: [String], in deltas: [String: float4x4]) -> float4x4 {
         guard !deltas.isEmpty else { return matrix_identity_float4x4 }
         for name in chain {
             if let delta = deltas[name] {
@@ -311,7 +311,7 @@ nonisolated public final class ParticlePlayback: Sendable {
     let instanceCapacity: Int
     /// The bolt of a lightning controller; nil for a particle system.
     let lightning: LightningBolt?
-    /// The `ADDN` node index of the shared master particle system this emitter belongs to.
+    /// The shared master particle system this emitter belongs to; nil for one of its own.
     public let masterGroup: UInt32?
     private let seed: UInt64
     /// Advanced on the main actor after the build queue hands the scene over.
@@ -319,6 +319,21 @@ nonisolated public final class ParticlePlayback: Sendable {
 
     public var simulator: ParticleSimulator {
         state.withLock { $0.simulator }
+    }
+
+    /// This system as one of the frame's emitters.
+    var masterEmitter: MasterParticleEmitters.Emitter {
+        state.withLock {
+            let place = $0.simulator.placementTransform.columns.3
+            let definition = $0.simulator.definition
+            var emitter = MasterParticleEmitters.Emitter(
+                group: masterGroup, position: SIMD3(place.x, place.y, place.z),
+                stepLimit: definition.defaultControllers.emitters.compactMap(\.nodeLimit).max()
+            )
+            emitter.live = $0.simulator.particles.count
+            emitter.capacity = definition.maxParticles
+            return emitter
+        }
     }
 
     public var liveCount: Int {

@@ -21,3 +21,8 @@ the model by the marker. The preview also scales it by the marker's zoom.
 The cell builder places each add-on model at its node when it builds a cell. A hidden
 subtree, and every child of a switch node but the active one, holds no add-on nodes. When
 two `ADDN` records use the same index, the record with the lowest form ID wins.
+
+An effect model also starts the particle systems of its add-on nodes, when its kind feeds them
+([which kinds do](../../skyrim/formats/nif-extra-data.md#add-on-nodes)). They move with the node
+and die with the model. The systems of one `ADDN` form one group. Each step, the group's emitters
+share its births by the limits of the particle file, nearest to the camera first.

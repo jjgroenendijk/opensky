@@ -57,6 +57,10 @@ nonisolated public struct ParticleEmitterController: Equatable, Sendable {
     /// Emitter on or off: keys from `NiBoolData`, or one pose value. Empty means on.
     let active: [NIFKey<Bool>]
 
+    /// `Max Emitters` of a `BSPSysMultiTargetEmitterCtlr`: the most nodes that give births in
+    /// one step.
+    public var nodeLimit: Int?
+
     /// Births per second at `seconds` of playback; zero while the emitter is off.
     /// Nil when the controller has no birth rate, so the caller keeps its own rate.
     public func birthRate(at seconds: Float) -> Float? {

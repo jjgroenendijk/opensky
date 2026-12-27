@@ -11,8 +11,9 @@ nonisolated extension NIFFile {
         /// `BSPSysMultiTargetEmitterCtlr` adds two fields after the base layout.
         static let emitterControllerTypes: Set = [
             "NiPSysEmitterCtlr",
-            "BSPSysMultiTargetEmitterCtlr"
+            multiTargetType
         ]
+        static let multiTargetType = "BSPSysMultiTargetEmitterCtlr"
         static let boolInterpolatorTypes: Set = ["NiBoolInterpolator", "NiBoolTimelineInterpolator"]
 
         /// Every particle controller from `ref` along the next-controller links.
@@ -58,7 +59,10 @@ nonisolated extension NIFFile {
                 var reader = BinaryReader(block.data)
                 next = try Int32(bitPattern: reader.readUInt32())
                 if emitterControllerTypes.contains(block.typeName) {
-                    let controller = try emitterController(&reader, file: file)
+                    var controller = try emitterController(&reader, file: file)
+                    if block.typeName == multiTargetType {
+                        controller.nodeLimit = try Int(reader.readUInt16())
+                    }
                     let feed = controller.isManagerFed ? try feeds.feed(index, file) : nil
                     try set.emitters.append(controller.fed(by: feed, file: file))
                 } else if
@@ -233,11 +237,14 @@ nonisolated extension NIFFile {
         let active: [NIFKey<Bool>]
         /// nif.xml `TimeControllerFlags` bit 5: a controller manager drives it.
         let isManagerFed: Bool
+        var nodeLimit: Int?
 
         var decoded: ParticleEmitterController {
-            ParticleEmitterController(
+            var controller = ParticleEmitterController(
                 modifierName: name, timing: timing, birthRate: birthRate, active: active
             )
+            controller.nodeLimit = nodeLimit
+            return controller
         }
 
         /// The sequence's keys and timing; the controller's own when no sequence feeds it.
@@ -247,12 +254,14 @@ nonisolated extension NIFFile {
                 .map { try NIFFile.ParticleControllerDecoder.floatKeys($0, file: file) } ?? []
             let on = try feed.interpolators["EmitterActive"]
                 .map { try NIFFile.ParticleControllerDecoder.boolKeys($0, file: file) } ?? []
-            return ParticleEmitterController(
+            var controller = ParticleEmitterController(
                 modifierName: name,
                 timing: feed.timing,
                 birthRate: rate.isEmpty ? birthRate : rate,
                 active: on.isEmpty ? active : on
             )
+            controller.nodeLimit = nodeLimit
+            return controller
         }
     }
 }

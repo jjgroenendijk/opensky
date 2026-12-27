@@ -113,6 +113,8 @@ nonisolated public struct NIFAddOnNode: Equatable, Sendable {
     public let index: UInt32
     public let transform: simd_float4x4
     public let flags: UInt8
+    /// Its own name and the names of the nodes above it, lowercased, nearest first.
+    public var nodeNames: [String] = []
 
     public init(name: String?, index: UInt32, transform: simd_float4x4, flags: UInt8) {
         self.name = name
@@ -140,6 +142,7 @@ nonisolated extension NIFFile {
 nonisolated extension NIFFile.AddOnNodeWalk {
     func addOnNodes() throws -> [NIFAddOnNode] {
         var found: [NIFAddOnNode] = []
+        let parents = file.nodeParents()
         for root in file.roots {
             var stack = NIFGraphStack(root: root, parent: file.walkParent(ofRoot: root))
             while let visit = stack.next() {
@@ -161,10 +164,13 @@ nonisolated extension NIFFile.AddOnNodeWalk {
                 let world = visit.parent * node.object.localTransform
                 if block.typeName == NIFValueNode.typeName {
                     let value = try NIFValueNode(data: block.data, header: file.header)
-                    found.append(NIFAddOnNode(
+                    var addOn = NIFAddOnNode(
                         name: node.object.name, index: value.value, transform: world,
                         flags: value.flags
-                    ))
+                    )
+                    addOn.nodeNames = [node.object.name?.lowercased()].compactMap(\.self)
+                        + file.nodeNames(above: index, parents: parents)
+                    found.append(addOn)
                 }
                 stack.push(children: node.children, parent: world, depth: visit.depth + 1)
             }

@@ -81,7 +81,8 @@ nonisolated extension MeshLibrary {
                     definition: definition,
                     index: index
                 ),
-                masterGroup: masterGroup
+                // Each system of the shared model is a pool of its own.
+                masterGroup: masterGroup.map { $0 << 8 | UInt32(index) }
             ))
         }
         return playbacks

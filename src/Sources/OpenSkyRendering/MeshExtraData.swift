@@ -32,6 +32,8 @@ nonisolated public final class MeshExtraData {
     /// The furniture markers of each furniture mesh read so far.
     var furnitureMarkerSets: [String: [NIFFurnitureMarker]] = [:]
     var addOnNodeSets: [String: [NIFAddOnNode]] = [:]
+    /// The meshes whose `BSXFlags` say that they hold add-on nodes, by path.
+    var addOnFlags: [String: Bool] = [:]
     /// The nodes of each light model; nil inside means the file does not load.
     var lightNodeSets: [String: LightModelNodes?] = [:]
 
@@ -89,6 +91,18 @@ nonisolated public final class MeshExtraData {
             .flatMap { element in attempt { try NIFFile(data: element).addOnNodes() } } ?? []
         addOnNodeSets[pathKey] = nodes
         return nodes
+    }
+
+    /// Whether the mesh's `BSXFlags` say that it holds add-on nodes. Each path is read once.
+    public func flagsAddOns(forPath path: String) -> Bool {
+        guard let pathKey = attempt({ try meshKey(for: path) }) else { return false }
+        if let known = addOnFlags[pathKey] {
+            return known
+        }
+        let flagged = attempt { try fileSystem.contents(forPath: pathKey) }
+            .flatMap { element in attempt { try NIFFile(data: element).flagsAddOns } } ?? false
+        addOnFlags[pathKey] = flagged
+        return flagged
     }
 
     /// The nodes of a light's model, or nil for a file that does not load. Each path is read

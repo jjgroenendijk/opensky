@@ -181,7 +181,7 @@ extension EffectsBlastsAdapter {
             else { return nil }
             let along = simd_length_squared(projectile.state.velocity) > Self.stillSpeedSquared
                 ? projectile.state.velocity : projectile.launchDirection
-            return VisualEffectModel(
+            var shown = VisualEffectModel(
                 path: model,
                 transform: VisualEffectRuntime.facing(projectile.position, forward: along)
                     * simd_float4x4(diagonal: SIMD4(
@@ -190,6 +190,8 @@ extension EffectsBlastsAdapter {
                     )),
                 instanceID: Self.projectileInstanceBase + projectile.id
             )
+            shown.addOns = .whenFlagged
+            return shown
         } + beamModels()
     }
 
@@ -203,6 +205,7 @@ extension EffectsBlastsAdapter {
             )
             model.fadeOut = 1 - beam.alpha
             model.beamLength = beam.length
+            model.addOns = .whenFlagged
             return model
         }
     }

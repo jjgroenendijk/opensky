@@ -37,9 +37,11 @@ extension EffectsCoordinator {
 
     var flameModels: [VisualEffectModel] {
         flames.map {
-            VisualEffectModel(
+            var model = VisualEffectModel(
                 path: $0.model, transform: $0.transform, instanceID: $0.instanceID
             )
+            model.addOns = .whenFlagged
+            return model
         }
     }
 

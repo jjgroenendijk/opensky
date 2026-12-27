@@ -2,27 +2,45 @@
 import Testing
 
 struct MasterParticleEmittersTests {
-    @Test func onlyTheNearestGroupedEmittersStayActive() {
-        let groups: [UInt32?] = [7, nil, 7, 9, 7]
-        let positions: [SIMD3<Float>] = [
-            [300, 0, 0],
-            [900, 0, 0],
-            [100, 0, 0],
-            [200, 0, 0],
-            [400, 0, 0]
-        ]
-        let quiet = MasterParticleEmitters.quiet(
-            groups: groups, positions: positions, viewer: .zero, limit: 2
-        )
-        #expect(quiet == [0, 4])
+    private static func emitters(
+        _ group: UInt32, at distances: [Float], limit: Int?
+    ) -> [MasterParticleEmitters.Emitter] {
+        distances.map { .init(group: group, position: SIMD3($0, 0, 0), stepLimit: limit) }
     }
 
-    @Test func allEmitWithinTheLimit() {
-        let quiet = MasterParticleEmitters.quiet(
-            groups: Array(repeating: 1, count: 20),
-            positions: Array(repeating: .zero, count: 20),
-            viewer: .zero
+    /// Four spark nodes and a limit of three: the nearest three give three quarters each.
+    @Test func overTheStepLimitTheNearestShareTheBirths() {
+        let shares = MasterParticleEmitters.shares(
+            Self.emitters(5, at: [300, 100, 400, 200], limit: 3), viewer: .zero
         )
-        #expect(quiet.isEmpty)
+        #expect(shares == [0.75, 0.75, 0, 0.75])
+    }
+
+    @Test func withinTheLimitEveryEmitterGivesAll() {
+        let emitters = Self.emitters(5, at: [1, 2, 3], limit: 3)
+            + Self.emitters(34, at: [1, 2, 3], limit: 8)
+            + [.init(group: nil, position: .zero)]
+        let shares = MasterParticleEmitters.shares(emitters, viewer: .zero)
+        #expect(shares == Array(repeating: 1, count: 7), "each group has its own limit")
+    }
+
+    @Test func atMostTwentyAreActive() {
+        let shares = MasterParticleEmitters.shares(
+            Self.emitters(1, at: (0 ..< 25).map(Float.init), limit: nil), viewer: .zero
+        )
+        #expect(shares.count { $0 == 1 } == MasterParticleEmitters.activeLimit)
+        #expect(shares.suffix(5) == [0, 0, 0, 0, 0])
+    }
+
+    /// The particle limit counts for the whole world, not per node.
+    @Test func aFullGroupGivesNoBirths() {
+        var emitters = Self.emitters(5, at: [1, 2], limit: 3)
+        for index in emitters.indices {
+            emitters[index].live = 20
+            emitters[index].capacity = 40
+        }
+        #expect(MasterParticleEmitters.shares(emitters, viewer: .zero) == [0, 0])
+        emitters[0].live = 19
+        #expect(MasterParticleEmitters.shares(emitters, viewer: .zero) == [1, 1])
     }
 }
