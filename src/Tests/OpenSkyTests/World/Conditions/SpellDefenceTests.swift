@@ -57,6 +57,17 @@ extension SpellHitTests {
         #expect(harness.values.current(of: holder).health == 50, "nobody cast it")
     }
 
+    /// The difficulty of the victim multiplies the health a spell takes.
+    @Test func theDifficultyMultipliesTheHealthASpellTakes() throws {
+        var harness = try harness()
+        harness.effects.healthLossFactor = { $0.key == Self.victim ? 0.5 : 1 }
+        let holder = Self.holder()
+        _ = try strike(on: holder, harness: &harness)
+        #expect(harness.values.current(of: holder).health == 75)
+        harness.effects.take(10, at: SpellHitApplication.magickaActorValue, from: holder)
+        #expect(harness.values.current(of: holder).magicka == 90, "only health is scaled")
+    }
+
     /// The firebolt's 50 points go into the ward, not into health.
     @Test func aFacingWardTakesTheSpellsMagnitude() throws {
         var harness = try harness()

@@ -187,11 +187,8 @@ extension CombatCoordinator {
         func applyEnvironmentDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
             guard amount > 0 else { return false }
             let shared = owner.shared
-            let isPlayer = target == .player
-            let scaled = DifficultyDamage.scaled(
-                amount, attackerIsPlayer: !isPlayer, targetIsPlayer: isPlayer,
-                multipliers: shared.damage.difficultyMultipliers
-            )
+            let scaled = amount
+                * shared.damage.difficultyMultipliers.factor(onPlayer: target == .player)
             return scaled > 0 && shared.world.damageHealth(by: scaled, of: target)
         }
 

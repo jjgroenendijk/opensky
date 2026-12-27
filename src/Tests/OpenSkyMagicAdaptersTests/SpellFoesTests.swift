@@ -70,4 +70,11 @@ struct SpellFoesTests {
         host.fakePackages.ignoresCombatResult = true
         #expect(adapter.caster(Self.dragon, mayHarm: .player))
     }
+
+    @Test func theVictimDecidesTheDifficultyFactor() {
+        host.fakeCombat.difficultyFactorResult = 3
+        #expect(MagicWorldAdapter(game: host).healthLossFactor(of: .player) == 3)
+        #expect(host.fakeCombat.difficultyFactorCalls == [.player])
+        #expect(!MagicWorldAdapter(game: host).refusesMagic(.player))
+    }
 }

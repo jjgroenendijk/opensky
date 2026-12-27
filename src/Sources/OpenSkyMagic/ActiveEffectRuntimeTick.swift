@@ -131,7 +131,7 @@ extension ActiveEffectRuntime {
             if absorbs {
                 absorb(amount, at: value.index, effect.isDetrimental, (effect.caster, holder))
             } else if effect.isDetrimental {
-                values.damage(at: value.index, by: amount, on: holder)
+                take(amount, at: value.index, from: holder)
             } else {
                 restore(
                     amount, at: value.index, on: holder,

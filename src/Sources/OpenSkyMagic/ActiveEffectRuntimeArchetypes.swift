@@ -167,6 +167,15 @@ extension ActiveEffectRuntime {
         active(on: target).contains { rule(of: $0) == .world(.stagger) }
     }
 
+    private static let healthActorValue = ActorValueIdentity.index(named: "Health")
+
+    /// Damages a value; the difficulty changes only what is taken from Health
+    /// (docs/skyrim/magic/spell-delivery.md#who-may-be-harmed).
+    func take(_ amount: Float, at index: Int32, from holder: ActorValueHolder) {
+        let factor = index == Self.healthActorValue ? healthLossFactor(holder) : 1
+        values.damage(at: index, by: amount * factor, on: holder)
+    }
+
     /// Moves `application`'s values once: a detrimental effect damages them.
     private mutating func moveValues(
         _ application: MagicEffectApplication,
@@ -175,7 +184,7 @@ extension ActiveEffectRuntime {
     ) {
         for value in application.values where ActorValueIdentity.isVanilla(index: value.index) {
             if application.isDetrimental {
-                values.damage(at: value.index, by: value.magnitude, on: target)
+                take(value.magnitude, at: value.index, from: target)
             } else {
                 restore(
                     value.magnitude, at: value.index, on: target,
@@ -201,7 +210,7 @@ extension ActiveEffectRuntime {
         let receiver = isDetrimental ? casterHolder : target
         guard let source else { return }
         let before = values.value(at: index, on: source) ?? 0
-        values.damage(at: index, by: amount, on: source)
+        take(amount, at: index, from: source)
         let taken = max(0, before - (values.value(at: index, on: source) ?? before))
         guard let receiver, taken > 0 else { return }
         values.restore(at: index, by: taken, on: receiver)

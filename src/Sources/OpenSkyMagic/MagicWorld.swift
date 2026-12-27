@@ -80,6 +80,8 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
     func playerAteIngredient(_ item: FormID)
     /// Whether a hostile effect of `caster` works on `target`.
     func caster(_ caster: ReferenceKey, mayHarm target: ReferenceKey) -> Bool
+    /// The difficulty's factor on the health that magic takes from `victim`.
+    func healthLossFactor(of victim: ReferenceKey) -> Float
     /// A ghost, on which no spell works.
     func refusesMagic(_ key: ReferenceKey) -> Bool
     /// Whether `target` faces `source` within a ward's front arc.

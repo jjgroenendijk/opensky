@@ -45,6 +45,17 @@ nonisolated public struct DifficultyMultipliers: Equatable, Sendable {
         self.damageToPlayer = damageToPlayer
         self.experience = experience
     }
+
+    /// What multiplies a loss of health. Only the victim counts, whoever hurts it
+    /// (docs/skyrim/combat/difficulty.md).
+    public func factor(onPlayer isPlayer: Bool) -> Float {
+        isPlayer ? damageToPlayer.value : damageByPlayer.value
+    }
+
+    /// The same for a landing, which a hard level does not make worse.
+    public func landingFactor(onPlayer isPlayer: Bool) -> Float {
+        min(factor(onPlayer: isPlayer), 1)
+    }
 }
 
 nonisolated public struct DifficultySettings: Equatable, Sendable {
@@ -111,20 +122,6 @@ nonisolated public struct DifficultySettings: Equatable, Sendable {
 }
 
 nonisolated public enum DifficultyDamage {
-    /// The one place difficulty touches health damage. Damage the player deals is
-    /// multiplied by `damageByPlayer`, damage the player takes by `damageToPlayer`.
-    /// Damage between two other actors, or from the player to themself, is unchanged.
-    public static func scaled(
-        _ amount: Float, attackerIsPlayer: Bool, targetIsPlayer: Bool,
-        multipliers: DifficultyMultipliers
-    ) -> Float {
-        switch (attackerIsPlayer, targetIsPlayer) {
-        case (true, false): amount * multipliers.damageByPlayer.value
-        case (false, true): amount * multipliers.damageToPlayer.value
-        default: amount
-        }
-    }
-
     /// Destruction experience: divided above Adept, unchanged at and below it
     /// (UESP "Skyrim:Leveling", Destruction note).
     public static func destructionExperience(
