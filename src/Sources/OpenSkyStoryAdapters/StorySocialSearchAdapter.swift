@@ -70,7 +70,7 @@ extension StorySocialSearchAdapter.QuestReferences {
         let store = game.worldState
         let enable = EnableParentResolver(
             delta: { store.delta(for: $0) },
-            parent: { [weak streamer] in streamer?.referenceEntry(formID: $0) }
+            parent: { [weak streamer] in streamer?.enableParent(formID: $0) }
         )
         var context = game.dialogueWorld.conditionContext()
         context.references = references

@@ -22,10 +22,10 @@ OpenSky resolves the effective state of a reference with an enable parent in `XE
 The cell build counts a disabled reference as "disabled", apart from a reference a script
 disabled.
 
-Parents are looked up among the cell's own references and actors and, for an exterior cell, every
-persistent reference and actor of the worldspace. A parent elsewhere, such as in another interior,
-is counted as unresolved and the child keeps its own state. Papyrus `IsEnabled` uses the same rule
-over resident references.
+Parents are looked up among the cell's own references and actors, then, for an exterior cell, among
+every persistent reference and actor of the worldspace, and last among the placed records of every
+other cell. Helgen Keep needs the last step: its bandits follow a marker that stands outdoors.
+Papyrus `IsEnabled` finds a parent the same way.
 
 When a reference's enable state changes, every resident cell with a reference or hazard that
 names it as `XESP` parent is rebuilt. This is the cascade that makes a fire trap's flames

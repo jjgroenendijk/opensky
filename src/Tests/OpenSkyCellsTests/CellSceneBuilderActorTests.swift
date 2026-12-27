@@ -91,6 +91,21 @@ extension CellSceneBuilderTests {
         #expect(scene.summary.drawnRefCount == 0)
     }
 
+    /// The bandits of Helgen Keep follow a marker that no part of their own cell holds.
+    @Test(.enabled(if: Self.hasDevice)) func anActorFollowsADisabledParentInAnotherCell() throws {
+        try writeLooseFile("meshes/torso_m.nif", unitNIF())
+        let scene = try build(pluginData: plugin(
+            temporaryRefs: achrRecord(formID: 0x901, base: 0x800, enableParent: 0x910),
+            modelBaseRecords: actorChainRecords(npc: 0x800),
+            interiorRecords: interiorCellGroup(
+                formID: 0x500,
+                refs: achrRecord(formID: 0x910, base: 0x800, headerFlags: 0x0000_0800)
+            )
+        ))
+        #expect(scene.summary.actorDrawnCount == 0)
+        #expect(scene.summary.actorDisabledSkipCount == 1)
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func unresolvableActorBaseCountsFailed() throws {
         let scene = try build(pluginData: plugin(
             temporaryRefs: achrRecord(formID: 0x900, base: 0xDEAD)

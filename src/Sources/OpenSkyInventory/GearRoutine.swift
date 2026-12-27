@@ -110,7 +110,7 @@ extension InventoryCoordinator.GearRoutine {
         else { return true }
         return EnableParentResolver(
             delta: { runtime.store.delta(for: $0) },
-            parent: { runtime.references?.referenceEntry(formID: $0) }
+            parent: { runtime.references?.enableParent(formID: $0) }
         ).isEnabled(entry)
     }
 

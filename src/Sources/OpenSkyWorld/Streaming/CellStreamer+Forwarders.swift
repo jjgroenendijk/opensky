@@ -27,6 +27,10 @@ extension CellStreamer {
         residents.referenceEntry(formID: formID)
     }
 
+    public func enableParent(formID: FormID) -> RuntimeReferenceEntry? {
+        residents.enableParent(formID: formID)
+    }
+
     public func residentEntries() -> [RuntimeReferenceEntry] {
         residents.residentEntries()
     }

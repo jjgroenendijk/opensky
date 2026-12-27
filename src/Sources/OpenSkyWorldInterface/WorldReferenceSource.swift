@@ -10,6 +10,8 @@ public import OpenSkyWorldState
 nonisolated public protocol PapyrusWorldReferenceSource: AnyObject {
     func referenceEntry(formID: FormID) -> RuntimeReferenceEntry?
     func referenceEntry(key: ReferenceKey) -> RuntimeReferenceEntry?
+    /// The reference an `XESP` link names, loaded or not.
+    func enableParent(formID: FormID) -> RuntimeReferenceEntry?
     /// Cell the reference is currently resident in, or nil when nothing
     /// resident holds it. A write attributed to a cell rebuilds that cell
     /// alone; nil rebuilds every resident cell.
@@ -29,6 +31,10 @@ nonisolated public protocol PapyrusWorldReferenceSource: AnyObject {
 }
 
 nonisolated extension PapyrusWorldReferenceSource {
+    public func enableParent(formID: FormID) -> RuntimeReferenceEntry? {
+        referenceEntry(formID: formID)
+    }
+
     public func residentEntries() -> [RuntimeReferenceEntry] {
         []
     }

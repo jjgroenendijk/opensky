@@ -228,6 +228,12 @@ extension CellStreamer.ResidentSteps {
         return streamer.composition.referenceEntry(key: key)
     }
 
+    public func enableParent(formID: FormID) -> RuntimeReferenceEntry? {
+        referenceEntry(formID: formID)
+            ?? streamer.placedRecords?.referenceKey(of: formID)
+            .flatMap { pluginPlacement(of: $0)?.entry }
+    }
+
     public func residentEntries() -> [RuntimeReferenceEntry] {
         streamer.interiorScene?.references.sortedEntries() ?? streamer.composition
             .referenceEntries()

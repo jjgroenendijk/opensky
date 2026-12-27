@@ -36,7 +36,7 @@ extension ScriptActorBindingsAdapter {
             }
             let enable = EnableParentResolver(
                 delta: { world.delta(for: $0) },
-                parent: { streamer.referenceEntry(formID: $0) }
+                parent: { streamer.enableParent(formID: $0) }
             )
             return streamer.referenceEntry(key: boss).map { enable.isEnabled($0) }
                 ?? (world.component(ReferenceEnableState.self, for: boss)?.isEnabled != false)
