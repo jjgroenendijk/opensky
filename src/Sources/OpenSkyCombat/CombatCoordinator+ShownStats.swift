@@ -10,8 +10,8 @@ import OpenSkyInventoryInterface
 import OpenSkyProgressionInterface
 
 extension CombatCoordinator {
-    /// `round((base + tempering) × skill factor × perks)` for the player holding `item`,
-    /// a weapon or ammunition.
+    /// The damage of a weapon or ammunition for the player holding it, rounded.
+    /// See docs/skyrim/ui/item-menu-bar.md#damage.
     public func shownDamage(of item: FormID, temperLevel: Int32) -> Int? {
         ShownStatRules(owner: self).shownDamage(of: item, temperLevel: temperLevel)
     }
@@ -44,12 +44,7 @@ extension CombatCoordinator {
             guard let (base, handType) = baseDamage(of: item, temperLevel: temperLevel) else {
                 return nil
             }
-            let subjects = PerkEvaluationSubjects(owner: .player)
-                .binding(.weapon, to: shared.items?.conditionSubject(of: item))
-            let perks = shared.perks
-            var damage = perks.perkValue(
-                base, at: .calculateWeaponDamage, on: .player, subjects: subjects
-            )
+            var damage = base
             let values = shared.world.actorValues(of: .player)
             if
                 let index = SkillUseAction.weaponHit(handType).skillIndex,
@@ -59,7 +54,14 @@ extension CombatCoordinator {
                     skill: skill, settings: shared.weaponDamage
                 )
             }
-            damage *= perks.perkValue(1, at: .modAttackDamage, on: .player, subjects: subjects)
+            damage += handType.addedDamageValue.flatMap { values?($0) } ?? 0
+            let subjects = PerkEvaluationSubjects(owner: .player)
+                .binding(.weapon, to: shared.items?.conditionSubject(of: item))
+            for entryPoint in [PerkEntryPoint.calculateWeaponDamage, .modAttackDamage] {
+                damage = shared.perks.perkValue(
+                    damage, at: entryPoint, on: .player, subjects: subjects
+                )
+            }
             damage *= values?(ActorValueIndex.attackDamageMult) ?? 1
             return damage.isFinite ? Int(max(0, damage).rounded()) : nil
         }
@@ -68,11 +70,13 @@ extension CombatCoordinator {
         private func baseDamage(
             of item: FormID, temperLevel: Int32
         ) -> (damage: Float, handType: CombatHandType)? {
+            let mult = owner.shared.weaponDamage.weaponMult
             if let weapon = owner.shared.items?.weapon(item) {
-                let profile = MeleeWeaponProfile(weapon: weapon).tempered(level: temperLevel)
-                return (profile.damage, profile.handType)
+                let profile = MeleeWeaponProfile(weapon: weapon)
+                let tempering = Tempering.bonus(level: temperLevel, isBodyArmor: false)
+                return (profile.damage * mult + tempering, profile.handType)
             }
-            return owner.shared.items?.ammunition[item.rawValue].map { ($0.damage, .bow) }
+            return owner.shared.items?.ammunition[item.rawValue].map { ($0.damage * mult, .bow) }
         }
 
         func shownArmourRating(of item: FormID, temperLevel: Int32) -> Float? {
@@ -109,6 +113,18 @@ extension CombatCoordinator {
             let shared = owner.shared
             let values = shared.world.actorValues(of: .player)
             return ActorValueIdentity.index(named: name).flatMap { values?($0) } ?? 0
+        }
+    }
+}
+
+nonisolated extension CombatHandType {
+    /// The actor value whose points a weapon of this kind adds; nil for a bow, a crossbow,
+    /// a staff, or a spell.
+    var addedDamageValue: Int32? {
+        switch self {
+        case .handToHand: ActorValueIndex.unarmedDamage
+        case .sword, .dagger, .axe, .mace, .greatsword, .battleaxe: ActorValueIndex.meleeDamage
+        default: nil
         }
     }
 }

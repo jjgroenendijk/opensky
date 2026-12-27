@@ -50,6 +50,23 @@ nonisolated public struct MagicMenuSpellCard: Equatable, Sendable {
     public let costIsPerSecond: Bool
     /// "Novice" to "Master".
     public let level: String
+    /// The actor value of the spell's school.
+    public var magicSkill: Int32?
+    /// The player in that school, which the bar under the menu shows.
+    public var school: School?
+
+    public struct School: Equatable, Sendable {
+        public let name: String
+        public let level: Int
+        /// Experience toward the next level, 0 to 100.
+        public let percent: Float
+
+        public init(name: String, level: Int, percent: Float) {
+            self.name = name
+            self.level = level
+            self.percent = percent
+        }
+    }
 
     public init(kind: Kind, effects: String, cost: Int, costIsPerSecond: Bool, level: String) {
         self.kind = kind

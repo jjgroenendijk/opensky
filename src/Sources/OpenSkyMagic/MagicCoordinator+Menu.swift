@@ -180,7 +180,7 @@ extension MagicCoordinator.MagicMenu {
         ) -> MagicMenuSpellCard {
             let costliest = spell.effects.max { $0.cost < $1.cost }
             let isPower = spell.spellType == .power || spell.spellType == .lesserPower
-            return MagicMenuSpellCard(
+            var card = MagicMenuSpellCard(
                 kind: isPower ? .power : .spell,
                 effects: owner.cardText(of: spell),
                 cost: Int(caster.cost(of: spell, caster: .player).rounded()),
@@ -188,6 +188,8 @@ extension MagicCoordinator.MagicMenu {
                 level: texts
                     .level(minimumSkill: costliest?.effect?.effect.data?.minimumSkillLevel ?? 0)
             )
+            card.magicSkill = spell.magicSkill
+            return card
         }
 
         var magicMenuActiveEffects: [MagicMenuSpell] {

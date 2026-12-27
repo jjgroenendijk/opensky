@@ -33,7 +33,7 @@ nonisolated public struct SurvivalModeGlobals: Equatable, Sendable {
 
 nonisolated public enum SurvivalModeCore {
     static let promptedEditorID = "Survival_PlayerHasBeenPrompted"
-    static let toggleEditorID = "Survival_ModeToggle"
+    public static let toggleEditorID = "Survival_ModeToggle"
     static let enabledEditorID = "Survival_ModeEnabled"
     static let canBeEnabledEditorID = "Survival_ModeCanBeEnabled"
 

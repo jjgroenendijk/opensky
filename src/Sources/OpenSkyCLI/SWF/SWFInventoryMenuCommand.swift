@@ -35,6 +35,7 @@ enum SWFInventoryMenuCommand {
 
         var model = try makeModel(context: context)
         InventoryMenuMovieBridge.publish(model, runtime: runtime)
+        ItemMenuBar(gold: model.gold, carried: model.carriedWeight).publish(runtime: runtime)
         for _ in 0 ..< ticks {
             runtime.advance()
         }

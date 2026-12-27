@@ -139,6 +139,7 @@ nonisolated extension ActorValueDerivation {
 nonisolated public enum ActorValueIndex: Sendable {
     public static let speedMult: Int32 = 30
     public static let carryWeight: Int32 = 32
+    public static let meleeDamage: Int32 = 34
     public static let unarmedDamage: Int32 = 35
     public static let mass: Int32 = 36
     static let damageResist: Int32 = 39

@@ -6,6 +6,8 @@ import Foundation
 public import OpenSkyGameData
 
 nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
+    /// `fDamageWeaponMult`: multiplies every weapon's base damage.
+    public var weaponMult: Float = 1
     /// `fDamagePCSkillMax`: the player's damage factor at skill 100.
     public var playerSkillMax: Float = 1.5
     /// `fDamageSkillMin` and `fDamageSkillMax`: an NPC's damage factor at skill 0 and 100.
@@ -75,6 +77,7 @@ nonisolated public struct WeaponDamageSettings: Equatable, Sendable {
         store: GameSettingStore, text: GameTextResolver = { _ in nil }
     ) -> Self {
         var settings = vanilla
+        store.read("fDamageWeaponMult", into: &settings, \.weaponMult)
         store.read("fDamagePCSkillMax", into: &settings, \.playerSkillMax)
         store.read("fDamageSkillMin", into: &settings, \.npcSkillMin)
         store.read("fDamageSkillMax", into: &settings, \.npcSkillMax)

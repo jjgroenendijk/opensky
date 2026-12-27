@@ -12,7 +12,8 @@ import OpenSkySessionTesting
 import OpenSkyWorldInterface
 
 @MainActor
-final class MenuHost: LoadingScreenPresentationHost, LoadingScreenWorldHost, MapQuestsHost,
+final class MenuHost: ItemMenuBarHost, LoadingScreenPresentationHost, LoadingScreenWorldHost,
+    MapQuestsHost,
     MapRecordsHost, MapTravelHost, MapWorldHost, MenuScreensCraftingDeskHost,
     MenuScreensGiftListsHost, MenuScreensGuidesHost, MenuScreensRestHost, MenuScreensWorldHost,
     MenuWorldActorResetHost, MenuWorldHost,

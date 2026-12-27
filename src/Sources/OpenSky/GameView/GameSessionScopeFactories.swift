@@ -128,6 +128,7 @@ extension GameSessionScopeFactories {
             books: { [unowned scope] in scope.menuScreens.book },
             playerName: { [unowned scope] in scope.menuWorld.playerNameAndRace.name },
             shownGearStats: { [unowned scope] in scope.combat.shownGearStats },
+            bar: { [unowned scope] in scope.menuScreensWorld.itemMenuBar },
             marksTheft: { [unowned scope] in scope.crime.marksTheft(of: $0, value: $1, in: $2) }
         )
     }

@@ -2,6 +2,7 @@
 // selected spell in the right hand, R in the left. See docs/skyrim/ui/magic-menu.md#magic-menu.
 
 import Foundation
+import OpenSkyFormatsSWF
 public import OpenSkyMagicInterface
 public import OpenSkyMenusInterface
 import OpenSkyRendering
@@ -10,6 +11,8 @@ import OpenSkyRendering
 public protocol MagicMenuWorld: ItemPreviewWorld {
     /// The known spells, grouped by the tabs the menu shows.
     var magicMenuCategories: [ItemListCategory] { get }
+    /// The player's numbers for the bar under the list.
+    var itemMenuBar: ItemMenuBar { get }
     /// Readies the known spell at `index`; the outcome text.
     func readySpell(at index: Int, leftHand: Bool) -> String
     /// What the unlock key does on the row at `index`; nil for a row that is no shout.
@@ -51,6 +54,11 @@ public final class MagicMenuCoordinator: ItemListMenuScreen {
 
     override func loadCategories() -> [ItemListCategory] {
         world?.magicMenuCategories ?? []
+    }
+
+    override func publishMovie(_ runtime: SWFMovieRuntime) {
+        super.publishMovie(runtime)
+        world?.itemMenuBar.publish(runtime: runtime)
     }
 
     /// The menu display object of the selected spell or shout.

@@ -35,6 +35,16 @@ nonisolated public enum WorldNoticeText: String, GameSettingTextKey {
     }
 }
 
+nonisolated extension WorldNoticeText {
+    /// Such as "2 Dragon Souls".
+    public static func countLine(
+        ofDragonSouls souls: Int,
+        texts: GameSettingTexts<Self>
+    ) -> String {
+        SettingTextFormat.fill(texts[souls == 1 ? .oneDragonSoul : .dragonSouls], ["\(souls)"])
+    }
+}
+
 /// How one notice shows: a big centred notice, or one notification line.
 nonisolated public enum WorldNoticeShape: Equatable, Sendable {
     case big(HUDBigNotice)
@@ -54,9 +64,9 @@ nonisolated public enum WorldNoticeShape: Equatable, Sendable {
         case let .wordLearned(word):
             self = .big(HUDBigNotice(kind: .shout, title: word, status: texts[.wordLearned]))
         case let .dragonSoulAbsorbed(souls):
-            let count = texts[souls == 1 ? .oneDragonSoul : .dragonSouls]
             self = .big(HUDBigNotice(
-                title: texts[.dragonSoul], status: SettingTextFormat.fill(count, ["\(souls)"])
+                title: texts[.dragonSoul],
+                status: WorldNoticeText.countLine(ofDragonSouls: souls, texts: texts)
             ))
         case .mapMarkerAdded:
             self = .line(texts[.mapUpdated])

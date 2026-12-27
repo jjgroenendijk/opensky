@@ -170,7 +170,8 @@ final class GameSessionScope {
 
     lazy var inventoryMenu = InventoryMenuController(
         game: ports, itemPreview: factories.makeItemPreview(.items),
-        itemDetails: InventoryMenuItemDetails(game: ports, messages: ports.messages)
+        itemDetails: InventoryMenuItemDetails(game: ports, messages: ports.messages),
+        bar: { [unowned self] in menuScreensWorld.itemMenuBar }
     )
     /// The quest the journal readout names and the quest changes it runs.
     lazy var journal = JournalCoordinator(world: journalMenu)

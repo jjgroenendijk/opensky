@@ -50,6 +50,8 @@ nonisolated extension InventoryMenuMovieBridge {
         if let rating = card.armourRating {
             info["armor"] = .integer(Int(rating.rounded()))
         }
+        info["damageChange"] = card.damageChange.map { .integer($0) }
+        info["armorChange"] = card.armourChange.map { .integer($0) }
         if let skill = card.skillText {
             info["skillText"] = .string(skill)
         }
@@ -144,13 +146,19 @@ nonisolated extension InventoryMenuMovieBridge {
                 "effects": .string(card.effects)
             ], runtime: runtime)
         case .spell:
-            send([
+            var info: [String: AS2Value] = [
                 "type": .integer(spellType), "name": .string(name),
                 "effects": .string(card.effects), "spellCost": .integer(card.cost),
                 // The movie shows the per-second cost layout when castTime is 0.
                 "castTime": .integer(card.costIsPerSecond ? 0 : 1),
                 "castLevel": .string(card.level)
-            ], runtime: runtime)
+            ]
+            if let school = card.school {
+                info["magicSchoolName"] = .string(school.name)
+                info["magicSchoolLevel"] = .integer(school.level)
+                info["magicSchoolPct"] = .number(Double(school.percent))
+            }
+            send(info, runtime: runtime)
         case let .shout(words):
             var info = shoutCardInfo(card, words: words, name: name)
             if soulSpent {

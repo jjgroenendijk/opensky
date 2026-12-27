@@ -50,11 +50,11 @@ struct CombatShownStatsTests {
         )
     }
 
-    /// Tempering adds to the base; the skill factor and `Mod Attack Damage` scale it.
+    /// Points of `Melee Damage` join after the skill and before the perks.
     @Test func aWeaponShowsItsDamageAfterSkillPerksAndTempering() throws {
         let world = FakeCoordinatorWorld()
         let oneHanded = try #require(SkillUseAction.weaponHit(.sword).skillIndex)
-        world.values[.player] = [oneHanded: 100]
+        world.values[.player] = [oneHanded: 100, ActorValueIndex.meleeDamage: 4]
         world.perkFactors[.modAttackDamage] = 1.5
         let combat = try Self.coordinator(world)
         let skill = WeaponStrikeRules.playerSkillMultiplier(
@@ -63,7 +63,7 @@ struct CombatShownStatsTests {
 
         let shown = combat.shownDamage(of: Self.sword, temperLevel: 1)
 
-        #expect(shown == Int((11 * skill * 1.5).rounded()))
+        #expect(shown == Int(((11 * skill + 4) * 1.5).rounded()))
         #expect(combat.shownDamage(of: Self.cuirass, temperLevel: 0) == nil)
     }
 

@@ -40,28 +40,6 @@ nonisolated extension InventoryMenuMovieBridge {
         runtime.callMovie("__set__scrollPosition", atPath: path, arguments: [.integer(index)])
     }
 
-    /// Publishes the two totals the vanilla menu keeps on screen.
-    ///
-    /// `PlayerGoldValue` and `CarryWeightValue` are `TextField` instances on
-    /// the player info card, not properties on the bottom bar, so they are
-    /// filled with the GFx `SetText` extension rather than assigned. A field
-    /// the movie has not built is skipped rather than synthesized.
-    public static func publishTotals(_ model: InventoryMenuModel, runtime: SWFMovieRuntime) {
-        setText("\(model.gold)", atPath: goldFieldPath, runtime: runtime)
-        unsafe setText(
-            String(format: "%.0f", model.carriedWeight),
-            atPath: carryWeightFieldPath,
-            runtime: runtime
-        )
-    }
-
-    private static func setText(_ text: String, atPath path: String, runtime: SWFMovieRuntime) {
-        guard runtime.node(atPath: path, from: runtime.root) != nil else {
-            return
-        }
-        runtime.callMovie("SetText", atPath: path, arguments: [.string(text)])
-    }
-
     /// Rebuilds both lists' rows from the `EntriesA` arrays just written.
     ///
     /// `InvalidateListData` is a `GameDelegate` callback, so it goes through the

@@ -10,6 +10,7 @@ nonisolated extension PerkEntryPoint {
     public static let modBuyPrices = PerkEntryPoint(rawValue: 8)
     public static let calculateCriticalChance = PerkEntryPoint(rawValue: 1)
     public static let calculateCriticalDamage = PerkEntryPoint(rawValue: 2)
+    public static let getMaxCarryWeight = PerkEntryPoint(rawValue: 10)
     public static let modSneakAttackMult = PerkEntryPoint(rawValue: 18)
     public static let modSpellMagnitude = PerkEntryPoint(rawValue: 29)
     public static let modSpellDuration = PerkEntryPoint(rawValue: 30)
@@ -106,6 +107,7 @@ nonisolated extension PerkEntryPoint {
         modSoulPctCapturedToWeapon,
         modEnchantmentPower, modAppliedEnchantmentsAllowed, modSoulGemEnchanting, modShoutOK,
         modPlayerMagicSlowdown, modSpellRangeTargetLoc, modCommandedActorLimit, modBowZoom,
-        applyReanimateSpell, activate, allowMountActor, modMaxPlaceableMines
+        applyReanimateSpell, activate, allowMountActor, modMaxPlaceableMines,
+        getMaxCarryWeight
     ]
 }

@@ -48,7 +48,8 @@ public protocol MenuScreensRestHost: AnyObject, SendableMetatype {
 }
 
 /// Every host a `MenuScreensWorldAdapter` part reads, all one object.
-public typealias MenuScreensWorldHosts = MenuScreensCraftingDeskHost & MenuScreensGiftListsHost &
+public typealias MenuScreensWorldHosts = ItemMenuBarHost & MenuScreensCraftingDeskHost &
+    MenuScreensGiftListsHost &
     MenuScreensGuidesHost & MenuScreensRestHost & MenuScreensWorldHost
 
 public final class MenuScreensWorldAdapter {
@@ -78,6 +79,10 @@ public final class MenuScreensWorldAdapter {
         MenuScreensGiftListsAdapter(
             game: hosts
         )
+    }
+
+    public var itemMenuBar: ItemMenuBar {
+        ItemMenuBarReader(game: hosts).bar
     }
 
     public init(game: some MenuScreensWorldHosts) {
