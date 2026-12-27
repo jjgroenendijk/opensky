@@ -297,6 +297,7 @@ extension AgentRenderStateReads.EffectReads {
             "flames": .array(owner.game.effects.flames.map { flame in
                 [
                     "model": .string(flame.model), "position": .init(flame.position),
+                    "direction": .init(flame.direction),
                     "lengthShare": .init(flame.lengthShare), "lit": .bool(flame.light != nil),
                     "particles": AgentRenderStateReads
                         .particleFields(owner.game.effects.particles(ofEffect: flame.instanceID))

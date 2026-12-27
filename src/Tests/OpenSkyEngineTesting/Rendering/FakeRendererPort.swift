@@ -49,6 +49,7 @@ public final class FakeRendererPort: RendererPort {
 
     public var camera = FakeRendererPort.startCamera
     public var detectionOverlayEnabled = false
+    public var particlesEnabled = true
     public var drawableAspectRatio: Float = 1
     public var navmeshOverlayEnabled = false
     public var pathOverlayEnabled = false

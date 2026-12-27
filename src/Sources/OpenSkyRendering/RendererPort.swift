@@ -47,6 +47,8 @@ public protocol RendererPort: AnyObject {
     var areFirstPersonArmsVisible: Bool { get }
     var camera: SceneCamera { get set }
     var detectionOverlayEnabled: Bool { get set }
+    /// Off draws no particle system; the meshes of an effect still draw.
+    var particlesEnabled: Bool { get set }
     var device: any MTLDevice { get }
     var drawableAspectRatio: Float { get }
     var navmeshOverlayEnabled: Bool { get set }

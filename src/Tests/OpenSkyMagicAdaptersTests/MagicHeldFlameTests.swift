@@ -153,6 +153,29 @@ struct MagicHeldFlameTests {
         #expect(call.shooter.key == .player)
     }
 
+    /// A node that lies on its side gives its heading and pitch, never its roll.
+    @Test func anAimFromANodeDropsItsRoll() throws {
+        let turn = simd_quatf(angle: 0.5, axis: SIMD3(1, 0, 0))
+            * simd_quatf(angle: 1.2, axis: SIMD3(0, 1, 0))
+        var node = float4x4(turn) * float4x4(diagonal: SIMD4(2, 2, 2, 1))
+        let aim = try #require(HeldFlame.aim(ofNode: node))
+        #expect(simd_distance(aim, SIMD3(0, cos(0.5), sin(0.5))) < 1e-4)
+        node = float4x4(simd_quatf(angle: .pi / 2, axis: SIMD3(1, 0, 0)))
+        let steep = try #require(HeldFlame.aim(ofNode: node))
+        #expect(abs(asin(steep.z) - 89 * Float.pi / 180) < 1e-3)
+        #expect(HeldFlame.aim(ofNode: float4x4(diagonal: SIMD4(1, 0, 1, 1))) == nil)
+    }
+
+    @Test func aFlameTellsTheWayItGoes() {
+        let flame = LiveFlame(
+            number: 1, model: "flame.nif",
+            transform: float4x4(simd_quatf(angle: -.pi / 2, axis: SIMD3(0, 0, 1)))
+                * float4x4(diagonal: SIMD4(3, 3, 3, 1)),
+            light: nil, lengthShare: 1
+        )
+        #expect(simd_distance(flame.direction, SIMD3(1, 0, 0)) < 1e-5)
+    }
+
     /// A breath leaves the head node towards the combat target.
     @Test func aBreathLeavesTheHeadTowardsItsTarget() throws {
         let flames = try flames()

@@ -105,8 +105,8 @@ extension MagicHeldMagicAdapter {
             )
         }
 
-        /// The casting node, turned to the aim; a race that aims from its node keeps the
-        /// node's own turn. Nil while nothing gives the caster an aim.
+        /// The casting node, turned to the aim without a roll; a race that aims from its node
+        /// takes the aim from it. Nil while nothing gives the caster an aim.
         func stance(of slot: FlameSlot) -> FlameStance? {
             let world = owner.game.effectsWorld
             let node = world.effectBones(of: slot.caster)[
@@ -114,14 +114,13 @@ extension MagicHeldMagicAdapter {
             ]
             let aimsFromNode = world.race(of: slot.caster)?.flags
                 .contains(.aimsFromMagicNode) == true
-            if let node, aimsFromNode, let turned = Self.unscaled(node) {
-                return FlameStance(
-                    aim: SIMD3(turned.columns.1.x, turned.columns.1.y, turned.columns.1.z),
-                    transform: turned
-                )
-            }
             let place = node.map {
                 SIMD3($0.columns.3.x, $0.columns.3.y, $0.columns.3.z)
+            }
+            if let node, let place, aimsFromNode, let aim = HeldFlame.aim(ofNode: node) {
+                return FlameStance(
+                    aim: aim, transform: VisualEffectRuntime.facing(place, forward: aim)
+                )
             }
             let ray = owner.aimRay(of: slot.caster)
             guard let origin = place ?? ray?.origin else { return nil }
@@ -133,17 +132,6 @@ extension MagicHeldMagicAdapter {
             return FlameStance(
                 aim: aim, transform: VisualEffectRuntime.facing(origin, forward: aim)
             )
-        }
-
-        /// A bone's place and turn without the actor's scale. Nil for a flattened bone.
-        private static func unscaled(_ bone: float4x4) -> float4x4? {
-            var turned = bone
-            for axis in SIMD3<Float>().indices {
-                let length = simd_length(bone[axis])
-                guard length > 0 else { return nil }
-                turned[axis] = bone[axis] / length
-            }
-            return turned
         }
     }
 }

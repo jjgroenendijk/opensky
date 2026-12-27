@@ -63,7 +63,7 @@ extension AgentRenderAdapter {
     }
 
     /// Overlays, then the render-debug layers, such as `distantlod`.
-    static let overlayNames = ["navmesh", "path", "detection", "hud", "ui"]
+    static let overlayNames = ["navmesh", "path", "detection", "hud", "ui", "particlesystems"]
         + RenderLayer.ordered.map { $0.identifierFragment.lowercased() }
 
     private func setSound(_ on: Bool) -> AgentJSON {
@@ -124,6 +124,7 @@ extension AgentRenderAdapter {
         case "detection": renderer.detectionOverlayEnabled = enabled
         case "hud": renderer.swfEnabled = enabled
         case "ui": renderer.uiEnabled = enabled
+        case "particlesystems": renderer.particlesEnabled = enabled
         default:
             guard let layer = Self.layer(named: name.lowercased()) else {
                 let known = Self.overlayNames.joined(separator: ", ")

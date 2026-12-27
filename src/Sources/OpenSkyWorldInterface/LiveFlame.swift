@@ -29,4 +29,11 @@ nonisolated public struct LiveFlame: Equatable, Sendable {
     public var position: SIMD3<Float> {
         SIMD3(transform.columns.3.x, transform.columns.3.y, transform.columns.3.z)
     }
+
+    /// The model's +Y in the world, along which the fire goes.
+    public var direction: SIMD3<Float> {
+        let forward = SIMD3(transform.columns.1.x, transform.columns.1.y, transform.columns.1.z)
+        let length = simd_length(forward)
+        return length > 0 ? forward / length : forward
+    }
 }
