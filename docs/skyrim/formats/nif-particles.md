@@ -154,7 +154,9 @@ Blocks:
 After the `NiPSysEmitter` fields: a uint32 mesh count, that many `Ptr` refs to the emitter
 shapes, then `VelocityType` (uint32: 0 normals, 1 random, 2 the emission axis), `EmitFrom`
 (uint32: 0 vertices, 1 face centre, 2 edge centre, 3 face surface, 4 edge surface), and the
-emission axis (Vector3).
+emission axis (Vector3). [Start place](../rendering/particle-motion.md#start-place) gives their use.
+The game takes the points, normals, and triangles from the particle data that a shape stores after
+its drawing data.
 
 ## Emitter controllers
 
@@ -302,6 +304,7 @@ velocity is v, and n is the unit normal of the surface.
 - A sphere is hit from outside, and also from inside, so it can hold particles in. A particle that
   starts with its squared distance to the centre within 0.001 of the squared radius does not hit.
 - The width, the height, and the radius grow with the scale of the collider object.
+- A collider follows its object when that is animated. Its own speed does not push the particles.
 
 ## Mesh particles
 

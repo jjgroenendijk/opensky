@@ -52,13 +52,33 @@ rate × emit scale × the time passed.
 
 ## Start place
 
-The place is in the space of the emitter object, whose transform turns, scales, and moves it.
+The place is in the space of the emitter object, whose transform turns, scales, and moves it. That
+object can be any node of the file; it does not have to stand above the particle system.
+
+- Its current world transform counts, with every animated node above it. It is read once per update,
+  after the animations of the frame, and all births of that update use it. Nothing is spread between
+  its old and its new place.
+- A volume emitter without an emitter object stands at the origin of the system's space. For a system
+  in world space, that is the origin of the world.
 
 | Emitter | Place |
 | --- | --- |
 | Sphere | distance d = r(0..1) × radius, with two angles a and b, each r(0..2π). The place is d × (sin a cos b, sin a sin b, cos a), so it is denser in the middle and near the poles |
 | Cylinder | distance r(0..1) × radius, angle r(0..2π), and Z = r(−0.5..0.5) × height |
 | Box | r(−0.5..0.5) × width on X, × height on Y, × depth on Z |
+| Mesh | A point on a triangle of a shape, see below |
+
+A mesh emitter picks one of its shapes evenly, and then one triangle of it evenly. The sizes of the
+shapes and of the triangles do not count. With the corners c1, c2, and c3, the point is:
+
+| Emit From | Point |
+| --- | --- |
+| 1, face centre | (c1 + c2 + c3) / 3 |
+| 3, face surface | c2 + r(0..1) × √r(0..1) × (c3 − c2) |
+
+The second one is a fault of the game: the points lie on one edge of the triangle, never inside it.
+With the other values, the game sets no place and no direction. A shape emits while it is hidden, and
+a skinned shape emits from its bind pose.
 
 ## Start values
 
@@ -77,6 +97,17 @@ variation counts in full.
 
 Velocity = speed × (sin declination × cos planar, sin declination × sin planar, cos declination).
 Declination 0 is the +Z of the emitter object. That object turns the velocity but does not scale it.
+Its scale does not change the speed or the radius.
+
+A mesh emitter does not use the declination and the planar angle. Its direction is one of these:
+
+| Velocity type | Direction |
+| --- | --- |
+| 0, normals | The mean of the three corner normals of the triangle, turned with the shape |
+| 1, random | r(−1..1) on each axis, made length 1; the shape does not turn it |
+| 2, direction | The emission axis, turned with the shape |
+
+With normals, a speed below 0 counts as positive.
 
 A new particle in a world space system can take a share of its inherit object's velocity. The
 variation is a share of the multiplier: the factor is multiplier × (1 ± variation), with a low end
@@ -97,6 +128,9 @@ With S = strength × 1.6:
 
 The world rotation of the gravity object turns the axis. With World Aligned set, only its rotation
 relative to its parent does.
+
+The place and the rotation of a gravity, drag, or bomb object are read at every update, so an
+animated object moves its force. The scale of the object never counts.
 
 ## Drag
 
@@ -147,6 +181,15 @@ The pull is 423 × 1.6 = 676.8 units/s², and the drag is 0.08 × 30 = 2.4 per s
 676.8 / 2.4 = 282 units/s, after about half a second. The wind node points along (0.773, 0.053, 0.633),
 so the smoke goes up at 178 units/s and sideways at 218. In a life of 10.67 s it rises about 1,900
 units. At a reference scale of 2 it rises about 3,800.
+
+## Example: the dragon's fire
+
+In `meshes\magic\magdragonfire01.nif` the large puffs start on the shape below the node `EmitGeo`.
+The sequence `AutoPlay` moves that node along the flame, from Y 192 to Y 762, and makes it 2.715 times
+as large within 0.033 seconds. The shape has 26 triangles, all within 5° of +Y. So after the first
+moment the puffs start about 690 units in front of the mouth, over a wide ring, and go straight
+ahead. The scale of 2.715 changes neither their speed nor their size. The system itself has a scale
+of 0.91: its speed of 1,200 to 3,600 gives 1,092 to 3,276 units per second in the world.
 
 ## Scale of the reference
 

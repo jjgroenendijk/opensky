@@ -47,7 +47,9 @@ are not used.
 - Falloff: worked out per vertex, `smoothstep(stop, start, |N . V|)` mixes the stop opacity into
   the start opacity. A shape without normals uses 1. It changes the alpha only.
 - Soft effect: the alpha fades in over the soft falloff depth in front of the scene behind the
-  shape, so a smoke card shows no hard line where it crosses the ground.
+  shape, so a smoke card shows no hard line where it crosses the ground. For each pixel, the soft
+  fade is `saturate((scene depth - pixel depth) / soft falloff depth)`, with both depths along the
+  view direction in units. A pixel of a soft shape with an alpha below 0.003 is not drawn.
 - Weapon blood: the shape draws only while its weapon is bloody. Vanilla weapons, and even forks
   and knives, hold such a shape with `textures\blood\BloodEdge01.dds`.
 
