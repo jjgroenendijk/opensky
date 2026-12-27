@@ -58,18 +58,18 @@ extension CombatLoopRuntime {
 
     /// The mover took or refused `key`'s advance path.
     func noteAdvance(of key: ReferenceKey, reached: Bool) {
-        keepingPlayerGroup { behaviors[key]?.noteAdvance(reached: reached) }
+        keepingPlayerGroup { updateBehavior(of: key) { $0.noteAdvance(reached: reached) } }
     }
 
     func asksAdvancePath(of key: ReferenceKey) -> Bool {
-        behaviors[key]?.asksAdvancePath(
+        machines[key]?.machine.asksAdvancePath(
             isMarked: unreachables[key] != nil,
             standsOnNavmesh: world?.combatStandsOnNavmesh(key) ?? true
         ) ?? true
     }
 
     func skipAdvance(of key: ReferenceKey) {
-        keepingPlayerGroup { behaviors[key]?.skipAdvance() }
+        keepingPlayerGroup { updateBehavior(of: key) { $0.skipAdvance() } }
     }
 }
 

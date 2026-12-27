@@ -67,8 +67,8 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var swings = NPCSwingState()
 
     public private(set) var state = CombatLoopState.calm
-    /// One machine per actor that is fighting or has fought, keyed by actor.
-    public internal(set) var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:] {
+    /// Each actor's machine by reference, so a read of its phase copies no machine.
+    var machines: [ReferenceKey: CombatMachineBox] = [:] {
         didSet { playerGroup = nil }
     }
 
@@ -121,6 +121,9 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var aggroWatches: [ReferenceKey: AggroWatch] = [:]
     /// The draw state of each NPC whose weapon is not away.
     public internal(set) var weaponDraws: [ReferenceKey: NPCWeaponDraw] = [:]
+    /// The order the draws and the weapon choices step in, sorted again when the actors change.
+    var drawOrder = CombatStepOrder()
+    var choiceOrder = CombatStepOrder()
     /// What each living NPC holds, and what a change replaced with the weapon out.
     var replacedHands: [ReferenceKey: ReplacedHandTypes] = [:]
     /// Each NPC fighter's weapon choice clock and the weapon it waits to swap in.
@@ -201,9 +204,9 @@ public final class CombatLoopRuntime: CombatControlling {
     /// The player's combat state as `GetCombatState` and `IsInCombat` read it: it fights
     /// while an actor fights it or its allies.
     public var isPlayerInCombat: Bool {
-        behaviors
+        machines
             .contains {
-                $0.value.phase.isEngaged && CombatFightJoining(owner: self).fightsPlayerSide($0.key)
+                $0.value.isEngaged && CombatFightJoining(owner: self).fightsPlayerSide($0.key)
             }
     }
 
@@ -211,10 +214,10 @@ public final class CombatLoopRuntime: CombatControlling {
     /// searches while those actors only search.
     public func activity(of key: ReferenceKey) -> ActorCombatActivity {
         guard key == .player else {
-            guard let phase = behaviors[key]?.phase, phase.isEngaged else { return .notFighting }
+            guard let phase = machines[key]?.phase, phase.isEngaged else { return .notFighting }
             return phase == .searching ? .searching : .fighting
         }
-        let engaged = behaviors.lazy
+        let engaged = machines.lazy
             .filter { CombatFightJoining(owner: self).fightsPlayerSide($0.key) }
             .map(\.value.phase).filter(\.isEngaged)
         if engaged.contains(where: { $0 != .searching }) {
@@ -281,11 +284,11 @@ public final class CombatLoopRuntime: CombatControlling {
     /// Called on both sides of a save.
     public func prepareForPersistence() {
         world?.despawnCombatTransients()
-        for key in behaviors.keys.sorted() {
-            if behaviors[key]?.pendingCast != nil {
+        for key in machines.keys.sorted() {
+            if machines[key]?.pendingCast != nil {
                 world?.cancelCombatCast(by: key)
             }
-            behaviors[key]?.park()
+            updateBehavior(of: key) { $0.park() }
         }
         playerDamageFlash = 0
         accumulator = 0
@@ -307,30 +310,30 @@ public final class CombatLoopRuntime: CombatControlling {
     /// whose cell unloaded. A charge in flight is dropped with it.
     /// No path reaches `key`'s close-range move. Returns the circle's other side to try.
     func refuseCloseMove(of key: ReferenceKey) -> SIMD3<Float>? {
-        behaviors[key]?.refuseCloseMove()
+        updateBehavior(of: key) { $0.refuseCloseMove() }.flatMap(\.self)
     }
 
     /// The bash pick found nothing for `key`'s machine.
     func cancelBash(of key: ReferenceKey) {
-        behaviors[key]?.cancelBash()
+        updateBehavior(of: key) { $0.cancelBash() }
     }
 
     public func parkBehavior(of key: ReferenceKey) {
-        if behaviors[key]?.pendingCast != nil {
+        if machines[key]?.pendingCast != nil {
             world?.cancelCombatCast(by: key)
         }
-        behaviors[key]?.park()
+        updateBehavior(of: key) { $0.park() }
     }
 
     /// Drops a charge the world refused to begin, leaving the fight running.
     func abandonCast(of key: ReferenceKey, world: any CombatLoopWorld) {
         world.cancelCombatCast(by: key)
-        behaviors[key]?.abandonCast()
+        updateBehavior(of: key) { $0.abandonCast() }
     }
 
     /// Forgets one machine outright, for an actor that is no longer resident.
     public func retireBehavior(of key: ReferenceKey) {
-        behaviors.removeValue(forKey: key)
+        machines.removeValue(forKey: key)
         forcedTargets.removeValue(forKey: key)
         provoked.remove(key)
         targets.removeValue(forKey: key)
@@ -372,14 +375,12 @@ public final class CombatLoopRuntime: CombatControlling {
         ScriptedAttackSteps(owner: self, world: world).step()
         state = CombatLoopState.derive(
             actors: world.combatActors(),
-            hostility: { [weak world] key in
-                hostility[key] ?? world?.combatHostility(of: key) ?? .neutral
-            },
-            phase: { [weak self] key in
+            hostility: { key in hostility[key] ?? world.combatHostility(of: key) },
+            phase: { key in
                 guard
-                    let self,
+                    let phase = machines[key]?.phase, phase.isEngaged,
                     CombatFightJoining(owner: self).fightsPlayerSide(key) else { return nil }
-                return behaviors[key]?.phase
+                return phase
             },
             playerFeet: world.combatPlayer.feet
         )
@@ -415,7 +416,7 @@ extension CombatLoopRuntime {
     /// - Returns: true when there was a fight to stop.
     @discardableResult
     public func stopCombat(_ actor: ReferenceKey) -> Bool {
-        guard let world, behaviors[actor]?.isEngaged == true else {
+        guard let world, machines[actor]?.isEngaged == true else {
             forcedTargets.removeValue(forKey: actor)
             return false
         }
@@ -467,13 +468,6 @@ extension CombatLoopRuntime {
         record(.assisted(actor, ally: ally))
     }
 
-    /// Changes `key`'s machine in place. An actor without one stays without.
-    func updateBehavior(of key: ReferenceKey, _ change: (inout CombatBehaviorMachine) -> Void) {
-        guard var machine = behaviors[key] else { return }
-        change(&machine)
-        behaviors[key] = machine
-    }
-
     /// Interrupts `key`'s attack and plays its stagger clip.
     ///
     /// A charge in the actor's hand goes with the attack: the same blow that
@@ -497,28 +491,38 @@ extension CombatLoopRuntime {
         func stepBehavior(
             of key: ReferenceKey, inputs: CombatBehaviorInputs
         ) -> CombatBehaviorStep {
-            var machine = owner.behaviors[key] ?? owner.makeMachine(for: key)
-            CombatLoopRuntime.MachineSetup(owner: owner).retune(&machine, of: key)
-            let wasEngaged = machine.isEngaged
-            let step = machine.step(seconds: CombatLoopRuntime.fixedStepSeconds, inputs: inputs)
-            let group = owner.playerGroup
-            owner.behaviors[key] = machine
-            if wasEngaged == machine.isEngaged {
-                owner.playerGroup = group
+            let box = machineBox(of: key)
+            CombatLoopRuntime.MachineSetup(owner: owner).retune(box, of: key)
+            let wasEngaged = box.isEngaged
+            let step = box.machine
+                .step(seconds: CombatLoopRuntime.fixedStepSeconds, inputs: inputs)
+            let isEngaged = box.isEngaged
+            if wasEngaged != isEngaged {
+                owner.playerGroup = nil
             }
-            if !wasEngaged, machine.isEngaged, let world = owner.world {
+            if !wasEngaged, isEngaged, let world = owner.world {
                 CombatFightJoining(owner: owner).noteEnteredCombat(
                     key,
                     provoked: owner.provoked.contains(key),
                     world: world
                 )
-            } else if wasEngaged, !machine.isEngaged {
+            } else if wasEngaged, !isEngaged {
                 CombatFightJoining(owner: owner).forgetMark(of: key)
             }
-            if machine.isEngaged, inputs.awareness.isDetected {
+            if isEngaged, inputs.awareness.isDetected {
                 owner.provoked.remove(key)
             }
             return step
+        }
+
+        /// `key`'s machine, made now when it has none.
+        private func machineBox(of key: ReferenceKey) -> CombatMachineBox {
+            if let known = owner.machines[key] {
+                return known
+            }
+            let made = CombatMachineBox(owner.makeMachine(for: key))
+            owner.machines[key] = made
+            return made
         }
 
         /// Ends one actor's fight: parks its machine, stops it walking, drops any
@@ -527,11 +531,11 @@ extension CombatLoopRuntime {
             owner.forcedTargets.removeValue(forKey: key)
             owner.provoked.remove(key)
             CombatFightJoining(owner: owner).forgetMark(of: key)
-            guard owner.behaviors[key] != nil else { return }
-            if owner.behaviors[key]?.pendingCast != nil {
+            guard owner.machines[key] != nil else { return }
+            if owner.machines[key]?.pendingCast != nil {
                 world.cancelCombatCast(by: key)
             }
-            owner.behaviors[key]?.park()
+            owner.updateBehavior(of: key) { $0.park() }
             world.stopCombatMovement(of: key)
             world.resumeCombatPackage(for: key)
         }
@@ -552,26 +556,26 @@ extension CombatLoopRuntime {
         func turnsOnPlayer(_ target: ReferenceKey) -> Bool {
             guard owner.hostility(of: target) != .hostile else { return true }
             if
-                owner.behaviors[target]?.phase == .fleeing,
+                owner.machines[target]?.phase == .fleeing,
                 owner.world?.combatFleesInsteadOfFighting(target) == true
             {
                 return true
             }
             return owner.friendlyFire.noteHit(
                 on: target, reaction: owner.reactionToBlow(target),
-                inCombat: owner.behaviors[target]?.phase.isEngaged == true,
+                inCombat: owner.machines[target]?.phase.isEngaged == true,
                 ignoresFriendlyHits: owner.world?.combatIgnoresFriendlyHits(target) == true,
                 now: owner.stepSeconds
             ) && owner.mayGetAngry(target)
         }
 
         func noteStagger(of key: ReferenceKey, playsClip: Bool = true) {
-            var machine = owner.behaviors[key] ?? owner.makeMachine(for: key)
+            var machine = owner.machines[key]?.machine ?? owner.makeMachine(for: key)
             if machine.pendingCast != nil {
                 owner.world?.cancelCombatCast(by: key)
             }
             guard machine.stagger() else { return }
-            owner.behaviors[key] = machine
+            owner.machines[key] = CombatMachineBox(machine)
             if playsClip {
                 owner.world?.playCombatClip(.stagger, on: key)
             }

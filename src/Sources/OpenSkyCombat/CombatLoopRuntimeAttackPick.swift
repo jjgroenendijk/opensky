@@ -23,7 +23,7 @@ extension CombatLoopRuntime.BehaviorInputReads {
         let now = owner.stepSeconds
         var situation = NPCAttackSituation()
         situation.pool = bash ? .bash : swing.hand == .left ? .leftHand : .general
-        let targetPhase = owner.behaviors[target.key]?.phase
+        let targetPhase = owner.machines[target.key]?.phase
         situation.targetIsStaggered = targetPhase == .staggered
         situation.targetBlocksTowardAttacker = targetPhase == .blocking
         situation.stamina = world.combatStamina(of: actor.key) ?? 1

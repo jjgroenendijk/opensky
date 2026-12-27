@@ -36,12 +36,10 @@ extension CombatFightJoining {
         let living = actors.filter {
             !$0.isDead && $0.key != player && !(commanded && owner.sidesWithPlayer($0.key))
         }
-        var keys = Set<ReferenceKey>(minimumCapacity: living.count)
         // Rebuilt instead of changed in place, so each wait costs one read and one write.
         var waits = [ReferenceKey: Float](minimumCapacity: living.count)
         defer { owner.foeScanWaits = waits }
         for observer in living {
-            keys.insert(observer.key)
             let wait = (owner.foeScanWaits[observer.key] ?? 0) - CombatLoopRuntime.fixedStepSeconds
             guard wait <= 0 else {
                 waits[observer.key] = wait
@@ -54,7 +52,7 @@ extension CombatFightJoining {
             let unit = Float(owner.foeScanRandom.next() % 1001) / 1000
             waits[observer.key] = range
                 .lowerBound + (range.upperBound - range.lowerBound) * unit
-            owner.scannedFoes[observer.key] = Set(living.compactMap { target in
+            let found = Set(living.compactMap { target -> CombatFoePair? in
                 guard
                     target.key != observer.key,
                     simd_distance(observer.feet, target.feet) <= Self.foeScanRange,
@@ -62,8 +60,14 @@ extension CombatFightJoining {
                 else { return nil }
                 return CombatFoePair(observer: observer.key, target: target.key)
             })
+            owner.scannedFoes[observer.key] = found.isEmpty ? nil : found
         }
-        owner.scannedFoes = owner.scannedFoes.filter { !$0.value.isEmpty && keys.contains($0.key) }
+        guard !owner.scannedFoes.isEmpty || !owner.aggroFoePairs.isEmpty else {
+            owner.foePairs = []
+            return
+        }
+        let keys = Set(living.map(\.key))
+        owner.scannedFoes = owner.scannedFoes.filter { keys.contains($0.key) }
         owner.aggroFoePairs = owner.aggroFoePairs.filter {
             keys.contains($0.observer) && keys.contains($0.target)
         }
@@ -109,6 +113,13 @@ extension CombatFightJoining {
             owner.retaliating = []
             let joining = CombatFightJoining(owner: owner)
             let player = world.combatPlayer.key
+            // Nobody fights an NPC, so nobody has an NPC foe.
+            if
+                owner.foePairs.isEmpty, owner.npcAssists.isEmpty,
+                owner.targets.values.allSatisfy({ $0 == player })
+            {
+                return [:]
+            }
             let living = Dictionary(
                 actors
                     .filter { !$0.isDead && $0.key != player && !owner.sidesWithPlayer($0.key) }
@@ -129,7 +140,7 @@ extension CombatFightJoining {
             for (attacker, victim) in fights.sorted(by: { $0.key < $1.key }) {
                 guard
                     let attacking = living[attacker],
-                    owner.behaviors[attacker]?.isEngaged == true,
+                    owner.machines[attacker]?.isEngaged == true,
                     world.combatReaction(of: victim, toward: attacker).map(\.isFriendly) != true
                     || joining.attacksEverybody(
                         attacker, influence: world.combatInfluence(of: attacker)

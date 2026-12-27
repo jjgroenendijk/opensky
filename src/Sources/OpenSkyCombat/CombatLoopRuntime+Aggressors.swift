@@ -49,9 +49,9 @@ extension CombatFightJoining {
         CombatHelpView(
             world: world,
             aggressors: owner.aggressors,
-            fighters: Array(owner.behaviors.keys),
+            fighters: Array(owner.machines.keys),
             commander: { [commanders = owner.commanders] in commanders[$0] },
-            isEngaged: { [behaviors = owner.behaviors] in behaviors[$0]?.isEngaged == true },
+            isEngaged: { [machines = owner.machines] in machines[$0]?.isEngaged == true },
             combatTarget: { owner.combatTarget(of: $0) },
             hostileToPlayer: { owner.hostility(of: $0) == .hostile }
         )

@@ -10,7 +10,7 @@ extension CombatLoopRuntime {
         let old = targets[key]
         guard old != target else { return }
         if old != nil {
-            behaviors[key]?.changeTarget()
+            updateBehavior(of: key) { $0.changeTarget() }
         }
         targets[key] = target
     }
@@ -29,22 +29,28 @@ extension CombatLoopRuntime {
     /// Puts each actor that fights the player and that the player notices on the player's list.
     /// It stays there while it fights.
     func notePlayerTargets(world: any CombatLoopWorld) {
-        playerTargets = Set(behaviors.filter { key, machine in
-            machine.phase.isEngaged && (
-                playerTargets.contains(key)
-                    || targets[key] == .player && world.combatPlayerDetects(key)
-            )
-        }.keys)
+        var kept: [ReferenceKey] = []
+        var isChanged = false
+        for (key, box) in machines where box.isEngaged {
+            let isListed = playerTargets.contains(key)
+            guard isListed || targets[key] == .player && world.combatPlayerDetects(key)
+            else { continue }
+            isChanged = isChanged || !isListed
+            kept.append(key)
+        }
+        if isChanged || kept.count != playerTargets.count {
+            playerTargets = Set(kept)
+        }
     }
 
     /// The target list of `key`: whom it fights, the player when it has noticed the player, and
     /// each foe or attacker that it has noticed.
     public func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey> {
         guard key != .player else { return playerTargets }
-        guard let world, behaviors[key]?.phase.isEngaged == true else { return [] }
+        guard let world, machines[key]?.phase.isEngaged == true else { return [] }
         let foes = scannedFoes[key, default: []].map(\.target)
             + aggroFoePairs.filter { $0.observer == key }.map(\.target)
-            + targets.filter { $0.value == key && behaviors[$0.key]?.phase.isEngaged == true }.keys
+            + targets.filter { $0.value == key && machines[$0.key]?.phase.isEngaged == true }.keys
         var list = Set(foes.filter {
             world.combatAwareness(of: key, toward: $0).isDetected
         })
@@ -57,7 +63,7 @@ extension CombatLoopRuntime {
 
     /// Whether a fight without a target ends now. A running attack or stagger ends first.
     func mayEndFight(_ key: ReferenceKey) -> Bool {
-        guard let phase = behaviors[key]?.phase else { return false }
+        guard let phase = machines[key]?.phase else { return false }
         return phase.isEngaged && !phase.isAttacking && phase != .staggered
     }
 }

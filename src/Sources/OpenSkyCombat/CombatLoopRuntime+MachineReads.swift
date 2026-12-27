@@ -7,14 +7,16 @@ public import OpenSkyFormatsESM
 extension CombatLoopRuntime {
     /// Where `key` is in a fight, or nil when it has no machine.
     public func phase(of key: ReferenceKey) -> CombatBehaviorPhase? {
-        behaviors[key]?.phase
+        machines[key]?.phase
     }
 
     /// What `key`'s combat mind is doing, as the condition functions read it.
     /// A swing in progress carries its picked attack's type keyword.
     public func actionFacts(of key: ReferenceKey) -> ActorActionFacts? {
         let hands = replacedHands[key]
-        guard var facts = behaviors[key].map(ActorActionFacts.init) ?? hands.map({ _ in .still })
+        guard
+            var facts = machines[key].map({ ActorActionFacts($0.machine) })
+            ?? hands.map({ _ in .still })
         else { return nil }
         facts.replacedHands = hands ?? ReplacedHandTypes()
         if facts.attackState != .none {
@@ -30,6 +32,6 @@ extension CombatLoopRuntime {
     /// What `key` is blocking with, or nil when its guard is down. The answer
     /// `combatBlock(of:)` gives for every actor that is not the player.
     public func blockKind(of key: ReferenceKey) -> MeleeBlockKind? {
-        behaviors[key]?.blockKind
+        machines[key]?.machine.blockKind
     }
 }

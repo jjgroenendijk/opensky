@@ -44,10 +44,10 @@ extension CombatLoopRuntime.BehaviorStrikes {
             .stepBehavior(of: actor.key, inputs: inputs)
         markReach(of: (actor, target), failedAdvance: step.failedAdvanceDistance, world: world)
         reads.bookPlace(step.booksPlace, of: inputs.place, by: actor.key, around: target.key)
-        let bashing = owner.behaviors[actor.key]?.isBashing == true
+        let bashing = owner.machines[actor.key]?.isBashing == true
         let swing = bashing ? NPCSwing(hand: .right, weapons: [right], shoots: false)
             : swing(of: actor.key, started: step, right: right, left: left)
-        if owner.behaviors[actor.key]?.pendingCast?.purpose == .shout {
+        if owner.machines[actor.key]?.pendingCast?.purpose == .shout {
             world.turnCombatActor(actor.key, toward: target.feet)
         }
         trackAttack(
@@ -189,7 +189,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         }
         guard
             var track = owner.swings.attackTracks[actor.key], track.target == target.key,
-            owner.behaviors[actor.key]?.phase.isMeleeAttack == true
+            owner.machines[actor.key]?.phase.isMeleeAttack == true
         else {
             owner.swings.attackTracks[actor.key] = nil
             return
@@ -469,7 +469,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         ) {
             guard !actor.isDead else { return }
             let owner = strikes.owner
-            let isBash = owner.behaviors[actor.key]?.isBashing == true
+            let isBash = owner.machines[actor.key]?.isBashing == true
             let object = world.strikeSurface(SurfaceSwing(
                 attacker: actor.key,
                 origin: actor.feet + SIMD3(0, 0, actor.capsule.eyeHeight * actor.scale),

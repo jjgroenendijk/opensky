@@ -97,7 +97,7 @@ extension CombatLoopRuntime {
                     )
                     continue
                 }
-                if owner.behaviors[actor.key]?.isEngaged == true {
+                if owner.machines[actor.key]?.isEngaged == true {
                     guard commander == player.key else { continue }
                     owner.parkBehavior(of: actor.key)
                     owner.targets.removeValue(forKey: actor.key)
@@ -119,7 +119,7 @@ extension CombatLoopRuntime {
             for actor in actors where !actor.isDead {
                 guard
                     let commander = owner.commanders[actor.key], commander != .player,
-                    owner.behaviors[actor.key]?.isEngaged == true,
+                    owner.machines[actor.key]?.isEngaged == true,
                     !fighting.contains(where: { $0.key == actor.key })
                 else { continue }
                 CombatLoopRuntime.FightSteps(owner: owner).endFight(of: actor.key, world: world)

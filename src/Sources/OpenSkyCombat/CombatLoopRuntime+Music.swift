@@ -10,8 +10,17 @@ import simd
 
 /// The music decision's state between steps.
 struct CombatMusicState {
-    /// Each fighter's cached strength and its age in seconds.
-    var strengths: [ReferenceKey: (strength: Float, age: Float)] = [:]
+    /// What the rule keeps of one fighter.
+    struct Fighter {
+        /// The cached strength and its age in seconds.
+        var strength: Float
+        var age: Float
+        /// Its `Health` at the last step, and the seconds since it last fell.
+        var health: Float
+        var sinceCombatEvent: Float
+    }
+
+    var fighters: [ReferenceKey: Fighter] = [:]
     /// The fair-fight verdict of each NPC that fights another NPC.
     var fairFights: [ReferenceKey: CombatFairFight] = [:]
     var music = CombatMusicSwitch()
@@ -20,9 +29,6 @@ struct CombatMusicState {
     /// Seconds until the player group's threat ratio is measured again.
     var untilThreatRatio: Float = 0
     var threat = CombatMusicThreat()
-    /// Each fighter's `Health` at the last step, and the seconds since it last fell.
-    var lastHealth: [ReferenceKey: Float] = [:]
-    var sinceCombatEvent: [ReferenceKey: Float] = [:]
 
     /// The cached strength is measured again after this many seconds.
     static let strengthSeconds: Float = 1
@@ -48,19 +54,18 @@ extension CombatLoopRuntime {
 
         func step(world: any CombatLoopWorld) {
             let step = CombatLoopRuntime.fixedStepSeconds
-            refreshStrengths(world: world, seconds: step)
-            noteCombatEvents(world: world, seconds: step)
-            let npcFighters = owner.behaviors.keys.filter { key in
+            refreshFighters(world: world, seconds: step)
+            let npcFighters = owner.machines.keys.filter { key in
                 guard
                     let target = owner.targets[key], target != .player,
                     !owner.sidesWithPlayer(key),
-                    owner.behaviors[key]?.phase.isEngaged == true else { return false }
+                    owner.machines[key]?.phase.isEngaged == true else { return false }
                 return true
             }
             for key in npcFighters {
                 let current = owner.musicState.fairFights[key] ?? .undecided
                 owner.musicState.fairFights[key] = current.advanced(
-                    seconds: step, searching: owner.behaviors[key]?.phase == .searching
+                    seconds: step, searching: owner.machines[key]?.phase == .searching
                 ) { [self] in
                     (
                         strength(of: key),
@@ -68,8 +73,10 @@ extension CombatLoopRuntime {
                     )
                 }
             }
-            owner.musicState.fairFights = owner.musicState.fairFights
-                .filter { owner.behaviors[$0.key] != nil }
+            if !owner.musicState.fairFights.isEmpty {
+                owner.musicState.fairFights = owner.musicState.fairFights
+                    .filter { owner.machines[$0.key] != nil }
+            }
             owner.musicState.untilThreatRatio -= step
             if owner.musicState.untilThreatRatio <= 0 {
                 owner.musicState.untilThreatRatio = max(
@@ -103,47 +110,40 @@ extension CombatLoopRuntime {
             owner.musicState.threat.musicOn = owner.musicState.music.isOn
         }
 
-        /// A fighter that lost `Health` had a combat event.
-        func noteCombatEvents(world: any CombatLoopWorld, seconds: Float) {
-            let count = owner.behaviors.count
-            var health = [ReferenceKey: Float](minimumCapacity: count)
-            var since = [ReferenceKey: Float](minimumCapacity: count)
-            for (key, machine) in owner.behaviors where machine.phase.isEngaged {
-                let now = world.combatHealth(of: key)
-                health[key] = now
-                let lost = owner.musicState.lastHealth[key].map { now < $0 } ?? false
-                since[key] = lost ? 0 : (owner.musicState.sinceCombatEvent[key] ?? .infinity) +
-                    seconds
-            }
-            owner.musicState.lastHealth = health
-            owner.musicState.sinceCombatEvent = since
-        }
-
-        /// The cached strength of every fighter, measured again once a second.
-        func refreshStrengths(world: any CombatLoopWorld, seconds: Float) {
-            var kept = [ReferenceKey: (strength: Float, age: Float)](
-                minimumCapacity: owner.behaviors.count
+        /// Ages each fighter's cached strength, which is read again once a second. A fighter
+        /// that lost `Health` had a combat event.
+        func refreshFighters(world: any CombatLoopWorld, seconds: Float) {
+            var kept = [ReferenceKey: CombatMusicState.Fighter](
+                minimumCapacity: owner.machines.count
             )
-            for (key, machine) in owner.behaviors where machine.phase.isEngaged {
-                if
-                    let cached = owner.musicState.strengths[key],
-                    cached.age + seconds < CombatMusicState.strengthSeconds
-                {
-                    kept[key] = (cached.strength, cached.age + seconds)
+            for (key, box) in owner.machines where box.isEngaged {
+                let known = owner.musicState.fighters[key]
+                var fighter = CombatMusicState.Fighter(
+                    strength: 0, age: 0, health: world.combatHealth(of: key),
+                    sinceCombatEvent: .infinity
+                )
+                if let known, known.age + seconds < CombatMusicState.strengthSeconds {
+                    fighter.strength = known.strength
+                    fighter.age = known.age + seconds
                 } else {
-                    kept[key] = (strength(of: key, world: world), 0)
+                    fighter.strength = strength(of: key, world: world)
                 }
+                if let known {
+                    let isHurt = fighter.health < known.health
+                    fighter.sinceCombatEvent = isHurt ? 0 : known.sinceCombatEvent + seconds
+                }
+                kept[key] = fighter
             }
-            owner.musicState.strengths = kept
+            owner.musicState.fighters = kept
         }
 
         func strength(of key: ReferenceKey) -> Float {
-            owner.musicState.strengths[key]?.strength ?? 0
+            owner.musicState.fighters[key]?.strength ?? 0
         }
 
         /// A live strength: the player's, or an actor's that has no cached value.
         func strength(of key: ReferenceKey, world: any CombatLoopWorld) -> Float {
-            if key != .player, let cached = owner.musicState.strengths[key] {
+            if key != .player, let cached = owner.musicState.fighters[key] {
                 return cached.strength
             }
             guard let facts = world.combatStrengthFacts(of: key) else { return 0 }
@@ -157,16 +157,16 @@ extension CombatLoopRuntime {
         /// The actors that fight the player, as one group.
         func playerGroup(world: any CombatLoopWorld) -> CombatMusicGroup {
             let player = world.combatPlayer.key
-            let members = owner.behaviors.keys.filter { key in
-                owner.behaviors[key]?.phase.isEngaged == true && !owner.sidesWithPlayer(key)
+            let members = owner.machines.keys.filter { key in
+                owner.machines[key]?.phase.isEngaged == true && !owner.sidesWithPlayer(key)
                     && (owner.targets[key] ?? player) == player
             }.sorted()
             var group = CombatMusicGroup(targetsPlayer: true)
             group.hasTargets = !members.isEmpty
             group.searching = !members.isEmpty && members
-                .allSatisfy { owner.behaviors[$0]?.phase == .searching }
+                .allSatisfy { owner.machines[$0]?.phase == .searching }
             group.flees = !members.isEmpty && members
-                .allSatisfy { owner.behaviors[$0]?.phase == .fleeing }
+                .allSatisfy { owner.machines[$0]?.phase == .fleeing }
             group.lostPlayer = !members.isEmpty && members.allSatisfy {
                 !world.combatAwareness(of: $0, toward: player).isDetected
             }
@@ -178,8 +178,8 @@ extension CombatLoopRuntime {
         /// An NPC that fights another NPC, as a group of its own.
         func npcGroup(of key: ReferenceKey, world: any CombatLoopWorld) -> CombatMusicGroup {
             var group = CombatMusicGroup(targetsPlayer: false)
-            group.searching = owner.behaviors[key]?.phase == .searching
-            group.flees = owner.behaviors[key]?.phase == .fleeing
+            group.searching = owner.machines[key]?.phase == .searching
+            group.flees = owner.machines[key]?.phase == .fleeing
             group.fairFight = owner.musicState.fairFights[key] ?? .undecided
             if let actor = world.combatActor(key: key), !actor.isDead {
                 group.memberDistances = [simd_distance(actor.feet, world.combatPlayer.feet)]
@@ -192,13 +192,13 @@ extension CombatLoopRuntime {
         /// The player group's member strength over the player's. It stays 100 until both are
         /// valid and a member had a combat event in the last 120 seconds.
         func playerGroupThreatRatio(world: any CombatLoopWorld) -> Float {
-            let members = owner.behaviors.keys.filter {
-                owner.behaviors[$0]?.phase
+            let members = owner.machines.keys.filter {
+                owner.machines[$0]?.phase
                     .isEngaged == true && (owner.targets[$0] ?? .player) == .player
                     && !owner.sidesWithPlayer($0)
             }
             let recent = members.contains {
-                (owner.musicState.sinceCombatEvent[$0] ?? .infinity) <= CombatMusicState
+                (owner.musicState.fighters[$0]?.sinceCombatEvent ?? .infinity) <= CombatMusicState
                     .combatEventSeconds
             }
             let total = members.reduce(Float(0)) { $0 + strength(of: $1) }

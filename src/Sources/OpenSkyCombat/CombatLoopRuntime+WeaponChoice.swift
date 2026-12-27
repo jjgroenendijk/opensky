@@ -19,8 +19,10 @@ extension CombatLoopRuntime.WeaponReadiness {
         {
             owner.weaponChoices[key] = nil
         }
-        for (key, targetKey) in owner.targets.sorted(by: { $0.key < $1.key }) where key != .player {
+        let targets = owner.targets
+        for key in owner.choiceOrder.sorted(Array(targets.keys)) where key != .player {
             guard
+                let targetKey = targets[key],
                 let actor = actors[key], !actor.isDead,
                 owner.activity(of: key) != .notFighting
             else {
@@ -47,7 +49,7 @@ extension CombatLoopRuntime.WeaponReadiness {
         let facts = world.combatEquipment(of: actor.key)
         let entries = CombatEquipmentList.entries(
             of: facts, style: owner.styleTuning(of: actor.key) ?? .neutral,
-            flees: owner.behaviors[actor.key]?.phase == .fleeing,
+            flees: owner.machines[actor.key]?.phase == .fleeing,
             measures: CombatEquipmentMeasures(
                 reach: { reach(of: $0, actor: actor) }, shot: { range(of: $0, held: actor) }
             )

@@ -16,7 +16,7 @@ extension CombatLoopRuntime {
     func isRecoiling(_ key: ReferenceKey) -> Bool {
         switch recoilers[key] {
         case .graphEvent: true
-        case .staggerPhase: behaviors[key]?.phase == .staggered
+        case .staggerPhase: machines[key]?.phase == .staggered
         case nil: false
         }
     }

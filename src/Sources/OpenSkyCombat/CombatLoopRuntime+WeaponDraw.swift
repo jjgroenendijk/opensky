@@ -50,9 +50,12 @@ extension CombatLoopRuntime.WeaponReadiness {
     ) {
         let byPackage = world.combatPackageWeaponDrawnActors()
         let followers = followersMatchingPlayer(world: world)
-        let keys = Set(owner.behaviors.keys).union(owner.weaponDraws.keys).union(byPackage)
-            .union(followers).union(owner.scriptedAttacks.keys)
-        for key in keys.sorted() where key != .player {
+        var others = Set(byPackage).union(followers).union(owner.scriptedAttacks.keys)
+        for key in owner.weaponDraws.keys where owner.machines[key] == nil {
+            others.insert(key)
+        }
+        let keys = Array(owner.machines.keys) + others.filter { owner.machines[$0] == nil }
+        for key in owner.drawOrder.sorted(keys) where key != .player {
             // A dead actor's graph plays its death; a sheathe would pull it out.
             guard actors[key]?.isDead != true else {
                 if owner.weaponDraws.removeValue(forKey: key) != nil {
