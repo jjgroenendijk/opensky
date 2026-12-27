@@ -31,6 +31,8 @@ nonisolated struct ScriptedAttack: Equatable, Sendable {
 
     var use: WeaponUse
     var phase = Phase.ready
+    /// The event that started this phase, which the animation may refuse.
+    var sentEvent: String?
     /// The package waits for an attack. The next one is not started before it asks again.
     var isAsked = false
     var isCounted = false
@@ -117,10 +119,21 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
                 owner.drawState(of: key) == .drawn,
                 let actor = world.combatActor(key: key), !actor.isDead
             else { continue }
+            dropRefusedAttack(of: key)
             owner.scriptedAttacks[key]?.age(by: CombatLoopRuntime.fixedStepSeconds)
             guard let attack = owner.scriptedAttacks[key], attack.isAsked else { continue }
             advance(attack, of: actor)
         }
+    }
+
+    /// An animation that still takes out the weapon has no use for the event, so the actor
+    /// asks again.
+    private func dropRefusedAttack(of key: ReferenceKey) {
+        guard
+            let attack = owner.scriptedAttacks[key], attack.phase != .ready,
+            let sent = attack.sentEvent, world.combatGraphTook(sent, on: key) == false
+        else { return }
+        owner.scriptedAttacks[key]?.phase = .ready
     }
 
     private func advance(_ attack: ScriptedAttack, of actor: CombatActorObservation) {
@@ -154,6 +167,7 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
     ) -> Bool {
         let before = owner.scriptedAttacks[key]
         owner.scriptedAttacks[key]?.phase = phase
+        owner.scriptedAttacks[key]?.sentEvent = event
         guard !world.raiseCombatEvent(event, on: key) else { return true }
         owner.scriptedAttacks[key] = before
         return false
