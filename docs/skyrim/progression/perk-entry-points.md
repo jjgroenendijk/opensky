@@ -23,7 +23,7 @@ defence perks, with the attacker and its weapon bound.
 
 | Entry point | Id | Where |
 | --- | --- | --- |
-| Calculate Weapon Damage | 0 | adds to the base damage, such as Silver vs undead |
+| Calculate Weapon Damage | 0 | the damage after skill and tempering, such as Silver vs undead |
 | Calculate My Critical Hit Chance | 1 | the critical chance, in percent |
 | Calculate My Critical Hit Damage | 2 | the critical damage |
 | Mod Sneak Attack Mult | 18 | the sneak-attack factor |
@@ -42,7 +42,8 @@ defence perks, with the attacker and its weapon bound.
 | Apply Weapon Swing Spell | 67 | a spell on the actor an enemy swings at |
 | Mod Armor Rating | 85 | each worn piece, after tempering |
 
-An unarmed hit is not a combat hit (wiki).
+`Apply Combat Hit Spell` needs a weapon in the hitting hand, so a bare-handed hit and a bash cast
+nothing. The damage and critical entry points do count for bare hands.
 
 The game reads the `IsAttackType` keyword from the race's attack data.
 

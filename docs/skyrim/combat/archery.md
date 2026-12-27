@@ -111,10 +111,25 @@ UESP "Skyrim:Archery", Detailed Bow Comparison, gives the combination:
 (bow damage + arrow damage) / time
 ```
 
-So a shot's base damage is the `WEAP` damage plus the `AMMO` damage. The multipliers on top are
-the normal weapon formula, from UESP "Skyrim:Weapons", Overview:
-`(1 + skill/200) * (1 + perk effects) * (1 + item effects) * (1 + potion effect)`.
-The draw scales this damage by the [draw power](#draw-time-and-draw-power).
+So a shot's base damage is the `WEAP` damage plus the `AMMO` damage. At the launch the game works out
+
+```text
+launch = ((bow + ammo) * fDamageWeaponMult + tempering) * skill / projectile count * draw power
+```
+
+- MeleeDamage and the attack data's damage multiplier take no part.
+- The [draw power](#draw-time-and-draw-power) counts only for the player's bow. A crossbow and every
+  shot of an NPC use 1.
+
+This number is fixed when the arrow leaves. The rest happens at the hit, in the [order of every
+weapon hit](melee-damage.md#the-order-of-the-terms) from the reference scale on, without the power
+attack step. So a weak draw still adds the full critical damage. The block counts only when the arrow
+strikes the shield; an arrow that strikes the body is never blocked.
+
+Example: a fully drawn sneak shot with a critical hit, at Archery 40, with a Long Bow (6, `CRDT` 3)
+and an Iron Arrow (8), against armour that stops 20 %. The launch is `14 * 1.2 = 16.8`, the sneak
+attack makes it 33.6, the critical hit 36.6, and the armour `36.6 * 0.8 = 29.28`. At the weakest draw,
+0.35, it is `(5.88 * 2 + 3) * 0.8 = 11.81`.
 
 ## Draw time and draw power
 
@@ -146,7 +161,7 @@ There is no jump and no rounding. The numbers are built into the game, and no ma
 
 The power changes three things:
 
-- The arrow's weapon damage is multiplied by it, after the other multipliers.
+- The arrow's weapon damage is multiplied by it, right after the skill ([damage](#damage)).
 - The launch speed is multiplied by `velocity`. At a power of 0.725 that is 0.66 of the `PROJ`
   speed. So a quick shot is slower and drops more, as well as hitting softer.
 - The player's bow kill camera needs a power of 0.8 or more.

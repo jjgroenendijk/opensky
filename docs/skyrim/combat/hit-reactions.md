@@ -103,7 +103,8 @@ m = target Mass, x 2.5 when the target is the player
 strength = A / m - max(0, (m - 2.1) x 0.15)
 ```
 
-- The weapon stagger value is 1 when there is no weapon record. The attack data value is 0 when
+- Bare hands use the stagger value of the game's `Unarmed` record, which is 0. So a punch, a claw, or
+  a bite gives no normal stagger. A hit with no weapon at all uses 1. The attack data value is 0 when
   the attacker has no attack data, and 1 when there is no attacker.
 - When m is 0, A is not divided.
 - For a bow or a crossbow, the attacker's `BowStaggerBonus` is added.
