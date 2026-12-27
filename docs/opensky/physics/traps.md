@@ -166,20 +166,20 @@ is live and replaces them when the cell is rebuilt.
 
 | `HAZD DATA` field | Use |
 | --- | --- |
-| Radius | A placed hazard reaches an actor whose feet are within this 3D distance. A spawned one tests the capsule |
-| Target interval | A placed hazard tests every actor inside once per interval, on one clock. A spawned one hits an actor on entering, then once per interval while inside. At least 0.1 s |
+| Radius | A hazard reaches an actor whose feet are within this 3D distance |
+| Target interval | One clock per hazard. The first test comes after one interval. At least 0.1 s |
 | Lifetime | Only a spawned hazard expires. A placed one lasts while its cell is live and enabled |
 | Limit | The most live copies the player may have spawned; the oldest goes first. 0 is no limit |
 | Flag 0x01 | Affects the player only |
 | Spell | Applied through the spell-hit path, sourced to the hazard |
 
-OpenSky follows the rules on the Skyrim page for a placed hazard. It runs the first test as soon as
-the hazard is placed. The hazard record stands in for the temporary caster, so a hit is sourced to
-the `HAZD` and not to the placed reference. Flag `0x10` puts the hazard on the ground below it, by a
-ray, as the Skyrim page says. A spawned hazard keeps the capsule test, hits on
-entering and then once per interval, and is sourced to itself. A hit goes through the same path as a
-landed spell, so resistances, death, and the actor's health work as for any spell. Hazards step on
-world time and stop while a menu pauses the world.
+[Who a hazard hits](../../skyrim/magic/hazard-targets.md) is the same for a placed and a spawned
+one. `SpellFoes` answers whether an actor is hostile to the caster of a spawned hazard. A cell that
+is built again keeps the clocks of its hazards. The hazard record stands in for the temporary
+caster, so a hit is sourced to the `HAZD` and not to the placed reference. Flag `0x10` puts the
+hazard on the ground below it, by a ray, as the Skyrim page says. A hit goes through the same path
+as a landed spell, so resistances, death, and the actor's health work as for any spell. Hazards step
+on world time and stop while a menu pauses the world.
 
 ## Spawned hazards
 

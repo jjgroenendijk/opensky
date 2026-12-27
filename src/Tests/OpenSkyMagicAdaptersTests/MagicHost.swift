@@ -35,6 +35,7 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSound
     let fakeMenuWorld = FakeMenuWorldPort()
     let fakeMessages = FakeMessageCoordinatorPort()
     let fakeMountWorld = FakeMountWorldPort()
+    let fakePackages = FakePackagePort()
     let fakePerks = FakePerkPort()
     let fakeProgression = FakeProgressionPort()
     let fakeRagdoll = FakeRagdollPort()
@@ -138,6 +139,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSound
 
     var mountWorld: any MountWorldPort {
         fakeMountWorld
+    }
+
+    var packages: any PackagePort {
+        fakePackages
     }
 
     var perks: any PerkPort {

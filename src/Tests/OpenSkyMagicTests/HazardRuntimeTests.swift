@@ -1,5 +1,5 @@
 // The hazard runtime over synthetic specs: radius, target interval, lifetime,
-// the player-only flag, the spawn limit, cell unload, and the placed-hazard rule.
+// the player-only flag, the spawn limit, cell unload, and whom it leaves out.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -42,37 +42,64 @@ struct HazardRuntimeTests {
         MeleeTarget(key: key, feet: SIMD3(x, 0, 0))
     }
 
-    @Test func anActorInsideASpawnedHazardIsHitOnEntryAndThenPerInterval() {
+    /// One clock for the whole hazard, first full after one interval: nobody is hit on
+    /// entry, and an actor that walks in waits for the next test.
+    @Test(arguments: [HazardSource.spawned, .placed(cell)])
+    func aHazardTestsEveryoneInsideOncePerInterval(source: HazardSource) {
         var runtime = HazardRuntime()
-        runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: .spawned)
-        let inside = [Self.actor(.player, x: 50)]
-        #expect(runtime.step(0.1, candidates: inside).first?.targets.map(\.key) == [.player])
-        #expect(runtime.step(0.5, candidates: inside).isEmpty)
-        #expect(runtime.step(0.5, candidates: inside).first?.targets.map(\.key) == [.player])
+        runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: source)
+        let player = [Self.actor(.player, x: 50)]
+        #expect(runtime.step(0.9, among: HazardCandidates(player)).isEmpty)
+        #expect(runtime.step(0.5, among: HazardCandidates(player)).first?.targets.map(\.key) == [
+            .player
+        ])
+        let both = HazardCandidates(player + [Self.actor(Self.npc, x: 20)])
+        #expect(runtime.step(0.75, among: both).isEmpty)
+        #expect(runtime.step(0.25, among: both).first?.targets.map(\.key) == [Self.npc, .player])
+    }
+
+    /// Alduin's fire on the tower stairs spares the player, who does not fight him.
+    @Test func aLaunchedHazardHurtsOnlyActorsHostileToItsCreator() {
+        var hazard = ActiveHazard(
+            id: Self.id(1), spec: Self.spec(), position: .zero, source: .spawned
+        )
+        hazard.creator = Self.npc
+        var actors = HazardCandidates([
+            Self.actor(.player, x: 10), Self.actor(Self.npc, x: 20), Self.actor(Self.id(8), x: 30)
+        ])
+        actors.isHostile = { actor, creator in creator == Self.npc && actor != .player }
+        #expect(actors.targets(of: hazard).count == 3, "an explosion's hazard spares nobody")
+        hazard.isLaunched = true
+        #expect(actors.targets(of: hazard).map(\.key) == [Self.id(8)])
     }
 
     @Test func onlyAStepThatHitsCountsAsATick() {
         var runtime = HazardRuntime()
         runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: .spawned)
         let inside = [Self.actor(.player, x: 50)]
-        _ = runtime.step(0.1, candidates: inside)
-        _ = runtime.step(0.5, candidates: inside)
-        _ = runtime.step(0.5, candidates: inside)
+        for _ in 0 ..< 4 {
+            _ = runtime.step(0.5, among: HazardCandidates(inside))
+        }
         #expect(runtime.active[Self.id(1)]?.tickCount == 2)
     }
 
     @Test func anActorOutsideTheRadiusIsNotHit() {
         var runtime = HazardRuntime()
         runtime.place(Self.spec(radius: 30), id: Self.id(1), at: .zero, source: .placed(Self.cell))
-        #expect(runtime.step(0.1, candidates: [Self.actor(Self.npc, x: 200)]).isEmpty)
+        #expect(runtime.step(1, among: HazardCandidates([Self.actor(Self.npc, x: 200)])).isEmpty)
     }
 
-    @Test func leavingAndReturningASpawnedHazardHitsAgainAtOnce() {
-        var runtime = HazardRuntime()
-        runtime.place(Self.spec(interval: 5), id: Self.id(1), at: .zero, source: .spawned)
-        _ = runtime.step(0.1, candidates: [Self.actor(.player, x: 10)])
-        _ = runtime.step(0.1, candidates: [])
-        #expect(!runtime.step(0.1, candidates: [Self.actor(.player, x: 10)]).isEmpty)
+    /// A change in the cell loads its hazards again; the clock of one that stays runs on.
+    @MainActor
+    @Test func aRebuiltCellKeepsTheClocksOfItsHazards() {
+        let world = CauseHazardWorld()
+        let coordinator = HazardCoordinator(world: world)
+        let placement = HazardPlacement(id: Self.id(1), spec: Self.spec(), position: .zero)
+        coordinator.load([placement], in: Self.cell)
+        coordinator.step(0.6)
+        coordinator.load([placement], in: Self.cell)
+        #expect(coordinator.runtime.active[Self.id(1)]?.intervalClock == 0.6)
+        withExtendedLifetime(world) {}
     }
 
     @Test func playerOnlyHazardsSkipOtherActors() {
@@ -80,25 +107,25 @@ struct HazardRuntimeTests {
         runtime.place(
             Self.spec(playerOnly: true), id: Self.id(1), at: .zero, source: .placed(Self.cell)
         )
-        let hits = runtime.step(0.1, candidates: [
+        let hits = runtime.step(1, among: HazardCandidates([
             Self.actor(Self.npc, x: 5), Self.actor(.player, x: 20)
-        ])
+        ]))
         #expect(hits.first?.targets.map(\.key) == [.player])
     }
 
     @Test func aSpawnedHazardExpiresAtItsLifetime() {
         var runtime = HazardRuntime()
         runtime.place(Self.spec(lifetime: 2), id: Self.id(1), at: .zero, source: .spawned)
-        _ = runtime.step(1.5, candidates: [])
+        _ = runtime.step(1.5, among: HazardCandidates([]))
         #expect(runtime.active[Self.id(1)]?.remainingLifetime == 0.5)
-        _ = runtime.step(0.6, candidates: [])
+        _ = runtime.step(0.6, among: HazardCandidates([]))
         #expect(runtime.active.isEmpty)
     }
 
     @Test func aPlacedHazardIgnoresItsLifetime() {
         var runtime = HazardRuntime()
         runtime.place(Self.spec(lifetime: 1), id: Self.id(1), at: .zero, source: .placed(Self.cell))
-        _ = runtime.step(5, candidates: [])
+        _ = runtime.step(5, among: HazardCandidates([]))
         #expect(runtime.active.count == 1)
     }
 
@@ -133,38 +160,24 @@ struct HazardRuntimeTests {
         #expect(Array(runtime.active.keys) == [Self.id(2)])
     }
 
-    /// A placed hazard tests on one clock: every actor inside at each interval, wherever
-    /// it entered, and nobody between two tests.
-    @Test func aPlacedHazardTestsEveryoneInsideOncePerInterval() {
-        var runtime = HazardRuntime()
-        runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: .placed(Self.cell))
-        let player = [Self.actor(.player, x: 50)]
-        #expect(runtime.step(0.1, candidates: player).first?.targets.map(\.key) == [.player])
-        let both = player + [Self.actor(Self.npc, x: 20)]
-        #expect(runtime.step(0.5, candidates: both).isEmpty)
-        #expect(runtime.step(0.5, candidates: both).first?.targets.map(\.key) == [
-            Self.npc,
-            .player
-        ])
-    }
-
     /// A placed hazard measures 3D distance to the feet, so an actor standing on a ledge
     /// above it is out of reach even when the ground distance is small.
     @Test func aPlacedHazardMeasuresThreeDimensionalDistance() {
         var runtime = HazardRuntime()
         runtime.place(Self.spec(radius: 100), id: Self.id(1), at: .zero, source: .placed(Self.cell))
         let above = MeleeTarget(key: .player, feet: SIMD3(30, 0, 150))
-        #expect(runtime.step(0.1, candidates: [above]).isEmpty)
+        #expect(runtime.step(1, among: HazardCandidates([above])).isEmpty)
     }
 
     /// A target that already has the spell is skipped.
-    @Test func aPlacedHazardSkipsAnActorThatHasTheSpell() {
+    @Test func aHazardSkipsAnActorThatHasTheSpell() {
         var runtime = HazardRuntime()
         runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: .placed(Self.cell))
-        let hits = runtime.step(
-            0.1, candidates: [Self.actor(.player, x: 10), Self.actor(Self.npc, x: 20)],
-            hasSpell: { actor, _ in actor == .player }
-        )
+        var actors = HazardCandidates([
+            Self.actor(.player, x: 10), Self.actor(Self.npc, x: 20)
+        ])
+        actors.hasSpell = { actor, _ in actor == .player }
+        let hits = runtime.step(1, among: actors)
         #expect(hits.first?.targets.map(\.key) == [Self.npc])
     }
 
@@ -189,7 +202,7 @@ struct HazardRuntimeTests {
         coordinator.spawn(placement)
         #expect(coordinator.runtime.active[Self.id(1)]?.creator == Self.npc)
         var hazards = coordinator.runtime
-        let hits = hazards.step(0.1, candidates: [Self.actor(.player, x: 50)])
+        let hits = hazards.step(1, among: HazardCandidates([Self.actor(.player, x: 50)]))
         #expect(hits.map(\.creator) == [Self.npc])
         #expect(hits.map(coordinator.caster) == [Self.npc])
     }

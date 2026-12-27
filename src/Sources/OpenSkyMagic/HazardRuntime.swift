@@ -87,17 +87,8 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
     }
 
     /// Ages every hazard by `seconds` and returns who each one hits, in id order.
-    /// A spawned hazard hits an actor on entering its radius and then once per target
-    /// interval. A placed one tests every target interval: each actor within the radius by
-    /// 3D distance to its feet, unless `hasSpell` says it already has the spell.
-    public mutating func step(
-        _ seconds: Float,
-        candidates: [MeleeTarget],
-        player: ReferenceKey = .player,
-        hasSpell: @escaping (_ actor: ReferenceKey, _ spell: ReferenceKey) -> Bool = { _, _ in
-            false
-        }
-    ) -> [HazardHit] {
+    /// The rules: docs/skyrim/magic/hazard-targets.md.
+    public mutating func step(_ seconds: Float, among actors: HazardCandidates) -> [HazardHit] {
         guard seconds > 0, seconds.isFinite else { return [] }
         secondsSinceSpawn += seconds
         var hits: [HazardHit] = []
@@ -108,83 +99,49 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
                 remove(id)
                 continue
             }
-            let targets = if case .placed = hazard.source {
-                Self.placedTargets(
-                    of: &hazard, seconds: seconds,
-                    among: PlacedHazardCandidates(
-                        actors: candidates,
-                        player: player,
-                        hasSpell: hasSpell
-                    )
-                )
-            } else {
-                Self.targets(
-                    of: &hazard,
-                    seconds: seconds,
-                    candidates: candidates,
-                    player: player
-                )
-            }
-            if !targets.isEmpty {
-                hazard.tickCount += 1
-                hits.append(HazardHit(
-                    hazard: id, spec: hazard.spec, targets: targets, creator: hazard.creator
-                ))
+            hazard.intervalClock += seconds
+            if hazard.intervalClock >= hazard.spec.targetInterval {
+                hazard.intervalClock = 0
+                let targets = actors.targets(of: hazard)
+                if !targets.isEmpty {
+                    hazard.tickCount += 1
+                    hits.append(HazardHit(
+                        hazard: id, spec: hazard.spec, targets: targets, creator: hazard.creator
+                    ))
+                }
             }
             active[id] = hazard
         }
         return hits
     }
-
-    /// The game's rule for a placed hazard: one clock for the hazard, not one per actor.
-    private static func placedTargets(
-        of hazard: inout ActiveHazard, seconds: Float, among candidates: PlacedHazardCandidates
-    ) -> [SpellHitTarget] {
-        hazard.intervalClock -= seconds
-        guard hazard.intervalClock <= 0 else { return [] }
-        hazard.intervalClock = hazard.spec.targetInterval
-        let spell = hazard.spec.spell
-        return candidates.actors
-            .filter { !hazard.spec.affectsPlayerOnly || $0.key == candidates.player }
-            .filter { actor in spell.map { !candidates.hasSpell(actor.key, $0) } ?? true }
-            .map { (key: $0.key, distance: simd_distance(hazard.position, $0.feet)) }
-            .filter { $0.distance <= hazard.spec.radius }
-            .sorted { ($0.distance, $0.key) < ($1.distance, $1.key) }
-            .map { SpellHitTarget(key: $0.key, distance: $0.distance) }
-    }
-
-    private static func targets(
-        of hazard: inout ActiveHazard,
-        seconds: Float,
-        candidates: [MeleeTarget],
-        player: ReferenceKey
-    ) -> [SpellHitTarget] {
-        let inside = candidates
-            .filter { !hazard.spec.affectsPlayerOnly || $0.key == player }
-            .map {
-                (key: $0.key, distance: SpellHitTargeting.distance(from: hazard.position, to: $0))
-            }
-            .filter { $0.distance <= hazard.spec.radius }
-            .sorted { ($0.distance, $0.key) < ($1.distance, $1.key) }
-        var cooldowns: [ReferenceKey: Float] = [:]
-        var targets: [SpellHitTarget] = []
-        for actor in inside {
-            let remaining = (hazard.cooldowns[actor.key] ?? 0) - seconds
-            if remaining <= 0 {
-                targets.append(SpellHitTarget(key: actor.key, distance: actor.distance))
-                cooldowns[actor.key] = hazard.spec.targetInterval
-            } else {
-                cooldowns[actor.key] = remaining
-            }
-        }
-        hazard.cooldowns = cooldowns
-        return targets
-    }
 }
 
-/// The actors a placed hazard tests, and which of them already have a spell.
-nonisolated private struct PlacedHazardCandidates {
-    let actors: [MeleeTarget]
-    let player: ReferenceKey
-    let hasSpell: (_ actor: ReferenceKey, _ spell: ReferenceKey) -> Bool
+/// The actors a hazard may hit, with what decides whom it leaves out.
+nonisolated public struct HazardCandidates {
+    public var actors: [MeleeTarget]
+    /// Whether an actor already has a spell.
+    public var hasSpell: (_ actor: ReferenceKey, _ spell: ReferenceKey) -> Bool = { _, _ in false }
+    public var isHostile: (_ actor: ReferenceKey, _ creator: ReferenceKey) -> Bool = { _, _ in
+        true
+    }
+
+    public init(_ actors: [MeleeTarget]) {
+        self.actors = actors
+    }
+
+    func targets(of hazard: ActiveHazard) -> [SpellHitTarget] {
+        actors
+            .map { SpellHitTarget(key: $0.key, distance: simd_distance(hazard.position, $0.feet)) }
+            .filter { $0.distance <= hazard.spec.radius && isHit($0.key, by: hazard) }
+            .sorted { ($0.distance, $0.key) < ($1.distance, $1.key) }
+    }
+
+    private func isHit(_ actor: ReferenceKey, by hazard: ActiveHazard) -> Bool {
+        guard !hazard.spec.affectsPlayerOnly || actor == .player else { return false }
+        if let spell = hazard.spec.spell, hasSpell(actor, spell) {
+            return false
+        }
+        guard hazard.isLaunched, let creator = hazard.creator else { return true }
+        return actor != creator && isHostile(actor, creator)
+    }
 }

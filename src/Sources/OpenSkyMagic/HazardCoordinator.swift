@@ -17,6 +17,8 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
     func hazardPayload(spell: ReferenceKey, hazard: ReferenceKey) -> SpellPayload?
     /// Whether `actor` already carries an effect of `spell`.
     func actor(_ actor: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool
+    /// Whether `actor` is hostile to the caster whose spell left a hazard.
+    func actor(_ actor: ReferenceKey, isHostileTo creator: ReferenceKey) -> Bool
     /// The plugins' spacing and spawn interval settings for a launched hazard.
     var hazardLaunchSettings: HazardLaunchSettings { get }
     /// The ground below `position`, where a hazard with the flag drops to, or `position`.
@@ -26,6 +28,10 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
 }
 
 extension HazardWorld {
+    public func actor(_: ReferenceKey, isHostileTo _: ReferenceKey) -> Bool {
+        true
+    }
+
     public var hazardLaunchSettings: HazardLaunchSettings {
         HazardLaunchSettings()
     }
@@ -58,11 +64,14 @@ public final class HazardCoordinator {
     }
 
     /// Replaces the hazards `cell` placed with `placements`, so a rebuild after an
-    /// enable change adds and drops hazards in one step.
+    /// enable change adds and drops hazards in one step. A hazard that stays keeps its clock.
     public func load(_ placements: [HazardPlacement], in cell: CellSceneLocation) {
+        let before = runtime.active
         runtime.removeAll(placedIn: cell)
         for placement in placements {
-            runtime.place(hazard(of: placement, spec: placement.spec, source: .placed(cell)))
+            var placed = hazard(of: placement, spec: placement.spec, source: .placed(cell))
+            placed.intervalClock = before[placement.id]?.intervalClock ?? 0
+            runtime.place(placed)
         }
     }
 
@@ -79,6 +88,7 @@ public final class HazardCoordinator {
         }
         var spawned = hazard(of: placement, spec: spec, source: .spawned)
         spawned.creator = placement.launch?.creator ?? placement.creator
+        spawned.isLaunched = placement.launch != nil
         let surface = placement.surface ?? placement.launch?.surface
         if spec.alignsToSurface, let turned = surface?.rotation {
             spawned.rotation = turned
@@ -108,10 +118,10 @@ public final class HazardCoordinator {
     /// Advances every hazard by `seconds` of world time and applies its hits.
     public func step(_ seconds: Float) {
         guard let world, !runtime.active.isEmpty else { return }
-        let hits = runtime.step(
-            seconds, candidates: world.hazardCandidates(),
-            hasSpell: { world.actor($0, hasSpell: $1) }
-        )
+        var actors = HazardCandidates(world.hazardCandidates())
+        actors.hasSpell = { world.actor($0, hasSpell: $1) }
+        actors.isHostile = { world.actor($0, isHostileTo: $1) }
+        let hits = runtime.step(seconds, among: actors)
         for hit in hits {
             guard
                 let spell = hit.spec.spell,
