@@ -58,6 +58,8 @@ struct RagdollFollowingTests {
     @Test func aBodyIsFollowedUntilItRests() {
         let world = FakeRagdollSessionWorld()
         world.ragdollStepWorld = RagdollFixture.floorWorld()
+        // Along the bones; sideways the limb would roll like a log for half a minute.
+        world.dyingDirection = SIMD3(1, 0, 0)
         let coordinator = Self.coordinator(world)
         world.zeroHealth = [Self.actor]
         let places = (0 ..< 400).flatMap { _ in

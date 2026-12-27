@@ -107,6 +107,11 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     /// rotation (docs/skyrim/formats/navmesh.md#obstacle-references).
     public var navigationPieces: [NavigationObstaclePiece] = []
 
+    /// The brake of the solver on this body while it is slow.
+    public var slowBodyLevel = NIFSolverDeactivation.low
+    /// False for a body that never comes to rest.
+    public var mayRest = true
+
     /// Vanilla clutter leaves the velocity ceilings at Havok's defaults, which
     /// are large enough that a body accelerating unchecked between two walls
     /// could still tunnel. These are the ceilings a body is held to when its
@@ -189,6 +194,8 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
         boundingRadius = placed.reduce(0) { max($0, $1.boundingRadius) }
         let heaviest = simulated.max { $0.dynamics.mass < $1.dynamics.mass } ?? simulated[0]
         collisionLayer = heaviest.rigidBodyFilter.layer
+        slowBodyLevel = dominant.solverDeactivation ?? .off
+        mayRest = dominant.mayRest
         collisionGroup = bodies.first?.rigidBodyFilter.separatingGroup ?? 0
         buoyancy = Self.buoyancy(
             of: collider.shapes, part: heaviest.bipedPart, materials: materials
@@ -356,8 +363,8 @@ nonisolated public struct DynamicBody: Sendable {
     public var angularVelocity: SIMD3<Float> = .zero
     /// True once the body has been still long enough to stop being integrated.
     public var isSleeping = false
-    /// Consecutive steps spent below the sleep thresholds.
-    public var restingSteps = 0
+    /// The checks that say whether the body is still.
+    var rest = BodyRest()
     /// The surface of the last contact, for the collision sound.
     public var lastSurface: DynamicSurfaceTouch?
     /// What the body touched in the last step it moved in, for physics damage.
@@ -366,8 +373,6 @@ nonisolated public struct DynamicBody: Sendable {
     public internal(set) var hasContacts = false
     /// The impulses of the last substep's contacts, to start the next one from.
     var warmImpulses: [DynamicWarmImpulse] = []
-    /// Where a ragdoll bone stood when its quiet window began.
-    var restAnchor: BodyPose?
 
     public init(
         key: ReferenceKey,
@@ -500,8 +505,7 @@ nonisolated public struct DynamicBody: Sendable {
 
     public mutating func wake() {
         isSleeping = false
-        restingSteps = 0
-        restAnchor = nil
+        rest = BodyRest()
     }
 
     /// Contact samples of every volume, paired with the skin each carries.
@@ -527,43 +531,5 @@ nonisolated public struct DynamicBody: Sendable {
         return deepest.map {
             DynamicPenetration(normal: orientation.act($0.normal), depth: $0.depth)
         }
-    }
-}
-
-nonisolated extension DynamicBody {
-    /// Sleep speeds. The angular one is per body: the spin at which the collider's outer
-    /// point moves at `sleepLinearSpeed`, because one constant suits neither a cup nor a table.
-    static let sleepLinearSpeed: Float = 6
-    /// Ceiling on the derived angular threshold, so a body with an implausibly
-    /// small collider is not allowed to sleep while visibly spinning.
-    static let maximumSleepAngularSpeed: Float = 0.7
-
-    /// The spin at which the farthest point of `body`'s collider moves at
-    /// `sleepLinearSpeed`.
-    static func sleepAngularSpeed(of body: DynamicBody) -> Float {
-        let radius = body.definition.boundingRadius
-        guard radius > Float.ulpOfOne else { return maximumSleepAngularSpeed }
-        return min(sleepLinearSpeed / radius, maximumSleepAngularSpeed)
-    }
-}
-
-/// A body's pose at one moment.
-nonisolated struct BodyPose: Equatable {
-    let position: SIMD3<Float>
-    let orientation: simd_quatf
-
-    init(_ body: DynamicBody) {
-        position = body.position
-        orientation = body.orientation
-    }
-
-    /// Whether `body` moved and turned less since this pose than the sleep speeds allow
-    /// over `seconds`.
-    func isNear(_ body: DynamicBody, within seconds: Float) -> Bool {
-        let distance = simd_length(body.position - position)
-        let turn = (body.orientation * orientation.inverse).normalized
-        let angle = 2 * acos(min(1, abs(turn.real)))
-        return distance <= DynamicBody.sleepLinearSpeed * seconds
-            && angle <= DynamicBody.sleepAngularSpeed(of: body) * seconds
     }
 }

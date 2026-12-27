@@ -48,7 +48,7 @@ nonisolated enum NIFDeactivatorType: UInt8, CaseIterable, Sendable {
 }
 
 /// nif.xml `hkSolverDeactivation`.
-nonisolated enum NIFSolverDeactivation: UInt8, CaseIterable, Sendable {
+nonisolated public enum NIFSolverDeactivation: UInt8, CaseIterable, Sendable {
     case invalid = 0
     case off = 1
     case low = 2
@@ -102,7 +102,13 @@ nonisolated public struct NIFRigidBodyDynamics: Sendable, BitwiseCopyable {
         NIFDeactivatorType(rawValue: rawDeactivatorType)
     }
 
-    var solverDeactivation: NIFSolverDeactivation? {
+    /// Whether the body may come to rest. The game reads the byte as a switch
+    /// (docs/skyrim/physics/rest.md#which-bodies-rest-together).
+    public var mayRest: Bool {
+        rawDeactivatorType != 0
+    }
+
+    public var solverDeactivation: NIFSolverDeactivation? {
         NIFSolverDeactivation(rawValue: rawSolverDeactivation)
     }
 

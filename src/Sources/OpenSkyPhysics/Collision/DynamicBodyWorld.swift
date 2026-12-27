@@ -204,9 +204,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
         let excess = awake.count - max(0, limit)
         guard excess > 0 else { return 0 }
         for index in awake.prefix(excess) {
-            bodies[index].isSleeping = true
-            bodies[index].linearVelocity = .zero
-            bodies[index].angularVelocity = .zero
+            bodies[index].putToRest()
         }
         return excess
     }
@@ -248,6 +246,7 @@ nonisolated public struct DynamicBodyWorld: Sendable {
         }
         accumulatedTime += min(max(frameTime, 0), PhysicsStep.maximumFrameTime)
         var stats = DynamicStepStats()
+        contactScratch.links = linkedPairs()
         while accumulatedTime + Float.ulpOfOne >= PhysicsStep.fixedTimeStep {
             stats = DynamicBodySolver.step(
                 bodies: &bodies, world: world, dt: PhysicsStep.fixedTimeStep,

@@ -55,6 +55,17 @@ nonisolated extension DynamicBodyWorld {
         bodies.firstIndex { $0.key == key }
     }
 
+    /// The bodies each link holds together, by index.
+    func linkedPairs() -> [(Int, Int)] {
+        links.compactMap { link in
+            guard
+                let first = index(of: link.first.reference),
+                let second = index(of: link.second.reference)
+            else { return nil }
+            return (first, second)
+        }
+    }
+
     mutating func holdPins(dt: Float) {
         for pin in pins {
             guard
@@ -69,8 +80,9 @@ nonisolated extension DynamicBodyWorld {
                 let second = index(of: link.second.reference),
                 !(bodies[first].isSleeping && bodies[second].isSleeping)
             else { continue }
-            bodies[first].wake()
-            bodies[second].wake()
+            for index in [first, second] where bodies[index].isSleeping {
+                bodies[index].wake()
+            }
             var one = bodies[first]
             var other = bodies[second]
             link.solve(&one, &other, dt: dt)
