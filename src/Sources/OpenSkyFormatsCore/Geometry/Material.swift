@@ -140,6 +140,15 @@ nonisolated extension Material {
         }
         return values.material(from: self)
     }
+
+    /// The material with `driven` values in place of its own.
+    public func driven(by driven: SequenceMaterialValues.Values) -> Material {
+        var values = AnimatedValues(self)
+        for (target, value) in driven {
+            values.set(target, value)
+        }
+        return values.material(from: self)
+    }
 }
 
 /// The animatable part of a material, edited in place, then written back.

@@ -419,7 +419,7 @@ nonisolated extension AgentCommandCatalog {
             positionals: [
                 requiredText(
                     "name",
-                    "One of navmesh, path, detection, hud, ui, or a render layer."
+                    "One of navmesh, path, detection, hud, ui, particlesystems, or a render layer."
                 ),
                 required("on", "Either on or off.")
             ]

@@ -28,12 +28,18 @@ nonisolated extension NIFFile {
             else { return mesh }
             return RigidAttachment.skinned(mesh, toNode: node.bone, nodeRest: rest)
         }
-        return Model(
+        var model = Model(
             meshes: meshes,
             materials: flattener.materials,
             skippedShapeCount: flattener.skippedShapeCount,
             editorMarkerShapeCount: flattener.editorMarkerShapeCount
         )
+        model.sequenceTracks = try sequenceShaderTracks().flatMap { track in
+            flattener.slotIndexes.filter { $0.key.shaderPropertyBlock == track.block }.map {
+                SequenceMaterialTrack(sequence: track.sequence, slot: $0.value, track: track.track)
+            }
+        }
+        return model
     }
 
     /// Child block to parent block, over every node block that decodes.

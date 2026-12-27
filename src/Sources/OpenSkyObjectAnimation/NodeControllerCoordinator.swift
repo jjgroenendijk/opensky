@@ -97,8 +97,8 @@ public final class NodeControllerCoordinator {
             }
             guard !entry.mesh.particles.isEmpty else { continue }
             let deltas = EffectPoseRig.deltas(skeleton: entry.mesh.rig.skeleton, poses: bones)
-            for playback in entry.mesh.particles {
-                playback.move(to: entry.mesh.placement, nodeDeltas: deltas)
+            for system in entry.mesh.particles {
+                system.move(with: entry.mesh.placement, nodeDeltas: deltas)
             }
         }
     }

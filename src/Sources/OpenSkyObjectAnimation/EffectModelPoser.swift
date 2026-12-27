@@ -11,6 +11,7 @@ public import OpenSkyFormatsMesh
 public import OpenSkyGameData
 public import OpenSkyRenderCore
 public import OpenSkyRendering
+import OpenSkyRenderResources
 public import OpenSkyWorldInterface
 import simd
 
@@ -128,10 +129,11 @@ public final class EffectModelPoser: EffectModelPosing {
                     id,
                     path: model.path
                 ) else { continue }
-            entry.clocks.play(
+            let running = entry.clocks.play(
                 graphs.sequences(ofEffect: id), of: entry.rig.nodes, on: &entry.animator,
                 deltaTime: deltaTime
             )
+            entry.copy.model.sequenceDrive?.play(running)
             entry.animator?.step(
                 deltaTime: deltaTime,
                 placement: NodeControllerCoordinator.transform(model.transform)
@@ -220,6 +222,7 @@ public final class EffectModelPoser: EffectModelPosing {
 
     private func copy(of path: String, rig: EffectPoseRig) -> Copy? {
         if let reused = spare[path]?.popLast() {
+            reused.model.sequenceDrive?.reset()
             return reused
         }
         // Copies take references above every plugin's, so they never meet a placed one.

@@ -56,7 +56,7 @@ nonisolated extension CellSceneBuilder.CellAnimatedObjectBuilder {
         guard
             rig.movesOnlyShaderBillboards(particleAncestors: []),
             let systems = attempt({ try file.particleSystems() }) else { return false }
-        return rig.movesOnlyShaderBillboards(particleAncestors: systems.map(\.ancestorNodes))
+        return rig.movesOnlyShaderBillboards(particleAncestors: systems.map(\.followedNodes))
     }
 
     /// Gives each instance whose mesh plays node controllers its own posed model and a playback.
@@ -75,9 +75,10 @@ nonisolated extension CellSceneBuilder.CellAnimatedObjectBuilder {
                 )
             else { continue }
             instances[index] = copy.instance
-            let mesh = CellNodeAnimation(
+            var mesh = CellNodeAnimation(
                 reference: instance.formID, rig: rig, pose: copy.pose, placement: instance.transform
             )
+            mesh.materials = copy.instance.model.sequenceDrive
             result.append((mesh, copy.playback))
         }
         return result

@@ -207,8 +207,10 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             .hazards.animatedVehicles(&instances, followers: geometry.vehicleFollowers)
         let doors = owner.objectBuilder.animated.animatedDoors(&instances)
         var nodes = owner.objectBuilder.animated.animatedNodes(&instances)
-        let objects = owner.objectBuilder.animated.animatedObjects(instances)
-        let particles = renderParts.particlePlaybacks(instances: instances, nodes: &nodes)
+        var objects = owner.objectBuilder.animated.animatedObjects(instances)
+        let particles = renderParts.particlePlaybacks(
+            instances: instances, nodes: &nodes, objects: &objects
+        )
         let refs = geometry.referenceIndex.sortedEntries().compactMap(\.placedReference)
         let attached = owner.collisionBuilder.doorCollision.attachedReferences(in: refs)
         let markerParents = owner.objectBuilder.animated.markerAttachParents(
@@ -226,12 +228,11 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
                 lights: geometry.pointLights.hanging(on: nodes.map(\.mesh))
             )
         )
-        let summary = renderParts.makeSummary(
-            cell: cell, instanceCount: instances.count, geometry: geometry, counts: counts
-        )
         var scene = CellScene(
             renderScene: renderScene,
-            summary: summary,
+            summary: renderParts.makeSummary(
+                cell: cell, instanceCount: instances.count, geometry: geometry, counts: counts
+            ),
             bounds: bounds.map { (min: $0.min, max: $0.max) },
             location: geometry.location,
             doors: geometry.doors,

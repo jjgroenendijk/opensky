@@ -3,6 +3,7 @@
 // NifTools nif.xml; docs/skyrim/formats/nif-sequences.md.
 
 import Foundation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 import OpenSkyTagsTesting
@@ -42,6 +43,24 @@ struct NIFSequenceTests {
         #expect(sequence.tracks[1].target == .shaderProperty(block: 8))
         #expect(variable == 5)
         #expect(NIFKeySampler.float(keys, at: 1) == 0.75)
+    }
+
+    /// The same sequence with an effect shader as the controlled property.
+    @Test func aShaderTrackNamesItsPropertyAndTheValueItDrives() throws {
+        let file = try NIFFile(data: Self.file(
+            controlled: NIFFixture.Block(
+                "BSEffectShaderProperty", NIFParticleFixture.effectShaderProperty()
+            )
+        ))
+        let tracks = try file.sequenceShaderTracks()
+        let track = try #require(tracks.first)
+        #expect(tracks.count == 1)
+        #expect(track.sequence == "Glow")
+        #expect(track.block == 8)
+        #expect(track.track.target == .alpha)
+        #expect(track.track.value(at: 1)?.x == 0.75)
+        #expect(track.track.value(at: 3)?.x == 0.75, "the sequence loops after 2 seconds")
+        #expect(try NIFFile(data: Self.file()).sequenceShaderTracks().isEmpty)
     }
 
     @Test func poseMovesTheNodeAndKeepsItsRestElsewhere() throws {
@@ -118,7 +137,12 @@ struct NIFSequenceTests {
         ]
     }
 
-    private static func file(rootController: Int32 = -1) -> Data {
+    private static func file(
+        rootController: Int32 = -1,
+        controlled: NIFFixture.Block = NIFFixture.Block(
+            "NiAlphaProperty", NIFFixture.niAlphaProperty(flags: 0, threshold: 0)
+        )
+    ) -> Data {
         let invalid = NIFFloat.invalid
         var transform = Data()
         for value in [invalid, invalid, invalid, invalid, invalid, invalid, invalid, invalid] {
@@ -160,7 +184,7 @@ struct NIFSequenceTests {
             NIFFixture.Block("NiFloatData", floatData),
             NIFFixture.Block("BSEffectShaderPropertyFloatController", shaderController()),
             NIFFixture.Block("NiTextKeyExtraData", textKeys()),
-            NIFFixture.Block("NiAlphaProperty", NIFFixture.niAlphaProperty(flags: 0, threshold: 0)),
+            controlled,
             NIFFixture.Block("NiControllerSequence", sequence())
         ] + managerBlocks(), strings: strings)
     }

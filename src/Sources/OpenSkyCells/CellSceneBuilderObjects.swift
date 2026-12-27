@@ -107,11 +107,12 @@ nonisolated extension CellSceneBuilder.CellAnimatedObjectBuilder {
         let parts = instance.model.meshes.compactMap { mesh in
             mesh.skinning.map { TrapContactPart(skinning: $0, bounds: mesh.localBounds) }
         }
-        let object = CellAnimatedObject(
+        var object = CellAnimatedObject(
             reference: instance.formID, asset: asset, pose: playback.pose,
             contactShape: TrapContactShape(boneNames: asset.skeleton.boneNames, parts: parts),
             nodes: nodes, placement: instance.transform
         )
+        object.materials = instance.model.sequenceDrive
         return (object, playback)
     }
 }

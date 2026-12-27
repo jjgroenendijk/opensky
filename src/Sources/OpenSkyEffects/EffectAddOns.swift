@@ -24,13 +24,7 @@ struct AddOnParticles {
 
     /// Puts the births where the node is now.
     func move(with model: float4x4, nodeDeltas: [String: float4x4]) {
-        let place = Self.place(of: node, in: model, nodeDeltas: nodeDeltas)
+        let place = MountedParticles.place(of: node, in: model, nodeDeltas: nodeDeltas)
         playbacks.forEach { $0.move(to: place) }
-    }
-
-    nonisolated static func place(
-        of node: NIFAddOnNode, in model: float4x4, nodeDeltas: [String: float4x4]
-    ) -> float4x4 {
-        model * ParticleSimulator.delta(of: node.nodeNames, in: nodeDeltas) * node.transform
     }
 }

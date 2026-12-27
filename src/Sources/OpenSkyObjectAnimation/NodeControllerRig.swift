@@ -11,6 +11,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh
 public import OpenSkyRenderCore
 public import OpenSkyRendering
+public import OpenSkyRenderResources
 public import OpenSkyWorldInterface
 public import simd
 
@@ -147,8 +148,10 @@ nonisolated public struct CellNodeAnimation: Sendable {
     public let pose: SkinnedPoseBuffer
     /// Where the cell placed the mesh; lag bones trail it and bone LOD measures from it.
     public let placement: float4x4
-    /// The mesh's particle systems; an emitter below a moved node moves with it.
-    public var particles: [ParticlePlayback] = []
+    /// The mesh's particle systems; an emitter on a moved node moves with it.
+    public var particles: [MountedParticles] = []
+    /// What the mesh's sequences write into its materials.
+    public var materials: SequenceMaterialDrive?
     /// Tells the reference's light where its node is; nil when nothing moves the node.
     public let lightMount: LightMount?
 

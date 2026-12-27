@@ -278,6 +278,8 @@ nonisolated public final class ParticlePlayback: Sendable {
         var simulationTime: Float = 0
         var lightningPlay = LightningBolt.Play()
         var autoplayAlpha: AutoplayAlpha?
+        /// The sequences that play, with the simulation time each one started at.
+        var playing: [(sequence: PlayedSequence, start: Float)] = []
     }
 
     public let name: String
@@ -302,6 +304,10 @@ nonisolated public final class ParticlePlayback: Sendable {
     /// The shared master particle system this emitter belongs to; nil for one of its own.
     public let masterGroup: UInt32?
     private let seed: UInt64
+    /// Where the cell placed the mesh, before any node moved the system.
+    private let restPlacement: float4x4
+    /// What the mesh's sequences write into the system's shader.
+    private let shaderDrive: SequenceMaterialDrive?
     /// Advanced on the main actor after the build queue hands the scene over.
     private let state: Mutex<State>
 
@@ -349,6 +355,8 @@ nonisolated public final class ParticlePlayback: Sendable {
         self.emittance = emittance
         blendMode = ParticleBlendMode(alpha: definition.alphaProperty)
         self.seed = seed
+        restPlacement = placementTransform
+        shaderDrive = SequenceMaterialDrive(tracks: definition.sequenceTracks)
         let simulator = ParticleSimulator(
             definition: definition,
             placementTransform: placementTransform,
@@ -383,20 +391,37 @@ nonisolated public final class ParticlePlayback: Sendable {
         [instanceBuffer, effectBuffer, texture] + (effect.palette.map { [$0] } ?? [])
     }
 
+    /// The effect shader with what the running sequences write into it.
+    var shownLook: RenderEffectMaterial.Look {
+        effect.driven(by: shaderDrive?.values(ofSlot: 0) ?? [:])
+    }
+
+    /// The middle of the live particles; nil while none lives.
+    public var liveCentre: SIMD3<Float>? {
+        let positions = simulator.particles.map(\.position)
+        return positions.isEmpty ? nil : positions.reduce(.zero, +) / Float(positions.count)
+    }
+
+    /// The shader's opacity with what the running sequences write into it.
+    public var shownOpacity: Float {
+        shownLook.baseColor.w
+    }
+
     /// Writes the effect uniforms into the slot's range and returns their address.
     func prepareEffect(
         slot: Int, pointLightCount: Int, regions: [UInt32: SIMD3<Float>]
     ) -> UInt64 {
-        var baseColor = effect.baseColor
+        let look = shownLook
+        var baseColor = look.baseColor
         baseColor.w = state.withLock { $0.autoplayAlpha?.value(at: $0.simulationTime) }
             ?? baseColor.w
         var uniforms = ParticleEffectUniforms(
             flags: effect.flags,
             pointLightCount: UInt32(pointLightCount),
-            baseColorScale: effect.baseColorScale,
+            baseColorScale: look.baseColorScale,
             softDepth: effect.softDepth,
             baseColor: baseColor,
-            falloff: effect.falloff,
+            falloff: look.falloff,
             lighting: SIMD4(effect.lightingInfluence, blendMode.addsLight ? 1 : 0, 0, 0),
             emittance: EmittanceSource.colour(of: emittance, regions: regions)
         )
@@ -414,6 +439,13 @@ nonisolated public final class ParticlePlayback: Sendable {
                 deltaTime: deltaTime, wind: wind, emissionScale: emissionScale, detail: detail
             )
             $0.simulationTime += max(deltaTime, 0)
+            let now = $0.simulationTime
+            shaderDrive?.play($0.playing.map { playing in
+                RunningSequence(
+                    name: playing.sequence.name, seconds: now - playing.start,
+                    weight: playing.sequence.weight
+                )
+            })
         }
     }
 
@@ -463,6 +495,10 @@ nonisolated public final class ParticlePlayback: Sendable {
         guard let first = sequences.first else { return }
         state.withLock {
             $0.simulator.play(sequences)
+            let (before, now) = ($0.playing, $0.simulationTime)
+            $0.playing = sequences.map { sequence in
+                (sequence, before.first { $0.sequence.name == sequence.name }?.start ?? now)
+            }
             if let lightning {
                 $0.lightningPlay = lightning.play(
                     $0.lightningPlay, switchedTo: first.name, at: $0.simulationTime

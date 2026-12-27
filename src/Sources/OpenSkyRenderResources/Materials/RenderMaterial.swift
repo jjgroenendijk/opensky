@@ -32,12 +32,18 @@ nonisolated public struct RenderMaterial: Sendable {
     public let faceTint: any MTLTexture?
     public let surface: RenderSurfaceMaterial
     public let drawState: MaterialDrawState
-    /// The source material, kept only when its shader values animate.
+    /// The source material, kept only when its shader values can change.
     public let animatedSource: Material?
     /// Replaces the alpha while the mesh plays its autoplay sequences.
     public var autoplayAlpha: AutoplayAlpha?
+    /// The values running sequences write, and this material's slot in them.
+    private let drive: (values: SequenceMaterialDrive, slot: Int)?
 
-    public init(material: Material, textureProvider: TextureProvider) {
+    /// `drive` is for one model copy whose sequences move shader values.
+    public init(
+        material: Material, drive: (values: SequenceMaterialDrive, slot: Int)? = nil,
+        textureProvider: TextureProvider
+    ) {
         diffuse = textureProvider(material.diffuseTexture, .color)
         uvOffset = material.uvOffset
         uvScale = material.uvScale
@@ -56,7 +62,8 @@ nonisolated public struct RenderMaterial: Sendable {
         faceTint = material.isFaceGen ? textureProvider(material.tintTexture, .color) : nil
         surface = RenderSurfaceMaterial(material: material, textureProvider: textureProvider)
         drawState = material.drawState
-        animatedSource = material.animation == nil ? nil : material
+        animatedSource = material.animation == nil && drive == nil ? nil : material
+        self.drive = drive
     }
 
     /// Calls `body` with every texture a draw of this material binds, for the
@@ -99,7 +106,8 @@ nonisolated extension RenderMaterial {
     }
 
     private func keyedScalars(at seconds: Float) -> MaterialScalars {
-        guard let source = animatedSource, let animation = source.animation else {
+        let driven = drive.map { $0.values.values(ofSlot: $0.slot) } ?? [:]
+        guard let source = animatedSource, source.animation != nil || !driven.isEmpty else {
             return MaterialScalars(
                 uvOffset: uvOffset, uvScale: uvScale, alpha: alpha,
                 effectBaseColor: effect?.baseColor ?? .zero,
@@ -109,7 +117,8 @@ nonisolated extension RenderMaterial {
                 lightingEffects: surface.lightingEffects, multiLayer: surface.multiLayer
             )
         }
-        let moved = source.animated(by: animation, at: seconds)
+        let moved = (source.animation.map { source.animated(by: $0, at: seconds) } ?? source)
+            .driven(by: driven)
         return MaterialScalars(
             uvOffset: moved.uvOffset, uvScale: moved.uvScale, alpha: moved.alpha,
             effectBaseColor: moved.effect?.baseColor ?? .zero,
