@@ -18,17 +18,23 @@ extension MagicCoordinator.PerkEffects {
         caster: ReferenceKey,
         on target: ReferenceKey
     ) -> [MagicItemEffect] {
+        guard let subject = spellSubject(spell) else { return entries }
+        return perkScaled(entries, spell: subject, caster: caster, on: target)
+    }
+
+    /// What a perk condition on the spell `key` reads: the spell as a subject, and the
+    /// seam of the functions that test the spell being cast.
+    func spellSubject(
+        _ key: ReferenceKey
+    ) -> (subject: ConditionFormSubject, seams: ConditionContext)? {
         guard
             let spells = coordinator.caster?.spellbook.spells,
-            let resolved = spells.spell(key: spell)
-        else { return entries }
+            let resolved = spells.spell(key: key)
+        else { return nil }
         var seams = ConditionContext()
         seams[resolution: SpellEvaluationResolution.self] =
             SpellEvaluationResolution(spell: resolved)
-        return perkScaled(
-            entries, spell: (spells.conditionSubject(of: resolved), seams),
-            caster: caster, on: target
-        )
+        return (spells.conditionSubject(of: resolved), seams)
     }
 
     /// `entries` of `spell` as the player would cast them, for the magic menu: the

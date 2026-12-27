@@ -92,7 +92,10 @@ struct PerkRuntimeTests {
         var (perks, _) = try PerkRuntimeFixture.runtime()
         perks.add(PerkRuntimeFixture.key(PerkRuntimeFixture.Perk.damageRank1), to: .player)
 
-        let outcome = perks.modify(10, at: PerkRuntimeFixture.attackDamage, on: .player)
+        let outcome = perks.modify(
+            10, at: PerkRuntimeFixture.attackDamage, on: .player,
+            subjects: PerkRuntimeFixture.armedPlayer
+        )
 
         #expect(outcome.value == 12)
         #expect(outcome.applied == 1)
@@ -107,28 +110,30 @@ struct PerkRuntimeTests {
         perks.add(PerkRuntimeFixture.key(PerkRuntimeFixture.Perk.damageRank1), to: .player)
         perks.add(PerkRuntimeFixture.key(PerkRuntimeFixture.Perk.damageRank2), to: .player)
 
-        let outcome = perks.modify(10, at: PerkRuntimeFixture.attackDamage, on: .player)
+        let outcome = perks.modify(
+            10, at: PerkRuntimeFixture.attackDamage, on: .player,
+            subjects: PerkRuntimeFixture.armedPlayer
+        )
 
         #expect(outcome.value == 15)
         #expect(outcome.applied == 1)
         #expect(perks.tally.conditionsFailed == 1)
     }
 
-    /// The weapon tab names an object nothing in this engine can bind, so it is
-    /// skipped and counted rather than failing the whole effect. This is the
-    /// subsystem's one documented over-application.
-    @Test func aConditionTabWithNoBoundSubjectIsSkippedAndCounted() throws {
+    /// Without a weapon the weapon tab fails, so the perk does nothing.
+    @Test func aConditionTabWithNoBoundSubjectFailsAndIsCounted() throws {
         var (perks, _) = try PerkRuntimeFixture.runtime()
         perks.add(PerkRuntimeFixture.key(PerkRuntimeFixture.Perk.damageRank1), to: .player)
 
-        _ = perks.modify(10, at: PerkRuntimeFixture.attackDamage, on: .player)
+        let outcome = perks.modify(10, at: PerkRuntimeFixture.attackDamage, on: .player)
 
+        #expect(outcome.value == 10)
         #expect(perks.tally.unboundConditionSubjects == [.weapon: 1])
     }
 
-    /// A bound weapon tab runs its `HasKeyword`. With no keyword data it is false, so the
-    /// effect does not apply and nothing is counted as unbound.
-    @Test func aBoundWeaponTabIsEvaluatedRatherThanSkipped() throws {
+    /// A bound weapon tab runs its condition. Another weapon is false, so the effect does
+    /// not apply and nothing is counted as unbound.
+    @Test func aBoundWeaponTabIsEvaluated() throws {
         var (perks, _) = try PerkRuntimeFixture.runtime()
         perks.add(PerkRuntimeFixture.key(PerkRuntimeFixture.Perk.damageRank1), to: .player)
         let sword = ConditionFormSubject(

@@ -62,10 +62,8 @@ public enum PerkRuntimeFixture {
         public static let dualCastable: UInt32 = 0x0213
     }
 
-    /// The keyword the damage chain's weapon tab asks for. No KYWD record is
-    /// authored behind it: the tab exists to be *unbindable*, which is the
-    /// documented gap the runtime counts.
-    public static let weaponKeyword: UInt32 = 0x0030
+    /// The weapon the first damage rank's weapon tab asks for.
+    public static let weapon: UInt32 = 0x0030
     /// Fortify Resist Fire whose magnitude and duration both scale with power.
     public static let poweredFortify: UInt32 = 0x0041
 
@@ -182,12 +180,11 @@ public enum PerkRuntimeFixture {
                                 comparisonValue: 0,
                                 parameter1: Perk.damageRank2
                             )]),
-                            // Tab 1 is the weapon, which nothing in this engine
-                            // can bind to a world reference.
+                            // Tab 1 is the weapon: `GetIsID weapon == 1`.
                             (runOn: 1, conditions: [DialogueFixture.condition(
-                                functionIndex: 560,
+                                functionIndex: 72,
                                 comparisonValue: 1,
-                                parameter1: weaponKeyword
+                                parameter1: weapon
                             )])
                         ],
                         functionType: 1,

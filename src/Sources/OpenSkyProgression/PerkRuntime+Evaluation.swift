@@ -1,7 +1,7 @@
 // Evaluating an entry point against one actor's owned perks. Steps: the entry
 // point index gives effects in priority order, unowned ones dropped; each PRKC
-// tab runs against its `PerkConditionSubject`, and an unbound subject is skipped
-// and counted; the rest go to `PerkEntryPointEvaluator`. The context's `perks`
+// tab runs against its `PerkConditionSubject`, and an unbound subject fails its
+// tab and is counted; the rest go to `PerkEntryPointEvaluator`. The context's `perks`
 // seam is rebuilt from world state, so `HasPerk` chains work.
 // See docs/skyrim/progression/perks.md.
 
@@ -150,7 +150,7 @@ extension PerkRuntime {
 
     // MARK: - Private
 
-    /// Whether every condition tab this engine can bind a subject for holds.
+    /// Whether every condition tab holds. A tab with conditions and no subject fails.
     private mutating func passes(
         _ effect: PerkEffect,
         at entryPoint: PerkEntryPoint,
@@ -166,7 +166,7 @@ extension PerkRuntime {
             let subject = entryPoint.conditionSubject(atTab: Int(tab.runOn)) ?? .perkOwner
             guard let reference = subjects[subject] else {
                 tally.noteUnboundSubject(subject)
-                continue
+                return false
             }
             context.subject = reference
             context.target = subjects[.target] ?? reference

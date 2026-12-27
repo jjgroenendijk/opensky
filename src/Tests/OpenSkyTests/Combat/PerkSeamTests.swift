@@ -35,7 +35,8 @@ struct PerkSeamTests {
             weapon: weapon, block: nil, settings: .synthetic
         )
         let multiplier = perks.multiplier(
-            at: PerkRuntimeFixture.attackDamage, on: .player
+            at: PerkRuntimeFixture.attackDamage, on: .player,
+            subjects: PerkRuntimeFixture.armedPlayer
         )
         let withPerk = MeleeDamage.resolve(
             weapon: weapon,
@@ -61,7 +62,8 @@ struct PerkSeamTests {
             arrowDamage: 0,
             skill: 0,
             bonusMultiplier: perks.multiplier(
-                at: PerkRuntimeFixture.attackDamage, on: .player
+                at: PerkRuntimeFixture.attackDamage, on: .player,
+                subjects: PerkRuntimeFixture.armedPlayer
             )
         )
 

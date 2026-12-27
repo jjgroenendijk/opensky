@@ -135,7 +135,8 @@ extension MagicCoordinator.ControlPanels {
         let fading = coordinator.summonCommands.summonFades.values
             .map { "\(Int(($0 * 100).rounded()))%" }.sorted()
         let fades = fading.isEmpty ? "" : "; fading \(fading.joined(separator: ", "))"
-        let limit = coordinator.summonCommands.commandLimit(of: .player)
+        let limit = mine.last.map(coordinator.summonCommands.commandLimit)
+            ?? Int(SummonCore.baseCommandLimit)
         return "Commanded: \(mine.count) of \(limit)\(list)\(fades)"
     }
 }

@@ -33,6 +33,8 @@ final class FakeMagicWorld: MagicWorld {
     var perkFactors: [PerkEntryPoint: Float] = [:]
     /// Every actor's perks at an entry point, as a value that replaces the input.
     var perkValues: [PerkEntryPoint: Float] = [:]
+    /// The spell each asked entry point had to test.
+    private(set) var perkSpells: [PerkEntryPoint: ReferenceKey] = [:]
     private(set) var perkOwners: [PerkEntryPoint: ReferenceKey] = [:]
     /// Items with `ReusableSoulGem`.
     var reusableGems: Set<FormID> = []
@@ -224,9 +226,10 @@ final class FakeMagicWorld: MagicWorld {
         _ value: Float,
         at entryPoint: PerkEntryPoint,
         on key: ReferenceKey,
-        given _: (subjects: PerkEvaluationSubjects, seams: ConditionContext)
+        given bound: (subjects: PerkEvaluationSubjects, seams: ConditionContext)
     ) -> Float {
         perkOwners[entryPoint] = key
+        perkSpells[entryPoint] = bound.subjects.forms[.spell]?.key
         return perkValues[entryPoint] ?? value * (perkFactors[entryPoint] ?? 1)
     }
 

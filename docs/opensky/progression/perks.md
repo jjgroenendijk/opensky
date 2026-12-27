@@ -101,10 +101,8 @@ of UESP's "Perk Effect Types" table for all 92 entry points.
 Another function that needs a placed
 reference fails on a base form, and the effect does not apply.
 
-A caller binds the subjects it knows. A tab whose subject is not bound is skipped and counted,
-not failed. The effect then applies more widely than the record asks, and the counter shows how
-often that happens. Failing the tab instead would turn off perks whose formula cannot name the
-subject yet, which is a worse and silent error.
+A caller binds the subjects its action has. A tab with conditions whose subject is not bound
+fails, and a counter notes it, so a new rule that forgets to bind a subject can be found.
 
 A bound tab is evaluated strictly by the normal [condition evaluator](../scripting/conditions.md). An
 unimplemented function is false with a reason, and the effect does not apply.
