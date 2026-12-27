@@ -103,10 +103,14 @@ mud, and grass. Water has an impact but no hazard, and skin and stairs are not i
 
 ## The model
 
-The model hangs on no bone. The game puts it on the casting node in every frame, or on the shooter's
-root without such a node. It turns with the actor's aim heading and pitch, with no roll. For a race
-with `aimsFromMagicNode` it turns with the node. In first person the player's flame also gets the
-camera's offset. The direction of the hand itself is not used, in third person either.
+The model hangs on no bone. The game puts it on the casting node in every frame, or on the
+shooter's root without such a node. It turns with the actor's aim heading and pitch, with no roll.
+For a race with `aimsFromMagicNode` the heading and the pitch are those of the node's Y axis,
+again with no roll ([shouts](shouts.md#the-target)). The scale is 1, or that of a dual cast; the
+scale of the actor or of the node is not copied. The projectiles update before the actors'
+animation, so the node is where the last animation step left it. In first person the player's
+flame also gets the camera's offset. The direction of the hand itself is not used, in third person
+either. What the rays hit does not shorten, move, or hide the model.
 
 After each launch the game writes `fFlameProjectileLength` to the graph of the flame model: the
 shortest ray hit distance divided by the range, and 1 when nothing was hit. `FireSprayFX01.nif` and
