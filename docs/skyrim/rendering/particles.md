@@ -23,6 +23,9 @@ end. A far start of 0 means no far fade. A near start that is not above the near
 cut at the near end. Example: the large smoke stores 0, 0, 128, 40, so a particle nearer than 128
 units fades and is gone at 40.
 
+The fade is part of the particle's vertex alpha. So with a palette for the alpha it goes into the
+[palette lookup](effect-shapes.md) and does not multiply its result.
+
 When the particle data has rotation angles, a particle whose alpha times this fade is 0.05 or less
 is not drawn. Without them the squares do not turn.
 
