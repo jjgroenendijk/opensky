@@ -285,6 +285,10 @@ keeps the skeleton pose. A part number that does not match, or fewer bodies than
 the pose there: posed bodies keep it, and the whole 3D becomes dynamic. A dead actor with `XRGD`
 skips the set-up a corpse without a stored pose gets at load.
 
+For an actor in ragdoll, the reference's position is the place of the root body, and its Z angle is
+that body's heading ([where a ragdoll is](../physics/ragdoll.md#where-a-ragdoll-is)). `XRGB` holds
+the rest of the tilt.
+
 `XNDP` is bookkeeping between a door and its navmesh. It changes nothing else.
 
 `XFVC` is the extra favour cost of a crime. It counts when the player commits a crime of type

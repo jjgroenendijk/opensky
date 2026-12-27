@@ -29,17 +29,50 @@ in the same form as a placed reference's `XRGD` ([placed
 references](../formats/placed-references.md)).
 
 A death has two moments. At "dying" the kill happens and the body can be looted. "Dead" comes when a
-timer ends, the longer of 2.0 s and the death clip ([dying and
-dead](../scripting/papyrus-actor-natives.md#dying-and-dead)). The timer does not start the ragdoll.
-With no death animation the ragdoll starts at the kill. With one, the animation most likely starts
-it. An actor far from the player goes straight to dead.
+timer ends ([dying and dead](../scripting/papyrus-actor-natives.md#dying-and-dead)). The timer does
+not start the ragdoll. An actor far from the player goes straight to dead, with no ragdoll, and stays
+where it is.
+
+The kill step does this, in order:
+
+1. The path and the movement orders end at once, with no slow-down. A mount gets the same order.
+2. The actor is "dying". Its movement capsule leaves the physics world.
+3. The bodies of the ragdoll enter the physics world and get a push. A hit force from the killer is
+   the push. Without one, every body gets 35 units per second in the direction the actor moved, or
+   faced when it stood. A runner and a walker get the same.
+4. The graph takes the death action.
+
+A human then plays a death clip or falls at once: by chance, just under 50%, it falls at once. During
+a clip the bodies follow the clip, and they fall freely when the graph enters its full ragdoll state.
+The clip's root motion moves the actor, turned by its heading, with no collision test. The human clip
+lasts 1.17 s and moves it 24.9 to the right and 99.3 back.
+
+## Where a ragdoll is
+
+While an actor is a full ragdoll, its position and heading follow the root body, which is the first
+body of the ragdoll. For a human that is the pelvis. The rule is the same for a corpse and for a
+living actor that is knocked down.
+
+- The position is the origin of that body, its height too. No ray finds the ground below it. A human
+  pelvis stands 68.9 units above the feet, so the position jumps up by that much when the fall
+  starts. A lying body has its position a little above the ground.
+- The heading is the Z angle of that body's rotation. The X and Y angles do not change.
+- Both follow after the physics step, in each frame in which the graph updates. There is no smallest
+  distance. A body that lies still changes nothing, and a later push or drag moves the position again.
+- This is the normal position of the actor. Scripts, distance checks, and the save use it.
+- When the body crosses into another cell, the actor moves to that cell shortly after.
+
+Example: a human walks north at (1000, 2000, 0) and is killed. The walk stops, and the bodies move
+north at 35. One physics step later the position is about (1000, 2000, 69). It follows the pelvis
+down, for example to (1010, 2040, 12). Dragged 300 to the east, the body is at (1310, 2040, 12).
 
 ## Looting a corpse
 
 A living actor gets the [Talk prompt](../world/interaction.md#prompt-of-an-actor); a dead one gets
 the Search prompt with its name, and the use key opens the container menu on its inventory, with the
 race's loot sounds ([actor sounds](../audio/actor-sounds.md#loot-sounds)). A dead actor is a Search
-target whatever its faction, so a dead enemy can be looted too. A body is no one's property, even in
+target whatever its faction, so a dead enemy can be looted too. The cast that finds it tests the
+body it hits, and the distance goes to that point. A body is no one's property, even in
 an owned inn or shop: the prompt is never the red Steal from, and what the player takes is not
 marked stolen (UESP, "Skyrim:Crime" and "Skyrim:Drelas' Cottage").
 
@@ -288,8 +321,8 @@ through one path: a melee or explosion knockdown ([impulses](impulses.md)),
   then gains `magnitude` Havok metres a second away from the source, times its share: the torso
   and head all of it, the upper limbs 0.75, the lower limbs 0.5, and the hands and feet 0.25.
   A negative magnitude pulls.
-- The graph takes `RagdollInstant`, which enters its `FullyRagdoll` state, and the movement
-  runtime holds the actor where it fell. A knocked-down actor does not fight.
+- The graph takes `RagdollInstant`, which enters its `FullyRagdoll` state. The actor's position
+  [follows its pelvis](#where-a-ragdoll-is) until it gets up. A knocked-down actor does not fight.
 - It gets up when the faster of its pelvis and spine moves slower than 0.025 m²/s² in Havok units
   (about 11 units a second), or after `fExplosionKnockStateExplodeDownTime` (15) seconds. The 15
   seconds count from the moment the ragdoll has taken over, not from the hit.
