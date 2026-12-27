@@ -142,6 +142,28 @@ struct AgentSweepTests {
         ])])
         #expect(visuals["heldLights"] == expected)
     }
+
+    @Test func aFlameShowsTheParticlesOfEachSystem() throws {
+        host.fakeEffects.flames = [LiveFlame(
+            number: 1, model: "flame.nif", transform: matrix_identity_float4x4, light: nil,
+            lengthShare: 0.5
+        )]
+        host.fakeEffects.particlesResult = (SIMD3(1, 2, 3), [("Spray", 7)])
+        guard
+            case let .object(fields) = try world.query(.frame),
+            case let .object(visuals) = fields["projectileVisuals"],
+            case let .array(flames) = visuals["flames"],
+            case let .object(flame) = flames.first
+        else {
+            Issue.record("no flame")
+            return
+        }
+        #expect(flame["lengthShare"] == .init(Float(0.5)))
+        #expect(flame["particles"] == [
+            "origin": .array([1, 2, 3].map { AgentJSON(Float($0)) }),
+            "live": .array([["system": .string("Spray"), "count": .init(7)]])
+        ])
+    }
 }
 
 @MainActor
