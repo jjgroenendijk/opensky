@@ -5,7 +5,7 @@ import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyPerceptionInterface
 import OpenSkyScriptingInterface
-import OpenSkyWorldState
+public import OpenSkyWorldState
 
 /// The player controls a few natives drive.
 public struct PapyrusPlayerNatives {
@@ -32,6 +32,8 @@ public struct PapyrusPerceptionNatives {
     public var seesTarget: ((ReferenceKey, ReferenceKey) -> Bool?)?
     /// Where the player or a moving actor stands now, which its record no longer says.
     public var livePosition: ((ReferenceKey) -> SIMD3<Float>?)?
+    /// The whole live pose of a moving actor, the player not included.
+    public var liveTransform: ((ReferenceKey) -> ReferenceTransformOverride?)?
 
     public init() {}
 }

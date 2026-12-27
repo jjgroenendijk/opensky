@@ -16,6 +16,8 @@ extension PapyrusWorldStateBridge.ReferenceReads {
         var state = bridge.worldState.resolvedState(for: entry)
         if let move = bridge.runState.translations[key] {
             state.transform = move.pose(scale: state.transform.scale)
+        } else if let live = bridge.natives.perception.liveTransform?(key) {
+            state.transform = live
         }
         guard entry.enableParent != nil else { return state }
         let store = bridge.worldState

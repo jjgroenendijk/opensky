@@ -34,4 +34,11 @@ extension CellStreamerPort {
             moved: npcTransform(for: key), height: npcHeightScale?(key) ?? 1
         )
     }
+
+    /// The same for an actor whose record or last write gives `stored`.
+    public func drawnFrame(
+        of key: ReferenceKey, stored: ReferenceTransformOverride
+    ) -> ActorDrawnFrame {
+        drawnFrame(of: key, placed: stored.drawnPlacement, scale: stored.scale)
+    }
 }

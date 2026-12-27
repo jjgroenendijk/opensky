@@ -50,6 +50,9 @@ struct ScriptNativesTests {
         #expect(bridge.natives.perception.lightLevel?(.player) == 25)
         #expect(bridge.natives.perception.livePosition?(.player) == nil)
         #expect(bridge.natives.perception.livePosition?(Self.actor) == nil)
+        let live = ReferenceTransformOverride(position: .one)
+        host.fakeStreamer.actors.npcTransformResult = live
+        #expect(bridge.natives.perception.liveTransform?(Self.actor) == live)
         #expect(host.fakeRuntimeStateWorld.conditionDataCallCount == 1)
         #expect(host.fakePerception.perceptionResolutionCallCount == 1)
         #expect(host.fakeActorWorld.combatActorCalls == [Self.actor])
