@@ -14,6 +14,14 @@ A skeleton NIF has no ragdoll container class. It has `bhkRigidBody` blocks, eac
 them ([NIF rigid bodies](../formats/nif-rigid-body.md)). The `NiNode` name is spelled exactly like
 the `hkaSkeleton` bone, for example `NPC L Calf [LClf]`.
 
+The game puts the NIF body of each bone in the place of the body in `skeleton.hkx`, and takes the
+joints from the NIF too. The two files differ: the human linear damping is 0.1 in the NIF and 0 in the
+other. If one body has no partner of its name, the physics has no link to the graph.
+
+A step is 1/60 s, with at most 3 in a frame. The solver makes 4 iterations, with tau 0.6 and
+damping 1. The human bodies have linear damping 0.1 and angular damping 0.05, and the head 0.25.
+How they stop is on [how bodies come to rest](rest.md).
+
 ## Reading the constraint angles
 
 `bhkRagdollConstraint` stores five angles and `bhkLimitedHingeConstraint` two. Havok does not

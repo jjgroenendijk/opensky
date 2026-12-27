@@ -44,6 +44,10 @@ Units:
 - Mass is in kg, inertia in kg m^2, velocity limits in m/s and rad/s, and damping is a
   fraction per second.
 - The inertia tensor is stored by rows.
+- The game lowers a maximum linear speed above 100 m/s to 100.
+- The deactivator byte says whether the body may come to rest: 1 is yes, 0 is no. The names in
+  `nif.xml` say otherwise. The solver deactivation byte picks the brake on a slow body
+  ([how bodies come to rest](../physics/rest.md)).
 
 ## A body is simulated when it has mass
 
