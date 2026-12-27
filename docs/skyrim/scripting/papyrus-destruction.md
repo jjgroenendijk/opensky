@@ -159,7 +159,8 @@ and the flame's impacts, model, and end are on the [flame spells](../magic/flame
   declination variation of the particle emitters in the flame's model, or 0.05 radians when the
   model gives none. It is 0.0565 radians for Flames and 0.0785 for dragon fire.
 - A ray is as long as the `PROJ` range, 768 units for Flames. For an actor it starts 64 units behind
-  the launch point. It stops at its first valid hit. An object that several rays hit counts once, so
+  the launch point. It stops at its first valid hit, the nearest thing that
+  [stops a ray](../magic/flame-spells.md#launches). An object that several rays hit counts once, so
   one launch damages at most 4 objects.
 
 Example: Flames has one detrimental Health effect of magnitude 8. At 60 frames per second it

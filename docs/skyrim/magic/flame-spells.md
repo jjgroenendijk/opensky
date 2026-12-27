@@ -25,6 +25,17 @@ The first launch comes when the spell fires. The next ones follow the relaunch i
 start are on the [held flames](../scripting/papyrus-destruction.md#held-flames) section. The rays
 use the direction of the flame.
 
+The rays use the collision layer of the `PROJ`, or the spell layer when it names none, as every
+dragon fire does. On the spell layer:
+
+| Stops a ray | Lets it through |
+| --- | --- |
+| Buildings, moving ones too, and the real shape of stairs | The smooth ramp that helps feet on stairs |
+| Terrain, trees, and water | Small debris |
+| Large debris, clutter, props, and weapons | Large transparent objects |
+| Invisible walls, wards, and traps | |
+| Living and dead actors | |
+
 A flame has no moving body that touches things: it hits only with these rays, and the `PROJ` speed
 has no effect. Each ray stops at its first valid hit. The rays never count the shooter, the mount
 it rides, or a ghost. With the `PROJ` flag "pass through small transparent" they pass such objects;
@@ -33,9 +44,10 @@ on is not left out, so a breath can hit its own perch.
 
 ## Effects on an actor
 
-Any of the 4 rays can hit an actor. An actor counts once per launch, so one launch reaches at most 4
-actors. The actor gets every effect of the spell in the same update, after a ward took its part, and
-the conditions of each effect still decide.
+Any of the 4 rays can hit an actor, also one that the caster does not aim at or fight. [Who may be
+harmed](spell-delivery.md#who-may-be-harmed) then decides whether it hurts. An actor counts once per
+launch, so one launch reaches at most 4 actors. The actor gets every effect of the spell in the same
+update, after a ward took its part, and the conditions of each effect still decide.
 
 A launch does not give the full magnitude. It renews one running effect:
 
@@ -77,6 +89,8 @@ A flame explodes only when its `PROJ` has the explosion flag (`0x02`). No vanill
 the `FireBallExp01` of `DragonFireProjectile02` is never used.
 
 ## Hazards
+
+These hazards hurt only [actors hostile to the caster](hazard-targets.md#whom-it-leaves-out).
 
 The shown impact leaves a hazard when its `IPCT` names one, by these rules in order:
 

@@ -258,6 +258,34 @@ effect's ([a spell's explosion](../combat/explosions.md#a-spells-explosion)). It
 damage, sounds, model, image-space modifier, and placed object. The spell's own effects still
 reach actors through its `EFIT` area.
 
+## Who may be harmed
+
+Each effect of a spell that reaches an actor is tested on its own, before the defences:
+
+1. A ghost refuses it. Constant effects still work, and so do abilities on an NPC.
+2. An effect with the `MGEF` Hostile flag, from another actor, needs a caster that may harm the
+   target:
+   - An NPC that is not in combat may harm anybody.
+   - An NPC in combat may harm only the actors on the target list of its combat group. On anybody
+     else the effect does nothing.
+   - An NPC in combat whose current package has the "Ignore Combat" flag may again harm anybody.
+   - The player may harm anybody, apart from a mount the player rides now whose race has the "Flies"
+     flag. In practice that is a ridden dragon, in the air or not. A ridden horse is harmed.
+
+The hit itself still counts: a ray or a projectile that meets such an actor ends there.
+
+The test is made once, when the effect is added. An effect that already runs is not tested again when
+the target leaves the list or the caster's package changes. A held spell is applied again and again,
+and each time is tested. When one is refused, the old effect runs on until its own duration ends.
+
+The contact enchantment of a weapon and a poison pass the same test, for each hostile effect. The
+dose of poison is used up, also when the test refuses it. The blow itself has
+[a stricter test](../combat/loop.md#whom-a-blow-may-harm).
+
+A loss of `Health` is multiplied by the [difficulty](../combat/difficulty.md), in every frame for an
+effect that runs. An effect with the Recover flag is not multiplied. God mode and the invulnerable
+flag of the actor base stop the loss, but the effect still runs.
+
 ## Resistances on a hit
 
 Only hostile effects are scaled. UESP states the rule for damage: "Magic Resistance decreases the

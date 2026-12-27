@@ -86,7 +86,8 @@ Example: a spell with a 10-foot effect area and a 6-second duration lands on a `
 covers 110 units and lasts its `HAZD` lifetime.
 
 The game asks a launched hazard to end when its cell detaches, unless its lifetime is below 0. How a
-hazard starts, turns, shows, and ends is on [hazard looks](../magic/hazard-looks.md).
+hazard starts, turns, shows, and ends is on [hazard looks](../magic/hazard-looks.md), and whom it
+hurts on [hazard targets](../magic/hazard-targets.md).
 
 Rules for a new launched hazard:
 
@@ -104,9 +105,7 @@ A placed `PHZD` behaves like this:
 - With `HAZD` flag `0x10` (drop to ground), the first time its model loads the game casts a ray
   from 32 units above it to 1024 units below it, and moves the hazard to the hit point. Without a
   hit it stays. A launched hazard follows the same rule. The rotation does not change.
-- Every `HAZD` target interval, and only while its cell is attached, every actor in high
-  process within the radius (3D distance) gets the spell, unless flag `0x01` (affects player
-  only) is set; the player is always tested. A target that already has the spell is skipped.
+- It hurts everybody in reach ([who a hazard hits](../magic/hazard-targets.md)).
 - It has no creator, so a temporary caster casts the spell, not the hazard reference.
 - No hazard rule sends `OnHit` or `OnTriggerEnter` to its scripts, and its own spell hits do not
   name it as the attacker. A script on it gets these events only as any reference does: `OnHit`

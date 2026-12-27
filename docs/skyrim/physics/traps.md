@@ -118,9 +118,8 @@ On the install 369 of the 394 `PHZD` records carry an `XESP` parent: they are tr
 wait for their trap. A `PGRE` places a rune that waits on the ground until an actor walks over it.
 
 In the game a placed hazard has no time limit and counts toward no limit. A disable removes it at
-once. Every target interval, while the cell is attached, the game gives the spell to every actor in
-high process within the radius by 3D distance to its position, and skips one that already has the
-spell. `HAZD` flag `0x10` drops the hazard to the ground when its model first loads
+once. It hurts every actor in reach ([hazard targets](../magic/hazard-targets.md)). `HAZD` flag
+`0x10` drops the hazard to the ground when its model first loads
 ([hazard records](../formats/hazards.md#phzd-and-pgre)).
 
 The owner of the hazard casts the spell. That is the actor to blame when an explosion placed the
