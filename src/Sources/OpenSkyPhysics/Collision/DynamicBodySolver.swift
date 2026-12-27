@@ -1,7 +1,7 @@
 // Fixed-step rigid-body solver on `PhysicsStep.fixedTimeStep` (1/120 s). Per step:
 // gravity and damping, then substeps short enough to stop tunneling. Each substep
 // integrates, solves contacts with sequential impulses, and pushes penetration out of
-// positions (a velocity bias never lets a body sleep). Quiet bodies sleep. Fixed order
+// positions (a velocity bias never lets a body sleep). Still bodies sleep. Fixed order
 // and iteration counts make it bit-deterministic. See docs/skyrim/physics/dynamic-bodies.md.
 
 public import OpenSkyFormatsCore
@@ -67,8 +67,6 @@ nonisolated public enum DynamicBodySolver: Sendable {
     /// Below this closing speed a contact is treated as resting and gets no
     /// bounce, whatever the body's restitution. Engine units per second.
     static let restitutionThreshold: Float = 120
-    /// Steps under the sleep speeds of `DynamicBody` before a body sleeps.
-    static let sleepStepCount = 60
 
     /// Advances every body one fixed step. Non-empty `joints` means one ragdoll: the joint
     /// solver runs after contacts in each substep. Bones touch only where `selfCollision`
@@ -116,6 +114,7 @@ nonisolated public enum DynamicBodySolver: Sendable {
             bodies[index].touches.removeAll(keepingCapacity: true)
             bodies[index].hasContacts = false
         }
+        var ties = joints.map { ($0.bodyA, $0.bodyB) } + scratch.links
         for _ in 0 ..< substeps {
             for index in bodies.indices where !bodies[index].isSleeping {
                 integratePose(&bodies[index], dt: substepTime, stats: &stats)
@@ -133,6 +132,7 @@ nonisolated public enum DynamicBodySolver: Sendable {
                 )
                 recordTouch(contact, bodies: &bodies)
             }
+            ties += contacts.compactMap { contact in contact.other.map { (contact.body, $0) } }
             stats.contactCount = max(stats.contactCount, contacts.count)
             stats.pairContactCount = max(
                 stats.pairContactCount, contacts.count(where: { $0.other != nil })
@@ -150,16 +150,10 @@ nonisolated public enum DynamicBodySolver: Sendable {
                     dt: substepTime
                 )
             } else {
-                resolve(contacts: contacts, bodies: &bodies)
+                resolve(contacts: contacts, bodies: &bodies, dt: substepTime)
             }
         }
-        if isRagdoll {
-            updateIslandSleep(&bodies, dt: dt)
-        } else {
-            for index in bodies.indices {
-                updateSleep(&bodies[index])
-            }
-        }
+        updateRest(&bodies, ties: ties, dt: dt)
         stats.sleepingBodyCount = bodies.count(where: \.isSleeping)
         stats.activeBodyCount = bodies.count - stats.sleepingBodyCount
         return stats
@@ -260,60 +254,6 @@ nonisolated public enum DynamicBodySolver: Sendable {
             )
         }
         return contacts
-    }
-
-    // MARK: - Sleep
-
-    /// A quiet step counts toward sleep and a busy step counts back down, instead of a
-    /// reset. Resting bodies on triangle soup twitch, so a reset kept them awake forever
-    /// and unsaved.
-    private static func updateSleep(_ body: inout DynamicBody) {
-        guard !body.isSleeping else { return }
-        guard isQuiet(body) else {
-            body.restingSteps = max(0, body.restingSteps - 1)
-            return
-        }
-        body.restingSteps += 1
-        guard body.restingSteps >= sleepStepCount else { return }
-        body.isSleeping = true
-        body.linearVelocity = .zero
-        body.angularVelocity = .zero
-    }
-
-    private static func isQuiet(_ body: DynamicBody) -> Bool {
-        simd_length(body.linearVelocity) <= DynamicBody.sleepLinearSpeed
-            && simd_length(body.angularVelocity) <= DynamicBody.sleepAngularSpeed(of: body)
-    }
-
-    /// The bones of one ragdoll sleep and wake together, as one island of joined bodies: a
-    /// lone sleeping bone is a fixed anchor its neighbours pull against. All bones share one
-    /// quiet window, because joints and floor keep each bone's speed high while the pose
-    /// stays put, and per-bone windows that restart at different steps never end together.
-    private static func updateIslandSleep(_ bodies: inout [DynamicBody], dt: Float) {
-        if bodies.contains(where: { !$0.isSleeping }) {
-            for index in bodies.indices where bodies[index].isSleeping {
-                bodies[index].wake()
-            }
-        }
-        guard bodies.contains(where: { !$0.isSleeping }) else { return }
-        let window = dt * Float(sleepStepCount)
-        let quiet = bodies.allSatisfy { body in
-            body.restAnchor.map { $0.isNear(body, within: window) } ?? false
-        }
-        for index in bodies.indices {
-            if quiet {
-                bodies[index].restingSteps += 1
-            } else {
-                bodies[index].restAnchor = BodyPose(bodies[index])
-                bodies[index].restingSteps = 0
-            }
-        }
-        guard bodies.allSatisfy({ $0.restingSteps >= sleepStepCount }) else { return }
-        for index in bodies.indices {
-            bodies[index].isSleeping = true
-            bodies[index].linearVelocity = .zero
-            bodies[index].angularVelocity = .zero
-        }
     }
 }
 

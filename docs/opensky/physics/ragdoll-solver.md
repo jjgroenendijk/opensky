@@ -121,20 +121,13 @@ with each other.
 
 ## Coming to rest
 
-With contacts and joints in one solve, every bone reaches the normal per-body sleep limits.
+A ragdoll rests by the same rule as clutter ([rest](dynamic-bodies.md#rest)). Its joints make it one
+island, so all bones rest in the same step.
 
-A ragdoll also has its own rest test. It asks what a viewer asks: has the body stopped going
-anywhere? It checks the root's movement, not the noisiest bone. When the root moves less than a
-set distance over a set time, all bones sleep together. So one bone on an uneven floor cannot
-delay the save after the corpse has stopped. It cannot fire during a fall, because gravity moves
-a falling body hundreds of units in that time. It also waits until every pivot is within 2 units
-and every angle limit within 0.06 radians, so it cannot freeze a pose that is not finished.
-
-A self-collision contact during a fall can leave a joint open at the moment the last bone stops.
-So on reaching rest by either route, the ragdoll runs a final position-only joint projection
-until every joint is inside half the rest limits. No velocity comes from that move. On the
-vanilla humanoid this closed a left elbow from three units and six degrees open to 0.14 units and
-1.7 degrees.
+The bones keep their pose at rest. The one exception is a joint that a self-collision contact holds
+open by more than 2 units, or turned more than 0.06 radians outside its limits. Then a position-only
+joint projection runs until every joint is inside half of those numbers. It gives no velocity. It does
+not run for smaller gaps, because closing them all along a leg moves the foot by several units.
 
 A sleeping ragdoll is not solved at all. So a settled corpse costs nothing and keeps its pose. An
 impulse wakes it like any other dynamic body.

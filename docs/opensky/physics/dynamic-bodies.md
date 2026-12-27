@@ -97,10 +97,9 @@ clock. Inside a step:
    and looks up again only when the body has left that box, so the contacts do not change.
 4. Penetration that is left is pushed out of the positions, not the velocities. A first version
    used the textbook Baumgarte velocity bias. That leaves a resting body with an upward velocity
-   fighting gravity forever, so it never falls below the sleep limit.
-5. A body below both sleep limits for enough steps stops being integrated. An impulse wakes it, and
-   so does contact from a body that is still moving. That is how a pushed crate knocks over the
-   one beside it.
+   fighting gravity forever, so it never stays in place.
+5. A body that comes to rest stops being integrated. An impulse wakes it, and so does contact with
+   a body that is awake. That is how a pushed crate knocks over the one beside it.
 
 ### One penetration is corrected once
 
@@ -111,22 +110,16 @@ times its real penetration: a crate left a shelf at six units per substep, and a
 118 units through a floor in one step. A limit of 1.5 units per substep also applies, so clutter
 placed deep inside a shelf climbs out over several steps instead of being launched.
 
-### Sleep
+### Rest
 
-These are OpenSky's own rules. The game's sleep rule for a towed cart is not known ([cart tow
-rig](../../skyrim/world/cart-tow-rig.md#what-the-code-adds)). Three rules, each fixed a body that
-never slept:
+The rule is the game's: two checks of the pose, whole islands, and a brake on slow bodies ([how
+bodies come to rest](../../skyrim/physics/rest.md)). The islands are found again in every step from
+the contacts, the joints, and the script links of that step.
 
-- The angular limit is per body: the spin at which the collider's outer point moves at the linear
-  sleep speed. One angular speed does not mean the same motion for a bowl and a table.
-- A step under the limits counts toward sleep, and a step over them counts back down. It does not
-  start over. A body resting on triangle meshes twitches, because its samples cross triangle edges.
-  Starting over on each twitch means a body at rest 59 steps out of 60 never sleeps.
-- Waking a neighbor tests the toucher's resting count, not its velocity. Each step adds gravity to
-  every awake body first, so during contact solving every awake body seems to move. Testing
-  velocity there made a settled pair take turns sleeping and waking forever. Nothing in that pair
-  could be saved, because a resting pose is recorded only in the step a body falls asleep.
-  Either body of a contact can wake the other, whichever has the lower key.
+The brake acts after each solver iteration. The game makes 240 iterations in a second, and this
+solver makes more. So its factor is raised to the share of time that one iteration stands for, and a
+slow body loses the same speed in a second. Only a body in contact or in a ragdoll is braked, because
+the speed that one step of gravity gives here is under the limit of the brake.
 
 The impulse and position steps skip sleeping bodies. Velocity written into a body that is not
 integrated would wait and fire when something wakes it.

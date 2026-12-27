@@ -90,23 +90,6 @@ struct DynamicNarrowphaseTests {
         #expect(bodies[0].position.z - start <= DynamicBodySolver.maximumCorrectionDistance + 1e-3)
     }
 
-    /// The angular sleep threshold is the spin at which the collider's outermost
-    /// point moves at the linear threshold, so it means the same motion on a cup
-    /// as on a table.
-    @Test
-    func theAngularSleepThresholdFollowsTheColliderSize() {
-        let small = DynamicBodyScene.cube(key: .generated(1), center: .zero, half: 4)
-        let large = DynamicBodyScene.cube(key: .generated(2), center: .zero, half: 120)
-        #expect(
-            DynamicBody.sleepAngularSpeed(of: small)
-                > DynamicBody.sleepAngularSpeed(of: large)
-        )
-        #expect(
-            DynamicBody.sleepAngularSpeed(of: small)
-                <= DynamicBody.maximumSleepAngularSpeed
-        )
-    }
-
     /// Two bodies resting against each other both sleep. Waking a neighbour
     /// just for being awake made them alternate forever, and a resting
     /// transform is recorded only when a body falls asleep.

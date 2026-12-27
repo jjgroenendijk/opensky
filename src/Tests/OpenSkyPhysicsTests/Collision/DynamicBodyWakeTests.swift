@@ -30,9 +30,9 @@ struct DynamicBodyWakeTests {
         #expect((bodies[sleeper].position.x - start) * direction > 5)
     }
 
-    /// One cube lies on another. The awake one is at rest, so it leaves its neighbour asleep.
+    /// One cube lies on another. The awake one wakes its neighbour, and both rest together.
     @Test(arguments: [0, 1])
-    func aBodyAtRestLeavesItsNeighbourAsleep(resting: Int) {
+    func twoBodiesThatTouchWakeAndRestTogether(awake: Int) {
         let world = DynamicStepWorld(
             staticCandidates: DynamicBodyScene.query([DynamicBodyScene.floor()])
         )
@@ -41,15 +41,16 @@ struct DynamicBodyWakeTests {
                 key: .generated(UInt64(index + 1)), center: SIMD3(0, 0, height)
             )
         }
-        let sleeper = 1 - resting
-        bodies[sleeper].isSleeping = true
-        bodies[resting].restingSteps = 1
-        var wakes = 0
-        for _ in 0 ..< 120 {
+        bodies[1 - awake].isSleeping = true
+        var changes = 0
+        var wasAsleep = false
+        for _ in 0 ..< 240 {
             DynamicBodyScene.run(bodies: &bodies, world: world, steps: 1)
-            wakes += bodies[sleeper].isSleeping ? 0 : 1
+            #expect(bodies[0].isSleeping == bodies[1].isSleeping)
+            changes += bodies[0].isSleeping == wasAsleep ? 0 : 1
+            wasAsleep = bodies[0].isSleeping
         }
-        #expect(wakes == 0)
-        #expect(bodies[resting].isSleeping)
+        #expect(wasAsleep)
+        #expect(changes == 1, "they never wake each other in turns")
     }
 }

@@ -11,14 +11,17 @@ nonisolated extension DynamicBodySolver {
     /// this enum; the split is for the type-length limit, not for encapsulation.
     public static func resolve(
         contacts: [DynamicContact],
-        bodies: inout [DynamicBody]
+        bodies: inout [DynamicBody],
+        dt: Float
     ) {
         guard !contacts.isEmpty else { return }
+        let brake = SlowBodyBrake(iterationTime: dt / Float(iterationCount))
         wakeSleepingBodies(in: contacts, bodies: &bodies)
         var state = ContactSolveState(contacts: contacts, bodies: bodies)
         state.warmStart(bodies: &bodies)
         for _ in 0 ..< iterationCount {
             solveContactVelocityIteration(state: &state, bodies: &bodies)
+            brake.apply(to: &bodies, hasJoints: false)
         }
         state.storeWarmImpulses(in: &bodies)
         correctPositions(contacts: contacts, bodies: &bodies)
@@ -39,6 +42,7 @@ nonisolated extension DynamicBodySolver {
         var jointState = RagdollConstraintSolver.VelocityState(jointCount: joints.count)
         var violations = 0
         let iterationTime = dt / Float(RagdollConstraintSolver.iterationCount)
+        let brake = SlowBodyBrake(iterationTime: iterationTime)
         for iteration in 0 ..< RagdollConstraintSolver.iterationCount {
             if iteration.isMultiple(of: 2) {
                 solveContactVelocityIteration(state: &contactState, bodies: &bodies)
@@ -52,6 +56,7 @@ nonisolated extension DynamicBodySolver {
             if !iteration.isMultiple(of: 2) {
                 solveContactVelocityIteration(state: &contactState, bodies: &bodies)
             }
+            brake.apply(to: &bodies, hasJoints: true)
         }
         RagdollConstraintSolver.correctPoses(joints: joints, bodies: &bodies)
         // Leave contacts satisfied at the substep boundary. Joint drift
@@ -65,18 +70,14 @@ nonisolated extension DynamicBodySolver {
         in contacts: [DynamicContact],
         bodies: inout [DynamicBody]
     ) {
-        // A sleeping body touched by a moving one wakes. "Moving" uses the toucher's
-        // resting tally from the last step, not "awake" (a pair would wake each other
-        // forever) and not its velocity now (gravity was just added to every body).
+        // Two bodies that touch are one island, so the one awake wakes the other. They rest
+        // together later, so they cannot wake each other in turns.
         for contact in contacts {
-            guard let other = contact.other else { continue }
-            // Either body can be the moving one: a contact lists them in key order.
-            for (toucher, touched) in [(contact.body, other), (other, contact.body)]
-                where bodies[touched].isSleeping && !bodies[toucher].isSleeping
-                && bodies[toucher].restingSteps == 0
-            {
-                bodies[touched].wake()
-            }
+            guard
+                let other = contact.other,
+                bodies[contact.body].isSleeping != bodies[other].isSleeping
+            else { continue }
+            bodies[bodies[other].isSleeping ? other : contact.body].wake()
         }
     }
 

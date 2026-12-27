@@ -99,8 +99,8 @@ public enum RagdollSkeletonFixture {
             maxAngularVelocity: 30,
             penetrationDepth: 0,
             rawMotionSystem: NIFMotionSystem.keyframed.rawValue,
-            rawDeactivatorType: 0,
-            rawSolverDeactivation: 0,
+            rawDeactivatorType: 1,
+            rawSolverDeactivation: 2,
             rawQualityType: 0
         )
     }

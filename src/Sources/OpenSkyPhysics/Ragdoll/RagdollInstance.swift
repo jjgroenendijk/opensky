@@ -45,11 +45,7 @@ nonisolated public struct RagdollInstance: Sendable {
     /// Where the actor stood when the ragdoll began; nil for one built from bodies.
     private var startFrame: float4x4?
     public private(set) var lastStats = DynamicStepStats()
-    /// Where each bone was when the current settle window opened, and how
-    /// long that window has been running.
-    private var settleReference: [SIMD3<Float>]?
     private var contactScratch = DynamicContactScratch()
-    private var settleElapsed: Float = 0
     /// Whether the one final joint projection has already been made for this
     /// spell of rest. Cleared by `wake()`, so a corpse that is hit and comes to
     /// rest again is projected again.
@@ -125,12 +121,7 @@ nonisolated public struct RagdollInstance: Sendable {
 
     // MARK: - Stepping
 
-    /// How long the whole-ragdoll settling test watches, in seconds, and how far each
-    /// bone may travel in that time and still count as at rest. It checks displacement,
-    /// as Havok deactivates an island, so bones that jitter in place still rest. The
-    /// joints a floor holds stretched close in the projection at rest.
-    static let settleWindow: Float = 1
-    static let settleDistance: Float = 3
+    /// How far apart a joint may be, and how far out of its limits, once at rest.
     static let settleJointSeparation: Float = 2
     static let settleAngularViolation: Float = 0.06
     /// Pose-only projections made on arrival at rest. One pass closes only part of a
@@ -157,7 +148,9 @@ nonisolated public struct RagdollInstance: Sendable {
             selfCollision: isSelfCollisionEnabled ? definition.selfCollision : .disabled,
             scratch: &contactScratch
         )
-        updateSettling(dt: dt)
+        if isSettled, !hasProjectedAtRest {
+            projectAtRest()
+        }
         return lastStats
     }
 
@@ -183,45 +176,21 @@ nonisolated public struct RagdollInstance: Sendable {
         }
     }
 
-    /// Puts the whole ragdoll to sleep once its root stops travelling, and runs the
-    /// final joint projection on either route to rest. Bones can also sleep one by
-    /// one with a joint still stretched by a self-collision contact; projecting on
-    /// arrival at rest closes it.
-    private mutating func updateSettling(dt: Float) {
-        guard !hasProjectedAtRest else { return }
-        guard !isSettled else { return projectAtRest() }
-        let positions = bodies.map(\.position)
-        guard let reference = settleReference, reference.count == positions.count else {
-            settleReference = positions
-            settleElapsed = 0
-            return
-        }
-        settleElapsed += dt
-        guard settleElapsed >= Self.settleWindow else { return }
-        settleElapsed = 0
-        settleReference = positions
-        guard zip(positions, reference).allSatisfy({
-            simd_distance($0, $1) < Self.settleDistance
-        }) else { return }
-        projectAtRest()
-    }
-
     /// Sleeps every bone and projects the joints over the sleeping bodies, with no
-    /// velocity. It repeats until every joint is inside `restProjectionMargin`, so a
-    /// nearly satisfied pose still costs about one pass.
+    /// velocity. Only a joint that is open too far needs it: a body keeps its pose at rest, and
+    /// closing small gaps along a chain moves the foot by several units.
     private mutating func projectAtRest() {
         for index in bodies.indices {
-            bodies[index].isSleeping = true
-            bodies[index].linearVelocity = .zero
-            bodies[index].angularVelocity = .zero
+            bodies[index].putToRest()
         }
+        hasProjectedAtRest = true
+        guard !constraintsAreWithin(1) else { return }
         for _ in 0 ..< Self.restProjectionCount {
             RagdollConstraintSolver.correctPoses(
                 joints: definition.joints, bodies: &bodies, includeSleeping: true
             )
             guard !constraintsAreWithin(Self.restProjectionMargin) else { break }
         }
-        hasProjectedAtRest = true
     }
 
     /// Whether every joint is inside `fraction` of the settling thresholds.
@@ -260,8 +229,6 @@ nonisolated public struct RagdollInstance: Sendable {
         for index in bodies.indices {
             bodies[index].wake()
         }
-        settleReference = nil
-        settleElapsed = 0
         hasProjectedAtRest = false
     }
 

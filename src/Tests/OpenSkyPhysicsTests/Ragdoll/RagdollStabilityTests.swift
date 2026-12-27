@@ -78,6 +78,22 @@ struct RagdollStabilityTests {
         }
     }
 
+    /// The step that brings a ragdoll to rest leaves its bones where they are.
+    @Test
+    func comingToRestMovesNoBone() throws {
+        var instance = RagdollFixture.limb(origin: SIMD3(0, 0, 40))
+        let world = RagdollFixture.floorWorld()
+        var before = instance.bodies.map(\.position)
+        for _ in 0 ..< 2400 where !instance.isSettled {
+            before = instance.bodies.map(\.position)
+            RagdollFixture.run(&instance, world: world, steps: 1)
+        }
+        try #require(instance.isSettled)
+        for (position, body) in zip(before, instance.bodies) {
+            #expect(simd_distance(position, body.position) < 0.1)
+        }
+    }
+
     /// Throws the ragdoll again without rebuilding it, so the next collapse
     /// inherits the joint state. The direction rotates with the index so each
     /// fall differs. The sideways speed keeps the landing on the fixture's floor.

@@ -24,6 +24,8 @@ nonisolated struct DynamicSampleAnswer {
 nonisolated public struct DynamicContactScratch: Sendable {
     /// The static shapes near each body, kept for one step.
     var staticShapes = DynamicStaticShapes(bodyCount: 0)
+    /// The pairs of bodies a script link holds together, which rest together.
+    var links: [(Int, Int)] = []
     /// Shape-major: the answers of shape `s` start at `s * sampleCount`.
     private var blocks = DynamicTriangleBlockCache()
     fileprivate var answers: [DynamicSampleAnswer] = []
