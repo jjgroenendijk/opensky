@@ -10,13 +10,15 @@ import OpenSkyRendering
 import simd
 
 nonisolated extension CellSceneBuilder.CellObjectBuilder {
-    /// The add-on models of `instances`, each placed at its node.
+    /// The add-on models of `instances`, each placed at its node. A placed model without
+    /// the add-on bit of its `BSXFlags` gives none.
     func addOnInstances(for instances: [ResolvedInstance]) -> [ResolvedInstance] {
         let plain = ModelSurfaceOverride(diffuseTexture: nil, normalTexture: nil, tint: nil)
         var added: [ResolvedInstance] = []
         for instance in instances {
-            let nodes = owner.meshes.extraData.addOnNodes(forPath: instance.modelPath)
-            guard !nodes.isEmpty else { continue }
+            let extra = owner.meshes.extraData
+            let nodes = extra.addOnNodes(forPath: instance.modelPath)
+            guard !nodes.isEmpty, extra.flagsAddOns(forPath: instance.modelPath) else { continue }
             let models = addOnModelIndexBuildingIfNeeded()
             for node in nodes {
                 guard

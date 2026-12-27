@@ -9,6 +9,8 @@ public protocol HazardWorldPort: AnyObject {
     var store: HazardStore? { get }
     /// The hazard `key` names, resolved from the store.
     func hazardSpec(for key: ReferenceKey) -> HazardSpec?
-    /// The model a spawned hazard of `key` draws.
-    func hazardModelPath(for key: ReferenceKey) -> String?
+    /// The model, light, and sound of a hazard of `key`.
+    func hazardLook(for key: ReferenceKey) -> HazardLook?
+    /// The ground a hazard at `position` drops to.
+    func groundHit(below position: SIMD3<Float>) -> ShapeSweepHit?
 }

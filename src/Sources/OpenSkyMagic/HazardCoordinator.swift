@@ -19,6 +19,8 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
     func actor(_ actor: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool
     /// The plugins' spacing and spawn interval settings for a launched hazard.
     var hazardLaunchSettings: HazardLaunchSettings { get }
+    /// The ground below `position`, where a hazard with the flag drops to, or `position`.
+    func grounded(_ position: SIMD3<Float>) -> SIMD3<Float>
     /// The actor a script set as the cause of a hazard, who then owns the hazard.
     func hazardCause(of hazard: ReferenceKey) -> ReferenceKey?
 }
@@ -26,6 +28,10 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
 extension HazardWorld {
     public var hazardLaunchSettings: HazardLaunchSettings {
         HazardLaunchSettings()
+    }
+
+    public func grounded(_ position: SIMD3<Float>) -> SIMD3<Float> {
+        position
     }
 
     public func hazardCause(of _: ReferenceKey) -> ReferenceKey? {
@@ -56,10 +62,7 @@ public final class HazardCoordinator {
     public func load(_ placements: [HazardPlacement], in cell: CellSceneLocation) {
         runtime.removeAll(placedIn: cell)
         for placement in placements {
-            runtime.place(
-                placement.spec, id: placement.id, at: placement.position, source: .placed(cell),
-                scale: placement.scale
-            )
+            runtime.place(hazard(of: placement, spec: placement.spec, source: .placed(cell)))
         }
     }
 
@@ -74,11 +77,32 @@ public final class HazardCoordinator {
                 spec, at: placement.position, launch: launch, settings: settings
             ) else { return false }
         }
-        runtime.place(
-            spec, id: placement.id, at: placement.position, source: .spawned,
-            creator: placement.launch?.creator ?? placement.creator
-        )
+        var spawned = hazard(of: placement, spec: spec, source: .spawned)
+        spawned.creator = placement.launch?.creator ?? placement.creator
+        let surface = placement.surface ?? placement.launch?.surface
+        if spec.alignsToSurface, let turned = surface?.rotation {
+            spawned.rotation = turned
+        }
+        runtime.place(spawned)
         return true
+    }
+
+    /// Drops the hazard `id` at once, as the end event of its model's graph does.
+    public func remove(_ id: ReferenceKey) {
+        runtime.remove(id)
+    }
+
+    private func hazard(
+        of placement: HazardPlacement, spec: HazardSpec, source: HazardSource
+    ) -> ActiveHazard {
+        let position = spec.dropsToGround
+            ? world?.grounded(placement.position) ?? placement.position : placement.position
+        var hazard = ActiveHazard(
+            id: placement.id, spec: spec, position: position, source: source
+        )
+        hazard.scale = placement.scale
+        hazard.rotation = placement.rotation
+        return hazard
     }
 
     /// Advances every hazard by `seconds` of world time and applies its hits.

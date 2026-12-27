@@ -7,6 +7,7 @@ import Foundation
 @testable import OpenSkyMagic
 import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
+import simd
 import Testing
 
 struct HazardRuntimeTests {
@@ -203,6 +204,26 @@ struct HazardRuntimeTests {
         withExtendedLifetime(world) {}
     }
 
+    /// The flags `0x04` and `0x10` hold for a launched hazard too.
+    @MainActor
+    @Test func aLaunchedHazardDropsAndTurnsToItsSurface() {
+        let world = CauseHazardWorld()
+        let coordinator = HazardCoordinator(world: world)
+        var spec = Self.spec()
+        spec.dropsToGround = true
+        spec.alignsToSurface = true
+        var launch = HazardLaunch(creator: .player, area: 0, duration: 0)
+        launch.surface = HazardSurface(normal: SIMD3(1, 0, 0))
+        coordinator.spawn(HazardPlacement(
+            id: Self.id(1), spec: spec, position: SIMD3(1, 2, 3), launch: launch
+        ))
+        #expect(coordinator.runtime.active[Self.id(1)]?.position == SIMD3(1, 2, -50))
+        #expect(coordinator.runtime.active[Self.id(1)]?.rotation.columns.2 == SIMD3(1, 0, 0))
+        coordinator.remove(Self.id(1))
+        #expect(coordinator.runtime.active.isEmpty)
+        withExtendedLifetime(world) {}
+    }
+
     @Test func aZeroIntervalIsRaisedToTheMinimum() {
         #expect(Self.spec(interval: 0).targetInterval == HazardSpec.minimumInterval)
     }
@@ -210,6 +231,10 @@ struct HazardRuntimeTests {
 
 @MainActor
 private final class CauseHazardWorld: HazardWorld {
+    func grounded(_ position: SIMD3<Float>) -> SIMD3<Float> {
+        SIMD3(position.x, position.y, -50)
+    }
+
     func hazardCause(of _: ReferenceKey) -> ReferenceKey? {
         .player
     }

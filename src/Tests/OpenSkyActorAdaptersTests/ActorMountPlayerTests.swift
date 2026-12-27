@@ -9,6 +9,7 @@ import OpenSkyCrimeInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyObjectAnimation
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -325,6 +326,25 @@ extension ActorMountPlayerTests {
         )
         host.fakeMagic.archetypeActions.castStrengthResult = 0.5
         #expect(effects.character(of: Self.actor)?.castStrength == 0.5)
+    }
+
+    /// A hazard's model runs its graph where the hazard is; one without a model runs none.
+    @Test func aHazardRunsItsModelsGraph() {
+        host.fakeEffects.visualEffectsValue = VisualEffectRuntime()
+        let spec = HazardSpec(
+            hazard: .generated(1), name: "Fire", spell: nil, radius: 1, lifetime: 1,
+            targetInterval: 1
+        )
+        let hazard = ActiveHazard(
+            id: .generated(2), spec: spec, position: SIMD3(1, 2, 3), source: .spawned
+        )
+        host.fakeEffects.hazards = [
+            LiveHazard(number: 1, shown: ShownHazard(hazard, look: HazardLook(model: "wall.nif"))),
+            LiveHazard(number: 2, shown: ShownHazard(hazard, look: HazardLook()))
+        ]
+        let graphs = EffectGraphWorldAdapter(game: host).attachedSubGraphs()
+        #expect(graphs.map(\.modelPath) == ["wall.nif"])
+        #expect(graphs.first?.anchor == .point(SIMD3(1, 2, 3)))
     }
 
     /// A flame's model runs its graph at the flame's place, with the length of the flame.

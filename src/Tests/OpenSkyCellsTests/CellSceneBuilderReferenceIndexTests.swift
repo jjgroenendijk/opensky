@@ -166,7 +166,7 @@ struct CellSceneBuilderReferenceIndexTests {
         var name = Data()
         name.appendUInt32(0x100)
         var placement = Data()
-        for value: Float in [10, 20, 30, 0, 0, 0] {
+        for value: Float in [10, 20, 30, 0, 0, 1.5] {
             placement.appendFloat32(value)
         }
         var scale = Data()
@@ -179,6 +179,7 @@ struct CellSceneBuilderReferenceIndexTests {
         let scene = try fixtures.build(pluginData: fixtures.plugin(temporaryRefs: hazard))
         #expect(scene.hazards.map(\.scale) == [2])
         #expect(scene.hazards.map(\.position) == [SIMD3(10, 20, 30)])
+        #expect(scene.hazards.map(\.rotation) == [SIMD3(0, 0, 1.5)])
         let entry = try #require(scene.references.entry(for: FormID(0x300)))
         #expect(entry.placedProjectile?.base == FormID(0x100))
         #expect(entry.scripts.isEmpty)

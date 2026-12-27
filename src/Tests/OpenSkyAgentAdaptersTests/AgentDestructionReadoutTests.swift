@@ -59,4 +59,29 @@ struct AgentDestructionReadoutTests {
         #expect(reply.value(atPath: "killCamCuts") == .init(1))
         #expect(reply.value(atPath: "killCamOutcome") == .string("a kill cam already plays"))
     }
+
+    @Test func theReadListsTheLiveHazards() throws {
+        let runtime = FakeHazardRuntimePort()
+        let spec = HazardSpec(
+            hazard: .generated(1), name: "FireDragonHazard", spell: nil, radius: 264, lifetime: 7,
+            targetInterval: 0.3
+        )
+        runtime.active = [.generated(9): ActiveHazard(
+            id: .generated(9), spec: spec, position: [1, 2, 3], source: .spawned
+        )]
+        host.fakeHazards.runtime = runtime
+        host.fakeEffects.hazards = runtime.active.values.map {
+            LiveHazard(number: 1, shown: ShownHazard($0, look: HazardLook()))
+        }
+        host.fakeEffects.particlesResult = (origin: .zero, live: [("Fire", 4), ("Smoke", 3)])
+
+        let reply = try world.query(.destruction)
+
+        #expect(reply.value(atPath: "hazards.0.name") == .string("FireDragonHazard"))
+        #expect(reply.value(atPath: "hazards.0.position") == .init(SIMD3<Float>(1, 2, 3)))
+        #expect(reply.value(atPath: "hazards.0.radius") == .init(Float(264)))
+        #expect(reply.value(atPath: "hazards.0.secondsLeft") == .init(Float(7)))
+        #expect(reply.value(atPath: "hazards.0.hits") == .init(0))
+        #expect(reply.value(atPath: "hazards.0.particles") == .init(7))
+    }
 }

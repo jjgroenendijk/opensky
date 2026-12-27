@@ -165,6 +165,7 @@ extension EffectsBlastsAdapter {
 
     /// Above every visual effect instance id, so a projectile keeps its own particles.
     static let projectileInstanceBase = 1 << 30
+    static let runeInstanceBase = (1 << 30) + (1 << 27)
     static let beamInstanceBase = (1 << 30) + (1 << 28)
     /// The smallest light falloff exponent; at 0 the light would not fade at all.
     private static let flattestFalloff: Float = 0.01
@@ -240,7 +241,35 @@ extension EffectsBlastsAdapter {
                 return renderLight(light, at: SIMD3(place.x, place.y, place.z), strength: 1)
             }
         }
-        return flying + flashes + beams + flames
+        return flying + flashes + beams + flames + hazardLights()
+    }
+
+    /// The light of each hazard at its model's light node. The end of a hazard takes its
+    /// fade value away.
+    private func hazardLights() -> [RenderPointLight] {
+        game.effects.hazards.compactMap { hazard in
+            guard
+                let key = hazard.shown.look.light,
+                case let .plugin(name, objectID) = key,
+                let record = game.effects.records.lights
+                    .record(ResolvedFormID(plugin: name, objectID: objectID))?.record,
+                record.shinesWhenPlaced, record.radius > 0, record.fade > hazard.lightLoss
+            else { return nil }
+            let node = hazard.shown.look.model.flatMap(game.effects.lightNodes)?.light
+                ?? matrix_identity_float4x4
+            let place = hazard.shown.transform * node
+            var animation = RenderLightAnimation(
+                light: record, reference: UInt32(hazard.instanceID)
+            )
+            animation?.placement = place
+            return RenderPointLight(
+                position: SIMD3(place.columns.3.x, place.columns.3.y, place.columns.3.z),
+                radius: Float(record.radius),
+                color: record.addedColor * (record.fade - hazard.lightLoss),
+                falloffExponent: max(Self.flattestFalloff, record.falloffExponent),
+                animation: animation
+            )
+        }
     }
 
     /// One `LIGH` at `position`, its colour scaled by `strength`, and by its own fade value

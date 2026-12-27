@@ -27,6 +27,8 @@ final class EffectModelDrawing {
     private(set) var failedModels: Set<String> = []
     /// The particle systems of each live effect, by instance id.
     private var particles: [Int: EffectParticles] = [:]
+    /// The shared particles of effects that ended, until the last one dies.
+    private var orphans: [ParticlePlayback] = []
     private var drewModels = false
     /// `sParticleArrayAttachExcludeList` and the rest of the particle array settings.
     var arraySettings = ParticleArraySettings.vanilla
@@ -37,9 +39,8 @@ final class EffectModelDrawing {
     }
 
     /// Hands the renderer this frame's models: the effects' own, posed where a graph runs
-    /// them, then `models.extra`, the debris and hazard models other runtimes own, and the meshes
-    /// of
-    /// the mesh particle systems, the placed ones too.
+    /// them, then `models.extra`, the debris and projectile models other runtimes own, and the
+    /// meshes of the mesh particle systems, the placed ones too.
     func draw(
         _ models: (effects: [VisualEffectModel], extra: [VisualEffectModel]),
         seconds: Float, renderer: Renderer
@@ -47,9 +48,9 @@ final class EffectModelDrawing {
         let posed = posing?.pose(models.effects, deltaTime: seconds) ?? [:]
         let all = models.effects + models.extra
         try syncParticles(all, posed: posed, renderer: renderer)
-        let meshParticles = particles.keys.sorted()
-            .flatMap { particles[$0]?.all ?? [] }
-            .flatMap { $0.meshPlacements() } + renderer.scene.meshParticlePlacements
+        let playbacks = particles.keys.sorted().flatMap { particles[$0]?.all ?? [] } + orphans
+        let meshParticles = playbacks.flatMap { $0.meshPlacements() }
+            + renderer.scene.meshParticlePlacements
         guard !all.isEmpty || !meshParticles.isEmpty || drewModels else { return }
         let placements = models.effects.compactMap { model -> RenderPlacement? in
             if let id = model.instanceID, let copy = posed[id] {
@@ -168,11 +169,25 @@ final class EffectModelDrawing {
         changed = changed || particles.keys.contains { id in
             live[id] == nil && particles[id]?.all.isEmpty == false
         }
+        let orphaned = orphans.count
+        orphans.removeAll { $0.liveCount == 0 }
+        changed = changed || orphans.count != orphaned
+        orphans += Self.orphans(of: particles.filter { live[$0.key] == nil })
         particles = live
         if changed {
-            try renderer
-                .setEffectParticles(live.keys.sorted().flatMap { live[$0]?.all ?? [] })
+            try renderer.setEffectParticles(
+                live.keys.sorted().flatMap { live[$0]?.all ?? [] } + orphans
+            )
         }
+    }
+
+    /// The shared particles that fly on without the model that gave them their births.
+    private static func orphans(of ended: [Int: EffectParticles]) -> [ParticlePlayback] {
+        let playbacks = ended.keys.sorted()
+            .flatMap { ended[$0]?.addOns.flatMap(\.playbacks) ?? [] }
+            .filter { $0.liveCount > 0 }
+        playbacks.forEach { $0.stopBirths() }
+        return playbacks
     }
 }
 

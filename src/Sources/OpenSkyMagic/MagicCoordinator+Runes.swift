@@ -34,7 +34,7 @@ extension MagicCoordinator.RunePlacement {
     @discardableResult
     func land(_ payload: SpellPayload, at aim: SpellAim) -> Int {
         if isRune(payload) {
-            let rune = PlacedRune(
+            var rune = PlacedRune(
                 payload: payload,
                 position: aim.position,
                 proximity: RuneCore.proximity(
@@ -43,6 +43,8 @@ extension MagicCoordinator.RunePlacement {
                     settings: coordinator.rules.runes
                 )
             )
+            coordinator.runeState.placedRunes += 1
+            rune.number = coordinator.runeState.placedRunes
             coordinator.runeState.runes = RuneCore.placing(
                 rune,
                 in: coordinator.runeState.runes,
@@ -111,7 +113,8 @@ extension MagicCoordinator.RunePlacement {
             RuneMarker(
                 position: $0.position,
                 projectile: $0.payload.projectile,
-                isLit: $0.fuse.isLit
+                isLit: $0.fuse.isLit,
+                number: $0.number
             )
         }
     }

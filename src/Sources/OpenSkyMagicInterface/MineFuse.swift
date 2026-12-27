@@ -77,8 +77,11 @@ nonisolated public struct RuneMarker: Equatable, Sendable {
     /// The spell's `PROJ`, which holds the model and the light.
     public let projectile: FormID?
     public let isLit: Bool
+    /// Its place in the order the runes were made, so each keeps its own particles.
+    public let number: Int
 
-    public init(position: SIMD3<Float>, projectile: FormID?, isLit: Bool) {
+    public init(position: SIMD3<Float>, projectile: FormID?, isLit: Bool, number: Int = 0) {
+        self.number = number
         self.position = position
         self.projectile = projectile
         self.isLit = isLit

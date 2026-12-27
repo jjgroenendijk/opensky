@@ -74,6 +74,8 @@ nonisolated public struct ParticleSimulator: Sendable {
     /// technique runs.
     public internal(set) var arrayTargets: [ParticleArraySegment] = []
     private var birthCarries: [ParticleBirthCarry] = []
+    /// The node that gave the births is gone; the living particles go on.
+    var birthsStopped = false
     /// What the distance to the camera does to new particles, now and one update before.
     private(set) var distanceScale = ParticleDistanceScale()
     private var distanceScaleBefore = ParticleDistanceScale()
@@ -174,6 +176,7 @@ nonisolated public struct ParticleSimulator: Sendable {
     /// Makes the new particles of a step. The youngest is born at its end, and the others
     /// each one rate interval earlier.
     private mutating func emit(deltaTime: Float, density: Float) {
+        guard !birthsStopped else { return }
         let step = ParticleBirthStep(
             start: elapsed, end: elapsed + deltaTime, scale: distanceScale.births,
             scaleBefore: distanceScaleBefore.births
@@ -405,6 +408,11 @@ nonisolated public final class ParticlePlayback: Sendable {
     /// Plays the alpha of the mesh's autoplay sequences from the system's start.
     public func play(_ alpha: AutoplayAlpha) {
         state.withLock { $0.autoplayAlpha = alpha }
+    }
+
+    /// No particle is born any more. The living ones fly on to their end.
+    public func stopBirths() {
+        state.withLock { $0.simulator.birthsStopped = true }
     }
 
     public func move(to placement: float4x4) {

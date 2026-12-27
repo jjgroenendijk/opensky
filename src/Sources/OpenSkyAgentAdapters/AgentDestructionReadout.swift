@@ -1,5 +1,5 @@
 // `state destruction`: the destructible objects near the player, the newest explosions,
-// the live debris, the placed runes, and whether a kill cam plays.
+// the live debris, the hazards, the placed runes, and whether a kill cam plays.
 // docs/skyrim/scripting/papyrus-destruction.md,
 // explosions.md, kill-cam.md.
 
@@ -17,6 +17,8 @@ import simd
 public protocol AgentDestructionHost: AnyObject, SendableMetatype {
     var cinematicCamera: any CinematicCameraPort { get }
     var combat: any CombatPort { get }
+    var effects: any EffectsPort { get }
+    var hazards: any HazardPort { get }
     var magic: any MagicPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
@@ -40,6 +42,7 @@ struct AgentDestructionReadout {
                     "opacity": .init(piece.opacity)
                 ]
             }),
+            "hazards": .array(hazards()),
             "runes": .array(game.magic.runeMarkers.map { rune in
                 [
                     "position": .init(rune.position),
@@ -53,6 +56,22 @@ struct AgentDestructionReadout {
             "killCamCuts": .init(game.cinematicCamera.shotCuts),
             "killCamOutcome": game.cinematicCamera.lastOutcome.map { .string($0) } ?? .null
         ]
+    }
+
+    private func hazards() -> [AgentJSON] {
+        let drawn = Dictionary(
+            game.effects.hazards.map { ($0.id, $0.instanceID) }, uniquingKeysWith: { $1 }
+        )
+        return game.hazards.runtime.active.values.sorted { $0.id < $1.id }.map { hazard in
+            let live = drawn[hazard.id].flatMap(game.effects.particles(ofEffect:))?.live ?? []
+            return [
+                "name": .string(hazard.spec.name), "position": .init(hazard.position),
+                "radius": .init(hazard.spec.radius),
+                "secondsLeft": hazard.remainingLifetime.map { AgentJSON($0) } ?? .null,
+                "hits": .init(hazard.tickCount),
+                "particles": .init(live.map(\.1).reduce(0, +))
+            ]
+        }
     }
 
     private func objects() -> [AgentJSON] {

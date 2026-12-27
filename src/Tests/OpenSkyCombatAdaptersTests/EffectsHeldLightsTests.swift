@@ -9,6 +9,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkySessionTesting
@@ -21,12 +22,14 @@ import Testing
 struct EffectsHeldLightsTests {
     private let host = CombatHost()
     private let adapter: EffectsWorldAdapter
+    /// Off by default, as a carried light is.
     private static let torch = FormID(0x40)
+    private static let fire = FormID(0x41)
     private static let actor = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
     private static let path = "Weapons\\Torch\\torch.nif"
 
     /// A flickering torch with radius 512, white, fade 1.5, and movement amplitude 10.
-    private static func torchRecord(flags: UInt32) -> Data {
+    private static func lightRecord(_ id: FormID, flags: UInt32) -> Data {
         var data = Data()
         data.appendUInt32(240)
         data.appendUInt32(512)
@@ -39,7 +42,7 @@ struct EffectsHeldLightsTests {
         var fade = Data()
         fade.appendFloat32(1.5)
         return ESMFixture.record(
-            "LIGH", formID: torch.rawValue,
+            "LIGH", formID: id.rawValue,
             data: ESMFixture.field("MODL", ESMFixture.zstring(path))
                 + ESMFixture.field("DATA", data) + ESMFixture.field("FNAM", fade)
         )
@@ -47,7 +50,8 @@ struct EffectsHeldLightsTests {
 
     init() throws {
         let file = try ESMFile(data: ESMFixture.tes4() + ESMFixture.topGroup(
-            "LIGH", contents: Self.torchRecord(flags: 0x2B)
+            "LIGH", contents: Self.lightRecord(Self.torch, flags: 0x2B)
+                + Self.lightRecord(Self.fire, flags: 0x0B)
         ))
         host.fakeEffects.recordsValue = EffectRecordStore(
             plugins: [(name: "base.esm", file: file)]
@@ -112,6 +116,33 @@ struct EffectsHeldLightsTests {
         let lights = adapter.projectileAndFlashLights()
         #expect(lights.map(\.position) == [SIMD3(10, 29, 6)])
         #expect(lights.first?.radius == 512)
+    }
+
+    /// The light of a hazard hangs on its model's node, and its end takes the fade away.
+    @Test func aHazardShinesUntilItsEndTookTheLight() {
+        let spec = HazardSpec(
+            hazard: .generated(1), name: "Fire", spell: nil, radius: 1, lifetime: 1,
+            targetInterval: 1
+        )
+        let active = ActiveHazard(
+            id: .generated(2), spec: spec, position: SIMD3(10, 0, 5), source: .spawned
+        )
+        func hazard(light: FormID) -> LiveHazard {
+            LiveHazard(number: 1, shown: ShownHazard(active, look: HazardLook(
+                model: "fire.nif", light: .plugin(name: "base.esm", objectID: light.rawValue)
+            )))
+        }
+        host.fakeEffects.hazards = [hazard(light: Self.torch)]
+        #expect(adapter.projectileAndFlashLights().isEmpty, "a light that is off by default")
+        var burning = hazard(light: Self.fire)
+        host.fakeEffects.hazards = [burning]
+        let lights = adapter.projectileAndFlashLights()
+        #expect(lights.map(\.position) == [SIMD3(10, 29, 6)])
+        #expect(lights.first?.color == SIMD3(repeating: 1.5))
+        #expect(lights.first?.radius == 512)
+        burning.lightLoss = 1.5
+        host.fakeEffects.hazards = [burning]
+        #expect(adapter.projectileAndFlashLights().isEmpty)
     }
 
     @Test func aSwimTakesTheTorchOff() throws {

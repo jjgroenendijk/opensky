@@ -28,6 +28,7 @@ struct RecordGraphStoreTests {
         let store = try HazardStore(plugins: Self.plugin([hazard]))
         let resolved = try #require(store.hazards.record(editorID: "fire"))
         #expect(store.links(of: resolved).spell?.target == Self.id(0x900))
+        #expect(store.links(of: resolved).light == nil)
         #expect(store.danglingLinkCount == 1)
     }
 

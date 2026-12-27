@@ -19,6 +19,8 @@ public final class EffectsPartState {
     public var burns = DestructionBurns()
     /// The On Hit sounds that last until their effect ends.
     public var lastingHitSounds = LastingHitSounds()
+    /// The look of each `HAZD`, read once.
+    var hazardLooks: [ReferenceKey: HazardLook] = [:]
     private var spawnedHazards: UInt64 = 0
 
     public init() {}

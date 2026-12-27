@@ -27,7 +27,7 @@ nonisolated public struct Hazard: Equatable, Sendable {
             flags & 0x02 != 0
         }
 
-        var alignsToImpactNormal: Bool {
+        public var alignsToImpactNormal: Bool {
             flags & 0x04 != 0
         }
 

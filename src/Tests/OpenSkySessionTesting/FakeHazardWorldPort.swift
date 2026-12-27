@@ -13,8 +13,10 @@ nonisolated public final class FakeHazardWorldPort: HazardWorldPort {
     public var store: HazardStore?
     public var hazardSpecCalls: [ReferenceKey] = []
     public var hazardSpecResult: HazardSpec?
-    public var hazardModelPathCalls: [ReferenceKey] = []
-    public var hazardModelPathResult: String?
+    public var hazardLookCalls: [ReferenceKey] = []
+    public var hazardLookResult: HazardLook?
+    public var groundHitCalls: [SIMD3<Float>] = []
+    public var groundHitResult: ShapeSweepHit?
 
     public init() {}
 }
@@ -30,8 +32,13 @@ nonisolated extension FakeHazardWorldPort {
         return hazardSpecResult
     }
 
-    public func hazardModelPath(for key: ReferenceKey) -> String? {
-        hazardModelPathCalls.append(key)
-        return hazardModelPathResult
+    public func hazardLook(for key: ReferenceKey) -> HazardLook? {
+        hazardLookCalls.append(key)
+        return hazardLookResult
+    }
+
+    public func groundHit(below position: SIMD3<Float>) -> ShapeSweepHit? {
+        groundHitCalls.append(position)
+        return groundHitResult
     }
 }

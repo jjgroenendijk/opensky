@@ -1,9 +1,9 @@
-// How the art of an old weather ends
-// (docs/skyrim/sky/weather-events.md#how-the-effect-stops).
+// How the art of an old weather, or the model of a hazard, ends
+// (docs/skyrim/sky/weather-events.md#how-the-effect-stops, docs/skyrim/magic/hazard-looks.md).
 
-/// The end of one weather effect: `StopEffect` once its graph has loaded, then a wait for
+/// The end of one model: `StopEffect` once its graph has loaded, then a wait for
 /// `EndAnim` of at most 3 s.
-nonisolated struct WeatherEffectStop {
+nonisolated struct EffectGraphStop {
     static let stopEvent = "StopEffect"
     /// The art goes once more than this has passed since the stop event.
     static let longestWait: Float = 3

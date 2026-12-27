@@ -25,7 +25,7 @@ extension EffectsCoordinator {
             for id in ids {
                 // No longer lasting, so the same weather starts a new one beside it.
                 visualEffects.end(id, after: .infinity)
-                weatherStops[id] = WeatherEffectStop()
+                weatherStops[id] = EffectGraphStop()
             }
             stepWeatherStops(0)
             return !ids.isEmpty
@@ -53,7 +53,7 @@ extension EffectsCoordinator {
             let ends = stop.ends(
                 after: seconds, graph: posing?.graphStatus(ofEffect: id, model: model) ?? .noGraph
             ) {
-                posing?.raise(WeatherEffectStop.stopEvent, onEffect: id) ?? false
+                posing?.raise(EffectGraphStop.stopEvent, onEffect: id) ?? false
             }
             weatherStops[id] = ends ? nil : stop
             if ends {

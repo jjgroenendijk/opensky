@@ -4,7 +4,7 @@
 @testable import OpenSkyEffects
 import Testing
 
-struct WeatherEffectStopTests {
+struct EffectGraphStopTests {
     /// One frame of the effect: its length and the graph's status.
     private typealias Frame = (seconds: Float, graph: EffectGraphStatus)
 
@@ -12,7 +12,7 @@ struct WeatherEffectStopTests {
     private static func run(
         _ frames: [Frame], isTaken: Bool = true
     ) -> (ends: [Bool], raised: Int) {
-        var stop = WeatherEffectStop()
+        var stop = EffectGraphStop()
         var raised = 0
         let ends = frames.map { frame in
             stop.ends(after: frame.seconds, graph: frame.graph) {

@@ -34,6 +34,7 @@ struct ProjectileArrowImpactTests {
             _ = runtime.advance(by: 1.0 / 60)
         }
         #expect(world.impactHazards == [FormID(0x500)])
+        #expect(world.impactHazardNormals.first??.x == -1)
         let played = try #require(world.impacts.first)
         #expect(played.sound == FormID(0x501))
         #expect(played.attacker == .player)

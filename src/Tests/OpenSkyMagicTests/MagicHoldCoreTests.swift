@@ -60,7 +60,9 @@ struct MagicHoldCoreTests {
             SIMD3(40, 0, 0), SIMD3(80, 0, 0), SIMD3(100, 20, 0), SIMD3(100, 60, 0)
         ]
         #expect(trail.count == expected.count)
-        #expect(zip(trail, expected).allSatisfy { simd_distance($0, $1) < 0.001 })
+        #expect(zip(trail, expected).allSatisfy { simd_distance($0.position, $1) < 0.001 })
+        #expect(trail.map(\.direction)
+            == [SIMD3(1, 0, 0), SIMD3(1, 0, 0), SIMD3(0, 1, 0), SIMD3(0, 1, 0)])
         #expect(MagicHoldCore.trail(along: path, spacing: 40, limit: 0).isEmpty)
     }
 

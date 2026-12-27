@@ -40,6 +40,13 @@ nonisolated struct MagicHold: Equatable, Sendable {
     }
 }
 
+/// One point of a Guide trail.
+nonisolated struct MagicTrailPoint: Equatable, Sendable {
+    let position: SIMD3<Float>
+    /// The way of the path there, unit length.
+    let direction: SIMD3<Float>
+}
+
 nonisolated public enum MagicHoldCore {
     /// A concentration effect lands once a second, so a hold lives a little longer
     /// than that. An OpenSky number; the wiki only says the paint "will update".
@@ -109,17 +116,20 @@ nonisolated public enum MagicHoldCore {
     /// Points along `path` every `spacing` units, at most `limit` of them, starting
     /// one spacing from its first point.
     static func trail(along path: [SIMD3<Float>], spacing: Float, limit: Int)
-        -> [SIMD3<Float>]
+        -> [MagicTrailPoint]
     {
         guard spacing > 0, limit > 0, path.count > 1 else { return [] }
-        var points: [SIMD3<Float>] = []
+        var points: [MagicTrailPoint] = []
         var carried: Float = spacing
         for (from, to) in zip(path, path.dropFirst()) {
             let length = simd_distance(from, to)
             guard length > 0 else { continue }
             var along = carried
             while along <= length {
-                points.append(from + (to - from) * (along / length))
+                points.append(MagicTrailPoint(
+                    position: from + (to - from) * (along / length),
+                    direction: (to - from) / length
+                ))
                 if points.count == limit {
                     return points
                 }

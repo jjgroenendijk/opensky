@@ -100,7 +100,7 @@ protocol SessionPortSet:
     MagicCastSoundsHost,
     MagicSpellDeliveryHost, MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost,
     EffectsBodyImpulsesHost, EffectsDestructionHost, EffectsLocatorHost, EffectsTrapBlameHost,
-    EffectsTrapControlHost, EffectsHeldLightsHost,
+    EffectsTrapControlHost, EffectsHazardLooksHost, EffectsHeldLightsHost,
     EffectsBlastsHost,
     EffectsEffectPlacementHost,
     RagdollRecoveryHost, RagdollRemainsHost, RagdollPlayerFallHost, RagdollPoseReadsHost,

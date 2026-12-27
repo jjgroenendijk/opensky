@@ -24,7 +24,7 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
 
     init() throws {
         dataURL = try Self.makeDataDirectory()
-        try writeLooseFile("meshes/torch.nif", torchNIF())
+        try writeLooseFile("meshes/torch.nif", torchNIF(bsxFlags: 0x10))
         try writeLooseFile("meshes/spark.nif", unitNIF())
         try writeLooseFile("meshes/solid.nif", collisionRenderNIF())
         try writeLooseFile("meshes/swing.nif", swingNIF())
@@ -38,6 +38,13 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
             return SIMD3(place.x, place.y, place.z) == Self.spot
         })
         #expect(scene.renderScene.pointLights.count == 1)
+    }
+
+    /// Without the add-on bit a placed model gives no add-on.
+    @Test(.enabled(if: Self.hasDevice)) func aModelWithoutTheAddOnBitDrawsNoAddOn() throws {
+        try writeLooseFile("meshes/torch.nif", torchNIF(bsxFlags: 0))
+        let scene = try build(pluginData: lightPlugin() + sparkAddOn())
+        #expect(drawn(scene).count == 2)
     }
 
     @Test(.enabled(if: Self.hasDevice)) func aPlacedLightDrawsItsModelInAnInterior() throws {
@@ -95,12 +102,7 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
     ) throws {
         var bytes = lightPlugin(waterHeight: waterHeight)
         if hasAddOn {
-            bytes += ESMFixture.topGroup("ADDN", contents: ESMFixture.recordBytes(
-                "ADDN", formID: 0x900, fields: [
-                    ("MODL", ESMFixture.zstring("spark.nif")), ("DATA", ESMFixture.u32(5)),
-                    ("DNAM", ESMFixture.u16(40, 0))
-                ]
-            ))
+            bytes += sparkAddOn()
         }
         let scene = try build(pluginData: bytes)
         #expect(drawn(scene).count == meshes)
@@ -149,6 +151,15 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
     }
 
     // MARK: - Fixtures
+
+    private func sparkAddOn() -> Data {
+        ESMFixture.topGroup("ADDN", contents: ESMFixture.recordBytes(
+            "ADDN", formID: 0x900, fields: [
+                ("MODL", ESMFixture.zstring("spark.nif")), ("DATA", ESMFixture.u32(5)),
+                ("DNAM", ESMFixture.u16(40, 0))
+            ]
+        ))
+    }
 
     private func drawn(_ scene: CellScene) -> [DrawInstance] {
         (scene.renderScene.opaque + scene.renderScene.alphaTested).flatMap(\.instances)
@@ -225,10 +236,12 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
     }
 
     /// A flame node, a stick node, and an add-on node with the index 5.
-    private func torchNIF() -> Data {
+    private func torchNIF(bsxFlags: UInt32) -> Data {
         let shape = shapeBlock()
         return NIFFixture.file(blocks: [
-            .init("NiNode", NIFFixture.niNode(children: [1, 2, 3])),
+            .init("NiNode", NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(extraDataRefs: [7]), children: [1, 2, 3]
+            )),
             .init("NiNode", NIFFixture.niNode(
                 prefix: NIFFixture.avObjectPrefix(nameIndex: 0), children: [4]
             )),
@@ -236,7 +249,8 @@ struct CellSceneBuilderPlacedLightTests: CellSceneBuilderFixture {
             .init("BSValueNode", NIFBlockFixture.valueNode(value: 5)),
             shape,
             shape,
-            .init("BSLightingShaderProperty", NIFFixture.bsLightingShaderProperty())
+            .init("BSLightingShaderProperty", NIFFixture.bsLightingShaderProperty()),
+            .init("BSXFlags", NIFBlockFixture.extraData(NIFBlockFixture.uint32(bsxFlags)))
         ], strings: ["TorchFire"])
     }
 }

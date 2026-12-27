@@ -52,6 +52,10 @@ extension AgentHost {
         fakeCameraInput
     }
 
+    var hazards: any HazardPort {
+        fakeHazards
+    }
+
     var cinematicCamera: any CinematicCameraPort {
         fakeCinematicCamera
     }
