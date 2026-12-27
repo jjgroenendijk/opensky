@@ -143,9 +143,28 @@ multiplies the sun colour, and the sky scale is added to the sky and the stars.
 
 ## Wind
 
-Wind is a unit direction in XY, a speed from 0 to 1, and a range of meander in degrees, from
-`WTHR` `DATA`. During a transition it blends as a velocity, direction times speed. So two opposite
-winds pass through calm instead of flipping 180 degrees.
+The sky keeps one wind angle and one wind speed.
+
+**The angle** is drawn once for each weather change, at its start, and when a weather is set
+directly or a save is loaded. It does not change while the weather stays. The base is direction
+byte × 360 / 255 degrees, and the range is range byte × 90 / 255 degrees. The game draws four even
+random angles between base − range and base + range, and keeps the one nearest to the base.
+
+**In a weather change** the angle of the new weather counts from the first moment. Only the speed is
+mixed: new speed × p + old speed × (1 − p), with p the progress of the change from 0 to 1. So the wind
+first blows in the new direction with the old strength.
+
+The parts of the game use the angle θ in different ways:
+
+| User | Direction | Strength |
+| --- | --- | --- |
+| NIF particles | (−sin θ, cos θ), so 0 is +Y and 90 degrees is −X | [100 × speed](../rendering/particle-motion.md#wind), an acceleration |
+| Rain and snow | (cos θ, sin θ), so 0 is +X and 90 degrees is +Y | [500 × speed](precipitation.md#the-box), a velocity |
+| Grass | Always +Y | The smaller of 5 + 120 × speed and 60 |
+| Trees | [Their own fixed wind](../world/trees.md), always +Y | Fixed |
+
+So smoke and rain drift a quarter turn apart under the same weather. In an interior the wind on NIF
+particles is 0.
 
 ## Clouds
 

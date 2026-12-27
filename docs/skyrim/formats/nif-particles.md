@@ -10,7 +10,7 @@ tags: [format, mesh, particles, io]
 
 This page covers the particle blocks inside a [NIF](nif.md) file: how many
 particles, the emitter shape, the modifiers, and the shader and alpha links. See
-[particle playback](../rendering/particles.md) for the simulation.
+[how particles are born and move](../rendering/particle-motion.md) for the simulation.
 
 Reference: NifTools [`nif.xml`](https://github.com/niftools/nifxml/blob/develop/nif.xml):
 `NiGeometry`, `NiParticles`, `NiParticleSystem`, `BSStripParticleSystem`, `NiGeometryData`,
@@ -61,6 +61,9 @@ The `NiGeometry` part on stream 83:
 | Shader Property | Ref | 4 |
 | Alpha Property | Ref | 4 |
 
+The four Far/Near values are camera distances in units: far end, far start, near start, near end
+([the camera fade](../rendering/particles.md#size-and-camera-fade)).
+
 `MaterialData` (version 20.2.0.7) is a uint32 count, then that many 8-byte pairs
 (`NiFixedString` name, int32 extra data), then an int32 active material and a one-byte
 "needs update" flag.
@@ -94,7 +97,9 @@ flags and the fixed values are stored. In order:
   (uint32), Has Normals (bool), Bounding Sphere (NiBound, 16 bytes), Has Vertex Colors
   (bool), Consistency Flags (uint16), Additional Data (Ref).
 - `NiParticlesData`: Has Radii (bool), Num Active (uint16), Has Sizes (bool), Has Rotations
-  (bool), Has Rotation Angles (bool), Has Rotation Axes (bool), Has Texture Indices (bool),
+  (bool), Has Rotation Angles (bool, [needed to
+  turn](../rendering/particles.md#size-and-camera-fade)), Has Rotation Axes (bool), Has Texture
+  Indices (bool),
   Num Subtexture Offsets (uint32), Subtexture Offsets (N x Vector4, the atlas rectangles
   for `BSPSysSubTexModifier`, see [the atlas](#nipsysdata-atlas)), Aspect Ratio (float32),
   Aspect Flags (uint16), Speed to Aspect (3 x float32).
@@ -139,8 +144,8 @@ Blocks:
   see [Parameter modifiers](#parameter-modifiers).
 - `BSPSysSimpleColorModifier`: fade in, fade out, colour 1 end, colour 2 start, colour 2
   end, colour 3 start (6 x float32, each a fraction of the particle's life), then three
-  RGBA colours (12 x float32). A particle holds colour 1, blends to colour 2, holds it, then
-  blends to colour 3. Alpha also ramps up over the fade-in and down over the fade-out.
+  RGBA colours (12 x float32). [Colour over the
+  life](../rendering/particle-motion.md#colour-over-the-life) gives their use.
   Example: `fxfirewithembers01.nif` smoke stores 0.1, 0.45, 0.46, 1.0 as its stops and peaks
   at alpha 0.4 in colour 2, so it never draws opaque.
 
@@ -230,6 +235,9 @@ Each layout follows the modifier header. `bool` is one byte.
 | `NiPSysDragModifier` | drag object Ptr, Vector3 axis, float32 percentage, range, range falloff |
 | `BSPSysInheritVelocityModifier` | inherit object Ptr, float32 chance, multiplier, variation |
 | `BSPSysSubTexModifier` | float32 start frame, start frame fudge, end frame, loop start frame, loop start frame fudge, frame count, frame count fudge |
+
+The range falloff of a drag is an absolute distance, not a length after the range
+([drag](../rendering/particle-motion.md#drag)).
 
 Vanilla values: gravity uses both force types and every one names an object.
 Drag percentages are 0.02 to 0.1 on the x, y, or z axis. Drag ranges are `FLT_MAX`, so the

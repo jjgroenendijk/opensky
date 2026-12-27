@@ -8,6 +8,25 @@ tags: [rendering, particles, weather]
 
 # Particle playback
 
+How a particle starts and moves is on [its own page](particle-motion.md).
+
+## Size and camera fade
+
+A particle is a square that faces the camera plane and turns by its angle. Its half width is
+radius × size × the scale of the system. A strip instead uses radius × size as its full width.
+
+The four [Far/Near values](../formats/nif-particles.md#niparticlesystem-and-bsstripparticlesystem)
+of the system fade each particle by the straight distance from its centre to the camera. The alpha
+is 1 between the far start and the near start. It falls to 0 at the far end, and to 0 at the near
+end. A far start of 0 means no far fade. A near start that is not above the near end gives a hard
+cut at the near end. Example: the large smoke stores 0, 0, 128, 40, so a particle nearer than 128
+units fades and is gone at 40.
+
+When the particle data has rotation angles, a particle whose alpha times this fade is 0.05 or less
+is not drawn. Without them the squares do not turn.
+
+Strips use neither the fade nor this rule.
+
 ## The bound
 
 The game culls a particle system by the bound of its live particles, not by the one in the file. Each
