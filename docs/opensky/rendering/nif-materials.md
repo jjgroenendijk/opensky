@@ -102,5 +102,5 @@ An effect shape with no source texture is skipped, because the static path has n
 
 An effect block that does not decode keeps the fallback material.
 
-The emittance colour joins the light sum as [the Skyrim page](../../skyrim/formats/nif-materials.md#region-emittance-in-the-game)
+The emittance colour joins the light sum as [the Skyrim page](../../skyrim/rendering/effect-shapes.md#region-emittance-in-the-game)
 describes.
