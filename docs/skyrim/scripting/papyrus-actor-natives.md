@@ -21,7 +21,8 @@ A death has two moments:
 The timer is the longer of 2.0 seconds and the length of the death clip. The 2.0 seconds is the game
 setting `fDyingTimer`; it is built in, and `Skyrim.esm` does not set it. The timer counts game time
 and stops in a paused game. Nothing tests the end of the animation or the start of the ragdoll, and
-the clip length is the only upper limit. A body that is already a ragdoll uses only the 2.0 seconds.
+the clip length is the only upper limit. An actor whose graph has a ragdoll uses only the 2.0
+seconds, also when a death clip plays. Every creature graph in the install that was checked has one.
 
 The dead moment comes at once, in the same step as `OnDying`, when:
 
@@ -37,12 +38,15 @@ It also comes at once when the body unloads, is disabled, or is deleted during t
 | `Actor.Kill`, `KillSilent`, `KillEssential` | In the same or the next frame | After the timer |
 | Magic effect | When the effect empties Health. The caster is the killer | After the timer |
 | Not loaded | In the kill step | In the same step, after `OnDying` |
-| Death animation | At the start of the clip | After the longer of the clip and 2.0 s |
+| Death animation | At the start of the clip | After 2.0 s, or the longer of the clip and 2.0 s for a graph with no ragdoll |
 
 `OnDying` comes without `OnDeath` only when the actor is resurrected during the timer.
 
-Example: a bandit dies from an arrow, with a death clip of 3.4 seconds. `OnDying` comes at the hit,
-and the player can loot at once. `OnDeath` comes 3.4 seconds later.
+Example: a bandit dies from an arrow. `OnDying` comes at the hit, and the player can loot at once.
+`OnDeath` comes 2.0 seconds later.
+
+From the start of the fall, the position natives give the place of the ragdoll's root body, not of the
+feet ([where a ragdoll is](../physics/ragdoll.md#where-a-ragdoll-is)).
 
 ### What happens at each moment
 

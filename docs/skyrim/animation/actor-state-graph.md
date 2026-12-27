@@ -204,6 +204,8 @@ still drunk after a load. It is no longer drunk when it unloads or falls below t
 - Death does not stop the graph, as far as was found. It stays as long as the body is loaded. A
   corpse accepts only the actions for the ragdoll, the get-up, and the graph reset. A corpse that a
   plugin places dead goes to the ragdoll at once when its body loads.
+- The graph of a loaded corpse goes on giving the actor its position and heading ([where a ragdoll
+  is](../physics/ragdoll.md#where-a-ragdoll-is)).
 - An unload throws the state of the graph away. The next load starts a new graph.
 - A read of a graph variable on an actor that is not loaded gives 0, with no error.
 
