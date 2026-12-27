@@ -7,6 +7,7 @@ import OpenSkyActorPresentation
 import OpenSkyBehavior
 public import OpenSkyEffects
 public import OpenSkyFormatsAnimation
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyWorldInterface
@@ -205,8 +206,8 @@ public final class EffectGraphCoordinator {
     }
 
     /// The NIF sequences the effect's graph played at its last step, in walk order.
-    public func sequences(ofEffect id: Int) -> [String] {
-        running[.effect(id)]?.instance.gamebryoSequences ?? []
+    public func sequences(ofEffect id: Int) -> [PlayedSequence] {
+        running[.effect(id)]?.instance.playedSequences ?? []
     }
 
     /// One row per running sub-graph, in sub-graph order.

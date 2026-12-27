@@ -6,7 +6,7 @@ import Foundation
 import OpenSkyActorPresentation
 public import OpenSkyEffects
 public import OpenSkyFormatsAnimation
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh
 public import OpenSkyGameData
 public import OpenSkyRenderCore
@@ -60,6 +60,7 @@ public final class EffectModelPoser: EffectModelPosing {
         let rig: EffectPoseRig
         let copy: Copy
         var animator: NIFNodeAnimator?
+        var clocks = MeshSequenceClocks()
 
         init(path: String, rig: EffectPoseRig, copy: Copy) {
             self.path = path
@@ -127,6 +128,10 @@ public final class EffectModelPoser: EffectModelPosing {
                     id,
                     path: model.path
                 ) else { continue }
+            entry.clocks.play(
+                graphs.sequences(ofEffect: id), of: entry.rig.nodes, on: &entry.animator,
+                deltaTime: deltaTime
+            )
             entry.animator?.step(
                 deltaTime: deltaTime,
                 placement: NodeControllerCoordinator.transform(model.transform)
@@ -148,9 +153,8 @@ public final class EffectModelPoser: EffectModelPosing {
         return posed
     }
 
-    /// The first sequence the effect's graph plays; a graph plays one per state.
-    public func playedSequence(ofEffect id: Int) -> String? {
-        graphs.sequences(ofEffect: id).first
+    public func playedSequences(ofEffect id: Int) -> [PlayedSequence] {
+        graphs.sequences(ofEffect: id)
     }
 
     public func graphStatus(ofEffect id: Int, model: String) -> EffectGraphStatus {

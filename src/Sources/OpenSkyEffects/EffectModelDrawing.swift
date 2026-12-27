@@ -128,9 +128,8 @@ final class EffectModelDrawing {
         for model in models {
             guard let id = model.instanceID else { continue }
             defer {
-                if let sequence = posing?.playedSequence(ofEffect: id) {
-                    live[id]?.playbacks.forEach { $0.play(sequence: sequence) }
-                }
+                let sequences = posing?.playedSequences(ofEffect: id) ?? []
+                live[id]?.playbacks.forEach { $0.play(sequences) }
             }
             if var existing = particles[id], existing.settled {
                 if let nodes = posed[id]?.nodeDeltas {

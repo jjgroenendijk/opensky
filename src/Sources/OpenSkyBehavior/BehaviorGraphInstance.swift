@@ -5,6 +5,7 @@
 
 import Foundation
 public import OpenSkyFormatsAnimation
+public import OpenSkyFormatsCore
 import simd
 
 /// Where a decoded object comes from. The engine answers from a parsed
@@ -205,8 +206,13 @@ nonisolated public final class BehaviorGraphInstance {
     public var stateTagThisUpdate: BehaviorStateTag?
     /// The NIF sequences the last update's `BGSGamebryoSequenceGenerator` nodes play, in
     /// walk order: the graph's own mesh plays them, not the skeleton.
-    public private(set) var gamebryoSequences: [String] = []
-    var gamebryoSequencesThisUpdate: [String] = []
+    public private(set) var playedSequences: [PlayedSequence] = []
+    var playedSequencesThisUpdate: [PlayedSequence] = []
+    /// The names of `playedSequences`.
+    public var gamebryoSequences: [String] {
+        playedSequences.map(\.name)
+    }
+
     /// Times the played sequences and raises their text keys; nil raises none.
     public var sequenceClock: GamebryoSequenceClock?
     /// How the last update's synchronized clip brings its actor to the mark, or nil.
@@ -305,7 +311,7 @@ nonisolated public final class BehaviorGraphInstance {
         activeStates = []
         stateTag = nil
         nodeMemory.stateTags.forgetStarts()
-        gamebryoSequences = []
+        playedSequences = []
         pulledEventNames = [:]
         isActive = false
     }
@@ -476,7 +482,7 @@ extension BehaviorGraphInstance {
             owner.activeStatesThisUpdate = []
             owner.stateTagThisUpdate = nil
             owner.nodeMemory.stateTags.beginUpdate()
-            owner.gamebryoSequencesThisUpdate = []
+            owner.playedSequencesThisUpdate = []
             owner.synchronizedMarkThisUpdate = nil
             owner.referencedResults = [:]
             owner.pendingClipPhase = nil
@@ -492,7 +498,7 @@ extension BehaviorGraphInstance {
             owner.activeStates = owner.activeStatesThisUpdate
             owner.stateTag = owner.stateTagThisUpdate
             owner.nodeMemory.stateTags.endUpdate()
-            owner.gamebryoSequences = owner.gamebryoSequencesThisUpdate
+            owner.playedSequences = owner.playedSequencesThisUpdate
             owner.raiseSequenceKeys(step: step)
             owner.synchronizedMark = owner.synchronizedMarkThisUpdate
             owner.deactivateNodes(previouslyReached.subtracting(owner.reachedThisUpdate))

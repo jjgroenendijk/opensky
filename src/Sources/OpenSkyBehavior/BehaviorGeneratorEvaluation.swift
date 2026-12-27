@@ -6,6 +6,7 @@
 
 import Foundation
 public import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 import simd
 
 /// One evaluated `hkbBlenderGeneratorChild`: its pose and the weights the
@@ -153,7 +154,12 @@ nonisolated extension BehaviorGraphInstance.Generators {
             return graph.childGraphs.evaluateBehaviorReference(reference, deltaTime: deltaTime)
         case let sequence as BGSGamebryoSequenceGenerator:
             if let name = sequence.sequence, !name.isEmpty {
-                graph.gamebryoSequencesThisUpdate.append(name)
+                let percent = visit.bound.float(
+                    BGSGamebryoSequenceGenerator.percentMember, or: sequence.percent
+                )
+                graph.playedSequencesThisUpdate.append(
+                    PlayedSequence(name: name, weight: sequence.weight(atPercent: percent))
+                )
             }
             return graph.skeleton.unsetPose
         default:

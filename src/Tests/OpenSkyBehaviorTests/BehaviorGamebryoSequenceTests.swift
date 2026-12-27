@@ -5,6 +5,7 @@ import Foundation
 import OpenSkyBehavior
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 import Testing
 
 struct BehaviorGamebryoSequenceTests {
@@ -23,6 +24,33 @@ struct BehaviorGamebryoSequenceTests {
         #expect(graph.gamebryoSequences == ["mCharge"])
         graph.deactivate()
         #expect(graph.gamebryoSequences.isEmpty)
+    }
+
+    /// The flame of a held spell: the long sequence has the percent and the short one the rest,
+    /// both bound to the flame's length.
+    @Test(arguments: [(Float(0.25), Float(0.25)), (2, 1)])
+    func aBoundPercentWeighsTheSequence(length: Float, weight: Float) {
+        for (mode, expected) in [(0, 1), (1, weight), (2, 1 - weight)] {
+            var table = BehaviorObjectTable()
+            let bindings = table.add(
+                BehaviorFixture.bindingSet([BehaviorBindingSpec("fPercent", 0)]), at: 0x50
+            )
+            let root = table.add(
+                BGSGamebryoSequenceGenerator(
+                    node: BehaviorFixture.nodeHeader("spray", bindingSet: bindings),
+                    sequence: "mSprayLong", blendModeFunction: mode, percent: 0, unresolved: []
+                ),
+                at: 0x100
+            )
+            let graph = BehaviorFixture.instance(
+                root: root, table: table,
+                data: BehaviorFixture.graphData(variables: [
+                    BehaviorVariableSpec("fFlameProjectileLength", .real, length)
+                ])
+            )
+            graph.update(deltaTime: 0.1)
+            #expect(graph.playedSequences.map(\.weight) == [expected])
+        }
     }
 
     /// The Helgen tower wall: a clip and a mesh sequence, each at weight 1. The sequence sets

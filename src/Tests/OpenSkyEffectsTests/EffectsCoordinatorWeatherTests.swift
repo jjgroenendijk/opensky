@@ -2,6 +2,7 @@
 // (docs/skyrim/sky/weather-events.md#weather-visual-effect).
 
 @testable import OpenSkyEffects
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 @testable import OpenSkyRendering
 import OpenSkyWorldInterface
@@ -64,7 +65,7 @@ struct EffectsCoordinatorWeatherTests {
         effects.stepWeatherStops(0.1)
         #expect(effects.weatherStops.isEmpty)
         #expect(poser.pose([], deltaTime: 0).isEmpty)
-        #expect(poser.playedSequence(ofEffect: 1) == nil)
+        #expect(poser.playedSequences(ofEffect: 1).isEmpty)
     }
 
     @Test func aMissingFormShowsNothing() throws {
@@ -82,8 +83,8 @@ private final class StoppingEffectPoser: EffectModelPosing {
         [:]
     }
 
-    func playedSequence(ofEffect _: Int) -> String? {
-        nil
+    func playedSequences(ofEffect _: Int) -> [PlayedSequence] {
+        []
     }
 
     func explosionModelState(_: String) -> ExplosionModelState {

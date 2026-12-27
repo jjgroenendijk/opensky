@@ -103,12 +103,24 @@ nonisolated public struct BGSGamebryoSequenceGenerator: HKBClass, Equatable, Sen
     public let node: HKBNodeHeader
     /// The `NiControllerSequence` name in the object's NIF.
     public let sequence: String?
-    /// `BlendModeFunction`: 0 none, 1 min, 2 max, 3 add, 4 subtract.
+    /// `BlendModeFunction`: 0 none, 1 percent, 2 one minus percent.
     public let blendModeFunction: Int
     public let percent: Float
     public let unresolved: [HKXUnresolvedReference]
 
     public static let className = "BGSGamebryoSequenceGenerator"
+    /// The member a graph variable binds.
+    public static let percentMember = "m_fPercent"
+
+    /// The weight of the sequence at `percent`
+    /// (docs/skyrim/animation/object-animation.md#blended-sequences).
+    public func weight(atPercent percent: Float) -> Float {
+        switch blendModeFunction {
+        case 1: min(max(percent, 0), 1)
+        case 2: min(max(1 - percent, 0), 1)
+        default: 1
+        }
+    }
 
     public static func decode(at target: HKXPointerTarget, in graph: HKXObjectGraph)
         -> BGSGamebryoSequenceGenerator?
@@ -119,7 +131,7 @@ nonisolated public struct BGSGamebryoSequenceGenerator: HKBClass, Equatable, Sen
             node: node,
             sequence: cursor.string(at: HKXField(0x48, "m_pSequence")),
             blendModeFunction: cursor.int8(at: HKXField(0x50, "m_eBlendModeFunction")) ?? 0,
-            percent: cursor.float32(at: HKXField(0x54, "m_fPercent")) ?? 0,
+            percent: cursor.float32(at: HKXField(0x54, percentMember)) ?? 0,
             unresolved: cursor.unresolved
         )
     }

@@ -3,6 +3,7 @@
 // The rules: docs/opensky/rendering/nif-controllers.md#what-opensky-does-with-them.
 
 import Foundation
+import OpenSkyFormatsCore
 import simd
 
 nonisolated public struct NIFNodeAnimator: Sendable {
@@ -182,5 +183,82 @@ nonisolated public struct NIFNodeAnimator: Sendable {
         )
         lagged[controller] = current
         locals[node] = parent.inverse.composed(with: current)
+    }
+}
+
+nonisolated extension NIFNodeAnimator {
+    /// A sequence of the mesh, how long it has played, and its weight.
+    public struct Playing: Sendable {
+        public let sequence: NIFSequence
+        public let seconds: Float
+        public let weight: Float
+
+        public init(sequence: NIFSequence, seconds: Float, weight: Float) {
+            self.sequence = sequence
+            self.seconds = seconds
+            self.weight = weight
+        }
+
+        /// The channel of the node called `name`, sampled now.
+        fileprivate func channel(ofNode name: String) -> NIFTransformChannel? {
+            for track in sequence.tracks {
+                guard
+                    case let .node(target) = track.target,
+                    case let .transform(channel) = track.channel,
+                    target.caseInsensitiveCompare(name) == .orderedSame
+                else { continue }
+                return channel
+            }
+            return nil
+        }
+    }
+
+    /// Poses the nodes of sequences that play at once: each part of a node is the mix of the
+    /// sequences that key it (docs/skyrim/animation/object-animation.md#blended-sequences).
+    public mutating func play(_ playing: [Playing]) {
+        for (index, node) in animation.nodes.enumerated() {
+            guard let name = node.name else { continue }
+            let writers = playing.compactMap { part in
+                part.channel(ofNode: name).map {
+                    (
+                        channel: $0, time: part.sequence.keyTime(after: part.seconds),
+                        weight: part.weight
+                    )
+                }
+            }
+            guard !writers.isEmpty else { continue }
+            let places = writers.compactMap { writer in
+                writer.channel.translation(at: writer.time).map { ($0, writer.weight) }
+            }
+            let turns = writers.compactMap { writer in
+                writer.channel.rotation(at: writer.time).map { ($0, writer.weight) }
+            }
+            let scales = writers.compactMap { writer in
+                writer.channel.scale(at: writer.time).map { (value: $0, weight: writer.weight) }
+            }
+            locals[index] = NIFNodeTransform(
+                translation: Self.mix(places) ?? node.rest.translation,
+                rotation: Self.mix(turns) ?? node.rest.rotation,
+                scale: SequenceMix.mean(scales) ?? node.rest.scale
+            )
+        }
+    }
+
+    private static func mix(_ places: [(SIMD3<Float>, Float)]) -> SIMD3<Float>? {
+        SequenceMix.shares(places.map(\.1)).map { shares in
+            zip(places, shares).reduce(.zero) { $0 + $1.0.0 * $1.1 }
+        }
+    }
+
+    /// The weighted sum of the quaternions, each turned to the side of the first.
+    private static func mix(_ turns: [(simd_quatf, Float)]) -> simd_quatf? {
+        guard let first = turns.first?.0, let shares = SequenceMix.shares(turns.map(\.1)) else {
+            return nil
+        }
+        let sum = zip(turns, shares).reduce(SIMD4<Float>.zero) { sum, part in
+            let turn = part.0.0.vector
+            return sum + (simd_dot(turn, first.vector) < 0 ? -turn : turn) * part.1
+        }
+        return simd_length(sum) > 0 ? simd_quatf(vector: simd_normalize(sum)) : first
     }
 }
