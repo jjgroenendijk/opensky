@@ -64,10 +64,25 @@ The zoom multiplies the size the menu fits the model to.
 ## Add-on nodes
 
 A `BSValueNode` is an `NiNode` with a uint32 value and a uint8 flags byte (bit 0 billboard
-world Z, bit 1 use player adjust). The value is the `DATA` index of an `ADDN` record. The
-game loads that record's model and places it at the node
+world Z, bit 1 use player adjust). The value is the `DATA` index of an `ADDN` record
 (<https://ck.uesp.net/wiki/AddOnNode>). The wiki gives examples: `CWFXCatapultProjectile.nif`
 uses indices 5, 6, 71, and 74.
+
+With the [`ADDN`](visual-effects.md#addn) flag `0x1`, as in all vanilla records, the node becomes a
+birth place of the record's shared particle system. Without the flag, the game places a copy of the
+model at the node. The kind of model that holds the node decides what it gets:
+
+| Model | Shared particles | Own copy |
+| --- | --- | --- |
+| Placed reference, worn or held item | Yes | With `BSXFlags` bit 4 |
+| Projectile | With `BSXFlags` bit 4 | No |
+| Impact, the one-shot model of an explosion, water splash | Yes | No |
+| Hit art and casting art | No | No |
+
+Each new particle takes the node's place, rotation, and scale at its birth, so the births follow a
+node that a sequence moves. A living particle of a world-space system flies on from where it was
+born. A hidden node gives no births, and a hidden branch of a model is skipped. With flag bit 0 the
+node keeps zero world rotation.
 
 ## What uses the rest
 

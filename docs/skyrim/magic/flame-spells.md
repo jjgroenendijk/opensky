@@ -105,15 +105,23 @@ mud, and grass. Water has an impact but no hazard, and skin and stairs are not i
 The model hangs on no bone. The game puts it on the casting node in every frame, or on the shooter's
 root without such a node. It turns with the actor's aim heading and pitch, with no roll. For a race
 with `aimsFromMagicNode` it turns with the node. In first person the player's flame also gets the
-camera's offset.
+camera's offset. The direction of the hand itself is not used, in third person either.
 
 After each launch the game writes `fFlameProjectileLength` to the graph of the flame model: the
 shortest ray hit distance divided by the range, and 1 when nothing was hit. `FireSprayFX01.nif` and
 `IceSprayProjectile01.nif` use the graph `Magic\SprayRange`, which blends the sequence `mSprayLong`
 at that weight with `mSprayShort` at 1 minus it. The sequences move the emitters: up to 800 units
-out in the long one, and up to 110 in the short one. `MAGdragonFire01.nif` and
-`MAGdragonFrost01.nif` do not read the length. The particles of the dragon fire fly in world space,
-so they do not turn with the head after their birth.
+out in the long one, and up to 110 in the short one. The length is read in every update, and the
+[same shares](../animation/object-animation.md#blended-sequences) apply to the emitter values: in
+`FireSprayFX01.nif` the particle life goes from 0.033 s (short) to 0.267 s (long), and the speed
+from 1500 to 2550. `MAGdragonFire01.nif` and `MAGdragonFrost01.nif` do not read the length. The
+particles of the dragon fire fly in world space, so they do not turn with the head after their
+birth.
+
+`FireSprayFX01.nif` also has five [add-on nodes](../formats/nif-extra-data.md#add-on-nodes): index
+5, sparks, under `Mover00` and `Mover01`, and index 34, flames, under `Mover03` to `Mover05`. Their
+particles are born at the moving nodes and then fly in world space. They stop when the flame is
+hidden.
 
 ## Light and sound
 
@@ -132,7 +140,8 @@ is hidden, and above 1.0 s it is removed. A new launch sets the age to 0 and sho
 
 ## Dual casting
 
-Two single casts are two flames. A dual cast is one flame, from the left hand. The range, the
+Two single casts are two flames. A dual cast is one flame. It stands on the left
+casting node, `NPC L MagicNode [LMag]`, of the body that shows. The range, the
 interval, and the rays stay the same, and the model grows by the `MGEF` dual cast scale, 1.0 for
 Flames. The damage per second is 2.2 times as high with the vanilla settings, when the `MGEF` says
 that power affects magnitude.
