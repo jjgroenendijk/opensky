@@ -15,9 +15,7 @@ nonisolated public struct PerkRuntimeTally: Equatable, Sendable {
     /// payload did not match its function. Keyed by the function's description
     /// so a readout ranks them without a second table.
     public private(set) var unsupportedFunctions: [String: Int] = [:]
-    /// Condition tabs skipped because no reference was bound for their subject, by
-    /// subject. This is the one documented over-application: the effect then applies
-    /// more widely than the record asks.
+    /// Condition tabs that failed because the action has no such subject, by subject.
     private(set) var unboundConditionSubjects: [PerkConditionSubject: Int] = [:]
     /// Condition tabs that were evaluated and came out false, which is a perk
     /// correctly not applying rather than a gap.

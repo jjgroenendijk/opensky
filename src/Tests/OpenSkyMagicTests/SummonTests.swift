@@ -8,6 +8,7 @@ import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyMagic
+import OpenSkyMagicFixtures
 @testable import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
 import Testing
@@ -15,6 +16,7 @@ import Testing
 @MainActor
 struct SummonTests {
     private typealias Archetype = ActiveEffectFixture.Archetype
+    private static let spell = SpellbookFixture.key(SpellbookFixture.Spell.firebolt)
     private static let victim = ReferenceKey.plugin(name: "base.esm", objectID: 0x0900)
 
     private let world = FakeMagicWorld()
@@ -33,6 +35,10 @@ struct SummonTests {
             pluginName: ActiveEffectFixture.pluginName,
             conditionRegistry: ConditionFunctionRegistry()
         )
+        data.casting = try MagicCastingData(
+            spellbook: SpellbookFixture.runtime().0, values: FixedActorValues(),
+            spellPluginName: SpellbookFixture.pluginName, baselines: nil
+        )
         return MagicCoordinator(world: world, data: data)
     }
 
@@ -49,7 +55,7 @@ struct SummonTests {
                 )],
                 fromPlugin: ActiveEffectFixture.pluginName,
                 source: ActiveEffectSource(
-                    kind: .spell, record: .plugin(name: "base.esm", objectID: 0x600)
+                    kind: .spell, record: spell
                 ),
                 caster: .player,
                 on: holder
@@ -112,9 +118,16 @@ struct SummonTests {
         world.perkValues[.modCommandedActorLimit] = 2
         Self.cast(Archetype.summon, on: .player, coordinator)
         Self.cast(Archetype.summon, on: .player, coordinator)
-        #expect(coordinator.summonCommands.commandLimit(of: .player) == 2)
         #expect(coordinator.commanded.count == 2)
+        #expect(coordinator.controlPanels.commandedText.hasPrefix("Commanded: 2 of 2"))
         #expect(world.releasedActors.isEmpty)
+    }
+
+    /// Twin Souls tests the spell's keywords, so the limit is asked with the spell.
+    @Test func theLimitIsAskedWithTheSummoningSpell() throws {
+        let coordinator = try makeCoordinator()
+        Self.cast(Archetype.summon, on: .player, coordinator)
+        #expect(world.perkSpells[.modCommandedActorLimit] == Self.spell)
     }
 
     /// "If the target is dead": a living target keeps nothing.

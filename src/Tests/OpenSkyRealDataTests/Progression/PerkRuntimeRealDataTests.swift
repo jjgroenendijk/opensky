@@ -26,21 +26,32 @@ struct PerkRuntimeRealDataTests {
     @MainActor
     private static func runtime(root: GameDataRoot) -> (PerkRuntime, PerkStore) {
         let store = PerkStoreLoader.load(root: root)
+        var conditions = ConditionContext(functions: .standard)
+        conditions.data = ConditionDataResolution(
+            keywords: KeywordStore(index: RecordIndex(
+                plugins: ActivePluginFiles.load(root: root), recordTypes: ["KYWD", "WEAP"]
+            )),
+            sourcePlugin: "Skyrim.esm"
+        )
         return (
             PerkRuntime(
                 store: WorldStateStore(),
                 perks: store,
-                conditions: ConditionContext(functions: .standard)
+                conditions: conditions
             ),
             store
         )
     }
 
+    /// The Iron Sword, whose keyword `WeapTypeSword` the Armsman weapon tab asks for.
+    private static let ironSword = PerkEvaluationSubjects(owner: .player).binding(
+        .weapon,
+        to: ConditionFormSubject(id: ResolvedFormID(plugin: "Skyrim.esm", objectID: 0x012EB7))
+    )
+
     /// `Armsman00` is authored as `Mod Attack Damage` × 1.2 with a perk-owner
-    /// tab carrying `HasPerk Armsman20 == 0` and a weapon-type tab this engine
-    /// binds no reference for. So a player who owns the first rank alone deals
-    /// exactly 1.2× the WEAP base, and the skipped weapon tab is counted rather
-    /// than silently widening the perk.
+    /// tab carrying `HasPerk Armsman20 == 0` and a weapon-type tab. So a player who
+    /// owns the first rank alone deals 1.2× with a sword, and 1× with no weapon.
     @MainActor
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
     func grantingArmsmanMovesTheMeleeNumberByTheAuthoredFactor() throws {
@@ -53,7 +64,11 @@ struct PerkRuntimeRealDataTests {
         #expect(before.applied == Self.baseDamage)
 
         perks.add(ReferenceKey(resolved: armsman.id), to: .player)
-        let multiplier = perks.multiplier(at: PerkEntryPoint(rawValue: 35), on: .player)
+        let empty = perks.multiplier(at: PerkEntryPoint(rawValue: 35), on: .player)
+        #expect(empty == 1)
+        let multiplier = perks.multiplier(
+            at: PerkEntryPoint(rawValue: 35), on: .player, subjects: Self.ironSword
+        )
         let after = MeleeDamage.resolve(
             weapon: weapon,
             block: nil,
@@ -89,7 +104,7 @@ struct PerkRuntimeRealDataTests {
         perks.add(ReferenceKey(resolved: first.id), to: .player)
         perks.add(ReferenceKey(resolved: second.id), to: .player)
         let outcome = perks.modify(
-            Self.baseDamage, at: attackDamage, on: .player
+            Self.baseDamage, at: attackDamage, on: .player, subjects: Self.ironSword
         )
 
         // The second rank alone: 1.4 rather than 1.2 x 1.4.

@@ -18,13 +18,32 @@ extension MagicCoordinator.SummonCommands {
         }
     }
 
-    /// How many actors `caster` may command at once.
-    func commandLimit(of caster: ReferenceKey) -> Int {
+    /// How many actors the caster of `actor` may command at once. Twin Souls tests the
+    /// keywords of the spell that brought `actor`, so that spell is bound.
+    func commandLimit(for actor: CommandedActor) -> Int {
+        var subjects = PerkEvaluationSubjects(owner: actor.caster)
+        var seams = ConditionContext()
+        if let spell = spell(behind: actor) {
+            subjects = subjects.binding(.spell, to: spell.subject)
+            seams = spell.seams
+        }
         let limit = coordinator.world.perkModified(
-            SummonCore.baseCommandLimit, at: .modCommandedActorLimit, on: caster,
-            subjects: PerkEvaluationSubjects(owner: caster), seams: ConditionContext()
+            SummonCore.baseCommandLimit, at: .modCommandedActorLimit, on: actor.caster,
+            subjects: subjects, seams: seams
         )
         return limit.isFinite ? max(1, Int(limit.rounded())) : 1
+    }
+
+    /// The spell or scroll whose running effect holds `actor`.
+    private func spell(
+        behind actor: CommandedActor
+    ) -> (subject: ConditionFormSubject, seams: ConditionContext)? {
+        guard
+            let holder = coordinator.world.actorValueHolder(for: actor.holder),
+            let effect = coordinator.effects?.active(on: holder)
+                .first(where: { $0.sequence == actor.sequence })
+        else { return nil }
+        return coordinator.perkEffects.spellSubject(effect.source.record)
     }
 
     /// "On death, the creature automatically fades out": a fallen actor ends its effect,
@@ -111,7 +130,7 @@ extension MagicCoordinator.SummonCommands {
     /// Past the limit the caster's oldest actor goes, and the effect that held it ends.
     private func command(_ actor: CommandedActor) {
         let outcome = SummonCore.commanding(
-            actor, in: coordinator.commanded, limit: commandLimit(of: actor.caster)
+            actor, in: coordinator.commanded, limit: commandLimit(for: actor)
         )
         coordinator.commanded = outcome.kept
         for old in outcome.released {

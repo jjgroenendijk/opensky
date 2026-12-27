@@ -4,8 +4,10 @@
 @testable public import OpenSkyActors
 import OpenSkyConditions
 public import OpenSkyFeaturesTesting
+import OpenSkyFormatsESM
 @testable public import OpenSkyGameData
 @testable public import OpenSkyProgression
+public import OpenSkyProgressionInterface
 import OpenSkyWorldConditions
 @testable public import OpenSkyWorldState
 
@@ -27,14 +29,26 @@ extension PerkRuntimeFixture {
         store: WorldStateStore? = nil
     ) throws -> (PerkRuntime, WorldStateStore) {
         let worldState = store ?? WorldStateStore()
-        return try (
+        let records = try index()
+        var conditions = ConditionContext(functions: .standard)
+        conditions.data = ConditionDataResolution(
+            keywords: KeywordStore(index: records), sourcePlugin: pluginName
+        )
+        return (
             PerkRuntime(
                 store: worldState,
-                perks: perkStore(index: index()),
-                conditions: ConditionContext(functions: .standard)
+                perks: perkStore(index: records),
+                conditions: conditions
             ),
             worldState
         )
+    }
+
+    /// A swing's subjects, with the weapon the first damage rank asks for in hand.
+    public static var armedPlayer: PerkEvaluationSubjects {
+        PerkEvaluationSubjects(owner: .player).binding(.weapon, to: ConditionFormSubject(
+            id: ResolvedFormID(plugin: pluginName, objectID: weapon)
+        ))
     }
 
     /// An actor-value runtime whose subjects start at 100 of everything and
