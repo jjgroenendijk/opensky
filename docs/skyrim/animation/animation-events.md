@@ -105,6 +105,9 @@ The events come from the actor's graph: from a clip's annotation or from a state
 - An object stays until the graph sends its `BNAM` event, which takes off every object of the actor
   that names it, or until the actor's 3D is released. A second idle keeps it, unless its clips or
   transitions send that event. After a release only new events from the graph bring an object back.
+- The human graph sends `AnimObjectUnequip` when it enters a death clip, the ragdoll, or bleedout.
+  All vanilla objects name that event but two: `AnimObjectSeekerBook` names `AnimObjUnequip`, and `AnimObjectLog`
+  names none.
 - A name that matches no `ANIO` record does nothing, and the objects shown stay.
 
 For example, the headsman at the chopping block gets his axe from the state he waits in. The chop is
