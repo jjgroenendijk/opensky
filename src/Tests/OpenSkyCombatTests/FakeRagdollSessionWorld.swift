@@ -61,6 +61,15 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     /// The pose of one actor, in place of `animatedBones`.
     var bonesByActor: [ReferenceKey: [String: float4x4]] = [:]
 
+    /// The direction a dying actor moved in.
+    var dyingDirection = SIMD3<Float>(0, 1, 0)
+    private(set) var haltedActors: [ReferenceKey] = []
+
+    func haltDying(_ key: ReferenceKey) -> SIMD3<Float> {
+        haltedActors.append(key)
+        return dyingDirection
+    }
+
     /// Actors that kneel at zero health instead of dying.
     var essentials: Set<ReferenceKey> = []
     var healthFractions: [ReferenceKey: Float] = [:]

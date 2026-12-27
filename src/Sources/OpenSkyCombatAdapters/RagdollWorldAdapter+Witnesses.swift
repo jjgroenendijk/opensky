@@ -90,6 +90,10 @@ extension RagdollWorldAdapter {
         recovery.isParalysed(key)
     }
 
+    public func haltDying(_ key: ReferenceKey) -> SIMD3<Float> {
+        recovery.haltDying(key)
+    }
+
     public func isGrabbed(_ key: ReferenceKey) -> Bool {
         recovery.isGrabbed(key)
     }

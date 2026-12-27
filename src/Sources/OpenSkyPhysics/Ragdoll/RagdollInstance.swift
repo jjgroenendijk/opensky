@@ -42,6 +42,8 @@ nonisolated public struct RagdollInstance: Sendable {
     /// The hand-off pose of each body, index-aligned with `bodies`: the motor's target.
     public private(set) var motorTargets: [RagdollPose] = []
     public private(set) var blendElapsed: Float = 0
+    /// Where the actor stood when the ragdoll began; nil for one built from bodies.
+    private var startFrame: float4x4?
     public private(set) var lastStats = DynamicStepStats()
     /// Where each bone was when the current settle window opened, and how
     /// long that window has been running.
@@ -67,7 +69,7 @@ nonisolated public struct RagdollInstance: Sendable {
         return min(max(blendElapsed / blendDuration, 0), 1)
     }
 
-    var isSettled: Bool {
+    public var isSettled: Bool {
         bodies.allSatisfy(\.isSleeping)
     }
 
@@ -109,6 +111,7 @@ nonisolated public struct RagdollInstance: Sendable {
         self.definition = definition
         self.bodies = bodies
         motorTargets = targets
+        startFrame = actorToWorld
         self.blendDuration = max(0, blendDuration.isFinite ? blendDuration : 0)
     }
 
@@ -284,23 +287,29 @@ nonisolated public struct RagdollInstance: Sendable {
     }
 
     /// The ragdoll's own bones to draw this frame: simulated mixed into animated at
-    /// `weight`, or at the blend weight. Matrix mixing is fine for a short blend. Every
+    /// `weight`, or at the blend weight. While the fall starts, the animated pose stays where
+    /// the actor stood, because the actor's place then follows its pelvis. Matrix mixing is fine
+    /// for a short blend. Every
     /// other bone follows its nearest ragdoll ancestor (`SkeletonPose.overriding`).
     public func blendedBoneMatrices(
         animated: [String: float4x4],
         worldToActor: float4x4,
         weight: Float? = nil
     ) -> [String: float4x4] {
-        let weight = weight ?? simulationWeight
+        let isFalling = weight == nil || weight == 1
+        let weight = min(weight ?? 1, simulationWeight)
         let simulated = boneMatrices(worldToActor: worldToActor)
         guard weight < 1 else { return simulated }
+        let animatedToActor = isFalling ? startFrame.map { worldToActor * $0 } : nil
         var blended: [String: float4x4] = [:]
         for (name, matrix) in simulated {
             guard let base = animated[name] else {
                 blended[name] = matrix
                 continue
             }
-            blended[name] = RagdollPose.mix(base, matrix, weight: weight)
+            blended[name] = RagdollPose.mix(
+                animatedToActor.map { $0 * base } ?? base, matrix, weight: weight
+            )
         }
         return blended
     }

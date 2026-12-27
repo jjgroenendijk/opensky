@@ -47,6 +47,7 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
         (actor: ReferenceKey, transform: ReferenceTransformOverride)
     ] =
         []
+    public var followBodyCalls: [FollowBodyCall] = []
     public var haltDepartedActorCalls: [ReferenceKey] = []
     public var haltDepartedActorResult: SIMD3<Float>?
     public var standArrivedActorCalls: [ReferenceKey] = []
@@ -113,6 +114,22 @@ extension FakeCellStreamerActorsPort {
                 "actor: " + String(describing: actor),
                 "displacement: " + String(describing: displacement),
                 "headingTurn: " + String(describing: headingTurn)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct FollowBodyCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let position: SIMD3<Float>
+        public let heading: Float
+        public let isAtRest: Bool
+
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "position: " + String(describing: position),
+                "heading: " + String(describing: heading),
+                "isAtRest: " + String(describing: isAtRest)
             ].joined(separator: ", ")
         }
     }
@@ -283,6 +300,17 @@ nonisolated extension FakeCellStreamerActorsPort {
 
     public func placeMovedActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
         placeMovedActorCalls.append((actor: actor, transform: transform))
+    }
+
+    public func followBody(
+        of actor: ReferenceKey, to position: SIMD3<Float>, heading: Float, isAtRest: Bool
+    ) {
+        followBodyCalls.append(FollowBodyCall(
+            actor: actor,
+            position: position,
+            heading: heading,
+            isAtRest: isAtRest
+        ))
     }
 
     public func haltDepartedActor(_ actor: ReferenceKey) -> SIMD3<Float>? {

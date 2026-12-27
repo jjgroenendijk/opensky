@@ -96,6 +96,8 @@ public protocol RagdollWorldSeam: AnyObject {
     /// The plugin cell of an actor that no loaded cell holds, or nil. Such an actor
     /// dies without a body to fall.
     func unloadedActorHome(of key: ReferenceKey) -> CellSceneLocation?
+    /// Ends the movement of an actor in its kill step.
+    func haltDying(_ key: ReferenceKey)
     /// An actor that starts to die stores X = its tilt pitch, Y = 0, and Z = its heading
     /// (docs/skyrim/actors/actor-tilt.md#the-stored-angles-of-an-actor).
     func storeDyingAngles(of key: ReferenceKey, in cell: CellSceneLocation)
@@ -107,6 +109,8 @@ extension RagdollWorldSeam {
     }
 
     public func storeDyingAngles(of _: ReferenceKey, in _: CellSceneLocation) {}
+
+    public func haltDying(_: ReferenceKey) {}
 }
 
 nonisolated extension RagdollWorldSeam {
@@ -172,6 +176,7 @@ public final class RagdollRuntime: DeathReporting {
             deathEventsQueued += seam.queueActorDeathEvents(for: key, killer: killer)
             return true
         }
+        seam.haltDying(key)
         seam.storeDyingAngles(of: key, in: actor.cell)
         seam.writeDeathState(Self.dying(seam.deathState(of: key)), for: key, in: actor.cell)
         deathEventsQueued += seam.queueActorDeathEvents(for: key, killer: killer)

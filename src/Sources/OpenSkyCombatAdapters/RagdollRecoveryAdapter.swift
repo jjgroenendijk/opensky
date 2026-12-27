@@ -151,6 +151,18 @@ extension RagdollRecoveryAdapter {
         _ = game.actorGraphWorld.graphs.raise(RagdollGraphNames.ragdollInstant, on: key)
     }
 
+    /// Something else that steers the actor, such as a rider or a knockdown, lets it go itself.
+    public func haltDying(_ key: ReferenceKey) -> SIMD3<Float> {
+        let actors = game.streamer.actors
+        let velocity = actors.npcMovement.motionFacts()[key]?.velocity ?? .zero
+        if actors.riddenHold(of: key) == nil, actors.takeRiddenActor(key) != nil {
+            actors.releaseRiddenActor(key)
+        }
+        guard simd_length_squared(velocity) < 1 else { return simd_normalize(velocity) }
+        let heading = actors.npcTransform(for: key)?.rotation.z ?? 0
+        return SIMD3(sin(heading), cos(heading), 0)
+    }
+
     /// The graph's `iGetUpType` already reads 2 in water, so only the event is raised.
     public func getUp(_ key: ReferenceKey, feet: SIMD3<Float>, yaw: Float?) {
         guard key != .player else {
