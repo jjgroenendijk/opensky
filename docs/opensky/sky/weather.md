@@ -68,7 +68,7 @@ fallback and the global is the override, like every other runtime value. Change 
 description is found.
 
 The pick of the sky's weather ignores the `REGN` `RDWT` global. The weather that each region holds
-for its [emittance](../../skyrim/formats/nif-materials.md#region-emittance-in-the-game) uses it.
+for its [emittance](../../skyrim/rendering/effect-shapes.md#region-emittance-in-the-game) uses it.
 
 When a global changes the chance of a weather in the list, the system rerolls at once, so the
 weather follows it without waiting for the next reroll time. Any other global leaves the weather

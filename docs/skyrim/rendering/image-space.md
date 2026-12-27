@@ -79,7 +79,8 @@ An image space with no white point skips the curve.
 The game stores gamma-space colour, so the hardware mixes a translucent surface with the colour
 behind it as stored values.
 
-The game blends particles and ribbons the same way, on stored values. It differs from an 8-bit
+The game blends particles and ribbons the same way, on stored values, and an additive shape adds
+its stored value ([effect shapes](effect-shapes.md#the-blend)). Their mix differs from an 8-bit
 target only in precision: its main target is a float format. By default that is 11/11/10 float
 (red and green 11 bits, blue 10, no alpha channel). With the game's 64-bit HDR target option,
 which the Ultra preset turns on, it is 16-bit float RGBA. No scene shader applies a gamma power;

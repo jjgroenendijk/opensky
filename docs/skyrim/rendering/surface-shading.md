@@ -120,7 +120,7 @@ this shader.
 The emissive colour times its multiple adds to the light, scaled by the slot 2 glow map on a
 glow shape. An external-emittance shape uses the colour of its
 reference's `XEMI` light, or its `XEMI` region's weather colour at this hour
-([effect shapes](../formats/nif-materials.md#effect-shapes)), instead. A reference without one
+([effect shapes](effect-shapes.md)), instead. A reference without one
 keeps the NIF colour. The sun terms
 use the sun shadow.
 
@@ -304,6 +304,7 @@ After fog, the game's lighting shader multiplies the colour by a fixed scene sca
 clamps each channel to at most 1. The scale is 1 while the game draws its menus, so an item in a
 menu does not take it. It does not depend on the hour, the weather, or the image space. The sky
 takes the same scale with its sky scale ([light scales](image-space.md#bloom-and-light-scales)).
+[Effect shapes](effect-shapes.md#the-colour) take the scale but not the clamp.
 The clamp comes before any frame-wide step, so a surface brighter than 1 after lighting cannot get
 brighter on screen.
 

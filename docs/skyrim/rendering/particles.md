@@ -8,7 +8,8 @@ tags: [rendering, particles, weather]
 
 # Particle playback
 
-How a particle starts and moves is on [its own page](particle-motion.md).
+How a particle starts and moves is on [its own page](particle-motion.md). Its colour follows
+the rules of [effect shapes](effect-shapes.md).
 
 ## Size and camera fade
 

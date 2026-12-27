@@ -56,9 +56,9 @@ layout: the eye shape ends `1.0, 10.0, 1.3, -2.40, 7.57, 3.75, 2.40, 7.57, 3.75`
 effects, cube map scale, two eye centres), and the hair shapes end with the tint colour
 `0.635, 0.604, 0.447`.
 
-A refraction shape bends the image behind it, such as the heat-haze dome in
-`fireplacewood01burning.nif` (flags 1 `0x82418309`, texture `VaporTileNormal_n.dds`). Its
-slot 0 texture is a normal map.
+A [refraction shape](../rendering/effect-shapes.md#refraction-shapes) bends the image, such as the
+heat-haze dome in `fireplacewood01burning.nif` (flags 1 `0x82418309`, texture
+`VaporTileNormal_n.dds`). Its slot 0 texture is a normal map.
 
 A shape with the tree animation flag, such as a pine branch in `treepineforestdead01.nif`
 (flags 2 `0x22008031`), stores its wind weight in the vertex alpha.
@@ -142,6 +142,8 @@ have 3796 effect blocks with soft effect (falloff depth 0.5 to 7000, median 32),
 emittance, 1748 with effect lighting, and 310 with weapon blood. Lighting influence varies on
 effect-lit blocks: 224 have 255, 100 have 191, 64 have 127. The 69 blocks with own emit never set
 effect lighting too.
+
+How the game shades these shapes is on [effect shapes](../rendering/effect-shapes.md).
 
 ## BSWaterShaderProperty
 
@@ -275,123 +277,3 @@ and destination:
 
 With blending off, a total alpha below 1 is drawn as `SRC_ALPHA`, `INV_SRC_ALPHA`, and an alpha of 1
 is opaque.
-
-## Effect shapes
-
-A mesh shape with an effect shader, such as a smoke disc, a fire card, or waterfall foam,
-draws with the effect's source texture, UV transform, double-sided flag, base color,
-falloff, and greyscale palette, plus its `NiAlphaProperty`. The palette lookup:
-
-- Palette color: the color at (texture green, vertex red x base red), times the emissive
-  multiple. The base color's green and blue are not used. Falloff is not part of it.
-- Palette alpha: the alpha at (texture alpha, vertex alpha x base alpha x falloff x soft fade),
-  used as it is. No alpha is squared.
-- Falloff: worked out per vertex, `smoothstep(stop, start, |N . V|)` mixes the stop opacity
-  into the start opacity. A shape without normals uses 1.
-
-Vanilla palettes are 2D, for example `textures\effects\gradients\GradWhiteWater.dds` is
-512 x 128, so the second coordinate matters.
-
-The flags then change the result. Neither NifSkope nor `nif.xml` gives these rules, so they are a
-reading of the Creation Kit wiki ([Lights and FX
-tutorial](https://ck.uesp.net/wiki/Bethesda_Tutorial_Lights_and_FX),
-[Weather](https://ck.uesp.net/wiki/Weather)):
-
-- Effect lighting: in the game the color is times `lerp(1, C, lighting influence / 255)`, with
-  `C` the sum of `(1 - saturate(d^2 / r^2)) x colour` over at most 4 point lights, plus the
-  directional colour times its dimmer and sunlight scale: the weather's effect lighting outdoors
-  ([weather](weather.md#nam0-colors)), the cell's directional colour indoors. There is no
-  `N . L`, no six-axis ambient, and no facing side. The tutorial says that near a shadow light
-  the mist "inherits the directional/ambient light of the cell, but not the light", so a light
-  with a shadow type in its `LIGH` flags does not light an effect shape.
-- External emittance: when the placed reference has an `XEMI` emittance, that color
-  replaces the scene light. The tutorial says emittance "will prevent the mist from being
-  affected by any other light". `XEMI` names a `LIGH` or a `REGN`. A light gives its
-  color. A region gives the `Effect Lighting` color of its weather at the current hour
-  ([Reference](https://ck.uesp.net/wiki/Reference)). The game keeps a weather per region.
-  See [region emittance in the game](#region-emittance-in-the-game).
-- Soft effect: the alpha fades in over the soft falloff depth in front of the scene behind
-  the shape, so a smoke card shows no hard line where it crosses the ground.
-- Weapon blood: the shape draws only while its weapon is bloody
-  (visual effects). Vanilla weapons, and even forks and
-  knives, hold such a shape with `textures\blood\BloodEdge01.dds`.
-
-An additive shape (`NiAlphaProperty` with destination factor `ONE`) adds light to the frame.
-Glow cards are additive. So is `wrlodwindowglow01.nif`, the window glow of the low-detail
-Whiterun that the `WhiterunLODlights` reference places in Tamriel. Its `XEMI` emittance
-(`FXLightRegionInvertWindowWhiterun`) darkens it by day.
-
-### Fog by the blend pair
-
-The fog amount f is the one of [every blended shape](../sky/weather.md#fog). What it does to an effect
-shape goes by the pair in the file, not by the pair it is drawn as:
-
-| In the file | Fog | After the fog |
-| --- | --- | --- |
-| 1, 2 (`ZERO`, `SRC_COLOR`) | Towards white by `saturate(1.5 x f)` | Nothing |
-| 4, 7 (`DEST_COLOR`, `INV_SRC_ALPHA`) | Towards white by `saturate(1.5 x f)` | Colour x total alpha |
-| 4, 1 (`DEST_COLOR`, `ZERO`) | Towards the fog colour by f | Colour x 0.8333 |
-| Destination 0 (`ONE`) | Towards black: colour x (1 - f) | Colour x 0.8333 |
-
-The pair 6, 9 is drawn as an additive one, but its fog goes towards the fog colour.
-
-With 4, 1 and 1, 2 the total alpha, the vertex and texture alpha, and the soft fade do not change the
-colour. They count only for the alpha test. With 4, 7 the frame becomes
-`frame x (colour x alpha + 1 - alpha)`, so an alpha of 0 changes nothing.
-
-### Region emittance in the game
-
-The emittance regions, such as `FXLightRegionInvertWindowWhiterun`, lie in
-`FXLightWorldSpace`. Each of its 13 vanilla regions lists one weather at 100%, such as
-`FXWthrInvertWindowsWhiterun`. That worldspace is never the player's, so such a region's
-weather is never the active one.
-
-Each region keeps one current weather:
-
-- When its colour is needed and it has none, the game rolls one from the region's `RDWT` list. The
-  chances are the weights in the list, or the value of the global that an entry names. Without a
-  result the region gets the default weather, `WTHR` `0x00015E`.
-- Each time the active weather changes, the game visits every region. A region whose list holds the
-  new active weather takes it. Every other region rolls again from its own list.
-- The colour is worked out in each frame from that one weather, by its `Effect Lighting` colour and
-  the time of day. Two weathers of a region never blend, so a change shows at once.
-- A lightning flash adds the flash colour of the active sky times its strength, limited to 1.
-
-The Whiterun window glow follows the weather time key:
-
-| Condition | Glow | `FXWthrInvertWindowsWhiterun` key |
-| --- | --- | --- |
-| 01:00 to 05:00, 23:00, clear | warm yellow | night (0.95, 0.69, 0.22) |
-| 06:00 to 08:00, clear | yellow turns orange, then dims | night to sunrise (0.49, 0.27, 0.06) |
-| 13:00, clear | none | day (0, 0, 0) |
-| 17:00 to 19:00, clear | orange | sunset (0.95, 0.46, 0.21) |
-| 23:00, cloudy, rain, or fog | warm yellow, a little dimmer | night |
-| 23:00, `SkyrimStormRain` | none | night; storm fog (far 10000) likely hides it |
-
-The active weathers' own night `Effect Lighting` colours are blue, for example
-`SkyrimClear` (0.08, 0.37, 0.58), so the glow does not take the active weather. The changes
-fall at the `SkyrimClimate` sunrise (05:30 to 10:00) and sunset (16:00 to 20:30) times,
-each widened by half an hour ([time-of-day blend](../sky/weather.md#time-of-day-blend)).
-
-The emittance colour times its multiplier joins the light sum, with the sun, point, and
-ambient light, before the sum multiplies the diffuse texture. So the glow is
-`albedo * emittance * multiplier`, then times the vertex colour. Fog then blends the whole lit
-colour, emittance included, toward the fog colour. Storm fog reaches full strength much nearer
-than clear fog, so it likely explains the glow lost under `SkyrimStormRain`.
-The lighting has no hour or weather factor of its own, and the sunlight scale of the
-image space multiplies only the sun, not the emittance.
-
-The drop in brightness from 19:00 to 21:00 comes from the weather's image space, which blends
-by the same hour weights. At 19:00 the weights are sunset 0.8 and night 0.2, and at 21:00 night
-is 1. The two `SkyrimClear` image spaces grade the glow very differently:
-
-| `IMGS` | Saturation | Brightness | Contrast | Tint amount | Tint colour |
-| --- | --- | --- | --- | --- | --- |
-| `ISSkyrimClearDUSK` | 1.5 | 1.2 | 1.5 | 0.45 | (0.89, 0.52, 0.43) |
-| `ISSkyrimClearNIGHT` | 1.4 | 1.25 | 1.5 | 0.8 | (0.51, 0.53, 0.52) |
-
-The night tint moves 80% of each colour toward its luminance times a grey, so a warm glow
-loses most of its red. The dusk tint is orange and weaker, so the orange stays. Run through
-the [image space grade](../rendering/image-space.md#hdr-tone-mapping) over a dark base, a glow
-of `0.25 * key` adds about (98, 41, 15) of 255 at dusk and (59, 52, 35) at night: the red
-falls by about 40%, and the colour turns from orange to yellow, as the game shows.
