@@ -22,7 +22,7 @@ follower's own items:
 
 - Its default apparel stays with it. A take that would leave fewer copies than its default
   outfit gives shows `sTeammateCantTakeOutfit`. An extra copy may go, as UESP's note on
-  identical armour shows. Take All leaves the outfit's copies.
+  identical armour shows. [Take All](#take-all) does not work in a follower's trade.
 - A gift past its `CarryWeight` actor value shows its name and `sTeammateOverencumbered`
   ("can't carry any more.").
 
@@ -120,8 +120,32 @@ for one copy of an item, such as an enchanted sword the player made, shows that 
 value. The barter movie scales the card's value by `fBuyMult` or `fSellMult` itself, in
 `UpdateItemCardInfo`.
 
-The barter bottom bar also compares the item with what the player wears. It reads `damage`,
-`armor`, and `warmth` from `BarterMenu.PlayerInfoObj`, which `UpdatePlayerInfo` stores.
+The [bottom bar](../ui/item-menu-bar.md) shows the player's numbers and the difference the item would
+make.
+
+## Take All
+
+Take All is R on the keyboard. It works while a tab on the container's side is open, for containers
+and corpses, owned ones too. It does nothing while the player picks a pocket or trades with a
+follower, and its button has no text there. On the player's side the same key stores the selected row.
+
+- It moves every row on the container's side, not only those of the open tab, and each stack whole.
+- It does not test the weight, so the player can become overencumbered.
+- Stolen items are taken too. The theft is reported once, with their whole value, when the menu
+  closes.
+- Each row plays its pick-up sound. A row that cannot move ends the rest.
+- The menu then always closes, with the container's close sound, even when nothing moved.
+
+Taking the last item by hand does not close the menu. The container's tab stays with an empty list.
+
+## The first tab and row
+
+The menu opens on the container's own tab with the item panel open and its first row selected. An
+empty container opens the same way, with no row and no item card.
+
+After an item moves, the selection keeps its place in the list, or goes to the nearest row when that
+place is gone. A kind tab with no items left disappears. The selection stays on its tab when that
+still exists, and else goes to the tab now at that place, or the last one.
 
 ## The movie contract
 
@@ -136,7 +160,7 @@ imports](../formats/swf-display-list.md#importassets-57-and-importassets2-71)).
 | Category list | `/Menu_mc/InventoryLists_mc/CategoriesListHolder/List_mc` |
 | Item list | `/Menu_mc/InventoryLists_mc/ItemsListHolder/List_mc` |
 | Player gold | `/Menu_mc/BottomBar_mc/PlayerInfoCard_mc/PlayerGoldValue` |
-| Carry weight | `/Menu_mc/BottomBar_mc/PlayerInfoCard_mc/CarryWeightValue` |
+| Carry weight, container menu only | `/Menu_mc/BottomBar_mc/PlayerInfoCard_mc/CarryWeightValue` |
 | Merchant gold | `/Menu_mc/BottomBar_mc/PlayerInfoCard_mc/VendorGoldValue` |
 
 The lists are `Shared.BSScrollingList` instances, with `EntriesA` and `iSelectedIndex`.
@@ -168,8 +192,8 @@ Enter on the category list opens the item panel, as right does.
 `fBuyMult = 1.0`, `fSellMult = 1.0`, `iPlayerGold = 0.0`, `iVendorGold = 0.0`,
 `iConfirmAmount = 0.0`. It also has `SetBarterMultipliers(afBuyMult, afSellMult)`.
 
-That the movie uses the multipliers to turn a row's `value` into the shown price is a guess from
-the names, not measured.
+The movie turns a row's `value` into the shown price with them: `floor(value × fBuyMult + 0.5)`, at
+least 1, to buy, and `floor(value × fSellMult + 0.5)` to sell.
 
 `BottomBar.SetBarterInfo(aiPlayerGold, aiVendorGold, aiGoldDelta, astrVendorName)` moves the
 player info card to its `Barter` frame. `VendorGoldValue` is placed by that frame and does not

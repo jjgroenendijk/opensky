@@ -31,12 +31,49 @@ actor value store, and the prompt and marker from
 Heading zero is north (world +Y), and east (+X) is 90. A local visual check confirmed that heading
 zero centers the movie's north marker, and that publishing a prompt does not move the compass.
 
+## The activate prompt
+
+`SetCrosshairTarget` takes ten arguments:
+
+| Argument | Meaning |
+| --- | --- |
+| `abActivate` | The target can be activated. False hides the text and the button |
+| `aName` | The verb, a new line, the name, and sometimes a third line |
+| `abShowButton` | Shows the button. False for a target only telekinesis can reach |
+| `abTextOnly` | True for a target only telekinesis can reach: the name shows, and the crosshair stays the same |
+| `abFavorMode` | The player gives a follower an order |
+| `abShowCrosshair` | The crosshair setting |
+| `aWeight`, `aCost` | The item's weight and gold value; `undefined` for a target that has none |
+| `aFieldValue`, `aFieldText` | The [item stat](#crosshair-item-stat) and its label |
+
+The movie shows the weight with at most one decimal, and the value rounded.
+
+The button is the picture of the key bound to Activate, E by default, 26 pixels high and left of the
+text. The keyboard binding comes before the mouse binding, and a gamepad in use shows its own. The
+game sends the key with `RefreshActivateButtonArt` when the controls or the device change. A key with
+no picture draws nothing.
+
+The prompt hides when nothing is targeted, when Activate is disabled, when a perk refuses the
+target, when the target gives no text, and when the target is an actor that fights the player, unless
+the player gives an order. A menu does not clear the prompt; its HUD mode hides it.
+
+### An empty container
+
+When a container holds nothing the player could see, the third line is a small diamond picture, 10 by
+15 pixels, and the text of `sEmpty` ("Empty"). It stands where a lock's level would, and shows with
+every verb. The player need not have opened the container before.
+
+- Items with no name, items marked non-playable, and lights that cannot be carried do not count. The
+  worn items of a corpse do.
+- The game does not roll a container's levelled lists for the prompt. Until its inventory exists, the
+  counts in its record decide, hidden items and levelled lists included.
+- A corpse shows it only with Search, and not while a weapon, shield, torch, or staff that it dropped
+  still lies in the world. An ash pile follows its body. A living actor never shows it.
+
 ## Crosshair item stat
 
-`SetCrosshairTarget` takes ten arguments: `abActivate, aName, abShowButton, abTextOnly,
-abFavorMode, abShowCrosshair, aWeight, aCost, aFieldValue, aFieldText`. The movie adds a field
-line only when `aFieldValue` is not `undefined`, and formats it as the rounded number and the
-label. The labels are `sHUDDamage` ("DAMAGE") and `sHUDArmorRating` ("ARMOR RATING").
+The movie adds a field line only when `aFieldValue` is not `undefined`, and formats it as the rounded
+number and the label. The labels are `sHUDDamage` ("DAMAGE") and `sHUDArmorRating` ("ARMOR RATING").
 
 | Item | Number | Label |
 | --- | --- | --- |

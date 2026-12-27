@@ -121,8 +121,8 @@ A category row also needs a `flag`. `InventoryLists.SetCategoriesList` builds ea
 `text`, `flag`, `bDontHide`, `savedItemIndex`, and `filterFlag`, and a `flag` of 0 makes the row a
 divider, which draws no name.
 
-Gold and carry weight are text fields on the player info card, not properties of the bottom bar.
-They are set with the GFx `SetText` extension.
+The movie writes the gold and the carry weight itself, from the numbers the game sends for the
+[bottom bar](item-menu-bar.md).
 
 ## Item kinds and tabs
 
@@ -319,7 +319,8 @@ The game calls the movie in this order:
    shows "GIVE GIFT"; false shows "TAKE GIFT". The second says whether favour points are used. The
    game always sends false, so the movie hides the player's part of the bottom bar.
 2. The category list. With mouse and keyboard, `ShowItemsList` follows at once.
-3. After each moved item, `UpdatePlayerInfo` with one number, then `InvalidateListData`.
+3. After each moved item, and once at opening, the list data and then `UpdatePlayerInfo` with one
+   number.
 
 The script argument `abUseFavorPoints` has no effect.
 
