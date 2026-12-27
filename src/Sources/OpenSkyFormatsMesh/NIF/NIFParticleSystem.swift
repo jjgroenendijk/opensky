@@ -13,6 +13,8 @@ nonisolated struct NIFParticleSystem: Sendable {
     let dataRef: Int32
     let shaderPropertyRef: Int32
     let alphaPropertyRef: Int32
+    /// The Far/Near values: far end, far start, near start, near end.
+    let cameraFade: SIMD4<Float>
     /// nif.xml World Space (default true).
     let worldSpace: Bool
     /// NiPSysModifier block refs in chain order; -1 entries kept positional.
@@ -41,7 +43,7 @@ nonisolated struct NIFParticleSystem: Sendable {
             shaderPropertyRef = try Int32(bitPattern: reader.readUInt32())
             alphaPropertyRef = try Int32(bitPattern: reader.readUInt32())
             reader.skip(8) // BSVertexDesc, unused by static decode
-            reader.skip(8) // Far/Near begin+end cull shorts
+            cameraFade = try Self.readCameraFade(&reader)
             dataRef = try Int32(bitPattern: reader.readUInt32())
         } else {
             // NiGeometry (classic rows): data ref, skin instance, material
@@ -51,11 +53,19 @@ nonisolated struct NIFParticleSystem: Sendable {
             try Self.skipMaterialData(&reader)
             shaderPropertyRef = try Int32(bitPattern: reader.readUInt32())
             alphaPropertyRef = try Int32(bitPattern: reader.readUInt32())
-            reader.skip(8) // Far/Near begin+end cull shorts
+            cameraFade = try Self.readCameraFade(&reader)
         }
 
         worldSpace = try reader.readUInt8() != 0
         modifierRefs = try reader.readNIFRefs(label: "modifier")
+    }
+
+    private static func readCameraFade(_ reader: inout BinaryReader) throws -> SIMD4<Float> {
+        var values = SIMD4<Float>.zero
+        for index in 0 ..< 4 {
+            values[index] = try Float(reader.readUInt16())
+        }
+        return values
     }
 
     /// nif.xml MaterialData for version 20.2.0.7: material name/extra-data

@@ -25,6 +25,10 @@ nonisolated public struct ParticleSystemDefinition: Equatable, Sendable {
     /// BSShaderProperty block index; -1 = none. Kept raw so callers can spot
     /// systems whose shader is not a BSEffectShaderProperty.
     public let shaderPropertyRef: Int32
+    /// Camera distances of the alpha fade: far end, far start, near start, near end.
+    public var cameraFade = SIMD4<Float>.zero
+    /// `Has Rotation Angles` of the particle data; without it the squares do not turn.
+    public var hasRotationAngles = true
     /// NiAlphaProperty block index; -1 = none.
     public let alphaPropertyRef: Int32
     /// Resolved shader material when `shaderPropertyRef` points at a
@@ -288,24 +292,26 @@ nonisolated public struct ParticleColourRamp: Equatable, Sendable {
         self.colours = colours
     }
 
-    /// The colour at `fraction` (0 to 1) of the particle's life.
+    /// The colour at `fraction` (0 to 1) of the particle's life. The alpha follows only the
+    /// fades (docs/skyrim/rendering/particle-motion.md#colour-over-the-life).
     public func colour(at fraction: Float) -> SIMD4<Float> {
         guard colours.count == 3 else { return SIMD4(repeating: 1) }
         let age = simd_clamp(fraction, 0, 1)
-        var colour = if age <= colour1End {
+        // The game skips colour 1 or colour 3 when its two stops are equal.
+        var colour = if age < colour1End, colour1End < colour2Start {
             colours[0]
-        } else if age < colour2Start {
+        } else if age < colour2Start, colour1End < colour2Start {
             simd_mix(colours[0], colours[1], SIMD4(repeating: ramp(age, colour1End, colour2Start)))
-        } else if age <= colour2End {
+        } else if age <= colour2End || colour2End >= colour3Start {
             colours[1]
         } else {
             simd_mix(colours[1], colours[2], SIMD4(repeating: ramp(age, colour2End, colour3Start)))
         }
+        colour.w = colours[1].w
         if fadeIn > 0, age < fadeIn {
-            colour.w *= age / fadeIn
-        }
-        if fadeOut > 0, age > 1 - fadeOut {
-            colour.w *= (1 - age) / fadeOut
+            colour.w = simd_mix(colours[0].w, colours[1].w, age / fadeIn)
+        } else if fadeOut > 0, age > fadeOut {
+            colour.w = simd_mix(colours[1].w, colours[2].w, ramp(age, fadeOut, 1))
         }
         return colour
     }

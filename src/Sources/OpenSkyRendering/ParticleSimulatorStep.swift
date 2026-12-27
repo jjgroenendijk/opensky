@@ -63,7 +63,7 @@ nonisolated extension ParticleSimulator {
         case let .wind(strength):
             particle.velocity += wind * strength
         case let .simpleColour(ramp):
-            particle.color = particle.initialColor * ramp.colour(at: fraction)
+            particle.color = ramp.colour(at: fraction)
         case let .scale(scales):
             particle.radius = scaledRadius(
                 initial: particle.initialRadius, scales: scales, fraction: fraction

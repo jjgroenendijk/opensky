@@ -186,6 +186,8 @@ nonisolated extension NIFFile {
                     from: system.object.controllerRef, file: file
                 )
             )
+            definition.cameraFade = system.cameraFade
+            definition.hasRotationAngles = data?.hasRotationAngles ?? true
             definition.trailPointCount = data?.maxPointCount ?? 0
             definition.sequenceControllers = try NIFFile.ParticleControllerDecoder
                 .sequenceControllers(from: system.object.controllerRef, file: file)

@@ -18,13 +18,17 @@ nonisolated public struct ParticleGPUInstance: Sendable {
 }
 
 nonisolated extension ParticlePlayback {
-    /// Writes the live particles into the slot's range. With a `viewer`, a blend that
-    /// depends on order gets its particles far to near.
-    func prepareBuffer(slot: Int, viewer: SIMD3<Float>? = nil) -> (offset: Int, count: Int) {
+    /// Writes the live particles into the slot's range. `viewer` fades the squares by their
+    /// distance; `sorted` draws a blend that depends on order far to near.
+    func prepareBuffer(
+        slot: Int, viewer: SIMD3<Float>? = nil, sorted: Bool = false
+    ) -> (offset: Int, count: Int) {
         let simulator = simulator
         let offset = slot * instanceCapacity * MemoryLayout<ParticleGPUInstance>.stride
         guard simulator.isVisible, meshModel == nil else { return (offset, 0) }
-        let instances = Array(instances(simulator, viewer: viewer).prefix(instanceCapacity))
+        let instances = Array(
+            instances(simulator, viewer: viewer, sorted: sorted).prefix(instanceCapacity)
+        )
         guard !instances.isEmpty else { return (offset, 0) }
         instances.withUnsafeBytes { bytes in
             guard let base = bytes.baseAddress else { return }
@@ -37,7 +41,7 @@ nonisolated extension ParticlePlayback {
     }
 
     private func instances(
-        _ simulator: ParticleSimulator, viewer: SIMD3<Float>?
+        _ simulator: ParticleSimulator, viewer: SIMD3<Float>?, sorted: Bool
     ) -> [ParticleGPUInstance] {
         if lightning != nil {
             let model = simulator.placementTransform * simulator.definition.worldTransform
@@ -46,9 +50,10 @@ nonisolated extension ParticlePlayback {
         if simulator.definition.isStrip {
             return simulator.particles.flatMap { $0.trail?.instances ?? [] }
         }
-        var particles = simulator.particles.map(Self.faded)
+        let definition = simulator.definition
+        var particles = simulator.particles.compactMap { Self.seen($0, definition, viewer) }
         guard !particles.isEmpty else { return [] }
-        if let viewer, blendMode.dependsOnOrder {
+        if sorted, let viewer, blendMode.dependsOnOrder {
             particles = ParticleDrawOrder.backToFront(particles, viewer: viewer, at: \.position)
         }
         let offsets = simulator.definition.subtextureOffsets
@@ -59,17 +64,24 @@ nonisolated extension ParticlePlayback {
                 positionSize: SIMD4(particle.position, particle.radius),
                 color: particle.color,
                 uvRect: uv,
-                rotation: SIMD4(cos(particle.rotation), sin(particle.rotation), 0, 0)
+                rotation: definition.hasRotationAngles
+                    ? SIMD4(cos(particle.rotation), sin(particle.rotation), 0, 0)
+                    : SIMD4(1, 0, 0, 0)
             )
         }
     }
 
-    /// The particle with its birth and death fade in its alpha.
-    private static func faded(_ particle: SimulatedParticle) -> SimulatedParticle {
+    /// The particle with the fade of its distance to the viewer; nil for one not drawn.
+    static func seen(
+        _ particle: SimulatedParticle, _ definition: ParticleSystemDefinition,
+        _ viewer: SIMD3<Float>?
+    ) -> SimulatedParticle? {
         var faded = particle
-        let fade = min(particle.age / 0.08, (particle.lifetime - particle.age) / 0.15, 1)
-        faded.color *= SIMD4(1, 1, 1, max(fade, 0))
-        return faded
+        if let viewer {
+            faded.color.w *= definition.cameraAlpha(at: simd_distance(particle.position, viewer))
+        }
+        let least = definition.hasRotationAngles ? ParticleSystemDefinition.leastTurnedAlpha : 0
+        return faded.color.w > least ? faded : nil
     }
 
     private static func point(_ matrix: float4x4, _ point: SIMD3<Float>) -> SIMD3<Float> {

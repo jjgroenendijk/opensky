@@ -37,7 +37,6 @@ follows [the game's rules](../../skyrim/rendering/particle-motion.md#birth-rate)
 - Active modifiers run in file order. Gravity, drag, and wind follow
   [the game's rules](../../skyrim/rendering/particle-motion.md). Scale follows the decoded size
   curve. Modifiers that are not supported do nothing and show up in the parser's diagnostics.
-- Radius and alpha fade in at birth and out at death, so particles do not pop.
 - Subtexture offsets pick each particle's rectangle in the texture atlas. A sub-texture
   modifier sets the start frame, the loop start, and the frame count, so a particle plays its
   atlas frames.
@@ -76,7 +75,8 @@ repeat.
 
 ## Drawing
 
-The CPU uploads the center, radius, color, and texture rectangle of each live particle. The vertex
+The CPU uploads the center, radius, color, and texture rectangle of each live particle, with
+[the camera fade](../../skyrim/rendering/particles.md#size-and-camera-fade) in the alpha. The vertex
 shader builds six corners around each center from the camera's right and up vectors, so there is no
 vertex or index buffer. Particles test depth against opaque geometry and never write depth. A
 system is not drawn when [the bound](../../skyrim/rendering/particles.md#the-bound) of its live
@@ -90,7 +90,7 @@ and alpha. An effect shader takes it only when its `Vertex_Colors` flag (SLSF2 b
 
 | `Vertex_Colors` | `Vertex_Alpha` | A particle's own color and alpha |
 | --- | --- | --- |
-| on | on or off | Both apply, so the particle fades at birth and death |
+| on | on or off | Both apply |
 | off | on or off | Both are dropped: the particle keeps the shader's color at full alpha |
 
 The `Vertex_Alpha` flag (SLSF1 bit 3) changes nothing for an effect shader, on a particle
