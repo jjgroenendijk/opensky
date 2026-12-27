@@ -50,9 +50,11 @@ nonisolated public struct ParticleSimulator: Sendable {
     /// Seconds simulated since the last reset or sequence switch; the controllers' clock.
     public private(set) var elapsed: Float = 0
     /// The controllers that play now: the default sequence's, or the played sequence's.
-    public private(set) var controllers: ParticleControllerSet
-    /// The lowercased sequence an effect graph last played; nil plays the default.
-    public internal(set) var sequence: String?
+    public internal(set) var controllers: ParticleControllerSet
+    /// The lowercased sequences an effect graph last played; empty plays the default.
+    public internal(set) var sequences: [String] = []
+    /// The controllers of sequences that play at once; empty for a lone one.
+    var mixedParts: [(set: ParticleControllerSet, weight: Float)] = []
     var random: ParticleRandom
     /// The active modifiers of the current step, with their controllers applied.
     private(set) var activeModifiers: [ParticleModifier] = []
@@ -92,7 +94,8 @@ nonisolated public struct ParticleSimulator: Sendable {
         nextEmitter = 0
         elapsed = 0
         controllers = definition.defaultControllers
-        sequence = nil
+        sequences = []
+        mixedParts = []
         activeModifiers = []
         emitterVelocity = .zero
         pendingDisplacement = .zero
@@ -141,6 +144,7 @@ nonisolated public struct ParticleSimulator: Sendable {
         inheritVelocity = inheritObject == nil ? emitterVelocity
             : pendingInheritDisplacement / deltaTime
         pendingInheritDisplacement = .zero
+        mixSequences()
         activeModifiers = definition.modifiers
             .map { $0.controlled(by: controllers.modifiers, at: elapsed) }
             .filter(\.active).sorted { $0.order < $1.order }
@@ -441,13 +445,15 @@ nonisolated public final class ParticlePlayback: Sendable {
         state.withLock { $0.simulator.arrayTargets = Array(segments.prefix(Int(UInt16.max))) }
     }
 
-    /// Plays the named NIF sequence's controller keys, as an effect graph asks.
-    public func play(sequence name: String) {
+    /// Plays the controller keys of the named NIF sequences, as an effect graph asks. A bolt
+    /// follows the first.
+    public func play(_ sequences: [PlayedSequence]) {
+        guard let first = sequences.first else { return }
         state.withLock {
-            $0.simulator.play(sequence: name)
+            $0.simulator.play(sequences)
             if let lightning {
                 $0.lightningPlay = lightning.play(
-                    $0.lightningPlay, switchedTo: name, at: $0.simulationTime
+                    $0.lightningPlay, switchedTo: first.name, at: $0.simulationTime
                 )
             }
         }

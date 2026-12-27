@@ -53,7 +53,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         pullEvents(from: child, key: key)
         pullVariables(from: child)
         graph.activeStatesThisUpdate += child.activeStates
-        graph.gamebryoSequencesThisUpdate += child.gamebryoSequences
+        graph.playedSequencesThisUpdate += child.playedSequences
         if let tag = child.stateTag {
             graph.noteStateTag(tag)
         }

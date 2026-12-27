@@ -1,6 +1,7 @@
 // Emitters that ride moved nodes, the inherit object's velocity, the spin axis of mesh
 // particles, and sequence switches.
 
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 @testable import OpenSkyRenderCore
@@ -128,13 +129,43 @@ struct ParticleNodeAndRibbonTests {
         simulator.play(sequence: "mCharge")
         simulator.advance(deltaTime: 0.1, wind: .calm, emissionScale: 1)
         #expect(simulator.particles.isEmpty, "mCharge keys a birth rate of 0")
-        #expect(simulator.sequence == "mcharge")
+        #expect(simulator.sequences == ["mcharge"])
         simulator.play(sequence: "mReady")
         #expect(simulator.elapsed == 0)
         simulator.advance(deltaTime: 0.1, wind: .calm, emissionScale: 1)
         #expect(simulator.particles.count >= 9)
         simulator.play(sequence: "mCast")
         #expect(simulator.controllers == definition.sequenceControllers["mready"])
+    }
+
+    /// Both sequences key the birth rate: the weights share it, and a change of the weights
+    /// works at once without a restart.
+    @Test func sequencesThatPlayAtOnceShareTheBirthRate() throws {
+        let timing = ControllerTiming(
+            cycle: .loop, frequency: 1, phase: 0, startTime: 0, stopTime: 1
+        )
+        let rate = { (value: Float) in
+            ParticleControllerSet(emitters: [ParticleEmitterController(
+                modifierName: "Sparks", timing: timing,
+                birthRate: [NIFKey(time: 0, value: value)], active: []
+            )])
+        }
+        var definition = Self.definition(modifiers: [])
+        definition.sequenceControllers = ["long": rate(100), "short": rate(20)]
+        var simulator = ParticleSimulator(
+            definition: definition, placementTransform: matrix_identity_float4x4, seed: 9
+        )
+        simulator.play([
+            PlayedSequence(name: "Long", weight: 0.25), PlayedSequence(name: "Short", weight: 0.75)
+        ])
+        simulator.advance(deltaTime: 0.1, wind: .calm, emissionScale: 1)
+        #expect(try #require(simulator.controllers.emitters.first?.birthRate(at: 0)) == 40)
+        simulator.play([
+            PlayedSequence(name: "Long", weight: 1), PlayedSequence(name: "Short", weight: 0)
+        ])
+        #expect(simulator.elapsed > 0)
+        simulator.advance(deltaTime: 0.1, wind: .calm, emissionScale: 1)
+        #expect(simulator.controllers.emitters.first?.birthRate(at: 0) == 100)
     }
 
     private static func modifier(_ kind: ParticleModifier.Kind) -> ParticleModifier {

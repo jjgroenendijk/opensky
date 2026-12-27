@@ -60,9 +60,13 @@ nonisolated public struct ParticleEmitterController: Equatable, Sendable {
     /// Births per second at `seconds` of playback; zero while the emitter is off.
     /// Nil when the controller has no birth rate, so the caller keeps its own rate.
     public func birthRate(at seconds: Float) -> Float? {
+        keyedRate(at: seconds).map { isOn(at: seconds) ? $0 : 0 }
+    }
+
+    /// The keyed rate alone, whether the emitter is on or off.
+    func keyedRate(at seconds: Float) -> Float? {
         guard let first = birthRate.first, let last = birthRate.last else { return nil }
         let time = timing.controllerTime(at: seconds)
-        guard isActive(at: time) else { return 0 }
         guard time > first.time else { return max(first.value, 0) }
         guard time < last.time else { return max(last.value, 0) }
         let upper = birthRate.firstIndex { $0.time >= time } ?? birthRate.count - 1
@@ -73,8 +77,9 @@ nonisolated public struct ParticleEmitterController: Equatable, Sendable {
     }
 
     /// Bool keys step: each holds until the next key.
-    private func isActive(at time: Float) -> Bool {
+    func isOn(at seconds: Float) -> Bool {
         guard let first = active.first else { return true }
+        let time = timing.controllerTime(at: seconds)
         return active.last { $0.time <= time }?.value ?? first.value
     }
 }

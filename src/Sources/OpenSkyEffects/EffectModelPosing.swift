@@ -2,6 +2,7 @@
 // by its own controllers or by its effect graph, draws as its own posed copy.
 // See docs/opensky/rendering/visual-effects.md#posed-effect-models.
 
+public import OpenSkyFormatsCore
 public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkyWorldInterface
@@ -38,8 +39,8 @@ public protocol EffectModelPosing: AnyObject {
     /// Steps the models that move and returns their copies by instance id. A model left
     /// out draws the shared copy. An id missing from `models` has ended.
     func pose(_ models: [VisualEffectModel], deltaTime: Float) -> [Int: PosedEffectModel]
-    /// The NIF sequence the effect's graph plays now; nil without a graph or a sequence.
-    func playedSequence(ofEffect id: Int) -> String?
+    /// The NIF sequences the effect's graph plays now; empty without a graph or a sequence.
+    func playedSequences(ofEffect id: Int) -> [PlayedSequence]
     /// How far the graph of the effect, which draws `model`, is.
     func graphStatus(ofEffect id: Int, model: String) -> EffectGraphStatus
     /// Sends an event to the effect's graph; false when no graph takes it.
@@ -49,7 +50,7 @@ public protocol EffectModelPosing: AnyObject {
 }
 
 extension EffectModelPosing {
-    public func playedSequence(ofEffect _: Int) -> String? {
-        nil
+    public func playedSequences(ofEffect _: Int) -> [PlayedSequence] {
+        []
     }
 }

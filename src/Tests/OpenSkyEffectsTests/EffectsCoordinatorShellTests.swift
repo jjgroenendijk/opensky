@@ -4,6 +4,7 @@
 
 import Foundation
 @testable import OpenSkyEffects
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -281,8 +282,8 @@ private final class StillEffectPoser: EffectModelPosing {
         [:]
     }
 
-    func playedSequence(ofEffect _: Int) -> String? {
-        nil
+    func playedSequences(ofEffect _: Int) -> [PlayedSequence] {
+        []
     }
 
     func graphStatus(ofEffect _: Int, model _: String) -> EffectGraphStatus {
