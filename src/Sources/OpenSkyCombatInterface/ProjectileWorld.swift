@@ -52,7 +52,7 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     /// What it carries and what it does when it lands. Fixed at launch, for the
     /// reason a bow's damage is: re-deriving it at impact would let a weapon
     /// swap or a re-ready mid-flight change what is already in the air.
-    public let payload: ProjectilePayload
+    public var payload: ProjectilePayload
     public let launchPosition: SIMD3<Float>
     public let launchDirection: SIMD3<Float>
     /// The cell it was fired in, which is where a stick lands.

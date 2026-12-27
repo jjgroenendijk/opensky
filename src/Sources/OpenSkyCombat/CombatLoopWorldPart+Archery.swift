@@ -40,6 +40,10 @@ extension CombatLoopWorldPart {
         ArcheryShots(owner: self).fireCombatArrow(shot)
     }
 
+    func endPackageShots(by shooter: ReferenceKey) {
+        shared.archery?.projectiles.endPackageShots(by: shooter)
+    }
+
     func combatLineIsClear(_ line: CombatFireLine) -> Bool {
         FireLines(owner: self).isClear(line)
     }

@@ -17,8 +17,9 @@ nonisolated public struct WeaponUseOptions: OptionSet, Equatable, Sendable {
     /// A bow stays drawn, and a melee attacker never swings.
     public static let aimsOnly = Self(rawValue: 8)
     public static let powerAttacksOnly = Self(rawValue: 16)
-    /// "Allow Combat Start on hit?" is off: nobody knows who struck the target.
-    public static let hidesAttacker = Self(rawValue: 32)
+    /// "Allow Combat Start on hit?" is off: no fight, no crime, and no reaction follow the
+    /// hit. Scripts and the kill still name the attacker.
+    public static let startsNoFight = Self(rawValue: 32)
 }
 
 /// One attack on any reference, actor or not.

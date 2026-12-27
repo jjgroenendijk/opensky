@@ -87,6 +87,7 @@ extension CombatLoopRuntime {
 
     /// The package is done with the weapon. An attack that still runs stops.
     public func endWeaponUse(by actor: ReferenceKey) {
+        world?.endPackageShots(by: actor)
         guard
             let attack = scriptedAttacks.removeValue(forKey: actor),
             activity(of: actor) == .notFighting else { return }
@@ -313,6 +314,15 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
         }
         return world.combatActor(key: use.target).map {
             MeleeTarget(key: $0.key, feet: $0.feet, capsule: $0.capsule)
+        }
+    }
+}
+
+extension ProjectileRuntime {
+    /// An arrow that lands after its package ended counts as a normal attack.
+    func endPackageShots(by shooter: ReferenceKey) {
+        for index in live.indices where live[index].shooter == shooter {
+            live[index].payload = live[index].payload.afterPackage
         }
     }
 }

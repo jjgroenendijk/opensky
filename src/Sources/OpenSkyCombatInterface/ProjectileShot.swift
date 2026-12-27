@@ -82,12 +82,19 @@ nonisolated public enum ProjectilePayload: Equatable, Sendable {
         }
     }
 
+    /// The payload once the UseWeapon package that shot it is over: a normal attack.
+    public var afterPackage: Self {
+        guard case var .arrow(arrow) = self else { return self }
+        arrow.options.remove(.startsNoFight)
+        return .arrow(arrow)
+    }
+
     /// Whether a hit by this payload should make its target hostile. An arrow
     /// always; a spell only when its effects are hostile, so a healing spell
     /// cast at a follower does not start a fight.
     public var provokes: Bool {
         switch self {
-        case let .arrow(arrow): arrow.options.isDisjoint(with: [.hidesAttacker, .dealsNoDamage])
+        case let .arrow(arrow): arrow.options.isDisjoint(with: [.startsNoFight, .dealsNoDamage])
         case let .spell(payload): payload.isHostile
         case .bare: false
         }

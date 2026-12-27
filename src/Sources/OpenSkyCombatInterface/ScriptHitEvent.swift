@@ -20,11 +20,7 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     /// The WEAP, SPEL, EXPL, INGR, ALCH or ENCH behind the hit, or nil where
     /// the path names none — an unarmed blow, above all.
     public let source: FormID?
-    /// The PROJ that struck, or nil for a melee hit. The wiki records that
-    /// vanilla leaves this `None` for an actor target even for an arrow; this
-    /// engine fills it in whenever the projectile runtime knows it, which is
-    /// more informative and cannot break a handler that checks for `None`
-    /// first.
+    /// The PROJ that struck, or nil for a melee hit. `scriptProjectile` is what scripts see.
     public let projectile: FormID?
     public let isPowerAttack: Bool
     public let isSneakAttack: Bool
@@ -38,9 +34,11 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     /// A blow from a weapon with flags-2 `0x1000`: the target reports no assault.
     public var isNonHostile = false
     /// Nobody is known to have struck: an object fired the shot, such as a trap
-    /// (docs/skyrim/physics/traps.md#the-aggressor-of-a-traps-hit), or a UseWeapon package
-    /// attacks without starting a fight. Scripts see no aggressor.
+    /// (docs/skyrim/physics/traps.md#the-aggressor-of-a-traps-hit). Scripts see no aggressor.
     public var isFromNobody = false
+    /// A UseWeapon package made the attack with "Allow Combat Start on hit?" off: no crime
+    /// and no reaction (docs/skyrim/ai/use-weapon-procedure.md#the-target).
+    public var startsNoFight = false
     /// The hit of an explosion, which no weapon in a hand made.
     public var isBlast = false
 
@@ -71,9 +69,9 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
         isFromNobody ? nil : aggressor
     }
 
-    /// `akProjectile`, which the arrow of an object leaves out.
+    /// `akProjectile`: None for an arrow that struck an actor, the only ranged weapon hit here.
     public var scriptProjectile: FormID? {
-        isFromNobody && delivery == .ranged ? nil : projectile
+        delivery == .ranged && !isBlast ? nil : projectile
     }
 
     /// How the blow arrived: a projectile with no source form is a spell, any other

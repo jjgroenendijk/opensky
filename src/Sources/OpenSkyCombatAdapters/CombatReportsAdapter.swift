@@ -69,13 +69,15 @@ extension CombatReportsAdapter {
             .residentActor(key: hit.aggressor) == nil
         if hit.isFromNobody {
             game.crime.noteStrikeWithoutKiller(on: hit.target)
-        } else {
+        } else if !hit.startsNoFight {
             noteAttack(hit)
         }
         if !hit.isNonHostile, leavesAlive(hit) {
             game.furniture.stand(hit.target, exit: .quick)
         }
-        CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
+        if !hit.startsNoFight {
+            CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
+        }
         if hit.delivery == .spell, hit.causesPain {
             game.combat.reactToPain(hit.target, cause: .hostileEffect)
         }

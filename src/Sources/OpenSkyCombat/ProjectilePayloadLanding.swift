@@ -72,19 +72,15 @@ struct ProjectilePayloadLanding {
     ) -> (damage: Float, kept: (ArrowPayload, ReferenceKey)?) {
         guard
             let arrow = projectile.payload.arrow, !arrow.options.contains(.dealsNoDamage),
-            let target = arrow.certainTarget ?? impact.target, let world
+            let target = impact.target ?? arrow.certainTarget, let world
         else { return (0, nil) }
-        let isKnown = !arrow.options.contains(.hidesAttacker)
         // Read before the damage: the hit itself makes the target aware.
-        let sneak = isKnown && world.projectileIsSneakAttack(by: projectile.shooter, on: target)
-        let landed = isKnown
-            ? world.applyProjectileDamage(
-                arrow.damage.applied, to: target, from: projectile.shooter, at: impact.position
-            )
-            : world.applyProjectileDamageFromNobody(arrow.damage.applied, to: target)
+        let sneak = world.projectileIsSneakAttack(by: projectile.shooter, on: target)
+        let landed = world.applyProjectileDamage(
+            arrow.damage.applied, to: target, from: projectile.shooter, at: impact.position
+        )
         guard landed else { return (0, nil) }
-        // After the damage, as the melee path does. `akProjectile` is filled in; vanilla
-        // leaves it `None` for an actor target, which handlers already tolerate.
+        // After the damage, as the melee path does.
         var event = ScriptHitEvent(
             target: target,
             aggressor: projectile.shooter,
@@ -93,7 +89,7 @@ struct ProjectilePayloadLanding {
             isSneakAttack: sneak,
             damage: arrow.damage.applied
         )
-        event.isFromNobody = !isKnown
+        event.startsNoFight = arrow.options.contains(.startsNoFight)
         world.reportScriptHit(event)
         // Archery levels on the bow's base WEAP damage
         // (<https://en.uesp.net/wiki/Skyrim:Leveling>), and the target takes the armor

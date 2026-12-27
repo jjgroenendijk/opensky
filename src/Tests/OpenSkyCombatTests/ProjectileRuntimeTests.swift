@@ -375,26 +375,49 @@ struct ScriptedArrowLandingTests {
     private static let wanted = ReferenceKey.generated(2)
 
     private func land(
-        _ options: WeaponUseOptions, on certain: ReferenceKey? = nil
+        _ options: WeaponUseOptions, on certain: ReferenceKey? = nil,
+        endsPackage: Bool = false, hitsWall: Bool = false
     ) -> (world: FakeProjectileWorld, traces: [ProjectileTrace]) {
         let world = FakeProjectileWorld()
-        world.targets = [MeleeTarget(key: Self.struck, feet: SIMD3(200, 0, -60))]
+        if hitsWall {
+            world.wall = FakeProjectileWorld.Wall(x: 200, reference: FormID(0x0002_0000))
+        } else {
+            world.targets = [MeleeTarget(key: Self.struck, feet: SIMD3(200, 0, -60))]
+        }
         let runtime = ProjectileRuntimeTests.runtime(world: world)
         var shot = ProjectileRuntimeTests.shot(profile: ProjectileRuntimeTests.flatProfile())
         guard var arrow = shot.payload.arrow else { return (world, []) }
         arrow.options = options
         arrow.certainTarget = certain
         shot = ProjectileShot(profile: shot.profile, payload: .arrow(arrow))
-        runtime.fire(shot)
+        let fired = runtime.fire(shot)
+        if endsPackage, let fired {
+            runtime.endPackageShots(by: fired.shooter)
+        }
         return (world, ProjectileRuntimeTests.advance(runtime, seconds: 1))
     }
 
-    @Test func anArrowFromNobodyHurtsWithoutAnAttacker() {
-        let (world, traces) = land(.hidesAttacker)
+    /// Scripts and the kill name the shooter; an arrow names no projectile to them.
+    @Test func anArrowThatStartsNoFightStillNamesItsShooter() {
+        let (world, traces) = land(.startsNoFight)
         #expect(world.damage[Self.struck] == 15)
-        #expect(world.damagedBy[Self.struck] == nil)
-        #expect(world.scriptHits.map(\.scriptAggressor) == [nil])
+        let hit = world.scriptHits.first
+        #expect(hit?.scriptAggressor == world.damagedBy[Self.struck])
+        #expect(hit?.scriptAggressor != nil && hit?.scriptProjectile == nil)
+        #expect(hit?.startsNoFight == true)
         #expect(traces.map(\.provokes) == [false])
+    }
+
+    /// The package ends while the arrow flies, so the arrow lands as a normal attack.
+    @Test func anArrowThatOutlivesItsPackageStartsAFight() {
+        let (world, traces) = land(.startsNoFight, endsPackage: true)
+        #expect(world.scriptHits.map(\.startsNoFight) == [false])
+        #expect(traces.map(\.provokes) == [true])
+    }
+
+    @Test func anActorInTheWayTakesASureArrow() {
+        let (world, _) = land(.alwaysHits, on: Self.wanted)
+        #expect(world.damage == [Self.struck: 15])
     }
 
     @Test func aHarmlessArrowMakesNoHit() {
@@ -404,8 +427,8 @@ struct ScriptedArrowLandingTests {
         #expect(traces.map(\.provokes) == [false])
     }
 
-    @Test func aSureArrowHurtsItsTargetWhateverItTouches() {
-        let (world, _) = land(.alwaysHits, on: Self.wanted)
+    @Test func aSureArrowThatStrikesAWallHurtsItsTarget() {
+        let (world, _) = land(.alwaysHits, on: Self.wanted, hitsWall: true)
         #expect(world.damage == [Self.wanted: 15])
         #expect(world.scriptHits.map(\.target) == [Self.wanted])
     }
