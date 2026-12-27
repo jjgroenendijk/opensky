@@ -6,6 +6,7 @@
 import Foundation
 import Metal
 @testable import OpenSkyFormatsCore
+import OpenSkyFormatsMesh
 @testable import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyRendering
@@ -329,5 +330,19 @@ extension MeshLibraryTests {
             let skeleton = try library.loadActorSkeleton(path: "actors\\skeleton.nif").get()
             #expect(library.boundHalfExtents(of: skeleton) == SIMD3(22, 14, 64))
         }
+    }
+}
+
+extension MeshLibraryTests {
+    @Test(.enabled(if: Self.hasDevice)) func modelWithOnlyAddOnNodesLoads() throws {
+        let device = try #require(Self.device)
+        try writeLooseFile("meshes/fire.nif", NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(children: [1])),
+            .init("BSValueNode", NIFBlockFixture.valueNode(value: 24))
+        ]))
+        let library = try library(device: device)
+        #expect(try library.model(path: "fire.nif").meshes.isEmpty)
+        #expect(library.knowsParticles(path: "fire.nif"))
+        #expect(library.extraData.addOnNodes(forPath: "fire.nif").map(\.index) == [24])
     }
 }

@@ -190,7 +190,7 @@ struct ProjectilePayloadLanding {
     /// The `IPCT` hazard the shot's impact data set picks for the surface struck, placed
     /// with the shooter as its creator.
     private func placeImpactHazard(
-        of projectile: LiveProjectile, dataSet: FormID?, at position: SIMD3<Float>,
+        of projectile: LiveProjectile, dataSet: FormID?, at impact: ProjectileImpact,
         material: FormID?
     ) {
         guard
@@ -200,7 +200,8 @@ struct ProjectilePayloadLanding {
         var launch = projectile.payload.spell.map { HazardLaunch(payload: $0) }
             ?? HazardLaunch(creator: projectile.shooter, area: 0, duration: 0)
         launch.fromProjectile = true
-        world.placeImpactHazard(hazard, at: position, launch: launch)
+        launch.surface = impact.normal.map { HazardSurface(normal: $0) }
+        world.placeImpactHazard(hazard, at: impact.position, launch: launch)
     }
 
     /// The IPCT chain for a hit, played where the world can play it. A weapon's shot on an
@@ -211,7 +212,7 @@ struct ProjectilePayloadLanding {
         // A spell shows its MGEF impact data set, an arrow its bow's `INAM`.
         let material = impact.material ?? impact.target.flatMap { world.impactMaterial(of: $0) }
         let dataSet = payload.spell?.launchedImpactDataSet ?? payload.arrow?.impactDataSet
-        placeImpactHazard(of: projectile, dataSet: dataSet, at: impact.position, material: material)
+        placeImpactHazard(of: projectile, dataSet: dataSet, at: impact, material: material)
         // Only the projectile's own data makes the event, with or without a sound to play.
         if let heard = dataSet.flatMap({ impacts.namedImpact(dataSet: $0, material: material) }) {
             world.noteProjectileSound(

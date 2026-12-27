@@ -5,6 +5,7 @@
 public import Foundation
 import OpenSkyCells
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMagic
@@ -14,6 +15,7 @@ import OpenSkyPlayer
 public import OpenSkySessionInterface
 public import OpenSkyWorld
 import OpenSkyWorldInterface
+import simd
 
 /// What the hazard adapter reads. The session is a closure, because a reload
 /// replaces it.
@@ -56,8 +58,8 @@ public final class HazardWorldAdapter {
     static let longestStep: Float = 0.25
     /// How far above a placed hazard its drop-to-ground ray starts.
     static let groundRayLift: Float = 32
-    /// How far that ray reaches. OpenSky's value; the game's length is not known.
-    static let groundRayLength: Float = 4096
+    /// How far that ray reaches: 1024 below the hazard.
+    static let groundRayLength: Float = 1056
 
     private let dependencies: HazardWorldDependencies
     public private(set) var store: HazardStore?
@@ -90,9 +92,11 @@ public final class HazardWorldAdapter {
     func load(_ event: CellHazardEvent) {
         let placements = event.hazards.compactMap { hazard -> HazardPlacement? in
             guard let key = hazard.hazardKey, let spec = store?.spec(for: key) else { return nil }
-            let position = spec.dropsToGround ? grounded(hazard.position) : hazard.position
-            var placement = HazardPlacement(id: hazard.key, spec: spec, position: position)
+            var placement = HazardPlacement(id: hazard.key, spec: spec, position: hazard.position)
             placement.scale = hazard.scale
+            placement.rotation = simd_float3x3(MatrixMath.orientation(of: MatrixMath.placement(
+                position: .zero, rotation: hazard.rotation, scale: 1
+            )))
             return placement
         }
         hazards.load(placements, in: event.location)
@@ -108,13 +112,17 @@ public final class HazardWorldAdapter {
 
     /// `HAZD` flag 0x10: a ray from 32 units above the hazard, straight down, moves it to
     /// the hit point. Where the ray hits nothing, the hazard stays.
-    func grounded(_ position: SIMD3<Float>) -> SIMD3<Float> {
-        let start = position + SIMD3(0, 0, Self.groundRayLift)
-        guard let hit = dependencies.combat.sweepProjectile(ShapeSweepQuery.sphere(
-            center: start, radius: 0, direction: SIMD3(0, 0, -1),
-            maximumDistance: Self.groundRayLength
-        )) else { return position }
-        return start - SIMD3(0, 0, hit.distance)
+    public func grounded(_ position: SIMD3<Float>) -> SIMD3<Float> {
+        groundHit(below: position)
+            .map { position + SIMD3(0, 0, Self.groundRayLift - $0.distance) } ?? position
+    }
+
+    /// What the same ray meets.
+    public func groundHit(below position: SIMD3<Float>) -> ShapeSweepHit? {
+        dependencies.combat.sweepProjectile(ShapeSweepQuery.sphere(
+            center: position + SIMD3(0, 0, Self.groundRayLift), radius: 0,
+            direction: SIMD3(0, 0, -1), maximumDistance: Self.groundRayLength
+        ))
     }
 
     /// Steps by the simulation clock, and not at all while a menu pauses the world.
@@ -132,8 +140,8 @@ extension HazardWorldAdapter {
         store?.spec(for: key)
     }
 
-    public func hazardModelPath(for key: ReferenceKey) -> String? {
-        store?.modelPath(for: key)
+    public func hazardLook(for key: ReferenceKey) -> HazardLook? {
+        store?.look(for: key)
     }
 }
 

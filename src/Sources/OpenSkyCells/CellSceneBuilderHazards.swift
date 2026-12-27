@@ -19,6 +19,8 @@ nonisolated public struct CellHazard: Equatable, Sendable {
     public var isRune: Bool
     /// `XOWN`, else the cell's owner. A rune spares the members of an owning faction.
     public var owner: ReferenceKey?
+    /// The reference's angles, radians.
+    public var rotation = SIMD3<Float>.zero
     /// `XSCL`: the model's size only, never the radius or the collision.
     public var scale: Float = 1
 }
@@ -74,6 +76,7 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
             )
             hazard.owner = (placed.owner ?? cell.cell.owner)
                 .flatMap { ReferenceKey.resolve($0, using: owner.formIDResolver) }
+            hazard.rotation = placed.placement.rotation
             hazard.scale = placed.scale.isFinite && placed.scale > 0 ? placed.scale : 1
             result.hazards.append(hazard)
             result.entries.append(RuntimeReferenceEntry(

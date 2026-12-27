@@ -79,7 +79,7 @@ public final class EffectsCoordinator {
     public let records: EffectRecordStore
     public internal(set) var visualEffects = VisualEffectRuntime()
     /// The weather effects that play their end, by instance id.
-    var weatherStops: [Int: WeatherEffectStop] = [:]
+    var weatherStops: [Int: EffectGraphStop] = [:]
     public internal(set) var spellHitCount = 0
     public internal(set) var lastSpellHit = "No spell hit yet."
     /// Model paths that failed to load, so a bad path is tried once.
@@ -119,6 +119,8 @@ public final class EffectsCoordinator {
     var beamCount = 0
     /// The flames of held spells and breaths (EffectsCoordinator+Flashes.swift).
     public internal(set) var flames: [LiveFlame] = []
+    /// The looks of the live hazards (EffectsCoordinator+Hazards.swift).
+    var hazardLooks = HazardLooks()
     /// The heartbeat and pulse while the player's health is low.
     public var healthCues = PlayerHealthCues()
     /// The menu blur modifier runs.
@@ -246,7 +248,7 @@ public final class EffectsCoordinator {
     }
 
     /// Ages the effects and hands the renderer this frame's models and membranes.
-    /// `extraModels` are the debris and hazard models other runtimes own.
+    /// `extraModels` are the debris and projectile models other runtimes own.
     public func step(
         _ seconds: Float,
         extraModels: [VisualEffectModel],
@@ -265,7 +267,7 @@ public final class EffectsCoordinator {
             Self.locate(anchor, world: world)
         }
         try drawing.draw(
-            (effectModels + flameModels, extraModels),
+            (effectModels + flameModels + hazardModels, extraModels),
             seconds: seconds,
             renderer: renderer
         )

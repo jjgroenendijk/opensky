@@ -76,6 +76,7 @@ final class FakeProjectileWorld: ProjectileWorld {
     private(set) var spellHits: [SpellHit] = []
     private(set) var scriptHits: [ScriptHitEvent] = []
     private(set) var impactHazards: [FormID] = []
+    private(set) var impactHazardNormals: [SIMD3<Float>?] = []
     /// The id of each projectile the runtime launched.
     private(set) var launched: [Int] = []
 
@@ -241,6 +242,7 @@ final class FakeProjectileWorld: ProjectileWorld {
     func placeImpactHazard(_ hazard: FormID, at _: SIMD3<Float>, launch: HazardLaunch) {
         if launch.fromProjectile {
             impactHazards.append(hazard)
+            impactHazardNormals.append(launch.surface?.normal)
         }
     }
 

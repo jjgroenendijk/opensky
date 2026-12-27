@@ -193,8 +193,11 @@ nonisolated public final class MeshLibrary {
             if let attachmentBone {
                 model = MeshExtraData.riding(model, bone: attachmentBone, skeleton: actorSkeleton)
             }
-            // A fire effect can hold only particles beside its editor marker.
-            guard !model.meshes.isEmpty || !decodedParticles.isEmpty else {
+            // A fire effect can hold only particles, or only add-on nodes, beside its marker.
+            guard
+                !model.meshes.isEmpty || !decodedParticles.isEmpty
+                || !extraData.addOnNodes(forPath: pathKey).isEmpty
+            else {
                 throw model.editorMarkerShapeCount > 0
                     ? MeshLibraryError.editorMarkerOnly(path: key)
                     : MeshLibraryError.emptyModel(path: key)

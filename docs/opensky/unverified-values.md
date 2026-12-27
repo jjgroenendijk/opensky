@@ -288,7 +288,6 @@ values](rendering/unverified-values.md).
 | Rune aim direction | A rune is aimed along the camera's direction from the casting hand, not the character's heading and pitch | [spell delivery](magic/spell-delivery.md) |
 | Placed hazard first test | A placed hazard tests the actors inside as soon as it is placed, then once per target interval | [traps](physics/traps.md#hazards) |
 | Placed hazard caster | The `HAZD` record stands in for the temporary caster of a placed hazard's spell | [traps](physics/traps.md#hazards) |
-| Hazard ground ray | Flag `0x10` drops a hazard along a ray from 32 units above it down to 4096 units | [traps](physics/traps.md#hazards) |
 | Kill cam actor middle | An actor's middle, for a shot's target percent, is half its capsule height above its feet | [kill cam](camera/kill-cam.md#playing-a-shot) |
 | Kill cam near target point | The near target distance is measured to the target's chest, not to a chosen body part | [kill cam](camera/kill-cam.md#playing-a-shot) |
 | Kill cam early end | A shot that ends early, at its aim point or near the target, still plays its min time | [kill cam](camera/kill-cam.md#playing-a-shot) |

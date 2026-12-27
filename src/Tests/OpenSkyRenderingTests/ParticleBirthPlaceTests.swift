@@ -35,6 +35,22 @@ struct ParticleBirthPlaceTests {
         }
     }
 
+    /// Without its node a system gives no births, and its living particles fly on.
+    @Test func stoppedBirthsLetTheLivingParticlesGoOn() {
+        var simulator = Self.simulator(emitter: Self.emitter, scale: 1)
+        simulator.advance(deltaTime: 0.1, wind: .calm, emissionScale: 1)
+        let count = simulator.particles.count
+        let place = simulator.particles.first?.position.z ?? 0
+        simulator.birthsStopped = true
+        simulator.advance(deltaTime: 0.1, wind: .calm, emissionScale: 1)
+        #expect(simulator.particles.count == count)
+        #expect((simulator.particles.first?.position.z ?? 0) > place)
+        for _ in 0 ..< 60 {
+            simulator.advance(deltaTime: 0.1, wind: .calm, emissionScale: 1)
+        }
+        #expect(simulator.particles.isEmpty)
+    }
+
     /// Halfway to the end distance of the modifier there are fewer and larger births.
     @Test func theDistanceThinsAndGrowsTheBirths() {
         let modifiers = [ParticleModifier(name: nil, order: 0, active: true, kind: .lod(

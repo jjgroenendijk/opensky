@@ -3,6 +3,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagic
 import OpenSkyMagicInterface
+import OpenSkyPhysics
 public import OpenSkySessionInterface
 import simd
 
@@ -20,11 +21,17 @@ struct MagicHazardPlacement {
     let game: any MagicHazardHost
 
     @discardableResult
-    func placeHazard(_ hazard: ReferenceKey, at point: SIMD3<Float>) -> Bool {
-        guard let spec = game.hazardWorld.store?.spec(for: hazard) else { return false }
-        game.hazards.spawn(HazardPlacement(
+    func placeHazard(
+        _ hazard: ReferenceKey, at point: SIMD3<Float>, along direction: SIMD3<Float>
+    ) -> Bool {
+        guard let spec = game.hazardWorld.hazardSpec(for: hazard) else { return false }
+        var placement = HazardPlacement(
             id: game.effectsWorld.nextHazardKey(), spec: spec, position: point
-        ))
+        )
+        if spec.alignsToSurface, let ground = game.hazardWorld.groundHit(below: point) {
+            placement.surface = HazardSurface(normal: ground.normal, path: direction)
+        }
+        game.hazards.spawn(placement)
         return true
     }
 }

@@ -10,7 +10,7 @@ import OpenSkyInventoryInterface
 import OpenSkyMagic
 @testable import OpenSkyMagicAdapters
 import OpenSkyMagicInterface
-import OpenSkyPhysics
+@testable import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -83,7 +83,7 @@ struct MagicHeldMagicTests {
     @Test func withoutAMarkerOrAStoreNothingIsGuidedOrPlaced() {
         #expect(adapter.guidePath(for: Self.actor) == .noMarker)
         #expect(adapter.guidePath(for: .player) == .noMarker)
-        #expect(!adapter.placeHazard(Self.actor, at: .zero))
+        #expect(!adapter.placeHazard(Self.actor, at: .zero, along: SIMD3(1, 0, 0)))
         #expect(adapter.aimRay(of: .player) == nil)
         #expect(adapter.telekinesisTarget(for: .player, within: 100) == nil)
     }
@@ -147,6 +147,28 @@ struct MagicHeldMagicTests {
         held.publishSummonFades()
     }
 
+    /// A hazard with the align flag lies on the ground below it, its Y along the path.
+    @Test func aGuideHazardLiesOnTheGroundAlongThePath() {
+        var spec = HazardSpec(
+            hazard: Self.actor, name: "Guide", spell: nil, radius: 1, lifetime: 5, targetInterval: 1
+        )
+        host.fakeHazardWorld.hazardSpecResult = spec
+        host.fakeHazardWorld.groundHitResult = ShapeSweepHit(
+            reference: FormID(1), distance: 32, position: .zero, normal: SIMD3(0, 0, 1),
+            startsOverlapping: false, material: nil
+        )
+        host.fakeHazards.spawnResult = true
+        host.fakeEffectsWorld.nextHazardKeyResult = .generated(1)
+        let path = SIMD3<Float>(1, 0, 0)
+        #expect(adapter.placeHazard(Self.actor, at: .zero, along: path))
+        spec.alignsToSurface = true
+        host.fakeHazardWorld.hazardSpecResult = spec
+        #expect(adapter.placeHazard(Self.actor, at: .zero, along: path))
+        #expect(host.fakeHazards.spawnCalls.map(\.surface) == [
+            nil, HazardSurface(normal: SIMD3(0, 0, 1), path: path)
+        ])
+    }
+
     @Test func theHazardClockStepsOnlyWhileTheWorldRuns() {
         var now = Date(timeIntervalSinceReferenceDate: 100)
         var dependencies = HazardWorldDependencies(
@@ -165,7 +187,7 @@ struct MagicHeldMagicTests {
         hazards.tick(paused: true)
         #expect(hazards.lastFrame == nil)
         #expect(hazards.hazardSpec(for: Self.actor) == nil)
-        #expect(hazards.hazardModelPath(for: Self.actor) == nil)
+        #expect(hazards.hazardLook(for: Self.actor) == nil)
         #expect(hazards.hazardCandidates().isEmpty)
     }
 }

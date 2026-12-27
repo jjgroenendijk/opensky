@@ -7,9 +7,9 @@ public import OpenSkyFormatsESM
 
 nonisolated public struct HazardLinks: Equatable, Sendable {
     public let spell: RecordLink?
-    let light: RecordLink?
+    public let light: RecordLink?
     let impactDataSet: RecordLink?
-    let sound: RecordLink?
+    public let sound: RecordLink?
     let imageSpaceModifier: RecordLink?
 
     public var all: [RecordLink] {

@@ -23,14 +23,23 @@ nonisolated extension HazardStore {
             affectsPlayerOnly: properties.affectsPlayerOnly
         )
         spec.dropsToGround = properties.dropsToGround
+        spec.alignsToSurface = properties.alignsToImpactNormal
         spec.inheritsRadius = properties.inheritsRadiusFromSpell
         spec.inheritsDuration = properties.inheritsDurationFromSpell
         return spec
     }
 
-    /// The `MODL` path of `key`, drawn where a spawned hazard sits.
-    public func modelPath(for key: ReferenceKey) -> String? {
-        guard case let .plugin(name, objectID) = key else { return nil }
-        return hazards.record(ResolvedFormID(plugin: name, objectID: objectID))?.record.model?.path
+    /// What `key` shows: its `MODL`, its light, and its sound.
+    public func look(for key: ReferenceKey) -> HazardLook? {
+        guard
+            case let .plugin(name, objectID) = key,
+            let record = hazards.record(ResolvedFormID(plugin: name, objectID: objectID))
+        else { return nil }
+        let links = links(of: record)
+        return HazardLook(
+            model: record.record.model?.path,
+            light: links.light.map { ReferenceKey(resolved: $0.target) },
+            sound: links.sound.map { ReferenceKey(resolved: $0.target) }
+        )
     }
 }

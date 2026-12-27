@@ -103,5 +103,6 @@ struct HazardWorldDefaultsTests {
     @Test func aWorldWithoutSettingsUsesTheDefaults() {
         #expect(PlainHazardWorld().hazardLaunchSettings == HazardLaunchSettings())
         #expect(PlainHazardWorld().hazardCause(of: .generated(1)) == nil)
+        #expect(PlainHazardWorld().grounded(SIMD3(1, 2, 3)) == SIMD3(1, 2, 3))
     }
 }

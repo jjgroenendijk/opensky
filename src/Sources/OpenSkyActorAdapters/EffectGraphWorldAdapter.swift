@@ -9,6 +9,7 @@ import OpenSkyCombatInterface
 import OpenSkyEffects
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyMagicInterface
 public import OpenSkyObjectAnimation
 import OpenSkyPlayer
 import OpenSkyRendering
@@ -39,7 +40,7 @@ public final class EffectGraphWorldAdapter {
 
 extension EffectGraphWorldAdapter: EffectGraphWorld {
     public func attachedSubGraphs() -> [AttachedSubGraph] {
-        effectSubGraphs() + flameSubGraphs() + armorAddonSubGraphs()
+        effectSubGraphs() + flameSubGraphs() + hazardSubGraphs() + armorAddonSubGraphs()
     }
 
     public func character(of actor: ReferenceKey) -> SubGraphCharacter? {
@@ -103,6 +104,17 @@ extension EffectGraphWorldAdapter: EffectGraphWorld {
             )
             graph.variables = ["fFlameProjectileLength": flame.lengthShare]
             return graph
+        }
+    }
+
+    private func hazardSubGraphs() -> [AttachedSubGraph] {
+        game.effects.hazards.compactMap { hazard in
+            hazard.shown.look.model.map {
+                AttachedSubGraph(
+                    id: .effect(hazard.instanceID), anchor: .point(hazard.shown.position),
+                    name: $0, modelPath: $0
+                )
+            }
         }
     }
 

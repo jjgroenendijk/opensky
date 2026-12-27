@@ -70,6 +70,7 @@ extension EffectsFrameStep {
             showWeatherEffects(gameSession.sky.weatherEffects)
             retargetModifiers(&gameSession.imageSpace.modifiers)
             stopEndedHitSounds(seconds)
+            EffectsHazardLooksAdapter(game: hosts, state: state).step(seconds)
             hosts.combat.explosions.advance(seconds)
             EffectsDestructionAdapter(game: hosts).step(seconds, burns: &state.burns)
             EffectsEffectPlacementAdapter(game: hosts, state: state).stepHealthCues(

@@ -2,6 +2,7 @@ import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyPhysics
+public import simd
 
 /// The `HAZD` numbers a hazard runs on, with its spell already resolved.
 nonisolated public struct HazardSpec: Equatable, Sendable {
@@ -23,6 +24,8 @@ nonisolated public struct HazardSpec: Equatable, Sendable {
     public let affectsPlayerOnly: Bool
     /// `HAZD` flag 0x10: a placed hazard moves down to the ground when it first loads.
     public var dropsToGround = false
+    /// `HAZD` flag 0x04: the model turns to the surface the hazard was made on.
+    public var alignsToSurface = false
     /// `HAZD` flags 0x08 and 0x02: a launch passes its spell's area and duration.
     public var inheritsRadius = false
     public var inheritsDuration = false
@@ -77,6 +80,8 @@ nonisolated public struct HazardLaunch: Equatable, Sendable {
     public var fromProjectile = false
     /// A concentration spell's impact: hazards are made at most every minimum interval.
     public var isConcentration = false
+    /// The surface a projectile struck.
+    public var surface: HazardSurface?
 
     public init(creator: ReferenceKey?, area: Float, duration: Float) {
         self.creator = creator
@@ -105,6 +110,8 @@ nonisolated public struct ActiveHazard: Equatable, Sendable {
     public var creator: ReferenceKey?
     /// A placed hazard's `XSCL`, which sizes its model only.
     public var scale: Float = 1
+    /// The turn of the model: a placed hazard's reference, or the surface it was made on.
+    public var rotation = matrix_identity_float3x3
     public package(set) var age: Float = 0
     /// Seconds until each actor in the radius may be hit again.
     public package(set) var cooldowns: [ReferenceKey: Float] = [:]
@@ -130,6 +137,14 @@ nonisolated public struct ActiveHazard: Equatable, Sendable {
         self.spec = spec
         self.position = position
         self.source = source
+    }
+
+    /// Where the model stands.
+    public var transform: simd_float4x4 {
+        simd_float4x4(columns: (
+            SIMD4(rotation.columns.0 * scale, 0), SIMD4(rotation.columns.1 * scale, 0),
+            SIMD4(rotation.columns.2 * scale, 0), SIMD4(position, 1)
+        ))
     }
 }
 

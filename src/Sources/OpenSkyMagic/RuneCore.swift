@@ -59,6 +59,7 @@ nonisolated struct PlacedRune: Equatable, Sendable {
     let position: SIMD3<Float>
     /// How near an actor must come, world units.
     let proximity: Float
+    var number = 0
     /// Seconds since it was placed.
     var age: Float = 0
     var fuse = MineFuse()

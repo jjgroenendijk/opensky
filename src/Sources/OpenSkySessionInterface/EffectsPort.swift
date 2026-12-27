@@ -82,6 +82,10 @@ public protocol EffectsPort: AnyObject {
     var flames: [LiveFlame] { get }
     /// Replaces the shown flames.
     func showFlames(_ flames: [LiveFlame])
+    /// The hazards that show now, those that play their end too.
+    var hazards: [LiveHazard] { get }
+    /// Shows `hazards` and lets those that are gone play their end.
+    func showHazards(_ hazards: [ShownHazard], seconds: Float) -> HazardLookChanges
     /// The widest declination variation of a model's particle emitters; nil without one.
     func widestDeclinationVariation(ofModel path: String) -> Float?
 

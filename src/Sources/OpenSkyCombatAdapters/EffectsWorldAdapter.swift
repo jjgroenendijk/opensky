@@ -46,7 +46,7 @@ public protocol EffectsWorldHost: AnyObject, SendableMetatype {
 /// Every host an `EffectsWorldAdapter` part reads, all one object.
 public typealias EffectsWorldHosts = EffectsBlastsHost & EffectsBodyImpulsesHost &
     EffectsDestructionHost & EffectsEffectPlacementHost &
-    EffectsHeldLightsHost & EffectsLocatorHost & EffectsTrapBlameHost &
+    EffectsHazardLooksHost & EffectsHeldLightsHost & EffectsLocatorHost & EffectsTrapBlameHost &
     EffectsTrapControlHost & EffectsWorldHost
 
 public final class EffectsWorldAdapter {
@@ -278,28 +278,14 @@ final class EffectsFrameLooks {
         EffectsBlastsAdapter(game: blastsHost, state: state)
     }
 
-    /// Debris pieces and the models of hazards, drawn beside the effects. A placed hazard's
-    /// model takes its reference's scale.
+    /// Debris pieces, projectiles, and runes, drawn beside the effects.
     func extraModels() -> [VisualEffectModel] {
         let debris = explosions.debris.map { piece in
             var model = VisualEffectModel(path: piece.path, transform: piece.transform)
             model.alphaFade = 1 - piece.opacity
             return model
         }
-        let hazards = game.hazards.runtime.active.values
-            .sorted { $0.id < $1.id }
-            .compactMap { hazard -> VisualEffectModel? in
-                guard let path = game.hazardWorld.hazardModelPath(for: hazard.spec.hazard) else {
-                    return nil
-                }
-                var transform = matrix_identity_float4x4
-                transform.columns.0.x = hazard.scale
-                transform.columns.1.y = hazard.scale
-                transform.columns.2.z = hazard.scale
-                transform.columns.3 = SIMD4(hazard.position, 1)
-                return VisualEffectModel(path: path, transform: transform)
-            }
-        return debris + hazards + blasts.projectileModels() + runeModels()
+        return debris + blasts.projectileModels() + runeModels()
     }
 
     /// Each placed rune's projectile model, standing where it waits.
@@ -311,7 +297,12 @@ final class EffectsFrameLooks {
             else { return nil }
             var transform = matrix_identity_float4x4
             transform.columns.3 = SIMD4(rune.position, 1)
-            return VisualEffectModel(path: model, transform: transform)
+            var shown = VisualEffectModel(
+                path: model, transform: transform,
+                instanceID: EffectsBlastsAdapter.runeInstanceBase + rune.number
+            )
+            shown.addOns = .whenFlagged
+            return shown
         }
     }
 

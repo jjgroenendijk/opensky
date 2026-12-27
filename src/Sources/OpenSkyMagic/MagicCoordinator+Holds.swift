@@ -185,7 +185,9 @@ extension MagicCoordinator.HoldEffects {
                 limit: coordinator.holdSettings.guideWaypoints
             )
             for point in trail {
-                coordinator.world.placeHazard(ReferenceKey(resolved: hazard), at: point)
+                coordinator.world.placeHazard(
+                    ReferenceKey(resolved: hazard), at: point.position, along: point.direction
+                )
             }
         }
     }

@@ -53,6 +53,7 @@ final class AgentHost: RendererSlotHost, AgentActorReadoutHost, AgentTargetPlace
 
     let fakeDialogueMenu = FakeDialogueMenuPort()
     let fakeDialogueWorld = FakeDialogueWorldPort()
+    let fakeHazards = FakeHazardPort()
     let fakeDragonFlight: FakeDragonFlightPort = {
         let fake = FakeDragonFlightPort()
         fake.phaseResult = .grounded

@@ -274,7 +274,9 @@ final class FakeMagicWorld: MagicWorld {
         guide
     }
 
-    func placeHazard(_: ReferenceKey, at point: SIMD3<Float>) -> Bool {
+    func placeHazard(
+        _: ReferenceKey, at point: SIMD3<Float>, along _: SIMD3<Float>
+    ) -> Bool {
         placedHazards.append(point)
         return true
     }

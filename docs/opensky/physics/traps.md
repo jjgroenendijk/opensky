@@ -176,7 +176,7 @@ is live and replaces them when the cell is rebuilt.
 OpenSky follows the rules on the Skyrim page for a placed hazard. It runs the first test as soon as
 the hazard is placed. The hazard record stands in for the temporary caster, so a hit is sourced to
 the `HAZD` and not to the placed reference. Flag `0x10` puts the hazard on the ground below it, by a
-ray from 32 units above it down to 4096 units. A spawned hazard keeps the capsule test, hits on
+ray, as the Skyrim page says. A spawned hazard keeps the capsule test, hits on
 entering and then once per interval, and is sourced to itself. A hit goes through the same path as a
 landed spell, so resistances, death, and the actor's health work as for any spell. Hazards step on
 world time and stop while a menu pauses the world.
@@ -184,8 +184,7 @@ world time and stop while a menu pauses the world.
 ## Spawned hazards
 
 A spawned hazard expires after its lifetime. The record's limit counts only the player's
-hazards. It draws its `MODL`
-model where it sits.
+hazards. How it shows is on [hazards in OpenSky](../magic/hazards.md#looks).
 
 ## Activate parents
 

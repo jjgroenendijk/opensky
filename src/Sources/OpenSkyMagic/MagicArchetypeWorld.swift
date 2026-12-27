@@ -63,9 +63,12 @@ public protocol MagicArchetypeWorld: AnyObject {
     /// Sends `actor` away along `direction`, as a throw.
     func throwActor(_ actor: ReferenceKey, along direction: SIMD3<Float>, force: Float)
     func guidePath(for caster: ReferenceKey) -> MagicGuidePath
-    /// Places the `HAZD` `hazard` at `point`. False when it cannot.
+    /// Places the `HAZD` `hazard` at `point` of a path that runs along `direction`. False
+    /// when it cannot.
     @discardableResult
-    func placeHazard(_ hazard: ReferenceKey, at point: SIMD3<Float>) -> Bool
+    func placeHazard(
+        _ hazard: ReferenceKey, at point: SIMD3<Float>, along direction: SIMD3<Float>
+    ) -> Bool
 }
 
 extension MagicArchetypeWorld {
@@ -104,7 +107,9 @@ extension MagicArchetypeWorld {
     }
 
     @discardableResult
-    public func placeHazard(_: ReferenceKey, at _: SIMD3<Float>) -> Bool {
+    public func placeHazard(
+        _: ReferenceKey, at _: SIMD3<Float>, along _: SIMD3<Float>
+    ) -> Bool {
         false
     }
 }
