@@ -117,6 +117,20 @@ struct PerkCoordinatorTests {
         #expect(world.reconciled == [bandit])
     }
 
+    /// The perks the player takes are added to the ones of its record.
+    @Test func thePlayerStartsWithThePerksOfItsRecord() throws {
+        let world = FakeProgressionWorld()
+        let baselines = try ActorSpellFixture.perkResolver(npcs: [
+            ActorSpellFixture.npc(formID: 0x7, perks: [PerkRuntimeFixture.Perk.blocking])
+        ])
+        let coordinator = try coordinator(world: world, baselines: baselines)
+        let taken = PerkRuntimeFixture.key(PerkRuntimeFixture.Perk.damageRank1)
+
+        #expect(coordinator.multiplier(at: PerkRuntimeFixture.percentBlocked, on: .player) == 1.25)
+        #expect(coordinator.add(taken, to: .player))
+        #expect(coordinator.ownership(of: .player) == [blocking, taken])
+    }
+
     /// A new game or a loaded save drops the seeded perks, so the next ask seeds again.
     @Test func anActorIsSeededAgainAfterTheStoreIsRestored() throws {
         let world = FakeProgressionWorld()

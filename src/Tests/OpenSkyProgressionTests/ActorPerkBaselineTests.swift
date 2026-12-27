@@ -64,9 +64,17 @@ struct ActorPerkBaselineTests {
         #expect(resolver.baseline(for: FormID(Form.bandit)).isEmpty)
     }
 
-    /// The player has no NPC_ record in this engine, which is what
-    /// "seed the player empty" means.
-    @Test func thePlayerHasNoAuthoredPerks() throws {
+    @Test func thePlayerHasThePerksOfItsOwnRecord() throws {
+        let resolver = try ActorSpellFixture.perkResolver(npcs: [
+            ActorSpellFixture.npc(formID: Form.bandit, perks: []),
+            ActorSpellFixture.npc(formID: 0x7, perks: [Form.armsman])
+        ])
+
+        #expect(resolver.baseline(for: ActorValueSubject.player) == [FormID(Form.armsman)])
+        #expect(resolver.baseline(for: .generated).isEmpty)
+    }
+
+    @Test func aLoadOrderWithoutThePlayersRecordGivesNoPerks() throws {
         let resolver = try ActorSpellFixture.perkResolver(npcs: [
             ActorSpellFixture.npc(formID: Form.bandit, perks: [Form.armsman])
         ])

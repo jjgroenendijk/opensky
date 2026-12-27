@@ -40,16 +40,13 @@ nonisolated public struct ActorPerkBaselineResolver: Sendable {
         return resolved.perks.value
     }
 
-    /// The perk list for one actor-value subject, which is what a runtime
-    /// holding an `ActorValueHolder` actually has in hand.
-    ///
-    /// The player has no NPC_ record in this engine and therefore no authored
-    /// perks: the player starts with none and takes them, which is what
-    /// "seed the player empty" means.
+    /// The perk list for one actor-value subject. The player's is the one of its own record,
+    /// such as `PerkSkillBoosts`, which carries the fortify effects.
     public func baseline(for subject: ActorValueSubject, roll: LeveledRoll? = nil) -> [FormID] {
         switch subject {
         case let .actor(base): rolling(roll).baseline(for: base)
-        case .player, .generated: []
+        case .player: baseline(for: MenuRecordData.playerBase)
+        case .generated: []
         }
     }
 }
