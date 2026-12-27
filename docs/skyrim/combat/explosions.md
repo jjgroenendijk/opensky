@@ -133,8 +133,9 @@ explosion:
   the search. An effect whose own explosion is a chain explosion is not spread to the area
   targets.
 
-A flame projectile works differently: after its explosion, the spell reaches every actor inside
-the explosion's real radius, with no check per effect.
+The explosion of a `PROJ` counts only when the `PROJ` has the explosion flag (`0x02`). A flame
+projectile with that flag works differently: after its explosion, the spell reaches every actor
+inside the explosion's real radius, with no check per effect. No vanilla flame has the flag.
 
 ## Mines
 

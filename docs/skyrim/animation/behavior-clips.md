@@ -210,10 +210,9 @@ a time of 0. `m_bApplyMotionFromRoot` says if the root track moves the actor or 
 
 ## Blending
 
-A pose has one bone transform per skeleton bone, starting from the reference pose. A clip gives only
-the bones it animates. The full pose is what blending needs: two children that animate different
-bones must still mix bone by bone, and a bone neither animates must come out as the reference pose.
-The skeleton pose code composes the same way, so both agree on what a bone without animation is.
+A pose has one bone transform per skeleton bone. A clip gives only the bones it has tracks for. The
+blend works bone by bone over the children that set the bone, and a bone no child sets ends in the
+reference pose ([bones nobody sets](behavior-runtime.md#bones-nobody-sets)).
 
 The blend adds children from left to right. After children of total weight W, the next child of
 weight w enters at `w / (W + w)`. For two children of weights a and b that is exactly

@@ -21,8 +21,6 @@ shout key: a tap shouts the first word, and a longer hold shouts more of the unl
 - UESP "Skyrim:Fortify Shouts" (<https://en.uesp.net/wiki/Skyrim:Fortify_Shouts>): a magnitude of
   0.2 "reduces the `ShoutRecoveryMult` actor value from its base value of 1.0 to 0.8".
 - The install's `0_master.hkx` and `shout_behavior.hkx`, the `AllowShoutingPerk` record, the
-
-- The install's `0_master.hkx` and `shout_behavior.hkx`, the `AllowShoutingPerk` record, the
   `fShoutTime1` and `fShoutTime2` settings, and the `Shout` row of `controlmap.txt`. All were read
   from the install.
 
@@ -57,8 +55,8 @@ key is not confirmed.
 2. While the player inhales, the game writes `bWantCastVoice` true. `0_master.hkx` turns the
    rise into `BeginCastVoice` with a `BSEventOnFalseToTrueModifier`, and the graph plays the
    inhale.
-3. The key comes up, or the hold reaches the last unlocked word. The game raises
-   `shoutRelease`, and the graph plays the exhale.
+3. The key comes up, or the hold reaches its end: 0.2 s with one unlocked word, 0.9 s with more. The
+   game performs [`ActionVoiceRelease`](#voice-actions), and the graph plays the exhale.
 4. The exhale clip raises `Voice_SpellFire_Event` (two clips spell it `Voice_Spellfire_Event`).
    The spell of the shouted word fires on that frame, at full power and with no magicka cost.
 5. The cooldown is the word's recovery time times `Shout Recovery Mult`, whose base is 1.
@@ -95,7 +93,8 @@ unequip and equip events. The selector decides what happens when no shout comes 
 | A specific form that is not a `SHOU`, or a selector kind of 5 or 6 | Waits for ever, with no shout |
 | A type other than the shout type, or no shout in the spell list | Tries again each update, with no shout |
 
-`dunCGAlduinPerchShoutTemplate` names `DragonFireBreathShout01`, with Just Headtrack on.
+`dunCGAlduinPerchShoutTemplate` names `DragonFireBreathShout01`, with Just Headtrack on. Its own
+target is the linked reference, and its Location is the shouter.
 
 ### The target
 
@@ -129,6 +128,13 @@ and its Target is the marker `MQ101AlduinTowerAttackTargetREF` (`000A700C`, base
 plus (0, −1, 8). The scene's phase waits until this package is done, so a shout that never
 fires holds the whole opening at stage 130.
 
+| Package on the towers | Shout | Target |
+| --- | --- | --- |
+| `dunCGAlduinShoutTower01` (`000B2DC6`) | `dunCGDragonStormCallShout` | `000A700C` |
+| `dunCGAlduinShoutTower02` (`000B2DC7`) | `MQ101DragonUnrelentingForceShout` | `000A700C` |
+| `dunCGAlduinCShoutWhilePerchedPkg` (`000E1E9A`) | `DragonFireBreathShout01` | `000D56A7` |
+| `dunCGAlduinAShoutWhilePerchedPkg` (`00108B55`) | `DragonFireBreathShout01` | Itself |
+
 Each update the actor looks at the target and equips the shout. It is ready when:
 
 - without Just Headtrack, the actor turns its body and faces the target within
@@ -148,7 +154,7 @@ Each update the actor looks at the target and equips the shout. It is ready when
 
 A target of kind 6 is the shouter itself. With Just Headtrack it resolves at once and the actor is
 ready at once on each update. The head tracks the shouter's own bound centre, and the cast's
-target is the shouter. `dunCGAlduinPerchShoutTemplate` works this way: Alduin breathes fire from
+target is the shouter. `dunCGAlduinAShoutWhilePerchedPkg` works this way: Alduin breathes fire from
 the perch along his head, with no target to turn to.
 
 Once ready, and when the voice is free, the actor casts the shout with the target as the
@@ -165,7 +171,11 @@ When the voice is already busy at that moment, the procedure stops that cast and
 shout. A refused start is tried again on the next update. The procedure then waits for the spell
 to fire and the voice to be free, and is done. When the voice goes idle for 4 s without the spell
 firing, the procedure starts again from its first step. The 4 s is built into the game, not a
-setting.
+setting. A scene that runs a Sit and then a Shout package waits until the actor sits fully
+on the asked seat.
+
+The cast start itself does not test if the actor sits. A dragon's graph sends `BeginCastVoice` only
+while `bWantCastVoice` is true and `IsShouting` and `IsBusy` are false.
 
 A race with flag 0x00010000 in `RACE DATA`, `aimsFromMagicNode`, aims a spell along its casting
 node's own heading and pitch when that node exists. The target is not used and there is no lead.
@@ -175,15 +185,28 @@ time 2.4 s), launches again on the projectile's interval. On each frame the proj
 the casting node and turns with the node for a flagged race, and else with the actor's aim heading
 and pitch. The target is not read again.
 
+The breath of a concentration shout runs like this:
+
+1. The spell fires with a breath time of 0, and the recovery starts.
+2. The projectile launches again on its interval while the breath time rises.
+3. When the breath time passes the spell's cast time, the game breaks off the cast. A cast time of 0
+   sets no limit. The graph event `InterruptCast` breaks it off earlier. The flame is removed at
+   once ([flame spells](flame-spells.md)).
+4. `ActionVoiceInterrupt` makes the dragon's graph play `shoutStop`, which sets `IsShouting` to
+   false. The voice is then free, and the Shout package is done.
+
+Example: `VoiceDragonFire01` breathes for 2.4 s. An NPC shouts three words, so the fire starts at
+least 0.9 s after the request, and the 8 s limit below counts from the request too.
+
 An NPC always shouts the highest word slot, from 3 down to 1, that has both a word and a spell.
 No NPC path checks which words are unlocked, and the procedure has no word count.
 
 The voice cast is the same for every actor, humanoid or dragon:
 
-1. The caster sets the graph bool `bWantCastVoice`. A voice cast needs the recovery at 0. For a
-   dragon the idle tree picks `shoutStart`, or `shoutStartFireball` by a condition.
+1. The caster sets the graph bool `bWantCastVoice`. A voice cast needs the recovery at 0. The graph
+   answers with `BeginCastVoice`, and the game performs [`ActionVoice`](#voice-actions).
 2. The shout's clock starts at the request. The graph's start event only lets the timed steps
-   below run.
+   below run. When it comes late, the release comes on the first update after it.
 3. At `fShoutTime1` (0.2 s) and `fShoutTime2` (0.9 s) the actor speaks a combat voice power line,
    by the number of words:
 
@@ -194,17 +217,38 @@ The voice cast is the same for every actor, humanoid or dragon:
 
    A line is picked from the topic's `INFO` records by their conditions. This is where a dragon's
    shouted words come from. The player's shout runs the same code; a key let go early skips the
-   wait.
+   wait. The game performs `ActionVoiceRelease` at 0.2 s for one word, and at 0.9 s for more.
 4. `Voice_SpellFire_Event` fires the spell, and the recovery starts: the word's recovery time x the
    actor value `ShoutRecoveryMult`. The event while the cast is not ready, or with no spell, ends
    the shout.
 5. After the spell fires, the game reads the graph bool `IsShouting` on the first update where no
    voice line is still queued (or the spell is a concentration spell), the actor's 3D is loaded,
-   and the voice caster holds no spell. When it is false, or the graph lacks it, the shout ends.
-   A shout that has not ended 8 s after the request is cancelled: the voice cast, its sound, and
-   the current speech stop. This timeout also runs before the cast starts and before the spell
-   fires. A cancel keeps the recovery and the fired spell; a shout cancelled before firing has
-   neither.
+   and the voice caster holds no spell. When it is false, or the graph lacks it, the shout ends. A
+   shout that has not ended 8 s after the request is cancelled: the voice cast, its sound, and the
+   current speech stop. It performs no action, and `bWantCastVoice` turns false. This timeout also
+   runs before the cast starts and before the spell fires. A cancel keeps the recovery and the
+   fired spell; a shout cancelled before firing has neither.
+
+### Voice actions
+
+The voice has its own default actions. The idle tree of each one picks the event for the body, by
+its conditions. The player, an NPC, and a dragon run the same steps.
+
+| Action | When | Dragon | Person |
+| --- | --- | --- | --- |
+| `ActionVoice` | The graph raises `BeginCastVoice` | `shoutStart`, or `shoutStartFireball` for a shout such as `DragonFireBallShout01` | `shoutStart` |
+| `ActionVoiceRelease` | The release | `shoutRelease` | `MT_BreathExhaleShort`, or `CombatReady_BreathExhaleShort` with a weapon out |
+| `ActionVoiceInterrupt` | The end of the cast time, the graph event `InterruptCast`, or another interrupt | `shoutStop` | `shoutStop` |
+
+`ActionVoiceReady` has no idles, and a shout never performs it. The conditions read the equipped
+shout, which the Shout package sets first. Whirlwind Sprint also reads `GetCurrentShoutVariation`,
+0 to 2 for one to three words, on its release.
+
+An action fails when no idle passes or when the graph refuses the event. A failed start is ignored,
+because a shout has no charge time. A failed release breaks the cast off: the game performs
+`ActionVoiceInterrupt`, and the shout ends without its spell. A dragon's graph raises
+`Voice_SpellFire_Event` in the exhale that `shoutRelease` starts, so without the release no spell
+comes.
 
 Papyrus `Cast` and `RemoteCast` of a word's spell use the instant caster: no voice cast, no lines,
 no graph events, and no recovery.

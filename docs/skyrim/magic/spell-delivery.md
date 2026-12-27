@@ -119,9 +119,9 @@ A `PROJ` of type cone, such as the one of the Unrelenting Force shout or `Disarm
 in another way. On every step it handles each object its sphere overlaps, and each object only once
 per cone. It does not stop at walls. The rules for what it hits are in [cones and
 walls](#cones-and-walls). A `PROJ` of type flame, such as the one of `Flames`, `FrostSpray`, or a
-dragon's breath, is not a cone. It meets actors and objects by the normal contact rule of a
-projectile, and has none of the cone's push, object list, clear-line test, or object spell. The
-game's rule for the ground below a cone:
+dragon's breath, is not a cone. It hits only with the rays of its [launches](flame-spells.md), and
+has none of the cone's push, object list, clear-line test, or object spell. The game's rule for the
+ground below a cone:
 
 - Each frame the cone adds the frame time to a counter. When the counter reaches
   `fConeProjectileEnvironmentTimer` (0.125 s in `Skyrim.esm`; 0.1 built in), it goes back to 0, so

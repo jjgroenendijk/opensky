@@ -89,8 +89,27 @@ and writes no bound outputs.
 | `BSCyclicBlendTransitionGenerator` | Its blender, with `m_fBlendParameter` as the blender's parameter. `m_EventToFreezeBlendValue` holds the parameter. `m_EventToCrossBlend`, only while held or blending, frees it and crossfades from a copy of the held blender, which keeps running at the held parameter, over `m_fTransitionDuration` with `m_eBlendCurve`. A repeat during the crossfade mirrors its progress: elapsed `e` becomes `d - e` |
 | `BSOffsetAnimationGenerator` | Default generator plus the additive offset clip at weight 1. `f` is where `m_fOffsetVariable` sits in the offset range, clamped, and 0 for an empty range. The clip plays at `D/(n-1) + (D - D/(n-1)) f` for duration `D` and `n` frames, and is sampled again only when that time reaches another frame and `f` changed. An offset clip that is not additive adds nothing |
 | `hkbReferencePoseGenerator` | The reference pose |
+| `BGSGamebryoSequenceGenerator` | Plays a sequence of the object's mesh and gives no bones ([mesh sequences](object-animation.md#mesh-sequences)) |
 | `BSSynchronizedClipGenerator` | The wrapped clip, phase-synchronized. Marker alignment is counted |
 | `hkbBehaviorReferenceGenerator` | Runs another behavior file ([behavior references](behavior-clips.md)) |
+
+## Bones nobody sets
+
+A clip sets only the bones it has tracks for, and a mesh sequence sets none. The other bones are
+"not set", which is not the same as standing in the reference pose:
+
+- A blender divides each bone by the total weight of the children that set it. A child that does not
+  set a bone takes no share of it.
+- In a transition, a bone that only one side sets has that side's full value from the first frame to
+  the last. A bone neither side sets stays not set.
+- Bones still not set after the whole graph ran get the skeleton's reference pose.
+
+Example: the state `Open` of the Helgen tower wall blends `open.hkx` and the mesh sequence
+`playanim02`, both at weight 1. The wall pieces follow the clip all the way. With a half share for
+the sequence they would stop halfway, and the hole would stay half closed.
+
+When a graph goes from a clip to a state with only a mesh sequence, the bones hold the clip's values
+during the transition and jump to the reference pose at its end.
 
 ## Pose matching
 

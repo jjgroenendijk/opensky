@@ -84,6 +84,9 @@ The right hand of an aimed spell, in order:
 
 A swing of the other hand does not stop a cast that has started. Raising the guard does.
 
+A shout performs no ready action ([voice actions](shouts.md#voice-actions)). A failed start action
+does not stop a cast that has no charge time.
+
 ## A concentration cast
 
 1. The start event is raised, as above.

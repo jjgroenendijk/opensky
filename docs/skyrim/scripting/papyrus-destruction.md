@@ -133,9 +133,9 @@ Example: a spell has one detrimental Health effect of magnitude 25 and one detri
 magnitude 10 whose second value is Health with weight 0.5. The total is 25 + 5 = 30. Its projectile
 has damage 0, so the object takes 30.
 
-- The magnitudes are those of the spell record. Dual casting, skill, and perks do not change them. An
-  effect with the "no magnitude" flag counts as 0, and so does an effect whose own conditions fail
-  for this caster and target.
+- The magnitudes are those of the spell record. Dual casting, skill, and perks do not change them.
+  An effect with the "no magnitude" flag counts as 0, and so does an effect whose own conditions
+  fail for this caster and target.
 - The projectile's own damage is that of the weapon that shot it. A pure spell has 0. An enchanted
   arrow uses the larger of the arrow's damage and its spell's total.
 - A cone damages one object: the first on the line along its middle, when its front reaches the
@@ -144,24 +144,27 @@ has damage 0, so the object takes 30.
 
 ### Held flames
 
-A held spell with a flame `PROJ`, such as Flames, launches again and again. Each launch uses the flame
-that is already there and forgets what the flame has hit, so it can damage every object again. Between
-launches nothing is damaged.
+A held spell with a flame `PROJ`, such as Flames, launches again and again. Each launch uses the
+flame that is already there and forgets what the flame has hit, so it can damage every object
+again. Between launches no object is damaged. An actor in the flame loses health in every frame,
+and the flame's impacts, model, and end are on the [flame spells](../magic/flame-spells.md) page.
 
 - The first launch is in the first update after the cast starts. The next one follows after the
-  relaunch interval, the float at offset 0x50 of the `PROJ` `DATA`: 0.175 s for Flames, 0.15 s for the
-  Frostbite spray, and 0.1 s for a Skyrim dragon's fire.
-- A timer drops by the frame time and goes back to the full interval at 0 or below. What it went below
-  0 is lost, and one update launches at most once.
+  relaunch interval, the float at offset 0x50 of the `PROJ` `DATA`: 0.175 s for Flames, 0.15 s for
+  the Frostbite spray, and 0.1 s for a Skyrim dragon's fire.
+- A timer drops by the frame time and goes back to the full interval at 0 or below. What it went
+  below 0 is lost, and one update launches at most once.
 - A launch casts 4 rays. Three stand evenly on a ring around the aim, turned by a random angle, and
-  the fourth is the middle line. The angle between the ring and the aim is 0.9 times the spread of the
-  particles in the flame's model, or 0.05 radians when the model gives none.
+  the fourth is the middle line. The angle between the ring and the aim is 0.9 times the largest
+  declination variation of the particle emitters in the flame's model, or 0.05 radians when the
+  model gives none. It is 0.0565 radians for Flames and 0.0785 for dragon fire.
 - A ray is as long as the `PROJ` range, 768 units for Flames. For an actor it starts 64 units behind
   the launch point. It stops at its first valid hit. An object that several rays hit counts once, so
   one launch damages at most 4 objects.
 
-Example: Flames has one detrimental Health effect of magnitude 8. At 60 frames per second it launches
-every 11 frames, 0.183 s. A barrel in the flame takes 8 damage each time, about 44 per second.
+Example: Flames has one detrimental Health effect of magnitude 8. At 60 frames per second it
+launches every 11 frames, 0.183 s. A barrel in the flame takes 8 damage each time, about 44 per
+second.
 
 ### Physics impacts
 
