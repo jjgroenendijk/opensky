@@ -270,12 +270,17 @@ nonisolated public struct RagdollInstance: Sendable {
     public func boneMatrices(worldToActor: float4x4) -> [String: float4x4] {
         var matrices: [String: float4x4] = [:]
         for (index, bone) in definition.bones.enumerated() where bodies.indices.contains(index) {
-            let placement = worldToActor * bodies[index].worldMatrix
-            matrices[bone.boneName] = placement
-                * MatrixMath.translation(-bodies[index].definition.centerOfMass)
-                * bone.bindBoneMatrix
+            matrices[bone.boneName] = worldToActor * boneToWorld(at: index)
         }
         return matrices
+    }
+
+    /// Where the bone of one body is in the world. A body's own frame starts at the actor's
+    /// feet in the bind pose, so the bone is never at `originPosition`.
+    func boneToWorld(at index: Int) -> float4x4 {
+        bodies[index].worldMatrix
+            * MatrixMath.translation(-bodies[index].definition.centerOfMass)
+            * definition.bones[index].bindBoneMatrix
     }
 
     /// The ragdoll's own bones to draw this frame: simulated mixed into animated at
@@ -300,15 +305,11 @@ nonisolated public struct RagdollInstance: Sendable {
         return blended
     }
 
-    /// Where the actor's root sits now, for the resting transform persistence
-    /// records. The first bone of a vanilla ragdoll is the pelvis, which is the
-    /// closest thing a collapsed skeleton has to a root.
-    public var restingRootPosition: SIMD3<Float>? {
-        bodies.first?.originPosition
-    }
-
-    var restingRootOrientation: simd_quatf? {
-        bodies.first?.orientation
+    /// Where the bone of the first body is, the pelvis of a person: the actor's place while
+    /// it is a ragdoll (docs/skyrim/physics/ragdoll.md#where-a-ragdoll-is).
+    public var rootPose: RagdollPose? {
+        guard !bodies.isEmpty, !definition.bones.isEmpty else { return nil }
+        return RagdollPose(matrix: boneToWorld(at: 0))
     }
 }
 

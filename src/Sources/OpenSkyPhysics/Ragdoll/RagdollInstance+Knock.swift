@@ -35,14 +35,14 @@ nonisolated extension RagdollInstance {
         }
     }
 
-    /// The world position of the body on `boneName`.
+    /// The world position of `boneName`, which its body carries.
     public func position(ofBone boneName: String) -> SIMD3<Float>? {
         definition.bones.firstIndex { $0.boneName == boneName }
-            .flatMap { bodies.indices.contains($0) ? bodies[$0].originPosition : nil }
+            .flatMap { bodies.indices.contains($0) ? boneToWorld(at: $0).columns.3.xyz : nil }
     }
 
-    /// The lowest body origin: about the ground under a body that lies on it.
-    public var lowestBodyHeight: Float? {
-        bodies.map(\.originPosition.z).min()
+    /// The lowest bone: about the ground under a body that lies on it.
+    public var lowestBoneHeight: Float? {
+        zip(bodies.indices, definition.bones).map { boneToWorld(at: $0.0).columns.3.z }.min()
     }
 }

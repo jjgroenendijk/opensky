@@ -114,7 +114,7 @@ extension RagdollCoordinator {
         return !playerDeath.isDead && !playerDeath.isBleedingOut
     }
 
-    /// Where the actor stands to get up: over its pelvis, on its lowest body, facing from
+    /// Where the actor stands to get up: over its pelvis, on its lowest bone, facing from
     /// the pelvis to the neck.
     static func getUp(_ key: ReferenceKey, from instance: RagdollInstance) -> RagdollCommand {
         let place = standingPlace(over: instance)
@@ -124,8 +124,8 @@ extension RagdollCoordinator {
     static func standingPlace(
         over instance: RagdollInstance
     ) -> (feet: SIMD3<Float>, yaw: Float?) {
-        let pelvis = instance.position(ofBone: pelvisBone) ?? instance.restingRootPosition ?? .zero
-        let ground = instance.lowestBodyHeight ?? pelvis.z
+        let pelvis = instance.position(ofBone: pelvisBone) ?? instance.rootPose?.position ?? .zero
+        let ground = instance.lowestBoneHeight ?? pelvis.z
         let yaw = instance.position(ofBone: neckBone)
             .flatMap { KnockdownPush.getUpYaw(pelvis: pelvis, neck: $0) }
         return (SIMD3(pelvis.x, pelvis.y, ground), yaw)
