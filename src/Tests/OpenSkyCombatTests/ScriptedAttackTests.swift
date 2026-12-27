@@ -181,6 +181,22 @@ struct ScriptedAttackTests {
         #expect(ask(use()) == .counted)
     }
 
+    /// The bow is in the hand before the equip clip ends, and that clip refuses the draw.
+    @Test func aRefusedDrawIsAskedForAgain() {
+        world.weapons[Self.archer] = MeleeWeaponProfile(damage: 9, reach: 1, handType: .bow)
+        world.aimPoints[Self.archer] = Self.victimFeet
+        world.tookEvents[ArcheryGraphNames.bowAttackStart] = false
+        ask(use(), seconds: 1)
+        let refused = events.filter { $0 == ArcheryGraphNames.bowAttackStart }.count
+        #expect(refused > 1)
+        world.tookEvents[ArcheryGraphNames.bowAttackStart] = true
+        ask(use(), seconds: 1)
+        #expect(events.filter { $0 == ArcheryGraphNames.bowAttackStart }.count <= refused + 1)
+        runtime.hearGraphEvent(ArcheryGraphNames.bowDrawn, from: Self.archer)
+        ask(use(), seconds: 2.1)
+        #expect(events.last == ArcheryGraphNames.attackRelease)
+    }
+
     @Test func anArrowAtAThingIsAimedAtItsPoint() {
         let point = SIMD3<Float>(300, 0, 40)
         world.weapons[Self.archer] = MeleeWeaponProfile(damage: 9, reach: 1, handType: .bow)
