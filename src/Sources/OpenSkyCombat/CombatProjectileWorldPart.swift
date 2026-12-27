@@ -29,8 +29,14 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
         AimAndDamage(owner: self).projectileAutoAim(from: shooter)
     }
 
+    /// The player is a target like every other actor; a shot leaves out its own shooter.
     func projectileTargets() -> [MeleeTarget] {
-        shared.world.residentActors().map { MeleeTarget(key: $0.key, feet: $0.feet) }
+        let others = shared.world.residentActors()
+            .map { MeleeTarget(key: $0.key, feet: $0.feet) }
+        guard let player = shared.world.playerAttacker else { return others }
+        return others + [
+            MeleeTarget(key: player.key, feet: player.feet, capsule: player.capsule)
+        ]
     }
 
     func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit? {

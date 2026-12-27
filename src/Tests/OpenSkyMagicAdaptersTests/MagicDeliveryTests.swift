@@ -82,6 +82,9 @@ struct MagicDeliveryTests {
         #expect(adapter.runeTriggers(for: .player).count == 2)
         #expect(adapter.runeTriggers(for: Self.foe).map(\.key) == [.player])
         #expect(adapter.spellHitCandidates().count == 3)
+        host.fakeCombat.projectileTargetsResult.append(MeleeTarget(key: .player, feet: .zero))
+        #expect(adapter.spellHitCandidates().count == 3)
+        #expect(adapter.runeTriggers(for: .player).count == 2)
         host.fakeFactions.hostilityResult = .neutral
         #expect(adapter.runeTriggers(for: Self.foe).isEmpty)
     }

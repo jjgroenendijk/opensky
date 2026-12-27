@@ -85,7 +85,7 @@ struct CombatHitPartsTests {
         world.perkMultipliers[.player] = 1.5
         let coordinator = Self.coordinator(world)
         let part = coordinator.projectileWorld
-        #expect(coordinator.projectileTargets().map(\.key) == [Self.foe])
+        #expect(coordinator.projectileTargets().map(\.key) == [Self.foe, .player])
         let query = ShapeSweepQuery.sphere(
             center: .zero, radius: 1, direction: SIMD3(1, 0, 0), maximumDistance: 10
         )
@@ -96,6 +96,33 @@ struct CombatHitPartsTests {
         #expect(!part.consumeArrow(FormID(0x1)))
         #expect(!part.giveRecoveredArrow(FormID(0x1), to: Self.foe))
         #expect(part.arrowRecoveryMultiplier(of: .player) == 1.5)
+    }
+
+    /// The player stands at the origin, in the line of the foe's arrow.
+    @Test func anArrowOfAnNPCHitsThePlayer() {
+        let world = FakeCoordinatorWorld()
+        world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(500, 0, 0))]
+        let coordinator = Self.coordinator(world)
+        let runtime = ProjectileRuntime(settings: .synthetic, world: coordinator.projectileWorld)
+        let profile = ProjectileProfile(
+            speed: 3000, gravityFactor: 0, range: 4000, collisionRadius: 2
+        )
+        let height = PlayerCapsule.standard.height / 2
+        _ = runtime.fire(
+            ProjectileShot.arrow(
+                profile: profile,
+                damage: ArcheryDamage.resolve(bowDamage: 10, arrowDamage: 0, skill: 0),
+                weapon: FormID(0x0001_397E)
+            ),
+            from: ProjectileShooter(
+                key: Self.foe, origin: SIMD3(500, 0, height), aim: SIMD3(-1, 0, 0),
+                isFirstPerson: false, location: nil
+            )
+        )
+        for _ in 0 ..< 30 {
+            _ = runtime.advance(by: 1.0 / 60)
+        }
+        #expect(world.damage.map(\.key) == [.player])
     }
 
     @Test func aLaunchWithAMuzzleFlashQueuesIt() {
