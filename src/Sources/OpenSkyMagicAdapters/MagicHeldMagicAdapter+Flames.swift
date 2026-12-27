@@ -1,74 +1,149 @@
-// A held flame spell, such as Flames, damages the objects in it at every relaunch.
-// See docs/skyrim/scripting/papyrus-destruction.md#held-flames.
+// The flame of each held spell and each breath, such as Flames or a dragon's fire: where it
+// stands, when it launches, and how long it is. See docs/skyrim/magic/flame-spells.md.
 
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyEffects
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagic
 import OpenSkyMagicInterface
-import OpenSkyScriptingInterface
+import OpenSkyRendering
 import OpenSkySessionInterface
+import OpenSkyWorldInterface
 import simd
 
 extension MagicHeldMagicAdapter {
-    /// Launches the flame of each concentrating hand that is due, and forgets the hands
-    /// that let go.
-    func launchHeldFlames(_ hands: [ConcentratingHand], delta: Float) {
-        let held = Set(hands.map { CastingLightSlot(caster: $0.caster, hand: $0.hand) })
-        state.flameTimers = state.flameTimers.filter { held.contains($0.key) }
-        for hand in hands {
-            HeldFlames(owner: self).launchIfDue(
-                hand.spell.payload(caster: hand.caster), from: hand, delta: delta
-            )
+    /// Runs one update of every flame, and forgets those whose cast ended.
+    func launchHeldFlames(
+        _ hands: [ConcentratingHand], voices: [BreathingVoice] = [], delta: Float
+    ) {
+        let flames = HeldFlames(owner: self)
+        let casts = (hands.map(\.payload) + voices.map(\.payload)).compactMap(flames.cast)
+        let held = Set(casts.map(\.slot))
+        state.flames = state.flames.filter { held.contains($0.key) }
+        game.effectsWorld.effects.showFlames(casts.compactMap { flames.advance($0, by: delta) })
+    }
+
+    /// One flame spell being cast.
+    struct FlameCast {
+        let slot: FlameSlot
+        let payload: SpellPayload
+        let profile: ProjectileProfile
+    }
+
+    /// Where a flame leaves its caster, and the full turn of its model.
+    struct FlameStance {
+        let aim: SIMD3<Float>
+        let transform: float4x4
+
+        var origin: SIMD3<Float> {
+            SIMD3(transform.columns.3.x, transform.columns.3.y, transform.columns.3.z)
         }
     }
 
-    /// Damages the objects a held flame reaches.
+    /// Launches flames and places their models.
     struct HeldFlames {
         let owner: MagicHeldMagicAdapter
 
-        func launchIfDue(_ payload: SpellPayload, from hand: ConcentratingHand, delta: Float) {
+        /// Nil for a spell without a flame.
+        func cast(_ payload: SpellPayload) -> FlameCast? {
             guard
-                payload.destructionDamage > 0,
                 let profile = owner.spellDelivery.launchProfile(of: payload),
                 profile.kind == .flame
-            else { return }
-            let slot = CastingLightSlot(caster: hand.caster, hand: hand.hand)
-            guard
-                HeldFlame.launches(
-                    &owner.state.flameTimers[slot], by: delta,
-                    interval: profile.visuals.relaunchInterval
-                ),
-                let origin = owner.handPosition(hand),
-                let aim = owner.aimRay(of: hand.caster)?.direction,
-                let bridge = owner.game.scripts.bridge
-            else { return }
-            let struck = objects(
-                from: origin - aim * HeldFlame.startBehind, along: aim,
-                range: profile.range, caster: hand.caster
+            else { return nil }
+            return FlameCast(
+                slot: FlameSlot(caster: payload.caster, hand: payload.hand), payload: payload,
+                profile: profile
             )
-            let effects = owner.game.effectsWorld
-            for key in Set(struck.compactMap { bridge.referenceKey(forFormID: $0) }).sorted() {
-                _ = effects.applyDestructionDamage(
-                    payload.destructionDamage, to: key, by: hand.caster
-                )
-            }
         }
 
-        /// The object at the first hit of each ray. An actor stops a ray too.
-        private func objects(
-            from start: SIMD3<Float>, along aim: SIMD3<Float>, range: Float, caster: ReferenceKey
-        ) -> [FormID] {
-            let combat = owner.game.combat
-            let targets = combat.projectileTargets()
-            let turn = owner.state.flameRandom.unit() * HeldFlame.fullTurn
-            return HeldFlame.directions(along: aim, turn: turn).compactMap { direction in
-                ProjectileImpactQuery.first(
-                    step: ProjectileStep(from: start, to: start + direction * range, radius: 0),
-                    targets: targets, shooter: caster, sweep: { combat.sweepProjectile($0) }
-                )?.reference
+        /// Launches the flame when it is due, and gives it as it now shows.
+        func advance(_ cast: FlameCast, by delta: Float) -> LiveFlame? {
+            guard let stance = stance(of: cast.slot) else { return nil }
+            var flame = owner.state.flame(in: cast.slot)
+            let interval = cast.profile.visuals.relaunchInterval
+            if HeldFlame.launches(&flame.timer, by: delta, interval: interval) {
+                flame.lengthShare = launch(cast, from: stance)
             }
+            owner.state.flames[cast.slot] = flame
+            let sinceLaunch = interval - (flame.timer ?? interval)
+            guard
+                sinceLaunch <= HeldFlame.shownAfterLaunch, let model = cast.profile.visuals.model
+            else { return nil }
+            let scale = SIMD3(repeating: cast.profile.visuals.scale)
+            return LiveFlame(
+                number: flame.number, model: model,
+                transform: stance.transform * float4x4(diagonal: SIMD4(scale, 1)),
+                light: owner.game.effectsWorld.effects.records.resolve(
+                    cast.profile.visuals.light,
+                    fromPlugin: owner.game.combat.explosions.itemPlugin
+                ),
+                lengthShare: flame.lengthShare
+            )
+        }
+
+        private func launch(_ cast: FlameCast, from stance: FlameStance) -> Float {
+            let combat = owner.game.combat
+            guard let runtime = combat.archery else { return 1 }
+            let caster = cast.slot.caster
+            let angle = cast.profile.visuals.model.flatMap {
+                owner.game.effectsWorld.effects.widestDeclinationVariation(ofModel: $0)
+            }.map(HeldFlame.ringAngle(declinationVariation:)) ?? HeldFlame.ringAngle
+            return runtime.projectiles.launchFlame(
+                ProjectileShot.spell(profile: cast.profile, payload: cast.payload),
+                from: ProjectileShooter(
+                    key: caster, origin: stance.origin, aim: stance.aim, isFirstPerson: false,
+                    location: caster == .player ? combat.projectileShooter.location
+                        : owner.game.streamer.cellLocation(of: caster)
+                ),
+                rays: HeldFlame.directions(
+                    along: stance.aim, turn: owner.state.flameRandom.unit() * HeldFlame.fullTurn,
+                    angle: angle
+                )
+            )
+        }
+
+        /// The casting node, turned to the aim; a race that aims from its node keeps the
+        /// node's own turn. Nil while nothing gives the caster an aim.
+        func stance(of slot: FlameSlot) -> FlameStance? {
+            let world = owner.game.effectsWorld
+            let node = world.effectBones(of: slot.caster)[
+                slot.hand?.magicNode ?? MagicCastNode.head
+            ]
+            let aimsFromNode = world.race(of: slot.caster)?.flags
+                .contains(.aimsFromMagicNode) == true
+            if let node, aimsFromNode, let turned = Self.unscaled(node) {
+                return FlameStance(
+                    aim: SIMD3(turned.columns.1.x, turned.columns.1.y, turned.columns.1.z),
+                    transform: turned
+                )
+            }
+            let place = node.map {
+                SIMD3($0.columns.3.x, $0.columns.3.y, $0.columns.3.z)
+            }
+            let ray = owner.aimRay(of: slot.caster)
+            guard let origin = place ?? ray?.origin else { return nil }
+            let toward = slot.caster == .player
+                ? ray?.direction ?? .zero
+                : owner.spellDelivery.castTarget(of: slot.caster) - origin
+            guard simd_length(toward) > 0 else { return nil }
+            let aim = simd_normalize(toward)
+            return FlameStance(
+                aim: aim, transform: VisualEffectRuntime.facing(origin, forward: aim)
+            )
+        }
+
+        /// A bone's place and turn without the actor's scale. Nil for a flattened bone.
+        private static func unscaled(_ bone: float4x4) -> float4x4? {
+            var turned = bone
+            for axis in SIMD3<Float>().indices {
+                let length = simd_length(bone[axis])
+                guard length > 0 else { return nil }
+                turned[axis] = bone[axis] / length
+            }
+            return turned
         }
     }
 }

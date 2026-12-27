@@ -42,6 +42,9 @@ public protocol CasterWorld: SkillUseReporting, SpellHitApplying {
     @discardableResult
     func fireSpellProjectile(_ payload: SpellPayload) -> Bool
 
+    /// Whether `payload` keeps a flame projectile alive while it is cast.
+    func launchesFlame(_ payload: SpellPayload) -> Bool
+
     /// What `caster`'s aim ray reaches, for deliveries that need a target. The caster
     /// is a parameter, because NPCs cast through this runtime too.
     /// - Parameter range: SPIT's range in world units; zero means the session
@@ -66,6 +69,10 @@ public protocol CasterWorld: SkillUseReporting, SpellHitApplying {
 
 extension CasterWorld {
     public func spellWasCast(_: ReferenceKey, by _: ReferenceKey) {}
+
+    public func launchesFlame(_: SpellPayload) -> Bool {
+        false
+    }
 
     /// A world with no mounts has no rider in the air.
     public func castsFromFlyingMount(key _: ReferenceKey) -> Bool {

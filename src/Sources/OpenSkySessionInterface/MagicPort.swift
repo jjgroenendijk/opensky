@@ -146,6 +146,8 @@ public protocol MagicShoutVoicePort {
     func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey)
     /// The voice cast `actor` runs now, or nil.
     func npcVoiceCast(of actor: ReferenceKey) -> NPCVoiceCastReadout?
+    /// Every concentration shout that breathes now, the player's too.
+    var breathingVoices: [BreathingVoice] { get }
 }
 
 /// Deaths and the souls they fill gems with.

@@ -72,6 +72,10 @@ extension MagicWorldAdapter {
         spellDelivery.fireSpellProjectile(payload)
     }
 
+    public func launchesFlame(_ payload: SpellPayload) -> Bool {
+        spellDelivery.launchProfile(of: payload)?.kind == .flame
+    }
+
     public func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
         spellDelivery.aimedSpellTarget(within: range, for: caster)
     }

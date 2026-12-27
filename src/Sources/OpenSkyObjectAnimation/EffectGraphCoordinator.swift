@@ -227,13 +227,18 @@ public final class EffectGraphCoordinator {
         var seen = Set<SubGraphID>()
         for attachment in attached {
             seen.insert(attachment.id)
-            guard
+            if
                 running[attachment.id] == nil,
-                let project = project(forModel: attachment.modelPath) else { continue }
-            start(
-                attachment, project: project.asset.projectPath, instance: project.instance(),
-                controlsBaseSkeleton: project.controlsBaseSkeleton
-            )
+                let project = project(forModel: attachment.modelPath)
+            {
+                start(
+                    attachment, project: project.asset.projectPath, instance: project.instance(),
+                    controlsBaseSkeleton: project.controlsBaseSkeleton
+                )
+            }
+            for (name, value) in attachment.variables {
+                running[attachment.id]?.instance.setVariable(.real(value), named: name)
+            }
         }
         for id in running.keys where !seen.contains(id) {
             running.removeValue(forKey: id)?.instance.deactivate()

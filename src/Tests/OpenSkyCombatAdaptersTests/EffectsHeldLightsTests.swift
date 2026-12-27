@@ -97,6 +97,23 @@ struct EffectsHeldLightsTests {
         #expect(adapter.frames.heldLightModels() == [held.model])
     }
 
+    /// The light of a flame hangs on its model's node; a flame without a light gives none.
+    @Test func aFlameShinesFromItsLightNode() {
+        let place = MatrixMath.translation(SIMD3(10, 0, 5))
+        host.fakeEffects.flames = [
+            LiveFlame(
+                number: 1, model: "flame.nif", transform: place,
+                light: .plugin(name: "base.esm", objectID: Self.torch.rawValue), lengthShare: 1
+            ),
+            LiveFlame(
+                number: 2, model: "flame.nif", transform: place, light: nil, lengthShare: 1
+            )
+        ]
+        let lights = adapter.projectileAndFlashLights()
+        #expect(lights.map(\.position) == [SIMD3(10, 29, 6)])
+        #expect(lights.first?.radius == 512)
+    }
+
     @Test func aSwimTakesTheTorchOff() throws {
         holdTorch()
         let session = try showArms()

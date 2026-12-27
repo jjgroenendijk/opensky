@@ -9,6 +9,10 @@ public protocol ProjectileRuntimePort: AnyObject {
         _ shot: ProjectileShot,
         from shooter: ProjectileShooter
     ) -> LiveProjectile?
+    /// One launch of a flame: `rays` hit at once. Gives the shortest hit over the range.
+    @discardableResult func launchFlame(
+        _ shot: ProjectileShot, from shooter: ProjectileShooter, rays: [SIMD3<Float>]
+    ) -> Float
     var impacts: MeleeImpactResolver? { get }
     var live: [LiveProjectile] { get }
     @discardableResult func removeArrows(stuckIn host: FormID) -> Int

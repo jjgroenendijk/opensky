@@ -35,6 +35,9 @@ nonisolated public final class MeshExtraData {
     /// The nodes of each light model; nil inside means the file does not load.
     var lightNodeSets: [String: LightModelNodes?] = [:]
 
+    /// The widest declination variation of each model's emitters; nil inside means none.
+    var declinationVariations: [String: Float?] = [:]
+
     init(fileSystem: any GameFileSource) {
         self.fileSystem = fileSystem
     }
@@ -108,6 +111,20 @@ nonisolated public final class MeshExtraData {
             }
         lightNodeSets[pathKey] = .some(nodes)
         return nodes
+    }
+
+    /// The widest declination variation among a model's particle emitters, in radians, or nil
+    /// for a model without one. Each path is read once.
+    public func widestDeclinationVariation(forPath path: String) -> Float? {
+        guard let pathKey = attempt({ try meshKey(for: path) }) else { return nil }
+        if let known = declinationVariations[pathKey] {
+            return known
+        }
+        let systems = attempt { try fileSystem.contents(forPath: pathKey) }
+            .flatMap { element in attempt { try NIFFile(data: element).particleSystems() } } ?? []
+        let widest = systems.flatMap(\.emitters).map(\.declinationVariation).max()
+        declinationVariations[pathKey] = .some(widest)
+        return widest
     }
 
     /// The bone a rigid mesh names to ride, or nil for a skinned mesh.

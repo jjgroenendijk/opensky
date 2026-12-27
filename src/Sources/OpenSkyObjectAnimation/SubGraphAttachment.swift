@@ -16,6 +16,8 @@ nonisolated public struct AttachedSubGraph: Equatable, Sendable {
     public let modelPath: String
     /// The casting hand the model is on; nil for a model on no hand.
     public let hand: SubGraphHand?
+    /// Graph variables its owner writes before every step.
+    public var variables: [String: Float] = [:]
 
     public init(
         id: SubGraphID, anchor: SubGraphAnchor, name: String, modelPath: String,

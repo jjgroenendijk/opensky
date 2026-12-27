@@ -26,6 +26,23 @@ extension EffectsCoordinator {
         }
     }
 
+    /// Replaces the flames that show (docs/skyrim/magic/flame-spells.md#the-model).
+    public func showFlames(_ flames: [LiveFlame]) {
+        self.flames = flames
+    }
+
+    public func widestDeclinationVariation(ofModel path: String) -> Float? {
+        meshes?.extraData.widestDeclinationVariation(forPath: path)
+    }
+
+    var flameModels: [VisualEffectModel] {
+        flames.map {
+            VisualEffectModel(
+                path: $0.model, transform: $0.transform, instanceID: $0.instanceID
+            )
+        }
+    }
+
     /// Each frame a beam sits at its casting node and turns with its caster's aim.
     func ageBeams(_ seconds: Float) {
         guard seconds > 0 else { return }

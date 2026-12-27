@@ -1,7 +1,8 @@
-// A held flame damages the objects in it at every relaunch
-// (docs/skyrim/scripting/papyrus-destruction.md#held-flames).
+// Where a held flame stands, when it launches, and what one launch carries
+// (docs/skyrim/magic/flame-spells.md).
 
 import Foundation
+import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -12,15 +13,16 @@ import OpenSkyMagic
 @testable import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import simd
 import Testing
 
 @MainActor
 struct MagicHeldFlameTests {
     private let host = MagicHost()
-    private let bridge = FakePapyrusWorldStateBridgePort()
+    private let projectiles = FakeProjectileRuntimePort()
     private static let projectile: UInt32 = 0x0800
-    private static let barrel = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
+    private static let dragon = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
     private static let interval: Float = 0.175
 
     /// A flame `PROJ` of range 768 that launches again every 0.175 s.
@@ -36,55 +38,47 @@ struct MagicHeldFlameTests {
         data.append(Data(count: 0x5C - data.count))
         return try ItemDefinitionStore(file: ESMFixture.plugin(records: [
             ESMFixture.record(
-                "PROJ", formID: projectile, data: ESMFixture.field("DATA", data)
+                "PROJ", formID: projectile,
+                data: ESMFixture.field("MODL", ESMFixture.zstring("magic\\flame.nif"))
+                    + ESMFixture.field("DATA", data)
             )
         ]))
     }
 
-    private static func payload(damage: Float) -> SpellPayload {
+    private static func payload(
+        by caster: ReferenceKey = .player, hand: SpellHand? = .right
+    ) -> SpellPayload {
         var payload = SpellPayload(
             spell: .plugin(name: "base.esm", objectID: 0x600), sourcePlugin: "base.esm",
-            caster: .player, entries: [], isHostile: true, ignoresResistance: false,
+            caster: caster, entries: [], isHostile: true, ignoresResistance: false,
             projectile: FormID(projectile), name: "Flames"
         )
-        payload.destructionDamage = damage
+        payload.hand = hand
         return payload
     }
 
-    /// The spell in the hand has no effects: a launch gets its payload as an argument.
-    private static func hand() throws -> ConcentratingHand {
-        let record = try MagicEffectFixture.record(
-            type: "ENCH", formID: 0x900,
-            fields: ESMFixture.field("ENIT", EnchantmentFixture.enit(
-                cost: 40, flags: 1, castingType: 2, delivery: 2, chargeTime: 0.5
-            ))
-        )
-        return try ConcentratingHand(
-            caster: .player, hand: .right,
-            spell: ResolvedSpell(
-                id: ResolvedFormID(plugin: "base.esm", objectID: 0x900),
-                record: .staff(Enchantment(record: record, localized: false)),
-                sourcePlugin: "base.esm", effects: [],
-                cost: SpellCost.result(
-                    isManual: true, authoredCost: 40, total: 40, unresolvedEffects: 0
-                )
-            ),
-            held: 1
-        )
-    }
-
+    /// The player's eye is at height 120 and looks along +X.
     private func flames() throws -> MagicHeldMagicAdapter.HeldFlames {
         let session = FakeGameSessionPort()
         session.freeFlyCameraValue = FreeFlyCamera(position: [0, 0, 120], yaw: 0, pitch: 0)
         host.fakeGameSession = session
         host.fakeCombat.items = try Self.projectileStore()
-        host.fakeCombat.sweepProjectileResult = ShapeSweepHit(
-            reference: FormID(0x30), distance: 100, position: SIMD3(100, 0, 120),
-            normal: SIMD3(-1, 0, 0), startsOverlapping: false, material: nil
+        host.fakeCombat.projectileShooterValue = ProjectileShooter(
+            key: .player, origin: .zero, aim: SIMD3(1, 0, 0), isFirstPerson: true, location: nil
         )
-        host.fakeScripts.bridge = bridge
-        bridge.referenceKeyResult = Self.barrel
+        let archery = FakeArcheryRuntimePort()
+        archery.projectiles = projectiles
+        host.fakeCombat.archery = archery
+        let effects = FakeEffectsPort()
+        effects.recordsValue = EffectRecordStore(plugins: [])
+        host.fakeEffectsWorld.effects = effects
         return MagicHeldMagicAdapter.HeldFlames(owner: MagicWorldAdapter(game: host).heldMagic)
+    }
+
+    private static func node(at place: SIMD3<Float>, scale: Float = 1) -> float4x4 {
+        var node = float4x4(diagonal: SIMD4(scale, scale, scale, 1))
+        node.columns.3 = SIMD4(place, 1)
+        return node
     }
 
     @Test func aFlameLaunchesAtOnceThenEveryElevenFramesOfSixtyPerSecond() {
@@ -115,34 +109,98 @@ struct MagicHeldFlameTests {
         #expect(abs(simd_distance(directions[2], directions[0]) - spacing) < 0.0001)
     }
 
-    /// All four rays hit the barrel, which counts once per launch, with the full magnitude.
-    @Test func aLaunchDamagesAnObjectOnceAndTheNextLaunchDamagesItAgain() throws {
+    /// The ring is 0.9 of the widest declination variation of the model's emitters.
+    @Test func theEmittersSetTheRing() throws {
         let flames = try flames()
-        let effects = host.fakeEffectsWorld
-        let hand = try Self.hand()
-        let payload = Self.payload(damage: 8)
-        flames.launchIfDue(payload, from: hand, delta: 0.1)
-        #expect(effects.applyDestructionDamageCalls.map(\.object) == [Self.barrel])
-        #expect(effects.applyDestructionDamageCalls.map(\.amount) == [8])
-        #expect(effects.applyDestructionDamageCalls.map(\.attacker) == [.player])
-        flames.launchIfDue(payload, from: hand, delta: 0.1)
-        #expect(effects.applyDestructionDamageCalls.count == 1)
-        flames.launchIfDue(payload, from: hand, delta: 0.1)
-        #expect(effects.applyDestructionDamageCalls.count == 2)
-        #expect(host.fakeCombat.sweepProjectileCalls.count == 8)
-        let first = try #require(host.fakeCombat.sweepProjectileCalls.first)
-        #expect(simd_distance(first.first, SIMD3(-HeldFlame.startBehind, 0, 120)) < 0.01)
-        #expect(abs(first.maximumDistance - 768) < 0.01)
+        let effects = try #require(host.fakeEffectsWorld.effects as? FakeEffectsPort)
+        effects.widestDeclinationVariationResult = 0.2
+        let cast = try #require(flames.cast(Self.payload()))
+        _ = flames.advance(cast, by: 0.1)
+        let rays = try #require(projectiles.launchFlameCalls.first?.rays)
+        #expect(rays.count == 4)
+        #expect(abs(simd_dot(rays[0], SIMD3(1, 0, 0)) - cos(Float(0.18))) < 0.0001)
+        #expect(effects.widestDeclinationVariationCalls == ["magic\\flame.nif"])
     }
 
-    @Test func aSpellWithoutHealthDamageLaunchesNothingAndALetGoHandIsForgotten() throws {
+    /// The model keeps the length of the last launch until the next one.
+    @Test func aFlameShowsTheLengthOfItsLastLaunch() throws {
         let flames = try flames()
-        let effects = host.fakeEffectsWorld
-        try flames.launchIfDue(Self.payload(damage: 0), from: Self.hand(), delta: 0.1)
-        #expect(effects.applyDestructionDamageCalls.isEmpty)
-        let slot = CastingLightSlot(caster: .player, hand: .left)
-        flames.owner.state.flameTimers[slot] = 1
-        try flames.owner.launchHeldFlames([Self.hand()], delta: 0.1)
-        #expect(flames.owner.state.flameTimers.isEmpty)
+        projectiles.launchFlameResult = 0.25
+        let cast = try #require(flames.cast(Self.payload()))
+        let first = try #require(flames.advance(cast, by: 0.1))
+        #expect(first.lengthShare == 0.25)
+        #expect(first.model == "magic\\flame.nif")
+        projectiles.launchFlameResult = 0.5
+        let second = try #require(flames.advance(cast, by: 0.1))
+        #expect(second.lengthShare == 0.25)
+        #expect(second.instanceID == first.instanceID)
+        #expect(flames.advance(cast, by: 0.1)?.lengthShare == 0.5)
+        #expect(projectiles.launchFlameCalls.count == 2)
+    }
+
+    /// The flame stands at the casting node and points along the player's look.
+    @Test func theFlameStandsAtTheCastingNode() throws {
+        let flames = try flames()
+        host.fakeEffectsWorld.effectBonesResult = [
+            SpellHand.right.magicNode: Self.node(at: SIMD3(10, 5, 90), scale: 2)
+        ]
+        let cast = try #require(flames.cast(Self.payload()))
+        let flame = try #require(flames.advance(cast, by: 0.1))
+        #expect(flame.position == SIMD3(10, 5, 90))
+        #expect(simd_distance(flame.transform.columns.1, SIMD4(1, 0, 0, 0)) < 0.0001)
+        let call = try #require(projectiles.launchFlameCalls.first)
+        #expect(call.shooter.origin == SIMD3(10, 5, 90))
+        #expect(call.shooter.key == .player)
+    }
+
+    /// A breath leaves the head node towards the combat target.
+    @Test func aBreathLeavesTheHeadTowardsItsTarget() throws {
+        let flames = try flames()
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.dragon, feet: .zero
+        )
+        host.fakeCombat.combatActorResult = host.fakeActorWorld.combatActorResult
+        host.fakeCombat.meleeAttackerValue = MeleeAttacker(key: .player, feet: .zero, facing: 0)
+        host.fakeAIWorld.combatAimPointResult = SIMD3(0, 500, 300)
+        host.fakeEffectsWorld.effectBonesResult = [
+            MagicCastNode.head: Self.node(at: SIMD3(0, 100, 300))
+        ]
+        let cast = try #require(flames.cast(Self.payload(by: Self.dragon, hand: nil)))
+        let stance = try #require(flames.stance(of: cast.slot))
+        #expect(stance.origin == SIMD3(0, 100, 300))
+        #expect(simd_distance(stance.aim, SIMD3(0, 1, 0)) < 0.0001)
+    }
+
+    @Test func aFlattenedNodeOrNoAimGivesNoFlame() throws {
+        let flames = try flames()
+        host.fakeGameSession = nil
+        let cast = try #require(flames.cast(Self.payload()))
+        #expect(flames.advance(cast, by: 0.1) == nil)
+        #expect(projectiles.launchFlameCalls.isEmpty)
+    }
+
+    /// A flame spell hits only through its launches; a spell without a projectile has none.
+    @Test func onlyAFlameSpellLaunchesFlames() throws {
+        let flames = try flames()
+        let adapter = MagicWorldAdapter(game: host)
+        #expect(adapter.launchesFlame(Self.payload()))
+        let plain = SpellPayload(
+            spell: .plugin(name: "base.esm", objectID: 0x601), sourcePlugin: "base.esm",
+            caster: .player, entries: [], isHostile: true, ignoresResistance: false,
+            projectile: nil, name: "Healing"
+        )
+        #expect(!adapter.launchesFlame(plain))
+        #expect(flames.cast(plain) == nil)
+    }
+
+    @Test func aFlameThatIsLetGoIsForgottenAndHidden() throws {
+        let flames = try flames()
+        let effects = try #require(host.fakeEffectsWorld.effects as? FakeEffectsPort)
+        let cast = try #require(flames.cast(Self.payload()))
+        _ = flames.advance(cast, by: 0.1)
+        #expect(flames.owner.state.flames.count == 1)
+        flames.owner.launchHeldFlames([], delta: 0.1)
+        #expect(flames.owner.state.flames.isEmpty)
+        #expect(effects.showFlamesCalls.last?.isEmpty == true)
     }
 }

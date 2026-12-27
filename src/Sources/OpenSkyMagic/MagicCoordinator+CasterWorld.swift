@@ -58,6 +58,10 @@ extension MagicCoordinator.CasterBridge {
         coordinator.world.fireSpellProjectile(payload)
     }
 
+    func launchesFlame(_ payload: SpellPayload) -> Bool {
+        coordinator.world.launchesFlame(payload)
+    }
+
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
         coordinator.world.aimedSpellTarget(within: range, for: caster)
     }

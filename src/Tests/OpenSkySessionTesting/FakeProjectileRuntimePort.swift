@@ -10,6 +10,8 @@ nonisolated public final class FakeProjectileRuntimePort: ProjectileRuntimePort 
     public typealias MeleeImpactResolver = FakeMeleeImpactResolverPort
     public var fireCalls: [(shot: ProjectileShot, shooter: ProjectileShooter)] = []
     public var fireResult: LiveProjectile?
+    public var launchFlameCalls: [LaunchFlameCall] = []
+    public var launchFlameResult: Float = 0
     public var impacts: MeleeImpactResolver?
     public var live: [LiveProjectile] = []
     public var removeArrowsCalls: [FormID] = []
@@ -25,6 +27,22 @@ nonisolated public final class FakeProjectileRuntimePort: ProjectileRuntimePort 
     public init() {}
 }
 
+extension FakeProjectileRuntimePort {
+    nonisolated public struct LaunchFlameCall: CustomStringConvertible {
+        public let shot: ProjectileShot
+        public let shooter: ProjectileShooter
+        public let rays: [SIMD3<Float>]
+
+        public var description: String {
+            [
+                "shot: " + String(describing: shot),
+                "shooter: " + String(describing: shooter),
+                "rays: " + String(describing: rays)
+            ].joined(separator: ", ")
+        }
+    }
+}
+
 nonisolated extension FakeProjectileRuntimePort {
     @discardableResult
     public func fire(
@@ -33,6 +51,14 @@ nonisolated extension FakeProjectileRuntimePort {
     ) -> LiveProjectile? {
         fireCalls.append((shot: shot, shooter: shooter))
         return fireResult
+    }
+
+    @discardableResult
+    public func launchFlame(
+        _ shot: ProjectileShot, from shooter: ProjectileShooter, rays: [SIMD3<Float>]
+    ) -> Float {
+        launchFlameCalls.append(LaunchFlameCall(shot: shot, shooter: shooter, rays: rays))
+        return launchFlameResult
     }
 
     @discardableResult

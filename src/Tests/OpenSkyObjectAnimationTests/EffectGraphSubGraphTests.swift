@@ -76,6 +76,23 @@ struct EffectGraphSubGraphTests {
         #expect(graph.variable(named: "fCastStrength")?.realValue == 0.25)
     }
 
+    /// The owner's variables reach a running sub-graph at every step.
+    @Test func aSubGraphGetsItsOwnersVariablesEachStep() {
+        let graph = Fixture.graph(events: [], variables: [
+            BehaviorVariableSpec("fFlameProjectileLength", .real, 0)
+        ])
+        var flame = AttachedSubGraph(
+            id: .effect(1), anchor: .point(.zero), name: "Flame", modelPath: "magic\\flame.nif"
+        )
+        flame.variables = ["fFlameProjectileLength": 0.25]
+        let (effects, world) = Fixture.running([(flame, graph)])
+        #expect(graph.variable(named: "fFlameProjectileLength")?.realValue == 0.25)
+        flame.variables = ["fFlameProjectileLength": 0.5]
+        world.attached = [flame]
+        effects.tick(deltaTime: 0.1)
+        #expect(graph.variable(named: "fFlameProjectileLength")?.realValue == 0.5)
+    }
+
     /// A worn tail reads its actor's two sampled speeds at each step.
     @Test func aTailGraphCopiesTheSampledSpeeds() {
         let actor = BehaviorVariableStore(data: BehaviorFixture.graphData(variables: [

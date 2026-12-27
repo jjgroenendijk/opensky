@@ -294,6 +294,12 @@ extension AgentRenderStateReads.EffectReads {
                     "alpha": .init(beam.alpha), "age": .init(beam.elapsed)
                 ]
             }),
+            "flames": .array(owner.game.effects.flames.map { flame in
+                [
+                    "model": .string(flame.model), "position": .init(flame.position),
+                    "lengthShare": .init(flame.lengthShare), "lit": .bool(flame.light != nil)
+                ]
+            }),
             "heldLights": .array(owner.game.effectsWorld.heldLights().map { held in
                 [
                     "holder": .string(held.holder.description),

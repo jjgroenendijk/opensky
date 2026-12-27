@@ -117,6 +117,8 @@ public final class EffectsCoordinator {
     /// Beam projectiles shown at their casters' hands (EffectsCoordinator+Flashes.swift).
     public internal(set) var beams: [LightningBeam] = []
     var beamCount = 0
+    /// The flames of held spells and breaths (EffectsCoordinator+Flashes.swift).
+    public internal(set) var flames: [LiveFlame] = []
     /// The heartbeat and pulse while the player's health is low.
     public var healthCues = PlayerHealthCues()
     /// The menu blur modifier runs.
@@ -262,7 +264,11 @@ public final class EffectsCoordinator {
         let effectModels = visualEffects.models(camera: world?.effectCamera) { anchor in
             Self.locate(anchor, world: world)
         }
-        try drawing.draw((effectModels, extraModels), seconds: seconds, renderer: renderer)
+        try drawing.draw(
+            (effectModels + flameModels, extraModels),
+            seconds: seconds,
+            renderer: renderer
+        )
         drawing.feedArrays(effectModels) { Self.arrayTargets(of: $0, walk: $1, world: world) }
         try syncDecals(renderer: renderer)
         try MembraneUpload(owner: self).set(renderer: renderer)
