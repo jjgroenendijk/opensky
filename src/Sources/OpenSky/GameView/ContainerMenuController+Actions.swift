@@ -306,11 +306,8 @@ struct ContainerMenuDeals {
         return (text, false)
     }
 
-    func takeAll(from container: InventoryHolder, teammate: Bool) -> String {
-        let outcome = teammate
-            ? game.inventory.teammateTrades.takeAllFromTeammate(container) : game.inventory
-            .containerTrade.takeAll(from: container)
-        return outcome.text
+    func takeAll(from container: InventoryHolder) -> String {
+        game.inventory.containerTrade.takeAll(from: container).text
     }
 }
 
