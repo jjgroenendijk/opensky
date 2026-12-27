@@ -99,6 +99,8 @@ nonisolated public struct ParticleCollider: Equatable, Sendable {
     public let bounce: Float
     public let diesOnCollide: Bool
     public let shape: Shape
+    /// The collider object and the nodes above it, lowercased, nearest first.
+    public var objectNodes: [String] = []
 
     public init(bounce: Float, diesOnCollide: Bool, shape: Shape) {
         self.bounce = bounce

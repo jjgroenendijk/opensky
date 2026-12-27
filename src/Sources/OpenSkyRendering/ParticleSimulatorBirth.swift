@@ -14,7 +14,7 @@ nonisolated extension ParticleSimulator {
         let worldPosition4 = modelTransform * SIMD4(birth.position, 1)
         let declination = emitter.declination + random.signed() * emitter.declinationVariation
         let planar = emitter.planarAngle + random.signed() * emitter.planarAngleVariation
-        let localDirection = birth.direction ?? emitter.objectTransform.turned(SIMD3(
+        let localDirection = birth.direction ?? birth.object.turned(SIMD3(
             sin(declination) * cos(planar),
             sin(declination) * sin(planar),
             cos(declination)
@@ -27,7 +27,8 @@ nonisolated extension ParticleSimulator {
         let direction = directionLength > .ulpOfOne
             ? transformedDirection / directionLength : SIMD3<Float>(0, 0, 1)
         // The variation of the speed and the life span counts half to each side.
-        let speed = emitter.speed + random.signed() * emitter.speedVariation / 2
+        let drawnSpeed = emitter.speed + random.signed() * emitter.speedVariation / 2
+        let speed = birth.speedIsPositive ? abs(drawnSpeed) : drawnSpeed
         let lifetime = max(emitter.lifeSpan + random.signed() * emitter.lifeSpanVariation / 2, 0.01)
         let radius = max(emitter.initialRadius + random.signed() * emitter.radiusVariation, 0.01)
             * distanceScale.size * scale
@@ -47,25 +48,51 @@ nonisolated extension ParticleSimulator {
         return particle
     }
 
-    /// Birth position in system space, and a start direction when the shape sets one.
-    private mutating func sampleBirth(
-        _ emitter: ParticleEmitter
-    ) -> (position: SIMD3<Float>, direction: SIMD3<Float>?) {
-        if case let .array(source) = emitter.shape {
-            return (arrayPosition(source), nil)
+    /// Where a birth is in system space, and which way it starts.
+    private struct Birth {
+        var position: SIMD3<Float>
+        /// Set when the shape gives the direction; the angles of the emitter then do not count.
+        var direction: SIMD3<Float>?
+        /// The emitter object in system space.
+        var object = matrix_identity_float4x4
+        var speedIsPositive = false
+    }
+
+    private mutating func sampleBirth(_ emitter: ParticleEmitter) -> Birth {
+        switch emitter.shape {
+        case let .array(source):
+            return Birth(position: arrayPosition(source), object: emitter.objectTransform)
+        case let .mesh(source):
+            return meshBirth(source)
+        case .box, .cylinder, .sphere:
+            let object = movement(of: emitter.objectNodes) * emitter.objectTransform
+            let place = object * SIMD4(samplePosition(shape: emitter.shape), 1)
+            return Birth(position: SIMD3(place.x, place.y, place.z), object: object)
         }
-        guard case let .mesh(source) = emitter.shape else {
-            let place = emitter.objectTransform * SIMD4(samplePosition(shape: emitter.shape), 1)
-            return (SIMD3(place.x, place.y, place.z), nil)
-        }
-        let sampler = MeshEmitterSampler(source: source)
-        let point = sampler.sample { random.unit() }
+    }
+
+    private mutating func meshBirth(_ source: MeshEmitterSource) -> Birth {
+        let point = MeshEmitterSampler(source: source).sample { random.unit() }
+        let moved = movement(of: point.part?.objectNodes ?? [])
+        let place = moved * SIMD4(point.position, 1)
         let direction: SIMD3<Float>? = switch source.velocity {
-        case .normals: point.normal
-        case .direction: source.emissionAxis
-        case .random: randomDirection()
+        case .normals: point.normal.map(moved.turned)
+        case .direction:
+            (moved * (point.part?.transform ?? matrix_identity_float4x4))
+                .turned(source.emissionAxis)
+        case .random: cubeDirection()
         }
-        return (point.position, direction)
+        return Birth(
+            position: SIMD3(place.x, place.y, place.z), direction: direction,
+            speedIsPositive: source.velocity == .normals
+        )
+    }
+
+    /// Three even numbers made length 1, so a little denser towards the corners of a cube.
+    private mutating func cubeDirection() -> SIMD3<Float> {
+        let drawn = SIMD3(random.signed(), random.signed(), random.signed())
+        let length = simd_length(drawn)
+        return length > 1e-6 ? drawn / length : SIMD3(0, 0, 1)
     }
 
     /// A point on a random source line, own and target sources equally likely, in system

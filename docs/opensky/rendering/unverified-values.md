@@ -78,6 +78,7 @@ rows are used.
 | Texture scroll rate with no period | OpenSky's rate | [NIF materials](nif-materials.md) |
 | Controller threshold | 0.5 | [NIF controllers](nif-controllers.md) |
 | Path bank sign and bend measure | Rolls with the turn's sign; bend is heading change per unit length | [NIF controllers](nif-controllers.md#node-controller-rules) |
+| Mesh emitter modes 0, 2, and 4 | Births on the vertices, the edge centres, and the edges; the game sets no place for them | [particles](particles.md#simulation) |
 | Particle modifier readings | Items marked "inferred" | [NIF particles](nif-particles.md) |
 | Rotation extra data | Read as thousandths of a radian | [NIF extra data](nif-extra-data.md) |
 | Distant LOD level limit | `2 x level1`, capped | [distant LOD](../world/distant-lod.md) |

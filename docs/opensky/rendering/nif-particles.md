@@ -35,7 +35,7 @@ OpenSky reads these blocks:
 OpenSky reads the positions, normals and triangles of each `BSTriShape`,
 `BSSubIndexTriShape` or `BSDynamicTriShape` the refs name. It moves them into the particle
 system's space with the shape's scene graph transform. A skinned shape uses its bind pose.
-At most 65,536 vertices are kept per emitter.
+A shape with more than 65,536 vertices is left out.
 
 ## Emitter controllers
 

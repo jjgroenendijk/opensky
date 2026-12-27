@@ -205,6 +205,10 @@ nonisolated extension ParticleModifier {
                 break
             }
         }
-        return ParticleModifier(name: name, order: order, active: isActive, kind: controlledKind)
+        var controlled = ParticleModifier(
+            name: name, order: order, active: isActive, kind: controlledKind
+        )
+        controlled.objectNodes = objectNodes
+        return controlled
     }
 }

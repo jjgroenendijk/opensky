@@ -60,6 +60,17 @@ nonisolated public struct ParticleSystemDefinition: Equatable, Sendable {
     /// The controllers as each named sequence feeds them, by lowercased sequence name; an
     /// effect graph switches to one when it plays that sequence.
     public var sequenceControllers: [String: ParticleControllerSet] = [:]
+    /// Every node whose movement changes where the system is, gives births, or pushes.
+    public var followedNodes: [String] {
+        ancestorNodes + emitters.flatMap { emitter in
+            guard case let .mesh(source) = emitter.shape else { return emitter.objectNodes }
+            return source.parts.flatMap(\.objectNodes)
+        } + modifiers.flatMap { modifier in
+            guard case let .colliders(colliders) = modifier.kind
+            else { return modifier.objectNodes }
+            return colliders.flatMap(\.objectNodes)
+        }
+    }
 
     /// The controllers the default sequence feeds.
     public var defaultControllers: ParticleControllerSet {
@@ -131,6 +142,8 @@ nonisolated public struct ParticleEmitter: Equatable, Sendable {
     public internal(set) var objectTransform = matrix_identity_float4x4
     /// A volume emitter's object block; -1 = none.
     var objectRef: Int32 = -1
+    /// The emitter object and the nodes above it, lowercased, nearest first.
+    public internal(set) var objectNodes: [String] = []
 
     public init(
         name: String?,
@@ -179,7 +192,7 @@ nonisolated public struct ParticleEmitter: Equatable, Sendable {
 }
 
 /// `NiPSysMeshEmitter`: where on the emitter meshes a particle is born, and which
-/// way it starts. The geometry is in the particle system's own space.
+/// way it starts.
 nonisolated public struct MeshEmitterSource: Equatable, Sendable {
     /// nif.xml `VelocityType`.
     public enum Velocity: UInt32, Equatable, Sendable {
@@ -201,28 +214,33 @@ nonisolated public struct MeshEmitterSource: Equatable, Sendable {
     public let velocity: Velocity
     public let emitFrom: EmitFrom
     public let emissionAxis: SIMD3<Float>
-    public var positions: [SIMD3<Float>]
-    /// One per position, or empty when the meshes store none.
-    public var normals: [SIMD3<Float>]
-    /// Indices into `positions`.
-    public var triangles: [SIMD3<UInt32>]
+    public var parts: [Part]
+
+    /// One emitter shape at rest, in the particle system's own space.
+    public struct Part: Equatable, Sendable {
+        /// The shape and the nodes above it, lowercased, nearest first.
+        public var objectNodes: [String] = []
+        /// Turns the emission axis into the system's space.
+        public var transform = matrix_identity_float4x4
+        public var positions: [SIMD3<Float>] = []
+        /// One per position, or empty when the shape stores none.
+        public var normals: [SIMD3<Float>] = []
+        /// Indices into `positions`.
+        public var triangles: [SIMD3<UInt32>] = []
+    }
 
     init(
         meshRefs: [Int32],
         velocity: Velocity,
         emitFrom: EmitFrom,
         emissionAxis: SIMD3<Float>,
-        positions: [SIMD3<Float>] = [],
-        normals: [SIMD3<Float>] = [],
-        triangles: [SIMD3<UInt32>] = []
+        parts: [Part] = []
     ) {
         self.meshRefs = meshRefs
         self.velocity = velocity
         self.emitFrom = emitFrom
         self.emissionAxis = emissionAxis
-        self.positions = positions
-        self.normals = normals
-        self.triangles = triangles
+        self.parts = parts
     }
 }
 
@@ -232,6 +250,9 @@ nonisolated public struct ParticleModifier: Equatable, Sendable {
     public let order: UInt32
     public let active: Bool
     public let kind: Kind
+    /// The object a bomb, gravity, or drag modifier stands at and the nodes above it,
+    /// lowercased, nearest first.
+    public var objectNodes: [String] = []
 
     public init(name: String?, order: UInt32, active: Bool, kind: Kind) {
         self.name = name
