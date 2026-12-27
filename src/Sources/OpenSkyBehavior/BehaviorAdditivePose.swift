@@ -66,7 +66,7 @@ nonisolated extension BehaviorPoseMath {
     static func removing(
         _ other: BehaviorPose, from base: BehaviorPose, weight: (Int) -> Float
     ) -> BehaviorPose {
-        BehaviorPose(
+        var result = BehaviorPose(
             bones: base.bones.indices.map { bone in
                 guard other.bones.indices.contains(bone) else { return unchangedBone }
                 return removing(
@@ -75,6 +75,8 @@ nonisolated extension BehaviorPoseMath {
             },
             isAdditive: true
         )
+        result.unset = base.unset.shared(with: other.unset)
+        return result
     }
 
     /// `layer` added to `base` bone by bone, each bone at `weight(bone)`. The result is
@@ -90,6 +92,7 @@ nonisolated extension BehaviorPoseMath {
                 weight: weight(bone)
             )
         }
+        result.unset = base.unset.shared(with: layer.unset)
         return result
     }
 }
@@ -100,6 +103,7 @@ nonisolated extension BehaviorSkeleton {
         guard pose.isAdditive else { return pose }
         var result = BehaviorPoseMath.adding(pose, to: restPose) { _ in 1 }
         result.rootMotion = pose.rootMotion
+        result.unset = pose.unset
         return result
     }
 }

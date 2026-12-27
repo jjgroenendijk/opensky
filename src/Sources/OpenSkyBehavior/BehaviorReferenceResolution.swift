@@ -37,7 +37,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
             return graph.skeleton.restPose
         }
         if let memo = graph.referencedResults[name] {
-            return BehaviorPose(bones: memo.bones, rootMotion: memo.rootMotion)
+            return memo.pose
         }
         let key = Self.referenceKey(name)
         pushVariables(into: child)
@@ -59,7 +59,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         }
         graph.synchronizedMarkThisUpdate = graph.synchronizedMarkThisUpdate ?? child
             .synchronizedMark
-        return BehaviorPose(bones: result.bones, rootMotion: result.rootMotion)
+        return result.pose
     }
 
     /// Deactivates the child when its reference stops being reached, so the next

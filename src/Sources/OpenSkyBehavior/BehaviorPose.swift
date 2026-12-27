@@ -47,6 +47,8 @@ nonisolated public struct BehaviorPose: Equatable, Sendable {
     public var rootMotion: BehaviorRootMotion
     /// True when `bones` hold changes from an additive clip, to add to another pose.
     public var isAdditive: Bool
+    /// The bones no generator set. They hold the reference pose, and a blend leaves them out.
+    var unset = BehaviorUnsetBones()
 
     init(
         bones: [HKABonePose], rootMotion: BehaviorRootMotion = .identity, isAdditive: Bool = false
@@ -132,17 +134,21 @@ nonisolated public enum BehaviorPoseMath: Sendable {
         let amount = clamped(weight)
         var bones = lhs.bones
         let shared = min(lhs.bones.count, rhs.bones.count)
-        for index in 0 ..< shared {
-            bones[index] = blend(lhs.bones[index], rhs.bones[index], weight: amount)
+        for index in 0 ..< shared where !rhs.unset.contains(index) {
+            bones[index] = lhs.unset.contains(index)
+                ? rhs.bones[index]
+                : blend(lhs.bones[index], rhs.bones[index], weight: amount)
         }
         if rhs.bones.count > lhs.bones.count {
             bones += rhs.bones[shared...]
         }
-        return BehaviorPose(
+        var result = BehaviorPose(
             bones: bones,
             rootMotion: blend(lhs.rootMotion, rhs.rootMotion, weight: amount),
             isAdditive: lhs.isAdditive && rhs.isAdditive
         )
+        result.unset = lhs.unset.shared(with: rhs.unset)
+        return result
     }
 
     static func blend(_ lhs: HKABonePose, _ rhs: HKABonePose, weight: Float)
@@ -235,7 +241,9 @@ nonisolated public enum BehaviorPoseMath: Sendable {
                 bones[index] = blend(blended, fallback.bones[index], weight: share)
             }
         }
-        return BehaviorPose(bones: bones, rootMotion: fallback.rootMotion)
+        var result = BehaviorPose(bones: bones, rootMotion: fallback.rootMotion)
+        result.unset = .shared(by: contributing.map(\.pose.unset))
+        return result
     }
 
     /// One bone folded across the children that reach it, or nil when none do.
@@ -245,7 +253,9 @@ nonisolated public enum BehaviorPoseMath: Sendable {
         var result: HKABonePose?
         var total: Float = 0
         for child in children {
-            guard child.pose.bones.indices.contains(index) else { continue }
+            guard
+                child.pose.bones.indices.contains(index), !child.pose.unset.contains(index)
+            else { continue }
             let weight = child.weight(ofBone: index)
             guard weight > 0, weight.isFinite else { continue }
             guard let current = result else {
