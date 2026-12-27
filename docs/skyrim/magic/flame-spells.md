@@ -86,7 +86,8 @@ The shown impact leaves a hazard when its `IPCT` names one, by these rules in or
    less than (radius × 22)² × 0.8.
 3. The `HAZD` limit counts only the player's hazards. At the limit the oldest one is removed.
 
-A hazard lives for the `HAZD` lifetime, and for ever when that is 0.
+A hazard lives for the `HAZD` lifetime, and for ever when that is 0. The hazards below have no end
+sequence, so they go at once ([hazard looks](hazard-looks.md#the-end)).
 
 | Hazard | From | Radius | Life | Limit |
 | --- | --- | --- | --- | --- |
