@@ -73,6 +73,9 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
 
     /// The skill, sneak-attack, armour, and perk terms of the player's `blow` on `target`.
     func meleeStrike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike
+    /// Reports the sneak attack and the critical hit of a `blow` that lands on `target`: the
+    /// skill use, the notices, and the statistics.
+    func reportMeleeStrike(_ strike: WeaponStrike, blow: CombatBlow, on target: ReferenceKey)
     /// Whether `blow` strikes every actor in its arc rather than the nearest one.
     func meleeSweeps(_ blow: CombatBlow) -> Bool
     /// Lands the spell a perk applies when `blow` hits `target`.
@@ -183,6 +186,8 @@ nonisolated extension MeleeCombatWorld {
     public func meleeStrike(_: CombatBlow, on _: ReferenceKey) -> WeaponStrike {
         .plain
     }
+
+    public func reportMeleeStrike(_: WeaponStrike, blow _: CombatBlow, on _: ReferenceKey) {}
 
     /// Without perks a swing strikes one actor alone.
     public func meleeSweeps(_: CombatBlow) -> Bool {
