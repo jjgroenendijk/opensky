@@ -53,7 +53,8 @@ One weapon is worked out in this order:
 3. times the skill factor, `1 + skill / 200`, with the skill held to 0 to 100;
 4. plus the melee damage actor value; a hand-to-hand weapon adds the unarmed damage instead, and a
    bow, a crossbow, or a staff adds nothing;
-5. the player's attack damage perk entry points;
+5. the perk entry points Mod Attack Damage, then Calculate Weapon Damage. The first holds the
+   [fortify effects](../combat/melee-damage.md#fortify-effects);
 6. times the attack damage multiplier actor value.
 
 ## The page

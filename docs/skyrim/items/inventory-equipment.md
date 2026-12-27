@@ -152,7 +152,7 @@ top = fArmorRatingPCMax (1.4) for the player, fArmorRatingMax (2.5) for others
 
 `fArmorRatingBase` is 1. The skill is heavy or light armour, by the type of the piece. `ArmorPerks`
 is added to the skill factor, so a value of 0.1 adds 10 % of the piece's rating before skill. How
-the sum cuts damage is on [melee damage](../combat/melee-damage.md#skill-sneak-attacks-and-armour).
+the sum cuts damage is on [melee damage](../combat/melee-damage.md#armour-and-weapon-resist).
 
 Example: the player has skill 50 and `ArmorPerks` 0.1. The factor is 1.2 + 0.1 = 1.3. A piece of 26
 gives 33.8, so 34 before the perks.

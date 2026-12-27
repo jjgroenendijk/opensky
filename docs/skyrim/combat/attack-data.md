@@ -43,7 +43,7 @@ flowchart TD
 
 | Value | Default | What it changes |
 | --- | --- | --- |
-| Damage multiplier | 1 | The skill-scaled weapon damage ([melee damage](melee-damage.md#skill-sneak-attacks-and-armour)) |
+| Damage multiplier | 1 | The weapon damage after the skill, the unarmed damage, or the bash damage ([melee damage](melee-damage.md#the-weapon-term)) |
 | Attack chance | 1 | The attack's weight in the AI's random pick |
 | Spell | none | Cast on the target with the hit |
 | Flags | 0 | See below |
@@ -54,6 +54,16 @@ flowchart TD
 | Knockdown | 0 | Above 0, the hit pushes the target away with this force |
 | Recovery time | 0 | Seconds before the AI picks this attack again |
 | Stamina multiplier | 1 | The stamina cost of the attack |
+
+The playable races agree on the damage multipliers of a one-handed sword:
+
+| Event | Damage multiplier |
+| --- | --- |
+| `attackStart` | 1 |
+| The five `attackPowerStart` directions | 2 |
+| `attackPowerStartDualWield` | 1.5 |
+| `bashStart` | 0.5 |
+| `bashPowerStart` | 1.5 |
 
 Flags:
 
@@ -231,7 +241,8 @@ stagger = (attacker AV 9 * fStaggerAttackMult + fStaggerAttackBase)
 `fStaggerRecoilingMult` (1.5), a [running](hit-reactions.md#a-bash) target by `fStaggerRunningMult`
 (1.5), and a blocking target by `fStaggerBlockingMult` (0 in `Skyrim.esm`). The weapon factor is
 `fStaggerShieldMult` (1) with a shield, `fStagger2WeapMult` (0.5) for a two-handed weapon, bow, or
-crossbow, and `fStagger1WeapMult` (0.2) otherwise. The result is at least `fStaggerMin` (0).
+crossbow, `fStagger1WeapMult` (0.2) for a one-handed weapon, and 1 for bare hands. The result is at
+least `fStaggerMin` (0).
 
 A melee weapon or unarmed hit with a stagger above 0 staggers an NPC only on an
 `iStaggerAttackChance` roll (50 %). A bash, a bow, crossbow, or staff hit always staggers, and so
@@ -282,9 +293,9 @@ Every hit landed in the bash state is a bash, with the Block skill:
 
 The player uses 0.1 to 0.25 with a shield and 0.1 to 0.5 without one. The damage is then changed,
 in order, by the Mod Bashing Damage entry point, the attack's damage multiplier (`bashStart` 0.5,
-`bashPowerStart` 1.5), a per-reference scale, the Mod Power Attack Damage entry point for a power
-bash, and the Calculate Weapon Damage entry point. A bash has a knockdown of 0, so it pushes
-nothing.
+`bashPowerStart` 1.5), and the [order of every weapon hit](melee-damage.md#the-order-of-the-terms).
+The Mod Power Attack Damage entry point counts only for a power bash. A bash has a knockdown of 0, so
+it pushes nothing.
 
 Example: an NPC with Block 50 bashes with a shield of armour rating 20. It deals
 `20 * 0.15 * 0.5 = 1.5` before perks with `bashStart`, or 4.5 with `bashPowerStart`.

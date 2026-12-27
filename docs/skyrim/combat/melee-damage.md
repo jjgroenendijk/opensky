@@ -1,108 +1,121 @@
 ---
 type: Game Behaviour
 title: Melee damage and blocking
-description: The block formula from UESP with the install's own game setting values, how the fractions
-  are read, and the attacker and blocker bonus terms.
+description: The order of the terms of a weapon hit, from the weapon and the skill to armour and the
+  block, with the formulas for bare hands, critical hits, sneak attacks, and the blocked fraction.
 tags: [engine, combat, melee, damage, gmst, perks]
 ---
 
 # Melee damage and blocking
 
-A landed [melee](melee.md) or [archery](archery.md) hit starts from the
-`WEAP` `DATA` base damage. This page covers what blocking and bonuses do to it.
+A landed [melee](melee.md) or [archery](archery.md) hit starts from the `WEAP` `DATA` base damage.
+This page covers every term between that number and the health the target loses.
 
-## The block formula
+## The order of the terms
 
-The shape of the block formula is from UESP "Skyrim:Block":
+1. The weapon term, below.
+2. Times the attacker's reference scale. This is the scale of the placed reference alone, the one
+   `SetScale` changes. The heights of the `NPC_` and `RACE` records are not in it, so it is not the
+   number `GetScale` returns.
+3. A power attack only: the `Mod Power Attack Damage` perks.
+4. The `Calculate Weapon Damage` perks.
+5. The attacker's `Mod Attack Damage` perks, then the target's `Mod Incoming Damage` perks.
+6. Times the sneak attack factor.
+7. Plus the critical damage.
+8. Times the kill move factor.
+9. Times the attacker's `AttackDamageMult` actor value (154), 1 by default. UESP "Skyrim Mod:Actor
+   Value Indices" says it scales "all physical damage from weapons, fists, and bashing".
+10. Times `1 - armour`, then the weapon resist, then times `1 - blocked`.
+
+The [difficulty](difficulty.md) comes last. Each perk entry point takes the whole running number, so
+a perk that adds 5 adds it to the finished term, not to the weapon's base damage
+([perk entry points](../progression/perk-entry-points.md)). These rules are the same for the player,
+NPCs, and creatures.
+
+### The weapon term
 
 ```text
-weapon: blocked = fBlockWeaponBase
-                  + fBlockWeaponScaling * attackerWeaponBaseDamage
-                    * (1 + blockSkill * fBlockSkillMult / 100) / 100
-shield: blocked = fShieldBaseFactor
-                  + fShieldScalingFactor * shieldBaseArmorRating
-                    * (1 + blockSkill * fBlockSkillMult / 100) / 100
+weapon     = ((base + ammo) * fDamageWeaponMult + tempering) * skill * ATKD + MeleeDamage
+bare hands = UnarmedDamage * ATKD
 ```
 
-The shield branch applies when the blocker holds a shield, the player as well as an NPC. Then it
-is multiplied by the perk, enchantment, and potion terms, and by `fBlockPowerAttackMult` for a
-power attack, and capped at `fBlockMax`.
+- `fDamageWeaponMult` is 1. `ATKD` is the attack's damage multiplier ([attack
+  data](attack-data.md)). It does not scale MeleeDamage (actor value 34).
+- A power attack is twice as strong because its `ATKD` multiplier is 2, and for no other reason. The
+  game reads `fPowerAttackDefaultBonus` nowhere.
+- Bare hands are a hit with no weapon in the hand: fists, claws, and bites. UnarmedDamage is actor
+  value 35. The skill, tempering, and MeleeDamage take no part. Gauntlets do nothing on their own; a
+  perk such as Fists of Steel raises the actor value.
+- An empty left hand counts as the weapon of the right hand when that weapon needs both hands.
+- A weapon record of the hand-to-hand type adds UnarmedDamage in place of MeleeDamage. The game's own
+  `Unarmed` record counts as bare hands.
+- A bow, a crossbow, and a staff add neither value. Their term is on the
+  [archery](archery.md#damage) page.
 
-The numbers come from the install, and they are not the ones UESP prints. From `Skyrim.esm`:
+Skill. UESP "Skyrim:Weapons" gives the player's factor as `1 + skill / 200`. This is
+`1 + (fDamagePCSkillMax - 1) * skill / 100` with the install's 1.5. The skill is One-Handed,
+Two-Handed, or Archery for the weapon's family. An NPC's factor runs from `fDamageSkillMin` (1) to
+`fDamageSkillMax` (3) in the same way.
 
-| Setting | Install | UESP |
-| --- | --- | --- |
-| `fCombatDistance` | 141.000 | 141 |
-| `fBlockWeaponBase` | 0.300 | 30 |
-| `fBlockWeaponScaling` | 0.200 | 0.2 |
-| `fShieldBaseFactor` | 0.450 | 45 |
-| `fShieldScalingFactor` | 0.200 | 0.2 |
-| `fBlockSkillMult` | 2.000 | 1.5 |
-| `fBlockMax` | 0.700 | 85% |
-| `fBlockPowerAttackMult` | 0.660 | 0.66 |
-| `fBlockAmountWeaponMult` | 1.000 | not listed |
+| Hit, with no perks | Damage before armour |
+| --- | --- |
+| A wolf's bite, UnarmedDamage 5 | 5 |
+| A wolf's forward power attack, `ATKD` 1.5 | 7.5 |
+| A Nord's punch, UnarmedDamage 4 | 4 |
+| A Nord's power punch, `ATKD` 2 | 8 |
+| An Iron Sword (7) at One-Handed 20 | 7.7 |
+| The same sword's power attack, `ATKD` 2 | 15.4 |
 
-`fBlockAmountWeaponMult` has no documented use.
+### Fortify effects
 
-The install wins: these are the numbers the game reads. UESP still gives which term multiplies
-which. That shape fits the install's values in only one reading: the two base terms and the cap
-are fractions, and the two scaling terms are percentage points per unit of damage or armor, so
-each has a `/ 100`. Every result is a fraction from 0 to 1.
+The game does not read the fortify actor values in a hit. Two perks do, as `Mod Attack Damage`
+entries:
 
-The weapon branch uses the attacker's weapon damage, not the blocker's. This looks like a bug but
-is not. UESP says so, and works through the creature case (an unarmed attacker gives only the flat
-base) to show it. The other reading would make a warhammer the best thing to block with.
+- `PerkSkillBoosts` multiplies by `1 + Modifier / 100`, with the One-Handed, Two-Handed, or Marksman
+  Modifier. Enchantments raise these values.
+- `AlchemySkillBoosts` multiplies by `1 + Power Modifier / 100`, with the Power Modifier of the same
+  skills. Potions raise these values.
 
-### Two bonus terms
+So they scale MeleeDamage too, but not the critical damage. The conditions of the perks have some
+surprising results:
 
-- The blocker's term multiplies the blocked fraction, where the formula puts it. It comes from the
-  Block Modifier and Block Power Modifier actor values, and the `Mod Percent Blocked` perk
-  ([perks](../progression/perks.md)).
-- The attacker's term follows UESP "Skyrim:Weapons":
-  `... * (1 + perk effects) * (1 + item effects) * (1 + potion effect)`. It reads the one-handed,
-  two-handed, or archery values for the weapon's family. The perks are in the strike terms below.
+- The one-handed entries want a sword, war axe, or mace keyword. A dagger gets no bonus.
+- The Marksman Modifier wants the bow keyword. The Marksman Power Modifier has no condition, so a
+  marksman potion raises every hit, bare hands included.
+- The player and 160 character presets have `PerkSkillBoosts`, and only the player has
+  `AlchemySkillBoosts`. For any other NPC, these actor values do nothing.
 
 Why the magnitudes are percentage points is on the [magic](../magic/active-effects.md) page. A hit
 from an enchanted weapon also casts the enchantment on the target and uses charge.
 
-## Skill, sneak attacks and armour
-
-After the block and the bonus terms, three more factors scale the hit. They multiply, so their
-order does not matter.
+### Critical hits
 
 ```text
-applied = ((base + weaponBonus) * attackBonus * skill * sneak * (1 - armour) * perks
-           * attackDamageMult + critical) * (1 - blocked)
+chance in percent = CritChance * CRDT percent multiplier * condition
+condition         = 0.2 for a melee weapon, 1 for bare hands, an arrow, or a bolt
 ```
 
-A weapon's `critical` is its `CRDT` damage through the Calculate Critical Damage entry point. A
-fist has no `CRDT`, so an unarmed critical adds `base * fCombatUnarmedCritDamageMult` (1 in the
-install). When the player lands a critical hit on a living actor,
-melee or arrow, the HUD shows `sCriticalStrike` and the actor's name: "Critical Strike on Bandit".
-The game also plays the `UISneakAttack` sound with it.
-An NPC's critical hit has no sound of its own.
+The `Calculate My Critical Hit Chance` perks change the chance, then the target's own critical
+chance entry point. The roll has steps of 0.1 percent. Many weapons, such as the Iron Sword, have a
+`CRDT` multiplier of 0, so only a perk gives them a chance. For bare hands the multiplier is 1.
 
-`attackDamageMult` is the attacker's `AttackDamageMult` actor value (154). UESP "Skyrim Mod:Actor
-Value Indices" says it scales "all physical damage from weapons, fists, and bashing", with 1 as the
-default. It applies to the player and to NPCs.
+The critical damage of a weapon is its `CRDT` damage. Bare hands have no `CRDT`; theirs is
+`fCombatUnarmedCritDamageMult` (1) times the running number after the sneak factor. Both go through
+the `Calculate My Critical Hit Damage` perks. The result is added after the sneak factor, so the
+skill, the `ATKD` multiplier, the fortify effects, and the sneak factor do not scale a weapon's
+critical damage. The kill move factor, `AttackDamageMult`, armour, and the block do. A bash can roll
+a critical hit, but adds no critical damage.
 
-The perk terms are the attacker's and the target's perk entry points
-([perk entry points](../progression/perk-entry-points.md)).
+Example: a Nord's critical punch does 4 + 4 = 8, and a critical power punch 8 + 8 = 16.
 
-Skill. UESP "Skyrim:Weapons" gives the player's damage as `base * (1 + skill / 200)`. This is
-`1 + (fDamagePCSkillMax - 1) * skill / 100` with the install's 1.5. The skill is One-Handed,
-Two-Handed, or Archery for the weapon's family. An NPC's skill factor runs from
-`fDamageSkillMin` (1) to `fDamageSkillMax` (3) in the same way.
+When the player lands a critical hit on a living actor, melee or arrow, the HUD shows
+`sCriticalStrike` and the actor's name: "Critical Strike on Bandit". The game also plays the
+`UISneakAttack` sound with it. An NPC's critical hit has no sound of its own.
 
-The game builds the weapon term as
-`((base + ammo) * fDamageWeaponMult + tempering) * skill * ATKD damage mult + MeleeDamage`.
-`fDamageWeaponMult` is 1. MeleeDamage is actor value 34; a hit with bare hands or with a
-weapon of the hand-to-hand type adds UnarmedDamage, actor value 35, instead. A bow, a crossbow, and
-a staff add neither. An unarmed hit is also multiplied by the attack's `ATKD` damage
-multiplier ([attack data](attack-data.md)).
+### Sneak attacks
 
-Sneak attacks. UESP "Skyrim:Sneak": a hit on a target that has not detected the attacker
-multiplies by the weapon family's setting.
+UESP "Skyrim:Sneak": a hit on a target that has not detected the attacker multiplies by the weapon
+family's setting. Only the player's hits get this factor.
 
 | Weapon | Setting | Install |
 | --- | --- | --- |
@@ -110,10 +123,9 @@ multiplies by the weapon family's setting.
 | Greatsword | `fCombatSneak2HSwordMult` | 2 |
 | Battleaxe, warhammer | `fCombatSneak2HAxeMult` | 2 |
 | Unarmed | `fCombatSneakHandMult` | 2 |
-| Bow | none | 2 |
+| Bow, crossbow | One each, not set in `Skyrim.esm` | 2 |
 
-`fDamageSneakAttackMult` (1) multiplies every family. `fCombatSneakAttackBonusMult` (100) has no
-documented use. A Nexus combat mod lowers it on hard difficulty levels. A target that is already
+Nothing reads `fDamageSneakAttackMult` or `fCombatSneakAttackBonusMult`. A target that is already
 fighting the player is never surprised. The `Mod Sneak Attack Mult` perks, such as Backstab, change
 the factor.
 
@@ -122,6 +134,51 @@ UESP "Skyrim:Sneak" says "Melee sneak attacks give 12x as much as ranged sneak a
 setting holds the ranged amount. The HUD shows
 `sSuccessfulSneakAttackMain`, the multiplier with one decimal, and `sSuccessfulSneakAttackEnd`:
 "Sneak attack for 3.0X damage!".
+
+## The block formula
+
+```text
+S       = fArmorRatingBase + (fArmorRatingMax - fArmorRatingBase) * Block / 100
+shield  = (S + ShieldPerks) * shield base rating * fShieldScalingFactor / 100 + fShieldBaseFactor
+other   = S * attacker's weapon base damage * fBlockWeaponScaling / 100 + fBlockWeaponBase
+blocked = min(perks(raw * power), fPlayerMaxResistance / 100)
+```
+
+`raw` is the shield line when the blocker holds a shield, else the other line, which covers a weapon
+and raised bare hands. `power` is `fBlockPowerAttackMult` for a power attack and 1 otherwise. When
+`blocked` is above 0, the damage is multiplied by `1 - blocked`.
+
+| Setting | Install | Program default |
+| --- | --- | --- |
+| `fArmorRatingBase` | 1 | 1 |
+| `fArmorRatingMax` | 2.5 | 2.5 |
+| `fShieldBaseFactor` | 0.45 | 0.08 |
+| `fShieldScalingFactor` | 0.2 | 0.25 |
+| `fBlockWeaponBase` | 0.3 | 0.05 |
+| `fBlockWeaponScaling` | 0.2 | 0.05 |
+| `fBlockPowerAttackMult` | 0.66 | 0.75 |
+| `fPlayerMaxResistance` | not set | 85 |
+
+- `S` uses the blocker's current Block value and is not limited to 100. It is the same for the player
+  and an NPC: the player's own armour maximum, 1.4, takes no part.
+- The shield's tempering does not count. ShieldPerks is an actor value, added as it is.
+- The cap holds for every blocker, not only the player.
+- The perks are the blocker's `Mod Percent Blocked` entries. `PerkSkillBoosts` and
+  `AlchemySkillBoosts` hold the fortify terms here too: `1 + Block Modifier / 100` and
+  `1 + Block Power Modifier / 100`. They multiply the whole fraction, the base part included.
+- The other line uses the attacker's weapon, not the blocker's. UESP "Skyrim:Block" says so too. The
+  other reading would make a warhammer the best thing to block with.
+- Bare hands have a base damage of 0 here, so a block against a punch or a bite stops only the flat
+  0.3. An arrow is blocked only when it strikes the shield.
+- Nothing reads `fBlockSkillMult`, `fBlockMax`, or `fBlockAmountWeaponMult`.
+
+Example: the 15.4 power attack above lands on an NPC with Block 40 and an iron shield (20). `S` is
+1.6, and the raw fraction is `1.6 * 20 * 0.2 / 100 + 0.45 = 0.514`. The power attack makes it
+`0.514 * 0.66 = 0.339`. Without armour, the hit does `15.4 * (1 - 0.339) = 10.18`.
+
+A power punch of 8 blocked with a weapon: `0.3 * 0.66 = 0.198`, and `8 * (1 - 0.198) = 6.4`.
+
+## Armour and weapon resist
 
 Armour. UESP "Skyrim:Armor":
 
@@ -136,7 +193,7 @@ armour = rating * fArmorScalingFactor / 100 + fArmorBaseFactor * pieces
 The armour skill is Light Armor or Heavy Armor, by the piece's `BOD2` type. A clothing piece is
 skipped and does not count as a piece. The steps of one piece are on [armour
 rating](../items/inventory-equipment.md#armour-rating). `armour` is capped at `fMaxArmorRating`
-percent (80). Arrows go through the same skill, sneak, and armour factors.
+percent (80). Arrows go through the same armour factor.
 
 ### Weapon resist
 
@@ -162,13 +219,11 @@ A power attack costs stamina when it starts (UESP "Skyrim:Combat"):
 ```text
 cost = (fStaminaAttackWeaponBase + weaponWeight * fStaminaAttackWeaponMult)
          * fPowerAttackStaminaPenalty
-damage = normal damage * (1 + fPowerAttackDefaultBonus)
 ```
 
 With the install's 20, 1, and 2, a 10-weight sword costs 60 stamina. Below one point of stamina,
 a held press plays the plain swing instead. After a power attack, the next one waits
-`fPowerAttackCoolDownTime` seconds (0 on the install). A blocked power attack also uses
-`fBlockPowerAttackMult`.
+`fPowerAttackCoolDownTime` seconds (0 on the install).
 
 With the guard up, a press is a bash (`bashStart`) and costs `fStaminaBashBase` (35). Held, it is
 a power bash (`bashPowerStart`, `fStaminaPowerBashBase`, 55), but only with the Power Bash perk.
@@ -179,7 +234,10 @@ bash = source * 0.5 * (min + blockSkill / 100 * (max - min))
 power bash = 3 * bash
 ```
 
-`source` is the shield's base armour rating, or the weapon's base damage without a shield. The
+The 0.5 and the 3 are the `ATKD` multipliers of `bashStart` (0.5) and `bashPowerStart` (1.5).
+`source` is the shield's base armour rating, or the weapon's base damage without a shield, or 1 with
+bare hands. The `Mod Bashing Damage` perks come before the `ATKD` multiplier. The result then goes
+through the [same order](#the-order-of-the-terms) as a hit, from the reference scale on. The
 pairs are `fShieldBashPCMin`/`fShieldBashPCMax` and `fWeaponBashPCMin`/`fWeaponBashPCMax` for the
 player, and the same names without `PC` for an NPC. `Skyrim.esm` carries only `fShieldBashMin`,
 `fShieldBashMax`, `fShieldBashPCMax`, and `fWeaponBashMax`. The others keep the values UESP lists.
