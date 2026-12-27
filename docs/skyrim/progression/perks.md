@@ -74,6 +74,10 @@ asks `HasKeyword WeapTypeSword` (and the other one-handed types), so the perk ra
 damage only. A spell or an enchantment has no `KWDA`, so `HasKeyword` reads the keywords of its
 effects, the same rule `EPMagic_SpellHasKeyword` uses.
 
+When the action has no such object, a tab with conditions fails and the effect does nothing. A tab
+without conditions still passes. Example: a [bash](../combat/melee-damage.md#power-attacks-and-bashes)
+has no weapon to test, so `Armsman00` does not raise its damage.
+
 ## Where perks change numbers
 
 Each formula multiplies the perk term in the same place as the fortify term. This follows the
