@@ -132,6 +132,7 @@ struct AIPackageShoutTests {
             name: "skyrim.esm", objectID: ShoutPluginFixture.Form.spell2
         )
         #expect(voice.startPackageShoutCalls.map(\.spell) == [spell])
+        #expect(voice.startPackageShoutCalls.map(\.target) == [Self.dragon])
     }
 
     @Test func aNamedShoutThatCannotStartRetries() {
@@ -205,7 +206,7 @@ struct AIPackageShoutTests {
     /// An actor target is aimed at its upper body point, the head.
     @Test func anActorIsAimedAtItsHead() throws {
         host.fakeAiWorld.bodyPointsResult = Self.points(feet: SIMD3(10, 20, 30))
-        let aim = try #require(adapter.packageActs.references.shoutAimPoint(of: Self.dragon))
+        let aim = try #require(adapter.worlds.shoutAimPoint(of: Self.dragon))
         #expect(abs(aim.z - (30 + 128 * 0.85)) < 0.001)
         #expect(aim.x == 10 && aim.y == 20)
     }

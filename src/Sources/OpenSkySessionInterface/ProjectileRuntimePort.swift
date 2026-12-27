@@ -18,7 +18,8 @@ public protocol ProjectileRuntimePort: AnyObject {
     @discardableResult func removeArrows(stuckIn host: FormID) -> Int
     func activateStuck(_ key: ReferenceKey) -> StuckProjectileUse?
     func stuckActivation(_ key: ReferenceKey) -> ProjectileActivation?
-    func npcSpellAim(at point: SIMD3<Float>, concentration: Bool) -> SIMD3<Float>
+    /// The launch direction of an NPC's aimed spell; nil keeps the caster's own aim.
+    func npcSpellAim(_ aim: NPCSpellAim) -> SIMD3<Float>?
     /// Replaces the `PGRE` trap runes of `cell`.
     func loadPlacedRunes(_ runes: [PlacedRuneSpec], in cell: CellSceneLocation)
 }

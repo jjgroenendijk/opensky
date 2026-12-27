@@ -44,9 +44,10 @@ nonisolated public enum NPCArcheryAim {
     }
 
     /// Where to aim so a shot of `speed` meets a target at `point` moving at `velocity`.
+    /// `gravity` bends the path, so the shot is slower over the ground.
     public static func lead(
         from origin: SIMD3<Float>, to point: SIMD3<Float>,
-        velocity: SIMD3<Float>, speed: Float
+        velocity: SIMD3<Float>, speed: Float, gravity: Float = 0
     ) -> SIMD3<Float> {
         let distance = simd_distance(origin, point)
         guard
@@ -54,10 +55,20 @@ nonisolated public enum NPCArcheryAim {
             distance <= maximumLeadDistance, all(velocity .== velocity)
         else { return point }
         var aim = point
-        var flight = distance / speed
+        func seconds(to aim: SIMD3<Float>) -> Float {
+            let offset = aim - origin
+            let flat = simd_length(SIMD2(offset.x, offset.y))
+            let launch = ballistic(from: origin, to: aim, speed: speed, gravity: gravity)
+            let cosine = simd_length(SIMD2(launch.x, launch.y))
+            guard gravity > 0, flat > .ulpOfOne, cosine > .ulpOfOne else {
+                return simd_length(offset) / speed
+            }
+            return flat / (speed * cosine)
+        }
+        var flight = seconds(to: point)
         for _ in 0 ..< leadIterations {
             aim = point + velocity * flight
-            let next = simd_distance(origin, aim) / speed
+            let next = seconds(to: aim)
             defer { flight = next }
             if abs(next - flight) < leadTolerance {
                 return point + velocity * next

@@ -17,6 +17,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     /// Whether a large blast of `caster`'s newest charged spell aims at the normal point.
     func castAimsNormally(by caster: ReferenceKey) -> Bool
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?
+    /// How `key` moved over the last combat step, units per second. Zero outside a fight.
+    func combatVelocity(of key: ReferenceKey) -> SIMD3<Float>
     /// The target list of `key`. Empty when it is not in combat.
     func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey>
     /// Whom each summoned or commanded actor follows.

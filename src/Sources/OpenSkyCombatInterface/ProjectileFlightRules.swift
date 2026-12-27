@@ -125,3 +125,10 @@ nonisolated public enum ProjectileFlight: Sendable {
         return normalized(rotation.act(forward))
     }
 }
+
+nonisolated extension ProjectileProfile {
+    /// The downward acceleration an NPC plans its shot with.
+    public var aimGravity: Float {
+        PhysicsStep.gravity * effectiveGravityFactor
+    }
+}

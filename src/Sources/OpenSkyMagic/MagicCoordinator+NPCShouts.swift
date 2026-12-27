@@ -35,6 +35,7 @@ extension MagicCoordinator.ShoutVoice {
         else { return false }
         coordinator.shoutState.npcVoices[key] = NPCVoiceCast(spell: spell, words: slot.words)
         coordinator.shoutState.npcNews[key] = nil
+        coordinator.shoutState.packageTargets[key] = nil
         coordinator.shoutState.voiceLines[key] = []
         coordinator.pendingCommands += [
             .equipShout(slot.shout, actor: key),
@@ -44,10 +45,19 @@ extension MagicCoordinator.ShoutVoice {
     }
 
     /// Starts the shout of a Shout package, which asks `packageShout(of:)` how it goes.
-    public func startPackageShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool {
+    public func startPackageShout(
+        _ spell: ReferenceKey, at target: ReferenceKey, by holder: ActorValueHolder
+    ) -> Bool {
         guard npcShout(spell, by: holder) else { return false }
         coordinator.shoutState.packageShouts[holder.key] = PackageShout()
+        coordinator.shoutState.packageTargets[holder.key] = target
         return true
+    }
+
+    public func packageShoutTarget(of actor: ReferenceKey) -> ReferenceKey? {
+        let state = coordinator.shoutState
+        guard state.npcVoices[actor] != nil || state.breaths[actor] != nil else { return nil }
+        return state.packageTargets[actor]
     }
 
     /// How far the shout the actor's package started is. Nil when none runs: it never

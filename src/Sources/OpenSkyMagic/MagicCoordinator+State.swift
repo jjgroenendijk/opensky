@@ -61,6 +61,8 @@ extension MagicCoordinator {
         var breaths: [ReferenceKey: VoiceBreath] = [:]
         /// How far the shout of each actor's Shout package is.
         var packageShouts: [ReferenceKey: PackageShout] = [:]
+        /// Whom each actor's newest voice cast aims at, when a package started it.
+        var packageTargets: [ReferenceKey: ReferenceKey] = [:]
         /// The voice power lines of each actor's last voice cast, the player's too.
         var voiceLines: [ReferenceKey: [VoicePowerLine]] = [:]
         /// Seconds since the player's shout was asked for, until its last line.

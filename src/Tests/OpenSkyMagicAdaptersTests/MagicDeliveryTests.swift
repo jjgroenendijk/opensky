@@ -33,6 +33,8 @@ struct MagicDeliveryTests {
         entries: [], isHostile: true, ignoresResistance: false, projectile: nil, name: "Flames"
     )
 
+    private static let bolt = ProjectileProfile(speed: 1000, gravityFactor: 0)
+
     init() {
         host.fakeCombat.loop = loop
         host.fakeCombat.meleeAttackerValue = MeleeAttacker(key: .player, feet: .zero, facing: 0)
@@ -119,7 +121,8 @@ struct MagicDeliveryTests {
     /// The foe stands east of the player. Its ward covers the player when it looks west.
     @Test func anNPCSpellCarriesTheTrackerNoiseOfItsCastingType() {
         let archery = FakeArcheryRuntimePort()
-        archery.projectiles.npcSpellAimResult = SIMD3(0, 0, 50)
+        archery.projectiles.npcSpellAimResult = SIMD3(0, 0, 1)
+        loop.combatVelocityResult = SIMD3(0, 90, 0)
         archery.settings = .synthetic
         host.fakeCombat.archery = archery
         let delivery = MagicSpellDeliveryAdapter(game: host)
@@ -129,14 +132,42 @@ struct MagicDeliveryTests {
         var concentration = Self.payload
         concentration.isConcentration = true
 
-        let aimed = delivery.aimedWithNoise(npc, casting: concentration)
+        let aimed = delivery.aimed(npc, casting: concentration, flying: Self.bolt)
 
         #expect(aimed.aim == SIMD3(0, 0, 1))
-        #expect(archery.projectiles.npcSpellAimCalls.first?.concentration == true)
+        #expect(archery.projectiles.npcSpellAimCalls.first?.isNoisy == false)
+        #expect(archery.projectiles.npcSpellAimCalls.first?.velocity == SIMD3(0, 90, 0))
+        archery.projectiles.npcSpellAimResult = nil
+        let own = delivery.aimed(npc, casting: Self.payload, flying: Self.bolt)
+        #expect(own.aim == npc.aim, "the projectile keeps the caster's own aim")
+        #expect(archery.projectiles.npcSpellAimCalls.last?.isNoisy == true)
         let player = ProjectileShooter(
             key: .player, origin: .zero, aim: SIMD3(1, 0, 0), isFirstPerson: true, location: nil
         )
-        #expect(delivery.aimedWithNoise(player, casting: Self.payload).aim == SIMD3(1, 0, 0))
+        let shot = delivery.aimed(player, casting: Self.payload, flying: Self.bolt)
+        #expect(shot.aim == SIMD3(1, 0, 0))
+    }
+
+    /// A Shout package names its target, an actor or not, whomever the shouter fights.
+    @Test func aPackageShoutAimsAtItsOwnTarget() {
+        let archery = FakeArcheryRuntimePort()
+        archery.settings = .synthetic
+        host.fakeCombat.archery = archery
+        host.fakeAIWorld.combatAimPointResult = SIMD3(5, 0, 70)
+        host.fakeAIWorld.shoutAimPointResult = SIMD3(0, 800, 20)
+        let voice = host.fakeMagic.shoutVoice
+        let delivery = MagicSpellDeliveryAdapter(game: host)
+        #expect(delivery.castTarget(of: Self.foe) == SIMD3(5, 0, 70))
+
+        voice.packageShoutTargetResult = Self.friend
+        #expect(delivery.castTarget(of: Self.foe) == SIMD3(0, 800, 20))
+        #expect(host.fakeAIWorld.shoutAimPointCalls == [Self.friend])
+        let npc = ProjectileShooter(
+            key: Self.foe, origin: .zero, aim: SIMD3(1, 0, 0), isFirstPerson: false, location: nil
+        )
+        _ = delivery.aimed(npc, casting: Self.payload, flying: Self.bolt)
+        #expect(archery.projectiles.npcSpellAimCalls.map(\.isNoisy) == [false])
+        #expect(loop.combatVelocityCalls == [Self.friend])
     }
 
     /// A spell area of 10 is 220 units, past `fCombatAimProjectileGroundMinRadius`: the
@@ -162,9 +193,9 @@ struct MagicDeliveryTests {
             isHostile: true, ignoresResistance: false, projectile: nil, name: "Fireball"
         )
 
-        _ = delivery.aimedWithNoise(npc, casting: blast)
+        _ = delivery.aimed(npc, casting: blast, flying: Self.bolt)
         host.fakeAIWorld.combatAimPointResult = SIMD3(5, 0, 70)
-        _ = delivery.aimedWithNoise(npc, casting: Self.payload)
+        _ = delivery.aimed(npc, casting: Self.payload, flying: Self.bolt)
 
         #expect(host.fakeAIWorld.combatAimPointCalls.map(\.aimsLow) == [true, false])
         let points = archery.projectiles.npcSpellAimCalls.map(\.point)
@@ -176,7 +207,7 @@ struct MagicDeliveryTests {
 
         // A line of fire blocked for too long brings the normal point back.
         loop.castAimsNormallyResult = true
-        _ = delivery.aimedWithNoise(npc, casting: blast)
+        _ = delivery.aimed(npc, casting: blast, flying: Self.bolt)
         #expect(host.fakeAIWorld.combatAimPointCalls.last?.aimsLow == false)
         #expect(loop.castAimsNormallyCalls.last == Self.foe)
     }

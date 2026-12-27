@@ -196,6 +196,7 @@ struct NPCShoutTests {
         _ = voice.advanceNPCShouts(delta: 0.1) { _ in true }
         _ = voice.advanceNPCShouts(delta: 5) { _ in true }
         #expect(voice.npcVoiceCast(of: Self.dragon)?.breathSeconds == 5, "0 sets no limit")
+        #expect(voice.packageShoutTarget(of: Self.dragon) == nil, "no package started it")
         #expect(voice.interruptVoice(of: Self.dragon))
         #expect(voice.npcVoiceCast(of: Self.dragon)?.breathSeconds == nil)
     }
@@ -206,8 +207,10 @@ struct NPCShoutTests {
         let voice = coordinator.shoutVoice
         let holder = try #require(world.holders[Self.dragon])
         #expect(voice.packageShout(of: Self.dragon) == nil)
-        #expect(voice.startPackageShout(spell(ShoutPluginFixture.Form.spell2), by: holder))
-        #expect(!voice.startPackageShout(spell(ShoutPluginFixture.Form.spell2), by: holder))
+        let shout = spell(ShoutPluginFixture.Form.spell2)
+        #expect(voice.startPackageShout(shout, at: .player, by: holder))
+        #expect(!voice.startPackageShout(shout, at: Self.dragon, by: holder))
+        #expect(voice.packageShoutTarget(of: Self.dragon) == .player)
         voice.hearNPCGraphEvent("BeginCastVoice", from: Self.dragon)
         _ = voice.advanceNPCShouts(delta: 0.95) { _ in nil }
         #expect(voice.packageShout(of: Self.dragon) == .waiting)
@@ -217,6 +220,7 @@ struct NPCShoutTests {
         _ = voice.advanceNPCShouts(delta: 0.1) { _ in false }
         #expect(voice.packageShout(of: Self.dragon) == .spoken)
         #expect(voice.packageShout(of: Self.dragon) == nil)
+        #expect(voice.packageShoutTarget(of: Self.dragon) == nil)
     }
 
     /// The voice went quiet without the spell: after 4 s the package may start again.
@@ -224,7 +228,9 @@ struct NPCShoutTests {
         let (coordinator, world) = try session()
         let voice = coordinator.shoutVoice
         let holder = try #require(world.holders[Self.dragon])
-        #expect(voice.startPackageShout(spell(ShoutPluginFixture.Form.spell2), by: holder))
+        #expect(voice.startPackageShout(
+            spell(ShoutPluginFixture.Form.spell2), at: .player, by: holder
+        ))
         voice.voiceReleaseFailed(of: Self.dragon)
         for _ in 0 ..< 7 {
             _ = voice.advanceNPCShouts(delta: 0.5) { _ in nil }

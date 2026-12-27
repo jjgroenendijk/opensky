@@ -29,6 +29,17 @@ struct NPCArcheryAimTests {
         ) == SIMD3(9000, 0, 0))
     }
 
+    /// A shot at 45 degrees covers the ground at cos 45 of its speed.
+    @Test func gravityMakesTheLeadLonger() {
+        let speed: Float = 1000
+        let gravity: Float = 1000
+        let point = SIMD3<Float>(1000, 0, 0)
+        let led = NPCArcheryAim.lead(
+            from: .zero, to: point, velocity: SIMD3(0, 0.1, 0), speed: speed, gravity: gravity
+        )
+        #expect(abs(led.y - 0.1 * Float(2).squareRoot()) < 0.005)
+    }
+
     @Test func noiseStaysInsideItsBox() {
         var random = ConditionRandom(seed: 3)
         for _ in 0 ..< 200 {

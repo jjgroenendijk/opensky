@@ -26,10 +26,10 @@ extension CombatLoopWorldPart {
                 from: launch.origin,
                 to: NPCArcheryAim.lead(
                     from: launch.origin, to: point, velocity: line.targetVelocity,
-                    speed: launch.profile.speed
+                    speed: launch.profile.speed, gravity: launch.profile.aimGravity
                 ),
                 speed: launch.profile.speed,
-                gravity: PhysicsStep.gravity * launch.profile.effectiveGravityFactor,
+                gravity: launch.profile.aimGravity,
                 radius: launch.profile.collisionRadius,
                 blastRadius: launch.blastRadius
             )

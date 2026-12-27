@@ -79,7 +79,7 @@ struct CombatEquipmentReads {
             guard let arrow else { return nil }
             made.ballisticRange = NPCArcheryRange.ballisticRange(
                 speed: arrow.profile.speed,
-                gravity: PhysicsStep.gravity * arrow.profile.effectiveGravityFactor
+                gravity: arrow.profile.aimGravity
             )
         default:
             made.damageBonus = value("Melee Damage", of: key)
