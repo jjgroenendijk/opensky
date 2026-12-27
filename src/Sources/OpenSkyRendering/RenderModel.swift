@@ -9,23 +9,35 @@ public import OpenSkyRenderResources
 nonisolated public final class RenderModel: Sendable {
     public let meshes: [RenderMesh]
     public let materials: [RenderMaterial]
+    /// What the model's sequences write into its materials; nil when they key no shader value.
+    public let sequenceDrive: SequenceMaterialDrive?
 
     public init(device: any MTLDevice, model: Model, textureProvider: TextureProvider) throws {
         meshes = try model.meshes.map { try RenderMesh(device: device, mesh: $0) }
-        materials = model.materials.map {
-            RenderMaterial(material: $0, textureProvider: textureProvider)
+        let drive = SequenceMaterialDrive(tracks: model.sequenceTracks)
+        sequenceDrive = drive
+        materials = model.materials.enumerated().map { slot, material in
+            RenderMaterial(
+                material: material, drive: drive.map { ($0, slot) },
+                textureProvider: textureProvider
+            )
         }
     }
 
     init(meshes: [RenderMesh], materials: [Material], textureProvider: TextureProvider) {
         self.meshes = meshes
+        sequenceDrive = nil
         self.materials = materials.map {
             RenderMaterial(material: $0, textureProvider: textureProvider)
         }
     }
 
-    init(meshes: [RenderMesh], renderMaterials: [RenderMaterial]) {
+    init(
+        meshes: [RenderMesh], renderMaterials: [RenderMaterial],
+        sequenceDrive: SequenceMaterialDrive? = nil
+    ) {
         self.meshes = meshes
+        self.sequenceDrive = sequenceDrive
         materials = renderMaterials
     }
 
@@ -36,7 +48,7 @@ nonisolated public final class RenderModel: Sendable {
             var playing = material
             playing.autoplayAlpha = alpha
             return playing
-        })
+        }, sequenceDrive: sequenceDrive)
     }
 
     /// The model with its own skinning palettes, for one actor. The geometry and
@@ -44,7 +56,8 @@ nonisolated public final class RenderModel: Sendable {
     public func posableCopy(device: any MTLDevice) -> RenderModel {
         guard meshes.contains(where: \.isSkinned) else { return self }
         return RenderModel(
-            meshes: meshes.map { $0.posableCopy(device: device) }, renderMaterials: materials
+            meshes: meshes.map { $0.posableCopy(device: device) }, renderMaterials: materials,
+            sequenceDrive: sequenceDrive
         )
     }
 }

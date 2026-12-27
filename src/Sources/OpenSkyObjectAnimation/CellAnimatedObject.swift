@@ -1,5 +1,7 @@
 import OpenSkyActorPresentation
 public import OpenSkyBehavior
+public import OpenSkyRendering
+public import OpenSkyRenderResources
 public import OpenSkyWorldInterface
 public import simd
 
@@ -14,6 +16,10 @@ nonisolated public struct CellAnimatedObject: Sendable {
     public let nodes: EffectPoseRig?
     /// Where the object stands, so its billboards can turn to the camera.
     public let placement: float4x4
+    /// What the mesh's sequences write into the object's materials.
+    public var materials: SequenceMaterialDrive?
+    /// The mesh's particle systems, which follow the graph's sequences and bones.
+    public var particles: [MountedParticles] = []
 
     public init(
         reference: UInt32, asset: BehaviorProjectAsset, pose: SkinnedPoseBuffer,

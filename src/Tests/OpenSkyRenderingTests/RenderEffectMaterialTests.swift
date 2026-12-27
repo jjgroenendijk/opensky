@@ -96,6 +96,50 @@ struct RenderEffectMaterialTests {
         #expect(lit.scalars(at: 0).alpha == 0.25)
     }
 
+    /// Every value a sequence can write into an effect shader reaches the draw.
+    @Test func runningSequencesDriveTheLookOfAnEffect() {
+        let look = RenderEffectMaterial(shading: Self.shading(), palette: nil).driven(by: [
+            .emissiveColor: SIMD3(0.1, 0.2, 0.3), .alpha: SIMD3(0.4, 0, 0),
+            .emissiveMultiple: SIMD3(2, 0, 0), .falloffStartAngle: SIMD3(0.5, 0, 0),
+            .falloffStopAngle: SIMD3(0.6, 0, 0), .falloffStartOpacity: SIMD3(0.7, 0, 0),
+            .falloffStopOpacity: SIMD3(0.8, 0, 0), .glossiness: SIMD3(9, 0, 0)
+        ])
+        #expect(look.baseColor == SIMD4(0.1, 0.2, 0.3, 0.4))
+        #expect(look.baseColorScale == 2)
+        #expect(look.falloff == SIMD4(0.5, 0.6, 0.7, 0.8))
+    }
+
+    /// A copy of a model whose sequence fades the effect shape in.
+    @Test(.enabled(if: OffscreenRendererFixture.device != nil))
+    func aRunningSequenceDrivesTheMaterialsOfItsModelCopy() throws {
+        let device = try #require(OffscreenRendererFixture.device)
+        let texture = try OffscreenRendererFixture.solidTexture(device: device)
+        var model = Model(
+            meshes: [], materials: [Material(
+                diffuseTexture: nil, normalTexture: nil, uvOffset: .zero, uvScale: .one,
+                alpha: 1, glossiness: 0, specularColor: .zero, specularStrength: 0,
+                doubleSided: false, alphaBlend: false, alphaTestThreshold: nil,
+                effect: Self.shading()
+            )],
+            skippedShapeCount: 0
+        )
+        model.sequenceTracks = [SequenceMaterialTrack(
+            sequence: "AutoPlay", slot: 0, track: MaterialAnimation.Track(
+                target: .alpha,
+                clock: ControllerClock(
+                    cycle: .clamp, frequency: 1, phase: 0, startTime: 0, stopTime: 1
+                ),
+                times: [0, 1], values: [.zero, SIMD3(1, 0, 0)]
+            )
+        )]
+        let copy = try RenderModel(device: device, model: model) { _, _ in texture }
+        #expect(copy.materials[0].scalars(at: 9).effectBaseColor.w == 1)
+        copy.sequenceDrive?.play([RunningSequence(name: "AutoPlay", seconds: 0.25)])
+        #expect(copy.materials[0].scalars(at: 9).effectBaseColor.w == 0.25)
+        copy.sequenceDrive?.reset()
+        #expect(copy.materials[0].scalars(at: 9).effectBaseColor.w == 1)
+    }
+
     @Test func onlyAdditiveParticleBlendsAddLight() {
         #expect(ParticleBlendMode.additive.addsLight)
         #expect(ParticleBlendMode.additiveOne.addsLight)

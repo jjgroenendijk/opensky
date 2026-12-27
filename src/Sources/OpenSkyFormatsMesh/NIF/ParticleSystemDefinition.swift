@@ -60,6 +60,9 @@ nonisolated public struct ParticleSystemDefinition: Equatable, Sendable {
     /// The controllers as each named sequence feeds them, by lowercased sequence name; an
     /// effect graph switches to one when it plays that sequence.
     public var sequenceControllers: [String: ParticleControllerSet] = [:]
+    /// The keys each sequence has for the system's own shader; every slot is 0.
+    public var sequenceTracks: [SequenceMaterialTrack] = []
+
     /// Every node whose movement changes where the system is, gives births, or pushes.
     public var followedNodes: [String] {
         ancestorNodes + emitters.flatMap { emitter in

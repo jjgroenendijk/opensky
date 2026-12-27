@@ -18,8 +18,8 @@ import simd
 nonisolated extension CellSceneBuilder.CellSceneRenderParts {
     nonisolated private func makeParticlePlaybacks(
         instances: [ResolvedInstance]
-    ) -> [(reference: UInt32, playbacks: [ParticlePlayback])] {
-        var result: [(reference: UInt32, playbacks: [ParticlePlayback])] = []
+    ) -> [(reference: UInt32, systems: [MountedParticles])] {
+        var result: [(reference: UInt32, systems: [MountedParticles])] = []
         for instance in instances where instance.drawsParticles {
             do {
                 try result.append((instance.formID, owner.meshes.particlePlaybacks(
@@ -29,7 +29,7 @@ nonisolated extension CellSceneBuilder.CellSceneRenderParts {
                     formID: instance.formID,
                     emittance: instance.emittance,
                     masterGroup: instance.masterParticleGroup
-                )))
+                ).map { MountedParticles(playback: $0, addOn: instance.addOnNode) }))
             } catch {
                 let reason = String(describing: error)
                 let source = instance.modelPath
@@ -40,22 +40,26 @@ nonisolated extension CellSceneBuilder.CellSceneRenderParts {
         return result
     }
 
-    /// Every particle system of the cell; a node animation keeps its own reference's.
+    /// Every particle system of the cell; an animated mesh keeps its own reference's.
     nonisolated func particlePlaybacks(
         instances: [ResolvedInstance], nodes: inout [(
             mesh: CellNodeAnimation,
             playback: any RenderAnimation
-        )]
+        )],
+        objects: inout [(object: CellAnimatedObject, playback: any RenderAnimation)]
     ) -> [ParticlePlayback] {
         let particlesByReference = makeParticlePlaybacks(instances: instances)
         let byReference = Dictionary(
-            particlesByReference.map { ($0.reference, $0.playbacks) },
+            particlesByReference.map { ($0.reference, $0.systems) },
             uniquingKeysWith: +
         )
         for index in nodes.indices {
             nodes[index].mesh.particles = byReference[nodes[index].mesh.reference] ?? []
         }
-        return particlesByReference.flatMap(\.playbacks)
+        for index in objects.indices {
+            objects[index].object.particles = byReference[objects[index].object.reference] ?? []
+        }
+        return particlesByReference.flatMap(\.systems).map(\.playback)
     }
 
     nonisolated func renderPlacements(

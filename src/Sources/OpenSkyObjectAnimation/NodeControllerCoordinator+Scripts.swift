@@ -2,7 +2,10 @@
 // controllers (docs/skyrim/scripting/papyrus-world-reads.md#playgamebryoanimation).
 
 import Foundation
+import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh
+import OpenSkyRendering
+import OpenSkyRenderResources
 public import OpenSkyWorldInterface
 
 /// One sequence a script started, with its clock and its blend-in time.
@@ -56,5 +59,11 @@ extension NodeControllerCoordinator {
         scripted.easedSeconds += deltaTime
         entry.animator.play(scripted.sequence, after: scripted.seconds, weight: scripted.weight)
         entry.scripted = scripted
+        let name = scripted.sequence.name
+        entry.mesh.materials?.play([
+            RunningSequence(name: name, seconds: scripted.seconds, weight: scripted.weight)
+        ])
+        let played = [PlayedSequence(name: name, weight: scripted.weight)]
+        entry.mesh.particles.forEach { $0.play(played) }
     }
 }

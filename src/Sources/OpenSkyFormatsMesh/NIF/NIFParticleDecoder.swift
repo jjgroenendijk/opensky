@@ -23,6 +23,7 @@ nonisolated extension NIFFile {
             try walker.walk(from: root)
         }
         let parents = nodeParents()
+        let shaderTracks = walker.found.isEmpty ? [] : try sequenceShaderTracks()
         let followsTarget = AttachTechnique.resolve(attachTechniqueEntries)
             .contains { $0.isNamed(AttachTechnique.particleArrayOnHand) }
         return try walker.found.map { found in
@@ -37,6 +38,9 @@ nonisolated extension NIFFile {
             }
             system.ancestorNodes = nodeNames(above: found.index, parents: parents)
             system.meshPool = meshPool(of: found.block)
+            system.sequenceTracks = shaderTracks
+                .filter { $0.block == Int(system.shaderPropertyRef) }
+                .map { SequenceMaterialTrack(sequence: $0.sequence, slot: 0, track: $0.track) }
             system.isStrip = found.block.typeName == "BSStripParticleSystem"
             return system
         } + lightningSystems()

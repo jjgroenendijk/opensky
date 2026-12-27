@@ -54,10 +54,7 @@ final class EffectModelDrawing {
         guard !all.isEmpty || !meshParticles.isEmpty || drewModels else { return }
         let placements = models.effects.compactMap { model -> RenderPlacement? in
             if let id = model.instanceID, let copy = posed[id] {
-                return RenderPlacement(
-                    model: copy.model, transform: model.transform,
-                    castsShadows: false, layer: .particles
-                )
+                return placement(model, drawing: copy.model)
             }
             return placement(model)
         } + models.extra.compactMap(placement) + meshParticles
@@ -70,20 +67,24 @@ final class EffectModelDrawing {
     private func placement(_ model: VisualEffectModel) -> RenderPlacement? {
         guard let meshes, !failedModels.contains(model.path) else { return nil }
         do {
-            var placement = try RenderPlacement(
-                model: meshes.model(path: model.path),
-                transform: model.transform,
-                castsShadows: false,
-                layer: .particles
-            )
-            placement.fadeOut = model.fadeOut
-            placement.alphaFade = model.alphaFade
-            placement.shapeStretch = stretch(of: model, meshes: meshes)
-            return placement
+            return try placement(model, drawing: meshes.model(path: model.path))
         } catch {
             failedModels.insert(model.path)
             return nil
         }
+    }
+
+    /// `drawn` is the shared mesh, or the effect's own posed copy.
+    private func placement(
+        _ model: VisualEffectModel, drawing drawn: RenderModel
+    ) -> RenderPlacement {
+        var placement = RenderPlacement(
+            model: drawn, transform: model.transform, castsShadows: false, layer: .particles
+        )
+        placement.fadeOut = model.fadeOut
+        placement.alphaFade = model.alphaFade
+        placement.shapeStretch = meshes.map { stretch(of: model, meshes: $0) } ?? 1
+        return placement
     }
 
     private func stretch(of model: VisualEffectModel, meshes: MeshLibrary) -> Float {
@@ -208,7 +209,7 @@ extension EffectModelDrawing {
                 _ = try meshes.model(path: path)
                 return try meshes.particlePlaybacks(
                     path: path,
-                    placementTransform: AddOnParticles.place(
+                    placementTransform: MountedParticles.place(
                         of: node, in: model.transform, nodeDeltas: [:]
                     ),
                     formID: UInt32(truncatingIfNeeded: id &* 64 &+ index),

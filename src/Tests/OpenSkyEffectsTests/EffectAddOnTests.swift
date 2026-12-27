@@ -20,9 +20,9 @@ struct EffectAddOnTests {
         )
         node.nodeNames = ["addonnode5", "mover00"]
         let model = Self.moved(SIMD3(100, 0, 0))
-        let still = AddOnParticles.place(of: node, in: model, nodeDeltas: [:])
+        let still = MountedParticles.place(of: node, in: model, nodeDeltas: [:])
         #expect(still.columns.3 == SIMD4(100, 10, 0, 1))
-        let along = AddOnParticles.place(
+        let along = MountedParticles.place(
             of: node, in: model,
             nodeDeltas: ["mover00": Self.moved(SIMD3(0, 400, 0)), "other": Self.moved(.one)]
         )

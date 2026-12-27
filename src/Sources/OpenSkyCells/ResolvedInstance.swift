@@ -2,6 +2,7 @@
 
 public import OpenSkyBehavior
 public import OpenSkyFormatsCore
+import OpenSkyFormatsMesh
 public import OpenSkyObjectAnimation
 public import OpenSkyRenderCore
 public import OpenSkyRendering
@@ -27,6 +28,8 @@ nonisolated public struct ResolvedInstance {
     var emittance: EmittanceSource?
     /// An `ADDN` with `DNAM` 0x1: its node index, the shared particle system it emits for.
     var masterParticleGroup: UInt32?
+    /// The node of the reference's own mesh that this add-on model stands at.
+    var addOnNode: NIFAddOnNode?
     /// A door whose `Open` and `Close` sequences move its leaves.
     public var isSequenceDoor = false
     /// What drives the sequence door's open state.

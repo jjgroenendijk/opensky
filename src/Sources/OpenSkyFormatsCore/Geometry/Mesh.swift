@@ -194,6 +194,8 @@ nonisolated public struct Model: Sendable {
     public let skippedShapeCount: Int
     /// Editor-only shapes left out on purpose, as the game hides them.
     public let editorMarkerShapeCount: Int
+    /// The shader keys of the model's sequences; filled only for a copy that a graph poses.
+    public var sequenceTracks: [SequenceMaterialTrack] = []
 
     public init(
         meshes: [Mesh],

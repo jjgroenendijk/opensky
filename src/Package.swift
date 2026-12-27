@@ -889,14 +889,15 @@ targets += domain(
     dependencies: [
         "OpenSkyFormatsCore", "OpenSkyFormatsAnimation", "OpenSkyFormatsESM",
         "OpenSkyFormatsMesh", "OpenSkyGameData", "OpenSkyBehavior", "OpenSkyActorPresentation",
-        "OpenSkyEffects", "OpenSkyRendering", "OpenSkyRenderCore", "OpenSkyWorldInterface"
+        "OpenSkyEffects", "OpenSkyRendering", "OpenSkyRenderCore",
+        "OpenSkyRenderResources", "OpenSkyWorldInterface"
     ],
     tests: [
         "OpenSkyEngineTesting", "OpenSkyFormatsTesting", "OpenSkyBehavior",
         "OpenSkyFormatsAnimation", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
         "OpenSkyFormatsMesh", "OpenSkyWorldInterface", "OpenSkyActorPresentation",
         "OpenSkyEffects", "OpenSkyGameData", "OpenSkyPlayer", "OpenSkyRendering",
-        "OpenSkyRenderCore"
+        "OpenSkyRenderCore", "OpenSkyRenderResources", "OpenSkyTagsTesting"
     ]
 )
 targets += domain(

@@ -302,6 +302,13 @@ extension AgentObjectsAdapter {
             "state": .init(row.activeState),
             "states": .array(row.activeStates.map { .string($0) }),
             "waitingForClip": .bool(row.isWaitingForClip),
+            "particles": .array(row.particles.map { system in
+                [
+                    "system": .string(system.system), "count": .init(system.count),
+                    "opacity": .init(system.opacity),
+                    "centre": system.centre.map(AgentJSON.init) ?? .null
+                ]
+            }),
             "events": .array(row.events.map { .string($0) })
         ]
     }

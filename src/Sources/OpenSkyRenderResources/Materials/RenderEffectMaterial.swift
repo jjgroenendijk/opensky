@@ -109,3 +109,29 @@ nonisolated public struct RenderEffectMaterial: Sendable {
         return bits.reduce(0) { $0 | ($1.0 ? UInt32($1.1.rawValue) : 0) }
     }
 }
+
+nonisolated extension RenderEffectMaterial {
+    /// The numbers a sequence can move on a particle system's shader.
+    public struct Look: Equatable, Sendable {
+        public var baseColor: SIMD4<Float>
+        public var baseColorScale: Float
+        public var falloff: SIMD4<Float>
+    }
+
+    public func driven(by values: SequenceMaterialValues.Values) -> Look {
+        var look = Look(baseColor: baseColor, baseColorScale: baseColorScale, falloff: falloff)
+        for (target, value) in values {
+            switch target {
+            case .emissiveColor: look.baseColor = SIMD4(value, look.baseColor.w)
+            case .alpha: look.baseColor.w = value.x
+            case .emissiveMultiple: look.baseColorScale = value.x
+            case .falloffStartAngle: look.falloff.x = value.x
+            case .falloffStopAngle: look.falloff.y = value.x
+            case .falloffStartOpacity: look.falloff.z = value.x
+            case .falloffStopOpacity: look.falloff.w = value.x
+            default: continue
+            }
+        }
+        return look
+    }
+}

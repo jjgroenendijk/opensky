@@ -168,10 +168,19 @@ draw this way.
 
 ## Emitters on moving nodes
 
-A system knows the names of the nodes above it. When an effect model or a placed mesh moves
-a node, by a controller, a lag bone, or its effect graph, a system below that node emits
-where the node is now. The inherit velocity modifier names an inherit object; a new particle
-takes that node's velocity, such as a weapon tip's, not the system's.
+A system knows the names of the nodes above it. When an effect model or a placed mesh moves a node,
+by a controller, a lag bone, or its effect graph, a system below that node emits where the node is
+now. An emitter, a gravity, drag, or bomb modifier, and a collider also know the names of their own
+object and of the nodes above it. `ParticleSimulator.movement(of:)` gives how far that object moved
+from its rest, in the space of the system at rest. The inherit velocity modifier names an inherit
+object; a new particle takes that node's velocity, such as a weapon tip's, not the system's.
+
+`MountedParticles` holds a system of a placed mesh, or a system of the model at one of its add-on
+nodes. The mesh's own systems also play the sequences of its behaviour graph or script. An add-on
+system only moves with its node.
+
+A `SequenceMaterialDrive` keeps the shader values that the running sequences wrote. Each posed model
+copy and each particle system has its own, and the draw reads it.
 
 ## Wind
 

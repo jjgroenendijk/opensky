@@ -9,6 +9,8 @@ public import OpenSkyBehavior
 import OpenSkyFormatsAnimation
 public import OpenSkyFormatsMesh
 public import OpenSkyGameData
+import OpenSkyRendering
+import OpenSkyRenderResources
 public import OpenSkyWorldInterface
 
 /// What the object coordinator reads from the session.
@@ -33,6 +35,8 @@ public final class ObjectBehaviorCoordinator {
         /// Seconds each mesh sequence the graph plays has run. A sequence starts again
         /// when the graph comes back to it.
         var clocks = MeshSequenceClocks()
+        /// Gives the emitters the moved bones; nil for an object without particles.
+        private(set) lazy var particleRig = makeParticleRig()
 
         init(
             object: CellAnimatedObject,
@@ -51,12 +55,18 @@ public final class ObjectBehaviorCoordinator {
         /// keeps its state, so a script that waits for its end event still gets it.
         func rebind(to rebuilt: CellAnimatedObject, time: Float) {
             object = rebuilt
+            particleRig = makeParticleRig()
             animator = rebuilt.nodes?.nodes
                 .map { NIFNodeAnimator(animation: $0.animation, time: time) }
             clocks = MeshSequenceClocks()
             if rebuilt.nodes == nil, !graphBones.isEmpty {
                 rebuilt.pose.publish(graphBones)
             }
+        }
+
+        private func makeParticleRig() -> EffectPoseRig? {
+            object.particles.isEmpty ? nil
+                : object.nodes ?? EffectPoseRig(nodes: nil, graph: object.asset.skeleton)
         }
     }
 
@@ -192,6 +202,7 @@ public final class ObjectBehaviorCoordinator {
             )
             row.activeStates = entry.instance.activeStates.compactMap(\.stateName)
             row.isWaitingForClip = entry.instance.isWaitingForClip
+            row.particles = entry.object.particles.map { ObjectParticleRow($0.playback) }
             return row
         }
     }
@@ -224,19 +235,37 @@ public final class ObjectBehaviorCoordinator {
 
     /// Steps the mesh's own lag bones, turns its billboards, and publishes the merged rig.
     private func publishNodes(_ entry: Running, deltaTime: Float) {
-        guard let rig = entry.object.nodes else { return }
         let placement = entry.object.placement
-        entry.clocks.play(
-            entry.instance.playedSequences, of: rig.nodes, on: &entry.animator,
+        let played = entry.instance.playedSequences
+        let running = entry.clocks.play(
+            played, of: entry.object.nodes?.nodes, on: &entry.animator,
             deltaTime: deltaTime
         )
+        entry.object.materials?.play(running)
+        entry.object.particles.forEach { $0.play(played) }
+        guard let rig = entry.object.nodes else {
+            moveParticles(of: entry, bones: entry.particleRig?.bonePoses(
+                graph: entry.graphBones, animator: nil
+            ))
+            return
+        }
         entry.animator?.step(
             deltaTime: deltaTime, placement: NodeControllerCoordinator.transform(placement)
         )
         if let camera = viewer() {
             entry.animator?.face(camera.local(to: placement))
         }
-        entry.object.pose.publish(rig.bonePoses(graph: entry.graphBones, animator: entry.animator))
+        let bones = rig.bonePoses(graph: entry.graphBones, animator: entry.animator)
+        entry.object.pose.publish(bones)
+        moveParticles(of: entry, bones: bones)
+    }
+
+    private func moveParticles(of entry: Running, bones: [HKABonePose]?) {
+        guard let rig = entry.particleRig, let bones else { return }
+        let deltas = rig.nodeDeltas(bones)
+        for system in entry.object.particles {
+            system.move(with: entry.object.placement, nodeDeltas: deltas)
+        }
     }
 
     private func finishWaits(on reference: UInt32, event: String) {

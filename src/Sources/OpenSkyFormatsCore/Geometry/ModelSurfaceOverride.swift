@@ -164,6 +164,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         var meshes = model.meshes.map { tinted($0, by: tint) }
         // An overlay is a pass of its own, so the shape below keeps its own look.
         let shapeLayer = overlay == nil ? projected : nil
+        var tracks = model.sequenceTracks
         var materials = model.materials.map { original in
             let material = solidTint && original.isFaceGen ? Self.skin(original) : original
             let skin = original.tintsSkin ? skinTextures : nil
@@ -188,12 +189,10 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
                 materials.indices.contains(mesh.materialSlot)
             else { continue }
             materials.append(Self.retextured(
-                materials[mesh.materialSlot], textures: Textures(
-                    diffuse: nil, normal: nil, detail: nil, faceTint: nil, lightMask: nil,
-                    specular: nil
-                ),
+                materials[mesh.materialSlot], textures: .unchanged,
                 projected: projection.projected, alphaCutoff: nil
             ))
+            tracks.copy(slot: mesh.materialSlot, to: materials.count - 1)
             meshes[index] = Self.mesh(mesh, colors: mesh.colors, materialSlot: materials.count - 1)
         }
         for index in meshes.indices {
@@ -211,20 +210,27 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
                 ),
                 projected: shapeLayer, alphaCutoff: alphaCutoff
             ))
+            tracks.copy(slot: mesh.materialSlot, to: materials.count - 1)
             meshes[index] = Self.mesh(mesh, colors: mesh.colors, materialSlot: materials.count - 1)
         }
         layOverlay(over: &meshes, materials: &materials)
-        return Model(
+        var changed = Model(
             meshes: meshes,
             materials: materials,
             skippedShapeCount: model.skippedShapeCount,
             editorMarkerShapeCount: model.editorMarkerShapeCount
         )
+        changed.sequenceTracks = tracks
+        return changed
     }
 
     /// The texture paths one material takes instead of its own; nil keeps the material's.
     /// `replacesTint` drops the tint colour the NIF stores, and `skinTone` sets one.
     private struct Textures {
+        static let unchanged = Self(
+            diffuse: nil, normal: nil, detail: nil, faceTint: nil, lightMask: nil, specular: nil
+        )
+
         let diffuse: String?
         let normal: String?
         let detail: String?
@@ -290,7 +296,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             tintsHair: material.tintsHair,
             isFaceGen: material.isFaceGen,
             shading: shading,
-            drawState: material.drawState
+            drawState: material.drawState,
+            animation: material.animation
         )
     }
 }
