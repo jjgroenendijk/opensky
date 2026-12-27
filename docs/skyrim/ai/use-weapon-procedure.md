@@ -40,7 +40,9 @@ into the program.
   attack chances, without bashes and left-hand attacks. An attack that costs stamina needs stamina
   above 0.
 - **Bow.** The actor starts the draw and waits 2.0 s. It lets go when the bow is fully drawn, the
-  aim is right, and nothing blocks. The aim point allows for the arrow's speed and gravity.
+  aim is right, and nothing blocks. The weapon is drawn fully before the draw starts, and the 2.0 s
+  count from the pull of the string. The aim goes to the target's torso and allows for the target's
+  movement and the arrow's speed and gravity. It is worked out again at the release.
 - **Staff.** The procedure casts no spell. It treats the staff as a melee weapon and sends the swing
   events of the race's list. A human body with a drawn staff stands in the magic stance, which
   refuses the normal swing and the forward power attack, and most likely the other events of the
@@ -61,7 +63,7 @@ Example: minimum 2, maximum 4, and pauses of 1 to 3 s give 2 or 3 swings, then a
 
 | Input | Effect |
 | --- | --- |
-| Always Hit? | Melee: the blow hits the target, with no test of distance or angle. Bow: no spread, and the hit goes to the target whatever the arrow touches. A spell: nothing |
+| Always Hit? | Melee: the blow hits the target, with no test of distance or angle. Bow: no spread, and the hit goes to the target at the first thing the arrow touches. Another actor in the way takes the hit itself, and an arrow that touches nothing hits nobody. A spell: nothing |
 | Do No Damage? | Melee: a hit with 0 damage and 0 stagger. Bow: the hit is left out completely. One hit or shot uses the switch up, and the procedure sets it again on every update. A spell: nothing is left out |
 | Hold when Blocked? | No attack while another living actor is nearer than the target and within 10 degrees of the aim, or within 250 units and 90 degrees. There is no time-out |
 | Aim Only, Don't Fire? | A bow stays drawn and never fires. A melee attacker never swings. An actor with a staff only aims |
@@ -76,8 +78,8 @@ fills it.
 
 ### Only power attacks
 
-The list holds the race's power attacks that are no bash and no left-hand attack, have a chance above
-0, and can be paid: stamina above 0, or no stamina cost.
+The list holds the race's power attacks that are no bash and no left-hand attack, have a chance
+above 0, and can be paid: stamina above 0, or no stamina cost.
 
 - **An empty list:** the actor performs the action `ActionRightPowerAttack`, and the idle tree picks
   the event. The angle of the strike is not tested. An actor with 0 stamina gets here too, when each
@@ -99,9 +101,17 @@ The list holds the race's power attacks that are no bash and no left-hand attack
 
 ## The target
 
-- With "Allow Combat Start on hit?" false, the hit has no known attacker. The target takes the hit,
-  but no fight starts, and there is no assault and no crime.
+- With "Allow Combat Start on hit?" false, or a package without that input, the hit starts no fight.
+  There is no assault, no crime, and no alarm, the target does not remember its attacker, and it
+  does not react to the hit or comment on it.
+- Such a hit still has an attacker. The damage, the damage perks, the credit for a kill, the
+  stagger, the blood, and the `OnHit` event all name the actor that struck.
+- The switch is read from the shooter when the hit lands, and it is off again when the procedure
+  ends. An arrow that lands later is a normal attack.
 - With it true, the normal rules of an attack apply.
+- `OnHit` gives the attacker as `akAggressor` and the weapon as `akSource`, with the unarmed weapon
+  for a fist. On an actor `akProjectile` is None, for an arrow too. Example: the Helgen archers
+  shoot Lokir with this switch off, and his script kills him only when `akAggressor` is an archer.
 - A dead or disabled target is not tested, and the attacks go on.
 - The target may be something that is not an actor. The aim is then the centre of its bounds.
 

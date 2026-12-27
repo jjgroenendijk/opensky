@@ -57,12 +57,18 @@ the object's own mesh, such as `AnimIdle` of the windmill fan
 91 behaviour files use the generator, among them windmills, forges, wayshrines, and traps.
 A generator plays its sequence at the sequence's own `NiControllerSequence`
 frequency, on the graph's clock. It always plays at full weight: the generator's blend mode
-(0 none, 1 percent, 2 one minus percent) and its percent are never read. The time starts at the
-generator's own time and wraps at the sequence length when the sequence loops. The generator's
+(0 none, 1 percent, 2 one minus percent) and its percent are never read. The generator
+starts at weight 1 with no ease in or out. It sets no bones, so it takes no share of a clip it is
+blended with ([bones nobody sets](behavior-runtime.md#bones-nobody-sets)). A name the mesh does not
+have plays nothing and gives no error. The time starts at 0 when the
+generator starts and wraps at the sequence length when the sequence loops. The generator's
 own events fire when the time passes them. A "delayed activate" flag puts the start off until
 the first update. The game advances an object's graph once per frame by the world
 frame time times the target time multiplier, and by a kill-camera factor while that camera is on.
-The mesh's controller manager is off, so a sequence is never advanced twice in a frame. A clamp
+A sequence writes only the nodes it has tracks for, and only the keyed parts: position, rotation, or
+scale. The graph writes the position and rotation of every skeleton bone, but not the scale. The
+sequence is written later in the frame, so it wins on a node both write. The mesh's controller
+manager is off, so a sequence is never advanced twice in a frame. A clamp
 sequence plays once. A mesh
 that names `GenericBehaviors\IdlePlayIdle.hkx` holds the one-frame `AnimIdle` pose until the
 event `PlayAnim01`, plays `AnimPlay`, and goes back to idle at the text key `end`. The bird flock

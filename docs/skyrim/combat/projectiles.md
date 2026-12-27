@@ -101,6 +101,9 @@ surface hit: the `MATT` type of the static shape struck, or for an actor its rac
 race `NAM5` is used for projectiles. The `IPCT` `NAM2` hazard is placed at the impact, with the
 shooter as its creator.
 
+A flame shows one impact per launch, and a concentration spell places hazards at least 0.1 s apart
+([flame spells](../magic/flame-spells.md#impacts)). The `speed` of a flame has no effect.
+
 ## After the impact
 
 These settings come from `Skyrim.esm`. Their names say what they do; no source gives a formula.
