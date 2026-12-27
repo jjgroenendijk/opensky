@@ -83,8 +83,15 @@ final class PackageMovement {
         halted[actor] = nil
     }
 
+    /// A fight can stop its own walks many times after it stopped the package's.
     func noteHalt(of actor: ReferenceKey) {
-        halted[actor] = walks.removeValue(forKey: actor)
+        guard let points = walks.removeValue(forKey: actor) else { return }
+        halted[actor] = points
+    }
+
+    /// True while the package's walk waits for its turn, so a walk that ends now is not its own.
+    func isInterrupted(_ actor: ReferenceKey) -> Bool {
+        halted[actor] != nil
     }
 
     /// The step goes on at the same place and plans a new path

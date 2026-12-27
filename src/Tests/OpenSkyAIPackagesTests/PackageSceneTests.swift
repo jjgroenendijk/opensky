@@ -111,11 +111,19 @@ struct PackageSceneTests {
         coordinator.movementSettled(actor: Self.actor, reason: .halt)
         coordinator.advance()
         #expect(world.moves.count == 1, "whoever stopped it decides when it goes on")
+        coordinator.movementSettled(actor: Self.actor, reason: .halt)
         coordinator.resume(Self.actor)
         coordinator.advance()
         #expect(world.moves == [goal, goal])
 
         coordinator.movementSettled(actor: Self.actor, reason: .halt)
+        coordinator.movementSettled(actor: Self.actor, reason: .arrival)
+        coordinator.advance()
+        #expect(world.moves.count == 2, "a fighter that reached its foe did not end the package")
+        coordinator.resume(Self.actor)
+        coordinator.advance()
+        #expect(world.moves == [goal, goal, goal])
+
         coordinator.movementSettled(actor: Self.actor, reason: .arrival)
         coordinator.advance()
         let moves = world.moves

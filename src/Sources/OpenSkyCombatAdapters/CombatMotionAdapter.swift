@@ -103,7 +103,10 @@ extension CombatMotionAdapter {
     /// `state packages` shows a combat move's result as `lastMove`, as it does a package's.
     func recorded(_ result: NPCMoveCommandResult, for key: ReferenceKey) -> Bool {
         game.packages.recordMove(result, for: key)
-        return result == .started
+        guard result == .started else { return false }
+        // The fight takes the walker over from the package.
+        game.packages.movementSettled(actor: key, reason: .halt)
+        return true
     }
 
     /// A fighter turns until it is within the combat aim tolerance of the point.
