@@ -60,10 +60,7 @@ extension ScriptNodeBindingsAdapter {
         then: @escaping (simd_float4x4?) -> PapyrusValue
     ) -> PapyrusNodeAnswer {
         guard let reference = game.scripts.bridge?.referenceState(for: key) else { return .missing }
-        let toWorld = MatrixMath.placement(
-            position: reference.transform.position, rotation: reference.transform.rotation,
-            scale: reference.transform.scale
-        )
+        let toWorld = placement(of: key, stored: reference.transform)
         if let posed = posedNode(of: key, named: name) {
             return .found(toWorld * posed.model)
         }
@@ -90,10 +87,7 @@ extension ScriptNodeBindingsAdapter {
         of key: ReferenceKey, named name: String
     ) -> (local: simd_float4x4, world: simd_float4x4)? {
         guard let reference = game.scripts.bridge?.referenceState(for: key) else { return nil }
-        let toWorld = MatrixMath.placement(
-            position: reference.transform.position, rotation: reference.transform.rotation,
-            scale: reference.transform.scale
-        )
+        let toWorld = placement(of: key, stored: reference.transform)
         if let posed = posedNode(of: key, named: name) {
             return (posed.local, toWorld * posed.model)
         }
@@ -103,6 +97,18 @@ extension ScriptNodeBindingsAdapter {
             let rest = transforms[name.lowercased()]
         else { return nil }
         return (rest.local, toWorld * rest.model)
+    }
+
+    /// An actor's nodes stand on its drawn frame, and an object's on its own turn.
+    private func placement(
+        of key: ReferenceKey, stored: ReferenceTransformOverride
+    ) -> float4x4 {
+        guard game.streamer.referenceEntry(key: key)?.placedActor == nil else {
+            return game.streamer.drawnFrame(of: key, stored: stored).actorToWorld
+        }
+        return MatrixMath.placement(
+            position: stored.position, rotation: stored.rotation, scale: stored.scale
+        )
     }
 
     /// A node that moves now, in the reference's own space: a bone of the actor's

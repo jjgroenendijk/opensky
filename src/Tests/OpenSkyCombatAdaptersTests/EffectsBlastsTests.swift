@@ -182,6 +182,35 @@ struct EffectsBlastsTests {
         #expect(adapter.membraneTarget(of: Self.actor) == .actor(0x20))
     }
 
+    /// Alduin breathes from where he flies, not from where his record puts him.
+    @Test func theNodesOfAMovingActorStandWhereItIsDrawn() throws {
+        let renderer = try #require(FakeRendererPort())
+        host.renderer = renderer
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.referenceStateResult = try Self.placedState()
+        host.fakeScripts.bridge = bridge
+        var head = matrix_identity_float4x4
+        head.columns.3 = SIMD4(0, 10, 100, 1)
+        let playback = FakeActorAnimationPlaybackPort()
+        playback.skeletonPoseResult = SkeletonPose(
+            bones: SkeletonBoneIndex(names: ["Root", "Head"]),
+            matrices: [matrix_identity_float4x4, head]
+        )
+        playback.poseParents = [-1, 0]
+        host.playbacks[Self.actor] = playback
+        let stored = adapter.effectBones(of: Self.actor)["Head"]
+        #expect(stored?.columns.3 == SIMD4(0, 10, 100, 1))
+
+        host.fakeStreamer.actors.npcTransformResult = ReferenceTransformOverride(
+            position: SIMD3(500, 0, 0), rotation: SIMD3(0, 0, .pi / 2)
+        )
+        let place = SIMD4<Float>(510, 0, 100, 1)
+        let moved = try #require(adapter.effectBones(of: Self.actor)["Head"])
+        #expect(simd_distance(moved.columns.3, place) < 1e-3)
+        let segments = try #require(adapter.effectBoneSegments(of: Self.actor))
+        #expect(simd_distance(segments.segments[0], SIMD3(500, 0, 0)) < 1e-3)
+    }
+
     @Test func inFirstPersonThePlayersNodesAreTheArms() throws {
         let renderer = try #require(FakeRendererPort())
         renderer.areFirstPersonArmsVisible = true

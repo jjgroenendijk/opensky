@@ -86,6 +86,21 @@ struct PapyrusNativeObjectReferenceTests {
         #expect(fixture.call("GetPositionZ", returnType: .float) == .returned(.float(3)))
     }
 
+    @Test func aMovingActorReadsWhereItIsNow() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let live = ReferenceTransformOverride(position: [40, 50, 60], rotation: [0, 0, 1])
+        fixture.session.bridge.natives.perception.liveTransform = { [key = fixture.key] in
+            $0 == key ? live : nil
+        }
+        #expect(fixture.call("GetPositionX", returnType: .float) == .returned(.float(40)))
+        #expect(fixture.session.bridge.referenceState(for: fixture.key)?.transform == live)
+        #expect(
+            fixture.session.worldState
+                .component(ReferenceTransformOverride.self, for: fixture.key) == nil,
+            "a read stores nothing"
+        )
+    }
+
     @Test func setPositionPreservesRotationScaleAndUnsetAxes() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         fixture.session.worldState.set(

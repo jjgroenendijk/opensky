@@ -1,7 +1,10 @@
 // The Script binding parts read the session ports, and answer nothing without a session.
 
+import Foundation
 import OpenSkyEngineTesting
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyPhysics
 @testable import OpenSkyScriptAdapters
 import OpenSkyScripting
@@ -9,6 +12,7 @@ import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -62,6 +66,38 @@ struct ScriptBindingsTests {
         nodes.answerPathWaits()
         nodes.answerNodeWaits()
         #expect(adapter.state.pathWaitAnswers.isEmpty)
+    }
+
+    /// An actor's node follows its drawn frame, and an object's its own placement.
+    @Test func aNodeStandsWhereItsReferenceDoes() throws {
+        let objects = FakeObjectBehaviorPort()
+        objects.boneResult = PosedBone(
+            model: MatrixMath.translation(SIMD3(0, 0, 100)), local: matrix_identity_float4x4
+        )
+        host.fakeObjectAnimationWorld.objects = objects
+        let entry = try Self.placedActor()
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.referenceStateResult = ReferenceState(baseline: entry)
+        host.fakeScripts.bridge = bridge
+        host.fakeStreamer.referenceEntryKeyResult = entry
+        host.fakeStreamer.actors.npcTransformResult = ReferenceTransformOverride(
+            position: SIMD3(500, 0, 0)
+        )
+        let node = try #require(adapter.nodeBindings.readyNode(of: Self.actor, named: "Head"))
+        #expect(node.world.columns.3 == SIMD4(500, 0, 100, 1))
+    }
+
+    private static func placedActor() throws -> RuntimeReferenceEntry {
+        var name = Data()
+        name.appendUInt32(0x70)
+        let fields = ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+        let record = try ESMFixture.parseRecord(
+            ESMFixture.record("ACHR", formID: 0x20, data: fields)
+        )
+        return try RuntimeReferenceEntry(
+            key: actor, formID: FormID(0x20), isPersistent: true,
+            record: .actor(PlacedActor(record: record))
+        )
     }
 
     @Test func theModelNodeLoaderSchedulesItsDrainOnlyWithFiles() {

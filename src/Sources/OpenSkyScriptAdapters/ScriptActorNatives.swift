@@ -135,6 +135,9 @@ extension ScriptActorBindingsAdapter {
                 else { return game.gameSession?.locomotion.status.feetPosition }
                 return game.actorWorld.combatActor(key: key)?.feet
             }
+            bridge.natives.perception.liveTransform = { [weak game] key in
+                game?.streamer.npcTransform(for: key)
+            }
         }
     }
 }

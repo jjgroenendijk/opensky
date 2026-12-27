@@ -35,6 +35,7 @@ public protocol EffectsEffectPlacementHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var renderer: (any RendererPort)? { get }
     var scripts: any ScriptPort { get }
+    var streamer: any CellStreamerPort { get }
 }
 
 /// Part of `EffectsWorldAdapter`, over its own narrow host.
@@ -90,8 +91,7 @@ extension EffectsEffectPlacementAdapter {
         }
     }
 
-    /// The pose in model space, placed where the actor's reference stands, as a script's
-    /// node lookup places it.
+    /// The pose in model space, placed where the actor is drawn now.
     public func effectBones(of actor: ReferenceKey) -> [String: float4x4] {
         if actor == .player {
             // In first person the hand art hangs on the arms' magic nodes, which share the
@@ -115,10 +115,7 @@ extension EffectsEffectPlacementAdapter {
             let pose = playback.skeletonPose(at: renderer.animationTime),
             let state = game.scripts.bridge?.referenceState(for: actor)
         else { return [:] }
-        let toWorld = MatrixMath.placement(
-            position: state.transform.position, rotation: state.transform.rotation,
-            scale: state.transform.scale
-        )
+        let toWorld = game.streamer.drawnFrame(of: actor, stored: state.transform).actorToWorld
         return pose.named.mapValues { toWorld * $0 }
     }
 
@@ -140,10 +137,7 @@ extension EffectsEffectPlacementAdapter {
             let pose = playback.skeletonPose(at: renderer.animationTime),
             let state = game.scripts.bridge?.referenceState(for: actor)
         else { return nil }
-        let toWorld = MatrixMath.placement(
-            position: state.transform.position, rotation: state.transform.rotation,
-            scale: state.transform.scale
-        )
+        let toWorld = game.streamer.drawnFrame(of: actor, stored: state.transform).actorToWorld
         return ParticleBoneSegments(
             matrices: pose.matrices, parents: playback.poseParents, toWorld: toWorld,
             names: pose.bones.names
