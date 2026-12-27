@@ -146,10 +146,24 @@ public struct HKXArguments: CLICommandArguments {
         help: "With --raise: hold a variable, as name=value. Repeatable."
     )
     public var variables: [String] = []
+    @Option(
+        parsing: .unconditional,
+        help: ArgumentHelp(
+            "With --raise: run this many updates of 1/30 s after each event.",
+            valueName: "count"
+        )
+    )
+    public var updates: Int?
 
     public init() {}
 
     public mutating func validate() throws {
+        if let updates {
+            guard updates > 0 else {
+                throw ValidationError("--updates must be above 0, got \(updates)")
+            }
+            guard !raise.isEmpty else { throw ValidationError("--updates needs --raise") }
+        }
         for entry in variables where entry.split(separator: "=").count != 2
             || Float(entry.split(separator: "=").last ?? "") == nil
         {

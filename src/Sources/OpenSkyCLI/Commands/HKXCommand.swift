@@ -64,7 +64,9 @@ enum HKXCommand {
         let steps: [BehaviorEventProbe.Step]
         do {
             steps = try BehaviorEventProbe.run(
-                path: key, events: arguments.raise, variables: variables, fileSystem: fileSystem
+                path: key, events: arguments.raise, variables: variables,
+                updatesPerEvent: arguments.updates ?? BehaviorEventProbe.defaultUpdates,
+                fileSystem: fileSystem
             )
         } catch {
             throw CLIError.failure("cannot step \(key): \(String(describing: error))")

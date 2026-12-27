@@ -37,12 +37,16 @@ struct CommandLineTests {
         let probe = try command(
             [
                 "hkx", "a.hkx", "--raise", "TakeOff", "--raise", "FlyStopDefault", "--set",
-                "DistToGoal=0"
+                "DistToGoal=0", "--updates", "1"
             ],
             as: HKXArguments.self
         )
         #expect(probe.raise == ["TakeOff", "FlyStopDefault"])
         #expect(probe.variables == ["DistToGoal=0"])
+        #expect(probe.updates == 1)
+        #expect(exitCode(["hkx", "a.hkx", "--updates", "1"]) == OpenSkyCommandLine.usageExitCode)
+        #expect(exitCode(["hkx", "a.hkx", "--raise", "A", "--updates", "0"])
+            == OpenSkyCommandLine.usageExitCode)
         #expect(exitCode(["hkx", "a.hkx", "--set", "Speed=1"]) == OpenSkyCommandLine.usageExitCode)
         #expect(exitCode(["hkx", "a.hkx", "--raise", "A", "--set", "Speed"])
             == OpenSkyCommandLine.usageExitCode)
