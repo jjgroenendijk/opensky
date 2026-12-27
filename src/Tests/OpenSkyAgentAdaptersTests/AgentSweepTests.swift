@@ -159,6 +159,7 @@ struct AgentSweepTests {
             return
         }
         #expect(flame["lengthShare"] == .init(Float(0.5)))
+        #expect(flame["direction"] == .init(SIMD3<Float>(0, 1, 0)))
         #expect(flame["particles"] == [
             "origin": .array([1, 2, 3].map { AgentJSON(Float($0)) }),
             "live": .array([["system": .string("Spray"), "count": .init(7)]])
