@@ -272,6 +272,45 @@ struct ParticlePlaybackTests {
 
 @MainActor
 extension ParticlePlaybackTests {
+    /// Any change in a cell builds its systems again. A fire that burns must go on burning, and
+    /// a system the cell did not have before starts empty.
+    @Test(.enabled(if: Self.device != nil))
+    func aRebuiltCellGoesOnWithItsParticles() throws {
+        let device = try #require(Self.device)
+        func system(seed: UInt64, x: Float = 0) throws -> ParticlePlayback {
+            var place = matrix_identity_float4x4
+            place.columns.3.x = x
+            return try ParticlePlayback(
+                device: device, definition: makeDefinition(windStrength: 0),
+                placementTransform: place, texture: whiteTexture(device: device), seed: seed
+            )
+        }
+        let (fire, smoke, neighbour) = try (system(seed: 1), system(seed: 2), system(seed: 3))
+        let renderer = try Renderer(
+            rendering: MTKView(frame: CGRect(x: 0, y: 0, width: 64, height: 64), device: device),
+            scene: RenderScene(instances: [], particles: [fire, smoke, neighbour]),
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+        for playback in [fire, smoke, neighbour] {
+            for _ in 0 ..< 10 {
+                playback.advance(deltaTime: 0.05, wind: .calm, emissionScale: 1)
+            }
+        }
+        let burning = fire.simulator.particles
+        #expect(!burning.isEmpty)
+        let (sameFire, movedSmoke) = try (system(seed: 1), system(seed: 2, x: 500))
+        let newFire = try system(seed: 4)
+        renderer.scene = RenderScene(
+            instances: [], particles: [sameFire, movedSmoke, neighbour, newFire]
+        )
+        #expect(sameFire.simulator.particles == burning)
+        #expect(sameFire.simulator.elapsed == fire.simulator.elapsed)
+        #expect(movedSmoke.liveCount == smoke.liveCount)
+        #expect(movedSmoke.simulator.placementTransform.columns.3.x == 500)
+        #expect(neighbour.liveCount > 0)
+        #expect(newFire.liveCount == 0)
+    }
+
     @Test(.enabled(if: Self.device != nil))
     func anAutoplayingSystemTakesTheSequencesAlpha() throws {
         let playback = try ParticlePlayback(

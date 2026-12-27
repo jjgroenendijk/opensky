@@ -142,7 +142,7 @@ public final class Renderer: NSObject {
     public var frameMorphPrepared: Set<ObjectIdentifier> = []
     /// Internal, not `private(set)`: `RendererSceneSwap.swift` owns the swap
     /// cross-file (same rule as the offscreen/setup satellites above).
-    public var scene: RenderScene { didSet { sceneChanged() } }
+    public var scene: RenderScene { didSet { sceneChanged(from: oldValue) } }
 
     /// Set while a frame's culling and shadow work is committed ahead of its scene pass.
     var earlyFrameParts: GPUFrameParts?
@@ -458,7 +458,8 @@ public final class Renderer: NSObject {
 extension Renderer {
     static let pointLightPickCacheLimit = 16384
 
-    private func sceneChanged() {
+    private func sceneChanged(from old: RenderScene) {
+        ParticlePlayback.carry(from: old.particles, to: scene.particles)
         actorGroupsByOwner = DrawGroup.actorGroupsByOwner(in: scene)
         sceneAllocations = scene.residencyAllocations
         emittanceRegions = scene.emittanceRegions
