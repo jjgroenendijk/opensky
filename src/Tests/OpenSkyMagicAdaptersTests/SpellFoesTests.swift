@@ -59,4 +59,15 @@ struct SpellFoesTests {
         )
         #expect(foes.isHostile(.player, to: Self.dragon))
     }
+
+    @Test func aFightingCasterHarmsOnlyItsTargets() {
+        let adapter = MagicWorldAdapter(game: host)
+        #expect(adapter.caster(Self.dragon, mayHarm: .player), "it does not fight")
+        fight([Self.soldier])
+        #expect(!adapter.caster(Self.dragon, mayHarm: .player))
+        #expect(adapter.caster(Self.dragon, mayHarm: Self.soldier))
+        #expect(adapter.caster(.player, mayHarm: Self.dragon))
+        host.fakePackages.ignoresCombatResult = true
+        #expect(adapter.caster(Self.dragon, mayHarm: .player))
+    }
 }

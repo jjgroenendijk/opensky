@@ -40,6 +40,8 @@ extension MagicCoordinator.WardShields {
         defences.absorptionRoll = coordinator.spellDefenceRoll
         let world = coordinator.world
         defences.wardFaces = { target, caster in world.actor(target, faces: caster) }
+        defences.mayHarm = { target, caster in world.caster(caster, mayHarm: target) }
+        defences.refusesMagic = { world.refusesMagic($0) }
         defences.reaches = { target, impact in world.point(impact, canSee: target) }
         defences.wardPowerCap = { [weak coordinator] holder in
             coordinator?.wardShields.wardPowerCap(of: holder) ?? .infinity

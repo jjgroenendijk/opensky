@@ -26,6 +26,14 @@ public struct SpellFoes {
             || factions.isHostile(actor, toward: creator)
     }
 
+    /// Whether a hostile effect of `caster` works on `target`
+    /// (docs/skyrim/magic/spell-delivery.md#who-may-be-harmed).
+    func mayHarm(_ target: ReferenceKey, by caster: ReferenceKey) -> Bool {
+        guard caster != .player, caster != target, let loop = combat.loop else { return true }
+        let foes = loop.combatTargets(of: caster)
+        return foes.isEmpty || foes.contains(target) || packages.ignoresCombat(caster)
+    }
+
     /// An ally or a friend is no foe of an attacker, unless the attacker is Frenzied.
     private func isAttacked(_ actor: ReferenceKey, by creator: ReferenceKey) -> Bool {
         guard fights(creator, actor), !packages.ignoresCombat(creator) else { return false }
