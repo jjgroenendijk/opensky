@@ -18,7 +18,7 @@ public final class PerkCoordinator {
     private let baselines: ActorPerkBaselineResolver?
     /// The plugin an actor's `PRKR` links are relative to.
     private let pluginName: String?
-    /// An NPC is seeded the first time anything asks about it, not at cell
+    /// An actor is seeded the first time anything asks about it, not at cell
     /// build, so townsfolk who never fight write no perks into the save.
     private var seededActors: Set<ReferenceKey> = []
     /// The store's restore count when `seededActors` was filled.
@@ -79,7 +79,7 @@ public final class PerkCoordinator {
         return changed
     }
 
-    /// The player is seeded with nothing: its perks are the ones it took.
+    /// Gives `holder` the perks of its own record, the first time anything asks about it.
     ///
     /// - Returns: how many perks the seed added, which is zero after the first call.
     @discardableResult
