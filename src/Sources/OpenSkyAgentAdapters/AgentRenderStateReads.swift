@@ -181,7 +181,7 @@ struct AgentRenderStateReads {
     }
 
     /// Null for an effect whose model carries no particle systems yet.
-    private static func particleFields(
+    static func particleFields(
         _ particles: (origin: SIMD3<Float>, live: [(String, Int)])?
     ) -> AgentJSON {
         guard let particles else { return .null }
@@ -297,7 +297,9 @@ extension AgentRenderStateReads.EffectReads {
             "flames": .array(owner.game.effects.flames.map { flame in
                 [
                     "model": .string(flame.model), "position": .init(flame.position),
-                    "lengthShare": .init(flame.lengthShare), "lit": .bool(flame.light != nil)
+                    "lengthShare": .init(flame.lengthShare), "lit": .bool(flame.light != nil),
+                    "particles": AgentRenderStateReads
+                        .particleFields(owner.game.effects.particles(ofEffect: flame.instanceID))
                 ]
             }),
             "heldLights": .array(owner.game.effectsWorld.heldLights().map { held in
