@@ -77,15 +77,19 @@ extension RagdollRecoveryAdapter {
             .flag(ScriptedStateName.noBleedoutRecovery) == true
     }
 
-    public func restoreHealthShare(_ share: Float, of key: ReferenceKey) {
-        guard
-            let values = game.actorValues.runtime,
-            let holder = poseReads.holder(of: key) else { return }
-        let missing = values.maximums(of: holder)[.health] - values.current(of: holder)[.health]
-        let amount = min(values.maximums(of: holder)[.health] * share, missing)
-        if amount > 0 {
-            values.restore(.health, by: amount, on: holder)
+    public func refillInBleedout(share: Float, seconds: Float, of key: ReferenceKey) {
+        guard let holder = poseReads.holder(of: key) else { return }
+        let points = game.actorValues.bleedoutRefill(share: share, seconds: seconds, on: holder)
+        if points > 0 {
+            game.actorValues.runtime?.restore(.health, by: points, on: holder)
         }
+    }
+
+    func refillHealth(of key: ReferenceKey) {
+        guard
+            let values = game.actorValues.runtime, let holder = poseReads.holder(of: key)
+        else { return }
+        values.restore(.health, by: values.maximums(of: holder)[.health], on: holder)
     }
 
     public func enterBleedout(_ key: ReferenceKey) {

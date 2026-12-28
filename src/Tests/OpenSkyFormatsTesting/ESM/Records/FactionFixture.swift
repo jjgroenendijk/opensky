@@ -145,11 +145,12 @@ public enum FactionFixture: Sendable {
         editorID: String,
         templateFlags: UInt16 = 0,
         template: UInt32? = nil,
+        flags: UInt32 = 0,
         factions: [(faction: UInt32, rank: Int8)] = [],
         aiData: Data = Data()
     ) -> Data {
         var acbs = Data()
-        acbs.appendUInt32(0) // flags
+        acbs.appendUInt32(flags)
         for _ in 0 ..< 6 {
             acbs.appendUInt16(0) // magicka ... speed multiplier
         }

@@ -7,11 +7,8 @@ import OpenSkyFormatsESM
 public import OpenSkyGameData
 
 extension ActorValueRuntime {
-    /// The game's own limit, in seconds, of the pause after an attack that empties Stamina.
-    static let longestStaminaPause: Float = 5
-
     /// Takes an attack's `cost` off Stamina. When that leaves none, Stamina waits for the
-    /// time it needs to regain what was missing, at most `longestStaminaPause`
+    /// time it needs to regain what was missing, at most `RegenerationDelays.longest`
     /// (docs/skyrim/combat/hit-frames.md#stamina).
     public func payAttackStamina(
         _ cost: Float, on holder: ActorValueHolder, situation: RegenerationSituation = .calm
@@ -24,9 +21,10 @@ extension ActorValueRuntime {
             delays.end(.stamina, of: holder.key)
             return
         }
-        let regained = gainPerSecond(of: holder, situation: situation).stamina
-        let seconds = regained > 0 ? (cost - before) / regained : Self.longestStaminaPause
-        delays.pause(.stamina, of: holder.key, for: min(seconds, Self.longestStaminaPause))
+        let regained = gainPerSecond(.stamina, of: holder, situation: situation)
+        let seconds = regained > 0
+            ? (cost - before) / regained : RegenerationDelays.longest
+        delays.pause(.stamina, of: holder.key, for: seconds)
     }
 
     /// Holds `kind`'s regeneration on `holder` for at least `seconds`.
@@ -36,14 +34,33 @@ extension ActorValueRuntime {
         delays.pause(kind, of: holder.key, for: seconds)
     }
 
+    /// Lets `kind` regenerate again at once.
+    func endPause(_ kind: ActorValueKind, on holder: ActorValueHolder) {
+        delays.end(kind, of: holder.key)
+    }
+
+    /// Any drop of a value pauses it. An actor that regenerates health in combat never
+    /// waits for its health.
+    func pauseDropped(
+        from old: ActorValueState, to new: ActorValueState, on holder: ActorValueHolder
+    ) {
+        for kind in ActorValueKind.allCases where new.current[kind] < old.current[kind] {
+            if kind == .health, combatHealthMultiplier(of: holder) != 0 {
+                delays.end(kind, of: holder.key)
+            } else {
+                delays.pause(kind, of: holder.key, for: regeneration.delay(after: kind))
+            }
+        }
+    }
+
     /// Seconds before `kind` regenerates again on `holder`.
     public func regenerationPause(_ kind: ActorValueKind, of holder: ActorValueHolder) -> Float {
         delays.seconds(kind, of: holder.key)
     }
 
     /// Advances regeneration one fixed step for each holder, in `ReferenceKey` order,
-    /// adding `maximum * percent / 100 * step` with no drift. Health at zero does not
-    /// regenerate; death decides that. `situation` says who fights and who casts.
+    /// adding each gain times the step with no drift. Health at zero does not
+    /// regenerate; death decides that. `situation` says what each holder does.
     /// Returns the holders that changed.
     @discardableResult
     public func stepRegeneration(
@@ -92,16 +109,21 @@ extension ActorValueRuntime {
         for holder in ReferenceKeyOrder.ascending(holders, by: \.key) {
             let state = state(of: holder)
             let maximums = maximums(of: holder)
-            let gains = gainPerSecond(of: holder, situation: situation(holder))
+            let missing = ActorValueKind.allCases.filter { state.current[$0] < maximums[$0] }
+            guard !missing.isEmpty || delays.hasPause(holder.key) else { continue }
+            let situation = situation(holder)
             var updated = state.current
-            for kind in ActorValueKind.allCases {
-                guard gains[kind] > 0, !delays.isPaused(kind, of: holder.key) else { continue }
-                if kind == .health, updated.health <= 0 {
+            for kind in missing where !delays.isPaused(kind, of: holder.key) {
+                if kind == .health, updated.health <= 0 || situation.isBleedingOut {
                     continue
                 }
-                updated[kind] = min(maximums[kind], updated[kind] + gains[kind] * Float(seconds))
+                let gain = gainPerSecond(kind, of: holder, situation: situation)
+                updated[kind] = min(maximums[kind], updated[kind] + gain * Float(seconds))
             }
-            delays.advance(holder.key, by: Float(seconds))
+            delays.advance(
+                holder.key, by: Float(seconds),
+                frozen: stopsMagicka(holder, situation) ? .magicka : nil
+            )
             guard updated != state.current else { continue }
             // Keep the override table in the write, or 60 regeneration writes a second
             // would drop a magic effect's temporary modifier.
@@ -111,51 +133,87 @@ extension ActorValueRuntime {
         return changed
     }
 
-    /// What `holder` regains of each value in one second, 0 for a value that does not
-    /// regenerate.
-    private func gainPerSecond(
-        of holder: ActorValueHolder, situation: RegenerationSituation
-    ) -> ActorValues {
-        let maximums = maximums(of: holder)
-        let percents = baseline(of: holder).regenPercentPerSecond
-        let rates = rateMultipliers(of: holder, situation: situation)
-        var gains = ActorValues.zero
-        for kind in ActorValueKind.allCases {
-            let gain = maximums[kind] * (percents[kind] * rates[kind]) / 100
-            gains[kind] = gain.isFinite ? max(0, gain) : 0
+    /// What `holder` regains of `kind` in one second, never below 0. The order of the terms
+    /// is the game's.
+    func gainPerSecond(
+        _ kind: ActorValueKind, of holder: ActorValueHolder, situation: RegenerationSituation
+    ) -> Float {
+        if kind == .stamina, situation.isSprinting {
+            return 0
         }
-        return gains
-    }
-
-    /// What combat and casting leave of each regeneration rate. The player's health
-    /// in combat follows its `Combat Health Regen Multiply` actor value instead of the
-    /// NPC setting (UESP "Skyrim:Health", "Passive Regeneration").
-    private func rateMultipliers(
-        of holder: ActorValueHolder,
-        situation: RegenerationSituation
-    ) -> ActorValues {
-        var rates = ActorValues(repeating: 1)
-        let isPlayer = holder.subject == .player
+        if kind == .magicka, stopsMagicka(holder, situation) {
+            return 0
+        }
+        let rate = value(at: ActorValueIdentity.rateIndex(of: kind), on: holder) ?? 0
+        var gain = rate > 0 ? countedMaximum(kind, of: holder, situation) * rate / 100 : 0
         if situation.isInCombat {
-            if isPlayer {
-                rates.health = playerCombatHealthMult()
-            } else if !baseline(of: holder).regeneratesHealthInCombat {
-                rates.health = regeneration.combatHealthMult
-            }
-            rates.magicka = regeneration.combatMagickaMult
-            rates.stamina = regeneration.combatStaminaMult
+            gain *= combatMultiplier(kind, of: holder)
         }
-        if situation.isCasting, isPlayer || !regeneration.npcMagickaDuringCast {
-            rates.magicka = 0
+        if kind == .health {
+            gain = situation.healthPerks(gain)
         }
-        return rates
+        gain = scaled(gain, kind, of: holder)
+        if kind == .health, situation.isUnkillable, !situation.isInCombat {
+            gain += Self.unkillableHealthPerSecond
+        }
+        return gain.isFinite ? gain : 0
     }
 
-    private func playerCombatHealthMult() -> Float {
-        guard
-            let index = ActorValueIdentity.index(named: "Combat Health Regen Multiply"),
-            let value = value(at: index, on: .player), value > 0
-        else { return RegenerationSettings.playerCombatHealthMult }
-        return value
+    /// The health an actor on its knees regains in `seconds`, from the `share` of its maximum
+    /// that `fBleedoutRate` gives in that time.
+    public func bleedoutRefill(
+        share: Float, seconds: Float, on holder: ActorValueHolder,
+        situation: RegenerationSituation
+    ) -> Float {
+        var gain = permanentMaximum(of: .health, for: holder) * share
+        if situation.isInCombat {
+            let combat = combatHealthMultiplier(of: holder)
+            gain *= combat == 0 ? Self.bleedoutCombatMult : combat
+        }
+        gain = scaled(situation.healthPerks(gain), .health, of: holder)
+        if situation.isUnkillable, !situation.isInCombat {
+            gain += Self.unkillableHealthPerSecond * seconds
+        }
+        return gain.isFinite ? gain : 0
+    }
+
+    /// Built into the game: an essential or protected NPC out of combat.
+    private static let unkillableHealthPerSecond: Float = 5
+    /// Built into the game: a bleedout in combat when `CombatHealthRegenMult` is 0.
+    private static let bleedoutCombatMult: Float = 0.75
+
+    private func scaled(
+        _ gain: Float, _ kind: ActorValueKind, of holder: ActorValueHolder
+    ) -> Float {
+        let index = ActorValueIdentity.rateMultIndex(of: kind)
+        return max(0, gain * (value(at: index, on: holder) ?? 100) / 100)
+    }
+
+    /// The temporary modifier counts for the player only, and not all of it.
+    private func countedMaximum(
+        _ kind: ActorValueKind, of holder: ActorValueHolder, _ situation: RegenerationSituation
+    ) -> Float {
+        guard holder.subject == .player else { return permanentMaximum(of: kind, for: holder) }
+        return max(0, maximums(of: holder)[kind] - situation.uncounted(kind))
+    }
+
+    private func combatMultiplier(_ kind: ActorValueKind, of holder: ActorValueHolder) -> Float {
+        switch kind {
+        case .health:
+            baseline(of: holder).regeneratesHealthInCombat ? 1 : combatHealthMultiplier(of: holder)
+        case .magicka: regeneration.combatMagickaMult
+        case .stamina: regeneration.combatStaminaMult
+        }
+    }
+
+    private func combatHealthMultiplier(of holder: ActorValueHolder) -> Float {
+        value(at: ActorValueIdentity.combatHealthRegenIndex, on: holder) ?? 0
+    }
+
+    private func stopsMagicka(
+        _ holder: ActorValueHolder, _ situation: RegenerationSituation
+    ) -> Bool {
+        situation.isCasting
+            && (holder.subject == .player || !regeneration.npcMagickaDuringCast)
     }
 }

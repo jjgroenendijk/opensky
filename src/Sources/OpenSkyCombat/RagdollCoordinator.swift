@@ -272,9 +272,7 @@ public final class RagdollCoordinator {
         for key in bleedout.seconds.keys.sorted() {
             let ratio = world.bleedoutThreshold(of: key) ?? deathSettings.bleedoutThreshold
             let regen = deathSettings.bleedoutRefill(threshold: ratio, delta: delta)
-            if regen > 0 {
-                world.restoreHealthShare(regen, of: key)
-            }
+            world.refillInBleedout(share: regen, seconds: delta, of: key)
         }
         let recovered = bleedout.advance(
             by: delta, settings: deathSettings,

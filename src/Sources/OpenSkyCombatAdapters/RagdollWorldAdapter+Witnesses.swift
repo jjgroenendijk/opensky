@@ -53,8 +53,8 @@ extension RagdollWorldAdapter {
         recovery.blocksBleedoutRecovery(of: key)
     }
 
-    public func restoreHealthShare(_ share: Float, of key: ReferenceKey) {
-        recovery.restoreHealthShare(share, of: key)
+    public func refillInBleedout(share: Float, seconds: Float, of key: ReferenceKey) {
+        recovery.refillInBleedout(share: share, seconds: seconds, of: key)
     }
 
     public func getUpDuration(of key: ReferenceKey) -> Float? {

@@ -31,6 +31,7 @@ nonisolated extension PerkEntryPoint {
     public static let applyWeaponSwingSpell = PerkEntryPoint(rawValue: 67)
     public static let modArmorRating = PerkEntryPoint(rawValue: 85)
     public static let modTemperingHealth = PerkEntryPoint(rawValue: 76)
+    public static let modRecoveredHealth = PerkEntryPoint(rawValue: 6)
     public static let filterActivation = PerkEntryPoint(rawValue: 74)
     public static let modArmorWeight = PerkEntryPoint(rawValue: 32)
     public static let modIngredientsHarvested = PerkEntryPoint(rawValue: 87)

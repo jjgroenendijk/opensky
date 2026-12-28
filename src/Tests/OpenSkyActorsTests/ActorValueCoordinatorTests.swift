@@ -15,6 +15,8 @@ final class FakeActorValueWorld: ActorValueWorld {
     var casting: Set<ReferenceKey> = []
     var fighting: Set<ReferenceKey> = []
     var sprintLoad: Float?
+    var unkillable: Set<ReferenceKey> = []
+    var kneeling: Set<ReferenceKey> = []
     private(set) var sprintAllowed = true
     var horse: ActorValueHolder?
     var horseSprinting = false
@@ -34,6 +36,14 @@ final class FakeActorValueWorld: ActorValueWorld {
 
     func isInCombat(_ key: ReferenceKey) -> Bool {
         fighting.contains(key)
+    }
+
+    func isUnkillable(_ key: ReferenceKey) -> Bool {
+        unkillable.contains(key)
+    }
+
+    func isBleedingOut(_ key: ReferenceKey) -> Bool {
+        kneeling.contains(key)
     }
 
     func playerSprintLoad() -> Float? {
@@ -119,6 +129,30 @@ struct ActorValueCoordinatorTests {
         }
 
         #expect(runtime.current(of: actor).magicka < runtime.current(of: .player).magicka)
+    }
+
+    /// Leaving combat clears the player's health pause and gives an NPC one of 0.5 s.
+    @Test func theEndOfAFightMovesTheHealthPauses() throws {
+        let world = FakeActorValueWorld()
+        world.residents = [actor]
+        world.fighting = [actor.key, .player]
+        let coordinator = coordinator(world: world)
+        let runtime = try #require(coordinator.runtime)
+        coordinator.advance(delta: 0.02)
+        runtime.damage(.health, by: 10, on: .player)
+        world.fighting = []
+        coordinator.advance(delta: 0.001)
+        #expect(runtime.regenerationPause(.health, of: .player) == 0)
+        #expect(runtime.regenerationPause(.health, of: actor) == 0.5)
+    }
+
+    /// 0.1 of 100 health, and 5 points a second for an essential NPC.
+    @Test func aKneelingEssentialRefills() {
+        let world = FakeActorValueWorld()
+        world.unkillable = [actor.key]
+        #expect(coordinator(world: world).bleedoutRefill(share: 0.1, seconds: 2, on: actor) == 20)
+        #expect(ActorValueCoordinator(store: WorldStateStore(), world: nil, baselines: nil)
+            .bleedoutRefill(share: 0.1, seconds: 2, on: actor) == 0)
     }
 
     /// 7 a second at 10 worn weight is 8.4 a second, so 60 stamina lasts about 7 s.

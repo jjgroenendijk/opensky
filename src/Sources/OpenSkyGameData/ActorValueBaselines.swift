@@ -48,6 +48,7 @@ nonisolated public struct ActorValueHolder: Hashable, Sendable {
 nonisolated public struct ActorValueBaseline: Equatable, Sendable {
     public let maximums: ActorValues
     /// Percent of each maximum restored per second, from RACE DATA.
+    /// The base of `HealRate`, `MagickaRate` and `StaminaRate`.
     public let regenPercentPerSecond: ActorValues
     /// Base values for the non-primary actor values the subject's records author,
     /// by vanilla table index. Sparse: an absent index reads
@@ -71,7 +72,7 @@ nonisolated public struct ActorValueBaseline: Equatable, Sendable {
     public var actorKeywords: [FormID] = []
     /// The race's injured health share, 0 to 1: below it `GetIsInjured` is 1.
     public var injuredHealthPercent: Float = 0
-    /// The race skips `fCombatHealthRegenRateMult` (docs/skyrim/progression/actor-value-store.md).
+    /// The race skips `CombatHealthRegenMult` (docs/skyrim/progression/actor-value-store.md).
     public var regeneratesHealthInCombat = false
     /// Whether the actor may draw a weapon while it swims. True without a race.
     public var drawsInWater = true
@@ -107,6 +108,9 @@ nonisolated public struct ActorValueBaseline: Equatable, Sendable {
         if let kind = ActorValueIdentity.kind(at: index) {
             return maximums[kind]
         }
+        if let rate = regenerationRate(at: index) {
+            return rate
+        }
         guard let fallback = ActorValueIdentity.defaultValue(at: index) else { return nil }
         return general[index] ?? fallback
     }
@@ -118,8 +122,14 @@ nonisolated public struct ActorValueBaseline: Equatable, Sendable {
         var values = general
         for kind in ActorValueKind.allCases {
             values[ActorValueIdentity.index(of: kind)] = maximums[kind]
+            values[ActorValueIdentity.rateIndex(of: kind)] = regenPercentPerSecond[kind]
         }
         return values
+    }
+
+    private func regenerationRate(at index: Int32) -> Float? {
+        ActorValueKind.allCases.first { ActorValueIdentity.rateIndex(of: $0) == index }
+            .map { regenPercentPerSecond[$0] }
     }
 
     /// The same baseline reported at a different level, which is what the
@@ -277,7 +287,10 @@ nonisolated public struct ActorValueBaselineResolver: Sendable {
             .merging((aiData ?? .absent).actorValues) { _, authored in authored }
         var baseline = ActorValueBaseline(
             maximums: resolved.maximums,
-            regenPercentPerSecond: resolved.regenPercentPerSecond,
+            regenPercentPerSecond: Self.regeneration(
+                resolved, flags: resolver.templates.actors[base.rawValue]?.flags ?? [],
+                race: resolved.race.flatMap { resolver.races[$0.rawValue] }
+            ),
             general: general,
             level: resolved.level,
             isChild: resolved.race
@@ -303,6 +316,21 @@ nonisolated public struct ActorValueBaselineResolver: Sendable {
         baseline.footprintRadius = resolver.templates.actors[base.rawValue]?.details.bounds?
             .radius2D ?? 0
         return baseline
+    }
+
+    /// An NPC of a playable race regains no health by itself, unless it is essential or
+    /// protected.
+    private static func regeneration(
+        _ resolved: ResolvedActorValues, flags: ActorBase.Flags, race: Race?
+    ) -> ActorValues {
+        var percents = resolved.regenPercentPerSecond
+        if race?.flags.contains(.playable) == true, flags.isDisjoint(with: [
+            .essential,
+            .protected
+        ]) {
+            percents.health = 0
+        }
+        return percents
     }
 
     /// The keywords of the first record in the template chain that does not pass the

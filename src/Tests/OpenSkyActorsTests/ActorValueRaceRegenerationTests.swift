@@ -9,7 +9,7 @@ import Testing
 @MainActor
 struct ActorValueRaceRegenerationTests {
     /// A troll's race keeps full health regeneration in combat; others take
-    /// `fCombatHealthRegenRateMult`, 0 in vanilla.
+    /// `CombatHealthRegenMult`, 0 for an NPC.
     @Test func aRaceFlagKeepsHealthRegenerationInCombat() {
         var settings = RegenerationSettings.vanilla
         settings.healthDelay = 0

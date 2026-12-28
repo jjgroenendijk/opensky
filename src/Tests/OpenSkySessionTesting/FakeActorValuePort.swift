@@ -7,15 +7,42 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeActorValuePort: ActorValuePort {
     public typealias ActorValueRuntime = FakeActorValueRuntimePort
     public var advanceCalls: [Float] = []
+    public var bleedoutRefillCalls: [BleedoutRefillCall] = []
+    public var bleedoutRefillResult: Float = 0
     public var payAttackStaminaCalls: [(cost: Float, holder: ActorValueHolder)] = []
     public var runtime: ActorValueRuntime?
 
     public init() {}
 }
 
+extension FakeActorValuePort {
+    nonisolated public struct BleedoutRefillCall: CustomStringConvertible {
+        public let share: Float
+        public let seconds: Float
+        public let holder: ActorValueHolder
+
+        public var description: String {
+            [
+                "share: " + String(describing: share),
+                "seconds: " + String(describing: seconds),
+                "holder: " + String(describing: holder)
+            ].joined(separator: ", ")
+        }
+    }
+}
+
 nonisolated extension FakeActorValuePort {
     public func advance(delta: Float) {
         advanceCalls.append(delta)
+    }
+
+    public func bleedoutRefill(share: Float, seconds: Float, on holder: ActorValueHolder) -> Float {
+        bleedoutRefillCalls.append(BleedoutRefillCall(
+            share: share,
+            seconds: seconds,
+            holder: holder
+        ))
+        return bleedoutRefillResult
     }
 
     public func payAttackStamina(_ cost: Float, on holder: ActorValueHolder) {

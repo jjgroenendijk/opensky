@@ -114,21 +114,23 @@ are Papyrus wrappers and need no registration.
 
 ## Regeneration
 
-One step adds `maximum * percent / 100 * step`. Regeneration runs on a 1/60 s fixed step, like the
-Papyrus VM, on the same world update. A paused frame gives zero time, and zero time does nothing, so
-menu pause needs no extra code. Negative or non-finite time is treated the same way. A long stall
-runs at most eight steps. Actors are updated in sorted order, so the result does not depend on how
-they were collected.
+The gain per second and the pauses follow the rules of the game
+([regeneration](../../skyrim/progression/actor-value-store.md#regeneration)). Regeneration runs on a
+1/60 s fixed step, like the Papyrus VM, on the same world update. A paused frame gives zero time,
+and zero time does nothing, so menu pause needs no extra code. Negative or non-finite time is
+treated the same way. A long stall runs at most eight steps. Actors are updated in sorted order, so
+the result does not depend on how they were collected.
 
 Health does not regenerate at zero. An actor at zero is dead or bleeding out, and that is for
 [death](../physics/ragdoll.md) to decide. Only the player and actors in loaded cells regenerate. An
 actor in an unloaded cell is not simulated.
 
-An actor whose race sets `DATA` flag `0x80000` skips the health multiplier and regenerates health at
-the full rate in combat. Trolls and the werewolf set it ([actors](../actors/actors.md)).
+The base of a rate value is the race's percentage, so a script that reads `HealRate` gets it. The
+player's `CombatHealthRegenMult` of 0.7 comes from the ability `PCHealRateCombat` on the `Player`
+record, not from a constant.
 
-No record sets the player's `Combat Health Regen Multiply`, so OpenSky starts it at 0.7. The player
-is in combat while any actor fights it, because every fight in OpenSky is against the player.
+A Fortify effect of a spell raises the player's maximum but does not count for the gain. The world
+adapter sums those effects from the active effects of the player.
 
 The damage pause is not saved.
 Each step rewrites the whole component and keeps the override table, so a buff survives. Refill

@@ -165,8 +165,9 @@ public protocol RagdollSessionWorld: AnyObject {
     func bleedoutThreshold(of key: ReferenceKey) -> Float?
     /// Papyrus `SetNoBleedoutRecovery(true)` keeps the actor kneeling.
     func blocksBleedoutRecovery(of key: ReferenceKey) -> Bool
-    /// Restores `share` of the actor's maximum health while it kneels.
-    func restoreHealthShare(_ share: Float, of key: ReferenceKey)
+    /// Refills the health of a kneeling actor for `seconds`, in which it regains `share` of
+    /// its maximum before combat, perks, and its rate multiplier change that.
+    func refillInBleedout(share: Float, seconds: Float, of key: ReferenceKey)
     /// The seconds the running `hkbGetUpModifier` blends over, or nil when none runs.
     func getUpDuration(of key: ReferenceKey) -> Float?
     /// Stands the corpse at `feet` and starts its reanimate clip. Asked each frame while the
@@ -214,7 +215,7 @@ extension RagdollSessionWorld {
         false
     }
 
-    public func restoreHealthShare(_: Float, of _: ReferenceKey) {}
+    public func refillInBleedout(share _: Float, seconds _: Float, of _: ReferenceKey) {}
 
     public func getUpDuration(of _: ReferenceKey) -> Float? {
         nil
