@@ -88,7 +88,12 @@ package meanwhile: walk, mount, end.
 7. The package of the game ends, and the horse walks the NPC's own package from its present step.
 
 A Patrol on the navmesh runs the test at the start of each leg. The other steps run it each time
-they ask for a new path. No timer runs it, and nothing watches a horse that comes near.
+they ask for a new path. A path that is kept, or that the walk itself plans again, does not run it.
+No timer runs it, and nothing watches a horse that comes near.
+
+A knockdown or a paralysis takes the NPC off its horse
+[at once](riding.md#off-at-once). After the get-up the step asks for a path of its own, and the test
+runs.
 
 ### What can happen during the walk
 

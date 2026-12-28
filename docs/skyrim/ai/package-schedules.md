@@ -92,6 +92,10 @@ Some short packages that the game makes lie on top of the actor's package, for e
 body. While one of them or the Spectator package runs, the 15 s count stands still and the hour
 check does not run. A new package on top replaces the old one; there is no priority number.
 
+While an actor is [knocked down or paralysed](../physics/ragdoll.md#the-walk-and-the-package), the
+count and the hour check stand still, and they go on after the get-up. Getting up is no reason to
+pick. A script's `EvaluatePackage` picks meanwhile, and the new step waits for the get-up.
+
 A quest stage change asks no actor to pick, so an actor whose package reads the stage waits for its
 next pick. The start of a scene's package action sets the actor's package directly, and the end of
 the action asks for a normal pick. An actor that holds a scene package makes no picks ([package

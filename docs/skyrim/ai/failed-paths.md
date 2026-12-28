@@ -38,8 +38,11 @@ the walker has an acceleration and a deceleration above 0, both can be larger:
 - D = (present speed + half the speed change) × T.
 
 The window slides. Its length is the larger of T + 0.5 s and 2 s, and the oldest frame drops out
-while the rest is still longer than that. A new path, a teleport, and a move by the
-[fallback](#the-fallback) empty it. A small move that does not fail the path does not.
+while the rest is still longer than that. A new path, a teleport, a clip that moves the body, and a
+move by the [fallback](#the-fallback) empty it. A small move that does not fail the path does not,
+and neither does a [knockdown](../physics/ragdoll.md#the-walk-and-the-package). The whole way the
+walker was thrown is then a miss in its first update. This check goes before the one for a walker
+[off its path](navigation.md#off-the-path).
 
 ```mermaid
 flowchart TD

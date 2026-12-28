@@ -49,7 +49,8 @@ weapon, and aiming do not change it.
   sheathe event. The change is still a glide. The weapons are swords, daggers, war axes, maces,
   greatswords, battleaxes, warhammers, bows, and crossbows. Only the right hand counts, and a
   change from no weapon to a weapon sets nothing.
-- The offset on foot changes together with the mount's, so it is right after the dismount.
+- The offset on foot changes together with the mount's, so it is right after the dismount. A ride
+  starts at the offset for a weapon that is away, with no glide.
 - The change is a glide. In each frame each axis moves by 3 times the frame time of the way that is
   left, or the whole way when that share is above 1. About 5% is left after one second.
 - Entering third person from first person starts at the target offset, with no glide.
@@ -93,9 +94,11 @@ the release. A flying mount uses its own minimum distance and a multiplier on th
 
 The key and the switch are ignored when camera switching is off in the control map or a script
 has turned the POV switch off (`DisablePlayerControls`), while the player is knocked down or a
-ragdoll, and on a flying mount. In the horse and dragon camera states the release is swallowed,
-so the view does not switch there; on a horse the camera's target is the horse, so the zoom-in
-switch does not happen either. Neither the key nor the wheel checks for furniture or carts.
+ragdoll, and on a flying mount. In the horse and dragon camera states the release is swallowed, so
+the view does not switch there; on a horse the camera's target is the horse, so the zoom-in switch
+does not happen either. The horse and the dragon camera [keep a zoom of their
+own](../world/riding.md#the-camera-on-a-horse). Neither the key nor the wheel checks for furniture
+or carts.
 
 ## Pitch limits and the first-person spring
 
