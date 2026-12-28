@@ -93,4 +93,27 @@ Releasing the Activate key that started the grab keeps the object held. On letti
 is removed and the object keeps its speed. Grab has no throw. It was not found whether opening a
 menu lets go.
 
+## The end of a magic hold
+
+The game does not know why the spell ended. A release, no magicka, a stagger, and sheathing all give
+the same result.
+
+Telekinesis first pulls the object in. It starts at 50 units/s and gains 400 units/s each second, up
+to 1,000, until the object is `fMagicTelekinesisDistanceMin` (64) units away. Then a charge grows by 10
+each second, up to 30.
+
+| The effect ends | Result |
+| --- | --- |
+| After the pull is complete | The object is thrown along the aim at 1,000 + charge units/s, with the throw sound. A dual cast doubles the speed |
+| Before that | Its speed becomes 0, and it drops |
+| Because the hold is lost | No throw. The object is gone, or it presses on something over 4 times its mass while more than 10 units off its place |
+
+A dual cast can hold up to 4 objects.
+
+Grab Actor throws the held actor at every end. It is [knocked down](ragdoll.md#knockdown) and pushed
+away from the caster's position with `fMagicGrabActorThrowForce` (15), which counts as an attack. An
+actor that cannot be knocked down staggers, or nothing happens.
+
+## Running
+
 While the player holds an item whose carry weight is over 75, the player cannot run.

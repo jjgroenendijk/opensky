@@ -41,6 +41,9 @@ wiki's values apply.
   Crime Faction": "If you don't check Arrest, guards will always try to kill the player on sight
   if there is a bounty".
 
+The Attack on Sight flag of a faction is not the mark that a script sets on an actor with
+`Actor.SetAttackActorOnSight` ([crime reports](reports.md#the-attack-on-sight-mark)).
+
 ## Hostility
 
 A guard is hostile to the player when its faction attacks on sight at the current bounty, or when

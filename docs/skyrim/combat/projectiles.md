@@ -68,8 +68,33 @@ The game runs this once per frame. The projectile's pitch follows its direction,
 ±1.553343 rad (about 89 degrees).
 
 A shot ends when it hits something, when its path length passes the shorter of the `PROJ` `range`
-and `fVisibleNavmeshMoveDist`, or when its `PROJ` `lifetime` runs out. Path length, not straight
+and `fVisibleNavmeshMoveDist`, or when [its type](#the-types) ends it. Path length, not straight
 distance, because an arrow in an arc has traveled further than it has moved.
+
+## The types
+
+A projectile never hits its shooter or the shooter's mount. Vanilla projectiles turn toward a target
+only in kill cameras.
+
+| Type | Flight and collision | End |
+| --- | --- | --- |
+| Missile, arrow | A sphere of the `PROJ` collision radius, swept along the path. It does not move in its first update | First impact, or a path longer than the range |
+| Lobber | A free physics body with the shape of its model, launched at the `PROJ` speed. The range is ignored | Below |
+| Beam | One ray, tested at once. Its start stays at the hand each frame | The end of its fade, or 5 s |
+| Flame | Four rays. It stays at the caster | 1 s after the last launch |
+| Cone | A moving sphere: base radius + path length × spread. It goes through targets | A path longer than the range |
+
+Only a lobber reads the `PROJ` `lifetime`:
+
+- With 0 it lives 90 s. A rune or a mine, with an alternate trigger and a proximity above 0, stays for
+  ever. Only a lobber made during play runs out.
+- Its speed becomes 0 when it hits an actor. When it touches a surface in its first moment, it is put on
+  that surface.
+- With an explosion and no alternate trigger, it explodes at the first impact. With one, it waits for
+  its timer, its proximity test, or a touch by another projectile's trigger body.
+- It cannot hit the shooter's side in its first second.
+
+The trail of an arrow with speed 1,500 or more is hidden until the arrow has flown 300 units.
 
 ## Range settings
 
@@ -126,12 +151,18 @@ on the object. So nobody is blamed for its hit ([traps](../physics/traps.md#the-
 
 ## Pick-up, bounce, and stick in the game
 
-Each impact ends in one of four ways: the projectile vanishes, bounces, impales, or sticks.
+Each impact ends in one of four ways: the projectile vanishes, bounces, impales, or sticks. The
+[`IPCT` result](../formats/footstep.md) comes first: any result other than default is used as it is.
+With the default result a missile vanishes, and an arrow follows the material:
 
-- On a world surface, the material decides. A material that lets arrows stick holds the arrow.
-  Any other material makes it bounce.
+- A material that lets arrows stick holds the arrow. Any other material makes it bounce. With no
+  material the arrow vanishes.
 - A stuck arrow follows a moving physics body, or stays fixed on a static one.
-- A bolt sticks 5 units deep, any other ammunition 20. An impaled arrow goes 12 units deep.
+- A bolt sticks 5 units deep, any other ammunition 20.
+- Impale acts as stick on anything that is not an actor. On an actor it works only when the struck body
+  part is already cut off: the projectile carries that piece, 12 units deep, and flies on. Otherwise the
+  projectile is removed. Only `DA09LightBeamImpact01` asks for it, so a player never sees it. The ice
+  spike's `MAGFrostBoltImpact02Impale` asks for stick, as an arrow does.
 - A bounce turns the arrow into a free physics object. It leaves along its flight direction
   reflected about the surface normal, at a tenth of the `PROJ` speed. A bounced arrow does not
   stick. Example: an arrow with speed 5000 bounces off at 500 units a second.
@@ -176,7 +207,10 @@ The game finds what an arrow strikes in two steps:
 2. A line along the flight direction starts 256 units before the contact and is 512 units long. The
    nearest body on it is struck, and the hit moves there. It tests the actor's bodies, its held
    weapons, and its shield, but not the quiver. When it meets none, the body part nearest the contact
-   is struck, which is never the shield.
+   is struck, which is never the shield, and the hit moves to the centre of that body.
+
+The struck body also gives the bone a stuck model hangs on. The model keeps its flight angle and moves
+in by the stick depth. Nothing sticks to a child.
 
 A struck shield [blocks](melee-damage.md#what-a-block-needs) only when the target is blocking. If not,
 the hit is a normal one, with full damage and blood.
