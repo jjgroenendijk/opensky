@@ -60,7 +60,9 @@ struct ActorAttachmentBoneTests {
         let resolver = resolver(equipment: makeEquipmentCatalog(extra: [0x330: shield]))
         let visual = try resolver.resolve(appearance: appearance(), equipped: [FormID(0x330)])
 
-        let held = ResolvedAttachment(modelPath: "gloves_m.nif", bone: "Shield")
+        let held = ResolvedAttachment(
+            modelPath: "gloves_m.nif", bone: "Shield", isShield: true
+        )
         #expect(visual.attachments == [held])
         #expect(!visual.parts.map(\.modelPath).contains("gloves_m.nif"))
         #expect(visual.sheathNodes.isEmpty)

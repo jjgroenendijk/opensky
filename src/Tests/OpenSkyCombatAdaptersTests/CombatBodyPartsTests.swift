@@ -9,6 +9,7 @@ import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkySessionTesting
 import simd
@@ -114,6 +115,14 @@ struct CombatBodyPartsTests {
         #expect(combat.struckBodyPart(of: Self.actor, closestTo: .zero) == nil)
         host.fakeRagdoll.closestHitNodesResult = []
         #expect(combat.struckBodyPart(of: Self.actor, closestTo: .zero) == nil)
+    }
+
+    @Test func theRagdollFindsTheBodyOnTheLineOfAnArrow() {
+        let line = RaySegment(origin: .zero, direction: SIMD3(1, 0, 0), maximumDistance: 512)
+        let strike = ActorBodyStrike(position: SIMD3(9, 0, 0), normal: SIMD3(-1, 0, 0))
+        host.fakeRagdoll.bodyStrikeResult = strike
+        #expect(CombatWorldAdapter(game: host).bodyStrike(on: Self.actor, along: line) == strike)
+        #expect(host.fakeRagdoll.bodyStrikeCalls.map(\.key) == [Self.actor])
     }
 
     @Test func withGoreOffTheActorOnlyPutsOnTheDecapitationArmour() {

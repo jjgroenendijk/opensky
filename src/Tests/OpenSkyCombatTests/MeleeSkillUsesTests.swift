@@ -72,8 +72,8 @@ struct MeleeSkillUsesTests {
         #expect(uses.map(\.action) == [.armorHit])
     }
 
-    /// "Blocking with a shield grants 2 times the XP compared to blocking with a weapon."
-    @Test func aShieldBlockTeachesTwiceAWeaponBlock() throws {
+    /// docs/skyrim/formats/race-data.md
+    @Test func aShieldBlockTeachesAsMuchAsAWeaponBlock() throws {
         func blocked(_ block: MeleeBlockKind) throws -> Float {
             let damage = MeleeDamageResult(
                 base: 10, blockedFraction: 0.5, applied: 5, block: block
@@ -87,19 +87,18 @@ struct MeleeSkillUsesTests {
             return use.amount
         }
         #expect(try blocked(.weapon) == 5)
-        #expect(try blocked(.shield(baseArmorRating: 20)) == 10)
+        #expect(try blocked(.shield(baseArmorRating: 20)) == 5)
     }
 
     @Test func aLoadOrderSettingWins() throws {
         let store = try GameSettingFixture.store([
             "fShieldBashSkillUseBase": .float(7),
-            "fBlockSkillUseMult": .float(3),
+            "fWeaponBlockSkillUseMult": .float(3),
             "fWeaponBashSkillUseMult": .float(0)
         ])
         let settings = MeleeSkillUseSettings.resolve(store: store)
         #expect(settings.bash(damage: 4, withShield: true) == 7)
-        #expect(settings.blocked(absorbed: 2, withShield: true) == 6)
+        #expect(settings.blocked(damage: 2) == 6)
         #expect(settings.bash(damage: 4, withShield: false) == 1)
-        #expect(settings.blocked(absorbed: 2, withShield: false) == 2)
     }
 }

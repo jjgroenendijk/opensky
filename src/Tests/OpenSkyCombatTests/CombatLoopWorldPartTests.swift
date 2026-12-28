@@ -98,11 +98,11 @@ struct CombatLoopWorldPartTests {
         let archery = try #require(ActorValueIdentity.index(named: "Archery"))
         let resist = try #require(ActorValueIdentity.index(named: "Damage Resist"))
         world.values[Self.foe] = [archery: 50]
-        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: .zero))
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe))
         world.equipped[Self.foe] = [(item: FormID(0x800), temperLevel: 0)]
-        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: .zero))
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe))
         world.values[.player] = [resist: 100]
-        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe, at: .zero))
+        #expect(part.applyProjectileDamage(10, to: .player, from: Self.foe))
         let amounts = world.damage.map(\.amount)
         #expect(amounts.prefix(2) == [10, 10])
         #expect(abs(amounts[2] - 10 * 0.88) < 0.001)
@@ -197,16 +197,20 @@ struct CombatLoopWorldPartTests {
 
     @Test func theBlockAndItsTermsComeFromTheSharedParts() {
         let world = FakeCoordinatorWorld()
-        world.perkMultipliers[Self.foe] = 0.5
+        world.perkFactors[.modPercentBlocked] = 0.5
         let part = Self.coordinator(world).loopWorld
         #expect(part.combatBlock(of: Self.foe) == nil)
+        #expect(part.combatBlock(of: Self.foe, from: .player) == nil)
         #expect(!part.combatWearsShield(Self.foe))
-        #expect(part.combatBlockMultiplier(of: Self.foe) == 1)
-        world.values[Self.foe] = [:]
-        #expect(part.combatBlockMultiplier(of: Self.foe) == 0.5)
-        #expect(part.combatBlockSkill(of: Self.foe) == MeleeDamage.defaultBlockSkill)
+        #expect(part.combatBlockPerks(0.4, of: Self.foe) == 0.2)
+        #expect(part.combatBlocker(of: Self.foe) == MeleeBlocker())
+        for (name, value) in [("Block", Float(40)), ("Shield Perks", 0.5)] {
+            let index = ActorValueIdentity.index(named: name) ?? -1
+            world.values[Self.foe, default: [:]][index] = value
+        }
+        #expect(part.combatBlocker(of: Self.foe) == MeleeBlocker(skill: 40, shieldPerks: 0.5))
         let result = MeleeDamageResult(base: 10, blockedFraction: 0.5, applied: 5)
-        part.applyCombatBlockStamina(result, to: Self.foe)
+        part.applyCombatBlockStamina(result, stagger: 0, to: Self.foe)
         #expect(world.staminaDamage.map(\.key) == [Self.foe])
     }
 

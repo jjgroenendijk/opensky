@@ -73,9 +73,6 @@ struct CombatNPCBlowLanding {
                 )
             }
         }
-        if damage.wasBlocked {
-            world.applyCombatBlockStamina(damage, to: target)
-        }
         // The reverse of the player's own swing dispatch: the target's scripts get
         // `OnHit` with this actor as `akAggressor`.
         var event = ScriptHitEvent(
@@ -118,6 +115,9 @@ struct CombatNPCBlowLanding {
         hit.isPlayerTarget = isPlayerTarget
         hit.dealsDamage = result.landed && damage.applied > 0
         hit.perkMultiplier = damage.strike.staggerMultiplier
+        world.applyCombatBlockStamina(
+            damage, stagger: HitReactionRule.magnitude(hit, settings: staggers), to: target
+        )
         let reaction = HitReactionRule.reaction(hit, roll: random.percent(), settings: staggers)
         world.noteCombatHitReaction(HitReactionReport(
             attacker: actor, target: target, hit: hit, reaction: reaction
@@ -176,12 +176,13 @@ struct CombatNPCBlowLanding {
     ) -> MeleeDamageResult {
         MeleeDamage.resolve(
             weapon: weapon,
-            block: world.combatBlock(of: target),
+            block: world.combatBlock(of: target, from: blow.attacker),
             settings: settings,
-            blockSkill: world.combatBlockSkill(of: target),
-            bonusMultiplier: world.combatBlockMultiplier(of: target),
+            blocker: world.combatBlocker(of: target),
+            isPowerAttack: blow.kind.isPowerAttack,
+            isBareHanded: blow.isBareHanded,
             strike: world.combatStrike(blow, on: target)
-        )
+        ) { world.combatBlockPerks($0, of: target) }
     }
 
     /// The reverse of the player's own swing report. NPC blows are plain swings, and

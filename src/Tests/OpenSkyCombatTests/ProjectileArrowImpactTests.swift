@@ -1,6 +1,7 @@
 // An arrow plays its bow's impact data set, with that impact's hazard and the arrow's
 // flight direction (docs/skyrim/formats/footstep.md).
 
+import OpenSkyActorsInterface
 @testable import OpenSkyAudio
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface
@@ -8,6 +9,7 @@
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyPhysics
+import OpenSkyProgressionInterface
 import simd
 import Testing
 
@@ -67,6 +69,41 @@ struct ProjectileArrowImpactTests {
         #expect(played.isWeaponShot)
         #expect(played.target == .generated(1))
         #expect(world.sounds.isEmpty)
+    }
+
+    /// A blocked arrow strikes the shield: its material picks the impact, which is no blood,
+    /// and the blow teaches no armour skill.
+    @Test func aBlockedArrowStrikesTheShieldsMaterial() throws {
+        let (runtime, world) = try ProjectileImpactFixture.runtime(impactFields: [
+            ("SNAM", ESMFixture.u32(0x501))
+        ])
+        let target = ReferenceKey.generated(1)
+        world.targets = [MeleeTarget(key: target, feet: SIMD3(100, 0, -60))]
+        world.blockMaterial = FormID(1)
+        world.bodyStrike = ActorBodyStrike(
+            position: SIMD3(80, 0, 0), normal: SIMD3(-1, 0, 0), shield: ShieldStrike()
+        )
+        world.blockedFraction = 0.5
+        _ = runtime.fire(ProjectileShot.arrow(
+            profile: ProjectileProfile(
+                speed: 1000, gravityFactor: 0, range: 4000, collisionRadius: 2
+            ),
+            damage: ArcheryDamage.resolve(bowDamage: 20, arrowDamage: 0),
+            impactDataSet: FormID(0x400)
+        ))
+        for _ in 0 ..< 60 {
+            _ = runtime.advance(by: 1.0 / 60)
+        }
+        let played = try #require(world.impacts.first)
+        #expect(played.sound == FormID(0x501))
+        #expect(!played.isWeaponShot)
+        #expect(played.target == target)
+        let event = try #require(world.scriptHits.first)
+        #expect(event.isBlocked)
+        #expect(event.damage == 10)
+        #expect(world.skillUses.map(\.action) == [.weaponHit(.bow)])
+        #expect(runtime.trace.first?.appliedDamage == 10)
+        #expect(runtime.trace.first?.blow?.damage.wasBlocked == true)
     }
 
     /// An impact without a sound to play still makes its event. A material that the set does

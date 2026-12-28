@@ -126,7 +126,8 @@ extension CombatAcceptanceTests {
         let expected = MeleeDamage.resolve(
             weapon: MeleeWeaponProfile(damage: 6, reach: 1),
             block: .weapon,
-            settings: .synthetic
+            settings: .synthetic,
+            isBareHanded: true
         )
         #expect(blow.damage.wasBlocked)
         #expect(blow.damage == expected)

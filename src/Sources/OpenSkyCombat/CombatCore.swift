@@ -78,9 +78,6 @@ nonisolated public struct CombatSpellCandidate: Equatable, Sendable {
 
 /// The combat rules over plain values. It reads no world state.
 nonisolated public enum CombatCore {
-    /// `Mod Percent Blocked` (39): Shield Wall.
-    static let percentBlockedEntryPoint = PerkEntryPoint.modPercentBlocked
-
     /// A readied spell wins, because readying it unequipped that hand. A
     /// two-handed weapon fills both hands, a second weapon is the off-hand one,
     /// and a shield is slot 39. A weapon in the left hand wins over a shield or a torch.

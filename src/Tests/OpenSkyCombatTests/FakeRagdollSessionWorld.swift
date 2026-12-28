@@ -7,10 +7,12 @@ import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyPhysics
+import OpenSkyWorldInterface
 import simd
 
 @MainActor
 final class FakeRagdollSessionWorld: RagdollSessionWorld {
+    var attachments: [ResolvedAttachment] = []
     static let skeleton = HKASkeleton(
         name: "rig",
         bones: ["Bone0", "Bone1", "Bone2"].map { HKABone(name: $0, lockTranslation: false) },
@@ -114,7 +116,8 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
             skeleton: Self.skeleton,
             animatedBoneMatrices: (0 ..< 3).map {
                 MatrixMath.translation(SIMD3(Float($0) * 24, 0, 120))
-            }
+            },
+            attachments: attachments
         )
     }
 

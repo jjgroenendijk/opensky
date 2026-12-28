@@ -328,6 +328,10 @@ extension CombatWorldAdapter {
         impactEffects.struckBodyPart(of: target, closestTo: point)
     }
 
+    public func bodyStrike(on target: ReferenceKey, along line: RaySegment) -> ActorBodyStrike? {
+        impactEffects.game.ragdoll.bodyStrike(on: target, along: line)
+    }
+
     public func baseActorValue(at index: Int32, of key: ReferenceKey) -> Float? {
         actorFacts.baseActorValue(at: index, of: key)
     }

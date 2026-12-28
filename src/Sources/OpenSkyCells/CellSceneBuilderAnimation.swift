@@ -46,6 +46,7 @@ nonisolated extension CellSceneBuilder.CellActorAnimationBuilder {
             transform: assembly.transform,
             sheathNodes: assembly.visual.sheathNodes,
             armorAddons: assembly.visual.wornArmorAddons,
+            attachments: assembly.visual.attachments,
             posesSeveredHead: severedHead,
             lagBones: lagBoneRig(skeletonMeshPath: meshPath, clip: clip),
             decapitationArmour: assembly.visual.decapitationArmour

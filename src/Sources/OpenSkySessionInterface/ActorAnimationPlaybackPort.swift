@@ -6,6 +6,7 @@ public import simd
 /// What the world adapters use of `ActorAnimationPlayback`.
 public protocol ActorAnimationPlaybackPort: AnyObject {
     var armorAddons: [WornArmorAddon] { get }
+    var attachments: [ResolvedAttachment] { get }
     var clip: ActorAnimationClip { get }
     var decapitationArmour: FormID? { get }
     func hasBone(named bone: String) -> Bool

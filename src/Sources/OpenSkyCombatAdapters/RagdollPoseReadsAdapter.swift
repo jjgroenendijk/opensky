@@ -94,7 +94,8 @@ extension RagdollPoseReadsAdapter {
             actorToWorld: frame.actorToWorld,
             skeletonMeshPath: playback.clip.skeletonMeshPath,
             skeleton: playback.clip.skeleton,
-            animatedBoneMatrices: animated
+            animatedBoneMatrices: animated,
+            attachments: playback.attachments
         )
     }
 
@@ -134,7 +135,8 @@ extension RagdollPoseReadsAdapter {
             actorToWorld: body.transform,
             skeletonMeshPath: skeletonPath,
             skeleton: body.animation.skeleton,
-            animatedBoneMatrices: animated
+            animatedBoneMatrices: animated,
+            attachments: body.assembly.visual.attachments
         )
     }
 

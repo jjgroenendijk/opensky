@@ -7,12 +7,10 @@ import Foundation
 public import OpenSkyGameData
 
 nonisolated public struct MeleeSkillUseSettings: Equatable, Sendable {
-    /// `fWeaponBlockSkillUseBase` and `...Mult`: a weapon block teaches
-    /// `base + mult * absorbed damage`.
+    /// `fWeaponBlockSkillUseBase` and `...Mult`: a block, with a shield too, teaches
+    /// `base + mult * blocked damage`.
     public var weaponBlockBase: Float = 0
     public var weaponBlockMult: Float = 1
-    /// `fBlockSkillUseMult`, from UESP only: a shield block teaches `mult * absorbed damage`.
-    public var shieldBlockMult: Float = 2
     /// `fWeaponBashSkillUseBase`, `fShieldBashSkillUseBase` and their `...Mult`: a
     /// landed bash teaches `base + mult * raw damage`.
     public var weaponBashBase: Float = 1
@@ -24,8 +22,8 @@ nonisolated public struct MeleeSkillUseSettings: Equatable, Sendable {
 
     public init() {}
 
-    public func blocked(absorbed: Float, withShield: Bool) -> Float {
-        withShield ? shieldBlockMult * absorbed : weaponBlockBase + weaponBlockMult * absorbed
+    public func blocked(damage: Float) -> Float {
+        weaponBlockBase + weaponBlockMult * damage
     }
 
     public func bash(damage: Float, withShield: Bool) -> Float {
@@ -37,7 +35,6 @@ nonisolated public struct MeleeSkillUseSettings: Equatable, Sendable {
         var settings = vanilla
         store.read("fWeaponBlockSkillUseBase", into: &settings, \.weaponBlockBase)
         store.read("fWeaponBlockSkillUseMult", into: &settings, \.weaponBlockMult)
-        store.read("fBlockSkillUseMult", into: &settings, \.shieldBlockMult)
         store.read("fWeaponBashSkillUseBase", into: &settings, \.weaponBashBase)
         store.read("fWeaponBashSkillUseMult", into: &settings, \.weaponBashMult)
         store.read("fShieldBashSkillUseBase", into: &settings, \.shieldBashBase)

@@ -77,11 +77,13 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceS
     /// pinned 15.4 formula, and neither side has a damage path of its own.
     func combatBlock(of key: ReferenceKey) -> MeleeBlockKind?
 
-    /// The blocker's fortify and perk multiplier for an incoming blow, which is
-    /// `MeleeDamage`'s `bonusMultiplier`. Defaults to 1.
-    func combatBlockMultiplier(of key: ReferenceKey) -> Float
-    /// The Block skill of `key`, which a blocked swing's recoil reads.
-    func combatBlockSkill(of key: ReferenceKey) -> Float
+    /// What `key` blocks a blow of `attacker` with: its guard, when `attacker` stands in
+    /// front of it.
+    func combatBlock(of key: ReferenceKey, from attacker: ReferenceKey) -> MeleeBlockKind?
+    /// The actor values of the blocker that scale its block.
+    func combatBlocker(of key: ReferenceKey) -> MeleeBlocker
+    /// The blocked share after the blocker's `Mod Percent Blocked` perks.
+    func combatBlockPerks(_ share: Float, of key: ReferenceKey) -> Float
     /// Whether `key` wears a shield; without one it blocks less often.
     func combatWearsShield(_ key: ReferenceKey) -> Bool
 
@@ -123,8 +125,10 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceS
     @discardableResult
     func contractCombatDisease(_ disease: ReferenceKey, on target: ReferenceKey) -> Bool
 
-    /// Charges `blocker` the stamina a blocked blow costs.
-    func applyCombatBlockStamina(_ damage: MeleeDamageResult, to blocker: ReferenceKey)
+    /// Charges `blocker` the stamina of a blocked blow with that `stagger` strength.
+    func applyCombatBlockStamina(
+        _ damage: MeleeDamageResult, stagger: Float, to blocker: ReferenceKey
+    )
 
     /// What `observer` currently makes of `target`, projected from 16.6's
     /// detection pair state.
@@ -421,6 +425,13 @@ extension CombatLoopWorld {
         applyCombatDamage(amount, to: key)
     }
 
+    /// A session without places counts every blow as one from the front.
+    public func combatBlock(
+        of key: ReferenceKey, from _: ReferenceKey
+    ) -> MeleeBlockKind? {
+        combatBlock(of: key)
+    }
+
     /// A search of the whole list, for a session without a lookup by key.
     public func combatActor(key: ReferenceKey) -> CombatActorObservation? {
         combatActors().first { $0.key == key }
@@ -428,10 +439,13 @@ extension CombatLoopWorld {
 }
 
 nonisolated extension CombatLoopWorld {
-    /// A session with no fortify and no perk surface blocks by the base
-    /// formula, which is the value the term had before either existed.
-    public func combatBlockMultiplier(of key: ReferenceKey) -> Float {
-        1
+    public func combatBlocker(of _: ReferenceKey) -> MeleeBlocker {
+        MeleeBlocker()
+    }
+
+    /// A session with no perks leaves the share as it is.
+    public func combatBlockPerks(_ share: Float, of _: ReferenceKey) -> Float {
+        share
     }
 
     public func combatAttacks(of _: ReferenceKey) -> [RaceAttack] {
@@ -459,10 +473,6 @@ nonisolated extension CombatLoopWorld {
         []
     }
 
-    public func combatBlockSkill(of _: ReferenceKey) -> Float {
-        MeleeDamage.defaultBlockSkill
-    }
-
     /// A session with no skills and no armour scales nothing.
     public func combatStrike(_: CombatBlow, on _: ReferenceKey) -> WeaponStrike {
         .plain
@@ -473,7 +483,9 @@ nonisolated extension CombatLoopWorld {
     public func applyCombatSwingSpell(_: CombatBlow, at _: ReferenceKey) {}
 
     /// A session with no stamina pays nothing to block.
-    public func applyCombatBlockStamina(_: MeleeDamageResult, to _: ReferenceKey) {}
+    public func applyCombatBlockStamina(
+        _: MeleeDamageResult, stagger _: Float, to _: ReferenceKey
+    ) {}
 
     /// A session that resolves no combat styles fights with the base settings.
     public var combatInInterior: Bool {

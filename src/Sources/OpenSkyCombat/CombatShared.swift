@@ -19,6 +19,7 @@ final class CombatShared {
     /// The start-combat gate's facts for a ridden mount; nil for any other actor.
     var riddenMountGate: RiddenMountGateRead = { _ in nil }
     let difficultySettings: DifficultySettings
+    let combatSettings: CombatSettings
     let weaponDamage: WeaponDamageSettings
     let powerAttacks: PowerAttackSettings
     let stamina: StaminaSettings
@@ -66,6 +67,7 @@ final class CombatShared {
         items = data?.items
         impacts = data?.impacts
         difficultySettings = data?.difficulty ?? .synthetic
+        combatSettings = data?.combat ?? .synthetic
         weaponDamage = data?.weaponDamage ?? .vanilla
         powerAttacks = data?.powerAttacks ?? .vanilla
         stamina = data?.stamina ?? .vanilla

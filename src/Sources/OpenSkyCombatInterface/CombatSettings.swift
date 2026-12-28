@@ -1,8 +1,7 @@
 // The GMSTs melee combat resolves its numbers from, resolved once at setup.
-// Each value names its source, so a readout can tell data from a fallback. The
-// install stores the block settings as fractions and differs from UESP on
-// `fBlockMax` and `fBlockSkillMult`; the install wins, and every fallback is the
-// observed value. See docs/skyrim/combat/melee-damage.md.
+// Each value names its source, so a readout can tell data from a fallback. Every
+// fallback is the value the install carries, or the program's where it has none.
+// See docs/skyrim/combat/melee-damage.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -28,19 +27,14 @@ nonisolated public struct CombatSettings: Equatable, Sendable {
     /// `fShieldScalingFactor` — percentage points added per point of the
     /// shield's base armour rating. 0.200.
     public let shieldScalingFactor: MovementSetting
-    /// The Block-skill term's weight, in `(1 + skill * mult / 100)`. 2.000 on
-    /// the install, where UESP's worked examples carry 1.5.
-    public let blockSkillMult: MovementSetting
-    /// `fBlockMax` — the cap, as a fraction. 0.700 on the install, where UESP
-    /// states an 85% cap.
-    public let blockMax: MovementSetting
+    /// `fArmorRatingBase` and `fArmorRatingMax`: the skill term at Block 0 and at 100.
+    public let armorRatingBase: MovementSetting
+    public let armorRatingMax: MovementSetting
+    /// `fPlayerMaxResistance`: the cap of the blocked share, in percent.
+    public let maxResistance: MovementSetting
     /// `fBlockPowerAttackMult` — what a blocked power attack multiplies the
     /// result by. 0.660, which is the one value both sources agree on.
     public let blockPowerAttackMult: MovementSetting
-    /// `fBlockAmountWeaponMult` — multiplies the weapon branch only. 1.000; its use
-    /// is read from its name, as no source documents it.
-    public let blockAmountWeaponMult: MovementSetting
-
     /// Values for synthetic scenes and tests: the numbers the install carries,
     /// stated explicitly so a test never depends on an install being present.
     public static let synthetic = CombatSettings(
@@ -49,10 +43,10 @@ nonisolated public struct CombatSettings: Equatable, Sendable {
         blockWeaponScaling: MovementSetting(value: 0.2, source: "OpenSky synthetic"),
         shieldBaseFactor: MovementSetting(value: 0.45, source: "OpenSky synthetic"),
         shieldScalingFactor: MovementSetting(value: 0.2, source: "OpenSky synthetic"),
-        blockSkillMult: MovementSetting(value: 2, source: "OpenSky synthetic"),
-        blockMax: MovementSetting(value: 0.7, source: "OpenSky synthetic"),
-        blockPowerAttackMult: MovementSetting(value: 0.66, source: "OpenSky synthetic"),
-        blockAmountWeaponMult: MovementSetting(value: 1, source: "OpenSky synthetic")
+        armorRatingBase: MovementSetting(value: 1, source: "OpenSky synthetic"),
+        armorRatingMax: MovementSetting(value: 2.5, source: "OpenSky synthetic"),
+        maxResistance: MovementSetting(value: 85, source: "OpenSky synthetic"),
+        blockPowerAttackMult: MovementSetting(value: 0.66, source: "OpenSky synthetic")
     )
 
     /// Reads every setting out of `store`, falling back to the value observed
@@ -64,10 +58,10 @@ nonisolated public struct CombatSettings: Equatable, Sendable {
             blockWeaponScaling: float("fBlockWeaponScaling", store: store, fallback: 0.2),
             shieldBaseFactor: float("fShieldBaseFactor", store: store, fallback: 0.45),
             shieldScalingFactor: float("fShieldScalingFactor", store: store, fallback: 0.2),
-            blockSkillMult: float("fBlockSkillMult", store: store, fallback: 2),
-            blockMax: float("fBlockMax", store: store, fallback: 0.7),
-            blockPowerAttackMult: float("fBlockPowerAttackMult", store: store, fallback: 0.66),
-            blockAmountWeaponMult: float("fBlockAmountWeaponMult", store: store, fallback: 1)
+            armorRatingBase: float("fArmorRatingBase", store: store, fallback: 1),
+            armorRatingMax: float("fArmorRatingMax", store: store, fallback: 2.5),
+            maxResistance: float("fPlayerMaxResistance", store: store, fallback: 85),
+            blockPowerAttackMult: float("fBlockPowerAttackMult", store: store, fallback: 0.66)
         )
     }
 
@@ -80,10 +74,10 @@ nonisolated public struct CombatSettings: Equatable, Sendable {
             ("fBlockWeaponScaling", blockWeaponScaling),
             ("fShieldBaseFactor", shieldBaseFactor),
             ("fShieldScalingFactor", shieldScalingFactor),
-            ("fBlockSkillMult", blockSkillMult),
-            ("fBlockMax", blockMax),
-            ("fBlockPowerAttackMult", blockPowerAttackMult),
-            ("fBlockAmountWeaponMult", blockAmountWeaponMult)
+            ("fArmorRatingBase", armorRatingBase),
+            ("fArmorRatingMax", armorRatingMax),
+            ("fPlayerMaxResistance", maxResistance),
+            ("fBlockPowerAttackMult", blockPowerAttackMult)
         ]
     }
 
@@ -97,7 +91,7 @@ nonisolated public struct CombatSettings: Equatable, Sendable {
             case let .float(value) = resolved.setting.value,
             value.isFinite
         else {
-            return MovementSetting(value: fallback, source: "vanilla Skyrim.esm value")
+            return MovementSetting(value: fallback, source: "vanilla value")
         }
         return MovementSetting(value: value, source: resolved.sourcePlugin)
     }

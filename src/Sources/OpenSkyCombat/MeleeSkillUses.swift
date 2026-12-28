@@ -67,9 +67,7 @@ nonisolated enum MeleeSkillUses {
         uses.append(SkillUseEvent(
             actor: blow.target,
             action: .blockedBlow,
-            amount: settings.blocked(
-                absorbed: raw * damage.blockedFraction, withShield: isShield(damage.block)
-            )
+            amount: settings.blocked(damage: raw - damage.applied)
         ))
         return uses
     }
@@ -97,12 +95,5 @@ nonisolated enum MeleeSkillUses {
             ),
             advanceAction: .bash
         )
-    }
-
-    private static func isShield(_ block: MeleeBlockKind?) -> Bool {
-        if case .shield = block {
-            return true
-        }
-        return false
     }
 }

@@ -75,7 +75,7 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     }
 
     func meleeBlock(of target: ReferenceKey) -> MeleeBlockKind? {
-        shared.strikes.meleeBlock(of: target)
+        shared.strikes.meleeBlock(of: target, from: .player)
     }
 
     func meleeBlockGear(of target: ReferenceKey) -> MeleeBlockGear {
@@ -100,12 +100,12 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         shared.note(report)
     }
 
-    func meleeBlockSkill(of target: ReferenceKey) -> Float {
-        shared.strikes.combatBlockSkill(of: target)
+    func meleeBlocker(of target: ReferenceKey) -> MeleeBlocker {
+        shared.strikes.blocker(target)
     }
 
-    func meleeBlockMultiplier(of target: ReferenceKey) -> Float {
-        shared.perks.blockMultiplier(of: target)
+    func meleeBlockPerks(_ share: Float, of target: ReferenceKey) -> Float {
+        shared.perks.blockedShare(share, of: target)
     }
 
     func meleeStrike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike {
@@ -141,8 +141,10 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         shared.world.attackData(of: .player, event: event)
     }
 
-    func applyBlockStamina(_ damage: MeleeDamageResult, to blocker: ReferenceKey) {
-        shared.strikes.applyBlockStamina(damage, to: blocker)
+    func applyBlockStamina(
+        _ damage: MeleeDamageResult, stagger: Float, to blocker: ReferenceKey
+    ) {
+        shared.strikes.applyBlockStamina(damage, stagger: stagger, to: blocker)
     }
 
     func payMeleeStamina(_ cost: Float) -> Bool {

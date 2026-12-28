@@ -48,17 +48,7 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
     func applyProjectileDamage(
         _ amount: Float, to target: ReferenceKey, from shooter: ReferenceKey
     ) -> Bool {
-        AimAndDamage(owner: self).applyProjectileDamage(amount, to: target, from: shooter, at: nil)
-    }
-
-    @discardableResult
-    func applyProjectileDamage(
-        _ amount: Float, to target: ReferenceKey, from shooter: ReferenceKey,
-        at point: SIMD3<Float>
-    ) -> Bool {
-        AimAndDamage(owner: self).applyProjectileDamage(
-            amount, to: target, from: shooter, at: point
-        )
+        landArrow(ArrowBlow(amount, to: target, from: shooter)).landed
     }
 
     func projectileIsSneakAttack(by shooter: ReferenceKey, on target: ReferenceKey) -> Bool {
@@ -166,95 +156,55 @@ extension CombatProjectileWorldPart {
     }
 }
 
-extension CombatProjectileWorldPart {
-    /// Picks the auto-aim target of a shot and applies the damage of a hit.
-    struct AimAndDamage {
-        let owner: CombatProjectileWorldPart
-
-        func projectileAutoAim(from shooter: ProjectileShooter) -> ProjectileAimPick? {
-            let world = owner.shared.world
+extension CombatProjectileWorldPart.AimAndDamage {
+    func projectileAutoAim(from shooter: ProjectileShooter) -> ProjectileAimPick? {
+        let world = owner.shared.world
+        guard
+            let loop = owner.shared.loop,
+            let fovY = world.playerViewFOVYRadians else { return nil }
+        let mount = world.playerMount
+        let view = ProjectileAimView(fovYRadians: fovY, aspect: world.playerViewAspect ?? 1)
+        let candidates = world.residentActors().compactMap { actor -> ProjectileAimCandidate? in
             guard
-                let loop = owner.shared.loop,
-                let fovY = world.playerViewFOVYRadians else { return nil }
-            let mount = world.playerMount
-            let view = ProjectileAimView(fovYRadians: fovY, aspect: world.playerViewAspect ?? 1)
-            let candidates = world.residentActors().compactMap { actor -> ProjectileAimCandidate? in
-                guard
-                    !actor.isDead, actor.key != mount, world.hostility(of: actor.key) == .hostile,
-                    loop.activity(of: actor.key) != .notFighting
-                else { return nil }
-                let height = actor.capsule.height * actor.scale
-                return ProjectileAimCandidate(
-                    key: actor.key, centre: actor.feet + SIMD3(0, 0, height / 2),
-                    top: actor.feet + SIMD3(0, 0, height)
-                )
-            }
-            guard
-                let target = ProjectileAutoAim.pick(
-                    candidates, from: shooter.origin, forward: shooter.aim, view: view
-                )
+                !actor.isDead, actor.key != mount, world.hostility(of: actor.key) == .hostile,
+                loop.activity(of: actor.key) != .notFighting
             else { return nil }
-            let hand = owner.shared.melee?.weapon.handType ?? .handToHand
-            return ProjectileAimPick(
-                target: target,
-                rightHandIsFree: !(hand.isRanged || hand == .staff || hand == .spell)
+            let height = actor.capsule.height * actor.scale
+            return ProjectileAimCandidate(
+                key: actor.key, centre: actor.feet + SIMD3(0, 0, height / 2),
+                top: actor.feet + SIMD3(0, 0, height)
             )
         }
+        guard
+            let target = ProjectileAutoAim.pick(
+                candidates, from: shooter.origin, forward: shooter.aim, view: view
+            )
+        else { return nil }
+        let hand = owner.shared.melee?.weapon.handType ?? .handToHand
+        return ProjectileAimPick(
+            target: target,
+            rightHandIsFree: !(hand.isRanged || hand == .staff || hand == .spell)
+        )
+    }
 
-        @discardableResult
-        func applyProjectileDamage(
-            _ amount: Float, to target: ReferenceKey, from shooter: ReferenceKey,
-            at point: SIMD3<Float>?
-        ) -> Bool {
-            guard !owner.shared.perks.deflectsArrow(target) else { return false }
-            let damage = owner.shared.damage
-            guard let weapon = shotWeapon(of: shooter) else {
-                return damage.applyHealthDamage(
-                    amount,
-                    to: target,
-                    attacker: shooter,
-                    kind: .ranged,
-                    at: point
-                )
-            }
-            var blow = CombatBlow(
-                attacker: shooter, weapon: weapon.item, handType: weapon.handType
-            )
-            blow.launchDamage = amount
-            let strikes = owner.shared.strikes
-            let strike = strikes.strike(blow, on: target)
-            strikes.reportSneakAttack(strike, ranged: true)
-            strikes.countCriticalStats(strike, blow: blow, on: target)
-            strikes.reportCriticalStrike(strike, blow: blow, on: target)
-            let landed = damage.applyHealthDamage(
-                strike.afterArmour(strike.damage ?? amount), to: target,
-                attacker: shooter, kind: .ranged, weapon: weapon.item, at: point
-            )
-            if landed {
-                owner.shared.perks.applyPerkHitSpell(blow, on: target)
-            }
-            return landed
+    /// The bow or crossbow behind a shot. Nil for a shooter that holds none, such as a trap,
+    /// whose arrow lands with its own damage. The player's shot always counts as a bow's.
+    func shotWeapon(
+        of shooter: ReferenceKey
+    ) -> (item: FormID?, handType: CombatHandType)? {
+        if shooter == owner.projectileShooter.key {
+            let weapon = owner.shared.gear.playerWeapon()
+            let isCrossbow = CombatHandType(weapon: weapon?.animationType) == .crossbow
+            return (weapon?.formID, isCrossbow ? .crossbow : .bow)
         }
-
-        /// The bow or crossbow behind a shot. Nil for a shooter that holds none, such as a trap,
-        /// whose arrow lands with its own damage. The player's shot always counts as a bow's.
-        private func shotWeapon(
-            of shooter: ReferenceKey
-        ) -> (item: FormID?, handType: CombatHandType)? {
-            if shooter == owner.projectileShooter.key {
-                let weapon = owner.shared.gear.playerWeapon()
-                let isCrossbow = CombatHandType(weapon: weapon?.animationType) == .crossbow
-                return (weapon?.formID, isCrossbow ? .crossbow : .bow)
+        guard let items = owner.shared.items else { return nil }
+        for worn in owner.shared.world.gearReads.equippedItems(of: shooter) {
+            let handType = items.weapon(worn.item)
+                .map { CombatHandType(weapon: $0.animationType) }
+            if let handType, handType == .bow || handType == .crossbow {
+                return (worn.item, handType)
             }
-            guard let items = owner.shared.items else { return nil }
-            for worn in owner.shared.world.gearReads.equippedItems(of: shooter) {
-                let handType = items.weapon(worn.item)
-                    .map { CombatHandType(weapon: $0.animationType) }
-                if let handType, handType == .bow || handType == .crossbow {
-                    return (worn.item, handType)
-                }
-            }
-            return nil
         }
+        return nil
     }
 }

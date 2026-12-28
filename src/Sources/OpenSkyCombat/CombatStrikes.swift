@@ -111,10 +111,17 @@ extension CombatShared {
             shared.pendingCommands.append(contentsOf: stats.map(CombatCommand.incrementStat))
         }
 
-        /// The blow before the block, so a stronger hit costs more to stop.
-        func applyBlockStamina(_ damage: MeleeDamageResult, to blocker: ReferenceKey) {
+        /// A blocker without stamina pays nothing.
+        func applyBlockStamina(
+            _ damage: MeleeDamageResult, stagger: Float, to blocker: ReferenceKey
+        ) {
+            let stamina = ActorValueIdentity.index(named: "Stamina")
+                .flatMap { shared.world.actorValues(of: blocker)?($0) }
+            guard damage.wasBlocked, stamina ?? 1 > 0 else { return }
             shared.world.damageStamina(
-                by: shared.stamina.blockCost(incomingDamage: damage.incoming),
+                by: shared.stamina.blockCost(
+                    blockedDamage: damage.blockedFraction * damage.incoming, stagger: stagger
+                ),
                 of: blocker
             )
         }
@@ -137,6 +144,14 @@ extension CombatShared {
         func combatBlockSkill(of key: ReferenceKey) -> Float {
             ActorValueIdentity.index(named: "Block")
                 .flatMap { shared.world.actorValues(of: key)?($0) } ?? MeleeDamage.defaultBlockSkill
+        }
+
+        func blocker(_ key: ReferenceKey) -> MeleeBlocker {
+            MeleeBlocker(
+                skill: combatBlockSkill(of: key),
+                shieldPerks: ActorValueIdentity.index(named: "Shield Perks")
+                    .flatMap { shared.world.actorValues(of: key)?($0) } ?? 0
+            )
         }
 
         /// The base armour rating of the shield `key` wears, without tempering, or nil
@@ -166,6 +181,13 @@ extension CombatShared {
             return !shared.world.awareness(of: target, toward: attacker).isDetected
         }
 
+        /// What `target` blocks a blow of `attacker` with: its guard, when `attacker` stands
+        /// in front of it (docs/skyrim/combat/melee-damage.md#what-a-block-needs).
+        func meleeBlock(of target: ReferenceKey, from attacker: ReferenceKey) -> MeleeBlockKind? {
+            meleeBlock(of: target).flatMap { faces(target, attacker) ? $0 : nil }
+        }
+
+        /// What `target` holds up as its guard, whichever way it faces.
         func meleeBlock(of target: ReferenceKey) -> MeleeBlockKind? {
             let isBlocking = target == .player && shared.melee?.state.isBlocking == true
             return CombatCore.block(

@@ -91,12 +91,13 @@ struct MeleeCombatRuntimeTests {
         world.targets = [MeleeTarget(key: .player, feet: SIMD3(80, 0, 0))]
         world.blocks = [.player: .weapon]
         let runtime = Self.runtime(world: world, damage: 10, attacker: .generated(7))
+        runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, weapon: FormID(0x500))
 
         Self.drawAndSwing(runtime)
 
-        // 0.3 + 0.2 * 10 * (1 + 15 * 2 / 100) / 100 = 0.326
+        // (1 + 1.5 * 15 / 100) * 10 * 0.2 / 100 + 0.3 = 0.3245
         let applied = world.damage[.player] ?? 0
-        #expect(abs(applied - 10 * (1 - 0.326)) < 0.001)
+        #expect(abs(applied - 10 * (1 - 0.3245)) < 0.001)
         #expect(runtime.trace.last?.damage.wasBlocked == true)
         #expect(world.poisonHits.map(\.target) == [.player], "a blocked swing still poisons")
     }

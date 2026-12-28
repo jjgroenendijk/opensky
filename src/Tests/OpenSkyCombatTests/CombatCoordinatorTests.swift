@@ -174,15 +174,22 @@ struct CombatCoordinatorTests {
         #expect(strikes.skillMultiplier(of: Self.guardKey, with: .battleaxe) == 3)
     }
 
-    @Test func aBlockCostsAQuarterOfTheIncomingBlow() {
+    /// 0.25 x 0.5 x 40 for the damage stopped, and 5 x 0.2 for the stagger strength.
+    @Test func aBlockCostsAQuarterOfWhatItStops() throws {
         let world = FakeCoordinatorWorld()
         let coordinator = Self.coordinator(world)
+        let melee = coordinator.meleeWorld
         let blocked = MeleeDamageResult(
             base: 20, incoming: 40, blockedFraction: 0.5, applied: 10
         )
-        coordinator.meleeWorld.applyBlockStamina(blocked, to: .player)
-        #expect(world.staminaDamage.map(\.amount) == [10])
+        melee.applyBlockStamina(blocked, stagger: 0.2, to: .player)
+        #expect(world.staminaDamage.map(\.amount) == [6])
         #expect(world.staminaDamage.map(\.key) == [.player])
+        let open = MeleeDamageResult(base: 20, blockedFraction: 0, applied: 20)
+        melee.applyBlockStamina(open, stagger: 0.2, to: .player)
+        world.values[.player] = try [#require(ActorValueIdentity.index(named: "Stamina")): 0]
+        melee.applyBlockStamina(blocked, stagger: 0.2, to: .player)
+        #expect(world.staminaDamage.count == 1, "nothing blocked, or no stamina left")
     }
 
     @Test func zeroDamageNeverReachesTheWorld() {

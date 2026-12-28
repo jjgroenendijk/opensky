@@ -26,9 +26,8 @@ through its own effect.
   multiplier, the worn weight, and the scale, because the present speed does too.
 - An NPC recoils while it plays the recoil of its own blocked blow.
 - The player starts an attack while its graph winds up or swings. An NPC does so in its windup.
-- A target blocks while its guard is up. The "blocked" flag also needs a hit from the front: at
-  most a quarter turn to either side. That angle is an
-  [unverified value](unverified-values.md).
+- The "blocked" flag needs a raised guard and a hit from the
+  [front](../../skyrim/combat/melee-damage.md#what-a-block-needs).
 
 Example: a draugr bashes the player, who raises an axe for a swing. The player plays the large
 recoil and does not stagger.

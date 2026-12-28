@@ -46,11 +46,8 @@ struct PerkSeamTests {
         let withPerk = MeleeDamage.blockedFraction(
             attackerDamage: 10,
             block: .weapon,
-            settings: .synthetic,
-            bonusMultiplier: perks.multiplier(
-                at: PerkRuntimeFixture.percentBlocked, on: .player
-            )
-        )
+            settings: .synthetic
+        ) { $0 * perks.multiplier(at: PerkRuntimeFixture.percentBlocked, on: .player) }
 
         #expect(withPerk > base)
         #expect(abs(withPerk - base * 1.25) < 0.0001)

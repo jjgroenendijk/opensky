@@ -9,9 +9,10 @@ import simd
 
 extension CombatShared.CombatStrikes {
     /// The facts of the attack that `event` starts. An attacker without attack data for
-    /// it has an attack stagger of 0.
+    /// it has an attack stagger of 0. `blocks` replaces the facing rule for an arrow.
     func hitFacts(
-        attacker: ReferenceKey, target: ReferenceKey, event: String, weaponStagger: Float
+        attacker: ReferenceKey, target: ReferenceKey, event: String, weaponStagger: Float,
+        blocks: Bool? = nil
     ) -> HitReactionFacts {
         let world = shared.world
         var facts = HitReactionFacts()
@@ -20,7 +21,7 @@ extension CombatShared.CombatStrikes {
         facts.bowStaggerBonus = value("BowStaggerBonus", of: attacker) ?? 0
         facts.attackerBlock = combatBlockSkill(of: attacker)
         facts.targetMass = value("Mass", of: target) ?? 1
-        facts.targetBlocks = meleeBlock(of: target) != nil
+        facts.targetBlocks = blocks ?? (meleeBlock(of: target, from: attacker) != nil)
         if facts.targetBlocks {
             facts.targetBlock = combatBlockSkill(of: target)
             facts.guardArmor = shieldRating(of: target) ?? drawnWeapon(of: target)
@@ -29,13 +30,22 @@ extension CombatShared.CombatStrikes {
         facts.targetReacts = reactsToHits(target)
         noteState(of: target, in: &facts)
         facts.targetRuns = isRunning(target)
-        if let struck = place(target) {
-            facts.direction = HitReactionFacts.direction(
-                targetFacing: struck.facing, target: struck.feet,
-                attacker: place(attacker)?.feet
-            )
-        }
+        facts.direction = direction(from: target, to: attacker)
         return facts
+    }
+
+    /// Whether `attacker` stands within the hit cone on either side of `target`'s heading.
+    func faces(_ target: ReferenceKey, _ attacker: ReferenceKey) -> Bool {
+        let turn = direction(from: target, to: attacker)
+        return min(turn, 1 - turn) * 360 <= shared.staggers.hitCone
+    }
+
+    /// The clockwise turn from `target`'s heading to `attacker`, as a part of a full turn.
+    private func direction(from target: ReferenceKey, to attacker: ReferenceKey) -> Float {
+        guard let struck = place(target) else { return 0 }
+        return HitReactionFacts.direction(
+            targetFacing: struck.facing, target: struck.feet, attacker: place(attacker)?.feet
+        )
     }
 
     /// Whether a hit can stagger `target`: it lives, takes damage, and is not in a kill

@@ -13,8 +13,9 @@ The game's formulas are on [the Skyrim page](../../skyrim/combat/melee-damage.md
 
 The install's game settings are printed with `openskycli gmst combat`.
 
-OpenSky reads `fBlockAmountWeaponMult` from its name: it multiplies the weapon branch only. At 1 it
-changes nothing.
+A blow is tested against the blocker's facing twice: once for its damage, and once for its stagger.
+Both ask the same rule, so they cannot disagree. The guard itself, which an NPC reads to plan its
+own attack, has no direction.
 
 Block skill is the actor's `Block` actor value. An actor whose values cannot be read uses 15, the
 starting value UESP gives.

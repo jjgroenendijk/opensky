@@ -11,9 +11,10 @@ nonisolated public struct StaminaSettings: Equatable, Sendable {
     public var sprintWeightBase: Float = 1
     public var sprintWeightMult: Float = 0.02
     /// `fStaminaBlockBase` and `fStaminaBlockDmgMult`: a blocked blow costs
-    /// `base + mult * incomingDamage`.
+    /// `base + mult * blockedDamage`, and 5 for each point of stagger strength.
     public var blockBase: Float = 0
     public var blockDamageMult: Float = 0.25
+    public static let blockStaggerMult: Float = 5
 
     public static let vanilla = Self()
 
@@ -25,10 +26,11 @@ nonisolated public struct StaminaSettings: Equatable, Sendable {
         return max(0, sprintDrainMult * (sprintWeightBase + weight * sprintWeightMult))
     }
 
-    /// Stamina a block of `incomingDamage` costs the blocker.
-    public func blockCost(incomingDamage: Float) -> Float {
-        let damage = incomingDamage.isFinite ? max(0, incomingDamage) : 0
-        return max(0, blockBase + blockDamageMult * damage)
+    /// Stamina a block that stops `blockedDamage` of a hit with that `stagger` strength costs.
+    public func blockCost(blockedDamage: Float, stagger: Float) -> Float {
+        let damage = blockedDamage.isFinite ? max(0, blockedDamage) : 0
+        let strength = stagger.isFinite ? max(0, stagger) : 0
+        return max(0, blockBase + blockDamageMult * damage + Self.blockStaggerMult * strength)
     }
 
     public static func resolve(store: GameSettingStore) -> Self {
