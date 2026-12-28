@@ -46,7 +46,7 @@ struct AIPackageMovesStateTests {
     }
 
     @Test func aRiderWithoutAHorseLinkStaysOnFoot() {
-        #expect(adapter.worlds.mountPackageActor(Self.actor) == nil)
+        #expect(adapter.worlds.mountPackageActor(Self.actor, claimed: []) == nil)
         #expect(adapter.worlds.packageRide(of: Self.actor) == .over)
         host.fakeVehicleWorld.isGettingOffResult = true
         #expect(adapter.worlds.packageRide(of: Self.actor) == .gettingOff)

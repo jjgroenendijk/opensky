@@ -215,6 +215,20 @@ nonisolated public enum MountRules: Sendable {
         return SIMD3(place.x, place.y, place.z)
     }
 
+    /// The mount offset of `HorseRace`, for a mount whose race is not known.
+    public static let horseMountOffset = SIMD3<Float>(-63.479, 0, 0)
+    /// A rider gets on turned this far to the right of the mount's heading, in radians.
+    public static let boardingTurn: Float = .pi / 2
+
+    /// Where a rider stands to get on: `offset` in the frame of the mount at `feet`.
+    public static func boardingPlace(
+        offset: SIMD3<Float>, feet: SIMD3<Float>, rotation: SIMD3<Float>
+    ) -> SIMD3<Float> {
+        let place = MatrixMath.actorPlacement(position: feet, rotation: rotation, scale: 1)
+            * SIMD4(offset, 1)
+        return SIMD3(place.x, place.y, place.z)
+    }
+
     /// One-handed and two-handed melee weapons, bows, and crossbows, in the
     /// `iRightHandType` encoding (docs/skyrim/combat/graph-names.md).
     public static func isMountedWeapon(_ rightHandType: Int32) -> Bool {

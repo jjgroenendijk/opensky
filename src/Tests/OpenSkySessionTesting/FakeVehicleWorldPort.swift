@@ -10,6 +10,11 @@ nonisolated public final class FakeVehicleWorldPort: VehicleWorldPort {
     public var detachCalls: [ReferenceKey] = []
     public var dismountCalls: [(rider: ReferenceKey, atOnce: Bool)] = []
     public var dismountResult = false
+    public var boardingPlaceCalls: [ReferenceKey] = []
+    public var boardingPlaceResult: ReferenceTransformOverride?
+    public var getOnCalls: [GetOnCall] = []
+    public var isGettingOnCalls: [ReferenceKey] = []
+    public var isGettingOnResult = false
     public var isGettingOffCalls: [ReferenceKey] = []
     public var isGettingOffResult = false
     public var leaveAllVehiclesCallCount = 0
@@ -47,6 +52,22 @@ nonisolated public final class FakeVehicleWorldPort: VehicleWorldPort {
 }
 
 extension FakeVehicleWorldPort {
+    nonisolated public struct GetOnCall: CustomStringConvertible {
+        public let rider: ReferenceKey
+        public let mount: ReferenceKey
+        public let bone: String
+        public let place: SIMD3<Float>
+
+        public var description: String {
+            [
+                "rider: " + String(describing: rider),
+                "mount: " + String(describing: mount),
+                "bone: " + String(describing: bone),
+                "place: " + String(describing: place)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct LinkDependentAnimationCall: CustomStringConvertible {
         public let dependent: ReferenceKey
         public let owner: ReferenceKey
@@ -99,6 +120,25 @@ nonisolated extension FakeVehicleWorldPort {
     public func dismount(_ rider: ReferenceKey, atOnce: Bool) -> Bool {
         dismountCalls.append((rider: rider, atOnce: atOnce))
         return dismountResult
+    }
+
+    public func boardingPlace(on mount: ReferenceKey) -> ReferenceTransformOverride? {
+        boardingPlaceCalls.append(mount)
+        return boardingPlaceResult
+    }
+
+    public func getOn(
+        _ rider: ReferenceKey,
+        mount: ReferenceKey,
+        bone: String,
+        from place: SIMD3<Float>
+    ) {
+        getOnCalls.append(GetOnCall(rider: rider, mount: mount, bone: bone, place: place))
+    }
+
+    public func isGettingOn(_ rider: ReferenceKey) -> Bool {
+        isGettingOnCalls.append(rider)
+        return isGettingOnResult
     }
 
     public func isGettingOff(_ rider: ReferenceKey) -> Bool {

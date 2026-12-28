@@ -238,6 +238,13 @@ public final class CrimeCoordinator {
         return cell
     }
 
+    public func owns(_ actor: ReferenceKey, _ reference: ReferenceKey) -> Bool {
+        guard
+            let owner = owners.ownOwner(of: reference).flatMap({ owners.crimeOwner(of: $0) })
+        else { return false }
+        return owners.crimeActor(actor).mayUse(owner)
+    }
+
     public func ownershipVerdict(on reference: ReferenceKey) -> OwnershipVerdict {
         reporter?.verdict(on: reference) ?? .unowned
     }

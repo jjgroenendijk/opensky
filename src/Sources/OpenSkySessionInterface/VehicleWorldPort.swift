@@ -1,5 +1,6 @@
 public import OpenSkyFormatsESM
 public import OpenSkyScriptingInterface
+public import OpenSkyWorldState
 
 /// What the world adapters use of `VehicleWorldAdapter`.
 public protocol VehicleWorldPort: AnyObject, PapyrusActorAIBridge {
@@ -7,6 +8,13 @@ public protocol VehicleWorldPort: AnyObject, PapyrusActorAIBridge {
     /// An NPC gets off its mount, with the dismount clip unless `atOnce`. False when it rides
     /// none, or is getting off already.
     @discardableResult func dismount(_ rider: ReferenceKey, atOnce: Bool) -> Bool
+    /// Where an NPC stands to get on `mount`, loaded or not.
+    func boardingPlace(on mount: ReferenceKey) -> ReferenceTransformOverride?
+    /// An NPC stands on `place`, puts its weapon away, plays the mount clip, and then sits on
+    /// `bone` of the mount.
+    func getOn(_ rider: ReferenceKey, mount: ReferenceKey, bone: String, from place: SIMD3<Float>)
+    /// True from `getOn` until the NPC is in the saddle.
+    func isGettingOn(_ rider: ReferenceKey) -> Bool
     /// True from the start of an NPC's dismount until it stands beside its mount.
     func isGettingOff(_ rider: ReferenceKey) -> Bool
     func leaveAllVehicles()

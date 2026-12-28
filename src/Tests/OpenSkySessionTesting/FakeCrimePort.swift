@@ -22,6 +22,8 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var isOwnerOrFriendResult = false
     public var ownedCellCalls: [ReferenceKey] = []
     public var ownedCellResult: CellSceneLocation?
+    public var ownsCalls: [(actor: ReferenceKey, reference: ReferenceKey)] = []
+    public var ownsResult = false
     public var crimeTextsValue: CrimeTexts?
     public var isPlayerPursued = false
     public var isPursuingCalls: [ReferenceKey] = []
@@ -126,6 +128,11 @@ nonisolated extension FakeCrimePort {
     public func ownedCell(of key: ReferenceKey) -> CellSceneLocation? {
         ownedCellCalls.append(key)
         return ownedCellResult
+    }
+
+    public func owns(_ actor: ReferenceKey, _ reference: ReferenceKey) -> Bool {
+        ownsCalls.append((actor: actor, reference: reference))
+        return ownsResult
     }
 
     public var crimeTexts: CrimeTexts {

@@ -230,10 +230,9 @@ final class FakePackageWorld: PackageWorld {
     var ride = PackageRide.over
     var playsDismount = false
 
-    func mountPackageActor(_: ReferenceKey) -> ReferenceKey? {
-        ride = horse == nil ? .over : .riding
-        return horse
-    }
+    /// Where a rider walks to; nil puts it in the saddle at once.
+    var mountPlace: PackageMountPlace?
+    private(set) var boarders: [ReferenceKey] = []
 
     func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {
         dismounts.append(rider)
@@ -500,5 +499,24 @@ extension FakePackageWorld {
 
     func packageIsSkyMarker(_ reference: ReferenceKey) -> Bool {
         skyMarkerReferences.contains(reference)
+    }
+}
+
+extension FakePackageWorld {
+    func packageMountPlace(
+        for rider: ReferenceKey, claimed: Set<ReferenceKey>
+    ) -> PackageMountPlace? {
+        mountPlace.flatMap { claimed.union([rider]).contains($0.mount) ? nil : $0 }
+    }
+
+    func boardPackageActor(_ rider: ReferenceKey, at _: PackageMountPlace) {
+        boarders.append(rider)
+        ride = .gettingReady
+    }
+
+    func mountPackageActor(_ rider: ReferenceKey, claimed: Set<ReferenceKey>) -> ReferenceKey? {
+        let free = horse.flatMap { claimed.union([rider]).contains($0) ? nil : $0 }
+        ride = free == nil ? .over : .riding
+        return free
     }
 }

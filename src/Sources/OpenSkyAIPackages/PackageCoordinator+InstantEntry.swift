@@ -88,6 +88,7 @@ extension PackageCoordinator {
         }
         awaitingRebuild = []
         lostMounts = []
+        boardings = [:]
         packageStarts = [:]
         services = [:]
         aliasRefreshSeconds = 0
@@ -101,6 +102,7 @@ extension PackageCoordinator {
         endTransientSteps(of: actor)
         heldSteps[actor] = nil
         seatTurns[actor] = nil
+        leaveBoarding(actor)
         guard let execution else { return }
         if execution.runner.mover != nil {
             world?.stopPackageActor(mounts[actor] ?? actor)

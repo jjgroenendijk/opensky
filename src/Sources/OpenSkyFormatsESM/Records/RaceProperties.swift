@@ -20,7 +20,8 @@ nonisolated public struct GenderPair<Value: Equatable & Sendable>: Equatable, Se
 nonisolated public struct RaceProperties: Equatable, Sendable {
     /// Mount data: where a rider sits, steps off, and the camera goes.
     nonisolated public struct MountOffsets: Equatable, Sendable {
-        let mount: SIMD3<Float>
+        /// Where a rider stands to get on, in the mount's own frame.
+        public let mount: SIMD3<Float>
         public let dismount: SIMD3<Float>
         /// The rider's third-person camera offset: x right, y forward, z up.
         public let camera: SIMD3<Float>
