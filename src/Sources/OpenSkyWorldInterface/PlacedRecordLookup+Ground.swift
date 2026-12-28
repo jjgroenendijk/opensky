@@ -25,6 +25,16 @@ nonisolated extension PlacedRecordLookup {
         ].compactMap(\.self).filter(\.isFinite).max()
     }
 
+    /// Whether two worldspaces are one land: the same one, or a child that uses its parent's.
+    public func sharesLand(_ first: String, _ second: String) -> Bool {
+        if first.lowercased() == second.lowercased() {
+            return true
+        }
+        guard let first = worldspace(editorID: first), let second = worldspace(editorID: second)
+        else { return false }
+        return landSource(of: first).formID == landSource(of: second).formID
+    }
+
     /// The cell's own LAND, else the LAND of the same square in the world it takes its land
     /// from, else that world's default height.
     private func landHeight(

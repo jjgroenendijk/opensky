@@ -55,6 +55,7 @@ final class FakePackageWorld: PackageWorld {
     static let patrol = [SIMD3<Float>(10, 0, 0), SIMD3<Float>(20, 0, 0)]
     /// The markers of every patrol, from its start marker on.
     var patrolPath = patrol
+    var isWorldCovered = false
     var offscreenActorList: [OffscreenActor] = []
     var offscreenLoaded = false
     /// The answers about an unloaded actor's targets, patrol, path, and speed. Nil: a path is

@@ -32,5 +32,8 @@ struct AITurnAndClockTests {
             place: OffscreenPlace(location: .interior(FormID(0x900)), worldspace: nil, point: .zero)
         )
         #expect(adapter.worlds.offscreenLevel(of: indoors) == .low)
+        #expect(!adapter.worlds.isWorldCovered)
+        host.fakeLoadingScreens.isCovering = true
+        #expect(adapter.worlds.isWorldCovered)
     }
 }

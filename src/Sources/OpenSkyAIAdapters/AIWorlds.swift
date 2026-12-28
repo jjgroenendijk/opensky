@@ -26,6 +26,10 @@ public final class AIWorlds {
     let guards: AIGuardAdapter
     let offscreenHomes = OffscreenHomeCache()
 
+    private var horses: AIHorsesAdapter {
+        AIHorsesAdapter(navigation: navigation, moves: packageMoves, state: packageState)
+    }
+
     init(_ adapter: AIWorldAdapter) {
         seating = adapter.seating
         perceptionSense = adapter.perceptionSense
@@ -136,7 +140,7 @@ public final class AIWorlds {
     }
 
     public func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey? {
-        navigation.mountPackageActor(rider)
+        horses.mountPackageActor(rider)
     }
 
     public func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {

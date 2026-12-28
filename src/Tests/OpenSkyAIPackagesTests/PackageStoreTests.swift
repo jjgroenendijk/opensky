@@ -35,6 +35,7 @@ struct PackageStoreTests {
 
         #expect(try store.resolve(FormID(0x300)).ridesHorse)
         #expect(try store.resolve(FormID(0x301)).ridesHorse == false)
+        #expect(try !store.resolve(FormID(0x300)).patrolsStatically)
         #expect(try store.resolve(FormID(0x300)).procedure == .travel)
     }
 

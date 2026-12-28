@@ -108,6 +108,8 @@ public protocol OffscreenScheduleWorld: PackageWorld {
     func haltDeparted(_ actor: ReferenceKey) -> SIMD3<Float>?
     /// Drops the pose an actor held before it left, now that its cell is loaded again.
     func standArrived(_ actor: ReferenceKey)
+    /// True while a loading screen covers the world.
+    var isWorldCovered: Bool { get }
     /// The game's `TimeScale` now.
     var offscreenTimescale: Float { get }
     /// A reading of milliseconds spent since the call, for the frame budget.
@@ -128,6 +130,10 @@ public protocol OffscreenScheduleWorld: PackageWorld {
 }
 
 extension OffscreenScheduleWorld {
+    public var isWorldCovered: Bool {
+        false
+    }
+
     public var offscreenTimescale: Float {
         GameClock.defaultTimescale
     }

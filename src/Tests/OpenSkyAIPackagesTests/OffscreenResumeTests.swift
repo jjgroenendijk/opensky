@@ -106,13 +106,40 @@ struct OffscreenResumeTests {
         coordinator.sessionReplaced()
         coordinator.resumeRuns([Self.actor: saved])
         coordinator.advance(by: 0.1)
-        #expect(coordinator.executions[Self.actor] != nil)
+        #expect(coordinator.executions.isEmpty)
         #expect(coordinator.waitingRuns[Self.actor] == saved)
         world.residents = []
         Schedule.update(coordinator, world)
         #expect(world.offscreenMoves.last?.place.point.x == 600)
         #expect(coordinator.savedRuns()[Self.actor]?.unloaded?.start == saved.unloaded?.start)
         #expect(coordinator.waitingRuns.isEmpty)
+    }
+
+    /// The cell of an actor can come some frames after the save. Until then it is not unloaded.
+    @Test func nobodyWalksWhileALoadingScreenCoversTheCellsToCome() throws {
+        let (saved, now) = try Self.savedOnTheWay()
+        let (coordinator, world) = try Self.load(
+            [Self.actor: saved], at: 300, gameSeconds: now + 60
+        )
+        world.isWorldCovered = true
+        coordinator.advance(by: 0.1)
+        #expect(world.offscreenMoves.isEmpty)
+        #expect(coordinator.waitingRuns[Self.actor] == saved)
+        #expect(coordinator.instantEntries.awaitsSession)
+        world.isWorldCovered = false
+        coordinator.advance(by: 0.1)
+        #expect(world.offscreenMoves.count == 1)
+        #expect(!coordinator.instantEntries.awaitsSession, "nobody stands where the player is")
+    }
+
+    /// A later loading screen, as of a door, stops no walk.
+    @Test func aLoadingScreenOfADoorStopsNoWalk() throws {
+        let (saved, now) = try Self.savedOnTheWay()
+        let (coordinator, world) = try Self.load([Self.actor: saved], at: 300, gameSeconds: now)
+        coordinator.advance(by: 0.1)
+        world.isWorldCovered = true
+        Schedule.update(coordinator, world)
+        #expect(world.offscreenMoves.map(\.place.point.x) == [600])
     }
 
     /// The walk of a loaded actor ends with its cell, and it goes on from where it was.

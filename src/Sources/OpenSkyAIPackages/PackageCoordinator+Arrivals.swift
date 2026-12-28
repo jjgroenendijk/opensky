@@ -19,6 +19,17 @@ struct PackageArrivals {
 }
 
 extension PackageCoordinator.FrameSteps {
+    /// The pass over the actors no loaded cell holds.
+    func advanceOffscreen(by delta: Float, clock: GameClock, residents: Set<ReferenceKey>) {
+        guard
+            let world = host.world as? any OffscreenScheduleWorld,
+            host.instantEntries.hasEveryCell(isCovered: world.isWorldCovered)
+        else { return }
+        host.offscreen.advance(
+            world: world, clock: clock, frameSeconds: delta, residents: residents
+        ) { host.conditionContext(clock: clock) }
+    }
+
     /// A loaded save places nobody. An actor that is not persistent was placed already.
     func arrivals(_ arrived: [ReferenceKey], hasNewSession: Bool) -> PackageArrivals {
         guard

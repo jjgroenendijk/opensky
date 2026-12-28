@@ -18,6 +18,7 @@ extension PackageCoordinator {
                 world.packageConditionContext(clock: clock)
             }
         }
+        guard !instantEntries.awaitsSession else { return .notSimulated }
         // A scene asks every frame; only a new override needs the costly context.
         if runtime.override(for: actor) != override {
             guard
@@ -47,7 +48,6 @@ extension PackageCoordinator {
         self.runtime = runtime
         guard holds else { return }
         leaveExecution(of: actor)
-        updateMount(actor, rides: false)
     }
 
     public func isOverrideReplaced(owner: PackageOverrideOwner, actor: ReferenceKey) -> Bool {

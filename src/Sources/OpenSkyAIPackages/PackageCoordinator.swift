@@ -116,7 +116,7 @@ public protocol PackageWorld: AnyObject {
     func packageActorTakesFood(_ actor: ReferenceKey, _ food: Package.Target) -> PackageFoodTake
     /// A held package started, finished, or was left. Its fragments run here.
     func packageProcedure(_ event: PackageScriptEvent)
-    /// Seats `rider` on its horse and returns the horse, or nil when it has none loaded.
+    /// Seats `rider` on its horse and returns the horse, or nil when it may not get on one.
     func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey?
     /// `rider` starts to get off its mount, or is off it `atOnce`.
     func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool)
@@ -509,12 +509,7 @@ extension PackageCoordinator {
             host.restHasEnded = false
             host.instantEntries.note(change.arrived.map(\.actor), world: world)
             host.placeArrivals(change.arrived.map(\.actor), clock: clock)
-            if let offscreenWorld = world as? any OffscreenScheduleWorld {
-                offscreen.advance(
-                    world: offscreenWorld, clock: clock, frameSeconds: delta,
-                    residents: Set(bases.keys), context: live
-                )
-            }
+            advanceOffscreen(by: delta, clock: clock, residents: Set(bases.keys))
             host.advanceTrees(by: delta)
             Placement(owner: host).place(arrivals)
             host.applyStances()
@@ -571,9 +566,6 @@ extension PackageCoordinator {
                 host.registeredActors.removeValue(forKey: actor)
                 let start = host.packageStarts.removeValue(forKey: actor)
                 if let execution = host.executions.removeValue(forKey: actor) {
-                    if host.instantEntries.awaitsSession {
-                        host.keepRun(of: actor, from: execution)
-                    }
                     goesOn.append(OffscreenDeparture(
                         actor: actor, execution: execution, start: start, point: point,
                         runtime: left

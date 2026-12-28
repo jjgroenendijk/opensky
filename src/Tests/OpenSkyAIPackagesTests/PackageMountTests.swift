@@ -134,4 +134,68 @@ struct PackageMountTests {
         #expect(coordinator.mounts.isEmpty)
         #expect(coordinator.executions[Self.horse] != nil)
     }
+
+    /// Patrol packages with static pathing, with and without the horse.
+    private static func staticPatrols() throws -> [Package] {
+        var template = try PackageRuntimeFixture.package(
+            id: 0x110, editorID: "StaticPatrol", procedureNames: ["Patrol"]
+        )
+        template.details.templateInputs = [
+            .init(index: 3, name: "Ride Horse if Possible?"), .init(
+                index: 4,
+                name: "Static Pathing?"
+            )
+        ]
+        let patrols = try [(UInt32(0x111), true), (0x112, false)].map { id, rides in
+            try PackageRuntimeFixture.package(
+                id: id, editorID: "Static\(rides)", template: 0x110,
+                dataInputs: [Package.DataInput(index: 0, type: "PTDA", value: .target(
+                    Package.Target(rawKind: 0, value: 0x701, countOrDistance: 0)
+                ))] + [false, false, rides, true].enumerated().map { index, flag in
+                    Package.DataInput(index: Int8(index + 1), type: "CNAM", value: .boolean(flag))
+                }
+            )
+        }
+        return [template] + patrols
+    }
+
+    private static func patrol(_ package: UInt32) -> PackageOverride {
+        PackageOverride(packages: [FormID(package)], owner: owner, aliasQuest: nil)
+    }
+
+    @Test func aStaticPatrolTakesItsActorOnTheHorseOnlyAsTheActorIsLoaded() throws {
+        let (coordinator, world) = try PackageCoordinatorTests.coordinator(
+            with: Self.staticPatrols()
+        )
+        world.horse = Self.horse
+        world.residents = try [0x400, 0x500].map {
+            try PackageRuntimeFixture.residentActor($0, base: 0x600)
+        }
+        coordinator.advance()
+        #expect(coordinator.runOverride(Self.patrol(0x111), actor: Self.rider) == .running)
+        #expect(coordinator.mounts.isEmpty)
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.mounts.isEmpty)
+
+        coordinator.startAnew(Self.rider)
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.mounts == [Self.rider: Self.horse])
+    }
+
+    @Test func aStaticPatrolAsksNoRiderToGetOff() throws {
+        let (coordinator, world) = try PackageCoordinatorTests.coordinator(
+            with: Self.staticPatrols()
+        )
+        world.horse = Self.horse
+        world.residents = try [0x400, 0x500].map {
+            try PackageRuntimeFixture.residentActor($0, base: 0x600)
+        }
+        coordinator.advance()
+        #expect(coordinator.runOverride(Self.ride, actor: Self.rider) == .running)
+        #expect(coordinator.mounts == [Self.rider: Self.horse])
+        #expect(coordinator.runOverride(Self.patrol(0x112), actor: Self.rider) == .running)
+        coordinator.advance(by: 0.1)
+        #expect(world.dismounts.isEmpty)
+        #expect(coordinator.mounts == [Self.rider: Self.horse])
+    }
 }

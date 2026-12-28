@@ -15,10 +15,26 @@ struct PackageInstantEntries {
     var actors: Set<ReferenceKey> = []
     /// A save or a new game replaced the session, and its actors have not come yet.
     private(set) var awaitsSession = false
+    /// Not every cell of a replaced session has come yet.
+    private var awaitsCells = false
+    private var wasCovered = false
 
     mutating func awaitSession() {
         self = PackageInstantEntries()
         awaitsSession = true
+        awaitsCells = true
+    }
+
+    /// False while a loading screen covers a replaced session: an actor whose cell is still
+    /// to come would count as unloaded, and walk off from its place in the save. A cover that
+    /// lifts over an empty place ends the wait for its actors too.
+    mutating func hasEveryCell(isCovered: Bool) -> Bool {
+        if wasCovered, !isCovered {
+            awaitsSession = false
+        }
+        wasCovered = isCovered
+        awaitsCells = awaitsCells && isCovered
+        return !awaitsCells
     }
 
     /// The actors of the player's own cell get the pass only behind a loading screen.
@@ -29,10 +45,11 @@ struct PackageInstantEntries {
             playerSpace = space
             awaitsNewSpace = space != nil
         }
-        guard let space, !arrived.isEmpty else { return }
+        guard !arrived.isEmpty else { return }
         let isBehindScreen = awaitsNewSpace || awaitsSession
         awaitsNewSpace = false
         awaitsSession = false
+        guard let space else { return }
         actors.formUnion(arrived.filter { actor in
             actor != .player && (isBehindScreen || !Self.sharesCell(actor, space, world: world))
         })
