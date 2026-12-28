@@ -125,8 +125,10 @@ The hold ends when the rider starts to get off. The mount then picks a new packa
 while the clip plays, and runs the package from its first step.
 
 The hold is for the High and the Middle-high level. When the mount drops to Middle-low or Low, the
-hold ends and the mount picks a package. A rider that is still High or Middle-high is then taken off
-at once. Otherwise the mount moves first in each update, and the rider gets the mount's place.
+hold ends and the mount picks a package. In the mount's next
+update, a rider that is still High or Middle-high is taken off at once. Otherwise the mount moves
+first in each update, along the paths of the rider's package, and the rider gets the
+[mount's place](../world/riding.md#a-ride-far-from-the-player).
 
 ## Crossing a cell border
 

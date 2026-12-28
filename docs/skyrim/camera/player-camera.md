@@ -30,8 +30,7 @@ taller in the picture.
 | Horse | the [race's camera offset](../world/riding.md#the-camera-on-a-horse), or 0, -300, 0 without one | 0, -150, 90 |
 | Flying mount | 0, -600, 0 | 0, -150, 90 |
 
-- The distance follows [the zoom](#toggle-pov-and-the-mouse-wheel). On a flying mount it runs from
-  1200 to 2400.
+- The distance follows [the zoom](#the-distance), and the forward part of the offset is added to it.
 
 The offset follows the weapon being drawn or put away. Combat, sneaking, sprinting, the kind of
 weapon, and aiming do not change it.
@@ -62,8 +61,7 @@ Example: a High Elf man of height 1.08 and a Breton woman of height 0.95 both ha
 
 The game's Toggle POV key tells a tap from a hold. `f1st3rdSwitchDelay` is 0.25 s and
 `fTogglePOVDelay` is 0 s; no data file sets either. The third-person camera has a zoom from -0.2,
-the closest, to 1, the farthest. Its distance from the player is `155 + zoom * (600 - 155)`: about
-66 units at -0.2 and 600 at 1. The zoom glides toward its target at 0.8 a second.
+the closest, to 1, the farthest. The zoom glides toward its target at 0.8 a second.
 
 A new game starts at zoom 0, a distance of 155 units. The zoom saved for a tap is 0 too, so the
 first tap starts at -0.2 and glides out to 0. A save keeps the target zoom, the zoom saved for a
@@ -80,9 +78,10 @@ From first person, while a view switch is allowed:
 - Zoom out on the wheel goes to third person and stays at the closest zoom.
 
 From third person, while the key is held and the player's movement speed is exactly 0, the hold
-mode runs: look up and down changes the target zoom by 0.05 times the input, within -0.2 to 1,
-and look left and right turns the camera around the player by 3 times the input times the frame
-time. The game adds up the zoom change made during the hold. On release the view goes back to
+mode runs: look up and down changes the zoom at once, with no glide, by 0.05 times the input of each
+frame, within -0.2 to 1. Look left and right turns the camera around the player by 3 times the input
+times the frame time.
+The game adds up the zoom change made during the hold. On release the view goes back to
 first person when that change is exactly 0, or when an INI switch to return from the vanity view
 is on (it is off by default) and the hold lasted more than 0.25 s. So a short tap with no zoom goes
 to first person. The switch saves the current zoom, sets the target to -0.2, and becomes first
@@ -90,7 +89,7 @@ person when the zoom gets there, if the camera's target is the player.
 
 Without the key, each wheel step in third person moves the target zoom by 0.075, within -0.2 to 1.
 Zooming in at the closest zoom switches to first person at once, under the same conditions as
-the release. A flying mount uses its own minimum distance and a multiplier on the maximum.
+the release. The step, the glide, and the limits are the same on a mount.
 
 The key and the switch are ignored when camera switching is off in the control map or a script
 has turned the POV switch off (`DisablePlayerControls`), while the player is knocked down or a
@@ -99,6 +98,29 @@ the view does not switch there; on a horse the camera's target is the horse, so 
 does not happen either. The horse and the dragon camera [keep a zoom of their
 own](../world/riding.md#the-camera-on-a-horse). Neither the key nor the wheel checks for furniture
 or carts.
+
+### The distance
+
+`near + zoom * (far - near)` gives the distance from the pivot:
+
+| Zoom | On foot and on a horse | On a flying mount |
+| --- | --- | --- |
+| -0.2 | 66 | 960 |
+| 0 | 155 | 1200 |
+| 1 | 600 | 2400 |
+
+The far distance of a flying mount is 4 times the one on foot. It holds for the whole ride, on the
+ground too. On a mount, a look below level adds `100 * degrees / 90`. The pivot is above the player.
+
+Example: the player sits on a dragon with the weapon away and looks level, at zoom 0. The camera is
+1200 + 600 = 1800 units behind. With the weapon drawn it is 1200 + 150 = 1350 behind and 90 up.
+
+### The way back from a wall
+
+A sphere of radius 15 [pushes the camera in front of walls](actor-camera-fade.md). Once nothing is in
+the way, the camera goes from the last pushed place to its own place. The share of the way starts at
+0 and grows by 3 a second, so it takes 1/3 s. The way back ends at once when the squared distance
+between the two places is 4000 or less, about 63 units.
 
 ## Pitch limits and the first-person spring
 

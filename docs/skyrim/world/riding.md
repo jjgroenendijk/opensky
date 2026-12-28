@@ -217,10 +217,9 @@ A rider comes off with no clip when it dies, when it is disabled, and when the c
 The place follows the same rule. The bone is then still at the saddle, so the rider stands inside
 the horse.
 
-The same happens when the [process level](../ai/ai-process-levels.md) of the mount drops to
-Middle-low or Low while the rider is at High or Middle-high. A rider at a lower level stays on and
-moves with the mount. When only the rider's level drops, the ride goes on without the tie to the
-saddle.
+The same happens when the mount is unloaded and its rider is not. The mount tests this at the end
+of its next update at the Middle-low or Low [level](../ai/ai-process-levels.md): a rider at High or
+Middle-high comes off, and any other stays on.
 
 A [knockdown](../physics/ragdoll.md#knockdown) or a paralysis of the rider does the same, for an NPC
 and for the player. Nothing tests for a free place. The push acts on the rider alone.
@@ -292,7 +291,8 @@ dragon has a camera of its own that starts and ends in the same way.
   and getting off then changes no view.
 
 The camera takes its offset from the race's Mount Data camera offset: for
-`HorseRace` (0, -300, 0), so no side or height offset and 300 units further back than on foot.
+`HorseRace` (0, -300, 0), so no side or height offset and 300 units further back. A dragon's camera
+is [much farther away](../camera/player-camera.md#the-distance).
 With a weapon drawn the offset is (0, -150, 90) instead
 ([when it changes](../camera/player-camera.md#the-third-person-pivot)).
 
@@ -350,6 +350,20 @@ event. From then on the rider also collides with the mount. The mount keeps its 
 ridden horse and its rider each enter a trigger volume by their own body, and each sends its own
 `OnTriggerEnter` ([the game's test](../physics/trigger-volumes.md#the-games-test)).
 
+## A ride far from the player
+
+When the cells of a rider and its mount unload together, the ride stays. Only the tie to the saddle
+ends. The rider's package moves both along: each path it asks for goes to the mount, and after each
+update of the mount the rider gets its place, heading, cell, and worldspace.
+
+When the cells load again, the rider sits in the saddle at once, with no clip and no test of the
+horse, also in combat. The tie waits until both models are loaded.
+
+A cell that leaves the grid round the player is only detached at first, and its actors keep their
+models at the Middle-high level. The game keeps 36 exterior cells loaded, so with a grid of 5 by 5
+there are 11 more. An actor drops to Low when its cell leaves that list, or at a teleport to a cell
+that is not loaded.
+
 ## Saving and loading
 
 A save is refused while the player gets on or off, so it holds a finished ride or none. It keeps
@@ -365,6 +379,8 @@ plays, no theft is reported, and the last ridden horse does not change:
 2. The saved graph goes on in its ridden state when the actor's model loads.
 3. The rider is tied to the saddle once both models are loaded, however long that takes. The rider
    must be at the High or Middle-high process level. One that is not seated loses the ride at once.
+
+The save keeps a ride of two unloaded actors too. The rider sits when its model loads later.
 
 An NPC saved on foot stays on foot, also when its package has "Ride Horse if possible?" on.
 
