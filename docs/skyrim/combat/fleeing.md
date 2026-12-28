@@ -70,10 +70,10 @@ above the flight. Plain bleedout is not named by the flee test.
 
 An actor with Aggression 0 that is not in combat can flee from a hostile actor that it notices
 ([aggro radius](../ai/aggro-radius.md)). The other actor must be alive and hostile to it, and the
-[strength ratio](behavior.md#confidence-and-assistance) must be below its Confidence threshold. A Cowardly actor always passes
-that test. An NPC criminal flees from a guard in the same way, without the Confidence test ([NPC
-criminals](../crime/reports.md#npc-criminals)). This flight is a flee package. It makes no combat
-group, and the actor does not count as in combat.
+[strength ratio](behavior.md#confidence-and-assistance) must be below its Confidence threshold. A
+Cowardly actor always passes that test. An NPC criminal flees from a guard in the same way, without
+the Confidence test ([NPC criminals](../crime/reports.md#npc-criminals)). This flight is a flee
+package. It makes no combat group, and the actor does not count as in combat.
 
 The actor runs, at level 2. It remembers every foe it flees from. The nearest living one is chosen
 again at every update. It decides if a door fits and if the actor must run again. All foes together

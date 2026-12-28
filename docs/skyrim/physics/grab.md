@@ -99,8 +99,8 @@ The game does not know why the spell ended. A release, no magicka, a stagger, an
 the same result.
 
 Telekinesis first pulls the object in. It starts at 50 units/s and gains 400 units/s each second, up
-to 1,000, until the object is `fMagicTelekinesisDistanceMin` (64) units away. Then a charge grows by 10
-each second, up to 30.
+to 1,000, until the object is `fMagicTelekinesisDistanceMin` (64) units away. Then a charge grows
+by 10 each second, up to 30.
 
 | The effect ends | Result |
 | --- | --- |

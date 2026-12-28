@@ -88,8 +88,8 @@ Only a lobber reads the `PROJ` `lifetime`:
 
 - With 0 it lives 90 s. A rune or a mine, with an alternate trigger and a proximity above 0, stays for
   ever. Only a lobber made during play runs out.
-- Its speed becomes 0 when it hits an actor. When it touches a surface in its first moment, it is put on
-  that surface.
+- Its speed becomes 0 when it hits an actor. When it touches a surface in its first moment, it is
+  put on that surface.
 - With an explosion and no alternate trigger, it explodes at the first impact. With one, it waits for
   its timer, its proximity test, or a touch by another projectile's trigger body.
 - It cannot hit the shooter's side in its first second.
@@ -165,9 +165,9 @@ With the default result a missile vanishes, and an arrow follows the material:
 - A stuck arrow follows a moving physics body, or stays fixed on a static one.
 - A bolt sticks 5 units deep, any other ammunition 20.
 - Impale acts as stick on anything that is not an actor. On an actor it works only when the struck body
-  part is already cut off: the projectile carries that piece, 12 units deep, and flies on. Otherwise the
-  projectile is removed. Only `DA09LightBeamImpact01` asks for it, so a player never sees it. The ice
-  spike's `MAGFrostBoltImpact02Impale` asks for stick, as an arrow does.
+  part is already cut off: the projectile carries that piece, 12 units deep, and flies on.
+  Otherwise the projectile is removed. Only `DA09LightBeamImpact01` asks for it, so a player never
+  sees it. The ice spike's `MAGFrostBoltImpact02Impale` asks for stick, as an arrow does.
 - A bounce turns the arrow into a free physics object. It leaves along its flight direction
   reflected about the surface normal, at a tenth of the `PROJ` speed. A bounced arrow does not
   stick. Example: an arrow with speed 5000 bounces off at 500 units a second.

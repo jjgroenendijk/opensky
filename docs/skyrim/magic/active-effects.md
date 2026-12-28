@@ -11,7 +11,8 @@ tags: [engine, magic, effects, actors, alchemy]
 
 An active effect is a decoded [`MGEF`](../formats/magic-records.md), with the `EFIT` numbers beside
 it, acting on an actor. It moves that actor's [actor values](../progression/actor-values.md) and
-ends by itself, except when it comes from a disease, an ability, or an addiction. This page covers effects once they are applied.
+ends by itself, except when it comes from a disease, an ability, or an addiction. This page covers
+effects once they are applied.
 
 Related pages:
 
@@ -57,9 +58,9 @@ So a timed effect has one of two modes:
 
 A zero-duration effect is neither. It applies once and is stored nowhere, so a restore health potion
 never appears in the active effect list. An effect of a disease,
-an ability, or an addiction is stored and stays, whatever its duration says. The direction comes from the Detrimental flag: "This Effect
-is applied as a negative value (damage) to the specified Actor Value". A detrimental effect damages
-the value, and any other restores it.
+an ability, or an addiction is stored and stays, whatever its duration says. The direction comes
+from the Detrimental flag: "This Effect is applied as a negative value (damage) to the specified
+Actor Value". A detrimental effect damages the value, and any other restores it.
 
 The No Magnitude, No Area, and No Duration flags are ignored. The same page says why: "No
 Magnitude, No Area and No Duration do not actually affect the inner workings of the effect, checking

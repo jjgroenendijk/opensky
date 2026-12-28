@@ -28,8 +28,8 @@ The sum of step 1 is:
   the weight in its `NPC_` record.
 
 An arrow outside Survival Mode
-[weighs -1](../items/inventory-equipment.md#items-with-no-weight). The weight never adds a witness: a
-theft is reported only when the victim or another witness detects the thief without it.
+[weighs -1](../items/inventory-equipment.md#items-with-no-weight). The weight never adds a witness:
+a theft is reported only when the victim or another witness detects the thief without it.
 
 ## The faction that is charged
 

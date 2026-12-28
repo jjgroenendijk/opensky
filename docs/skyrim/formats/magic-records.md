@@ -99,10 +99,10 @@ costliest effect decides.
 
 The look covers the weapon model only. It sits on the right-hand weapon node, or on the left-hand
 node for a bow or an off-hand weapon. A crossbow uses the right-hand node, because
-[that is where it hangs](../items/inventory-equipment.md#where-a-bow-hangs). In first person the player's first-person skeleton holds it.
-With `EFSH` flag `0x01000000` clear, as in every vanilla shader, the shader covers the whole
-weapon model. With the flag set, it covers only the weapon's blood geometry, shown at full
-strength, or the weapon node when the model has none.
+[that is where it hangs](../items/inventory-equipment.md#where-a-bow-hangs). In first person the
+player's first-person skeleton holds it. With `EFSH` flag `0x01000000` clear, as in every vanilla
+shader, the shader covers the whole weapon model. With the flag set, it covers only the weapon's
+blood geometry, shown at full strength, or the weapon node when the model has none.
 
 The equip ability (`0x80`) follows the two hands. When a hand gets a spell, scroll, staff, or other
 casting item, the ability of each of its effects is cast on the actor. When the item leaves and is in
