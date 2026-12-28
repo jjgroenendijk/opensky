@@ -297,7 +297,7 @@ With a weapon drawn the offset is (0, -150, 90) instead
 ([when it changes](../camera/player-camera.md#the-third-person-pivot)).
 
 - The camera's target is the horse, from the start of getting on until the exit event of getting
-  off. So it does not follow the rider's climb.
+  off. So [its pivot](../camera/player-camera.md#the-third-person-pivot) does not follow the climb.
 - The camera keeps its own world yaw while a moving horse turns: each frame it takes the horse's
   turn off its own offset from the horse's heading. When a horse with a speed of exactly 0 turns,
   the camera turns with it, and the first moving frame takes that turn off again.
@@ -321,7 +321,8 @@ turn moves the camera too.
 At the exit event of the get-off clip, the view from before the ride comes back in a blend of 0.5 s.
 The blend is linear in time. It starts at the last picture of the horse camera, which stands still.
 The place moves in a straight line, and the rotation turns the short way. To first person it aims at
-the live eye, and the first-person body appears when the blend ends.
+the live eye, and the first-person body appears when the blend ends. To third person it aims at the
+camera on foot, as that moves.
 
 During the blend the player cannot use things, save, or walk. A rider that is knocked down gets no
 blend: the view goes to third person at once, also when it was first person before the ride.

@@ -21,7 +21,16 @@ taller in the picture.
 - The pivot height is the height of the node `Camera3rd [Cam3]` inside the third-person skeleton,
   before scale, read in each frame. It is added to the world place of the model's root.
 - The meshes give 121.0 for the human male, human female, and Vampire Lord skeletons, and 132.04 for
-  the werewolf.
+  the werewolf. A clip can move the node: it is at 48.75 while the player sits on a dragon.
+- A skeleton without the node gives a height of 0. While the model is not loaded, the reference's
+  place is used.
+- On a dragon the target is still the player. So the pivot follows the climb on and off, and in the
+  air it follows the dragon's saddle.
+- On a horse the target is the horse. The pivot is the root of the horse's model plus 120.5 times
+  the horse's scale, straight up, also on a slope. 120.5 is the rest height of `Camera1st [Cam1]` in
+  the first-person skeleton (118 until that is loaded). No pose of the horse or its rider changes it.
+- The pivot itself never glides. Only the offset, the zoom, and [the way back from a
+  wall](#the-way-back-from-a-wall) do.
 - The shoulder offset is a fixed number of units, turned with the camera:
 
 | Camera | Weapon away: right, forward, up | Weapon drawn: right, forward, up |
@@ -56,6 +65,8 @@ weapon, and aiming do not change it.
 - A new game starts with the offset 0, 0, 0. It stays there until the first change.
 
 Example: a High Elf man of height 1.08 and a Breton woman of height 0.95 both have the pivot at 121.
+On a horse of scale 1, at zoom 0 with a level look, the camera is 300 + 155 = 455 units behind the
+root of the horse and 120.5 above it.
 
 ### Toggle POV and the mouse wheel
 
