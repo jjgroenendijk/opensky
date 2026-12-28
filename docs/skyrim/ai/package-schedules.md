@@ -319,6 +319,9 @@ The height limit is the larger of 100 and the radius. `Skyrim.esm` sets the 50 a
 100s are defaults in the program: they are game settings, but no installed plugin has a record for
 them.
 
+For a rider the path starts at the mount and ends when the mount arrives. The [test of the
+place](package-steps.md#outside-the-place) still uses the rider's own position.
+
 A Travel aims at the centre of the place, never at a random point. The radius is how near the path
 may end, and 0 becomes 35. What ends the step depends on the
 [process level](ai-process-levels.md):
