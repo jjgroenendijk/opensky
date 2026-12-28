@@ -62,11 +62,14 @@ race's), the shouts in the base `NPC_` spell list, and the default unarmed weapo
 | `SCRL` | Its slot must pass the race check |
 | `ARMO` | Shields only |
 | `LIGH` | Torches; the slot must pass the race check |
-| `ALCH` | The `Potion` slot must pass the race check, and one effect needs a [rule for its use](npc-potions.md#which-effects-count). It is drunk at once |
+| `ALCH` | The `Potion` slot must pass the race check, and one effect needs a [rule for its use](npc-potions.md#which-effects-count). It goes in the potion slot, and the [potion loop](npc-potions.md#how-often) drinks it |
 | `SHOU` | The highest word slot with a spell; no unlock check; only while the voice recovery left is at most 5 s; the slot is `Voice` |
 | `WEAP` bow or crossbow | One entry for each carried `AMMO` of its kind, arrows or bolts; no ammo, no entry |
 | `WEAP` staff | Needs an enchantment |
 | `WEAP` other | A melee entry |
+
+An item with a cost is listed when the cost is at most the maximum of what pays for it. The cost is
+kept until the list is built again ([magic in the choice](magic-choice.md#cost-and-budget)).
 
 A weapon enters only when its second flags have no "player only" bit (`0x1`) and the race's `VNAM`
 has the bit of the weapon's animation type
@@ -145,6 +148,7 @@ only [0.5 s ahead](movement.md#the-predicted-distance). Each item has a range:
 | --- | --- | --- | --- |
 | Melee, shield, torch | 0 | reach | 0.75 × reach |
 | Bow, crossbow | see below | min(0.9 × ballistic range, 4,096) | min + 0.75 × (max − min) |
+| Spell, scroll, staff, shout | [By the delivery](magic-choice.md#ranges) | | |
 
 A bow's ballistic range comes from its projectile's speed and gravity. Above a maximum of 1,024
 its minimum is at least 256; an explosion radius raises it; it stays between 0 and max − 256.
@@ -220,7 +224,9 @@ spell counts as duration 0.
 | Short effect | The kinds of the long effect when shorter |
 | Empty-hand block | The left-hand block entry |
 
-The passes run in this order. Each takes the best score first:
+The passes run in this order. Each takes the best score first. An item must also pass the range test
+below, then the [test of its own kind](magic-choice.md#tests-of-an-item), and then the budget. A
+healing potion and a healing spell are both Restore, so only one of them is taken.
 
 | Pass | Class | How many it may take |
 | --- | --- | --- |
@@ -317,6 +323,8 @@ as nothing held.
 - Otherwise the item is equipped through the normal equip path: queued, not forced, and with its
   sounds. Then the actor is told to draw its weapons, so the new item is drawn the normal way, not
   swapped in at once.
+- A spell or a shout does not take this path. A spell is [equipped
+  directly](magic-choice.md#putting-it-in-the-hand), and a shout is only selected.
 - The equip is not forced, which decides what happens to an item with "prevent removal".
 
 When only the left hand changes, the right weapon is not put away. The left hand type changes, and

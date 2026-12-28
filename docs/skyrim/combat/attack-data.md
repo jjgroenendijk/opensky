@@ -145,7 +145,9 @@ flowchart TD
     G -- no --> R["Remove it"]
     G -- yes --> H{"Target in the cone at strike angle * 0.67?"}
     H -- no --> R
-    H -- yes --> S["Start it, note the time"]
+    H -- yes --> K{"Reach check passes?"}
+    K -- no --> R
+    K -- yes --> S["Start it, note the time"]
     R --> E
 ```
 
@@ -171,7 +173,8 @@ The attack travel is how far the actor's attack clips carry it up to their hits:
    offset at the clip's end.
 4. A nonzero flag sets that attack's travel to -1. In vanilla, 124 entries have the flag, mostly
    normal and sprint attacks, and 613 do not, many of them power attacks.
-5. No matching entry, no clip, or no `HitFrame` gives that attack 0.
+5. No matching entry, no clip, or no `HitFrame` gives that attack 0. Its strike time is then 0 too,
+   so it is never picked.
 6. The actor's travel is the largest of its attacks' travels, starting from 0, so it is never
    below 0.
 
@@ -186,10 +189,9 @@ first choice.
 Example: a human with a reach of 141, a hit frame 40 units into its longest clip, and a human
 target starts an attack from below 141 + 40 + 28 + 512 = 721 units.
 
-The strike time of each attack is divided by the swinging hand's weapon speed. The reach check
-uses it to predict where both actors stand at the strike. The bash pick uses `fCombatBashReach`
-(141) as its reach. A started attack's event goes to the behaviour graph; when the graph refuses
-it, the attack is removed and the pick draws again.
+The [reach check](attack-reach.md) predicts where both actors stand when the drawn attack strikes.
+The bash pick uses `fCombatBashReach` (141) as its reach. A started attack's event goes to the
+behaviour graph; when the graph refuses it, the attack is removed and the pick draws again.
 
 An attack is a candidate only when all of these hold:
 
@@ -307,7 +309,7 @@ Every race attack entry is a candidate when all of these hold:
 - the target lies in the entry's angle window: the bearing to the target is within the entry's
   strike angle, times a factor, of the attacker's heading plus the entry's attack angle. A dead
   target gets a wider window;
-- the overall reach test passes.
+- the [reach check](attack-reach.md) passes.
 
 The weight is the entry's chance, times a combat style value: "attack staggered" against a
 staggered target, or "power attack staggered" for a power entry; otherwise "power attack

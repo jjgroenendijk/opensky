@@ -70,7 +70,7 @@ This table uses a sword of reach 141, two humans with a radius of 14 each, and `
 | The fall back is cancelled | 256 + greatest range | 425 |
 | The back off starts | Below 0.75 × (reach + inner) | 100.3 |
 | Goal of the back off | reach + inner | 133.75 |
-| Attack test | Weapon reach + radii | 169 |
+| [Attack test](attack-reach.md#the-rule), between the predicted places | Weapon reach + radii. When the NPC itself moves more than 32 units until the strike: 0.9 × weapon reach + radii | 169, or 154.9 |
 | Equipment choice, out of reach | Weapon reach + 256 + radii, and + 384 when held | 425, or 809 |
 | Unreachable distance | reach + inner | 133.75 |
 
@@ -84,6 +84,7 @@ used.
 - The melee "out of range" test uses the flat distance. Height is added only when the centres differ
   by at least half the height of the taller actor.
 - The ranged band, the end of a circle, and the cancel of a fall back use the full 3D distance.
+- The [attack test](attack-reach.md) predicts to the strike, not 0.5 s ahead.
 
 An actor "moves away" from another, or "moves toward" it, by its real velocity on the ground plane.
 Only the sign counts, so there is no angle limit. An actor that stands still, below about 0.0001
@@ -117,6 +118,9 @@ a water triangle the move fails. From off the navmesh, the line passes unchecked
 | "Faces the target within 60 degrees" | 30 degrees |
 | Fall back, "the target faces the actor" | 30 degrees |
 | Circle, the point off the target's facing | 75 degrees |
+
+How a path follows a moving target, and which moves face the target, is on the page about [moving
+paths](moving-paths.md).
 
 **Sight.** When the NPC sees the target now, the goal of a circle, a strafe, or an archer's move to
 its range must see it too.

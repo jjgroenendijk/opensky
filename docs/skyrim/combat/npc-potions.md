@@ -62,6 +62,10 @@ blocks itself.
 
 ## How often
 
+The [equipment choice](magic-choice.md#potions) first puts a potion in the potion slot, about once a
+second. A healing potion must win its pass against the healing spells there. The potion loop then runs
+the tests again.
+
 - The NPC waits 3 s after each drink. It looks again every 0.25 s when it had nothing to drink.
 - After a restore it waits before any other restore, by spell or potion: 15 s for `Health`, 10 s for
   `Magicka`. The pause starts when the summed restored amount passes (limit + 0.25) × the maximum. It

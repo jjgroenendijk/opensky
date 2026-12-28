@@ -98,10 +98,9 @@ A neighbour value of -1 means no neighbour, with or without the link bit. With t
 value must be below the edge link count, and a link whose navmesh FormID is 0 gives no
 neighbour.
 
-The game reads the cover flags as two groups of 6 bits: bits 0 to 5 and bits 6 to 11. Each
-holds a 4-bit value and two more bits. A triangle has cover when any of bits 1 to 5 or 7 to 11
-is set. Bit 14 marks a triangle for a pass that merges cover with its neighbours. xEdit says the
-published names of the cover flag bits are wrong.
+The [cover flags](navmesh-cover.md) hold two groups of 6 bits, one for each of the first two edges.
+A triangle has cover when any of bits 1 to 5 or 7 to 11 is set. xEdit says the published names of
+the cover flag bits are wrong.
 
 Edge link, 10 bytes: uint32 type, FormID of the other `NAVM`, int16 triangle. Types: 0
 portal, 1 ledge up, 2 ledge down, 3 enable/disable portal.

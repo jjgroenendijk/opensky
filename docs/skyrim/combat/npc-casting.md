@@ -144,7 +144,8 @@ While the NPC flees, only restore, ward, and invisibility are allowed.
 | Turn undead, banish, command | The cost and the conditions pass, and it is not active yet | |
 | Script effect | The same tests | The effect's script AI delay |
 
-A ward threat is one of these:
+The [equipment choice](magic-choice.md#the-test-of-each-kind) tests a ward more simply. The threat
+counts only when the cast starts. A ward threat is one of these:
 
 - a foe within 4,096 units, inside 45 degrees to each side, that swings within 1.5 times its reach;
 - such a foe that aims a bow or an attack spell within 15 degrees;

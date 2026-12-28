@@ -65,14 +65,16 @@ stops. Cover or an attack location can move it faster in between.
 Cover is the first choice, in and out of the band. It needs a projectile with a range above 1,024
 units. It is skipped for 5 s after a failed search.
 
-A cover is a navmesh edge with a cover height. One height step is 16 units, and the highest step,
-15, has no limit. These rules pick the place:
+A cover is a navmesh edge with a cover height, or a ledge. What the flags mean, and where the NPC
+hides and leans out, is on the [navmesh cover](../formats/navmesh-cover.md) page. These rules pick
+the place:
 
-- The cover is at least 64 units high. The edge is at least 2 radii long and cuts the line to the
-  target.
+- A cover that is no ledge is at least 64 units high. The edge is at least 2 radii long and cuts the
+  line to the target.
 - A cover object that moved in the last second does not count.
 - The distance from the target is at least the larger of 768 units and low − 512. It is at most the
-  smaller of high + 768 and the greatest range.
+  smaller of high + 768 and the greatest range. The hiding spot and the attack spot must keep to
+  this. The middle of the edge may lie 256 units beyond the greatest distance.
 - The path is at most `1536 + 1536 × Df` units long.
 - Other enemies seen in the last 5 s are at least 512 units away. None of them has a clear line
   within 2,048 units.
@@ -80,11 +82,11 @@ A cover is a navmesh edge with a cover height. One height step is 16 units, and 
 
 What the NPC does there:
 
-1. It runs to the spot, one radius + 16 units behind the edge.
+1. It runs to the spot, one radius + 16 units behind the edge, or 128 units more at a ledge.
 2. It hides, and crouches when the cover is low. The wait is a three-point blend of 1.5, 2.5, and 5
    s over `Df − O`.
 3. It comes out at fast walk. Over low cover it shoots from the same spot. Otherwise it steps 2
-   radii + 16 units past the edge's end.
+   radii + 16 units past an open end of the edge. At a ledge it steps forward to the edge.
 4. It waits up to 10 s for a view of the target.
 5. It attacks for a three-point blend of 2, 4, and 8 s over `O − Df`. It goes back early when the
    target faces it within 60 degrees to each side and has it in range. This is checked every 0.25 s.
@@ -112,7 +114,7 @@ Three searches run in order, and the first success wins:
    64, 128, 256, 384, and 512 units are tested. The first with a clear shot is taken, at fast walk.
 2. **Path search.** The path is at most 1,024 units long, and stays at least the target's radius +
    384 units away from the target. The first reached point with a clear shot in range is taken, at a
-   jog. Places are not rated: the cheapest path wins.
+   jog, and the NPC faces its way. Places are not rated: the cheapest path wins.
 3. **Go to an ally.** This is used only when the NPC does not see the target and its group has more
    than one member. The ally must be 256 to 4,096 units away and within range of the target. The NPC
    runs there and stops once it sees the target.
