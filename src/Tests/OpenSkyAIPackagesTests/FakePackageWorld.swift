@@ -199,6 +199,7 @@ final class FakePackageWorld: PackageWorld {
     func movePackageActor(_ move: PackageMove) -> PackageMoveResult {
         gaits.append(move.gait)
         facingRequests.append(move.asksFacing)
+        limits.append(move.limits)
         walkRunBlends.append(move.walkRunBlend)
         moves.append(move.point)
         movers.append(move.actor)
@@ -214,6 +215,7 @@ final class FakePackageWorld: PackageWorld {
     var skyMarkers: [SkyMarker] = []
     /// Whether each walk asked for a facing.
     private(set) var facingRequests: [Bool] = []
+    private(set) var limits: [WalkLimits] = []
 
     func packageSkyMarkers(
         from _: Package.Target, actor _: ReferenceKey, aliasQuest _: FormID?

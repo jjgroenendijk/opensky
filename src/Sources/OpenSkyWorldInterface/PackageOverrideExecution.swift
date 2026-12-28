@@ -31,6 +31,7 @@ nonisolated public struct PackageMove: Equatable, Sendable {
     public var goalRadius: PackageGoalRadius?
     /// The walk ends with a facing that its procedure asks for.
     public var asksFacing = false
+    public var limits = WalkLimits()
 
     public init(
         _ actor: ReferenceKey, to point: SIMD3<Float>, direct: Bool = false,

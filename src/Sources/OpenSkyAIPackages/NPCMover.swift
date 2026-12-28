@@ -84,6 +84,7 @@ public struct NPCMover {
     let heightScale: Float
     /// Started by a fighter, so no other fighter takes its slot.
     let isCombat: Bool
+    let limits: WalkLimits
     /// This step's movement type speeds and their adjustments.
     var movementSpeeds = ActorMovementSpeeds()
     /// Half the x and y sizes of the actor's box, scaled.
@@ -94,6 +95,11 @@ public struct NPCMover {
     var awaitedDoor: FormID?
     /// The other actors near this one for the step in progress.
     private(set) var neighbours: [NPCNeighbour] = []
+    /// The ones it steers and plans round.
+    var avoidableNeighbours: [NPCNeighbour] {
+        neighbours.filter { $0.key != limits.ignoredActor }
+    }
+
     /// The jump across a ledge link in progress.
     public internal(set) var hop: NPCLedgeHop?
     public private(set) var isSwimming = false
@@ -148,6 +154,7 @@ public struct NPCMover {
         halfSize = start.halfSize
         boxHeight = start.boxHeight
         isCombat = start.isCombat
+        limits = start.limits
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
         tilt = GroundTilt(pitch: start.tilt.x, roll: start.tilt.y)
         storedAngles = SIMD2(start.placement.rotation.x, start.placement.rotation.y)

@@ -99,7 +99,9 @@ extension NPCMover {
     ) -> [VelocityObstacle] {
         NPCActorAvoidance.watched(
             from: feet, speed: currentSpeed, halfLength: avoidanceHalfSize.y,
-            neighbours: neighbours.filter { $0.key != .player || world.detectsPlayer(actor) }
+            neighbours: avoidableNeighbours.filter {
+                $0.key != .player || world.detectsPlayer(actor)
+            }
         ).map { neighbour in
             VelocityObstacle(
                 position: neighbour.position, velocity: neighbour.velocity,

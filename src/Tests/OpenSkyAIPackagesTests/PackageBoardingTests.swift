@@ -13,7 +13,10 @@ struct PackageBoardingTests {
     private static let horse = PackageMountTests.horse
     private static let owner = PackageOverrideOwner(source: FormID(0x4000), slot: 0)
     private static let place = PackageMountPlace(
-        mount: horse, point: SIMD3(500, 0, 0)
+        mount: horse, point: SIMD3(500, 0, 0),
+        zones: PackageMountPlace.zones(
+            at: SIMD3(500, 60, 10), heading: .pi / 2, boxSize: SIMD2(63.64, 206.58)
+        )
     )
 
     private static func package(_ id: UInt32) -> PackageOverride {
@@ -68,6 +71,39 @@ struct PackageBoardingTests {
         coordinator.advance(by: 0.1)
         #expect(coordinator.boardings.isEmpty)
         #expect(world.movers.last == Self.horse)
+        #expect(world.moves.last != Self.place.point)
+    }
+
+    /// The example of docs/skyrim/world/npc-riding.md#the-walk-round-the-mount.
+    @Test func theWalkGoesRoundTheBodyOfTheHorse() throws {
+        let (_, world) = try Self.walking()
+        let limits = try #require(world.limits.last)
+        #expect(limits.ignoredActor == Self.horse)
+        #expect(!limits.allowsPartial)
+        #expect(limits.zones.map(\.radius) == [63.64, 63.64, 63.64])
+        let areHard = limits.zones.allSatisfy { $0.isHard && $0.cost == 63.64 }
+        #expect(areHard)
+        let centres: [SIMD3<Float>] = [
+            SIMD3(500, 60, 10), SIMD3(571.47, 60, 10), SIMD3(428.53, 60, 10)
+        ]
+        for (zone, centre) in zip(limits.zones, centres) {
+            #expect(simd_distance(zone.start, centre) < 0.01)
+        }
+        let small = PackageMountPlace.zones(at: .zero, heading: 0, boxSize: SIMD2(20, 30))
+        #expect(small.map(\.radius) == [32], "a small body has one zone")
+    }
+
+    @Test func anActorBesideItsHorseDoesNotWalk() throws {
+        let (coordinator, world) = try PackageCoordinatorTests.coordinator()
+        world.horse = Self.horse
+        world.mountPlace = Self.place
+        world.positions[Self.rider] = SIMD3(455, 0, 300)
+        world.residents = try [0x400, 0x500].map {
+            try PackageRuntimeFixture.residentActor($0, base: 0x600)
+        }
+        coordinator.advance()
+        #expect(coordinator.runOverride(Self.package(0x103), actor: Self.rider) == .running)
+        #expect(world.boarders == [Self.rider])
         #expect(world.moves.last != Self.place.point)
     }
 

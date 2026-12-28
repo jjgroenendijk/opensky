@@ -24,7 +24,7 @@ extension CellNPCMovers {
         isCombat: Bool = false,
         endTolerance: Float? = nil,
         goalRadius: PackageGoalRadius? = nil,
-        asksFacing: Bool = false
+        asksFacing: Bool = false, limits: WalkLimits = WalkLimits()
     ) -> NPCMoveCommandResult {
         guard
             let entry = streamer.residents.referenceEntry(key: actor),
@@ -51,6 +51,8 @@ extension CellNPCMovers {
         )
         query.targetSpace = targetSpace
         query.asksFacing = asksFacing
+        query.avoidZones = limits.zones
+        query.allowsPartial = limits.allowsPartial
         let body = moverBody(actor, scale: standing.scale)
         query.goalRadius = body.goalRadius(goalRadius)
         query.setBody(
@@ -66,13 +68,7 @@ extension CellNPCMovers {
         case let .path(found): path = found
         case let .miss(reason):
             if staticVia == nil {
-                var failure = NPCPathFailure(
-                    cause: .noPath, feet: standing.position,
-                    cell: streamer.residents.cellLocation(of: actor), goal: point,
-                    isCombat: isCombat
-                )
-                failure.targetSpace = targetSpace
-                notePathOutcome(of: actor, .failed(failure))
+                noteNoPath(of: actor, for: query, isCombat: isCombat)
             }
             return .noPath(reason)
         }
@@ -82,8 +78,21 @@ extension CellNPCMovers {
         start.runSlowdown = runSlowdown
         start.walkRunBlend = walkRunBlend
         start.isCombat = isCombat
+        start.limits = limits
         let started = streamer.actors.npcMovement.start(start)
         return started ? .started : .ridden
+    }
+
+    private func noteNoPath(
+        of actor: ReferenceKey, for query: NavigationPathQuery, isCombat: Bool
+    ) {
+        var failure = NPCPathFailure(
+            cause: .noPath, feet: query.start,
+            cell: streamer.residents.cellLocation(of: actor), goal: query.target,
+            isCombat: isCombat
+        )
+        failure.targetSpace = query.targetSpace
+        notePathOutcome(of: actor, .failed(failure))
     }
 
     /// The start of a walk on a path, whose query later requests repeat.

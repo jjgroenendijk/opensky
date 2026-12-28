@@ -110,6 +110,7 @@ public struct ActorMoveRequest {
     public var goalRadius: PackageGoalRadius?
     /// The walk ends with a facing, so its path is searched without a straight line first.
     public var asksFacing = false
+    public var limits = WalkLimits()
 
     public init(_ actor: ReferenceKey, to point: SIMD3<Float>) {
         self.actor = actor

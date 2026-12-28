@@ -51,6 +51,7 @@ public struct NPCMoveStart {
     public var heightScale: Float = 1
     /// A fighter's move, whose doors and path searches follow the combat rules.
     public var isCombat = false
+    public var limits = WalkLimits()
     /// The ground tilt, pitch then roll, apart from the stored angles in `placement`.
     public var tilt: SIMD2<Float> = .zero
 

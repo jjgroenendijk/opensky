@@ -189,6 +189,7 @@ extension AIPackageMovesAdapter {
         request.targetSpace = cellPoints.space(at: move.point, for: actor)
         request.goalRadius = move.goalRadius
         request.asksFacing = move.asksFacing
+        request.limits = move.limits
         let result = game.streamer.actors.moveActor(request)
         game.packages.recordMove(result, for: actor)
         switch result {
