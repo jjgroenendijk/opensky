@@ -24,35 +24,59 @@ all of them.
 The target can be an actor or another object:
 
 - **An actor** is hit by the crosshair line, up to the larger of the activation distance (180 units)
-  and the reach of telekinesis. The weapon must be drawn.
+  and the reach of telekinesis. The weapon must be drawn. The line is thick: a ball of 16 units
+  radius moves along it, so a near miss of up to 16 units counts. It must touch a solid body part.
+  With several actors on the line, the last one before a wall counts. An actor that is the present
+  activation target counts too, and takes the place of the one on the line.
 - **An object** is only the present activation target, so it is at most 180 units away. No drawn
   weapon is needed. Containers, doors, trees, plants, and furniture do not count.
 
-Walls most likely stop the line, as they do for the activation. Each frame:
+Statics, terrain, and the ground stop the line. In first person it starts at the camera. In third
+person it starts at the first-person camera point, moved by the sideways and up offset of the
+third-person camera, and not at the camera behind the player.
 
-- strafe term = the player's speed × the strafe input / `fMagnetismStrafeBaseSpeed`;
-- target term, only for a moving actor: the angle between the target's direction of travel and the
-  player's heading, folded into −90° to 90°, × the target's speed / the same base speed × −2/π;
+Each frame, with a turn to the right positive:
+
+- strafe term = the player's speed × the strafe input / `fMagnetismStrafeBaseSpeed`, with a strafe
+  to the right positive;
+- target term, only for a moving actor: the target's speed / the same base speed × the angle of its
+  walk against the player's heading / 90°. The angle is folded: 90° to the right gives 1, 45° and
+  135° to the right give 0.5, and 90° to the left gives −1. A target that walks straight away or
+  straight toward the player gives 0;
 - f = 1 − distance / `fMagnetismStrafeMaxDistance`. While f is above 0, the heading changes by
-  (target term − strafe term) × the strafe-heading factor × the frame time × f;
-- the look input works against the stick, so the view slows on the target. This is certain for up
-  and down, and most likely for left and right. It is scaled by the turning speed in radians per
-  second / π and by the frame time. Its horizontal part turns the heading, times the heading factor.
-  Its vertical part turns the pitch, times the look factor.
+  (target term − strafe term) × the strafe-heading factor × the frame time × f. The distance is
+  measured in three dimensions between the feet of the player and of the target;
+- the look input works against the stick, so the view slows on the target. It is scaled by the
+  turning speed in radians per second / π and by the frame time. Its horizontal part turns the
+  heading, times the heading factor. Its vertical part turns the pitch, times the look factor. It
+  does not use f. The turning speed is the larger of the two rotate-in-place speeds, walk and run,
+  of the player's present [movement type](../formats/movement-types.md). Without a movement type it
+  is `fActorDefaultTurningSpeed`, 2π.
 
-The values are INI settings of the section `Combat`:
+So both the strafe term and the target term turn the player toward the target. A strafe to the right
+turns the view to the left, and a target that walks to the left does the same.
 
-| Setting | Value |
-| --- | --- |
-| `fMagnetismStrafeMaxDistance` | 750 |
-| `fMagnetismStrafeBaseSpeed` | 350 |
-| `fMagnetismStrafeHeadingMult`, `fMagnetismObjStrafeHeadingMult` | 0.5 for an actor, 0 for an object |
-| `fMagnetismHeadingMult`, `fMagnetismObjHeadingMult` | 1 for an actor, 0.5 for an object |
-| `fMagnetismLookingMult`, `fMagnetismObjLookingMult` | 10 for an actor, 0.5 for an object |
+The values are INI settings of the section `Combat`. `Skyrim_Default.ini` in the install sets two of
+them, and those values apply in play:
 
-At 180 units f is still 0.76, so the far part of the curve is hardly used. For an object the strafe
-factor of 0 means no turn at all while the player walks past, and the factor of 0.5 only slows the
-turn of the stick a little. In practice this is hard to see.
+| Setting | Program default | `Skyrim_Default.ini` |
+| --- | --- | --- |
+| `fMagnetismStrafeMaxDistance` | 750 | - |
+| `fMagnetismStrafeBaseSpeed` | 350 | - |
+| `fMagnetismStrafeHeadingMult` (actor) | 0.5 | 0 |
+| `fMagnetismObjStrafeHeadingMult` (object) | 0 | - |
+| `fMagnetismHeadingMult` (actor) | 1 | - |
+| `fMagnetismObjHeadingMult` (object) | 0.5 | - |
+| `fMagnetismLookingMult` (actor) | 10 | 0 |
+| `fMagnetismObjLookingMult` (object) | 0.5 | - |
+
+The strafe-heading factor scales the strafe term and the target term. So in a stock game neither term
+turns the player, for an actor or for an object. What is left is the look term: left and right for an
+actor, and both directions for an object. In practice this is hard to see.
+
+Example with the program's own factor of 0.5: a target 100 units away walks to the left at 175 units
+a second, and the player stands still. The turn is 0.5 × 0.5 × (1 − 100/750) = 0.217 radians a
+second to the left, about 12°.
 
 The rule stops while the target is gone or dead, all inputs are zero, the target is the
 player's own mount, or the weapon is sheathed and the target is an actor.
@@ -90,22 +114,66 @@ that blocks it. A candidate is an actor in the high process level that:
 
 - is not dead, has 3D, and is not the player's mount;
 - is within 1800 units;
-- has the centre and the top of its bounds both inside a screen window around the crosshair. The
-  window's half-width is 6 × 0.005 of the screen;
-- is in the player's view cone with a clear line of sight;
+- has a box on the screen that overlaps a small window around the crosshair, in both directions. The
+  window reaches 0.03 to each side, on a scale where the centre is 0 and the screen edge is 1. That
+  is 3 % of half the screen;
+- is seen by the player's character ([below](#the-line-of-sight));
 - is hostile to the player, or is a teammate of the player. It does not need to be in combat.
 
-From the candidates, the game takes the one closest to the crosshair, by the sum of its screen
-offsets. A game option takes the nearest one instead, but it is off. Nothing keeps a target: it is
+The game walks through the list of candidates. A candidate takes the place of the best one so far
+when it is nearer to the crosshair sideways, or when it is nearer up and down. One of the two is
+enough, so the order of the list can matter. A game option takes the nearest one instead, but it is
+off. Nothing keeps a target: it is
 picked again every frame, so it drops as soon as one of the rules fails. The pick is read at the
 launch and not kept from the press of the button. The crosshair does not change. The HUD is told
 when the target changes, most likely for the name and the health bar of the enemy.
 
+The pick and the crosshair ray run only while the weapon or spell is drawn. No place was found that
+clears the last values when it is sheathed.
+
+### The line of sight
+
+The test comes from the player's own [detection](../ai/detection.md) of the actor. It does not use
+the camera, also in third person.
+
+- The line starts at the eyes of the player's character. It ends at a point of the candidate: at 0.5,
+  then 0.85, then 0.15 of its eye height. One clear line is enough, and a line that hits the
+  candidate itself is clear.
+- The candidate must be less than 95° to either side of the character's heading. The angle is flat,
+  so height does not matter. The screen window is much stricter in practice.
+- The game asks for a new answer after 0.25 s. An answer older than 1 s fails the candidate until the
+  new one is there.
+
 ### Turning the projectile
 
-When the projectile is launched, its direction turns toward the centre of the target's bounding
-sphere. When nothing is picked, or the crosshair ray hits the picked target itself, it turns toward
-the point the ray hits. The largest turn is the same in both cases:
+The launch direction is worked out in this order:
+
+1. Take the character's own heading and pitch.
+2. Raise the pitch by the [tilt angle](projectiles.md#range-settings). This gives the tilted line.
+3. When there is an aim point, work out the heading and the pitch from the launch point to it.
+4. Take the difference to the tilted line. The sideways part and the up and down part are each
+   limited to the largest turn, apart from each other.
+5. The launch direction is the tilted line plus the limited difference. Without an aim point it is
+   the tilted line.
+
+So the turn can take the tilt away again. The aim point is:
+
+| Case | First person | Third person |
+| --- | --- | --- |
+| A target is picked | The centre of its bounding sphere | The same |
+| A target is picked, a bow, crossbow, or staff is in the right hand, and the crosshair ray hits the target itself | None | The point the ray hits |
+| Nothing is picked | None | The point the ray hits |
+
+The crosshair ray is `fAutoAimMaxDistance` (1800) units long and starts at the camera, along its
+view. While the player turns the camera freely around the character, it starts at the character's
+launch node, or at body height without one, and follows the character's heading and pitch. When it
+hits nothing, its far end is the aim point. It never hits the player.
+
+- Statics, moving statics, terrain, the ground, trees, clutter, props, and actor bodies stop it.
+- Water, triggers, see-through objects, loose weapons, spell bodies, and traps do not.
+- While a target is picked, the movement shapes of other actors let the ray pass.
+
+The largest turn:
 
 | Case | Largest turn |
 | --- | --- |
@@ -113,25 +181,62 @@ the point the ray hits. The largest turn is the same in both cases:
 | First-person camera | `fAutoAimMaxDegrees`, 1° |
 | Kill camera | Up to 15° |
 
-This holds for an arrow, a bolt, and everything that carries a spell: aimed spells, dual casts,
-beams and flames, shouts, scrolls, and staffs. A lobbed projectile turns only in the kill camera. On
+In the kill camera the wanted pitch makes up for gravity, when the projectile has gravity. A weapon
+that fires several projectiles adds its spread after the turn.
+
+Some kinds have their own rules:
+
+| Kind | No aim point | With an aim point |
+| --- | --- | --- |
+| Arrow, bolt | The tilted line | The turn above |
+| Aimed spell, shout, scroll, staff | The aim line, with no tilt | The turn above, counted from the line that is tilted by the arrow's angle |
+| Beam | The aim line | The turned direction for its first hit test. After that the beam follows the aim line |
+| Flame | The aim line | The aim line. A flame does not turn |
+| Lobbed | The aim line | The aim line |
+
+In the kill camera, beams, flames, and lobbed projectiles do turn toward the target. On
 a flying mount with a [locked target](#flying-mount-lock), the shot goes to the locked target
 instead. A limit of 90° also exists, but it is the player's melee hit cone, with a melee weapon or
 bare hands.
 
-Example: in first person, an arrow aimed 3° to the left of a deer in the window leaves 2° to the
-left of it.
+| Example, with the target or wall point level with the launch point | Tilted line | Launch direction |
+| --- | --- | --- |
+| First person, arrow at a wall, nothing picked | 2° up | 2° up |
+| First person, bolt at a wall, nothing picked | 1° up | 1° up |
+| First person, arrow, a picked target 3° to the right | 2° up | 1° to the right, 1° up |
+| First person, arrow, a picked target 0.6° to the right and 1.5° up | 2° up | 0.6° to the right, 1.5° up |
+| First person, firebolt, a picked target straight ahead | 2° up | 1° up |
+| Third person, arrow at a wall, nothing picked | 2.5° up | 0.5° up |
+| Third person, arrow, a picked target 3° to the right | 2.5° up | 2° to the right, 0.5° up |
 
 ```mermaid
 flowchart TD
     F[Player fires a projectile] --> T{Auto-aim target<br/>picked this frame?}
-    T -- no --> S[Aim at the point under the crosshair]
-    T -- yes --> K[Aim at the centre of the target]
-    S --> C{Third person?}
-    K --> C
-    C -- yes --> A2[At most 2°]
-    C -- no --> A1[At most 1°]
+    T -- no --> V{Third person?}
+    T -- yes --> H{Bow, crossbow, or staff in the<br/>right hand, and the crosshair ray<br/>hits the target itself?}
+    H -- yes --> V
+    H -- no --> K[Aim at the centre of the target]
+    V -- no --> N[No turn]
+    V -- yes --> S[Aim at the point the ray hits,<br/>at most 2° on each axis]
+    K --> C{Third person?}
+    C -- yes --> A2[At most 2° on each axis]
+    C -- no --> A1[At most 1° on each axis]
 ```
+
+### Where the shot starts
+
+A shot starts at a node of the skeleton that is drawn at that moment, the first-person arms or the
+body. It never starts at the camera.
+
+| Shot | Node |
+| --- | --- |
+| Arrow | `WEAPON`, the hand that holds the nocked arrow |
+| Bolt | `NPC R MagicNode [RMag]` |
+| Spell from a hand, staff, scroll | `NPC L MagicNode [LMag]` or `NPC R MagicNode [RMag]`. A dual cast uses the left one |
+| Shout | `NPC Head MagicNode [Hmag]` of the visible skeleton |
+
+Without the node, a weapon's shot starts 96 units above the shooter's position, and a spell at 70 %
+of the height of the shooter's bounds.
 
 ## Flying-mount lock
 

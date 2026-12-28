@@ -102,7 +102,7 @@ Three settings, from UESP "Skyrim:Archery", section "Range and Trajectory":
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `f1PArrowTiltUpAngle` | 2 | Degrees the aim ray tilts up in first person |
+| `f1PArrowTiltUpAngle` | 2 | Degrees the launch direction tilts up in first person |
 | `f3PArrowTiltUpAngle` | 2.5 | The same in third person |
 | `fVisibleNavmeshMoveDist` | 4096 | Distance past which a shot can no longer hit |
 
@@ -114,9 +114,14 @@ units", which is the same `fCombatDistance` the install gives ([melee combat](me
 And UESP says most projectile ranges are "measured in the tens of thousands": every vanilla arrow
 has `range` 60000, so `fVisibleNavmeshMoveDist` is what really limits a shot.
 
-A crossbow bolt tilts up by its own two settings instead. UESP gives `f1PBoltTiltUpAngle` a default
-of 1 and names `f3PBoltTiltUpAngle` without one. Neither is a `GMST` on the local install. The
-game uses 1 in first person and 2.5 in third person unless a mod adds one.
+A crossbow bolt tilts up by `f1PBoltTiltUpAngle` in first person, 1 by default. It is no `GMST` on the
+local install. In third person a bolt uses the arrow's `f3PArrowTiltUpAngle`. UESP names a setting
+`f3PBoltTiltUpAngle`, but the program has none, so a mod cannot add it.
+
+The kill camera uses the first-person angles, also when the player was in third person. The
+[auto-aim turn](assist.md#turning-the-projectile) is counted from the tilted line, so it can take the
+tilt away again. A spell leaves without a tilt, but its turn is counted from the line tilted by the
+arrow's angle.
 
 The impact sound uses the same `IPCT` chain as footsteps and melee. In the game the impact set
 comes from the shot's source: a projectile fired from a weapon uses that weapon's `INAM`, so an
@@ -246,12 +251,15 @@ for light and heavy shields, let arrows stick. The plain metal materials make th
 
 The player's projectile turns a little toward a target near the crosshair.
 
-- A target is an actor with full AI processing, alive, and within 1800 units. Its bounds on screen
-  must be within 6 percent of the screen centre. The one nearest the crosshair wins.
+- A target is an actor with full AI processing, alive, and within 1800 units. Its box on the screen
+  must overlap a window that reaches 3 percent of half the screen to each side of the centre.
 - The shot turns toward it by at most 1 degree in first person, 2 degrees in third person, and 15
-  degrees during a kill cam.
+  degrees during a kill cam, on each axis. The turn is counted from the tilted line.
+- In first person with no target there is no turn. In third person the shot then turns toward the
+  point under the crosshair. Flames do not turn, and a beam turns only for its first hit test.
+  [Combat assist](assist.md#turning-the-projectile) has the full rule.
 - The player's shot gets no lead for a moving target. During a kill cam it is aimed to make up for
   gravity.
 
-Example: in first person a target sits 0.6 degrees off the crosshair. The shot turns the full
-0.6 degrees. At 1.5 degrees off, it turns only 1 degree.
+Example: in first person a target sits 0.6 degrees to the right of the crosshair. The shot turns the
+full 0.6 degrees sideways. At 1.5 degrees to the right, it turns only 1 degree.
