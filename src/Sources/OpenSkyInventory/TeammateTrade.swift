@@ -10,8 +10,8 @@ public import OpenSkyInventoryInterface
 nonisolated public struct TeammateTradeFacts: Equatable, Sendable {
     /// The follower's carried weight before the move.
     public var carriedWeight: Float = 0
-    /// The weight the move adds to the follower.
-    public var addedWeight: Float = 0
+    /// The weight of one piece of the item.
+    public var pieceWeight: Float = 0
     /// The follower's `CarryWeight`. Nil without actor values, which refuses nothing.
     public var capacity: Float?
 
@@ -28,23 +28,40 @@ nonisolated public enum TeammateTradeRule {
         case .take, .buy, .sell:
             nil
         case .store:
-            facts.capacity.map { facts.carriedWeight + facts.addedWeight > $0 } == true
-                ? .overencumbered : nil
+            fitting(1, facts) == 0 ? .overencumbered : nil
         }
+    }
+
+    /// How many of `count` pieces the follower can still carry. A weightless item always fits.
+    public static func fitting(_ count: Int32, _ facts: TeammateTradeFacts) -> Int32 {
+        guard let capacity = facts.capacity, facts.pieceWeight > 0 else { return count }
+        let room = ((capacity - facts.carriedWeight) / facts.pieceWeight).rounded(.down)
+        return room >= Float(count) ? count : max(0, Int32(room))
     }
 }
 
 extension InventoryCoordinator.TeammateTrades {
-    /// The refusal of moving `count` of `item` to or from the follower `teammate`.
+    /// The refusal of moving `item` to or from the follower `teammate`.
     public func teammateRefusal(
-        _ transfer: ContainerTransfer, item: FormID, count: Int32, teammate: InventoryHolder
+        _ transfer: ContainerTransfer, item: FormID, teammate: InventoryHolder
     ) -> TeammateTradeText? {
+        facts(of: item, teammate: teammate).flatMap { TeammateTradeRule.refusal(transfer, $0) }
+    }
+
+    /// How many of `count` pieces of `item` the follower `teammate` can still carry.
+    public func teammateRoom(
+        for item: FormID, count: Int32, teammate: InventoryHolder
+    ) -> Int32 {
+        facts(of: item, teammate: teammate).map { TeammateTradeRule.fitting(count, $0) } ?? count
+    }
+
+    private func facts(of item: FormID, teammate: InventoryHolder) -> TeammateTradeFacts? {
         guard let inventory = coordinator.runtime?.inventory else { return nil }
         var facts = TeammateTradeFacts()
         facts.carriedWeight = inventory.carriedWeight(of: teammate)
-        facts.addedWeight = (inventory.baselines.items.definition(item)?.weight ?? 0) * Float(count)
+        facts.pieceWeight = inventory.baselines.items.weight(of: item)
         facts.capacity = coordinator.world.carryWeight(of: teammate.key)
-        return TeammateTradeRule.refusal(transfer, facts)
+        return facts
     }
 
     /// The held copies of each item that the follower's default outfit gave it.

@@ -1,6 +1,25 @@
 import OpenSkyConditions
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
+
+nonisolated public enum PocketMove: Equatable, Sendable {
+    case take, place
+}
+
+/// A menu row while a pocket is open: `copy` is the one it stands for, nil for the plain item.
+nonisolated public struct PocketRow: Equatable, Sendable {
+    public let item: FormID
+    public let count: Int32
+    public let copy: ItemCopy?
+    public let move: PocketMove
+
+    public init(item: FormID, count: Int32, copy: ItemCopy?, move: PocketMove) {
+        self.item = item
+        self.count = count
+        self.copy = copy
+        self.move = move
+    }
+}
 
 /// What one pickpocket take did.
 nonisolated public enum PickpocketOutcome: Equatable, Sendable {

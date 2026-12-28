@@ -243,7 +243,7 @@ struct AmmunitionRecordTests {
         }
     }
 
-    @Test func classicLayoutLeavesWeightZero() throws {
+    @Test func classicLayoutGetsTheDefaultWeight() throws {
         let fields = ESMFixture.field(
             "DATA",
             InventoryFixture.ammoData(
@@ -255,7 +255,7 @@ struct AmmunitionRecordTests {
             localized: false
         )
         #expect(ammo.projectile == nil)
-        #expect(ammo.itemValue == ItemValue(value: 2, weight: 0))
+        #expect(ammo.itemValue == ItemValue(value: 2, weight: 0.1))
     }
 
     @Test func rejectsWrongTypeAndTruncatedData() {
@@ -281,7 +281,7 @@ struct AmmunitionRecordTests {
             localized: false
         )
         #expect(ammo.projectile == nil)
-        #expect(ammo.itemValue == .zero)
+        #expect(ammo.itemValue == ItemValue(value: 0, weight: 0.1))
     }
 }
 

@@ -71,7 +71,8 @@ public final class WorldItemRuntime {
 
     /// The weight of one item of a base form, or nil when no item record has it.
     public func weight(of base: FormID) -> Float? {
-        inventory.baselines.items.definition(base)?.weight
+        let items = inventory.baselines.items
+        return items.definition(base) == nil ? nil : items.shownWeight(of: base)
     }
 
     /// Resident reference index, for resolving an activated FormID to its key and

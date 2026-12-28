@@ -56,23 +56,55 @@ extension InventoryCoordinator.Pickpocketing {
         return .caught(item: item, chance: Int(chance), bounty: crime?.gold ?? 0)
     }
 
-    /// The chance in percent of taking `count` of `item` from `target` now.
-    public func pickpocketChance(of item: FormID, count: Int32, from target: InventoryHolder)
-        -> Float
-    {
-        guard let runtime = coordinator.runtime else { return 0 }
-        let definition = runtime.inventory.baselines.items.definition(item)
-        let isGold = item == runtime.inventory.goldFormID
-        let attempt = PickpocketAttempt(
-            thiefSkill: coordinator.world.pickpocketSkill(of: .player) ?? ActorValueIdentity
-                .skillFloor,
-            targetSkill: coordinator.world.pickpocketSkill(of: target.key) ?? ActorValueIdentity
-                .skillFloor,
-            gold: isGold ? count : 0,
-            weight: (definition?.weight ?? 0) * Float(count),
-            detected: coordinator.world.detectsPlayer(target.key)
+    /// The chance in percent of moving `stack` between the player and `target` now.
+    func pickpocketChance(
+        _ stack: (item: FormID, count: Int32), move: PocketMove, target: InventoryHolder
+    ) -> Float {
+        guard let inventory = coordinator.runtime?.inventory else { return 0 }
+        let source = move == .take ? target : .player
+        let leaving = inventory.leavingCopies(stack.count, of: stack.item, in: source)
+        let count = move == .take ? Int(stack.count) : leaving.count { copy in
+            copy.owner.map { $0.form == target.actorBase } == true
+        }
+        return chance(
+            of: stack.item,
+            value: pieceValue(stack.item, copy: leaving.first) * Float(count),
+            weight: inventory.baselines.items.weight(of: stack.item) * Float(stack.count),
+            target: target
         )
-        let chance = coordinator.world.perkModified(
+    }
+
+    /// The card counts the weight of one piece, and the value of one piece or, for a
+    /// weightless item, of the whole row (docs/skyrim/crime/pickpocket.md#the-chance).
+    public func shownChance(_ row: PocketRow, target: InventoryHolder) -> Int {
+        guard let inventory = coordinator.runtime?.inventory else { return 0 }
+        let source = row.move == .take ? target : .player
+        let copy = row.copy ?? inventory.leavingCopies(1, of: row.item, in: source).first
+        let weight = inventory.baselines.items.weight(of: row.item)
+        let value = pieceValue(row.item, copy: copy)
+        return Int(chance(
+            of: row.item, value: weight > 0 ? value : value * Float(row.count),
+            weight: weight, target: target
+        ))
+    }
+
+    /// The value of one piece, with its temper and enchantment.
+    private func pieceValue(_ item: FormID, copy: ItemCopy?) -> Float {
+        Float(coordinator.runtime?.inventory.value(of: item, copy: copy ?? .plain) ?? 0)
+    }
+
+    private func chance(
+        of item: FormID, value: Float, weight: Float, target: InventoryHolder
+    ) -> Float {
+        let world = coordinator.world
+        let attempt = PickpocketAttempt(
+            thiefSkill: world.pickpocketSkill(of: .player) ?? ActorValueIdentity.skillFloor,
+            targetSkill: world.pickpocketSkill(of: target.key) ?? ActorValueIdentity.skillFloor,
+            value: value,
+            weight: weight,
+            detected: world.detectsPlayer(target.key)
+        )
+        let chance = world.perkModified(
             coordinator.pickpocketSettings.baseChance(attempt),
             at: .modPickpocketChance,
             on: .player,
@@ -113,7 +145,7 @@ extension InventoryCoordinator.Pickpocketing {
         roll: Float
     ) -> PickpocketOutcome {
         guard let runtime = coordinator.runtime else { return .unavailable }
-        let chance = pickpocketChance(of: item, count: count, from: target)
+        let chance = pickpocketChance((item, count), move: .place, target: target)
         guard roll < chance else {
             return caught(by: target, item: name, chance: chance, runtime: runtime)
         }
@@ -158,7 +190,7 @@ extension InventoryCoordinator.Pickpocketing {
         {
             return .equipped(name)
         }
-        let chance = pickpocketChance(of: item, count: count, from: target)
+        let chance = pickpocketChance((item, count), move: .take, target: target)
         guard roll < chance else {
             return caught(by: target, item: name, chance: chance, runtime: runtime)
         }

@@ -20,7 +20,7 @@ extension InventoryCoordinator.ItemCards {
             name: coordinator.name(of: item),
             kind: Self.kind(of: definition, items: items),
             value: runtime.inventory.bestCopyValue(of: item, in: runtime.player),
-            weight: definition.weight,
+            weight: items.shownWeight(of: item),
             damage: items.weapons[item.rawValue].map { Int($0.damage) },
             // DNAM holds the rating times 100.
             armourRating: items.armor[item.rawValue].map { Float($0.armorRating & 0xFFFF) / 100 },

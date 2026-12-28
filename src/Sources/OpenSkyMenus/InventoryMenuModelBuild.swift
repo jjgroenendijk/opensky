@@ -17,7 +17,8 @@ nonisolated extension InventoryMenuModel {
         goldFormID: FormID = ItemDefinitionStore.vanillaGoldFormID,
         categories: [InventoryMenuCategory] = InventoryMenuCategory.engineOrder,
         favourites: FavouritesState = FavouritesState(),
-        copies: InventoryMenuCopies = InventoryMenuCopies()
+        copies: InventoryMenuCopies = InventoryMenuCopies(),
+        isSurvivalMode: Bool = false
     ) -> InventoryMenuModel {
         var rows: [InventoryMenuEntry] = []
         var weight = 0.0
@@ -27,13 +28,14 @@ nonisolated extension InventoryMenuModel {
         for stack in inventory.stacks where seen.insert(stack.item.rawValue).inserted {
             let definition = items.definition(stack.item)
             let total = inventory.count(of: stack.item)
-            weight += Double(definition?.weight ?? 0) * Double(total)
+            let pieceWeight = max(0, items.weight(of: stack.item, inSurvivalMode: isSurvivalMode))
+            weight += Double(pieceWeight) * Double(total)
             guard stack.item != goldFormID, definition?.isPlayable != false else { continue }
             var row = InventoryMenuEntry(
                 item: stack.item,
                 name: name(of: stack.item, in: items),
                 count: total,
-                weight: definition?.weight ?? 0,
+                weight: pieceWeight,
                 value: items.gameValue(of: stack.item),
                 isEquipped: inventory.isEquipped(stack.item),
                 family: definition?.family,
@@ -180,7 +182,8 @@ extension InventoryMenuModel {
             goldFormID: runtime.goldFormID,
             categories: categories,
             favourites: favourites,
-            copies: copies(of: holder, runtime: runtime, naming: naming)
+            copies: copies(of: holder, runtime: runtime, naming: naming),
+            isSurvivalMode: runtime.baselines.items.isSurvivalMode()
         )
     }
 

@@ -10,6 +10,8 @@ nonisolated public final class FakeInventoryTeammateTradesPort: InventoryTeammat
     public var teammateOutfitResult: [FormID: Int32] = [:]
     public var teammateRefusalCalls: [TeammateRefusalCall] = []
     public var teammateRefusalResult: TeammateTradeText?
+    public var teammateRoomCalls: [TeammateRoomCall] = []
+    public var teammateRoomResult: Int32 = 0
     public var redressCalls: [(teammate: InventoryHolder, item: FormID)] = []
     public var redressResult = false
     public var giftMovedCalls: [GiftMovedCall] = []
@@ -22,12 +24,24 @@ extension FakeInventoryTeammateTradesPort {
     nonisolated public struct TeammateRefusalCall: CustomStringConvertible {
         public let transfer: ContainerTransfer
         public let item: FormID
-        public let count: Int32
         public let teammate: InventoryHolder
 
         public var description: String {
             [
                 "transfer: " + String(describing: transfer),
+                "item: " + String(describing: item),
+                "teammate: " + String(describing: teammate)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct TeammateRoomCall: CustomStringConvertible {
+        public let item: FormID
+        public let count: Int32
+        public let teammate: InventoryHolder
+
+        public var description: String {
+            [
                 "item: " + String(describing: item),
                 "count: " + String(describing: count),
                 "teammate: " + String(describing: teammate)
@@ -61,16 +75,19 @@ nonisolated extension FakeInventoryTeammateTradesPort {
     public func teammateRefusal(
         _ transfer: ContainerTransfer,
         item: FormID,
-        count: Int32,
         teammate: InventoryHolder
     ) -> TeammateTradeText? {
         teammateRefusalCalls.append(TeammateRefusalCall(
             transfer: transfer,
             item: item,
-            count: count,
             teammate: teammate
         ))
         return teammateRefusalResult
+    }
+
+    public func teammateRoom(for item: FormID, count: Int32, teammate: InventoryHolder) -> Int32 {
+        teammateRoomCalls.append(TeammateRoomCall(item: item, count: count, teammate: teammate))
+        return teammateRoomResult
     }
 
     @discardableResult

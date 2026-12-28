@@ -1,4 +1,4 @@
-// The pickpocket chance, from UESP "Skyrim:Pickpocket": both skills, the gold or the
+// The pickpocket chance, from UESP "Skyrim:Pickpocket": both skills, the value and the
 // weight taken, and a penalty when the target sees the thief, clamped to the minimum
 // and maximum. Values are the defaults on <https://ck.uesp.net/wiki/Category:Settings>.
 // See docs/skyrim/crime/pickpocket.md.
@@ -46,11 +46,11 @@ nonisolated public struct PickpocketSettings: Equatable, Sendable {
         pow(max(1, stackValue.isFinite ? stackValue : 1), skillUsesCurve)
     }
 
-    /// The chance in percent before perks. `gold` is the coins taken, zero for an item.
+    /// The chance in percent before perks.
     public func baseChance(_ attempt: PickpocketAttempt) -> Float {
         var chance = (actorSkillBase + attempt.thiefSkill) * actorSkillMult
             + (targetSkillBase + attempt.targetSkill) * targetSkillMult
-        chance += amountBase + Float(attempt.gold) * amountMult
+        chance += amountBase + max(1, attempt.value) * amountMult
         chance += weightBase + attempt.weight * weightMult
         if attempt.detected {
             chance -= detectedPenalty
@@ -69,18 +69,19 @@ nonisolated public struct PickpocketSettings: Equatable, Sendable {
 nonisolated public struct PickpocketAttempt: Equatable, Sendable {
     public var thiefSkill: Float
     public var targetSkill: Float
-    public var gold: Int32
-    /// The whole weight taken.
+    /// The gold value of everything taken; the game counts at least 1.
+    public var value: Float
+    /// The whole weight taken, below 0 for items with no weight.
     public var weight: Float
     public var detected: Bool
 
     public init(
-        thiefSkill: Float, targetSkill: Float, gold: Int32 = 0, weight: Float = 0,
+        thiefSkill: Float, targetSkill: Float, value: Float = 1, weight: Float = 0,
         detected: Bool = false
     ) {
         self.thiefSkill = thiefSkill
         self.targetSkill = targetSkill
-        self.gold = gold
+        self.value = value
         self.weight = weight
         self.detected = detected
     }

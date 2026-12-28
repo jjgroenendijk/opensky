@@ -20,4 +20,9 @@ extension RuntimeStatePort {
     @discardableResult public func conditionContext() -> ConditionContext {
         conditionContext(indexing: [])
     }
+
+    /// The game's own test: the global is exactly 1 (docs/skyrim/progression/survival-mode.md).
+    public var isSurvivalMode: Bool {
+        globalResolution().floatValue(editorID: "Survival_ModeToggle") == 1
+    }
 }

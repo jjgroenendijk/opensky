@@ -51,9 +51,7 @@ struct ItemMenuBarReader {
             }
             return sum + (card?.armourRating ?? 0)
         }
-        let survival = game.runtimeState.globalResolution()
-            .floatValue(editorID: SurvivalModeCore.toggleEditorID)
-        if survival == 1 {
+        if game.runtimeState.isSurvivalMode {
             let warmth = worn.reduce(0) { $0 + (cards.itemCard(for: $1.item)?.warmth ?? 0) }
             bar.warmth = Float(warmth) + (value(at: Self.warmthIndex) ?? 0)
         }

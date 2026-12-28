@@ -162,6 +162,8 @@ nonisolated public final class ItemDefinitionStore {
     /// A potion with this keyword goes under the inventory's Misc tab
     /// (docs/skyrim/ui/inventory-menu.md#item-kinds-and-tabs).
     public var miscPotionKeyword: FormID?
+    /// Whether survival mode is on now, which gives ammunition a weight.
+    public var isSurvivalMode: @MainActor () -> Bool = { false }
 
     /// Potions brewed this session, which no plugin holds (`registerCreated(_:)`).
     public private(set) var createdPotions: Set<UInt32> = []

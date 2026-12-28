@@ -10,6 +10,8 @@ nonisolated public final class FakeInventoryPickpocketingPort: InventoryPickpock
     public var pickpocketResult: PickpocketOutcome?
     public var pickpocketRefusedCalls: [ReferenceKey] = []
     public var pickpocketRefusedResult = false
+    public var shownChanceCalls: [(row: PocketRow, target: InventoryHolder)] = []
+    public var shownChanceResult = 0
     public var plantCalls: [PlantCall] = []
     public var plantResult: PickpocketOutcome?
 
@@ -68,6 +70,11 @@ nonisolated extension FakeInventoryPickpocketingPort {
     public func pickpocketRefused(by target: ReferenceKey) -> Bool {
         pickpocketRefusedCalls.append(target)
         return pickpocketRefusedResult
+    }
+
+    public func shownChance(_ row: PocketRow, target: InventoryHolder) -> Int {
+        shownChanceCalls.append((row: row, target: target))
+        return shownChanceResult
     }
 
     @discardableResult

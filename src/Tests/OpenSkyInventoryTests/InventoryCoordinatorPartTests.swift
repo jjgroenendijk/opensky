@@ -75,7 +75,7 @@ extension InventoryCoordinatorTests {
         #expect(!takes.followerPickUp(Self.stranger, by: .player))
         let teammate = InventoryHolder(key: Self.stranger, owner: .actor(base: FormID(0x20)))
         let trades = coordinator.teammateTrades
-        _ = trades.teammateRefusal(.take, item: Fixture.sword, count: 1, teammate: teammate)
+        _ = trades.teammateRefusal(.take, item: Fixture.sword, teammate: teammate)
         #expect(trades.teammateOutfit(of: teammate).isEmpty)
     }
 
