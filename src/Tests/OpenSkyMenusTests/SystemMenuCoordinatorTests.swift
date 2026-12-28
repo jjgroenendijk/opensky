@@ -42,6 +42,7 @@ final class FakeSaves: SaveGameService {
     var exports = 0
     var framePicture: SaveSlotPicture?
     var isLoadingDisabled = false
+    var isSavingDisabled = false
 
     func refreshSaveRows() async -> [SaveSlotRow] {
         saveRows
@@ -244,6 +245,15 @@ struct SystemMenuCoordinatorTests {
         #expect(harness.saves.saved == [AutosavePolicy.quicksaveSlot])
         #expect(harness.menu.lastMessage == "Quicksave")
         #expect(harness.menu.isOpen)
+    }
+
+    @Test @MainActor
+    func theQuicksaveKeyDoesNothingWhileSavingIsForbidden() {
+        let harness = Harness()
+        harness.saves.isSavingDisabled = true
+        harness.menu.quicksave()
+        #expect(harness.menu.saveWork == nil)
+        #expect(harness.menu.lastMessage == nil)
     }
 
     @Test @MainActor
