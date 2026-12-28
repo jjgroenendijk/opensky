@@ -53,6 +53,31 @@ struct PapyrusWorldStateBridgePortTests {
         #expect(bridge.silentDeath == nil)
     }
 
+    @Test func aCreatedReferenceHasAPlaceWhileItsCellIsNotLoaded() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let bridge = fixture.session.bridge
+        let horse = ReferenceKey.generated(0x53)
+        #expect(bridge.placement(of: horse) == nil)
+        let home = CellSceneLocation.exterior(CellCoordinate(x: 5, y: -22))
+        fixture.session.worldState.set(
+            ReferenceSpawnState(
+                base: FormID(0x50), location: home, worldspace: "Tamriel",
+                placement: .init(position: SIMD3(1, 2, 3), rotation: .zero)
+            ),
+            for: horse, in: home
+        )
+        let placed = try #require(bridge.placement(of: horse))
+        #expect(placed.state.transform.position == SIMD3(1, 2, 3))
+        #expect(placed.location == home)
+        #expect(placed.worldspace == "Tamriel")
+
+        let room = CellSceneLocation.interior(FormID(0x700))
+        fixture.session.worldState.set(
+            ReferenceRelocation(location: room, worldspace: nil), for: horse, in: room
+        )
+        #expect(bridge.placement(of: horse)?.location == room)
+    }
+
     @Test func onlyAFightWithThePlayerEndsTheRest() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         let bridge = fixture.session.bridge

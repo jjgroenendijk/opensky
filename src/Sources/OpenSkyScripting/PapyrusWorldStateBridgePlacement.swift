@@ -1,6 +1,6 @@
 // Where a reference is, loaded or not, and how `MoveTo` moves it between cells.
 // A resident reference answers from its cell; an unloaded one from its plugin
-// record with this session's deltas on top.
+// record or its spawn, with this session's deltas on top.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -17,7 +17,10 @@ extension PapyrusWorldStateBridge.Placements {
                 state: state, location: location, worldspace: residentWorldspace(of: location)
             )
         }
-        guard let plugin = bridge.ports.references?.pluginPlacement(of: key) else { return nil }
+        guard
+            let plugin = bridge.ports.references?
+                .pluginPlacement(of: key) ?? spawnPlacement(of: key)
+        else { return nil }
         let delta = bridge.worldState.delta(for: key)
         let state = ReferenceState(baseline: plugin.entry).applying(delta)
         guard let moved = delta?.component(ReferenceRelocation.self) else {
@@ -28,6 +31,19 @@ extension PapyrusWorldStateBridge.Placements {
         return ReferencePlacement(
             state: state, location: moved.location, worldspace: moved.worldspace
         )
+    }
+
+    /// Where the running game created `key`, which no plugin places.
+    private func spawnPlacement(of key: ReferenceKey) -> PluginPlacement? {
+        guard
+            let spawn = bridge.worldState.component(ReferenceSpawnState.self, for: key),
+            let formID = SpawnedReferenceIdentity.formID(for: key)
+        else { return nil }
+        let entry = RuntimeReferenceEntry(
+            key: key, formID: formID, isPersistent: true,
+            record: .reference(PlacedReference(spawn: spawn, formID: formID))
+        )
+        return PluginPlacement(entry: entry, home: spawn.location, worldspace: spawn.worldspace)
     }
 
     /// The resident worldspace for a resident exterior cell; nil for an interior.
