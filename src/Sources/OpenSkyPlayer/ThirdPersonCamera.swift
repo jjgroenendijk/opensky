@@ -35,19 +35,13 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         (PlayerCapsule.standard.height / 2 / framingFillFraction)
             / tanf(fovYRadians / 2)
 
-    /// The radius the zoom sweep collides with: the distance from the eye to a
-    /// corner of the near plane at 16:9, so no wall the probe clears can cut the view.
-    public static let collisionRadius: Float = {
-        let near = Renderer.nearPlane
-        let halfHeight = near * tanf(fovYRadians / 2)
-        let halfWidth = halfHeight * 16 / 9
-        return (near * near + halfHeight * halfHeight + halfWidth * halfWidth).squareRoot()
-    }()
+    /// The radius of the sphere that sweeps from the pivot to the eye.
+    public static let collisionRadius: Float = 15
 
-    /// How close the eye may be pulled before third person is no longer worth
-    /// the name. Wider than the capsule, so a fully collapsed camera still
-    /// sits outside its silhouette rather than inside the head.
-    public static let minimumDistance: Float = 24
+    /// The share of the way back from a wall that the camera gains each second.
+    static let returnRate: Float = 3
+    /// This near to the place of the last push, squared, the way back ends at once.
+    static let returnEndSquared: Float = 4000
 
     /// The distance the last resolve settled on, after collision. Kept so the
     /// readout can report a camera that is being squeezed by geometry, and so a
@@ -57,6 +51,9 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     public private(set) var isCollisionLimited = false
     /// The eye of the last resolve, and where it would sit with nothing in the way.
     private var lastEye: ResolvedEye?
+    /// Where a wall last pushed the eye to, until the camera is back in its place.
+    private var pushedEye: SIMD3<Float>?
+    private var returnShare: Float = 0
 
     private struct ResolvedEye: Equatable {
         let resolved: SIMD3<Float>
@@ -102,12 +99,18 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         return shoulder(of: camera, framing: framing) - camera.forward * distance
     }
 
+    /// Runs the way back from a wall by one frame, before the frame's `resolve`.
+    public mutating func advance(dt: Float) {
+        guard pushedEye != nil else { return }
+        returnShare += Self.returnRate * max(dt, 0)
+    }
+
     /// The farthest looking down pulls a rider's camera back, at 90 degrees down.
     public static let lookDownPullBack: Float = 100
 
-    /// The camera's distance on a horse: looking below level pulls it back by up to
+    /// The camera's distance on a mount: looking below level pulls it back by up to
     /// `lookDownPullBack`.
-    public static func horseDistance(_ distance: Float, pitch: Float) -> Float {
+    public static func mountDistance(_ distance: Float, pitch: Float) -> Float {
         distance + lookDownPullBack * min(max(-pitch, 0) / (.pi / 2), 1)
     }
 
@@ -115,7 +118,7 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     /// two agree about what a wall does to an eye.
     public static let collisionProbe = CameraCollisionProbe(
         radius: collisionRadius,
-        minimumDistance: minimumDistance
+        minimumDistance: 0
     )
 
     /// This frame's eye position, pulled in along the pivot-to-eye line when geometry is
@@ -137,10 +140,27 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
             offset: offset,
             collisionQuery: collisionQuery
         )
-        resolvedDistance = result.distance
         isCollisionLimited = result.isCollisionLimited
-        lastEye = ResolvedEye(resolved: result.position, wanted: pivot + offset)
-        return result.position
+        let eye = isCollisionLimited ? result.position : returned(to: result.position)
+        if isCollisionLimited {
+            pushedEye = eye
+            returnShare = 0
+        }
+        resolvedDistance = simd_distance(eye, pivot)
+        lastEye = ResolvedEye(resolved: eye, wanted: pivot + offset)
+        return eye
+    }
+
+    /// The eye on its way from the last push to `wanted`, which no wall hides now.
+    private mutating func returned(to wanted: SIMD3<Float>) -> SIMD3<Float> {
+        guard let pushed = pushedEye else { return wanted }
+        guard
+            returnShare < 1, simd_distance_squared(pushed, wanted) > Self.returnEndSquared
+        else {
+            pushedEye = nil
+            return wanted
+        }
+        return pushed + (wanted - pushed) * returnShare
     }
 
     /// Forgets the collision readout, so a teleport does not report the zoom
@@ -149,5 +169,6 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         resolvedDistance = Self.orbitDistance
         isCollisionLimited = false
         lastEye = nil
+        pushedEye = nil
     }
 }

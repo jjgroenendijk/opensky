@@ -90,7 +90,7 @@ struct PointOfViewToggleTests {
     /// The first tap of a new game glides out to 0. A load shows the saved target at once.
     @Test func aNewGameStartsAtZoomZeroAndALoadAtItsOwn() {
         var toggle = PointOfViewToggle()
-        #expect(toggle.distance == 155)
+        #expect(PointOfViewToggle.distance(zoom: toggle.zoom) == 155)
         toggle.press(in: .firstPerson)
         #expect(toggle.release(in: .firstPerson) == .toThirdPerson)
         #expect(toggle.zoom == PointOfViewToggle.closestZoom && toggle.targetZoom == 0)
@@ -102,5 +102,8 @@ struct PointOfViewToggleTests {
     @Test func theZoomGivesTheGamesDistances() {
         #expect(abs(PointOfViewToggle.distance(zoom: -0.2) - 66) < 1e-3)
         #expect(PointOfViewToggle.distance(zoom: 1) == 600)
+        #expect(PointOfViewToggle.distance(zoom: 0, onFlyingMount: true) == 1200)
+        #expect(PointOfViewToggle.distance(zoom: 1, onFlyingMount: true) == 2400)
+        #expect(abs(PointOfViewToggle.distance(zoom: -0.2, onFlyingMount: true) - 960) < 1e-3)
     }
 }

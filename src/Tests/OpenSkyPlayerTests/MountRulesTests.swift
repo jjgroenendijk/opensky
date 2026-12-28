@@ -103,12 +103,12 @@ struct MountRulesTests {
         let race = SIMD3<Float>(0, -300, 0)
         let level = ThirdPersonCamera.idealOffset(
             yaw: 0, pitch: 0, framing: race,
-            distance: ThirdPersonCamera.horseDistance(155, pitch: 0)
+            distance: ThirdPersonCamera.mountDistance(155, pitch: 0)
         )
         #expect(simd_distance(level, SIMD3(-455, 0, 0)) < 0.01)
         let down = ThirdPersonCamera.idealOffset(
             yaw: 0, pitch: -.pi / 2, framing: race,
-            distance: ThirdPersonCamera.horseDistance(155, pitch: -.pi / 2)
+            distance: ThirdPersonCamera.mountDistance(155, pitch: -.pi / 2)
         )
         #expect(abs(simd_length(down) - 555) < 0.01)
     }

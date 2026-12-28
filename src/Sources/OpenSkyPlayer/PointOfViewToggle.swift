@@ -21,6 +21,9 @@ nonisolated public struct PointOfViewToggle: Equatable, Sendable {
     /// The camera distance at zoom 0 and zoom 1.
     public static let nearDistance: Float = 155
     public static let farDistance: Float = 600
+    /// The same two on a flying mount, in the air and on the ground.
+    public static let flyingNearDistance: Float = 1200
+    public static let flyingFarDistance = farDistance * 4
 
     public enum View: String, Equatable, Sendable {
         case firstPerson, thirdPerson
@@ -58,13 +61,11 @@ nonisolated public struct PointOfViewToggle: Equatable, Sendable {
         self.savedZoom = Self.clamped(savedZoom)
     }
 
-    /// The camera's distance from its pivot for the zoom it shows.
-    public var distance: Float {
-        Self.distance(zoom: zoom)
-    }
-
-    public static func distance(zoom: Float) -> Float {
-        nearDistance + zoom * (farDistance - nearDistance)
+    /// The camera's distance from its pivot. On a flying mount it is farther away.
+    public static func distance(zoom: Float, onFlyingMount: Bool = false) -> Float {
+        let near = onFlyingMount ? flyingNearDistance : nearDistance
+        let far = onFlyingMount ? flyingFarDistance : farDistance
+        return near + zoom * (far - near)
     }
 
     public var isHeld: Bool {
@@ -127,6 +128,9 @@ nonisolated public struct PointOfViewToggle: Equatable, Sendable {
                 let before = targetZoom
                 targetZoom = Self.clamped(targetZoom + Self.holdZoomRate * look.y)
                 heldZoomChange += targetZoom - before
+                if look.y != 0 {
+                    zoom = targetZoom
+                }
                 orbit = Self.holdOrbitRate * look.x * max(dt, 0)
             }
         }

@@ -172,22 +172,48 @@ struct ThirdPersonCameraTests {
         #expect(ThirdPersonCamera.collisionRadius >= simd_length(corner) - 0.001)
     }
 
-    /// Standing with a wall pressed against the player's back never collapses
-    /// the eye into the head: the pull-in stops at `minimumDistance`.
+    /// Once the wall is gone the camera needs a third of a second for the way back.
     @Test
-    func theZoomNeverCollapsesPastTheMinimum() {
+    func theCameraReturnsFromAWallInAThirdOfASecond() {
         var camera = ThirdPersonCamera()
         let wall = DynamicBodyScene.quad(
-            SIMD3(-2, -400, -400), SIMD3(-2, 400, -400),
-            SIMD3(-2, 400, 400), SIMD3(-2, -400, 400)
+            SIMD3(-60, -400, -400), SIMD3(-60, 400, -400),
+            SIMD3(-60, 400, 400), SIMD3(-60, -400, 400)
         )
-        _ = camera.resolve(
-            pivot: Self.pivot,
-            yaw: 0,
-            pitch: 0,
+        let near = camera.resolve(
+            pivot: Self.pivot, yaw: 0, pitch: 0,
             collisionQuery: DynamicBodyScene.candidateQuery([wall])
         )
-        #expect(camera.resolvedDistance >= ThirdPersonCamera.minimumDistance)
+        let open = Self.pivot + ThirdPersonCamera.idealOffset(yaw: 0, pitch: 0)
+        camera.advance(dt: 1 / 6)
+        let half = camera.resolve(
+            pivot: Self.pivot, yaw: 0, pitch: 0, collisionQuery: { _ in [] }
+        )
+        #expect(simd_distance(half, (near + open) / 2) < 0.01)
+        camera.advance(dt: 0.2)
+        let back = camera.resolve(
+            pivot: Self.pivot, yaw: 0, pitch: 0, collisionQuery: { _ in [] }
+        )
+        #expect(simd_distance(back, open) < 0.01)
+    }
+
+    /// A short way back is no glide.
+    @Test
+    func aShortWayBackEndsAtOnce() {
+        var camera = ThirdPersonCamera()
+        let wall = DynamicBodyScene.quad(
+            SIMD3(-60, -400, -400), SIMD3(-60, 400, -400),
+            SIMD3(-60, 400, 400), SIMD3(-60, -400, 400)
+        )
+        _ = camera.resolve(
+            pivot: Self.pivot, yaw: 0, pitch: 0, distance: 90,
+            collisionQuery: DynamicBodyScene.candidateQuery([wall])
+        )
+        let back = camera.resolve(
+            pivot: Self.pivot, yaw: 0, pitch: 0, distance: 90, collisionQuery: { _ in [] }
+        )
+        let open = Self.pivot + ThirdPersonCamera.idealOffset(yaw: 0, pitch: 0, distance: 90)
+        #expect(simd_distance(back, open) < 0.01)
     }
 
     /// A teleport must not carry the zoom state of the place the player left.
