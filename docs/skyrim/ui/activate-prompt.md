@@ -78,11 +78,11 @@ The text is built when the target changes. For the same target it is built again
 - the player starts or stops sneaking;
 - the player enters combat, but not when the player leaves it;
 - the player opens or closes the door, harvests the plant, or grabs or drops an object;
-- the dialogue menu opens, or Activate was disabled and works again;
+- the dialogue menu closes, or Activate was disabled and works again;
 - the cell changes.
 
-Nothing rebuilds it when a container was emptied, when its lock was picked, or when a menu closes. The
-old text then stays until the player looks away and back.
+Nothing rebuilds it when a container was emptied, when its lock was picked, or when another menu
+closes. The old text then stays until the player looks away and back.
 
 ## Commands and dialogue
 
@@ -90,7 +90,13 @@ old text then stays until the player looks away and back.
   follower itself does not. A container shows `sTakeAll` when it is unlocked and not theft.
 - An actor that another one commands, such as a summon, has no verb. It shows only "Owner's Name" in
   English, and "Name - Owner" in other languages. A horse is not treated this way.
-- While the dialogue menu is open, an actor shows its name alone.
+  - Every commander that still exists counts, not only the player. For the player, the owner is the
+    name of the character. An owner without a name gives "'s Name".
+  - This text wins over an order, over sneaking, and over a race that allows no dialogue. Only a
+    fight with the player hides it.
+  - Activate does nothing with such an actor while it lives, and plays the "failed" sound.
+- While the dialogue menu is open, an actor shows its name alone. The
+  [HUD mode](hud.md) of the menu hides the prompt, so the player does not see this.
 
 ## The picture of the key
 
