@@ -188,6 +188,7 @@ chunk cannot read into the next.
 | `FOGS` | local map fog | player |
 | `PMRK` | the player's custom map marker | player |
 | `PEXT` | the player's last place outside | player |
+| `RIDE` | who rides what, and the player's last ridden horse | player |
 
 `TILT` is a uint32 entry count, then per tilted actor its key and two float32 values, pitch and
 roll. An actor on level ground writes no entry.

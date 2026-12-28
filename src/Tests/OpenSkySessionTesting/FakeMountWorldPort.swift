@@ -9,6 +9,9 @@ nonisolated public final class FakeMountWorldPort: MountWorldPort {
     public var dismountCalls: [ReferenceKey] = []
     public var dismountResult = false
     public var endRidesCallCount = 0
+    public var savedRideCallCount = 0
+    public var savedRideResult: SavedRide?
+    public var resumeRideCalls: [SavedRide?] = []
     public var flyingMounts: Set<ReferenceKey> = []
     public var fastTravellingMounts: Set<ReferenceKey> = []
     public var flyToMarkerCalls: [SIMD3<Float>] = []
@@ -33,6 +36,15 @@ nonisolated extension FakeMountWorldPort {
 
     public func endRides() {
         endRidesCallCount += 1
+    }
+
+    public func savedRide() -> SavedRide? {
+        savedRideCallCount += 1
+        return savedRideResult
+    }
+
+    public func resumeRide(_ ride: SavedRide?) {
+        resumeRideCalls.append(ride)
     }
 
     public func flyToMarker(_ destination: SIMD3<Float>) -> Bool {

@@ -57,6 +57,10 @@ public protocol PackagePort: AnyObject {
     func savedRuns() -> [ReferenceKey: SavedPackageRun]
     /// Gives each actor of a loaded save its place in its package, after `sessionReplaced()`.
     func resumeRuns(_ runs: [ReferenceKey: SavedPackageRun])
+    /// The mount of each rider in the saddle, for a save.
+    func savedRides() -> [ReferenceKey: ReferenceKey]
+    /// Gives each rider of a loaded save its mount, after `sessionReplaced()`.
+    func resumeRides(_ rides: [ReferenceKey: ReferenceKey])
     func resume(_ actor: ReferenceKey)
     func runOverride(_ override: PackageOverride, actor: ReferenceKey) -> PackageOverrideProgress
     /// Another override took the place of the one `owner` gave the actor.

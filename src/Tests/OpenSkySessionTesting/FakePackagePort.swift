@@ -61,6 +61,9 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var savedRunsCallCount = 0
     public var savedRunsResult: [ReferenceKey: SavedPackageRun] = [:]
     public var resumeRunsCalls: [[ReferenceKey: SavedPackageRun]] = []
+    public var savedRidesCallCount = 0
+    public var savedRidesResult: [ReferenceKey: ReferenceKey] = [:]
+    public var resumeRidesCalls: [[ReferenceKey: ReferenceKey]] = []
     public var resumeCalls: [ReferenceKey] = []
     public var runOverrideCalls: [(override: PackageOverride, actor: ReferenceKey)] = []
     public var runOverrideResult: PackageOverrideProgress?
@@ -241,6 +244,15 @@ nonisolated extension FakePackagePort {
 
     public func resumeRuns(_ runs: [ReferenceKey: SavedPackageRun]) {
         resumeRunsCalls.append(runs)
+    }
+
+    public func savedRides() -> [ReferenceKey: ReferenceKey] {
+        savedRidesCallCount += 1
+        return savedRidesResult
+    }
+
+    public func resumeRides(_ rides: [ReferenceKey: ReferenceKey]) {
+        resumeRidesCalls.append(rides)
     }
 
     public func resume(_ actor: ReferenceKey) {

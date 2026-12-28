@@ -233,6 +233,7 @@ final class FakePackageWorld: PackageWorld {
     /// Where a rider walks to; nil puts it in the saddle at once.
     var mountPlace: PackageMountPlace?
     private(set) var boarders: [ReferenceKey] = []
+    private(set) var savedSeats: [ReferenceKey] = []
 
     func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {
         dismounts.append(rider)
@@ -512,6 +513,13 @@ extension FakePackageWorld {
     func boardPackageActor(_ rider: ReferenceKey, at _: PackageMountPlace) {
         boarders.append(rider)
         ride = .gettingReady
+    }
+
+    func seatPackageActor(_ rider: ReferenceKey, onSaved mount: ReferenceKey) -> Bool {
+        guard mount == horse else { return false }
+        savedSeats.append(rider)
+        ride = .riding
+        return true
     }
 
     func mountPackageActor(_ rider: ReferenceKey, claimed: Set<ReferenceKey>) -> ReferenceKey? {

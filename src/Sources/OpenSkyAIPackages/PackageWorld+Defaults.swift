@@ -48,6 +48,10 @@ extension PackageWorld {
         nil
     }
 
+    public func seatPackageActor(_: ReferenceKey, onSaved _: ReferenceKey) -> Bool {
+        false
+    }
+
     public func packageMountPlace(
         for _: ReferenceKey, claimed _: Set<ReferenceKey>
     ) -> PackageMountPlace? {

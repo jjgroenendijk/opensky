@@ -44,6 +44,14 @@ struct AIHorsesAdapter {
         return horse
     }
 
+    func seatPackageActor(_ rider: ReferenceKey, onSaved mount: ReferenceKey) -> Bool {
+        guard
+            navigation.game.scripts.bridge?.placement(of: mount) != nil,
+            state.packageActorActivity(mount) != .dead
+        else { return false }
+        return navigation.seat(rider, on: mount)
+    }
+
     /// Nil also when the rider is not loaded, because then no clip can play.
     func packageMountPlace(
         for rider: ReferenceKey, claimed: Set<ReferenceKey>

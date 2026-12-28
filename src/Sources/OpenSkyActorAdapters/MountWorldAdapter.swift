@@ -63,6 +63,8 @@ public final class MountWorldAdapter {
     let candidateHost: any MountCandidateHost
     let dismountHost: any MountDismountHost
     let doorGate: MountDoorGate
+    /// The player's ride of a loaded save, until the player sits on it.
+    var waitingRide: SavedRide?
 
     public var dragonRiding: MountDragonRidingAdapter {
         MountDragonRidingAdapter(game: dragonRidingHost)
@@ -116,6 +118,7 @@ public final class MountWorldAdapter {
     /// The links, the seat, an AI-driven player, and the cart HUD live outside the world state,
     /// and the ride leaves the player's body in a seat idle.
     public func endRides() {
+        waitingRide = nil
         if let mount = mounts.reset() {
             game.actorGraphWorld.graphs.giveBack(mount)
             game.gameSession?.playerSeat = nil

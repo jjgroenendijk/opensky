@@ -73,12 +73,12 @@ extension MountWorld {
 
 @MainActor
 public final class MountCoordinator {
-    public private(set) var drive: PlayerMountDrive?
-    public private(set) var phase = MountPhase.none
+    public internal(set) var drive: PlayerMountDrive?
+    public internal(set) var phase = MountPhase.none
     /// The last actor the player mounted, kept after the dismount.
-    public private(set) var lastMount: ReferenceKey?
+    public internal(set) var lastMount: ReferenceKey?
     /// The ridden mount is somebody else's, so it never becomes the player's last ridden horse.
-    public private(set) var ridesStolenMount = false
+    public internal(set) var ridesStolenMount = false
     /// What the rider asked of a ridden dragon.
     public internal(set) var dragonOrders = RiddenDragonOrders()
     /// Off: a flying mount's lock holds only while Jump is held.

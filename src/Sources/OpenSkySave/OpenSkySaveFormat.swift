@@ -239,6 +239,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let socialStates = "SOCL"
         /// Damage an imported Skyrim save gave an actor, before its values are first written.
         static let importedDamage = "AVDM"
+        /// Who rides what, and the player's last ridden horse.
+        static let rides = "RIDE"
     }
 
     /// Bits of a `SOCL` entry's flag byte. Bits 0 to 2 mark the social timer, the

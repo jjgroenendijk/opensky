@@ -56,6 +56,17 @@ struct AIHorsesTests {
         return PlacedRecordLookup(index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", file)]))
     }
 
+    @Test func aSavedRiderSitsOnlyOnAMountThatStillExists() throws {
+        #expect(!adapter.worlds.seatPackageActor(Self.rider, onSaved: Self.horse))
+        let bridge = try #require(host.fakeScripts.bridge)
+        let rider = try #require(host.fakeStreamer.placedRecords?.entry(for: Self.rider))
+        bridge.placementResult = ReferencePlacement(
+            state: ReferenceState(baseline: rider), location: .interior(FormID(0x900))
+        )
+        #expect(adapter.worlds.seatPackageActor(Self.rider, onSaved: Self.horse))
+        #expect(vehicles.seatCalls.map(\.horse) == [Self.horse])
+    }
+
     @Test func aLoadedRiderWalksToThePlaceBesideItsHorse() {
         #expect(adapter.worlds.packageMountPlace(for: Self.rider, claimed: []) == nil, "no place")
         host.fakeVehicleWorld.boardingPlaceResult = ReferenceTransformOverride(

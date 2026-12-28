@@ -121,6 +121,8 @@ public protocol PackageWorld: AnyObject {
     func mountPackageActor(
         _ rider: ReferenceKey, claimed: Set<ReferenceKey>
     ) -> ReferenceKey?
+    /// Seats the rider of a loaded save on its mount. False when the mount is gone or dead.
+    func seatPackageActor(_ rider: ReferenceKey, onSaved mount: ReferenceKey) -> Bool
     /// Where `rider` gets on its horse, or nil when it may not, or has no body.
     func packageMountPlace(
         for rider: ReferenceKey, claimed: Set<ReferenceKey>

@@ -264,6 +264,13 @@ public final class PlayerMountDrive {
         return (bridge.graphEvents.drain(events), result.events)
     }
 
+    /// The dragon of a loaded save goes on in the air. Its graph starts on the ground, and
+    /// changes to the cruise with no clip.
+    func startInAir() {
+        flight = DragonFlightState(feet: walk.feetPosition, yaw: heading, phase: .cruising)
+        bridge.raise(DragonFlightGraphNames.cruiseStart)
+    }
+
     /// Raises an event on the mount's graph, such as a dragon's breath.
     func raiseGraphEvent(_ name: String) {
         bridge.raise(name)
