@@ -123,7 +123,7 @@ extension CrimeCoordinator {
             }
             let candidates = world.guardCandidates(
                 guardFaction: owner.reporter?.runtime.factions.guardFactionKey
-            )
+            ).filter { !fightsMarkedPlayer($0.guardKey) }
             let actions = owner.guards.actions(
                 guards: candidates,
                 bounty: { ledger.entry(for: $0) },
@@ -136,6 +136,12 @@ extension CrimeCoordinator {
                 reportArrestStep(of: action, among: candidates)
                 carryOut(action, now: now)
             }
+        }
+
+        /// Nothing turns a guard that attacks the marked player back to an arrest.
+        private func fightsMarkedPlayer(_ guardKey: ReferenceKey) -> Bool {
+            owner.alarm.fighters[guardKey]?.contains(.player) == true
+                && owner.world.isAttackedOnSight(.player)
         }
 
         /// `ARRT`, at every step of a guard near the player until the arrest talk opens. It

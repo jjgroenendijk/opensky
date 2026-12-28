@@ -18,20 +18,24 @@ nonisolated public struct HostilityDerivation: Sendable {
         toward target: ActorSocialProfile
     ) -> HostilityDecision {
         let resolved = resolveReaction(observer, toward: target)
+        let derived = target.isAttackedOnSight
+            ? Self.derived(resolved, for: observer)
+            .aboutMarkedTarget(aggression: observer.aiData.aggression)
+            : Self.derived(resolved, for: observer)
         // Only a mark of anger counts for an actor that somebody leads.
         if
             target.key == .player, observer.hostilityOverride != .hostile,
             let bond = observer.followerBond
         {
             let foes = target.adultCombatTargets
-            return Self.derived(resolved, for: observer).ofFollower(
+            return derived.ofFollower(
                 bond, aggression: observer.aiData.aggression,
                 isPlayersTarget: foes.contains(observer.key)
                     || observer.leader.map(foes.contains) == true
             )
         }
         guard let stored = observer.hostilityOverride else {
-            return Self.derived(resolved, for: observer)
+            return derived
         }
         return HostilityDecision(
             hostility: stored,

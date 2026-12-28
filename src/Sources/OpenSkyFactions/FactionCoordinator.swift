@@ -192,7 +192,14 @@ public final class FactionCoordinator {
                 isPlayersTarget: isPlayersTarget(observer)
             )
         }
-        guard let stored else { return answer.derived }
+        guard let stored else {
+            // The mark changes without a reset, so it is no part of the kept answer.
+            guard
+                answer.derived.reaction == .enemy, isAttackedOnSight(target),
+                let aggression = profile(of: observer)?.aiData.aggression
+            else { return answer.derived }
+            return answer.derived.aboutMarkedTarget(aggression: aggression)
+        }
         return HostilityDecision(
             hostility: stored, reaction: answer.derived.reaction, source: .runtimeOverride
         )
@@ -207,6 +214,7 @@ public final class FactionCoordinator {
             profiles[key] = profile(of: key)
             profiles[key]?.leader = leader(of: key)
             profiles[key]?.adultCombatTargets = adultCombatTargets(of: key)
+            profiles[key]?.isAttackedOnSight = isAttackedOnSight(key)
         }
         return FactionConditionResolution(
             factions: runtime.factions,

@@ -124,12 +124,14 @@ nonisolated enum CrimeAlarmRules {
     }
 
     /// Whether the witness is hostile to the criminal. `criminalTargetsWitness`: an NPC
-    /// criminal fights this witness and does not flee.
+    /// criminal fights this witness and does not flee. `isMarked`: the criminal has the
+    /// attack on sight mark.
     static func isHostile(
         aggression: ActorAggression,
         reaction: ActorReaction,
         isAngry: Bool,
-        criminalTargetsWitness: Bool
+        criminalTargetsWitness: Bool,
+        isMarked: Bool = false
     ) -> Bool {
         if case .frenzied = aggression {
             return true
@@ -143,9 +145,8 @@ nonisolated enum CrimeAlarmRules {
         return switch aggression {
         case .aggressive: reaction == .enemy
         case .veryAggressive: reaction == .enemy || reaction == .neutral
-        // Aggression 0 also needs the player marked to be attacked on sight, which
-        // OpenSky does not keep.
-        case .unaggressive, .frenzied, .unknown: false
+        case .unaggressive: reaction == .enemy && isMarked
+        case .frenzied, .unknown: false
         }
     }
 
@@ -167,17 +168,6 @@ nonisolated enum CrimeAlarmRules {
         }
         guard crimes.contains(where: \.mayTakeBack) else { return (.flee, false) }
         return theftMark ? (.fight, true) : (.takeBack, false)
-    }
-
-    /// Where an NPC criminal runs to when a guard answers and it is not fighting.
-    static func fleePoint(
-        criminal: SIMD3<Float>, from pursuer: SIMD3<Float>, distance: Float
-    ) -> SIMD3<Float> {
-        var away = criminal - pursuer
-        away.z = 0
-        let length = simd_length(away)
-        let direction = length > 0.001 ? away / length : SIMD3<Float>(1, 0, 0)
-        return criminal + direction * distance
     }
 }
 

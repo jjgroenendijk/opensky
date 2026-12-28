@@ -11,6 +11,7 @@ import OpenSkyInventoryInterface
 import OpenSkySessionTesting
 import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -69,8 +70,21 @@ struct CrimeActorsJailTests {
         #expect(host.fakeMenuWorld.movePlayerCalls.isEmpty)
     }
 
-    @Test func aJailMarkerOutsideTheLoadedCellsIsReachedByLoadingItsArea() {
-        let marker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x60)
+    @Test func aJailMarkerOutsideTheLoadedCellsIsReachedByLoadingItsArea() throws {
+        let marker = ReferenceKey.plugin(name: "dragonborn.esm", objectID: 0x60)
+        #expect(!adapter.movePlayer(toMarker: marker), "no plugin places it")
+        let id = FormID(0x0400_0060)
+        let reference = try PlacedReference(record: ESMFixture.record(
+            "REFR", formID: id.rawValue, fields: [
+                ("NAME", ESMFixture.u32(0x70)), ("DATA", Data(count: 24))
+            ]
+        ))
+        host.fakeStreamer.pluginPlacementResult = PluginPlacement(
+            entry: RuntimeReferenceEntry(
+                key: marker, formID: id, isPersistent: true, record: .reference(reference)
+            ),
+            home: .interior(FormID(0x0400_0061))
+        )
         #expect(adapter.movePlayer(toMarker: marker))
         #expect(host.fakeMenuWorld.movePlayerCalls.map(\.target) == [marker])
     }
@@ -118,8 +132,8 @@ struct CrimeActorsJailTests {
 
     @Test func jailProgressAndLockpicksComeFromTheirPorts() {
         host.fakeProgression.loseJailProgressResult = [1, 2]
-        #expect(adapter.loseJailProgress(days: 4, maximumDays: 10) == 2)
-        #expect(host.fakeProgression.loseJailProgressCalls.map(\.days) == [4])
+        #expect(adapter.loseJailProgress(ofSkills: 4) == 2)
+        #expect(host.fakeProgression.loseJailProgressCalls == [4])
         #expect(adapter.lockpickItem == nil)
         host.fakeInventory.scriptItems.questItems = [FormID(0x71)]
         #expect(adapter.questItems == [FormID(0x71)])

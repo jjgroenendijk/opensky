@@ -186,7 +186,7 @@ extension AIPackageMovesAdapter {
         request.gait = move.gait
         request.runSlowdown = game.packages.followRunSlowdown(for: actor)
         request.walkRunBlend = move.walkRunBlend
-        request.targetSpace = cellPoints.space(at: move.point, for: actor)
+        request.targetSpace = move.space ?? cellPoints.space(at: move.point, for: actor)
         request.goalRadius = move.goalRadius
         request.asksFacing = move.asksFacing
         request.limits = move.limits

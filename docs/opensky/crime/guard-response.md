@@ -40,6 +40,21 @@ It ends the [pickpocket](pickpocket.md) refusals charged to that faction.
 This state lives in the session, not in a saved component, like the set of assaulted actors. A
 loaded save starts every encounter again from the ledger.
 
+## NPC criminals
+
+An [NPC criminal that a guard answers](../../skyrim/crime/reports.md#npc-criminals) flees through
+`PackagePort.startFlight`. The package coordinator holds the actor out of package selection and
+runs an `ActorFlight` for it, with the rules for a
+[flight outside a fight](../../skyrim/combat/fleeing.md#outside-a-fight). The way out comes from a
+navmesh search with no fixed goal: `NavigationFlight` gives each step its cost, and the search ends
+on the first triangle far enough from every threat. The flight ends when the actor joins a fight,
+falls, or unloads. The `IsFleeing` condition reads it.
+
+`Actor.SetAttackActorOnSight` leaves a mark on its actor (`ScriptedStateName.attackedOnSight`).
+`HostilityDerivation` reads it, so an actor that would only be wary of the marked one attacks.
+`FactionCoordinator` applies the mark outside its cache of pairs, so a script's change counts at
+once.
+
 ## Paying and jail
 
 The evidence chest is usually not loaded during an arrest. A loaded chest is written through its

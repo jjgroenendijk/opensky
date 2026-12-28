@@ -8,7 +8,7 @@ public protocol ProgressionPort: AnyObject, SkillsMenuSource {
     @discardableResult func awardCharacterExperience(_ amount: Float) -> ProgressionActionOutcome
     @discardableResult func incrementSkill(_ index: Int32) -> Bool
     var leveling: PlayerLevelRuntime? { get }
-    @discardableResult func loseJailProgress(days: Int, maximumDays: Int) -> [Int32]
+    @discardableResult func loseJailProgress(ofSkills count: Int) -> [Int32]
     func modifyPerkPoints(by delta: Int) -> Int?
     @discardableResult func reportSkillUse(_ use: SkillUseEvent) -> Float
     @discardableResult func reportSpeechCheckWon() -> Float

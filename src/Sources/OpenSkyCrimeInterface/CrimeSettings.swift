@@ -53,6 +53,8 @@ nonisolated public struct CrimeSettings: Equatable, Sendable {
     public var goldPerJailDay = 100
     /// `iCrimeMaxNumberofDaysinJail`: the longest sentence.
     public var maximumJailDays = 7
+    /// `fCrimeGoldSkillPenaltyMult`: skills a sentence clears per gold of bounty.
+    public var goldSkillPenalty: Float = 0.1
     /// `iCrimeAlarmRecDistance`: how far, in world units, a witness's alarm reaches
     /// a guard. That this is the setting's meaning is OpenSky's reading of its name.
     public var alarmDistance: Float = 4000
@@ -118,6 +120,11 @@ nonisolated public struct CrimeSettings: Equatable, Sendable {
         return min(max(1, maximumJailDays), max(1, Int(bounty) / perDay))
     }
 
+    /// How many skills lose their progress for a sentence that served `bounty`.
+    public func jailSkillLosses(bounty: Int32) -> Int {
+        max(0, Int(Float(bounty) * goldSkillPenalty))
+    }
+
     public static func resolve(store: GameSettingStore) -> Self {
         func gold(_ editorID: String, _ fallback: Int32) -> Int32 {
             store.integer(editorID).map { Int32(clamping: max(0, $0)) } ?? fallback
@@ -144,6 +151,7 @@ nonisolated public struct CrimeSettings: Equatable, Sendable {
         ).map { gold($0, $1) }
         store.read("iCrimeDaysInPrisonMod", into: &settings, \.goldPerJailDay)
         store.read("iCrimeMaxNumberofDaysinJail", into: &settings, \.maximumJailDays)
+        store.read("fCrimeGoldSkillPenaltyMult", into: &settings, \.goldSkillPenalty)
         store.read("iTrespassWarnings", into: &settings, \.trespassWarnings)
         store.read("fAITrespassWarningTimer", into: &settings, \.trespassCallGuardsSeconds)
         store.read("fWarningTimer", into: &settings, \.trespassWarningInterval)

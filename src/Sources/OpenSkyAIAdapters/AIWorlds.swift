@@ -24,6 +24,7 @@ public final class AIWorlds {
     let packageActs: AIPackageActsAdapter
     let situations: AIPackageSituationsAdapter
     let guards: AIGuardAdapter
+    let flights: AIFlightAdapter
     let offscreenHomes = OffscreenHomeCache()
 
     var horses: AIHorsesAdapter {
@@ -40,6 +41,7 @@ public final class AIWorlds {
         packageActs = adapter.packageActs
         situations = adapter.frames.situations
         guards = adapter.guards
+        flights = adapter.frames.flights
     }
 
     public func packageSeat(

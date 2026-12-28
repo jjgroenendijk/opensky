@@ -174,7 +174,6 @@ extension CrimeCoordinator {
         func advanceReports(by seconds: Double = 0) {
             let storyEvents = owner.storyEvents
             let world = owner.world
-            owner.countBountyChanges()
             owner.advanceAlarms(by: seconds)
             guard !owner.pendingReports.isEmpty, let reporter = owner.reporter else { return }
             owner.pendingReports = owner.pendingReports.compactMap { report in
@@ -231,7 +230,8 @@ extension CrimeCoordinator {
                         ? .incrementStat("Horses Stolen", by: 1)
                         : .incrementStat("Items Stolen", by: event.stolenCount)
                 )
-                if let faction = event.crimeFaction, event.stolenValue > 0 {
+                let faction = event.witnessed ? event.crimeFaction : event.placeFaction
+                if let faction, event.stolenValue > 0 {
                     owner.pendingCommands.append(.stoleFromFaction(
                         faction, value: event.stolenValue, witnessed: event.witnessed
                     ))

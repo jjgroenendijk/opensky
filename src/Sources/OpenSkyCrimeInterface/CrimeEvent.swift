@@ -114,6 +114,8 @@ nonisolated public struct CrimeEvent: Equatable, Sendable {
     public var stolenCount: Int32 = 0
     /// True for riding an owned horse, which counts "Horses Stolen" instead.
     public var isHorseTheft = false
+    /// The faction of the place, which only counts the value of a theft nobody detects.
+    public var placeFaction: ReferenceKey?
     /// What a theft took, so a victim can take it back. Empty for a horse.
     public var stolenStacks: [StolenStack] = []
 

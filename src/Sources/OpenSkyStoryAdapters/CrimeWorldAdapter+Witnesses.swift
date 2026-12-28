@@ -73,8 +73,8 @@ extension CrimeWorldAdapter {
         jail.wearJailOutfit(outfit)
     }
 
-    public func loseJailProgress(days: Int, maximumDays: Int) -> Int {
-        jail.loseJailProgress(days: days, maximumDays: maximumDays)
+    public func loseJailProgress(ofSkills count: Int) -> Int {
+        jail.loseJailProgress(ofSkills: count)
     }
 
     public var lockpickItem: FormID? {
@@ -107,6 +107,10 @@ extension CrimeWorldAdapter {
 
     public func stopActor(_ key: ReferenceKey) {
         actors.stopActor(key)
+    }
+
+    public func startFlight(of criminal: ReferenceKey, from threat: ReferenceKey) {
+        actors.startFlight(of: criminal, from: threat)
     }
 
     public func isInCombat(_ key: ReferenceKey) -> Bool {

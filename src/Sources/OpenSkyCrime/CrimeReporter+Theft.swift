@@ -21,10 +21,10 @@ extension CrimeReporter {
         let verdict = verdict(on: reference, item: item, by: actor)
         guard verdict.isTheft else { return 0 }
         return runtime.quote(
-            theftEvent(
+            charged(theftEvent(
                 [StolenStack(item: item, count: count)], from: reference, by: actor,
                 owner: verdict.owner
-            )
+            ), owner: verdict.owner, seenBy: nil)
         )
     }
 
@@ -41,10 +41,10 @@ extension CrimeReporter {
         owner: ReferenceOwner?,
         by actor: ReferenceKey
     ) -> CrimeOutcome {
-        record(theftEvent(
+        recordTheft(theftEvent(
             [StolenStack(item: stack.item, count: stack.count)], from: reference, by: actor,
             owner: owner
-        ))
+        ), owner: owner)
     }
 
     @discardableResult
@@ -57,7 +57,7 @@ extension CrimeReporter {
         // Each take adds at least 1 (docs/skyrim/crime/bounty.md#what-is-a-theft).
         var event = theftEvent(stacks, from: container, by: actor, owner: owner)
         event.stolenValue = stacks.reduce(0) { $0 + max(1, value(of: $1)) }
-        return record(event)
+        return recordTheft(event, owner: owner, isContainer: true)
     }
 
     @discardableResult
@@ -67,12 +67,12 @@ extension CrimeReporter {
         owner: ReferenceOwner?,
         by actor: ReferenceKey
     ) -> CrimeOutcome {
-        record(
+        recordTheft(
             theftEvent(
                 [StolenStack(item: stack.item, count: stack.count)], from: reference, by: actor,
                 owner: owner
             ),
-            seenBy: stealthTest(owner: owner)
+            owner: owner, seenBy: stealthTest(owner: owner)
         )
     }
 
@@ -90,13 +90,12 @@ extension CrimeReporter {
     ) -> CrimeOutcome {
         let cell = world?.crimeCell(of: horse)
         var event = CrimeEvent(
-            kind: .theft, perpetrator: actor, victim: owner.map(\.key),
-            crimeFaction: world?.crimeFaction(in: cell), cell: cell,
+            kind: .theft, perpetrator: actor, victim: owner.map(\.key), cell: cell,
             stolenValue: Int64(runtime.settings.stolenHorseValue)
         )
         event.stolenCount = 1
         event.isHorseTheft = true
-        return record(event)
+        return recordTheft(event, owner: owner)
     }
 
     private func theftEvent(
@@ -105,18 +104,58 @@ extension CrimeReporter {
         by actor: ReferenceKey,
         owner: ReferenceOwner?
     ) -> CrimeEvent {
-        let cell = world?.crimeCell(of: reference)
         var event = CrimeEvent(
             kind: .theft,
             perpetrator: actor,
             victim: owner.map(\.key),
-            crimeFaction: world?.crimeFaction(in: cell),
-            cell: cell,
+            cell: world?.crimeCell(of: reference),
             stolenValue: stacks.reduce(0) { $0 + value(of: $1) }
         )
         event.stolenCount = stacks.reduce(0) { $0 + $1.count }
         event.stolenStacks = stacks
         return event
+    }
+
+    private func recordTheft(
+        _ event: CrimeEvent, owner: ReferenceOwner?, isContainer: Bool = false,
+        seenBy seeing: (any CrimeWitnessSource)? = nil
+    ) -> CrimeOutcome {
+        let source = FavouredWitnesses(seeing: seeing ?? runtime.witnesses) { [world] in
+            world?.ignoresCrime(event, witness: $0) == true
+        }
+        return recordAsIs(
+            charged(event, owner: owner, isContainer: isContainer, seenBy: source),
+            seenBy: source
+        )
+    }
+
+    /// The theft with the faction that charges it, and whether anyone who matters detects it.
+    private func charged(
+        _ event: CrimeEvent, owner: ReferenceOwner?, isContainer: Bool = false,
+        seenBy source: (any CrimeWitnessSource)?
+    ) -> CrimeEvent {
+        // Any other weight is 0 or more, so it never turns a detection down.
+        let isLight = isContainer
+            || event.stolenStacks.first.map { world?.isAmmunition($0.item) == true } == true
+        let level = (runtime.witnesses.highestDetection(of: event.perpetrator) ?? -1000)
+            - (isLight ? 1 : 0)
+        let charge = TheftCharge(
+            victim: owner.flatMap {
+                world?.theftVictim(of: event, owner: $0, ownersCount: level > 0)
+            },
+            witnesses: source?.witnesses(of: event.perpetrator)
+                .compactMap { world?.theftWitness($0) } ?? []
+        )
+        var charged = CrimeEvent(
+            kind: event.kind, perpetrator: event.perpetrator, victim: event.victim,
+            crimeFaction: charge.faction, cell: event.cell, witnessed: charge.isDetected,
+            stolenValue: event.stolenValue
+        )
+        charged.stolenCount = event.stolenCount
+        charged.isHorseTheft = event.isHorseTheft
+        charged.stolenStacks = event.stolenStacks
+        charged.placeFaction = event.cell.flatMap { world?.crimeFaction(in: $0) }
+        return charged
     }
 
     private func value(of stack: StolenStack) -> Int64 {

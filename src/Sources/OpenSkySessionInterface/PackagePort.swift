@@ -67,6 +67,10 @@ public protocol PackagePort: AnyObject {
     func isOverrideReplaced(owner: PackageOverrideOwner, actor: ReferenceKey) -> Bool
     var runtime: ActorPackageRuntime? { get }
     func suspend(_ actor: ReferenceKey)
+    /// The actor flees from `threat` outside combat. False when it cannot.
+    @discardableResult func startFlight(of actor: ReferenceKey, from threat: ReferenceKey) -> Bool
+    /// Whether the actor flees outside combat.
+    func isFleeing(_ actor: ReferenceKey) -> Bool
     /// The actor stands after a conversation, until the seconds end or a script evaluates it.
     func stand(_ actor: ReferenceKey)
     func endStanding(_ actor: ReferenceKey)

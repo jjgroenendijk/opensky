@@ -114,6 +114,7 @@ extension PackageCoordinator {
         boardings = [:]
         packageStarts = [:]
         services = [:]
+        escapes = [:]
         aliasRefreshSeconds = 0
         offscreen.reset()
     }

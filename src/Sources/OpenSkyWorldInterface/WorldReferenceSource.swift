@@ -43,10 +43,6 @@ nonisolated extension PapyrusWorldReferenceSource {
         residentEntries().filter { $0.placedActor != nil }
     }
 
-    public func pluginPlacement(of _: ReferenceKey) -> PluginPlacement? {
-        nil
-    }
-
     public var playerCellLocation: CellSceneLocation? {
         nil
     }

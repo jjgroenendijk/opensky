@@ -217,7 +217,7 @@ nonisolated extension RuntimeNavigationGraph {
         }
         let (start, goal) = (ends.start.position, ends.target.position)
         guard
-            query.avoidZones.isEmpty, !query.asksFacing,
+            query.avoidZones.isEmpty, !query.asksFacing, query.flight == nil,
             let middle = line(from: start, on: ends.start.triangle, to: goal, crosses: {
                 !$0.isSpecialLink && !$0.touchesWater && fits($0)
             }),

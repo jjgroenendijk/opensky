@@ -67,6 +67,10 @@ extension CrimeActorsAdapter {
         _ = game.streamer.stopActor(key)
     }
 
+    public func startFlight(of criminal: ReferenceKey, from threat: ReferenceKey) {
+        game.packages.startFlight(of: criminal, from: threat)
+    }
+
     public func suspendPackage(for key: ReferenceKey) {
         game.packages.suspend(key)
     }

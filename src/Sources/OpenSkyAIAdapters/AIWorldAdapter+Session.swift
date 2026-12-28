@@ -121,6 +121,7 @@ struct AIRecordReads {
         data.sandboxSettings = SandboxSettings.resolve(store: settings)
         data.bumpSettings = BumpReactionSettings.resolve(store: settings)
         data.followSettings = FollowSettings.resolve(store: settings)
+        data.flightDistances = FlightDistances.resolve(store: settings)
         data.movementSpeeds = MovementSpeedSettings.resolve(store: settings)
         data.furnitureArrival = FurnitureArrivalSettings.resolve(store: settings)
         return data

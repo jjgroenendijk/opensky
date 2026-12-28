@@ -245,11 +245,50 @@ struct CrimeReportingTests {
         #expect(!NoCrimeWitnesses().isOffStealthMeter(Self.guardKey))
     }
 
+    /// The first living member of the owning faction is the victim, once the detection level and
+    /// the weight add up to more than 0. A container adds -1.
+    @Test func aTheftIsChargedToTheCrimeFactionOfItsVictim() throws {
+        let world = FakeCrimeSessionWorld()
+        let coordinator = try Self.coordinator(world, witnesses: [Self.guardKey])
+        let tolerant = CrimeFixture.key(CrimeFixture.Factions.tolerant)
+        let shopkeepers = CrimeFixture.key(CrimeFixture.Factions.shopkeepers)
+        world.living = [CrimeObserver(key: Self.victim, feet: .zero)]
+        world.memberships[Self.victim] = CrimeFixture
+            .state([(CrimeFixture.Factions.shopkeepers, 0)])
+        world.profiles[Self.victim] = ActorSocialProfile(
+            key: Self.victim, crimeFaction: tolerant
+        )
+        let reporter = try #require(coordinator.reporter)
+        let owner = ReferenceOwner.faction(shopkeepers, requiredRank: 0)
+        var watchers = FixedCrimeWitnesses(watching: .player, by: [Self.guardKey])
+        func steal(at level: Float) -> CrimeOutcome {
+            watchers.detection = level
+            reporter.witnesses = watchers
+            return reporter.reportContainerTheft(
+                of: [StolenStack(item: Items.sword, count: 1)], from: .generated(78),
+                owner: owner, by: .player
+            )
+        }
+        #expect(steal(at: 2).refusal == .factionIgnoresKind, "the victim's own faction")
+        let alone = steal(at: 1)
+        #expect(alone.refusal == .noCrimeFaction, "the container's -1 leaves no victim")
+    }
+
     @Test func ridingSomebodyElsesHorseIsATheftOfTheHorseValue() throws {
         let world = FakeCrimeSessionWorld()
         let coordinator = try Self.coordinator(world, witnesses: [Self.guardKey])
         let horse = ReferenceKey.generated(77)
-        let outcome = coordinator.reporter?.reportHorseTheft(of: horse, owner: nil)
+        world.living = [CrimeObserver(key: Self.victim, feet: .zero)]
+        world.memberships[Self.victim] = CrimeFixture
+            .state([(CrimeFixture.Factions.shopkeepers, 0)])
+        world.profiles[Self.victim] = ActorSocialProfile(key: Self.victim, crimeFaction: Self.hold)
+        var watchers = FixedCrimeWitnesses(watching: .player, by: [Self.guardKey])
+        watchers.detection = 10
+        coordinator.reporter?.witnesses = watchers
+        let owner = ReferenceOwner.faction(
+            CrimeFixture.key(CrimeFixture.Factions.shopkeepers), requiredRank: 0
+        )
+        let outcome = coordinator.reporter?.reportHorseTheft(of: horse, owner: owner)
         #expect(CrimeSettings.vanilla.stolenHorseValue == 100)
         #expect(outcome?.gold ?? 0 > 0)
         #expect(coordinator.crimeGold(of: Self.hold) > 0)
@@ -292,7 +331,7 @@ extension CrimeReportingTests {
         #expect(inventory.count(of: Items.lockpick, in: .player) == 3)
         #expect(inventory.goldCount(of: .player) == 50)
         #expect(world.leftJail == [Self.marker])
-        #expect(world.lostProgress.map(\.days) == [3])
+        #expect(world.lostProgress == [30])
         let commands = coordinator.takeCommands()
         #expect(commands.contains(.incrementStat("Times Jailed", by: 1)))
         #expect(commands.contains(.incrementStat("Days Jailed", by: 3)))

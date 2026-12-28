@@ -28,6 +28,8 @@ public struct CrimeRuntime {
     public var authoredFactions: AuthoredFactions?
     /// The `NPC_` base an actor was placed from, for the factions scripts gave it.
     var placedBase: ((ReferenceKey) -> ReferenceKey?)?
+    /// The "bounty changed" event: the faction, the player's old bounty, and the new one.
+    var onPlayerBountyChange: ((ReferenceKey, Int32, Int32) -> Void)?
     /// Papyrus `Game.SetPlayerReportCrime`: off, the player's crimes cost nothing.
     public var reportsPlayerCrimes: Bool {
         get { worldState.playerRules.reportsCrime }
@@ -259,11 +261,19 @@ public struct CrimeRuntime {
         for key: ReferenceKey,
         in cell: CellSceneLocation?
     ) -> Bool {
-        guard ledger != self.ledger(of: key) else { return false }
+        let old = self.ledger(of: key)
+        guard ledger != old else { return false }
         if ledger.isEmpty {
             worldState.reset(.crimeLedger, for: key)
         } else {
             worldState.set(ledger, for: key, in: cell)
+        }
+        if key == .player, let onPlayerBountyChange {
+            for faction in Set((old.entries + ledger.entries).map(\.faction)).sorted()
+                where old.gold(for: faction) != ledger.gold(for: faction)
+            {
+                onPlayerBountyChange(faction, old.gold(for: faction), ledger.gold(for: faction))
+            }
         }
         return true
     }

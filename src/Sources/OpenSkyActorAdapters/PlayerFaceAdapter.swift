@@ -30,6 +30,7 @@ public protocol PlayerFaceHost: AnyObject, SendableMetatype {
     var dialogueMenu: any DialogueMenuPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var menuWorld: any MenuWorldPort { get }
+    var packages: any PackagePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var renderer: (any RendererPort)? { get }
     var scripts: any ScriptPort { get }
@@ -78,7 +79,7 @@ extension PlayerFaceAdapter {
         // The player's face reads only its own draw and swing, an NPC's its combat.
         let swings = [ActorAttackState.draw, .swing].contains(facts?.attackState ?? .none)
         return FaceMoodInput(
-            isFleeing: facts?.isFleeing == true,
+            isFleeing: facts?.isFleeing == true || game.packages.isFleeing(key),
             isInCombat: key != .player && game.actorWorld.isInCombat(key),
             isAttacking: key == .player && swings,
             mood: mood.map { Int($0) } ?? 0

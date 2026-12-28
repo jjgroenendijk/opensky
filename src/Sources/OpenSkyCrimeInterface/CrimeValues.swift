@@ -158,6 +158,19 @@ public protocol CrimeWorld: AnyObject {
     /// when the world cannot tell, so the place's faction answers.
     func crimeFaction(ofWitnesses witnesses: [ReferenceKey]) -> ReferenceKey??
 
+    /// The victim of the theft `event`. `ownersCount`: a loaded owner that is not unique, or a
+    /// loaded member of the owning faction, can be the victim
+    /// (docs/skyrim/crime/theft.md#the-victim).
+    func theftVictim(
+        of event: CrimeEvent, owner: ReferenceOwner, ownersCount: Bool
+    ) -> TheftParty?
+
+    /// What the charge of a theft reads of `witness`.
+    func theftWitness(_ witness: ReferenceKey) -> TheftParty
+
+    /// Whether `item` is an arrow or a bolt, which weighs -1.
+    func isAmmunition(_ item: FormID) -> Bool
+
     /// The crime faction a beast change that `witness` saw is charged to, or nil when
     /// nobody charges it.
     func beastChangeFaction(witness: ReferenceKey) -> ReferenceKey?
@@ -195,6 +208,20 @@ extension CrimeWorld {
 
     public func crimeFaction(ofWitnesses _: [ReferenceKey]) -> ReferenceKey?? {
         nil
+    }
+
+    public func theftVictim(
+        of _: CrimeEvent, owner _: ReferenceOwner, ownersCount _: Bool
+    ) -> TheftParty? {
+        nil
+    }
+
+    public func theftWitness(_ witness: ReferenceKey) -> TheftParty {
+        TheftParty(key: witness)
+    }
+
+    public func isAmmunition(_: FormID) -> Bool {
+        false
     }
 
     public func beastChangeFaction(witness _: ReferenceKey) -> ReferenceKey? {

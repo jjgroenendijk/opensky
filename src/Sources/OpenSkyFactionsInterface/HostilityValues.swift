@@ -36,6 +36,8 @@ nonisolated public struct ActorSocialProfile: Equatable, Sendable {
     public var leader: ReferenceKey?
     /// The target list of this actor. Empty out of combat, and for a child.
     public var adultCombatTargets: Set<ReferenceKey> = []
+    /// The mark of `Actor.SetAttackActorOnSight`: an unaggressive enemy attacks it too.
+    public var isAttackedOnSight = false
 
     public init(
         key: ReferenceKey,
@@ -93,6 +95,13 @@ nonisolated public struct HostilityDecision: Equatable, Sendable {
 
     public var isHostile: Bool {
         hostility == .hostile
+    }
+
+    /// The same decision by an observer of `aggression` about a target with the attack on sight
+    /// mark (docs/skyrim/crime/reports.md#the-attack-on-sight-mark).
+    public func aboutMarkedTarget(aggression: ActorAggression) -> HostilityDecision {
+        guard reaction == .enemy, aggression == .unaggressive else { return self }
+        return HostilityDecision(hostility: .hostile, reaction: reaction, source: source)
     }
 
     /// The same decision about the player by an actor that somebody leads and that carries no

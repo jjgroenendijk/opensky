@@ -81,7 +81,7 @@ nonisolated extension RuntimeNavigationGraph {
             let (start, target, query) = (ends.start, ends.target, goal.query)
             scratch.reset()
             scratch.costs[start.triangle] = 0
-            let firstHeuristic = heuristic(start.triangle, target: target.triangle, in: graph)
+            let firstHeuristic = estimate(from: start.triangle, to: target.triangle, goal, graph)
             scratch.push(NavigationOpenEntry(
                 node: start.triangle, cost: firstHeuristic, heuristic: firstHeuristic
             ))
@@ -93,7 +93,10 @@ nonisolated extension RuntimeNavigationGraph {
                 scratch.closed.insert(entry.node)
                 expanded += 1
                 nearest.consider(entry.node)
-                if entry.node == target.triangle {
+                if let stop = flightStop(at: entry.node, from: start, query: query, graph: graph) {
+                    return trace(stop, expanded: expanded, scratch: &scratch)
+                }
+                if entry.node == target.triangle, query.flight?.headsForDoor != false {
                     return trace(ends, expanded: expanded, scratch: &scratch)
                 }
                 expand(
@@ -104,6 +107,7 @@ nonisolated extension RuntimeNavigationGraph {
                 )
             }
             guard
+                query.flight?.headsForDoor != false,
                 let partial = partialEndpoints(
                     to: nearest.node, from: start, query: query, graph: graph
                 )
@@ -142,7 +146,7 @@ nonisolated extension RuntimeNavigationGraph {
                 }
                 scratch.costs[transition.target] = newCost
                 scratch.cameFrom[transition.target] = node
-                let estimate = heuristic(transition.target, target: target, in: graph)
+                let estimate = estimate(from: transition.target, to: target, goal, graph)
                 scratch.push(NavigationOpenEntry(
                     node: transition.target,
                     cost: newCost + estimate,
@@ -168,6 +172,9 @@ nonisolated extension RuntimeNavigationGraph {
             else { return nil }
             let sourceCenter = sourceTriangle.centroid
             let targetCenter = targetTriangle.centroid
+            if let flight = query.flight {
+                return flight.stepCost(from: sourceCenter, to: targetCenter)
+            }
             let flat = simd_distance(sourceCenter.xy, targetCenter.xy)
             var width: Float = 1
             switch transition.portal {
@@ -189,6 +196,34 @@ nonisolated extension RuntimeNavigationGraph {
             return (flat * water * preferred + doors) * width
                 * (isBad ? NavigationCost.badEdgeFactor : 1)
                 * NavigationCost.avoidFactor(at: targetCenter, zones: query.avoidZones)
+        }
+
+        /// The end of a run without a door, when `node` fits as one.
+        private static func flightStop(
+            at node: NavigationTriangleID, from start: NavigationProjection,
+            query: NavigationPathQuery, graph: RuntimeNavigationGraph
+        ) -> NavigationProjectedEndpoints? {
+            guard
+                let flight = query.flight, let centre = graph.triangle(node)?.centroid,
+                flight.mayStop(at: centre)
+            else { return nil }
+            var ends = NavigationProjectedEndpoints(
+                start: start,
+                target: NavigationProjection(triangle: node, position: centre, distance: 0)
+            )
+            ends.goal = centre
+            return ends
+        }
+
+        private static func estimate(
+            from node: NavigationTriangleID, to target: NavigationTriangleID,
+            _ goal: NavigationSearchGoal, _ graph: RuntimeNavigationGraph
+        ) -> Float {
+            guard let flight = goal.query.flight else {
+                return heuristic(node, target: target, in: graph)
+            }
+            guard let centre = graph.triangle(node)?.centroid else { return 0 }
+            return flight.remainingCost(from: centre, to: goal.query.target)
         }
 
         /// The straight distance, scaled so that it never passes the real cost: a preferred

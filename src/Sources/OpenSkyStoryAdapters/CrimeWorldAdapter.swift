@@ -151,6 +151,10 @@ extension CrimeWorldAdapter: CrimeSessionWorld {
         CrimeItemReads(owner: self).itemValue(of: item)
     }
 
+    public func isAmmunition(_ item: FormID) -> Bool {
+        game.inventory.itemDefinitions?.definition(item)?.family == .ammunition
+    }
+
     public func actorName(_ key: ReferenceKey) -> String {
         CrimeItemReads(owner: self).actorName(key)
     }

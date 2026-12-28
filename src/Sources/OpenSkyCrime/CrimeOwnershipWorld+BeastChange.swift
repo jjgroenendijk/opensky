@@ -18,7 +18,12 @@ extension CrimeOwnershipWorld {
         if let own = world.socialProfile(of: witness)?.crimeFaction {
             return own
         }
-        switch actorOwner(of: witness) {
+        return ownersCrimeFaction(of: witness)
+    }
+
+    /// The crime faction of the owner on `actor` itself.
+    func ownersCrimeFaction(of actor: ReferenceKey) -> ReferenceKey? {
+        switch actorOwner(of: actor) {
         case nil:
             return nil
         case let .faction(faction, _):
@@ -56,7 +61,7 @@ extension CrimeOwnershipWorld {
             .first { actorBaseKey(of: $0) == base }
     }
 
-    private func authoredCrimeFaction(ofBase base: ReferenceKey) -> ReferenceKey? {
+    func authoredCrimeFaction(ofBase base: ReferenceKey) -> ReferenceKey? {
         guard let runtime else { return nil }
         return runtime.authoredFactions?.crimeFaction(ofBase: base, factions: runtime.factions)
     }

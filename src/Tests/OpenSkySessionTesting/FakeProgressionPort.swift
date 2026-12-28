@@ -14,7 +14,7 @@ nonisolated public final class FakeProgressionPort: ProgressionPort {
     public var incrementSkillCalls: [Int32] = []
     public var incrementSkillResult = false
     public var leveling: PlayerLevelRuntime?
-    public var loseJailProgressCalls: [(days: Int, maximumDays: Int)] = []
+    public var loseJailProgressCalls: [Int] = []
     public var loseJailProgressResult: [Int32] = []
     public var modifyPerkPointsCalls: [Int] = []
     public var modifyPerkPointsResult: Int?
@@ -65,8 +65,8 @@ nonisolated extension FakeProgressionPort {
     }
 
     @discardableResult
-    public func loseJailProgress(days: Int, maximumDays: Int) -> [Int32] {
-        loseJailProgressCalls.append((days: days, maximumDays: maximumDays))
+    public func loseJailProgress(ofSkills count: Int) -> [Int32] {
+        loseJailProgressCalls.append(count)
         return loseJailProgressResult
     }
 

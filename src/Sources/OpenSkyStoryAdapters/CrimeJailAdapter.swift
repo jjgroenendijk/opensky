@@ -96,8 +96,8 @@ extension CrimeJailAdapter {
         return given
     }
 
-    public func loseJailProgress(days: Int, maximumDays: Int) -> Int {
-        game.progression.loseJailProgress(days: days, maximumDays: maximumDays).count
+    public func loseJailProgress(ofSkills count: Int) -> Int {
+        game.progression.loseJailProgress(ofSkills: count).count
     }
 
     var lockpickItem: FormID? {
@@ -113,7 +113,7 @@ extension CrimeJailAdapter {
         guard
             let placement = game.streamer.referenceEntry(key: marker)?.placedReference?.placement
         else {
-            guard case .plugin("skyrim.esm", _) = marker else { return false }
+            guard game.streamer.pluginPlacement(of: marker) != nil else { return false }
             game.menuWorld.movePlayer(to: marker, offset: .zero, matchesRotation: true)
             return true
         }

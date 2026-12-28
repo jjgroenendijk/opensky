@@ -13,6 +13,7 @@ public struct PackageSessionData {
     public var sandboxSettings = SandboxSettings.vanilla
     public var bumpSettings = BumpReactionSettings.vanilla
     public var followSettings = FollowSettings.vanilla
+    public var flightDistances = FlightDistances.vanilla
     public var movementSpeeds = MovementSpeedSettings.vanilla
     public var furnitureArrival = FurnitureArrivalSettings.vanilla
 

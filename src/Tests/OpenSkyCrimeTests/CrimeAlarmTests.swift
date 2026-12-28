@@ -19,10 +19,16 @@ struct CrimeAlarmTests {
     private static let owner = CrimeFixture.key(CrimeFixture.Actors.resident)
     private static let guardKey = CrimeFixture.key(CrimeFixture.Actors.shopkeeper)
     private static let ring = FormID(0x7A0)
+    /// The owner of every stolen thing: a faction `owner` is a member of.
+    static let shopkeepers = ReferenceOwner.faction(
+        CrimeFixture.key(CrimeFixture.Factions.shopkeepers), requiredRank: 0
+    )
 
     static func coordinator(
         _ world: FakeCrimeSessionWorld, witnesses: [ReferenceKey]
     ) throws -> CrimeCoordinator {
+        var watchers = FixedCrimeWitnesses(watching: .player, by: witnesses)
+        watchers.detection = 10
         let coordinator = try CrimeCoordinator(
             world: world,
             data: CrimeSessionData(
@@ -30,7 +36,7 @@ struct CrimeAlarmTests {
                 locations: CrimeFixture.locationStore(),
                 pluginName: CrimeFixture.pluginName
             ),
-            witnesses: FixedCrimeWitnesses(watching: .player, by: witnesses),
+            witnesses: watchers,
             storyEvents: nil
         )
         world.currentCellLocation = Self.shop
@@ -39,7 +45,13 @@ struct CrimeAlarmTests {
         world.playerFeet = .zero
         world.gameSeconds = 86400 * 2
         world.itemValues[Self.ring] = 100
-        world.profiles[Self.owner] = ActorSocialProfile(key: Self.owner, crimeFaction: Self.hold)
+        world.memberships[Self.owner] = CrimeFixture
+            .state([(CrimeFixture.Factions.shopkeepers, 0)])
+        world.profiles[Self.owner] = ActorSocialProfile(
+            key: Self.owner,
+            memberships: CrimeFixture.state([(CrimeFixture.Factions.shopkeepers, 0)]),
+            crimeFaction: Self.hold
+        )
         world.profiles[Self.guardKey] = ActorSocialProfile(
             key: Self.guardKey,
             memberships: CrimeFixture.state([(CrimeFixture.Factions.guards, 0)]),
@@ -50,7 +62,7 @@ struct CrimeAlarmTests {
 
     private static func steal(_ coordinator: CrimeCoordinator) {
         coordinator.reporter?.reportTheft(
-            of: (ring, 1), from: CrimeFixture.key(0x7B0), owner: .actor(owner),
+            of: (ring, 1), from: CrimeFixture.key(0x7B0), owner: shopkeepers,
             by: .player
         )
     }
@@ -100,7 +112,7 @@ struct CrimeAlarmTests {
         world.itemValues[cup] = 30
         let outcome = try #require(coordinator.reporter).reportContainerTheft(
             of: [StolenStack(item: Self.ring, count: 1), StolenStack(item: cup, count: 2)],
-            from: CrimeFixture.key(0x7B0), owner: .actor(Self.owner), by: .player
+            from: CrimeFixture.key(0x7B0), owner: Self.shopkeepers, by: .player
         )
 
         #expect(coordinator.alarm.crimes.count == 1)
@@ -118,6 +130,7 @@ struct CrimeAlarmTests {
     /// A copy that belongs to somebody else adds nothing, but each take adds at least 1.
     @Test func aContainerTheftValuesOnlyTheOwnersCopies() throws {
         let world = FakeCrimeSessionWorld()
+        world.living = [CrimeObserver(key: Self.owner, feet: SIMD3(1000, 0, 0))]
         let coordinator = try Self.coordinator(world, witnesses: [Self.owner])
         let cup = FormID(0x7A1)
         let rag = FormID(0x7A2)
@@ -129,7 +142,7 @@ struct CrimeAlarmTests {
                 StolenStack(item: cup, count: 1, valuedCount: 0),
                 StolenStack(item: rag, count: 5)
             ],
-            from: CrimeFixture.key(0x7B0), owner: .actor(Self.owner), by: .player
+            from: CrimeFixture.key(0x7B0), owner: Self.shopkeepers, by: .player
         )
         #expect(outcome.gold == 16, "half of 30, 1, and 1")
         #expect(coordinator.takeCommands().contains(.incrementStat("Items Stolen", by: 9)))
@@ -234,11 +247,43 @@ struct CrimeAlarmTests {
         coordinator.reportAssault(on: Self.owner, wasHostile: false, aggressor: thief)
 
         #expect(coordinator.alarm.fighters[Self.guardKey] == [thief])
-        #expect(world.moved[thief] == SIMD3(2100, 0, 0))
+        #expect(world.flights.map(\.criminal) == [thief])
+        #expect(world.flights.map(\.threat) == [Self.guardKey])
 
         world.dead = [thief]
         coordinator.advanceReports(by: 1)
         #expect(coordinator.alarm.witnesses[Self.guardKey] == nil)
+        #expect(coordinator.alarm.fighters.isEmpty)
+    }
+
+    /// A guard that hears of a marked thief fights at once, and no arrest turns it back.
+    @Test func aGuardAttacksAMarkedThief() throws {
+        for isMarked in [true, false] {
+            let world = FakeCrimeSessionWorld()
+            world.living = [
+                CrimeObserver(key: Self.owner, feet: SIMD3(100, 0, 0)),
+                CrimeObserver(key: Self.guardKey, feet: SIMD3(500, 0, 0))
+            ]
+            world.attackedOnSight = isMarked ? [.player] : []
+            let coordinator = try Self.coordinator(world, witnesses: [Self.owner])
+            Self.steal(coordinator)
+            #expect(coordinator.alarm.witnesses[Self.guardKey]?.role == .pursue)
+            #expect((coordinator.alarm.fighters[Self.guardKey] == [.player]) == isMarked)
+        }
+    }
+
+    /// Four guards pursue one criminal, and the fifth still counts as a threat it flees from.
+    @Test func aGuardPastTheCapIsStillAThreat() throws {
+        let world = FakeCrimeSessionWorld()
+        let thief = CrimeFixture.key(0x7C0)
+        world.living = [CrimeObserver(key: thief, feet: .zero)]
+        let coordinator = try Self.coordinator(world, witnesses: [])
+        coordinator.alarm.answering[thief] = Set((1 ... 4).map(ReferenceKey.generated))
+        coordinator.raiseAlarm(
+            CrimeEvent(kind: .assault, perpetrator: thief, witnessed: true),
+            faction: Self.hold, gold: 0, direct: [Self.guardKey]
+        )
+        #expect(world.flights.map(\.threat) == [Self.guardKey])
         #expect(coordinator.alarm.fighters.isEmpty)
     }
 }

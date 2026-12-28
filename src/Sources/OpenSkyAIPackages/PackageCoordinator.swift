@@ -46,6 +46,13 @@ public protocol PackageWorld: AnyObject {
     func packageActorAwareness(
         of actor: ReferenceKey, toward target: ReferenceKey
     ) -> AggroAwareness
+    /// The loaded load doors, for an actor that flees outside combat.
+    func packageFlightDoors(for actor: ReferenceKey) -> [FlightDoor]
+    /// Nil when `threat` is dead, disabled, or gone.
+    func packageFlightThreat(
+        _ threat: ReferenceKey, of actor: ReferenceKey
+    ) -> FlightThreatSense?
+    func packageActorIsHostileToPlayer(_ actor: ReferenceKey) -> Bool
     /// What the actor knows of another actor by its own detection.
     func packageSight(of actor: ReferenceKey, toward target: ReferenceKey) -> PackageSight
     /// The radius of the actor's body, by the longer flat side of its bounds.
@@ -282,6 +289,8 @@ public final class PackageCoordinator {
     var instantEntries = PackageInstantEntries()
     /// Loaded actors a script enabled again, for the next update.
     var restarts: Set<ReferenceKey> = []
+    /// The actors that flee outside combat.
+    var escapes: [ReferenceKey: ActorFlight] = [:]
     /// Seats whose package ended while the actor sat in them, for the next package.
     var keptSeats: [ReferenceKey: PackageSeat] = [:]
     /// Where each actor stood when its current package was picked.
@@ -403,6 +412,10 @@ public final class PackageCoordinator {
     /// A move the procedure asked for ended.
     public func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason) {
         guard !boardingSettled(actor, reason: reason) else { return }
+        if escapes[actor] != nil {
+            escapes[actor]?.stopped()
+            return
+        }
         let event: PackageProcedureEvent
         switch reason {
         case .arrival: event = .arrived
@@ -519,6 +532,7 @@ extension PackageCoordinator {
             host.instantEntries.note(change.arrived.map(\.actor), world: world)
             host.placeArrivals(change.arrived.map(\.actor), clock: clock)
             advanceOffscreen(by: delta, clock: clock, residents: Set(bases.keys))
+            host.advanceFlights(by: delta)
             host.advanceTrees(by: delta)
             Placement(owner: host).place(arrivals)
             host.applyStances()

@@ -344,7 +344,7 @@ struct SkillAdvancementRuntimeTests {
 
     // MARK: - Jail
 
-    @Test func jailClearsTheSkillsNearestTheirNextLevelFirst() {
+    @Test func jailClearsTheSkillWithTheLeastProgressFirst() {
         var (runtime, _) = runtime()
         let player = runtime.player
         runtime.advance(skill: Self.block, byUse: 1, on: player)
@@ -352,8 +352,9 @@ struct SkillAdvancementRuntimeTests {
 
         let cleared = runtime.clearProgress(ofSkills: 1, on: player)
 
-        #expect(cleared == [Self.block])
-        #expect(runtime.experience(forSkill: Self.block, on: player) == 0)
-        #expect(runtime.experience(forSkill: Self.heavyArmor, on: player) > 0)
+        #expect(cleared == [Self.heavyArmor])
+        #expect(runtime.experience(forSkill: Self.heavyArmor, on: player) == 0)
+        #expect(runtime.experience(forSkill: Self.block, on: player) > 0)
+        #expect(runtime.clearProgress(ofSkills: 5, on: player) == [Self.block])
     }
 }
