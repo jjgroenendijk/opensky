@@ -181,8 +181,8 @@ and raised bare hands. `power` is `fBlockPowerAttackMult` for a power attack and
   heading. This is `fCombatHitConeAngle`, which no data file sets. Height and pitch do not count, and
   the attack's own strike angle takes no part. For a player on foot, the free-look turn of the camera
   is added to the heading.
-- An arrow: it strikes the collision body of the shield, and the target is blocking. No angle counts.
-  An arrow that strikes the body behind a raised shield is not blocked.
+- An arrow: it strikes the [body of the shield](projectiles.md#an-arrow-on-a-shield), and the target
+  is blocking. No angle counts. An arrow that strikes the body behind a raised shield is not blocked.
 
 A hit that fails this is not blocked at all: it is not reduced, costs no stamina, and teaches no
 Block skill. Example: an attacker 30 degrees to the side is blocked, and one at 40 degrees is not.

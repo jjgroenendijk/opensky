@@ -117,6 +117,8 @@ So a shot's base damage is the `WEAP` damage plus the `AMMO` damage. At the laun
 launch = ((bow + ammo) * fDamageWeaponMult + tempering) * skill / projectile count * draw power
 ```
 
+- The projectile count is the `WEAP` `DNAM` number of projectiles for each shot. A shot launches that
+  many, each with its share of the damage. Every weapon of the install has 1.
 - MeleeDamage and the attack data's damage multiplier take no part.
 - The [draw power](#draw-time-and-draw-power) counts only for the player's bow. A crossbow and every
   shot of an NPC use 1.

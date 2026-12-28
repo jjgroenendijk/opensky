@@ -64,7 +64,8 @@ as 0.7: "0.70% of your maximum health each second outside of combat and 0.49% du
 
 Damage pauses the damaged value: `fDamagedHealthRegenDelay`, `fDamagedMagickaRegenDelay`, and
 `fDamagedStaminaRegenDelay` (0.5 s each), and `fDamagedAVRegenDelay` (1 s) when one of them is
-missing. Casting stops magicka ([spellcasting](../magic/spellcasting.md)).
+missing. An attack that empties Stamina can set a [longer
+pause](../combat/attack-data.md#stamina). Casting stops magicka ([spellcasting](../magic/spellcasting.md)).
 
 ## Stamina use
 

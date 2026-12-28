@@ -51,7 +51,11 @@ actor's scale.
   light plus heavy, else none. The skill use is the damage. Example: a heavy cuirass and light
   boots count 2 heavy and 1 light, so Light Armor gets the use one time in 5 and Heavy Armor two
   times in 5. An NPC gains no armour skill use when hit. A blocked hit gives Block skill use
-  instead, `blocked * fWeaponBlockSkillUseMult + fWeaponBlockSkillUseBase` (1 and 0). Head and
+  instead, `stopped * fWeaponBlockSkillUseMult + fWeaponBlockSkillUseBase`. `stopped` is the damage
+  before armour less the final damage, so the armour's share counts too. The settings are 1 and 0,
+  which no data file sets, and they hold for a shield and a weapon. Only the player gets it, also
+  from an arrow that an actor shot. Example: armour takes 20 to 16 and the block takes 16 to 8, so
+  the use is 12. Head and
   hair: when the race menu opens, the game takes off every worn armour that covers the player
   race's head or hair slot, and every weapon, and puts them all back on when the menu closes.
   No head rebuild reads them. A menu keeps its own copy of the player race's head, hair, body,

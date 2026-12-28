@@ -100,8 +100,9 @@ Example: selling 10 items of value 30 for 9 gold each gives a use of 30, not 90 
   [settings list](https://ck.uesp.net/wiki/Category:Settings) gives `fShieldBashSkillUseBase` 5
   ("Experience for using shield bash"), `fWeaponBashSkillUseBase` 1, `fWeaponBlockSkillUseMult` 1
   ("Experience multiplier for blocking"), and a `...Base` or `...Mult` partner of 0 for each.
-  `fBlockSkillUseMult` 2 comes from UESP [Block](https://en.uesp.net/wiki/Skyrim:Block)
-  alone: "Blocking with a shield grants 2 times the XP compared to blocking with a weapon".
+  The amount is on [race data](../formats/race-data.md). UESP
+  [Block](https://en.uesp.net/wiki/Skyrim:Block) says "Blocking with a shield grants 2 times the XP
+  compared to blocking with a weapon". The game uses the same two settings for both.
   [Leveling](https://en.uesp.net/wiki/Skyrim:Leveling) agrees on "5 base XP for a shield bash".
 
 - Casting counts per effect, not per spell, because the Creation Kit puts both values on the
