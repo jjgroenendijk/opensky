@@ -30,6 +30,13 @@ nonisolated public struct AuthoredFactions: Sendable {
         }
     }
 
+    /// The `ACBS` Unique flag of the base `key` names.
+    func isUnique(base key: ReferenceKey, factions: FactionStore) -> Bool {
+        factions.localFormID(of: key, inPlugin: pluginName).flatMap {
+            baselines.templates.actors[$0.rawValue]
+        }?.flags.contains(.unique) == true
+    }
+
     /// The `CRIF` of the base `key` names, through its template chain.
     public func crimeFaction(ofBase key: ReferenceKey, factions: FactionStore) -> ReferenceKey? {
         guard

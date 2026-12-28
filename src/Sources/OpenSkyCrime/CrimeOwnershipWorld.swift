@@ -27,6 +27,9 @@ final class CrimeOwnershipWorld: CrimeWorld {
     /// The owner a script set on a reference with `SetActorOwner` or `SetFactionOwner`.
     /// `.some(nil)` means a script cleared the owner; nil means no script set one.
     var scriptedOwner: ((ReferenceKey) -> ReferenceOwner??)?
+    let locations: LocationStore?
+    /// The unique member of a faction that has an actor in the world, once looked up.
+    var uniqueMembers: [ReferenceKey: ReferenceKey?] = [:]
     /// Whether the owner opened the cell `key`, or a script made it public.
     var scriptedCellOpened: ((ReferenceKey) -> Bool)?
 
@@ -37,6 +40,7 @@ final class CrimeOwnershipWorld: CrimeWorld {
         encounterZones = data?.encounterZones
         formLists = data?.formLists
         relationships = data?.relationships
+        locations = data?.locations
         ownership = data.map {
             OwnershipResolver(factions: $0.runtime.factions, pluginName: $0.pluginName)
         }
@@ -247,6 +251,10 @@ final class CrimeOwnershipWorld: CrimeWorld {
             return .some(policed)
         }
         return .some(profiles.lazy.compactMap(\.crimeFaction).first)
+    }
+
+    func isAmmunition(_ item: FormID) -> Bool {
+        world.isAmmunition(item)
     }
 
     func crimeCell(of key: ReferenceKey) -> CellSceneLocation? {

@@ -69,11 +69,11 @@ extension CrimeCoordinator {
     public func serveSentence() -> Bool {
         guard let stay = jailStay else { return false }
         jailStay = nil
-        world.passGameTime(days: stay.sentenceDays)
+        let settings = reporter?.runtime.settings ?? CrimeSettings()
         let skills = world.loseJailProgress(
-            days: stay.sentenceDays,
-            maximumDays: reporter?.runtime.settings.maximumJailDays ?? stay.sentenceDays
+            ofSkills: settings.jailSkillLosses(bounty: stay.nonViolentGold + stay.violentGold)
         )
+        world.passGameTime(days: stay.sentenceDays)
         world.returnBelongings(of: stay)
         releaseJailFollowers(near: stay.exteriorMarker)
         let moved = world.leaveJail(to: stay.exteriorMarker)

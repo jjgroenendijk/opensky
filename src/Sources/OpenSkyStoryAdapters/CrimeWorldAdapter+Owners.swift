@@ -28,6 +28,11 @@ extension CrimeWorldAdapter {
             .flag(ScriptedStateName.unconscious) == true
     }
 
+    public func isAttackedOnSight(_ key: ReferenceKey) -> Bool {
+        game.worldState.component(ScriptedReferenceState.self, for: key)?
+            .flag(ScriptedStateName.attackedOnSight) == true
+    }
+
     public func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
         game.worldState.component(ScriptedReferenceState.self, for: key)?
             .flag(ScriptedStateName.playerTeammate) == true

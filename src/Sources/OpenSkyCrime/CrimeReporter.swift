@@ -239,7 +239,7 @@ public final class CrimeReporter: CrimeReporting {
         return recordAsIs(event.witnessed(by: source), seenBy: source)
     }
 
-    private func recordAsIs(
+    func recordAsIs(
         _ event: CrimeEvent, seenBy source: (any CrimeWitnessSource)? = nil
     ) -> CrimeOutcome {
         let outcome = runtime.report(event)

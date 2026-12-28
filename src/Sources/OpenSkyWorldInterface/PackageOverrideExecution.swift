@@ -22,6 +22,8 @@ nonisolated public enum PackageMoveResult: Equatable, Sendable {
 nonisolated public struct PackageMove: Equatable, Sendable {
     public var actor: ReferenceKey
     public var point: SIMD3<Float>
+    /// Where `point` lies, when it is in another place than the actor.
+    public var space: NavigationTargetSpace?
     public var direct: Bool
     /// The points a static-pathing walk passes before `point`.
     public var via: [SIMD3<Float>] = []

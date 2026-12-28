@@ -9,9 +9,6 @@ import OpenSkyGameData
 import simd
 
 extension CrimeCoordinator {
-    /// Where a guard sends an NPC criminal that is not fighting. Not measured.
-    static let criminalFleeDistance: Float = 2000
-
     /// A seen crime's alarm. `direct` get it without the hearing tests.
     func raiseAlarm(
         _ event: CrimeEvent, faction: ReferenceKey, gold: Int32, direct: [ReferenceKey]
@@ -27,19 +24,6 @@ extension CrimeCoordinator {
     func advanceAlarms(by seconds: Double) {
         AlarmSteps(owner: self).advanceAlarms(by: seconds)
     }
-
-    // MARK: - Hearing
-
-    /// The factions in the `CRGR` form list of `faction`.
-    func sharedCrimeFactions(of faction: ReferenceKey) -> Set<ReferenceKey> {
-        AlarmSteps(owner: self).sharedCrimeFactions(of: faction)
-    }
-
-    // MARK: - Joining and deciding
-
-    // MARK: - Steps
-
-    // MARK: - Reads
 }
 
 extension CrimeCoordinator {
@@ -146,21 +130,9 @@ extension CrimeCoordinator {
                 distance: distance,
                 policedFaction: owner.policedFaction(of: key),
                 crimeFaction: crimeFaction,
-                sharedCrimeFactions: crimeFaction.map(owner.sharedCrimeFactions(of:)) ?? [],
+                sharedCrimeFactions: crimeFaction.map(owner.owners.sharedCrimeFactions(of:)) ?? [],
                 isHostile: isHostile(key, toward: crime.criminal, profile: profile)
             )
-        }
-
-        func sharedCrimeFactions(of faction: ReferenceKey) -> Set<ReferenceKey> {
-            let owners = owner.owners
-            guard
-                let resolved = owner.reporter?.runtime.factions.faction(key: faction),
-                let list = resolved.faction.sharedCrimeFactionList,
-                let lists = owners.formLists,
-                let listID = lists.resolvedID(list, fromPlugin: resolved.sourcePlugin),
-                let entries = lists.flattened(listID)?.entries
-            else { return [] }
-            return Set(entries.compactMap { $0.map(ReferenceKey.init(resolved:)) })
         }
 
         func isHostile(
@@ -184,7 +156,8 @@ extension CrimeCoordinator {
                 isAngry: criminal == .player && owner.alarm.angry.contains(key),
                 criminalTargetsWitness: criminal != .player && owner.alarm.crimes.values.contains {
                     $0.criminal == criminal && $0.victim == key
-                }
+                },
+                isMarked: world.isAttackedOnSight(criminal)
             )
         }
 
@@ -210,6 +183,10 @@ extension CrimeCoordinator {
                 var crime = owner.alarm.crimes[id], crime.takenBy == nil,
                 crime.kind != .pickpocket || owner.world.canTakeCrime(guardKey)
             else { return }
+            // Every guard that answers is a threat, also one past the cap.
+            if crime.criminal != .player {
+                owner.world.startFlight(of: crime.criminal, from: guardKey)
+            }
             let answering = owner.alarm.answering[crime.criminal, default: []]
             guard answering.contains(guardKey) || answering.count < CrimeAlarmRules.guardCap else {
                 return
@@ -225,9 +202,9 @@ extension CrimeCoordinator {
             witness.crimes.append(id)
             witness.role = .pursue
             owner.alarm.witnesses[guardKey] = witness
-            if crime.criminal != .player {
+            // A guard fights a marked criminal and does not try to arrest.
+            if crime.criminal != .player || owner.world.isAttackedOnSight(crime.criminal) {
                 owner.alarm.fight(guardKey, against: crime.criminal)
-                sendAway(crime.criminal, from: guardKey)
                 owner.refreshGuardHostility()
             }
             for (key, other) in owner.alarm.witnesses
@@ -254,19 +231,6 @@ extension CrimeCoordinator {
             {
                 owner.heldCrimes[index].faction = faction
             }
-        }
-
-        /// An NPC criminal that is not fighting runs from the guard.
-        func sendAway(_ criminal: ReferenceKey, from guardKey: ReferenceKey) {
-            let world = owner.world
-            guard
-                !world.isInCombat(criminal),
-                let from = criminalFeet(criminal),
-                let pursuer = world.livingActors().first(where: { $0.key == guardKey })?.feet
-            else { return }
-            _ = world.moveActor(criminal, to: CrimeAlarmRules.fleePoint(
-                criminal: from, from: pursuer, distance: CrimeCoordinator.criminalFleeDistance
-            ))
         }
 
         func decide(_ key: ReferenceKey) {

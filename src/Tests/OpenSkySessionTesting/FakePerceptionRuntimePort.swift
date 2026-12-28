@@ -30,6 +30,8 @@ nonisolated public final class FakePerceptionRuntimePort: PerceptionRuntimePort 
     public var clearSightPointResult: ActorBodyPoint?
     public var observersWitnessingCalls: [ReferenceKey] = []
     public var observersWitnessingResult: [ReferenceKey] = []
+    public var highestDetectionCalls: [ReferenceKey] = []
+    public var highestDetectionResult: Float?
 
     public init() {}
 }
@@ -146,5 +148,10 @@ nonisolated extension FakePerceptionRuntimePort {
     public func observersWitnessing(_ target: ReferenceKey) -> [ReferenceKey] {
         observersWitnessingCalls.append(target)
         return observersWitnessingResult
+    }
+
+    public func highestDetection(of target: ReferenceKey) -> Float? {
+        highestDetectionCalls.append(target)
+        return highestDetectionResult
     }
 }

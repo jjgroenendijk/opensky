@@ -9,6 +9,7 @@
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
+import OpenSkyScriptingInterface
 @testable import OpenSkyWorldState
 import Testing
 
@@ -190,6 +191,22 @@ struct FactionCoordinatorTests {
         coordinator.join(Fixture.key(Fixture.Factions.bandit), actor: bandit)
         coordinator.join(Fixture.key(Fixture.Factions.guards), actor: guardActor)
         return coordinator
+    }
+
+    /// An unaggressive actor attacks an enemy only while that enemy carries the mark.
+    @Test func theAttackOnSightMarkCountsAtOnce() throws {
+        let world = FakeFactionWorld()
+        let coordinator = try Self.pairOfFactions(world)
+        coordinator.setScriptedReactions(Self.hostileFactions, reset: .everyActor)
+        for isMarked in [false, true, false] {
+            var state = ScriptedReferenceState()
+            state.setFlag(ScriptedStateName.attackedOnSight, isMarked)
+            coordinator.store.set(state, for: Self.guardActor, in: nil)
+            #expect(coordinator.isHostile(Self.bandit, toward: Self.guardActor) == isMarked)
+            #expect(coordinator.conditionResolution()
+                .isHostile(Self.bandit, toward: Self.guardActor) == isMarked)
+            #expect(!coordinator.isHostile(Self.guardActor, toward: Self.bandit))
+        }
     }
 
     /// `SetReaction` clears no kept reaction, and `SetEnemy` clears them all.

@@ -32,6 +32,7 @@ public protocol CrimeSessionWorld: AnyObject {
     func cellLocationLink(at location: CellSceneLocation) -> (link: FormID, plugin: String)?
     /// Zero for a form no loaded plugin describes.
     func itemValue(of item: FormID) -> Int64
+    func isAmmunition(_ item: FormID) -> Bool
     func actorName(_ key: ReferenceKey) -> String
     var crosshairInteraction: PlacedInteraction? { get }
 
@@ -78,8 +79,9 @@ public protocol CrimeSessionWorld: AnyObject {
     func leaveJail(to marker: ReferenceKey) -> Bool
     /// Gives and wears the `JOUT` pieces. Returns the pieces given.
     func wearJailOutfit(_ outfit: FormID) -> [FormID]
-    /// The skills a served sentence clears. Returns how many lost progress.
-    func loseJailProgress(days: Int, maximumDays: Int) -> Int
+    /// Clears the progress of up to `count` skills, the least progress first. Returns how
+    /// many lost progress.
+    func loseJailProgress(ofSkills count: Int) -> Int
     /// The one item an inmate keeps, the lockpick. Nil without lock data.
     var lockpickItem: FormID? { get }
     /// The bases a quest alias marks as quest items, which never leave the player.
@@ -97,6 +99,8 @@ public protocol CrimeSessionWorld: AnyObject {
     /// Nil without a streamed world.
     func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> String?
     func stopActor(_ key: ReferenceKey)
+    /// `criminal` flees from `threat`, unless it fights.
+    func startFlight(of criminal: ReferenceKey, from threat: ReferenceKey)
     func suspendPackage(for key: ReferenceKey)
     func resumePackage(for key: ReferenceKey)
     var isDialogueOpen: Bool { get }
@@ -118,6 +122,8 @@ public protocol CrimeSessionWorld: AnyObject {
     /// Moves up to `count` of `item` from the player to `actor`, no longer stolen.
     func giveBack(_ item: FormID, count: Int32, to actor: ReferenceKey) -> Bool
 
+    /// Whether `key` carries the mark of `SetAttackActorOnSight`.
+    func isAttackedOnSight(_ key: ReferenceKey) -> Bool
     /// Whether `key` carries the teammate mark of `SetPlayerTeammate`.
     func isPlayerTeammate(_ key: ReferenceKey) -> Bool
     /// The followers with the player now: living teammates whose package runs.
@@ -158,7 +164,7 @@ extension CrimeSessionWorld {
         []
     }
 
-    public func loseJailProgress(days _: Int, maximumDays _: Int) -> Int {
+    public func loseJailProgress(ofSkills _: Int) -> Int {
         0
     }
 

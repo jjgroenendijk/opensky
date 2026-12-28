@@ -1,8 +1,7 @@
 ---
 type: Subsystem
 title: Jail
-description: How OpenSky runs a jail sentence - the fallback, the quest items, skill loss, and what a save
-  keeps.
+description: How OpenSky runs a jail sentence - the fallback, the quest items, and what a save keeps.
 tags: [engine, crime, factions]
 ---
 
@@ -14,9 +13,8 @@ The game's rules are on [the Skyrim page](../../skyrim/crime/jail.md).
 
 A faction with no `JAIL` door, or a door that cannot be entered, falls back to serving the
 sentence at once: the clock moves forward and the player stands on the marker. A marker outside
-the loaded cells loads its area behind a loading screen, as `MoveTo` does. That works for a
-`Skyrim.esm` marker only. A marker from another plugin, such as a `Dragonborn.esm` one, is still
-reached only when it is loaded.
+the loaded cells loads its area behind a loading screen, as `MoveTo` does. The marker may be in any
+loaded plugin, such as `Dragonborn.esm`.
 
 OpenSky reads both parameters. `abRemoveInventory` false leaves every item on the player, and the
 jail outfit is still worn. A quest item never goes to the chest, because a quest item cannot leave
@@ -28,12 +26,6 @@ The stay begins in the first cell the player stands in after the arrest. That is
 
 The jail clothes are given and put on piece by piece. They do not become the player's outfit, so a
 second stay gives them again.
-
-## Skill loss
-
-No source gives the exact rule. OpenSky clears the progress of `ceil(18 x days / maximum days)`
-skills: 3 for one day, 18 for seven. It picks the skills nearest their next level first, so the
-loss is felt. Both the count and the order are OpenSky's reading.
 
 ## Saving
 

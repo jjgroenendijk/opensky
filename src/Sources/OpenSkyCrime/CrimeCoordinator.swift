@@ -109,8 +109,6 @@ public final class CrimeCoordinator {
     public internal(set) var pendingReports: [PendingCrimeReport] = []
     /// The player's seen crimes that nobody paid for yet. Session state too.
     var heldCrimes: [HeldCrime] = []
-    /// The player's bounty per faction at the last tick; nil before the first look.
-    var lastBounties: [ReferenceKey: Int32]?
     /// `SendPlayerToJail(abRemoveInventory = false)`: the next stay takes nothing.
     var keepsBelongings = false
     /// Whether the next stay is a real jail, which hides the player's quest items.
@@ -188,6 +186,9 @@ public final class CrimeCoordinator {
         var runtime = data.runtime
         runtime.placedBase = { [weak owners] in owners?.actorBaseKey(of: $0) }
         owners.runtime = runtime
+        runtime.onPlayerBountyChange = { [weak self] faction, old, new in
+            self?.countBountyChange(of: faction, from: old, to: new)
+        }
         let reporter = CrimeReporter(runtime: runtime, world: owners)
         reporter.storyEvents = storyEvents
         reporter.defersPlayerCrimeGold = true

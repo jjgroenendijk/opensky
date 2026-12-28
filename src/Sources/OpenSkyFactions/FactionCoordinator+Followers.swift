@@ -39,6 +39,11 @@ extension FactionCoordinator {
             .flag(ScriptedStateName.playerTeammate) == true
     }
 
+    func isAttackedOnSight(_ key: ReferenceKey) -> Bool {
+        store.component(ScriptedReferenceState.self, for: key)?
+            .flag(ScriptedStateName.attackedOnSight) == true
+    }
+
     /// Nil also when the commander is not loaded: the actor is then judged as any other.
     func leader(of key: ReferenceKey) -> ReferenceKey? {
         guard !isTeammate(key) else { return .player }

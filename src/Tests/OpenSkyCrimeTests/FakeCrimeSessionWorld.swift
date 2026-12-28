@@ -56,7 +56,7 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
     private(set) var released: [ReferenceKey] = []
     /// Each actor's distance to any marker; nil is another space.
     var markerDistances: [ReferenceKey: Float] = [:]
-    private(set) var lostProgress: [(days: Int, maximum: Int)] = []
+    private(set) var lostProgress: [Int] = []
     var fighting: Set<ReferenceKey> = []
     var reactions: [ReferenceKey: AlarmReactionTerms] = [:]
     var itemValues: [FormID: Int64] = [:]
@@ -133,8 +133,8 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
         return true
     }
 
-    func loseJailProgress(days: Int, maximumDays: Int) -> Int {
-        lostProgress.append((days, maximumDays))
+    func loseJailProgress(ofSkills count: Int) -> Int {
+        lostProgress.append(count)
         return 3
     }
 
@@ -174,6 +174,12 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
 
     func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
         teammates.contains(key)
+    }
+
+    var arrows: Set<FormID> = []
+
+    func isAmmunition(_ item: FormID) -> Bool {
+        arrows.contains(item)
     }
 
     func itemValue(of item: FormID) -> Int64 {
@@ -239,6 +245,18 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
     func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> String? {
         moved[key] = point
         return "moving"
+    }
+
+    var attackedOnSight: Set<ReferenceKey> = []
+
+    func isAttackedOnSight(_ key: ReferenceKey) -> Bool {
+        attackedOnSight.contains(key)
+    }
+
+    private(set) var flights: [(criminal: ReferenceKey, threat: ReferenceKey)] = []
+
+    func startFlight(of criminal: ReferenceKey, from threat: ReferenceKey) {
+        flights.append((criminal, threat))
     }
 
     func stopActor(_ key: ReferenceKey) {

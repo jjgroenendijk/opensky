@@ -45,9 +45,23 @@ nonisolated struct NavigationPathRequest {
             return directWalk(within: Self.directReach, isAllowed: !query.isCombat)
                 ?? .miss(.startProjection)
         }
-        let result = path(from: start, scratch: &scratch)
+        let result = query.flight?.headsForDoor == false
+            ? flight(from: start, scratch: &scratch) : path(from: start, scratch: &scratch)
         guard case let .path(found) = result else { return result }
         return .path(landed == nil ? found.starting(at: query.start) : found)
+    }
+
+    /// The search of a run without a door names its own end.
+    private func flight(
+        from start: NavigationProjection, scratch: inout NavigationQueryScratch
+    ) -> NavigationPathResult {
+        var flight = query
+        flight.target = start.position
+        flight.allowsPartial = false
+        return RuntimeNavigationGraph.Pathfinder.search(
+            NavigationProjectedEndpoints(start: start, target: start),
+            NavigationSearchGoal(query: flight), graph: graph, scratch: &scratch
+        )
     }
 
     private func path(

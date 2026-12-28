@@ -71,6 +71,10 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var isOverrideReplacedResult = false
     public var runtime: ActorPackageRuntime?
     public var suspendCalls: [ReferenceKey] = []
+    public var startFlightCalls: [(actor: ReferenceKey, threat: ReferenceKey)] = []
+    public var startFlightResult = false
+    public var isFleeingCalls: [ReferenceKey] = []
+    public var isFleeingResult = false
     public var standCalls: [ReferenceKey] = []
     public var endStandingCalls: [ReferenceKey] = []
     public var isSuspendedCalls: [ReferenceKey] = []
@@ -277,6 +281,17 @@ nonisolated extension FakePackagePort {
 
     public func suspend(_ actor: ReferenceKey) {
         suspendCalls.append(actor)
+    }
+
+    @discardableResult
+    public func startFlight(of actor: ReferenceKey, from threat: ReferenceKey) -> Bool {
+        startFlightCalls.append((actor: actor, threat: threat))
+        return startFlightResult
+    }
+
+    public func isFleeing(_ actor: ReferenceKey) -> Bool {
+        isFleeingCalls.append(actor)
+        return isFleeingResult
     }
 
     public func stand(_ actor: ReferenceKey) {

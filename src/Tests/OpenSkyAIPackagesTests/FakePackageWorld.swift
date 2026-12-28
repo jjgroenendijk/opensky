@@ -15,6 +15,10 @@ import simd
 @MainActor
 final class FakePackageWorld: PackageWorld {
     var residents: [RuntimeReferenceEntry]? = []
+    /// What a flight outside combat reads.
+    var flightDoors: [FlightDoor] = []
+    var flightThreats: [ReferenceKey: FlightThreatSense] = [:]
+    var actorsHostileToPlayer: Set<ReferenceKey> = []
     var packageClock: GameClock? = GameClock(hour: 9)
     private(set) var contextReads = 0
     var conditionContext = ConditionContext()
@@ -321,10 +325,6 @@ final class FakePackageWorld: PackageWorld {
     /// What became of the place a sandboxing actor got up from.
     var placeHold = SandboxPlaceHold.held
 
-    func packagePlaceLeft(_: SandboxHeldPlace, by _: ReferenceKey) -> SandboxPlaceHold {
-        placeHold
-    }
-
     func unseatPackageActor(_: ReferenceKey, from seat: PackageSeat?) {
         unseats.append(seat)
         if seat != nil {
@@ -342,6 +342,10 @@ final class FakePackageWorld: PackageWorld {
 }
 
 extension FakePackageWorld {
+    func packagePlaceLeft(_: SandboxHeldPlace, by _: ReferenceKey) -> SandboxPlaceHold {
+        placeHold
+    }
+
     func packageActorSeat(_: ReferenceKey) -> PackageSeat? {
         occupiedSeat
     }
@@ -534,5 +538,21 @@ extension FakePackageWorld {
         let free = horse.flatMap { claimed.union([rider]).contains($0) ? nil : $0 }
         ride = free == nil ? .over : .riding
         return free
+    }
+}
+
+extension FakePackageWorld {
+    func packageFlightDoors(for _: ReferenceKey) -> [FlightDoor] {
+        flightDoors
+    }
+
+    func packageFlightThreat(
+        _ threat: ReferenceKey, of _: ReferenceKey
+    ) -> FlightThreatSense? {
+        flightThreats[threat]
+    }
+
+    func packageActorIsHostileToPlayer(_ actor: ReferenceKey) -> Bool {
+        actorsHostileToPlayer.contains(actor)
     }
 }

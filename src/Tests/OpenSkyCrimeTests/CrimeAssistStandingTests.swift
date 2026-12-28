@@ -32,7 +32,7 @@ struct CrimeAssistStandingTests {
         ]
         let coordinator = try Self.coordinator(world)
         coordinator.reporter?.reportTheft(
-            of: (Self.ring, 1), from: CrimeFixture.key(0x7B0), owner: .actor(Self.owner),
+            of: (Self.ring, 1), from: CrimeFixture.key(0x7B0), owner: CrimeAlarmTests.shopkeepers,
             by: .player
         )
         #expect(coordinator.alarm.answering[.player] == [Self.guardKey])

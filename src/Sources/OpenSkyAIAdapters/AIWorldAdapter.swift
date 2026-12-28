@@ -159,6 +159,10 @@ final class AIFrameSteps {
         AIGuardAdapter(game: hosts, packageMoves: packageMoves)
     }
 
+    var flights: AIFlightAdapter {
+        AIFlightAdapter(hosts: hosts, packageMoves: packageMoves, packageState: packageState)
+    }
+
     var packageActs: AIPackageActsAdapter {
         AIPackageActsAdapter(
             game: hosts, packageMoves: packageMoves, objectBoxes: objectBoxes,

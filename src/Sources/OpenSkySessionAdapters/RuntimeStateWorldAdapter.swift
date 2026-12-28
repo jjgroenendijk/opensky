@@ -68,7 +68,9 @@ public final class RuntimeStateWorldAdapter {
     let hosts: any RuntimeStateWorldHosts
 
     public var core: RuntimeStateCoreAdapter {
-        RuntimeStateCoreAdapter(game: game, state: state, inventoryFacts: inventoryFacts)
+        RuntimeStateCoreAdapter(
+            game: game, runs: hosts, state: state, inventoryFacts: inventoryFacts
+        )
     }
 
     public var sessionClock: RuntimeStateSessionClockAdapter {

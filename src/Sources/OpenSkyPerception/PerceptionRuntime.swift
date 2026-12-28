@@ -118,6 +118,10 @@ public final class PerceptionRuntime {
             .sorted()
     }
 
+    public func highestDetection(of target: ReferenceKey) -> Float? {
+        pairs.filter { $0.key.target == target }.map(\.value.breakdown.value).max()
+    }
+
     // MARK: - Frames
 
     /// Checks every pair of `observer` in the next step, as after a reset of its stored

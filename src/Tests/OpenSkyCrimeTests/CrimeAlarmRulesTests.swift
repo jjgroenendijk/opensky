@@ -75,11 +75,11 @@ struct CrimeAlarmRulesTests {
     @Test func aggressionDecidesWhichReactionIsHostile() {
         func hostile(
             _ aggression: ActorAggression, _ reaction: ActorReaction,
-            angry: Bool = false, targeted: Bool = false
+            angry: Bool = false, targeted: Bool = false, marked: Bool = false
         ) -> Bool {
             CrimeAlarmRules.isHostile(
                 aggression: aggression, reaction: reaction, isAngry: angry,
-                criminalTargetsWitness: targeted
+                criminalTargetsWitness: targeted, isMarked: marked
             )
         }
         #expect(hostile(.frenzied, .ally))
@@ -88,6 +88,8 @@ struct CrimeAlarmRulesTests {
         #expect(hostile(.veryAggressive, .neutral))
         #expect(!hostile(.veryAggressive, .friend))
         #expect(!hostile(.unaggressive, .enemy))
+        #expect(hostile(.unaggressive, .enemy, marked: true))
+        #expect(!hostile(.unaggressive, .neutral, marked: true))
         #expect(hostile(.unaggressive, .neutral, angry: true))
         #expect(hostile(.unaggressive, .neutral, targeted: true))
         #expect(!hostile(.unaggressive, .friend, targeted: true))
@@ -119,13 +121,11 @@ struct CrimeAlarmRulesTests {
         #expect(decision.angry)
     }
 
-    @Test func aFleeingCriminalRunsStraightAwayOnTheGround() {
-        let point = CrimeAlarmRules.fleePoint(
-            criminal: SIMD3(100, 0, 50), from: SIMD3(0, 0, 0), distance: 2000
-        )
-        #expect(point == SIMD3(2100, 0, 50))
-        let same = CrimeAlarmRules.fleePoint(criminal: .zero, from: .zero, distance: 10)
-        #expect(same == SIMD3(10, 0, 0))
+    /// 10 % of the bounty (docs/skyrim/crime/jail.md).
+    @Test func theBountySetsHowManySkillsLoseTheirProgress() {
+        #expect(CrimeSettings().jailSkillLosses(bounty: 40) == 4)
+        #expect(CrimeSettings().jailSkillLosses(bounty: 180) == 18)
+        #expect(CrimeSettings().jailSkillLosses(bounty: 0) == 0)
     }
 
     @Test func theTheftMarkKeepsItsDayAndATheftOnAnotherDayClearsIt() {

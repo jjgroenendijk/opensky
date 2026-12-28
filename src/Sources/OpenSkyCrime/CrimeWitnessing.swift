@@ -23,9 +23,16 @@ public protocol CrimeWitnessSource {
 
     /// Whether the test for the player's highest detection leaves `witness` out.
     func isOffStealthMeter(_ witness: ReferenceKey) -> Bool
+
+    /// The highest level at which any actor detects `perpetrator`; nil when none does.
+    func highestDetection(of perpetrator: ReferenceKey) -> Float?
 }
 
 extension CrimeWitnessSource {
+    public func highestDetection(of _: ReferenceKey) -> Float? {
+        nil
+    }
+
     public func raisesAlarm(_: ReferenceKey) -> Bool {
         true
     }
@@ -61,6 +68,7 @@ public struct NoCrimeWitnesses: CrimeWitnessSource {
 public struct FixedCrimeWitnesses: CrimeWitnessSource {
     /// Watchers per perpetrator. An actor with no entry is unobserved.
     public var observers: [ReferenceKey: [ReferenceKey]]
+    public var detection: Float?
     /// Watchers with no crime faction, such as animals.
     public var silent: Set<ReferenceKey> = []
     public var offStealthMeter: Set<ReferenceKey> = []
@@ -84,6 +92,10 @@ public struct FixedCrimeWitnesses: CrimeWitnessSource {
 
     public func isOffStealthMeter(_ witness: ReferenceKey) -> Bool {
         offStealthMeter.contains(witness)
+    }
+
+    public func highestDetection(of _: ReferenceKey) -> Float? {
+        detection
     }
 }
 
@@ -115,6 +127,10 @@ public struct PerceptionCrimeWitnesses: CrimeWitnessSource {
 
     public func isOffStealthMeter(_ witness: ReferenceKey) -> Bool {
         offStealthMeter(witness)
+    }
+
+    public func highestDetection(of perpetrator: ReferenceKey) -> Float? {
+        perception?.highestDetection(of: perpetrator)
     }
 
     public func raisesAlarm(_ witness: ReferenceKey) -> Bool {

@@ -74,6 +74,13 @@ wrong hold.
 
 ## The crimes
 
+A theft is charged to the crime faction of its
+[victim](../../skyrim/crime/theft.md#the-victim). `CrimeWorld.theftVictim` finds the victim: a
+loaded living owner, then a unique owner anywhere in the world. `CrimeReporter` then walks the
+witnesses to choose the faction. With no victim, or a victim without a crime faction or an owner,
+nobody is charged. A theft that nobody reports adds its value to the faction of the place
+(`CrimeEvent.placeFaction`), and to no bounty.
+
 `CrimeReporter.reportWerewolfTransformation` finds the caller of [a werewolf
 change](../../skyrim/actors/beast-forms.md#the-crime) among the actors that detect the player, by
 `ReferenceKey` order. `CrimeWorld.beastChangeFaction(witness:)` finds the faction that charges

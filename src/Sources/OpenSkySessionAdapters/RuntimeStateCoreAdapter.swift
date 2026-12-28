@@ -34,6 +34,7 @@ import OpenSkyWorldState
 /// cell locations, and the save store.
 public struct RuntimeStateCoreAdapter {
     public let game: any RuntimeStateWorldHost
+    let runs: any RuntimeStatePackageProgressHost
     public let state: RuntimeStatePartState
     public let inventoryFacts: RuntimeStateInventoryFactsAdapter
 }
@@ -107,8 +108,8 @@ struct ActorConditionReads {
             return game.combat.playerActionFacts
         }
         guard let loop = game.combat.loop else { return nil }
-        guard !isDead, let facts = loop.actionFacts(of: key) else { return .still }
-        return facts
+        guard !isDead else { return .still }
+        return loop.actionFacts(of: key) ?? .still
     }
 }
 
@@ -133,6 +134,9 @@ extension RuntimeStateCoreAdapter {
             states[key]?.isSprinting = game.actorWorld.isSprinting(key)
             if !isDead, let action = game.combat.loop?.actionFacts(of: key) {
                 states[key]?.action = action
+            }
+            if !isDead, runs.packages.isFleeing(key) {
+                states[key]?.action?.isFleeing = true
             }
         }
         states[.player] = player

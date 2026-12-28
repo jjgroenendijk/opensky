@@ -45,10 +45,11 @@ public protocol ActivationFailedSoundHost: AnyObject, SendableMetatype {
     var inventory: any InventoryPort { get }
 }
 
-/// Where the fades of the bodies are.
+/// Where the fades of the bodies and the flights outside combat are.
 @MainActor
 public protocol ActivationBodyFadeHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
+    var packages: any PackagePort { get }
 }
 
 public final class ActivationRefusalWorldAdapter {
@@ -122,6 +123,7 @@ struct ActivationStateReads {
         state.isUnconscious = scripted?.flag(ScriptedStateName.unconscious) == true
         state.isParalysed = game.magic.archetypeActions.influence(of: key).isParalysed
         state.isFleeing = game.combat.loop?.actionFacts(of: key)?.isFleeing == true
+            || game.packages.isFleeing(key)
         state.fightsPlayersGroup = fightsPlayersGroup(key)
         state.isMount = game.mountWorld.promptLabel(for: key) != nil
         state.isInCombat = game.actorWorld.isInCombat(key)
