@@ -98,6 +98,12 @@ nonisolated public struct PointOfViewToggle: Equatable, Sendable {
         }
     }
 
+    /// The key went up and nothing may switch the view, as on a mount.
+    public mutating func letGo() {
+        heldSeconds = nil
+        heldFrom = nil
+    }
+
     /// One frame. `look` is the frame's look input, right and up; `standingStill` is true
     /// while the player's movement speed is 0. Returns the view change and the orbit turn,
     /// in radians, the camera takes around the player.

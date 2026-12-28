@@ -99,13 +99,6 @@ struct MountRulesTests {
         #expect(MountRules.wantedTurn(heading: 0, forward: 0, right: 0, cameraYaw: 0) == nil)
     }
 
-    @Test func aMovingHorseDragsTheCameraPastNinetyDegrees() {
-        #expect(MountRules.dragCamera(yaw: 1, heading: 0, mountSpeed: 300) == 1)
-        let dragged = MountRules.dragCamera(yaw: 2.5, heading: 0, mountSpeed: 300)
-        #expect(abs(dragged - .pi / 2) < 1e-5)
-        #expect(MountRules.dragCamera(yaw: 2.5, heading: 0, mountSpeed: 0) == 2.5)
-    }
-
     @Test func aRiderCameraSitsAtTheRaceOffset() {
         let race = SIMD3<Float>(0, -300, 0)
         let level = ThirdPersonCamera.idealOffset(

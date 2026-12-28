@@ -38,6 +38,13 @@ Getting on uses the same step 4, until the player sits in the saddle.
 
 A living player or NPC whose mount dies is taken off and falls as a ragdoll with no push.
 
+## The view of a rider
+
+`RideView` holds the mount's own zoom and the blend back to the view from before the ride. The
+picture of the blend is drawn from a copy. The player's own camera waits behind it, so the rules
+that read the camera never see a place between the two views. A save is refused until the blend
+ends.
+
 ## Values OpenSky chose
 
 - [INFO] The camera eye sits the player's standing eye height above the saddle.
@@ -46,6 +53,8 @@ A living player or NPC whose mount dies is taken off and falls as a ragdoll with
   off the view centre. A driven actor slower than 0.5 units per second
   stands. For a race without mount data, the place that must be free is 50 units left of the
   mount and 65 above its feet. All are OpenSky's values.
+- [INFO] After a ride in third person, the 0.5 s blend goes to the player's third-person camera as
+  it moves, not to a place fixed at the dismount.
 - [INFO] A wall that the player's body touches in the saddle refuses the dismount only when the way
   to the place goes into it. What the game does with a body that starts in a wall is not known.
 

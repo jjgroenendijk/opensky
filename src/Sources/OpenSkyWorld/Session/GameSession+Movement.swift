@@ -37,6 +37,8 @@ extension GameSession.MovementSteps {
         }
         session.walkController.reset(cameraPosition: session.freeFlyCamera.position)
         session.motion.eyeSpring.reset()
+        session.motion.rideView.forget()
+        session.motion.cameraBehindBlend = nil
         // A reseed is a teleport: the bridge's edge state describes a place the
         // player is no longer in, so it must not raise a landing or a swim exit
         // on the next step.
@@ -91,6 +93,7 @@ extension GameSession.MovementSteps {
         // else would turn the player to face them, so the player's own pose
         // goes back first and the override is re-applied at the end.
         session.dialogueCameraSteps.restorePlayerCameraPose()
+        beginRideFrame()
         // Menu mode pauses the sim: dt goes to zero so the camera holds its pose
         // while the clock keeps its mark fresh (resume carries no time jump).
         let dt = session.cameraClock.advance(
@@ -115,12 +118,7 @@ extension GameSession.MovementSteps {
         if session.movementMode.isPlayerControlled {
             frameInput.lookUp *= min(1, FieldOfView.factor(vertical: session.viewFOVYRadians))
         }
-        if session.motion.isPlayerParalysed, session.movementMode.isPlayerControlled {
-            frameInput = frameInput.holdingStill
-        }
-        if session.motion.isPlayerAIDriven?() == true, session.movementMode.isPlayerControlled {
-            frameInput = frameInput.standingStill
-        }
+        holdPlayer(&frameInput)
         steerPlayerWalk(&frameInput)
         session.dialogueCameraSteps.steerDialogueTurn(&frameInput)
         advancePointOfView(&frameInput)
@@ -149,16 +147,35 @@ extension GameSession.MovementSteps {
         case .walk, .thirdPerson:
             advancePlayer(frameInput)
         }
+        advanceRideBlend()
         session.rigSteps.updatePlayerBodyPose()
         session.rigSteps.placeFirstPersonEye()
         session.rigSteps.updatePlayerFirstPersonPose()
+        showRideBlend()
         session.dialogueCameraSteps.applyDialogueCamera()
+    }
+
+    /// A paralysed player does nothing. One that a package or the end of a ride moves only stands.
+    private func holdPlayer(_ frameInput: inout CameraInput) {
+        guard session.movementMode.isPlayerControlled else { return }
+        if session.motion.isPlayerParalysed {
+            frameInput = frameInput.holdingStill
+        }
+        if session.motion.isPlayerAIDriven?() == true || session.motion.isRideViewBlending {
+            frameInput = frameInput.standingStill
+        }
     }
 
     /// Switches camera mode, re-seating the capsule under the current eye when
     /// the new mode simulates a player. Shared by the camera key and the
     /// camera selector so the two cannot drift apart.
-    public func setMovementMode(_ mode: CameraMovementMode) {
+    public func setMovementMode(_ wanted: CameraMovementMode) {
+        // A horse has no first person (docs/skyrim/world/riding.md#the-camera-on-a-horse).
+        let mode = wanted == .walk && session.motion.rideView.kind == .horse
+            ? .thirdPerson : wanted
+        if session.motion.playerMount?.isMountActive != true {
+            session.motion.rideView.forget()
+        }
         guard mode != session.movementMode else { return }
         // Re-seating the capsule reads the view pose, which a live conversation
         // is standing in for; the mode change happens to the player's own pose
@@ -241,8 +258,8 @@ extension GameSession.MovementSteps {
     }
 
     /// The Toggle POV key and the wheel switch first and third person and zoom the third
-    /// person camera. The developer's fly camera leaves for first person on the key. A
-    /// mount swallows both, as the game's horse and dragon camera states do.
+    /// person camera. The developer's fly camera leaves for first person on the key. The
+    /// camera of a mount only zooms.
     private func advancePointOfView(_ frameInput: inout CameraInput) {
         guard session.movementMode.isPlayerControlled else {
             if frameInput.pointOfViewPressed {
@@ -250,17 +267,19 @@ extension GameSession.MovementSteps {
             }
             return
         }
+        guard session.motion.rideView.kind == nil else {
+            advanceRideZoom(&frameInput)
+            return
+        }
+        guard !session.motion.isRideViewBlending else { return }
         let view: PointOfViewToggle.View = session.movementMode == .thirdPerson
             ? .thirdPerson : .firstPerson
-        let mounted = session.motion.playerMount?.isMountActive == true
         var toggle = session.motion.pointOfView
         var changes: [PointOfViewToggle.Change] = []
-        if !mounted {
-            if frameInput.pointOfViewPressed {
-                toggle.press(in: view)
-            }
-            changes.append(toggle.wheel(steps: frameInput.zoomSteps, in: view))
+        if frameInput.pointOfViewPressed {
+            toggle.press(in: view)
         }
+        changes.append(toggle.wheel(steps: frameInput.zoomSteps, in: view))
         let standingStill = frameInput.moveForward == 0 && frameInput.moveRight == 0
         let step = toggle.advance(
             in: view, look: SIMD2(frameInput.lookRight, frameInput.lookUp),
@@ -269,11 +288,11 @@ extension GameSession.MovementSteps {
         changes.append(step.change)
         // The hold mode zooms with look up and down instead of pitching the view, and turns
         // the camera around the player at its own rate.
-        if view == .thirdPerson, toggle.isHeld, standingStill, !mounted {
+        if view == .thirdPerson, toggle.isHeld, standingStill {
             frameInput.lookUp = 0
             frameInput.lookRight = step.orbit / FreeFlyCamera.lookSensitivity
         }
-        if !mounted, frameInput.pointOfViewReleased {
+        if frameInput.pointOfViewReleased {
             changes.append(toggle.release(in: view))
         }
         session.motion.pointOfView = toggle
@@ -320,9 +339,9 @@ extension GameSession.MovementSteps {
             input: frameInput, cameraYaw: session.freeFlyCamera.yaw,
             weaponDrawn: session.locomotion.actorState.weaponDrawn, world: world
         )
-        if let step, session.motion.playerMount?.mountKind == .horse {
-            session.freeFlyCamera.yaw = MountRules.dragCamera(
-                yaw: session.freeFlyCamera.yaw, heading: step.yaw, mountSpeed: step.motion.speed
+        if let step {
+            session.freeFlyCamera.yaw = session.motion.rideView.turn(
+                yaw: session.freeFlyCamera.yaw, heading: step.yaw, speed: step.motion.speed
             )
         }
         session.locomotion.advanceRiding(

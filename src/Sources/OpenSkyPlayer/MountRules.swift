@@ -148,18 +148,6 @@ nonisolated public enum MountRules: Sendable {
         return MountSteer(heading: remainder(heading + change, 2 * Float.pi), throttle: amount)
     }
 
-    /// The widest the camera's yaw may stray from a moving horse's heading.
-    public static let cameraDragAngle: Float = .pi / 2
-
-    /// A rider's camera keeps its world yaw; while the horse moves, the horse drags it
-    /// along once it is more than `cameraDragAngle` away.
-    public static func dragCamera(yaw: Float, heading: Float, mountSpeed: Float) -> Float {
-        guard mountSpeed > 0.5 else { return yaw }
-        let offset = remainder(yaw - heading, 2 * Float.pi)
-        let held = min(max(offset, -cameraDragAngle), cameraDragAngle)
-        return remainder(heading + held, 2 * Float.pi)
-    }
-
     /// Moves the asked speed share toward `target` at one full gait per
     /// `speedRampTime`, so a start or a stop takes a second.
     public static func rampThrottle(_ current: Float, toward target: Float, deltaTime: Float)

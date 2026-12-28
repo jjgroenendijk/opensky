@@ -14,6 +14,7 @@ import OpenSkyWorldState
 @MainActor
 public protocol SaveRefusalHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var gameSession: (any GameSessionPort)? { get }
     var idleWorld: any IdleWorldPort { get }
     var menuMode: any MenuModePort { get }
     var mounts: any MountPort { get }
@@ -44,6 +45,7 @@ struct SaveRefusals {
             || game.scripts.bridge?.playerControlLocks.savingDisabled ?? false
             || game.idleWorld.idles.pairedAnimation(of: .player) != nil
             || game.mounts.phase.isChangingSeat
+            || game.gameSession?.motion.isRideViewBlending == true
             || game.menuMode.stack.forbidsSaving
             || isFurnitureCameraOn
     }
