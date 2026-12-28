@@ -128,9 +128,11 @@ machine gets the event `repeated` with the actor's place, and does what [a repea
 kind](../../skyrim/ai/package-steps.md#a-repeat-of-the-last-step) asks. A repeat does not move the
 tree on and sends no event. A Simultaneous branch with nothing after it stays as a whole: the steps
 behind its first finished child move from `running` to `held` and keep their state, and `balance`
-puts them back when that child goes on. When a held step was walking, its walk is asked for again.
-A Travel, Escort, UseWeapon, or UseIdleMarker counts as outside its place by the flat radius and
-the height limit of a Travel. An unloaded actor repeats Travel, Flee, and Find only.
+puts them back when that child goes on. When a held step was walking, its walk is asked for again. A
+Travel, Escort, UseWeapon, or UseIdleMarker counts as outside its place by the flat radius and the
+height limit of a Travel. `walkIsDone` marks a walk that ended at its goal, so a [rider that is
+still outside](../../skyrim/ai/package-steps.md#outside-the-place) asks for no new one. An unloaded
+actor repeats Travel, Flee, and Find only.
 
 An act that the world finishes at once feeds its result back in the same call. One actor goes at
 most 20 results deep in one call. A deeper result waits for the actor's next tick.
@@ -171,10 +173,11 @@ A sandbox procedure does not walk while the idle runtime has sent the actor to a
 again, and the marker's idles play.
 
 After a walk that gave up, most procedures ask for it again by the [rule of their
-kind](../../skyrim/ai/package-schedules.md#a-walk-whose-path-fails). `PackageProcedure+FailedWalk.swift`
-holds the rules. The blocked wait counts game hours on the world clock. A Wander counts as near its
-area when the actor stands inside the radius. Any other kind fails, and its step then follows the
-rule of [a step that fails](../../skyrim/ai/package-steps.md#a-step-that-fails).
+kind](../../skyrim/ai/package-schedules.md#a-walk-whose-path-fails).
+`PackageProcedure+FailedWalk.swift` holds the rules. The blocked wait counts game hours on the world
+clock. A Wander counts as near its area when the actor stands inside the radius. Any other kind
+fails, and its step then follows the rule of [a step that
+fails](../../skyrim/ai/package-steps.md#a-step-that-fails).
 
 A condition OpenSky cannot answer is false, with a reason. So an actor whose package depends on
 such a condition will not pick it. Example: Heimskr's jail package before the siege of Whiterun.
@@ -184,11 +187,11 @@ volumes, so triggers see the actor with no extra code.
 
 ## Scene packages
 
-A scene's package action holds an actor ([scenes](../dialogue/scenes.md#package-actions)). While
-it holds one, the selector picks once from the action's packages, and makes no pick from the actor's
-`PKID` list. When the action lets go, the actor picks from its own list again. `OffscreenSchedule` holds
-the scene package of an unloaded actor. The package and its steps go with the actor when its cell loads
-or unloads.
+A scene's package action holds an actor ([scenes](../dialogue/scenes.md#package-actions)). While it
+holds one, the selector picks once from the action's packages, and makes no pick from the actor's
+`PKID` list. When the action lets go, the actor picks from its own list again. `OffscreenSchedule`
+holds the scene package of an unloaded actor. The package and its steps go with the actor when its
+cell loads or unloads.
 
 In a fight the steps of a scene package wait, and they go on after it. A dead actor runs none of
 them, so a body that comes to rest does not count as the end of a walk. A save does not hold the
@@ -237,8 +240,8 @@ A sandboxing actor reserves its seat again and does the rest of the hours there.
 screen it is [put on the seat](../../skyrim/world/furniture-instant-entry.md) at once. An unloaded
 actor asks for a new path when no route joins the points of the saved one.
 
-A load first drops every walk of the old world without a write. A walk that ended later would put its
-actor back where it was before the load.
+A load first drops every walk of the old world without a write. A walk that ended later would put
+its actor back where it was before the load.
 
 ## Alias packages
 
@@ -284,11 +287,11 @@ newest change to that cell. Any other actor that is missing from the loaded cell
 stands in an unloaded cell, and leaves the package runtime at once. A vehicle follower, such as a
 cart, moves in the same way ([vehicles](../world/vehicles.md)).
 
-A script can disable an actor and enable it again before the cell is rebuilt, so the actor never goes
-missing. A step before the packages reads such actors from the journal of the world state. Once the
-cell build with the enable has landed, it resets each one: its flight, idle, furniture, behaviour
-graph, and package. The actor then counts as newly loaded
-([the rule](../../skyrim/world/furniture-instant-entry.md#an-exterior-cell-that-attaches)). The build
+A script can disable an actor and enable it again before the cell is rebuilt, so the actor never
+goes missing. A step before the packages reads such actors from the journal of the world state. Once
+the cell build with the enable has landed, it resets each one: its flight, idle, furniture,
+behaviour graph, and package. The actor then counts as newly loaded ([the
+rule](../../skyrim/world/furniture-instant-entry.md#an-exterior-cell-that-attaches)). The build
 stands for the 3D that the game queues. A dragon loads for one second instead, which is OpenSky's
 choice, because its cell can be built sooner than its scene moves on. Alduin at the Helgen tower
 needs this: his scene gives him the perch package a few frames after his enable

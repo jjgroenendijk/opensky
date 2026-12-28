@@ -141,6 +141,13 @@ nonisolated extension PackageTreeRunner {
         }
     }
 
+    /// The finished walks of the steps no longer count.
+    mutating func forgetWalks() {
+        for node in Array(running.keys) {
+            running[node]?.machine.place.walkIsDone = false
+        }
+    }
+
     /// Starts the steps and repeats that waited for this update, and the failed steps again.
     @MainActor
     mutating func goOn(host: inout some PackageTreeHost) -> [PackageTreeCommand] {

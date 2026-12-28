@@ -168,6 +168,9 @@ extension PackageProcedureMachine {
         if kind == .activate || kind == .acquire {
             return isInActivateReach(feet)
         }
+        if kind == .escort {
+            return waitsForGoal && !isOutside(feet)
+        }
         let base = placeReference?.kind.smallestRadius ?? 0
         guard
             kind == .travel || kind == .useWeapon, state == .moving,

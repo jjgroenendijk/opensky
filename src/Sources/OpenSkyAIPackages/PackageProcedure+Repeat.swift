@@ -38,6 +38,9 @@ nonisolated extension PackageProcedureMachine {
             return handlePlace(point, actor: actor)
         case let .sensed(senses):
             return repeatWatch(senses)
+        case let .tick(delta):
+            walkSeconds += delta
+            return []
         case let .targetMoved(point) where activatesActor:
             movedTarget = point
             return []
@@ -62,14 +65,26 @@ nonisolated extension PackageProcedureMachine {
         }
         guard Self.returning.contains(kind) else { return [] }
         if isOutside(feet) {
-            return move(to: goal)
+            return asksToWalkBack ? move(to: goal) : []
         }
+        place.walkIsDone = false
         guard kind == .travel, let heading = placeReference?.endHeading else { return [] }
         return [.face(heading: heading)]
     }
 
+    /// An escort asks again after a second. The others ask only once something moved the actor
+    /// after its last walk ended.
+    private var asksToWalkBack: Bool {
+        kind == .escort ? walkSeconds >= Self.escortWalkSeconds : !place.walkIsDone
+    }
+
+    /// An escort whose walk ended is done once it stands in its goal.
+    var waitsForGoal: Bool {
+        kind == .escort && state == .waiting && place.walkIsDone
+    }
+
     /// Only a place that the package names can be left.
-    private func isOutside(_ feet: SIMD3<Float>) -> Bool {
+    func isOutside(_ feet: SIMD3<Float>) -> Bool {
         guard setup.walks, setup.destination != nil || placeReference != nil else { return false }
         guard !place.isElsewhere else { return true }
         let offset = feet - goal

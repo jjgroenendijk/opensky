@@ -14,6 +14,12 @@ struct PackageLastBranchTests {
     private var host = FakeTreeHost()
     private static let far = PackageProcedureEvent.repeated(feet: [500, 0, 0], sits: false)
 
+    /// The fake places of the steps lie at (leaf, 0, 0). A step that has seen its actor inside
+    /// walks back later.
+    private static func inside(_ leaf: Float) -> PackageProcedureEvent {
+        .repeated(feet: [leaf, 0, 0], sits: false)
+    }
+
     private static func runner(_ branches: [PackageDetails.Branch]) throws -> PackageTreeRunner {
         try PackageTreeRunner(tree: PackageProcedureTree(branches: branches), seed: 7)
     }
@@ -32,6 +38,7 @@ struct PackageLastBranchTests {
         #expect(runner.held.keys.sorted() == [3])
         #expect(runner.held[3]?.machine.state == .moving)
         #expect(runner.mover == nil)
+        _ = runner.handle(Self.inside(2), leaf: 2, host: &host)
         let back = runner.handle(Self.far, leaf: 2, host: &host)
         #expect(back == [
             .init(leaf: 2, command: .move(to: [2, 0, 0])),
@@ -104,6 +111,7 @@ struct PackageLastBranchTests {
         #expect(runner.runningNodes == [2, 3, 4])
         _ = runner.handle(.arrived, leaf: 3, host: &host)
         #expect(runner.runningNodes == [2, 3])
+        _ = runner.handle(Self.inside(3), leaf: 3, host: &host)
         _ = runner.handle(Self.far, leaf: 3, host: &host)
         #expect(runner.runningNodes == [2, 3, 4])
     }

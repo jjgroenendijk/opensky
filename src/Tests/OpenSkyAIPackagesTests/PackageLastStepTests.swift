@@ -93,6 +93,7 @@ struct PackageLastStepTests {
     @Test func onlyAnActorOutsideItsPlaceWalksBack() {
         for kind in [PackageProcedureKind.travel, .escort, .useWeapon, .useIdleMarker] {
             var machine = Self.done(Self.setup(kind))
+            _ = machine.handle(.tick(1))
             #expect(machine.isRepeated)
             #expect(machine.handle(.repeated(feet: [910, 0, 90], sits: false)).isEmpty)
             #expect(machine.handle(.repeated(feet: [890, 0, 0], sits: false))
@@ -194,5 +195,84 @@ struct PackageLastStepTests {
         #expect(alone.handle(.sensed(PackageSenses(
             actor: .zero, watched: nil, watchedGait: nil
         ))).isEmpty)
+    }
+
+    // MARK: - Riders
+
+    /// A rider sits 121 units above the marker its horse stands at.
+    private static let saddle: SIMD3<Float> = [1000, 0, 121]
+
+    @Test func aRiderThatArrivedAsksForNoNewWalk() {
+        var machine = PackageProcedureMachine(setup: Self.setup(.travel, radius: 50))
+        #expect(machine.start() == [.move(to: Self.goal)])
+        _ = machine.handle(.arrived)
+        #expect(machine.state == .complete)
+        #expect(machine.handle(.repeated(feet: Self.saddle, sits: false)).isEmpty)
+        #expect(machine.handle(.repeated(feet: Self.saddle, sits: false)).isEmpty)
+        machine.place.walkIsDone = false
+        #expect(
+            machine.handle(.repeated(feet: Self.saddle, sits: false))
+                == [.move(to: Self.goal)],
+            "something else moved it"
+        )
+    }
+
+    @Test func aWalkerThatStoodInsideWalksBackOnceItIsPushedOut() {
+        var machine = PackageProcedureMachine(setup: Self.setup(.travel))
+        _ = machine.start()
+        _ = machine.handle(.arrived)
+        #expect(machine.handle(.repeated(feet: Self.goal, sits: false)).isEmpty)
+        #expect(machine.handle(.repeated(feet: [800, 0, 0], sits: false))
+            == [.move(to: Self.goal)])
+    }
+
+    @Test func anEscortIsDoneOnlyInsideItsGoal() {
+        var walker = PackageProcedureMachine(setup: Self.setup(.escort))
+        _ = walker.start()
+        _ = walker.handle(.arrived)
+        #expect(walker.state == .waiting)
+        #expect(!walker.hasReachedArea(Self.saddle))
+        #expect(walker.hasReachedArea(Self.goal))
+        _ = walker.handle(.arrived)
+        #expect(walker.state == .complete)
+
+        var setup = Self.setup(.escort)
+        setup.watched = Self.target
+        var rider = PackageProcedureMachine(setup: setup)
+        _ = rider.start()
+        _ = rider.handle(.arrived)
+        let near = PackageSenses(actor: Self.saddle, watched: Self.goal)
+        #expect(rider.handle(.sensed(near)).isEmpty)
+        _ = rider.handle(.tick(1))
+        #expect(rider.handle(.sensed(near)) == [.move(to: Self.goal)])
+        _ = rider.handle(.arrived)
+        _ = rider.handle(.sensed(PackageSenses(actor: Self.goal, watched: Self.goal)))
+        #expect(rider.state == .complete)
+    }
+
+    @Test mutating func anotherWalkOfTheActorDropsTheFinishedOne() throws {
+        var runner = try PackageTreeRunner(tree: PackageProcedureTree(branches: [
+            Tree.branch("Sequence", children: 1), Tree.procedure("Travel", completes: true)
+        ]), seed: 7)
+        _ = runner.start(host: &host)
+        _ = runner.handle(.arrived, leaf: 1, host: &host)
+        let above = PackageProcedureEvent.repeated(feet: [1, 0, 121], sits: false)
+        #expect(runner.handle(above, leaf: 1, host: &host).isEmpty)
+        runner.forgetWalks()
+        #expect(runner.handle(above, leaf: 1, host: &host).map(\.command)
+            == [.move(to: [1, 0, 0])])
+    }
+
+    /// Two steps of one package share its walker, so the walk of one replaces that of the other.
+    @Test mutating func aWalkOfAnotherStepReplacesTheFinishedOne() throws {
+        var runner = try PackageTreeRunner(tree: PackageProcedureTree(branches: [
+            PackageDetails.Branch(type: "Simultaneous", branchCount: 2, rootFlags: 2),
+            Tree.procedure("Travel"), Tree.procedure("Travel")
+        ]), seed: 7)
+        _ = runner.start(host: &host)
+        _ = runner.handle(.arrived, leaf: 1, host: &host)
+        #expect(runner.running[1]?.machine.place.walkIsDone == true)
+        runner.collect([.move(to: Self.goal)], from: 2)
+        #expect(runner.running[1]?.machine.place.walkIsDone == false)
     }
 }

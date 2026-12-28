@@ -304,6 +304,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
         for command in produced {
             if command.isMove {
                 mover = node
+                forgetWalks()
             }
             commands.append(PackageTreeCommand(leaf: node, command: command))
         }

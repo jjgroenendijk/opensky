@@ -412,8 +412,9 @@ public final class PackageCoordinator {
         let rider = mounts.first { $0.value == actor }?.key ?? actor
         guard !movement.isInterrupted(rider) else { return }
         movement.noteEnd(of: rider)
-        guard !commandedActors.contains(rider), let mover = executions[rider]?.runner.mover
-        else { return }
+        guard
+            !commandedActors.contains(rider),
+            let mover = executions[rider]?.runner.mover else { return forgetWalks(of: rider) }
         let atMarker = event == .arrived && arrivesAtIdleMarker(rider, leaf: mover)
         step(rider, with: atMarker ? .arrivedAtIdleMarker : event, leaf: mover)
     }

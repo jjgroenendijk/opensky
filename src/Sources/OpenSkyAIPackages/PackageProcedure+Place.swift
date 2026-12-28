@@ -18,6 +18,9 @@ nonisolated struct PackagePlaceProgress: Equatable, Sendable {
     /// The actor stands in another cell or worldspace than the place, where no distance
     /// to it means anything.
     var isElsewhere = false
+    /// The last walk to the place ended there, and nothing moved the actor since. An actor that
+    /// is still outside, such as a rider high in its saddle, asks for no new walk then.
+    var walkIsDone = false
 }
 
 nonisolated extension PackageProcedureMachine {
