@@ -46,12 +46,15 @@ Each frame, with a turn to the right positive:
 - f = 1 − distance / `fMagnetismStrafeMaxDistance`. While f is above 0, the heading changes by
   (target term − strafe term) × the strafe-heading factor × the frame time × f. The distance is
   measured in three dimensions between the feet of the player and of the target;
-- the look input works against the stick, so the view slows on the target. It is scaled by the
-  turning speed in radians per second / π and by the frame time. Its horizontal part turns the
-  heading, times the heading factor. Its vertical part turns the pitch, times the look factor. It
-  does not use f. The turning speed is the larger of the two rotate-in-place speeds, walk and run,
-  of the player's present [movement type](../formats/movement-types.md). Without a movement type it
-  is `fActorDefaultTurningSpeed`, 2π.
+- the look term works against the stick, so the view slows on the target. It reads the finished
+  [look value](../camera/player-camera.md#right-stick), after the sensitivity. It multiplies this
+  value by the turning speed in radians per second / π and by the frame time. Its x part, times the
+  heading factor, turns the heading. Its y part, times the look factor, is added to look y before the
+  × 0.1 of the pitch change. It does not use f. The turning speed is the larger of the two
+  rotate-in-place speeds, walk and run, of the player's present
+  [movement type](../formats/movement-types.md). Without a movement type it is
+  `fActorDefaultTurningSpeed`, 2π. The term is skipped when look input × turning speed / π is 0.0001
+  or less.
 
 So both the strafe term and the target term turn the player toward the target. A strafe to the right
 turns the view to the left, and a target that walks to the left does the same.
@@ -71,8 +74,20 @@ them, and those values apply in play:
 | `fMagnetismObjLookingMult` (object) | 0.5 | - |
 
 The strafe-heading factor scales the strafe term and the target term. So in a stock game neither term
-turns the player, for an actor or for an object. What is left is the look term: left and right for an
-actor, and both directions for an object. In practice this is hard to see.
+turns the player, for an actor or for an object. What is left is the look term. It takes away a fixed share of the turn:
+
+| Direction | Share taken away | Actor | Object |
+| --- | --- | --- | --- |
+| Left and right | heading factor / π × (turning speed / rotate-in-place run speed) | 31.8% | 15.9% |
+| Up and down | look factor × turning speed / π × frame time | 0 | 0.83% at 60 frames a second |
+
+The left and right share does not change with the frame rate, the sensitivity, or the distance. No
+movement type has a walk value above its run value, so the turning speed divided by the run speed is
+1. With a full stick and `NPC_Default_MT`, the view first turns at 121° a second, at 82° on an actor,
+and at 102° on an object. After 0.92 s this is 302°, 206°, and 254°.
+
+No rule limits the look term, so with other values it could turn the view against the stick. The
+stock values cannot do this.
 
 Example with the program's own factor of 0.5: a target 100 units away walks to the left at 175 units
 a second, and the player stands still. The turn is 0.5 × 0.5 × (1 − 100/750) = 0.217 radians a
