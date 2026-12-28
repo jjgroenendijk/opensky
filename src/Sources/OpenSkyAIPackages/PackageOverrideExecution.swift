@@ -15,6 +15,8 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
     public internal(set) var runner: PackageTreeRunner
     /// True for a package that rides the actor's horse when it has one.
     public let ridesHorse: Bool
+    /// True for a patrol with static pathing, which takes nobody on or off a horse.
+    let patrolsStatically: Bool
     /// The furniture seat the actor sat down in, which it leaves with the package.
     var seat: PackageSeat?
     /// The package's preferred speed, when its flag turns it on.
@@ -31,6 +33,7 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
         self.package = package.package.formID
         self.fromSchedule = fromSchedule
         ridesHorse = package.ridesHorse
+        patrolsStatically = package.patrolsStatically
         gait = Self.gait(of: package.package.general)
         walkRunBlend = Self.walkRunBlend(of: package.package.general, speeds: speeds)
         values = Self.values(of: package)

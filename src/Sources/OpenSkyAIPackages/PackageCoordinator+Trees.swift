@@ -16,8 +16,10 @@ nonisolated struct PackagePendingMove: Equatable, Sendable {
 
 extension PackageCoordinator {
     /// Starts, keeps, or drops each actor's tree, gives waiting walks a free slot, then
-    /// ticks every running tree.
+    /// ticks every running tree. The actors of a replaced world run none, because they would
+    /// act on the state of the new one.
     func advanceTrees(by delta: Float) {
+        guard !instantEntries.awaitsSession else { return }
         movement.beginFrame()
         settleRides()
         let waiting = Set(executions.filter(\.value.runner.goesOn).keys)
@@ -87,7 +89,7 @@ extension PackageCoordinator {
         )
         let kept = resumedExecution(of: actor, as: fresh, host: &session) ?? left
         var execution = kept ?? fresh
-        updateMount(actor, rides: execution.ridesHorse)
+        updateMount(actor, for: execution)
         let commands = kept == nil
             ? execution.runner.start(host: &session)
             : execution.runner.changeLevel(host: &session)

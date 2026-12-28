@@ -30,26 +30,10 @@ extension PackageCoordinator {
         of actor: ReferenceKey, as fresh: PackageOverrideExecution,
         host session: inout PackageTreeSession
     ) -> PackageOverrideExecution? {
-        guard let saved = waitingRuns[actor] else { return nil }
-        if !awaitsUnloaded(actor) {
-            waitingRuns[actor] = nil
-        }
-        guard saved.package == fresh.package else { return nil }
+        guard
+            let saved = waitingRuns.removeValue(forKey: actor), saved.package == fresh.package
+        else { return nil }
         var execution = fresh
         return execution.runner.resume(saved, host: &session) ? execution : nil
-    }
-
-    /// The actors of the replaced world leave before those of the save come. An actor of both
-    /// keeps its place for the second time.
-    func keepRun(of actor: ReferenceKey, from execution: PackageOverrideExecution) {
-        guard !awaitsUnloaded(actor) else { return }
-        if let run = execution.runner.progress(of: execution.package) {
-            waitingRuns[actor] = run
-        }
-    }
-
-    /// The actor still stands in the replaced world, and the save has it in no loaded cell.
-    private func awaitsUnloaded(_ actor: ReferenceKey) -> Bool {
-        instantEntries.awaitsSession && waitingRuns[actor]?.unloaded != nil
     }
 }

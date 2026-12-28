@@ -139,7 +139,8 @@ nonisolated public struct PackageStore: Sendable {
             package: concrete,
             templateChain: chain,
             procedure: procedure,
-            ridesHorse: Self.ridesHorse(concrete, template: definition),
+            ridesHorse: Self.isOn("ride horse if possible?", of: concrete, template: definition),
+            patrolsStatically: Self.isOn("static pathing?", of: concrete, template: definition),
             definition: definition,
             tree: PackageProcedureTree.of(definition, fallback: procedure)
         )
@@ -147,10 +148,12 @@ nonisolated public struct PackageStore: Sendable {
 
     /// Template inputs are matched by `UNAM` index, and named by the template's `BNAM`
     /// (docs/skyrim/ai/package-schedules.md). A package that omits the input keeps the default.
-    private static func ridesHorse(_ package: Package, template: Package) -> Bool {
+    private static func isOn(
+        _ input: String, of package: Package, template: Package
+    ) -> Bool {
         guard
             let index = template.details.templateInputs.first(where: {
-                $0.name?.lowercased() == "ride horse if possible?"
+                $0.name?.lowercased() == input
             })?.index
         else { return false }
         for source in [package, template] {

@@ -227,6 +227,17 @@ struct PackageSceneTests {
         let runtime = isLoaded ? coordinator.runtime : coordinator.offscreen.runtime
         #expect(runtime?.override(for: Self.actor) == nil)
         #expect(runtime?.currentPackage(for: Self.actor)?.package.formID == Self.own)
+        guard isLoaded else {
+            #expect(coordinator.runOverride(other, actor: Self.actor) == .running)
+            return
+        }
+        #expect(coordinator.runOverride(other, actor: Self.actor) == .notSimulated)
+        #expect(coordinator.executions.isEmpty, "the actor of the old world runs nothing")
+        let residents = world.residents
+        world.residents = []
+        coordinator.advance()
+        world.residents = residents
+        coordinator.advance()
         #expect(coordinator.runOverride(other, actor: Self.actor) == .running)
     }
 

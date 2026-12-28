@@ -112,6 +112,10 @@ extension AIWorlds {
         packageState.game.menuScreens.sleepWait.stopRest()
     }
 
+    public var isWorldCovered: Bool {
+        packageState.game.loadingScreens.isCovering
+    }
+
     public var offscreenTimescale: Float {
         AIOffscreenReads(owner: self).offscreenTimescale
     }

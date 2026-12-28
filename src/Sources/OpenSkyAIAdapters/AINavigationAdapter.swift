@@ -34,6 +34,7 @@ public protocol AINavigationHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var factions: any FactionPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var magicWorld: any MagicWorldPort { get }
     var npcAnimation: any NPCAnimationPort { get }
     var scripts: any ScriptPort { get }
     var animationClips: ActorClipLoader? { get }
@@ -50,19 +51,24 @@ extension AINavigationAdapter {
     /// The rider's root sits on this node of the horse skeleton (docs/skyrim/world/vehicles.md).
     public static let saddleBone = "SaddleBone"
 
-    /// The horse a placed actor starts on, `ACHR` `XHOR`
+    /// The horse a placed actor owns, `ACHR` `XHOR`
     /// (docs/skyrim/formats/placed-references.md).
-    public func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey? {
+    func linkedHorse(of rider: ReferenceKey) -> ReferenceKey? {
         guard
             let raw = game.streamer.placedRecords?.entry(for: rider)?.placedActor?
                 .details.links["XHOR"],
-            let resolver = game.scripts.bridge?.formIDResolver,
-            let horse = ReferenceKey.resolve(raw, using: resolver),
-            game.vehicleWorld.vehicles.seat(rider, on: horse, bone: Self.saddleBone)
+            let resolver = game.scripts.bridge?.formIDResolver
         else { return nil }
+        return ReferenceKey.resolve(raw, using: resolver)
+    }
+
+    func seat(_ rider: ReferenceKey, on horse: ReferenceKey) -> Bool {
+        guard game.vehicleWorld.vehicles.seat(rider, on: horse, bone: Self.saddleBone) else {
+            return false
+        }
         _ = game.streamer.stopActor(rider)
         game.npcAnimation.ride(rider, on: horse)
-        return horse
+        return true
     }
 
     public func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {

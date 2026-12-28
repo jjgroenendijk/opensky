@@ -23,12 +23,19 @@ extension PackageCoordinator {
         mounts.contains { $0.value == actor && !gettingOff.contains($0.key) }
     }
 
-    func updateMount(_ actor: ReferenceKey, rides: Bool) {
+    /// A static-pathing patrol takes its actor on a horse only as the actor is loaded, and
+    /// never off one (docs/skyrim/world/npc-riding.md#static-patrols).
+    func updateMount(_ actor: ReferenceKey, for execution: PackageOverrideExecution) {
         guard let world else { return }
-        if rides, mounts[actor] == nil, let mount = world.mountPackageActor(actor) {
+        let isStatic = execution.patrolsStatically
+        if execution.ridesHorse {
+            guard
+                mounts[actor] == nil, !isStatic || instantEntries.actors.contains(actor),
+                let mount = world.mountPackageActor(actor)
+            else { return }
             mounts[actor] = mount
             hold(mount)
-        } else if !rides, mounts[actor] != nil, !gettingOff.contains(actor) {
+        } else if !isStatic, mounts[actor] != nil, !gettingOff.contains(actor) {
             world.dismountPackageActor(actor, atOnce: false)
             settleRide(of: actor)
         }

@@ -113,4 +113,22 @@ struct PlacedRecordLookupGroundTests {
         )
         #expect(lookup.groundHeight(inCell: FormID(0x501), at: Self.point) == 160)
     }
+
+    @Test func aCityThatTakesItsParentsLandSharesIt() throws {
+        let fixtures = try CellSceneFixture()
+        let lookup = try Self.lookup(
+            Self.tamriel()
+                + fixtures.worldRecord(
+                    formID: 0x500,
+                    editorID: "City",
+                    parent: 0x3C,
+                    parentFlags: 1
+                )
+                + fixtures.worldRecord(formID: 0x600, editorID: "Island")
+        )
+        #expect(lookup.sharesLand("Tamriel", "tamriel"))
+        #expect(lookup.sharesLand("City", "Tamriel"))
+        #expect(!lookup.sharesLand("Island", "Tamriel"))
+        #expect(!lookup.sharesLand("Unknown", "Tamriel"))
+    }
 }
