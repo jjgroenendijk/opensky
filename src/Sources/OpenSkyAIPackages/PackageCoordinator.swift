@@ -581,11 +581,7 @@ extension PackageCoordinator {
                 }
                 host.heldSteps.removeValue(forKey: actor)
                 host.seatTurns.removeValue(forKey: actor)
-                host.gettingOff.remove(actor)
-                host.boardings[actor] = nil
-                if let mount = host.mounts.removeValue(forKey: actor) {
-                    runtime.setRidden(false, actor: mount)
-                }
+                host.keepRide(of: actor, runtime: &runtime)
                 if host.isRidden(actor) {
                     host.lostMounts.insert(actor)
                 }

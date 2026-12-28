@@ -59,6 +59,8 @@ public final class OffscreenSchedule {
     let store: PackageStore?
     /// The actors `place` moved since the last frame's trees ran.
     var placed: Set<ReferenceKey> = []
+    /// The unloaded mount of each unloaded rider. The rider's package moves both.
+    var ridden: [ReferenceKey: ReferenceKey] = [:]
     /// The packages each quest alias gives its actor; they go before the actor's own.
     public var aliasStacks: [ReferenceKey: [PackageAliasStack]] = [:]
 
@@ -215,6 +217,14 @@ public final class OffscreenSchedule {
         return true
     }
 
+    /// A mount goes where its rider goes.
+    func move(_ actor: ReferenceKey, to place: OffscreenPlace, world: any OffscreenScheduleWorld) {
+        world.placeOffscreenActor(actor, at: place)
+        if let mount = ridden[actor] {
+            world.placeOffscreenActor(mount, at: place)
+        }
+    }
+
     /// The actor became loaded. Its run stays, for the loaded actor to go on with.
     func unregister(_ actor: ReferenceKey) {
         runtime?.unregister(actor: actor)
@@ -255,7 +265,7 @@ public final class OffscreenSchedule {
                 && simd_distance(actor.place.point, $0.point) <= max($0.radius, 1)
         } ?? true
         if !isThere, let target {
-            world.placeOffscreenActor(actor.key, at: target)
+            move(actor.key, to: target, world: world)
             runs[actor.key]?.actor.place = target
             placed.insert(actor.key)
         }

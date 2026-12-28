@@ -44,6 +44,7 @@ extension OffscreenSchedule {
         of actor: OffscreenActor, world: any OffscreenScheduleWorld, clock: GameClock,
         context: ConditionContext, skip: PackageTimeSkip? = nil
     ) {
+        guard !ridden.values.contains(actor.key) else { return }
         let now = clock.totalGameSeconds
         var actor = actor
         actor.aliasQuest = runtime?.holdingQuest(for: actor.key)
@@ -84,7 +85,7 @@ extension OffscreenSchedule {
         run.updatedAt = now
         runs[actor.key] = run
         if run.actor.place != actor.place {
-            world.placeOffscreenActor(actor.key, at: run.actor.place)
+            move(actor.key, to: run.actor.place, world: world)
         }
         if run.walk?.path == .wanted {
             wantPath(for: actor.key)
@@ -223,7 +224,7 @@ extension OffscreenSchedule {
             SceneSpace.match(start.space, actor.place.space)
         {
             actor.place = actor.place.moved(to: point)
-            world.placeOffscreenActor(actor.key, at: actor.place)
+            move(actor.key, to: actor.place, world: world)
         }
         if departure.runtime?.override(for: actor.key) != nil, register(actor) {
             runtime?.takeScenePackage(of: actor.key, from: departure.runtime)

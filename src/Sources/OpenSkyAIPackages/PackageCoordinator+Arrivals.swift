@@ -25,6 +25,9 @@ extension PackageCoordinator.FrameSteps {
             let world = host.world as? any OffscreenScheduleWorld,
             host.instantEntries.hasEveryCell(isCovered: world.isWorldCovered)
         else { return }
+        host.offscreen.ridden = host.instantEntries.waitingRides.filter {
+            host.registeredActors[$0.value] == nil
+        }
         host.offscreen.advance(
             world: world, clock: clock, frameSeconds: delta, residents: residents
         ) { host.conditionContext(clock: clock) }
