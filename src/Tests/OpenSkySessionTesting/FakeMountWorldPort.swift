@@ -8,6 +8,7 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeMountWorldPort: MountWorldPort {
     public var dismountCalls: [ReferenceKey] = []
     public var dismountResult = false
+    public var endRidesCallCount = 0
     public var flyingMounts: Set<ReferenceKey> = []
     public var fastTravellingMounts: Set<ReferenceKey> = []
     public var flyToMarkerCalls: [SIMD3<Float>] = []
@@ -28,6 +29,10 @@ nonisolated extension FakeMountWorldPort {
     public func dismount(_ actor: ReferenceKey) -> Bool {
         dismountCalls.append(actor)
         return dismountResult
+    }
+
+    public func endRides() {
+        endRidesCallCount += 1
     }
 
     public func flyToMarker(_ destination: SIMD3<Float>) -> Bool {

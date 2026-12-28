@@ -44,6 +44,22 @@ struct ActorAdapterPartsTests {
         #expect(session.playerSeat != nil)
     }
 
+    @Test func endingEveryRideTakesThePlayerOffAHorse() {
+        let session = FakeGameSessionPort()
+        let locomotion = FakeLocomotionBridgePort()
+        session.locomotion = locomotion
+        session.playerSeat = matrix_identity_float4x4
+        host.gameSession = session
+        host.fakeMounts.resetResult = Self.actor
+        let graphs = FakeActorGraphPort()
+        host.fakeActorGraphWorld.graphs = graphs
+        MountWorldAdapter(game: host, stage: nil).endRides()
+        #expect(session.playerSeat == nil)
+        #expect(graphs.giveBackCalls == [Self.actor])
+        #expect(host.fakeVehicleWorld.leaveAllVehiclesCallCount == 1)
+        #expect(locomotion.restartGraphsCallCount == 1)
+    }
+
     /// Off a cart seat there are no seat look rules and no wheel bumps to read.
     @Test func withoutACartSeatTheSeatLookHasNoRules() {
         let look = VehicleSeatedLook(game: host, lookDownLimit: 0.7)

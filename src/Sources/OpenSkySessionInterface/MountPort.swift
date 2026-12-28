@@ -24,6 +24,8 @@ public protocol MountPort: AnyObject {
     func dismount() -> [MountCommand]
     func handleRiderEvents(_ names: [String]) -> [MountCommand]
     @discardableResult func mount(_ key: ReferenceKey) -> [MountCommand]
+    /// Ends the ride at once, for a new or a loaded game, and names the mount.
+    func reset() -> ReferenceKey?
     var ridesStolenMount: Bool { get }
     var settings: MountSettings { get }
     /// A world-map fast travel while riding a dragon in the air. False when the player

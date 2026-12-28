@@ -57,10 +57,12 @@ public final class VehicleCoordinator {
         self.world = world
     }
 
-    /// Ends every link at once, for a new game: nothing rests anywhere, because the world
+    /// Ends every link at once, for a new or a loaded game: nothing rests anywhere, because the
+    /// world
     /// state the rest would write has just been cleared.
     public func reset() {
         core = VehicleCore()
+        playersLastMount = nil
         lastPoses = [:]
         riderBodies = [:]
         exits = [:]

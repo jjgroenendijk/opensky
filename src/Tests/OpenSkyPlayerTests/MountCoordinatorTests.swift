@@ -112,6 +112,18 @@ struct MountCoordinatorTests {
         #expect(mounts.mount(Self.horse) == [.refused(.alreadyRiding)])
     }
 
+    @Test func aResetEndsTheRideAndNamesTheMount() {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        #expect(mounts.reset() == nil)
+        mounts.mount(Self.horse)
+        #expect(mounts.reset() == Self.horse)
+        #expect(!mounts.isActive)
+        #expect(mounts.phase == .none)
+        #expect(mounts.lastMount == nil)
+        #expect(mounts.dismount().isEmpty)
+    }
+
     /// A border region undoes the mount's move, not the rider's.
     @Test func aBorderPutsTheMountBack() throws {
         let world = world()

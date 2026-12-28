@@ -105,6 +105,19 @@ public final class MountCoordinator {
         drive != nil
     }
 
+    /// Ends the ride at once, for a new or a loaded game, and names the mount that was ridden.
+    /// No command follows, because the world state the ride belonged to is gone.
+    public func reset() -> ReferenceKey? {
+        let ridden = drive?.mount
+        drive = nil
+        phase = .none
+        lastMount = nil
+        ridesStolenMount = false
+        dragonOrders = RiddenDragonOrders()
+        waitsForWeapon = false
+        return ridden
+    }
+
     /// Mounts `key`. A horse somebody else owns is stolen with no question first, and the theft
     /// is reported once the player sits.
     @discardableResult

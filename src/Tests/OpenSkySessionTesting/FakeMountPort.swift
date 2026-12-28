@@ -27,6 +27,8 @@ nonisolated public final class FakeMountPort: MountPort {
     public var handleRiderEventsResult: [MountCommand] = []
     public var mountCalls: [ReferenceKey] = []
     public var mountResult: [MountCommand] = []
+    public var resetCallCount = 0
+    public var resetResult: ReferenceKey?
     public var ridesStolenMount = false
     public var settingsValue: MountSettings?
     public var flyToMarkerCalls: [SIMD3<Float>] = []
@@ -101,6 +103,11 @@ nonisolated extension FakeMountPort {
     public func mount(_ key: ReferenceKey) -> [MountCommand] {
         mountCalls.append(key)
         return mountResult
+    }
+
+    public func reset() -> ReferenceKey? {
+        resetCallCount += 1
+        return resetResult
     }
 
     public var settings: MountSettings {

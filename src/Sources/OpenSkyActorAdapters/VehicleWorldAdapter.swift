@@ -156,7 +156,7 @@ extension VehicleWorldAdapter: VehicleWorld {
         dismounts.isGettingOff(rider)
     }
 
-    /// A new game ends every ride and hands the player back to the controls.
+    /// A new or a loaded game ends every ride and hands the player back to the controls.
     public func leaveAllVehicles() {
         RiderReads(host: self).leaveAllVehicles()
     }
