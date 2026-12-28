@@ -26,7 +26,7 @@ Mounting is refused when any of these holds:
 - the mount is dead, or knocked down;
 - the mount already has a rider, or a riding actor is linked to it;
 - the rider already rides;
-- the rider is more than 3000 units away.
+- the rider is more than 3000 units away, height included, or in another space.
 
 A mount without `ActorTypeHorse`, such as a dragon (keyword `ActorTypeDragon`), also needs the perk
 entry point Allow Mount Actor (91) to return a value other than 0, with the dragon as the target
@@ -174,8 +174,8 @@ The checks come in this order:
 4. The dismount starts. A drawn weapon is put away first, and the clip starts after that. The place
    is not tested again.
 
-Speed, combat, and water refuse nothing. A dragon on the ground gets the same test as a horse. For one
-in the air see [orders](dragon-riding.md#waiting-orders-and-the-travel-point).
+Speed, combat, and water refuse nothing. A dragon on the ground gets the same test as a horse. For
+one in the air see [orders](dragon-riding.md#waiting-orders-and-the-travel-point).
 
 ### Where the rider stands
 
@@ -196,9 +196,10 @@ exception: a ray goes straight down at the new x and y, from one body height abo
 body height below. When it meets a static, an animated static, or the ground, the player is put 30
 units above that point.
 
-At the end of `paired_dismount.hkx` the bone is about 112 units to the left of the horse's origin and
-4 units ahead. So on land the rider always gets off
-on the left.
+At the end of `paired_dismount.hkx` the bone is about 112 units to the left of the horse's origin
+and 4 units ahead. So on land the rider always gets off on the left.
+
+How an NPC gets on its horse is on the page [NPC riding](npc-riding.md).
 
 ### An NPC gets off
 
@@ -225,7 +226,8 @@ dead or in bleedout, or its race cannot be knocked down.
 
 ### Time limits
 
-An actor counts as getting on or off for at most 8 seconds. An NPC on a flying mount gets 45. This
+An actor counts as getting on or off for at most 8 seconds. For an NPC that gets on, they start with
+its walk to the horse. An NPC on a flying mount gets 45. This
 limit only ends the mark. These limits take a rider off at once:
 
 - The player, 3 seconds after the start of the dismount, when the clip has not started. The time in
@@ -335,6 +337,8 @@ plays, no theft is reported, and the last ridden horse does not change:
 3. The rider is tied to the saddle once both models are loaded, however long that takes. The rider
    must be at the High or Middle-high process level. One that is not seated loses the ride at once.
 
+An NPC saved on foot stays on foot, also when its package has "Ride Horse if possible?" on.
+
 A load first ends every ride of the game it replaces, with no clip and with nobody placed beside the
 horse. The last ridden horse is always the save's, so it is none for a player who never rode. A new
 game starts with none.
@@ -342,7 +346,7 @@ game starts with none.
 ## Conditions and scripts
 
 `IsRidingMount`, `IsBeingRidden`, and `IsPlayersLastRiddenMount` answer for the player too.
-`IsOnFlyingMount` is 1 while the actor rides a mount whose race can fly, on the ground too
-([world condition functions](../scripting/condition-functions-world.md)).
-`Actor.Dismount()` starts the dismount clips and returns true when it did. The same checks can refuse
-it, and a blocked place plays its sound for the player.
+`IsOnFlyingMount` is 1 while the actor rides a mount whose race can fly, on the ground too ([world
+condition functions](../scripting/condition-functions-world.md)). `Actor.Dismount()` starts the
+dismount clips and returns true when it did. The same checks can refuse it, and a blocked place
+plays its sound for the player.

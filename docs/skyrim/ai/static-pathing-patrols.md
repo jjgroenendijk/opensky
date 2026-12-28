@@ -104,8 +104,8 @@ The wanted speed stays at or below this, also where [stairs raise
 it](failed-paths.md#the-speed-on-stairs). The real speed changes in one frame by at most the
 acceleration, or the deceleration, times the frame time.
 
-A path over the navmesh slows down in the same way. The distance left is measured along the path. Where
-the walker must stop at a door or a jump link, it brakes for that point. A race's time for
+A path over the navmesh slows down in the same way. The distance left is measured along the path.
+Where the walker must stop at a door or a jump link, it brakes for that point. A race's time for
 acceleration, deceleration, or turning of 0.0001 or less counts as 1 s.
 
 Example: with a deceleration of 200 and 100 units left, the top speed is sqrt(25 + 40000) = 200
@@ -184,6 +184,9 @@ The path request is also marked to ignore all actors. So:
 - No "movement blocked" event is raised.
 - The walker keeps pushing along the same curve for as long as something holds it.
 
+The walk also never reads the input "Ride Horse if possible?"
+([NPC riding](../world/npc-riding.md#static-patrols)).
+
 ## What it collides with
 
 Static pathing changes only how the walk is planned. A loaded walker in full AI mode keeps its
@@ -191,7 +194,8 @@ normal character body, with gravity, steps, and slopes. Nothing skips collision.
 walls and buildings, rocks, trees, the terrain, other actors' character bodies, and other carts.
 Its own character body holds it on the ground. Nothing pins it to the line's height.
 
-What a rock on the line does depends on its height ([steps](../physics/ground-and-water-contact.md#steps)):
+What a rock on the line does depends on its height
+([steps](../physics/ground-and-water-contact.md#steps)):
 
 - An edge the body's round bottom rolls over is passed. For a horse's end sphere that is up to
   about 16.8 units.

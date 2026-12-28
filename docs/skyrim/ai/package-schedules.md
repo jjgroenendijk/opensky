@@ -170,16 +170,16 @@ path through all its markers, with full collision and no stuck or blocked rules
 ([static-pathing patrols](static-pathing-patrols.md)). That input is the last of the Patrol
 procedure's six inputs, by the `BNAM` names in the vanilla `PatrolStaticPathing` template.
 
-A package whose "Ride Horse if possible?" input is true rides the actor's horse, when the actor
-has one ([vehicles](../world/vehicles.md#riders)). The horse then walks the package, and its
-arrivals move the rider's package on. The Travel and Patrol templates both have this input. It is
-found by its `BNAM` name in the template, because its index differs: 2 in Travel (`00016FAA`), 6
-in Patrol (`00017723`) and in `PatrolStaticPathing` (`0001722F`, the cart horses' template),
-read on the install. A Travel, Patrol, Follow, Escort, or Wander step without the input, or with it
-false, asks the rider to [get off](../world/riding.md#an-npc-gets-off), and sends no walk until the
-rider is off. A horse picks no package while it is ridden
-([ridden mounts](ai-process-levels.md#ridden-mounts)). In the opening, the riders wait on their horses
-with a travel package (`MQ101TulliusHoldPosition`) before their patrols start.
+A package whose "Ride Horse if possible?" input is true rides the actor's horse when the horse is
+near enough and free ([NPC riding](../world/npc-riding.md)). The horse then walks the package, and
+its arrivals move the rider's package on. The Travel and Patrol templates both have this input. It
+is found by its `BNAM` name in the template, because its index differs: 2 in Travel (`00016FAA`), 6
+in Patrol (`00017723`) and in `PatrolStaticPathing` (`0001722F`, the cart horses' template), read on
+the install. A Travel, Patrol, Follow, Escort, or Wander step without the input, or with it false,
+asks the rider to [get off](../world/riding.md#an-npc-gets-off), and sends no walk until the rider
+is off. A patrol with static pathing never asks. A horse picks no package while it is ridden
+([ridden mounts](ai-process-levels.md#ridden-mounts)). In the opening, the riders wait on their
+horses with a travel package (`MQ101TulliusHoldPosition`) before their patrols start.
 
 ### A follower that sprints
 
@@ -299,8 +299,8 @@ Sandbox, Acquire, and Sit walk, and in the vanilla guard post package a Travel s
 does. A UseWeapon package is a tree of Travel, Find, Wander, Acquire, and UseWeapon steps, so the
 rules of its Travel and Acquire steps apply.
 
-At the Middle-high level a failed path ends a Travel step with success. When the package has the Must
-Complete flag, the failed path is dropped instead, and the actor asks for a new one on a later
+At the Middle-high level a failed path ends a Travel step with success. When the package has the
+Must Complete flag, the failed path is dropped instead, and the actor asks for a new one on a later
 update.
 
 The game starts at most 2 new path requests of packages in one frame. A frame that turns some away
@@ -311,8 +311,9 @@ raises the limit of the next frame by 1. A frame that turns none away sets it ba
 A place near a reference has a radius of at least the base radius of its
 [kind](../scripting/game-setting-rules.md#arriving-at-a-furniture-or-marker): 50 for an X marker or
 heading marker, 150 for furniture, and 100 for any other reference. This holds for every procedure.
-The height limit is the larger of 100 and the radius. `Skyrim.esm` sets the 50 and the 150. Both 100s
-are defaults in the program: they are game settings, but no installed plugin has a record for them.
+The height limit is the larger of 100 and the radius. `Skyrim.esm` sets the 50 and the 150. Both
+100s are defaults in the program: they are game settings, but no installed plugin has a record for
+them.
 
 A Travel aims at the centre of the place, never at a random point. The radius is how near the path
 may end, and 0 becomes 35. What ends the step depends on the
@@ -337,10 +338,10 @@ already stands inside a large radius takes no real step, and the Travel ends soo
 within a few updates. With a small radius it walks to the centre.
 
 An actor that has just risen to High and already stands in its place follows the same rule. Its
-[placement](../actors/unloaded-actors.md#arriving-in-the-loaded-area) clears the old path and does not
-end the step, so the step ends when a new path completes. This case most likely needs an actor that
-got inside after its last test at a low level, by its last move or by the placement. An actor that
-stands inside at the start of an update at Middle-low or Low ends its step there.
+[placement](../actors/unloaded-actors.md#arriving-in-the-loaded-area) clears the old path and does
+not end the step, so the step ends when a new path completes. This case most likely needs an actor
+that got inside after its last test at a low level, by its last move or by the placement. An actor
+that stands inside at the start of an update at Middle-low or Low ends its step there.
 
 Example: a Travel to an X marker with radius 0 has a radius of 50, so the actor walks to the marker
 itself. With radius 500 it stops about 500 units away.

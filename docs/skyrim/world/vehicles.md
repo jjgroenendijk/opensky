@@ -12,9 +12,11 @@ A vehicle is a reference that carries another reference. There are three kinds o
 - A cart towed by a horse: `TetherToHorse(horse)` on the cart.
 - A rider on a vehicle: `SetVehicle(vehicle)` on an actor. `SetVehicle(None)` takes the actor
   off again.
-- A rider on a horse: a placed actor whose `ACHR` has an `XHOR` field
-  ([placed references](../formats/placed-references.md)) rides that horse while its package's "Ride
-  Horse if possible?" input is true ([package schedules](../ai/package-schedules.md)).
+- A rider on a horse: a placed actor whose `ACHR` has an `XHOR` field ([placed
+  references](../formats/placed-references.md)) gets on that horse when a package with "Ride Horse
+  if possible?" on passes a test ([NPC riding](npc-riding.md)).
+
+`SetVehicle` with an actor does not seat the rider. It makes that actor the rider's own horse.
 
 Sources: <https://ck.uesp.net/wiki/SetVehicle_-_Actor> and
 <https://ck.uesp.net/wiki/TetherToHorse_-_ObjectReference>.
@@ -63,7 +65,8 @@ the root bone has no offset and the `NPC COM` bone carries the seat, for example
 install.
 
 A seat idle holds: its state in `0_master.hkx` plays a looping clip (`m_mode` 1), so the rider stays
-seated until another idle, such as a cart exit, replaces it ([idle runtime](../animation/idle-runtime.md)).
+seated until another idle, such as a cart exit, replaces it ([idle
+runtime](../animation/idle-runtime.md)).
 
 The player follows the same rule, for both of the player's skeleton roots: the third-person one
 and the first-person one. The first-person eye is the `Camera1st [Cam1]` node of the first-person
@@ -71,17 +74,18 @@ skeleton, wherever the first-person graph puts it, so the seat clips place the v
 player has a vehicle link, the first-person position spring and the camera collision are off
 ([camera on a vehicle](../camera/vehicle-camera.md)).
 
-A horse rider's root sits on the horse's `SaddleBone`, a node of
-`meshes\actors\horse\character assets\skeleton.nif` (read on the install). The bone comes from the
-horse's live pose every frame, so the rider moves with the horse's gait. In the game the rider
-hangs under the saddle node with no offset and no turn of its own: it takes the bone's whole
-world position and rotation, in first and third person. The saddle node is the `saddle` entry of
-the mount's body part data, or `SaddleBone` without one ([riding](riding.md#mounting-and-dismounting)).
+A horse rider's root sits on the horse's `SaddleBone`, a node of `meshes\actors\horse\character
+assets\skeleton.nif` (read on the install). The bone comes from the horse's live pose every frame,
+so the rider moves with the horse's gait. In the game the rider hangs under the saddle node with no
+offset and no turn of its own: it takes the bone's whole world position and rotation, in first and
+third person. The saddle node is the `saddle` entry of the mount's body part data, or `SaddleBone`
+without one ([riding](riding.md#mounting-and-dismounting)).
 
-The link starts when the mount animation is asked for, and the path the horse was on ends then. While
-the link lasts, the horse runs no package of its own ([ridden
-mounts](../ai/ai-process-levels.md#ridden-mounts)). Neither the distance between the two nor their
-cells end it. Each of them changes cell by its own position, so for a moment they can be in two cells.
+The link starts when the mount animation is asked for. The path the horse was on ends then, or
+earlier for an NPC, when it starts its walk to the horse. While the link lasts, the horse runs no
+package of its own ([ridden mounts](../ai/ai-process-levels.md#ridden-mounts)). Neither the distance
+between the two nor their cells end it. Each of them changes cell by its own position, so for a
+moment they can be in two cells.
 
 The horse walks the rider's package, so it is the horse that enters triggers. At Helgen this
 matters: the gate triggers fire only for the riders' horses, never for the cart horses
@@ -104,10 +108,10 @@ A rider leaves its vehicle in one of four ways:
 - `SetVehicle(None)`, or `SetVehicle` with the rider itself, as the
   [Creation Kit wiki](https://ck.uesp.net/wiki/SetVehicle_-_Actor) says.
 - The rider's graph sends `ExitCartEnd`. This is the rule for cart passengers.
-- A step of a horse rider's package does not ride: "Ride Horse if possible?" is false or missing. The
-  rider then [gets off with the clip](riding.md#an-npc-gets-off). A rider that dies, is disabled, or
-  drops to a low process level comes [off at once](riding.md#off-at-once). `MoveTo` on the rider does
-  not take it off.
+- A step of a horse rider's package does not ride: "Ride Horse if possible?" is false or missing. A
+  static-pathing patrol never does this. The rider then [gets off with the
+  clip](riding.md#an-npc-gets-off). A rider that dies, is disabled, or drops to a low process level
+  comes [off at once](riding.md#off-at-once). `MoveTo` on the rider does not take it off.
 - The player dismounts a horse ([riding](riding.md)).
 
 The cart exit idles lead to a state of the `Cart` machine in `0_master.hkx`. The state sends
@@ -259,10 +263,10 @@ the view turns on a slope. The C exit state also sends
 looking control off before the exit, so the seated yaw offset runs back to the seat's facing
 ([camera on a vehicle](../camera/vehicle-camera.md#getting-out)).
 
-The exit clips themselves keep the root still: only the body moves. The travel in the table above
-is in the project's motion table ([animation data](../formats/animation-data.md)). In the game,
-from the frame after `ExitCartBegin` the rider is drawn with its own heading and its own tilt,
-normally 0: the cart's pitch and roll are gone ([actor tilt](../actors/actor-tilt.md#riders-and-passengers)).
+The exit clips themselves keep the root still: only the body moves. The travel in the table above is
+in the project's motion table ([animation data](../formats/animation-data.md)). In the game, from
+the frame after `ExitCartBegin` the rider is drawn with its own heading and its own tilt, normally
+0: the cart's pitch and roll are gone ([actor tilt](../actors/actor-tilt.md#riders-and-passengers)).
 
 Worked example: seat A starts at the cart's root facing the cart's way, and ends 380 units behind
 it and 16 to its left, turned about 170 degrees, at the back of the cart.

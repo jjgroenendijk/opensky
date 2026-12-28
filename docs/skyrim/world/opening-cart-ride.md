@@ -187,6 +187,8 @@ not run during the ride ([ridden mounts](../ai/ai-process-levels.md#ridden-mount
 pathing on, the horse follows the static curve ([following the
 curve](../ai/static-pathing-patrols.md#following-the-curve)) with its own long body ([character
 shapes](../physics/character-shapes.md#long-bodies)). The static branch never reads Ride Horse.
+The riders are on their horses because each was put there when its model loaded
+([NPC riding](npc-riding.md#when-the-model-loads)).
 
 ## The player's view
 
