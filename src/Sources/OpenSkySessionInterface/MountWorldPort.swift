@@ -4,6 +4,8 @@ public import OpenSkyWorldInterface
 /// What the world adapters use of `MountWorldAdapter`.
 public protocol MountWorldPort: AnyObject {
     func dismount(_ actor: ReferenceKey) -> Bool
+    /// Ends every ride at once, of the player and of others, for a new or a loaded game.
+    func endRides()
     var flyingMounts: Set<ReferenceKey> { get }
     /// The player's dragon while it flies a world-map fast travel.
     var fastTravellingMounts: Set<ReferenceKey> { get }

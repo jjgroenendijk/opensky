@@ -60,13 +60,9 @@ struct MenuNewGameTests {
     @Test func aNewGameEndsEveryRideAndTheCartHUD() throws {
         let session = FakeGameSessionPort()
         session.gameClockValue = GameClock()
-        let locomotion = FakeLocomotionBridgePort()
-        session.locomotion = locomotion
         host.gameSession = session
         try menus.startNewGame(AgentNewGameRequest(start: "cell:QASmoke", opensRaceMenu: false))
-        #expect(host.fakeVehicleWorld.leaveAllVehiclesCallCount == 1)
-        // The ride's script left the body in the cart idle; a new player starts standing.
-        #expect(locomotion.restartGraphsCallCount == 1)
+        #expect(host.fakeMountWorld.endRidesCallCount == 1)
         #expect(session.motion.setThirdPersonZoomCalls.map(\.target) == [0])
         #expect(session.motion.setThirdPersonOffsetCalls == [.zero])
     }

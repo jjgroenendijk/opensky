@@ -52,6 +52,7 @@ public protocol RuntimeStateSessionLoadHost: AnyObject, SendableMetatype {
 @MainActor
 public protocol RuntimeStateActorResetHost: RuntimeStatePackageProgressHost {
     var dialogueMenu: any DialogueMenuPort { get }
+    var mountWorld: any MountWorldPort { get }
     var streamer: any CellStreamerPort { get }
 }
 
@@ -82,7 +83,7 @@ extension RuntimeStateSessionLoadAdapter {
         // Before the first change, so the old session stays whole while the files are read.
         await game.scripts.loadScripts(of: file.scripts, calls: file.calls)
         game.worldState.restore(from: file.snapshot)
-        actors.streamer.dropNPCMovement()
+        dropOldMotion()
         RuntimeStateRunningStateSave.markStartGamePass(in: game.worldState)
         // No plugin holds a brewed potion, so the save's own list goes in the item index.
         game.inventory.alchemyLab.registerCreatedPotions()
@@ -112,5 +113,12 @@ extension RuntimeStateSessionLoadAdapter {
         if let place = file.playerPlace {
             game.menuWorld.restorePlayerPlace(place)
         }
+    }
+
+    /// The links of a ride live outside the world state, and would pull the riders of the
+    /// loaded game back to their old seats.
+    func dropOldMotion() {
+        actors.streamer.dropNPCMovement()
+        actors.mountWorld.endRides()
     }
 }

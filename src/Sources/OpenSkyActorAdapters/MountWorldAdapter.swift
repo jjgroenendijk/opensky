@@ -113,6 +113,17 @@ public final class MountWorldAdapter {
         return true
     }
 
+    /// The links, the seat, an AI-driven player, and the cart HUD live outside the world state,
+    /// and the ride leaves the player's body in a seat idle.
+    public func endRides() {
+        if let mount = mounts.reset() {
+            game.actorGraphWorld.graphs.giveBack(mount)
+            game.gameSession?.playerSeat = nil
+        }
+        game.vehicleWorld.leaveAllVehicles()
+        game.gameSession?.locomotion.restartGraphs()
+    }
+
     /// The player's dragon while it flies, for `IsOnFlyingMount`.
     public var flyingMounts: Set<ReferenceKey> {
         candidates.flyingMounts

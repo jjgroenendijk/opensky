@@ -34,12 +34,12 @@ public protocol MenuWorldTeleportsHost: AnyObject, SendableMetatype {
     var hud: any HUDPort { get }
     var loadingScreens: any LoadingScreenPort { get }
     var mapMenu: any MapMenuPort { get }
+    var mountWorld: any MountWorldPort { get }
     var raceMenu: any RaceMenuPort { get }
     var ragdoll: any RagdollPort { get }
     var renderer: (any RendererPort)? { get }
     var simulationClock: any SteppedWallClockPort { get }
     var streamer: any CellStreamerPort { get }
-    var vehicleWorld: any VehicleWorldPort { get }
 }
 
 /// Part of `MenuWorldAdapter`, over its own narrow host.
@@ -61,12 +61,9 @@ extension MenuWorldTeleportsAdapter {
         game.ragdoll.resetForLoad()
     }
 
-    /// A new game takes the player off the opening ride. Its links, seat, AI-driven
-    /// player, and cart HUD live outside the world state, and its script leaves the
-    /// body in the cart idle.
+    /// A new game takes the player off the opening ride.
     public func endRides() {
-        game.vehicleWorld.leaveAllVehicles()
-        game.gameSession?.locomotion.restartGraphs()
+        game.mountWorld.endRides()
     }
 
     /// A load puts the player back where the save was made, behind the loading screen.

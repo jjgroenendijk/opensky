@@ -101,6 +101,12 @@ struct SaveSessionFlowTests {
         #expect(host.fakeWorldState.componentCalls == [actor, actor, actor])
     }
 
+    /// A quick load works in a cart too, and the riders of the loaded game keep their places.
+    @Test func aLoadEndsTheRidesOfTheReplacedGame() {
+        RuntimeStateWorldAdapter(game: host, now: { Self.start }).sessionLoad.dropOldMotion()
+        #expect(host.fakeMountWorld.endRidesCallCount == 1)
+    }
+
     /// A save without the mark of the start-game pass does not count as a new game.
     @Test func aLoadedSaveCountsAsAfterTheStartGamePass() {
         let store = host.fakeWorldState
