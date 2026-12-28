@@ -64,9 +64,14 @@ height, and an activator at its middle.
 ### Area
 
 An area also works for self, touch, target actor, and target location spells. The centre is the
-target, or the source for a self spell. An effect with an area reaches every loaded actor inside it,
+target, or the source for a self spell. A named target of a self spell gets the effects without an
+area, and those with an area only when it stands inside the area around the source. An effect with an area reaches every loaded actor inside it,
 at 22 units a foot, neutral ones too. Ghosts and the caster are left out. A wall blocks it, unless
 the spell ignores line of sight. An effect without an area reaches only the direct target.
+
+Two exceptions for a self spell come from its effect with the largest area. With an explosion and an
+activator as the source, the centre is the target. When that explosion has the chain flag, the spell
+applies no direct area of its own. `RemoteCast` from an activator leaves the blamed actor out.
 
 ### Concentration spells
 
@@ -144,8 +149,11 @@ source is invalid" for source 3, a higher one, or a negative one. The call then 
 
 - A new spell is added, and the call returns true. A known one is not added again, and the call
   returns false.
-- A known ability, disease, or addiction that is not active now is applied, and the call returns
-  true.
+- A known ability, disease, or addiction with no live effect on the actor is applied, and the call
+  returns true. An effect is live until something dispels it, also while its conditions fail or while
+  it waits to start. One live effect is enough: the call then does nothing and returns false. It also
+  returns false when no effect can land.
+- A disease that gets a live effect this way sends the `INFC` story event.
 - `None` logs "Cannot add a None spell to the actor" and returns false.
 - Only the player sees the notice, and only with the verbose argument.
 
@@ -168,6 +176,25 @@ actor's record. `None` logs "No Spell or Shout passed to HasSpell", and another 
 
 The player and unloaded actors follow the same rules.
 
+`RemoveSpell` with any disease sends the `CURE` story event, also when the actor did not have it.
+The ended abilities of a race or a record come back when the body is built the next time
+([effects of abilities](../magic/active-effects.md#effects-of-abilities)).
+
+### When the queue runs
+
+`RemoveSpell` and `DispelSpell` queue their work and return at once. The game empties the queue at
+the end of the same frame. A script thread gets one such call a frame, so its next line runs in the
+next frame:
+
+| Next line in the same thread | Result |
+| --- | --- |
+| `HasSpell` after `RemoveSpell` of an added spell | False |
+| `HasMagicEffect` on a nearby NPC | Most likely still true, and false one frame later |
+| `HasMagicEffect` on the player | Most likely false |
+| `AddSpell` with the same ability | Applies it again |
+
+Another thread that calls in the frame of the `RemoveSpell` still sees the old state.
+
 ## DoCombatSpellApply
 
 `Actor.DoCombatSpellApply(akSpell, akTarget)` returns nothing and logs nothing. It needs no combat,
@@ -175,7 +202,7 @@ no range, and no line of sight. No test for a loaded actor is known for a direct
 
 - **A disease** lands with a chance of 100 minus the target's `DiseaseResist`, with the resist cut
   to a whole number and to at most 100. With no target, or a target that is no actor, it never
-  lands. A target that has it does not get it again. The player gets the notice "You have contracted
+  lands. A target with a live effect of it does not get it again. It does not go into the spell list. The player gets the notice "You have contracted
   ..." and the statistic ([diseases](../magic/diseases.md#contracting-it)). Example:
   `wolf.DoCombatSpellApply(DiseaseRockjoint, PlayerRef)` against 25 resist lands in 75 % of the
   calls.
@@ -223,7 +250,7 @@ but not sure.
 ### The dispel natives
 
 - `DispelSpell` ends every effect of exactly that spell, of any type, an ability or a disease too.
-  It is queued and always returns true. The spell itself stays in the actor's list.
+  It is [queued](#when-the-queue-runs) and always returns true. The spell itself stays in the actor's list.
 - `DispelAllSpells` ends the effects of spells, powers, voice spells, scrolls, potions, food,
   poisons, and enchantments that are not constant. It keeps abilities, diseases, addictions, and
   worn enchantments. It marks the effects directly, they end at the actor's next update, and the

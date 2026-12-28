@@ -11,7 +11,7 @@ tags: [engine, magic, effects, actors, alchemy]
 
 An active effect is a decoded [`MGEF`](../formats/magic-records.md), with the `EFIT` numbers beside
 it, acting on an actor. It moves that actor's [actor values](../progression/actor-values.md) and
-ends by itself. This page covers effects once they are applied.
+ends by itself, except when it comes from a disease, an ability, or an addiction. This page covers effects once they are applied.
 
 Related pages:
 
@@ -56,7 +56,8 @@ So a timed effect has one of two modes:
   second after it starts.
 
 A zero-duration effect is neither. It applies once and is stored nowhere, so a restore health potion
-never appears in the active effect list. The direction comes from the Detrimental flag: "This Effect
+never appears in the active effect list. An effect of a disease,
+an ability, or an addiction is stored and stays, whatever its duration says. The direction comes from the Detrimental flag: "This Effect
 is applied as a negative value (damage) to the specified Actor Value". A detrimental effect damages
 the value, and any other restores it.
 
@@ -113,6 +114,33 @@ checked again once a second. When the check fails, the effect is suspended: it g
 of the modifier slot, and its clock pays nothing. When the check passes again, it takes its share
 back. A constant effect whose entry list fails at first is stored suspended, so a night-only
 ability starts to act at dusk. A timed effect whose list fails at first is skipped.
+
+## Effects of abilities
+
+A race and an actor's record hold abilities, and sometimes diseases or addictions. The game puts
+their effects on the actor in one pass, which goes through:
+
+- the actor's record;
+- the race;
+- the spells of the quest aliases the actor fills;
+- one built-in default ability.
+
+The pass applies every spell there that has no live effect. An effect is live until something
+dispels it, also while its conditions fail. Spells added by a script are not in the pass.
+
+| Event | Does an ended effect come back? |
+| --- | --- |
+| The next update of the actor | No |
+| The body of a living actor is built, as when its cell loads again or a save loads | Yes |
+| A real change of race of a living actor | The abilities of the old race end, and those of the new race start at once |
+| The race menu closes | Yes, for the player |
+| Resurrection | Only when the body is built the next time |
+| A reset of an actor with a loaded body | Yes, because the body is built again |
+| `AddSpell` with that ability | Yes, also for one added by a script |
+
+Death ends every effect whose `MGEF` lacks the No Death Dispel flag, abilities too. When an NPC drops
+to one of the two lowest activity levels, all its effects end. A script-added ability then stays in
+the spell list, but only `AddSpell` starts it again.
 
 ## Stacking
 
