@@ -65,6 +65,9 @@ nonisolated struct NavigationUnloadedRoute {
             ledgeCrossings: path.ledgeCrossings
         )
         extended.pendingNavmeshes = stretch.map(\.navmesh)
+        extended.slopes = path.allSlopes() + Array(
+            repeating: NavigationPathSlope(), count: waypoints.count - path.waypoints.count
+        )
         return extended
     }
 }

@@ -209,9 +209,7 @@ extension AIPackageMovesAdapter {
             start: feet, target: point, capsuleRadius: PlayerCapsule.standard.radius
         )
         let found = staticVia.map { via in
-            NavigationPathResult.path(.through(
-                StaticPathCurve.samples(through: [feet] + via + [point])
-            ))
+            NavigationPathResult.path(StaticPathCurve.path(through: [feet] + via + [point]))
         } ?? game.streamer.findPath(query)
         switch found {
         case let .path(path):

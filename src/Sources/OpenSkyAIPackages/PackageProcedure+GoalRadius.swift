@@ -43,6 +43,15 @@ nonisolated extension PackageProcedureMachine {
         }
     }
 
+    /// The known facing at `lastGoal`, a unit vector.
+    var goalFacing: SIMD2<Float>? {
+        switch kind {
+        case .travel, .flee: placeReference?.endHeading.map { SIMD2(heading: $0) }
+        case .patrol: patrolMarker.flatMap { $0.asksFacing ? SIMD2(heading: $0.heading) : nil }
+        default: nil
+        }
+    }
+
     /// Whether the walk to `lastGoal` ends with a facing.
     var asksFacing: Bool {
         switch kind {

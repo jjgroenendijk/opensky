@@ -558,6 +558,17 @@ extension NPCMovementRuntime {
         movers[actor] != nil
     }
 
+    /// The way a walker looks, and the radius of its turn at its speed; nil when it stands.
+    public func turningWalk(
+        of actor: ReferenceKey
+    ) -> (heading: SIMD2<Float>, radius: Float)? {
+        guard let mover = movers[actor], mover.state == .moving else { return nil }
+        return (
+            SIMD2(cosf(mover.yaw), sinf(mover.yaw)),
+            NPCMover.WalkReads(owner: mover).turningRadius
+        )
+    }
+
     /// The point `actor`'s walk heads for now, or nil when it does not walk.
     public func pathPoint(of actor: ReferenceKey) -> SIMD3<Float>? {
         guard let mover = movers[actor] else { return nil }

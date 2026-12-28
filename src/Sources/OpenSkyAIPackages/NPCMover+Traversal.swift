@@ -40,6 +40,7 @@ extension NPCMover {
     /// its path line instead of falling, as an actor out of the loaded area does.
     mutating func glide(toward waypoint: SIMD3<Float>, distance: Float) {
         let feet = controller.feetPosition
+        guard !followsStaticPath else { return stand(at: follower.point(after: distance)) }
         let remaining = waypoint - feet
         let horizontal = simd_length(SIMD2(remaining.x, remaining.y))
         let fraction = horizontal > 0 ? min(1, distance / horizontal) : 1
@@ -87,7 +88,7 @@ extension NPCMover {
             )
         }
         let fastest = self.speed(of: isSwimming ? nextGait : .run)
-        speed = speedAtPathEnd(stairsSpeed(speed, atMost: fastest))
+        speed = speedInBends(speedAtPathEnd(stairsSpeed(speed, atMost: fastest)))
         var targetYaw = distance > 0 && !brakesAtEnd ? atan2f(delta.y, delta.x) : yaw
         if let curveDirection, simd_length(curveDirection) > 0 {
             targetYaw = atan2f(curveDirection.y, curveDirection.x)
@@ -113,14 +114,15 @@ extension NPCMover {
         return NPCMoverStepPlan(speed: step.speed, gait: nextGait, yaw: step.yaw)
     }
 
-    /// Steers a static walker along its curve. The points before its segment's end count
-    /// as reached.
+    /// Steers the walker along the curve of its path. The points before the end of its stretch
+    /// count as reached.
     mutating func followCurve() {
         // Past the end line the walker keeps its last direction.
-        guard !brakesAtEnd, let step = WalkReads(owner: self).curveStep() else { return }
-        curveDirection = step.direction
-        curve = step.follower
-        waypointIndex = max(waypointIndex, min(step.follower.segment + 1, path.waypoints.count - 1))
+        guard !brakesAtEnd, hop == nil else { return }
+        let feet = controller.feetPosition
+        follower.follow(feet, countsHeight: isSwimming, from: legStart, through: nextStop)
+        curveDirection = follower.steer(from: feet)
+        waypointIndex = max(waypointIndex, follower.stretch)
     }
 
     /// The race's ramps: the heading turns with the angle controller, and the speed
@@ -213,14 +215,6 @@ extension NPCMover {
             )
         }
 
-        /// The curve follower after one steer, and the direction it steers.
-        func curveStep() -> (direction: SIMD2<Float>, follower: StaticCurveFollower)? {
-            guard var follower = owner.curve else { return nil }
-            let feet = owner.controller.feetPosition
-            let direction = follower.steer(from: feet).direction
-            return (direction, follower)
-        }
-
         /// The hop over a ledge that starts at the current waypoint, or nil.
         func ledgeHop() -> NPCLedgeHop? {
             let path = owner.path
@@ -254,7 +248,16 @@ extension NPCMover {
             query.goalRadius = owner.goalRadius
             query.asksFacing = owner.asksFacing
             query.isCombat = owner.isCombat
+            query.goalFacing = owner.limits.goalFacing
+            query.startHeading = SIMD2(cosf(owner.yaw), sinf(owner.yaw))
+            query.turningRadius = turningRadius
             return query
+        }
+
+        /// The radius of the circle the walker turns on at its present speed.
+        var turningRadius: Float {
+            let rate = movingTurnRate(gait: owner.gait)
+            return rate > 0 ? (owner.lastStep?.speed ?? 0) / rate : 0
         }
 
         /// Near on the ground, and within one capsule height up or down. A patrol marker
@@ -275,7 +278,8 @@ extension NPCMover {
                     || owner.raceRamp.speed < NPCPathEnd.endSpeed
                     && simd_distance(flatFeet, flatWaypoint) < NPCPathEnd.endDistance
             }
-            return simd_distance(flatFeet, flatWaypoint) <= NPCMover.waypointTolerance
+            return owner.follower.hasPassed(owner.waypointIndex)
+                || simd_distance(flatFeet, flatWaypoint) <= NPCMover.waypointTolerance
                 || NPCAvoidance.isTaken(
                     flatWaypoint, from: flatFeet,
                     within: (owner.capsule.radius, NPCMover.waypointTolerance),
@@ -291,7 +295,8 @@ extension NPCMover {
             guard
                 owner.followsStaticPath, let last = points.last, waypoint == last
             else { return nil }
-            let before = points.count > 1 ? points[points.count - 2] : owner.pathPlace.points[0]
+            let before = points.count > 1
+                ? points[points.count - 2] : owner.follower.stretches[0].start
             let stretch = SIMD2(last.x - before.x, last.y - before.y)
             return simd_length(stretch) > 1e-4 ? simd_normalize(stretch) : nil
         }

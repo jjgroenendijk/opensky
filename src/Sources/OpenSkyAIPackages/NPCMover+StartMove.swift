@@ -53,17 +53,17 @@ extension NPCMover {
     }
 
     /// The pathing values the Path Start conditions read while the walker still stands:
-    /// the curve's direction on a static path, else the leg to the next waypoint.
+    /// the direction of the path's curve, else the leg to the next waypoint.
     private var pathingFacts: ReferenceMotionFacts {
         var facts = motionFacts
         let feet = controller.feetPosition
         let leg = path.waypoints[waypointIndex] - feet
-        var probe = curve
-        let direction = probe?.steer(from: feet).direction
+        let direction = follower.steer(from: feet)
         facts.pathTarget = path.waypoints[waypointIndex]
         facts.velocity = .zero
         facts.pathingCheck = PathingCheckValues(
-            pathDirection: direction ?? SIMD2(leg.x, leg.y), targetSpeed: speed(of: gait)
+            pathDirection: direction == .zero ? SIMD2(leg.x, leg.y) : direction,
+            targetSpeed: speed(of: gait)
         )
         return facts
     }

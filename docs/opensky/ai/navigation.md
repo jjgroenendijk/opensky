@@ -35,12 +35,12 @@ door. While the door is not closed, they cut the navmesh where the closed door s
 
 ## Path requests
 
-`NavigationPathRequest` runs one request by [the game's steps](../../skyrim/ai/navigation-off-mesh.md):
-it puts both ends on the navmesh, plans the load doors on the route over whole navmeshes, and finds
-a path for each leg between two doors. A leg tries the straight line first
-(`NavigationStraightLine`) and then the triangle search. The ground walk beside the navmesh runs
-within the request, so its answer does not come a frame later. A graph without a physics world has
-no ground walk.
+`NavigationPathRequest` runs one request by [the game's
+steps](../../skyrim/ai/navigation-off-mesh.md): it puts both ends on the navmesh, plans the load
+doors on the route over whole navmeshes, and finds a path for each leg between two doors. A leg
+tries the straight line first (`NavigationStraightLine`) and then the triangle search. The ground
+walk beside the navmesh runs within the request, so its answer does not come a frame later. A graph
+without a physics world has no ground walk.
 
 ## Search
 
@@ -90,8 +90,13 @@ long frame is clamped to 100 ms, so it cannot jump.
   sits between the two, as the blend gives.
 - [WARNING] The 512-unit rule is OpenSky's choice; the game's default speed rule is not documented.
 - An NPC's weapon counts as drawn while it fights.
-- A waypoint counts as reached within 12 units. A static path's end follows its own rule
-  ([when the patrol ends](../../skyrim/ai/static-pathing-patrols.md#when-the-patrol-ends)).
+- `NavigationPathSmoothing` gives each stretch between two waypoints the slopes of [its
+  curve](../../skyrim/ai/following-a-path.md), and `PathCurveFollower` steers a mover along it. A
+  path without slopes, such as a walk over open ground, is a row of straight lines.
+- A static path has extra waypoints on its curve, at most 128 units apart, with slopes that keep the
+  curve the same.
+- A door, a jump, or the end counts as reached within 12 units. A static path's end follows its own
+  rule ([when the patrol ends](../../skyrim/ai/static-pathing-patrols.md#when-the-patrol-ends)).
 - A walker that is [off its path](../../skyrim/ai/navigation.md#off-the-path) searches again at
   once, from where it is to the same target, and a failed search gives up.
 - A walker whose race has ramps
