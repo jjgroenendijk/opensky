@@ -25,9 +25,13 @@ extension SessionMotion {
 
     /// The camera's distance from its orbit point for a view at `pitch`.
     func thirdPersonDistance(pitch: Float) -> Float {
-        let distance = (rideView.zoom ?? pointOfView).distance
-        return playerMount?.mountKind == .horse
-            ? ThirdPersonCamera.horseDistance(distance, pitch: pitch) : distance
+        guard let zoom = rideView.zoom?.zoom else {
+            return PointOfViewToggle.distance(zoom: pointOfView.zoom)
+        }
+        return ThirdPersonCamera.mountDistance(
+            PointOfViewToggle.distance(zoom: zoom, onFlyingMount: rideView.kind == .dragon),
+            pitch: pitch
+        )
     }
 
     /// Hears the frame's camera events and glides the offset. First person keeps the offset at

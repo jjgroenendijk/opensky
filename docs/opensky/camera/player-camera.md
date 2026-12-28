@@ -66,8 +66,6 @@ The other framing values come from the capsule and the vertical field of view:
 | --- | --- | --- |
 | Fill fraction | 0.6 | Chosen, not measured: the one taste decision, made once |
 | Orbit distance | about 226 units | `(height / 2 / fill) / tan(fov / 2)` for a 128-unit capsule at the default view, 50.5 degrees vertical |
-| Collision radius | about 13.9 units | The distance from the eye to a corner of the 10-unit near plane at 16:9, so the near plane never cuts a wall the probe cleared |
-| Minimum distance | 24 units | Wider than the 18-unit capsule radius, so a squeezed camera still sits outside the capsule |
 
 The orbit is a sphere: pitch raises the eye and shortens its horizontal reach at the same radius.
 
@@ -84,7 +82,7 @@ The camera collides through the same collider the capsule uses, so it sees exact
 player does. A small probe capsule moves from the pivot along the offset line in steps of half its
 radius. It stops before the first step the collider pushes off the line. The probe does not slide:
 a slide along a slanted wall, read back as a distance on the line, would put the eye behind the
-wall. A teleport resets the zoom.
+wall. A teleport ends the way back from a wall.
 
 The dialogue camera uses the same probe. Two copies would sooner or later disagree about what a
 wall does to an eye.

@@ -123,6 +123,7 @@ extension GameSession.MovementSteps {
         session.dialogueCameraSteps.steerDialogueTurn(&frameInput)
         advancePointOfView(&frameInput)
         session.motion.riderLookPitchRange = nil
+        session.rigs.thirdPersonCamera.advance(dt: session.lastCameraDelta)
         session.motion.advanceFraming(
             events: session.locomotion.drainCameraEvents(),
             rightHandType: session.locomotion.actorState.rightHandType,

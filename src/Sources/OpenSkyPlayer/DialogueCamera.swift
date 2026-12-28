@@ -84,7 +84,7 @@ nonisolated public struct DialogueCamera: Equatable, Sendable {
     /// further from the speaker than the framing distance. The third-person
     /// camera's own minimum, which is one capsule radius: enough to put the
     /// lens outside the player's silhouette and no more.
-    public static let clearanceBehindPlayer = ThirdPersonCamera.minimumDistance
+    public static let clearanceBehindPlayer: Float = 24
 
     /// The pull-in. A conversation happens indoors as often as not, so the
     /// camera has to be able to end up tight against a wall; it collides with
