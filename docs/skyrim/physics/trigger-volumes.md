@@ -27,8 +27,8 @@ are all not solid, but they are not triggers.
 Only `box` and `sphere` are volumes. The others are not:
 
 - `portalBox` is room portal geometry for occlusion, not gameplay.
-- A `box` on a room marker (a reference with `XRMR`) is room bounds for occlusion too
-  ([rooms and portals](../formats/placed-references.md#rooms-and-portals)).
+- A `box` on a `RoomMarker` reference is room bounds for occlusion too ([rooms and
+  portals](../formats/placed-references.md#rooms-and-portals)).
 - `line` is not a volume.
 - `none` has no shape.
 
