@@ -189,5 +189,8 @@ At the default sensitivity:
 | Yaw, degrees a second | 121 | 302 |
 | Pitch, degrees a second | 65 | 162 |
 
+These speeds hold without a target. On an actor or an object under the crosshair,
+[melee magnetism](../combat/assist.md#melee-magnetism) slows the view.
+
 Example: a half push on one axis has the factor 0.168, and the axis itself is 0.5. The product is
 0.084, so the view turns at about a twelfth of the speed of a full push.
