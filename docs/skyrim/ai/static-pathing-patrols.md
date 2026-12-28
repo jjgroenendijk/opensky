@@ -45,29 +45,19 @@ to the start marker, and turns again.
 
 ## Following the curve
 
-The walker does not walk from marker to marker. Each update it steers toward a point on the curve
-a little ahead of it:
+The walker does not walk from marker to marker. It steers along the curve in the same way as a
+walker on a navmesh path ([steering along the
+curve](following-a-path.md#steering-along-the-curve)), and it [slows down in
+bends](following-a-path.md#slowing-in-bends). So a walker on the curve follows its direction, and a
+walker pushed off it turns back toward it, more strongly the further off it is.
 
-1. Closest point. The follower keeps a place on the curve and moves it forward only. Each update
-   it searches from that place, in the current segment first, testing about 10 chords per
-   segment. It goes on to later segments while the best 3D distance so far is 10 units or more,
-   past segments that are further away too, up to the end of the curve. The nearest point wins,
-   and a tie goes to the later segment. Height counts in the distance.
-2. Target. The target lies further along the curve than the closest point, by the walker's
-   horizontal distance d from the curve. A walker held in place does not push the target on.
-3. Direction. With R the walker's radius, w = clamp(d / (2R), 0, 1). The wanted direction is
-   w times the unit vector to the target, plus (1 − w) times the curve's own direction there.
-   - For d up to 0.1 the curve's direction alone is used.
-   - When the curve's direction is near zero or points away from the target, the chord to a point
-     10 units further along is used instead.
-   - At the end of the curve, the walker aims at the last point.
+The two kinds of path differ in their curve:
 
-So a walker on the curve follows its direction, and a walker pushed off it turns back toward it,
-more strongly the further off it is.
-
-Example: a horse of radius 52.7 that a rock pushed 50 units off the curve has w = 50 / 105.4 =
-0.47. It aims at a point 50 units ahead along the curve with almost half its direction, and keeps
-the rest along the curve.
+| Part | Static path | Navmesh path |
+| --- | --- | --- |
+| Direction at a point | Half the vector from the point before to the point after | [By the kind of point](following-a-path.md#the-directions) |
+| Longest slope at a point | No limit | The length of the shortest stretch beside it |
+| Test against the navmesh | No | Yes |
 
 At the start of every new path, a walker that faces 15 degrees or more away from the wanted
 direction first turns in place until it is within 5 degrees. Then it walks. The check runs for
