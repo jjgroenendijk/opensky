@@ -121,7 +121,7 @@ extension AIPackageStateAdapter {
             let position = packageMoves.packageActorPosition(actor),
             SceneSpace.match(place.space, packageMoves.packageActorSpace(actor))
         else { return false }
-        return simd_distance(place.point, position) <= Float(max(0, place.radius))
+        return PackageLocationTest.holds(position, location: location, place: place)
     }
 
     public func packageActorActivity(_ actor: ReferenceKey) -> PackageActorActivity {
