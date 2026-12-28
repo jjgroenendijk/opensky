@@ -338,19 +338,21 @@ extension PackageCoordinator.CommandSteps {
         case let .turn(heading):
             movement.endWalk(of: actor)
             world?.stopPackageActor(actor)
-            _ = world?.turnPackageActor(
-                actor, toHeading: heading,
-                within: PackageProcedureMachine.endHeadingTolerance
-            )
+            turn(actor, toHeading: heading)
         case let .face(heading):
-            _ = world?.turnPackageActor(
-                actor, toHeading: heading,
-                within: PackageProcedureMachine.endHeadingTolerance
-            )
+            turn(actor, toHeading: heading)
         case let .pace(gait):
             movement.paces[actor] = gait.map { PackagePace(gait: $0, leaf: tagged.leaf) }
         default: break
         }
+    }
+
+    /// A rider does not turn at its place, and its mount does not either.
+    private func turn(_ actor: ReferenceKey, toHeading heading: Float) {
+        guard host.mounts[actor] == nil else { return }
+        _ = host.world?.turnPackageActor(
+            actor, toHeading: heading, within: PackageProcedureMachine.endHeadingTolerance
+        )
     }
 
     fileprivate func answerMeal(_ tagged: PackageTreeCommand, actor: ReferenceKey) {

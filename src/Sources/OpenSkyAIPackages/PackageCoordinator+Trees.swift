@@ -284,7 +284,16 @@ extension PackageCoordinator {
     /// A fight, a talk, or another act stopped the walk of a package that still runs.
     func noteHalt(of actor: ReferenceKey, reason: NPCMovementSettleReason) {
         guard reason == .halt else { return }
-        movement.noteHalt(of: mounts.first { $0.value == actor }?.key ?? actor)
+        let rider = mounts.first { $0.value == actor }?.key ?? actor
+        movement.noteHalt(of: rider)
+        if executions[rider]?.runner.mover == nil {
+            forgetWalks(of: rider)
+        }
+    }
+
+    /// Something other than the package walked the actor, so its steps test their places anew.
+    func forgetWalks(of actor: ReferenceKey) {
+        executions[actor]?.runner.forgetWalks()
     }
 
     func requestMove(_ actor: ReferenceKey, along points: [SIMD3<Float>]) {

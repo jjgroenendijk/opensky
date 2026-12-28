@@ -26,7 +26,7 @@ nonisolated extension PackageProcedureMachine {
 
     private static let arrivals: [PackageProcedureKind: Arrival] = [
         .travel: .complete, .hover: .complete, .useIdleMarker: .complete,
-        .followTo: .complete, .escort: .complete, .flee: .complete,
+        .followTo: .complete, .escort: .hold, .flee: .complete,
         .patrol: .nextPoint, .orbit: .complete,
         .sleep: .sit, .eat: .eat, .sit: .sit,
         .wander: .idle(wanderIdleSeconds), .sandbox: .sandbox,
@@ -271,7 +271,7 @@ nonisolated extension PackageProcedureMachine {
             )
             return follow(goal, distance: distance, targetGait: senses.watchedGait)
         case .escort:
-            return escort(distance: distance)
+            return escort(from: senses.actor, distance: distance)
         case .flee where setup.flag:
             return flee(from: target, actor: senses.actor, distance: distance)
         case .forceGreet:
@@ -324,7 +324,13 @@ nonisolated extension PackageProcedureMachine {
     }
 
     /// The escort stops while its charge is farther than the follow distance.
-    private mutating func escort(distance: Float) -> [PackageProcedureCommand] {
+    private mutating func escort(
+        from actor: SIMD3<Float>, distance: Float
+    ) -> [PackageProcedureCommand] {
+        if waitsForGoal, !isOutside(actor) {
+            state = .complete
+            return []
+        }
         let limit = max(setup.far, Self.followSlack)
         if state == .moving, distance > limit {
             state = .waiting

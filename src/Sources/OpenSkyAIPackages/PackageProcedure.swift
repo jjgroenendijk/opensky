@@ -356,7 +356,12 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             guard state == .moving else { return [] }
             return handleMovementFailure()
         case .arrived:
+            guard !waitsForGoal else {
+                state = .complete
+                return []
+            }
             guard state == .moving else { return [] }
+            place.walkIsDone = true
             return handleArrival()
         case .arrivedAtIdleMarker:
             return handleArrivalAtIdleMarker()
@@ -419,6 +424,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
         state = .moving
         lastGoal = point
         walkSeconds = 0
+        place.walkIsDone = false
         return [.move(to: point)]
     }
 
