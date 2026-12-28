@@ -308,8 +308,8 @@ public protocol PlayerMountDriving: AnyObject {
     var mountHeading: Float? { get }
     /// The race's mount camera offset while a mount is under the player, else nil.
     var cameraOffset: SIMD3<Float>? { get }
-    /// Where the third-person view looks while the rider gets on or off, else nil.
-    var viewAnchor: SIMD3<Float>? { get }
+    /// The point the camera of a horse orbits; nil on foot and on a dragon.
+    var viewPivot: SIMD3<Float>? { get }
     /// Steps the mount by one input frame. Nil when no mount is under the player.
     func advanceMount(
         input: CameraInput, cameraYaw: Float, weaponDrawn: Bool, world: MountStepWorld

@@ -15,7 +15,7 @@ private final class RiddenMount: PlayerMountDriving {
     var mountKind: MountKind? = .horse
     var mountHeading: Float? = 2
     let sittingMaximumLookDown: Float = 0.7
-    let viewAnchor: SIMD3<Float>? = nil
+    var viewPivot: SIMD3<Float>?
     var isMountActive: Bool {
         mountKind != nil
     }
@@ -56,6 +56,19 @@ struct RideViewSessionTests {
         #expect(session.motion.thirdPersonViewOffset == SIMD3(0, -300, 0))
         session.setMovementMode(.walk)
         #expect(session.movementMode == .thirdPerson, "a horse has no first person")
+    }
+
+    /// The place of the rider's feet moves nothing.
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theHorseCameraKeepsItsHeightWhileTheRiderClimbs() throws {
+        let session = try ridingSession()
+        mount.viewPivot = SIMD3(0, 0, 120.5)
+        session.freeFlyCamera.yaw = 0
+        session.freeFlyCamera.pitch = 0
+        for height: Float in [0, 130] {
+            session.movementSteps.placePlayerFeet(at: SIMD3(0, 0, height))
+            #expect(simd_distance(session.freeFlyCamera.position, SIMD3(-455, 0, 120.5)) < 1e-2)
+        }
     }
 
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))

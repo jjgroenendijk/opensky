@@ -124,16 +124,6 @@ struct RiderDismountsTests {
         #expect(host.fakeRagdoll.collapseCalls.map(\.downTime) == [15])
     }
 
-    @Test func aBoneIsPlacedByTheActorThatOwnsIt() {
-        #expect(vehicles.place(ofBone: "SaddleBone", on: .player) == nil, "no session yet")
-        let session = FakeGameSessionPort()
-        session.walkController.feetPosition = SIMD3(10, 20, 100)
-        session.freeFlyCamera = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
-        host.gameSession = session
-        host.fakeIdles.idleBoneResult = SIMD3(0, 0, 60)
-        #expect(vehicles.place(ofBone: "SaddleBone", on: .player) == SIMD3(10, 20, 160))
-    }
-
     @Test func withoutAPairedClipTheRiderHasNoClipPlace() {
         host.gameSession = FakeGameSessionPort()
         #expect(vehicles.vehicleClipPlace(of: Self.rider, on: Self.horse) == nil)

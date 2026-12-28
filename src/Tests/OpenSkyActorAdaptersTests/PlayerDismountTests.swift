@@ -10,6 +10,7 @@ import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import simd
 import Testing
 
@@ -70,20 +71,20 @@ struct PlayerDismountTests {
         #expect(mounts.placeOfRider(offFlyingMount: true) == SIMD3(888, 4, 90))
     }
 
-    /// The view follows the saddle only while the rider changes its seat.
-    @Test func theViewStaysOnTheSaddle() {
+    @Test func theHorseCameraOrbitsAPointAboveTheHorse() {
         let drive = FakePlayerMountDrivePort()
         drive.mountValue = Self.horse
+        drive.kind = .horse
         host.fakeMounts.drive = drive
-        host.fakeMounts.phaseValue = .riding
-        host.fakeVehicleWorld.vehicleHasBoneResult = true
-        host.fakeVehicleWorld.placeResult = SIMD3(5, 6, 180)
-        #expect(mounts.viewAnchor == nil)
-        host.fakeMounts.phaseValue = .dismounting(elapsed: 0.5)
-        #expect(mounts.viewAnchor == SIMD3(5, 6, 180))
-        #expect(host.fakeVehicleWorld.placeCalls.map(\.key) == [Self.horse])
-        host.fakeVehicleWorld.vehicleHasBoneResult = false
-        #expect(mounts.viewAnchor == nil, "the mount has no saddle")
+        host.fakeVehicleWorld.vehiclePoseResult = ReferenceTransformOverride(
+            position: SIMD3(5, 6, 50), rotation: .zero, scale: 2
+        )
+        #expect(mounts.viewPivot == nil, "nobody rides")
+        host.fakeMounts.isActive = true
+        #expect(mounts.viewPivot == SIMD3(5, 6, 286), "118 until the first-person rig is loaded")
+        #expect(host.fakeVehicleWorld.vehiclePoseCalls == [Self.horse])
+        drive.kind = .dragon
+        #expect(mounts.viewPivot == nil)
     }
 
     @Test func aRefusalSoundsAndAScriptHearsNo() {

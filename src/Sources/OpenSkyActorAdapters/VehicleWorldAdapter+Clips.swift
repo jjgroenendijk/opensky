@@ -10,16 +10,6 @@ import OpenSkyWorldState
 public import simd
 
 extension VehicleWorldAdapter {
-    public func place(ofBone bone: String, on key: ReferenceKey) -> SIMD3<Float>? {
-        guard
-            let pose = vehiclePose(of: key), let bone = vehicleBone(of: key, named: bone)
-        else { return nil }
-        let place = MatrixMath.actorPlacement(
-            position: pose.position, rotation: pose.rotation, scale: 1
-        ) * SIMD4(bone, 1)
-        return SIMD3(place.x, place.y, place.z)
-    }
-
     public func vehicleClipPlace(of rider: ReferenceKey, on mount: ReferenceKey) -> float4x4? {
         guard
             let clip = synchronizedMark(of: rider), clip.isReady, clip.movesActor

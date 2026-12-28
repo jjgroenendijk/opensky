@@ -15,6 +15,7 @@ public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyMenusInterface
+import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 public import OpenSkyPlayer
 import OpenSkyProgressionInterface
@@ -274,12 +275,17 @@ extension MountWorldAdapter: MountWorld {
 }
 
 extension MountWorldAdapter: PlayerMountDriving {
-    /// The horse camera looks at the mount, not at the rider that climbs on or off
-    /// (docs/skyrim/world/riding.md#the-camera-on-a-horse).
-    public var viewAnchor: SIMD3<Float>? {
-        guard mounts.phase.isChangingSeat, let mount = mounts.drive?.mount else { return nil }
-        return candidates.saddleBone(of: mount)
-            .flatMap { game.vehicleWorld.place(ofBone: $0, on: mount) }
+    /// The horse camera looks at the horse and at no bone of it or of its rider
+    /// (docs/skyrim/camera/player-camera.md#the-third-person-pivot).
+    public var viewPivot: SIMD3<Float>? {
+        guard
+            mounts.isActive, let drive = mounts.drive, drive.kind == .horse,
+            let pose = game.vehicleWorld.vehiclePose(of: drive.mount)
+        else { return nil }
+        let height = ActorEyeHeight.actor(
+            isFirstPersonLoaded: game.gameSession?.playerFirstPersonRig != nil
+        )
+        return pose.position + SIMD3(0, 0, height * pose.scale)
     }
 
     public var isMountActive: Bool {
