@@ -134,6 +134,24 @@ A spell's `ETYP` needs one difference a weapon's never did. `BothHands` and `Eit
 same two parents. They differ only in the "use all parents" byte of `DATA`, because the player
 chooses the hand for a spell.
 
+## Where a bow hangs
+
+| Weapon | Drawn | Sheathed | Its arrow or bolt in the hand |
+| --- | --- | --- | --- |
+| Bow | the left-hand node (`SHIELD`) | the bow node on the back | the right-hand weapon node (`WEAPON`) |
+| Crossbow | the right-hand weapon node (`WEAPON`) | the bow node on the back | the right-hand magic node |
+
+The events for drawing and sheathing move the model between the back and the hand. Nothing moves it
+from one hand to the other.
+
+## A broken model
+
+When an object with destruction data (`DEST`) reaches a stage that names a replacement model, the
+placed reference keeps that model, also in a save. It happens when the object is damaged, and when
+its cell loads with the damage already done. No plugin field or script function sets it, and
+picking up, wearing, or dropping an item does not. No vanilla weapon, armour, ammunition, or misc
+item has destruction data, so a placed one shows the model of its record.
+
 ## Armour rating
 
 The game computes the rating of each worn piece by itself:
@@ -182,6 +200,6 @@ its weight, and gold has a record weight of 0 in both modes.
 | [Item card](../ui/item-card.md), [crosshair](../ui/hud.md), and the sort by weight | 0 | 0.1 |
 | Weight limit of a [follower's trade](barter.md#a-followers-trade) and the gift menu | 0, always passes | 0.1 |
 | [Pickpocket chance](../crime/pickpocket.md#the-chance) | -1 | 0.1 |
-| [Victim of a theft](../crime/reports.md#the-victim-of-a-theft) from the world | -1 | 0.1 |
+| [Victim of a theft](../crime/theft.md#the-victim) from the world | -1 | 0.1 |
 
 Example: 100 iron arrows add 0 to the weight carried, and 10 in Survival Mode.

@@ -15,9 +15,8 @@ not the voice, so a spell that charges in a hand is not touched. It returns noth
 The call only queues the cast. The game does the cast a little later on its main thread, and the
 script waits for that, about one frame. It does not wait for the projectile or for a concentration
 spell. Both functions are on the wiki's
-[Latent Functions](https://ck.uesp.net/wiki/Category:Latent_Functions) list. A direct spell most
-likely shows in `HasMagicEffect` right after the call. An aimed one shows only when its projectile
-has hit.
+[Latent Functions](https://ck.uesp.net/wiki/Category:Latent_Functions) list. What
+[`HasMagicEffect` gives right after the call](#directly-after-cast) depends on the delivery.
 
 | Question | Answer |
 | --- | --- |
@@ -99,28 +98,39 @@ and `UnequipSpell` accept 0 to 2. `GetEquippedSpell` accepts 0 to 3.
 
 ## Equipping
 
-`EquipSpell(akSpell, aiSource)` returns nothing and sends the equip event. The actor does not need
-to be loaded.
+`EquipSpell(akSpell, aiSource)` returns nothing and sends the equip event, except for a one-hand
+spell with source 2. The actor does not need to be loaded.
 
 | Spell | Result |
 | --- | --- |
 | A one-hand spell, source 0 or 1 | Goes to that hand, and the old item leaves it |
-| A one-hand spell, source 2 | Not selected. It also clears a power in the voice slot. What happens to a shout there is not known |
+| A one-hand spell, source 2 | Not selected. See [the voice slot](#the-voice-slot) |
 | A two-hand spell | Goes to both hands, whatever the source |
 | A power or lesser power | Goes to the voice slot, whatever the source |
-| A spell the actor does not know | It is equipped, and `HasSpell` stays false, for the player and for an NPC. The Creation Kit wiki says instead that the actor is given the spell ([EquipSpell - Actor](https://ck.uesp.net/wiki/EquipSpell_-_Actor)). This is not confirmed in the running game |
+| A spell the actor does not know | It is equipped and works, and `HasSpell` stays false, for the player and for an NPC. Nothing is logged. The Creation Kit wiki says instead that the actor is given the spell ([EquipSpell - Actor](https://ck.uesp.net/wiki/EquipSpell_-_Actor)) |
 
 `UnequipSpell(akSpell, aiSource)` does not check that the spell is equipped. It empties the place
 where that spell would go. So a wrong hand spell clears whatever spell is in that hand, and a wrong
 power clears any power or shout in the voice slot. Example: Flames is in the left hand, and a script
 calls `UnequipSpell(Healing, 0)`. The left hand is then empty.
 
+### The voice slot
+
+| Call | A shout is in the slot | A power is in the slot |
+| --- | --- | --- |
+| `EquipSpell`, one-hand spell, source 2 | The shout stays, and `GetEquippedShout` still gives it. Its unequip event is sent all the same | The power is removed |
+| `EquipSpell`, power | The power replaces the shout | The new power replaces the old one |
+| `UnequipSpell`, one-hand spell, source 2 | The shout is removed | The power is removed |
+| `UnequipSpell`, power | The shout is removed | The power in the slot is removed, also a different one |
+
+### What a slot holds
+
 | Call | Result |
 | --- | --- |
 | `GetEquippedSpell(0)` or `(1)` | The spell in that hand, or `None` |
 | `GetEquippedSpell(2)` with a power | The power |
 | `GetEquippedSpell(2)` with a shout | `None` |
-| `GetEquippedSpell(3)` | Allowed. No script native is known to fill it, so it is normally `None` |
+| `GetEquippedSpell(3)` | Allowed. No item, menu, or script function equips anything there, so it is normally `None` |
 | Any other number | `None`, with "Invalid casting source specified" |
 | `GetEquippedShout` with a shout | The shout |
 | `GetEquippedShout` with a power | `None` |
@@ -196,6 +206,22 @@ They look for the effect in the actor's list of effects and test no state.
 "HasMagicEffectWithKeyword called with invalid Keyword". The `HasMagicEffect` condition gives 0 for
 a reference that is not an actor.
 
+### Directly after `Cast`
+
+`Cast` waits until the cast is done, and the cast puts the effects on the target's list at once.
+
+| Cast | `HasMagicEffect` on the target directly after it |
+| --- | --- |
+| On the caster itself, by touch, or on a target actor without a projectile | True |
+| Aimed, with a projectile | False, until the projectile has hit |
+| Fully resisted, or the conditions of the `MGEF` fail | False |
+| A Reanimate effect | False for the corpse and true for the caster, because the caster's list holds it |
+
+An effect with no duration leaves the list at the actor's next effect update, so true is likely for it
+but not sure.
+
+### The dispel natives
+
 - `DispelSpell` ends every effect of exactly that spell, of any type, an ability or a disease too.
   It is queued and always returns true. The spell itself stays in the actor's list.
 - `DispelAllSpells` ends the effects of spells, powers, voice spells, scrolls, potions, food,
@@ -220,8 +246,10 @@ projectile. The game loads:
 - its projectile, when the spell is aimed;
 - its explosion, when any effect of the spell has an area;
 - the projectile, explosion, and hit art of its dual cast data, with the same two conditions;
-- for all effects, the model of a weapon that the effect gives, as for a bound weapon. One more
-  effect flag must be set for this, and which one is not known.
+- for all effects, the third-person model (`MODL`) of the weapon that the effect gives. The effect
+  needs an archetype with an associated item, that item must be a `WEAP` with a model, and flag bit 18
+  must be set. In the vanilla masters only the nine Bound Weapon effects fit. The first-person model
+  is not loaded. Equipping the spell in a hand loads the same model.
 
 For a disease, ability, or addiction only the hit art is loaded. No sounds are asked for.
 

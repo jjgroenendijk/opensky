@@ -146,6 +146,19 @@ NPC, and they fight. After the fight they are not hostile the next time they mee
 Aggression, faction, or rank changes that. The player is different: the "angry with the player" mark
 and the crime marks are stored.
 
+### When the target is an NPC
+
+One test serves the player and an NPC as target. These parts differ:
+
+| Rule | Target is the player | Target is an NPC |
+| --- | --- | --- |
+| Relationship rank | Counts only for a unique observer | Always counts |
+| The target fights the observer | The "angry with the player" mark takes its place | Hostile, as in the list above |
+| A faction's "player is an enemy" mark, seen crimes, and the disguise | Count | Do not exist |
+| Attackers on the target's list | At most 20 | No limit |
+| A guard turns back to an arrest | Yes | Never |
+| Friendly-fire counts | Yes | No. An NPC's blow on a friend or an ally starts no fight |
+
 An aggression value the spec does not name attacks nobody. An actor with no readable `AIDT` is
 unaggressive. Guessing upward, into a drawn weapon, is the harmful direction.
 
