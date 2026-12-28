@@ -74,7 +74,8 @@ them, and those values apply in play:
 | `fMagnetismObjLookingMult` (object) | 0.5 | - |
 
 The strafe-heading factor scales the strafe term and the target term. So in a stock game neither term
-turns the player, for an actor or for an object. What is left is the look term. It takes away a fixed share of the turn:
+turns the player, for an actor or for an object. What is left is the look term. It takes away a
+fixed share of the turn:
 
 | Direction | Share taken away | Actor | Object |
 | --- | --- | --- | --- |
@@ -82,9 +83,9 @@ turns the player, for an actor or for an object. What is left is the look term. 
 | Up and down | look factor × turning speed / π × frame time | 0 | 0.83% at 60 frames a second |
 
 The left and right share does not change with the frame rate, the sensitivity, or the distance. No
-movement type has a walk value above its run value, so the turning speed divided by the run speed is
-1. With a full stick and `NPC_Default_MT`, the view first turns at 121° a second, at 82° on an actor,
-and at 102° on an object. After 0.92 s this is 302°, 206°, and 254°.
+movement type has a walk value above its run value, so the turning speed is the run speed. With a
+full stick and `NPC_Default_MT`, the view first turns at 121° a second, at 82° on an actor, and at
+102° on an object. After 0.92 s this is 302°, 206°, and 254°.
 
 No rule limits the look term, so with other values it could turn the view against the stick. The
 stock values cannot do this.

@@ -142,8 +142,8 @@ R comes from these steps:
   enemy, or when W is alerted. A faction keeps the player as an enemy for 24 game hours after the
   last crime. W is alerted when it is angry with the player, when its crime faction has the player
   as an enemy, or when the crimes W saw itself add up to a value of 100 or more. A theft counts the
-  item value times the count, and a stolen horse counts 100. When W is a guard, a faction enemy and an
-  alert count only while the player has the attack on sight mark.
+  item value times the count, and a stolen horse counts 100. When W is a guard, a faction enemy and
+  an alert count only while the player has the attack on sight mark.
 - Otherwise R starts from the relationship rank: Lover, Ally, or Confidant give Ally, and the
   factions are not read. Friend gives Friend. Acquaintance, Rival, and Foe give Neutral. Enemy and
   Archnemesis give Enemy.

@@ -33,10 +33,10 @@ records](../formats/magic-records.md)). How a timed effect is stored, ticked, an
 - The game settings named below, read from the vanilla plugins.
 
 Where the wiki writes "???" or "Not Used", that is all that is known.
-Script, Concussion, Lock, Open, Disguise, and Spawn Scripted Ref are carriers. Script "has no effect other than any Papyrus Scripts specified". The wiki marks
-Concussion "Not Used", says Lock and Open cannot target objects, and gives
-"???" for Disguise. Spawn Scripted Ref's one vanilla effect, Throw Voice, acts through its
-projectile's explosion, so the effect itself carries nothing.
+Script, Concussion, Lock, Open, Disguise, and Spawn Scripted Ref are carriers. Script "has no
+effect other than any Papyrus Scripts specified". The wiki marks Concussion "Not Used", says Lock
+and Open cannot target objects, and gives "???" for Disguise. Spawn Scripted Ref's one vanilla
+effect, Throw Voice, acts through its projectile's explosion, so the effect itself carries nothing.
 
 ## Actor values
 

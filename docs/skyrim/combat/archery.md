@@ -77,10 +77,10 @@ as a crossbow blow for the strike rules.
 In the game a bolt tilts up 1 degree in first person and 2.5 degrees in third person, the same as
 an arrow in third person. The [auto-aim turn](assist.md#turning-the-projectile) can take part of that
 tilt back. An arrow starts at the `WEAPON` node and a bolt at the right hand's magic node
-([where the shot starts](assist.md#where-the-shot-starts)). A sneak attack with a crossbow doubles the damage, as with a bow. The
-Dawnguard perk `DLC1EnchancedCrossbowArmorPiercingPerk` halves the target's armour rating through
-Mod Target Damage Resistance, when the crossbow has the keyword `DLC1CrossbowIsEnhanced`. No reload
-time rule outside the behaviour graph was found.
+([where the shot starts](assist.md#where-the-shot-starts)). A sneak attack with a crossbow doubles
+the damage, as with a bow. The Dawnguard perk `DLC1EnchancedCrossbowArmorPiercingPerk` halves the
+target's armour rating through Mod Target Damage Resistance, when the crossbow has the keyword
+`DLC1CrossbowIsEnhanced`. No reload time rule outside the behaviour graph was found.
 
 ## The game's attack state
 

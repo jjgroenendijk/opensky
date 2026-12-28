@@ -65,9 +65,10 @@ height, and an activator at its middle.
 
 An area also works for self, touch, target actor, and target location spells. The centre is the
 target, or the source for a self spell. A named target of a self spell gets the effects without an
-area, and those with an area only when it stands inside the area around the source. An effect with an area reaches every loaded actor inside it,
-at 22 units a foot, neutral ones too. Ghosts and the caster are left out. A wall blocks it, unless
-the spell ignores line of sight. An effect without an area reaches only the direct target.
+area, and those with an area only when it stands inside the area around the source. An effect with
+an area reaches every loaded actor inside it, at 22 units a foot, neutral ones too. Ghosts and the
+caster are left out. A wall blocks it, unless the spell ignores line of sight. An effect without an
+area reaches only the direct target.
 
 Two exceptions for a self spell come from its effect with the largest area. With an explosion and an
 activator as the source, the centre is the target. When that explosion has the chain flag, the spell
@@ -202,8 +203,9 @@ no range, and no line of sight. No test for a loaded actor is known for a direct
 
 - **A disease** lands with a chance of 100 minus the target's `DiseaseResist`, with the resist cut
   to a whole number and to at most 100. With no target, or a target that is no actor, it never
-  lands. A target with a live effect of it does not get it again. It does not go into the spell list. The player gets the notice "You have contracted
-  ..." and the statistic ([diseases](../magic/diseases.md#contracting-it)). Example:
+  lands. A target with a live effect of it does not get it again. It does not go into the spell
+  list. The player gets the notice "You have contracted ..." and the statistic
+  ([diseases](../magic/diseases.md#contracting-it)). Example:
   `wolf.DoCombatSpellApply(DiseaseRockjoint, PlayerRef)` against 25 resist lands in 75 % of the
   calls.
 - **An ability or addiction** is put on the target once, with no roll. It is not added to the spell
@@ -244,13 +246,14 @@ a reference that is not an actor.
 | Fully resisted, or the conditions of the `MGEF` fail | False |
 | A Reanimate effect | False for the corpse and true for the caster, because the caster's list holds it |
 
-An effect with no duration leaves the list at the actor's next effect update, so true is likely for it
-but not sure.
+An effect with no duration leaves the list at the actor's next effect update, so true is likely for
+it but not sure.
 
 ### The dispel natives
 
 - `DispelSpell` ends every effect of exactly that spell, of any type, an ability or a disease too.
-  It is [queued](#when-the-queue-runs) and always returns true. The spell itself stays in the actor's list.
+  It is [queued](#when-the-queue-runs) and always returns true. The spell itself stays in the
+  actor's list.
 - `DispelAllSpells` ends the effects of spells, powers, voice spells, scrolls, potions, food,
   poisons, and enchantments that are not constant. It keeps abilities, diseases, addictions, and
   worn enchantments. It marks the effects directly, they end at the actor's next update, and the
@@ -274,9 +277,9 @@ projectile. The game loads:
 - its explosion, when any effect of the spell has an area;
 - the projectile, explosion, and hit art of its dual cast data, with the same two conditions;
 - for all effects, the third-person model (`MODL`) of the weapon that the effect gives. The effect
-  needs an archetype with an associated item, that item must be a `WEAP` with a model, and flag bit 18
-  must be set. In the vanilla masters only the nine Bound Weapon effects fit. The first-person model
-  is not loaded. Equipping the spell in a hand loads the same model.
+  needs an archetype with an associated item, that item must be a `WEAP` with a model, and flag bit
+  18 must be set. In the vanilla masters only the nine Bound Weapon effects fit. The first-person
+  model is not loaded. Equipping the spell in a hand loads the same model.
 
 For a disease, ability, or addiction only the hit art is loaded. No sounds are asked for.
 
