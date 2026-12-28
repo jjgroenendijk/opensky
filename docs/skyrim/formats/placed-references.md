@@ -126,7 +126,7 @@ bases. Source: xEdit `dev-4.1.6` `wbRefRecord(REFR, ...)` (`XRMR`, `XLRM`, `XPOD
 
 | reference | base | `XPRM` | own fields |
 | --- | --- | --- | --- |
-| room marker | `RoomMarker` | box | `XRMR` (uint16 header, a main room byte, an unused byte), optional `LNAM` lighting template and `INAM` image space, one `XLRM` FormID per linked room |
+| room marker | `RoomMarker` | box | optional `XRMR` (uint16 header, a main room byte, an unused byte), optional `LNAM` lighting template and `INAM` image space, one `XLRM` FormID per linked room |
 | portal | `PortalMarker` | portal box | `XPOD`: origin room, then destination room, two FormIDs |
 
 In `Skyrim.esm`:
@@ -140,6 +140,9 @@ In `Skyrim.esm`:
   holds exactly one pair. 15 pairs have a null end.
 - A portal box is thin on its local Y axis (half size 1), so it is a doorway-sized plate.
 - Room boxes are often turned about Z, so a room is an oriented box, not an axis-aligned one.
+
+What the camera sees through them is on the [room visibility](../rendering/room-visibility.md)
+page.
 
 ## Locks, enable parents, and map markers
 
@@ -348,10 +351,10 @@ sequences.
 The third `XRMR` byte marks the main room of a linked group:
 
 - A room with no `XLRM` links, or with links and the byte set to 1, is its own room.
-- A room with links and the byte 0 is a secondary room. The game walks its links depth first,
-  skipping rooms already seen. The first room it reaches with the byte set, or with no links,
-  is the main room. The secondary room's box becomes an extra box of the main room, and a
-  portal end that names it is redirected to the main room.
+- A room with links and the byte 0 is a secondary room. The game first checks all its direct links.
+  The first one with the byte set, or with no links, is the main room. If there is none, it searches
+  each link in turn the same way, skipping rooms already seen. The secondary room's box becomes an
+  extra box of the main room, and a portal end that names it is redirected to the main room.
 - A secondary room's `LNAM` goes to a main room that has none. Its `INAM` is ignored.
   In `Skyrim.esm`, 24 main rooms take an `LNAM` this way, and 11 secondary `INAM` are ignored.
 

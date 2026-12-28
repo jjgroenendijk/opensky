@@ -27,9 +27,8 @@ volumes](../physics/trigger-volumes.md)).
 ## Finding the target
 
 Exterior teleport doors are persistent. `Skyrim.esm` stores them under the worldspace's persistent
-cell, not in the grid cell where they stand. The builder takes each such door's position, finds its
-real cell by dividing by 4096 and rounding down, and adds the door to A door's real cell is its
-position divided by 4096, rounded down.
+cell, not in the grid cell where they stand. A door's real cell is its position divided by 4096,
+rounded down.
 
 An exterior target is in the worldspace whose world children group holds it, so the
 Whiterun gate leads into `WhiterunWorld` and back to `Tamriel`.
