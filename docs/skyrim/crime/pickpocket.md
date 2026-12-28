@@ -41,14 +41,24 @@ with the default below when a plugin does not set it.
 | --- | --- | --- |
 | Thief | (`ActorSkillBase` + thief's Pickpocket) times `ActorSkillMult` | 20, 1 |
 | Target | (`TargetSkillBase` + target's Pickpocket) times `TargetSkillMult` | 20, -0.25 |
-| Gold | `AmountBase` + coins taken times `AmountMult` | 0, -0.1 |
+| Value | `AmountBase` + gold value of everything taken, at least 1, times `AmountMult` | 0, -0.1 |
 | Weight | `WeightBase` + weight taken times `WeightMult` | 0, -4 |
 | Seen | minus `fPickPocketDetected` when the target has detected the thief | 25 |
 
 The sum goes through the Mod Pickpocket Chance perk entry point, then is clamped between
 `fPickPocketMinChance` (0) and `fPickPocketMaxChance` (90). For example, a thief with Pickpocket 15
 who takes a 1-weight item from a target with Pickpocket 15 that has not seen them has
-35 - 8.75 - 4 = 22.25 percent.
+35 - 8.75 - 4 = 22.25 percent, less a tenth of the item's value.
+
+The value counts tempering and enchantment. When the thief places an item, only pieces that the
+target owns count. With none, the value is 1. The item card does not make this difference.
+
+Arrows, bolts, and lockpicks outside Survival Mode weigh
+[-1 each](../items/inventory-equipment.md#items-with-no-weight), so each one adds 4 points. Example:
+20 iron arrows of value 1 give +80 for the weight and -2 for the value.
+
+The item card shows the chance for the weight of one piece. For an item with a weight of 0 or
+less it uses the value of the whole stack: the 20 arrows show +4 - 2 = +2 on the card.
 
 An equipped item can only be taken with a perk that passes the Can Pickpocket Equipped Item entry
 point.

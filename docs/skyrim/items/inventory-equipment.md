@@ -165,3 +165,23 @@ Carry Weight](https://en.uesp.net/wiki/Skyrim:Carry_Weight)). Worn armour counts
 can only walk: run and sprint fall back to walking. The HUD shows `sOverEncumbered` once, when the
 state starts. Fast travel is refused too ([world map](../ui/world-map.md)). A player who rides is
 never over-encumbered, and an NPC never is.
+
+### Items with no weight
+
+Every `AMMO` record, bolts too, and the lockpick (`Skyrim.esm` `00000A`) have no weight while
+Survival Mode is off. The record keeps its 0.1. In Survival Mode the record weight counts unchanged.
+The mode is on while the global `Survival_ModeToggle` is exactly 1, and the game reads it each time
+it needs a weight. No flag and no keyword of an item matters. A lockpick with another FormID keeps
+its weight, and gold has a record weight of 0 in both modes.
+
+"No weight" is the number -1 inside the game, and not 0. What a reader makes of it differs:
+
+| Reader | One arrow, mode off | One arrow, mode on |
+| --- | --- | --- |
+| Weight carried by the player or an NPC | 0 | 0.1 |
+| [Item card](../ui/item-card.md), [crosshair](../ui/hud.md), and the sort by weight | 0 | 0.1 |
+| Weight limit of a [follower's trade](barter.md#a-followers-trade) and the gift menu | 0, always passes | 0.1 |
+| [Pickpocket chance](../crime/pickpocket.md#the-chance) | -1 | 0.1 |
+| [Victim of a theft](../crime/reports.md#the-victim-of-a-theft) from the world | -1 | 0.1 |
+
+Example: 100 iron arrows add 0 to the weight carried, and 10 in Survival Mode.
