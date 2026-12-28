@@ -51,14 +51,15 @@ mode, because it moves the eye out of the player's head in any mode:
 The third-person camera is pure math over the capsule pose and the look angles. It integrates
 nothing, so switching modes changes where the eye is, not where the player looks.
 
-The camera orbits a point above the feet. Its height is the height of the bone `Camera3rd [Cam3]`
-in the third-person skeleton, read from the pose shown in this frame: 121 units for a human, and
-132.04 for a werewolf. The actor's scale does not change the height or the offsets. Before the body
-has loaded, the human height is used. From that point the eye sits at the game's offset for a weapon
+The camera orbits a point above the feet. Its height is the height of the bone `Camera3rd [Cam3]` in
+the third-person skeleton, read from the pose shown in this frame: 121 units for a human, and 132.04
+for a werewolf. The actor's scale does not change the height or the offsets. Before the body has
+loaded, the human height is used. From that point the eye sits at the game's offset for a weapon
 that is away or drawn, turned with the view and gliding between the two. The player's graph events
-choose the offset. On a mount the mount's own offset is used. The ray that picks a target starts at
-the same point with the sideways and upward part of the offset on foot. `state player` shows the
-offset under `pointOfView`.
+choose the offset. On a mount the mount's own offset is used. On a horse the camera orbits a point
+above the horse's root, which no pose of the horse moves. The ray that picks a target starts at the
+same point with the sideways and upward part of the offset on foot. `state player` shows the offset
+under `pointOfView`.
 
 The other framing values come from the capsule and the vertical field of view:
 

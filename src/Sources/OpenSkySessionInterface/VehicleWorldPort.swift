@@ -26,7 +26,7 @@ public protocol VehicleWorldPort: AnyObject, PapyrusActorAIBridge {
     func setSittingRotation(degrees: Float)
     func vehicleFormID(of key: ReferenceKey) -> UInt32?
     func vehicleHasBone(_ key: ReferenceKey, named bone: String) -> Bool
-    /// Where a bone of the reference's live pose is in the world; nil while it loads.
-    func place(ofBone bone: String, on key: ReferenceKey) -> SIMD3<Float>?
+    /// Where the reference stands now; nil while it loads.
+    func vehiclePose(of key: ReferenceKey) -> ReferenceTransformOverride?
     var vehicles: any VehiclePort { get }
 }

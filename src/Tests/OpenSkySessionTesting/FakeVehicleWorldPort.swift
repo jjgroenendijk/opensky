@@ -27,8 +27,8 @@ nonisolated public final class FakeVehicleWorldPort: VehicleWorldPort {
     public var vehicleFormIDResult: UInt32?
     public var vehicleHasBoneCalls: [(key: ReferenceKey, bone: String)] = []
     public var vehicleHasBoneResult = false
-    public var placeCalls: [(bone: String, key: ReferenceKey)] = []
-    public var placeResult: SIMD3<Float>?
+    public var vehiclePoseCalls: [ReferenceKey] = []
+    public var vehiclePoseResult: ReferenceTransformOverride?
     public var vehicles: any VehiclePort = FakeVehiclePort()
     public var evaluatePackageCalls: [ReferenceKey] = []
     public var setVehicleCalls: [(rider: ReferenceKey, vehicle: ReferenceKey?)] = []
@@ -172,9 +172,9 @@ nonisolated extension FakeVehicleWorldPort {
         return vehicleHasBoneResult
     }
 
-    public func place(ofBone bone: String, on key: ReferenceKey) -> SIMD3<Float>? {
-        placeCalls.append((bone: bone, key: key))
-        return placeResult
+    public func vehiclePose(of key: ReferenceKey) -> ReferenceTransformOverride? {
+        vehiclePoseCalls.append(key)
+        return vehiclePoseResult
     }
 
     public func evaluatePackage(_ actor: ReferenceKey) {
