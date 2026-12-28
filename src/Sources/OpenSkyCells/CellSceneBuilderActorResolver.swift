@@ -64,7 +64,7 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
                 equipped: worn?.equipped,
                 leftHand: worn?.leftHand,
                 roll: roll,
-                carried: templates.carriedItems(base: actor.base)
+                carried: actor.startsDead ? .none : templates.carriedItems(base: actor.base)
             ).presenting(
                 entry.flatMap { deltas[$0.key]?.component(ActorPresentationState.self) },
                 textureSets: resolvers.visual.textureSets

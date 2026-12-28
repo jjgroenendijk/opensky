@@ -285,6 +285,10 @@ public protocol InventoryTeammateTradesPort {
     func giftMoved(
         _ item: FormID, with actor: InventoryHolder, giving: Bool, wornBefore: [FormID]
     )
+    /// A reset gave `actor` its first inventory back.
+    func actorReset(_ actor: ReferenceKey)
+    /// Dresses the actors that waited for the next refresh of their model.
+    func dressWaitingActors() -> [InventoryCommand]
     /// Dresses each actor of `keys` that wears nothing.
     func dressBareActors(_ keys: [ReferenceKey])
 }

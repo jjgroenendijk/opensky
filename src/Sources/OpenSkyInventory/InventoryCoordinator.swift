@@ -24,6 +24,8 @@ public final class InventoryCoordinator {
     /// The container whose menu is open, with what the player took from it.
     var containerVisit: ContainerSession?
     /// The weapon that fell from each dead actor, by the actor. Not saved.
+    /// The actors that dress with the next refresh of their model.
+    var waitingToDress: Set<ReferenceKey> = []
     var droppedWeapons: [ReferenceKey: ReferenceKey] = [:]
     /// Captured on open, because the cell holding the container may be evicted
     /// while it is still open.

@@ -85,6 +85,9 @@ extension ActorWorldAdapter {
                     holder: actorValueHolder(for:)
                 )
             }
+            if let dressed = self?.game.inventory.teammateTrades.dressWaitingActors() {
+                self?.dressing.inventoryWorld.run(InventoryResult((), commands: dressed))
+            }
             self?.game.inventory.advanceTorch(
                 delta: delta, swimming: gameSession.walkController.isSwimming
             )

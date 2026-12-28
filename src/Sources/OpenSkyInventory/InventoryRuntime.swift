@@ -34,6 +34,8 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
     public let ownership = OwnershipJudge()
     /// The embedded weapons each `NPC_` base lost this session.
     public let embeddedWeaponPrunes = EmbeddedWeaponPrunes()
+    /// Whether an actor's record places it dead.
+    public var startsDead: @MainActor (ReferenceKey) -> Bool = { _ in false }
 
     public init(
         store: WorldStateStore,
@@ -302,7 +304,9 @@ extension InventoryRuntime {
         }
         let key = PlacedBaselineKey(holder: holder.key, owner: holder.owner, roll: roll)
         return pruned(placedBaselines.value(for: key) {
-            baselines.baseline(of: holder, frozen: frozen)
+            baselines.baseline(
+                of: holder, frozen: frozen, startsDead: startsDead(holder.key)
+            )
         }, of: holder)
     }
 

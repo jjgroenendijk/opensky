@@ -91,6 +91,8 @@ struct GearRoutineTests {
         #expect(remove(Fixture.cuirass))
         #expect(scene.worn == [Fixture.helmet, Fixture.greatsword])
         #expect(remove(Fixture.helmet))
+        #expect(scene.worn == [Fixture.greatsword], "it waits for the refresh of the model")
+        #expect(scene.harness.coordinator.teammateTrades.dressWaitingActors().count == 1)
         #expect(scene.worn == [Fixture.cuirass, Fixture.helmet, Fixture.greatsword])
     }
 
@@ -185,6 +187,46 @@ struct GearRoutineTests {
         ).value)
         scene.harness.coordinator.teammateTrades.dressBareActors([scene.actor])
         #expect(scene.worn == [Fixture.helmet])
+    }
+
+    /// An actor that is not loaded keeps waiting, and a dead one never dresses.
+    @Test func aWaitingActorDressesOnceItIsLoadedAndAlive() throws {
+        for isDead in [false, true] {
+            let scene = try Self.scene()
+            let trades = scene.harness.coordinator.teammateTrades
+            #expect(scene.items.scriptRemoveItem(
+                Fixture.cuirass, count: 10, from: scene.actor, to: nil
+            ).value)
+            let loaded = scene.harness.references.index
+            scene.harness.references.index = RuntimeReferenceIndex(entries: [])
+            #expect(trades.dressWaitingActors().isEmpty)
+            scene.harness.references.index = loaded
+            scene.harness.world.deadActors = isDead ? [scene.actor] : []
+            #expect(trades.dressWaitingActors().count == (isDead ? 0 : 1))
+            #expect(trades.dressWaitingActors().isEmpty)
+        }
+    }
+
+    /// Every actor gets its first inventory back; only a teammate picks armour from it.
+    @Test func aResetTeammatePicksItsArmour() throws {
+        for isTeammate in [true, false] {
+            let scene = try Self.scene(isTeammate: isTeammate)
+            let trades = scene.harness.coordinator.teammateTrades
+            trades.actorReset(scene.actor)
+            #expect(trades.dressWaitingActors().count == (isTeammate ? 1 : 0))
+        }
+    }
+
+    @Test func anActorPlacedDeadWearsItsOutfitAndHoldsNoWeapon() throws {
+        let scene = try Self.scene()
+        let holder = try #require(scene.items.scriptHolder(scene.actor))
+        var inventory = try #require(scene.harness.coordinator.runtime?.inventory)
+        #expect(inventory.baseline(of: holder).equipped.contains(Fixture.greatsword))
+        inventory = InventoryRuntime(store: inventory.store, baselines: inventory.baselines)
+        inventory.startsDead = { $0 == scene.actor }
+        let body = inventory.baseline(of: holder)
+        #expect(Set(body.equipped) == [Fixture.cuirass, Fixture.helmet])
+        #expect(body.count(of: Fixture.greatsword) == 1)
     }
 
     /// The old outfit leaves, and the carried weapons are no part of it.
