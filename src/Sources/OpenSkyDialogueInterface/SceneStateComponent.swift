@@ -58,6 +58,9 @@ nonisolated public struct SceneRuntimeState: WorldStateComponent, Sendable {
     public var isForced = false
     /// Scene seconds at the save, which a load moves the start times by.
     public var savedAt: Double?
+    /// The done actions of a loaded save whose actors do not have their package back yet.
+    /// Not saved: every load fills it.
+    public private(set) var unheld: [UInt32] = []
 
     public static var componentKind: WorldStateComponentKind {
         .scene
@@ -116,18 +119,25 @@ nonisolated public struct SceneRuntimeState: WorldStateComponent, Sendable {
         completed.removeAll { $0 == action }
     }
 
+    /// The actor of a done action has its package again, or never will.
+    public mutating func hold(_ action: UInt32) {
+        unheld.removeAll { $0 == action }
+    }
+
     /// Takes out an action that a later phase cut off.
     public mutating func cut(_ action: UInt32) {
         running.removeAll { $0.action == action }
     }
 
-    /// Moves every stored time from the clock of the save to the clock of this session.
+    /// The state as a load hands it on: every stored time moves from the clock of the save to
+    /// the clock of this session, and the actors of done actions wait for their packages.
     /// A save with no clock counts from its latest time.
     public func rebased(to now: Double) -> Self {
-        let times = running.map(\.startedAt) + [pausedAt, walkAwayAt].compactMap(\.self)
-        guard let origin = savedAt ?? times.max() else { return self }
-        let shift = now - origin
         var state = self
+        state.unheld = completed
+        let times = running.map(\.startedAt) + [pausedAt, walkAwayAt].compactMap(\.self)
+        guard let origin = savedAt ?? times.max() else { return state }
+        let shift = now - origin
         state.running = running.map { $0.shifted(by: shift) }
         state.pausedAt = pausedAt.map { $0 + shift }
         state.walkAwayAt = walkAwayAt.map { $0 + shift }
