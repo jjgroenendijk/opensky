@@ -119,7 +119,7 @@ public final class MountCoordinator {
     }
 
     /// Mounts `key`. A horse somebody else owns is stolen with no question first, and the theft
-    /// is reported once the player sits.
+    /// is reported as the clip starts.
     @discardableResult
     public func mount(_ key: ReferenceKey) -> [MountCommand] {
         let decision = MountRules.decide(world?.mountCandidate(key), isRiding: isActive)
@@ -142,6 +142,7 @@ public final class MountCoordinator {
             waitsForWeapon = false
             phase = .mounting(elapsed: 0)
             return [.boardPlayer(key), .raiseOnPlayer(kind.events.riderEnter)]
+                + (steals ? [.reportTheft(key)] : [])
         }
     }
 
@@ -256,7 +257,7 @@ public final class MountCoordinator {
         return [
             .seatPlayer(drive.mount, bone: drive.saddleBone),
             .raiseOnPlayer(MountGraphNames.pairEnd)
-        ] + (ridesStolenMount ? [.reportTheft(drive.mount)] : [])
+        ]
     }
 
     /// A knockdown or a paralysis takes the player off with no clip and no test for a free place.

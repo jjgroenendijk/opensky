@@ -304,6 +304,8 @@ public protocol PlayerMountDriving: AnyObject {
     var sittingMaximumLookDown: Float { get }
     /// What the player rides, or nil on foot.
     var mountKind: MountKind? { get }
+    /// Where the mount faces, counter-clockwise from +X; nil on foot.
+    var mountHeading: Float? { get }
     /// The race's mount camera offset while a mount is under the player, else nil.
     var cameraOffset: SIMD3<Float>? { get }
     /// Where the third-person view looks while the rider gets on or off, else nil.

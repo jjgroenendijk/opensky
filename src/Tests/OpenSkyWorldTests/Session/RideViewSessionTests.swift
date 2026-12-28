@@ -1,0 +1,106 @@
+// The session gives the view to the mount's camera and takes it back.
+
+import OpenSkyEngineTesting
+@testable import OpenSkyPlayer
+import OpenSkyRenderCore
+import OpenSkyRendering
+import OpenSkyTagsTesting
+@testable import OpenSkyWorld
+import OpenSkyWorldInterface
+import simd
+import Testing
+
+@MainActor
+private final class RiddenMount: PlayerMountDriving {
+    var mountKind: MountKind? = .horse
+    var mountHeading: Float? = 2
+    let sittingMaximumLookDown: Float = 0.7
+    let viewAnchor: SIMD3<Float>? = nil
+    var isMountActive: Bool {
+        mountKind != nil
+    }
+
+    var cameraOffset: SIMD3<Float>? {
+        mountKind.map { _ in SIMD3(0, -300, 0) }
+    }
+
+    func lookPitchRange(weaponOut _: Bool) -> ClosedRange<Float> {
+        -1 ... 0.4
+    }
+
+    func advanceMount(
+        input _: CameraInput, cameraYaw _: Float, weaponDrawn _: Bool, world _: MountStepWorld
+    ) -> (motion: MountMotion, yaw: Float)? {
+        mountHeading.map { (.still, $0) }
+    }
+}
+
+@Suite(.tags(.gpu), .unlessPlanSkips(.gpu))
+@MainActor
+struct RideViewSessionTests {
+    private let mount = RiddenMount()
+
+    private func ridingSession() throws -> GameSession {
+        let session = try SeatedEyeTests.session(bone: SIMD3(0, 0, 120))
+        session.freeFlyCamera.yaw = -1
+        session.motion.playerMount = mount
+        session.movementSteps.beginRideFrame()
+        return session
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theRideStartsBehindTheHorse() throws {
+        let session = try ridingSession()
+        #expect(session.movementMode == .thirdPerson)
+        #expect(session.freeFlyCamera.yaw == 2)
+        #expect(session.motion.thirdPersonViewOffset == SIMD3(0, -300, 0))
+        session.setMovementMode(.walk)
+        #expect(session.movementMode == .thirdPerson, "a horse has no first person")
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theKeyAndTheWheelOnlyZoom() throws {
+        let session = try ridingSession()
+        var input = CameraInput(dt: 0.1)
+        input.pointOfViewPressed = true
+        input.zoomSteps = -2
+        session.movementSteps.advanceRideZoom(&input)
+        input.pointOfViewPressed = false
+        input.zoomSteps = 0
+        input.pointOfViewReleased = true
+        session.movementSteps.advanceRideZoom(&input)
+        #expect(session.movementMode == .thirdPerson)
+        let zoom = try #require(session.motion.rideView.zoom)
+        #expect(abs(zoom.targetZoom - 0.15) < 1e-5)
+        #expect(!zoom.isHeld)
+        #expect(session.motion.thirdPersonTargetZoom == 0, "the zoom on foot stays")
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func theOldViewComesBackAfterTheRide() throws {
+        let session = try ridingSession()
+        session.lastCameraDelta = 0.3
+        session.movementSteps.beginRideFrame()
+        mount.mountKind = nil
+        session.movementSteps.advanceRideBlend()
+        #expect(session.motion.isRideViewBlending)
+        let own = session.freeFlyCamera.position
+        session.movementSteps.showRideBlend()
+        #expect(session.motion.cameraBehindBlend?.position == own)
+        session.movementSteps.beginRideFrame()
+        #expect(session.freeFlyCamera.position == own)
+        session.movementSteps.advanceRideBlend()
+        #expect(session.movementMode == .walk)
+        #expect(!session.motion.isRideViewBlending)
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aFallKeepsThirdPerson() throws {
+        let session = try ridingSession()
+        mount.mountKind = nil
+        session.setMovementMode(.thirdPerson)
+        session.movementSteps.advanceRideBlend()
+        #expect(session.movementMode == .thirdPerson)
+        #expect(!session.motion.isRideViewBlending)
+    }
+}

@@ -83,7 +83,10 @@ public final class MountWorldAdapter {
     /// The use key while a mount is under the player: a seated rider dismounts. True
     /// when the press was taken, so nothing in the world activates.
     public func takeActivation() -> Bool {
-        guard mounts.isActive else { return false }
+        // The player uses nothing while the camera goes back to the old view.
+        guard mounts.isActive else {
+            return game.gameSession?.motion.isRideViewBlending == true
+        }
         run(mounts.dismount())
         return true
     }
@@ -188,6 +191,9 @@ public final class MountWorldAdapter {
                 locomotion.drainMountEvents()
             }
             vehicles.followClip(.player, on: mount)
+            if case .mounting = mounts.phase, !mounts.ridesStolenMount {
+                vehicles.resumeLastMount(mount)
+            }
         case let .seatPlayer(mount, bone): vehicles.seat(
                 .player, on: mount, bone: bone, recordsLastMount: !mounts.ridesStolenMount
             )
@@ -290,6 +296,10 @@ extension MountWorldAdapter: PlayerMountDriving {
 
     public var mountKind: MountKind? {
         mounts.drive?.kind
+    }
+
+    public var mountHeading: Float? {
+        mounts.drive?.heading
     }
 
     public var cameraOffset: SIMD3<Float>? {

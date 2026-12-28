@@ -89,6 +89,7 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range."; Switch Target looks 60 degrees | [combat assist](combat/assist.md#in-opensky) |
 | Dismount without race data | The free place is 50 units left of the mount, 65 above its feet | [riding](world/riding.md#values-opensky-chose) |
 | Wall touched in the saddle | It refuses the dismount only when the way to the place goes into it | [riding](world/riding.md#values-opensky-chose) |
+| Blend after a third-person ride | It goes to the third-person camera as it moves | [riding](world/riding.md#values-opensky-chose) |
 | Driven actor stands still | Below 0.5 units per second | [riding](world/riding.md) |
 | Follower without a Morality value | Morality 3: commits no crime | [package schedules](ai/package-schedules.md) |
 | Package line time | 3 s for a line with no voice length | [package schedules](ai/package-schedules.md) |

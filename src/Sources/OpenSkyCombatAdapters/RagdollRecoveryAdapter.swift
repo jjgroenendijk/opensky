@@ -145,7 +145,7 @@ extension RagdollRecoveryAdapter {
         game.idleWorld.idles.leaveFurniture(key, exit: .instant)
         game.idleWorld.idles.forgetFurniture(key)
         guard key != .player else {
-            if game.gameSession?.movementMode == .walk {
+            if game.gameSession?.movementMode.isPlayerControlled == true {
                 game.gameSession?.setMovementMode(.thirdPerson)
             }
             game.gameSession?.locomotion.raise(RagdollGraphNames.ragdollInstant)

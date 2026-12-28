@@ -27,6 +27,7 @@ nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
     public var thirdPersonViewOffset: SIMD3<Float> = .zero
     public var setThirdPersonOffsetCalls: [SIMD3<Float>] = []
     public var isPointOfViewHeld = false
+    public var isRideViewBlending = false
     public var magnetismValue: MeleeMagnetismTracker?
     public var playerSeat: float4x4?
     public var playerWalkPath: [SIMD3<Float>] = []

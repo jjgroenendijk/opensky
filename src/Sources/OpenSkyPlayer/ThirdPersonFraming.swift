@@ -62,8 +62,12 @@ nonisolated public struct ThirdPersonFraming: Equatable, Sendable {
         self.rightHandType = rightHandType
     }
 
-    /// One frame's glide. `mount` is the mount's own offset, nil on foot. The first frame on a
-    /// mount starts at its target.
+    /// A ride starts at the mount's offset at once, with a drawn weapon too.
+    public mutating func beginRide(offset: SIMD3<Float>?) {
+        riderOffset = offset
+    }
+
+    /// One frame's glide. `mount` is the mount's own offset, nil on foot.
     public mutating func advance(mount: SIMD3<Float>?, dt: Float) {
         offset = Self.glided(offset, to: target, dt: dt)
         riderOffset = mount.map { mount in

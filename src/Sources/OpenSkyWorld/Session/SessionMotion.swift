@@ -114,6 +114,14 @@ public final class SessionMotion {
 
     /// The third-person eye's offset beside its orbit point.
     var framing = ThirdPersonFraming()
+    /// The view of a rider, and the way back from it.
+    public var rideView = RideView()
+    /// The player's own camera while a blended picture is drawn in its place.
+    var cameraBehindBlend: FreeFlyCamera?
+    public var isRideViewBlending: Bool {
+        rideView.isBlending
+    }
+
     /// Whether the player is in a beast form.
     public var isPlayerBeast: (@MainActor () -> Bool)?
     /// Whether packages move the player, as after `SetPlayerAIDriven(true)`.

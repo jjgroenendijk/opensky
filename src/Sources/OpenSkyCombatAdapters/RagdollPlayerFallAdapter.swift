@@ -91,7 +91,7 @@ extension RagdollPlayerFallAdapter {
     /// The body falls as a ragdoll. A first-person eye sits inside the head, so the
     /// view steps out to third person to show it.
     private func showPlayerFall() {
-        if game.gameSession?.movementMode == .walk {
+        if game.gameSession?.movementMode.isPlayerControlled == true {
             game.gameSession?.setMovementMode(.thirdPerson)
         }
         game.ragdoll.dropPlayerBody()
