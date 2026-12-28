@@ -18,8 +18,8 @@ rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Pa
 - Random runs one child with true conditions, picked at random.
 - Simultaneous runs its children in list order at each update. It ends when a child is finished, and
   a failed child counts as finished. In that update the children after it do not run. With flag 2 in
-  `PRCB` all children run, and it ends when all of them are finished in the same update. `SitTarget`,
-  `Sit`, and `Eat` use that flag. The branch never reports a failure.
+  `PRCB` all children run, and it ends when all of them are finished in the same update.
+  `SitTarget`, `Sit`, and `Eat` use that flag. The branch never reports a failure.
   - Every 3 s the conditions of the children are tested again. A child that turned false drops out,
     and a child that turned true joins with a new state.
   - When a child changes the actor's package, the other children do not run in that update.
@@ -36,24 +36,25 @@ rules come from the Creation Kit wiki page <https://ck.uesp.net/wiki/Category:Pa
 A failed step is finished, like a step that succeeded, but it never ends the package. This holds at
 every process level, in and outside scenes.
 
-- After a failed step of a Sequence the next step with true conditions starts in the next update. The
-  failed step is not tried again, also not after the actor's cell loads or after a
+- After a failed step of a Sequence the next step with true conditions starts in the next update.
+  The failed step is not tried again, also not after the actor's cell loads or after a
   [save](#a-save).
 - The last step of a tree keeps its state and runs again at each update, after a success and after a
   failure. There is no wait and no limit. Only the repeat flag takes a Sequence back to its first
   step. What the step then does depends on its [kind](#a-repeat-of-the-last-step).
-- A Sequence or a Stacked fails itself only when no child has true conditions. It starts at its first
-  child again in the next update.
+- A Sequence or a Stacked fails itself only when no child has true conditions. It starts at its
+  first child again in the next update.
 - A refused cast is no failure. At the High level UseMagic asks again at each update, and the number
   of casts left stays. Without a target, a spell, or a place the step fails.
 
-Example: in Sequence[UseMagic, Travel] with an empty target alias the actor starts to walk one update
-later and never casts. A package with only that UseMagic casts as soon as the alias is filled.
+Example: in Sequence[UseMagic, Travel] with an empty target alias the actor starts to walk one
+update later and never casts. A package with only that UseMagic casts as soon as the alias is
+filled.
 
 ### A last branch that is Simultaneous
 
-A Simultaneous at the end of the tree, or as the last child of a Sequence without a repeat flag, runs
-again as a whole in the next update. Its children keep their state: nothing starts again, and a
+A Simultaneous at the end of the tree, or as the last child of a Sequence without a repeat flag,
+runs again as a whole in the next update. Its children keep their state: nothing starts again, and a
 finished child is not skipped. The rules for one update stay the same. So with flag 0 the children
 before the first finished child go on, and those after it do not run.
 
@@ -65,14 +66,14 @@ state is new, so the counts are full again.
 
 | Kind | A repeat after a success |
 | --- | --- |
-| Travel | Outside its place the actor walks back. Inside it does not walk, but a standing actor turns to the heading of the place again. The place moves with its reference |
+| Travel | [Outside its place](#outside-the-place) the actor walks back. Inside it does not walk, but a standing actor turns to the heading of the place again. A rider, a cart passenger, and a mount do not turn. The place moves with its reference |
 | Sit, Sleep | Out of the seat or bed the actor walks there and enters again. In it nothing happens |
 | Follow, with an end area | Follows again once the actor or the target is outside the area. This row is only partly read |
-| Escort | Walks back from outside the goal. An escorted actor that is away makes the escort go on |
+| Escort | Walks back from outside the goal, at most once a second. An escorted actor that is away makes the escort go on |
 | Patrol, not repeatable | Stays at the last marker. A push alone does not bring it back |
 | Activate | An object or furniture: nothing. An actor: activated again at each update, and walked to when it is out of reach |
 | Find | Empties its list and searches again. When it finds nothing now, it looks again after 3 to 5 s |
-| UseWeapon | No new attack. Outside its place the actor walks back. The weapon stays out |
+| UseWeapon | No new attack. Outside its place the actor walks back like a Travel. The weapon stays out |
 | Flee | A new threat inside the distance makes it flee again |
 | UseIdleMarker | Goes on with the idles of the marker. An actor whose walk was replaced walks there again |
 | Wait | Counts its time again, so one success for each wait time |
@@ -80,6 +81,28 @@ state is new, so the counts are full again.
 
 Eat, Wander, Sandbox, Guard, HoldPosition, a plain Follow, and a repeatable Patrol with two or more
 markers never succeed.
+
+### Outside the place
+
+The test of a place uses the actor's own position. A rider's position is its [saddle
+bone](../world/riding.md), about 121 units above the ground, and the [height
+limit](package-schedules.md#travel-arrival) of a small place is 100. So a rider at a marker on the
+ground counts as outside. No test puts the mount's position in its place.
+
+A Travel at the High level that finds its actor outside looks at its last path first:
+
+- The path is finished, and no other move came after it: the step succeeds again, with no walk.
+- The path was dropped or replaced: the step asks for a new path. The first update that finds the
+  actor inside drops the finished path, so an actor that something pushes out later walks back.
+
+So a rider arrives once and then stands still. It also does not follow its marker when that moves.
+At the Middle-high level each success drops the path, so the step asks for a new path at each
+update. The mount already stands at the goal, so nobody sees it move.
+
+An Escort at the High level succeeds only through the test of its goal. The end of its path does not
+count. A rider above the height limit never ends it, and asks for a walk again after 1 s.
+
+At Middle-low and Low a rider has the position of its mount, so it passes the test.
 
 At Middle-low and Low, Travel tests its place in the same way and walks with the cheap walk. Find
 gets only the actor's own items. Flee walks again from outside its goal area. A Patrol does nothing
@@ -91,9 +114,9 @@ Only the success of a step with `FNAM` ends a package. The end of the tree does 
 never does, whatever its flags. So a tree that reaches its end without such a success leaves its
 package running. The repeat flag has no part in this.
 
-- The end fragment and `OnPackageEnd` run together at the first success of a step with `FNAM`, and at
-  most once in one run of the package. Later successes send nothing. A new run starts when the actor
-  changes package, or when its package is restarted.
+- The end fragment and `OnPackageEnd` run together at the first success of a step with `FNAM`, and
+  at most once in one run of the package. Later successes send nothing. A new run starts when the
+  actor changes package, or when its package is restarted.
 - The tree of an ended package keeps running, except at the Middle-high level.
 - When the next pick gives the same package, nothing is sent, and the package stays ended.
 - A package that another one replaces gets `OnPackageChange`, not `OnPackageEnd`.

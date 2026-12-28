@@ -60,6 +60,11 @@ fight.
 `GetNumericPackageData` (612) read the package the actor runs now. Package data is indexed by
 its `UNAM` index. An actor that runs no package has no data, so each data function reads 0.
 
+- `GetWithinPackageLocation` has a place test of its own. The distance is flat, from the actor's own
+  position. Near a reference the radius is at least 100 for an actor, whatever the reference is.
+  Near the package start or the editor location it is the radius of the input, with no minimum. The
+  height limit is the larger of 100 and the radius. Example: 70 units from an X marker with radius
+  50 counts as within.
 - `GetSleeping` (49) follows the [phases of a
   rest](condition-functions-states.md#rest-and-furniture), not the procedure.
 - `GetOffersServicesNow` (255) does not read the package. It is 1 while the actor has a vendor
