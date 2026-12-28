@@ -294,4 +294,19 @@ struct WorldItemRuntimeTests {
         try harness.runtime.drop(Fixture.lockpick, from: other, at: placement)
         #expect(harness.runtime.keptDropTurn == 0.5)
     }
+
+    /// A stack counts its pieces, and its value is that of one piece.
+    @Test func aPlacedStackTellsItsCountAndThePieceValue() throws {
+        let harness = try Self.standardHarness()
+        let stack = Self.interaction(
+            reference: Self.looseItem, base: Fixture.lockpick, action: .take
+        )
+        #expect(harness.runtime.stackCount(of: stack) == 3)
+        #expect(harness.runtime.value(of: stack) == 5)
+        let gone = Self.interaction(
+            reference: FormID(0x0000_0799), base: Fixture.lockpick, action: .take
+        )
+        #expect(harness.runtime.stackCount(of: gone) == 1)
+        #expect(harness.runtime.value(of: gone) == nil)
+    }
 }

@@ -43,6 +43,13 @@ struct AISeatLossTests {
         host.fakeActorWorld.combatActorResult = Self.observation(at: .zero)
     }
 
+    @Test func onlyAStandingActorDoesNotLie() {
+        for (state, lies) in [(KnockedState.lying, true), (.rising, true), (.standing, false)] {
+            knockdowns.knockedStateResult = state
+            #expect(adapter.worlds.packageActorLies(Self.actor) == lies)
+        }
+    }
+
     private static var chair: PlacedInteraction {
         var chair = PlacedInteraction(
             reference: FormID(0x30), base: FormID(0x700), position: .zero, name: "Chair",

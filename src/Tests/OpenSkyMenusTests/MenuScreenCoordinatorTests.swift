@@ -103,13 +103,17 @@ struct MenuScreenCoordinatorTests {
         #expect(!HelpTopic.isTopic(editorID: "HelpAlchemyShort"))
     }
 
-    @Test func magicReadiesTheSelectedSpellInEitherHand() {
+    @Test func magicReadiesTheSelectedSpellInEitherHand() throws {
         let world = FakeMenuScreenWorld()
         world.categories = [ItemListCategory(label: "All", rows: [
             ItemListRow(tag: 0, name: "Flames"), ItemListRow(tag: 1, name: "Healing")
         ])]
         let menu = MagicMenuCoordinator(menuMode: MenuModeController(), world: world)
         #expect(menu.open())
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let log = MenuMovieCallLog(runtime: runtime, names: [ItemMenuBar.callback])
+        menu.publishMovie(runtime)
+        #expect(log.names == [ItemMenuBar.callback])
         menu.route(.move(.down))
         menu.route(.button(.accept))
         menu.route(.button(.xButton))

@@ -582,8 +582,4 @@ extension CombatLoopWorld {
     public func combatMayStart(_: ReferenceKey) -> Bool {
         true
     }
-
-    public func payCombatHitFrame(
-        _: NPCAttack, rightHand _: MeleeWeaponProfile, of _: ReferenceKey
-    ) {}
 }

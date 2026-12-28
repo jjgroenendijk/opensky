@@ -48,6 +48,10 @@ extension StillCombatWorld {
         true
     }
 
+    public func payCombatHitFrame(
+        _: NPCAttack, rightHand _: MeleeWeaponProfile, of _: ReferenceKey
+    ) {}
+
     /// A world without movers keeps the pace a walk started with.
     public func repaceCombatActor(
         _: ReferenceKey, to _: SIMD3<Float>, pace _: CombatPace

@@ -66,6 +66,14 @@ private final class FakeVehicleWorld: VehicleWorld {
 struct VehicleCoordinatorTests {
     private let cart = ReferenceKey.plugin(name: "test.esp", objectID: 0x20)
 
+    @Test func aLoadedSaveNamesThePlayersLastMount() {
+        let vehicles = VehicleCoordinator(world: FakeVehicleWorld())
+        vehicles.resumeLastMount(cart)
+        #expect(vehicles.playersLastMount == cart)
+        vehicles.resumeLastMount(nil)
+        #expect(vehicles.playersLastMount == nil)
+    }
+
     @Test func aBoardedPlayerIsPlacedOnTheCarrier() throws {
         let world = FakeVehicleWorld()
         world.poses[cart] = ReferenceTransformOverride(position: SIMD3(10, 0, 0))

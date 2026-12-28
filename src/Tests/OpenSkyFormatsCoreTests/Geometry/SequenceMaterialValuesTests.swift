@@ -85,4 +85,16 @@ struct SequenceMaterialValuesTests {
         #expect(shape.materials[slot].animation == material.animation)
         #expect(shape.sequenceTracks.contains { $0.slot == slot })
     }
+
+    @Test func theDrivenValuesReplaceTheMaterialsOwn() {
+        let material = Material(
+            diffuseTexture: nil, normalTexture: nil, uvOffset: SIMD2(1, 2), uvScale: SIMD2(1, 1),
+            alpha: 1, glossiness: 80, specularColor: .one, specularStrength: 1,
+            doubleSided: false, alphaBlend: true, alphaTestThreshold: nil
+        )
+        let driven = material.driven(by: [.uOffset: SIMD3(5, 0, 0), .alpha: SIMD3(0.25, 0, 0)])
+        #expect(driven.uvOffset == SIMD2(5, 2))
+        #expect(driven.alpha == 0.25)
+        #expect(driven.glossiness == 80)
+    }
 }

@@ -258,8 +258,4 @@ extension ProjectileWorld {
     public func bodyStrike(on _: ReferenceKey, along _: RaySegment) -> ActorBodyStrike? {
         nil
     }
-
-    public func shieldBlockMaterial(of _: ReferenceKey) -> FormID? {
-        nil
-    }
 }

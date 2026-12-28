@@ -62,4 +62,14 @@ struct CellStreamerNPCBodiesTests {
         #expect(abs(hold.yaw - .pi / 2) < 0.001)
         #expect(streamer.npcMovementState.movingBodies.isEmpty)
     }
+
+    @Test func aFallenActorIsHeldUntilItIsUp() throws {
+        let streamer = try CellStreamerNPCMovementTests.streamerWithWalker()
+        #expect(streamer.actors.takeFallenActor(.generated(999)) == nil, "no such resident")
+        let hold = try #require(streamer.actors.takeFallenActor(Self.actor))
+        #expect(streamer.actors.riddenHold(of: Self.actor)?.feetPosition == hold.feetPosition)
+        streamer.actors.releaseRiddenActor(Self.actor)
+        streamer.actors.raiseFallenActor(Self.actor)
+        #expect(streamer.actors.riddenHold(of: Self.actor) == nil)
+    }
 }

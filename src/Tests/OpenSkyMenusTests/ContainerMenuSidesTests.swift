@@ -80,4 +80,18 @@ struct ContainerMenuSidesTests {
         )
         #expect(event.lookup("amount")?.property.value == .integer(7))
     }
+
+    @Test func theBarterMovieGetsItsPriceMultipliers() throws {
+        let runtime = try MenuMovieCallLog.emptyRuntime()
+        let log = MenuMovieCallLog(
+            runtime: runtime, names: [ContainerMenuMovieBridge.barterMultiplierCallback],
+            on: menuClip(in: runtime)
+        )
+        ContainerMenuMovieBridge.publishMultipliers(model, runtime: runtime)
+        let pricing = model.pricing
+        #expect(log.arguments(of: ContainerMenuMovieBridge.barterMultiplierCallback) == [
+            .number(pricing.basePriceFactor * pricing.buyModifier),
+            .number(pricing.sellModifier / pricing.basePriceFactor)
+        ])
+    }
 }

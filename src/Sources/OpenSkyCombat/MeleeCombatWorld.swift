@@ -206,19 +206,8 @@ nonisolated extension MeleeCombatWorld {
         _: MeleeDamageResult, stagger _: Float, to _: ReferenceKey
     ) {}
 
-    /// A session with no stamina starts every power attack.
-    public var hasMeleeStamina: Bool {
-        true
-    }
-
-    public func payMeleeStamina(_: Float) {}
-
     /// A session with no perks owns none.
     public func canPowerBash() -> Bool {
-        false
-    }
-
-    public var meleeBashesWithShield: Bool {
         false
     }
 

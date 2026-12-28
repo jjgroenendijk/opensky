@@ -108,6 +108,29 @@ struct MenuRendererPortTests {
         #expect(harness.log.calls["SetCrosshairEnabled"]?.count == published + 1)
     }
 
+    @Test func aNewActivateKeyChangesThePictureOnce() throws {
+        let port = try #require(FakeRendererPort())
+        let harness = try HUDMovieBridgeTests.makeRuntime()
+        let name = "RefreshActivateButtonArt"
+        AS2Runtime.method(
+            harness.runtime.runtime, on: harness.target.object, name: name
+        ) { context in
+            harness.log.append(name, arguments: context.arguments)
+            return .undefined
+        }
+        port.swfHUDRuntime = harness.runtime
+        let world = FakeSWFLayerWorld(renderer: port)
+        let hud = try HUDCoordinator(movies: ImmediateMovies(), world: world)
+        hud.buttonName = { _, gamepad in gamepad ? "360_A" : "E" }
+        hud.start()
+        hud.updateFrame()
+        #expect(harness.log.calls[name] == [[.string("E")]])
+        port.swfGamepadCount = 1
+        hud.updateFrame()
+        hud.updateFrame()
+        #expect(harness.log.calls[name] == [[.string("E")], [.string("360_A")]])
+    }
+
     /// A menu takes the menu layer; the HUD stays loaded under it in the menu's mode.
     @Test func theHUDStaysUnderAMenuInItsMode() throws {
         let port = try #require(FakeRendererPort())

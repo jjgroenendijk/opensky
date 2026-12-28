@@ -17,12 +17,22 @@ extension NoSurfaceWorld {
     }
 }
 
-/// A melee world without a camera or collision.
+/// A melee world without a camera, collision, stamina, or shields.
 @MainActor
 public protocol BareMeleeWorld: MeleeCombatWorld, NoSurfaceWorld {}
 
 extension BareMeleeWorld {
     public var meleeView: (origin: SIMD3<Float>, direction: SIMD3<Float>)? {
         nil
+    }
+
+    public var hasMeleeStamina: Bool {
+        true
+    }
+
+    public func payMeleeStamina(_: Float) {}
+
+    public var meleeBashesWithShield: Bool {
+        false
     }
 }

@@ -79,6 +79,19 @@ extension InventoryCoordinatorTests {
         #expect(trades.teammateOutfit(of: teammate).isEmpty)
     }
 
+    /// The sword weighs 9, so 20 units of room hold two.
+    @Test func aTeammateTakesAsManyPiecesAsItCanCarry() throws {
+        let harness = try Self.harness()
+        let teammate = InventoryHolder(key: Self.stranger, owner: .actor(base: FormID(0x20)))
+        let trades = harness.coordinator.teammateTrades
+        #expect(trades.teammateRoom(for: Fixture.sword, count: 5, teammate: teammate) == 5)
+        let runtime = try #require(harness.coordinator.runtime)
+        harness.world.carryWeights = [
+            Self.stranger: runtime.inventory.carriedWeight(of: teammate) + 20
+        ]
+        #expect(trades.teammateRoom(for: Fixture.sword, count: 5, teammate: teammate) == 2)
+    }
+
     /// The use key with nothing under the crosshair does nothing, and a closed
     /// crafting session says so.
     @Test func theUseKeyWithNothingAimedDoesNothing() throws {

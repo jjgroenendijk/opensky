@@ -248,4 +248,16 @@ struct ActorValueCoordinatorTests {
         #expect(coordinator.resetSelected().text == "Reset Player to derived values.")
         #expect(coordinator.resetSelected().text == "Player already reads from records.")
     }
+
+    /// Stamina does not regenerate here, so an attack that takes more than is left pauses it
+    /// for the longest time.
+    @Test func aHitFrameIsPaidFromStamina() throws {
+        let coordinator = coordinator(world: FakeActorValueWorld())
+        let runtime = try #require(coordinator.runtime)
+        coordinator.payAttackStamina(20, on: actor)
+        #expect(runtime.current(of: actor).stamina == 40)
+        coordinator.payAttackStamina(50, on: actor)
+        #expect(runtime.current(of: actor).stamina == 0)
+        #expect(runtime.regenerationPause(.stamina, of: actor) == RegenerationDelays.longest)
+    }
 }

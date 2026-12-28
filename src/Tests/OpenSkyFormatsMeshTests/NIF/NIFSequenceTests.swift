@@ -14,7 +14,7 @@ import Testing
 struct NIFSequenceTests {
     private static let strings = [
         "Root", "Star", "Glow", "NiTransformController", "BSEffectShaderPropertyFloatController",
-        "start", "SoundPlay.UITest"
+        "start", "SoundPlay.UITest", "star", "5"
     ]
 
     @Test func decodesTracksTimingAndTextKeys() throws {
@@ -61,6 +61,23 @@ struct NIFSequenceTests {
         #expect(track.track.value(at: 1)?.x == 0.75)
         #expect(track.track.value(at: 3)?.x == 0.75, "the sequence loops after 2 seconds")
         #expect(try NIFFile(data: Self.file()).sequenceShaderTracks().isEmpty)
+    }
+
+    /// Without a controller block the track names the shape, in any case, and the
+    /// controller ID holds the variable. The system "star" uses the shader of block 8.
+    @Test func aShaderTrackWithoutAControllerFindsItsShapeByName() throws {
+        let file = try NIFFile(data: Self.file(
+            controlled: NIFFixture.Block(
+                "BSEffectShaderProperty", NIFParticleFixture.effectShaderProperty()
+            ),
+            floatLink: (controller: .max, id: 8),
+            extraBlocks: [NIFFixture.Block("NiParticleSystem", NIFParticleFixture.particleSystemSSE(
+                prefix: NIFFixture.avObjectPrefix(nameIndex: 7), shaderPropertyRef: 8, dataRef: -1
+            ))]
+        ))
+        let tracks = try file.sequenceShaderTracks()
+        #expect(tracks.map(\.block) == [8])
+        #expect(tracks.first?.track.target == .alpha)
     }
 
     @Test func poseMovesTheNodeAndKeepsItsRestElsewhere() throws {
@@ -141,7 +158,9 @@ struct NIFSequenceTests {
         rootController: Int32 = -1,
         controlled: NIFFixture.Block = NIFFixture.Block(
             "NiAlphaProperty", NIFFixture.niAlphaProperty(flags: 0, threshold: 0)
-        )
+        ),
+        floatLink: (controller: UInt32, id: UInt32) = (6, .max),
+        extraBlocks: [NIFFixture.Block] = []
     ) -> Data {
         let invalid = NIFFloat.invalid
         var transform = Data()
@@ -185,8 +204,8 @@ struct NIFSequenceTests {
             NIFFixture.Block("BSEffectShaderPropertyFloatController", shaderController()),
             NIFFixture.Block("NiTextKeyExtraData", textKeys()),
             controlled,
-            NIFFixture.Block("NiControllerSequence", sequence())
-        ] + managerBlocks(), strings: strings)
+            NIFFixture.Block("NiControllerSequence", sequence(floatLink: floatLink))
+        ] + managerBlocks() + extraBlocks, strings: strings)
     }
 
     /// `NiTimeController`, the interpolator ref, then the controlled variable (alpha).
@@ -214,16 +233,19 @@ struct NIFSequenceTests {
         return out
     }
 
-    private static func sequence() -> Data {
+    private static func sequence(floatLink: (controller: UInt32, id: UInt32)) -> Data {
         var out = Data()
         out.appendUInt32(2)
         out.appendUInt32(2)
         out.appendUInt32(1)
-        for (interpolator, controller, type) in [(UInt32(2), UInt32.max, UInt32(3)), (4, 6, 4)] {
+        for (interpolator, controller, type, id) in [
+            (UInt32(2), UInt32.max, UInt32(3), UInt32.max),
+            (4, floatLink.controller, 4, floatLink.id)
+        ] {
             out.appendUInt32(interpolator)
             out.appendUInt32(controller)
             out.append(0)
-            for string in [1, UInt32.max, type, UInt32.max, UInt32.max] {
+            for string in [1, UInt32.max, type, id, UInt32.max] {
                 out.appendUInt32(string)
             }
         }

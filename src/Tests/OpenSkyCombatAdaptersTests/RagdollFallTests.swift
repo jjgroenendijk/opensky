@@ -1,9 +1,12 @@
 // An actor that falls leaves its mount and its furniture, and walks on once it is up.
 
+import OpenSkyActorsInterface
+import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -40,5 +43,18 @@ struct RagdollFallTests {
         #expect(idles.leaveFurnitureCalls.map(\.actor) == [Self.actor])
         #expect(idles.leaveFurnitureCalls.allSatisfy { $0.exit == .instant })
         #expect(idles.forgetFurnitureCalls == [Self.actor])
+    }
+
+    @Test func anEssentialPlayerGetsUpWithFullHealth() {
+        host.fakeRagdoll.advancePlayerDeathResult = [.leaveBleedout(restoreHealth: true)]
+        let values = FakeActorValueRuntimePort()
+        values.fractionsResult = ActorValues(repeating: 0)
+        values.maximumsResult = ActorValues(repeating: 120)
+        values.restoreKindByOnResult = ActorValueState(current: ActorValues(repeating: 120))
+        host.fakeActorValues.runtime = values
+        host.fakeMapWorld.settingTextsResult = GameSettingTexts<PlayerDeathText>.vanilla
+        adapter.playerFall.advancePlayerDeath(delta: 1 / 60)
+        #expect(values.restoreKindByOnCalls.map(\.kind) == [.health])
+        #expect(values.restoreKindByOnCalls.map(\.amount) == [120])
     }
 }

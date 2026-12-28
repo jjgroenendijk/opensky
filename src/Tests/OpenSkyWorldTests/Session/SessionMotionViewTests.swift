@@ -2,7 +2,9 @@
 // the state readouts. No game assets.
 
 @testable import OpenSkyPlayer
+import OpenSkyRenderCore
 @testable import OpenSkyWorld
+import OpenSkyWorldInterface
 import simd
 import Testing
 
@@ -41,6 +43,15 @@ struct SessionMotionViewTests {
         #expect(motion.isEyeSpringFading)
         motion.playerSeat = nil
         #expect(!motion.isEyeSpringFading)
+    }
+
+    @Test func theViewBlendsBackAfterARide() {
+        let motion = SessionMotion()
+        #expect(!motion.isRideViewBlending)
+        motion.rideView.begin(on: .horse, heading: 0, from: .walk)
+        motion.rideView.note(picture: FreeFlyCamera(position: .zero, yaw: 0, pitch: 0))
+        motion.rideView.end(in: .thirdPerson)
+        #expect(motion.isRideViewBlending)
     }
 
     /// The framing follows the graph events. In first person the offset stays at its target.

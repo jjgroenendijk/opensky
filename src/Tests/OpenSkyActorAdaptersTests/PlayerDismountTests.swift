@@ -103,4 +103,14 @@ struct PlayerDismountTests {
         mounts.run([.putWeaponAway, .dropRider])
         #expect(host.fakeRagdoll.collapseCalls.map(\.key) == [.player])
     }
+
+    @Test func aFallAndTheHeadingGoThroughTheMounts() {
+        mounts.fallOff()
+        #expect(host.fakeMounts.fallOffCallCount == 1)
+        #expect(mounts.mountHeading == nil)
+        let drive = FakePlayerMountDrivePort()
+        drive.heading = 2
+        host.fakeMounts.drive = drive
+        #expect(mounts.mountHeading == 2)
+    }
 }

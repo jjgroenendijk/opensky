@@ -365,6 +365,11 @@ extension InventoryCoordinatorTests {
         var deadActors: Set<ReferenceKey> = []
         var fighters: Set<ReferenceKey> = []
         var unarmedActors: Set<ReferenceKey> = []
+        var carryWeights: [ReferenceKey: Float] = [:]
+
+        func carryWeight(of key: ReferenceKey) -> Float? {
+            carryWeights[key]
+        }
 
         /// Holding this key frees the quest items for it.
         var questTarget: ReferenceKey?
