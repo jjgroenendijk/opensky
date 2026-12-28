@@ -160,25 +160,33 @@ extension ActorGraphWorldAdapter {
                     rotationZ: actor.heading, weight: graph.weight, scale: scale
                 )
                 candidate.isFlying = game.dragonFlight.phase(of: actor.key).isFlying
-                    // Far away too: only its clip's exit event takes the rider off the mount.
-                    || game.vehicleWorld.isGettingOff(actor.key)
+                    // Far away too: only an event of the clip ends the way on or off the mount.
+                    || changesSeat(actor.key)
                 return candidate
             }
         }
 
         /// The project of a loaded actor. A rider plays the rider clips of its mount's gait
-        /// instead of a graph, until it gets off.
+        /// instead of a graph, but not while it gets on or off.
         func graph(
             of actor: ReferenceKey
         ) -> (graph: ActorGraphBase, scale: Float)? {
             guard
-                owner.game.vehicleWorld.vehicles.core.links[actor] == nil
-                || owner.game.vehicleWorld.isGettingOff(actor),
+                !playsRiderClips(actor),
                 let placed = owner.game.streamer.residentActorEntry(key: actor)?.placedActor,
                 let base = owner.graphEvents.graphBase(of: actor, base: placed.base),
                 base.path != nil
             else { return nil }
             return (base, placed.scale)
+        }
+
+        func playsRiderClips(_ actor: ReferenceKey) -> Bool {
+            owner.game.vehicleWorld.vehicles.core.links[actor] != nil && !changesSeat(actor)
+        }
+
+        private func changesSeat(_ actor: ReferenceKey) -> Bool {
+            let vehicles = owner.game.vehicleWorld
+            return vehicles.isGettingOn(actor) || vehicles.isGettingOff(actor)
         }
 
         func applyRootMotion(_ step: ActorRootMotionStep, to actor: ReferenceKey) {
