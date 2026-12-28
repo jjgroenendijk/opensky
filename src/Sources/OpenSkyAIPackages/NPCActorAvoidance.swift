@@ -67,7 +67,7 @@ nonisolated enum NPCActorAvoidance {
             NavigationAvoidZone(
                 center: SIMD3(actor.position, feetHeight),
                 radius: avoidRadius(of: actor) + radiusAdd,
-                cost: cost
+                cost: cost, isHard: true
             )
         }
     }

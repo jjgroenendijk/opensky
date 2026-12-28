@@ -92,7 +92,8 @@ nonisolated public enum NPCPathFallbackRule {
             .map { entry in
                 let radius = NPCActorAvoidance.avoidRadius(of: entry.actor)
                 return NavigationAvoidZone(
-                    center: SIMD3(entry.actor.position, feet.z), radius: radius, cost: radius
+                    center: SIMD3(entry.actor.position, feet.z), radius: radius, cost: radius,
+                    isHard: true
                 )
             }
     }

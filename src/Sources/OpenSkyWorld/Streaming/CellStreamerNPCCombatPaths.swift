@@ -51,11 +51,12 @@ extension CellNPCMovers {
         return path.waypoints.last
     }
 
-    /// Whether a triangle holds the actor's place.
+    /// Whether a triangle holds the actor's place, and nobody got stuck there.
     func standsOnNavmesh(_ actor: ReferenceKey) -> Bool {
         streamer.navigation.reconcileNavigation()
-        return standingPlace(of: actor)
-            .flatMap(streamer.navigationState.graph.triangle(holding:)) != nil
+        let graph = streamer.navigationState.graph
+        guard let place = standingPlace(of: actor) else { return false }
+        return graph.triangle(holding: place) != nil && !graph.isInStuckSpot(place)
     }
 
     private func standingPlace(of actor: ReferenceKey) -> SIMD3<Float>? {

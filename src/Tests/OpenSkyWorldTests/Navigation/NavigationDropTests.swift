@@ -13,30 +13,34 @@ import Testing
 struct NavigationDropTests {
     @Test
     func aStartHighAboveTheNavmeshPathsFromTheTriangleBelow() throws {
-        let mesh = try NavigationRuntimeFixture.grid(id: 0x100, columns: 2, rows: 2)
+        let mesh = try NavigationRuntimeFixture.grid(
+            id: 0x100, columns: 2, rows: 2, spacing: 100
+        )
         var graph = RuntimeNavigationGraph()
         graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
             location: .interior(FormID(1)), navmeshes: [mesh]
         ))
-        let query = NavigationPathQuery(start: SIMD3(1, 1, 3000), target: SIMD3(19, 19, 2))
+        let query = NavigationPathQuery(start: SIMD3(40, 40, 3000), target: SIMD3(160, 160, 2))
 
         let firstWaypoint = try #require(Self.waypoints(graph.findPath(query)).first)
-        #expect(simd_distance(firstWaypoint, SIMD3(1, 1, 0)) < 0.001)
+        #expect(simd_distance(firstWaypoint, SIMD3(40, 40, 0)) < 0.001)
         #expect(graph.dropProjection(of: SIMD3(1, 1, -5)) == nil)
-        #expect(graph.dropProjection(of: SIMD3(500, 500, 10)) == nil)
-        let high = NavigationPathQuery(start: SIMD3(1, 1, 2), target: SIMD3(19, 19, 3000))
+        #expect(graph.dropProjection(of: SIMD3(2000, 2000, 10)) == nil)
+        let high = NavigationPathQuery(start: SIMD3(40, 40, 2), target: SIMD3(160, 160, 3000))
         let lastWaypoint = try #require(Self.waypoints(graph.findPath(high)).last)
-        #expect(simd_distance(lastWaypoint, SIMD3(19, 19, 0)) < 0.001)
-        let miss = NavigationPathQuery(start: SIMD3(500, 500, 3000), target: SIMD3(19, 19, 2))
+        #expect(simd_distance(lastWaypoint, SIMD3(160, 160, 0)) < 0.001)
+        let miss = NavigationPathQuery(start: SIMD3(2000, 2000, 3000), target: SIMD3(160, 160, 2))
         #expect(graph.findPath(miss) == .miss(.startProjection))
-        let away = NavigationPathQuery(start: SIMD3(1, 1, 2), target: SIMD3(500, 500, 3000))
+        let away = NavigationPathQuery(start: SIMD3(40, 40, 2), target: SIMD3(2000, 2000, 3000))
         #expect(graph.findPath(away) == .miss(.targetProjection))
     }
 
     /// The flat grid's normal points up, under a point above it or just beside it.
     @Test
     func theGroundNormalUnderAPointIsTheTrianglesUpwardNormal() throws {
-        let mesh = try NavigationRuntimeFixture.grid(id: 0x100, columns: 2, rows: 2)
+        let mesh = try NavigationRuntimeFixture.grid(
+            id: 0x100, columns: 2, rows: 2, spacing: 100
+        )
         var graph = RuntimeNavigationGraph()
         graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
             location: .interior(FormID(1)), navmeshes: [mesh]

@@ -26,7 +26,7 @@ struct NavigationCostTests {
     private func graph(linkType: UInt32) throws -> RuntimeNavigationGraph {
         let upper = try NavigationRuntimeFixture.navmesh(
             id: 0x100,
-            vertices: [SIMD3(0, 0, 0), SIMD3(10, 0, 0), SIMD3(0, 10, 0)],
+            vertices: [SIMD3(0, 0, 0), SIMD3(100, 0, 0), SIMD3(0, 100, 0)],
             triangles: [NavmeshFixture.Triangle(
                 vertices: SIMD3(0, 1, 2),
                 neighbors: SIMD3(-1, 0, -1),
@@ -36,8 +36,17 @@ struct NavigationCostTests {
         )
         let lower = try NavigationRuntimeFixture.navmesh(
             id: 0x200,
-            vertices: [SIMD3(10, 0, 0), SIMD3(10, 10, 0), SIMD3(0, 10, 0)],
-            triangles: [NavmeshFixture.Triangle(vertices: SIMD3(0, 1, 2))]
+            vertices: [SIMD3(100, 0, 0), SIMD3(100, 100, 0), SIMD3(0, 100, 0)],
+            triangles: [NavmeshFixture.Triangle(
+                vertices: SIMD3(0, 1, 2),
+                neighbors: SIMD3(-1, -1, 0),
+                flags: NavmeshGeometry.TriangleFlags.edge20Link.rawValue
+            )],
+            edgeLinks: [NavmeshFixture.EdgeLink(
+                type: linkType == 2 ? 1 : 2,
+                navmesh: 0x100,
+                triangle: 0
+            )]
         )
         var graph = RuntimeNavigationGraph()
         graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
@@ -47,26 +56,26 @@ struct NavigationCostTests {
     }
 
     private func path(
-        in graph: RuntimeNavigationGraph, target: SIMD3<Float> = SIMD3(9, 9, 0),
+        in graph: RuntimeNavigationGraph, target: SIMD3<Float> = SIMD3(80, 80, 0),
         goalRadius: Float = -.infinity
     ) -> NavigationPath? {
         var graph = graph
         var query = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: target, capsuleRadius: 0
+            start: SIMD3(20, 20, 0), target: target, capsuleRadius: 0
         )
         query.goalRadius = goalRadius
         return graph.findPath(query).path
     }
 
     /// A ledge up is never crossed, so the search ends on the upper triangle. Its point
-    /// nearest the goal is (5, 5), about 5.7 units across from (9, 9).
+    /// nearest the goal is (50, 50), about 42 units across from (80, 80).
     @Test func aMissedGoalNearbyStillGetsAPath() throws {
         let graph = try graph(linkType: 1)
         let stays = try #require(path(in: graph, goalRadius: 0))
-        #expect(stays.target == SIMD3(9, 9, 0))
-        let moves = try #require(path(in: graph, goalRadius: 10))
-        #expect(simd_distance(moves.target, SIMD3(5, 5, 0)) < 0.01)
-        #expect(path(in: graph, target: SIMD3(9, 9, 200), goalRadius: 10) == nil)
+        #expect(stays.target == SIMD3(80, 80, 0))
+        let moves = try #require(path(in: graph, goalRadius: 60))
+        #expect(simd_distance(moves.target, SIMD3(50, 50, 0)) < 0.01)
+        #expect(path(in: graph, target: SIMD3(80, 80, 200), goalRadius: 60) == nil)
         #expect(NavigationPartialPath.use(end: .zero, goal: [300, 0, 0], radius: 0) == .unused)
         #expect(NavigationPartialPath.use(end: .zero, goal: [200, 0, 0], radius: 64) == .goalStays)
     }
@@ -115,7 +124,7 @@ struct NavigationCostTests {
     /// An actor that cannot walk enters only water, from wherever it starts.
     @Test func aPathThatCannotWalkStaysInWater() throws {
         #expect(try ringCorridor(preferred: [], water: [1, 2], access: .waterOnly) == 3)
-        #expect(try ringCorridor(preferred: [], water: [2, 3, 4, 5], access: .waterOnly) == 5)
+        #expect(try ringCorridor(preferred: [], water: [0, 2, 3, 4, 5], access: .waterOnly) == 5)
         #expect(try ringCorridor(preferred: [], water: [2], access: .waterOnly) == nil)
     }
 
@@ -244,9 +253,10 @@ struct NavigationCostTests {
         var query = NavigationPathQuery(
             start: (Self.ringPoints[0] + Self.ringPoints[1]) / 3,
             target: (Self.ringPoints[2] + Self.ringPoints[3]) / 3,
-            // Too wide for the straight line, so the search picks the way.
-            capsuleRadius: 80
+            capsuleRadius: 10
         )
+        // A goal with a facing skips the straight line, so the search picks the way.
+        query.asksFacing = true
         query.avoidsPreferred = avoidsPreferred
         query.water = access
         query.avoidZones = zones

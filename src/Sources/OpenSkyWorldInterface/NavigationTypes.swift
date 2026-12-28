@@ -118,9 +118,12 @@ nonisolated public struct NavigationAvoidZone: Equatable, Sendable {
     public let end: SIMD3<Float>
     public let radius: Float
     public let cost: Float
+    /// No line of a path crosses it; a soft one can be crossed at an extra cost.
+    public var isHard = false
 
-    public init(center: SIMD3<Float>, radius: Float, cost: Float) {
+    public init(center: SIMD3<Float>, radius: Float, cost: Float, isHard: Bool = false) {
         self.init(from: center, to: center, radius: radius, cost: cost)
+        self.isHard = isHard
     }
 
     public init(from start: SIMD3<Float>, to end: SIMD3<Float>, radius: Float, cost: Float) {
@@ -140,6 +143,19 @@ nonisolated public struct NavigationAvoidZone: Equatable, Sendable {
         let radiusSquared = radius * radius
         guard distance < radiusSquared else { return 0 }
         return (1 - distance / radiusSquared) * cost
+    }
+}
+
+/// What one walk adds to the rules of every walk.
+nonisolated public struct WalkLimits: Equatable, Sendable {
+    /// The actor that the walker does not steer or plan round, such as the one it follows.
+    public var ignoredActor: ReferenceKey?
+    /// Places that each path of the walk goes round. They do not move.
+    public var zones: [NavigationAvoidZone] = []
+    public var allowsPartial = true
+
+    public init(ignoring actor: ReferenceKey? = nil) {
+        ignoredActor = actor
     }
 }
 
@@ -202,6 +218,8 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public var asksFacing = false
     /// Places the path goes round: a step that ends inside one costs more.
     public var avoidZones: [NavigationAvoidZone] = []
+    /// A path may stop short of the target.
+    public var allowsPartial = true
     /// How close to the target counts as there. A search that misses the target may
     /// still use a path that ends near it (docs/skyrim/ai/navigation.md#search).
     public var goalRadius: Float = 0
