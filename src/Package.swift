@@ -1350,7 +1350,7 @@ targets += composition(
         "OpenSkyQuestsInterface",
         "OpenSkyRenderCore", "OpenSkyRendering", "OpenSkyScriptingInterface",
         "OpenSkySessionInterface", "OpenSkySessionTesting", "OpenSkyWorldInterface",
-        "OpenSkyWorldState"
+        "OpenSkyWorldState", "OpenSkyWorldTesting"
     ]
 )
 

@@ -26,6 +26,7 @@ public import simd
 public protocol RagdollPoseReadsHost: AnyObject, SendableMetatype {
     func actorPlayback(for key: ReferenceKey) -> (any ActorAnimationPlaybackPort)?
     var actorValues: any ActorValuePort { get }
+    var actorWorld: any ActorWorldPort { get }
     func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
     var gameSession: (any GameSessionPort)? { get }
     var renderer: (any RendererPort)? { get }
@@ -38,6 +39,10 @@ public struct RagdollPoseReadsAdapter {
 }
 
 extension RagdollPoseReadsAdapter {
+    func displayName(of key: ReferenceKey, base: FormID) -> String {
+        game.actorWorld.displayName(of: key, base: base) ?? ""
+    }
+
     var ragdollResidents: [RagdollResident] {
         let streamer = game.streamer
         return streamer.residentActorEntries().compactMap { entry in
