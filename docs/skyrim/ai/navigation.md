@@ -70,9 +70,10 @@ More rules of the search:
   centre, a capsule zone to the nearest point of its segment. A zone of radius 0 or less adds
   nothing. A zone never closes a triangle, so a path can always cross it. The walker's own radius is
   not added; its width counts later, when the [path is fitted](path-fitting.md) through the
-  corridor. There every zone is a circle that the line goes round, on either side. Example: an actor
-  of radius 30 gives a zone of radius 41 and cost 24. A step to a point 20 units from its centre
-  costs 1 + (1 - 400/1,681) x 24 = 19.3 times as much.
+  corridor. There every zone is a circle that the line goes round, on either side. A soft one can
+  also be crossed at an extra cost. Example: an actor of radius 30 gives a zone of radius 41 and
+  cost 24. A step to a point 20 units from its centre costs 1 + (1 - 400/1,681) x 24 = 19.3 times as
+  much.
 - A request can carry a largest radius round a point; a triangle beyond it is closed. The default is
   no limit, and no game behaviour that sets it is known.
 - Before any navmesh search, the game walks three lines across the navmesh from start to goal,
@@ -123,9 +124,9 @@ More rules of the search:
   paralysed. One more kind of procedure switches this off; which one is not known. It holds for
   every ordinary request of the actor. A combat request always checks the actor itself. Example: a
   follower opens a door on its route when the player has the key.
-- A fighter that searches for a lost target refuses every obstacle that is not a door, and every door
-  whose base has Do Not Open in Combat Search (`DOOR` `FNAM` `0x20`). Other combat requests use the
-  ordinary check.
+- A fighter that searches for a lost target refuses every obstacle that is not a door, and every
+  door whose base has Do Not Open in Combat Search (`DOOR` `FNAM` `0x20`). Other combat requests use
+  the ordinary check.
 
 The game's triangle search never crosses a load door. A search over whole navmeshes plans the doors
 first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-entry)). A door costs
@@ -141,8 +142,9 @@ door. The walker finds such a door with a small box on the path ahead of its bod
 - The braking distance is v² ÷ (2 × d). v is the walker's speed now. d is the forward run speed of
   its movement type divided by the deceleration rate of its race, where a rate of 0 counts as 1.
   With a d of 5 or less the distance is 0.
-- It is a cube turned by 45°. Its half edge is 0.4 x the actor's width, divided by the square root of
-  3, so about 0.23 x the width. Its bottom is about a quarter of the actor's height above the path.
+- It is a cube turned by 45°. Its half edge is 0.4 x the actor's width, divided by the square root
+  of 3, so about 0.23 x the width. Its bottom is about a quarter of the actor's height above the
+  path.
 - The width and the length are the X and Y sizes of the actor's box times its scale, at least 32.
   The height is that of the box times the scale, or 128 without one.
 - At most 2 boxes are tested per frame, for all actors together. The others wait.
@@ -167,8 +169,8 @@ often as needed.
 An open door gives a new path at every test, because the actor does not remember the door. No test
 runs while the new path is worked out. When the request for it cannot start, the path fails.
 
-Example: a straight path leads an NPC through a locked door it has no key for. The line check does not
-see the door. The box test refuses it, and the NPC pushes against it until its walk fails.
+Example: a straight path leads an NPC through a locked door it has no key for. The line check does
+not see the door. The box test refuses it, and the NPC pushes against it until its walk fails.
 
 ## NPC path following
 
@@ -252,9 +254,22 @@ does](package-schedules.md#a-walk-whose-path-fails)).
   that moment. It belongs to the new path request and does not move. Without velocity obstacles a
   walker held by actors is never reported blocked.
 - The [stuck check](failed-paths.md#the-stuck-check), for a walker that something else holds. A cart
-  is not an actor, so a horse on a navmesh path behind a cart meets this check. A cart never cuts the
-  navmesh, moving or parked, because its base record has no obstacle flag. Its horse and the people
-  on it are actors, so they get avoid zones when they stand.
+  is not an actor, so a horse on a navmesh path behind a cart meets this check. A cart never cuts
+  the navmesh, moving or parked, because its base record has no obstacle flag. Its horse and the
+  people on it are actors, so they get avoid zones when they stand.
+
+### Actors that a walk leaves out
+
+Some walks ignore one actor in both actor checks. It gets no avoid zone, the steering does not see
+it, it builds no blocked time, and it never causes a new plan:
+
+| Walk | Ignored actor |
+| --- | --- |
+| Follow | The followed actor |
+| A walk to greet or talk to somebody | That person |
+| A fighter's path | The target |
+| A ridden horse | Its rider |
+| [A walk to a mount](../world/npc-riding.md#the-walk-round-the-mount) | The mount |
 
 ### Sizes and timers of the actor check
 
@@ -274,7 +289,8 @@ The watch timers and the stuck timer run only while a path is followed and no pl
 empties the window of the stuck check. The walker keeps following the old path while a plan runs.
 When the search fails, the old path is dropped, the list is emptied, and the walk fails. Only a
 request that allows a partial path then uses one, when it has at least 2 points. An ordinary request
-of an actor allows it. Requests of the Acquire procedure and of combat do not.
+of an actor allows it. Requests of the Acquire procedure, of combat, and of a walk to a mount do
+not.
 
 ### Paths that skip the checks
 
@@ -349,9 +365,9 @@ The land height under an actor is:
 - A player who arrives outdoors below land height plus 32 is put at land height plus 32, and then
   settles in up to 100 body steps. A world without landscape leaves out the first part.
 - In every update, an actor outdoors whose feet are more than 30 units below the land is put on the
-  land height when nothing supports its body, it is not knocked down, and its own movement controller
-  moves it. A world without landscape uses -2048 here. Example: an actor that stands on the floor of
-  a cave below the land stays there, and one that jumps there is put on the land.
+  land height when nothing supports its body, it is not knocked down, and its own movement
+  controller moves it. A world without landscape uses -2048 here. Example: an actor that stands on
+  the floor of a cave below the land stays there, and one that jumps there is put on the land.
 - A point that a package takes from an outdoor cell is raised to the land height when it is lower,
   and to the water height in a cell with water. In a cell that is not loaded the default land height
   is used. The point is made once and is not raised again when the cell loads ([the point of an "in
