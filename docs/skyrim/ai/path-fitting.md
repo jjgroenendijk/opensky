@@ -182,7 +182,8 @@ Example: r is 22, the start is (0,0), the goal is (400,0), and a hard zone of ra
 (200,0). Its circle has a radius of 91. The tangent lines are 178.1 long and the arc is 54.1°, so
 the path is (0,0), (158.6,81), (241.4,81), (400,0) and costs 442.2.
 
-The points are not moved afterwards. The actor walks a smooth curve through them.
+The points are not moved afterwards. The actor walks [a smooth curve through
+them](following-a-path.md).
 
 ## When the walker does not fit
 

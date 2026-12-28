@@ -27,11 +27,13 @@ velocity. Each frame:
    horse. When an obstacle circle covers the path's goal circle whole, lies nearer to the
    goal than the walker, and the walker would reach the goal within 1 s, the walker stands
    (speed 0) and its blocked time grows ([the goal circle](#the-goal-circle)).
-2. Wanted velocity. When the wanted heading and speed hit no watched actor within 1 s,
-   standing actors included, nothing changes and the blocked time goes back to 0. A walker
-   that already overlaps an obstacle counts a hit only when its own velocity plus the
-   obstacle's points toward the obstacle.
-3. Candidates, in this order: the path direction at the wanted speed, then that direction turned
+2. Wanted velocity. The wanted heading is [the direction toward the curve of the
+   path](following-a-path.md#steering-along-the-curve). When the wanted heading and speed hit no
+   watched actor within 1 s, standing actors included, nothing changes and the blocked time goes
+   back to 0. A walker that already overlaps an obstacle counts a hit only when its own velocity
+   plus the obstacle's points toward the obstacle.
+3. Candidates, in this order: the direction of the curve at the point nearest to the
+   walker at the wanted speed, then that direction turned
    +45°, +90°, -45°, and -90°. The first one that hits no moving actor (faster than 5 units a
    second) within 1 s, and no [open navmesh edge](#open-navmesh-edges) within the walker's stopping
    time, is taken, and the blocked time goes back to 0.
@@ -40,6 +42,8 @@ velocity. Each frame:
    speed below 80 [becomes 80](failed-paths.md#the-speed-on-stairs) afterwards.
 5. With no clear candidate the walker keeps its heading at speed 0, and the frame time adds
    to its blocked time.
+
+The [limit in bends](following-a-path.md#slowing-in-bends) holds for the speed that comes out.
 
 There is no cost term and no sampled velocity field: the first clear candidate wins. A steered
 walker keeps facing its path when its movement type has left and right walk and run speeds

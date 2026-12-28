@@ -174,6 +174,8 @@ not see the door. The box test refuses it, and the NPC pushes against it until i
 
 ## NPC path following
 
+- A walker follows [a smooth curve through the points of its path](following-a-path.md), and slows
+  down in tight bends. A new path during a walk starts along the present heading.
 - A walker moves only along its facing, so a horse cannot step sideways. It turns at its movement
   type's rotate speed (`Horse_Default_MT`: 90 degrees a second in place at a walk, 270 at a run),
   else `fActorDefaultTurningSpeed` (6.2832).
@@ -320,7 +322,8 @@ behind the cart and pushes until the way is free.
 
 A walker more than 5 times its radius from its path is off it. It drops the path and asks for a new
 one, from where it stands to the same goal, unless a request already runs. When that request cannot
-start, the path fails. The distance is flat for a walker, and 3D for an actor that swims or flies.
+start, the path fails. The distance is flat for a walker while
+the path is within 180 units above or below it, and 3D for an actor that swims or flies.
 It is measured from the nearest point the walker has found on its path. That point only moves
 forward: the search goes on to the next leg only when the best distance so far is 10 units or more.
 Example: a person of radius 20 is pushed 110 units off the path. That is more than 100, so a new
