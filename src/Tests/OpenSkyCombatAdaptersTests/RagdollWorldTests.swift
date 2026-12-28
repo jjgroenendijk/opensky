@@ -21,6 +21,7 @@ import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import OpenSkyWorldTesting
 import simd
 import Testing
 
@@ -346,5 +347,19 @@ extension RagdollWorldTests {
         _ = adapter.queueActorDeathEvents(for: Self.actor, killer: trap.key)
         _ = adapter.queueActorDeathEvents(for: Self.actor, killer: .player)
         #expect(host.fakeStoryWorld.reportKillCalls.map(\.killer) == [nil, .player])
+    }
+
+    /// The menu's tab shows the name the prompt shows.
+    @Test func aSearchedCorpseKeepsItsName() throws {
+        host.fakeStreamer.referenceEntryKeyResult = try RuntimeReferenceEntry(
+            key: Self.actor, formID: FormID(0x20), isPersistent: false,
+            record: .actor(placedActor())
+        )
+        host.fakeInventory.runtime = FakeWorldItemRuntimePort()
+        host.fakeActorWorld.displayNameResult = "Gunjar"
+        #expect(adapter.searchCorpse(Self.actor))
+        host.fakeActorWorld.displayNameResult = nil
+        #expect(adapter.searchCorpse(Self.actor))
+        #expect(host.fakeContainerMenu.targetCalls.map(\.name) == ["Gunjar", ""])
     }
 }

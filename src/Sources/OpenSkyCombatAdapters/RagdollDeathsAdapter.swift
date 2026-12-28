@@ -128,7 +128,7 @@ extension RagdollDeathsAdapter {
             InventoryHolder(
                 key: key, owner: .actor(base: actor.base), cell: streamer.cellLocation(of: key)
             ),
-            name: "Corpse \(key.description)"
+            name: poseReads.displayName(of: key, base: actor.base)
         )
         return true
     }
