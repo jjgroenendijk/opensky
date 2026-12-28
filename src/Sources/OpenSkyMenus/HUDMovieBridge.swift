@@ -103,6 +103,9 @@ nonisolated public enum HUDMovieBridge: Sendable {
         markers: [HUDCompassMarker] = [],
         activationPrompt: String? = nil
     ) {
+        // First, because it moves every part and sizes the prompt
+        // (docs/skyrim/ui/hud.md#the-start-of-the-movie).
+        runtime.callMovie("InitExtensions", atPath: targetPath)
         setCrosshairEnabled(true, runtime: runtime)
         setMeters(meters, force: true, runtime: runtime)
         setEnemyHealth(nil, runtime: runtime)
