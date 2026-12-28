@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Runtime navigation
-description: The loaded navmesh graph, path replacement, the funnel, NPC path following,
+description: The loaded navmesh graph, path replacement, path fitting, NPC path following,
   where the walk position is saved, and the world-space debug overlay.
 tags: [engine, world, navigation, navmesh, streaming, pathfinding, rendering, overlay]
 ---
@@ -53,12 +53,20 @@ The path holds its waypoints, its door crossings, the nodes searched, and the tr
 also keeps the state of the cells it passes and the original target, to tell when it is out of
 date.
 
-## Funnel
+## Fitting the corridor
 
-The corridor's shared edges become portals. Each portal end moves inward by the capsule radius. A
-portal narrower than two radii shrinks to its middle point. The funnel algorithm then pulls the
-shortest line through the portals. A ledge ends the current funnel part at the edge middle, and the
-next part starts at the landing point.
+`NavigationFit` turns the corridor into the waypoints
+([path fitting](../../skyrim/ai/path-fitting.md)). `FitSections` splits it at ledges and at water,
+`FitMap` lists the circles of one section, and `FitSearch` finds the cheapest route over them.
+`FitWalk` answers whether a line or an arc stays on the navmesh. The search and the fit run up to
+three times. A pass that finds no new bad edge ends the request, because the next pass would give
+the same corridor.
+
+The points where walkers got stuck are in the graph, by navmesh. They go when their cell leaves the
+graph, and a cell that is only rebuilt keeps them.
+
+`WalkLimits` holds what one walk adds: the actor it ignores, zones of its own, and whether it may
+stop short.
 
 ## Replacing a path
 

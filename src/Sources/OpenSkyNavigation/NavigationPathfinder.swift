@@ -22,11 +22,6 @@ nonisolated public struct NavigationTransition: Equatable, Sendable {
     let portal: NavigationPortal
 }
 
-nonisolated public struct NavigationCameFrom: Sendable {
-    let node: NavigationTriangleID
-    let portal: NavigationPortal
-}
-
 nonisolated public struct NavigationOpenEntry: Comparable, Sendable {
     public let node: NavigationTriangleID
     public let cost: Float
@@ -48,11 +43,10 @@ nonisolated public struct NavigationOpenEntry: Comparable, Sendable {
 nonisolated public struct NavigationQueryScratch: Sendable {
     public var openHeap = Heap<NavigationOpenEntry>()
     public var transitions: [NavigationTransition] = []
-    public var cameFrom: [NavigationTriangleID: NavigationCameFrom] = [:]
+    public var cameFrom: [NavigationTriangleID: NavigationTriangleID] = [:]
     public var costs: [NavigationTriangleID: Float] = [:]
     public var closed: Set<NavigationTriangleID> = []
     public var corridor: [NavigationTriangleID] = []
-    public var corridorTransitions: [NavigationTransition] = []
 
     public init() {}
 
@@ -64,7 +58,6 @@ nonisolated public struct NavigationQueryScratch: Sendable {
         costs.removeAll(keepingCapacity: true)
         closed.removeAll(keepingCapacity: true)
         corridor.removeAll(keepingCapacity: true)
-        corridorTransitions.removeAll(keepingCapacity: true)
     }
 
     public mutating func push(_ entry: NavigationOpenEntry) {
@@ -78,12 +71,13 @@ nonisolated public struct NavigationQueryScratch: Sendable {
 
 nonisolated extension RuntimeNavigationGraph {
     public enum Pathfinder: Sendable {
-        static func search(
+        /// The cheapest row of triangles to the goal, or to the triangle nearest to it.
+        static func corridor(
             _ ends: NavigationProjectedEndpoints,
             _ goal: NavigationSearchGoal,
             graph: RuntimeNavigationGraph,
             scratch: inout NavigationQueryScratch
-        ) -> NavigationPathResult {
+        ) -> NavigationCorridor? {
             let (start, target, query) = (ends.start, ends.target, goal.query)
             scratch.reset()
             scratch.costs[start.triangle] = 0
@@ -100,9 +94,7 @@ nonisolated extension RuntimeNavigationGraph {
                 expanded += 1
                 nearest.consider(entry.node)
                 if entry.node == target.triangle {
-                    return makePath(
-                        endpoints: ends, asked: (query, expanded), graph: graph, scratch: &scratch
-                    )
+                    return trace(ends, expanded: expanded, scratch: &scratch)
                 }
                 expand(
                     entry.node,
@@ -115,10 +107,8 @@ nonisolated extension RuntimeNavigationGraph {
                 let partial = partialEndpoints(
                     to: nearest.node, from: start, query: query, graph: graph
                 )
-            else { return .miss(.disconnected) }
-            return makePath(
-                endpoints: partial, asked: (query, expanded), graph: graph, scratch: &scratch
-            )
+            else { return nil }
+            return trace(partial, expanded: expanded, scratch: &scratch)
         }
 
         private static func expand(
@@ -143,7 +133,7 @@ nonisolated extension RuntimeNavigationGraph {
                         transition,
                         from: node,
                         in: graph,
-                        query: goal.query
+                        goal: goal
                     )
                 else { continue }
                 let newCost = baseCost + step
@@ -151,9 +141,7 @@ nonisolated extension RuntimeNavigationGraph {
                     continue
                 }
                 scratch.costs[transition.target] = newCost
-                scratch.cameFrom[transition.target] = NavigationCameFrom(
-                    node: node, portal: transition.portal
-                )
+                scratch.cameFrom[transition.target] = node
                 let estimate = heuristic(transition.target, target: target, in: graph)
                 scratch.push(NavigationOpenEntry(
                     node: transition.target,
@@ -169,8 +157,9 @@ nonisolated extension RuntimeNavigationGraph {
             _ transition: NavigationTransition,
             from source: NavigationTriangleID,
             in graph: RuntimeNavigationGraph,
-            query: NavigationPathQuery
+            goal: NavigationSearchGoal
         ) -> Float? {
+            let query = goal.query
             guard
                 let sourceTriangle = graph.triangle(source),
                 let targetTriangle = graph.triangle(transition.target)
@@ -195,8 +184,10 @@ nonisolated extension RuntimeNavigationGraph {
                 from: sourceTriangle.flags.contains(.preferred),
                 to: targetTriangle.flags.contains(.preferred), avoids: query.avoidsPreferred
             )
+            let isBad = goal.badEdges.contains(NavigationCrossing(source, transition.target))
             // An open door's cost comes before the width and avoid zone factors.
             return (flat * water * preferred + doors) * width
+                * (isBad ? NavigationCost.badEdgeFactor : 1)
                 * NavigationCost.avoidFactor(at: targetCenter, zones: query.avoidZones)
         }
 
@@ -216,48 +207,20 @@ nonisolated extension RuntimeNavigationGraph {
             return simd_distance(start.xy, finish.xy) * scale
         }
 
-        static func makePath(
-            endpoints: NavigationProjectedEndpoints,
-            asked: (query: NavigationPathQuery, expanded: Int),
-            graph: RuntimeNavigationGraph,
+        private static func trace(
+            _ ends: NavigationProjectedEndpoints, expanded: Int,
             scratch: inout NavigationQueryScratch
-        ) -> NavigationPathResult {
-            let (query, expanded) = asked
-            scratch.corridor.append(endpoints.target.triangle)
-            var current = endpoints.target.triangle
-            while current != endpoints.start.triangle {
-                guard let previous = scratch.cameFrom[current] else {
-                    return .miss(.disconnected)
-                }
-                scratch.corridorTransitions.append(NavigationTransition(
-                    target: current, portal: previous.portal
-                ))
-                current = previous.node
+        ) -> NavigationCorridor? {
+            var current = ends.target.triangle
+            scratch.corridor.append(current)
+            while current != ends.start.triangle {
+                guard let previous = scratch.cameFrom[current] else { return nil }
+                current = previous
                 scratch.corridor.append(current)
             }
-            scratch.corridor.reverse()
-            scratch.corridorTransitions.reverse()
-            let pulled = NavigationFunnel.pull(NavigationFunnelInput(
-                corridor: scratch.corridor,
-                transitions: scratch.corridorTransitions,
-                start: endpoints.start.position,
-                target: endpoints.target.position,
-                radius: query.capsuleRadius
-            ), graph: graph)
-            var path = NavigationPath(
-                waypoints: pulled.waypoints,
-                doorCrossings: pulled.doorCrossings,
-                stats: NavigationPathStats(
-                    nodesExpanded: expanded,
-                    corridorTriangleCount: scratch.corridor.count
-                ),
-                corridor: scratch.corridor,
-                cellSequences: graph.cellSequences(of: scratch.corridor),
-                target: endpoints.goal ?? query.target,
-                ledgeCrossings: pulled.ledgeCrossings
+            return NavigationCorridor(
+                ends: ends, triangles: scratch.corridor.reversed(), expanded: expanded
             )
-            path.isIncomplete = endpoints.isIncomplete
-            return .path(path)
         }
     }
 }
@@ -406,6 +369,9 @@ nonisolated enum NavigationCost {
             )
             : flagFactor(from: source, to: target, inside: preferredFactor, crossing: 1)
     }
+
+    /// An edge that the walker did not fit through in an earlier pass.
+    static let badEdgeFactor: Float = 100
 
     /// `fWaterTriangleCostMultiplier`: a step inside water.
     static let waterFactor: Float = 4

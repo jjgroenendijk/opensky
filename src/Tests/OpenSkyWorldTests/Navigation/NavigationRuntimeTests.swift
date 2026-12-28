@@ -45,16 +45,20 @@ struct NavigationRuntimeTests {
 
     @Test
     func gridPathIsDeterministicAndCarriesQueryStats() throws {
-        let mesh = try NavigationRuntimeFixture.grid(id: 0x100, columns: 2, rows: 2)
+        let mesh = try NavigationRuntimeFixture.grid(
+            id: 0x100, columns: 2, rows: 2, spacing: 100
+        )
         var graph = RuntimeNavigationGraph()
         graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
             location: .interior(FormID(1)), navmeshes: [mesh]
         ))
-        let query = NavigationPathQuery(
-            start: SIMD3(1, 1, 2),
-            target: SIMD3(19, 19, 2),
+        var query = NavigationPathQuery(
+            start: SIMD3(40, 40, 2),
+            target: SIMD3(160, 160, 2),
             capsuleRadius: 5
         )
+        // A goal with a facing skips the straight line.
+        query.asksFacing = true
         #expect(graph.triangleCount == 8)
         #expect(graph.projection(of: query.start, searchRadius: 5) != .miss)
 
@@ -64,35 +68,11 @@ struct NavigationRuntimeTests {
         let path = try #require(first.path)
         let firstWaypoint = try #require(path.waypoints.first)
         let lastWaypoint = try #require(path.waypoints.last)
-        #expect(simd_distance(firstWaypoint, SIMD3(1, 1, 0)) < 0.001)
-        #expect(simd_distance(lastWaypoint, SIMD3(19, 19, 0)) < 0.001)
+        #expect(simd_distance(firstWaypoint, SIMD3(40, 40, 0)) < 0.001)
+        #expect(simd_distance(lastWaypoint, SIMD3(160, 160, 0)) < 0.001)
         #expect(path.stats.nodesExpanded > 0)
         #expect(path.stats.corridorTriangleCount >= 3)
         #expect(path.doorCrossings.isEmpty)
-    }
-
-    @Test
-    func funnelShrinksPortalByCapsuleRadius() throws {
-        let mesh = try NavigationRuntimeFixture.grid(id: 0x100, columns: 1, rows: 1)
-        var graph = RuntimeNavigationGraph()
-        graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
-            location: .interior(FormID(1)), navmeshes: [mesh]
-        ))
-        let start = SIMD3<Float>(9, 0.5, 0)
-        let target = SIMD3<Float>(9.5, 1.5, 0)
-        let unshrunk = try #require(graph.findPath(NavigationPathQuery(
-            start: start, target: target, capsuleRadius: 0
-        )).path)
-        let shrunk = try #require(graph.findPath(NavigationPathQuery(
-            start: start, target: target, capsuleRadius: 2
-        )).path)
-
-        #expect(unshrunk.waypoints.count == 2)
-        #expect(simd_distance(unshrunk.waypoints[0], start) < 0.001)
-        #expect(simd_distance(unshrunk.waypoints[1], target) < 0.001)
-        #expect(shrunk.waypoints.count == 3)
-        let clearanceWaypoint = try #require(shrunk.waypoints.dropFirst().first)
-        #expect(abs(simd_distance(clearanceWaypoint, SIMD3(10, 0, 0)) - 2) < 0.001)
     }
 
     @Test
@@ -124,14 +104,14 @@ struct NavigationRuntimeTests {
     @Test
     func aLoadDoorIsPlannedByTheRouteAndSplitsThePath() throws {
         let house = CellSceneLocation.interior(FormID(1))
-        let near = SIMD3<Float>(2, 2, 0)
-        let far = SIMD3<Float>(102, 2, 0)
+        let near = SIMD3<Float>(80, 50, 0)
+        let far = SIMD3<Float>(280, 50, 0)
         var graph = RuntimeNavigationGraph()
         try graph.setCell(house, scene: NavigationRuntimeFixture.scene(
             location: house,
             navmeshes: [
                 Self.doorMesh(id: 0x100, offset: 0, door: 0xA00),
-                Self.doorMesh(id: 0x200, offset: 100, door: 0xB00)
+                Self.doorMesh(id: 0x200, offset: 200, door: 0xB00)
             ],
             doors: [
                 NavigationRuntimeFixture.placedDoor(
@@ -143,7 +123,7 @@ struct NavigationRuntimeTests {
             ]
         ))
         var query = NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(101, 1, 0), capsuleRadius: 0
+            start: SIMD3(60, 50, 0), target: SIMD3(260, 50, 0), capsuleRadius: 0
         )
         query.goalRadius = -.infinity
         #expect(graph.findPath(query).path == nil, "the triangle search crosses no load door")
@@ -158,8 +138,7 @@ struct NavigationRuntimeTests {
             FormID(0xB00): NavmeshRouteDoor(position: far, destination: FormID(0xA00))
         ])
         let path = try #require(graph.findPath(query).path)
-        #expect(path.waypoints == [query.start, near, far, SIMD3(100, 2, 0), query.target]
-            || path.waypoints == [query.start, near, far, query.target])
+        #expect(path.waypoints == [query.start, near, far, query.target])
         #expect(path.doorCrossings == [
             NavigationDoorCrossing(door: FormID(0xA00), waypointIndex: 1)
         ])
@@ -212,7 +191,7 @@ struct NavigationRuntimeTests {
     func ledgeLinkBecomesALedgeCrossing() throws {
         let upper = try NavigationRuntimeFixture.navmesh(
             id: 0x100,
-            vertices: [SIMD3(0, 0, 0), SIMD3(10, 0, 0), SIMD3(0, 10, 0)],
+            vertices: [SIMD3(0, 0, 0), SIMD3(100, 0, 0), SIMD3(0, 100, 0)],
             triangles: [NavmeshFixture.Triangle(
                 vertices: SIMD3(0, 1, 2),
                 neighbors: SIMD3(-1, 0, -1),
@@ -222,15 +201,20 @@ struct NavigationRuntimeTests {
         )
         let lower = try NavigationRuntimeFixture.navmesh(
             id: 0x200,
-            vertices: [SIMD3(10, 0, -100), SIMD3(10, 10, -100), SIMD3(0, 10, -100)],
-            triangles: [NavmeshFixture.Triangle(vertices: SIMD3(0, 1, 2))]
+            vertices: [SIMD3(100, 0, -100), SIMD3(100, 100, -100), SIMD3(0, 100, -100)],
+            triangles: [NavmeshFixture.Triangle(
+                vertices: SIMD3(0, 1, 2),
+                neighbors: SIMD3(-1, -1, 0),
+                flags: NavmeshGeometry.TriangleFlags.edge20Link.rawValue
+            )],
+            edgeLinks: [NavmeshFixture.EdgeLink(type: 1, navmesh: 0x100, triangle: 0)]
         )
         var graph = RuntimeNavigationGraph()
         graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
             location: .interior(FormID(1)), navmeshes: [upper, lower]
         ))
         let path = try #require(graph.findPath(NavigationPathQuery(
-            start: SIMD3(1, 1, 0), target: SIMD3(9, 9, -100),
+            start: SIMD3(20, 20, 0), target: SIMD3(80, 80, -100),
             capsuleRadius: 0
         )).path)
 
@@ -280,7 +264,7 @@ struct NavigationRuntimeTests {
         try NavigationRuntimeFixture.navmesh(
             id: id,
             vertices: [
-                SIMD3(offset, 0, 0), SIMD3(offset + 10, 0, 0), SIMD3(offset, 10, 0)
+                SIMD3(offset, 50, 0), SIMD3(offset + 100, 0, 0), SIMD3(offset + 100, 100, 0)
             ],
             triangles: [NavmeshFixture.Triangle(vertices: SIMD3(0, 1, 2))],
             doorLinks: [NavmeshFixture.DoorLink(triangle: 0, door: door)]
@@ -289,6 +273,41 @@ struct NavigationRuntimeTests {
 }
 
 extension NavigationRuntimeTests {
+    /// Three squares in an L. The path keeps the radius and 5 more from the inner corner.
+    @Test
+    func aPathKeepsItsRadiusFromACorner() throws {
+        let mesh = try NavigationRuntimeFixture.navmesh(
+            id: 0x100,
+            vertices: [
+                SIMD3(0, 0, 0), SIMD3(100, 0, 0), SIMD3(200, 0, 0), SIMD3(0, 100, 0),
+                SIMD3(100, 100, 0), SIMD3(200, 100, 0), SIMD3(100, 200, 0), SIMD3(200, 200, 0)
+            ],
+            triangles: [
+                NavmeshFixture.Triangle(vertices: SIMD3(0, 1, 4), neighbors: SIMD3(-1, 3, 1)),
+                NavmeshFixture.Triangle(vertices: SIMD3(0, 4, 3), neighbors: SIMD3(0, -1, -1)),
+                NavmeshFixture.Triangle(vertices: SIMD3(1, 2, 5), neighbors: SIMD3(-1, -1, 3)),
+                NavmeshFixture.Triangle(vertices: SIMD3(1, 5, 4), neighbors: SIMD3(2, 4, 0)),
+                NavmeshFixture.Triangle(vertices: SIMD3(4, 5, 7), neighbors: SIMD3(3, -1, 5)),
+                NavmeshFixture.Triangle(vertices: SIMD3(4, 7, 6), neighbors: SIMD3(4, -1, -1))
+            ]
+        )
+        var graph = RuntimeNavigationGraph()
+        graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
+            location: .interior(FormID(1)), navmeshes: [mesh]
+        ))
+        let start = SIMD3<Float>(20, 50, 0)
+        let target = SIMD3<Float>(150, 180, 0)
+        let path = try #require(graph.findPath(NavigationPathQuery(
+            start: start, target: target, capsuleRadius: 10
+        )).path)
+
+        #expect(path.waypoints.count == 3)
+        #expect(path.waypoints.first == start)
+        #expect(path.waypoints.last == target)
+        let bend = try #require(path.waypoints.dropFirst().first)
+        #expect(abs(simd_distance(bend, SIMD3(100, 100, 0)) - 15) < 0.01)
+    }
+
     /// A straight walk stops where the navmesh ends.
     @Test
     func aClearLineEndsAtItsGoalOrAtTheEdge() throws {
@@ -298,14 +317,14 @@ extension NavigationRuntimeTests {
             location: house, navmeshes: [Self.doorMesh(id: 0x100, offset: 0, door: 0xA00)],
             doors: []
         ))
-        let start = SIMD3<Float>(1, 1, 0)
-        let clear = try #require(graph.clearLine(from: start, to: SIMD3(1.5, 1, 0)))
+        let start = SIMD3<Float>(60, 50, 0)
+        let clear = try #require(graph.clearLine(from: start, to: SIMD3(61, 50, 0)))
         #expect(clear.isClear)
-        #expect(clear.end == SIMD3(1.5, 1, 0))
-        let blocked = try #require(graph.clearLine(from: start, to: SIMD3(-50, 1, 0)))
+        #expect(clear.end == SIMD3(61, 50, 0))
+        let blocked = try #require(graph.clearLine(from: start, to: SIMD3(250, 50, 0)))
         #expect(!blocked.isClear)
-        #expect(abs(blocked.end.x) < 0.01)
-        #expect(graph.clearLine(from: SIMD3(-50, 1, 0), to: start) == nil)
+        #expect(abs(blocked.end.x - 100) < 0.01)
+        #expect(graph.clearLine(from: SIMD3(-50, 50, 0), to: start) == nil)
     }
 }
 

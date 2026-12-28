@@ -134,7 +134,7 @@ struct NavigationStraightLineTests {
         ) == true)
     }
 
-    /// The line closes "no large creatures" triangles from 80, the search only above 80.
+    /// The line and the fitted path close "no large creatures" triangles from a radius of 80.
     @Test func aLargeActorStaysOffTheLine() throws {
         let graph = try Self.graph(NavigationRuntimeFixture.navmesh(
             id: 0x100,
@@ -155,7 +155,7 @@ struct NavigationStraightLineTests {
             ))
         }
         #expect(straight(79) == true)
-        #expect(straight(80) == false)
+        #expect(straight(80) == nil)
     }
 
     /// An ordinary line runs through a refused obstacle. A fighter's line asks the door check.

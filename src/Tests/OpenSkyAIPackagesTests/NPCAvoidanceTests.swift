@@ -29,7 +29,9 @@ struct NPCAvoidanceTests {
         )
         #expect(watched.map(\.position) == [SIMD2(-50, 0), SIMD2(150, 0), SIMD2(200, 100)])
         let zones = NPCActorAvoidance.zones(round: watched, feetHeight: 5)
-        #expect(zones.first == NavigationAvoidZone(center: SIMD3(-50, 0, 5), radius: 31, cost: 24))
+        #expect(zones.first == NavigationAvoidZone(
+            center: SIMD3(-50, 0, 5), radius: 31, cost: 24, isHard: true
+        ))
     }
 
     /// The range is 3 s of walking, from 256 to 512, plus both sizes. Only ten count.

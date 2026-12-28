@@ -76,6 +76,9 @@ extension CellNPCMovers {
             return
         }
         streamer.npcMovementState.pathFailures.zones[actor] = failure.zone
+        if failure.cause == .stuck {
+            streamer.navigationState.graph.addStuckSpot(at: failure.feet)
+        }
         guard !failure.isCombat, ledger.talker != actor else {
             clearFailures(of: actor)
             return

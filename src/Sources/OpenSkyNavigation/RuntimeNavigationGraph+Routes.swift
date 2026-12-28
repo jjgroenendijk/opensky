@@ -11,6 +11,8 @@ nonisolated struct NavigationSearchGoal {
     let query: NavigationPathQuery
     /// The navmeshes a pass may enter; nil for every loaded one.
     var navmeshes: Set<FormID>?
+    /// The edges the walker did not fit through in the passes before.
+    var badEdges: Set<NavigationCrossing> = []
     private(set) var target = NavigationTriangleID(navmesh: FormID(stored: 0), triangle: 0)
 
     init(query: NavigationPathQuery, navmeshes: Set<FormID>? = nil) {

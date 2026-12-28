@@ -137,6 +137,8 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
     private var scratch = NavigationQueryScratch()
     /// Open doors and the triangles under each.
     var obstacles = NavigationObstacleIndex()
+    /// Where walkers got stuck, by navmesh. A cell that is only built again keeps its spots.
+    var stuckSpots: [FormID: [NavigationStuckSpot]] = [:]
     /// Every navmesh of the load order, for the route a search plans first.
     public var routes: NavmeshRouteMap?
 
@@ -172,6 +174,11 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
 
     mutating func removeCell(_ location: CellSceneLocation) {
         cuttingObstaclesOnce { graph in graph.uninstallCell(location) }
+        dropStuckSpots()
+    }
+
+    private mutating func dropStuckSpots() {
+        stuckSpots = stuckSpots.filter { navmeshes[$0.key.rawValue] != nil }
     }
 
     private mutating func uninstallCell(_ location: CellSceneLocation) {
@@ -197,6 +204,7 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
                 graph.uninstallCell(location)
             }
         }
+        dropStuckSpots()
     }
 
     public func projection(
