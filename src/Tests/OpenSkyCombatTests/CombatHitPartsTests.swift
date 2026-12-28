@@ -47,16 +47,37 @@ struct CombatHitPartsTests {
         #expect(part.meleeShieldBashImpactDataSet() == nil)
     }
 
-    @Test func meleeStaminaIsPaidOnlyWithStaminaLeft() {
+    @Test func aPowerAttackNeedsStaminaToStart() {
         let world = FakeCoordinatorWorld()
         let part = Self.coordinator(world).meleeWorld
-        #expect(part.payMeleeStamina(10))
-        #expect(world.staminaDamage.isEmpty)
-        world.values[.player] = [Self.staminaIndex: 50]
-        #expect(part.payMeleeStamina(10))
-        #expect(world.staminaDamage.map(\.amount) == [10])
+        #expect(part.hasMeleeStamina)
+        world.values[.player] = [Self.staminaIndex: 0.5]
+        #expect(part.hasMeleeStamina)
         world.values[.player] = [Self.staminaIndex: 0]
-        #expect(!part.payMeleeStamina(10))
+        #expect(!part.hasMeleeStamina)
+        part.payMeleeStamina(10)
+        #expect(world.attackStamina.map(\.amount) == [10])
+    }
+
+    /// An NPC pays as the player does, with its own perks: (20 + 10) * 2 * 2 * 0.5.
+    @Test func anNPCPaysForItsHitFrame() {
+        let world = FakeCoordinatorWorld()
+        world.perkFactors[.modPowerAttackStamina] = 2
+        var data = RaceAttack.Properties()
+        data.flags = .powerAttack
+        data.staminaMultiplier = 0.5
+        let sword = MeleeWeaponProfile(damage: 1, reach: 1, handType: .sword, weight: 10)
+        let part = Self.coordinator(world).loopWorld
+        part.payCombatHitFrame(
+            NPCAttack(event: "attackPowerStart", data: data), rightHand: sword, of: Self.foe
+        )
+        #expect(world.attackStamina.map(\.key) == [Self.foe])
+        #expect(world.attackStamina.map(\.amount) == [60])
+        part.payCombatHitFrame(
+            NPCAttack(event: "attackStart", data: RaceAttack.Properties()), rightHand: sword,
+            of: Self.foe
+        )
+        #expect(world.attackStamina.count == 1, "a normal attack is free")
     }
 
     @Test func impactsAreQueuedAsCommands() {

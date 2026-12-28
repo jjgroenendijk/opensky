@@ -75,6 +75,9 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     /// How long a stagger that the actor's graph plays may last at most. Nil without a
     /// graph: the stagger then lasts as long as its clip.
     var staggerHold: Float?
+    /// Where the swing is that the actor's graph plays. Nil without a graph: timers then
+    /// place its contact and its end.
+    var graphSwing: CombatGraphSwing?
     /// The hand whose roll passed, for an actor that rolls per hand. It keeps through a combo.
     var attackHand: MeleeStrikeHand?
 
@@ -197,7 +200,7 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         case .windup: return advanceWindup()
         case .contact:
             enter(.recovery)
-            chainsNextAttack = rollsChain(inputs)
+            chainsNextAttack = graphSwing == nil && rollsChain(inputs)
             return unchanged()
         case .recovery:
             return advanceRecovery(inputs)
@@ -280,13 +283,14 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     }
 
     private mutating func advanceWindup() -> CombatBehaviorStep {
-        guard phaseSeconds >= windupSeconds else { return unchanged() }
+        guard isWindupOver else { return unchanged() }
         contactCount += 1
         secondsSinceShot = 0
         drawHold = 0
         enter(.contact)
         var step = unchanged()
-        step.reachedContact = true
+        // The hit frames of a graph land its blows.
+        step.reachedContact = graphSwing == nil
         return step
     }
 
@@ -391,6 +395,9 @@ nonisolated extension CombatBehaviorMachine {
                 flankLoop.reset()
             }
         }
+        if next == .windup {
+            graphSwing = nil
+        }
         keepBlockLoop(entering: next)
         phase = next
         phaseSeconds = 0
@@ -462,6 +469,9 @@ nonisolated extension CombatBehaviorMachine {
     /// A chained swing starts halfway through the follow-through, inside its window;
     /// otherwise the actor waits the gap. A target that stepped out of reach ends the chain.
     private mutating func advanceRecovery(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
+        if graphSwing != nil {
+            return graphSwingGoesOn ? unchanged() : enterSpacing()
+        }
         if chainsNextAttack, phaseSeconds >= settings.recoverySeconds / 2 {
             chainsNextAttack = false
             guard inputs.distance <= inputs.strikingDistance(settings: settings) else {

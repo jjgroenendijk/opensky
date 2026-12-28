@@ -84,7 +84,7 @@ extension CombatShared {
             guard shared.archery?.zoom.isZoomed == true, delta > 0 else { return }
             shared.world.pauseBowZoomStamina()
             let base = shared.archery?.settings.bowZoomStaminaDrain ?? 0
-            let perSecond = shared.perks.powerAttackStamina(base, weapon: bow)
+            let perSecond = shared.perks.powerAttackStamina(base, weapon: bow, of: .player)
             guard perSecond > 0, perSecond.isFinite else { return }
             shared.world.damageStamina(by: perSecond * delta, of: .player)
         }

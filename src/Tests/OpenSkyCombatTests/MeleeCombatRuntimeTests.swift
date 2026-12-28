@@ -51,18 +51,13 @@ struct MeleeCombatRuntimeTests {
         }
     }
 
-    @Test func twoHitFramesInOneSwingStillLandOneHitPerTarget() {
+    @Test func eachHitFrameOfOneSwingLandsABlow() {
         let world = FakeMeleeWorld()
         world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
         let runtime = Self.runtime(world: world, damage: 10)
 
         runtime.finishDraw()
         runtime.acceptFrame(MeleeIntent(attack: true))
-        // The census shows `2_HitFrame` beside `HitFrame`; a graph that fires
-        // the contact annotation twice must not land two hits. Two guards stop
-        // it and this pins both: the phase guard refuses a second contact from
-        // a swing already in `contact`, and the once-per-swing set would refuse
-        // the target even if the phase let it through.
         runtime.handleGraphEvents([
             CombatGraphNames.attackStart,
             CombatGraphNames.hitFrame,
@@ -70,7 +65,8 @@ struct MeleeCombatRuntimeTests {
         ])
 
         #expect(runtime.swingCount == 1)
-        #expect(runtime.hitCount == 1)
+        #expect(runtime.hitCount == 2)
+        #expect(world.damage == [.generated(1): 20])
     }
 
     @Test func theNextSwingCanHitTheSameTargetAgain() {

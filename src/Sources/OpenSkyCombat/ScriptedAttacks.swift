@@ -3,6 +3,7 @@
 // (docs/skyrim/ai/use-weapon-procedure.md#attacks).
 
 import OpenSkyActorsInterface
+import OpenSkyBehavior
 public import OpenSkyCombatInterface
 import OpenSkyConditions
 public import OpenSkyFormatsESM
@@ -36,6 +37,8 @@ nonisolated struct ScriptedAttack: Equatable, Sendable {
     /// The package waits for an attack. The next one is not started before it asks again.
     var isAsked = false
     var isCounted = false
+    /// The swing under way still lands its hit frames, also after it counted.
+    var landsHits = false
 
     mutating func count() {
         phase = .ready
@@ -168,6 +171,9 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
         let before = owner.scriptedAttacks[key]
         owner.scriptedAttacks[key]?.phase = phase
         owner.scriptedAttacks[key]?.sentEvent = event
+        if case .swinging = phase {
+            owner.scriptedAttacks[key]?.landsHits = true
+        }
         guard !world.raiseCombatEvent(event, on: key) else { return true }
         owner.scriptedAttacks[key] = before
         return false
@@ -265,6 +271,19 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
         guard
             var attack = owner.scriptedAttacks[key], owner.activity(of: key) == .notFighting
         else { return }
+        if let frame = HitFrameEvent(event) {
+            guard attack.landsHits else { return }
+            if case .swinging = attack.phase {
+                attack.count()
+                owner.scriptedAttacks[key] = attack
+            }
+            strike(attack.use, at: frame, from: key)
+            return
+        }
+        if event == CombatGraphNames.attackStop {
+            attack.landsHits = false
+            owner.scriptedAttacks[key]?.landsHits = false
+        }
         switch (event, attack.phase) {
         case (ArcheryGraphNames.bowDrawn, let .drawing(seconds, _)):
             attack.phase = .drawing(seconds: seconds, isDrawn: true)
@@ -272,11 +291,6 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
             attack.count()
             owner.scriptedAttacks[key] = attack
             shoot(attack.use, from: key)
-            return
-        case (CombatGraphNames.hitFrame, .swinging):
-            attack.count()
-            owner.scriptedAttacks[key] = attack
-            strike(attack.use, from: key)
             return
         case (CombatGraphNames.attackStop, .swinging):
             // The swing passed its follow-through without a hit.
@@ -287,48 +301,37 @@ extension CombatLoopRuntime.ScriptedAttackSteps {
         owner.scriptedAttacks[key] = attack
     }
 
-    private func strike(_ use: WeaponUse, from key: ReferenceKey) {
+    private func strike(_ use: WeaponUse, at frame: HitFrameEvent, from key: ReferenceKey) {
         guard let actor = world.combatActor(key: key) else { return }
         let strikes = CombatLoopRuntime.BehaviorStrikes(owner: owner)
-        let right = world.combatWeapon(of: key)
-        let hands = owner.swings.pickedAttacks[key]?.isDualWield == true
-            ? MeleeStrikeHand.dual : .right
-        let weapons = hands.weapons(right: right, left: world.combatLeftWeapon(of: key))
-        for (index, weapon) in weapons.enumerated() {
-            owner.swings.landingHand = hands.hand(ofWeapon: index)
-            guard let target = target(of: use) else {
-                CombatLoopRuntime.BehaviorStrikes.ObjectStrikes(strikes: strikes)
-                    .strike(actor: actor, weapon: weapon, world: world)
-                continue
-            }
-            if use.options.contains(.alwaysHits) {
-                strikes.apply(from: actor, weapon: weapon, to: target.key, world: world)
-            } else {
-                strikes.resolveContact(actor: actor, weapon: weapon, target: target, world: world)
-            }
+        strikes.payHitFrame(of: key, world: world)
+        let strike = strikes.strike(of: frame, by: key, world: world)
+        owner.swings.landingHand = strike.hand
+        guard let target = strikes.meleeTarget(use.target, world: world) else {
+            CombatLoopRuntime.BehaviorStrikes.ObjectStrikes(strikes: strikes)
+                .strike(actor: actor, weapon: strike.weapon, world: world)
+            return
+        }
+        if use.options.contains(.alwaysHits) {
+            strikes.apply(from: actor, weapon: strike.weapon, to: target.key, world: world)
+        } else {
+            strikes.resolveContact(
+                actor: actor, weapon: strike.weapon, target: target, world: world
+            )
         }
     }
 
     private func shoot(_ use: WeaponUse, from key: ReferenceKey) {
         guard let actor = world.combatActor(key: key) else { return }
+        let target = CombatLoopRuntime.BehaviorStrikes(owner: owner)
+            .meleeTarget(use.target, world: world)
         var shot = CombatArrowShot(
-            shooter: actor, target: target(of: use) ?? MeleeTarget(key: use.target, feet: use.aim),
+            shooter: actor, target: target ?? MeleeTarget(key: use.target, feet: use.aim),
             targetVelocity: .zero, bow: world.combatWeapon(of: key)
         )
         shot.options = use.options
-        shot.aim = target(of: use) == nil ? use.aim : nil
+        shot.aim = target == nil ? use.aim : nil
         world.fireCombatArrow(shot)
-    }
-
-    /// Nil for a target that is no actor.
-    private func target(of use: WeaponUse) -> MeleeTarget? {
-        let player = world.combatPlayer
-        if use.target == player.key {
-            return MeleeTarget(key: player.key, feet: player.feet, capsule: player.capsule)
-        }
-        return world.combatActor(key: use.target).map {
-            MeleeTarget(key: $0.key, feet: $0.feet, capsule: $0.capsule)
-        }
     }
 }
 

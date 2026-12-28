@@ -46,6 +46,7 @@ extension CombatLoopRuntime {
     public func hearGraphEvent(_ event: String, from actor: ReferenceKey) {
         GraphShotEvents(owner: self).hear(event, from: actor)
         hearStagger(event, from: actor)
+        hearSwing(event, from: actor)
         if let world {
             if event == CombatGraphNames.preHitFrame, actor != .player {
                 world.noteGrips(of: actor)

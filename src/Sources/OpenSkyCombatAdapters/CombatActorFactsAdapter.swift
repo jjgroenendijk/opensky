@@ -224,6 +224,11 @@ extension CombatActorFactsAdapter {
         runtime.damage(.stamina, by: amount, on: holder)
     }
 
+    public func payAttackStamina(_ cost: Float, of key: ReferenceKey) {
+        guard let holder = game.actorWorld.actorValueHolder(for: key) else { return }
+        game.actorValues.payAttackStamina(cost, on: holder)
+    }
+
     public func referenceScale(of key: ReferenceKey) -> Float {
         let scale = game.worldState.component(ReferenceTransformOverride.self, for: key)?.scale
             ?? game.streamer.referenceEntry(key: key)?.placedActor?.scale ?? 1

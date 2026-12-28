@@ -28,13 +28,17 @@ run at 144 give the same fight. Each actor has its own machine.
 | `spacing` | The attack interval is over | A stop |
 | `blocking` | The block time is over | A stop |
 | `casting` | The spell's charge time is over, plus the hold for a held spell | A stop, and a cast started and released |
-| `windup` | The windup time is over | Nothing |
-| `contact` | One step | Nothing. The hit volume runs here, once |
-| `recovery` | The recovery time is over | Nothing |
+| `windup` | The first hit frame, or without a graph the windup time | Nothing |
+| `contact` | One step | Nothing. Without a graph the hit volume runs here, once |
+| `recovery` | The combo window opens or the graph ends the attack; without a graph the recovery time | Nothing |
 | `staggered` | The stagger time is over | Nothing |
 | `fleeing` | It is further from the target than the break distance | A path away from the target |
 | `searching` | It sees the target again, or the search time is over | A path to the remembered position |
 | `disengaged` | It sees the target again | A stop, and a new package choice |
+
+When the actor's graph takes the start event, the graph times the swing: each `HitFrame` it fires
+lands one blow ([hit frames](../../skyrim/combat/hit-frames.md)). A swing whose graph fires no mark
+ends after 10 s. An actor without a running graph uses the timers below.
 
 The attack phases match the player's own melee phases on purpose, so both sides of a fight can be
 read against each other. A stagger takes the attack away, as the graph's stagger transition does for
@@ -55,8 +59,8 @@ seed would make two runs of the same fight differ.
 
 ## Swing or spell
 
-Casting is a phase, not a kind of attack. A swing is timed by the machine and lands at the contact
-step. A cast is timed by the `SPIT` charge time and lands wherever its delivery takes it
+Casting is a phase, not a kind of attack. A swing lands at its hit frames, or without a graph at the
+contact step. A cast is timed by the `SPIT` charge time and lands wherever its delivery takes it
 ([magic](../magic/active-effects.md)). They share only when they are chosen:
 
 - An actor that cannot reach its target with a weapon casts with probability `rangedCastChance`
@@ -77,6 +81,9 @@ started.
 
 ## Combos
 
+With a graph, the next attack may start once the graph opens its combo window, and the ordinary
+attack roll decides whether it does. The rest of this section is for an actor without a graph.
+
 A one-handed swing can chain into the next, as the player's combo does
 ([melee combat](melee.md#combos)). At the contact step of a sword, dagger, axe, or
 mace swing, the actor rolls `comboChance` with its seeded generator. On a hit, the next swing starts
@@ -95,8 +102,8 @@ Every value here is OpenSky's. So they are chosen in the open, with a reason eac
 | Setting | Value | Why this value |
 | --- | --- | --- |
 | Attack interval | 1.6 s | Slow enough to block, draw a bow, and see what happened between blows. Only an archer waits it; a melee actor rolls its [attack chance](../../skyrim/formats/combat-style.md#attack-and-bash-chances) |
-| Windup | 0.45 s | About where the vanilla one-handed attack clip puts its `HitFrame` |
-| Recovery | 0.35 s | Follow-through with no new attack |
+| Windup, without a graph | 0.45 s | About where the vanilla one-handed attack clip puts its `HitFrame` |
+| Recovery, without a graph | 0.35 s | Follow-through with no new attack |
 | Stagger | 0.7 s | How long a hit holds the attack away when the actor's graph does not play the stagger ([hit reactions](hit-reactions.md#the-stagger-mark)) |
 | Block chance | 0.35 | About one gap in three: often enough to learn, rare enough that attacks still end fights |
 | Block time | 1.6 s | Equal to the interval, so blocking replaces the wait without changing the rhythm |

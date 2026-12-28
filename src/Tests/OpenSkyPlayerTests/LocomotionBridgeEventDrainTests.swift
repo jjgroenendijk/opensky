@@ -37,6 +37,21 @@ struct LocomotionBridgeEventDrainTests {
         #expect(queue.drain(engine).isEmpty)
     }
 
+    /// Combat hears which hand strikes; a script hears the plain name and the whole text.
+    @Test func aHitFrameKeepsItsHandForCombat() {
+        let queue = LocomotionGraphEventQueue()
+        let engine = queue.addConsumer()
+        let scripts = queue.addConsumer()
+        let fired = BehaviorEvent(id: 1, name: "HitFrame", payload: "Left")
+        queue.enqueue([fired], unbound: ["HitFrame.Left", "FootLeft"])
+        #expect(queue.drain(engine) == ["HitFrame.Left", "FootLeft"])
+        #expect(queue.drainRaw(scripts) == ["HitFrame", "HitFrame.Left", "FootLeft"])
+
+        queue.changes = ["hitframe": nil]
+        queue.enqueue([fired])
+        #expect(queue.drain(engine).isEmpty)
+    }
+
     @Test func drainedEventsMatchTheStatusReadoutWithoutRepeating() throws {
         let bridge = LocomotionBridge(configuration: .synthetic)
         try bridge.attach(graph: Self.triggeringGraph())

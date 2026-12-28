@@ -2,6 +2,7 @@
 // strike with both weapons, and each strike picks its own kill-move action.
 
 @testable import OpenSkyActorsInterface
+import OpenSkyBehavior
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
@@ -49,8 +50,11 @@ struct MeleeLeftHandTests {
         runtime.acceptFrame(MeleeIntent(deltaTime: 0.25, moveForward: 1, leftAttackHeld: true))
 
         #expect(world.raised.contains(CombatGraphNames.attackPowerStartForwardLeftHand))
-        // (20 + 2) * 2 for the 2-weight dagger.
-        #expect(world.staminaPaid == [44])
+        runtime.handleGraphEvents([
+            CombatGraphNames.attackPowerStartForwardLeftHand, CombatGraphNames.hitFrame
+        ])
+        // (20 + 10) * 2 for the sword in the right hand, not the dagger that strikes.
+        #expect(world.staminaPaid == [60])
     }
 
     @Test func bothButtonsTogetherStrikeWithBothWeapons() {
@@ -61,25 +65,67 @@ struct MeleeLeftHandTests {
         runtime.acceptFrame(MeleeIntent(attackHeld: true, deltaTime: 0.02, leftAttackHeld: true))
         runtime.acceptFrame(MeleeIntent(deltaTime: 0.02))
         let hits = runtime.handleGraphEvents([
-            CombatGraphNames.attackStartDualWield, CombatGraphNames.hitFrame
+            CombatGraphNames.attackStartDualWield, "HitFrame.Left", CombatGraphNames.hitFrame
         ])
 
         #expect(world.raised.contains(CombatGraphNames.attackStartDualWield))
         #expect(runtime.strikeHand == .dual)
-        #expect(hits.map(\.damage.applied) == [10, 4])
+        #expect(hits.map(\.damage.applied) == [4, 10])
         #expect(world.damage == [Self.target: 14])
-        #expect(runtime.landingHand == .left, "the left weapon lands last")
+        #expect(runtime.landingHand == .right, "the right weapon lands last")
     }
 
-    @Test func aDualHoldPaysForBothWeapons() {
+    /// The clip marks left, right, left. Each blow is paid for on its own.
+    @Test func aDualPowerAttackLandsThreeBlows() {
         let world = FakeMeleeWorld()
+        let runtime = Self.armed(world)
+        runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.02))
+        runtime.acceptFrame(MeleeIntent(attackHeld: true, deltaTime: 0.3, leftAttackHeld: true))
+        runtime.handleGraphEvents([CombatGraphNames.attackPowerStartDualWield])
+        let blows = ["HitFrame.Left", CombatGraphNames.hitFrame, "HitFrame.Left"].map {
+            runtime.handleGraphEvents([$0]).map(\.damage.applied)
+        }
+        #expect(blows == [[4], [10], [4]])
+        #expect(world.staminaPaid.count == 3)
+        #expect(runtime.swingCount == 1)
+    }
+
+    /// A left mark falls back to a weapon that fills both hands; any other empty hand is a fist.
+    @Test func aHitFramePicksItsHandAndWeapon() throws {
+        let left = try #require(HitFrameEvent("HitFrame.Left"))
+        let plain = try #require(HitFrameEvent("HitFrame"))
+        let sword = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword)
+        let greatsword = MeleeWeaponProfile(damage: 20, reach: 1, handType: .greatsword)
+        let claws = MeleeWeaponProfile(damage: 30, reach: 1, handType: .handToHand)
+        func strike(
+            _ frame: HitFrameEvent, _ right: MeleeWeaponProfile,
+            _ leftWeapon: MeleeWeaponProfile? = nil, attacksLeft: Bool = false
+        ) -> HitFrameStrike {
+            HitFrameStrike(frame, attacksLeft: attacksLeft, right: right, left: leftWeapon)
+        }
+        #expect(strike(plain, sword, claws) == HitFrameStrike(right: sword))
+        #expect(strike(left, greatsword) == HitFrameStrike(right: greatsword))
+        #expect(strike(left, sword).weapon == .unarmed)
+        #expect(strike(left, sword).hand == .left)
+        #expect(strike(left, claws).weapon == claws)
+        #expect(strike(plain, claws, sword, attacksLeft: true).weapon == sword)
+    }
+
+    @Test func aDualHoldPaysForTheRightHandWithItsMultiplier() {
+        let world = FakeMeleeWorld()
+        var attack = RaceAttack.Properties()
+        attack.staminaMultiplier = 0.5
+        world.attacks = [CombatGraphNames.attackPowerStartDualWield: attack]
         let runtime = Self.armed(world)
 
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.02))
         runtime.acceptFrame(MeleeIntent(attackHeld: true, deltaTime: 0.3, leftAttackHeld: true))
 
         #expect(world.raised.contains(CombatGraphNames.attackPowerStartDualWield))
-        #expect(world.staminaPaid == [60 + 44])
+        runtime.handleGraphEvents([
+            CombatGraphNames.attackPowerStartDualWield, CombatGraphNames.hitFrame
+        ])
+        #expect(world.staminaPaid == [30])
     }
 
     @Test func aLatePressOfTheOtherHandIsDropped() {

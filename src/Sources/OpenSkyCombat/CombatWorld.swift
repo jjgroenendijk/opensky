@@ -150,6 +150,8 @@ public protocol CombatWorld: AnyObject {
     @discardableResult
     func damageHealth(by amount: Float, of key: ReferenceKey) -> Bool
     func damageStamina(by amount: Float, of key: ReferenceKey)
+    /// Pays an attack's hit frame. An attack that empties Stamina pauses it for longer.
+    func payAttackStamina(_ cost: Float, of key: ReferenceKey)
     /// Holds the player's stamina regeneration for `fBowZoomStaminaRegenDelay`.
     func pauseBowZoomStamina()
     /// The part of `target`'s body part data on the hit body closest to `point`, or on the
@@ -488,6 +490,8 @@ extension CombatWorld {
 
     /// A session with no stamina pays nothing to block.
     public func damageStamina(by _: Float, of _: ReferenceKey) {}
+
+    public func payAttackStamina(_: Float, of _: ReferenceKey) {}
 
     public func pauseBowZoomStamina() {}
 

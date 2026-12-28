@@ -172,13 +172,13 @@ public final class FakeMeleeWorld: MeleeCombatWorld {
         tookEvents[event]
     }
 
-    public func payMeleeStamina(_ cost: Float) -> Bool {
-        if let current = stamina {
-            guard current >= 1 else { return false }
-            stamina = current - cost
-        }
+    public var hasMeleeStamina: Bool {
+        stamina ?? 1 > 0
+    }
+
+    public func payMeleeStamina(_ cost: Float) {
+        stamina = stamina.map { max(0, $0 - cost) }
         staminaPaid.append(cost)
-        return true
     }
 
     public func meleeHasClearLine(to target: MeleeTarget) -> Bool {

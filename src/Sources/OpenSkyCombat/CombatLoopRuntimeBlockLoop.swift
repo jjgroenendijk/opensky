@@ -51,7 +51,10 @@ extension CombatLoopRuntime.BehaviorInputReads {
             return false
         }
         world.sayCombatBash(by: actor.key, to: target.key)
-        guard !world.raiseCombatEvent(bash.event, on: actor.key) else { return true }
+        guard !world.raiseCombatEvent(bash.event, on: actor.key) else {
+            owner.startGraphSwing(of: actor.key)
+            return true
+        }
         let clip: CombatActorClip = world.combatShieldRating(of: actor.key) == nil ? .bash
             : .shieldBash
         if !world.playCombatClip(clip, on: actor.key) {

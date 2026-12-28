@@ -130,6 +130,7 @@ struct CombatWorldFactsTests {
         #expect(adapter.health(of: Self.foe) == nil)
         #expect(!adapter.damageHealth(by: 5, of: Self.foe))
         adapter.damageStamina(by: 5, of: Self.foe)
+        adapter.payAttackStamina(5, of: Self.foe)
         adapter.pauseBowZoomStamina()
         #expect(adapter.level(of: Self.foe) == nil)
         #expect(!adapter.ownsPerk(editorID: "Juggernaut", on: .player))

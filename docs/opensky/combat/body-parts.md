@@ -20,8 +20,8 @@ OpenSky finds the struck part from the hit bodies of the target's ragdoll, posed
 animation holds them:
 
 1. A swing or bash takes the point of the attacker's `Weapon` node, or of its `Shield` node when the
-   left hand strikes. In a dual strike each weapon uses its own node. An arrow uses the point it
-   touched.
+   left hand strikes. In a dual strike each hit frame uses the hand it names. An arrow uses the
+   point it touched.
 2. The closest hit body is the one whose shape is nearest that point. A body with part number 0, or
    without one, is left out.
 3. The walk goes from that body's bone up to the root. The first bone that a part of the `BPTD`

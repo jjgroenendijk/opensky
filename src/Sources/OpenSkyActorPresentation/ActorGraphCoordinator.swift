@@ -371,7 +371,10 @@ public final class ActorGraphCoordinator {
             entry.pose.publish(entry.lastBones)
         }
         world?.actorGraphSentObjectEvents(result.firedEvents.compactMap(\.text), from: actor)
-        report(result.firedEvents.compactMap(\.name) + result.unboundEvents, from: actor)
+        report(
+            HitFrameEvent.heardNames(result.firedEvents, unbound: result.unboundEvents),
+            from: actor
+        )
         warnDropped(result.unmatchedAnnotations, by: entry)
     }
 
@@ -381,7 +384,7 @@ public final class ActorGraphCoordinator {
         entry.recentEvents = Array((entry.recentEvents + names).suffix(Self.recentEventLimit))
         for name in names {
             world?.actorGraphFired(name, from: actor)
-            finishWaits(on: actor, event: name)
+            HitFrameEvent.scriptNames(of: name).forEach { finishWaits(on: actor, event: $0) }
         }
     }
 }

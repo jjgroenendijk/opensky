@@ -247,12 +247,12 @@ final class CombatPerkTerms {
     }
 
     /// `Mod Power Attack Stamina`, with the swung weapon bound.
-    func powerAttackStamina(_ cost: Float, weapon: FormID?) -> Float {
+    func powerAttackStamina(_ cost: Float, weapon: FormID?, of key: ReferenceKey) -> Float {
         perkValue(
             cost,
             at: .modPowerAttackStamina,
-            on: .player,
-            subjects: PerkEvaluationSubjects(owner: .player)
+            on: key,
+            subjects: PerkEvaluationSubjects(owner: key)
                 .binding(.weapon, to: items?.conditionSubject(of: weapon))
         )
     }

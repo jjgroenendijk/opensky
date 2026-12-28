@@ -16,8 +16,8 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
     /// happened between blows.
     public var attackIntervalSeconds: Float = 1.6
 
-    /// Seconds from an attack starting to its contact step, which is roughly
-    /// where the vanilla one-handed attack clip puts its `HitFrame`.
+    /// Seconds from an attack starting to its contact step, for an actor whose graph does
+    /// not play the swing. Roughly where the vanilla one-handed attack clip puts its `HitFrame`.
     public var windupSeconds: Float = 0.45
 
     /// Seconds of follow-through after contact, during which no new attack

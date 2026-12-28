@@ -362,9 +362,11 @@ final class CombatAcceptanceChain {
     /// step, reduced to the one actor the route has.
     private func stepOpponentGraph(dt: Float) {
         guard dt > 0 else { return }
-        opponentFiredEvents.append(
-            contentsOf: opponentGraph.update(deltaTime: dt).firedEvents.compactMap(\.name)
-        )
+        let events = opponentGraph.update(deltaTime: dt).firedEvents.compactMap(\.name)
+        opponentFiredEvents.append(contentsOf: events)
+        for event in events {
+            combat.hearGraphEvent(event, from: Self.opponent)
+        }
     }
 
     private func recordStates() {

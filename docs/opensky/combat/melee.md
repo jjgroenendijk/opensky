@@ -33,7 +33,7 @@ One frame of melee, in order:
 
 1. Input edges become raised events.
 2. The fixed steps advance the graph.
-3. The fired events move the melee state. On the contact frame, the sweep runs and damage applies.
+3. The fired events move the melee state. On each hit frame, the sweep runs and damage applies.
 
 ## Graph events reach several listeners
 
@@ -64,9 +64,13 @@ idle -> windup (attackStart) -> swinging (preHitFrame) -> contact (HitFrame)
      -> recovery -> idle (attackStop)
 ```
 
-Only the contact phase can hit. `preHitFrame` says a hit is near, so a listener has a frame to
-prepare. The sweep still runs on the contact frame. Recovery starts at the end of the frame, so a
-swing that fires `HitFrame` and nothing else does not stay in the hit phase forever.
+Only a hit frame can hit. `preHitFrame` says a hit is near, so a listener has a frame to
+prepare. Recovery starts at the end of the frame, so a swing that fires `HitFrame` and nothing else
+does not stay in the hit phase forever.
+
+A later `HitFrame` of the same swing opens the contact phase again. Each one is a full blow with the
+hand it names ([hit frames](../../skyrim/combat/hit-frames.md#blows)). So the graph event queue
+keeps the event's payload for combat, as `HitFrame.Left`.
 
 A sheath or a `staggerStart` drops the phase to idle. No swing starts with a sheathed weapon or
 during a stagger.

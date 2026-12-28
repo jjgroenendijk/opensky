@@ -113,6 +113,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceS
     func combatAttacks(of attacker: ReferenceKey) -> [RaceAttack]
     /// `key`'s current Stamina, or nil when it has no actor values.
     func combatStamina(of key: ReferenceKey) -> Float?
+    /// Pays one hit frame of `key`'s attack.
+    func payCombatHitFrame(_ attack: NPCAttack, rightHand: MeleeWeaponProfile, of key: ReferenceKey)
     /// An attack's knockdown: pushes `target` down away from `source`.
     func knockDownCombatTarget(
         _ target: ReferenceKey, from source: SIMD3<Float>, magnitude: Float, staggerMult: Float
@@ -580,4 +582,8 @@ extension CombatLoopWorld {
     public func combatMayStart(_: ReferenceKey) -> Bool {
         true
     }
+
+    public func payCombatHitFrame(
+        _: NPCAttack, rightHand _: MeleeWeaponProfile, of _: ReferenceKey
+    ) {}
 }

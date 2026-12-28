@@ -157,6 +157,18 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         WorldReads(owner: self).combatStamina(of: key)
     }
 
+    func payCombatHitFrame(
+        _ attack: NPCAttack, rightHand: MeleeWeaponProfile, of key: ReferenceKey
+    ) {
+        let cost = shared.powerAttacks.hitFrameStamina(
+            CombatNPCBlowLanding.kind(of: attack), rightHand: rightHand,
+            multiplier: attack.data.staminaMultiplier
+        ) { shared.perks.powerAttackStamina($0, weapon: rightHand.weapon, of: key) }
+        if cost > 0 {
+            shared.world.payAttackStamina(cost, of: key)
+        }
+    }
+
     func knockDownCombatTarget(
         _ target: ReferenceKey, from source: SIMD3<Float>, magnitude: Float, staggerMult: Float
     ) {

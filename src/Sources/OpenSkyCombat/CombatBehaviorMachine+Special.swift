@@ -28,6 +28,32 @@ nonisolated extension CombatBehaviorMachine {
         staggerHold = 0
     }
 
+    mutating func graphStartedSwing() {
+        guard phase == .windup else { return }
+        graphSwing = .running
+    }
+
+    /// The graph reached a hit frame.
+    mutating func graphStruck() {
+        guard graphSwing == .running else { return }
+        graphSwing = .struck
+    }
+
+    /// The graph ended the swing or opened its combo window: the next attack may start.
+    mutating func graphEndedSwing() {
+        guard graphSwing != nil else { return }
+        graphSwing = .ended
+    }
+
+    var isWindupOver: Bool {
+        graphSwing.map { $0 != .running || phaseSeconds >= CombatGraphSwing.longestSeconds }
+            ?? (phaseSeconds >= windupSeconds)
+    }
+
+    var graphSwingGoesOn: Bool {
+        graphSwing != .ended && phaseSeconds < CombatGraphSwing.longestSeconds
+    }
+
     mutating func advanceStaggered() -> CombatBehaviorStep {
         guard phaseSeconds >= staggerHold ?? settings.staggerSeconds else { return unchanged() }
         // Straight to spacing rather than to a fresh gap: the distance check at
@@ -134,4 +160,15 @@ nonisolated extension CombatBehaviorMachine {
         }
         return step
     }
+}
+
+/// How far the graph is in a swing it plays.
+nonisolated enum CombatGraphSwing: Equatable, Sendable {
+    case running
+    case struck
+    case ended
+
+    /// How long a graph that never fires its marks may hold the actor's attacks.
+    /// OpenSky's own.
+    static let longestSeconds = ScriptedAttack.longestSeconds
 }

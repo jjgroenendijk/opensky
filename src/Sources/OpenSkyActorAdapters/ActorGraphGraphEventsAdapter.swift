@@ -50,10 +50,12 @@ extension ActorGraphGraphEventsAdapter {
     private static let activationDone = "ActivationDone"
 
     public func actorGraphFired(_ name: String, from actor: ReferenceKey) {
-        game.gameSession?.animationEvents?.handle(name, from: actor)
-        game.vehicleWorld.handleBodyEvent(name, from: actor)
-        game.idleWorld.handleFurnitureEvent(name, from: actor)
-        game.scripts.runtime?.queueAnimationEvent(sender: actor, name: name)
+        for name in HitFrameEvent.scriptNames(of: name) {
+            game.gameSession?.animationEvents?.handle(name, from: actor)
+            game.vehicleWorld.handleBodyEvent(name, from: actor)
+            game.idleWorld.handleFurnitureEvent(name, from: actor)
+            game.scripts.runtime?.queueAnimationEvent(sender: actor, name: name)
+        }
         if let event = game.idleWorld.idles.eventChanges(for: actor).engineEvent(name) {
             engineEventFired(event, from: actor)
         }

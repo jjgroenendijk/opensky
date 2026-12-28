@@ -86,8 +86,10 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
         _ damage: MeleeDamageResult, stagger: Float, to blocker: ReferenceKey
     )
 
-    /// Takes `cost` off the player's stamina. False, and nothing taken, below one point.
-    func payMeleeStamina(_ cost: Float) -> Bool
+    /// Whether the player has any stamina left, which a power attack and a bash need to start.
+    var hasMeleeStamina: Bool { get }
+    /// Takes `cost` off the player's stamina, at a hit frame.
+    func payMeleeStamina(_ cost: Float)
     /// Whether the player owns the Power Bash perk.
     func canPowerBash() -> Bool
     /// Whether the player wears a shield, which a bash then uses.
@@ -204,10 +206,12 @@ nonisolated extension MeleeCombatWorld {
         _: MeleeDamageResult, stagger _: Float, to _: ReferenceKey
     ) {}
 
-    /// A session with no stamina pays for every power attack.
-    public func payMeleeStamina(_: Float) -> Bool {
+    /// A session with no stamina starts every power attack.
+    public var hasMeleeStamina: Bool {
         true
     }
+
+    public func payMeleeStamina(_: Float) {}
 
     /// A session with no perks owns none.
     public func canPowerBash() -> Bool {
