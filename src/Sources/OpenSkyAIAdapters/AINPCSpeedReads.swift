@@ -33,6 +33,7 @@ struct AINPCSpeedReads {
             )
         }
         let fighting = (hosts.combat.loop?.activity(of: actor) ?? .notFighting) != .notFighting
+        result.isFighting = fighting
         let worn = hosts.streamer.inventoryHolder(of: actor)
             .map { hosts.inventory.armourWeights.wornArmourWeight(of: $0) } ?? 0
         result.runShare = settings.encumbranceFactor(weight: worn, weaponDrawn: fighting)

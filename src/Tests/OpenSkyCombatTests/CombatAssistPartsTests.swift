@@ -6,6 +6,7 @@
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
+@testable import OpenSkyPhysics
 import simd
 import Testing
 
@@ -86,24 +87,34 @@ struct CombatAssistPartsTests {
         loop.knockDownCombatTarget(Self.foe, from: .zero, magnitude: 10, staggerMult: 1)
     }
 
-    @Test func autoAimLeavesOutTheMountThePlayerRides() throws {
+    /// No fight runs: an enemy and a teammate count, and a neutral actor, one behind a wall,
+    /// and the player's own mount do not.
+    @Test func autoAimPicksAnEnemyOrATeammateInSight() {
         let world = FakeCoordinatorWorld()
         world.actors = [CombatActorObservation(key: Self.foe, feet: SIMD3(1700, 0, -120))]
-        world.hostilities[Self.foe] = .hostile
         world.playerViewFOVYRadians = 1.2
         world.playerViewAspect = 16 / 9
         let coordinator = Self.coordinator(world)
         let shooter = ProjectileShooter(
             key: .player, origin: .zero, aim: SIMD3(1, 0, 0), isFirstPerson: true, location: nil
         )
-        #expect(coordinator.projectileWorld.projectileAutoAim(from: shooter) == nil)
-        let loop = try #require(coordinator.loop)
-        loop.startCombat(Self.foe, with: .player)
-        CombatLoopFixture.run(loop, seconds: 0.1)
-        #expect(coordinator.projectileWorld.projectileAutoAim(from: shooter)?.target.key == Self
-            .foe)
+        let picked = { coordinator.projectileWorld.projectileAutoAim(from: shooter)?.key }
+        world.hostilities[Self.foe] = .hostile
+        #expect(picked() == nil, "no weapon is drawn")
+        coordinator.melee?.finishDraw()
+        #expect(picked() == Self.foe)
         world.playerMount = Self.foe
-        #expect(coordinator.projectileWorld.projectileAutoAim(from: shooter) == nil)
+        #expect(picked() == nil)
+        world.playerMount = nil
+        world.hostilities[Self.foe] = .neutral
+        #expect(picked() == nil)
+        world.teammates = [Self.foe]
+        #expect(picked() == Self.foe)
+        world.sweepHit = ShapeSweepHit(
+            reference: FormID(1), distance: 500, position: SIMD3(500, 0, 0),
+            normal: SIMD3(-1, 0, 0), startsOverlapping: false, material: nil
+        )
+        #expect(picked() == nil)
     }
 
     @Test func withoutShotsOrRecordsThereIsNoDangerAndNoRadius() {
@@ -146,12 +157,5 @@ struct CombatAssistPartsTests {
         #expect(runtime.dangerWatches[key]?.score == 0)
         #expect(!runtime.isRecoiling(key))
         #expect(!runtime.fightsRanged(key))
-    }
-
-    @Test func anAimPickKeepsItsTargetAndHand() {
-        let target = ProjectileAimCandidate(key: Self.foe, centre: .zero, top: SIMD3(0, 0, 1))
-        let pick = ProjectileAimPick(target: target, rightHandIsFree: true)
-        #expect(pick.target.key == Self.foe)
-        #expect(pick.rightHandIsFree)
     }
 }

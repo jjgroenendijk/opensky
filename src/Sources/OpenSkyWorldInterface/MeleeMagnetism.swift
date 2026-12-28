@@ -1,5 +1,5 @@
-// Melee magnetism: on foot, the player's view turns a little with the object under the
-// crosshair. Pure; the game session applies the change.
+// Melee magnetism: on foot, the player's view slows on the object under the crosshair, and
+// can turn with it. Pure; the game session applies the change.
 // docs/skyrim/combat/assist.md#melee-magnetism.
 
 public import OpenSkyFormatsESM
@@ -12,8 +12,15 @@ nonisolated public enum MeleeMagnetism {
         public var heading: Float
         public var looking: Float
 
+        public init(strafeHeading: Float, heading: Float, looking: Float) {
+            self.strafeHeading = strafeHeading
+            self.heading = heading
+            self.looking = looking
+        }
+
         /// `fMagnetismStrafeHeadingMult`, `fMagnetismHeadingMult`, `fMagnetismLookingMult`.
-        public static let actor = Self(strafeHeading: 0.5, heading: 1, looking: 10)
+        /// `Skyrim_Default.ini` sets the first and the last to 0.
+        public static let actor = Self(strafeHeading: 0, heading: 1, looking: 0)
         /// The same three settings with `Obj` in the name.
         public static let object = Self(strafeHeading: 0, heading: 0.5, looking: 0.5)
     }
@@ -22,9 +29,15 @@ nonisolated public enum MeleeMagnetism {
     public static let baseSpeed: Float = 350
     /// `fMagnetismStrafeMaxDistance`: the rule fades to nothing at this distance.
     public static let maximumDistance: Float = 750
-    /// The turning speed the look term reads, in radians a second. Ours: the general
-    /// actor turn speed.
-    public static let turnSpeed: Float = 2 * .pi
+    /// `fActorDefaultTurningSpeed`, in radians a second: the turning speed without a
+    /// movement type.
+    public static let defaultTurnSpeed: Float = 2 * .pi
+    /// The view's turn, in radians a second, for a look value of 1 to the side.
+    public static let lookTurnRate: Float = .pi
+    /// A look term of this size or less is skipped.
+    public static let leastLookTerm: Float = 0.0001
+    /// The view's pitch change, in radians a frame, for a look value of 1 up.
+    public static let lookPitch: Float = 0.1
 
     /// The object under the crosshair, as the world reports it.
     public struct Sighting: Equatable, Sendable {
@@ -47,6 +60,8 @@ nonisolated public enum MeleeMagnetism {
         public var heading: Float = 0
         /// How far the look input turned the yaw and the pitch this frame, in radians.
         public var look = SIMD2<Float>.zero
+        /// The larger rotate-in-place speed of the player's movement type, in radians a second.
+        public var turnSpeed = MeleeMagnetism.defaultTurnSpeed
         public var weaponDrawn = false
         public var isRiding = false
         public var targetIsActor = false
@@ -55,10 +70,13 @@ nonisolated public enum MeleeMagnetism {
         public var targetVelocity = SIMD2<Float>.zero
         public var deltaTime: Float = 0
 
+        /// The factors that apply. Nil takes the stock ones of the target's kind.
+        public var changedFactors: Factors?
+
         public init() {}
 
         var factors: Factors {
-            targetIsActor ? .actor : .object
+            changedFactors ?? (targetIsActor ? .actor : .object)
         }
     }
 
@@ -112,19 +130,30 @@ nonisolated public enum MeleeMagnetism {
         max(0, 1 - frame.distance / maximumDistance)
     }
 
+    /// What the rule takes off the frame's look turn. It works against the stick, and the
+    /// distance does not change it.
+    public static func lookTerm(_ frame: Frame) -> SIMD2<Float> {
+        guard frame.deltaTime > 0 else { return .zero }
+        let value = SIMD2(
+            frame.look.x / (lookTurnRate * frame.deltaTime), frame.look.y / lookPitch
+        )
+        let scaled = value * frame.turnSpeed / .pi
+        let factors = frame.factors
+        return SIMD2(
+            abs(scaled.x) > leastLookTerm ? scaled.x * factors.heading * frame.deltaTime : 0,
+            abs(scaled.y) > leastLookTerm
+                ? scaled.y * factors.looking * frame.deltaTime * lookPitch : 0
+        )
+    }
+
     /// The turn of this frame. The signs are for a yaw: a strafe to the right and a
     /// target that moves to the left both turn the view to the left, toward the target.
     public static func change(_ frame: Frame) -> Change {
-        let fade = fade(frame)
-        guard !stops(frame), fade > 0 else { return .none }
-        let factors = frame.factors
-        let lookScale = turnSpeed / .pi * frame.deltaTime
-        let strafing = (strafeTerm(frame) - targetTerm(frame)) * factors.strafeHeading
-            * frame.deltaTime * fade
-        let change = Change(
-            heading: strafing + frame.look.x * lookScale * factors.heading,
-            pitch: frame.look.y * lookScale * factors.looking
-        )
+        guard !stops(frame) else { return .none }
+        let strafing = (strafeTerm(frame) - targetTerm(frame)) * frame.factors.strafeHeading
+            * frame.deltaTime * fade(frame)
+        let look = lookTerm(frame)
+        let change = Change(heading: strafing - look.x, pitch: -look.y)
         return change.heading.isFinite && change.pitch.isFinite ? change : .none
     }
 }
@@ -143,17 +172,17 @@ nonisolated public struct MeleeMagnetismTracker: Equatable, Sendable {
 
     public init() {}
 
-    /// The turn of one frame. `frame` carries everything but the target; `eye` is where
-    /// the distance is measured from.
+    /// The turn of one frame. `frame` carries everything but the target; the distance is
+    /// measured from the player's `feet`.
     public mutating func step(
-        _ frame: MeleeMagnetism.Frame, sighting: MeleeMagnetism.Sighting?, eye: SIMD3<Float>
+        _ frame: MeleeMagnetism.Frame, sighting: MeleeMagnetism.Sighting?, feet: SIMD3<Float>
     ) -> MeleeMagnetism.Change {
         defer { previous = sighting }
         isTurning = false
         guard isEnabled, let sighting else { return .none }
         var frame = frame
         frame.targetIsActor = sighting.actor != nil
-        frame.distance = simd_distance(eye, sighting.position)
+        frame.distance = simd_distance(feet, sighting.position)
         if let previous, previous.actor == sighting.actor, frame.deltaTime > 0 {
             let travel = sighting.position - previous.position
             frame.targetVelocity = SIMD2(travel.x, travel.y) / frame.deltaTime

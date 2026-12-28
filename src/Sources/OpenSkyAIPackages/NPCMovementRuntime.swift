@@ -194,6 +194,8 @@ public struct NPCMovementRuntime {
     /// conversation is followed smoothly instead of snapping on every update.
     public mutating func face(_ start: NPCFaceStart) {
         guard ridden[start.actor] == nil, slides[start.actor] == nil else { return }
+        // A fighter goes on with its walk and turns its face.
+        guard !faceWalk(of: start.actor, on: start.target) else { return }
         if var hold = facings[start.actor] {
             hold.aim(at: start.target)
             facings[start.actor] = hold
@@ -245,7 +247,9 @@ public struct NPCMovementRuntime {
     public mutating func advance(by frameTime: Float, world: NPCMovementWorld) {
         for key in facings.keys.sorted() {
             guard var hold = facings[key] else { continue }
-            let drive = hold.advance(by: frameTime)
+            let drive = hold.isSettled
+                ? hold.advance(by: frameTime)
+                : hold.advance(by: frameTime, speeds: world.movementSpeeds(key))
             facings[key] = hold
             onDrive?(drive)
         }

@@ -103,7 +103,7 @@ struct ProjectileObjectAndKillCamTests {
     }
 
     /// A shot that passes the kill cam's release check turns toward the target, by at
-    /// most 15 degrees.
+    /// most 15 degrees sideways.
     @Test func aKillCamShotTurnsTowardItsTarget() throws {
         let world = FakeProjectileWorld()
         world.shooter = ProjectileShooter(
@@ -114,8 +114,6 @@ struct ProjectileObjectAndKillCamTests {
         let runtime = Self.runtime(world: world)
         let shot = try #require(runtime.fire(Self.shot(profile: Self.flatProfile())))
         let flight = simd_normalize(shot.state.velocity)
-        let turn = acos(min(1, simd_dot(flight, simd_normalize(shot.launchDirection))))
-        #expect(flight.y > 0)
-        #expect(turn <= 15 * .pi / 180 + 0.001)
+        #expect(abs(atan2(flight.y, flight.x) - 15 * .pi / 180) < 0.001)
     }
 }

@@ -49,11 +49,8 @@ struct ProjectileTrapShotTests {
     @Test func anotherShooterLeavesThePlayersAimPick() {
         let foe = ReferenceKey.generated(91)
         let world = FakeProjectileWorld()
-        world.autoAimPick = ProjectileAimPick(
-            target: ProjectileAimCandidate(
-                key: foe, centre: SIMD3(500, 0, 0), top: SIMD3(500, 0, 64)
-            ),
-            rightHandIsFree: false
+        world.autoAimPick = ProjectileAimCandidate(
+            key: foe, centre: SIMD3(500, 0, 0), halfWidth: 20, radius: 64
         )
         let runtime = ProjectileRuntime(settings: .synthetic, world: world)
         let shot = ProjectileShot(
@@ -64,14 +61,14 @@ struct ProjectileTrapShotTests {
             ))
         )
         #expect(runtime.fire(shot) != nil)
-        #expect(runtime.lastAutoAim?.target.key == foe)
+        #expect(runtime.lastAutoAim?.key == foe)
 
         let trap = ProjectileShooter(
             key: .generated(90), origin: .zero, aim: SIMD3(1, 0, 0), isFirstPerson: false,
             location: .exterior(CellCoordinate(x: 0, y: 0))
         )
         #expect(runtime.fire(shot, from: trap) != nil)
-        #expect(runtime.lastAutoAim?.target.key == foe)
+        #expect(runtime.lastAutoAim?.key == foe)
     }
 
     /// Pinewatch02's dart ports: X turned +90 or -90 degrees, heading 81.4 or 263.1.

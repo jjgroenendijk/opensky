@@ -1,76 +1,98 @@
-// The auto-aim window, the pick, and the largest turn of a launched projectile
-// (docs/skyrim/combat/assist.md#projectile-auto-aim).
+// The auto-aim box and window, the pick, the view cone, and the largest turn of a launched
+// projectile (docs/skyrim/combat/assist.md#projectile-auto-aim).
 
-import OpenSkyCombatInterface
+@testable import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import simd
 import Testing
 
 struct ProjectileAutoAimTests {
     private let forward = SIMD3<Float>(1, 0, 0)
-    private let fovY: Float = 65 * .pi / 180
+    /// A vertical field of view whose half has a tangent of 0.4.
+    private let view = ProjectileAimView(fovYRadians: 2 * atan(0.4))
 
-    private func candidate(_ id: UInt32, at centre: SIMD3<Float>) -> ProjectileAimCandidate {
+    private func candidate(
+        _ id: UInt32, at centre: SIMD3<Float>, halfWidth: Float = 0, radius: Float = 0
+    ) -> ProjectileAimCandidate {
         ProjectileAimCandidate(
             key: .plugin(name: "test.esm", objectID: id), centre: centre,
-            top: centre + SIMD3(0, 0, 10)
+            halfWidth: halfWidth, radius: radius
         )
     }
 
-    @Test func aPointOnTheAimRayShowsAtTheCrosshair() throws {
-        let offset = try #require(ProjectileAutoAim.screenOffset(
-            of: SIMD3(500, 0, 0), from: .zero, forward: forward, fovYRadians: fovY
+    private func pick(_ candidates: [ProjectileAimCandidate]) -> ProjectileAimCandidate? {
+        ProjectileAutoAim.pick(candidates, from: .zero, forward: forward, view: view)
+    }
+
+    /// 1000 units away the screen reaches 400 units from the centre.
+    @Test func theBoxIsNarrowSidewaysAndTallUpAndDown() throws {
+        let actor = candidate(1, at: SIMD3(1000, 0, 0), halfWidth: 20, radius: 60)
+        let box = try #require(ProjectileAutoAim.screenBox(
+            of: actor, from: .zero, forward: forward, view: view
         ))
-        #expect(offset == .zero)
-        #expect(ProjectileAutoAim.screenOffset(
-            of: SIMD3(-500, 0, 0), from: .zero, forward: forward, fovYRadians: fovY
-        ) == nil)
+        #expect(simd_distance(box.low, SIMD2(-0.05, -0.15)) < 0.0001)
+        #expect(simd_distance(box.high, SIMD2(0.05, 0.15)) < 0.0001)
+        let wide = try #require(ProjectileAutoAim.screenBox(
+            of: actor, from: .zero, forward: forward,
+            view: ProjectileAimView(fovYRadians: view.fovYRadians, aspect: 2)
+        ))
+        #expect(abs(wide.high.x - 0.025) < 0.0001)
     }
 
-    @Test func theClosestCandidateInTheWindowIsPicked() {
-        let near = candidate(1, at: SIMD3(1000, 10, 0))
-        let nearer = candidate(2, at: SIMD3(1000, 2, 0))
-        let outside = candidate(3, at: SIMD3(1000, 300, 0))
-        let far = candidate(4, at: SIMD3(2000, 0, 0))
-        let pick = ProjectileAutoAim.pick(
-            [near, nearer, outside, far], from: .zero, forward: forward,
-            view: ProjectileAimView(fovYRadians: fovY)
-        )
-        #expect(pick == nearer)
-        #expect(ProjectileAutoAim.pick(
-            [outside, far], from: .zero, forward: forward,
-            view: ProjectileAimView(fovYRadians: fovY)
-        ) == nil)
+    /// The page's example: a radius of 64 and a tangent of 0.4 give 160 units.
+    @Test func anActorThatFillsTheScreenOrStandsBehindIsLeftOut() {
+        #expect(pick([candidate(1, at: SIMD3(159, 0, 0), radius: 64)]) == nil)
+        #expect(pick([candidate(1, at: SIMD3(161, 0, 0), radius: 64)]) != nil)
+        #expect(pick([candidate(1, at: SIMD3(-500, 0, 0), radius: 64)]) == nil)
     }
 
-    /// On a wide screen the window is wider in world units than it is high.
-    @Test func theWindowIsAPartOfTheScreenOnEachAxis() {
-        let side = candidate(5, at: SIMD3(1000, 50, 0))
-        func pick(aspect: Float) -> ProjectileAimCandidate? {
-            ProjectileAutoAim.pick(
-                [side], from: .zero, forward: forward,
-                view: ProjectileAimView(fovYRadians: fovY, aspect: aspect)
+    @Test func theBoxOnlyHasToOverlapTheWindow() {
+        // The window reaches 12 units to each side at this distance.
+        let beside = SIMD3<Float>(1000, 30, 0)
+        #expect(pick([candidate(1, at: beside, halfWidth: 17)]) == nil)
+        #expect(pick([candidate(1, at: beside, halfWidth: 19)]) != nil)
+        #expect(pick([candidate(1, at: SIMD3(2000, 0, 0), radius: 20)]) == nil, "out of range")
+    }
+
+    /// The page's example: A has the offsets 0.01 and 0.10, and B has 0.04 and 0.05.
+    @Test func theLaterOfTwoThatEachWinOneDirectionIsPicked() {
+        let first = candidate(1, at: SIMD3(1000, 4, 40), halfWidth: 20, radius: 60)
+        let second = candidate(2, at: SIMD3(1000, 16, 20), halfWidth: 20, radius: 60)
+        #expect(pick([first, second]) == second)
+        #expect(pick([second, first]) == first)
+        let better = candidate(3, at: SIMD3(1000, 2, 10), halfWidth: 20, radius: 60)
+        #expect(pick([better, first, second]) == better)
+    }
+
+    @Test func theViewConeIsFlatAndReaches95DegreesToEachSide() {
+        func sees(_ degrees: Float) -> Bool {
+            let angle = degrees * .pi / 180
+            return ProjectileAutoAim.isInCone(
+                SIMD3(cos(angle), sin(angle), 900) * 100, eyes: .zero, yaw: 0
             )
         }
-        #expect(pick(aspect: 1) == nil)
-        #expect(pick(aspect: 16 / 9) == side)
+        #expect(sees(0) && sees(94) && sees(-94))
+        #expect(!sees(96) && !sees(-96) && !sees(180))
     }
 
-    @Test func theLargestTurnDependsOnTheShotAndTheCamera() {
-        #expect(ProjectileAutoAim.largestTurn(spellWithFreeAim: true, firstPerson: true) == 90)
-        #expect(ProjectileAutoAim.largestTurn(spellWithFreeAim: false, firstPerson: false) == 2)
-        #expect(ProjectileAutoAim.largestTurn(spellWithFreeAim: false, firstPerson: true) == 1)
+    @Test func theLargestTurnDependsOnTheCamera() {
+        #expect(ProjectileAutoAim.largestTurn(firstPerson: false) == 2)
+        #expect(ProjectileAutoAim.largestTurn(firstPerson: true) == 1)
     }
 
-    /// The page's example: aimed 3 degrees off, an arrow in first person leaves 2 degrees off.
-    @Test func theDirectionTurnsAtMostTheLimit() {
-        let off: Float = 3 * .pi / 180
-        let target = SIMD3<Float>(cos(off), sin(off), 0)
+    /// Sideways and up or down each have their own limit.
+    @Test func theDirectionTurnsAtMostTheLimitOnEachAxis() {
+        let target = direction(right: -3, up: -3)
         let turned = ProjectileAutoAim.turned(forward, toward: target, atMost: 1)
-        let left = acos(simd_dot(turned, target)) * 180 / .pi
-        #expect(abs(left - 2) < 0.01)
+        #expect(simd_distance(turned, direction(right: -1, up: -1)) < 0.0001)
         #expect(simd_distance(ProjectileAutoAim.turned(forward, toward: target, atMost: 90), target)
             < 0.0001)
         #expect(ProjectileAutoAim.turned(forward, toward: .zero, atMost: 1) == forward)
+    }
+
+    private func direction(right: Float, up: Float) -> SIMD3<Float> {
+        let yaw = -right * .pi / 180
+        let pitch = up * .pi / 180
+        return SIMD3(cos(yaw) * cos(pitch), sin(yaw) * cos(pitch), sin(pitch))
     }
 }

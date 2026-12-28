@@ -79,6 +79,11 @@ extension CellStreamer.ActorSteps {
         npcMovement.pathPoint(of: actor)
     }
 
+    @discardableResult
+    public func faceNPCWalk(of actor: ReferenceKey, on point: SIMD3<Float>?) -> Bool {
+        npcMovement.faceWalk(of: actor, on: point)
+    }
+
     public func npcCombatPathEnd(
         of actor: ReferenceKey, to point: SIMD3<Float>
     ) -> SIMD3<Float>? {

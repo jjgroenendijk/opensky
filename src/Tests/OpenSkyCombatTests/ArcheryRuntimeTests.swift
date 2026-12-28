@@ -185,7 +185,7 @@ struct ArcheryRuntimeTests {
         #expect(settings.tiltUpAngle(firstPerson: true, bolt: true).value == 1)
         #expect(settings.tiltUpAngle(firstPerson: false, bolt: true).value == 2.5)
         #expect(settings.tiltUpAngle(firstPerson: true).value == 2)
-        #expect(settings.report.map(\.editorID).contains("f3PBoltTiltUpAngle"))
+        #expect(settings.report.map(\.editorID).contains("f1PBoltTiltUpAngle"))
     }
 
     @Test func theHoldClockRestartsAfterEveryShot() {

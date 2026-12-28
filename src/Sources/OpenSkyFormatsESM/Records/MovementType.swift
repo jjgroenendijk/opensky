@@ -219,4 +219,10 @@ nonisolated extension MovementType.Speeds {
         let share = min(max(blend, 0), 1)
         return rotateInPlaceWalk + (rotateInPlaceRun - rotateInPlaceWalk) * share
     }
+
+    /// The turn rate of a fighter, in radians per second: a normalised speed of 2.25
+    /// (docs/skyrim/combat/assist.md#npc-attack-tracking).
+    public var combatTurnRate: Float {
+        rotateInPlaceRun * 1.25
+    }
 }

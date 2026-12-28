@@ -75,8 +75,9 @@ struct AgentAssistReadoutTests {
         frame.strafe = 1
         frame.deltaTime = 1
         frame.weaponDrawn = true
+        frame.changedFactors = .init(strafeHeading: 0.5, heading: 1, looking: 0)
         let enemy = MeleeMagnetism.Sighting(actor: .generated(9), position: .zero)
-        _ = tracker.step(frame, sighting: enemy, eye: .zero)
+        _ = tracker.step(frame, sighting: enemy, feet: .zero)
         session.motion.magnetismValue = tracker
         host.gameSession = session
         host.fakeCombat.assistReadoutValue = CombatAssistReadout()

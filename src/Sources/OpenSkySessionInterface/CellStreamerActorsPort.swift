@@ -103,6 +103,9 @@ public protocol CellStreamerActorsPort {
     func isActorWalking(_ actor: ReferenceKey) -> Bool
     /// The point the actor's walk heads for now, or nil when it does not walk.
     func npcPathPoint(of actor: ReferenceKey) -> SIMD3<Float>?
+    /// Keeps the face of a fighter that walks on `point`, or with nil lets it face its way.
+    @discardableResult
+    func faceNPCWalk(of actor: ReferenceKey, on point: SIMD3<Float>?) -> Bool
     /// Where a combat path from the actor to `point` would end, or nil without one.
     func npcCombatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
     /// Whether a navmesh triangle holds the actor's place.

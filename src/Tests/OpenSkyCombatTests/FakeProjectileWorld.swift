@@ -104,7 +104,22 @@ final class FakeProjectileWorld: ProjectileWorld {
 
     private var spawnedKeys: [ReferenceKey] = []
 
-    var autoAimPick: ProjectileAimPick?
+    var autoAimPick: ProjectileAimCandidate?
+    /// The point the player's shots turn toward, or nil for no turn.
+    var aimPoint: SIMD3<Float>?
+    /// The hand node of the player's bow or crossbow.
+    var launchPoint: SIMD3<Float>?
+
+    func projectileAimPoint(
+        from _: ProjectileShooter, pick: ProjectileAimCandidate?
+    ) -> SIMD3<Float>? {
+        aimPoint ?? pick?.centre
+    }
+
+    func arrowLaunchPoint(isBolt _: Bool) -> SIMD3<Float>? {
+        launchPoint
+    }
+
     var outdoors = false
     var playerRollPasses = true
     private(set) var playerRolls = 0
@@ -134,7 +149,7 @@ final class FakeProjectileWorld: ProjectileWorld {
         return true
     }
 
-    func projectileAutoAim(from _: ProjectileShooter) -> ProjectileAimPick? {
+    func projectileAutoAim(from _: ProjectileShooter) -> ProjectileAimCandidate? {
         autoAimPick
     }
 

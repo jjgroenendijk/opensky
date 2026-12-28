@@ -10,6 +10,10 @@ nonisolated public struct ActorGraphMotion: Equatable, Sendable {
     /// The horse graphs' `iCombatStance`: the actor, or its rider, has a weapon out.
     public var isInCombatStance: Bool
 
+    /// The way the actor moves, as the share of a turn clockwise from its facing, 0 up to 1:
+    /// 0 is ahead, 0.25 to the right (docs/skyrim/animation/locomotion-graph.md).
+    public var direction: Float = 0
+
     public static let still = ActorGraphMotion()
     /// Slower than this, in units per second, a driven actor counts as standing.
     public static let movingSpeed: Float = 0.5
@@ -22,5 +26,12 @@ nonisolated public struct ActorGraphMotion: Equatable, Sendable {
         self.isSprinting = isSprinting
         self.isSneaking = isSneaking
         self.isInCombatStance = isInCombatStance
+    }
+
+    /// The `direction` of a move, x to the right and y forward.
+    public static func direction(along local: SIMD2<Float>) -> Float {
+        guard local != .zero else { return 0 }
+        let turn = atan2f(local.x, local.y) / (2 * .pi)
+        return turn < 0 ? turn + 1 : turn
     }
 }

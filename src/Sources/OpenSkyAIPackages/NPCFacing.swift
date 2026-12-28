@@ -1,10 +1,11 @@
 // Turning one actor in place to face a point. The movement authority
 // (`NPCMovementRuntime`) owns an actor's yaw, so a turn is a request to it, like
-// a walk. The turn rate is `fActorDefaultTurningSpeed`. The whole actor
-// turns; there is no head tracking or look-at IK.
+// a walk. The turn rate is `fActorDefaultTurningSpeed`, or the movement type's combat
+// rate for a fighter. The whole actor turns; there is no head tracking or look-at IK.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkyWorldInterface
@@ -74,6 +75,8 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
     public private(set) var yaw: Float
     /// How fast the actor turns, in radians per second: `fActorDefaultTurningSpeed`.
     public var turnRate = MovementSpeedSettings.vanilla.defaultTurnRate
+    /// A fighter's turn speeds up and slows down with the race's angular acceleration.
+    var turnController = AngleController()
     /// Radians: a bearing this close counts as faced, so the actor stops turning.
     public var angularTolerance = Self.settleTolerance
 
@@ -113,8 +116,14 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
     /// The drive is published every frame, settled or not, because a still
     /// actor still has to be told it is still: that is what returns it to its
     /// idle clip after a walk.
-    public mutating func advance(by frameTime: Float) -> NPCLocomotionDriveUpdate {
-        if !isSettled {
+    public mutating func advance(
+        by frameTime: Float, speeds: ActorMovementSpeeds = ActorMovementSpeeds()
+    ) -> NPCLocomotionDriveUpdate {
+        if isSettled {
+            turnController = AngleController()
+        } else if speeds.isFighting, let type = speeds.speeds, type.rotateInPlaceRun > 0 {
+            turnInCombat(by: frameTime, type: type, ramp: speeds.ramp)
+        } else {
             yaw = NPCYawMath.turn(
                 from: yaw,
                 to: targetYaw,
@@ -125,6 +134,25 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
             actor: actor,
             intent: .still,
             gait: .walk
+        )
+    }
+
+    private mutating func turnInCombat(
+        by frameTime: Float, type: MovementType.Speeds, ramp: MovementRamp?
+    ) {
+        let error = NPCYawMath.shortestTurn(from: yaw, to: targetYaw)
+        guard let ramp else {
+            let limit = type.combatTurnRate * max(frameTime, 0)
+            yaw += min(max(error, -limit), limit)
+            return
+        }
+        yaw += turnController.step(
+            error: error, maximumRate: type.combatTurnRate,
+            acceleration: AngleController.acceleration(
+                rate: turnController.rate, turnRate: type.rotateInPlaceRun,
+                time: ramp.angularAccelerationTime
+            ),
+            deltaTime: frameTime
         )
     }
 

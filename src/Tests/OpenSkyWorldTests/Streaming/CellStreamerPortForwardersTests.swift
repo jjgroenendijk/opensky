@@ -178,4 +178,8 @@ private final class BareReferenceSource: PapyrusWorldReferenceSource {
     func activateChildren(of _: ReferenceKey) -> [ActivateChild] {
         []
     }
+
+    func pluginPlacement(of _: ReferenceKey) -> PluginPlacement? {
+        nil
+    }
 }

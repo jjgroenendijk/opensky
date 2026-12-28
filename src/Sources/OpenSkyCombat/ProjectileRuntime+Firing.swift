@@ -18,29 +18,14 @@ extension ProjectileRuntime {
             if let ammunition = shot.consumedAmmunition, !world.consumeArrow(ammunition) {
                 return nil
             }
-            // The archery tilt-up angle compensates for a bow's arrow drop, so it
-            // applies to a bow's shot and to nothing else; a spell leaves straight
-            // down the aim ray.
-            let tilt = shot.usesArcheryTilt
-                ? owner.settings.tiltUpAngle(firstPerson: shooter.isFirstPerson, bolt: shot.isBolt)
-                .value
-                : 0
-            var direction = ProjectileFlight.aimDirection(
-                cameraForward: shooter.aim, tiltDegrees: tilt
-            )
-            let pick = shooter.key == .player ? world.projectileAutoAim(from: shooter) : nil
-            if shooter.key == .player {
+            let isPlayer = shooter.key == .player
+            let pick = isPlayer ? world.projectileAutoAim(from: shooter) : nil
+            if isPlayer {
                 owner.lastAutoAim = pick
             }
-            if let pick {
-                direction = ProjectileAutoAim.turned(
-                    direction, toward: pick.target.centre - shooter.origin,
-                    atMost: ProjectileAutoAim.largestTurn(
-                        spellWithFreeAim: shot.payload.arrow == nil && pick.rightHandIsFree,
-                        firstPerson: shooter.isFirstPerson
-                    )
-                )
-            }
+            let direction = isPlayer && shot.profile.kind != .lobber
+                ? turned(shot, from: shooter, pick: pick, world: world)
+                : plainDirection(shot, from: shooter)
             var projectile = LiveProjectile(
                 id: owner.nextID,
                 shooter: shooter.key,
@@ -60,15 +45,55 @@ extension ProjectileRuntime {
             if shot.profile.kind == .beam {
                 projectile.beamLength = beamLength(of: projectile)
             }
-            projectile.firedInFirstPerson = shooter.key == .player && shooter.isFirstPerson
-            if shooter.key == .player {
-                owner.turnForKillCam(&projectile, shot: shot, aimTarget: pick?.target.key)
+            projectile.firedInFirstPerson = isPlayer && shooter.isFirstPerson
+            if isPlayer {
+                owner.turnForKillCam(
+                    &projectile, shot: shot,
+                    line: tiltedLine(shot, from: shooter, firstPerson: true), aimTarget: pick?.key
+                )
             }
             owner.nextID += 1
             owner.firedCount += 1
             owner.live.append(projectile)
             world.projectileLaunched(projectile)
             return projectile
+        }
+
+        /// The aim line raised by the angle of the shot's ammunition. A spell counts its turn
+        /// from the line of an arrow (docs/skyrim/combat/assist.md#turning-the-projectile).
+        private func tiltedLine(
+            _ shot: ProjectileShot, from shooter: ProjectileShooter, firstPerson: Bool
+        ) -> SIMD3<Float> {
+            ProjectileFlight.aimDirection(
+                cameraForward: shooter.aim,
+                tiltDegrees: owner.settings.tiltUpAngle(
+                    firstPerson: firstPerson, bolt: shot.isBolt
+                ).value
+            )
+        }
+
+        /// The launch direction of a shot with no aim point: only an arrow and a bolt tilt.
+        private func plainDirection(
+            _ shot: ProjectileShot, from shooter: ProjectileShooter
+        ) -> SIMD3<Float> {
+            guard shot.usesArcheryTilt else {
+                return ProjectileFlight.aimDirection(cameraForward: shooter.aim, tiltDegrees: 0)
+            }
+            return tiltedLine(shot, from: shooter, firstPerson: shooter.isFirstPerson)
+        }
+
+        private func turned(
+            _ shot: ProjectileShot, from shooter: ProjectileShooter,
+            pick: ProjectileAimCandidate?, world: any ProjectileWorld
+        ) -> SIMD3<Float> {
+            guard let point = world.projectileAimPoint(from: shooter, pick: pick) else {
+                return plainDirection(shot, from: shooter)
+            }
+            return ProjectileAutoAim.turned(
+                tiltedLine(shot, from: shooter, firstPerson: shooter.isFirstPerson),
+                toward: point - shooter.origin,
+                atMost: ProjectileAutoAim.largestTurn(firstPerson: shooter.isFirstPerson)
+            )
         }
 
         /// A bow pays its contact enchantment as the arrow leaves; without the charge the

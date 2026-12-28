@@ -54,6 +54,14 @@ nonisolated extension LocomotionBridge {
         }
     }
 
+    /// The larger of the two rotate-in-place speeds of the present movement type, in radians a
+    /// second. Nil without a type.
+    public var rotateInPlaceSpeed: Float? {
+        let own = status.gait == .sneak ? configuration.sneakingTypeSpeeds
+            : configuration.walkingTypeSpeeds
+        return (movement.speeds ?? own).map { max($0.rotateInPlaceWalk, $0.rotateInPlaceRun) }
+    }
+
     /// The gait whose footstep list the player's steps use now.
     public var footstepGait: LocomotionGait {
         status.gait.footsteps(walkRunPlace: movement.walkRunPlace(

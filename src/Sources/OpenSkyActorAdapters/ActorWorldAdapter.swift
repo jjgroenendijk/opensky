@@ -53,6 +53,16 @@ public protocol ActorBreathHost: AnyObject, SendableMetatype {
     var perks: any PerkPort { get }
 }
 
+/// What melee magnetism reads beside `ActorWorldHost`: whether a gamepad is on.
+public protocol ActorGamepadHost: AnyObject, SendableMetatype {
+    var menuRouter: any MenuRouterPort { get }
+}
+
+/// What dresses a teammate after a trade beside `ActorWorldHost`.
+public protocol ActorDressHost: AnyObject, SendableMetatype {
+    var inventoryWorld: any InventoryWorldPort { get }
+}
+
 /// What the actor names read beside `ActorWorldHost`: the quest alias display names.
 public protocol ActorNamesHost: AnyObject, SendableMetatype {
     var messageWorld: any MessageWorldPort { get }
@@ -65,13 +75,15 @@ public protocol ActorStanceHost: AnyObject, SendableMetatype {
 }
 
 /// Every host an `ActorWorldAdapter` reads, all one object.
-public typealias ActorWorldHosts = ActorBreathHost & ActorNamesHost & ActorStanceHost &
-    ActorWorldHost & EnabledActorsHost
+public typealias ActorWorldHosts = ActorBreathHost & ActorDressHost & ActorGamepadHost &
+    ActorNamesHost & ActorStanceHost & ActorWorldHost & EnabledActorsHost
 
 /// Answers `ActorValueWorld` and the resident-actor reads from the streamer.
 public final class ActorWorldAdapter {
     public let game: any ActorWorldHost
     let stance: any ActorStanceHost
+    let gamepads: any ActorGamepadHost
+    let dressing: any ActorDressHost
     let names: ActorDisplayNames
     let breathStep: ActorBreathStep
     let regeneration: ActorRegenerationReads
@@ -84,6 +96,8 @@ public final class ActorWorldAdapter {
     public init(game: any ActorWorldHosts) {
         self.game = game
         stance = game
+        gamepads = game
+        dressing = game
         names = ActorDisplayNames(game: game)
         breathStep = ActorBreathStep(game: game)
         regeneration = ActorRegenerationReads(game: game)

@@ -26,4 +26,15 @@ extension NPCMovementRuntime {
     public mutating func setHardBraking(_ brakesHard: Bool, of actor: ReferenceKey) {
         movers[actor]?.brakesHard = brakesHard
     }
+
+    /// Keeps the face of a fighter that walks on `point`, or with nil lets it face its way.
+    /// - Returns: false when no fighter's walk runs.
+    @discardableResult
+    public mutating func faceWalk(of actor: ReferenceKey, on point: SIMD3<Float>?) -> Bool {
+        guard let mover = movers[actor], mover.isCombat, mover.state == .moving else {
+            return false
+        }
+        movers[actor]?.facePoint = point
+        return true
+    }
 }

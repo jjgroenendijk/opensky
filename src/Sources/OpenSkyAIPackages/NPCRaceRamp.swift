@@ -2,6 +2,16 @@ import OpenSkyGameData
 public import OpenSkyWorldInterface
 import simd
 
+/// What one step of the ramp turns and runs by.
+nonisolated struct NPCRampRates {
+    /// The fastest turn, in radians a second.
+    let turn: Float
+    /// The movement type's own turn rate.
+    let typeTurn: Float
+    /// The run speed the ramp times refer to.
+    let run: Float
+}
+
 /// The race's ramps for a walker: the heading turns with an angle controller, and the
 /// speed follows a velocity step toward the wanted velocity.
 nonisolated public struct NPCRaceRamp: Equatable, Sendable {
@@ -26,11 +36,11 @@ nonisolated public struct NPCRaceRamp: Equatable, Sendable {
         return (limits.acceleration, limits.deceleration)
     }
 
-    /// One step toward `target` from heading `yaw`. `rates.turn` is the fastest turn in
-    /// radians a second, and `rates.run` the run speed the ramp times refer to.
+    /// One step toward `target` from heading `yaw`.
     mutating func step(
         toward target: (speed: Float, yaw: Float), from yaw: Float,
-        ramp: (times: MovementRamp, rates: (turn: Float, run: Float)), frameTime: Float
+        ramp: (times: MovementRamp, rates: NPCRampRates),
+        frameTime: Float
     ) -> (speed: Float, yaw: Float) {
         let rates = ramp.rates
         let ramp = ramp.times
@@ -38,7 +48,7 @@ nonisolated public struct NPCRaceRamp: Equatable, Sendable {
         let turn = turnController.step(
             error: remainder(target.yaw - yaw, 2 * Float.pi), maximumRate: rates.turn,
             acceleration: AngleController.acceleration(
-                rate: turnController.rate, turnRate: rates.turn,
+                rate: turnController.rate, turnRate: rates.typeTurn,
                 time: ramp.angularAccelerationTime
             ),
             deltaTime: deltaTime

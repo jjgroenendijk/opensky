@@ -56,7 +56,7 @@ struct AgentAssistReadout {
             "closeMoves": .array(readout.closeMoves.map(Self.closeMovesJSON)),
             "guards": .array(guards),
             "autoAim": readout.autoAim.map {
-                ["target": key($0.target.key), "rightHandIsFree": .bool($0.rightHandIsFree)]
+                ["target": key($0.key)]
             } ?? .null,
             "magnetism": magnetismJSON(),
             "danger": ["threats": .array(threats), "watches": .array(watches)],
