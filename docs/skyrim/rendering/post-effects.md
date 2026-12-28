@@ -281,9 +281,16 @@ Which user value feeds which shader value is likely, not confirmed.
 - Contrast: `A = max(1 - sum × intensity, 0)`, then `A' = A^(2k)` for a contrast value
   `k` below 0.5, else `A' = A^(1 / (2 - 2k))`. With the default 0.11, `A' = A^0.22`.
 - Blend over time: `out = A' + w × (history - A')`, with `w = m × a × z`. The motion term
-  `m = max(1 - 200 × |motion change|, 0.2)` compares the motion with the motion a little
-  ahead along it. The value term is `a = clamp(1 - 0.3 × |A' - history|, 0, 1)`, and the
-  depth term is `z = max(1 - 200 × |depth / 7000 - history depth|, 0)`. There is no hard
-  cut. Sky pixels output 1.
+  `m = max(1 - 200 × |motion here - motion ahead|, 0.2)` compares the pixel's motion with the
+  motion 0.055 of the screen ahead along it, both of this frame. A pixel with no motion has
+  `m = 1`. The value term is `a = clamp(1 - 0.3 × |A' - history|, 0, 1)`, and the depth term is
+  `z = max(1 - 200 × |depth / 7000 - history depth|, 0)`. There is no hard cut. Pixels at
+  7,000 units or more output 1.
+- The history is read at last frame's place of the pixel, from the pixel's own motion vector, with
+  linear filtering and clamped to the screen edge. Skinned actors, moving objects, and trees and
+  grass in the wind have their own motion there; the first-person arms do not yet.
+- The order: taps, contrast, an average inside each 2×2 block where the depths differ by less than
+  0.02 units, the blend, and then the blur. The history is the blended value before the blur, with
+  `depth / 7000`. In the first frame it is 0, so `z` is 0.
 - Blur: a 7-tap two-pass blur at 0, ±2, ±4, and ±6 texels, with weights 0.153, 0.445, 0.423,
   and 0.393, each cut by the depth difference.

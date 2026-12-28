@@ -136,6 +136,9 @@ In `Skyrim.esm`:
   spaces.
 - The main room byte is 1 on 667 markers and 0 on 1,324. 1,606 markers have links: 644 main
   rooms and 962 secondary rooms.
+- 3,561 references have the base `RoomMarker`, and 1,570 of them have no `XRMR`. Over all masters it
+  is 1,884 of 4,405.
+- Over all masters, 553 references carry `XMBR`: 496 name a room marker and 57 another marker.
 - 2,486 references carry `XPOD`. Every one is a `PortalMarker` with a portal box, and each
   holds exactly one pair. 15 pairs have a null end.
 - A portal box is thin on its local Y axis (half size 1), so it is a doorway-sized plate.
