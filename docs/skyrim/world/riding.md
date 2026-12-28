@@ -80,8 +80,9 @@ fights can still be mounted. All of these must hold:
 
 A seated player only stands up, also from the half states of getting in or out. The use is dropped,
 and the player must use the mount again. The checks above come first, so when one of them fails, the
-player stays seated. A failed try is silent. The theft of a mount is reported when the
-player has finished getting on.
+player stays seated. A failed try is silent. The theft of a mount is reported right after
+the get-on clip has started, and the last ridden horse and the horse mode of the HUD change then too.
+When the clip does not start, none of this happens.
 
 ## Mounting and dismounting
 
@@ -221,6 +222,9 @@ Middle-low or Low while the rider is at High or Middle-high. A rider at a lower 
 moves with the mount. When only the rider's level drops, the ride goes on without the tie to the
 saddle.
 
+A [knockdown](../physics/ragdoll.md#knockdown) or a paralysis of the rider does the same, for an NPC
+and for the player. Nothing tests for a free place. The push acts on the rider alone.
+
 This also happens when the mount dies. Then the rider falls as a ragdoll with no push, unless it is
 dead or in bleedout, or its race cannot be knocked down.
 
@@ -274,15 +278,30 @@ graph only follows: it reads the mount's speed, turn, and sprint.
 
 ## The camera on a horse
 
-In third person the camera takes its offset from the race's Mount Data camera offset: for
+There is no first person on a horse. The view cuts to the horse camera, a kind of third person, in
+the first frame of the get-on clip. It stays there until the exit event of the get-off clip. A
+dragon has a camera of its own that starts and ends in the same way.
+
+- The camera starts straight behind the mount and looks along its heading, whichever way the player
+  looked before. The rider's look pitch is kept.
+- It starts at the race's Mount Data offset at once, also with a weapon drawn.
+- The horse camera and the dragon camera each have their own zoom. It starts at 0 and is kept from
+  one ride to the next. The zoom on foot does not change.
+- The Toggle POV key and the wheel only zoom. `Game.ForceFirstPerson` does nothing on a horse,
+  because the camera's target is the horse. On a dragon the target is the player, so it works there,
+  and getting off then changes no view.
+
+The camera takes its offset from the race's Mount Data camera offset: for
 `HorseRace` (0, -300, 0), so no side or height offset and 300 units further back than on foot.
 With a weapon drawn the offset is (0, -150, 90) instead
 ([when it changes](../camera/player-camera.md#the-third-person-pivot)).
 
 - The camera's target is the horse, from the start of getting on until the exit event of getting
   off. So it does not follow the rider's climb.
-- The camera keeps its own world yaw while the horse turns: each frame it takes the horse's turn
-  off its own offset from the horse's heading.
+- The camera keeps its own world yaw while a moving horse turns: each frame it takes the horse's
+  turn off its own offset from the horse's heading. When a horse with a speed of exactly 0 turns,
+  the camera turns with it, and the first moving frame takes that turn off again.
+- A dragon's camera always turns with the dragon, and the player may look all around.
 - While the horse moves, that offset is held within 90 degrees either side. So the camera is
   dragged along only after the horse has turned more than 90 degrees away from it.
 - While the horse stands, the player may look all around. The camera never swings back behind
@@ -296,6 +315,16 @@ Example: the player sits still, looks 120 degrees to the left, and presses forwa
 turns toward the view and the camera stays where it looks. While the horse turns, the camera's
 offset from the horse's heading shrinks from 120 degrees to 90, and from then on the horse's
 turn moves the camera too.
+
+### After the ride
+
+At the exit event of the get-off clip, the view from before the ride comes back in a blend of 0.5 s.
+The blend is linear in time. It starts at the last picture of the horse camera, which stands still.
+The place moves in a straight line, and the rotation turns the short way. To first person it aims at
+the live eye, and the first-person body appears when the blend ends.
+
+During the blend the player cannot use things, save, or walk. A rider that is knocked down gets no
+blend: the view goes to third person at once, also when it was first person before the ride.
 
 ## Sprint and stamina
 

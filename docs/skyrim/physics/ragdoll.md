@@ -335,7 +335,12 @@ through one path: a melee or explosion knockdown ([impulses](impulses.md)),
 `KnockAreaEffect` is not a knockdown: it staggers
 ([papyrus session natives](../scripting/papyrus-session-natives.md)).
 
-- A race with the "No Knockdowns" flag (RACE 0x400000) staggers instead.
+- A race with the "No Knockdowns" flag (RACE 0x400000) staggers instead, with the size of the push
+  as the strength, at most 1. A push of 0 or less gives no stagger. The normal horse race has it.
+- A dead or restrained actor and one of an Immobile race (0x200) get neither. `PushActorAway` also
+  needs an actor at the [High level](../ai/ai-process-levels.md).
+- An actor on furniture or on a mount leaves it at once, with no clip, before the ragdoll starts
+  ([off at once](../world/riding.md#off-at-once)).
 - The death ragdoll starts at the animated pose, or wakes if the actor already lies. Every body
   then gains `magnitude` Havok metres a second away from the source, times its share: the torso
   and head all of it, the upper limbs 0.75, the lower limbs 0.5, and the hands and feet 0.25.
@@ -355,10 +360,29 @@ through one path: a melee or explosion knockdown ([impulses](impulses.md)),
   states](../scripting/condition-functions-states.md#knock-state-recoil-stagger-and-bleedout).
 - An actor that dies while down stays a corpse.
 
+### The walk and the package
+
+From the fall to `GetUpEnd` the package stands still: its running step, its [15-second count and
+hour check](../ai/package-schedules.md#when-to-pick-again), and its branch checks. The actor keeps
+its path but does not follow it, and no check of the path runs. A path search that already runs goes
+on.
+
+Getting up picks no package and asks for no path. The next update goes on where it stopped, from the
+nearest point ahead on the old path. The checks then see the new place:
+
+| Where a person of radius 20 lands that walked 80 units a second for over 2 s | Result |
+| --- | --- |
+| 60 units beside the path | It goes on with the old path |
+| 120 units beside it, more than 5 × the radius | [A new path](../ai/navigation.md#off-the-path) to the same goal; the step hears nothing |
+| 200 units away, more than 0.9 × the 160 units it wanted to walk in 2 s | The [stuck check](../ai/failed-paths.md#the-stuck-check) fails the path, and the step asks again by its own rule |
+
+A stagger is different. The package goes on, only the walk pauses for the clip.
+
 ## Paralysis
 
 A paralysed living actor falls as a ragdoll at once. The body starts from the pose it has, and no
-push is added. An actor on furniture leaves it first. An actor that already lies or falls from a
+push is added. An actor on furniture or a mount leaves it first. The [package and the
+walk](#the-walk-and-the-package) wait as in a knockdown. An actor that already lies or falls from a
 knockdown gets no second fall and stays down. An actor that is getting up falls again.
 
 The actor stays down as long as it is paralysed. The 15 s limit of a knockdown does not raise it.
