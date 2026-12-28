@@ -34,6 +34,8 @@ nonisolated struct NavigationFit {
     private static let edgeClearance: Float = 2 * FitRules.clearance
 
     private(set) var points: [SIMD3<Float>] = []
+    /// The direction of the path at the points where the fit knows it.
+    private(set) var directions: [SIMD2<Float>?] = []
     private(set) var jumps: [Int] = []
     private(set) var isComplete = true
     /// The edges that the next search crosses at a higher cost; empty for a complete fit.
@@ -52,7 +54,7 @@ nonisolated struct NavigationFit {
             corridor.triangles, from: FitPlace(position: start.position, triangle: start.triangle),
             to: FitPlace(position: goal.position, triangle: goal.triangle), walk: walk
         )
-        points = [start.position]
+        append(start.position)
         for (index, section) in split.sections.enumerated() {
             guard fit(section) else {
                 isComplete = false
@@ -78,13 +80,18 @@ nonisolated struct NavigationFit {
         guard isComplete || bends.count > 1 else { return false }
         let first = points.count
         var last = section.start
-        for place in bends.dropFirst().flatMap({ Self.places(on: $0, walk: walk) }) {
+        for (place, direction) in bends.dropFirst().flatMap({ Self.places(on: $0, walk: walk) }) {
             let crossings = walk.line(
                 from: last, to: SIMD2(place.position.x, place.position.y)
             )?.walk.crossings ?? []
-            NavigationStraightLine.thinned(
+            let line = NavigationStraightLine.thinned(
                 [last.position] + crossings + [place.position], height: walk.query.bodyHeight
-            ).dropFirst().forEach { append($0) }
+            )
+            let way = place.position - last.position
+            let along = simd_length(SIMD2(way.x, way.y)) > 0
+                ? simd_normalize(SIMD2(way.x, way.y)) : .zero
+            line.dropFirst().dropLast().forEach { append($0, along) }
+            append(place.position, direction)
             last = place
         }
         if section.isWater {
@@ -93,24 +100,31 @@ nonisolated struct NavigationFit {
         return isComplete
     }
 
-    private mutating func append(_ point: SIMD3<Float>) {
+    private mutating func append(_ point: SIMD3<Float>, _ direction: SIMD2<Float>? = nil) {
         guard
             points.last.map({ simd_distance_squared($0, point) > NavigationGeometry.epsilon })
             ?? true
         else { return }
         points.append(point)
+        directions.append(direction)
     }
 
-    /// The points of the path on one circle.
-    private static func places(on bend: FitBend, walk: FitWalk) -> [FitPlace] {
-        guard bend.circle.radius > 0 else { return [bend.arrival] }
+    /// The points of the path on one circle, each with the direction of travel.
+    private static func places(
+        on bend: FitBend, walk: FitWalk
+    ) -> [(place: FitPlace, direction: SIMD2<Float>?)] {
+        guard bend.circle.radius > 0 else { return [(bend.arrival, nil)] }
         let hasEnds = bend.angle > wideAngle && bend.circle.radius > wideRadius
             || bend.angle > longAngle
         let steps = hasEnds ? Int(bend.angle / angleStep) + 1 : 2
         let angles = hasEnds
             ? (0 ... steps).map { bend.angle * Float($0) / Float(steps) } : [bend.angle / 2]
         return angles.map {
-            walk.arc($0, round: bend.circle, bend.turn, from: bend.arrival) ?? bend.arrival
+            let place = walk.arc($0, round: bend.circle, bend.turn, from: bend.arrival)
+                ?? bend.arrival
+            let out = (SIMD2(place.position.x, place.position.y) - bend.circle.flat)
+                / bend.circle.radius
+            return (place, SIMD2(-out.y, out.x) * bend.turn.rawValue)
         }
     }
 
@@ -199,6 +213,9 @@ nonisolated extension RuntimeNavigationGraph.Pathfinder {
             ledgeCrossings: fit.jumps.map { NavigationLedgeCrossing(waypointIndex: $0) }
         )
         path.isIncomplete = ends.isIncomplete
+        path.slopes = NavigationPathSmoothing.slopes(
+            of: fit.points, known: fit.directions, query: query, graph: graph
+        )
         return .path(path)
     }
 }

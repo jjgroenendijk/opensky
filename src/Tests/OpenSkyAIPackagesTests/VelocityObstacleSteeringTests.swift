@@ -13,7 +13,8 @@ struct VelocityObstacleSteeringTests {
         -> VelocityObstacleWalker
     {
         var walker = VelocityObstacleWalker(
-            position: .zero, radius: 20, heading: SIMD2(0, 1), speed: 100,
+            position: .zero, radius: 20, heading: SIMD2(0, 1),
+            pathDirection: SIMD2(0, 1), speed: 100,
             forwardWalkSpeed: 100, stoppingSeconds: 1, goal: nil
         )
         change(&walker)

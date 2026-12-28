@@ -132,11 +132,13 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         var markers = keys.compactMap { key -> PatrolMarker? in
             guard let marker = entry(for: key)?.placedReference else { return nil }
             let isIdleMarker = recordType(ofBase: marker.base) == "IDLM"
-            return PatrolMarker(
+            var patrolMarker = PatrolMarker(
                 point: marker.placement.position,
                 radius: isIdleMarker ? 0 : marker.lightRadius ?? 0,
                 asksFacing: isIdleMarker || marker.base == Self.headingMarker
             )
+            patrolMarker.heading = marker.placement.rotation.z
+            return patrolMarker
         }
         if
             let last = keys.last, let next = link(from: last), keys.contains(next),

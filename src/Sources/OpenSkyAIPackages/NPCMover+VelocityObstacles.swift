@@ -33,6 +33,8 @@ extension NPCMover {
         openEdges = nearEdges
         let walker = VelocityObstacleWalker(
             position: flat, radius: obstacleRadius, heading: simd_normalize(direction),
+            pathDirection: follower.pathDirection == .zero
+                ? simd_normalize(direction) : follower.pathDirection,
             speed: speed, forwardWalkSpeed: self.speed(of: .walk),
             stoppingSeconds: deceleration > 0 ? speed / deceleration : 0, goal: goalCircle
         )
@@ -63,11 +65,13 @@ extension NPCMover {
         let feet = controller.feetPosition
         let flat = SIMD2(feet.x, feet.y)
         let waypoint = path.waypoints[waypointIndex]
-        let remaining = SIMD2(waypoint.x, waypoint.y) - flat
+        let remaining = curveDirection.flatMap { simd_length($0) > 0 ? $0 : nil }
+            ?? SIMD2(waypoint.x, waypoint.y) - flat
         guard simd_length(remaining) > 0 else { return false }
         let speed = speed(of: .walk)
         let walker = VelocityObstacleWalker(
             position: flat, radius: obstacleRadius, heading: simd_normalize(remaining),
+            pathDirection: simd_normalize(remaining),
             speed: speed, forwardWalkSpeed: speed, stoppingSeconds: 0, goal: nil
         )
         let rank = rank(wanting: speed)

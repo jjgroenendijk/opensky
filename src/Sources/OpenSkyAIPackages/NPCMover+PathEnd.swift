@@ -33,19 +33,32 @@ extension NPCMover {
         guard !brakesAtEnd else { return 0 }
         guard !isSwimming, let ramp = currentRamp else { return speed }
         return min(speed, NPCPathEnd.topSpeed(
-            distance: curve?.remaining ?? distanceToStop,
+            distance: distanceToStop,
             deceleration: raceRamp.deceleration(ramp, run: self.speed(of: .run)),
             endSpeed: brakeEndSpeed
         ))
     }
 
+    /// The waypoints where the walk ends for a door or a jump.
+    private var links: [Int] {
+        path.doorCrossings.map(\.waypointIndex) + path.ledgeCrossings.map(\.waypointIndex)
+    }
+
+    /// The next waypoint the walker must reach itself: a door, a jump, or the end.
+    var nextStop: Int {
+        links.filter { $0 >= waypointIndex }.min() ?? path.waypoints.count - 1
+    }
+
+    /// The first waypoint after the last door or jump behind the walker.
+    var legStart: Int {
+        links.filter { $0 < waypointIndex }.max().map { $0 + 1 } ?? 0
+    }
+
     /// How far a navmesh walker still goes along its path to where it must stop: the next door
     /// or jump link, or the end.
     private var distanceToStop: Float {
-        let links = path.doorCrossings.map(\.waypointIndex)
-            + path.ledgeCrossings.map(\.waypointIndex)
-        let stop = links.filter { $0 >= waypointIndex }.min() ?? path.waypoints.count - 1
-        if let left = pathPlace.remaining(to: stop) {
+        let stop = nextStop
+        if let left = follower.remaining(to: stop) {
             return left
         }
         // The nearest point lies past the stop, which the walker has not reached yet.
@@ -67,7 +80,7 @@ extension NPCMover {
 
     /// A walker more than five radii from the nearest point it has found on its path.
     var isOffPath: Bool {
-        pathPlace.distance > NPCPathEnd.offPathRadii * (longBody?.endRadius ?? capsule.radius)
+        follower.distance > NPCPathEnd.offPathRadii * follower.radius
     }
 
     /// Drops the path and asks for a new one to the same goal; the walk fails without one.

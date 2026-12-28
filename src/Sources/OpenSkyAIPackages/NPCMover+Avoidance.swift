@@ -76,8 +76,8 @@ extension NPCMover {
         else { return false }
         path = replacement
         repathCount += 1
-        pathPlace = NavmeshPathPlace(
-            start: controller.feetPosition, waypoints: path.waypoints
+        follower = PathCurveFollower(
+            start: controller.feetPosition, path: path, radius: follower.radius
         )
         waypointIndex = 0
         startTurn = .unchecked

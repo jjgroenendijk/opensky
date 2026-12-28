@@ -22,6 +22,8 @@ nonisolated public struct PatrolMarker: Equatable, Sendable {
     public let radius: Float
     /// A heading marker or an idle marker.
     public let asksFacing: Bool
+    /// The marker's heading, clockwise from north.
+    public var heading: Float = 0
     /// The place of the earlier marker that the last one of a closed chain links to.
     public var leadsBackTo: SIMD3<Float>?
 

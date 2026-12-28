@@ -102,7 +102,7 @@ struct NPCMoverRampTests {
         mover.controller.reset(
             cameraPosition: SIMD3(280, 0, PlayerCapsule.standard.eyeHeight)
         )
-        mover.pathPlace.follow(SIMD3(280, 0, 0), countsHeight: false)
+        mover.follower.follow(SIMD3(280, 0, 0))
         let deceleration = mover.raceRamp.deceleration(Self.ramp, run: mover.speed(of: .run))
         let top = NPCPathEnd.topSpeed(distance: hasLedge ? 20 : 620, deceleration: deceleration)
         #expect(mover.speedAtPathEnd(10000) == top)
