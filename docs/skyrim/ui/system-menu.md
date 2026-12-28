@@ -70,7 +70,8 @@ is written, after a save file is deleted, and at an event of a remote gamepad.
 
 A running save or load does not disable Quicksave or Save. The game checks the same conditions again
 when a save really starts. If one fails, the player sees `sCantSaveNow`; an autosave fails without a
-word.
+word. The quicksave and quickload keys use the same conditions as the rows. When one fails, the key
+does nothing.
 
 These menus forbid something while they are open. Every other menu, such as the Sleep/Wait Menu, the
 Loading Menu, the console, and the HUD, allows both.
