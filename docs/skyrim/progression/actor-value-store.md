@@ -45,27 +45,69 @@ will become 0. If you then set the base health to 150, they will still have a pe
 
 ## Regeneration
 
-The rates come from `RACE` `DATA`: "Health Regen: The percentage of total Health that is regenerated
-each second" (<https://ck.uesp.net/wiki/Race>). So one step adds `maximum * percent / 100 * step`.
-Three game settings slow it in combat (values from `Skyrim.esm`):
+Each of Health, Magicka, and Stamina has a rate value (`HealRate`, `MagickaRate`, `StaminaRate`) and
+a multiplier value (`HealRateMult`, `MagickaRateMult`, `StaminaRateMult`). The gain in one second is
+worked out in this order, for the player and for an NPC:
 
-| Setting | Value | Effect |
-| --- | --- | --- |
-| `fCombatHealthRegenRateMult` | 0 | NPC health in combat. "Most NPCs do not regenerate health during combat" |
-| `fCombatMagickaRegenRateMult` | 0.33 | 3% a second becomes 0.99% (UESP "Skyrim:Magicka") |
-| `fCombatStaminaRegenRateMult` | 0.35 | 5% a second becomes 1.75% (UESP "Skyrim:Stamina") |
+1. `maximum * rate / 100`, or 0 when the rate is 0 or less.
+2. In combat, times the combat multiplier below.
+3. Health only: the perk entry point `Modify Recovered Health`.
+4. Times `RateMult / 100`. A total of 0 or less gains nothing; it never drains.
+5. Health only: plus 5 for an essential or protected NPC that is not in combat.
 
-An actor whose race sets `DATA` flag `0x80000` skips the health multiplier and regenerates health at
-the full rate in combat. Trolls and the werewolf set it ([actors](../formats/actors.md)).
+- The base of a rate is the race's `RACE` `DATA` number: "Health Regen: The percentage of total Health
+  that is regenerated each second" (<https://ck.uesp.net/wiki/Race>). A modifier adds percentage
+  points, so `HealRate` 0.7 with +1 is 1.7 % a second.
+- The base `HealRate` of an NPC is 0 when its race is playable and the NPC is neither essential nor
+  protected. Such an NPC regains no health by itself, also outside combat. Creatures use their race.
+- The base of a multiplier value is 100. A modifier of +50 gives 1.5 times.
+- The maximum is the base value and the permanent modifier. The temporary modifier does not count,
+  with one exception: for the player, an ability, a worn constant enchantment, and a potion or food
+  that fortifies the value do count. The bar still fills to the whole maximum.
 
-The player's health uses its `Combat Health Regen Multiply` actor value instead, which UESP gives
-as 0.7: "0.70% of your maximum health each second outside of combat and 0.49% during combat"
-("Skyrim:Health").
+| Value | Combat multiplier |
+| --- | --- |
+| Health | The actor value `CombatHealthRegenMult`. Its base is 0, so an NPC regains nothing in combat. The player's ability `PCHealRateCombat` gives 0.7 |
+| Magicka | `fCombatMagickaRegenRateMult` (0.33): 3% a second becomes 0.99% (UESP "Skyrim:Magicka") |
+| Stamina | `fCombatStaminaRegenRateMult` (0.35): 5% a second becomes 1.75% (UESP "Skyrim:Stamina") |
 
-Damage pauses the damaged value: `fDamagedHealthRegenDelay`, `fDamagedMagickaRegenDelay`, and
-`fDamagedStaminaRegenDelay` (0.5 s each), and `fDamagedAVRegenDelay` (1 s) when one of them is
-missing. An attack that empties Stamina can set a [longer
-pause](../combat/attack-data.md#stamina). Casting stops magicka ([spellcasting](../magic/spellcasting.md)).
+`fCombatHealthRegenRateMult` has no effect. An actor whose race sets `DATA` flag `0x80000` skips the
+health multiplier and regenerates health at the full rate in combat. Trolls and the werewolf set it
+([actors](../formats/actors.md)).
+
+Examples:
+
+- A Nord player with 100 Health, `HealRate` 0.7, and `HealRateMult` 150 gains `100 * 0.007 * 1.5 =
+  1.05` a second, and in combat `100 * 0.007 * 0.7 * 1.5 = 0.735`.
+- An NPC with 200 Magicka and a rate of 3 gains `200 * 0.03 * 0.33 = 1.98` a second in combat.
+- An essential Nord NPC with 100 Health gains `0.7 + 5 = 5.7` a second out of combat.
+
+### States
+
+| State | Effect |
+| --- | --- |
+| Dead or dying | Nothing regenerates |
+| Down in bleedout | Health uses the [refill rate](../physics/ragdoll.md) |
+| Sprinting | No stamina. The rider of a sprinting horse still gains; the horse does not |
+| The player zooms a bow | No stamina |
+| Casting | No magicka for the player. For an NPC when `bRegenNPCMagickaDuringCast` is false. The magicka pause does not run down either ([spellcasting](../magic/spellcasting.md)) |
+
+Paralysis, blocking, attacking, and swimming change nothing, and god mode refuses only losses.
+
+### Pauses
+
+Any drop of the current value pauses its regeneration: a hit, a cost, sprinting, poison, a script,
+and the end of a Fortify effect.
+
+| Value | Pause |
+| --- | --- |
+| Health | `fDamagedHealthRegenDelay` (0.5 s), but none while `CombatHealthRegenMult` is not 0. So the player has none |
+| Magicka | `fDamagedMagickaRegenDelay` (0.5 s) |
+| Stamina | `fDamagedStaminaRegenDelay` (0.5 s) |
+
+A new pause counts only when it is longer than the time left, and none is longer than 5 seconds. A
+pause of exactly 0 ends a running one. An attack that empties Stamina can set a [longer
+pause](../combat/hit-frames.md#stamina). When an NPC's fight ends, its health waits 0.5 seconds.
 
 ## Stamina use
 
@@ -81,8 +123,8 @@ block              = fStaminaBlockBase + fStaminaBlockDmgMult * blocked * damage
 With the vanilla 7, 1, and 0.02, a sprint costs 7 a second plus 2% for each unit of worn
 weight. Worn weight is the summed weight of every equipped item. A sprint costs nothing while the
 player stands still. When the bar is empty, the sprint key runs instead; it sprints again once
-regeneration refills the bar. Each drain is damage, so it also starts the pause after damage
-above.
+regeneration refills the bar. Each drain is damage, so it also starts the [pause](#pauses), and
+stamina does not regenerate at all during a sprint.
 
 A blocked hit costs the blocker stamina, for the player and for an NPC, melee or arrow. It costs
 nothing when the blocked fraction or the blocker's stamina is 0. `blocked` is the [blocked

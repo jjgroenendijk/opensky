@@ -230,14 +230,14 @@ event follows the movement keys: `attackPowerStartForward`, `attackPowerStartBac
 declared by `0_master.hkx` on the install.
 
 A power attack costs stamina (UESP "Skyrim:Combat"), paid at the [hit
-frame](attack-data.md#stamina):
+frame](hit-frames.md#stamina):
 
 ```text
 cost = (fStaminaAttackWeaponBase + weaponWeight * fStaminaAttackWeaponMult)
          * fPowerAttackStaminaPenalty
 ```
 
-With the install's 20, 1, and 2, a 10-weight sword costs 60 stamina. Below one point of stamina,
+With the install's 20, 1, and 2, a 10-weight sword costs 60 stamina. With no stamina left,
 a held press plays the plain swing instead. After a power attack, the next one waits
 `fPowerAttackCoolDownTime` seconds (0 on the install).
 

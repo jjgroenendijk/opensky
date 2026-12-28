@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Attack data
-description: "How the game uses ATKD and ATKE attack data: which list an actor uses, the values, the hit cone, the AI pick, stamina, stagger, knockdown, bash, and the attack events."
+description: "How the game uses ATKD and ATKE attack data: which list an actor uses, the values, the hit cone, the AI pick, stagger, knockdown, bash, and the attack events."
 tags: [engine, combat, melee, actors, gmst]
 ---
 
@@ -96,7 +96,8 @@ starts that attack only within `35 * 0.67`, about 23 degrees.
 The cone uses the heading only. It has no test for pitch or height. The target's size does not
 widen the angle; it counts only in the reach.
 
-At the hit frame the attack first pays its stamina, then finds what it hits:
+At the hit frame the attack first pays its stamina, then finds what it hits. An attack with several
+[hit frames](hit-frames.md) does both at each one:
 
 - An NPC can hit only its current combat target. The target must be in the cone, with
   `mult` 1, and within reach. An attack without attack data uses a 35 degree strike angle.
@@ -210,39 +211,6 @@ power attacks only. With no target, every weight there is 10. A weapon in the le
 own attack loop, whose pick takes only left-hand attacks that are not bashes. The bash pick takes
 only bash attacks that are not left-hand ones
 ([combat blocking](blocking.md#bash)).
-
-## Stamina
-
-| Attack | Cost |
-| --- | --- |
-| Normal | 0 |
-| Bash | `fStaminaBashBase` (35) times the stamina multiplier |
-| Power bash | `fStaminaPowerBashBase` (55) times the stamina multiplier |
-| Power attack | `(weight * fStaminaAttackWeaponMult + fStaminaAttackWeaponBase) * fPowerAttackStaminaPenalty`, then the power attack stamina entry point, then times the stamina multiplier |
-
-`weight` is the weight of the right-hand weapon, also for a left-hand strike, or 1 with no weapon. The
-entry point uses the right-hand weapon too. Every cost is paid at the hit frame, not when the swing
-starts, whether the swing hits or misses. An attack with several hit frames pays at each one. It
-starts only with Stamina above 0; its later frames have no such test.
-
-Example: a power attack with a 10-weight sword costs `(10 * 1 + 20) * 2 = 60` before perks. A dual
-power attack has a stamina multiplier of 0.5 and three hit frames, so it costs 30 at each and 90 in
-all. A three-hit unarmed combo costs 42 at each and 126 in all.
-
-Stamina stops at 0. The payment starts the usual [pause](../progression/actor-value-store.md#regeneration)
-of `fDamagedStaminaRegenDelay`. When it leaves Stamina at 0, a second delay is worked out:
-
-```text
-delay = min((cost - Stamina before the payment) / Stamina regained per second, 5)
-```
-
-The longer of the two counts. When the cost is exactly the Stamina that was left, the delay is 0 and
-the pause ends at once. The 5 seconds are a program default. The regained Stamina counts the
-maximum, the rate, the rate multiplier, and the lower rate in combat. It is the same for the player
-and an NPC.
-
-Example: a maximum of 100 at 5 % a second in combat gives 1.75 a second. A cost of 60 with 55 left
-waits `5 / 1.75 = 2.86` seconds. With 45 left it would be 8.57, so it waits 5.
 
 ## Stagger
 
