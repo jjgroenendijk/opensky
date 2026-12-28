@@ -15,6 +15,9 @@ nonisolated public final class FakeInventoryTeammateTradesPort: InventoryTeammat
     public var redressCalls: [(teammate: InventoryHolder, item: FormID)] = []
     public var redressResult = false
     public var giftMovedCalls: [GiftMovedCall] = []
+    public var actorResetCalls: [ReferenceKey] = []
+    public var dressWaitingActorsCallCount = 0
+    public var dressWaitingActorsResult: [InventoryCommand] = []
     public var dressBareActorsCalls: [[ReferenceKey]] = []
 
     public init() {}
@@ -105,6 +108,15 @@ nonisolated extension FakeInventoryTeammateTradesPort {
             giving: giving,
             wornBefore: wornBefore
         ))
+    }
+
+    public func actorReset(_ actor: ReferenceKey) {
+        actorResetCalls.append(actor)
+    }
+
+    public func dressWaitingActors() -> [InventoryCommand] {
+        dressWaitingActorsCallCount += 1
+        return dressWaitingActorsResult
     }
 
     public func dressBareActors(_ keys: [ReferenceKey]) {

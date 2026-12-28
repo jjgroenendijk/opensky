@@ -108,14 +108,17 @@ nonisolated public struct InventoryBaselineResolver {
     /// froze it, so two chests or two bandits of one base differ.
     public func baseline(
         of holder: InventoryHolder,
-        frozen: FrozenLeveledRoll?
+        frozen: FrozenLeveledRoll?,
+        startsDead: Bool = false
     ) -> ReferenceInventoryState {
         guard let roll = roll(of: holder, frozen: frozen) else {
             return baseline(for: holder.owner)
         }
         switch holder.owner {
         case let .container(base): return containerBaseline(base, roll: roll)
-        case let .actor(base): return actorBaseline(base, templates: actors.rolling(roll))
+        case let .actor(base): return actorBaseline(
+                base, templates: actors.rolling(roll), picksWeapon: !startsDead
+            )
         case .player, .generated: return baseline(for: holder.owner)
         }
     }
@@ -175,9 +178,9 @@ nonisolated public struct InventoryBaselineResolver {
     /// An actor's carried `CNTO` items plus its default and sleep outfits. The baseline
     /// equipped set is the default outfit plus the best carried weapon, so an NPC does not start
     /// empty-handed; only a teammate wears carried armour. A broken template chain yields an empty
-    /// baseline; the appearance path already reports it.
+    /// baseline; the appearance path already reports it. An actor placed dead picks no weapon.
     private func actorBaseline(
-        _ base: FormID, templates: ActorTemplateResolver
+        _ base: FormID, templates: ActorTemplateResolver, picksWeapon: Bool = true
     ) -> ReferenceInventoryState {
         guard let resolved = attempt({ try templates.resolve(base: base) }) else { return .empty }
         let roll = templates.roll(for: base)
@@ -186,7 +189,7 @@ nonisolated public struct InventoryBaselineResolver {
         let carried = carriedStacks(base, templates: templates).map(\.stack)
         let outfit = worn.map(\.item)
         let choice = weaponChoice(ofActor: base, templates: templates)
-        let picks = equipment.weaponPicks(
+        let picks = !picksWeapon ? [] : equipment.weaponPicks(
             worn: outfit,
             held: carried.filter { $0.count >= 1 }.map { HeldGear($0.item) },
             preference: choice.preference, rule: choice.rule

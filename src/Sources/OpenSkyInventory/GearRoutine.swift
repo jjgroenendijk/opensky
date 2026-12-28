@@ -158,8 +158,8 @@ extension InventoryCoordinator.GearRoutine {
     }
 
     /// Dresses after `items` left `source` for `destination`, nil for the world. A teammate
-    /// that trades with the player runs the routine, and so does an actor whose worn item a
-    /// script removed. Another actor only takes its next best weapon.
+    /// that trades with the player runs the routine. Another actor takes its next best weapon,
+    /// and dresses with the next refresh of its model when a script removed what it wore.
     /// `wornBefore` is what `source` wore before the move.
     /// - Returns: the actor that dressed again, or nil when nothing ran.
     @discardableResult
@@ -177,8 +177,7 @@ extension InventoryCoordinator.GearRoutine {
             !coordinator.world.isDead(source.key)
         else { return nil }
         if removedByScript, lostWornGear(items, from: source, wornBefore: wornBefore) {
-            run(on: source, isTeammate: coordinator.world.isPlayerTeammate(source.key))
-            return source
+            coordinator.waitingToDress.insert(source.key)
         }
         return rearm(source, after: items) ? source : nil
     }
@@ -224,6 +223,23 @@ extension InventoryCoordinator.GearRoutine {
             else { continue }
             run(on: holder, isTeammate: coordinator.world.isPlayerTeammate(key))
         }
+    }
+
+    /// Dresses the loaded, living actors that waited for a refresh of their model.
+    /// - Returns: who dressed.
+    func dressWaiting() -> [InventoryHolder] {
+        var dressed: [InventoryHolder] = []
+        for key in coordinator.waitingToDress.sorted() {
+            guard
+                let holder = coordinator.scriptItems.scriptHolder(key),
+                case .actor = holder.owner
+            else { continue }
+            coordinator.waitingToDress.remove(key)
+            guard !coordinator.world.isDead(key) else { continue }
+            run(on: holder, isTeammate: coordinator.world.isPlayerTeammate(key))
+            dressed.append(holder)
+        }
+        return dressed
     }
 
     /// Armour, or a weapon that is not bound.

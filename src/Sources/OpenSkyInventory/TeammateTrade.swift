@@ -93,6 +93,19 @@ extension InventoryCoordinator.TeammateTrades {
         )
     }
 
+    /// A reset gave `actor` its first inventory back. A teammate then picks its armour; any
+    /// other actor wears that inventory's outfit already.
+    public func actorReset(_ actor: ReferenceKey) {
+        if coordinator.world.isPlayerTeammate(actor) {
+            coordinator.waitingToDress.insert(actor)
+        }
+    }
+
+    /// Dresses the actors that waited for the next refresh of their model.
+    public func dressWaitingActors() -> [InventoryCommand] {
+        coordinator.gearRoutine.dressWaiting().map(InventoryCommand.equipmentChanged)
+    }
+
     /// Dresses each actor of `keys` that wears nothing, as its cell loads.
     public func dressBareActors(_ keys: [ReferenceKey]) {
         coordinator.gearRoutine.dressBare(keys)

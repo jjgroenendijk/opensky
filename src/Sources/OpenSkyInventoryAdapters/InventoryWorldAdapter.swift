@@ -202,8 +202,14 @@ public struct InventorySessionBuilder {
             game?.runtimeState.isSurvivalMode == true
         }
         baselines.items.miscPotionKeyword = provider.rules.craftingCatalog?.categories.forgeKeyword
+        var inventory = InventoryRuntime(store: store, baselines: baselines)
+        inventory.startsDead = { [weak streamer] key in
+            let entry = streamer?.referenceEntry(key: key)
+                ?? streamer?.pluginPlacement(of: key)?.entry
+            return entry?.placedActor?.startsDead == true
+        }
         var data = InventorySessionData(items: WorldItemRuntime(
-            inventory: InventoryRuntime(store: store, baselines: baselines),
+            inventory: inventory,
             references: streamer,
             crime: game.crime.reporter
         ))

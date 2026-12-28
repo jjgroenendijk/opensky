@@ -105,12 +105,15 @@ map per actor would be a second structure to keep in step, for no gain.
 `InventoryCoordinator.GearRoutine` dresses an NPC. The starting set of an untouched NPC comes from
 the same picks: its outfit and its best carried weapon
 ([carried items](../actors/actor-resolution.md#carried-items)). A reset or respawn drops the stored
-inventory, so it gives that set again.
+inventory, so it gives that set again. An actor whose record places it dead starts with its outfit
+and no weapon.
 
 | Moment | Where |
 | --- | --- |
 | Armour or a weapon that is not bound moves between the player and a teammate | The trade menu, the gift menu, and the script item natives |
-| A script adds an item to a living NPC, or takes one it wore | The script item natives |
+| A script adds an item to a living NPC | The script item natives |
+| A script takes an item that a loaded NPC wore | `dressWaitingActors`, in the next world tick |
+| A teammate is reset | `dressWaitingActors`, in the next world tick |
 | A script changes the outfit | `scriptSetOutfit` |
 | A cell loads with a living actor that wears nothing | `CellAttachStep.bareActors` |
 
