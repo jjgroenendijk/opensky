@@ -6,6 +6,7 @@ import OpenSkyActorsInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyMagicInterface
 public import OpenSkySessionInterface
 
 /// What `MenuWorldRaceGearAdapter` reads from the session. `GameViewController` conforms.
@@ -40,7 +41,9 @@ struct MenuWorldRaceGearAdapter {
         return items
     }
 
+    /// The menu closes: the gear goes back on, and the player's body is built again.
     func putBack(_ items: [FormID]) {
+        game.magic.carriedSpells.startRecordSpells(on: .player)
         for item in items {
             game.inventoryWorld.run(game.inventory.equipmentChanges.equipItem(item, on: .player))
         }

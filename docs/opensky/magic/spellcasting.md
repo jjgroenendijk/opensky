@@ -95,11 +95,13 @@ Nothing fails silently.
 
 ## Abilities and powers
 
-So every entry of an ability is stored as a constant effect, whatever its duration, with the source
-kind `ability`. Once a second the effects are reconciled with the abilities each loaded actor
-knows: a new ability is applied, and a forgotten one is dispelled. A racial resistance therefore
-holds while the race keeps it. An entry with conditions, such as a night-only bonus, is suspended
-while they fail ([conditions](active-effects.md#conditions)).
+So every entry of an ability is stored as a constant effect, whatever its duration, with the
+source kind `ability`. `CarriedSpells` starts the abilities, diseases, and addictions of an
+actor's record, race, and quest aliases when its body is loaded, and ends every effect when the
+actor leaves. In between only an event changes them: a script, a race change, or contact with a
+disease. So an ability that a script ended stays away until the body is loaded again ([the game's
+rule](../../skyrim/magic/active-effects.md#effects-of-abilities)). An entry with conditions, such
+as a night-only bonus, is suspended while they fail ([conditions](active-effects.md#conditions)).
 
 The spellbook records the whole day number each power was last used.
 

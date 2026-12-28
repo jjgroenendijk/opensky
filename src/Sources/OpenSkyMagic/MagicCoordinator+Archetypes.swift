@@ -50,6 +50,9 @@ extension MagicCoordinator.ArchetypeActions {
         for action in coordinator.frameStep.takeWorldActions() {
             perform(action)
         }
+        for key in coordinator.frameStep.takePained() {
+            coordinator.pendingCommands.append(.pain(key))
+        }
         // UESP "Skyrim:Pickpocket": Harmony makes its targets "forget" a catch, but
         // "this does not work with other Pacify spells". Harmony is the vanilla calm
         // cast from self over an area; Pacify and Calm are aimed.

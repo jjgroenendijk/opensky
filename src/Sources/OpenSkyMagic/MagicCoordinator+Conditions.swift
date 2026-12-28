@@ -25,8 +25,7 @@ extension MagicCoordinator.ConditionReads {
                     ?? ActiveEffectState(),
                 castingHands: Set(SpellHand.allCases.filter { hand in
                     caster.phase(of: hand, on: key).isCasting
-                }),
-                record: caster.spellbook.record
+                })
             )
             state.isDualCasting = SpellHand.allCases.contains { hand in
                 let cast = caster.state(of: hand, on: key)

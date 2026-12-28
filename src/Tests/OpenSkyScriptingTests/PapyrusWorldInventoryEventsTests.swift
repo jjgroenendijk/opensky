@@ -6,6 +6,7 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyInventoryInterface
+import OpenSkyMagicInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 import OpenSkyScriptingInterface
@@ -53,6 +54,43 @@ struct PapyrusWorldInventoryEventsTests {
         Self.write(fixture, [(Self.sword, 1)])
         #expect(Self.run(fixture) == ["onobjectunequipped", "onitemremoved"])
         #expect(Self.run(fixture).isEmpty)
+    }
+
+    /// A spell for both hands sends one event, and a power its own from the voice slot.
+    @Test func aSpellAndAPowerSendTheEquipEvents() throws {
+        let fixture = try Self.fixture()
+        let spell = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
+        let store = fixture.session.worldState
+        _ = Self.run(fixture)
+        _ = store.set(
+            SpellbookState(known: [spell], leftHand: spell, rightHand: spell),
+            for: fixture.key, in: nil
+        )
+        #expect(Self.run(fixture) == ["onobjectequipped"])
+        _ = store.set(SpellbookState(known: [spell], leftHand: spell), for: fixture.key, in: nil)
+        #expect(Self.run(fixture) == ["onobjectunequipped"])
+        _ = store.set(
+            SpellbookState(known: [spell, fixture.key], leftHand: spell), for: fixture.key,
+            in: nil
+        )
+        #expect(Self.run(fixture).isEmpty, "a learnt spell is not equipped")
+        var state = ScriptedReferenceState()
+        state.setForm(ScriptedStateName.equippedPower, spell)
+        _ = store.set(state, for: fixture.key, in: nil)
+        #expect(Self.run(fixture) == ["onobjectequipped"])
+    }
+
+    /// A weapon that leaves the hand for a spell sends its event first.
+    @Test func eventsKeepTheOrderOfTheWrites() throws {
+        let fixture = try Self.fixture()
+        let spell = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
+        Self.write(fixture, [(Self.sword, 1)], equipped: [Self.sword])
+        _ = Self.run(fixture)
+        _ = fixture.session.worldState.set(
+            SpellbookState(known: [spell], rightHand: spell), for: fixture.key, in: nil
+        )
+        Self.write(fixture, [(Self.sword, 1)])
+        #expect(Self.run(fixture) == ["onobjectequipped", "onobjectunequipped"])
     }
 
     @Test func anEatenItemSendsTheEquipEvent() throws {

@@ -54,6 +54,10 @@ struct MagicCoordinatorRaceEffectTests {
 
         coordinator.itemUse.changePlayerRace(from: FormID(Self.nord), to: FormID(elf))
         #expect(known() == keys(Spell.flames, Spell.healing, Spell.firebolt, Spell.resistFire))
+        #expect(coordinator.itemUse.recordSpells(of: .player, race: FormID(elf))
+            == keys(Spell.flames, Spell.healing, Spell.resistFire))
+        #expect(coordinator.itemUse.recordSpells(of: .player, race: nil)
+            == keys(Spell.flames, Spell.healing, Spell.dragonskin))
     }
 
     /// A race power, such as Dragonskin, shows its look only while it is cast.

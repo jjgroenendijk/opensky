@@ -38,6 +38,7 @@ nonisolated extension MagicDispelFilter {
         switch self {
         case .timed: "removes timed effects"
         case .disease: "cures diseases"
+        case .addiction: "cures addictions"
         case .poison: "cures poisons"
         case .paralysis: "cures paralysis"
         }

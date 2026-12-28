@@ -121,18 +121,13 @@ struct CombatReportsTests {
         #expect(host.fakeFurniture.standCalls.count == stands)
     }
 
-    /// The pain reaction of a hostile spell says the hurt line, so the report itself does not.
-    @Test func aPainfulSpellHitStartsAPainReactionOnAnyTarget() {
-        var spell = ScriptHitEvent(
+    /// The pain reaction starts where the effect starts, so the report of a spell hit neither
+    /// starts one nor says a line.
+    @Test func aSpellHitReportStartsNoPainReaction() {
+        adapter.reporter.reportScriptHit(ScriptHitEvent(
             target: Self.foe, aggressor: .player, projectile: FormID(0x50)
-        )
-        spell.causesPain = false
-        adapter.reporter.reportScriptHit(spell)
+        ))
         #expect(host.fakeCombat.reactToPainCalls.isEmpty)
-        spell.causesPain = true
-        adapter.reporter.reportScriptHit(spell)
-        #expect(host.fakeCombat.reactToPainCalls.map(\.actor) == [Self.foe])
-        #expect(host.fakeCombat.reactToPainCalls.map(\.cause) == [.hostileEffect])
         #expect(host.fakeDialogue.combatLineCalls.isEmpty)
     }
 

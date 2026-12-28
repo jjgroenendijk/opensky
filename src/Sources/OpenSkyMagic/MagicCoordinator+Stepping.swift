@@ -105,8 +105,9 @@ extension MagicCoordinator.FrameStep {
         }
         coordinator.effects = runtime
         coordinator.archetypeActions.performWorldActions()
-        coordinator.abilityReconciler.maintainCarriedEffects(delta: delta)
+        coordinator.carriedSpells.maintainCarriedEffects(delta: delta)
         coordinator.cloakPulses.pulseCloaks(delta: delta)
+        coordinator.scriptCasts.advance(delta: delta)
         coordinator.holdEffects.advanceHolds(delta: delta)
         coordinator.worldArchetypeActions.advanceLights(delta: delta)
         return takeCommands()
@@ -173,6 +174,15 @@ extension MagicCoordinator.FrameStep {
         runtime.worldActions = []
         coordinator.effects = runtime
         return actions
+    }
+
+    /// Takes the actors a hostile effect started on, leaving none.
+    func takePained() -> [ReferenceKey] {
+        guard var runtime = coordinator.effects, !runtime.pained.isEmpty else { return [] }
+        let pained = runtime.pained
+        runtime.pained = []
+        coordinator.effects = runtime
+        return pained
     }
 
     /// Takes the actors a calm from around its caster reached, leaving none.

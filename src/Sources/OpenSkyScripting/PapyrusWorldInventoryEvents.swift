@@ -10,7 +10,8 @@ import OpenSkyWorldState
 
 extension PapyrusWorldStateBridge.InventoryEvents {
     /// Queues `OnItemAdded`, `OnItemRemoved`, `OnObjectEquipped`, and `OnObjectUnequipped`
-    /// for the inventory writes since the last call. The first call only sets the cursor.
+    /// for the inventory writes, and the equip events of spells, since the last call. The
+    /// first call only sets the cursor.
     @discardableResult
     public func queueInventoryEvents() -> Int {
         let next = bridge.worldState.nextJournalSequence
@@ -21,18 +22,37 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         guard
             let cursor = bridge.runState.inventoryJournalCursor, cursor < next,
             let world = bridge.world else { return 0 }
-        let changes = bridge.worldState.journalEntries(since: cursor)
-            .filter { $0.kind == .inventory }
-            .compactMap(inventoryChange)
+        let entries = bridge.worldState.journalEntries(since: cursor)
+        let changes = entries.filter { $0.kind == .inventory }.compactMap(inventoryChange)
+        var spells = entries.compactMap { entry in
+            SpellEquipChange(entry).map { (sequence: entry.sequence, holder: entry.key, $0) }
+        }[...]
         var queued = 0
         for (index, change) in changes.enumerated() {
             let before = index > 0 ? changes[index - 1] : nil
             let after = index + 1 < changes.count ? changes[index + 1] : nil
+            while let spell = spells.first, spell.sequence < change.sequence {
+                queued += queueSpellEvents(spell.2, on: spell.holder, in: world)
+                spells.removeFirst()
+            }
             queued += queueUnequipEvents(change, in: world)
             queued += queueItemEvents(change, before: before, after: after, in: world)
             queued += queueEquipEvents(change, in: world)
         }
-        return queued
+        return spells.reduce(queued) { $0 + queueSpellEvents($1.2, on: $1.holder, in: world) }
+    }
+
+    private func queueSpellEvents(
+        _ change: SpellEquipChange, on holder: ReferenceKey, in world: PapyrusWorldRuntime
+    ) -> Int {
+        let events = change.unequipped.map { (PapyrusEngineEvents.onObjectUnequipped, $0) }
+            + change.equipped.map { (PapyrusEngineEvents.onObjectEquipped, $0) }
+        return events.reduce(0) { queued, event in
+            queued + queueInventoryEvent(
+                event.0, on: (holder, nil), in: world,
+                [.object(world.objectHandle(for: event.1)), .none]
+            )
+        }
     }
 
     public func queueItemRead(base: ReferenceKey) {
@@ -108,7 +128,7 @@ extension PapyrusWorldStateBridge.InventoryEvents {
         else { return nil }
         let holds = { (range: Range<UInt64>) in range.contains(entry.sequence) }
         return InventoryChange(
-            holder: entry.key, old: old, new: new,
+            sequence: entry.sequence, holder: entry.key, old: old, new: new,
             makesItems: bridge.runState.madeItemEntries.contains(where: holds),
             dresses: bridge.runState.outfitEntries.contains(where: holds)
         )
@@ -231,6 +251,7 @@ extension PapyrusWorldStateBridge.InventoryEvents {
 
 /// One holder's inventory before and after one write.
 private struct InventoryChange {
+    let sequence: UInt64
     let holder: ReferenceKey
     let old: ReferenceInventoryState
     let new: ReferenceInventoryState

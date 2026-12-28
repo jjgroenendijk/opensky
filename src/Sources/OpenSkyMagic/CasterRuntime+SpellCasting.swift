@@ -1,5 +1,6 @@
 // `CasterRuntime` as the seam scripts cast through.
 
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMagicInterface
 
@@ -15,5 +16,11 @@ extension CasterRuntime: SpellCasting {
             cancel(hand, on: caster)
         }
         return held.count
+    }
+
+    public func interruptCasts(of spell: ReferenceKey, on caster: ActorValueHolder) {
+        for hand in SpellHand.allCases where state(of: hand, on: caster.key).spell == spell {
+            cancel(hand, on: caster)
+        }
     }
 }

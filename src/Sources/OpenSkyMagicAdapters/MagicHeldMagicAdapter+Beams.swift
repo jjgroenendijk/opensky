@@ -1,6 +1,7 @@
 // A held beam spell, such as Lightning Bolt, shows a new bolt from the hand every relaunch
 // interval (docs/skyrim/magic/lightning-beams.md).
 
+import OpenSkyCombatInterface
 import OpenSkyEffects
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -11,12 +12,17 @@ import OpenSkyWorldInterface
 import simd
 
 extension MagicHeldMagicAdapter {
-    /// Launches the beams each concentrating hand is due, and forgets the hands that let go.
-    func launchHeldBeams(_ hands: [ConcentratingHand]) {
-        let held = Set(hands.map { CastingLightSlot(caster: $0.caster, hand: $0.hand) })
+    /// Launches the beams each concentrating hand and each scripted cast is due, and forgets
+    /// those that ended.
+    func launchHeldBeams(_ hands: [ConcentratingHand], scripted: [ScriptedChannel] = []) {
+        let beams = HeldBeams(owner: self)
+        let held = Set(hands.map(beams.slot) + scripted.map(beams.slot))
         state.beamLaunches = state.beamLaunches.filter { held.contains($0.key) }
         for hand in hands {
-            HeldBeams(owner: self).launchIfDue(hand)
+            beams.launchIfDue(hand)
+        }
+        for channel in scripted {
+            beams.launchIfDue(channel)
         }
     }
 
@@ -33,37 +39,91 @@ extension MagicHeldMagicAdapter {
     struct HeldBeams {
         let owner: MagicHeldMagicAdapter
 
+        func slot(_ hand: ConcentratingHand) -> CastingLightSlot {
+            CastingLightSlot(caster: hand.caster, hand: hand.hand)
+        }
+
+        func slot(_ channel: ScriptedChannel) -> CastingLightSlot {
+            CastingLightSlot(caster: channel.source, hand: .right, isScripted: true)
+        }
+
         func launchIfDue(_ hand: ConcentratingHand) {
-            let game = owner.game
-            let slot = CastingLightSlot(caster: hand.caster, hand: hand.hand)
             guard
-                let profile = owner.spellDelivery
-                    .launchProfile(of: hand.spell.payload(caster: hand.caster)),
-                profile.kind == .beam,
-                let model = profile.visuals.model
+                let profile = dueBeam(
+                    of: hand.spell.payload(caster: hand.caster), held: hand.held,
+                    in: slot(hand)
+                ),
+                let origin = owner.handPosition(hand)
             else { return }
-            let relaunch = profile.visuals.relaunchInterval
-            let due = LightningBeam.launches(held: hand.held, relaunch: relaunch)
-            guard due > owner.state.beamLaunches[slot, default: 0] else { return }
-            owner.state.beamLaunches[slot] = due
-            guard let origin = owner.handPosition(hand) else { return }
             let aim = owner.spellDelivery.aimedSpellTarget(
                 within: profile.range, for: hand.caster, fromHand: true
             )
-            let toward = (aim.impactPoint ?? aim.position) - origin
+            show(
+                profile, in: slot(hand), over: BeamLine(
+                    origin: origin, end: aim.impactPoint ?? aim.position,
+                    direction: owner.aimRay(of: hand.caster)?.direction
+                )
+            )
+        }
+
+        func launchIfDue(_ channel: ScriptedChannel) {
+            let scripted = owner.spellDelivery.scripted
+            guard
+                let profile = dueBeam(
+                    of: channel.payload, held: channel.held, in: slot(channel)
+                ),
+                let origin = scripted.castingPoint(of: channel.source)
+            else { return }
+            let aim = scripted.aim(
+                from: channel.source, toward: channel.target, within: profile.range
+            )
+            show(
+                profile, in: slot(channel),
+                over: BeamLine(origin: origin, end: aim.impactPoint ?? aim.position)
+            )
+        }
+
+        /// The beam `payload` launches, when a new bolt of it is due. Notes the launch.
+        private func dueBeam(
+            of payload: SpellPayload, held: Float, in slot: CastingLightSlot
+        ) -> ProjectileProfile? {
+            guard
+                let profile = owner.spellDelivery.launchProfile(of: payload),
+                profile.kind == .beam, profile.visuals.model != nil
+            else { return nil }
+            let due = LightningBeam.launches(
+                held: held, relaunch: profile.visuals.relaunchInterval
+            )
+            guard due > owner.state.beamLaunches[slot, default: 0] else { return nil }
+            owner.state.beamLaunches[slot] = due
+            return profile
+        }
+
+        private func show(
+            _ profile: ProjectileProfile, in slot: CastingLightSlot, over line: BeamLine
+        ) {
+            let game = owner.game
+            let toward = line.end - line.origin
             let length = simd_length(toward)
-            guard length > 0 else { return }
+            guard length > 0, let model = profile.visuals.model else { return }
             game.effectsWorld.effects.showBeam(LightningBeam(
                 model: model,
                 light: game.effectsWorld.effects.records.resolve(
                     profile.visuals.light, fromPlugin: game.combat.explosions.itemPlugin
                 ),
-                caster: hand.caster, node: hand.hand.magicNode, origin: origin,
-                direction: owner.aimRay(of: hand.caster)?.direction ?? toward / length,
+                caster: slot.caster, node: slot.hand.magicNode, origin: line.origin,
+                direction: line.direction ?? toward / length,
                 length: length,
-                fullTime: LightningBeam.heldFullTime(relaunch: relaunch),
+                fullTime: LightningBeam.heldFullTime(relaunch: profile.visuals.relaunchInterval),
                 fade: profile.visuals.fadeDuration
             ))
         }
     }
+}
+
+/// Where a bolt starts and ends. Without a direction it points at its end.
+private struct BeamLine {
+    let origin: SIMD3<Float>
+    let end: SIMD3<Float>
+    var direction: SIMD3<Float>?
 }

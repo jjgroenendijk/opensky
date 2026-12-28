@@ -200,6 +200,9 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         bridge.natives.actor.forgetCrimes?(key)
         bridge.natives.actor.ragdollRuntime?()?.removeRagdoll(key)
         dispelForReset(key)
+        if let holder = actorHolder(for: key) {
+            bridge.natives.magic.carriedSpells?()?.startRecordSpells(on: holder)
+        }
         if var level = bridge.placement(of: key)?.state.transform, level.tilt != .zero {
             level.tilt = .zero
             bridge.write(level.erased, for: key)
@@ -207,6 +210,12 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         for kind in [WorldStateComponentKind.death, .deletion, .combat, .inventory, .itemCopies] {
             store.reset(kind, for: key)
         }
+        if bridge.scriptedState(of: key).flag(ScriptedStateName.attackedOnSight) != nil {
+            bridge.updateScriptedState(of: key) {
+                $0.setFlag(ScriptedStateName.attackedOnSight, nil)
+            }
+        }
+        bridge.natives.actor.inventoryWasReset?(key)
         if
             let values = bridge.natives.actor.actorValueRuntime?(),
             let holder = actorHolder(for: key)

@@ -29,8 +29,9 @@ nonisolated public final class FakeCasterRuntimePort: CasterRuntimePort {
     public var spellbookAccessValue: any SpellbookAccess?
     public var applyCalls: [(spell: ResolvedSpell, caster: ActorValueHolder)] = []
     public var applyResult = 0
-    public var interruptCastsCalls: [ActorValueHolder] = []
-    public var interruptCastsResult = 0
+    public var interruptCastsOnCalls: [ActorValueHolder] = []
+    public var interruptCastsOnResult = 0
+    public var interruptCastsOfOnCalls: [(spell: ReferenceKey, caster: ActorValueHolder)] = []
 
     public init() {}
 }
@@ -103,7 +104,11 @@ nonisolated extension FakeCasterRuntimePort {
 
     @discardableResult
     public func interruptCasts(on caster: ActorValueHolder) -> Int {
-        interruptCastsCalls.append(caster)
-        return interruptCastsResult
+        interruptCastsOnCalls.append(caster)
+        return interruptCastsOnResult
+    }
+
+    public func interruptCasts(of spell: ReferenceKey, on caster: ActorValueHolder) {
+        interruptCastsOfOnCalls.append((spell: spell, caster: caster))
     }
 }

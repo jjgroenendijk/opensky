@@ -105,7 +105,9 @@ struct MagicDeliveryTests {
             spell: Self.payload.spell, sourcePlugin: "base.esm", caster: .player, entries: [],
             isHostile: true, ignoresResistance: false, projectile: FormID(0x7777), name: "Bolt"
         )
-        host.fakeCombat.archery = FakeArcheryRuntimePort()
+        let archery = FakeArcheryRuntimePort()
+        archery.settings = .synthetic
+        host.fakeCombat.archery = archery
         #expect(!adapter.fireSpellProjectile(payload))
         #expect(adapter.projectileProximity(of: payload) == 0)
     }
@@ -336,6 +338,17 @@ extension MagicDeliveryTests {
         #expect(effects.attachCalls.allSatisfy { $0.cause == .enchantment })
         adapter.archetypeEffects.run([.weaponEnchantVisual(look, actor: Self.foe, shown: false)])
         #expect(effects.detachCalls.map(\.anchor) == [.weapon(Self.foe), .weapon(Self.foe)])
+    }
+
+    @Test func anOffHandWeaponAndABowShowTheirArtAtTheLeftHandNode() {
+        #expect(WeaponHold.rightHand.node == "Weapon")
+        #expect(WeaponHold.bow.node == "Shield" && WeaponHold.offHand.node == "Shield")
+    }
+
+    @Test func aPainCommandReachesTheCombatPort() {
+        adapter.archetypeEffects.run([.pain(Self.foe)])
+        #expect(host.fakeCombat.reactToPainCalls.map(\.actor) == [Self.foe])
+        #expect(host.fakeCombat.reactToPainCalls.map(\.cause) == [.hostileEffect])
     }
 
     @Test func aHitFromOutsideRunsItsCommandsAtOnce() {

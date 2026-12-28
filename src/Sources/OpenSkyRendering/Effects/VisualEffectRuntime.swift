@@ -19,10 +19,22 @@ nonisolated public enum EffectAnchor: Hashable, Sendable {
     case facing(SIMD3<Float>, forward: SIMD3<Float>)
     /// The weapon an actor holds: art hangs at its weapon node, a membrane covers the
     /// weapon only.
-    case weapon(ReferenceKey)
+    case weapon(ReferenceKey, hold: WeaponHold = .rightHand)
+}
 
-    /// The skeleton node a drawn weapon hangs from.
-    public static let weaponNode = "Weapon"
+/// Which weapon of an actor an effect covers, and the skeleton node its art hangs from
+/// (docs/skyrim/formats/magic-records.md#mgef-data).
+nonisolated public enum WeaponHold: Hashable, Sendable {
+    case rightHand
+    case bow
+    case offHand
+
+    public var node: String {
+        switch self {
+        case .rightHand: "Weapon"
+        case .bow, .offHand: "Shield"
+        }
+    }
 }
 
 /// Why an effect is live, for the readout and for removing one source's effects.
@@ -182,7 +194,7 @@ nonisolated public struct VisualEffectRuntime: Sendable {
         instances.removeAll { instance in
             if case let .actor(key) = anchor {
                 switch instance.anchor {
-                case let .node(owner, _), let .weapon(owner): return owner == key
+                case let .node(owner, _), let .weapon(owner, _): return owner == key
                 default: break
                 }
             }
@@ -344,7 +356,7 @@ nonisolated extension EffectAnchor {
     /// The reference the anchor rides on; nil for a point in the world.
     public var owner: ReferenceKey? {
         switch self {
-        case let .actor(key), let .weapon(key), let .node(key, _): key
+        case let .actor(key), let .weapon(key, _), let .node(key, _): key
         default: nil
         }
     }

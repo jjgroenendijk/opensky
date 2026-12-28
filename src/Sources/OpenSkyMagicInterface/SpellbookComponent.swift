@@ -62,9 +62,9 @@ nonisolated public struct SpellbookState: WorldStateComponent, Sendable {
         .spellbook
     }
 
-    /// Normalizes on the way in, so a save from another load order restores a valid
-    /// spellbook. Duplicates collapse, order becomes key order, and a hand or spent
-    /// power naming an unknown spell is dropped.
+    /// Normalizes on the way in: duplicates collapse and order becomes key order. A hand can
+    /// hold a spell the actor does not know, because `EquipSpell` teaches nothing
+    /// (docs/skyrim/scripting/papyrus-spell-natives.md#equipping).
     public init(
         known: [ReferenceKey] = [],
         readBooks: [ReferenceKey] = [],
@@ -72,18 +72,18 @@ nonisolated public struct SpellbookState: WorldStateComponent, Sendable {
         rightHand: ReferenceKey? = nil,
         powerDays: [ReferenceKey: Int32] = [:]
     ) {
-        let knownSet = Set(known)
-        self.known = knownSet.sorted()
+        self.known = Set(known).sorted()
         self.readBooks = Set(readBooks).sorted()
-        self.leftHand = leftHand.flatMap { knownSet.contains($0) ? $0 : nil }
-        self.rightHand = rightHand.flatMap { knownSet.contains($0) ? $0 : nil }
-        self.powerDays = powerDays.filter { knownSet.contains($0.key) }
+        self.leftHand = leftHand
+        self.rightHand = rightHand
+        self.powerDays = powerDays
     }
 
     /// True when nothing is recorded at all, which is when the store drops the
     /// slot rather than keeping an empty component around.
     public var isEmpty: Bool {
         known.isEmpty && readBooks.isEmpty && powerDays.isEmpty
+            && leftHand == nil && rightHand == nil
     }
 
     // MARK: - Queries
@@ -129,12 +129,17 @@ nonisolated public struct SpellbookState: WorldStateComponent, Sendable {
         return copy(known: known + [spell])
     }
 
-    /// This state without `spell`, and without it in either hand — the same
-    /// write, because a hand pointing at a spell the actor no longer knows is
-    /// the one state this type refuses to hold.
+    /// This state without `spell`: out of the list, out of both hands, and with no day it
+    /// was last used on.
     public func forgetting(_ spell: ReferenceKey) -> SpellbookState {
         guard knows(spell) else { return self }
-        return copy(known: known.filter { $0 != spell })
+        return SpellbookState(
+            known: known.filter { $0 != spell },
+            readBooks: readBooks,
+            leftHand: leftHand == spell ? nil : leftHand,
+            rightHand: rightHand == spell ? nil : rightHand,
+            powerDays: powerDays.filter { $0.key != spell }
+        )
     }
 
     public func markingRead(_ book: ReferenceKey) -> SpellbookState {
@@ -149,7 +154,7 @@ nonisolated public struct SpellbookState: WorldStateComponent, Sendable {
     /// fills both at once and doing that as two writes would leave a state
     /// where the same spell is in one hand and something else is in the other.
     public func equipping(_ spell: ReferenceKey, in hands: HandSlots) -> SpellbookState {
-        guard knows(spell), !hands.isEmpty else { return self }
+        guard !hands.isEmpty else { return self }
         return copy(
             leftHand: hands.contains(.leftHand) ? spell : leftHand,
             rightHand: hands.contains(.rightHand) ? spell : rightHand
@@ -171,9 +176,7 @@ nonisolated public struct SpellbookState: WorldStateComponent, Sendable {
         return copy(powerDays: days)
     }
 
-    /// Rebuilds with the given overrides. Every mutation routes through here so
-    /// the normalizing `init` runs on every stored value, which is what keeps
-    /// the readied-hand invariant true after a forget.
+    /// Rebuilds with the given overrides, through the normalizing `init`.
     ///
     /// `leftHand` and `rightHand` are double optionals so "leave it alone" and
     /// "clear it" stay distinguishable.
@@ -198,7 +201,6 @@ nonisolated extension WorldStateComponentKind {
     /// One actor's known spells, read tomes, readied hands and spent greater
     /// powers. A slot of its own for the reason `activeEffects` is one: everything
     /// in it changes on a player action, never per frame. The four fields share the
-    /// slot rather than splitting further because a readied hand must name a known
-    /// spell, and only one component can enforce that in a single write.
+    /// slot, so forgetting a spell empties its hand in the same write.
     public static let spellbook = Self(rawValue: "spellbook", order: 13, affectsCellBuild: false)
 }

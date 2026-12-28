@@ -56,6 +56,8 @@ nonisolated public struct RenderPlacement: Sendable {
     public var isRainRipple = false
     /// A weapon an actor holds or wears sheathed: a weapon membrane covers only these.
     public var isHeldWeapon = false
+    /// The held weapon is the one in the left hand.
+    public var isOffHandWeapon = false
     /// The REFR of a sky static, or zero: a weather's `TNAM` list fades it
     /// (docs/skyrim/sky/weather-events.md#sky-statics).
     public var skyStatic: UInt32 = 0
@@ -129,6 +131,8 @@ nonisolated public struct DrawInstance: Sendable {
     var isRainRipple = false
     /// See `RenderPlacement.isHeldWeapon`.
     var isHeldWeapon = false
+    /// See `RenderPlacement.isOffHandWeapon`.
+    var isOffHandWeapon = false
     /// See `RenderPlacement.skyStatic`.
     var skyStatic: UInt32 = 0
     /// A shape that blends only while its material alpha fades.
@@ -351,6 +355,7 @@ nonisolated public struct RenderScene: Sendable {
         instance.fadeOut = placement.fadeOut
         instance.isRainRipple = placement.isRainRipple
         instance.isHeldWeapon = placement.isHeldWeapon
+        instance.isOffHandWeapon = placement.isOffHandWeapon
         instance.skyStatic = placement.skyStatic
         instance.alphaFade = MaterialAlphaFade.lost(
             fade: placement.alphaFade, materialAlpha: material.alpha

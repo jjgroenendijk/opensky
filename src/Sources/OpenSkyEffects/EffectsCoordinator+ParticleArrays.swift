@@ -24,7 +24,7 @@ extension EffectsCoordinator {
         else { return [] }
         let attachNode: String? = switch anchor {
         case let .node(_, name): name
-        case .weapon: EffectAnchor.weaponNode
+        case let .weapon(_, hold): hold.node
         default: nil
         }
         guard let attachNode else { return walk.segments(of: nodes, from: nil) }

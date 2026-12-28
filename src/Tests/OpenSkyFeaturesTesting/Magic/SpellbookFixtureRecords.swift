@@ -224,10 +224,7 @@ extension SpellbookFixture {
             ),
             spell(
                 formID: Spell.healOther, editorID: "HealOther", equipType: Slot.eitherHand,
-                spit: spit(
-                    type: 0, chargeTime: 0, casting: 2, delivery: 3, castDuration: 0.5,
-                    range: 1500
-                ),
+                spit: spit(type: 0, chargeTime: 0, casting: 2, delivery: 3, range: 1500),
                 effects: [EffectSpec(restoreHealth, 10, 0)]
             ),
             spell(

@@ -72,6 +72,31 @@ extension MagicWorldAdapter {
         spellDelivery.fireSpellProjectile(payload)
     }
 
+    public func isLoaded(_ key: ReferenceKey) -> Bool {
+        spellDelivery.scripted.isLoaded(key)
+    }
+
+    public func castingPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+        spellDelivery.scripted.castingPoint(of: key)
+    }
+
+    public func combatTarget(of key: ReferenceKey) -> ReferenceKey? {
+        game.combat.loop?.combatTarget(of: key)
+    }
+
+    @discardableResult
+    public func fireScriptedProjectile(
+        _ payload: SpellPayload, from source: ReferenceKey, toward target: ReferenceKey?
+    ) -> Bool {
+        spellDelivery.scripted.fire(payload, from: source, toward: target)
+    }
+
+    public func scriptedAim(
+        from source: ReferenceKey, toward target: ReferenceKey?, within range: Float
+    ) -> SpellAim {
+        spellDelivery.scripted.aim(from: source, toward: target, within: range)
+    }
+
     public func launchesFlame(_ payload: SpellPayload) -> Bool {
         spellDelivery.launchProfile(of: payload)?.kind == .flame
     }
@@ -138,6 +163,14 @@ extension MagicWorldAdapter {
 
     public func livingActors(near key: ReferenceKey, radius: Float) -> [ReferenceKey] {
         heldMagic.livingActors(near: key, radius: radius)
+    }
+
+    public var playerRace: FormID? {
+        heldMagic.playerRace
+    }
+
+    public func aliasSpells(of key: ReferenceKey) -> Set<ReferenceKey> {
+        heldMagic.aliasSpells(of: key)
     }
 
     public func changeRace(of key: ReferenceKey, to race: FormID) -> Bool {

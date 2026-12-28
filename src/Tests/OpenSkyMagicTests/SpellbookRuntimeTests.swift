@@ -40,27 +40,6 @@ struct SpellbookRuntimeTests {
         #expect(store.component(SpellbookState.self, for: .player) == nil)
     }
 
-    /// A new disease sends `INFC` and its removal `CURE`, for any actor; a spell sends neither.
-    @Test func catchingAndCuringADiseaseSendStoryEvents() throws {
-        var (spellbook, _) = try SpellbookFixture.runtime()
-        let recorder = StoryEventRecorder()
-        spellbook.storyEvents = recorder
-        let disease = SpellbookFixture.key(SpellbookFixture.Spell.rockjoint)
-        let npc = ActorValueHolder(
-            key: .plugin(name: "base.esm", objectID: 0x9000), subject: .actor(base: FormID(0x9001))
-        )
-
-        #expect(spellbook.learn(disease, on: npc))
-        #expect(!spellbook.learn(disease, on: npc))
-        #expect(spellbook.forget(disease, on: npc))
-        #expect(spellbook.learn(SpellbookFixture.key(SpellbookFixture.Spell.healing), on: .player))
-
-        #expect(recorder.events("INFC").count == 1)
-        #expect(recorder.events("CURE").count == 1)
-        #expect(recorder.events.count == 2)
-        #expect(recorder.events.allSatisfy { $0.actor1 == npc.key })
-    }
-
     @Test func aGrantedListIsLearnedOnce() throws {
         let (spellbook, _) = try SpellbookFixture.runtime()
         let list = [SpellbookFixture.Spell.healing, SpellbookFixture.Spell.flames]
@@ -183,13 +162,15 @@ struct SpellbookRuntimeTests {
         }
     }
 
-    @Test func readyingASpellTheActorDoesNotKnowIsRefused() throws {
+    @Test func readyingASpellTheActorDoesNotKnowTeachesNothing() throws {
         let (spellbook, _) = try SpellbookFixture.runtime()
         let healing = SpellbookFixture.key(SpellbookFixture.Spell.healing)
 
-        #expect(throws: SpellbookError.notKnown(spell: healing, actor: .player)) {
-            try spellbook.equip(healing, in: .right, on: .player)
-        }
+        try spellbook.equip(healing, in: .right, on: .player)
+
+        #expect(spellbook.state(of: .player).rightHand == healing)
+        #expect(!spellbook.state(of: .player).knows(healing))
+        #expect(!spellbook.state(of: .player).isEmpty)
     }
 
     @Test func unequippingAHandThatHoldsNothingIsNotAnError() throws {

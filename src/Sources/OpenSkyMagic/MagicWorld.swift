@@ -15,7 +15,9 @@ import simd
 /// What `MagicCoordinator` reads from the running world. Skill uses pass
 /// through to the session's skill runtime.
 @MainActor
-public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
+public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld,
+    ScriptedCastWorld
+{
     /// `GameClock.daysPassed`. Zero without a renderer.
     var gameDaysPassed: Float { get }
     /// The current value of the global named `editorID`; nil when there is none.
@@ -126,6 +128,10 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
     /// A dismissed summon stops fighting while it fades.
     func stopCommandedActor(_ key: ReferenceKey)
     func isActorDead(_ key: ReferenceKey) -> Bool
+    /// The race the player has now; nil in a session that does not know it.
+    var playerRace: FormID? { get }
+    /// The spells the quest aliases `key` fills give it.
+    func aliasSpells(of key: ReferenceKey) -> Set<ReferenceKey>
     /// Every cast, for the Papyrus `OnSpellCast` event.
     func noteSpellCast(_ spell: ReferenceKey, by caster: ReferenceKey)
     /// The actor rides a dragon in the air (`IsOnFlyingMount`).
@@ -145,6 +151,14 @@ extension MagicWorld {
 
     /// A session with no pickpocketing has no catch to forget.
     public func forgetPickpocketCatch(of _: ReferenceKey) {}
+
+    public var playerRace: FormID? {
+        nil
+    }
+
+    public func aliasSpells(of _: ReferenceKey) -> Set<ReferenceKey> {
+        []
+    }
 
     /// A session with no mounts has no rider in the air.
     public func isOnFlyingMount(_: ReferenceKey) -> Bool {

@@ -41,9 +41,16 @@ public protocol ScriptActorBindingsHost: AnyObject, SendableMetatype {
     var streamer: any CellStreamerPort { get }
 }
 
-/// Part of `ScriptWorldAdapter`, over its own narrow host.
+/// What the reset of an actor's inventory reads beside `ScriptActorBindingsHost`.
+@MainActor
+public protocol ScriptActorResetHost: AnyObject, SendableMetatype {
+    var inventory: any InventoryPort { get }
+}
+
+/// Part of `ScriptWorldAdapter`, over its own narrow hosts.
 public struct ScriptActorBindingsAdapter {
     public let game: any ScriptActorBindingsHost
+    let resets: any ScriptActorResetHost
     public let skyBindings: ScriptSkyBindingsAdapter
     public let physicsBindings: ScriptPhysicsBindingsAdapter
 }

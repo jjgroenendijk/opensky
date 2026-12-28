@@ -82,8 +82,17 @@ final class FakeMagicWorld: MagicWorld {
         key == .player ? .player : holders[key]
     }
 
+    /// Living actors with a loaded body, beside the player.
+    var bodies: [ActorValueHolder] = []
+    var playerRace: FormID?
+    var aliasSpells: [ReferenceKey: Set<ReferenceKey>] = [:]
+
     func regeneratingHolders() -> [ActorValueHolder] {
-        [.player]
+        [.player] + bodies
+    }
+
+    func aliasSpells(of key: ReferenceKey) -> Set<ReferenceKey> {
+        aliasSpells[key] ?? []
     }
 
     func nearestActorValueHolder() -> ActorValueHolder? {
@@ -127,6 +136,39 @@ final class FakeMagicWorld: MagicWorld {
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
         aimRequests.append((range, caster))
         return aim
+    }
+
+    // MARK: - Scripted casts
+
+    var unloaded: Set<ReferenceKey> = []
+    var castingPoints: [ReferenceKey: SIMD3<Float>] = [:]
+    var combatTargets: [ReferenceKey: ReferenceKey] = [:]
+    private(set) var scriptedShots: [(source: ReferenceKey, target: ReferenceKey?)] = []
+
+    func isLoaded(_ key: ReferenceKey) -> Bool {
+        !unloaded.contains(key)
+    }
+
+    func castingPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+        castingPoints[key]
+    }
+
+    func combatTarget(of key: ReferenceKey) -> ReferenceKey? {
+        combatTargets[key]
+    }
+
+    func fireScriptedProjectile(
+        _ payload: SpellPayload, from source: ReferenceKey, toward target: ReferenceKey?
+    ) -> Bool {
+        firedProjectiles.append(payload)
+        scriptedShots.append((source: source, target: target))
+        return true
+    }
+
+    func scriptedAim(
+        from _: ReferenceKey, toward _: ReferenceKey?, within _: Float
+    ) -> SpellAim {
+        aim
     }
 
     /// The sound a failed cast plays; `failSoundShouts` records each ask.
@@ -288,6 +330,15 @@ final class FakeMagicWorld: MagicWorld {
         eaten.append(key)
     }
 
+    func placeHazard(
+        _: ReferenceKey, at point: SIMD3<Float>, along _: SIMD3<Float>
+    ) -> Bool {
+        placedHazards.append(point)
+        return true
+    }
+}
+
+extension FakeMagicWorld {
     func aimRay(of key: ReferenceKey) -> MagicAimRay? {
         aimRays[key]
     }
@@ -298,13 +349,6 @@ final class FakeMagicWorld: MagicWorld {
 
     func guidePath(for _: ReferenceKey) -> MagicGuidePath {
         guide
-    }
-
-    func placeHazard(
-        _: ReferenceKey, at point: SIMD3<Float>, along _: SIMD3<Float>
-    ) -> Bool {
-        placedHazards.append(point)
-        return true
     }
 
     func forgetPickpocketCatch(of key: ReferenceKey) {

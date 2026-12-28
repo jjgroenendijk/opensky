@@ -43,7 +43,7 @@ struct PapyrusNativeSpellTests {
         let key: ReferenceKey
         let targetKey: ReferenceKey
         let caster: CasterRuntime
-        let casterWorld: FakeCasterWorld
+        let casts: FakeScriptedCasts
         let effects: EffectBox
         let holder: ActorValueHolder
     }
@@ -66,8 +66,7 @@ struct PapyrusNativeSpellTests {
             equipSlots: EquipSlotStore(index: index),
             equipment: equipment
         )
-        let casterWorld = FakeCasterWorld()
-        let caster = CasterRuntime(spellbook: spellbook, values: values, world: casterWorld)
+        let caster = CasterRuntime(spellbook: spellbook, values: values)
         let effects = EffectBox(
             runtime: ActiveEffectRuntime(
                 values: values,
@@ -81,9 +80,8 @@ struct PapyrusNativeSpellTests {
         session.bridge.natives.magic.dispelEffects = { holder, predicate in
             effects.runtime.dispel(on: holder, where: predicate)
         }
-        session.bridge.natives.magic.applySpellHit = { [weak casterWorld] hit in
-            casterWorld?.applySpellHit(hit) ?? SpellHitReport()
-        }
+        let casts = FakeScriptedCasts()
+        session.bridge.natives.magic.scriptCasts = { casts }
         return Fixture(
             session: session,
             registry: PapyrusWorldFixture.registry(for: session),
@@ -91,7 +89,7 @@ struct PapyrusNativeSpellTests {
             key: entry.key,
             targetKey: targetEntry.key,
             caster: caster,
-            casterWorld: casterWorld,
+            casts: casts,
             effects: effects,
             holder: ActorValueHolder(
                 key: entry.key,
@@ -175,29 +173,53 @@ struct PapyrusNativeSpellTests {
         ) == .returned(.boolean(false)))
     }
 
-    @Test func removeSpellForgetsItAndReportsWhetherItWasKnown() throws {
+    /// A spell a script gave goes, one of the record stays, and both calls answer true.
+    @Test func removeSpellTakesOnlyWhatAScriptGave() throws {
         let fixture = try Self.fixture()
-        let spell = spellHandle(SpellbookFixture.Spell.fastHealing, fixture)
+        let given = SpellbookFixture.Spell.fastHealing
+        let authored = SpellbookFixture.Spell.healing
+        fixture.session.bridge.natives.magic.recordSpells = { _ in
+            [SpellbookFixture.key(authored)]
+        }
+        for spell in [given, authored] {
+            fixture.caster.spellbook.learn(SpellbookFixture.key(spell), on: fixture.holder)
+            equip(spell, 1, fixture)
+            #expect(call(
+                "Actor", "RemoveSpell", fixture, receiver: fixture.receiver,
+                arguments: [spellHandle(spell, fixture)], returnType: .boolean
+            ) == .returned(.boolean(true)))
+            let state = fixture.caster.spellbook.state(of: fixture.holder)
+            #expect(state.knows(SpellbookFixture.key(spell)) == (spell == authored))
+            #expect(state.rightHand == (spell == authored ? SpellbookFixture.key(spell) : nil))
+        }
+    }
+
+    private func equip(_ spell: UInt32, _ source: Int32, _ fixture: Fixture) {
+        #expect(call(
+            "Actor", "EquipSpell", fixture, receiver: fixture.receiver,
+            arguments: [spellHandle(spell, fixture), .integer(source)]
+        ) == .returned(.none))
+    }
+
+    private func unequip(_ spell: UInt32, _ source: Int32, _ fixture: Fixture) {
+        #expect(call(
+            "Actor", "UnequipSpell", fixture, receiver: fixture.receiver,
+            arguments: [spellHandle(spell, fixture), .integer(source)]
+        ) == .returned(.none))
+    }
+
+    private func equipped(_ source: Int32, _ fixture: Fixture) -> PapyrusNativeResult {
         call(
-            "Actor", "AddSpell", fixture, receiver: fixture.receiver, arguments: [spell]
+            "Actor", "GetEquippedSpell", fixture, receiver: fixture.receiver,
+            arguments: [.integer(source)], returnType: .object("Spell")
         )
-        #expect(call(
-            "Actor", "RemoveSpell", fixture, receiver: fixture.receiver,
-            arguments: [spell], returnType: .boolean
-        ) == .returned(.boolean(true)))
-        #expect(call(
-            "Actor", "RemoveSpell", fixture, receiver: fixture.receiver,
-            arguments: [spell], returnType: .boolean
-        ) == .returned(.boolean(false)))
     }
 
     // MARK: - Readying
 
-    @Test func equipSpellTeachesTheSpellAndFillsTheNamedHand() throws {
+    @Test func equipSpellFillsTheNamedHandAndTeachesNothing() throws {
         let fixture = try Self.fixture()
         let spell = spellHandle(SpellbookFixture.Spell.fastHealing, fixture)
-        // The wiki's documented courtesy: an actor that does not know the spell
-        // is given it rather than refused.
         #expect(call(
             "Actor", "EquipSpell", fixture, receiver: fixture.receiver,
             arguments: [spell, .integer(1)]
@@ -210,6 +232,10 @@ struct PapyrusNativeSpellTests {
             "Actor", "GetEquippedSpell", fixture, receiver: fixture.receiver,
             arguments: [.integer(0)], returnType: .object("Spell")
         ) == .returned(.none))
+        #expect(call(
+            "Actor", "HasSpell", fixture, receiver: fixture.receiver,
+            arguments: [spell], returnType: .boolean
+        ) == .returned(.boolean(false)))
     }
 
     @Test func equipSpellTakesTheHandFromTheWeaponHeldThere() throws {
@@ -230,43 +256,60 @@ struct PapyrusNativeSpellTests {
         #expect(equipment.worn.isEmpty)
     }
 
-    @Test func unequipSpellOnlyClearsTheHandHoldingIt() throws {
+    /// `UnequipSpell` does not check which spell is there.
+    @Test func unequipSpellClearsTheHandWhateverItHolds() throws {
         let fixture = try Self.fixture()
-        let spell = spellHandle(SpellbookFixture.Spell.fastHealing, fixture)
-        let other = spellHandle(SpellbookFixture.Spell.healing, fixture)
-        call(
-            "Actor", "EquipSpell", fixture, receiver: fixture.receiver,
-            arguments: [spell, .integer(1)]
-        )
-        // A spell that is not in that hand leaves it alone.
-        call(
-            "Actor", "UnequipSpell", fixture, receiver: fixture.receiver,
-            arguments: [other, .integer(1)]
-        )
-        #expect(call(
-            "Actor", "GetEquippedSpell", fixture, receiver: fixture.receiver,
-            arguments: [.integer(1)], returnType: .object("Spell")
-        ) == .returned(spell))
-        call(
-            "Actor", "UnequipSpell", fixture, receiver: fixture.receiver,
-            arguments: [spell, .integer(1)]
-        )
-        #expect(call(
-            "Actor", "GetEquippedSpell", fixture, receiver: fixture.receiver,
-            arguments: [.integer(1)], returnType: .object("Spell")
-        ) == .returned(.none))
+        let fast = SpellbookFixture.Spell.fastHealing
+        equip(fast, 1, fixture)
+        unequip(SpellbookFixture.Spell.healing, 0, fixture)
+        #expect(equipped(1, fixture) == .returned(spellHandle(fast, fixture)))
+        unequip(SpellbookFixture.Spell.healing, 1, fixture)
+        #expect(equipped(1, fixture) == .returned(.none))
+    }
+}
+
+extension PapyrusNativeSpellTests {
+    /// The table of docs/skyrim/scripting/papyrus-spell-natives.md#the-voice-slot.
+    @Test func aPowerFillsTheVoiceSlotWhateverTheSource() throws {
+        let fixture = try Self.fixture()
+        let power = SpellbookFixture.Spell.dragonskin
+        let healing = SpellbookFixture.Spell.healing
+        let shout = ReferenceKey.plugin(name: "Synthetic.esm", objectID: 0x7001)
+        let bridge = fixture.session.bridge
+        let voice = { bridge.scriptedState(of: fixture.key).form(ScriptedStateName.equippedShout) }
+        for source: Int32 in [0, 1, 2] {
+            bridge.updateScriptedState(of: fixture.key) {
+                $0.setForm(ScriptedStateName.equippedShout, shout)
+            }
+            equip(power, source, fixture)
+            #expect(equipped(2, fixture) == .returned(spellHandle(power, fixture)))
+            #expect(voice() == nil)
+            unequip(source == 2 ? healing : power, source, fixture)
+            #expect(equipped(2, fixture) == .returned(.none))
+        }
+        equip(power, 0, fixture)
+        equip(healing, 2, fixture)
+        #expect(equipped(2, fixture) == .returned(.none), "a hand spell pushes a power out")
+        bridge.updateScriptedState(of: fixture.key) {
+            $0.setForm(ScriptedStateName.equippedShout, shout)
+        }
+        equip(healing, 2, fixture)
+        #expect(voice() == shout, "but not a shout")
+        #expect(equipped(2, fixture) == .returned(.none))
+        unequip(healing, 2, fixture)
+        #expect(voice() == nil)
     }
 
-    @Test func theVoiceSourceIsRefusedRatherThanSilentlyIgnored() throws {
+    @Test func theInstantSourceIsReadButNeverFilled() throws {
         let fixture = try Self.fixture()
-        let spell = spellHandle(SpellbookFixture.Spell.dragonskin, fixture)
-        #expect(PapyrusWorldFixture.isInvalidArguments(call(
-            "Actor", "EquipSpell", fixture, receiver: fixture.receiver,
-            arguments: [spell, .integer(2)]
-        )))
-        #expect(PapyrusWorldFixture.isInvalidArguments(call(
-            "Actor", "GetEquippedSpell", fixture, receiver: fixture.receiver,
-            arguments: [.integer(2)], returnType: .object("Spell")
-        )))
+        let spell = spellHandle(SpellbookFixture.Spell.healing, fixture)
+        for (name, source) in [("EquipSpell", 3), ("UnequipSpell", 3), ("EquipSpell", -1)] {
+            #expect(PapyrusWorldFixture.isInvalidArguments(call(
+                "Actor", name, fixture, receiver: fixture.receiver,
+                arguments: [spell, .integer(Int32(source))]
+            )))
+        }
+        #expect(equipped(3, fixture) == .returned(.none))
+        #expect(PapyrusWorldFixture.isInvalidArguments(equipped(4, fixture)))
     }
 }

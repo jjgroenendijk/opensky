@@ -60,9 +60,6 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     public var sendsHitEvent = true
     /// A chain explosion carried it: only the struck actor is reached, with no area search.
     public var skipsAreaSearch = false
-    /// The target reacts with pain: the spell is no ability and has a hostile entry that
-    /// is not painless (docs/skyrim/formats/magic-records.md#mgef-data).
-    public var causesPain = true
     /// The spell and its magic effects: a `KNAM` check passes when any has the keyword.
     public var keywordForms: [ReferenceKey] = []
     /// The damage a destructible object takes when this spell's projectile strikes it. It
@@ -77,9 +74,19 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     /// No actor cast it, as for the enchantment of an explosion that no actor owns. The
     /// effects then get no caster, and `caster` names the record.
     public var hasNoCaster = false
+    /// A script's fire-and-forget cast teaches the player when an effect of it lands, not at
+    /// the cast.
+    public var earnsSkillOnLanding = false
 
     public var source: ActiveEffectSource {
         ActiveEffectSource(kind: .spell, record: spell)
+    }
+
+    /// This payload with only the entries that pass `test`.
+    public func keeping(_ test: (MagicItemEffect) -> Bool) -> SpellPayload {
+        var payload = self
+        payload.entries = entries.filter(test)
+        return payload
     }
 
     /// This payload carrying a dual cast's `entries`, or itself for nil.

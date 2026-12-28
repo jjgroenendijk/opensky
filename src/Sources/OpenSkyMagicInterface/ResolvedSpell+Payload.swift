@@ -51,8 +51,6 @@ nonisolated extension ResolvedSpell {
         payload.keywordForms = [key] + effects.compactMap(\.effect).map {
             ReferenceKey(resolved: $0.id)
         }
-        payload.causesPain = spellType != .ability
-            && flags.contains { $0.contains(.hostile) && !$0.contains(.painless) }
         payload.destructionDamage = ObjectHealthDamage.total(of: effects)
         payload.explosion = SpellExplosion(of: effects, concentration: payload.isConcentration)
         return payload

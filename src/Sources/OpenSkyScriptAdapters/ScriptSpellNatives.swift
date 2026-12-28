@@ -31,6 +31,14 @@ extension ScriptPerkBindingsAdapter {
     /// Fills these natives as the bridge is built.
     public func fillSpellNatives(bridge: PapyrusWorldStateBridge, provider: any WorldRecordsPort) {
         bridge.natives.magic.casterRuntime = { [weak game = self.game] in game?.magic.caster }
+        bridge.natives.magic.recordSpells = { [weak game = self.game] holder in
+            game?.magic.itemUse.recordSpells(
+                of: holder, race: game?.menuWorld.race(of: holder.key)
+            ) ?? []
+        }
+        bridge.natives.magic.carriedSpells = { [weak game = self.game] in
+            game?.magic.carriedSpells
+        }
         bridge.natives.magic.interruptVoice = { [weak game = self.game] key in
             game?.magic.shoutVoice.interruptVoice(of: key) ?? false
         }
@@ -49,8 +57,13 @@ extension ScriptPerkBindingsAdapter {
         bridge.natives.magic.breakConcealment = { [weak game = self.game] key in
             _ = game?.magic.archetypeActions.breakConcealment(of: key)
         }
-        bridge.natives.magic.applySpellHit = { [weak game = self.game] hit in
-            game?.magicWorld.applySpellHit(hit) ?? .none
+        bridge.natives.magic.scriptCasts = { [weak game = self.game] in game?.magic.scriptCasts }
+        bridge.natives.magic.holdSpellArt = { [weak game = self.game] spell, holds in
+            if holds {
+                game?.magicWorld.preloadArt(of: spell)
+            } else {
+                game?.magicWorld.unloadArt(of: spell)
+            }
         }
         bridge.natives.magic.trapSoul = { [weak game = self.game] victim, caster in
             guard case .trapped = game?.magic.soulTrapping.trapSoul(of: victim, by: caster)

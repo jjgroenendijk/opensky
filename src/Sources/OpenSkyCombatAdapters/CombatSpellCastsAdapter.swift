@@ -47,7 +47,7 @@ extension CombatSpellCastsAdapter {
         guard
             let caster = game.magic.caster,
             let holder = game.actorWorld.actorValueHolder(for: key),
-            caster.spellbook.learn(disease, on: holder)
+            game.magic.carriedSpells.contract(disease, on: holder)
         else { return false }
         if key == .player, let spell = caster.spellbook.spells.spell(key: disease) {
             game.messages.postWorldNotice(.diseaseContracted(name: spell.displayName))

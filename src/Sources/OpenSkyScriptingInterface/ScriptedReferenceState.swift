@@ -64,6 +64,21 @@ nonisolated public struct ScriptedReferenceState: WorldStateComponent, Sendable 
     }
 }
 
+nonisolated extension ScriptedReferenceState {
+    /// Puts `power` in the voice slot, which holds one shout or one power.
+    public mutating func fillVoiceSlot(power: ReferenceKey) {
+        clearVoiceSlot()
+        setForm(ScriptedStateName.equippedPower, power)
+    }
+
+    /// Takes the shout or power out of the voice slot, a shout of the actor's record too.
+    public mutating func clearVoiceSlot() {
+        setForm(ScriptedStateName.equippedPower, nil)
+        setForm(ScriptedStateName.equippedShout, nil)
+        setFlag(ScriptedStateName.shoutUnequipped, true)
+    }
+}
+
 nonisolated extension WorldStateComponentKind {
     /// Script-set flags and links. Keyed by the form the script changed.
     public static let scriptedState = Self(

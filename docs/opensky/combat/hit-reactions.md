@@ -45,8 +45,10 @@ combat machine. An NPC without a running graph keeps the mark for 0.7 s, the len
 
 A pain reaction starts only for an actor that is alive and resident in the world. An actor in a
 knock state, an essential actor that kneels in bleedout, and a reanimated actor get none. The
-player gets a flash and a rumble, and an NPC says its Hit line. A hostile spell starts one on any
-target, so the hit report itself says no Hit line for a spell.
+player gets a flash and a rumble, and an NPC says its Hit line. The active effect runtime asks for
+one when it [starts a hostile effect](../../skyrim/formats/magic-records.md#mgef-data), so a cloak,
+a hazard, and a poison cause it like a projectile does. The hit report itself says no Hit line for
+a spell.
 
 ## The flash of a weapon hit
 

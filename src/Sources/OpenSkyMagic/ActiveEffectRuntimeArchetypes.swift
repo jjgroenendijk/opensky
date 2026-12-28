@@ -13,6 +13,8 @@ public import OpenSkyMagicInterface
 nonisolated enum ActiveEffectSourceCategory: Equatable, Sendable {
     /// A `SPEL` of type Disease.
     case disease
+    /// A `SPEL` of type Addiction.
+    case addiction
     /// An `ALCH` with the Poison flag.
     case poison
     case other
@@ -222,6 +224,7 @@ extension ActiveEffectRuntime {
             switch filter {
             case .timed: !effect.isConstant
             case .disease: sourceCategory(effect.source) == .disease
+            case .addiction: sourceCategory(effect.source) == .addiction
             case .poison: sourceCategory(effect.source) == .poison
             case .paralysis: rule(of: effect) == .influence(.paralysis)
             }

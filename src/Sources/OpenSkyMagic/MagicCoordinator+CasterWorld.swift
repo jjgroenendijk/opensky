@@ -121,6 +121,9 @@ extension MagicCoordinator.CasterBridge {
                     }
             })
         else { return .none }
+        if report.landedCount > 0 {
+            teachLanded(hit.payload)
+        }
         coordinator.wardShields.breakWards(report.brokenWards)
         if hit.payload.caster == .player {
             PlayerRefusalNotices(coordinator: coordinator)
@@ -137,6 +140,15 @@ extension MagicCoordinator.CasterBridge {
             )
         }
         return report
+    }
+
+    /// The skill use of a scripted cast, once an effect of it landed.
+    func teachLanded(_ payload: SpellPayload) {
+        guard
+            payload.earnsSkillOnLanding,
+            let spell = coordinator.caster?.spellbook.record(payload.spell)
+        else { return }
+        reportSkillUses(of: spell, amount: Float(spell.cost.cost), caster: .player)
     }
 
     /// The holder of each target still resident. A target that left is absent.

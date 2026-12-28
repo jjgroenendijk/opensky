@@ -26,7 +26,7 @@ extension MagicCoordinator.WeaponEnchantments {
         for key in residents.sorted() {
             let drawn = key == .player
                 ? playerWeaponsDrawn == true : coordinator.world.weaponsDrawn(of: key)
-            showWeaponEnchant(drawn ? weaponEnchantVisual(of: key) : nil, on: key)
+            showWeaponEnchants(drawn ? weaponEnchantVisuals(of: key) : [], on: key)
         }
     }
 
@@ -53,12 +53,16 @@ extension MagicCoordinator.WeaponEnchantments {
         }
     }
 
-    /// The spells in the hands and the equipped items with a cast enchantment.
+    /// The spells in the hands, and the equipped items with a cast enchantment. A power in the
+    /// voice slot grants no equip ability.
     private func slotKeys(of holder: ActorValueHolder) -> [ReferenceKey] {
-        let hands = SpellHand.allCases.compactMap {
+        slottedSpells(of: holder) + castItems(of: holder).map(\.enchantment)
+    }
+
+    private func slottedSpells(of holder: ActorValueHolder) -> [ReferenceKey] {
+        SpellHand.allCases.compactMap {
             coordinator.caster?.spellbook.state(of: holder).spell(in: $0)
         }
-        return hands + castItems(of: holder).map(\.enchantment)
     }
 
     private func castItems(of holder: ActorValueHolder) -> [ItemEnchantmentProfile] {
@@ -69,13 +73,11 @@ extension MagicCoordinator.WeaponEnchantments {
     }
 
     private func slottedEffects(of holder: ActorValueHolder) -> [ResolvedMagicEffect] {
-        let spellbook = coordinator.caster?.spellbook
-        let hands = SpellHand.allCases.compactMap { hand in
-            spellbook?.state(of: holder).spell(in: hand)
-                .flatMap { spellbook?.spells.spell(key: $0) }
-        }.flatMap { $0.effects.compactMap(\.effect) }
+        let spells = coordinator.caster?.spellbook.spells
+        let slotted = slottedSpells(of: holder).compactMap { spells?.spell(key: $0) }
+            .flatMap { $0.effects.compactMap(\.effect) }
         let items = castItems(of: holder).flatMap(resolvedEffects).compactMap(\.effect)
-        return hands + items
+        return slotted + items
     }
 
     private func resolvedEffects(of profile: ItemEnchantmentProfile) -> [ResolvedSpellEffect] {
@@ -89,65 +91,71 @@ extension MagicCoordinator.WeaponEnchantments {
         }
     }
 
-    /// The first held weapon's enchantment look: a cast enchantment with a use left.
-    func weaponEnchantVisual(of key: ReferenceKey) -> WeaponEnchantVisual? {
-        EnchantLooks(owner: self).weaponEnchantVisual(of: key)
+    /// The enchantment look of each held weapon: a cast enchantment with a use left.
+    func weaponEnchantVisuals(of key: ReferenceKey) -> [WeaponEnchantVisual] {
+        EnchantLooks(owner: self).weaponEnchantVisuals(of: key)
     }
 
-    private func showWeaponEnchant(_ wanted: WeaponEnchantVisual?, on key: ReferenceKey) {
-        let shown = coordinator.castingState.weaponEnchantVisuals[key]
+    private func showWeaponEnchants(_ wanted: [WeaponEnchantVisual], on key: ReferenceKey) {
+        let shown = coordinator.castingState.weaponEnchantVisuals[key] ?? []
         guard shown != wanted else { return }
-        if let shown {
-            coordinator.pendingCommands.append(.weaponEnchantVisual(
-                shown,
-                actor: key,
-                shown: false
-            ))
+        for look in shown where !wanted.contains(look) {
+            coordinator.pendingCommands
+                .append(.weaponEnchantVisual(look, actor: key, shown: false))
         }
-        if let wanted {
-            coordinator.pendingCommands.append(.weaponEnchantVisual(
-                wanted,
-                actor: key,
-                shown: true
-            ))
+        for look in wanted where !shown.contains(look) {
+            coordinator.pendingCommands
+                .append(.weaponEnchantVisual(look, actor: key, shown: true))
         }
-        coordinator.castingState.weaponEnchantVisuals[key] = wanted
+        coordinator.castingState.weaponEnchantVisuals[key] = wanted.isEmpty ? nil : wanted
     }
 }
 
 extension MagicCoordinator.WeaponEnchantments {
-    /// Finds the look a held weapon's enchantment shows.
+    /// Finds the look each held weapon's enchantment shows.
     struct EnchantLooks {
         let owner: MagicCoordinator.WeaponEnchantments
     }
 }
 
 extension MagicCoordinator.WeaponEnchantments.EnchantLooks {
-    /// The first held weapon's enchantment look: a cast enchantment with a use left.
-    func weaponEnchantVisual(of key: ReferenceKey) -> WeaponEnchantVisual? {
+    func weaponEnchantVisuals(of key: ReferenceKey) -> [WeaponEnchantVisual] {
         guard
             let holder = owner.coordinator.world.actorValueHolder(for: key),
             let items = owner.coordinator.world.inventory?.baselines.items
-        else { return nil }
-        for profile in owner.castItems(of: holder) where items.weapon(profile.item) != nil {
-            let charge = owner.enchantmentCharge(of: profile.item, on: holder)
-            if let charge, charge.capacity > 0, charge.remaining < charge.costPerUse {
-                continue
-            }
-            let effects = owner.resolvedEffects(of: profile)
+        else { return [] }
+        let left = owner.coordinator.world.equipment?.leftHand(on: InventoryHolder(actor: holder))
+        return owner.castItems(of: holder).flatMap { profile -> [WeaponEnchantVisual] in
             guard
-                let main = MainMagicEffect.index(of: effects, concentration: false),
-                let effect = effects[main].effect,
-                let data = effect.effect.data
-            else { continue }
-            return data.enchantVisuals != nil
-                ? WeaponEnchantVisual(
-                    plugin: effect.sourcePlugin, shader: nil, art: nil, visuals: data.enchantVisuals
-                )
-                : WeaponEnchantVisual(
-                    plugin: effect.sourcePlugin, shader: data.enchantShader, art: data.enchantArt
-                )
+                let weapon = items.weapon(profile.item), var look = look(of: profile, on: holder)
+            else { return [] }
+            look.isBow = weapon.animationType == .bow
+            var offHandLook = look
+            offHandLook.isOffHand = true
+            guard let left, left.item == profile.item else { return [look] }
+            return left.paired ? [look, offHandLook] : [offHandLook]
         }
-        return nil
+    }
+
+    private func look(
+        of profile: ItemEnchantmentProfile, on holder: ActorValueHolder
+    ) -> WeaponEnchantVisual? {
+        let charge = owner.enchantmentCharge(of: profile.item, on: holder)
+        if let charge, charge.capacity > 0, charge.remaining < charge.costPerUse {
+            return nil
+        }
+        let effects = owner.resolvedEffects(of: profile)
+        guard
+            let main = MainMagicEffect.index(of: effects, concentration: false),
+            let effect = effects[main].effect,
+            let data = effect.effect.data
+        else { return nil }
+        return data.enchantVisuals != nil
+            ? WeaponEnchantVisual(
+                plugin: effect.sourcePlugin, shader: nil, art: nil, visuals: data.enchantVisuals
+            )
+            : WeaponEnchantVisual(
+                plugin: effect.sourcePlugin, shader: data.enchantShader, art: data.enchantArt
+            )
     }
 }

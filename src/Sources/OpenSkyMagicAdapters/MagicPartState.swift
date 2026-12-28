@@ -34,10 +34,11 @@ public final class MagicPartState {
     }
 }
 
-/// Who casts a flame and from which hand; no hand is the voice.
+/// Who casts a flame and from which hand; no hand is the voice, or a script's cast.
 nonisolated struct FlameSlot: Hashable, Sendable {
     let caster: ReferenceKey
     let hand: SpellHand?
+    var isScripted = false
 }
 
 nonisolated struct HeldFlameState: Sendable {
@@ -47,8 +48,9 @@ nonisolated struct HeldFlameState: Sendable {
     var lengthShare: Float = 1
 }
 
-/// One hand of one caster that holds a casting light.
+/// One hand of one caster that holds a casting light, or the cast a script gave it.
 nonisolated struct CastingLightSlot: Hashable, Sendable {
     let caster: ReferenceKey
     let hand: SpellHand
+    var isScripted = false
 }

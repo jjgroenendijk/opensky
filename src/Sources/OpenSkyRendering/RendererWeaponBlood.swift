@@ -20,7 +20,7 @@ extension Renderer {
                 isPlayerBodyVisible ? frameInput.rigs.body?.render.alphaTested ?? [] : []
             case .actorWeapon:
                 membraneGroups(for: target)
-            case .player, .actor:
+            case .player, .actor, .playerHandWeapon, .actorHandWeapon:
                 []
             }
             encodeWeaponBlood(groups: groups, strength: strength, state: &state)

@@ -37,6 +37,12 @@ public protocol SpellbookAccess {
         inventory: InventoryHolder?
     ) throws -> SpellEquipChange
 
+    /// Whether readying `spell` puts it in the voice slot, whichever hand was asked.
+    func goesToVoice(_ spell: ResolvedSpell) -> Bool
+
+    /// Whether `spell` takes both hands, whichever hand was asked.
+    func takesBothHands(_ spell: ResolvedSpell) -> Bool
+
     /// Empties `hand`. Returns the spell that was readied there.
     @discardableResult
     func unequip(_ hand: SpellHand, on holder: ActorValueHolder) -> ReferenceKey?
@@ -56,4 +62,7 @@ public protocol SpellCasting: AnyObject {
     /// hands it cleared.
     @discardableResult
     func interruptCasts(on caster: ActorValueHolder) -> Int
+
+    /// Clears each hand that casts `spell`.
+    func interruptCasts(of spell: ReferenceKey, on caster: ActorValueHolder)
 }

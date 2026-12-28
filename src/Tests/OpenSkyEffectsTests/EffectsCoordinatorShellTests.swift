@@ -160,7 +160,14 @@ struct EffectsCoordinatorShellTests {
     @Test func aWeaponMembraneCoversOnlyTheHeldWeapon() {
         let world = PointWorld()
         #expect(EffectsCoordinator
-            .membraneTarget(of: .weapon(.player), world: world) == .playerWeapon)
+            .membraneTarget(of: .weapon(.player), world: world) ==
+            .playerHandWeapon(offHand: false))
+        #expect(EffectsCoordinator
+            .membraneTarget(of: .weapon(.player, hold: .offHand), world: world)
+            == .playerHandWeapon(offHand: true))
+        #expect(EffectsCoordinator
+            .membraneTarget(of: .weapon(.player, hold: .bow), world: world)
+            == .playerHandWeapon(offHand: true))
         #expect(EffectsCoordinator.membraneTarget(of: .weapon(Self.target), world: world) == nil)
         #expect(EffectsCoordinator.membraneTarget(of: .actor(Self.target), world: world) == nil)
         #expect(EffectsCoordinator.membraneTarget(of: .point(.zero), world: world) == nil)

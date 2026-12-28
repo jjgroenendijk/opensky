@@ -36,7 +36,7 @@ extension MagicCoordinator {
         /// The loaded actors whose outfit enchantments were put on.
         var outfitted: Set<ReferenceKey> = []
         /// The enchantment look each actor's held weapon shows now.
-        var weaponEnchantVisuals: [ReferenceKey: WeaponEnchantVisual] = [:]
+        var weaponEnchantVisuals: [ReferenceKey: [WeaponEnchantVisual]] = [:]
         var castingCueCount = 0
         var lastCastingCue: String?
         /// An index into the player's known spells. Clamped on read.

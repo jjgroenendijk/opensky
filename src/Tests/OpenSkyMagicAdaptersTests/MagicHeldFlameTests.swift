@@ -14,6 +14,7 @@ import OpenSkyMagic
 import OpenSkyRenderCore
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import simd
 import Testing
 
@@ -26,10 +27,12 @@ struct MagicHeldFlameTests {
     private static let interval: Float = 0.175
 
     /// A flame `PROJ` of range 768 that launches again every 0.175 s.
-    private static func projectileStore() throws -> ItemDefinitionStore {
+    private static func projectileStore(
+        kind: Projectile.Kind = .flame
+    ) throws -> ItemDefinitionStore {
         var data = Data()
         data.appendUInt16(0)
-        data.appendUInt16(Projectile.Kind.flame.rawValue)
+        data.appendUInt16(kind.rawValue)
         for value in [Float(0), 1000, 768] {
             data.appendUInt32(value.bitPattern)
         }
@@ -68,11 +71,24 @@ struct MagicHeldFlameTests {
         )
         let archery = FakeArcheryRuntimePort()
         archery.projectiles = projectiles
+        archery.settings = .synthetic
         host.fakeCombat.archery = archery
         let effects = FakeEffectsPort()
         effects.recordsValue = EffectRecordStore(plugins: [])
         host.fakeEffectsWorld.effects = effects
         return MagicHeldMagicAdapter.HeldFlames(owner: MagicWorldAdapter(game: host).heldMagic)
+    }
+
+    /// The dragon as its cell placed it, at the origin.
+    private static func standingDragon() throws -> RuntimeReferenceEntry {
+        let fields = ESMFixture.field("NAME", ESMFixture.u32(0x1000))
+            + ESMFixture.field("DATA", Data(count: 24))
+        return try RuntimeReferenceEntry(
+            key: dragon, formID: FormID(0x30), isPersistent: false,
+            record: .actor(PlacedActor(record: ESMFixture.parseRecord(
+                ESMFixture.record("ACHR", formID: 0x30, data: fields)
+            )))
+        )
     }
 
     private static func node(at place: SIMD3<Float>, scale: Float = 1) -> float4x4 {
@@ -194,6 +210,62 @@ struct MagicHeldFlameTests {
         #expect(simd_distance(stance.aim, SIMD3(0, 1, 0)) < 0.0001)
     }
 
+    /// A flame that a script casts leaves the casting point of its source towards the target
+    /// the script named, and along the facing of the source without one.
+    @Test func aScriptedFlameAimsAtTheTargetOfItsScript() throws {
+        let flames = try flames()
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.dragon, feet: .zero, heading: .pi / 2
+        )
+        host.fakeCombat.combatActorResult = host.fakeActorWorld.combatActorResult
+        host.fakeAIWorld.shoutAimPointResult = SIMD3(-400, 300, 200)
+        host.fakeStreamer.referenceEntryKeyResult = try Self.standingDragon()
+        let scripted = MagicWorldAdapter(game: host).spellDelivery.scripted
+        let origin = try #require(scripted.castingPoint(of: Self.dragon))
+        #expect(scripted.isLoaded(Self.dragon) && scripted.isLoaded(.player))
+        for target in [ReferenceKey.player, nil] {
+            let channel = ScriptedChannel(
+                source: Self.dragon, target: target, payload: Self.payload(by: Self.dragon),
+                held: 0
+            )
+            let cast = try #require(flames.cast(of: channel))
+            #expect(cast.slot == FlameSlot(caster: Self.dragon, hand: nil, isScripted: true))
+            projectiles.launchFlameCalls = []
+            _ = flames.advance(cast, by: 1)
+            let shooter = try #require(projectiles.launchFlameCalls.first?.shooter)
+            let aim = target == nil ? ProjectileShooter.headingAim(zRotation: .pi / 2)
+                : simd_normalize(SIMD3(-400, 300, 200) - origin)
+            #expect(shooter.origin == origin)
+            #expect(simd_distance(shooter.aim, aim) < 1e-4)
+        }
+    }
+
+    /// A scripted beam shows its first bolt at once, and the next one after its interval.
+    @Test func aScriptedBeamShowsABoltEveryInterval() throws {
+        _ = try flames()
+        host.fakeCombat.items = try Self.projectileStore(kind: .beam)
+        let effects = try #require(host.fakeEffectsWorld.effects as? FakeEffectsPort)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.dragon, feet: .zero
+        )
+        host.fakeCombat.combatActorResult = host.fakeActorWorld.combatActorResult
+        host.fakeAIWorld.shoutAimPointResult = SIMD3(0, 400, 200)
+        host.fakeStreamer.referenceEntryKeyResult = try Self.standingDragon()
+        let held = MagicWorldAdapter(game: host).heldMagic
+        for (time, shown) in [(Float(0), 1), (0.1, 1), (0.2, 2)] {
+            held.launchHeldBeams([], scripted: [ScriptedChannel(
+                source: Self.dragon, target: .player, payload: Self.payload(by: Self.dragon),
+                held: time
+            )])
+            #expect(effects.showBeamCalls.count == shown)
+        }
+        held.launchHeldBeams([], scripted: [])
+        #expect(held.state.beamLaunches.isEmpty)
+        #expect(effects.showBeamCalls.allSatisfy { $0.caster == Self.dragon })
+    }
+}
+
+extension MagicHeldFlameTests {
     /// `RACE` with the flag that aims from the casting node, bit 16 of the flags at 0x20.
     private static func nodeAimingRace() throws -> Race {
         var data = Data(count: 0x20)

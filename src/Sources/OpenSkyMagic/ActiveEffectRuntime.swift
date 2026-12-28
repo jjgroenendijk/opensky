@@ -43,6 +43,9 @@ public struct ActiveEffectRuntime {
     /// World changes the effects asked for, oldest first. The coordinator drains
     /// them after each change.
     public var worldActions: [MagicWorldAction] = []
+    /// Actors a hostile effect just started on, which react with pain
+    /// (docs/skyrim/formats/magic-records.md#mgef-data).
+    var pained: [ReferenceKey] = []
     /// Health healing effects gave back since the coordinator last drained it.
     var healing: [MagicHealingUse] = []
     /// Actors a Harmony-shaped calm reached, which forget a pickpocket catch.
@@ -359,6 +362,19 @@ extension ActiveEffectRuntime {
 }
 
 extension ActiveEffectRuntime.Storing {
+    /// Whether the start of `effect` hurts its target: it is hostile, is not painless, and
+    /// comes from no ability.
+    private static func hurts(
+        _ effect: ResolvedMagicEffect, from source: ActiveEffectSource
+    ) -> Bool {
+        guard let flags = effect.effect.data?.flags else { return false }
+        let isAbility = switch source.kind {
+        case .ability, .equipAbility, .perk: true
+        case .potion, .ingredient, .spell, .enchantment: false
+        }
+        return flags.contains(.hostile) && !flags.contains(.painless) && !isAbility
+    }
+
     static func apply(
         _ owner: inout ActiveEffectRuntime,
         _ entries: [MagicItemEffect],
@@ -373,8 +389,7 @@ extension ActiveEffectRuntime.Storing {
         for entry in entries {
             guard let resolved = owner.effects.resolve(entry, fromPlugin: pluginName) else {
                 owner.tally.noteUnresolvedEffect()
-                owner.lastApplication.skipped += 1
-                owner.lastApplication.outcomes.append("unresolved")
+                owner.lastApplication.skip("unresolved")
                 continue
             }
             // "Effect-side conditions are checked when an effect is applied and
@@ -383,15 +398,13 @@ extension ActiveEffectRuntime.Storing {
             // (<https://ck.uesp.net/wiki/Magic_Effect>)
             guard owner.allows(resolved.effect.conditions, on: target) else {
                 owner.tally.noteEffectConditionSkipped()
-                owner.lastApplication.skipped += 1
-                owner.lastApplication.outcomes.append("effectConditions")
+                owner.lastApplication.skip("effectConditions")
                 continue
             }
             let entryHolds = owner.allows(entry.conditions, on: target)
             guard entryHolds || isConstant else {
                 owner.tally.noteConditionSkipped()
-                owner.lastApplication.skipped += 1
-                owner.lastApplication.outcomes.append("entryConditions")
+                owner.lastApplication.skip("entryConditions")
                 continue
             }
             let outcome = owner.effects.plan(
@@ -410,6 +423,9 @@ extension ActiveEffectRuntime.Storing {
                 owner.lastApplication.landed += 1
                 owner.lastApplication.outcomes.append(application.isInstant ? "landed" : "stored")
                 if entryHolds {
+                    if hurts(resolved, from: source) {
+                        owner.pained.append(target.key)
+                    }
                     owner.actOnce(application, caster: caster, on: target)
                 }
                 if application.isInstant {

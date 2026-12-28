@@ -111,12 +111,12 @@ struct PapyrusNativeSpellEffectTests {
         let remaining = fixture.effects.runtime.active(on: fixture.holder)
         #expect(remaining.map(\.effect)
             == [SpellbookFixture.key(SpellbookFixture.fireDamage)])
-        // Nothing left from that spell, so a second dispel reports no change.
+        // The game always answers true, also with nothing left to dispel.
         #expect(call(
             "Actor", "DispelSpell", fixture, receiver: fixture.receiver,
             arguments: [spellHandle(SpellbookFixture.Spell.fastHealing, fixture)],
             returnType: .boolean
-        ) == .returned(.boolean(false)))
+        ) == .returned(.boolean(true)))
     }
 
     @Test func dispelAllSpellsSparesAnAbilityAndAConstantEffect() throws {
@@ -149,60 +149,43 @@ struct PapyrusNativeSpellEffectTests {
 
     // MARK: - Casting
 
-    @Test func spellCastAppliesASelfDeliverySpellToItsCaster() throws {
+    /// `Cast(akSource, akTarget)`, and `RemoteCast(akSource, akBlameActor, akTarget)`, which
+    /// takes its target third.
+    @Test func aCastNamesItsSourceItsTargetAndItsBlame() throws {
         let fixture = try PapyrusNativeSpellTests.fixture()
-        let spell = fixture.session.world.objectHandle(
-            for: SpellbookFixture.key(SpellbookFixture.Spell.fastHealing)
+        let bolt = SpellbookFixture.key(SpellbookFixture.Spell.firebolt)
+        let spell = fixture.session.world.objectHandle(for: bolt)
+        let source = PapyrusValue.object(fixture.receiver)
+        let target = PapyrusValue.object(
+            fixture.session.world.objectHandle(for: fixture.targetKey)
         )
-        #expect(call(
-            "Spell", "Cast", fixture, receiver: spell,
-            arguments: [.object(fixture.receiver)]
-        ) == .returned(.none))
-        #expect(fixture.casterWorld.applications.map(\.target) == [fixture.key])
-        #expect(fixture.casterWorld.applications.first?.caster == fixture.key)
+        for (name, arguments) in [
+            ("Cast", [source]), ("Cast", [source, target]),
+            ("RemoteCast", [source, target, source])
+        ] {
+            #expect(call("Spell", name, fixture, receiver: spell, arguments: arguments)
+                == .returned(.none))
+        }
+        #expect(fixture.casts.casts == [
+            ScriptedSpellCast(spell: bolt, source: fixture.key, target: nil),
+            ScriptedSpellCast(spell: bolt, source: fixture.key, target: fixture.targetKey),
+            ScriptedSpellCast(
+                spell: bolt, source: fixture.key, target: fixture.key, blame: fixture.targetKey
+            )
+        ])
     }
 
-    @Test func spellCastAtANamedTargetLandsOnThatTarget() throws {
+    @Test func aRefusedCastFails() throws {
         let fixture = try PapyrusNativeSpellTests.fixture()
-        let spell = fixture.session.world.objectHandle(
-            for: SpellbookFixture.key(SpellbookFixture.Spell.firebolt)
-        )
-        let target = fixture.session.world.objectHandle(for: fixture.targetKey)
-        #expect(call(
-            "Spell", "Cast", fixture, receiver: spell,
-            arguments: [.object(fixture.receiver), .object(target)]
-        ) == .returned(.none))
-        // The named target goes through the landed-spell seam rather than the
-        // caster's aim ray, so nothing was fired and nothing was aimed.
-        #expect(fixture.casterWorld.spellHits.count == 1)
-        #expect(fixture.casterWorld.spellHits.first?.targets.map(\.key)
-            == [fixture.targetKey])
-        #expect(fixture.casterWorld.firedProjectiles.isEmpty)
-        #expect(fixture.casterWorld.aimCasters.isEmpty)
-    }
-
-    /// `RemoteCast(akSource, akBlameActor, akTarget)` takes its target third.
-    @Test func remoteCastAtANamedTargetLandsOnThatTarget() throws {
-        let fixture = try PapyrusNativeSpellTests.fixture()
+        fixture.casts.refusal = .sourceNotLoaded
         let spell = fixture.session.world.objectHandle(
             for: SpellbookFixture.key(SpellbookFixture.Spell.firebolt)
-        )
-        let target = fixture.session.world.objectHandle(for: fixture.targetKey)
-        #expect(call(
-            "Spell", "RemoteCast", fixture, receiver: spell,
-            arguments: [.object(fixture.receiver), .none, .object(target)]
-        ) == .returned(.none))
-        #expect(fixture.casterWorld.spellHits.first?.targets.map(\.key) == [fixture.targetKey])
-    }
-
-    @Test func castingASpellThisLoadOrderDoesNotCarryFails() throws {
-        let fixture = try PapyrusNativeSpellTests.fixture()
-        let stranger = fixture.session.world.objectHandle(
-            for: .plugin(name: PapyrusWorldFixture.pluginName, objectID: 0x0000_0DED)
         )
         #expect(PapyrusWorldFixture.isInvalidArguments(call(
-            "Spell", "Cast", fixture, receiver: stranger,
-            arguments: [.object(fixture.receiver)]
+            "Spell", "Cast", fixture, receiver: spell, arguments: [.object(fixture.receiver)]
+        )))
+        #expect(PapyrusWorldFixture.isInvalidArguments(call(
+            "Spell", "Cast", fixture, receiver: spell, arguments: [.none]
         )))
     }
 
@@ -234,5 +217,6 @@ struct PapyrusNativeSpellEffectTests {
         }
         #expect(registry.contains(scriptName: "Spell", functionName: "Cast"))
         #expect(registry.contains(scriptName: "Spell", functionName: "RemoteCast"))
+        #expect(registry.contains(scriptName: "Scroll", functionName: "Cast"))
     }
 }

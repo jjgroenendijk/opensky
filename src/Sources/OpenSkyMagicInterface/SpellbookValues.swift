@@ -5,8 +5,6 @@ public import OpenSkyGameData
 /// Failures readying a spell reports. Like `EquipmentError`, each is a caller
 /// mistake or a data answer, never malformed input.
 nonisolated public enum SpellbookError: Error, Equatable {
-    /// The actor does not know the spell it was asked to ready.
-    case notKnown(spell: ReferenceKey, actor: ReferenceKey)
     /// No loaded plugin carries the spell at all.
     case unknownSpell(spell: ReferenceKey)
     /// The spell's ETYP resolves to a slot that takes no hand — Voice, which is

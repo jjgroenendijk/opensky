@@ -200,7 +200,8 @@ struct AgentRenderStateReads {
         case let .actor(key): "actor \(name(key))"
         case let .node(key, node): "node \(node) of \(name(key))"
         case .point, .surface, .facing: "point"
-        case let .weapon(key): "weapon of \(name(key))"
+        case let .weapon(key, hold):
+            hold == .offHand ? "left weapon of \(name(key))" : "weapon of \(name(key))"
         }
         return [
             "name": .string(instance.spec.name),

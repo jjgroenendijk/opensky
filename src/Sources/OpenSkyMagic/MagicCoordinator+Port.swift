@@ -14,7 +14,7 @@ import simd
 
 extension MagicCoordinator {
     public func noteEffectsRestored() {
-        abilityReconciler.noteEffectsRestored()
+        carriedSpells.noteEffectsRestored()
     }
 
     public func wantsCast(_ hand: SpellHand) -> Bool {

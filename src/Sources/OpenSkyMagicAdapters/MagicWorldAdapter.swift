@@ -276,9 +276,11 @@ final class MagicFrameSteps {
             self?.archetypeEffects.run(coordinator?.frameStep.advanceEffects(delta: delta) ?? [])
             let hands = coordinator?.caster?.concentratingHands ?? []
             self?.castSounds.noteHeldCasts(hands)
-            self?.heldMagic.launchHeldBeams(hands)
+            let scripted = coordinator?.scriptCasts.channels ?? []
+            self?.heldMagic.launchHeldBeams(hands, scripted: scripted)
             self?.heldMagic.launchHeldFlames(
-                hands, voices: coordinator?.shoutVoice.breathingVoices ?? [], delta: delta
+                hands, voices: coordinator?.shoutVoice.breathingVoices ?? [],
+                scripted: scripted, delta: delta
             )
             self?.heldMagic.publishMagicLights()
             self?.heldMagic.publishSummonFades()

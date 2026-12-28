@@ -117,7 +117,7 @@ struct EffectConditionTests {
 
     /// An ability's zero-duration entry holds while the spell is known and goes
     /// when it is forgotten.
-    @Test func anAbilityHoldsItsZeroDurationEntriesWhileKnown() throws {
+    @Test func anAbilityHoldsItsZeroDurationEntriesUntilDispelled() throws {
         var runtime = try runtime(firstPerson: true)
         let index = try RecordIndex(
             plugins: [(SpellbookFixture.pluginName, SpellbookFixture.plugin())],
@@ -133,20 +133,16 @@ struct EffectConditionTests {
             conditions: ConditionContext(functions: Self.registry)
         )
 
-        let report = SpellAbilityApplication.reconcile(
-            known: [ability], on: .player, using: &runtime
-        )
+        let stored = CarriedSpellApplication.start([ability], on: .player, using: &runtime)
 
-        #expect(report.storedCount == 2)
+        #expect(stored == 2)
         let allConstant = runtime.active(on: .player).allSatisfy(\.isConstant)
         #expect(allConstant)
         #expect(runtime.values.value(at: ActorValueIndex.resistFire, on: .player) == 35)
-        let again = SpellAbilityApplication.reconcile(
-            known: [ability], on: .player, using: &runtime
-        )
-        #expect(again == .none)
+        let again = CarriedSpellApplication.start([ability], on: .player, using: &runtime)
+        #expect(again == 0)
 
-        SpellAbilityApplication.reconcile(known: [], on: .player, using: &runtime)
+        runtime.dispel(on: .player) { $0.source.record == ability.key }
         #expect(runtime.values.value(at: ActorValueIndex.resistFire, on: .player) == 0)
     }
 }

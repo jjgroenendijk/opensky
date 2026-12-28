@@ -298,6 +298,7 @@ extension RenderSceneTests {
             model: render, transform: matrix_identity_float4x4, layer: .actors, owner: 7
         )
         sword.isHeldWeapon = true
+        sword.isOffHandWeapon = true
         let shield = RenderPlacement(
             model: render, transform: MatrixMath.translation(SIMD3(1, 0, 0)), layer: .actors,
             owner: 7
@@ -308,6 +309,8 @@ extension RenderSceneTests {
         let held = DrawGroup.heldWeapons(in: owned)
         #expect(owned.flatMap(\.instances).count == 2)
         #expect(held.flatMap(\.instances).map(\.isHeldWeapon) == [true])
+        #expect(DrawGroup.heldWeapons(in: owned, offHand: true).count == held.count)
+        #expect(DrawGroup.heldWeapons(in: owned, offHand: false).isEmpty)
         #expect(held.first?.instances.first?.moved(by: matrix_identity_float4x4)
             .isHeldWeapon == true)
     }

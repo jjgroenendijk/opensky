@@ -11,6 +11,10 @@ public protocol MagicPort: AnyObject {
     var frameStep: FrameStep { get }
     associatedtype ItemUse: MagicItemUsePort
     var itemUse: ItemUse { get }
+    associatedtype CarriedSpells: MagicCarriedSpellsPort
+    var carriedSpells: CarriedSpells { get }
+    associatedtype ScriptCasts: MagicScriptCastsPort
+    var scriptCasts: ScriptCasts { get }
     associatedtype WeaponEnchantments: MagicWeaponEnchantmentsPort
     var weaponEnchantments: WeaponEnchantments { get }
     associatedtype ShoutVoice: MagicShoutVoicePort
@@ -90,12 +94,21 @@ public protocol MagicItemUsePort {
     /// has none, or when the item has nothing to eat or drink.
     func feed(_ actor: ReferenceKey, _ item: FormID) -> Bool
     func grantAuthoredSpells(to holder: ActorValueHolder)
+    /// The spells `holder` has from its record and from `race`, or from the race of its
+    /// record without one.
+    func recordSpells(of holder: ActorValueHolder, race: FormID?) -> Set<ReferenceKey>
     /// Gives the player of a new game the spell lists of its record and race.
     func grantPlayerSpells()
     /// Swaps the race's spells, powers, and abilities for those of the new race.
     func changePlayerRace(from old: FormID, to new: FormID)
     func hasReadiedSpell(in hand: SpellHand) -> Bool
 }
+
+/// The effects of the abilities and diseases an actor carries.
+public protocol MagicCarriedSpellsPort: CarriedSpellControl {}
+
+/// The spells that scripts cast.
+public protocol MagicScriptCastsPort: ScriptedSpellCasting {}
 
 /// Weapon and worn enchantments, and poisons.
 public protocol MagicWeaponEnchantmentsPort {

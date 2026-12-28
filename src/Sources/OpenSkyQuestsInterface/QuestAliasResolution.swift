@@ -73,6 +73,22 @@ nonisolated public struct QuestAliasResolution: Sendable {
         return false
     }
 
+    /// The spells the aliases that hold `reference` give it (`ALSP`).
+    public func aliasSpells(of reference: ReferenceKey) -> Set<ReferenceKey> {
+        var spells: Set<ReferenceKey> = []
+        for (questKey, table) in tables where table.holds(reference) {
+            guard let quest = defaults.quest(key: questKey) else { continue }
+            let resolver = defaults.sourceResolver(of: quest.formID)
+            for fill in table.fills where fill.reference == reference {
+                let given = quest.alias(id: fill.aliasID)?.spells ?? []
+                spells.formUnion(
+                    given.compactMap { resolver.resolve($0).map(ReferenceKey.init(resolved:)) }
+                )
+            }
+        }
+        return spells
+    }
+
     /// The reference of the alias that `key` was created at or in. The quest's table is
     /// saved and is cleared at its end, and so is this link.
     public func createdLink(of key: ReferenceKey) -> ReferenceKey? {

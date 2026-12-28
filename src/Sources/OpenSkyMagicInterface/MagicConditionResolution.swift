@@ -10,7 +10,7 @@ public import OpenSkyGameData
 nonisolated public struct MagicConditionState: Equatable, Sendable {
     /// SPEL and SCRL records this actor knows.
     public var knownSpells: Set<ReferenceKey>
-    /// The MGEF behind every effect currently acting on this actor.
+    /// The MGEF of every effect in this actor's list, inactive ones too.
     public var activeEffects: Set<ReferenceKey>
     /// The SPEL, ALCH, INGR or ENCH record each of those effects came from.
     public var effectSources: Set<ReferenceKey>
@@ -22,9 +22,6 @@ nonisolated public struct MagicConditionState: Equatable, Sendable {
     public var voicedSpell: ReferenceKey?
     /// 0, 1, or 2 for the word the actor's shout reached; nil with no shout.
     public var shoutVariation: Int?
-    /// MGEFs the spells acting on this actor can apply, active or not
-    /// (`MagicEffectReach`).
-    public var potentialEffects: Set<ReferenceKey> = []
     /// Both hands cast one spell together right now.
     public var isDualCasting = false
     /// `IsWardState`: 0 none, 1 a ward is up, 2 a ward just broke.
@@ -49,8 +46,7 @@ nonisolated public struct MagicConditionState: Equatable, Sendable {
     public init(
         spellbook: SpellbookState,
         effects: ActiveEffectState,
-        castingHands: Set<SpellHand> = [],
-        record: (ReferenceKey) -> ResolvedSpell? = { _ in nil }
+        castingHands: Set<SpellHand> = []
     ) {
         self.init(
             knownSpells: Set(spellbook.known),
@@ -61,15 +57,6 @@ nonisolated public struct MagicConditionState: Equatable, Sendable {
             },
             castingHands: castingHands
         )
-        potentialEffects = MagicEffectReach.potentialEffects(
-            known: spellbook.known, sources: effectSources, record: record
-        ).union(activeEffects)
-    }
-
-    /// Whether a spell acting on this actor can apply `effect`, as `HasMagicEffect`
-    /// asks.
-    func canApply(_ effect: ReferenceKey) -> Bool {
-        activeEffects.contains(effect) || potentialEffects.contains(effect)
     }
 
     var isCasting: Bool {
@@ -150,7 +137,7 @@ nonisolated public struct MagicConditionResolution: Sendable {
     /// from "no effect on this actor carries that keyword".
     func hasEffectKeyword(_ keyword: ReferenceKey, on state: MagicConditionState) -> Bool? {
         guard let effects else { return nil }
-        return state.activeEffects.union(state.potentialEffects).contains { effect in
+        return state.activeEffects.contains { effect in
             guard let record = effects.effect(key: effect) else { return false }
             return effects.keywordKeys(of: record).contains(keyword)
         }

@@ -46,7 +46,7 @@ nonisolated struct MembraneHolesFrame {
             switch cut.target {
             case let .actor(owner): byOwner[owner] = byOwner[owner] ?? value
             case .player: player = player ?? value
-            case .playerWeapon, .actorWeapon: break
+            case .playerWeapon, .actorWeapon, .playerHandWeapon, .actorHandWeapon: break
             }
         }
         if

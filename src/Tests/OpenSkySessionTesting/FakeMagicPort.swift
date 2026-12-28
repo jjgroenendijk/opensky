@@ -9,6 +9,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeMagicPort: MagicPort {
     public typealias FrameStep = FakeMagicFrameStepPort
     public typealias ItemUse = FakeMagicItemUsePort
+    public typealias CarriedSpells = FakeMagicCarriedSpellsPort
+    public typealias ScriptCasts = FakeMagicScriptCastsPort
     public typealias WeaponEnchantments = FakeMagicWeaponEnchantmentsPort
     public typealias ShoutVoice = FakeMagicShoutVoicePort
     public typealias SoulTrapping = FakeMagicSoulTrappingPort
@@ -22,6 +24,8 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public typealias CasterRuntime = FakeCasterRuntimePort
     public var frameStep: FrameStep = FakeMagicFrameStepPort()
     public var itemUse: ItemUse = FakeMagicItemUsePort()
+    public var carriedSpells: CarriedSpells = FakeMagicCarriedSpellsPort()
+    public var scriptCasts: ScriptCasts = FakeMagicScriptCastsPort()
     public var weaponEnchantments: WeaponEnchantments = FakeMagicWeaponEnchantmentsPort()
     public var shoutVoice: ShoutVoice = FakeMagicShoutVoicePort()
     public var soulTrapping: SoulTrapping = FakeMagicSoulTrappingPort()

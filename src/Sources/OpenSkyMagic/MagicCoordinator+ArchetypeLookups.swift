@@ -24,7 +24,7 @@ extension MagicCoordinator.ArchetypeLookups {
                 coordinator?.archetypeLookups.category(of: source) ?? .other
             }
             runtime.entryConditions = { [weak coordinator] effect in
-                coordinator?.abilityReconciler.entryConditions(of: effect)
+                coordinator?.carriedSpells.entryConditions(of: effect)
             }
             runtime.worldRefusal = { [weak coordinator] archetype, holder in
                 coordinator?.weaponArchetypes.worldRefusal(archetype, on: holder)
@@ -34,15 +34,18 @@ extension MagicCoordinator.ArchetypeLookups {
         }
     }
 
-    /// What kind of record `source` is, for Cure Disease and Cure Poison.
+    /// What kind of record `source` is, for the cures.
     func category(of source: ActiveEffectSource) -> ActiveEffectSourceCategory {
         switch source.kind {
-        case .spell:
-            coordinator.caster?.spellbook.spells.spell(key: source.record)?.spellType == .disease
-                ? .disease : .other
+        case .spell, .ability:
+            switch coordinator.caster?.spellbook.record(source.record)?.spellType {
+            case .disease: .disease
+            case .addiction: .addiction
+            default: .other
+            }
         case .potion:
             isPoison(source.record) ? .poison : .other
-        case .ingredient, .enchantment, .perk, .ability, .equipAbility:
+        case .ingredient, .enchantment, .perk, .equipAbility:
             .other
         }
     }

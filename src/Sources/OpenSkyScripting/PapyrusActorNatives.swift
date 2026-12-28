@@ -24,6 +24,8 @@ public struct PapyrusActorNatives {
     public var endAlert: ((ReferenceKey) -> Void)?
     /// `Reset` removes the crimes against the actor.
     public var forgetCrimes: ((ReferenceKey) -> Void)?
+    /// A reset dropped the actor's changed inventory.
+    public var inventoryWasReset: ((ReferenceKey) -> Void)?
     /// Fades a loaded body out over the seconds and then runs the closure. False for an actor
     /// that is not loaded; the closure does not run then.
     public var fadeOutBody: ((ReferenceKey, Float, @escaping () -> Void) -> Bool)?
@@ -46,6 +48,10 @@ public struct PapyrusActorNatives {
 public struct PapyrusMagicNatives {
     /// The spellbook and cast loop.
     public var casterRuntime: (() -> (any SpellCasting)?)?
+    /// The spells an actor has from its record and its race, which no script takes away.
+    public var recordSpells: ((ActorValueHolder) -> Set<ReferenceKey>)?
+    /// The effects of the abilities and diseases an actor carries.
+    public var carriedSpells: (() -> (any CarriedSpellControl)?)?
     /// Takes the spell of a shout that has not fired yet.
     public var interruptVoice: ((ReferenceKey) -> Bool)?
     /// The inventory a readied spell takes its hand from, so the weapon there goes.
@@ -57,9 +63,10 @@ public struct PapyrusMagicNatives {
     public var dispelEffects: ((ActorValueHolder, @escaping (ActiveEffect) -> Bool) -> Int)?
     /// An actor activated something, which ends its Invisibility and Etherealize.
     public var breakConcealment: ((ReferenceKey) -> Void)?
-    /// The seam projectiles and enchantments share, so `Spell.Cast` at a named target
-    /// resists exactly as a fireball does.
-    public var applySpellHit: ((SpellHit) -> SpellHitReport)?
+    /// The casts of `Spell.Cast`, `RemoteCast`, `Scroll.Cast`, and `DoCombatSpellApply`.
+    public var scriptCasts: (() -> (any ScriptedSpellCasting)?)?
+    /// `Spell.Preload` with true, `Spell.Unload` with false.
+    public var holdSpellArt: ((ReferenceKey, Bool) -> Void)?
     /// `Actor.TrapSoul`: the victim, then the caster; answers whether a gem filled.
     public var trapSoul: ((ReferenceKey, ReferenceKey) -> Bool)?
 

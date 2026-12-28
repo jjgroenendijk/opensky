@@ -61,13 +61,17 @@ struct PapyrusFeatureSeamTests {
         let presenter = FakePresenter()
         bridge.natives.magic.casterRuntime = { caster }
         bridge.ports.presenter = presenter
+        let carried = FakeCarriedSpells()
+        bridge.natives.magic.carriedSpells = { carried }
 
         #expect(bridge.addSpell(Fixture.key(0x0A11), to: bridge.playerKey))
         #expect(!bridge.spellEffects.isDisease(Fixture.key(0x0A11)))
         #expect(bridge.spellEffects.isDisease(Fixture.key(0x0A10)))
         #expect(bridge.addSpell(Fixture.key(0x0A10), to: bridge.playerKey))
+        #expect(!bridge.addSpell(Fixture.key(0x0A10), to: bridge.playerKey), "live and known")
         #expect(presenter.worldNotices.isEmpty)
         #expect(bridge.removeSpell(Fixture.key(0x0A10), from: bridge.playerKey))
+        #expect(!carried.live.contains(Fixture.key(0x0A10)))
         #expect(bridge.spellEffects.contractDisease(Fixture.key(0x0A10), on: bridge.playerKey))
         #expect(!bridge.spellEffects.contractDisease(Fixture.key(0x0A10), on: bridge.playerKey))
         #expect(presenter.worldNotices == [.diseaseContracted(name: "Rockjoint")])

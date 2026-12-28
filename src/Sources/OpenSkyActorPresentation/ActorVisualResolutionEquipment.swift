@@ -24,6 +24,12 @@ nonisolated public enum ActorAttachmentBone: Sendable {
     /// other shape is the single arrow on the string, which the quiver does not show.
     public static let quiverSubtree = "ArrowQuiver"
 
+    /// The node a drawn weapon hangs from: a bow is held in the left hand, a crossbow in the
+    /// right (docs/skyrim/items/inventory-equipment.md#where-a-bow-hangs).
+    public static func drawnNode(for type: Weapon.AnimationType?, offHand: Bool) -> String {
+        offHand || type == .bow ? drawnOffHand : drawnWeapon
+    }
+
     /// The node a sheathed weapon of `type` hangs from. Nil for hand-to-hand and
     /// unknown types, which stay in the hand.
     public static func sheathNode(for type: Weapon.AnimationType?) -> String? {
@@ -205,8 +211,9 @@ nonisolated struct ActorOutfitResolver: Sendable {
                 rightHandTaken = rightHandTaken || !offHand
                 attachments.append(ResolvedAttachment(
                     modelPath: modelPath,
-                    bone: offHand
-                        ? ActorAttachmentBone.drawnOffHand : ActorAttachmentBone.drawnWeapon,
+                    bone: ActorAttachmentBone.drawnNode(
+                        for: entry.animationType, offHand: offHand
+                    ),
                     sheathBone: ActorAttachmentBone.sheathNode(for: entry.animationType),
                     isWeapon: true
                 ))

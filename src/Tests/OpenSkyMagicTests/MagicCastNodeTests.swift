@@ -1,6 +1,7 @@
 // Where an NPC's spell starts, and how a race with `0x10000` aims along its node.
 
 import OpenSkyMagic
+import OpenSkyMagicInterface
 import simd
 import Testing
 
@@ -40,5 +41,11 @@ struct MagicCastNodeTests {
         let launch = MagicCastNode.launch(bones: bones, aimsFromNode: true, feet: .zero, height: 1)
         #expect(launch.origin == SIMD3(1, 2, 3))
         #expect(launch.direction == SIMD3(1, 0, 0))
+    }
+
+    @Test func aDualCastLeavesFromTheLeftHandAndAShoutFromTheHead() {
+        #expect(MagicCastNode.name(hand: .right, isDualCast: false) == SpellHand.right.magicNode)
+        #expect(MagicCastNode.name(hand: .right, isDualCast: true) == SpellHand.left.magicNode)
+        #expect(MagicCastNode.name(hand: nil, isDualCast: false) == MagicCastNode.head)
     }
 }

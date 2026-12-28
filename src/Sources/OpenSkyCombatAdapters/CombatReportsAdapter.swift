@@ -78,9 +78,6 @@ extension CombatReportsAdapter {
         if !hit.startsNoFight {
             CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
         }
-        if hit.delivery == .spell, hit.causesPain {
-            game.combat.reactToPain(hit.target, cause: .hostileEffect)
-        }
         rumbleWeapon(for: hit)
         return game.scripts.runtime?.queueOnHit(hit) ?? 0
     }

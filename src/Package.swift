@@ -1392,14 +1392,15 @@ targets += composition(
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyMagic", "OpenSkyMagicInterface",
         "OpenSkyMenusInterface", "OpenSkyNavigation", "OpenSkyPhysics", "OpenSkyPlayer",
-        "OpenSkyProgressionInterface", "OpenSkyRenderCore", "OpenSkyRendering",
+        "OpenSkyProgressionInterface", "OpenSkyQuestsInterface", "OpenSkyRenderCore",
+        "OpenSkyRendering",
         "OpenSkyRuntimeState", "OpenSkyScriptingInterface", "OpenSkySessionInterface",
         "OpenSkyWorld", "OpenSkyWorldConditions", "OpenSkyWorldInterface", "OpenSkyWorldState"
     ],
     tests: [
         "OpenSkyActorsInterface", "OpenSkyBehavior", "OpenSkyCells", "OpenSkyCombatInterface",
         "OpenSkyConditions", "OpenSkyDialogueInterface", "OpenSkyEngineTesting",
-        "OpenSkyFactionsInterface",
+        "OpenSkyFactionsInterface", "OpenSkyFeaturesTesting",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM",
         "OpenSkyFormatsTesting", "OpenSkyGameData", "OpenSkyInventoryInterface", "OpenSkyMagic",
         "OpenSkyMagicInterface", "OpenSkyPhysics", "OpenSkyProgressionInterface",
