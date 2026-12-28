@@ -1,6 +1,7 @@
 // A top-heavy body on a small base stands still: the vanilla glazed goblet is a
 // wide cup on a narrow foot, and it once tipped over on the shelf it stood on.
 
+import Foundation
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -40,5 +41,37 @@ struct DynamicBodyRestingTests {
         #expect(up.z > 0.999, "the goblet tipped to \(up)")
         #expect(abs(body.position.z - 6) < 1.5, "the goblet ended at \(body.position)")
         #expect(body.isSleeping, "the goblet never came to rest")
+    }
+
+    /// Friction holds a body on a gentle slope, and the push that clears overlap must not
+    /// carry it down either: that push moves a body whose speed is zero.
+    @Test
+    func aCubeOnASlopeDoesNotCreepDown() {
+        let angle = Float.pi / 18
+        let rise = 400 * tan(angle)
+        let slope = DynamicBodyScene.quad(
+            SIMD3(-400, -400, rise), SIMD3(400, -400, -rise),
+            SIMD3(400, 400, -rise), SIMD3(-400, 400, rise)
+        )
+        let world = DynamicStepWorld(staticCandidates: DynamicBodyScene.query([slope]))
+        let turn = simd_quatf(angle: angle, axis: SIMD3(0, 1, 0))
+        var bodies = [Self.restless(DynamicBodyScene.cube(
+            key: .generated(1), center: turn.act(SIMD3(0, 0, 10)), orientation: turn
+        ))]
+        DynamicBodyScene.run(bodies: &bodies, world: world, steps: 120)
+        let settled = bodies[0].position
+        DynamicBodyScene.run(bodies: &bodies, world: world, steps: 600)
+        let moved = simd_distance(bodies[0].position, settled)
+        #expect(moved < 0.1, "the cube crept \(moved) units in 5 s")
+    }
+
+    /// The same body, kept from resting, so that a slow creep shows.
+    private static func restless(_ body: DynamicBody) -> DynamicBody {
+        var definition = body.definition
+        definition.mayRest = false
+        return DynamicBody(
+            key: body.key, reference: body.reference, cell: body.placingCell,
+            definition: definition, originPosition: body.position, orientation: body.orientation
+        )
     }
 }

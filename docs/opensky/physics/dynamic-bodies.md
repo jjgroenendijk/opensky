@@ -90,15 +90,20 @@ clock. Inside a step:
 2. The step splits into substeps small enough that no body moves too far in one, up to a maximum
    count. Motion past what those substeps cover is thrown away. That is the guard against
    tunneling: a body cannot cross a wall it never had a substep inside.
-3. Each substep moves the poses, finds contacts, and solves them with accumulated sequential
-   impulses over a fixed number of passes. The normal impulse never goes negative. Friction is
-   limited by the normal impulse so far. The static shapes near a body are looked up once per
-   step, in a box widened by the step's travel. Each substep keeps the shapes its bounds overlap,
-   and looks up again only when the body has left that box, so the contacts do not change.
-4. Penetration that is left is pushed out of the positions, not the velocities. A first version
+3. Each substep finds contacts and solves them with accumulated sequential impulses over a fixed
+   number of passes. The normal impulse never goes negative. Friction is limited by the normal
+   impulse so far. A contact starts a little above the surface, so it lets the body close that gap
+   first. Without this the body would hang there. The static shapes near a body are looked up once
+   per step, in a box widened by the step's travel. Each substep keeps the shapes its bounds
+   overlap, and looks up again only when the body has left that box, so the contacts do not change.
+4. The solved velocities move the poses. The move comes after the solve, because gravity has just
+   added a speed that the contacts must take away first. When it came before, a resting body sank a
+   little in every step and was pushed out along the contact normal. On a tilted contact, that
+   carried it sideways for as long as it was awake: a plate in the farmhouse slid off its shelf.
+5. Penetration that is left is pushed out of the positions, not the velocities. A first version
    used the textbook Baumgarte velocity bias. That leaves a resting body with an upward velocity
    fighting gravity forever, so it never stays in place.
-5. A body that comes to rest stops being integrated. An impulse wakes it, and so does contact with
+6. A body that comes to rest stops being integrated. An impulse wakes it, and so does contact with
    a body that is awake. That is how a pushed crate knocks over the one beside it.
 
 ### One penetration is corrected once
