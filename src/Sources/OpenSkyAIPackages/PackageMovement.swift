@@ -150,6 +150,7 @@ final class PackageMovement {
             move.goalRadius = machine.goalRadius
             move.asksFacing = machine.asksFacing
             move.limits.ignoredActor = machine.approachedActor
+            move.limits.goalFacing = machine.goalFacing
         }
         let result = world.map { world in
             requestsLeft > 0 ? world.movePackageActor(move) : .busy

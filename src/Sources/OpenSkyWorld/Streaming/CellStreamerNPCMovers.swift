@@ -53,6 +53,10 @@ extension CellNPCMovers {
         query.asksFacing = asksFacing
         query.avoidZones = limits.zones
         query.allowsPartial = limits.allowsPartial
+        query.goalFacing = limits.goalFacing
+        if isCombat, query.startHeading == nil {
+            query.startHeading = SIMD2(heading: standing.placement.rotation.z)
+        }
         let body = moverBody(actor, scale: standing.scale)
         query.goalRadius = body.goalRadius(goalRadius)
         query.setBody(
@@ -185,6 +189,10 @@ extension CellNPCMovers {
         query.opensDoors = streamer.npcMovementState.neverOpensDoors?(actor) != true
         query.avoidsPreferred = streamer.npcMovementState.avoidsRoads?(actor) == true
         query.water = streamer.npcMovementState.water?(actor) ?? .walksAndSwims
+        if let walk = streamer.actors.npcMovement.turningWalk(of: actor) {
+            query.startHeading = walk.heading
+            query.turningRadius = walk.radius
+        }
         let doors = streamer.navigationState.graph.pathDoors
         if !doors.isEmpty, let rules = streamer.npcMovementState.doorRules {
             query.doors = rules(actor, doors, isCombat)
@@ -299,7 +307,7 @@ extension CellNPCMovers {
     ) -> NavigationPathResult {
         let (start, point) = (query.start, query.target)
         if let staticVia {
-            return .path(.through(StaticPathCurve.samples(through: [start] + staticVia + [point])))
+            return .path(StaticPathCurve.path(through: [start] + staticVia + [point]))
         }
         let result = streamer.navigation.findPath(query)
         guard

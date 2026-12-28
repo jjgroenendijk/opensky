@@ -102,10 +102,40 @@ struct NPCMoverRampTests {
         mover.controller.reset(
             cameraPosition: SIMD3(280, 0, PlayerCapsule.standard.eyeHeight)
         )
-        mover.pathPlace.follow(SIMD3(280, 0, 0), countsHeight: false)
+        mover.follower.follow(SIMD3(280, 0, 0))
         let deceleration = mover.raceRamp.deceleration(Self.ramp, run: mover.speed(of: .run))
         let top = NPCPathEnd.topSpeed(distance: hasLedge ? 20 : 620, deceleration: deceleration)
         #expect(mover.speedAtPathEnd(10000) == top)
+    }
+
+    /// The speed a runner at 370 may keep at the start of an arc with a radius of 74.7.
+    private static func runBeforeAnArc(
+        turnSpeed: Float, isStraight: Bool = false
+    ) -> (speed: Float, walk: Float) {
+        var path = NavigationPath.through([SIMD3(158.6, 81, 0), SIMD3(241.4, 81, 0)])
+        if !isStraight {
+            path.slopes = [NavigationPathSlope(
+                start: SIMD3(0.891, 0.455, 0) * 82.8, end: SIMD3(0.891, -0.455, 0) * 82.8
+            )]
+        }
+        var start = NPCMovementRuntimeTests.start(actor: actor, path: path)
+        start.gait = .run
+        var mover = NPCMover(start: start)
+        mover.movementSpeeds = ActorMovementSpeeds(speeds: MovementType.Speeds(values: [
+            80, 370, 80, 370, 80, 370, 80, 370, turnSpeed, turnSpeed, turnSpeed
+        ]))
+        mover.movementSpeeds.ramp = ramp
+        mover.raceRamp.speed = 370
+        mover.follower.follow(SIMD3(158.6, 81, 0))
+        return (mover.speedInBends(370), mover.speed(of: .walk))
+    }
+
+    /// A run turns at the full 2 radians a second: 74.7 units times 2 is about 149.
+    @Test func aRunnerSlowsInABendButNotBelowMostOfItsWalk() {
+        #expect(Self.runBeforeAnArc(turnSpeed: 2, isStraight: true).speed == 370)
+        #expect(abs(Self.runBeforeAnArc(turnSpeed: 2).speed - 149.4) < 1)
+        let slow = Self.runBeforeAnArc(turnSpeed: 0.2)
+        #expect(slow.speed == slow.walk * 0.75)
     }
 
     /// The base rate is the run speed over the race's time, for a walk too.

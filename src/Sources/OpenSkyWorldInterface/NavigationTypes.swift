@@ -59,6 +59,18 @@ nonisolated public struct NavigationPathStats: Equatable, Sendable {
     }
 }
 
+/// The slopes of the curve at the two ends of one stretch of a path
+/// (docs/skyrim/ai/following-a-path.md#the-curve). Two zero slopes make a straight line.
+nonisolated public struct NavigationPathSlope: Equatable, Sendable {
+    public var start: SIMD3<Float>
+    public var end: SIMD3<Float>
+
+    public init(start: SIMD3<Float> = .zero, end: SIMD3<Float> = .zero) {
+        self.start = start
+        self.end = end
+    }
+}
+
 nonisolated public struct NavigationPath: Equatable, Sendable {
     public let waypoints: [SIMD3<Float>]
     public let doorCrossings: [NavigationDoorCrossing]
@@ -74,6 +86,8 @@ nonisolated public struct NavigationPath: Equatable, Sendable {
     public var pendingNavmeshes: [FormID] = []
     /// The search did not reach the goal, and the path stops outside the goal radius.
     public var isIncomplete = false
+    /// One for each stretch between two waypoints, or empty for a path of straight lines.
+    public var slopes: [NavigationPathSlope] = []
 
     public init(
         waypoints: [SIMD3<Float>],
@@ -153,6 +167,8 @@ nonisolated public struct WalkLimits: Equatable, Sendable {
     /// Places that each path of the walk goes round. They do not move.
     public var zones: [NavigationAvoidZone] = []
     public var allowsPartial = true
+    /// The way the walker looks at the goal, a unit vector.
+    public var goalFacing: SIMD2<Float>?
 
     public init(ignoring actor: ReferenceKey? = nil) {
         ignoredActor = actor
@@ -216,6 +232,11 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public var doors = NavigationDoorRules()
     /// The goal asks for a facing, so the search runs without a straight line first.
     public var asksFacing = false
+    /// The way the walker looks at the goal, a unit vector.
+    public var goalFacing: SIMD2<Float>?
+    /// The heading a walker that does not stand starts with, and the radius of its turn.
+    public var startHeading: SIMD2<Float>?
+    public var turningRadius: Float = 0
     /// Places the path goes round: a step that ends inside one costs more.
     public var avoidZones: [NavigationAvoidZone] = []
     /// A path may stop short of the target.

@@ -270,7 +270,8 @@ nonisolated struct NavigationPathRequest {
 nonisolated extension NavigationPath {
     private func rebuilt(
         _ points: [SIMD3<Float>], shift: Int = 0, target: SIMD3<Float>? = nil,
-        doors: [NavigationDoorCrossing] = [], ledges: [NavigationLedgeCrossing] = []
+        doors: [NavigationDoorCrossing] = [], ledges: [NavigationLedgeCrossing] = [],
+        slopes: [NavigationPathSlope]
     ) -> NavigationPath {
         var path = NavigationPath(
             waypoints: points,
@@ -285,18 +286,39 @@ nonisolated extension NavigationPath {
         )
         path.pendingNavmeshes = pendingNavmeshes
         path.isIncomplete = isIncomplete
+        path.slopes = slopes
         return path
+    }
+
+    /// The slopes, with those of the stretches in `straight` set to zero.
+    func allSlopes(straight: Range<Int> = 0 ..< 0) -> [NavigationPathSlope] {
+        let count = max(waypoints.count - 1, 0)
+        let known = slopes.count == count
+        return (0 ..< count).map {
+            known && !straight.contains($0) ? slopes[$0] : NavigationPathSlope()
+        }
     }
 
     /// The walk over the ground to the first point of the path.
     func starting(at point: SIMD3<Float>) -> NavigationPath {
-        waypoints.first == point ? self : rebuilt([point] + waypoints, shift: 1)
+        guard waypoints.first != point else { return self }
+        // No triangle holds the new point, so the whole leg up to a door is straight.
+        let leg = doorCrossings.first?.waypointIndex ?? waypoints.count
+        return rebuilt(
+            [point] + waypoints, shift: 1,
+            slopes: [NavigationPathSlope()] + allSlopes(straight: 0 ..< leg)
+        )
     }
 
     /// The walk over the ground from the last point of the path. A partial path stops short
     /// of the edge, so nothing follows it.
     func ending(at point: SIMD3<Float>) -> NavigationPath {
-        isIncomplete ? self : rebuilt(waypoints + [point], target: point)
+        guard !isIncomplete else { return self }
+        let leg = doorCrossings.last.map { $0.waypointIndex + 1 } ?? 0
+        return rebuilt(
+            waypoints + [point], target: point,
+            slopes: allSlopes(straight: leg ..< max(waypoints.count, leg)) + [NavigationPathSlope()]
+        )
     }
 
     /// The path goes on through a load door, from its `near` side to its `far` side.
@@ -304,7 +326,10 @@ nonisolated extension NavigationPath {
         let points = waypoints.last == near ? waypoints : waypoints + [near]
         return rebuilt(
             points + [far],
-            doors: [NavigationDoorCrossing(door: door, waypointIndex: points.count - 1)]
+            doors: [NavigationDoorCrossing(door: door, waypointIndex: points.count - 1)],
+            slopes: allSlopes() + Array(
+                repeating: NavigationPathSlope(), count: points.count + 1 - waypoints.count
+            )
         )
     }
 
@@ -320,7 +345,10 @@ nonisolated extension NavigationPath {
             },
             ledges: next.ledgeCrossings.map {
                 NavigationLedgeCrossing(waypointIndex: $0.waypointIndex + shift)
-            }
+            },
+            slopes: allSlopes()
+                + (more.count == next.waypoints.count ? [NavigationPathSlope()] : [])
+                + next.allSlopes()
         )
         var whole = NavigationPath(
             waypoints: path.waypoints, doorCrossings: path.doorCrossings,
@@ -333,6 +361,7 @@ nonisolated extension NavigationPath {
             target: next.target, ledgeCrossings: path.ledgeCrossings
         )
         whole.isIncomplete = next.isIncomplete
+        whole.slopes = path.slopes
         return whole
     }
 }

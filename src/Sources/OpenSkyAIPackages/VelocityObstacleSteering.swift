@@ -32,6 +32,8 @@ nonisolated struct VelocityObstacleWalker: Sendable {
     var radius: Float
     /// The unit direction the path wants this frame.
     var heading: SIMD2<Float>
+    /// The unit direction of the path at the point nearest to the walker.
+    var pathDirection: SIMD2<Float>
     var speed: Float
     /// The forward walk speed of the walker's movement type.
     var forwardWalkSpeed: Float
@@ -85,7 +87,7 @@ nonisolated enum VelocityObstacleSteering {
         )
         let chains = edges()
         for turn in turns {
-            let direction = rotated(walker.heading, by: turn)
+            let direction = rotated(walker.pathDirection, by: turn)
             let velocity = direction * walker.speed
             let clear = !moving.contains { hits(walker, velocity: velocity, obstacle: $0) }
                 && !VelocityObstacleEdges.block(

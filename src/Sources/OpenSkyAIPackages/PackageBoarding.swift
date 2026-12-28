@@ -168,6 +168,7 @@ extension PackageCoordinator {
         move.limits = WalkLimits(ignoring: place.mount)
         move.limits.zones = place.zones
         move.limits.allowsPartial = false
+        move.limits.goalFacing = SIMD2(heading: PackageBoarding.heading)
         switch world.movePackageActor(move) {
         case .started: boardings[actor]?.step = .walking
         case .busy: break

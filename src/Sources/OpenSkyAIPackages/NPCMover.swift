@@ -103,14 +103,12 @@ public struct NPCMover {
     /// The jump across a ledge link in progress.
     public internal(set) var hop: NPCLedgeHop?
     public private(set) var isSwimming = false
-    /// The steering along a static path's curve, nil for a navmesh walk.
-    var curve: StaticCurveFollower?
-    /// This step's direction from `curve`.
+    /// Where the walker is along the curve of its path.
+    var follower: PathCurveFollower
+    /// This step's direction from `follower`.
     var curveDirection: SIMD2<Float>?
     /// A static walker crossed its end line and brakes until it has stopped.
     var brakesAtEnd = false
-    /// Where a navmesh walker is along its path.
-    var pathPlace: NavmeshPathPlace
     /// A static walker turns in place at its start until it faces its way.
     var startTurn: NPCStartTurn = .done
     var startMove: NPCStartMovePhase?
@@ -132,8 +130,9 @@ public struct NPCMover {
         )
         configuration = start.configuration
         path = start.path
-        pathPlace = NavmeshPathPlace(
-            start: start.placement.position, waypoints: start.path.waypoints
+        follower = PathCurveFollower(
+            start: start.placement.position, path: start.path,
+            radius: start.longBody?.endRadius ?? start.capsule.radius
         )
         followsStaticPath = start.followsStaticPath
         opensDoors = start.opensDoors
@@ -163,12 +162,6 @@ public struct NPCMover {
             capsule: start.capsule, longBody: start.longBody,
             configuration: start.configuration
         )
-        if followsStaticPath {
-            curve = StaticCurveFollower(
-                points: path.waypoints,
-                radius: longBody?.endRadius ?? capsule.radius
-            )
-        }
         startTurn = .unchecked
         // A door at the start waits for the first step, which can report it.
         var emissions = NPCMoverEmissions()
@@ -199,9 +192,6 @@ public struct NPCMover {
         let water = swimSurface(sample)
         isSwimming = WalkReads(owner: self).playsSwim(against: water)
         followCurve()
-        if hop == nil {
-            pathPlace.follow(feet, countsHeight: isSwimming)
-        }
         usesVelocityObstacles = world.usesVelocityObstacles(actor)
         if startTurn == .unchecked, !followsStaticPath, pathAheadMeetsActor(world: world) {
             startTurn = .done
@@ -419,8 +409,8 @@ extension NPCMover {
                     waypoint.x - state.feetPosition.x,
                     waypoint.y - state.feetPosition.y
                 )
-                let wanted = min(step.speed * state.dt, reach(remaining, from: state.feetPosition))
-                plan.horizontalDisplacement = facing(or: heading(remaining)) * wanted
+                let wanted = min(step.speed * state.dt, reach(remaining))
+                plan.horizontalDisplacement = heading(remaining) * wanted
                 asked.note(wanted: plan.horizontalDisplacement)
                 plan.swimSurfaceHeight = water.swimSurface
                 plan.swimBody = body
@@ -442,30 +432,17 @@ extension NPCMover {
             return asked.moving(by: controller.feetPosition - before)
         }
 
-        /// How far the walker may still go: to the waypoint, or for a static walker, which
-        /// steers past its points, to the end of the curve.
-        private func reach(_ remaining: SIMD2<Float>, from feet: SIMD3<Float>) -> Float {
-            guard owner.followsStaticPath, let last = owner.path.waypoints.last else {
-                return simd_length(remaining)
-            }
-            // A walker with ramps slows before the end and may cross it.
-            guard owner.currentRamp == nil else { return .greatestFiniteMagnitude }
-            return simd_distance(SIMD2(last.x, last.y), SIMD2(feet.x, feet.y))
+        /// How far the walker may still go. It passes the points between two stops, and one
+        /// with ramps slows before a stop and may cross it.
+        private func reach(_ remaining: SIMD2<Float>) -> Float {
+            owner.currentRamp == nil && owner.waypointIndex == owner.nextStop
+                ? simd_length(remaining) : .greatestFiniteMagnitude
         }
 
-        /// A static walker moves only along its facing, so a horse cannot step sideways.
-        private func facing(or heading: SIMD2<Float>) -> SIMD2<Float> {
-            guard owner.followsStaticPath, simd_length(heading) > 0 || owner.brakesAtEnd
-            else { return heading }
-            return SIMD2(cosf(owner.yaw), sinf(owner.yaw))
-        }
-
-        /// The walk direction toward `remaining`. A horse that tows a cart does not wait
-        /// behind a body: it walks on into it, and its push moves the body aside
-        /// (docs/skyrim/physics/character-contacts.md).
+        /// A walker moves only along its facing, unless it steers round another actor.
         private func heading(_ remaining: SIMD2<Float>) -> SIMD2<Float> {
-            guard simd_length(remaining) > 0 else { return .zero }
-            return owner.steeredHeading ?? simd_normalize(remaining)
+            guard simd_length(remaining) > 0 || owner.brakesAtEnd else { return .zero }
+            return owner.steeredHeading ?? SIMD2(cosf(owner.yaw), sinf(owner.yaw))
         }
     }
 }

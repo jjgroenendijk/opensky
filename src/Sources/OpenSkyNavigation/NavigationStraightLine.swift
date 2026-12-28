@@ -14,6 +14,14 @@ nonisolated struct NavigationLineWalk {
     let crossings: [SIMD3<Float>]
 }
 
+/// How far a line got over the navmesh.
+nonisolated struct NavigationReach {
+    let end: SIMD3<Float>
+    let node: NavigationTriangleID
+    /// It got to the point it was meant for.
+    let isClear: Bool
+}
+
 nonisolated enum NavigationStraightLine {
     /// A line fails when it would enter one more triangle than this.
     static let triangleLimit = 1000
@@ -111,23 +119,40 @@ nonisolated extension RuntimeNavigationGraph {
     public func clearLine(
         from start: SIMD3<Float>, to end: SIMD3<Float>
     ) -> (end: SIMD3<Float>, isClear: Bool)? {
-        guard var here = triangle(holding: start) else { return nil }
+        triangle(holding: start).map { node in
+            let walked = walk(from: start, on: node, to: end, passesLinks: true)
+            return (walked.end, walked.isClear)
+        }
+    }
+
+    /// The walk from `start` on `node`, which goes as far as the navmesh does. Without
+    /// `passesLinks` a ledge stops it.
+    func walk(
+        from start: SIMD3<Float>, on node: NavigationTriangleID, to end: SIMD3<Float>,
+        passesLinks: Bool = false
+    ) -> NavigationReach {
+        var here = node
         let origin = SIMD2(start.x, start.y)
         let goal = SIMD2(end.x, end.y)
         var reached = start
         for _ in 0 ... NavigationStraightLine.triangleLimit {
             guard let triangle = triangle(here) else { break }
             if triangle.vertices.holds(goal) {
-                return (NavigationGeometry.closestPoint(on: triangle, to: end), true)
+                return NavigationReach(
+                    end: NavigationGeometry.closestPoint(on: triangle, to: end), node: here,
+                    isClear: true
+                )
             }
             guard let exit = triangle.vertices.exit(from: origin, toward: goal - origin) else {
                 break
             }
             reached = exit.point
-            guard let step = step(from: here, across: exit.side) else { break }
+            guard
+                let step = step(from: here, across: exit.side), passesLinks || !step.isSpecialLink
+            else { break }
             here = step.node
         }
-        return (reached, false)
+        return NavigationReach(end: reached, node: here, isClear: false)
     }
 
     /// The step across a side, unless no line may cross there.
@@ -172,6 +197,11 @@ nonisolated extension RuntimeNavigationGraph {
             target: ends.goal ?? query.target
         )
         path.isIncomplete = ends.isIncomplete
+        if query.startHeading != nil || query.goalFacing != nil {
+            path.slopes = NavigationPathSmoothing.slopes(
+                of: path.waypoints, query: query, graph: self
+            )
+        }
         return path
     }
 
