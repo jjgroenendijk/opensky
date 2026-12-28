@@ -54,6 +54,8 @@ hides a living one behind it. The horse can be the linked horse of somebody else
 
 Each time the model of an NPC loads, the present step of its package can put it on the horse at
 once, with no clip. The step is a Travel, a Patrol, a Follow, or an Escort. A Wander does not do it.
+A Travel that has ended still counts, because the last step of a package stays its present step.
+An NPC that is still [linked to its horse](riding.md#a-ride-far-from-the-player) sits without a test.
 The NPC must be at the High or Middle-high level. The tie to the saddle waits until both models are
 loaded.
 
