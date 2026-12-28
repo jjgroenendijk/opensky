@@ -27,12 +27,11 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | `RNAM` reference whose base is not a static, or has no bounds | Stays a large reference without the size test | [distant LOD](../world/distant-lod.md#large-references) |
 | Image space cross-fade curve | Linear rise and fall over the script's fade time | [image space](../rendering/image-space.md) |
 | Terrain LOD cut skirt depth | 1000 units per level step: 1000 at level 4 up to 4000 at level 32 | [distant LOD](../world/distant-lod.md#skirts) |
-| Dual power attack stamina | The sum of both weapons' power attack costs | [melee combat](../../skyrim/combat/melee.md#the-left-hand) |
-| Dual strike damage | Each weapon lands one blow on the contact frame, right first | [melee combat](../../skyrim/combat/melee.md#the-left-hand) |
 | Melee cast volume | Half height 0.25 x capsule height, radius 0.75 x capsule radius; used for objects, and for actors when the cone holds nobody | [melee combat](melee.md) |
 | Melee clear line | From the top of the player's body to the top of the target's | [melee combat](melee.md) |
+| Longest swing of a graph that sends no marks | 10 s, then the actor may attack again | [combat behaviour](behavior.md) |
 | `fInitialPowerAttackDelay` section | No source names its INI section, so every section is searched | [attack input](attack-input.md) |
-| NPC combo chance | 0.3 per swing, at most 3 swings, no Offensive Mult term | [combat behaviour](behavior.md) |
+| NPC combo chance without a behaviour graph | 0.3 per swing, at most 3 swings, no Offensive Mult term | [combat behaviour](behavior.md) |
 | NPC back-off time | At most 2 s | [combat behaviour](behavior.md) |
 | Assistance range | A helper is asked within 2,048 units of its ally; perception tracks only those pairs for the detection check | [combat](loop.md#who-an-assisting-actor-fights) |
 | Resisted-arrest crime window | The 300 seconds after resisting arrest are game seconds, and every fight target counts as having AI | [combat](loop.md#who-an-assisting-actor-fights) |

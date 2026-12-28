@@ -68,6 +68,7 @@ struct NPCBashTests {
         #expect(runtime.swings.pickedAttacks[Self.opponent]?.event == "bashStart")
         #expect((runtime.behaviors[Self.opponent]?.bashCount ?? 0) >= 1)
         #expect(world.damage[.player] != nil)
+        #expect(world.paidHitFrames.last?.event == "bashStart")
     }
 
     private func land(

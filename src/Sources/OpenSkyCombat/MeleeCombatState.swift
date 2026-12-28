@@ -6,6 +6,7 @@
 
 import Foundation
 public import OpenSkyActorsInterface
+public import OpenSkyBehavior
 public import OpenSkyCombatInterface
 
 /// What one observed event did to the state.
@@ -15,8 +16,8 @@ nonisolated public struct MeleeStateChange: Equatable, Sendable {
     /// True on the event that moved the weapon between the sheathed node and
     /// the hand node, which is the frame the attachment is rebuilt on.
     let movedAttachment: Bool
-    /// True on the contact frame, which is the frame the sweep runs on.
-    public let openedHitWindow: Bool
+    /// Set on the contact frame, which is the frame the sweep runs on.
+    public let hitFrame: HitFrameEvent?
 }
 
 /// The melee half of the player's graph state, advanced by fired event names.
@@ -34,7 +35,7 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
     /// Whether the swing's combo window is open, from `AttackWinStart` to
     /// `AttackWinEnd`. A press now chains into the next swing.
     public private(set) var isChainWindowOpen = false
-    /// How many swings have reached their contact frame since construction.
+    /// How many hit frames the swings had since construction.
     private(set) var contactCount = 0
     /// Monotonic id of the swing in progress, so a hit filter can say "this
     /// target has already been hit by *this* swing". Zero before the first
@@ -94,7 +95,12 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
 
     /// The swing's four phases.
     private mutating func handleAttack(_ event: String) -> MeleeStateChange? {
-        var openedHitWindow = false
+        if let frame = HitFrameEvent(event) {
+            guard attackPhase.isAttacking else { return nil }
+            attackPhase = .contact
+            contactCount += 1
+            return change(hitFrame: frame)
+        }
         switch event {
         case let name where CombatGraphNames.strikeStarts.contains(name):
             guard drawState.canAttack, !isStaggering else { return nil }
@@ -104,18 +110,13 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
         case CombatGraphNames.preHitFrame:
             guard attackPhase == .windup else { return nil }
             attackPhase = .swinging
-        case CombatGraphNames.hitFrame:
-            guard attackPhase == .windup || attackPhase == .swinging else { return nil }
-            attackPhase = .contact
-            contactCount += 1
-            openedHitWindow = true
         case CombatGraphNames.attackStop, CombatGraphNames.bashStop:
             guard attackPhase != .idle else { return nil }
             endSwing()
         default:
             return nil
         }
-        return change(openedHitWindow: openedHitWindow)
+        return change()
     }
 
     /// The combo window. Only a swing in progress has one.
@@ -186,13 +187,13 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
     /// One change report over the state as it now stands.
     private func change(
         movedAttachment: Bool = false,
-        openedHitWindow: Bool = false
+        hitFrame: HitFrameEvent? = nil
     ) -> MeleeStateChange {
         MeleeStateChange(
             drawState: drawState,
             attackPhase: attackPhase,
             movedAttachment: movedAttachment,
-            openedHitWindow: openedHitWindow
+            hitFrame: hitFrame
         )
     }
 

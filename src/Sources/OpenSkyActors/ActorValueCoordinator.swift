@@ -54,10 +54,22 @@ public final class ActorValueCoordinator {
         drainSprint(delta: delta, runtime: runtime, world: world)
         let holders = holderOrder.sorted(world.regeneratingHolders(), by: \.key)
         runtime.advance(delta: delta, accumulator: &regenAccumulator, over: holders) {
-            RegenerationSituation(
-                isInCombat: world.isInCombat($0.key), isCasting: world.isCasting($0.key)
-            )
+            Self.situation(of: $0.key, in: world)
         }
+    }
+
+    /// Pays one hit frame of an attack.
+    public func payAttackStamina(_ cost: Float, on holder: ActorValueHolder) {
+        runtime?.payAttackStamina(
+            cost, on: holder,
+            situation: world.map { Self.situation(of: holder.key, in: $0) } ?? .calm
+        )
+    }
+
+    private static func situation(
+        of key: ReferenceKey, in world: any ActorValueWorld
+    ) -> RegenerationSituation {
+        RegenerationSituation(isInCombat: world.isInCombat(key), isCasting: world.isCasting(key))
     }
 
     /// Sprinting drains the player's stamina, and an empty bar stops the sprint.

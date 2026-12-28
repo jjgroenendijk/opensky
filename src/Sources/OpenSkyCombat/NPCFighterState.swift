@@ -32,6 +32,8 @@ nonisolated public struct NPCSwingState: Equatable, Sendable {
     public internal(set) var pickedAttacks: [ReferenceKey: NPCAttack] = [:]
     /// The hand of the blow that lands now.
     var landingHand = MeleeStrikeHand.right
+    /// The NPCs whose graph plays the swing, so its hit frames land the blows.
+    var graphSwings: Set<ReferenceKey> = []
     /// The NPCs that keep facing their target through a melee attack.
     public internal(set) var attackTracks: [ReferenceKey: CombatAttackTrack] = [:]
 }

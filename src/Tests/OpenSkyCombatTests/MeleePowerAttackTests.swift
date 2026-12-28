@@ -79,6 +79,12 @@ struct MeleePowerAttackTests {
         runtime.finishDraw()
 
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.4))
+        #expect(world.staminaPaid.isEmpty, "the hit frame pays, not the start")
+        runtime.handleGraphEvents([
+            CombatGraphNames.attackPowerStartInPlace, CombatGraphNames.hitFrame,
+            CombatGraphNames.attackStop
+        ])
+        #expect(world.staminaPaid == [40])
         runtime.acceptFrame(MeleeIntent(attackHeld: true, deltaTime: 2.1))
 
         let starts = world.raised.filter(CombatGraphNames.strikeStarts.contains)
@@ -101,7 +107,7 @@ struct MeleePowerAttackTests {
         world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
         world.stamina = 100
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
-        runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, weight: 10)
+        runtime.weapon = MeleeWeaponProfile(damage: 10, reach: 1, handType: .sword, weight: 10)
         runtime.finishDraw()
 
         runtime.acceptFrame(MeleeIntent(attack: true, attackHeld: true, deltaTime: 0.1))
@@ -116,7 +122,7 @@ struct MeleePowerAttackTests {
         #expect(world.damage == [.generated(1): 10])
         #expect(runtime.trace.last?.kind == .power)
         // The power attack teaches the weapon skill and says how it was used.
-        #expect(world.skillUses.first?.action == .weaponHit(.handToHand))
+        #expect(world.skillUses.first?.action == .weaponHit(.sword))
         #expect(world.skillUses.first?.advanceAction == .powerAttack)
     }
 
@@ -137,7 +143,7 @@ struct MeleePowerAttackTests {
 
     @Test func withNoStaminaAHeldPressSwingsPlainly() {
         let world = FakeMeleeWorld()
-        world.stamina = 0.5
+        world.stamina = 0
         let runtime = MeleeCombatRuntimeTests.runtime(world: world, damage: 10)
         runtime.finishDraw()
 
@@ -175,6 +181,20 @@ struct MeleePowerAttackTests {
         #expect(abs(shield - 3.5) < 1e-5)
         let npcShield = 20 * settings.shieldBash.factor(blockSkill: 0, isPlayer: false)
         #expect(abs(npcShield - 1) < 1e-5)
+    }
+
+    /// Fists count as 1 of weight: (20 + 1) * 2 = 42. The multiplier comes after the perks.
+    @Test func aHitFrameCostsByKindAndTheRightHand() {
+        let settings = PowerAttackSettings.vanilla
+        let sword = MeleeWeaponProfile(damage: 1, reach: 1, handType: .sword, weight: 10)
+        func cost(_ kind: MeleeStrikeKind, _ weapon: MeleeWeaponProfile) -> Float {
+            settings.hitFrameStamina(kind, rightHand: weapon, multiplier: 0.5) { $0 - 10 }
+        }
+        #expect(cost(.normal, sword) == 0)
+        #expect(cost(.bash, sword) == 17.5)
+        #expect(cost(.powerBash, sword) == 27.5)
+        #expect(cost(.power, sword) == 25)
+        #expect(cost(.power, .unarmed) == 16)
     }
 
     @Test func settingsComeFromTheLoadOrder() throws {

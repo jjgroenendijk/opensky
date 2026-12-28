@@ -13,7 +13,6 @@ extension MeleeCombatRuntime {
     /// twice the cone first, in list order, and the main target last.
     func struckActors(world: any MeleeCombatWorld) -> [MeleeHit] {
         let sweeps = world.meleeSweeps(blow(world: world, weapon: strikeWeapon))
-        guard sweeps || hitThisSwing.isEmpty else { return [] }
         let main = mainStrike(world: world)
         guard sweeps else { return main.map { [$0] } ?? [] }
         let cone = strikeCone(world: world)
@@ -21,8 +20,7 @@ extension MeleeCombatRuntime {
             $0.key != main?.target
                 && cone.contains($0, widening: MeleeStrikeCone.wideCone)
         }
-        return (others.map { cone.hit(on: $0) } + (main.map { [$0] } ?? []))
-            .filter { !hitThisSwing.contains($0.target) }
+        return others.map { cone.hit(on: $0) } + (main.map { [$0] } ?? [])
     }
 
     /// The one actor a swing without a sweep hits: the smallest angle in the cone, else the

@@ -54,19 +54,27 @@ nonisolated public final class LocomotionGraphEventQueue {
     /// carry nothing a consumer could match, so they are not queued.
     func enqueue(_ events: [BehaviorEvent], unbound: [String] = []) {
         guard !events.isEmpty || !unbound.isEmpty else { return }
-        names += events.compactMap(\.name) + unbound
+        names += HitFrameEvent.heardNames(events, unbound: unbound)
         trim()
     }
 
     /// Hands `consumer` everything fired since its last drain, under the vanilla names of
     /// the actions the events ask for.
     public func drain(_ consumer: Consumer) -> [String] {
-        changes.engineEvents(drainRaw(consumer))
+        guard !changes.isEmpty else { return take(consumer) }
+        return take(consumer).filter { name in
+            // A change is listed by the plain name, without the hand.
+            HitFrameEvent(name) == nil || !changes.engineEvents([HitFrameEvent.name]).isEmpty
+        }.flatMap { changes.engineEvents([$0]) }
     }
 
     /// `drain` with the names the graph sent, for footstep tags and scripts. Advances the
     /// consumer's cursor. Every other consumer's view is untouched.
     public func drainRaw(_ consumer: Consumer) -> [String] {
+        take(consumer).flatMap(HitFrameEvent.scriptNames)
+    }
+
+    private func take(_ consumer: Consumer) -> [String] {
         let start = min(max(consumer.next - base, 0), names.count)
         consumer.next = base + names.count
         let drained = start < names.count ? Array(names[start...]) : []

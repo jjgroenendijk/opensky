@@ -40,6 +40,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
                 to: &inputs, of: (actor.key, target.key), weapons: (right, left), world: world
             )
         }
+        dropRefusedSwing(of: actor.key, world: world)
         let step = CombatLoopRuntime.FightSteps(owner: owner)
             .stepBehavior(of: actor.key, inputs: inputs)
         markReach(of: (actor, target), failedAdvance: step.failedAdvanceDistance, world: world)
@@ -107,7 +108,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         }
     }
 
-    /// At contact a melee swing strikes, and an archer's drawn shot is held until it may fire.
+    /// At contact a melee swing without a graph strikes, and an archer's drawn shot is held until
+    /// it may fire.
     private func land(
         _ blow: (swing: NPCSwing, bow: MeleeWeaponProfile?),
         of pair: (actor: CombatActorObservation, target: MeleeTarget),
@@ -117,6 +119,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         guard let bow = blow.bow else {
             owner.archers.firingHolds[actor.key] = nil
             guard contact else { return }
+            payHitFrame(of: actor.key, world: world)
             for (index, swung) in blow.swing.weapons.enumerated() {
                 owner.swings.landingHand = blow.swing.hand.hand(ofWeapon: index)
                 resolveContact(actor: actor, weapon: swung, target: target, world: world)
@@ -286,6 +289,12 @@ extension CombatLoopRuntime.BehaviorStrikes {
         _ = owner.refuseCloseMove(of: actor)
     }
 
+    /// An attack that the pick did not choose costs nothing.
+    func payHitFrame(of actor: ReferenceKey, world: any CombatLoopWorld) {
+        guard let attack = owner.swings.pickedAttacks[actor] else { return }
+        world.payCombatHitFrame(attack, rightHand: world.combatWeapon(of: actor), of: actor)
+    }
+
     /// The contact step: test the actor's own target against the swing's cone. A sweep attack
     /// hits every other actor there first. An ethereal target is never hit.
     func resolveContact(
@@ -368,7 +377,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
         }
         let event = attack?.event ?? (swing.hand == .left
             ? CombatGraphNames.attackStartLeftHand : CombatGraphNames.attackStart)
-        if !world.raiseCombatEvent(event, on: actor.key) {
+        if world.raiseCombatEvent(event, on: actor.key) {
+            owner.startGraphSwing(of: actor.key)
+        } else {
             world.playCombatClip(swing.hand == .left ? .leftAttack : .attack, on: actor.key)
         }
         if let weapon = swing.weapons.first {
@@ -378,6 +389,16 @@ extension CombatLoopRuntime.BehaviorStrikes {
             )
         }
         return false
+    }
+
+    /// A swing the graph refused has no hit frame to wait for.
+    private func dropRefusedSwing(of key: ReferenceKey, world: any CombatLoopWorld) {
+        guard
+            owner.swings.graphSwings.contains(key),
+            let event = owner.swings.pickedAttacks[key]?.event,
+            world.combatGraphTook(event, on: key) == false
+        else { return }
+        owner.dropGraphSwing(of: key)
     }
 
     /// A swing whose target is in reach may play a kill move instead.

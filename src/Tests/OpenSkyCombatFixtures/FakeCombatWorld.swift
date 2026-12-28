@@ -118,6 +118,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var raceAttacks: [ReferenceKey: [RaceAttack]] = [:]
     public var staminas: [ReferenceKey: Float] = [:]
     /// Each knockdown pushed, as (target, magnitude), in order.
+    public private(set) var paidHitFrames: [(key: ReferenceKey, event: String)] = []
     public private(set) var knockdowns: [(target: ReferenceKey, magnitude: Float)] = []
     public private(set) var knockdownStaggerMults: [Float] = []
     /// A turn faces the actor at its point at once, as the mover does over a few frames.
@@ -555,6 +556,12 @@ extension FakeCombatWorld {
 
     public func combatStamina(of key: ReferenceKey) -> Float? {
         staminas[key]
+    }
+
+    public func payCombatHitFrame(
+        _ attack: NPCAttack, rightHand _: MeleeWeaponProfile, of key: ReferenceKey
+    ) {
+        paidHitFrames.append((key, attack.event))
     }
 
     public func knockDownCombatTarget(

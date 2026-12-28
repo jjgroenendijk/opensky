@@ -72,9 +72,10 @@ struct MeleeFistTests {
 
         runtime.acceptFrame(MeleeIntent(deltaTime: 0.4, moveRight: 1, leftAttackHeld: true))
 
-        #expect(Self.starts(world)
-            == (sneaking ? [] : [CombatGraphNames.attackPowerStartUnarmedLeft]))
-        #expect(world.staminaPaid.isEmpty == sneaking)
+        let starts = sneaking ? [] : [CombatGraphNames.attackPowerStartUnarmedLeft]
+        #expect(Self.starts(world) == starts)
+        runtime.handleGraphEvents(starts + [CombatGraphNames.hitFrame])
+        #expect(world.staminaPaid == (sneaking ? [] : [42]))
     }
 
     /// The install has a power attack for both fists, and no plain dual punch.

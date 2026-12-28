@@ -126,15 +126,10 @@ extension CombatShared {
             )
         }
 
-        /// UESP "Skyrim:Combat": a power attack needs at least one point of stamina.
-        func payMeleeStamina(_ cost: Float) -> Bool {
-            guard
-                let index = ActorValueIdentity.index(named: "Stamina"),
-                let stamina = shared.world.actorValues(of: .player)?(index)
-            else { return true }
-            guard stamina >= 1 else { return false }
-            shared.world.damageStamina(by: cost, of: .player)
-            return true
+        var hasMeleeStamina: Bool {
+            let stamina = ActorValueIdentity.index(named: "Stamina")
+                .flatMap { shared.world.actorValues(of: .player)?($0) }
+            return stamina ?? 1 > 0
         }
 
         func canPowerBash() -> Bool {

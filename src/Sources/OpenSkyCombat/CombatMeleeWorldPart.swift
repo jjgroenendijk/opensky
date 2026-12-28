@@ -134,7 +134,7 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     }
 
     func meleePowerAttackStamina(_ cost: Float, weapon: FormID?) -> Float {
-        shared.perks.powerAttackStamina(cost, weapon: weapon)
+        shared.perks.powerAttackStamina(cost, weapon: weapon, of: .player)
     }
 
     func meleeAttackData(event: String) -> RaceAttack.Properties? {
@@ -147,8 +147,12 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         shared.strikes.applyBlockStamina(damage, stagger: stagger, to: blocker)
     }
 
-    func payMeleeStamina(_ cost: Float) -> Bool {
-        shared.strikes.payMeleeStamina(cost)
+    var hasMeleeStamina: Bool {
+        shared.strikes.hasMeleeStamina
+    }
+
+    func payMeleeStamina(_ cost: Float) {
+        shared.world.payAttackStamina(cost, of: .player)
     }
 
     func canPowerBash() -> Bool {

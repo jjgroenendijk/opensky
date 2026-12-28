@@ -80,6 +80,14 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
         return profile
     }
 
+    /// The weight a power attack pays for: 1 in a hand without a weapon.
+    var staminaWeight: Float {
+        switch handType {
+        case .handToHand, .spell: 1
+        default: weight
+        }
+    }
+
     public var temperedDamage: Float {
         damage + tempering
     }

@@ -51,6 +51,8 @@ public final class MeleeCombatRuntime {
     private(set) var landingWeapon: FormID?
     /// The hand that holds it.
     private(set) var landingHand = MeleeStrikeHand.right
+    /// What the hit frame in progress strikes with; nil between hit frames.
+    private(set) var frameStrike: HitFrameStrike?
     /// The hand of the press the hold clock is timing.
     var pendingHand = MeleeStrikeHand.right
     var pendingLeftAttack = false
@@ -91,10 +93,6 @@ public final class MeleeCombatRuntime {
     var queuedOutcome: MeleeHoldOutcome?
 
     weak var world: (any MeleeCombatWorld)?
-    /// Targets this swing has already landed on, cleared when the swing id
-    /// changes. Keyed by reference rather than by index, so a target that
-    /// leaves and re-enters the list mid-swing is still only hit once.
-    var hitThisSwing: Set<ReferenceKey> = []
     private var hitSwingID = 0
     /// Intent edges, so an event is raised on the change rather than every
     /// frame.
@@ -179,9 +177,13 @@ public final class MeleeCombatRuntime {
         if names.contains(CombatGraphNames.preHitFrame), let world {
             world.noteGrips(of: world.meleeAttacker.key)
         }
-        for change in state.handle(names) where change.openedHitWindow {
-            swingCount += 1
-            landed += resolveSwing()
+        for frame in state.handle(names).compactMap(\.hitFrame) {
+            if hitSwingID != state.swingID {
+                hitSwingID = state.swingID
+                swingCount += 1
+            }
+            payHitFrame()
+            landed += resolve(frame)
         }
         if !state.attackPhase.isAttacking {
             queuedOutcome = nil
@@ -200,7 +202,6 @@ public final class MeleeCombatRuntime {
         trace = []
         swingCount = 0
         hitCount = 0
-        hitThisSwing = []
         hitSwingID = 0
         wasBlocking = false
         pendingAttack = false
@@ -293,67 +294,48 @@ public final class MeleeCombatRuntime {
         world.raiseCombatEvent(event, on: nil)
     }
 
-    /// Publishes the melee state into the graph variables the census names.
-    private func writeVariables() {
-        guard let world else { return }
-        world.writeCombatVariable(
-            .bool(state.attackPhase.isAttacking), named: CombatGraphNames.isAttacking
-        )
-        world.writeCombatVariable(
-            .bool(state.isBlocking), named: CombatGraphNames.isBlocking
-        )
-        world.writeCombatVariable(
-            .bool(state.isStaggering), named: CombatGraphNames.isStaggering
-        )
-        world.writeCombatVariable(
-            .real(weapon.speed), named: CombatGraphNames.weaponSpeedMult
-        )
-        world.writeCombatVariable(weapon.handType.graphValue, named: CombatGraphNames.rightHandType)
-        world.writeCombatVariable(offHand.graphValue, named: CombatGraphNames.leftHandType)
-    }
-
-    /// Runs the sweep for the swing now at its contact frame and applies every
-    /// hit it found.
-    private func resolveSwing() -> [MeleeHitRecord] {
+    /// Runs the sweep of one hit frame and applies every hit it found. A bash strikes with
+    /// the right hand's gear, whatever its hit frame names.
+    private func resolve(_ frame: HitFrameEvent) -> [MeleeHitRecord] {
         guard let world else { return [] }
-        if hitSwingID != state.swingID {
-            hitSwingID = state.swingID
-            hitThisSwing = []
-        }
+        let strike = strikeKind.isBash
+            ? HitFrameStrike(right: weapon)
+            : HitFrameStrike(
+                frame,
+                attacksLeft: strikeHand == .left
+                    || strikeAttack?.flags.contains(.leftHand) == true,
+                right: weapon, left: leftWeapon
+            )
+        frameStrike = strike
+        defer { frameStrike = nil }
         let hits = struckActors(world: world)
         let reached = hits.map(\.target) + [mainStrike(world: world)?.target].compactMap(\.self)
         if reached.allSatisfy(world.isGhost) {
-            strikeSurface(world: world)
+            strikeSurface(with: strike, world: world)
         }
-        return hits.flatMap { hit in
-            strikeWeapons.enumerated().map { index, weapon in
-                landingHand = strikeHand.hand(ofWeapon: index)
-                return apply(hit, weapon: weapon, world: world)
-            }
-        }
+        landingHand = strike.hand
+        return hits.map { apply($0, weapon: strike.weapon, world: world) }
     }
 
     /// A swing that reaches no actor, or only a ghost, strikes what the player looks at.
-    private func strikeSurface(world: any MeleeCombatWorld) {
-        guard let view = world.meleeView else { return }
-        for (index, weapon) in strikeWeapons.enumerated() {
-            guard let object = world.strikeSurface(SurfaceSwing(
+    private func strikeSurface(with strike: HitFrameStrike, world: any MeleeCombatWorld) {
+        guard
+            let view = world.meleeView,
+            let object = world.strikeSurface(SurfaceSwing(
                 attacker: world.meleeAttacker.key, origin: view.origin, direction: view.direction,
-                weapon: weapon, isBash: strikeKind.isBash,
-                hand: strikeKind.isBash
-                    ? NPCLaunchNode.bashHand(of: strikeAttack) : strikeHand.hand(ofWeapon: index)
-            )) else { continue }
-            let damage = MeleeSwingDamage(owner: self)
-                .resolveDamage(on: object, weapon: weapon, world: world)
-            world.damageMeleeDestructible(object, amount: damage.applied)
-        }
+                weapon: strike.weapon, isBash: strikeKind.isBash,
+                hand: strikeKind.isBash ? NPCLaunchNode.bashHand(of: strikeAttack) : strike.hand
+            ))
+        else { return }
+        let damage = MeleeSwingDamage(owner: self)
+            .resolveDamage(on: object, weapon: strike.weapon, world: world)
+        world.damageMeleeDestructible(object, amount: damage.applied)
     }
 
     /// Damage, stagger, enchantment and impact sound for one hit.
     private func apply(
         _ hit: MeleeHit, weapon: MeleeWeaponProfile, world: any MeleeCombatWorld
     ) -> MeleeHitRecord {
-        hitThisSwing.insert(hit.target)
         hitCount += 1
         landingWeapon = weapon.weapon
         let damage = MeleeSwingDamage(owner: self)
@@ -386,4 +368,25 @@ private enum RedrawPhase: Equatable {
 @MainActor
 struct MeleeSwingDamage {
     let owner: MeleeCombatRuntime
+}
+
+extension MeleeCombatRuntime {
+    /// Publishes the melee state into the graph variables the census names.
+    private func writeVariables() {
+        guard let world else { return }
+        world.writeCombatVariable(
+            .bool(state.attackPhase.isAttacking), named: CombatGraphNames.isAttacking
+        )
+        world.writeCombatVariable(
+            .bool(state.isBlocking), named: CombatGraphNames.isBlocking
+        )
+        world.writeCombatVariable(
+            .bool(state.isStaggering), named: CombatGraphNames.isStaggering
+        )
+        world.writeCombatVariable(
+            .real(weapon.speed), named: CombatGraphNames.weaponSpeedMult
+        )
+        world.writeCombatVariable(weapon.handType.graphValue, named: CombatGraphNames.rightHandType)
+        world.writeCombatVariable(offHand.graphValue, named: CombatGraphNames.leftHandType)
+    }
 }

@@ -36,6 +36,22 @@ nonisolated public struct PowerAttackSettings: Equatable, Sendable {
         return max(0, (staminaWeaponBase + load * staminaWeaponMult) * staminaPenalty)
     }
 
+    /// What one hit frame of a `kind` attack costs, times its `ATKD` stamina multiplier. The
+    /// right-hand weapon sets a power attack's price for either hand; `perks` changes it.
+    public func hitFrameStamina(
+        _ kind: MeleeStrikeKind, rightHand: MeleeWeaponProfile, multiplier: Float,
+        perks: (Float) -> Float
+    ) -> Float {
+        let base = switch kind {
+        case .normal: Float(0)
+        case .bash: bashStamina
+        case .powerBash: powerBashStamina
+        case .power: perks(powerAttackStamina(weight: rightHand.staminaWeight))
+        }
+        let cost = base * multiplier
+        return cost.isFinite ? max(0, cost) : 0
+    }
+
     /// The hold delay from the game's INI files, 0.3 without a usable value.
     public static func holdDelay(in ini: INISettings) -> Float {
         guard let delay = ini.float(key: "fInitialPowerAttackDelay")?.value, delay >= 0

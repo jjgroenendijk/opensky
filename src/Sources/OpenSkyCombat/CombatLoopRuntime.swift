@@ -290,6 +290,7 @@ public final class CombatLoopRuntime: CombatControlling {
             }
             updateBehavior(of: key) { $0.park() }
         }
+        swings.graphSwings = []
         playerDamageFlash = 0
         accumulator = 0
     }
@@ -322,6 +323,7 @@ public final class CombatLoopRuntime: CombatControlling {
         if machines[key]?.pendingCast != nil {
             world?.cancelCombatCast(by: key)
         }
+        dropGraphSwing(of: key)
         updateBehavior(of: key) { $0.park() }
     }
 
@@ -340,6 +342,7 @@ public final class CombatLoopRuntime: CombatControlling {
         strikes.removeValue(forKey: key)
         swings.attackTracks.removeValue(forKey: key)
         swings.pickedAttacks.removeValue(forKey: key)
+        swings.graphSwings.remove(key)
         attackUses.removeValue(forKey: key)
         holdAreas.removeValue(forKey: key)
         dangerWatches.removeValue(forKey: key)
@@ -535,6 +538,7 @@ extension CombatLoopRuntime {
             if owner.machines[key]?.pendingCast != nil {
                 world.cancelCombatCast(by: key)
             }
+            owner.dropGraphSwing(of: key)
             owner.updateBehavior(of: key) { $0.park() }
             world.stopCombatMovement(of: key)
             world.resumeCombatPackage(for: key)

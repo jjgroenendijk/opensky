@@ -1,4 +1,4 @@
-// Power attacks and bashes: which start event a press raises, and what it costs.
+// Power attacks and bashes: which start event a press raises, and what a hit frame costs.
 // See docs/skyrim/combat/melee-damage.md, "Power attacks and bashes".
 
 import Foundation
@@ -43,14 +43,14 @@ extension MeleeCombatRuntime {
         case let .tapped(kind):
             start(kind, direction: direction, world: world)
         case let .held(kind):
-            if pay(for: kind, direction: direction, world: world) {
+            if canStart(kind, direction: direction, world: world) {
                 start(kind, direction: direction, world: world)
             } else {
                 start(kind.isBash ? .bash : .normal, direction: direction, world: world)
             }
         case let .repeated(kind):
-            // The press already had its plain attack, so an unpaid repeat starts nothing.
-            if pay(for: kind, direction: direction, world: world) {
+            // The press already had its plain attack, so a repeat without stamina starts nothing.
+            if canStart(kind, direction: direction, world: world) {
                 start(kind, direction: direction, world: world)
             }
         }
@@ -86,19 +86,14 @@ extension MeleeCombatRuntime {
         return max(0, powerAttacks.bashReach) * scale
     }
 
-    /// A bash costs its stamina at the start; with too little the press does nothing.
+    /// Without stamina a bash does nothing.
     private func start(
         _ kind: MeleeStrikeKind, direction: MeleePowerDirection, world: any MeleeCombatWorld
     ) {
-        guard let event = startEvent(kind, direction: direction, world: world) else { return }
-        if
-            kind == .bash,
-            !world.payMeleeStamina(
-                powerAttacks.bashStamina * staminaMultiplier(kind, direction, world)
-            )
-        {
-            return
-        }
+        guard
+            let event = startEvent(kind, direction: direction, world: world),
+            kind != .bash || world.hasMeleeStamina
+        else { return }
         strikeKind = kind
         strikeHand = pendingHand
         powerDirection = kind == .power ? direction : nil
@@ -113,26 +108,29 @@ extension MeleeCombatRuntime {
         world.raiseCombatEvent(event, on: nil)
     }
 
-    /// UESP "Skyrim:Combat": with less than one point of stamina a held press
-    /// plays the plain attack instead. A power bash also needs the Power Bash perk.
-    private func pay(
-        for kind: MeleeStrikeKind, direction: MeleePowerDirection, world: any MeleeCombatWorld
+    /// Without stamina a held press plays the plain attack instead. A power bash also needs
+    /// the Power Bash perk.
+    private func canStart(
+        _ kind: MeleeStrikeKind, direction: MeleePowerDirection, world: any MeleeCombatWorld
     ) -> Bool {
-        // An attack that no idle starts costs nothing; `start` then drops it.
+        // An attack that no idle starts needs nothing; `start` then drops it.
         guard startEvent(kind, direction: direction, world: world) != nil else { return true }
-        let multiplier = staminaMultiplier(kind, direction, world)
         return switch kind {
-        case .power:
-            world.payMeleeStamina(strikeWeapons(for: pendingHand).reduce(0) { cost, swung in
-                cost + world.meleePowerAttackStamina(
-                    powerAttacks.powerAttackStamina(weight: swung.weight), weapon: swung.weapon
-                )
-            } * multiplier)
-        case .powerBash:
-            world.canPowerBash()
-                && world.payMeleeStamina(powerAttacks.powerBashStamina * multiplier)
-        case .normal, .bash:
-            true
+        case .power: world.hasMeleeStamina
+        case .powerBash: world.canPowerBash() && world.hasMeleeStamina
+        case .normal, .bash: true
+        }
+    }
+
+    /// Pays for one hit frame, whether it hits or misses
+    /// (docs/skyrim/combat/hit-frames.md#stamina).
+    func payHitFrame() {
+        guard let world else { return }
+        let cost = powerAttacks.hitFrameStamina(
+            strikeKind, rightHand: weapon, multiplier: strikeAttack?.staminaMultiplier ?? 1
+        ) { world.meleePowerAttackStamina($0, weapon: weapon.weapon) }
+        if cost > 0 {
+            world.payMeleeStamina(cost)
         }
     }
 
@@ -140,16 +138,6 @@ extension MeleeCombatRuntime {
         _ kind: MeleeStrikeKind, direction: MeleePowerDirection, world: any MeleeCombatWorld
     ) -> String? {
         startEvent(kind, direction: direction, isSneaking: world.meleeAttacker.isSneaking)
-    }
-
-    /// The `ATKD` stamina multiplier of the attack `kind` starts, 1 without attack data.
-    private func staminaMultiplier(
-        _ kind: MeleeStrikeKind, _ direction: MeleePowerDirection, _ world: any MeleeCombatWorld
-    ) -> Float {
-        let multiplier = startEvent(kind, direction: direction, world: world)
-            .flatMap { world.meleeAttackData(event: $0) }?
-            .staminaMultiplier ?? 1
-        return multiplier.isFinite ? max(0, multiplier) : 1
     }
 }
 

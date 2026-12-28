@@ -31,6 +31,10 @@ final class RegenerationDelays {
         remaining[key] = values
     }
 
+    func end(_ kind: ActorValueKind, of key: ReferenceKey) {
+        remaining[key]?[kind] = 0
+    }
+
     func seconds(_ kind: ActorValueKind, of key: ReferenceKey) -> Float {
         remaining[key]?[kind] ?? 0
     }

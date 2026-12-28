@@ -110,10 +110,14 @@ extension MeleeCombatRuntime {
 
     /// The weapon whose reach the strike in progress has.
     var strikeWeapon: MeleeWeaponProfile {
-        strikeHand == .left ? leftWeapon ?? weapon : weapon
+        if let frameStrike {
+            return frameStrike.weapon
+        }
+        return strikeHand == .left ? leftWeapon ?? weapon : weapon
     }
 
-    /// Every weapon the strike in progress lands: both for a dual strike.
+    /// Every weapon the strike in progress lands: both for a dual strike. A kill move weighs
+    /// them together.
     var strikeWeapons: [MeleeWeaponProfile] {
         strikeWeapons(for: strikeHand)
     }

@@ -272,6 +272,10 @@ extension CombatWorldAdapter {
         actorFacts.damageStamina(by: amount, of: key)
     }
 
+    public func payAttackStamina(_ cost: Float, of key: ReferenceKey) {
+        actorFacts.payAttackStamina(cost, of: key)
+    }
+
     public func pauseBowZoomStamina() {
         actorFacts.pauseBowZoomStamina()
     }

@@ -3,6 +3,7 @@
 // come from the behavior census over the install.
 
 @testable import OpenSkyActorsInterface
+import OpenSkyBehavior
 @testable import OpenSkyCombat
 import OpenSkyCombatInterface
 import Testing
@@ -83,12 +84,26 @@ struct MeleeCombatStateTests {
 
         let contact = state.handle(CombatGraphNames.hitFrame)
         #expect(contact?.attackPhase == .contact)
-        #expect(contact?.openedHitWindow == true)
+        #expect(contact?.hitFrame == HitFrameEvent(CombatGraphNames.hitFrame))
         #expect(state.contactCount == 1)
 
         state.endFrame()
         #expect(state.attackPhase == .recovery)
         #expect(state.handle(CombatGraphNames.attackStop)?.attackPhase == .idle)
+    }
+
+    /// A power attack with two weapons strikes three times in one swing.
+    @Test func everyHitFrameOfASwingIsAContact() {
+        var state = drawn()
+        state.handle(CombatGraphNames.attackStart)
+        #expect(state.handle("HitFrame.Left")?.hitFrame?.namesLeft == true)
+        #expect(state.handle(CombatGraphNames.hitFrame)?.hitFrame?.namesLeft == false)
+        state.endFrame()
+        #expect(state.handle("HitFrame.Left")?.hitFrame != nil)
+        #expect(state.contactCount == 3)
+        #expect(state.swingID == 1)
+        state.handle(CombatGraphNames.attackStop)
+        #expect(state.handle(CombatGraphNames.hitFrame) == nil)
     }
 
     @Test func aSheathedWeaponCannotStartASwing() {

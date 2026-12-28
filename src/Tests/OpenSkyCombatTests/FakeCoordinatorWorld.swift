@@ -69,6 +69,7 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
 
     private(set) var damage: [(key: ReferenceKey, amount: Float)] = []
     private(set) var staminaDamage: [(key: ReferenceKey, amount: Float)] = []
+    private(set) var attackStamina: [(key: ReferenceKey, amount: Float)] = []
     private(set) var castingQueries: [ReferenceKey] = []
     private(set) var cancelledCasts: [ReferenceKey] = []
     private(set) var warnings: [[ReferenceKey]] = []
@@ -281,10 +282,6 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     var bloodless: Set<ReferenceKey> = []
     var unarmedSet: FormID?
 
-    func impactMaterial(of _: ReferenceKey) -> FormID? {
-        nil
-    }
-
     var sweepHit: ShapeSweepHit?
     private(set) var sweeps: [ShapeSweepQuery] = []
 
@@ -489,6 +486,10 @@ extension FakeCoordinatorWorld {
 }
 
 extension FakeCoordinatorWorld {
+    func impactMaterial(of _: ReferenceKey) -> FormID? {
+        nil
+    }
+
     func unarmedImpactDataSet(of _: ReferenceKey) -> FormID? {
         unarmedSet
     }
@@ -515,5 +516,11 @@ extension FakeCoordinatorWorld {
 extension FakeCoordinatorWorld {
     func packageIgnoresCombat(_ key: ReferenceKey) -> Bool {
         combatIgnorers.contains(key)
+    }
+}
+
+extension FakeCoordinatorWorld {
+    func payAttackStamina(_ cost: Float, of key: ReferenceKey) {
+        attackStamina.append((key, cost))
     }
 }
