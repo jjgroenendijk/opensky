@@ -40,6 +40,7 @@ public protocol RagdollWorldHost: AnyObject, SendableMetatype {
     var idleWorld: any IdleWorldPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
+    var mountWorld: any MountWorldPort { get }
 }
 
 /// Answers `RagdollSessionWorld` from the session systems `game` owns.
@@ -131,6 +132,8 @@ public final class RagdollWorldAdapter {
                     )
                 case let .endKnockdown(key):
                     owner.recovery.endKnockdown(key)
+                case let .stands(key):
+                    game.streamer.actors.raiseFallenActor(key)
                 }
             }
         }

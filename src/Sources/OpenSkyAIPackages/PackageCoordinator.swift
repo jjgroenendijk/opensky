@@ -145,6 +145,8 @@ public protocol PackageWorld: AnyObject {
     func stopPackageActor(_ actor: ReferenceKey)
     /// What keeps the actor from running its own package now, such as a fight.
     func packageActorActivity(_ actor: ReferenceKey) -> PackageActorActivity
+    /// True from a knockdown or a paralysis to the end of the get-up clip.
+    func packageActorLies(_ actor: ReferenceKey) -> Bool
     /// The code-driven behaviour each actor is in, which picks an override package list.
     /// One call for all, so the world scans its actors once.
     func packageSituations(of actors: [ReferenceKey]) -> [ReferenceKey: PackageSituation]
@@ -500,6 +502,7 @@ extension PackageCoordinator {
                 ) { host.conditionContext(clock: clock) }
             }
             host.applySituations(to: &runtime, clock: clock, delta: delta, context: live)
+            host.noteFallen(in: &runtime)
             runtime.advance(clock: clock, frameSeconds: delta) { _ in live() }
             if host.restHasEnded {
                 runtime.pickAgain(clock: clock, context: live)

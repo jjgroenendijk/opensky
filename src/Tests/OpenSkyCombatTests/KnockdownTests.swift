@@ -98,6 +98,7 @@ struct KnockdownTests {
             })
         )
         #expect(coordinator.knockDown(Self.actor, from: .zero, magnitude: 10, downTime: 15))
+        #expect(world.unhorsed == [Self.actor])
         let runtime = try #require(coordinator.runtime)
         #expect(runtime.world.isRagdolling(Self.actor))
         let controls = RagdollGraphControls()
@@ -113,6 +114,8 @@ struct KnockdownTests {
         })
         let stood = coordinator.advance(events: [], controls: controls, delta: 2)
         #expect(stood.contains(.endKnockdown(Self.actor)))
+        #expect(!(entered + getUp).contains(.stands(Self.actor)))
+        #expect(stood.last == .stands(Self.actor), "after the hold lets go")
         #expect(!runtime.world.isRagdolling(Self.actor))
         #expect(coordinator.deathState(of: Self.actor) == nil)
     }

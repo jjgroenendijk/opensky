@@ -8,6 +8,7 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeMountWorldPort: MountWorldPort {
     public var dismountCalls: [ReferenceKey] = []
     public var dismountResult = false
+    public var fallOffCallCount = 0
     public var endRidesCallCount = 0
     public var savedRideCallCount = 0
     public var savedRideResult: SavedRide?
@@ -32,6 +33,10 @@ nonisolated extension FakeMountWorldPort {
     public func dismount(_ actor: ReferenceKey) -> Bool {
         dismountCalls.append(actor)
         return dismountResult
+    }
+
+    public func fallOff() {
+        fallOffCallCount += 1
     }
 
     public func endRides() {

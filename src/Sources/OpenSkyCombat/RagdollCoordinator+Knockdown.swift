@@ -26,6 +26,9 @@ extension RagdollCoordinator {
             let runtime, isUp(key, runtime: runtime), magnitude.isFinite, magnitude != 0
         else { return false }
         let wasDown = knockdowns.isKnockedDown(key)
+        if !wasDown {
+            world.leaveMount(key)
+        }
         let speed = magnitude * NIFCollisionModel.havokToEngineScale
         guard runtime.knock(key, awayFrom: source, speed: speed, weight: KnockdownPush.weight)
         else { return false }
@@ -59,6 +62,7 @@ extension RagdollCoordinator {
                 runtime: runtime
             ) else { continue }
             runtime.removeRagdoll(key)
+            world.leaveMount(key)
             guard runtime.activate(key, instant: false) else { continue }
             // No time and no wait for a still body: it gets up once nothing holds it.
             knockdowns.knockDown(key, downTime: 0, isParalysis: true)
@@ -96,7 +100,14 @@ extension RagdollCoordinator {
                 knockdowns.endGetUp(of: key)
             }
         }
-        return commands
+        return commands + takeStood()
+    }
+
+    /// Who is up since the last step, however its knock state ended.
+    private func takeStood() -> [RagdollCommand] {
+        let lying = Set(knockdowns.states.keys)
+        defer { fallenActors = lying }
+        return fallenActors.subtracting(lying).sorted().map(RagdollCommand.stands)
     }
 
     private func advanceKnockedStates(runtime: RagdollRuntime) {

@@ -90,6 +90,12 @@ extension RagdollWorldAdapter {
         recovery.isParalysed(key)
     }
 
+    /// A passenger that a script tied to a vehicle keeps its tie.
+    public func leaveMount(_ key: ReferenceKey) {
+        guard key != .player else { return game.mountWorld.fallOff() }
+        _ = game.vehicleWorld.dismount(key, atOnce: true)
+    }
+
     public func haltDying(_ key: ReferenceKey) -> SIMD3<Float> {
         recovery.haltDying(key)
     }

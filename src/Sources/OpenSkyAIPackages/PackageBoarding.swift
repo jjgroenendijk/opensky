@@ -73,6 +73,7 @@ extension PackageCoordinator {
         guard let world, let step = boardings[actor]?.step else { return }
         boardings[actor]?.seconds += delta
         guard mounts[actor] != nil || !losesBoarding(actor) else { return leaveBoarding(actor) }
+        guard !isFallen(actor) || step == .mounting else { return }
         switch step {
         case .waiting:
             if executions[actor] != nil {

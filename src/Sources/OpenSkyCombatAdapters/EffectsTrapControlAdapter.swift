@@ -241,8 +241,15 @@ extension EffectsTrapControlAdapter {
     public func knockDownActor(
         _ actor: ReferenceKey, awayFrom source: ReferenceKey, magnitude: Float
     ) -> Bool {
-        guard let from = locator.trapPosition(of: source) else { return false }
+        guard !isRestrained(actor), let from = locator.trapPosition(of: source) else {
+            return false
+        }
         return bodyImpulses.knockDown(actor, from: from, magnitude: magnitude)
+    }
+
+    /// `SetRestrained`: no push moves the actor.
+    func isRestrained(_ actor: ReferenceKey) -> Bool {
+        game.scripts.bridge?.scriptedState(of: actor).flag(ScriptedStateName.restrained) == true
     }
 
     public func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool {

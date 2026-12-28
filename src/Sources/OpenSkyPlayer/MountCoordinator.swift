@@ -259,6 +259,11 @@ public final class MountCoordinator {
         ] + (ridesStolenMount ? [.reportTheft(drive.mount)] : [])
     }
 
+    /// A knockdown or a paralysis takes the player off with no clip and no test for a free place.
+    public func fallOff() -> [MountCommand] {
+        finishDismount()
+    }
+
     private func finishDismount() -> [MountCommand] {
         guard let drive else { return [] }
         let pose = drive.transform

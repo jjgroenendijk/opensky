@@ -151,7 +151,7 @@ extension RagdollRecoveryAdapter {
             game.gameSession?.locomotion.raise(RagdollGraphNames.ragdollInstant)
             return
         }
-        _ = game.streamer.actors.takeRiddenActor(key)
+        _ = game.streamer.actors.takeFallenActor(key)
         _ = game.actorGraphWorld.graphs.raise(RagdollGraphNames.ragdollInstant, on: key)
     }
 
@@ -159,7 +159,9 @@ extension RagdollRecoveryAdapter {
     public func haltDying(_ key: ReferenceKey) -> SIMD3<Float> {
         let actors = game.streamer.actors
         let velocity = actors.npcMovement.motionFacts()[key]?.velocity ?? .zero
-        if actors.riddenHold(of: key) == nil, actors.takeRiddenActor(key) != nil {
+        if actors.riddenHold(of: key) != nil {
+            actors.stopActor(key)
+        } else if actors.takeRiddenActor(key) != nil {
             actors.releaseRiddenActor(key)
         }
         guard simd_length_squared(velocity) < 1 else { return simd_normalize(velocity) }

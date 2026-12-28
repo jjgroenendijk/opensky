@@ -33,7 +33,8 @@ extension NPCMovementRuntime {
             readout: hold.readout, transform: hold.transform, formID: hold.formID,
             scale: hold.scale, drawnPlacement: hold.authoredPlacement
         )
-        onPersist?(hold.persistence(reason: .halt))
+        // The walk of a fallen actor only waits, so nothing hears that it ended.
+        onPersist?(hold.persistence(reason: fallen[actor] == nil ? .halt : .save))
         return true
     }
 

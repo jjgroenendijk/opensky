@@ -22,6 +22,8 @@ public protocol MountPort: AnyObject {
         world stepWorld: MountStepWorld
     ) -> [MountCommand]
     func dismount() -> [MountCommand]
+    /// Takes the player off at once, as it falls.
+    func fallOff() -> [MountCommand]
     func handleRiderEvents(_ names: [String]) -> [MountCommand]
     @discardableResult func mount(_ key: ReferenceKey) -> [MountCommand]
     /// The ride as a save keeps it; nil on foot.

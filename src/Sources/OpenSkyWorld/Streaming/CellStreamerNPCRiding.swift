@@ -10,6 +10,24 @@ extension CellStreamer.ActorSteps {
     /// Takes a resident actor for the player to ride. Nil when it is not resident or a
     /// vehicle carries it.
     public func takeRiddenActor(_ actor: ReferenceKey) -> NPCRiddenHold? {
+        hold(actor) { $0.takeRidden($1) }
+    }
+
+    /// Takes a living actor that falls. Its walk waits until `raiseFallenActor`.
+    public func takeFallenActor(_ actor: ReferenceKey) -> NPCRiddenHold? {
+        hold(actor) { $0.takeFallen($1) }
+    }
+
+    /// The actor is up again, so its walk goes on.
+    public func raiseFallenActor(_ actor: ReferenceKey) {
+        bindNPCMovementCallbacks()
+        movers.holdingRests { npcMovement.raiseFallen(actor) }
+    }
+
+    private func hold(
+        _ actor: ReferenceKey,
+        _ take: (inout NPCMovementRuntime, NPCFaceStart) -> NPCRiddenHold
+    ) -> NPCRiddenHold? {
         guard
             streamer.npcMovementState.carried[actor] == nil,
             let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
@@ -18,7 +36,7 @@ extension CellStreamer.ActorSteps {
         let standing = NPCStandingTransform(movement: npcMovement)
             .standingTransform(of: entry, in: streamer.stateSource())
         let hold = movers.holdingRests {
-            npcMovement.takeRidden(NPCFaceStart(
+            take(&npcMovement, NPCFaceStart(
                 actor: actor, formID: entry.formID, placement: standing.placement,
                 scale: standing.scale, tilt: standing.tilt, target: standing.position
             ))

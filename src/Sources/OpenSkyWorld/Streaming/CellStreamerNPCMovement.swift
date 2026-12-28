@@ -354,8 +354,9 @@ extension CellStreamer.ActorSteps {
         return movers.holdingRests { npcMovement.stop(actor) }
     }
 
-    /// Moves a still actor's rest to where a vehicle let it off.
+    /// Moves a still actor's rest to where a vehicle let it off. The vehicle carries it no more.
     public func restActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
+        streamer.npcMovementState.carried[actor] = nil
         npcMovement.rest(actor, at: transform)
         // An actor that never walked, such as one seated as its cell loads, has no pose to move.
         if npcMovement.transform(for: actor) == nil {

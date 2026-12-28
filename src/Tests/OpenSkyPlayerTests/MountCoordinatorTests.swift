@@ -124,6 +124,19 @@ struct MountCoordinatorTests {
         #expect(mounts.dismount().isEmpty)
     }
 
+    @Test func aFallTakesThePlayerOffWithNoClipAndNoRoomTest() {
+        let world = world()
+        let mounts = MountCoordinator(world: world)
+        #expect(mounts.fallOff().isEmpty)
+        _ = mounts.mount(Self.horse)
+        _ = mounts.handleRiderEvents(["pairedStop"])
+        let commands = mounts.fallOff()
+        #expect(commands.contains(.detachPlayer))
+        #expect(commands.last == .releaseMount(Self.horse))
+        #expect(!mounts.isActive)
+        #expect(world.testedPlaces.isEmpty)
+    }
+
     /// A border region undoes the mount's move, not the rider's.
     @Test func aBorderPutsTheMountBack() throws {
         let world = world()

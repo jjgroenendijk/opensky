@@ -72,6 +72,8 @@ public final class RagdollCoordinator {
     public var playerDeath = PlayerDeath()
     /// Living actors on the ground after a knock or a paralysis.
     public internal(set) var knockdowns = KnockdownTracker()
+    /// The actors whose knock state was not `standing` at the last step.
+    var fallenActors: Set<ReferenceKey> = []
     /// Knockdown commands raised between frames, run with the next frame's.
     var queuedKnockdownCommands: [RagdollCommand] = []
     /// Residents whose record death was applied since they loaded.

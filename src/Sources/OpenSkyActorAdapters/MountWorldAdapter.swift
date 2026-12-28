@@ -98,6 +98,10 @@ public final class MountWorldAdapter {
         return game.vehicleWorld.dismount(actor, atOnce: false)
     }
 
+    public func fallOff() {
+        run(mounts.fallOff())
+    }
+
     /// A use-key press on an actor the player can mount mounts it. A seated player only gets
     /// up, and has to press again (docs/skyrim/world/riding.md#the-use-key-on-a-mount). True
     /// when the press was used.

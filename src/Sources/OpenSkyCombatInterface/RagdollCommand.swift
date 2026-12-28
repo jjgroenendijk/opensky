@@ -38,4 +38,6 @@ nonisolated public enum RagdollCommand: Equatable, Sendable {
     case followBody(ReferenceKey, RagdollBodyPlace)
     /// The knockdown is over: the actor stood up, died, or left the loaded cells.
     case endKnockdown(ReferenceKey)
+    /// The get-up clip of a living actor ended, so its walk goes on.
+    case stands(ReferenceKey)
 }
