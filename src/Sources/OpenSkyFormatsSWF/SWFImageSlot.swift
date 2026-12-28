@@ -53,6 +53,27 @@ nonisolated extension SWFMovieScene {
         )
     }
 
+    /// The scene with a shape for each exported bitmap, so `MovieClipLoader.loadClip` can
+    /// put the picture of a key, such as "E.png", in a clip.
+    public func addingPictureShapes() -> SWFMovieScene {
+        var movie = movie
+        var next = Int(movie.characters.keys.max() ?? 0) + 1
+        for (name, id) in movie.exportedNames.sorted(by: { $0.key < $1.key }) {
+            guard case let .bitmap(bitmap)? = movie.characters[id], next <= Int(UInt16.max) else {
+                continue
+            }
+            let picture = SWFImageSlot(
+                bitmapId: id, shapeId: UInt16(next), width: bitmap.width, height: bitmap.height
+            )
+            movie.characters[picture.shapeId] = .shape(Self.pictureShape(picture))
+            movie.pictureShapes[name] = picture.shapeId
+            next += 1
+        }
+        return SWFMovieScene(
+            movie: movie, externalFonts: externalFonts, unresolvedFontNames: unresolvedFontNames
+        )
+    }
+
     /// One bitmap pixel per screen pixel: shapes are in twips, 20 to a pixel.
     private static func pictureShape(_ slot: SWFImageSlot) -> SWFShapeDefinition {
         let right = Int32(slot.width * 20)

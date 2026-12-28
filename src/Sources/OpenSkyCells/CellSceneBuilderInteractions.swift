@@ -85,6 +85,7 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
             )
             interaction.seats = seats
             interaction.isUnnamed = name == nil
+            interaction.isTree = base.recordType == "TREE"
             interaction.arrival = destination.arrival
             interaction.hasLabelOverride = override != nil
             // XAPD: only an activate parent may activate the reference.

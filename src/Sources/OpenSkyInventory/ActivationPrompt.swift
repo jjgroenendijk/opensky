@@ -26,6 +26,8 @@ nonisolated public enum ActivationText: String, GameSettingTextKey {
     case pickpocket = "sPickpocket"
     /// An automatic load door, named from a distance.
     case to = "sTo"
+    /// The third line of a container with nothing in it to see.
+    case empty = "sEmpty"
 
     public var fallback: String {
         switch self {
@@ -45,6 +47,7 @@ nonisolated public enum ActivationText: String, GameSettingTextKey {
         case .stealFrom: "<font color='#FF0000'>Steal from</font>"
         case .pickpocket: "<font color='#FF0000'>Pickpocket</font>"
         case .to: "To"
+        case .empty: "Empty"
         }
     }
 }
@@ -52,6 +55,8 @@ nonisolated public enum ActivationText: String, GameSettingTextKey {
 /// What the verb depends on beyond the interaction itself.
 nonisolated public struct ActivationPromptContext: Equatable, Sendable {
     public var isBook = false
+    /// A book that teaches a spell, which the game offers to take and not to read.
+    public var isSpellTome = false
     /// Taking the item, or from the container, would be a theft.
     public var isTheft = false
     public var isPlayerSneaking = false
@@ -59,6 +64,8 @@ nonisolated public struct ActivationPromptContext: Equatable, Sendable {
     public var isOpen = false
     /// The owner a show-owner container (`CONT` flag 0x04) names before its own name.
     public var ownerName: String?
+    /// How many a loose item stands for.
+    public var stackCount: Int32 = 1
     /// A quest alias's display name, shown in place of the target's own name.
     public var displayName: String?
 
@@ -80,20 +87,25 @@ nonisolated public enum ActivationPrompt {
     public static func text(
         for interaction: PlacedInteraction, context: ActivationPromptContext
     ) -> ActivationText? {
-        guard !interaction.hasLabelOverride else { return nil }
+        let isStolenPlant = interaction.action == .harvest && context.isTheft
+        guard !interaction.hasLabelOverride || isStolenPlant else { return nil }
         switch interaction.action {
         case .take:
-            if context.isTheft {
-                return .steal
+            if context.isBook, !context.isSpellTome {
+                return .read
             }
-            return context.isBook ? .read : .take
-        case .search: return context.isTheft ? .stealFrom : .search
+            return context.isTheft ? .steal : .take
+        case .search: return context.isTheft && !interaction.isCorpse ? .stealFrom : .search
         case .open:
             if interaction.isAutomaticDoor {
                 return .to
             }
             return context.isOpen ? .close : .open
-        case .harvest: return .harvest
+        case .harvest:
+            if context.isTheft {
+                return .steal
+            }
+            return interaction.isTree ? .harvest : .activate
         case .talk: return context.isPlayerSneaking && interaction
             .talkOpensPockets ? .pickpocket : .talk
         case .use:
@@ -116,6 +128,9 @@ nonisolated public enum ActivationPrompt {
         let name = context.ownerName.map { "\($0)'s \(own)" } ?? own
         if text == .sleep, context.isTheft {
             return interaction.relabelled(texts[text], name: "\(name) (\(texts[.owned]))")
+        }
+        if interaction.action == .take, text != .read, context.stackCount > 1 {
+            return interaction.relabelled(texts[text], name: "\(name) (\(context.stackCount))")
         }
         return interaction.relabelled(texts[text], name: name)
     }

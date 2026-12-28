@@ -167,6 +167,10 @@ struct HUDMovieBridgeTests {
         #expect(rollover.isVisible)
         #expect(subtitles.isVisible)
         #expect(grayBar.isVisible)
+
+        HUDMovieBridge.setItemInfoVisible(false, runtime: harness.runtime)
+        #expect(!rollover.isVisible && !grayBar.isVisible)
+        #expect(subtitles.isVisible, "the item info leaves the subtitles alone")
     }
 
     @Test func activationPromptMapsToTheVanillaTenArgumentCall() throws {
@@ -179,6 +183,35 @@ struct HUDMovieBridgeTests {
         #expect(arguments[1] == .string("Open Test Door"))
         #expect(arguments[2] == .boolean(true))
         #expect(arguments[5] == .boolean(true))
+        #expect(arguments[6 ..< 10].allSatisfy { $0 == .undefined }, "a door has no weight")
+    }
+
+    @Test func anItemSendsItsWeightValueAndStat() throws {
+        let harness = try Self.makeRuntime()
+        HUDMovieBridge.setActivationPrompt(
+            "Take\nIron Sword",
+            item: HUDTargetItem(
+                weight: 9, value: 25, stat: HUDItemStat(value: 7, label: "DAMAGE")
+            ),
+            runtime: harness.runtime
+        )
+        let arguments = try #require(harness.log.calls["SetCrosshairTarget"]?.first)
+        #expect(Array(arguments[6...]) == [
+            .number(9), .number(25), .number(7), .string("DAMAGE")
+        ])
+    }
+
+    @Test func theActivateKeyIsSentByNameOrCleared() throws {
+        let harness = try Self.makeRuntime()
+        AS2Runtime.method(
+            harness.runtime.runtime, on: harness.target.object, name: "RefreshActivateButtonArt"
+        ) { context in
+            harness.log.append("RefreshActivateButtonArt", arguments: context.arguments)
+            return .undefined
+        }
+        HUDMovieBridge.setActivateKey("E", runtime: harness.runtime)
+        HUDMovieBridge.setActivateKey(nil, runtime: harness.runtime)
+        #expect(harness.log.calls["RefreshActivateButtonArt"] == [[.string("E")], [.undefined]])
     }
 
     @Test func aLoadDoorLineShowsWithItsFlagAndClearsWithout() throws {

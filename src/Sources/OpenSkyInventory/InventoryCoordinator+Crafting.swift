@@ -13,10 +13,10 @@ import OpenSkyWorldState
 extension InventoryCoordinator.CraftingBench {
     // MARK: - Harvest
 
-    /// `interaction` with its runtime label: the game's verb, then a harvested plant, a
-    /// locked target, or a perk's activate label, which wins.
+    /// `interaction` with its runtime prompt: the game's verb, a lock's level or Empty, and
+    /// a perk's activate label, which replaces it all.
     public func labelled(_ interaction: PlacedInteraction) -> PlacedInteraction {
-        let context = ActivationPromptContext(
+        var context = ActivationPromptContext(
             isBook: coordinator.world.isBook(interaction.base),
             isTheft: coordinator.runtime?.isTheft(interaction) ?? false,
             isPlayerSneaking: coordinator.world.isPlayerSneaking,
@@ -24,17 +24,27 @@ extension InventoryCoordinator.CraftingBench {
             ownerName: coordinator.world.shownOwner(of: interaction),
             displayName: temperedName(of: interaction)
         )
+        if interaction.action == .take, let runtime = coordinator.runtime {
+            let items = runtime.inventory.baselines.items
+            context.isSpellTome = items.teachesSpell(interaction.base) != nil
+            context.stackCount = runtime.stackCount(of: interaction)
+        }
         let verb = ActivationPrompt.labelled(
             interaction,
             context: context,
             texts: coordinator.texts.activation
         )
-        let labelled = coordinator.locks
-            .labelled(coordinator.runtime?.labelled(verb) ?? verb)
+        var labelled = coordinator.locks.labelled(
+            coordinator.runtime?.labelled(verb) ?? verb, isTheft: context.isTheft
+        )
+        if coordinator.containerTrade.showsEmpty(interaction) {
+            labelled.promptDetail = coordinator.texts.activation[.empty]
+        }
         guard let label = coordinator.world.perkActivateLabel(for: interaction.reference) else {
             return labelled
         }
-        return labelled.relabelled(label)
+        labelled.fixedPrompt = label
+        return labelled
     }
 
     /// A lying item's quest name, with the quality word when it is tempered; nil when

@@ -124,7 +124,13 @@ nonisolated extension SWFMovieRuntime {
             }
             return .undefined
         }
-        AS2Runtime.method(runtime, on: prototype, name: "unloadClip") { _ in .boolean(true) }
+        AS2Runtime.method(runtime, on: prototype, name: "unloadClip") { context in
+            let target = SWFDisplayObject.resolve(context.argument(0).objectValue)
+            if target?.removeChild(atDepth: 0) != nil {
+                movieRuntime(context)?.markDirty()
+            }
+            return .boolean(true)
+        }
         // Deferred failure delivery. Named rather than anonymous because the
         // timer wheel resolves a callback by name at fire time.
         AS2Runtime.method(runtime, on: prototype, name: "onDeferredLoadError") { context in
@@ -147,13 +153,15 @@ nonisolated extension SWFMovieRuntime {
 
     static let imageScheme = "img://"
 
-    /// Puts the slot's picture at depth 0 of the target clip, then reports the
-    /// load on the next tick, as Flash does. Nil when the URL names no slot.
+    /// Puts the picture of a slot or of an exported bitmap at depth 0 of the target clip,
+    /// then reports the load on the next tick, as Flash does. Nil when the URL names neither.
     private static func loadImage(_ context: AS2CallContext) -> AS2Value? {
         guard
             let owner = movieRuntime(context), let loader = context.thisObject,
-            case let .string(url) = context.argument(0), url.hasPrefix(imageScheme),
-            let shape = owner.movie.imageShape(named: String(url.dropFirst(imageScheme.count))),
+            case let .string(url) = context.argument(0),
+            let shape = url.hasPrefix(imageScheme)
+            ? owner.movie.imageShape(named: String(url.dropFirst(imageScheme.count)))
+            : owner.movie.pictureShapes[url],
             let target = SWFDisplayObject.resolve(context.argument(1).objectValue),
             let picture = owner.makeDisplayObject(characterId: shape)
         else { return nil }

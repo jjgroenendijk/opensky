@@ -30,33 +30,12 @@ nonisolated public struct CraftingActivationEvent: Equatable, Sendable {
     }
 }
 
-nonisolated extension InteractionAction {
-    /// The label a harvested plant shows in place of `Harvest`. OpenSky's wording.
-    public static let harvestedLabel = "Harvested"
-}
-
 nonisolated extension PlacedInteraction {
     /// This interaction with its prompt label, and optionally its name, replaced.
     public func relabelled(_ label: String, name newName: String? = nil) -> PlacedInteraction {
-        var copy = PlacedInteraction(
-            reference: reference,
-            base: base,
-            position: position,
-            name: newName ?? name,
-            action: action,
-            actionLabel: label,
-            sounds: sounds,
-            voiceType: voiceType,
-            station: station,
-            produce: produce,
-            lock: lock
-        )
-        copy.seats = seats
-        copy.isAutomaticDoor = isAutomaticDoor
-        copy.isInaccessibleDoor = isInaccessibleDoor
-        copy.isUnnamed = isUnnamed
-        copy.hasLabelOverride = hasLabelOverride
-        copy.hidesPrompt = hidesPrompt
+        var copy = self
+        copy.actionLabel = label
+        copy.name = newName ?? name
         return copy
     }
 }

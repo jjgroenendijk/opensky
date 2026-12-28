@@ -61,7 +61,7 @@ public final class HUDCoordinator {
     }
 
     var isHiddenLayer: Bool {
-        isCovered || isUnderTitle || !layerVisible
+        isCovered || isUnderTitle || !settings.layerEnabled
     }
 
     /// Hides the HUD while a loading screen is up, and shows it again after.
@@ -119,13 +119,10 @@ public final class HUDCoordinator {
         HUDMovieBridge.setAuthoredPlaceholderTextEnabled(
             settings.placeholderTextEnabled && shows(.itemInfo), runtime: runtime
         )
+        showItemInfo(runtime: runtime)
         if let shownSubtitle {
             HUDMovieBridge.setSubtitleText(shownSubtitle, runtime: runtime)
         }
-    }
-
-    private var layerVisible: Bool {
-        settings.layerEnabled
     }
 
     /// The HUD shows once its movie is decoded, on its own layer under the menus.
@@ -147,7 +144,7 @@ public final class HUDCoordinator {
     private func show(_ result: Result<SWFMovieScene, AssetLoadFailure>) {
         guard let renderer else { return }
         do {
-            let scene = try result.get()
+            let scene = try result.get().addingPictureShapes()
             guard let runtime = try renderer.setSWFHUD(scene, prepare: registerButtonArt) else {
                 return
             }
@@ -166,6 +163,7 @@ public final class HUDCoordinator {
 
     public func updateFrame() {
         guard isLoaded, let renderer, let camera = world?.viewCamera else { return }
+        refreshActivateKey()
         let heading = HUDCore.headingDegrees(camera.yaw)
         let update = HUDCore.frameUpdate(
             sync: sync,
@@ -242,8 +240,11 @@ public final class HUDCoordinator {
         }
     }
 
-    /// The crosshair item's damage or armour rating, shown under the prompt.
-    public private(set) var targetStat: HUDItemStat?
+    /// The crosshair item's weight, value, and damage or armour rating.
+    public private(set) var targetItem: HUDTargetItem?
+
+    /// The key picture the movie shows beside the prompt.
+    public private(set) var shownActivateKey: String?
 
     /// The To line the movie keeps; it shows while no other target is under the crosshair.
     private(set) var shownDoorLine: String?
@@ -287,6 +288,8 @@ public final class HUDCoordinator {
                     markers: markers
                 )
                 shownDoorLine = nil
+                shownActivateKey = activateKey
+                HUDMovieBridge.setActivateKey(shownActivateKey, runtime: runtime)
                 publishPrompt(runtime: runtime)
                 if let shownSneakEye {
                     HUDMovieBridge.setSneakEye(shownSneakEye, after: nil, runtime: runtime)
@@ -372,9 +375,22 @@ extension HUDCoordinator {
         sync.promptNeedsUpdate = sync.promptNeedsUpdate || oldPrompt != effectivePrompt
     }
 
-    public func updateTargetStat(_ stat: HUDItemStat?) {
-        guard stat != targetStat else { return }
-        targetStat = stat
+    /// The key bound to Activate, on the device in use.
+    private var activateKey: String? {
+        buttonName?("Activate", (renderer?.swfGamepadCount ?? 0) > 0)
+    }
+
+    /// A new binding or another device changes the picture.
+    private func refreshActivateKey() {
+        let key = activateKey
+        guard key != shownActivateKey else { return }
+        shownActivateKey = key
+        callMovie { HUDMovieBridge.setActivateKey(key, runtime: $0) }
+    }
+
+    public func updateTargetItem(_ item: HUDTargetItem?) {
+        guard item != targetItem else { return }
+        targetItem = item
         sync.promptNeedsUpdate = true
     }
 
@@ -415,13 +431,21 @@ extension HUDCoordinator {
             shownDoorLine = line
         }
         HUDMovieBridge.setActivationPrompt(
-            line == nil ? effectivePrompt : nil, stat: shownStat, runtime: runtime
+            line == nil ? effectivePrompt : nil, item: shownItem, runtime: runtime
+        )
+        showItemInfo(runtime: runtime)
+    }
+
+    private func showItemInfo(runtime: SWFMovieRuntime) {
+        HUDMovieBridge.setItemInfoVisible(
+            (shownItem != nil || settings.placeholderTextEnabled) && shows(.itemInfo),
+            runtime: runtime
         )
     }
 
-    /// No stat shows without a prompt.
-    var shownStat: HUDItemStat? {
-        effectivePrompt == nil ? nil : targetStat
+    /// No item shows without a prompt.
+    var shownItem: HUDTargetItem? {
+        effectivePrompt == nil ? nil : targetItem
     }
 
     /// The To line of an automatic door. The Activate lock does not hide it, because the

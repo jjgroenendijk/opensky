@@ -134,8 +134,11 @@ extension InventoryCoordinator.ItemActions {
             }),
             runtime.inventory.baselines.items.weapon(weapon)?.flags
                 .isDisjoint(with: [.cannotDrop, .embeddedWeapon]) != false,
-            attempt({ try runtime.drop(weapon, count: 1, from: holder, at: placement) }) != nil
+            let dropped = attempt({
+                try runtime.drop(weapon, count: 1, from: holder, at: placement)
+            })
         else { return nil }
+        coordinator.droppedWeapons[holder.key] = dropped
         return weapon
     }
 }

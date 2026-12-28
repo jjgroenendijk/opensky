@@ -22,6 +22,14 @@ renderer failure leaves the HUD off and logs the reason. It never stops the 3D w
 The movie's function names and argument shapes are on the Skyrim page. OpenSky keeps headings in 0
 up to 360. The player and compass angles get the same camera yaw.
 
+## Activate prompt
+
+The labelling code gives each target its verb, its name, and the third line. `HUDCore.prompt` joins
+them by the game's [rules](../../skyrim/ui/activate-prompt.md). The name of the key goes to the
+movie when the movie loads, when the binding changes, and when a gamepad is connected or removed.
+The movie loads its own exported bitmap of that name, such as `E.png`; OpenSky makes a shape for
+each exported bitmap, because a clip can show only shapes.
+
 ## Crosshair item stat
 
 OpenSky sends the damage or armour rating after the player's skill and perks, the numbers the
@@ -35,7 +43,7 @@ target is under the crosshair. The Activate lock does not hide it.
 ## Authored placeholder clips
 
 Start-up hides the authored samples, so raw font markup and `Dialogue Line 1Dialogue Line 2` do not
-show in play. It hides the gray bar with the item info until OpenSky publishes item info.
+show in play. The item info and its gray bar show only while an item lies under the crosshair.
 
 The subtitle holder is also used for real. Writing a line sets
 `/HUDMovieBaseInstance/SubtitleTextHolder/textField` and shows the holder. Clearing the line hides

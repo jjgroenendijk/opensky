@@ -40,3 +40,16 @@ nonisolated public struct HUDItemStat: Equatable, Sendable {
         return nil
     }
 }
+
+/// What the prompt shows beside the text of an item that lies in the world.
+nonisolated public struct HUDTargetItem: Equatable, Sendable {
+    public let weight: Float
+    public let value: Int32
+    public let stat: HUDItemStat?
+
+    public init(weight: Float, value: Int32, stat: HUDItemStat?) {
+        self.weight = weight
+        self.value = value
+        self.stat = stat
+    }
+}

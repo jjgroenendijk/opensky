@@ -164,10 +164,13 @@ public final class LockCoordinator {
         return LockCore.refusalNotice(for: band, lockpicks: lockpickCount, pursued: pursued)
     }
 
-    public func labelled(_ interaction: PlacedInteraction) -> PlacedInteraction {
+    public func labelled(
+        _ interaction: PlacedInteraction, isTheft: Bool = false
+    ) -> PlacedInteraction {
         LockCore.labelled(
             interaction, lock: lock(of: interaction)?.shown,
-            texts: texts, noviceMaximum: settings.noviceMaximum
+            texts: texts, noviceMaximum: settings.noviceMaximum,
+            keepsVerb: isTheft && interaction.action == .search
         )
     }
 

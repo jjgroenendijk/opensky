@@ -73,6 +73,26 @@ struct SWFImageSlotTests {
         #expect(again.movie.characters.count == scene.movie.characters.count)
     }
 
+    /// The HUD loads "E.png", a bitmap its own movie exports, and unloads it for no key.
+    @Test func loadClipShowsAnExportedBitmapAndUnloadClipTakesItAway() throws {
+        let bitmap = try SWFBitmapDecoder.decodeImageFile(Self.png())
+        let scene = try Self.scene().addingPicture("E.png", bitmap: bitmap).addingPictureShapes()
+        let runtime = SWFMovieRuntime(movieScene: scene)
+        runtime.start()
+        let target = SWFDisplayObject(content: .clip(nil))
+        runtime.root.addChild(target, atDepth: 1)
+        let loader = try Self.loader(runtime)
+        func load(_ name: String) -> AS2Value {
+            Self.call("loadClip", on: loader, [.string(name), .object(target.object)], runtime)
+        }
+        #expect(load("Q.png") == .boolean(false))
+        #expect(load("E.png") == .boolean(true))
+        #expect(load("E.png") == .boolean(true))
+        #expect(target.children.count == 1, "a second picture replaces the first")
+        Self.call("unloadClip", on: loader, [.object(target.object)], runtime)
+        #expect(target.children.isEmpty)
+    }
+
     @Test func loadClipShowsThePictureAndReportsInit() throws {
         let runtime = try SWFMovieRuntime(movieScene: Self.scene())
         runtime.start()

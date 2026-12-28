@@ -43,6 +43,48 @@ struct ActivationPromptTests {
         #expect(ActivationPrompt.text(for: interaction(.talk), context: sneaking) == .talk)
     }
 
+    /// Reading a book is no theft; a spell tome is taken or stolen.
+    @Test func aBookReadsAlsoWhenItIsOwned() {
+        var context = ActivationPromptContext(isBook: true, isTheft: true)
+        #expect(ActivationPrompt.text(for: interaction(.take), context: context) == .read)
+        context.isSpellTome = true
+        #expect(ActivationPrompt.text(for: interaction(.take), context: context) == .steal)
+        context.isTheft = false
+        #expect(ActivationPrompt.text(for: interaction(.take), context: context) == .take)
+    }
+
+    @Test func aStackShowsItsCountButABookDoesNot() {
+        var context = ActivationPromptContext()
+        context.stackCount = 5
+        func name(_ context: ActivationPromptContext) -> String {
+            ActivationPrompt.labelled(interaction(.take), context: context, texts: .vanilla).name
+        }
+        #expect(name(context) == "Thing (5)")
+        context.isTheft = true
+        #expect(name(context) == "Thing (5)")
+        context.isBook = true
+        #expect(name(context) == "Thing")
+        #expect(name(ActivationPromptContext()) == "Thing")
+    }
+
+    @Test func aPlantStealsHarvestsOrKeepsItsOwnVerb() {
+        let theft = ActivationPromptContext(isTheft: true)
+        var plant = interaction(.harvest)
+        #expect(ActivationPrompt.text(for: plant, context: .init()) == .activate)
+        plant.isTree = true
+        #expect(ActivationPrompt.text(for: plant, context: .init()) == .harvest)
+        plant.hasLabelOverride = true
+        #expect(ActivationPrompt.text(for: plant, context: .init()) == nil)
+        #expect(ActivationPrompt.text(for: plant, context: theft) == .steal)
+    }
+
+    @Test func aCorpseIsSearchedAndNeverStolenFrom() {
+        var corpse = interaction(.search)
+        corpse.isCorpse = true
+        let theft = ActivationPromptContext(isTheft: true)
+        #expect(ActivationPrompt.text(for: corpse, context: theft) == .search)
+    }
+
     @Test func furnitureSitsOrSleepsAndAnAuthoredVerbStays() {
         var bed = interaction(.use)
         bed.seats = [

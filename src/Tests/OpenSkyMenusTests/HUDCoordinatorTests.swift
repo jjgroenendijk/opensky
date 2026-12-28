@@ -40,7 +40,7 @@ struct HUDCoordinatorTests {
         #expect(hud.interactionTarget?.interaction.reference == FormID(1))
         #expect(hud.sync.promptNeedsUpdate)
         #expect(hud.sync.markersNeedUpdate)
-        #expect(hud.effectivePrompt == "Open Test Door")
+        #expect(hud.effectivePrompt == "Open\nTest Door")
     }
 
     @Test @MainActor

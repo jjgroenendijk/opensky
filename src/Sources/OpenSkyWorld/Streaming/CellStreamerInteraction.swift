@@ -41,12 +41,27 @@ extension CellStreamer.ResidentSteps {
         }
         streamer.interactionRayHit = hit
         // With no pick the To line of an automatic door still shows (#2920 tracks its own line).
-        let pick = ray.map { pickInteraction(ray: $0, hit: hit, filter: &filter) }
+        var pick = ray.map { pickInteraction(ray: $0, hit: hit, filter: &filter) }
             ?? (target: streamer.transitions.shownAutomaticDoor(), speaker: nil)
+        pick.target = pick.target.map(keepingFight)
         streamer.talk.speaker = pick.speaker
         guard pick.target != streamer.interactionTarget else { return }
         streamer.interactionTarget = pick.target
         streamer.events.onInteractionTargetChanged?(pick.target)
+    }
+
+    /// The end of a fight brings no prompt back until the player looks away
+    /// (docs/skyrim/ui/activate-prompt.md#when-the-text-changes).
+    private func keepingFight(_ target: InteractionTarget) -> InteractionTarget {
+        guard
+            let shown = streamer.interactionTarget?.interaction, shown.fightsPlayer,
+            shown.reference == target.interaction.reference, target.interaction.action == .talk
+        else { return target }
+        var interaction = target.interaction
+        interaction.fightsPlayer = true
+        return InteractionTarget(
+            interaction: interaction, hitPosition: target.hitPosition, distance: target.distance
+        )
     }
 
     /// What one view ray points at. The thin ray and the moving sphere each give one hit,
@@ -134,6 +149,8 @@ extension CellStreamer.ResidentSteps {
         interaction.talkOpensPockets = actor.opensPockets
         interaction.isCorpse = actor.isDead
         interaction.hidesPrompt = actor.hidesPrompt
+        interaction.fightsPlayer = actor.fightsPlayer
+        interaction.fixedPrompt = actor.fixedPrompt
         return InteractionTarget(
             interaction: interaction,
             hitPosition: hit.position,

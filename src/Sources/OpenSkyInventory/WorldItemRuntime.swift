@@ -199,6 +199,20 @@ public final class WorldItemRuntime {
         )
     }
 
+    /// How many items a use of `interaction` would take.
+    func stackCount(of interaction: PlacedInteraction) -> Int32 {
+        references?.referenceEntry(formID: interaction.reference).map(Self.stackCount) ?? 1
+    }
+
+    /// The gold value of one piece, with its tempering and its enchantment.
+    public func value(of interaction: PlacedInteraction) -> Int32? {
+        guard let entry = references?.referenceEntry(formID: interaction.reference) else {
+            return nil
+        }
+        let copy = arrivingCopies(of: interaction.base, count: 1, from: entry.key).first
+        return inventory.value(of: interaction.base, copy: copy ?? .plain)
+    }
+
     /// How many individual items one placed reference stands for: its XCNT, or
     /// its spawned stack count, or one. A non-positive XCNT — which the format
     /// allows and mods do write — reads as one, because a reference that is

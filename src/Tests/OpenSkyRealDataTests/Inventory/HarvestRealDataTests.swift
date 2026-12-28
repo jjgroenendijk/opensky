@@ -41,8 +41,7 @@ struct HarvestRealDataTests {
         let ingredient = try #require(found.flora.produce?.ingredient)
         #expect(outcome.granted == [InventoryStack(item: ingredient, count: 1)])
         #expect(runtime.inventory.count(of: ingredient, in: .player) == 1)
-        #expect(runtime.labelled(found.flora).actionLabel == InteractionAction
-            .harvestedLabel)
+        #expect(runtime.labelled(found.flora).hidesPrompt)
 
         let saved = OpenSkySaveFixture.encode(store.snapshot())
         let reloaded = WorldStateStore()

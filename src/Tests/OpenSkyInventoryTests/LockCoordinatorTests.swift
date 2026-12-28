@@ -107,7 +107,14 @@ struct LockCoordinatorTests {
         #expect(locks.gate(target).value == .locked(level: 50, key: Self.key))
         let labelled = locks.labelled(target.interaction)
         #expect(labelled.actionLabel == LockTexts.vanilla.unlock)
-        #expect(labelled.name == "Fixture Door (Adept)")
+        #expect(labelled.name == "Fixture Door")
+        #expect(labelled.promptDetail == "Adept")
+        #expect(locks.labelled(target.interaction, isTheft: true) == labelled)
+        let chest = LockCore.labelled(
+            target.interaction, lock: locks.lock(of: target.interaction)?.shown, keepsVerb: true
+        )
+        #expect(chest.actionLabel == target.interaction.actionLabel)
+        #expect(chest.promptDetail == "Adept")
         withExtendedLifetime(rig) {}
     }
 

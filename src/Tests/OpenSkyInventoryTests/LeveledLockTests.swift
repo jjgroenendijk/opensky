@@ -44,13 +44,13 @@ struct LeveledLockTests {
         let rig = try LockCoordinatorTests.coordinator(picks: 1, world: world)
         let target = Self.leveledDoor(.novice)
         #expect(rig.locks.gate(target).value == .locked(level: 23, key: nil))
-        #expect(rig.locks.labelled(target.interaction).name == "Fixture Door (Apprentice)")
+        #expect(rig.locks.labelled(target.interaction).promptDetail == "Apprentice")
         let lock = try #require(rig.locks.lock(of: target.interaction))
         #expect(lock.isLeveled && lock.state.level == 1 && lock.shownLevel == 23)
         try rig.locks.beginLockpicking(target)
         #expect(rig.locks.session?.parameters.difficulty == .apprentice)
         world.level = 0
-        #expect(rig.locks.labelled(target.interaction).name == "Fixture Door (Novice)")
+        #expect(rig.locks.labelled(target.interaction).promptDetail == "Novice")
         withExtendedLifetime(rig) {}
     }
 

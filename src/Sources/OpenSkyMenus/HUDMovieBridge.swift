@@ -79,11 +79,11 @@ nonisolated public enum HUDMovieBridge: Sendable {
     private static let enemyHealthPath = "/HUDMovieBaseInstance/EnemyHealth_mc"
     private static let enemyNamePath =
         "/HUDMovieBaseInstance/EnemyHealth_mc/BracketsInstance/RolloverNameInstance"
-    private static let authoredPlaceholderPaths = [
+    private static let itemInfoPaths = [
         "/HUDMovieBaseInstance/RolloverInfoInstance",
-        "/HUDMovieBaseInstance/GrayBarInstance",
-        "/HUDMovieBaseInstance/SubtitleTextHolder"
+        "/HUDMovieBaseInstance/GrayBarInstance"
     ]
+    private static let subtitlePath = "/HUDMovieBaseInstance/SubtitleTextHolder"
 
     static func validate(runtime: SWFMovieRuntime) throws {
         guard let target = runtime.node(atPath: targetPath, from: runtime.root) else {
@@ -162,16 +162,25 @@ nonisolated public enum HUDMovieBridge: Sendable {
 
     /// The vanilla movie ships visible authoring samples in the item info, its
     /// divider bar, and the subtitles. Keep them inspectable without leaking them
-    /// into normal gameplay before OpenSky publishes item info and subtitles.
+    /// into normal gameplay before OpenSky publishes an item or a subtitle.
     static func setAuthoredPlaceholderTextEnabled(
         _ enabled: Bool,
         runtime: SWFMovieRuntime
     ) {
-        for path in authoredPlaceholderPaths {
+        setVisible(enabled, itemInfoPaths + [subtitlePath], runtime: runtime)
+    }
+
+    /// The weight, the value, and the field line of the crosshair's item, with their divider.
+    static func setItemInfoVisible(_ visible: Bool, runtime: SWFMovieRuntime) {
+        setVisible(visible, itemInfoPaths, runtime: runtime)
+    }
+
+    private static func setVisible(_ visible: Bool, _ paths: [String], runtime: SWFMovieRuntime) {
+        for path in paths {
             guard let node = runtime.node(atPath: path, from: runtime.root) else {
                 continue
             }
-            runtime.setDisplayProperty(.visible, of: node, to: .boolean(enabled))
+            runtime.setDisplayProperty(.visible, of: node, to: .boolean(visible))
         }
     }
 
@@ -181,10 +190,10 @@ nonisolated public enum HUDMovieBridge: Sendable {
         call("ShowElements", [.string(mode.rawValue), .boolean(show)], runtime: runtime)
     }
 
-    /// `stat` fills the movie's field line; without one the field stays undefined, so
-    /// the movie leaves it out.
+    /// `item` fills the weight, the value, and the field line. What stays undefined, the
+    /// movie leaves out.
     public static func setActivationPrompt(
-        _ prompt: String?, stat: HUDItemStat? = nil, runtime: SWFMovieRuntime
+        _ prompt: String?, item: HUDTargetItem? = nil, runtime: SWFMovieRuntime
     ) {
         let visible = prompt?.isEmpty == false
         call(
@@ -196,13 +205,18 @@ nonisolated public enum HUDMovieBridge: Sendable {
                 .boolean(false),
                 .boolean(false),
                 .boolean(true),
-                .number(0),
-                .number(0),
-                stat.map { .number($0.value) } ?? .undefined,
-                stat.map { .string($0.label) } ?? .undefined
+                item.map { .number(Double($0.weight)) } ?? .undefined,
+                item.map { .number(Double($0.value)) } ?? .undefined,
+                item?.stat.map { .number($0.value) } ?? .undefined,
+                item?.stat.map { .string($0.label) } ?? .undefined
             ],
             runtime: runtime
         )
+    }
+
+    /// The picture of the key that activates, such as "E"; nil clears it.
+    static func setActivateKey(_ name: String?, runtime: SWFMovieRuntime) {
+        call("RefreshActivateButtonArt", [name.map { .string($0) } ?? .undefined], runtime: runtime)
     }
 
     /// The line of an automatic door, such as "To Skyrim", with no button beside it. The
