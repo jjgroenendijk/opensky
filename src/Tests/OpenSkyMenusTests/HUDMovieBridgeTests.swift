@@ -10,9 +10,11 @@ import simd
 import Testing
 
 final class HUDCallLog: @unchecked Sendable {
+    private(set) var order: [String] = []
     private(set) var calls: [String: [[AS2Value]]] = [:]
 
     func append(_ name: String, arguments: [AS2Value]) {
+        order.append(name)
         calls[name, default: []].append(arguments)
     }
 }
@@ -25,6 +27,7 @@ struct HUDHarness {
 
 struct HUDMovieBridgeTests {
     private static let entryPoints = [
+        "InitExtensions",
         "SetCrosshairEnabled",
         "SetCrosshairTarget",
         "SetHealthMeterPercent",
@@ -62,6 +65,8 @@ struct HUDMovieBridgeTests {
             headingDegrees: -90
         )
 
+        #expect(harness.log.order.first == "InitExtensions")
+        #expect(harness.log.calls["InitExtensions"]?.count == 1)
         #expect(harness.log.calls["SetCrosshairEnabled"]?.first == [.boolean(true)])
         #expect(harness.log.calls["SetHealthMeterPercent"]?.first == [
             .number(75), .boolean(true)
