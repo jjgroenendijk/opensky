@@ -64,6 +64,22 @@ struct RiderBoardingsTests {
         graphs.variableResult = .bool(moves)
     }
 
+    /// The clip links the rider to its mount. Its own graph plays the clip until it sits.
+    @Test func aRiderKeepsItsGraphWhileItGetsOn() {
+        let core = FakeVehicleCorePort()
+        let port = FakeVehiclePort()
+        port.core = core
+        host.fakeVehicleWorld.vehicles = port
+        let reads = ActorGraphWorldAdapter.GraphReads(
+            owner: ActorGraphWorldAdapter(game: host, stage: nil)
+        )
+        #expect(!reads.playsRiderClips(Self.rider))
+        core.links = [Self.rider: VehicleLink(carrier: Self.horse, seat: .bone("SaddleBone"))]
+        #expect(reads.playsRiderClips(Self.rider))
+        host.fakeVehicleWorld.isGettingOnResult = true
+        #expect(!reads.playsRiderClips(Self.rider))
+    }
+
     @Test func theWeaponGoesAwayBeforeTheClip() throws {
         try placeTheHorse()
         graphs.isStartingResult = true
