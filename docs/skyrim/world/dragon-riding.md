@@ -104,7 +104,13 @@ How an order is carried out, and what drops it:
 - The game gives the return order when no order waits and the player is more than 6,144 units (flat)
   from the travel point. The dragon must be in combat in the air, or circle without a flight. Its
   combat ends too.
-- The end of the dismount sets both functions to 0. The save holds both.
+- The end of the dismount sets both functions to 0.
+
+A save on a dragon follows [the rules of a horse](riding.md#saving-and-loading). After the load the
+player is on the dragon at once, and the dragon still flies if it flew. The save also holds which
+order waits, 733, whether the flight ends without its line, whether landing requests are allowed,
+and the time left after a cancelled landing. It does not hold the travel point, which starts at the
+player's place again. A load or a new game first clears all of this and allows landing.
 
 Example: the travel point is 1,750 units from the player when he orders a landing, and nothing
 loads. The point moves 700 × 1.5 = 1,050 units a second. After about 1 second it is within 700

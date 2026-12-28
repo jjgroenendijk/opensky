@@ -276,4 +276,10 @@ the body.
 
 ## Saving
 
-The game allows no save during the cart ride, so a save never holds a vehicle link.
+A script disables saving during the opening ride. In any other ride the save keeps the vehicle of
+each actor, and the load puts the actor, the player included, on that vehicle again. The tether of a
+cart to its horse is not saved. A script has to call `TetherToHorse` again after a load.
+
+A load first ends every vehicle link of the game it replaces. No load starts while the player has a
+vehicle ([which rows can be chosen](../ui/system-menu.md#which-rows-can-be-chosen)). Carts that
+carry only other actors do not stop it.

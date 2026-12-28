@@ -183,8 +183,9 @@ link. So in the opening the player can look around during the fade in.
 - With the link, all player control input passes, not only look. Other control disables, such
   as `DisablePlayerControls` or the sitting angle limit, still apply.
 - The hotkeys, the Favorites menu, and the keys that open menus (Tween, journal, inventory,
-  magic, map, wait) stay blocked during a fade, also with the link. The console and quick
-  save and quick load are never blocked.
+  magic, map, wait) stay blocked during a fade, also with the link. The fade never
+  blocks the console, quick save, and quick load. The vehicle link does
+  [refuse a quick load](../ui/system-menu.md#which-rows-can-be-chosen).
 - The fade and its wait run on the real frame time, also while the game is paused.
 - A fade with a duration of 0 or less never runs, so the overlay stays open, and input stays
   blocked, until a later fade with a positive duration ends. A fade out of that kind leaves the

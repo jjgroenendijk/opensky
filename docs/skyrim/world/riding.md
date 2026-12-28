@@ -59,7 +59,9 @@ In the game:
 - The theft costs a flat 100 gold, not the horse's value times a count.
 - A theft by a follower is charged to the player.
 - Only a horse the player owns becomes the player's last ridden horse. A stolen horse does not, and
-  its owner stays the same.
+  its owner stays the same. [What a save holds](#saving-and-loading) includes this value.
+- A normal fast travel, with its loading screen, clears the last ridden horse when it is dead or the
+  player may no longer use it.
 - The game program holds the steal question's text, but no use of it was found.
 
 Sources: <https://ck.uesp.net/wiki/Settings>, the game settings read on the install.
@@ -209,10 +211,14 @@ vehicle](vehicles.md#leaving-a-vehicle)).
 
 ### Off at once
 
-A rider comes off with no clip when it dies, when it is disabled, when the clip cannot start, and
-when the [process level](../ai/ai-process-levels.md) of the rider or the mount drops to Middle-low or
-Low. The place follows the same rule. The bone is then still at the saddle, so the rider stands
-inside the horse.
+A rider comes off with no clip when it dies, when it is disabled, and when the clip cannot start.
+The place follows the same rule. The bone is then still at the saddle, so the rider stands inside
+the horse.
+
+The same happens when the [process level](../ai/ai-process-levels.md) of the mount drops to
+Middle-low or Low while the rider is at High or Middle-high. A rider at a lower level stays on and
+moves with the mount. When only the rider's level drops, the ride goes on without the tie to the
+saddle.
 
 This also happens when the mount dies. Then the rider falls as a ragdoll with no push, unless it is
 dead or in bleedout, or its race cannot be knocked down.
@@ -312,6 +318,26 @@ touches only trigger volumes. This holds during the clips of getting on and off 
 event. From then on the rider also collides with the mount. The mount keeps its own long body. So a
 ridden horse and its rider each enter a trigger volume by their own body, and each sends its own
 `OnTriggerEnter` ([the game's test](../physics/trigger-volumes.md#the-games-test)).
+
+## Saving and loading
+
+A save is refused while the player gets on or off, so it holds a finished ride or none. It keeps
+each ride: the rider, the mount, and whether the rider is tied to the saddle. Beside it, both actors
+have their own place, sit state, package, and behaviour graph. It also keeps the player's last
+ridden horse, or none.
+
+After the load the rider sits on the mount at once, the player and an NPC alike. No mount clip
+plays, no theft is reported, and the last ridden horse does not change:
+
+1. The link comes back when all saved objects are read. A ride whose rider or mount no longer
+   exists is dropped. Such a rider stands up at once, with no clip.
+2. The saved graph goes on in its ridden state when the actor's model loads.
+3. The rider is tied to the saddle once both models are loaded, however long that takes. The rider
+   must be at the High or Middle-high process level. One that is not seated loses the ride at once.
+
+A load first ends every ride of the game it replaces, with no clip and with nobody placed beside the
+horse. The last ridden horse is always the save's, so it is none for a player who never rode. A new
+game starts with none.
 
 ## Conditions and scripts
 
