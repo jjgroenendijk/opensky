@@ -118,9 +118,9 @@ because no such stage can exist. `GetQuestCompleted` follows the fixed behavior.
 
 ## Magic
 
-- OpenSky counts the effects of
-  every spell acting on the actor: the sources of its active effects, and the abilities, diseases
-  and addictions it carries. A carried disease answers 1 while its effect is off.
+- `HasMagicEffect` and `HasMagicEffectKeyword` read the actor's list of active effects and test no
+  state, as the script natives do
+  ([the shared test](../../skyrim/scripting/papyrus-spell-natives.md#hasmagiceffect-and-the-dispel-natives)).
 - Sources 2 and 3 hold no chosen spell, because a character readies spells in two hands. While a
   shout is voiced, `GetCurrentCastingType` with source 2 reads the spell of its word
   ([casting sources](../../skyrim/scripting/condition-functions.md#casting-sources)).

@@ -55,7 +55,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
         ),
         ScriptedFlag("Actor", "SetNotShowOnStealthMeter", ScriptedStateName.notShowOnStealthMeter),
         ScriptedFlag("Actor", "SetDontMove", "dontMove"),
-        ScriptedFlag("Actor", "SetAttackActorOnSight", "attackActorOnSight"),
+        ScriptedFlag("Actor", "SetAttackActorOnSight", ScriptedStateName.attackedOnSight),
         ScriptedFlag("Actor", "SetHeadTracking", ScriptedStateName.headTracking),
         ScriptedFlag("Actor", "SetPlayerResistingArrest", "resistingArrest"),
         ScriptedFlag("Actor", "AllowBleedoutDialogue", "bleedoutDialogue"),

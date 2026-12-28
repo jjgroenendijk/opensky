@@ -10,13 +10,30 @@ import OpenSkyPhysics
 import OpenSkyProgressionInterface
 
 extension MagicCoordinator.RunePlacement {
+    /// Only the player's aim picks a place. An NPC's cast lands at its own casting point, or
+    /// fails when it has a projectile. `isCast` is false for a script, whose failure is silent.
     func deliverToLocation(
-        _ payload: SpellPayload, spell: ResolvedSpell, caster: ActorValueHolder
+        _ payload: SpellPayload, spell: ResolvedSpell, caster: ActorValueHolder,
+        isCast: Bool = true
     ) -> Int {
+        guard caster.key == .player else {
+            if
+                payload.projectile == nil,
+                let stored = deliverAtCastingPoint(payload, spell: spell, of: caster.key)
+            {
+                return stored
+            }
+            if isCast {
+                failCast(spell, caster: caster)
+            }
+            return 0
+        }
         let reach = targetLocationReach(of: spell, caster: caster.key)
         var aim = coordinator.world.aimedLocationTarget(within: reach, for: caster.key)
         guard aim.hitSomething || payload.projectile == nil else {
-            failCast(spell, caster: caster)
+            if isCast {
+                failCast(spell, caster: caster)
+            }
             return 0
         }
         if
@@ -28,6 +45,25 @@ extension MagicCoordinator.RunePlacement {
             aim = SpellAim(target: aim.target, position: snapped, candidates: aim.candidates)
         }
         return land(payload, at: aim)
+    }
+
+    /// Lands at the casting point of `source`, or at the navmesh nearest it when the spell
+    /// asks for that. Nil when there is no such place.
+    func deliverAtCastingPoint(
+        _ payload: SpellPayload, spell: ResolvedSpell, of source: ReferenceKey
+    ) -> Int? {
+        guard var point = coordinator.world.castingPoint(of: source) else { return nil }
+        if spell.snapsToNavmesh {
+            guard
+                let snapped = coordinator.world.navmeshPoint(
+                    near: point, within: RuneCore.navmeshSnapRadius
+                )
+            else { return nil }
+            point = snapped
+        }
+        return land(payload, at: SpellAim(
+            position: point, candidates: coordinator.world.spellHitCandidates()
+        ))
     }
 
     /// `payload` at `aim`: a rune waits there, anything else applies now.

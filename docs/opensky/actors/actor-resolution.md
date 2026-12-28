@@ -76,7 +76,8 @@ on the sheath node, so a draw or a sheathe needs no rebuild:
 | --- | --- | --- |
 | one-handed weapon | `Weapon` | `WeaponSword`, `WeaponDagger`, `WeaponAxe` or `WeaponMace` |
 | two-handed weapon, staff | `Weapon` | `WeaponBack` |
-| bow, crossbow | `Weapon` | `WeaponBow` |
+| bow | `Shield` | `WeaponBow` |
+| crossbow | `Weapon` | `WeaponBow` |
 | second one-handed weapon (dual wield) | `Shield` | its type's sheath node |
 | worn shield (slot 39) | `Shield` | `Shield` |
 | arrows, bolts | `Quiver` | `Quiver` |

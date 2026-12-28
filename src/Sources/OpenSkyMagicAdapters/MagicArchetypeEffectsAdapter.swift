@@ -89,13 +89,12 @@ extension MagicArchetypeEffectsAdapter {
     private func perform(_ command: MagicCommand) {
         switch command {
         case let .stagger(key, magnitude): staggerActor(key, magnitude: magnitude)
+        case let .pain(key): game.combat.reactToPain(key, cause: .hostileEffect)
         case let .wardHit(hit, caster, spell):
             game.scripts.runtime?.queueWardHit(
                 holder: hit.holder, caster: caster, spell: spell, status: hit.status.rawValue
             )
         case let .spawnHazard(hazard, key, launch): spawnHazard(hazard, at: key, launch: launch)
-        case let .playerGrab(body, held): game.scripts.runtime?.queueGrab(of: body, held: held)
-        case let .playerGraphEvent(name): game.gameSession?.locomotion.raise(name)
         case let .actorGraphEvent(name, actor): game.actorGraphs.raise(name, on: actor)
         case let .actorGraphFlag(name, value, actor):
             game.actorGraphs.setVariable(.bool(value), named: name, on: actor)
@@ -107,6 +106,14 @@ extension MagicArchetypeEffectsAdapter {
                 payload,
                 at: position
             )
+        default: performPlayerAct(command)
+        }
+    }
+
+    private func performPlayerAct(_ command: MagicCommand) {
+        switch command {
+        case let .playerGrab(body, held): game.scripts.runtime?.queueGrab(of: body, held: held)
+        case let .playerGraphEvent(name): game.gameSession?.locomotion.raise(name)
         case let .playerCast(delivery): commentOnCast(delivery)
         case let .playerShouted(words):
             game.storyWorld.notePlayerAct(.shout, on: nil)

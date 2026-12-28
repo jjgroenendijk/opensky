@@ -63,12 +63,8 @@ struct SpellbookSaveTests {
         #expect(!data.contains(Data(OpenSkySaveFormat.ChunkTag.spellbooks.utf8)))
     }
 
-    /// The invariant the component enforces on the way in, which is what makes
-    /// it the decoder's entry point: a hand naming a spell the reader no longer
-    /// knows is cleared rather than restored dangling.
-    @Test func aReadiedHandNamingAnUnknownSpellIsClearedOnLoad() throws {
-        // Built by hand rather than through `equip`, because this is the state
-        // a file edited under a different load order would carry.
+    /// Both readied hands come back, and forgetting the spell empties them.
+    @Test func forgettingARestoredSpellEmptiesItsHands() throws {
         let state = SpellbookState(known: [healing], leftHand: healing, rightHand: healing)
         let store = WorldStateStore()
         store.set(state, for: .player, in: nil)
@@ -80,6 +76,7 @@ struct SpellbookSaveTests {
                 .delta.component(SpellbookState.self)
         )
 
+        #expect(restored == state)
         let forgotten = restored.forgetting(healing)
 
         #expect(forgotten.leftHand == nil)

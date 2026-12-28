@@ -132,7 +132,23 @@ extension MagicCoordinator.ItemUse {
             caster.spellbook.resolve(baseline.all, fromPlugin: spellPluginName),
             to: holder
         )
-        coordinator.abilityReconciler.reconcileAbilities(on: holder)
+        coordinator.carriedSpells.startRecordSpells(on: holder)
+    }
+
+    public func recordSpells(of holder: ActorValueHolder, race: FormID?) -> Set<ReferenceKey> {
+        guard
+            let caster = coordinator.caster, let baselines = coordinator.spellBaselines,
+            let plugin = coordinator.spellPluginName
+        else { return [] }
+        let roll = baselines.templates.leveling.roll(
+            of: holder, frozen: caster.spellbook.store.frozenLeveledRoll(of: holder.key)
+        )
+        let baseline = baselines.baseline(for: holder.subject, roll: roll)
+        var spells = baseline.raceSpells
+        if holder.key == .player, let race {
+            spells = baselines.raceSpells(of: race, for: MenuRecordData.playerBase)
+        }
+        return Set(caster.spellbook.resolve(baseline.actorSpells + spells, fromPlugin: plugin))
     }
 
     /// The player of a new game knows the lists of its `NPC_` record and that record's race.
@@ -158,9 +174,12 @@ extension MagicCoordinator.ItemUse {
             where !kept.contains(spell)
         {
             caster.spellbook.forget(spell, on: .player)
+            if caster.spellbook.record(spell)?.spellType.isCarried == true {
+                _ = dispelEffects(on: .player) { $0.source.record == spell }
+            }
         }
         caster.spellbook.grant(resolved(baselines.raceSpells(of: new, for: base)), to: .player)
-        coordinator.abilityReconciler.reconcileAbilities(on: .player)
+        coordinator.carriedSpells.startRecordSpells(on: .player, race: new)
     }
 
     /// The carried items, in FormID order, that `transform` maps to a value.

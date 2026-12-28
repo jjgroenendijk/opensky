@@ -7,11 +7,13 @@ extension HazardCoordinator: HazardPort {}
 extension HazardRuntime: HazardRuntimePort {}
 extension MagicCoordinator: MagicPort {}
 extension MagicCoordinator.ArchetypeActions: MagicArchetypeActionsPort {}
+extension MagicCoordinator.CarriedSpells: MagicCarriedSpellsPort {}
 extension MagicCoordinator.FrameStep: MagicFrameStepPort {}
 extension MagicCoordinator.ItemUse: MagicItemUsePort {}
 extension MagicCoordinator.MagicMenu: MagicMenuListPort {}
 extension MagicCoordinator.MenuLines: MagicMenuLinesPort {}
 extension MagicCoordinator.Enchanter: MagicEnchanterPort {}
+extension MagicCoordinator.ScriptCasts: MagicScriptCastsPort {}
 extension MagicCoordinator.ShoutVoice: MagicShoutVoicePort {}
 extension MagicCoordinator.SoulTrapping: MagicSoulTrappingPort {}
 extension MagicCoordinator.WeaponEnchantments: MagicWeaponEnchantmentsPort {}

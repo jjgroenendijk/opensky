@@ -17,10 +17,12 @@ import simd
 extension MagicHeldMagicAdapter {
     /// Runs one update of every flame, and forgets those whose cast ended.
     func launchHeldFlames(
-        _ hands: [ConcentratingHand], voices: [BreathingVoice] = [], delta: Float
+        _ hands: [ConcentratingHand], voices: [BreathingVoice] = [],
+        scripted: [ScriptedChannel] = [], delta: Float
     ) {
         let flames = HeldFlames(owner: self)
         let casts = (hands.map(\.payload) + voices.map(\.payload)).compactMap(flames.cast)
+            + scripted.compactMap(flames.cast(of:))
         let held = Set(casts.map(\.slot))
         state.flames = state.flames.filter { held.contains($0.key) }
         game.effectsWorld.effects.showFlames(casts.compactMap { flames.advance($0, by: delta) })
@@ -31,6 +33,8 @@ extension MagicHeldMagicAdapter {
         let slot: FlameSlot
         let payload: SpellPayload
         let profile: ProjectileProfile
+        /// The scripted cast it belongs to, which aims in its own way.
+        var channel: ScriptedChannel?
     }
 
     /// Where a flame leaves its caster, and the full turn of its model.
@@ -59,9 +63,30 @@ extension MagicHeldMagicAdapter {
             )
         }
 
+        func cast(of channel: ScriptedChannel) -> FlameCast? {
+            cast(channel.payload).map {
+                FlameCast(
+                    slot: FlameSlot(caster: channel.source, hand: nil, isScripted: true),
+                    payload: $0.payload, profile: $0.profile, channel: channel
+                )
+            }
+        }
+
+        private func stance(of cast: FlameCast) -> FlameStance? {
+            guard let channel = cast.channel else { return stance(of: cast.slot) }
+            return owner.spellDelivery.scripted.shooter(
+                channel.source, toward: channel.target, casting: cast.payload,
+                flying: cast.profile
+            ).map {
+                FlameStance(
+                    aim: $0.aim, transform: VisualEffectRuntime.facing($0.origin, forward: $0.aim)
+                )
+            }
+        }
+
         /// Launches the flame when it is due, and gives it as it now shows.
         func advance(_ cast: FlameCast, by delta: Float) -> LiveFlame? {
-            guard let stance = stance(of: cast.slot) else { return nil }
+            guard let stance = stance(of: cast) else { return nil }
             var flame = owner.state.flame(in: cast.slot)
             let interval = cast.profile.visuals.relaunchInterval
             if HeldFlame.launches(&flame.timer, by: delta, interval: interval) {

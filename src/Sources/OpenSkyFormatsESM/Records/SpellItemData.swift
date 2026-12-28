@@ -62,6 +62,14 @@ nonisolated public enum SpellType: Equatable, CustomStringConvertible, Sendable 
         }
     }
 
+    /// An actor carries this spell as lasting effects instead of casting it.
+    public var isCarried: Bool {
+        switch self {
+        case .ability, .disease, .addiction: true
+        default: false
+        }
+    }
+
     public var description: String {
         switch self {
         case .spell: "spell"

@@ -43,8 +43,8 @@ public final class MagicCoordinator {
     var playerAccumulator: Double = 0
     /// Seconds since the last cloak pulse.
     var cloakClock: Float = 0
-    /// Seconds since the last ability reconcile.
-    var abilityClock: Float = 0
+    /// Every actor whose body is loaded, for the spells its record starts.
+    var carriedBodies: [ReferenceKey: ActorValueHolder] = [:]
     /// Actors a load gave timed effects whose modifiers are not rebuilt yet.
     var pendingModifierRebuild: Set<ReferenceKey> = []
     /// Seconds each broken ward stays in `IsWardState` 2.
@@ -80,6 +80,8 @@ public final class MagicCoordinator {
     var runeState = RuneState()
     var enchantingMemory = EnchantingMemory()
 
+    /// The concentration spells that scripts started, by source. Not saved.
+    var scriptedRuns: [ReferenceKey: ScriptedCastRun] = [:]
     /// Where each caster aimed its last target-location summon.
     var summonPoints: [ReferenceKey: SIMD3<Float>] = [:]
     let spellBaselines: ActorSpellBaselineResolver?
@@ -155,8 +157,12 @@ extension MagicCoordinator {
 }
 
 extension MagicCoordinator {
-    var abilityReconciler: AbilityReconciler {
-        AbilityReconciler(coordinator: self)
+    public var carriedSpells: CarriedSpells {
+        CarriedSpells(coordinator: self)
+    }
+
+    public var scriptCasts: ScriptCasts {
+        ScriptCasts(coordinator: self)
     }
 
     public var archetypeActions: ArchetypeActions {
@@ -276,8 +282,13 @@ extension MagicCoordinator {
         EnchantingReadout(coordinator: self)
     }
 
-    /// Keeps each actor's race, perk and authored abilities applied.
-    struct AbilityReconciler {
+    /// Casts the spells that scripts order.
+    public struct ScriptCasts {
+        let coordinator: MagicCoordinator
+    }
+
+    /// Starts and ends the effects of the abilities and diseases each actor carries.
+    public struct CarriedSpells {
         let coordinator: MagicCoordinator
     }
 

@@ -35,6 +35,8 @@ nonisolated extension ActorAssembly where Asset == ActorRenderAsset {
             )
             if case let .attachment(attachment) = $0.role {
                 placement.isHeldWeapon = attachment.isWeapon
+                placement.isOffHandWeapon = attachment.isWeapon
+                    && attachment.bone == WeaponHold.offHand.node
             }
             return placement
         }

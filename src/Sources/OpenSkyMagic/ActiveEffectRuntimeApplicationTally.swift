@@ -36,6 +36,11 @@ extension ActiveEffectRuntime {
             outcomes.append("planSkip: \(reason)")
         }
 
+        mutating func skip(_ outcome: String) {
+            skipped += 1
+            outcomes.append(outcome)
+        }
+
         mutating func note(_ reason: MagicEffectPlanFailure) {
             refused += 1
             outcomes.append("refused: \(reason)")

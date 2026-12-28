@@ -167,15 +167,24 @@ extension Renderer {
             )
         case let .actorWeapon(owner):
             return DrawGroup.heldWeapons(in: actorGroupsByOwner[owner] ?? [])
+        case let .playerHandWeapon(offHand):
+            return DrawGroup.heldWeapons(in: membraneGroups(for: .playerWeapon), offHand: offHand)
+        case let .actorHandWeapon(owner, offHand):
+            return DrawGroup.heldWeapons(
+                in: actorGroupsByOwner[owner] ?? [], offHand: offHand
+            )
         }
     }
 }
 
 nonisolated extension DrawGroup {
     /// The groups cut down to their held-weapon instances, so a shield or a quiver stays bare.
-    static func heldWeapons(in groups: [DrawGroup]) -> [DrawGroup] {
+    /// `offHand` keeps the weapon of one hand; nil keeps both.
+    static func heldWeapons(in groups: [DrawGroup], offHand: Bool? = nil) -> [DrawGroup] {
         groups.compactMap { group in
-            let weapons = group.instances.filter(\.isHeldWeapon)
+            let weapons = group.instances.filter {
+                $0.isHeldWeapon && (offHand == nil || $0.isOffHandWeapon == offHand)
+            }
             guard !weapons.isEmpty else { return nil }
             return DrawGroup(
                 mesh: group.mesh, material: group.material, faceMorph: group.faceMorph,

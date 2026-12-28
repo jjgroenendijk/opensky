@@ -11,7 +11,8 @@ A visual effect is what a spell, a race ability, or an explosion shows on an act
 point. It has up to two parts:
 
 - **Art**: a model from an `ARTO` (or an `ADDN`), drawn at the anchor.
-- **Membrane**: an `EFSH` effect shader drawn as a glow over the actor's own meshes.
+- **Membrane**: an `EFSH` effect shader drawn as a glow over the actor's own meshes. An effect
+  anchored to a weapon covers only the weapon in that hand (`WeaponHold`).
 
 The records are in [visual effect records](visual-effects-records.md),
 [effect shaders](effect-shaders.md), and [art objects](../magic/art-objects.md).

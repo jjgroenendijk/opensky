@@ -94,6 +94,10 @@ public protocol EffectsPort: AnyObject {
     func explosionModelState(_ path: String) -> ExplosionModelState
     func attachLasting(_ links: [SpellHitEffectLinks], to actor: ReferenceKey)
     func detachAll(from actor: ReferenceKey)
+    /// Loads the models of `spell` in the background, and counts the request.
+    func preloadModels(_ paths: [String], for spell: ReferenceKey)
+    /// Takes one request back; the last one lets go of loads that still run.
+    func releaseModels(for spell: ReferenceKey)
     /// The centre of a loaded effect model's bounds, in its own space.
     func modelCentre(of path: String) -> SIMD3<Float>?
     /// Where the light model at `path` hangs and shines; nil when it does not load.

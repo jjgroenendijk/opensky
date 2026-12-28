@@ -17,21 +17,28 @@ nonisolated public struct PapyrusSpellState: Equatable, Sendable {
     public let effectKeywords: Set<ReferenceKey>
     /// The spell readied in each hand, absent for a hand holding none.
     public let handSpells: [SpellHand: ReferenceKey]
-    /// MGEFs the spells acting on this actor can apply, active or not
-    /// (`MagicEffectReach`).
-    public let potentialEffects: Set<ReferenceKey>
+    /// The power in the voice slot; nil when it holds a shout or nothing.
+    public let voicePower: ReferenceKey?
+    /// The MGEF of every effect in the actor's list, inactive ones too.
+    public let activeEffects: Set<ReferenceKey>
 
     public init(
         knownSpells: Set<ReferenceKey> = [],
         activeEffects: Set<ReferenceKey> = [],
         effectKeywords: Set<ReferenceKey> = [],
         handSpells: [SpellHand: ReferenceKey] = [:],
-        potentialEffects: Set<ReferenceKey> = []
+        voicePower: ReferenceKey? = nil
     ) {
         self.knownSpells = knownSpells
         self.effectKeywords = effectKeywords
         self.handSpells = handSpells
-        self.potentialEffects = potentialEffects.union(activeEffects)
+        self.voicePower = voicePower
+        self.activeEffects = activeEffects
+    }
+
+    /// The spell `source` holds. Nothing in the game fills the instant source.
+    public func spell(in source: CastingSource) -> ReferenceKey? {
+        source == .voice ? voicePower : source.hand.flatMap { handSpells[$0] }
     }
 }
 
@@ -49,14 +56,16 @@ public protocol PapyrusWorldMagicBridge: Sendable {
     @discardableResult
     func addSpell(_ spell: ReferenceKey, to actor: ReferenceKey) -> Bool
 
-    /// Forgets one spell, clearing any hand that was holding it.
+    /// Takes back a spell a script or a book gave: it leaves the hands and the voice slot,
+    /// and its cast stops. A spell of the actor's record or race stays. The effects of an
+    /// ability, disease, or addiction end either way.
     ///
-    /// - Returns: true when the spell was known.
+    /// - Returns: true when the spell left the list.
     @discardableResult
     func removeSpell(_ spell: ReferenceKey, from actor: ReferenceKey) -> Bool
 
-    /// Readies `spell` in the hand `source` names, teaching it first when the
-    /// actor does not know it.
+    /// Readies `spell` in the hand `source` names. A two-hand spell takes both hands and a
+    /// power the voice slot, whatever the source. The actor learns nothing.
     ///
     /// - Returns: false when there is no spellbook, when the record is not one
     ///   this load order carries, or when the spell's ETYP offers no such hand.
@@ -65,9 +74,9 @@ public protocol PapyrusWorldMagicBridge: Sendable {
         _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey
     ) -> Bool
 
-    /// Clears the hand `source` names, and only when it holds `spell`.
+    /// Clears the place where `spell` would go, whatever spell, power, or shout is there.
     ///
-    /// - Returns: true when a hand was actually cleared.
+    /// - Returns: false when there is no spellbook or no such spell.
     @discardableResult
     func unequipSpell(
         _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey
@@ -102,13 +111,4 @@ public protocol PapyrusWorldMagicBridge: Sendable {
         _ spell: ReferenceKey, from source: ReferenceKey, at target: ReferenceKey?,
         blame: ReferenceKey?
     ) -> Bool
-}
-
-extension PapyrusWorldMagicBridge {
-    @discardableResult
-    func castSpell(
-        _ spell: ReferenceKey, from source: ReferenceKey, at target: ReferenceKey?
-    ) -> Bool {
-        castSpell(spell, from: source, at: target, blame: nil)
-    }
 }

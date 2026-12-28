@@ -25,6 +25,7 @@ public protocol MagicSpellDeliveryHost: AnyObject, SendableMetatype {
     var factions: any FactionPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var magic: any MagicPort { get }
+    var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var worldRecords: (any WorldRecordsPort)? { get }
     var worldState: any WorldStateStorePort { get }
@@ -43,7 +44,7 @@ extension MagicSpellDeliveryAdapter {
         guard
             let runtime = game.combat.archery,
             let profile = launchProfile(of: payload),
-            let shooter = spellShooter(for: payload.caster)
+            let shooter = spellShooter(of: payload, from: payload.caster)
         else { return false }
         return runtime.projectiles.fire(
             ProjectileShot.spell(profile: profile, payload: payload),
@@ -69,17 +70,19 @@ extension MagicSpellDeliveryAdapter {
 
     /// The player's casting hand. OpenSky aims along the camera from there, because the
     /// player character turns with the camera.
-    private func playerHand(feet: SIMD3<Float>) -> SIMD3<Float> {
+    func playerHand(
+        feet: SIMD3<Float>, node: String = MagicCastNode.rightHand
+    ) -> SIMD3<Float> {
         MagicCastNode.launch(
             bones: game.effectsWorld.effectBones(of: .player), aimsFromNode: false,
-            feet: feet, height: PlayerCapsule.standard.height
+            feet: feet, height: PlayerCapsule.standard.height, node: node
         ).origin
     }
 
     public func spellLaunch(of payload: SpellPayload) -> SpellLaunch? {
         guard
             let profile = launchProfile(of: payload),
-            let shooter = spellShooter(for: payload.caster)
+            let shooter = spellShooter(of: payload, from: payload.caster)
         else { return nil }
         return SpellLaunch(
             origin: shooter.origin, profile: profile,
@@ -109,8 +112,15 @@ extension MagicSpellDeliveryAdapter {
 
     /// An NPC casts at whom it fights: the player, an ally, or a foe of its commander. The
     /// shot leaves the cast node; a race with `0x10000` also aims along it.
-    private func spellShooter(for caster: ReferenceKey) -> ProjectileShooter? {
-        guard caster != .player else { return game.combat.projectileShooter }
+    func spellShooter(
+        of payload: SpellPayload, from caster: ReferenceKey
+    ) -> ProjectileShooter? {
+        let node = MagicCastNode.name(hand: payload.hand, isDualCast: payload.isDualCast)
+        guard caster != .player else {
+            let shooter = game.combat.projectileShooter
+            guard let feet = game.gameSession?.walkController.feetPosition else { return shooter }
+            return shooter.launching(from: playerHand(feet: feet, node: node))
+        }
         guard let eye = actorCastOrigin(of: caster) else { return nil }
         let scale = game.streamer.referenceEntry(key: caster)?.placedActor?.scale ?? 1
         let launch = MagicCastNode.launch(
@@ -118,7 +128,7 @@ extension MagicSpellDeliveryAdapter {
             aimsFromNode: game.effectsWorld.race(of: caster)?.flags
                 .contains(.aimsFromMagicNode) == true,
             feet: eye - SIMD3(0, 0, PlayerCapsule.standard.eyeHeight * scale),
-            height: PlayerCapsule.standard.height * scale
+            height: PlayerCapsule.standard.height * scale, node: node
         )
         let origin = launch.origin
         return ProjectileShooter(
@@ -359,10 +369,21 @@ extension MagicSpellDeliveryAdapter.Aiming {
             origin = eye
             direction = ProjectileFlight.normalized(owner.castTarget(of: caster) - eye)
         }
+        return ray(
+            from: origin, reaching: direction * reach, by: caster, fromHand: fromHand
+        )
+    }
+
+    /// What a ray from `origin` over `way` reaches; a location cast `fromHand` lands at a hit
+    /// actor's feet.
+    func ray(
+        from origin: SIMD3<Float>, reaching way: SIMD3<Float>, by caster: ReferenceKey,
+        fromHand: Bool
+    ) -> SpellAim {
         let combat = owner.game.combat
         let candidates = combat.projectileTargets()
         let impact = ProjectileImpactQuery.first(
-            step: ProjectileStep(from: origin, to: origin + direction * reach, radius: 0),
+            step: ProjectileStep(from: origin, to: origin + way, radius: 0),
             targets: candidates,
             shooter: caster,
             sweep: { combat.sweepProjectile($0) }
@@ -370,11 +391,10 @@ extension MagicSpellDeliveryAdapter.Aiming {
         var aim = SpellAim(
             target: impact?.target,
             position: impact.map { hit in
-                // A target-location cast lands at a hit actor's feet.
                 let actor = fromHand ? hit.target : nil
                 return actor.flatMap { key in candidates.first { $0.key == key }?.feet }
                     ?? hit.position
-            } ?? origin + direction * reach,
+            } ?? origin + way,
             candidates: candidates
         )
         aim.hitSomething = impact != nil

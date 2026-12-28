@@ -169,12 +169,17 @@ nonisolated extension StoryEventData {
         return event
     }
 
-    /// `INFC` when an actor catches a disease, `CURE` when it loses one.
-    public static func disease(
-        _ disease: FormID?, actor: ReferenceKey, cured: Bool
-    ) -> StoryEventData {
-        var event = StoryEventData(event: cured ? "CURE" : "INFC")
+    /// `INFC`: `AddSpell` started a disease on an actor.
+    public static func diseaseAdded(_ disease: FormID?, actor: ReferenceKey) -> StoryEventData {
+        var event = StoryEventData(event: "INFC")
         event.actor1 = actor
+        event.form = disease
+        return event
+    }
+
+    /// `CURE`: `RemoveSpell` with a disease. It names no actor.
+    public static func diseaseRemoved(_ disease: FormID?) -> StoryEventData {
+        var event = StoryEventData(event: "CURE")
         event.form = disease
         return event
     }

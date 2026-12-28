@@ -123,9 +123,11 @@ struct RagdollWeaponDrop {
         else { return false }
         let feet = actor.placement.position
         var position = feet
+        let weapon = game.inventory.itemConditions.conditionEquipment(of: key)?.rightWeapon
+        let node = ActorAttachmentBone.drawnNode(for: weapon?.animationType, offHand: false)
         if
             let pose = poseReads.ragdollPose(of: key),
-            let hand = game.animatedPose(for: key)?[ActorAttachmentBone.drawnWeapon]
+            let hand = game.animatedPose(for: key)?[node]
         {
             let world = pose.actorToWorld * hand.columns.3
             position = SIMD3(world.x, world.y, feet.z)

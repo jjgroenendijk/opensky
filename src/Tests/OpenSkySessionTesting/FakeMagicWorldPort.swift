@@ -19,6 +19,8 @@ nonisolated public final class FakeMagicWorldPort: MagicWorldPort {
     public var spellLaunchResult: SpellLaunch?
     public var castReachCalls: [Float] = []
     public var castReachResult: Float = 0
+    public var preloadArtCalls: [ReferenceKey] = []
+    public var unloadArtCalls: [ReferenceKey] = []
     public var shoutCooldownCalls: [(recovery: Float, multiplier: Float)] = []
     public var shoutCooldownResult: Float = 0
     public var staggerActorCalls: [(key: ReferenceKey, magnitude: Float)] = []
@@ -80,6 +82,14 @@ nonisolated extension FakeMagicWorldPort {
     public func castReach(within range: Float) -> Float {
         castReachCalls.append(range)
         return castReachResult
+    }
+
+    public func preloadArt(of spell: ReferenceKey) {
+        preloadArtCalls.append(spell)
+    }
+
+    public func unloadArt(of spell: ReferenceKey) {
+        unloadArtCalls.append(spell)
     }
 
     public func shoutCooldown(recovery: Float, multiplier: Float) -> Float {

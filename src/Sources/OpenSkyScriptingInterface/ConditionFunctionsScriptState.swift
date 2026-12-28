@@ -48,6 +48,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let unconscious = "unconscious"
     public static let restrained = "restrained"
     public static let playerTeammate = "playerTeammate"
+    /// `Actor.SetAttackActorOnSight`.
+    public static let attackedOnSight = "attackActorOnSight"
     /// `ObjectReference.BlockActivation`.
     public static let activationBlocked = "activationBlocked"
     public static let allowFlying = "allowFlying"

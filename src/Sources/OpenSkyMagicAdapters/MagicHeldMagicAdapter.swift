@@ -8,6 +8,7 @@ import OpenSkyMenusInterface
 import OpenSkyNavigation
 import OpenSkyPhysics
 import OpenSkyPlayer
+import OpenSkyQuestsInterface
 import OpenSkyRenderCore
 public import OpenSkyRendering
 import OpenSkyScriptingInterface
@@ -48,6 +49,14 @@ extension MagicHeldMagicAdapter {
 
     public func livingActors(near key: ReferenceKey, radius: Float) -> [ReferenceKey] {
         guides.livingActors(near: key, radius: radius)
+    }
+
+    public var playerRace: FormID? {
+        game.menuWorld.race(of: .player)
+    }
+
+    public func aliasSpells(of key: ReferenceKey) -> Set<ReferenceKey> {
+        game.scripts.bridge?.questRuntime?.aliasResolution().aliasSpells(of: key) ?? []
     }
 
     public func changeRace(of key: ReferenceKey, to race: FormID) -> Bool {
@@ -175,11 +184,17 @@ extension MagicHeldMagicAdapter {
             records.resolve(visual.art, fromPlugin: visual.plugin),
             records.resolve(visual.visuals, fromPlugin: visual.plugin)
         ].compactMap(\.self)
+        let hold: WeaponHold = visual.isOffHand ? .offHand : visual.isBow ? .bow : .rightHand
         for key in links {
             if shown {
-                effects.attach(key, to: .weapon(actor), cause: .enchantment, duration: nil)
+                effects.attach(
+                    key,
+                    to: .weapon(actor, hold: hold),
+                    cause: .enchantment,
+                    duration: nil
+                )
             } else {
-                effects.detach(key, from: .weapon(actor))
+                effects.detach(key, from: .weapon(actor, hold: hold))
             }
         }
     }

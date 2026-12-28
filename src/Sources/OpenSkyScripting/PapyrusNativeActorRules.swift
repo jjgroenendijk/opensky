@@ -228,8 +228,8 @@ extension PapyrusNativeFunctions {
 extension PapyrusNativeFunctions.CombatSpellApplyNatives {
     static func installCombatSpellApply(into registry: inout PapyrusNativeRegistry) {
         // `DoCombatSpellApply(Spell akSpell, ObjectReference akTarget)`: the spell lands
-        // on the target as this actor's cast, so resistances and hit events apply. A
-        // disease rolls against the target's resistance first (docs/skyrim/magic/diseases.md).
+        // on the target as this actor's cast. A disease rolls against the target's resistance
+        // instead (docs/skyrim/scripting/papyrus-spell-natives.md#docombatspellapply).
         registry.register(PapyrusNativeFunction(
             scriptName: "Actor", functionName: "DoCombatSpellApply"
         ) { call, context in
@@ -237,21 +237,21 @@ extension PapyrusNativeFunctions.CombatSpellApplyNatives {
                 let bridge = context.world as? PapyrusWorldStateBridge,
                 let key = call.receiver.flatMap(bridge.referenceKey(for:))
             else { return needsWorld(call) }
-            guard
-                let spell = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:)),
-                let target = objectArgument(call, at: 1).flatMap(bridge.referenceKey(for:))
-            else { return failure(call, "DoCombatSpellApply needs a spell and a target") }
-            if bridge.spellEffects.isDisease(spell) {
-                let resist = DiseaseContraction.resistIndex.flatMap {
-                    bridge.roles.actors.actorState(for: target)?.value(at: $0)
-                }
-                if DiseaseContraction.contracts(resist: resist, roll: context.random.percent()) {
-                    bridge.spellEffects.contractDisease(spell, on: target)
-                }
+            guard let spell = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
+            else { return .returned(.none) }
+            let target = objectArgument(call, at: 1).flatMap(bridge.referenceKey(for:))
+            guard bridge.spellEffects.isDisease(spell) else {
+                var cast = ScriptedSpellCast(spell: spell, source: key, target: target)
+                cast.isCombatApply = true
+                _ = bridge.spellEffects.cast(cast)
                 return .returned(.none)
             }
-            guard bridge.roles.magic.castSpell(spell, from: key, at: target) else {
-                return failure(call, "DoCombatSpellApply has no caster runtime or no such spell")
+            guard let target else { return .returned(.none) }
+            let resist = DiseaseContraction.resistIndex.flatMap {
+                bridge.roles.actors.actorState(for: target)?.value(at: $0)
+            }
+            if DiseaseContraction.contracts(resist: resist, roll: context.random.percent()) {
+                bridge.spellEffects.contractDisease(spell, on: target)
             }
             return .returned(.none)
         })

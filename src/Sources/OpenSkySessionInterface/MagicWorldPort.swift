@@ -12,6 +12,9 @@ public protocol MagicWorldPort: AnyObject {
     /// The projectile `payload` launches from its caster now, or nil when it launches none.
     func spellLaunch(of payload: SpellPayload) -> SpellLaunch?
     func castReach(within range: Float) -> Float
+    /// `Spell.Preload` and `Spell.Unload`: loads the art of the spell early, and lets it go.
+    func preloadArt(of spell: ReferenceKey)
+    func unloadArt(of spell: ReferenceKey)
     /// A shout word's cooldown: its recovery time scaled by `multiplier`.
     func shoutCooldown(recovery: Float, multiplier: Float) -> Float
     @discardableResult func staggerActor(_ key: ReferenceKey, magnitude: Float) -> Bool

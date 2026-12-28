@@ -55,16 +55,15 @@ nonisolated public enum ConditionFunctionsMagic {
     // MARK: - Carrying an effect
 
     private static func installEffectPresence(_ registry: inout ConditionFunctionRegistry) {
-        // "If the calling reference is being affected by a Spell that can
-        // potentially apply the specified Magic Effect, then the condition
-        // function returns 1." (<https://ck.uesp.net/wiki/HasMagicEffect>)
+        // The same test as the native: the actor's list of effects, whatever their state
+        // (docs/skyrim/scripting/papyrus-spell-natives.md#hasmagiceffect-and-the-dispel-natives).
         registry.register(ConditionFunction(
             index: 214,
             name: "HasMagicEffect",
             parameter1: .formID
         ) { call in
             Self.magicParameter(call, index: 214) { state, effect in
-                .success(ConditionFunctions.isTrue(state.canApply(effect)))
+                .success(ConditionFunctions.isTrue(state.activeEffects.contains(effect)))
             }
         })
 

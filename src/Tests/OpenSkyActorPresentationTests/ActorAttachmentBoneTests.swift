@@ -22,6 +22,24 @@ struct ActorAttachmentBoneTests {
         #expect(node(nil) == nil)
     }
 
+    /// The bow is in the left hand, the crossbow in the right.
+    @Test func aDrawnBowHangsFromTheLeftHandNode() throws {
+        let item = { (type: Weapon.AnimationType) in
+            EquippableItem(
+                occupancy: EquipmentOccupancy(hands: .bothHands),
+                modelPath: "held.nif", animationType: type
+            )
+        }
+        for (type, node) in [
+            (Weapon.AnimationType.bow, "Shield"), (.crossbow, "Weapon"), (.twoHandSword, "Weapon")
+        ] {
+            let catalog = makeEquipmentCatalog(extra: [0x620: item(type)])
+            let visual = try resolver(equipment: catalog)
+                .resolve(appearance: appearance(), equipped: [FormID(0x620)])
+            #expect(visual.attachments.map(\.bone) == [node])
+        }
+    }
+
     @Test func sheathingMovesTheHandNodeOntoTheSheathNode() {
         let bones = SkeletonBoneIndex(names: ["Weapon", "WeaponSword", "Head"])
         let hand = MatrixMath.translation(SIMD3(1, 0, 0))

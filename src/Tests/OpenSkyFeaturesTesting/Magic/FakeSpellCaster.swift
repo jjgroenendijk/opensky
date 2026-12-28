@@ -16,8 +16,8 @@ public final class FakeSpellbookAccess: SpellbookAccess {
         SpellbookState(known: (known[holder.key] ?? []).sorted())
     }
 
-    public func record(_: ReferenceKey) -> ResolvedSpell? {
-        nil
+    public func record(_ spell: ReferenceKey) -> ResolvedSpell? {
+        spells.spell(key: spell)
     }
 
     public func learn(_ spell: ReferenceKey, on holder: ActorValueHolder) -> Bool {
@@ -35,6 +35,14 @@ public final class FakeSpellbookAccess: SpellbookAccess {
         inventory _: InventoryHolder?
     ) throws -> SpellEquipChange {
         throw SpellbookError.unknownSpell(spell: spell)
+    }
+
+    public func goesToVoice(_: ResolvedSpell) -> Bool {
+        false
+    }
+
+    public func takesBothHands(_: ResolvedSpell) -> Bool {
+        false
     }
 
     public func unequip(_: SpellHand, on _: ActorValueHolder) -> ReferenceKey? {
@@ -61,5 +69,30 @@ public final class FakeSpellCaster: SpellCasting {
     public func interruptCasts(on caster: ActorValueHolder) -> Int {
         interrupted.append(caster.key)
         return 0
+    }
+
+    public func interruptCasts(of _: ReferenceKey, on caster: ActorValueHolder) {
+        interrupted.append(caster.key)
+    }
+}
+
+/// Records the casts scripts order and answers each with `refusal`.
+@MainActor
+public final class FakeScriptedCasts: ScriptedSpellCasting {
+    public var refusal: ScriptedCastRefusal?
+    public private(set) var casts: [ScriptedSpellCast] = []
+    public private(set) var interrupted: [ReferenceKey] = []
+    public var channels: [ScriptedChannel] = []
+
+    public init() {}
+
+    public func cast(_ cast: ScriptedSpellCast) -> ScriptedCastRefusal? {
+        casts.append(cast)
+        return refusal
+    }
+
+    public func interrupt(_ source: ReferenceKey) -> Bool {
+        interrupted.append(source)
+        return true
     }
 }

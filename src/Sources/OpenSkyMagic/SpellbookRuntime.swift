@@ -24,7 +24,7 @@ public struct SpellbookRuntime: SpellbookAccess {
     /// the same hand. Nil in a session with no item index, and then readying a
     /// spell arbitrates against other spells only.
     public let equipment: (any EquipmentAccess)?
-    /// Hears `INFC`, `CURE`, and `NVPE` when a disease or a voice power comes or goes.
+    /// Hears `NVPE` when an actor learns a voice power.
     public weak var storyEvents: (any StoryEventReporting)?
 
     public init(
@@ -78,6 +78,10 @@ public struct SpellbookRuntime: SpellbookAccess {
             && equipSlots.isVoice(spell.record.equipType, fromPlugin: spell.sourcePlugin)
     }
 
+    public func takesBothHands(_ spell: ResolvedSpell) -> Bool {
+        occupancy(of: spell, in: .right) == .bothHands
+    }
+
     // MARK: - Knowing
 
     /// Teaches `holder` one spell.
@@ -87,24 +91,18 @@ public struct SpellbookRuntime: SpellbookAccess {
     public func learn(_ spell: ReferenceKey, on holder: ActorValueHolder) -> Bool {
         let learned = write(state(of: holder).learning(spell), for: holder)
         if learned {
-            reportStoryEvent(for: spell, actor: holder.key, removed: false)
+            reportStoryEvent(for: spell, actor: holder.key)
         }
         return learned
     }
 
-    /// Any actor, as the game sends them from adding or removing a spell
+    /// Any actor, as the game sends it from adding a spell
     /// (docs/skyrim/quests/story-manager.md#which-events-the-game-sends).
-    private func reportStoryEvent(for spell: ReferenceKey, actor: ReferenceKey, removed: Bool) {
-        guard let storyEvents, let type = record(spell)?.spellType else { return }
-        let form = StoryEventData.form(of: spell)
-        switch (type, removed) {
-        case (.disease, _):
-            storyEvents.reportStoryEvent(.disease(form, actor: actor, cured: removed))
-        case (.voice, false):
-            storyEvents.reportStoryEvent(.newVoicePower(actor: actor, power: form))
-        default:
-            break
-        }
+    private func reportStoryEvent(for spell: ReferenceKey, actor: ReferenceKey) {
+        guard record(spell)?.spellType == .voice else { return }
+        storyEvents?.reportStoryEvent(
+            .newVoicePower(actor: actor, power: StoryEventData.form(of: spell))
+        )
     }
 
     /// Teaches a whole list at once, in one write.
@@ -134,11 +132,7 @@ public struct SpellbookRuntime: SpellbookAccess {
     /// - Returns: true when the spell was known.
     @discardableResult
     public func forget(_ spell: ReferenceKey, on holder: ActorValueHolder) -> Bool {
-        let forgot = write(state(of: holder).forgetting(spell), for: holder)
-        if forgot {
-            reportStoryEvent(for: spell, actor: holder.key, removed: true)
-        }
-        return forgot
+        write(state(of: holder).forgetting(spell), for: holder)
     }
 
     // MARK: - Reading a tome
@@ -171,9 +165,10 @@ public struct SpellbookRuntime: SpellbookAccess {
 
     /// Readies `spell` in `hand`, displacing whatever held that hand.
     ///
-    /// - Throws: `SpellbookError` when the actor does not know the spell, when
-    ///   this load order does not carry it, or when its ETYP cannot put it in
-    ///   the requested hand.
+    /// The actor need not know the spell, and does not learn it.
+    ///
+    /// - Throws: `SpellbookError` when this load order does not carry the spell, or when
+    ///   its ETYP cannot put it in the requested hand.
     @discardableResult
     public func equip(
         _ spell: ReferenceKey,
@@ -182,9 +177,6 @@ public struct SpellbookRuntime: SpellbookAccess {
         inventory: InventoryHolder? = nil
     ) throws -> SpellEquipChange {
         let state = state(of: holder)
-        guard state.knows(spell) else {
-            throw SpellbookError.notKnown(spell: spell, actor: holder.key)
-        }
         guard let record = record(spell) else {
             throw SpellbookError.unknownSpell(spell: spell)
         }

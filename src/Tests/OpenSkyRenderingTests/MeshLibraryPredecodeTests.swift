@@ -32,6 +32,32 @@ extension MeshLibraryTests {
         #expect(library.predecoded.isEmpty)
     }
 
+    /// A model prepared elsewhere serves the next load, and never replaces a loaded one.
+    @Test(.enabled(if: Self.hasDevice)) func aPreparedModelServesTheNextLoad() throws {
+        let device = try #require(Self.device)
+        try writeLooseFile("meshes/clutter/cup.nif", staticNIF())
+        let library = try library(device: device)
+        let prepared = try PreparedModel(
+            path: "clutter\\cup.nif", fileSystem: library.fileSystem, device: device
+        )
+        #expect(!library.isLoaded(path: "clutter\\cup.nif"))
+        library.adopt(prepared)
+        #expect(library.isLoaded(path: "clutter\\cup.nif"))
+        let model = try library.model(path: "meshes\\clutter\\cup.nif")
+        #expect(model === prepared.model)
+        #expect(library.loadedCount == 0)
+        #expect(library.modelBounds.count == 1)
+        try library.adopt(PreparedModel(
+            path: "clutter\\cup.nif", fileSystem: library.fileSystem, device: device
+        ))
+        #expect(try library.model(path: "clutter\\cup.nif") === model)
+        #expect(throws: MeshLibraryError.self) {
+            _ = try PreparedModel(
+                path: "clutter\\none.nif", fileSystem: library.fileSystem, device: device
+            )
+        }
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func preparseFeedsActorLoadsOnce() throws {
         let device = try #require(Self.device)
         let paths = (0 ..< 4).map { "meshes\\armor\\part\($0).nif" }

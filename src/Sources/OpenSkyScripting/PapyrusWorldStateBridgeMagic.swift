@@ -7,6 +7,7 @@ import Foundation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyScriptingInterface
 import OpenSkyWorldState
@@ -23,19 +24,14 @@ extension PapyrusWorldStateBridge.SpellEffects {
         let spellbook = caster.spellbookAccess.state(of: holder)
         let effects = bridge.worldState.component(ActiveEffectState.self, for: key)
         let active = effects?.effects ?? []
-        let potential = MagicEffectReach.potentialEffects(
-            known: spellbook.known,
-            sources: active.map(\.source.record),
-            record: caster.spellbookAccess.record
-        )
         return PapyrusSpellState(
             knownSpells: Set(spellbook.known),
             activeEffects: Set(active.map(\.effect)),
-            effectKeywords: effectKeywords(of: active.map(\.effect) + potential),
+            effectKeywords: effectKeywords(of: active.map(\.effect)),
             handSpells: SpellHand.allCases.reduce(into: [:]) { table, hand in
                 table[hand] = spellbook.spell(in: hand)
             },
-            potentialEffects: potential
+            voicePower: bridge.scriptedState(of: key).form(ScriptedStateName.equippedPower)
         )
     }
 
@@ -51,7 +47,20 @@ extension PapyrusWorldStateBridge.SpellEffects {
         }
         // `AddSpell` shows no contracted notice, also for a disease
         // (docs/skyrim/magic/diseases.md).
-        return caster.spellbookAccess.learn(spell, on: holder)
+        let learned = !knowsFromRecord(spell, holder: holder)
+            && caster.spellbookAccess.learn(spell, on: holder)
+        let started = bridge.natives.magic.carriedSpells?()?.startAdded(spell, on: holder) ?? false
+        return learned || started
+    }
+
+    /// Whether the record or the race of `actor` gives it `spell`.
+    func knowsFromRecord(_ spell: ReferenceKey, on actor: ReferenceKey) -> Bool {
+        guard let holder = bridge.actorValues.actorHolder(for: actor) else { return false }
+        return knowsFromRecord(spell, holder: holder)
+    }
+
+    private func knowsFromRecord(_ spell: ReferenceKey, holder: ActorValueHolder) -> Bool {
+        bridge.natives.magic.recordSpells?(holder).contains(spell) == true
     }
 
     /// Whether `spell` is a Disease spell.
@@ -65,11 +74,13 @@ extension PapyrusWorldStateBridge.SpellEffects {
     @discardableResult
     public func contractDisease(_ spell: ReferenceKey, on actor: ReferenceKey) -> Bool {
         guard
-            let caster = bridge.natives.magic.casterRuntime?(),
             let holder = bridge.actorValues.actorHolder(for: actor),
-            caster.spellbookAccess.learn(spell, on: holder)
+            bridge.natives.magic.carriedSpells?()?.contract(spell, on: holder) == true
         else { return false }
-        if actor == bridge.playerKey, let record = caster.spellbookAccess.spells.spell(key: spell) {
+        if
+            actor == bridge.playerKey,
+            let record = bridge.natives.magic.casterRuntime?()?.spellbookAccess.record(spell)
+        {
             bridge.ports.presenter?.postWorldNotice(.diseaseContracted(name: record.displayName))
             _ = bridge.roles.quests.incrementStat("Diseases Contracted", by: 1)
         }
@@ -84,7 +95,16 @@ extension PapyrusWorldStateBridge.SpellEffects {
         else {
             return false
         }
-        return caster.spellbookAccess.forget(spell, on: holder)
+        let spellbook = caster.spellbookAccess
+        bridge.natives.magic.carriedSpells?()?.endRemoved(spell, on: holder)
+        guard
+            !knowsFromRecord(spell, holder: holder),
+            spellbook.forget(spell, on: holder) else { return false }
+        caster.interruptCasts(of: spell, on: holder)
+        if bridge.scriptedState(of: actor).form(ScriptedStateName.equippedPower) == spell {
+            bridge.updateScriptedState(of: actor) { $0.clearVoiceSlot() }
+        }
+        return true
     }
 
     // MARK: - Readying
@@ -96,12 +116,20 @@ extension PapyrusWorldStateBridge.SpellEffects {
         guard
             let caster = bridge.natives.magic.casterRuntime?(),
             let holder = bridge.actorValues.actorHolder(for: actor),
-            let hand = source.hand
+            let record = caster.spellbookAccess.record(spell)
         else { return false }
-        // "If the calling actor does not have akSpell, it will be given to
-        // them." (<https://ck.uesp.net/wiki/EquipSpell_-_Actor>) The learn is
-        // therefore part of the equip rather than a caller's responsibility.
-        caster.spellbookAccess.learn(spell, on: holder)
+        if caster.spellbookAccess.goesToVoice(record) {
+            bridge.updateScriptedState(of: actor) { $0.fillVoiceSlot(power: spell) }
+            return true
+        }
+        let both = caster.spellbookAccess.takesBothHands(record)
+        guard let hand = source.hand ?? (both ? .right : nil) else {
+            // A one-hand spell in the voice slot: a power leaves, and a shout stays.
+            if bridge.scriptedState(of: actor).form(ScriptedStateName.equippedPower) != nil {
+                bridge.updateScriptedState(of: actor) { $0.clearVoiceSlot() }
+            }
+            return true
+        }
         let inventory = bridge.natives.magic.inventoryHolder?(actor)
         return attempt {
             try caster.spellbookAccess.equip(spell, in: hand, on: holder, inventory: inventory)
@@ -115,10 +143,17 @@ extension PapyrusWorldStateBridge.SpellEffects {
         guard
             let caster = bridge.natives.magic.casterRuntime?(),
             let holder = bridge.actorValues.actorHolder(for: actor),
-            let hand = source.hand,
-            caster.spellbookAccess.state(of: holder).spell(in: hand) == spell
+            let record = caster.spellbookAccess.record(spell)
         else { return false }
-        return caster.spellbookAccess.unequip(hand, on: holder) != nil
+        let both = caster.spellbookAccess.takesBothHands(record)
+        if caster.spellbookAccess.goesToVoice(record) || (source == .voice && !both) {
+            bridge.updateScriptedState(of: actor) { $0.clearVoiceSlot() }
+            return true
+        }
+        for hand in both ? SpellHand.allCases : [source.hand].compactMap(\.self) {
+            caster.spellbookAccess.unequip(hand, on: holder)
+        }
+        return true
     }
 
     // MARK: - Dispelling
@@ -129,10 +164,12 @@ extension PapyrusWorldStateBridge.SpellEffects {
         return bridge.natives.magic.dispelEffects?(holder) { $0.source.record == spell } ?? 0
     }
 
-    /// Both hands and the voice. A power applies at once, so its caster never holds a spell.
+    /// Both hands, the voice, and a script's cast. A power applies at once, so its caster never
+    /// holds a spell.
     @discardableResult
     public func interruptCasts(by caster: ReferenceKey) -> Int {
-        let voice = bridge.natives.magic.interruptVoice?(caster) == true ? 1 : 0
+        let voice = (bridge.natives.magic.interruptVoice?(caster) == true ? 1 : 0)
+            + (bridge.natives.magic.scriptCasts?()?.interrupt(caster) == true ? 1 : 0)
         guard
             let holder = bridge.actorValues.actorHolder(for: caster),
             let runtime = bridge.natives.magic.casterRuntime?()
@@ -149,17 +186,16 @@ extension PapyrusWorldStateBridge.SpellEffects {
         } ?? 0
     }
 
-    /// Whether `DispelAllSpells` may remove one effect. It spares abilities,
-    /// diseases, worn or constant enchantments, and addictions
-    /// (<https://ck.uesp.net/wiki/DispelAllSpells_-_Actor>). An unresolved source
-    /// record is left alone.
+    /// Whether `DispelAllSpells` may remove one effect
+    /// (docs/skyrim/scripting/papyrus-spell-natives.md#the-dispel-natives). An unresolved
+    /// spell is left alone.
     public static func isDispellable(_ effect: ActiveEffect, spells: SpellStore?) -> Bool {
-        guard
-            effect.source.kind == .spell, !effect.isConstant,
-            let record = spells?.spell(key: effect.source.record) else { return false }
-        switch record.spellType {
-        case .ability, .disease, .addiction: return false
-        default: return true
+        guard !effect.isConstant else { return false }
+        switch effect.source.kind {
+        case .spell:
+            return spells?.spell(key: effect.source.record)?.spellType.isCarried == false
+        case .potion, .enchantment: return true
+        case .ingredient, .perk, .ability, .equipAbility: return false
         }
     }
 
@@ -170,39 +206,23 @@ extension PapyrusWorldStateBridge.SpellEffects {
         _ spell: ReferenceKey, from source: ReferenceKey, at target: ReferenceKey?,
         blame: ReferenceKey?
     ) -> Bool {
-        let blamed = blame.flatMap(bridge.actorValues.actorHolder(for:))
-        guard
-            let caster = bridge.natives.magic.casterRuntime?(),
-            let record = caster.spellbookAccess.record(spell),
-            let holder = bridge.actorValues.actorHolder(for: source) ?? blamed
-        else { return false }
-        guard
-            let target,
-            target != source,
-            record.data?.delivery != .selfTarget
-        else {
-            _ = caster.apply(record, caster: holder)
-            return true
-        }
-        return castAtNamedTarget(record, caster: blamed ?? holder, target: target)
+        cast(ScriptedSpellCast(spell: spell, source: source, target: target, blame: blame)) == nil
     }
 
-    /// Applies a cast whose script named the target. It skips the aim ray and hands
-    /// the payload to `SpellHitApplying` with the named actor as the only target
-    /// (<https://ck.uesp.net/wiki/Cast_-_Spell>). No area sweep, since no impact
-    /// position is known.
-    private func castAtNamedTarget(
-        _ record: ResolvedSpell,
-        caster holder: ActorValueHolder,
-        target: ReferenceKey
-    ) -> Bool {
-        guard let apply = bridge.natives.magic.applySpellHit else { return false }
-        let payload = record.payload(caster: holder.key)
-        _ = apply(SpellHit(
-            payload: payload,
-            targets: [SpellHitTarget(key: target)]
-        ))
-        return true
+    /// Nil when the cast started. A session with no caster runtime knows no spell.
+    func cast(_ cast: ScriptedSpellCast) -> ScriptedCastRefusal? {
+        guard let casts = bridge.natives.magic.scriptCasts?() else { return .unknownSpell }
+        return casts.cast(cast)
+    }
+
+    /// Takes one `scroll` from an actor who carries one, after its cast.
+    func useScroll(_ scroll: ReferenceKey, from source: ReferenceKey) {
+        guard
+            bridge.actorValues.actorHolder(for: source) != nil,
+            let item = bridge.localFormID(of: scroll), let inventory = bridge.ports.inventory,
+            inventory.itemCount(item, in: source) ?? 0 > 0
+        else { return }
+        _ = inventory.removeItem(.form(item), count: 1, from: source, to: nil)
     }
 
     /// Every keyword the MGEFs behind `effects` carry, resolved once.

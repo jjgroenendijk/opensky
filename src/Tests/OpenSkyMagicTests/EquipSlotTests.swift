@@ -90,13 +90,31 @@ struct EquipSlotTests {
     }
 
     @Test func onlyAHostileSpellThatIsNoAbilityCausesPain() throws {
-        let spells = try #require(try coordinator().caster).spellbook.spells
-        let payload = { (id: UInt32) in
-            spells.spell(key: SpellbookFixture.key(id))?.payload(caster: .player).causesPain
+        let coordinator = try coordinator()
+        let spells = try #require(coordinator.caster).spellbook.spells
+        let pained = { (id: UInt32, kind: ActiveEffectSourceKind) throws -> [ReferenceKey]? in
+            let key = SpellbookFixture.key(id)
+            let spell = try #require(spells.spell(key: key))
+            return coordinator.withEffects { runtime in
+                _ = runtime.apply(
+                    spell.record.effects, fromPlugin: spell.sourcePlugin,
+                    source: ActiveEffectSource(kind: kind, record: key), on: .player
+                )
+                defer { runtime.pained = [] }
+                return Array(Set(runtime.pained))
+            }
         }
-        #expect(payload(SpellbookFixture.Spell.firebolt) == true)
-        #expect(payload(SpellbookFixture.Spell.healing) == false)
-        #expect(payload(Self.ability) == false)
+        #expect(try pained(SpellbookFixture.Spell.firebolt, .spell) == [.player])
+        #expect(try pained(SpellbookFixture.Spell.firebolt, .ability)?.isEmpty == true)
+        #expect(try pained(SpellbookFixture.Spell.healing, .spell)?.isEmpty == true)
+    }
+
+    @Test func aPowerInTheVoiceSlotGrantsNoEquipAbility() throws {
+        let coordinator = try coordinator()
+        let world = try #require(coordinator.world as? FakeMagicWorld)
+        world.shoutKnowledge.equippedPower = SpellbookFixture.key(Self.grantingSpell)
+        coordinator.weaponEnchantments.advanceEquipSlots(playerWeaponsDrawn: false)
+        #expect(equipAbilities(on: coordinator).isEmpty)
     }
 
     /// An object takes the detrimental magnitudes on Health, and the second value's by its
@@ -183,7 +201,7 @@ struct EquipSlotTests {
         coordinator.weaponEnchantments.advanceEquipSlots(playerWeaponsDrawn: false)
         #expect(Self.looks(in: coordinator.frameStep.takeCommands()).map(\.1) == [false])
         session.equipment.worn = [EnchantingFixture.ironSword]
-        #expect(coordinator.weaponEnchantments.weaponEnchantVisual(of: .player) == nil)
+        #expect(coordinator.weaponEnchantments.weaponEnchantVisuals(of: .player).isEmpty)
         let npc = ReferenceKey.plugin(name: "base.esm", objectID: 0x900)
         session.world.residents = [npc]
         session.world.drawnWeapons = [npc]

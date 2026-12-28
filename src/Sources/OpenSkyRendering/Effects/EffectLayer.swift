@@ -19,10 +19,13 @@ nonisolated public enum MembraneTarget: Hashable, Sendable {
     case actor(UInt32)
     case playerWeapon
     case actorWeapon(UInt32)
+    /// Only the weapon in one hand; a bow counts as the right one.
+    case playerHandWeapon(offHand: Bool)
+    case actorHandWeapon(UInt32, offHand: Bool)
 
     var isWeapon: Bool {
         switch self {
-        case .playerWeapon, .actorWeapon: true
+        case .playerWeapon, .actorWeapon, .playerHandWeapon, .actorHandWeapon: true
         case .player, .actor: false
         }
     }

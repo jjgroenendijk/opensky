@@ -17,6 +17,8 @@ nonisolated public final class FakeMagicItemUsePort: MagicItemUsePort {
     public var feedCalls: [(actor: ReferenceKey, item: FormID)] = []
     public var feedResult = false
     public var grantAuthoredSpellsCalls: [ActorValueHolder] = []
+    public var recordSpellsCalls: [(holder: ActorValueHolder, race: FormID?)] = []
+    public var recordSpellsResult: Set<ReferenceKey> = []
     public var grantPlayerSpellsCallCount = 0
     public var changePlayerRaceCalls: [(old: FormID, new: FormID)] = []
     public var hasReadiedSpellCalls: [SpellHand] = []
@@ -59,6 +61,11 @@ nonisolated extension FakeMagicItemUsePort {
 
     public func grantAuthoredSpells(to holder: ActorValueHolder) {
         grantAuthoredSpellsCalls.append(holder)
+    }
+
+    public func recordSpells(of holder: ActorValueHolder, race: FormID?) -> Set<ReferenceKey> {
+        recordSpellsCalls.append((holder: holder, race: race))
+        return recordSpellsResult
     }
 
     public func grantPlayerSpells() {

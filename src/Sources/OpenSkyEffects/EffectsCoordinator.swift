@@ -105,6 +105,8 @@ public final class EffectsCoordinator {
     }
 
     let drawing: EffectModelDrawing
+    /// The spell art a script asked for early; nil without a library to load for.
+    public let artPreloads: EffectArtPreloads?
 
     /// Blood that lasts: on the screen after the player is hit, and on weapons.
     public internal(set) var screenBlood = ScreenBloodRuntime()
@@ -135,6 +137,7 @@ public final class EffectsCoordinator {
     ) {
         self.records = records
         self.meshes = meshes
+        artPreloads = meshes.map(EffectArtPreloads.init(meshes:))
         drawing = EffectModelDrawing(meshes: meshes, addOns: SharedAddOnModels(records: records))
         self.world = world
         bloodSettings = blood
@@ -254,6 +257,7 @@ public final class EffectsCoordinator {
         extraModels: [VisualEffectModel],
         renderer: Renderer
     ) throws {
+        artPreloads?.deliver(to: meshes)
         visualEffects.advance(seconds)
         stepWeatherStops(seconds)
         endFinishedLooks()
@@ -284,12 +288,13 @@ public final class EffectsCoordinator {
     ) -> MembraneTarget? {
         switch anchor {
         case let .actor(key): return world?.membraneTarget(of: key)
-        case let .weapon(key):
+        case let .weapon(key, hold):
+            let offHand = hold.node == WeaponHold.offHand.node
             if key == .player {
-                return .playerWeapon
+                return .playerHandWeapon(offHand: offHand)
             }
             guard case let .actor(owner) = world?.membraneTarget(of: key) else { return nil }
-            return .actorWeapon(owner)
+            return .actorHandWeapon(owner, offHand: offHand)
         default: return nil
         }
     }
@@ -297,7 +302,7 @@ public final class EffectsCoordinator {
     static func locate(_ anchor: EffectAnchor, world: (any EffectsWorld)?) -> float4x4? {
         switch anchor {
         case let .actor(key): world?.effectTransform(of: key)
-        case let .weapon(key): world?.effectBones(of: key)[EffectAnchor.weaponNode] ?? world?
+        case let .weapon(key, hold): world?.effectBones(of: key)[hold.node] ?? world?
             .effectTransform(of: key)
         case let .node(key, node): world?.effectBones(of: key)[node] ?? world?
             .effectTransform(of: key)
@@ -315,6 +320,14 @@ public final class EffectsCoordinator {
 }
 
 extension EffectsCoordinator {
+    public func preloadModels(_ paths: [String], for spell: ReferenceKey) {
+        artPreloads?.hold(paths, for: spell, in: meshes)
+    }
+
+    public func releaseModels(for spell: ReferenceKey) {
+        artPreloads?.release(spell)
+    }
+
     public func resetHealthCues() {
         healthCues.reset()
     }

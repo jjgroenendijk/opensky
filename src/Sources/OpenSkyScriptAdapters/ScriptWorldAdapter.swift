@@ -48,7 +48,8 @@ public protocol ScriptWorldHost: AnyObject, SendableMetatype {
 }
 
 /// Every host a `ScriptWorldAdapter` part reads, all one object.
-public typealias ScriptWorldHosts = ScriptActorBindingsHost & ScriptBodyFadeHost &
+public typealias ScriptWorldHosts = ScriptActorBindingsHost & ScriptActorResetHost &
+    ScriptBodyFadeHost &
     ScriptFeatureBindingsHost &
     ScriptNodeBindingsHost &
     ScriptPerkBindingsHost & ScriptPhysicsBindingsHost & ScriptPlayerBindingsHost &
@@ -63,7 +64,8 @@ public final class ScriptWorldAdapter {
 
     public var actorBindings: ScriptActorBindingsAdapter {
         ScriptActorBindingsAdapter(
-            game: hosts, skyBindings: skyBindings, physicsBindings: physicsBindings
+            game: hosts, resets: hosts, skyBindings: skyBindings,
+            physicsBindings: physicsBindings
         )
     }
 

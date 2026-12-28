@@ -139,7 +139,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Alchemy value | Before or after perks is not confirmed | [alchemy](items/alchemy.md) |
 | Werewolf first change | The bounty is counted per faction | [crime](crime/bounty.md) |
 | Crime warning timer | OpenSky's reading of `fWarningTimer` | [crime](crime/bounty.md) |
-| Jail skill loss | `ceil(18 x days / maximum days)` | [jail](crime/jail.md) |
 | Speech check values | Listed on the page | [speech checks](dialogue/speech-checks.md) |
 | Inventory count step | 10 for up and down | [inventory menu](ui/inventory-menu.md) |
 | Tab of a carried light (torch) | Misc | [inventory menu](ui/inventory-menu.md) |
@@ -252,11 +251,8 @@ values](rendering/unverified-values.md).
 | Dodge limit | A fighter dodges at any threat score above 0; the game's limit is not known | [danger avoidance](ai/danger-avoidance.md) |
 | Dodge move speed | 370 units a second times the move of a sidestep for every actor | [danger avoidance](ai/danger-avoidance.md) |
 | Avoid Threat Chance default | 0.2 for a combat style that leaves the value out | [danger avoidance](ai/danger-avoidance.md) |
-| Auto-aim window axis | The window is measured against the screen height on both axes | [combat assist](combat/assist.md#in-opensky) |
 | Aggro warning line | An actor that warns by its aggro radius says a line of the Trespass subtype | [combat behavior](ai/aggro-radius.md) |
 | Follower command busy wait | A follower that cannot start its walk is asked again for 10 s, then the order ends | [follower commands](ai/follower-commands.md) |
-| Melee magnetism signs and look scale | Both terms turn toward the target; the look input is the frame's view turn, scaled by a turn speed of 2π rad/s; an object counts within 192 units | [combat assist](combat/assist.md#in-opensky) |
-| Alarm flee distance | An NPC criminal that a guard answers runs 2000 units straight away from the guard, along the ground | [crime reports](../skyrim/crime/reports.md) |
 | Bribe cost text | `<BribeCost>` shows the bribe amount rounded down to whole gold, as `Actor.GetBribeAmount` returns an integer | [dialogue menu](../skyrim/ui/dialogue-menu.md#text) |
 | Dialogue edge look speed unit | `fPCDialogueLookSpeed` 10 is read as 10 pointer points of look input per 1/60 s | [dialogue camera](camera/dialogue.md) |
 | When an explosion points almost straight down | Its unit direction has a z below -0.95 | [explosions](../skyrim/combat/explosions.md#damage) |

@@ -29,8 +29,6 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     /// Health damage the blow did, for the engine's own readers such as the death push
     /// and the hit line threshold. Scripts never see it; 0 where the path does not know.
     public let damage: Float
-    /// False for a spell that causes no pain, so the target says no Hit line.
-    public var causesPain = true
     /// A blow from a weapon with flags-2 `0x1000`: the target reports no assault.
     public var isNonHostile = false
     /// Nobody is known to have struck: an object fired the shot, such as a trap

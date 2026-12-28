@@ -37,7 +37,7 @@ extension CasterRuntime {
     /// Casts a power from the voice slot. It takes no hand and applies at once
     /// (docs/opensky/unverified-values.md).
     func castPower(_ key: ReferenceKey, on caster: ActorValueHolder) -> SpellCastOutcome {
-        guard spellbook.state(of: caster).knows(key), let power = castable(key) else {
+        guard let power = castable(key) else {
             return .failed(.unknownSpell(key))
         }
         if let refusal = refusal(for: power, key: key, caster: caster) {

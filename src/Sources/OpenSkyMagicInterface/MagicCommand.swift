@@ -45,6 +45,8 @@ nonisolated public enum MagicCommand: Equatable, Sendable {
     case paintActor(ReferenceKey, shader: FormID, plugin: String, shown: Bool)
     /// A spell reached someone: its hit shaders, art, sounds, and image-space modifier.
     case spellHit(SpellHitEvent)
+    /// A hostile effect started on this actor, which reacts with pain.
+    case pain(ReferenceKey)
     /// Show or hide a weapon enchantment's shader and art on the actor's held weapon.
     case weaponEnchantVisual(WeaponEnchantVisual, actor: ReferenceKey, shown: Bool)
 }
@@ -56,6 +58,10 @@ nonisolated public struct WeaponEnchantVisual: Equatable, Hashable, Sendable {
     public let shader: FormID?
     public let art: FormID?
     public let visuals: FormID?
+    /// The weapon is in the left hand, beside or without one in the right.
+    public var isOffHand = false
+    /// The weapon is a bow, whose art hangs from the left-hand node.
+    public var isBow = false
 
     public init(plugin: String, shader: FormID?, art: FormID?, visuals: FormID? = nil) {
         self.plugin = plugin

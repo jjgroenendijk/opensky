@@ -14,7 +14,7 @@ nonisolated public final class TextureLibrary {
     /// Cache identity: same path + usage -> same MTLTexture. A path may be
     /// sampled sRGB (color) and linear (data) by different materials, so
     /// usage is part of the key — two distinct GPU textures, one file.
-    struct CacheKey: Hashable {
+    struct CacheKey: Hashable, Sendable {
         let path: String
         let usage: TextureUsage
     }
@@ -287,6 +287,17 @@ nonisolated public final class TextureLibrary {
 
     public func markTouched(_ keys: Set<String>) {
         touchedKeys.formUnion(keys)
+    }
+
+    /// Every texture this library holds, for another library to take over.
+    public var preparedTextures: PreparedTextures {
+        PreparedTextures(cache: cache, volumePaths: volumePaths)
+    }
+
+    /// Takes over the textures another library loaded that this one does not have.
+    public func adopt(_ prepared: PreparedTextures) {
+        cache.merge(prepared.cache) { own, _ in own }
+        volumePaths.formUnion(prepared.volumePaths)
     }
 
     private func recordTouch(_ key: String) {

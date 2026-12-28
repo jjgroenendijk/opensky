@@ -11,6 +11,9 @@ nonisolated public enum MagicDispelFilter: Equatable, Sendable {
     case timed
     /// Cure Disease: "Removes all disease effects from the target."
     case disease
+    /// Cure Addiction: every effect of an addiction
+    /// (docs/skyrim/magic/diseases.md#addictions).
+    case addiction
     /// Cure Poison: "Removes all poison effects from the target."
     case poison
     /// Cure Paralysis: "Removes Paralysis on the target."
@@ -120,11 +123,12 @@ nonisolated public enum MagicArchetypeRule: Equatable, Sendable {
         case .absorb: .absorb
         case .accumulateMagnitude: .accumulate
         case .invisibility: .heldFlag(actorValue: invisibilityActorValue)
-        case .script, .concussion, .cureAddiction, .lock, .open, .spawnScriptedReference:
+        case .script, .concussion, .lock, .open, .spawnScriptedReference:
             .carrier
         case .valueAndParts: .valueAndParts
         case .dispel: .dispel(.timed)
         case .cureDisease: .dispel(.disease)
+        case .cureAddiction: .dispel(.addiction)
         case .curePoison: .dispel(.poison)
         case .cureParalysis: .dispel(.paralysis)
         default: worldRule(for: archetype) ?? influenceRule(for: archetype)
