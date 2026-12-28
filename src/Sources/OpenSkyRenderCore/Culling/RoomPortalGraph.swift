@@ -63,10 +63,17 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
     /// The boxes of each main room's group, by main room index; empty for a secondary room.
     private let groups: [[Int]]
     private let portalsByRoom: [[Int]]
+    /// The room index of each room marker, by its FormID.
+    private let roomByMarker: [UInt32: UInt32]
 
     /// Drops portals whose rooms are out of range. A missing or out-of-range light makes
-    /// the room its own main room with the cell's values.
-    public init(rooms: [OrientedBox], portals: [Portal], lights: [RoomLight] = []) {
+    /// the room its own main room with the cell's values. `markers` holds each room's FormID.
+    public init(
+        rooms: [OrientedBox],
+        portals: [Portal],
+        lights: [RoomLight] = [],
+        markers: [UInt32] = []
+    ) {
         let valid = 0 ..< Int32(rooms.count)
         self.rooms = rooms
         self.lights = rooms.indices.map { index in
@@ -88,19 +95,40 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
             byRoom[Int(portal.rooms.y)].append(index)
         }
         portalsByRoom = byRoom
+        roomByMarker = Dictionary(
+            zip(markers, rooms.indices.map(UInt32.init)), uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    /// The room of the marker with this FormID; nil when it is no room of this cell.
+    public func room(ofMarker marker: UInt32) -> UInt32? {
+        roomByMarker[marker]
     }
 
     /// The main room whose lighting shows at `point`: `previous` while one of its boxes
     /// holds the point, else the main room of the first room that holds it.
     public func lightingRoom(at point: SIMD3<Float>, previous: Int?) -> Int? {
+        startRooms(at: point, previous: previous).first
+    }
+
+    /// The main rooms a view at `point` starts from: `previous` alone while it holds the point,
+    /// else every one that does, in the cell's order.
+    private func startRooms(at point: SIMD3<Float>, previous: Int?) -> [Int] {
         if let previous {
             for (index, room) in rooms.enumerated()
                 where lights[index].mainRoom == previous && room.contains(point)
             {
-                return previous
+                return [previous]
             }
         }
-        return rooms.indices.first { rooms[$0].contains(point) }.map { lights[$0].mainRoom }
+        var starts: [Int] = []
+        for (index, room) in rooms.enumerated() where room.contains(point) {
+            let main = lights[index].mainRoom
+            if !starts.contains(main) {
+                starts.append(main)
+            }
+        }
+        return starts
     }
 
     /// The one room `bounds` touches, or `noRoom` when it touches none or several.
@@ -113,8 +141,8 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
         return found
     }
 
-    /// The walk starts from the main room that holds `start`, the camera's near-plane
-    /// point, keeping `previous` while it still holds it. A group's boxes open together.
+    /// The walk starts from the rooms that hold `start`, the camera's near-plane point, or
+    /// from `previous` alone while it still holds it. A group's boxes open together.
     /// Nil when no room holds the point, which turns room culling off.
     public func visibleRooms(
         eye: SIMD3<Float>,
@@ -122,9 +150,12 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
         previous: Int? = nil,
         viewProjection: float4x4
     ) -> RoomVisibility? {
-        guard let main = lightingRoom(at: start ?? eye, previous: previous) else { return nil }
+        let starts = startRooms(at: start ?? eye, previous: previous)
+        guard let main = starts.first else { return nil }
         var walk = RoomWalk(roomCount: rooms.count)
-        open(main, to: .fullScreen, in: &walk)
+        for room in starts {
+            open(room, to: .fullScreen, in: &walk)
+        }
         // Rects only grow, so the walk ends; the cap guards float creep.
         var budget = 4 * (rooms.count + 1) * (portals.count + 1)
         while let room = walk.next() {

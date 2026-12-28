@@ -28,6 +28,9 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
         public internal(set) var imageSpace: FormID?
         public var linkedRooms: [FormID] = []
 
+        /// A marker without `XRMR`: a main room with no light of its own.
+        public init() {}
+
         /// A room with no links, or with the main room byte set, shows its own values.
         public var isMainRoom: Bool {
             linkedRooms.isEmpty || mainRoomByte != 0

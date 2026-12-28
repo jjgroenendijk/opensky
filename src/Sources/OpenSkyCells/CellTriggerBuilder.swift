@@ -112,7 +112,8 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
             guard let primitive = ref.primitive else { continue }
             // A room marker's box is occlusion data, like a portal box.
             guard
-                ref.details.room == nil, primitive.type == .box || primitive.type == .sphere,
+                ref.base != RoomPortalGraphBuilder.roomMarker,
+                primitive.type == .box || primitive.type == .sphere,
                 roles.role(ofLayer: ref.details.collisionLayer) == .trigger
             else {
                 stats.excludedPrimitiveCount += 1

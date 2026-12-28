@@ -164,11 +164,10 @@ extension CellSceneBuilderTests {
         let scene = try build(pluginData: plugin(
             temporaryRefs: primitiveRefrRecord(
                 formID: 0x200,
-                base: 0x100,
-                primitive: PrimitiveFixture(halfExtents: SIMD3(10, 10, 10), type: .box),
-                extraFields: ESMFixture.field("XRMR", Data([0, 0, 0, 0]))
+                base: 0x1F,
+                primitive: PrimitiveFixture(halfExtents: SIMD3(10, 10, 10), type: .box)
             ),
-            statRecords: statRecord(formID: 0x100, modelPath: nil)
+            statRecords: statRecord(formID: 0x1F, modelPath: nil)
         ))
         #expect(scene.triggerVolumes.volumes.isEmpty)
         #expect(scene.triggerVolumes.stats.excludedPrimitiveCount == 1)

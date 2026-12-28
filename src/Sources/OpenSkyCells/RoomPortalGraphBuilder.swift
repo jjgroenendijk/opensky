@@ -1,6 +1,6 @@
 // The room/portal graph of one interior, from its room markers (XRMR, XLRM)
 // and portals (XPOD), each a box primitive (XPRM). Pure: references in, graph out.
-// Roles and sources: docs/skyrim/formats/placed-references.md#rooms-and-portals.
+// Rules: docs/skyrim/rendering/room-visibility.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -8,6 +8,9 @@ public import OpenSkyRenderCore
 import simd
 
 nonisolated public enum RoomPortalGraphBuilder: Sendable {
+    /// `RoomMarker`, the base of every room; its `XRMR` is optional.
+    static let roomMarker = FormID(0x1F)
+
     /// Nil when the cell has no room with a usable box. `lighting` resolves a room's
     /// `LNAM` lighting template.
     public static func graph(
@@ -16,17 +19,19 @@ nonisolated public enum RoomPortalGraphBuilder: Sendable {
     ) -> RoomPortalGraph? {
         var rooms: [OrientedBox] = []
         var markers: [PlacedReferenceDetails.Room] = []
+        var formIDs: [UInt32] = []
         var roomIndex: [UInt32: Int32] = [:]
         for ref in references {
             guard
-                let room = ref.details.room,
+                ref.base == roomMarker,
                 let primitive = ref.primitive, primitive.type == .box,
                 let box = box(of: ref, primitive)
             else { continue }
             let index = Int32(rooms.count)
             roomIndex[ref.formID.rawValue] = index
             rooms.append(box)
-            markers.append(room)
+            markers.append(ref.details.room ?? PlacedReferenceDetails.Room())
+            formIDs.append(ref.formID.rawValue)
         }
         guard !rooms.isEmpty else { return nil }
         var portals: [RoomPortalGraph.Portal] = []
@@ -46,7 +51,8 @@ nonisolated public enum RoomPortalGraphBuilder: Sendable {
         return RoomPortalGraph(
             rooms: rooms,
             portals: portals,
-            lights: lights(of: markers, roomIndex: roomIndex, lighting: lighting)
+            lights: lights(of: markers, roomIndex: roomIndex, lighting: lighting),
+            markers: formIDs
         )
     }
 
@@ -73,25 +79,34 @@ nonisolated public enum RoomPortalGraphBuilder: Sendable {
         }
     }
 
-    /// Depth first through the links, skipping rooms already seen; a group with no
-    /// main room keeps the room as its own.
+    /// A group with no main room keeps the room as its own.
     private static func mainRoom(
         of start: Int,
         _ markers: [PlacedReferenceDetails.Room],
         _ roomIndex: [UInt32: Int32]
     ) -> Int {
+        guard !markers[start].isMainRoom else { return start }
         var seen: Set<Int> = [start]
-        var stack = [start]
-        while let room = stack.popLast() {
-            if markers[room].isMainRoom {
-                return room
-            }
-            let next = markers[room].linkedRooms.compactMap { roomIndex[$0.rawValue].map(Int.init) }
-            for linked in next.reversed() where seen.insert(linked).inserted {
-                stack.append(linked)
+        return linkedMainRoom(of: start, markers, roomIndex, &seen) ?? start
+    }
+
+    /// All direct links are checked before the search goes into any of them.
+    private static func linkedMainRoom(
+        of room: Int,
+        _ markers: [PlacedReferenceDetails.Room],
+        _ roomIndex: [UInt32: Int32],
+        _ seen: inout Set<Int>
+    ) -> Int? {
+        let links = markers[room].linkedRooms.compactMap { roomIndex[$0.rawValue].map(Int.init) }
+        if let main = links.first(where: { markers[$0].isMainRoom }) {
+            return main
+        }
+        for link in links where seen.insert(link).inserted {
+            if let main = linkedMainRoom(of: link, markers, roomIndex, &seen) {
+                return main
             }
         }
-        return start
+        return nil
     }
 
     private static func box(
