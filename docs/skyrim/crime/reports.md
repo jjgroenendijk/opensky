@@ -19,7 +19,8 @@ This page gives the game's rules for what happens after a crime is seen.
 - An assault by a guard is no crime.
 - The [cause of a trap body or an explosion](../physics/traps.md#the-cause-of-a-trap) is charged
   with the assault, and never with the murder.
-- A theft is charged to the victim's crime faction. A pickpocket or an assault is charged to the
+- A theft is charged to the victim's crime faction, but a witness can move it to its own faction
+  ([theft](theft.md#the-faction-that-is-charged)). A pickpocket or an assault is charged to the
   crime faction of the first guard among the witnesses, else of the first other witness. That
   faction must have a non-zero price for the crime.
 
@@ -45,22 +46,6 @@ More rules about witnesses:
 - A child is a normal witness, and a child with a crime faction is a normal alarm hearer. No rule
   makes a child tell an adult or a guard. The only child rule found is that followers never pick a
   child as a combat target.
-
-### The victim of a theft
-
-The victim of a theft gives the crime its faction. The game looks for it among the actors with full
-AI processing: the first living owner, or member of the owning faction, that does not ignore the
-crime. It counts only when this sum is above 0:
-
-- the highest level at which any actor in range detects the player, from results of at most 2
-  seconds old, and -1000 when there is none;
-- plus the weight of one piece taken from the world. A container always adds -1, and a horse adds
-  the weight in its `NPC_` record.
-
-An arrow outside Survival Mode
-[weighs -1](../items/inventory-equipment.md#items-with-no-weight). When the sum finds nobody, a
-unique owner is still taken as the victim. The weight never adds a witness: a theft is reported only
-when the victim or another witness detects the thief without it.
 
 ### When an attack is seen
 
@@ -330,21 +315,12 @@ An NPC criminal flees from the guard. Guards never arrest an NPC: they pursue it
 level](../ai/ai-process-levels.md), not in combat, and not already fleeing. Every guard that answers
 joins the criminal's list of threats, also a fifth one that does not join the pursuit.
 
-**Where to.** The criminal first looks for a load door within 4,000 units that
-[fits](../combat/fleeing.md#outside-a-fight). It looks at the start and then every 20 s. Without a
-door, the goal is a point straight away from the guard, at `fFleeDistanceExterior` (5,000) or
-`fFleeDistanceInterior` (3,000). The point is moved to the navmesh within 200 units. Outdoors, when
-that fails, the opposite direction is tried. When no point works, it takes any path that brings it at
-least 2,500 units away outdoors, or 600 indoors.
+**Where to and how long.** It is the [flight outside a fight](../combat/fleeing.md#outside-a-fight),
+with the guards as its threats. The criminal has no Confidence test. Combat with the guard replaces
+the flight. Below the High level it ends after 30 s without a threat.
 
-**How long.** While the guard is nearer than that distance, the criminal makes a new run. Farther
-away, it stops and waits. A guard leaves the list when it is dead, disabled, or deleted, or when the
-criminal has not detected it for 30 s. The flight ends when the list is empty and the criminal has
-stood still for 5 s, unless it is hostile to the player. Combat with the guard replaces the flight. Below the High level it ends
-after 30 s without a threat.
-
-Example: a thief outdoors has no door near. It runs to a point 5,000 units from the guard. The guard
-follows to 3,000 units, so the thief runs again.
+Example: a thief outdoors has no door near. It makes a run of at least 2,500 units. The guard follows
+and is 3,000 units away, which is nearer than 5,000, so the thief runs again.
 
 ```mermaid
 sequenceDiagram

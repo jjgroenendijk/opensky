@@ -188,8 +188,9 @@ An actor gets the mark of having started a fight when it starts fighting while i
 - It attacks the player while hostile to the player by its own Aggression and reaction. Fighting
   the player for the player's crimes gives no mark.
 - It joins a fight on a side whose first fighter has the mark: it takes that fighter's mark.
-- A script starts its fight, and it is not a guard. A guard that a script sends against the player
-  gets no mark, but its crime faction counts the player as an enemy for 24 game hours.
+
+A fight that a script starts follows the same rules. A guard that a script sends against the player
+also makes its crime faction count the player as an enemy for 24 game hours.
 
 The mark goes when that actor's fight ends. A helper still helps a marked B when the helper
 already fights, or is hostile to, one of B's opponents.

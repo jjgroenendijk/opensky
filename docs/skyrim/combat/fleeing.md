@@ -69,14 +69,15 @@ above the flight. Plain bleedout is not named by the flee test.
 ## Outside a fight
 
 An actor with Aggression 0 that is not in combat can flee from a hostile actor that it notices
-([aggro radius](../ai/aggro-radius.md)). This flight is a flee package. It makes no combat group,
-and the actor does not count as in combat.
+([aggro radius](../ai/aggro-radius.md)). The other actor must be alive and hostile to it, and the
+[strength ratio](behavior.md#confidence-and-assistance) must be below its Confidence threshold. A Cowardly actor always passes
+that test. An NPC criminal flees from a guard in the same way, without the Confidence test ([NPC
+criminals](../crime/reports.md#npc-criminals)). This flight is a flee package. It makes no combat
+group, and the actor does not count as in combat.
 
-The actor runs, at level 2. It prefers a load door. When no door fits, it goes away from the foe:
-5,000 units outdoors (`fFleeDistanceExterior`) or 3,000 indoors (`fFleeDistanceInterior`), moved to
-the nearest navmesh. When that direction has no place, it tries other directions. When none works, it
-takes any path that brings it at least 2,500 units away outdoors, or 600 indoors. The two settings
-act only here, not in a fight.
+The actor runs, at level 2. It remembers every foe it flees from. The nearest living one is chosen
+again at every update. It decides if a door fits and if the actor must run again. All foes together
+shape the path.
 
 A load door fits when all of these hold:
 
@@ -86,7 +87,39 @@ A load door fits when all of these hold:
 - it is unlocked, or the NPC has the key, and a path reaches it;
 - the NPC's race can open doors.
 
-The NPC goes through, so it can leave the cell.
+The NPC goes through, so it can leave the cell. It looks for a door at the start and then every 20 s.
+
+### The run without a door
+
+The game searches the navmesh outwards from the actor. The goal is the cheapest triangle whose
+centre fits both of these:
+
+- it is at least 2,500 units outdoors, or 600 indoors, from the place where the run starts, measured
+  flat;
+- it lies outside the danger circle of every foe. The circle has a radius of 256 units.
+
+The cost of one step is a sum:
+
+- the flat length of the step;
+- for each foe whose circle holds the new place: radius² × (1 − distance² / radius²);
+- 1,000,000 × the cosine of the angle between the step and the direction to the middle of all foes,
+  only when that cosine is above 0. The middle is the plain average of their positions at the start
+  of the run.
+
+So the actor uses every way that does not lead towards the middle of its foes first. It takes a step
+towards them only when there is no other way. A step to the side costs nothing extra. With a door as
+the goal, the same search runs, and 10 × the flat distance to the door is added.
+
+When no place fits, the actor stays where it is, and the next update tries again.
+
+### When it runs again
+
+`fFleeDistanceExterior` (5,000) and `fFleeDistanceInterior` (3,000) are the "too near" limits. While
+the nearest foe is nearer than this, a new run starts when the last one is nearly over. Farther away,
+the actor waits. The two settings act only here, not in a fight.
+
+Example: a foe stands 600 units north of a farmer outdoors. The farmer runs at least 2,500 units, to
+the south, east, or west. The foe is then about 3,000 units away, so the farmer runs again.
 
 It says a line of the Flee subtype to the player, at random every 10 to 20 s
 (`fIdleChatterCommentTimer`, `fIdleChatterCommentTimerMax`). It says this only while it stands, not
@@ -96,6 +129,3 @@ A foe is forgotten when it is dead, disabled, or not detected for 30 s. When the
 still remembers a foe, it stands and plays its normal idle. The flight ends after 5 s of standing
 without a foe. While the player is still hostile to it, the flight goes on. Then the NPC goes on
 with its normal package, and so goes back to its package place.
-
-An NPC criminal flees from a guard by the same doors and distances ([NPC
-criminals](../crime/reports.md#npc-criminals)).

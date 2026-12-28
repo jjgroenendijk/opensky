@@ -98,14 +98,16 @@ enchantment that is not a constant effect, and a charged item must hold at least
 costliest effect decides.
 
 The look covers the weapon model only. It sits on the right-hand weapon node, or on the left-hand
-node for a bow or an off-hand weapon. In first person the player's first-person skeleton holds it.
+node for a bow or an off-hand weapon. A crossbow uses the right-hand node, because
+[that is where it hangs](../items/inventory-equipment.md#where-a-bow-hangs). In first person the player's first-person skeleton holds it.
 With `EFSH` flag `0x01000000` clear, as in every vanilla shader, the shader covers the whole
 weapon model. With the flag set, it covers only the weapon's blood geometry, shown at full
 strength, or the weapon node when the model has none.
 
-The equip ability (`0x80`) follows the casting slots: left hand, right hand, voice, and instant.
-When a slot gets a spell, scroll, staff, or other casting item, the ability of each of its effects
-is cast on the actor. When the item leaves its last slot, those abilities are dispelled. An
+The equip ability (`0x80`) follows the two hands. When a hand gets a spell, scroll, staff, or other
+casting item, the ability of each of its effects is cast on the actor. When the item leaves and is in
+no other casting slot, those abilities are dispelled. A shout or a power in the voice slot casts no
+equip ability, for no word. Equipping a shout loads the art of its three words early. An
 enchanted weapon's enchantment sits in the slot of its hand, so its equip abilities follow the
 weapon as it is equipped and unequipped.
 
@@ -134,7 +136,7 @@ What the game does with some of them:
 | 8 | Dispel with keywords | When the effect starts, it dispels the target's other active effects that carry one of its own keywords |
 | 12 | Effects persist | The hit art and the hit shader last until the active effect ends: at the end of its time, at a dispel, or never for a constant effect. The hit sound keeps running and starts again when the effect starts again. Without the bit they play once. It has nothing to do with placed objects. |
 | 14 | Gory visuals | With the `bDisableAllGore` INI switch on, the hit shader and hit art do not start |
-| 18 | (unnamed) | One at a time: when an effect with this bit starts on a target, every running effect on that target whose `MGEF` also has the bit ends. The 7 fire-and-forget self bound weapons, such as `BoundSwordFFSelf`, set it, so a second bound weapon replaces the first |
+| 18 | (unnamed) | One at a time: when an effect with this bit starts on a target, every running effect on that target whose `MGEF` also has the bit ends. The nine Bound Weapon effects, such as `BoundSwordFFSelf`, set it and no other vanilla effect does, so a second bound weapon replaces the first. The bit also makes the game [load the weapon's model early](../scripting/papyrus-spell-natives.md#preload) |
 | 24 | (unnamed) | The effect is left out of the spell's cost, its charge time, and the choice of its main effect |
 | 26 | Painless | The target makes no pain reaction: no Hit combat line, and on the player no hit effect or rumble |
 | 27 | No hit effect | The hit shader and hit-effect art do not start on the target |

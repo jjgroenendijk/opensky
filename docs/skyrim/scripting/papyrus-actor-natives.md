@@ -147,8 +147,9 @@ when it makes the two friends or allies.
   [target list](../combat/loop.md#who-is-on-the-target-list).
 - A loaded caller checks its detection of the target.
 - `OnCombatStateChanged` is sent to the caller.
-- A caller that is not a guard gets the
-  ["started the fight" mark](../combat/loop.md#started-the-fight).
+- The caller can get the ["started the fight" mark](../combat/loop.md#started-the-fight), by the same
+  tests as at any other start. Against an NPC, that target must not be hostile to the caller and must
+  have no mark itself. Against the player, the caller must be hostile without crimes as the reason.
 - A guard that is sent against the player makes its crime faction an enemy of the player for 24 game
   hours.
 - There is no bounty, no assault alarm, and no change of faction, Aggression, or relationship.
