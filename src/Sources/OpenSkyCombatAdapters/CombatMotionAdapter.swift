@@ -85,7 +85,7 @@ extension CombatMotionAdapter {
     public func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {
         var request = ActorMoveRequest(key, to: point)
         request.isCombat = true
-        return recorded(game.streamer.actors.moveActor(request), for: key)
+        return start(request)
     }
 
     @discardableResult
@@ -95,9 +95,15 @@ extension CombatMotionAdapter {
         pace: CombatPace?
     ) -> Bool {
         guard let pace else { return moveActor(key, to: point) }
-        return recorded(
-            game.streamer.actors.moveActor(Self.request(key, to: point, pace: pace)), for: key
-        )
+        return start(Self.request(key, to: point, pace: pace))
+    }
+
+    /// A fighter does not steer round its target.
+    func start(_ request: ActorMoveRequest) -> Bool {
+        var request = request
+        request.limits.ignoredActor = impactEffects.game.combat.loop?
+            .combatTarget(of: request.actor)
+        return recorded(game.streamer.actors.moveActor(request), for: request.actor)
     }
 
     /// `state packages` shows a combat move's result as `lastMove`, as it does a package's.

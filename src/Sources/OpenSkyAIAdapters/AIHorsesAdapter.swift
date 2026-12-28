@@ -60,7 +60,18 @@ struct AIHorsesAdapter {
             isLoaded(rider), let horse = horse(for: rider, claimed: claimed),
             let place = navigation.game.vehicleWorld.boardingPlace(on: horse)
         else { return nil }
-        return PackageMountPlace(mount: horse, point: place.position)
+        return PackageMountPlace(mount: horse, point: place.position, zones: zones(along: horse))
+    }
+
+    private func zones(along horse: ReferenceKey) -> [NavigationAvoidZone] {
+        guard
+            let pose = navigation.game.vehicleWorld.vehiclePose(of: horse),
+            let half = navigation.game.streamer.npcBodyHalfExtents?(horse)
+        else { return [] }
+        let size = (half + half) * pose.scale
+        return PackageMountPlace.zones(
+            at: pose.position, heading: pose.rotation.z, boxSize: SIMD2(size.x, size.y)
+        )
     }
 
     /// The linked horse, or without a link the first loaded horse the rider owns, when that one

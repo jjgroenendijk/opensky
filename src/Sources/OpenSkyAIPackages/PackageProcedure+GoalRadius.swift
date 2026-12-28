@@ -2,6 +2,7 @@
 // facing. See docs/skyrim/ai/velocity-obstacles.md#the-goal-circle and
 // docs/skyrim/ai/navigation-off-mesh.md#the-straight-line-check.
 
+import OpenSkyFormatsESM
 import OpenSkyWorldInterface
 import simd
 
@@ -32,6 +33,14 @@ nonisolated extension PackageProcedureMachine {
     /// The marker a patrol walks to.
     private var patrolMarker: PatrolMarker? {
         setup.patrolMarkers.first { $0.point == lastGoal }
+    }
+
+    /// The actor it follows or walks up to, which it does not steer round.
+    var approachedActor: ReferenceKey? {
+        switch kind {
+        case .follow, .followTo, .forceGreet, .dialogueActivate: setup.watched
+        default: nil
+        }
     }
 
     /// Whether the walk to `lastGoal` ends with a facing.

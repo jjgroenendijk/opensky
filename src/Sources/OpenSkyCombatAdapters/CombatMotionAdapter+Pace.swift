@@ -25,7 +25,7 @@ extension CombatMotionAdapter {
             ?? ActorMoveRequest(key, to: point)
         request.isCombat = true
         request.endTolerance = tolerance
-        return recorded(game.streamer.actors.moveActor(request), for: key)
+        return start(request)
     }
 
     public func pathPoint(of key: ReferenceKey) -> SIMD3<Float>? {

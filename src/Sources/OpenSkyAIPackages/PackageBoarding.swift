@@ -3,17 +3,35 @@
 // (docs/skyrim/world/npc-riding.md#when-a-step-wants-a-path).
 
 public import OpenSkyFormatsESM
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import simd
 
 /// The point beside a mount that an actor walks to before it gets on.
 nonisolated public struct PackageMountPlace: Equatable, Sendable {
     public let mount: ReferenceKey
     public let point: SIMD3<Float>
+    /// Along the mount's body, so the walk goes round it.
+    public let zones: [NavigationAvoidZone]
 
-    public init(mount: ReferenceKey, point: SIMD3<Float>) {
+    public init(mount: ReferenceKey, point: SIMD3<Float>, zones: [NavigationAvoidZone] = []) {
         self.mount = mount
         self.point = point
+        self.zones = zones
+    }
+
+    /// One zone at the mount's `feet`, and one towards each end of a body that is longer than
+    /// wide. `boxSize` is the width and length of its box.
+    public static func zones(
+        at feet: SIMD3<Float>, heading: Float, boxSize: SIMD2<Float>
+    ) -> [NavigationAvoidZone] {
+        let size = simd_max(boxSize, SIMD2(repeating: 2 * NPCActorAvoidance.minimumHalfSize))
+        let reach = (size.y - size.x) / 2
+        let forward = SIMD3(sin(heading), cos(heading), 0)
+        return (reach > 0 ? [0, reach, -reach] : [0]).map { offset in
+            NavigationAvoidZone(
+                center: feet + forward * offset, radius: size.x, cost: size.x, isHard: true
+            )
+        }
     }
 }
 
@@ -134,12 +152,22 @@ extension PackageCoordinator {
 
     private func walkToMount(_ actor: ReferenceKey) {
         guard let world, let place = boardings[actor]?.place else { return }
+        if
+            let feet = world.packageActorPosition(actor),
+            simd_distance(SIMD2(feet.x, feet.y), SIMD2(place.point.x, place.point.y))
+            <= PackageBoarding.arrivalRadius
+        {
+            return mount(actor)
+        }
         let execution = executions[actor]
         var move = PackageMove(
             actor, to: place.point, gait: execution?.gait, walkRunBlend: execution?.walkRunBlend
         )
         move.goalRadius = .units(PackageBoarding.arrivalRadius)
         move.asksFacing = true
+        move.limits = WalkLimits(ignoring: place.mount)
+        move.limits.zones = place.zones
+        move.limits.allowsPartial = false
         switch world.movePackageActor(move) {
         case .started: boardings[actor]?.step = .walking
         case .busy: break

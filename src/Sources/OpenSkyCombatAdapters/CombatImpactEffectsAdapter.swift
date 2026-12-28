@@ -20,6 +20,7 @@ import simd
 public protocol CombatImpactEffectsHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var cinematicCamera: any CinematicCameraPort { get }
+    var combat: any CombatPort { get }
     var effects: any EffectsPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var idleWorld: any IdleWorldPort { get }

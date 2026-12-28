@@ -18,7 +18,7 @@ extension NPCMover {
         guard pathLeft > half.y else { return false }
         let watched = NPCActorAvoidance.watched(
             from: SIMD2(feet.x, feet.y), speed: lastStep.map(\.speed) ?? 0, halfLength: half.y,
-            neighbours: neighbours
+            neighbours: avoidableNeighbours
         )
         let rank = rank(wanting: speed(of: gait))
         let avoided = watched.filter { rank < Self.rank(of: $0) }

@@ -336,13 +336,13 @@ extension CellStreamer.ActorSteps {
         isCombat: Bool = false,
         endTolerance: Float? = nil,
         goalRadius: PackageGoalRadius? = nil,
-        asksFacing: Bool = false
+        asksFacing: Bool = false, limits: WalkLimits = WalkLimits()
     ) -> NPCMoveCommandResult {
         movers.moveActor(
             actor, to: point, staticVia: staticVia, gait: gait, runSlowdown: runSlowdown,
             walkRunBlend: walkRunBlend, targetSpace: targetSpace, isCombat: isCombat,
             endTolerance: endTolerance, goalRadius: goalRadius,
-            asksFacing: asksFacing
+            asksFacing: asksFacing, limits: limits
         )
     }
 
