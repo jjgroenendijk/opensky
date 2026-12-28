@@ -54,8 +54,8 @@ hides a living one behind it. The horse can be the linked horse of somebody else
 
 Each time the model of an NPC loads, the present step of its package can put it on the horse at
 once, with no clip. The step is a Travel, a Patrol, a Follow, or an Escort. A Wander does not do it.
-A Travel that has ended still counts, because the last step of a package stays its present step.
-An NPC that is still [linked to its horse](riding.md#a-ride-far-from-the-player) sits without a test.
+A Travel that has ended still counts, because the last step of a package stays its present step. An
+NPC that is still [linked to its horse](riding.md#a-ride-far-from-the-player) sits without a test.
 The NPC must be at the High or Middle-high level. The tie to the saddle waits until both models are
 loaded.
 
@@ -77,12 +77,15 @@ package meanwhile: walk, mount, end.
 1. A seated NPC stands up first.
 2. The horse drops its path. The goal is the mount offset of its race, for `HorseRace` 63.479 units
    to the left of where the horse stands now. The goal does not move later.
-3. The NPC walks round the horse's body, at the preferred speed of its own package. Without one it
-   walks. It puts a drawn weapon away on the way, unless its package holds the weapon drawn.
+3. The NPC walks [round the horse's body](#the-walk-round-the-mount), at the preferred speed of its
+   own package. Without one it walks. It puts a drawn weapon away on the way, unless its package
+   holds the weapon drawn.
 4. The NPC has arrived within `fAIMarkerDestinationRadius` (50) of the goal, measured flat. The path
    ends facing north, within `fFurnitureMarkerAngleTolerance` (10 degrees), however the horse
    stands.
-5. When the walk fails, the NPC is put on the goal, from any distance.
+5. When the walk fails for the first time, the NPC is put on the goal, from any distance. There is
+   no second try. An NPC that is within 50 of the goal at the start does not walk: it is put on the
+   goal.
 6. The NPC stands exactly on the goal. When its weapon is still out, it puts it away, and waits for
    the end of that clip with no time limit. Then the
    [mount clip](riding.md#mounting-and-dismounting) plays. From its first frame the clip gives the
@@ -96,6 +99,27 @@ No timer runs it, and nothing watches a horse that comes near.
 A knockdown or a paralysis takes the NPC off its horse
 [at once](riding.md#off-at-once). After the get-up the step asks for a path of its own, and the test
 runs.
+
+### The walk round the mount
+
+The path request holds three hard [avoid zones](../ai/path-fitting.md#the-circles) along the mount's
+body, so the path goes round its nose or its tail. W and L are the full width and length of the
+mount's box times its scale, each at least 32. Every zone has radius W and cost W:
+
+- one at the place of the mount;
+- one (L - W) ÷ 2 in front of it, and one as far behind it, along its heading. Without these when L
+  is at most W.
+
+All three are at the height of the mount's feet. They are made once. They do not move with the
+mount, and a walk that is planned again keeps them. The mount itself is [left out of the actor
+checks](../ai/navigation.md#actors-that-a-walk-leaves-out). Its body still stops the NPC until the
+clip starts, and it does not step aside. A path that ends more than 50 units from the goal is not
+used.
+
+Example: a horse of scale 1 is 63.64 wide and 206.58 long. The zones have a radius of 63.64, and the
+outer two are 71.47 from the middle. For a person with a path radius of 22, the circles are 90.64.
+The goal is 63.479 to the left, inside the middle circle. That one becomes soft, and the path ends
+through the point of the circle straight out from the goal.
 
 ### What can happen during the walk
 

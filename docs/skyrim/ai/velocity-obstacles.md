@@ -69,6 +69,7 @@ that leg. A request of an actor with a radius of 0 or less uses 35.
 | Sandbox on its way to its area | The location's radius, at least 35 |
 | A point of a Wander | 2.5 × the actor's radius |
 | Follow | The follow radius |
+| A walk to a mount | 50 |
 | Patrol | The marker's own radius. An idle marker, or a marker with radius 0, gives 35 |
 
 One marker base object of the game gets at least 35 on a patrol. Which one is not known.
@@ -120,16 +121,17 @@ the walker is.
 
 ## Who gives way
 
-The walker watches the actors that [blocked walks](navigation.md#blocked-walks) lists, at
-most 10. An obstacle's radius is half the larger of its bound's X and Y sizes, times its
-scale, and at least 16. The player is watched only while the walker detects it.
+The walker watches the actors that [blocked walks](navigation.md#blocked-walks) lists, at most 10,
+without the [actors that the walk leaves out](navigation.md#actors-that-a-walk-leaves-out). An
+obstacle's radius is half the larger of its bound's X and Y sizes, times its scale, and at least 16.
+The player is watched only while the walker detects it.
 
 A walker avoids an actor only when that actor ranks above it:
 
 - A dead or dying actor ranks lowest, so nobody avoids it.
-- A moving actor (its AI moves it faster than 5 units a second) ranks by its radius rounded
-  down, then by a number that the game gives each reference while it runs. A smaller mover gives way
-  to a larger one. At the same size, the mover with the lower number gives way. The number is not the
+- A moving actor (its AI moves it faster than 5 units a second) ranks by its radius rounded down,
+  then by a number that the game gives each reference while it runs. A smaller mover gives way to a
+  larger one. At the same size, the mover with the lower number gives way. The number is not the
   FormID and not the load order. No record, script, or save shows it, and it may differ on each run.
 - Every other actor, standing or not moved by AI, ranks highest.
 
