@@ -15,6 +15,7 @@ import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -43,6 +44,17 @@ struct CombatWorldFactsTests {
         )
         #expect(adapter.damageHealth(by: 5, of: Self.foe))
         #expect(runtime.restoreKindByOnCalls.isEmpty)
+    }
+
+    /// A scale that a script or a save set wins, and one that makes no sense counts as 1.
+    @Test func aReferencesScaleComesFromItsMovedPlace() {
+        #expect(adapter.referenceScale(of: Self.foe) == 1)
+        for (scale, wanted) in [(Float(1.5), Float(1.5)), (0, 1), (.nan, 1)] {
+            host.fakeWorldState.componentResult = ReferenceTransformOverride(
+                position: .zero, rotation: .zero, scale: scale
+            )
+            #expect(adapter.referenceScale(of: Self.foe) == wanted)
+        }
     }
 
     /// A race that cannot draw in the water refuses the player's draw only during a swim.

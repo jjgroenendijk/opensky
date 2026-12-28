@@ -106,4 +106,13 @@ struct ThirdPersonFramingTests {
         )
         #expect(ray.map { simd_distance($0.origin, SIMD3(0, 0, 20)) < 1e-3 } == true)
     }
+
+    @Test func aRideStartsAtTheMountsOffsetWithADrawnWeaponToo() {
+        let horse = SIMD3<Float>(0, -300, 0)
+        var framing = ThirdPersonFraming(target: ThirdPersonFraming.weaponDrawn)
+        framing.beginRide(offset: horse)
+        #expect(framing.riderOffset == horse)
+        framing.advance(mount: horse, dt: 0.1)
+        #expect(framing.riderOffset != horse, "then it glides to the drawn weapon's offset")
+    }
 }

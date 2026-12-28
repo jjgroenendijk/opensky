@@ -46,14 +46,6 @@ extension ActorValueWorld {
         false
     }
 
-    public func isBleedingOut(_: ReferenceKey) -> Bool {
-        false
-    }
-
-    public func isUnkillable(_: ReferenceKey) -> Bool {
-        false
-    }
-
     public func recoveredHealth(_ gain: Float, of _: ReferenceKey) -> Float {
         gain
     }

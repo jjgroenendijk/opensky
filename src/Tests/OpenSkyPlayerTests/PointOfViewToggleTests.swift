@@ -106,4 +106,13 @@ struct PointOfViewToggleTests {
         #expect(PointOfViewToggle.distance(zoom: 1, onFlyingMount: true) == 2400)
         #expect(abs(PointOfViewToggle.distance(zoom: -0.2, onFlyingMount: true) - 960) < 1e-3)
     }
+
+    /// A mount takes the key's release, so the key counts as up and nothing switches.
+    @Test func aKeyLetGoOnAMountSwitchesNothing() {
+        var toggle = PointOfViewToggle(targetZoom: 0.5, savedZoom: 0.5)
+        toggle.press(in: .firstPerson)
+        toggle.letGo()
+        #expect(!frames(&toggle, 20, in: .firstPerson).contains(.toThirdPerson))
+        #expect(toggle.release(in: .firstPerson) == .none)
+    }
 }

@@ -286,10 +286,6 @@ extension CombatWorld {
         nil
     }
 
-    public func referenceScale(of _: ReferenceKey) -> Float {
-        1
-    }
-
     public func attackEvents(
         of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
     ) -> Set<String>? {
@@ -490,8 +486,6 @@ extension CombatWorld {
 
     /// A session with no stamina pays nothing to block.
     public func damageStamina(by _: Float, of _: ReferenceKey) {}
-
-    public func payAttackStamina(_: Float, of _: ReferenceKey) {}
 
     public func pauseBowZoomStamina() {}
 

@@ -130,10 +130,6 @@ public protocol OffscreenScheduleWorld: PackageWorld {
 }
 
 extension OffscreenScheduleWorld {
-    public var isWorldCovered: Bool {
-        false
-    }
-
     public var offscreenTimescale: Float {
         GameClock.defaultTimescale
     }

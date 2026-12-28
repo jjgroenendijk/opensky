@@ -44,11 +44,6 @@ nonisolated struct FitCircle: Equatable {
         }
     }
 
-    /// A line can meet it: only zones and stuck spots are in the way.
-    var isObstacle: Bool {
-        kind == .hard || kind == .soft
-    }
-
     func holds(_ point: SIMD3<Float>) -> Bool {
         simd_distance(SIMD2(point.x, point.y), flat) < radius
     }

@@ -39,11 +39,7 @@ struct SpellDeliveryAcceptanceRealDataTests {
     /// aims, who is standing there, and routes a landed spell into the real
     /// effect runtime exactly as `GameViewController` does.
     @MainActor
-    private final class AcceptanceWorld: CasterWorld, ProjectileWorld {
-        func placedMineTriggers(sparing _: ReferenceKey?) -> [MeleeTarget] {
-            []
-        }
-
+    fileprivate final class AcceptanceWorld: CasterWorld, ProjectileWorld {
         var projectileIsOutdoors: Bool {
             false
         }
@@ -338,5 +334,15 @@ struct SpellDeliveryAcceptanceRealDataTests {
             atomically: true,
             encoding: .utf8
         )
+    }
+}
+
+extension SpellDeliveryAcceptanceRealDataTests.AcceptanceWorld {
+    func shieldBlockMaterial(of _: ReferenceKey) -> FormID? {
+        nil
+    }
+
+    func placedMineTriggers(sparing _: ReferenceKey?) -> [MeleeTarget] {
+        []
     }
 }

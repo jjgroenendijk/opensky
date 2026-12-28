@@ -11,7 +11,7 @@ nonisolated struct FitSection {
     let goal: FitPlace
     var edges: [(SIMD3<Float>, SIMD3<Float>)] = []
     /// The triangles of the stretch, in walking order.
-    var triangles: [NavigationTriangleID] = []
+    var triangles: [NavigationTriangleID]
     /// It starts and ends where the path does, so its side lines are pulled in there.
     var isFirst = true
     var isLast = true

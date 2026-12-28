@@ -44,22 +44,6 @@ extension PackageWorld {
 
     public func packageProcedure(_: PackageScriptEvent) {}
 
-    public func mountPackageActor(_: ReferenceKey, claimed _: Set<ReferenceKey>) -> ReferenceKey? {
-        nil
-    }
-
-    public func seatPackageActor(_: ReferenceKey, onSaved _: ReferenceKey) -> Bool {
-        false
-    }
-
-    public func packageMountPlace(
-        for _: ReferenceKey, claimed _: Set<ReferenceKey>
-    ) -> PackageMountPlace? {
-        nil
-    }
-
-    public func boardPackageActor(_: ReferenceKey, at _: PackageMountPlace) {}
-
     public var packageDrivesPlayer: Bool {
         false
     }
@@ -82,10 +66,6 @@ extension PackageWorld {
 
     public func packageActorActivity(_: ReferenceKey) -> PackageActorActivity {
         .free
-    }
-
-    public func packageActorLies(_: ReferenceKey) -> Bool {
-        false
     }
 
     public func packageSituations(

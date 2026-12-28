@@ -1,6 +1,7 @@
 // The particle systems and the shader values of a placed mesh follow its animation: a sequence
 // a script plays, and a behaviour graph (docs/skyrim/animation/object-animation.md).
 
+import Metal
 import OpenSkyBehavior
 import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
@@ -37,7 +38,9 @@ private final class ParticleMeshWorld: NodeControllerWorld, ObjectBehaviorWorld 
 }
 
 @MainActor
-@Suite(.tags(.gpu), .unlessPlanSkips(.gpu), .enabled(if: OffscreenRendererFixture.hasMetal4Device))
+@Suite(
+    .tags(.gpu), .unlessPlanSkips(.gpu), .enabled(if: MTLCreateSystemDefaultDevice() != nil)
+)
 struct MountedParticlesTests {
     private static let clock = ControllerTiming(
         cycle: .clamp, frequency: 1, phase: 0, startTime: 0, stopTime: 1
@@ -45,7 +48,8 @@ struct MountedParticlesTests {
 
     /// A system below the node `node` of its mesh, which the sequence "Lift" makes brighter.
     private static func playback(below node: String) throws -> ParticlePlayback {
-        let device = try #require(OffscreenRendererFixture.device)
+        // A playback holds Metal buffers and draws nothing here, so any device family will do.
+        let device = try #require(MTLCreateSystemDefaultDevice())
         var definition = ParticleSystemDefinition(
             name: "Sparks", worldTransform: matrix_identity_float4x4, worldSpace: true,
             maxParticles: 8, emitters: [], modifiers: [], subtextureOffsets: [],
