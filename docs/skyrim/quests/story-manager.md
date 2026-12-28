@@ -105,8 +105,8 @@ wiki lists the data in order, without the member names. The vanilla nodes show t
 | `AHEL` | An actor says hello in passing | `R1` the walker, `R2` the actor greeted |
 | `DEAD` | An actor finds a dead body | `R1` the finder, `R2` the body |
 | `NVPE` | The player gets a shout it did not know, or any actor learns a voice power | `R1` the actor, `F1` the shout or voice power |
-| `INFC` | Any actor gets a disease it did not have | `R1` the actor, `F1` the disease |
-| `CURE` | A disease is removed from any actor | `R1` the actor, `F1` the disease |
+| `INFC` | `AddSpell` gives any actor a disease it had no live effect of | `R1` the actor, `F1` the disease |
+| `CURE` | `RemoveSpell` with a disease, on any actor | `F1` the disease |
 | `PFIN` | The player pays a fine | `R1` player, `R2` the guard who confronted the player, `F1` crime faction, `V1` bounty |
 | `TRES` | The player enters a cell they may not be in, or a witness reports a trespass | `R1` the witness or none, `R2` player, `V1` the crime gold, 0 on entry |
 | `QSTR` | A script starts a stopped quest with `Start()` or `SetStage()` | `Q1` the quest |
@@ -143,7 +143,7 @@ The game itself sends these events, each from the system named:
 | `AHEL` | A new head-tracking target ([hellos in passing](../dialogue/random-conversations.md#hellos-in-passing-ahel)) |
 | `AIPL`, `REMP` | [An item the player gets or drops](#items-the-player-gets-and-drops) |
 | `CRFT` | Alchemy, enchanting, and smithing, both making and improving |
-| `INFC`, `CURE` | A disease added to or removed from any actor, the player or not. `INFC` only when the actor did not have it and did not resist it ([diseases](../magic/diseases.md)). Data: `R1` the actor, `F1` the disease |
+| `INFC`, `CURE` | A script's `AddSpell` or `RemoveSpell` with a disease, on any actor. `INFC` only when the actor had no live effect of it and one landed. `CURE` also when the actor did not have it. A contracted disease, a Cure Disease effect, and `DispelSpell` send nothing ([diseases](../magic/diseases.md)). Data: `INFC` has `R1` the actor and `F1` the disease; `CURE` has only `F1` |
 | `NVPE` | The player gets a shout it did not know, or any actor gets a voice power spell. Data: `R1` the actor, `F1` the shout or voice power |
 | `DEAD` | An actor reacts to a body it detects ([finding a body](../dialogue/watching-and-bodies.md#finding-a-body-dead)) |
 | `SKIL`, `LEVL` | A skill level, and a player level |

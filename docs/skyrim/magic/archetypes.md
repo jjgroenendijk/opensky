@@ -33,9 +33,8 @@ records](../formats/magic-records.md)). How a timed effect is stored, ticked, an
 - The game settings named below, read from the vanilla plugins.
 
 Where the wiki writes "???" or "Not Used", that is all that is known.
-Script, Concussion, Cure Addiction, Lock, Open, Disguise, and Spawn Scripted Ref are
-carriers. Script "has no effect other than any Papyrus Scripts specified". The wiki marks
-Concussion and Cure Addiction "Not Used", says Lock and Open cannot target objects, and gives
+Script, Concussion, Lock, Open, Disguise, and Spawn Scripted Ref are carriers. Script "has no effect other than any Papyrus Scripts specified". The wiki marks
+Concussion "Not Used", says Lock and Open cannot target objects, and gives
 "???" for Disguise. Spawn Scripted Ref's one vanilla effect, Throw Voice, acts through its
 projectile's explosion, so the effect itself carries nothing.
 
@@ -157,7 +156,9 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
 ## Effect list
 
 - Dispel: "Removes magic effects with a duration from the target." Constant effects stay.
-- Cure Disease removes effects whose source is a `SPEL` of type Disease.
+- Cure Disease removes effects whose source is a `SPEL` of type Disease, one of the race or the
+  actor's record too. The spell stays in the spell list ([diseases](diseases.md#what-cures-it)).
+- Cure Addiction does the same for the type Addiction. The wiki marks it "Not Used".
 - Cure Poison removes effects whose source is an `ALCH` with the Poison flag.
 - Cure Paralysis removes Paralysis effects. UESP notes Skyrim itself has no Cure Paralysis
   spell.
