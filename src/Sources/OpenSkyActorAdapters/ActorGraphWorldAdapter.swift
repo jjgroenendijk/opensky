@@ -79,14 +79,15 @@ public final class ActorGraphWorldAdapter {
         let moving = update.intent != .still
         state.gaits[update.actor] = update.footstepGait
         state.groundMaterials[update.actor] = update.groundMaterial
-        graphs.setMotion(
-            ActorGraphMotion(
-                isMoving: moving,
-                isSprinting: moving && update.gait == .sprint,
-                isSneaking: update.gait == .sneak
-            ),
-            for: update.actor
+        var motion = ActorGraphMotion(
+            isMoving: moving,
+            isSprinting: moving && update.gait == .sprint,
+            isSneaking: update.gait == .sneak
         )
+        motion.direction = ActorGraphMotion.direction(
+            along: SIMD2(update.intent.moveRight, update.intent.moveForward)
+        )
+        graphs.setMotion(motion, for: update.actor)
     }
 
     /// Every running graph's variables: the actors', the player's of the view in use, and an

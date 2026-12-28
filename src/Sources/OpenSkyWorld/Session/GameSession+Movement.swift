@@ -433,7 +433,7 @@ extension GameSession.MovementSteps {
         )
     }
 
-    /// Melee magnetism: turns the view a little with the object under the crosshair.
+    /// Melee magnetism: slows the view on the object under the crosshair.
     private func applyMagnetism(_ input: CameraInput, feetBefore: SIMD3<Float>) {
         let delta = session.lastCameraDelta
         guard session.motion.magnetism.isEnabled, delta > 0 else { return }
@@ -443,20 +443,16 @@ extension GameSession.MovementSteps {
         frame.strafe = input.moveRight
         frame.heading = session.freeFlyCamera.yaw
         frame.look = SIMD2(-input.lookRight, input.lookUp) * FreeFlyCamera.lookSensitivity
+        frame.turnSpeed = session.locomotion.rotateInPlaceSpeed ?? frame.turnSpeed
         frame.weaponDrawn = session.locomotion.actorState.weaponDrawn
         frame.deltaTime = delta
         let ray = PlayerViewRay.make(
             mode: session.movementMode, camera: session.freeFlyCamera,
-            pivot: session.rigs.thirdPersonPivot(feet: feet),
-            framing: session.motion.thirdPersonOffset,
-            reach: InteractionReach(
-                cast: MeleeMagnetism.maximumDistance, limit: MeleeMagnetism.maximumDistance
-            )
+            pivot: session.walkController.cameraPosition,
+            framing: session.motion.thirdPersonOffset
         )
         let sighting = ray.flatMap { session.motion.magnetismSighting?($0) }
-        let change = session.motion.magnetism.step(
-            frame, sighting: sighting, eye: ray?.origin ?? feet
-        )
+        let change = session.motion.magnetism.step(frame, sighting: sighting, feet: feet)
         session.freeFlyCamera.yaw += change.heading
         session.freeFlyCamera.pitch = FreeFlyCamera.clampPitch(
             session.freeFlyCamera.pitch + change.pitch

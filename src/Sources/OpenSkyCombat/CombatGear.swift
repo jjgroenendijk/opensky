@@ -51,6 +51,21 @@ extension CombatShared {
             return equipment.equipped(on: .player).lazy.compactMap { items.weapon($0) }.first
         }
 
+        /// Whether the right hand holds a bow, a crossbow, or a staff.
+        var rightHandShoots: Bool {
+            guard
+                let equipment = shared.world.gearReads.equipment,
+                let items = shared.items else { return false }
+            let left = equipment.leftHand(on: .player)
+            return equipment.equipped(on: .player).contains { item in
+                guard let weapon = items.weapon(item) else { return false }
+                if let left, left.item == item, !left.paired {
+                    return false
+                }
+                return [.bow, .crossbow, .staff].contains(weapon.animationType)
+            }
+        }
+
         func selectedArrow(bolts: Bool = false) -> ArcheryAmmunition? {
             guard let items = shared.items else { return nil }
             return CombatCore.arrow(

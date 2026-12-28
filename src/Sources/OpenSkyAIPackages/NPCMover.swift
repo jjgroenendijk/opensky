@@ -53,6 +53,10 @@ public struct NPCMover {
     var usesVelocityObstacles = false
     /// This step's heading from the velocity-obstacle steering, nil to follow the path.
     var steeredHeading: SIMD2<Float>?
+    /// The point the walker keeps its face on; nil to face the way it walks.
+    public internal(set) var facePoint: SIMD3<Float>?
+    /// This step's way along the path, for a walker that faces `facePoint`.
+    var facedHeading: SIMD2<Float>?
     /// The open navmesh edges near the walker.
     var openEdges = NPCOpenEdges()
     /// The actors met on this walk, and when the path was planned round them.
@@ -154,6 +158,7 @@ public struct NPCMover {
         boxHeight = start.boxHeight
         isCombat = start.isCombat
         limits = start.limits
+        facePoint = start.limits.facePoint
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
         tilt = GroundTilt(pitch: start.tilt.x, roll: start.tilt.y)
         storedAngles = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
@@ -193,7 +198,10 @@ public struct NPCMover {
         isSwimming = WalkReads(owner: self).playsSwim(against: water)
         followCurve()
         usesVelocityObstacles = world.usesVelocityObstacles(actor)
-        if startTurn == .unchecked, !followsStaticPath, pathAheadMeetsActor(world: world) {
+        if
+            startTurn == .unchecked, !followsStaticPath,
+            isFacedWalk || pathAheadMeetsActor(world: world)
+        {
             startTurn = .done
         }
         let step = steeredStep(frameTime: frameTime, world: world)
@@ -442,7 +450,8 @@ extension NPCMover {
         /// A walker moves only along its facing, unless it steers round another actor.
         private func heading(_ remaining: SIMD2<Float>) -> SIMD2<Float> {
             guard simd_length(remaining) > 0 || owner.brakesAtEnd else { return .zero }
-            return owner.steeredHeading ?? SIMD2(cosf(owner.yaw), sinf(owner.yaw))
+            return owner.steeredHeading ?? owner.facedHeading
+                ?? SIMD2(cosf(owner.yaw), sinf(owner.yaw))
         }
     }
 }

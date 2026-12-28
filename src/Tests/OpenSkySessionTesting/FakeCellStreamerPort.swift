@@ -100,6 +100,8 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var cellLocationResult: CellSceneLocation?
     public var activateChildrenCalls: [ReferenceKey] = []
     public var activateChildrenResult: [ActivateChild] = []
+    public var pluginPlacementCalls: [ReferenceKey] = []
+    public var pluginPlacementResult: PluginPlacement?
 
     public init() {}
 }
@@ -274,5 +276,10 @@ nonisolated extension FakeCellStreamerPort {
     public func activateChildren(of key: ReferenceKey) -> [ActivateChild] {
         activateChildrenCalls.append(key)
         return activateChildrenResult
+    }
+
+    public func pluginPlacement(of key: ReferenceKey) -> PluginPlacement? {
+        pluginPlacementCalls.append(key)
+        return pluginPlacementResult
     }
 }

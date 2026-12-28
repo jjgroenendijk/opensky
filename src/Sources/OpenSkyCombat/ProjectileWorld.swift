@@ -101,9 +101,18 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     /// Where the player is aiming from, this frame.
     var projectileShooter: ProjectileShooter { get }
 
-    /// The auto-aim target of a player shot from `shooter`, or nil when no hostile
-    /// actor in combat shows inside the window around the crosshair.
-    func projectileAutoAim(from shooter: ProjectileShooter) -> ProjectileAimPick?
+    /// The auto-aim target of a player shot from `shooter`, or nil when no enemy
+    /// or teammate shows inside the window around the crosshair.
+    func projectileAutoAim(from shooter: ProjectileShooter) -> ProjectileAimCandidate?
+
+    /// Where a player shot from `shooter` aims: the centre of `pick`, or the point under the
+    /// crosshair. Nil when the shot does not turn.
+    func projectileAimPoint(
+        from shooter: ProjectileShooter, pick: ProjectileAimCandidate?
+    ) -> SIMD3<Float>?
+
+    /// Where the player's arrow or bolt leaves the hand, or nil without a player.
+    func arrowLaunchPoint(isBolt: Bool) -> SIMD3<Float>?
 
     /// Every actor a shot could hit. Actors only — the caller's filter, not the
     /// runtime's, exactly as `MeleeCombatWorld.meleeTargets()` is. The same
@@ -241,7 +250,17 @@ extension ProjectileWorld {
 
 extension ProjectileWorld {
     /// A world that knows no hostile actors aims nothing.
-    public func projectileAutoAim(from _: ProjectileShooter) -> ProjectileAimPick? {
+    public func projectileAutoAim(from _: ProjectileShooter) -> ProjectileAimCandidate? {
+        nil
+    }
+
+    public func projectileAimPoint(
+        from _: ProjectileShooter, pick: ProjectileAimCandidate?
+    ) -> SIMD3<Float>? {
+        pick?.centre
+    }
+
+    public func arrowLaunchPoint(isBolt _: Bool) -> SIMD3<Float>? {
         nil
     }
 }

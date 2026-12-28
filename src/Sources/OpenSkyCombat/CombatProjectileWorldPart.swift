@@ -23,10 +23,26 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
         )
     }
 
-    /// The candidates are the living hostile actors in combat, without the mount the
-    /// player rides.
-    func projectileAutoAim(from shooter: ProjectileShooter) -> ProjectileAimPick? {
+    /// The candidates are the living actors in sight that are hostile to the player or its
+    /// teammates, without the mount it rides. It needs a drawn weapon or a teammate.
+    func projectileAutoAim(from shooter: ProjectileShooter) -> ProjectileAimCandidate? {
         AimAndDamage(owner: self).projectileAutoAim(from: shooter)
+    }
+
+    func projectileAimPoint(
+        from shooter: ProjectileShooter, pick: ProjectileAimCandidate?
+    ) -> SIMD3<Float>? {
+        AimAndDamage(owner: self).projectileAimPoint(from: shooter, pick: pick)
+    }
+
+    func arrowLaunchPoint(isBolt: Bool) -> SIMD3<Float>? {
+        guard let player = shared.world.playerAttacker else { return nil }
+        return NPCLaunchNode.origin(
+            node: shared.world.launchNodePoint(
+                of: .player, named: isBolt ? NPCLaunchNode.crossbow : NPCLaunchNode.weapon
+            ),
+            feet: player.feet
+        )
     }
 
     /// The player is a target like every other actor; a shot leaves out its own shooter.
@@ -157,34 +173,76 @@ extension CombatProjectileWorldPart {
 }
 
 extension CombatProjectileWorldPart.AimAndDamage {
-    func projectileAutoAim(from shooter: ProjectileShooter) -> ProjectileAimPick? {
+    func projectileAutoAim(from shooter: ProjectileShooter) -> ProjectileAimCandidate? {
         let world = owner.shared.world
+        guard let fovY = world.playerViewFOVYRadians else { return nil }
+        let actors = world.residentActors()
         guard
-            let loop = owner.shared.loop,
-            let fovY = world.playerViewFOVYRadians else { return nil }
+            owner.shared.melee?.isWeaponInHand == true
+            || actors.contains(where: { world.isPlayerTeammate($0.key) })
+        else { return nil }
         let mount = world.playerMount
-        let view = ProjectileAimView(fovYRadians: fovY, aspect: world.playerViewAspect ?? 1)
-        let candidates = world.residentActors().compactMap { actor -> ProjectileAimCandidate? in
-            guard
-                !actor.isDead, actor.key != mount, world.hostility(of: actor.key) == .hostile,
-                loop.activity(of: actor.key) != .notFighting
-            else { return nil }
-            let height = actor.capsule.height * actor.scale
+        let candidates = actors.filter { actor in
+            !actor.isDead && actor.key != mount
+                && (world.hostility(of: actor.key) == .hostile
+                    || world.isPlayerTeammate(actor.key))
+                && isInSight(actor)
+        }
+        .map { actor in
+            let radius = actor.capsule.height * actor.scale / 2
             return ProjectileAimCandidate(
-                key: actor.key, centre: actor.feet + SIMD3(0, 0, height / 2),
-                top: actor.feet + SIMD3(0, 0, height)
+                key: actor.key, centre: actor.feet + SIMD3(0, 0, radius),
+                halfWidth: world.flatHalfSize(of: actor.key)?.x ?? actor.capsule.radius,
+                radius: radius
             )
         }
-        guard
-            let target = ProjectileAutoAim.pick(
-                candidates, from: shooter.origin, forward: shooter.aim, view: view
-            )
-        else { return nil }
-        let hand = owner.shared.melee?.weapon.handType ?? .handToHand
-        return ProjectileAimPick(
-            target: target,
-            rightHandIsFree: !(hand.isRanged || hand == .staff || hand == .spell)
+        return ProjectileAutoAim.pick(
+            candidates, from: shooter.viewOrigin, forward: shooter.aim,
+            view: ProjectileAimView(fovYRadians: fovY, aspect: world.playerViewAspect ?? 1)
         )
+    }
+
+    /// Whether the player's character sees `actor`: from its eyes, not from the camera.
+    private func isInSight(_ actor: CombatActorObservation) -> Bool {
+        guard let player = owner.shared.world.playerAttacker else { return false }
+        let eyes = player.feet + SIMD3(0, 0, player.capsule.eyeHeight)
+        guard ProjectileAutoAim.isInCone(actor.feet, eyes: eyes, yaw: player.facing) else {
+            return false
+        }
+        let height = actor.capsule.eyeHeight * actor.scale
+        return ProjectileAutoAim.sightShares.contains { share in
+            owner.clearLine(from: eyes, to: actor.feet + SIMD3(0, 0, share * height))
+        }
+    }
+
+    /// The centre of the pick, unless the right hand holds a bow, crossbow, or staff and the
+    /// crosshair ray meets the pick first. Then, and with no pick, it is the point the ray
+    /// ends at, which only third person uses.
+    func projectileAimPoint(
+        from shooter: ProjectileShooter, pick: ProjectileAimCandidate?
+    ) -> SIMD3<Float>? {
+        guard let pick else {
+            return shooter.isFirstPerson ? nil : crosshairHit(from: shooter, pick: nil).point
+        }
+        guard owner.shared.gear.rightHandShoots else { return pick.centre }
+        let hit = crosshairHit(from: shooter, pick: pick.key)
+        guard hit.actor == pick.key else { return pick.centre }
+        return shooter.isFirstPerson ? nil : hit.point
+    }
+
+    /// Where the crosshair ray ends. With a pick, the other actors let it pass.
+    private func crosshairHit(
+        from shooter: ProjectileShooter, pick: ReferenceKey?
+    ) -> (point: SIMD3<Float>, actor: ReferenceKey?) {
+        let start = shooter.viewOrigin
+        let end = start + ProjectileFlight.normalized(shooter.aim) * ProjectileAutoAim.range
+        let hit = ProjectileImpactQuery.first(
+            step: ProjectileStep(from: start, to: end, radius: 0),
+            targets: owner.projectileTargets().filter { pick == nil || $0.key == pick },
+            shooter: .player,
+            sweep: { owner.sweepProjectile($0) }
+        )
+        return (hit?.position ?? end, hit?.target)
     }
 
     /// The bow or crossbow behind a shot. Nil for a shooter that holds none, such as a trap,

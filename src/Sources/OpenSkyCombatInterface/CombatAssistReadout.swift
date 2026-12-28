@@ -82,7 +82,7 @@ nonisolated public struct CombatAssistReadout: Equatable, Sendable {
     public var closeMoves: [CloseMoves] = []
     public var guards: [Guards] = []
     /// The target the player's last shot turned toward. Nil when it turned to none.
-    public var autoAim: ProjectileAimPick?
+    public var autoAim: ProjectileAimCandidate?
     public var threats: [DangerThreat] = []
     public var watches: [ReferenceKey: CombatDangerWatch] = [:]
     /// The last hits and their reactions, oldest first.

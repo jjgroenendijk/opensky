@@ -9,11 +9,15 @@ import simd
 
 extension ProjectileRuntime {
     /// Re-launches `projectile` turned by at most 15 degrees toward the ballistic aim at
-    /// the kill cam's target, when the release check passes.
+    /// the kill cam's target, when the release check passes. The turn is counted from `line`,
+    /// the aim line with the tilt of first person.
     func turnForKillCam(
-        _ projectile: inout LiveProjectile, shot: ProjectileShot, aimTarget: ReferenceKey?
+        _ projectile: inout LiveProjectile, shot: ProjectileShot, line: SIMD3<Float>,
+        aimTarget: ReferenceKey?
     ) {
-        KillCamTurn(owner: self).turnForKillCam(&projectile, shot: shot, aimTarget: aimTarget)
+        KillCamTurn(owner: self).turnForKillCam(
+            &projectile, shot: shot, line: line, aimTarget: aimTarget
+        )
     }
 }
 
@@ -23,7 +27,8 @@ extension ProjectileRuntime {
         let owner: ProjectileRuntime
 
         func turnForKillCam(
-            _ projectile: inout LiveProjectile, shot: ProjectileShot, aimTarget: ReferenceKey?
+            _ projectile: inout LiveProjectile, shot: ProjectileShot, line: SIMD3<Float>,
+            aimTarget: ReferenceKey?
         ) {
             guard let aim = owner.world?.projectileKillCamAim(for: projectile, aimTarget: aimTarget)
             else { return }
@@ -36,7 +41,7 @@ extension ProjectileRuntime {
             projectile.state = ProjectileFlight.launch(
                 from: origin,
                 along: ProjectileAutoAim.turned(
-                    projectile.launchDirection, toward: ballistic,
+                    line, toward: ballistic,
                     atMost: RangedKillCam.largestTurnDegrees
                 ),
                 profile: shot.flightProfile,

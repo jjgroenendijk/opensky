@@ -238,6 +238,34 @@ extension NPCMovementRuntimeTests {
         #expect(abs((runtime.readouts().first?.yaw ?? 0) - hold.targetYaw) < 0.01)
     }
 
+    /// Rotate in place run of 2 radians a second: a fighter turns at 2.5, and speeds up at
+    /// 2 / 0.5 s. At a dialogue it keeps the default rate.
+    @Test
+    func aFighterTurnsAtTheCombatRateOfItsMovementType() throws {
+        var speeds = ActorMovementSpeeds(speeds: MovementType.Speeds(
+            values: [0, 0, 0, 0, 80, 370, 0, 0, 1, 2, 1]
+        ))
+        func turned(_ speeds: ActorMovementSpeeds, steps: Int) throws -> Float {
+            var runtime = NPCMovementRuntime()
+            runtime.face(Self.face(actor: actor, target: SIMD3(-200, 1, 0)))
+            var world = Self.world()
+            world.movementSpeeds = { _ in speeds }
+            let start = try #require(runtime.facing(for: actor)).yaw
+            for _ in 0 ..< steps {
+                runtime.advance(by: 0.1, world: world)
+            }
+            return try #require(runtime.facing(for: actor)).yaw - start
+        }
+        let calm = try turned(speeds, steps: 1)
+        #expect(abs(calm - 0.1 * NPCMovementRuntime().turnRate) < 0.001)
+        speeds.isFighting = true
+        #expect(try abs(turned(speeds, steps: 1) - 0.25) < 0.001)
+        speeds.ramp = MovementRamp(
+            accelerationTime: 1, decelerationTime: 1, angularAccelerationTime: 0.5
+        )
+        #expect(try abs(turned(speeds, steps: 1) - 0.04) < 0.001, "4 rad/s2 for 0.1 s")
+    }
+
     /// A walk requested during a hold takes the yaw back, so the two owners of
     /// a facing cannot both be live.
     @Test

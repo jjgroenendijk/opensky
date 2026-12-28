@@ -53,8 +53,8 @@ import OpenSkyWorldState
 /// Every adapter host the session ports answer, so each adapter sees only its part.
 protocol SessionPortSet:
     AIWorldHost, ActivationBodyFadeHost, ActivationFailedSoundHost, ActivationRefusalWorldHost,
-    ActorGraphWorldHost, ActorBreathHost, ActorNamesHost, EnabledActorsHost,
-    ActorStanceHost,
+    ActorGraphWorldHost, ActorBreathHost, ActorGamepadHost, ActorNamesHost, EnabledActorsHost,
+    ActorDressHost, ActorStanceHost,
     ActorWorldHost,
     AgentWorldHost,
     AnimationEventWorldHost, AudioWorldHost, BeastFormWorldHost, BenchmarkWorldHost,
@@ -86,6 +86,7 @@ protocol SessionPortSet:
     AgentFrameReadoutHost, AgentActorReadoutHost, AgentTargetPlaceHost, AgentItemsHost,
     AgentViewHost, AgentInputHost,
     AgentCaptureHost, AgentChangesHost, ScriptActorBindingsHost, ScriptPerkBindingsHost,
+    ScriptActorResetHost,
     ScriptSessionBindingsHost, ScriptBodyFadeHost,
     ScriptPlayerBindingsHost, ScriptReferenceBindingsHost, ScriptSoundBindingsHost,
     ScriptPhysicsBindingsHost, ScriptNodeBindingsHost, ScriptSkyBindingsHost,

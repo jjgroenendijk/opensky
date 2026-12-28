@@ -175,8 +175,8 @@ nonisolated public enum ActorGraphCore {
         return events
     }
 
-    /// The variables one step writes, in write order. An NPC walks where it faces, so
-    /// `Direction` stays 0. The graph's speed sampler writes `SpeedSampled`.
+    /// The variables one step writes, in write order. The graph's speed sampler writes
+    /// `SpeedSampled`.
     public static func variables(_ input: ActorGraphStepInput)
         -> [(name: String, value: BehaviorVariableValue)]
     {
@@ -184,7 +184,7 @@ nonisolated public enum ActorGraphCore {
         let speed = input.motion.isMoving ? input.speed : 0
         return [
             (Names.speed, .real(speed)),
-            (Names.direction, .real(0)),
+            (Names.direction, .real(input.motion.isMoving ? input.motion.direction : 0)),
             (Names.turnDelta, .real(input.turnDelta)),
             (Names.isSprinting, .bool(input.motion.isSprinting)),
             (Names.isSneaking, .bool(input.motion.isSneaking)),

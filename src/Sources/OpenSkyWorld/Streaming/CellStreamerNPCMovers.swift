@@ -54,6 +54,7 @@ extension CellNPCMovers {
         query.avoidZones = limits.zones
         query.allowsPartial = limits.allowsPartial
         query.goalFacing = limits.goalFacing
+        query.flight = limits.flight
         if isCombat, query.startHeading == nil {
             query.startHeading = SIMD2(heading: standing.placement.rotation.z)
         }
@@ -116,7 +117,8 @@ extension CellNPCMovers {
         start.water = query.water
         start.doors = query.doors
         start.targetSpace = query.targetSpace
-        start.goal = query.target
+        // A run without a door ends where its own search says.
+        start.goal = query.flight == nil ? query.target : route.path.target
         start.goalRadius = query.goalRadius
         start.asksFacing = query.asksFacing
         start.longBody = body.longBody

@@ -89,7 +89,8 @@ extension NPCMover {
     /// heading it moves on.
     func facing(_ pathYaw: Float, frameTime: Float) -> Float {
         guard
-            let steeredHeading, movementSpeeds.speeds?.movesSideways == false
+            facedHeading == nil, let steeredHeading,
+            movementSpeeds.speeds?.movesSideways == false
         else { return pathYaw }
         return NPCYawMath.turn(
             from: yaw, to: atan2f(steeredHeading.y, steeredHeading.x),

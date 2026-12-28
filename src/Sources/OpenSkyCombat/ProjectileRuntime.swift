@@ -50,7 +50,7 @@ public final class ProjectileRuntime {
     public internal(set) var stuck: [(arrow: StuckProjectile, key: ReferenceKey?)] = []
     public internal(set) var firedCount = 0
     /// The auto-aim target of the player's last shot, or nil when it had none.
-    public internal(set) var lastAutoAim: ProjectileAimPick?
+    public internal(set) var lastAutoAim: ProjectileAimCandidate?
     private(set) var impactCount = 0
 
     /// Resolves the IPCT chain for a landed arrow. Nil in a synthetic session,
@@ -84,7 +84,9 @@ public final class ProjectileRuntime {
     @discardableResult
     public func fire(_ shot: ProjectileShot) -> LiveProjectile? {
         guard let world else { return nil }
-        return fire(shot, from: world.projectileShooter)
+        let shooter = world.projectileShooter
+        let hand = shot.payload.arrow == nil ? nil : world.arrowLaunchPoint(isBolt: shot.isBolt)
+        return fire(shot, from: hand.map(shooter.launching(from:)) ?? shooter)
     }
 
     /// Launches one projectile from a shooter other than the camera holder, such as

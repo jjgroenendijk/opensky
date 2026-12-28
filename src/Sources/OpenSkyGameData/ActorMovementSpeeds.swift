@@ -17,6 +17,8 @@ nonisolated public struct ActorMovementSpeeds: Equatable, Sendable {
     public var ramp: MovementRamp?
     /// The ramps of a fighter that slows down at its target, or nil outside a fight.
     public var brakingRamp: MovementRamp?
+    /// The actor is in combat, so it turns at the combat turn rate.
+    public var isFighting = false
     /// The race's tilt flags `0x8` (front and back) and `0x10` (left and right).
     public var tiltsFrontBack = false
     public var tiltsLeftRight = false

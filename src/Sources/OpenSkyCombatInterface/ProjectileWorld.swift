@@ -9,10 +9,10 @@ import simd
 nonisolated public struct ProjectileShooter: Equatable, Sendable {
     /// The shooter's reference, so a shot can never hit its own owner.
     public let key: ReferenceKey
-    /// The muzzle, world space. The eye rather than the bow hand: the aim ray
-    /// is the camera's, and starting the arrow anywhere the camera is not makes
-    /// a shot that lands off the reticle by the offset between them.
-    public let origin: SIMD3<Float>
+    /// Where the shot starts, world space.
+    public private(set) var origin: SIMD3<Float>
+    /// Where the crosshair ray of the player starts: the camera.
+    public let viewOrigin: SIMD3<Float>
     /// The camera's forward direction, before the tilt-up angle is applied.
     public let aim: SIMD3<Float>
     /// Which perspective is active, which picks the tilt GMST.
@@ -30,9 +30,17 @@ nonisolated public struct ProjectileShooter: Equatable, Sendable {
     ) {
         self.key = key
         self.origin = origin
+        viewOrigin = origin
         self.aim = aim
         self.isFirstPerson = isFirstPerson
         self.location = location
+    }
+
+    /// The same shooter with its shot leaving from `point`, such as a hand.
+    public func launching(from point: SIMD3<Float>) -> Self {
+        var shooter = self
+        shooter.origin = point
+        return shooter
     }
 
     /// A placed reference fires along its heading (rotation about Z, radians), level.

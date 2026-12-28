@@ -20,7 +20,7 @@ extension CombatProjectileWorldPart {
         KillCamAim(owner: self).projectileKillCamAim(for: projectile, aimTarget: aimTarget)
     }
 
-    private func clearLine(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Bool {
+    func clearLine(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Bool {
         let offset = end - start
         let length = simd_length(offset)
         guard length > 1 else { return true }

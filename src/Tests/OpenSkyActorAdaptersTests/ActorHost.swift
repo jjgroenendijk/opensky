@@ -15,7 +15,7 @@ import simd
 final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGraphVoiceHost,
     ActorGraphWorldHost,
     ActorBreathHost,
-    ActorNamesHost, ActorStanceHost,
+    ActorDressHost, ActorGamepadHost, ActorNamesHost, ActorStanceHost,
     ActorWorldHost,
     AnimationEventWorldHost, ClothWorldHost, BeastFormWorldHost, DragonFlightCandidatesHost,
     DragonFlightWorldHost,
@@ -51,10 +51,12 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeEffects = FakeEffectsPort()
     let fakeFurniture = FakeFurniturePort()
     let fakeHeadTracking = FakeHeadTrackingPort()
+    let fakeMenuRouter = FakeMenuRouterPort()
     let fakeHud = FakeHUDPort()
     let fakeIdleWorld = FakeIdleWorldPort()
     let fakeIdles = FakeIdlePort()
     let fakeInventory = FakeInventoryPort()
+    let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeJournal = FakeJournalPort()
     let fakeMagic = FakeMagicPort()
     let fakeMagicWorld = FakeMagicWorldPort()
@@ -170,6 +172,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
         fakeHeadTracking
     }
 
+    var menuRouter: any MenuRouterPort {
+        fakeMenuRouter
+    }
+
     var hud: any HUDPort {
         fakeHud
     }
@@ -188,6 +194,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var inventory: any InventoryPort {
         fakeInventory
+    }
+
+    var inventoryWorld: any InventoryWorldPort {
+        fakeInventoryWorld
     }
 
     var journal: any JournalPort {

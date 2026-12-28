@@ -82,6 +82,11 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     }
 
     var playerShooter: ProjectileShooter?
+    var teammates: Set<ReferenceKey> = []
+
+    func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
+        teammates.contains(key)
+    }
 
     var equipment: (any EquipmentAccess)? {
         nil
@@ -313,10 +318,6 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
         limbDamage.append(LimbDamageCall(key: key, index: index, amount: amount))
     }
 
-    func residentCells() -> Set<CellSceneLocation> {
-        []
-    }
-
     func spawn(_ reference: ReferenceSpawnState, in _: CellSceneLocation) -> ReferenceKey? {
         spawned.append(reference)
         nextKey += 1
@@ -522,5 +523,11 @@ extension FakeCoordinatorWorld {
 extension FakeCoordinatorWorld {
     func payAttackStamina(_ cost: Float, of key: ReferenceKey) {
         attackStamina.append((key, cost))
+    }
+}
+
+extension FakeCoordinatorWorld {
+    func residentCells() -> Set<CellSceneLocation> {
+        []
     }
 }

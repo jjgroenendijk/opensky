@@ -93,6 +93,12 @@ extension NPCMover {
         if let curveDirection, simd_length(curveDirection) > 0 {
             targetYaw = atan2f(curveDirection.y, curveDirection.x)
         }
+        facedHeading = nil
+        if isFacedWalk {
+            return facedStep(
+                speed: speed, gait: nextGait, pathYaw: targetYaw, frameTime: frameTime
+            )
+        }
         // A standing navmesh walker turns at any angle the turn would not already call done.
         let standing = (lastStep?.speed ?? 0) <= NPCStartTurn.standingSpeed
         let gate = !followsStaticPath && standing ? NPCStartTurn.doneAngle : NPCStartTurn.startAngle
@@ -131,9 +137,13 @@ extension NPCMover {
         target: (speed: Float, yaw: Float), ramp: MovementRamp, gait: LocomotionGait,
         frameTime: Float
     ) -> (speed: Float, yaw: Float) {
-        raceRamp.step(
+        let turn = movingTurnRate(gait: gait)
+        let typeTurn = isCombat ? movementSpeeds.speeds?.rotateInPlaceRun : nil
+        return raceRamp.step(
             toward: target, from: yaw,
-            ramp: (ramp, (turn: movingTurnRate(gait: gait), run: speed(of: .run))),
+            ramp: (ramp, NPCRampRates(
+                turn: turn, typeTurn: typeTurn ?? turn, run: speed(of: .run)
+            )),
             frameTime: frameTime
         )
     }
@@ -178,11 +188,15 @@ extension NPCMover {
     struct WalkReads {
         let owner: NPCMover
 
-        /// The graph drive of a walker that moves forward at its gait and at `speed`.
+        /// The graph drive of a walker that moves at its gait and at `speed`.
         func walkingDrive(speed: Float) -> NPCLocomotionDriveUpdate {
-            NPCLocomotionDriveUpdate(
+            let way = owner.facedHeading.map { owner.local(owner.steeredHeading ?? $0) }
+                ?? SIMD2(0, 1)
+            return NPCLocomotionDriveUpdate(
                 actor: owner.actor,
-                intent: LocomotionIntent(moveForward: 1, run: owner.gait == .run),
+                intent: LocomotionIntent(
+                    moveForward: way.y, moveRight: way.x, run: owner.gait == .run
+                ),
                 gait: owner.gait,
                 groundMaterial: owner.controller.groundMaterial,
                 footstepGait: footstepGait(owner.gait, speed: speed)
@@ -249,6 +263,7 @@ extension NPCMover {
             query.asksFacing = owner.asksFacing
             query.isCombat = owner.isCombat
             query.goalFacing = owner.limits.goalFacing
+            query.flight = owner.limits.flight
             query.startHeading = SIMD2(cosf(owner.yaw), sinf(owner.yaw))
             query.turningRadius = turningRadius
             return query
@@ -334,6 +349,9 @@ extension NPCMover {
             guard
                 !owner.isSwimming,
                 let speeds = owner.movementSpeeds.speeds else { return owner.turnRate }
+            if owner.isCombat, speeds.rotateInPlaceRun > 0 {
+                return speeds.combatTurnRate
+            }
             let running = gait == .run || gait == .sprint
             let blend = owner.walkRunBlend ?? (running ? 1 : 0)
             let rate = speeds.turnRate(walkRunBlend: owner.movementSpeeds.canRun ? blend : 0)
