@@ -56,6 +56,7 @@ public final class VehicleWorldAdapter {
     let feeding: PlayerFeeding
 
     let dismounts: RiderDismounts
+    let boardings: RiderBoardings
 
     lazy var crossings = VehicleFollowerCrossings(game: game)
     /// The vehicle seated the player on the last step.
@@ -63,9 +64,12 @@ public final class VehicleWorldAdapter {
     lazy var seatView = VehicleSeatView(game: game)
     lazy var wheelContacts = VehicleWheelContacts(game: game)
 
-    init(game: any VehicleWorldHost, dismounts: RiderDismounts, feeding: PlayerFeeding) {
+    init(
+        game: any VehicleWorldHost, riders: any RiderDismountHost, feeding: PlayerFeeding
+    ) {
         self.game = game
-        self.dismounts = dismounts
+        boardings = RiderBoardings(game: riders)
+        dismounts = RiderDismounts(game: riders)
         self.feeding = feeding
     }
 
@@ -87,6 +91,7 @@ public final class VehicleWorldAdapter {
         else { return }
         run(vehicles.animationEvent(name, from: actor))
         run(dismounts.handle(event: name, from: actor))
+        boardings.handle(event: name, from: actor)
         feeding.handle(event: name, from: actor)
         let end = game.idleWorld.idles.endKillMoveHold(of: actor, on: name)
         if let kill = KillMoveHoldRules.request(after: end, event: name, unheldKiller: nil) {
@@ -143,17 +148,6 @@ extension VehicleWorldAdapter: VehicleWorld {
 
     public func detach(_ follower: ReferenceKey) {
         run(vehicles.detach(follower))
-    }
-
-    @discardableResult
-    public func dismount(_ rider: ReferenceKey, atOnce: Bool) -> Bool {
-        guard let commands = dismounts.start(rider, atOnce: atOnce) else { return false }
-        run(commands)
-        return true
-    }
-
-    public func isGettingOff(_ rider: ReferenceKey) -> Bool {
-        dismounts.isGettingOff(rider)
     }
 
     /// A new or a loaded game ends every ride and hands the player back to the controls.
@@ -558,6 +552,7 @@ extension VehicleWorldAdapter {
             host.setPlayerAIDriven(false)
             host.feeding.stop()
             host.dismounts.reset()
+            host.boardings.reset()
             if host.ridesPlayer {
                 game.gameSession?.playerSeat = nil
             }

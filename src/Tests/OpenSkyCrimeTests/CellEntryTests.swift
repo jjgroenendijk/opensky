@@ -118,6 +118,21 @@ struct CellEntryTests {
         #expect(!isTrespassing(coordinator))
     }
 
+    /// The owner of the cell it stands in does not count.
+    @Test func onlyTheOwnerOnTheReferenceItselfOwnsIt() throws {
+        let owner = try Self.actor(0x711)
+        let horse = CrimeFixture.key(0x712)
+        references.entries = [owner]
+        let coordinator = try makeCoordinator()
+        world.cellOwners[Self.home] = RecordOwnership(owner: FormID(Self.ownerBase))
+        #expect(!coordinator.owns(owner.key, horse))
+        coordinator.scriptedOwner = { key in
+            key == horse ? .some(.actor(CrimeFixture.key(Self.ownerBase))) : nil
+        }
+        #expect(coordinator.owns(owner.key, horse))
+        #expect(!coordinator.owns(.player, horse))
+    }
+
     @Test func aCellIsItsOwnersBaseOrAFactionMembersOfTheRank() throws {
         let owner = try Self.actor(0x711)
         references.entries = [owner]

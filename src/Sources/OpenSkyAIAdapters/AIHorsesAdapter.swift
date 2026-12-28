@@ -35,16 +35,61 @@ struct AIHorsesAdapter {
     let moves: AIPackageMovesAdapter
     let state: AIPackageStateAdapter
 
-    func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey? {
+    func mountPackageActor(
+        _ rider: ReferenceKey, claimed: Set<ReferenceKey>
+    ) -> ReferenceKey? {
         guard
-            let horse = navigation.linkedHorse(of: rider), let candidate = candidate(horse, rider),
-            case .mount = MountRules.decide(
-                candidate,
-                isRiding: navigation.game.vehicleWorld.vehicles.core.links[rider] != nil
-            ),
-            navigation.seat(rider, on: horse)
+            let horse = horse(for: rider, claimed: claimed), navigation.seat(rider, on: horse)
         else { return nil }
         return horse
+    }
+
+    /// Nil also when the rider is not loaded, because then no clip can play.
+    func packageMountPlace(
+        for rider: ReferenceKey, claimed: Set<ReferenceKey>
+    ) -> PackageMountPlace? {
+        guard
+            isLoaded(rider), let horse = horse(for: rider, claimed: claimed),
+            let place = navigation.game.vehicleWorld.boardingPlace(on: horse)
+        else { return nil }
+        return PackageMountPlace(mount: horse, point: place.position)
+    }
+
+    /// The linked horse, or without a link the first loaded horse the rider owns, when that one
+    /// passes the test.
+    private func horse(for rider: ReferenceKey, claimed: Set<ReferenceKey>) -> ReferenceKey? {
+        guard navigation.game.vehicleWorld.vehicles.core.links[rider] == nil else { return nil }
+        let horse = navigation.horseLink(of: rider) == nil
+            ? ownHorse(of: rider, claimed: claimed) : navigation.linkedHorse(of: rider)
+        guard
+            let horse, !claimed.contains(horse),
+            case .mount = MountRules.decide(candidate(horse, rider), isRiding: false)
+        else { return nil }
+        return horse
+    }
+
+    private func isLoaded(_ actor: ReferenceKey) -> Bool {
+        navigation.game.streamer.npcTransform(for: actor) != nil
+    }
+
+    private func ownHorse(of rider: ReferenceKey, claimed: Set<ReferenceKey>) -> ReferenceKey? {
+        guard isLoaded(rider) else { return nil }
+        let loaded = navigation.game.streamer.residentActorEntries()
+        return ownHorse(of: rider, among: loaded.map(\.key), claimed: claimed)
+    }
+
+    func ownHorse(
+        of rider: ReferenceKey, among loaded: [ReferenceKey], claimed: Set<ReferenceKey>
+    ) -> ReferenceKey? {
+        let game = navigation.game
+        return loaded.first { horse in
+            guard
+                horse != rider, !claimed.contains(horse), game.crime.owns(rider, horse),
+                let candidate = candidate(horse, rider)
+            else { return false }
+            return candidate.hasHorseKeyword && !candidate.isRidden
+                && candidate.distance <= MountRules.maximumMountDistance
+        }
     }
 
     /// Nil when the two are not in the same space.

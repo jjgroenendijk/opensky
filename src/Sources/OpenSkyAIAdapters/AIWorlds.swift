@@ -26,7 +26,7 @@ public final class AIWorlds {
     let guards: AIGuardAdapter
     let offscreenHomes = OffscreenHomeCache()
 
-    private var horses: AIHorsesAdapter {
+    var horses: AIHorsesAdapter {
         AIHorsesAdapter(navigation: navigation, moves: packageMoves, state: packageState)
     }
 
@@ -139,8 +139,22 @@ public final class AIWorlds {
         perceptionSense.perceptionHasLineOfSight(from: origin, to: destination)
     }
 
-    public func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey? {
-        horses.mountPackageActor(rider)
+    public func mountPackageActor(
+        _ rider: ReferenceKey, claimed: Set<ReferenceKey>
+    ) -> ReferenceKey? {
+        horses.mountPackageActor(rider, claimed: claimed)
+    }
+
+    public func packageMountPlace(
+        for rider: ReferenceKey, claimed: Set<ReferenceKey>
+    ) -> PackageMountPlace? {
+        horses.packageMountPlace(for: rider, claimed: claimed)
+    }
+
+    public func boardPackageActor(_ rider: ReferenceKey, at place: PackageMountPlace) {
+        navigation.game.vehicleWorld.getOn(
+            rider, mount: place.mount, bone: AINavigationAdapter.saddleBone, from: place.point
+        )
     }
 
     public func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {

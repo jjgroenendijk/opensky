@@ -32,7 +32,7 @@ extension VehicleWorldAdapter {
         let feeding = PlayerFeeding(game: game) { feed, actor, target in
             reads.playIdle(editorID: feed.idleTree, on: actor, with: target)
         }
-        self.init(game: game, dismounts: RiderDismounts(game: game), feeding: feeding)
+        self.init(game: game, riders: game, feeding: feeding)
         guard let stage else { return }
         let lookDown = MountSettings.resolve(store: stage.data.gameSettings).sittingMaximumLookDown
         let look = VehicleSeatedLook(game: game, lookDownLimit: lookDown)
@@ -50,6 +50,7 @@ extension VehicleWorldAdapter {
         }
         gameSession.worldTick.register(.riderDismounts) { [weak self] delta in
             guard let self else { return }
+            boardings.advance(by: delta)
             run(dismounts.advance(by: delta))
         }
         gameSession.worldTick.register(.vehicles) { [weak self, weak gameSession] delta in

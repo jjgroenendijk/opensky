@@ -20,6 +20,9 @@ public protocol CrimePort: CrimeArrestSession {
     /// The cell `key` stands in when it is `key`'s own: the owner is its `NPC_` base, or a
     /// faction in which it has the needed rank.
     func ownedCell(of key: ReferenceKey) -> CellSceneLocation?
+    /// Whether `reference` itself names `actor` as its owner. The owner of its cell does not
+    /// count, and neither does a reference with no owner.
+    func owns(_ actor: ReferenceKey, _ reference: ReferenceKey) -> Bool
     var crimeTexts: CrimeTexts { get }
     var isPlayerPursued: Bool { get }
     func isPursuing(_ actor: ReferenceKey) -> Bool

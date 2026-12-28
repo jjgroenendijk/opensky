@@ -32,6 +32,7 @@ import simd
 @MainActor
 public protocol AINavigationHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var crime: any CrimePort { get }
     var factions: any FactionPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var magicWorld: any MagicWorldPort { get }
@@ -51,13 +52,15 @@ extension AINavigationAdapter {
     /// The rider's root sits on this node of the horse skeleton (docs/skyrim/world/vehicles.md).
     public static let saddleBone = "SaddleBone"
 
-    /// The horse a placed actor owns, `ACHR` `XHOR`
+    /// The link to a horse of a placed actor, `ACHR` `XHOR`
     /// (docs/skyrim/formats/placed-references.md).
+    func horseLink(of rider: ReferenceKey) -> FormID? {
+        game.streamer.placedRecords?.entry(for: rider)?.placedActor?.details.links["XHOR"]
+    }
+
     func linkedHorse(of rider: ReferenceKey) -> ReferenceKey? {
         guard
-            let raw = game.streamer.placedRecords?.entry(for: rider)?.placedActor?
-                .details.links["XHOR"],
-            let resolver = game.scripts.bridge?.formIDResolver
+            let raw = horseLink(of: rider), let resolver = game.scripts.bridge?.formIDResolver
         else { return nil }
         return ReferenceKey.resolve(raw, using: resolver)
     }
@@ -76,6 +79,9 @@ extension AINavigationAdapter {
     }
 
     public func packageRide(of rider: ReferenceKey) -> PackageRide {
+        guard !game.vehicleWorld.isGettingOn(rider) else {
+            return vehicleCarrier(of: rider) == nil ? .gettingReady : .gettingOn
+        }
         guard !game.vehicleWorld.isGettingOff(rider) else { return .gettingOff }
         return vehicleCarrier(of: rider) == nil ? .over : .riding
     }

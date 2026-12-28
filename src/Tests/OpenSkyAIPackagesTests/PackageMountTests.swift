@@ -86,6 +86,7 @@ struct PackageMountTests {
         #expect(coordinator.gettingOff == [Self.rider])
         #expect(!world.movers.contains(Self.rider))
         world.ride = .over
+        world.horse = nil
         coordinator.advance(by: 0.1)
         #expect(coordinator.mounts.isEmpty)
         #expect(world.movers.contains(Self.rider))
@@ -113,6 +114,7 @@ struct PackageMountTests {
     func aDeadRiderOrMountEndsTheRide(isRider: Bool) throws {
         let (coordinator, world) = try Self.riding()
         world.activities[isRider ? Self.rider : Self.horse] = .dead
+        world.horse = isRider ? Self.horse : nil
         coordinator.advance(by: 0.1)
         #expect(world.dismounts == [Self.rider])
         #expect(coordinator.mounts.isEmpty)
@@ -122,6 +124,7 @@ struct PackageMountTests {
     @Test func aRiderWalksOnWhenItsMountIsUnloaded() throws {
         let (coordinator, world) = try Self.riding()
         world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x600)]
+        world.horse = nil
         coordinator.advance(by: 0.1)
         #expect(world.dismounts == [Self.rider])
         #expect(world.movers == [Self.horse, Self.rider])

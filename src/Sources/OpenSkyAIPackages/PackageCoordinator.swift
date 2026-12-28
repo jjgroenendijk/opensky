@@ -117,7 +117,16 @@ public protocol PackageWorld: AnyObject {
     /// A held package started, finished, or was left. Its fragments run here.
     func packageProcedure(_ event: PackageScriptEvent)
     /// Seats `rider` on its horse and returns the horse, or nil when it may not get on one.
-    func mountPackageActor(_ rider: ReferenceKey) -> ReferenceKey?
+    /// Other actors get on the `claimed` mounts.
+    func mountPackageActor(
+        _ rider: ReferenceKey, claimed: Set<ReferenceKey>
+    ) -> ReferenceKey?
+    /// Where `rider` gets on its horse, or nil when it may not, or has no body.
+    func packageMountPlace(
+        for rider: ReferenceKey, claimed: Set<ReferenceKey>
+    ) -> PackageMountPlace?
+    /// `rider` stands on `place`, puts its weapon away, and plays the mount clip.
+    func boardPackageActor(_ rider: ReferenceKey, at place: PackageMountPlace)
     /// `rider` starts to get off its mount, or is off it `atOnce`.
     func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool)
     /// How far the ride of an actor that `mountPackageActor` seated is.
@@ -194,6 +203,8 @@ public final class PackageCoordinator {
     public internal(set) var mounts: [ReferenceKey: ReferenceKey] = [:]
     /// The riders of `mounts` that are getting off. Rider and mount stand still until then.
     var gettingOff: Set<ReferenceKey> = []
+    /// The actors on their way into a saddle.
+    var boardings: [ReferenceKey: PackageBoarding] = [:]
     /// The ridden mounts that were unloaded since the last update.
     var lostMounts: Set<ReferenceKey> = []
     let movement: PackageMovement
@@ -387,6 +398,7 @@ public final class PackageCoordinator {
 
     /// A move the procedure asked for ended.
     public func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason) {
+        guard !boardingSettled(actor, reason: reason) else { return }
         let event: PackageProcedureEvent
         switch reason {
         case .arrival: event = .arrived
@@ -400,15 +412,6 @@ public final class PackageCoordinator {
         else { return }
         let atMarker = event == .arrived && arrivesAtIdleMarker(rider, leaf: mover)
         step(rider, with: atMarker ? .arrivedAtIdleMarker : event, leaf: mover)
-    }
-
-    /// Runs the end fragment when the package ended just now.
-    func reportEnd(of actor: ReferenceKey, endedBefore: Bool) {
-        guard
-            !endedBefore, let execution = executions[actor], execution.isDone,
-            let package = attempt({ try store?.resolve(execution.package).package })
-        else { return }
-        world?.reportProcedure(.end, actor: actor, package: package)
     }
 
     public func readouts() -> [PackageActorReadout] {
@@ -574,6 +577,7 @@ extension PackageCoordinator {
                 host.heldSteps.removeValue(forKey: actor)
                 host.seatTurns.removeValue(forKey: actor)
                 host.gettingOff.remove(actor)
+                host.boardings[actor] = nil
                 if let mount = host.mounts.removeValue(forKey: actor) {
                     runtime.setRidden(false, actor: mount)
                 }

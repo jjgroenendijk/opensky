@@ -21,7 +21,7 @@ extension PackageCoordinator {
     func advanceTrees(by delta: Float) {
         guard !instantEntries.awaitsSession else { return }
         movement.beginFrame()
-        settleRides()
+        settleRides(by: delta)
         let waiting = Set(executions.filter(\.value.runner.goesOn).keys)
         let placed = takePlacedSandboxes()
         for actor in Set(executions.keys).union(registeredActors.keys).sorted() {
@@ -89,10 +89,10 @@ extension PackageCoordinator {
         )
         let kept = resumedExecution(of: actor, as: fresh, host: &session) ?? left
         var execution = kept ?? fresh
-        updateMount(actor, for: execution)
         let commands = kept == nil
             ? execution.runner.start(host: &session)
             : execution.runner.changeLevel(host: &session)
+        updateMount(actor, for: execution)
         executions[actor] = execution
         heldPositions[actor] = nil
         settleKeptSeat(of: actor, next: execution)
@@ -190,6 +190,15 @@ extension PackageCoordinator {
         }
     }
 
+    /// Runs the end fragment when the package ended just now.
+    func reportEnd(of actor: ReferenceKey, endedBefore: Bool) {
+        guard
+            !endedBefore, let execution = executions[actor], execution.isDone,
+            let package = attempt({ try store?.resolve(execution.package).package })
+        else { return }
+        world?.reportProcedure(.end, actor: actor, package: package)
+    }
+
     /// What only a loaded actor has ends when its cell unloads.
     func endTransientSteps(of actor: ReferenceKey) {
         movement.forget(actor)
@@ -278,7 +287,9 @@ extension PackageCoordinator {
     }
 
     func requestMove(_ actor: ReferenceKey, along points: [SIMD3<Float>]) {
-        guard !gettingOff.contains(actor) else {
+        guard
+            !gettingOff.contains(actor), boardings[actor] == nil, !startsBoarding(actor)
+        else {
             movement.queue(actor, along: points)
             return
         }

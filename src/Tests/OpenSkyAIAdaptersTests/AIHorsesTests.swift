@@ -1,8 +1,10 @@
 // The test before an NPC gets on its horse (docs/skyrim/world/npc-riding.md#the-test).
 
 import Foundation
+import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 @testable import OpenSkyAIAdapters
+import OpenSkyAIPackages
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -12,6 +14,7 @@ import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
 import OpenSkyWorldTesting
+import simd
 import Testing
 
 @MainActor
@@ -27,17 +30,8 @@ struct AIHorsesTests {
     /// A rider whose record names the horse. Both stand on one spot of a cell.
     init() throws {
         adapter = AIWorldAdapter(game: host, stage: nil)
-        let record = ESMFixture.record(
-            "ACHR", formID: 0x20,
-            data: PackageRuntimeFixture.formIDField("NAME", 0x600)
-                + ESMFixture.field("DATA", Data(count: 24))
-                + PackageRuntimeFixture.formIDField("XHOR", 0x21)
-        )
-        let file = try ESMFile(
-            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup("ACHR", contents: record)
-        )
-        host.fakeStreamer.placedRecords = PlacedRecordLookup(
-            index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", file)])
+        host.fakeStreamer.placedRecords = try Self.records(
+            link: PackageRuntimeFixture.formIDField("XHOR", 0x21)
         )
         let bridge = FakePapyrusWorldStateBridgePort()
         bridge.formIDResolver = FormIDResolver(pluginName: "Skyrim.esm", masters: [])
@@ -50,25 +44,79 @@ struct AIHorsesTests {
         host.fakeVehicleWorld.vehicles = vehicles
     }
 
+    private static func records(link: Data) throws -> PlacedRecordLookup {
+        let record = ESMFixture.record(
+            "ACHR", formID: 0x20,
+            data: PackageRuntimeFixture.formIDField("NAME", 0x600)
+                + ESMFixture.field("DATA", Data(count: 24)) + link
+        )
+        let file = try ESMFile(
+            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup("ACHR", contents: record)
+        )
+        return PlacedRecordLookup(index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", file)]))
+    }
+
+    @Test func aLoadedRiderWalksToThePlaceBesideItsHorse() {
+        #expect(adapter.worlds.packageMountPlace(for: Self.rider, claimed: []) == nil, "no place")
+        host.fakeVehicleWorld.boardingPlaceResult = ReferenceTransformOverride(
+            position: SIMD3(5, 0, 0)
+        )
+        let place = PackageMountPlace(mount: Self.horse, point: SIMD3(5, 0, 0))
+        #expect(adapter.worlds.packageMountPlace(for: Self.rider, claimed: []) == place)
+        #expect(
+            adapter.worlds.packageMountPlace(for: Self.rider, claimed: [Self.horse]) == nil,
+            "somebody else gets on it"
+        )
+        adapter.worlds.boardPackageActor(Self.rider, at: place)
+        #expect(host.fakeVehicleWorld.getOnCalls.map(\.place) == [SIMD3(5, 0, 0)])
+
+        host.fakeVehicleWorld.isGettingOnResult = true
+        #expect(adapter.worlds.packageRide(of: Self.rider) == .gettingReady)
+        core.links = [Self.rider: VehicleLink(carrier: Self.horse, seat: .bone("SaddleBone"))]
+        #expect(adapter.worlds.packageRide(of: Self.rider) == .gettingOn)
+
+        core.links = [:]
+        host.fakeStreamer.actors.npcTransformResult = nil
+        #expect(adapter.worlds.packageMountPlace(for: Self.rider, claimed: []) == nil, "no body")
+    }
+
+    @Test func aRiderWithNoLinkTakesALoadedHorseItOwns() throws {
+        host.fakeStreamer.placedRecords = try Self.records(link: Data())
+        #expect(adapter.worlds.mountPackageActor(Self.rider, claimed: []) == nil, "none is loaded")
+        let horses = adapter.worlds.horses
+        func horse(claimed: Set<ReferenceKey> = []) -> ReferenceKey? {
+            horses.ownHorse(of: Self.rider, among: [Self.rider, Self.horse], claimed: claimed)
+        }
+        #expect(horse() == nil, "it has another owner")
+        host.fakeCrime.ownsResult = true
+        #expect(horse() == Self.horse)
+        #expect(host.fakeCrime.ownsCalls.last?.reference == Self.horse)
+        #expect(horse(claimed: [Self.horse]) == nil)
+        host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
+        #expect(horse() == Self.horse, "a dead horse still hides the others")
+        core.mounts = [PackageRuntimeFixture.key(0x22): Self.horse]
+        #expect(horse() == nil)
+    }
+
     @Test func aFreeHorseCloseByIsMounted() {
-        #expect(adapter.worlds.mountPackageActor(Self.rider) == Self.horse)
+        #expect(adapter.worlds.mountPackageActor(Self.rider, claimed: []) == Self.horse)
         #expect(vehicles.seatCalls.map(\.horse) == [Self.horse])
     }
 
     @Test func aHorseOfAnUnknownPlaceIsLeft() {
         host.fakeStreamer.cellLocationResult = nil
-        #expect(adapter.worlds.mountPackageActor(Self.rider) == nil)
+        #expect(adapter.worlds.mountPackageActor(Self.rider, claimed: []) == nil)
         #expect(vehicles.seatCalls.isEmpty)
     }
 
     @Test func aRiddenHorseIsLeft() {
         core.mounts = [PackageRuntimeFixture.key(0x22): Self.horse]
-        #expect(adapter.worlds.mountPackageActor(Self.rider) == nil)
+        #expect(adapter.worlds.mountPackageActor(Self.rider, claimed: []) == nil)
     }
 
     @Test func aDeadHorseIsLeft() {
         host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
-        #expect(adapter.worlds.mountPackageActor(Self.rider) == nil)
+        #expect(adapter.worlds.mountPackageActor(Self.rider, claimed: []) == nil)
     }
 
     @Test func aDistanceOnlyCountsInOneSpace() {
