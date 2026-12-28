@@ -172,15 +172,16 @@ and using it opens the [rest menu](sleep-wait.md).
 ### Prompt of an actor
 
 The pick stops at an actor. It has no test for a hostile one, so nothing behind it can be used. The
-prompt tests for a fight with the player, and not for hostility:
+prompt tests for a fight with the player, and not for hostility. The first row that fits decides:
 
 | Case | Prompt |
 | --- | --- |
-| The player commands a follower | Attack |
+| The actor fights the player, and the player gives no order | None |
+| Another actor commands it, and it is no horse | Its owner and its name ([commands](../ui/activate-prompt.md#commands-and-dialogue)) |
+| The player gives a follower an order | Attack |
 | The actor is dead | Search |
-| The player stands, and the actor fights the player | None |
 | The player stands | Talk, when the race allows it, else none |
-| The player sneaks, and the actor is a teammate or commanded by the player | As when the player stands |
+| The player sneaks, and the actor is a teammate | As when the player stands |
 | The player sneaks | Pickpocket, when the race allows it, else none |
 
 Example: a bandit that has not noticed the player shows "Talk" and "Bandit", although it is hostile.
