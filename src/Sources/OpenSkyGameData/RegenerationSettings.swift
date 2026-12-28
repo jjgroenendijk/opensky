@@ -4,8 +4,6 @@
 import Foundation
 
 nonisolated public struct RegenerationSettings: Equatable, Sendable {
-    /// `fCombatHealthRegenRateMult`. NPCs only: the player uses its own actor value.
-    public var combatHealthMult: Float = 0
     /// `fCombatMagickaRegenRateMult`: 3% a second becomes 0.99% (UESP "Skyrim:Magicka").
     public var combatMagickaMult: Float = 0.33
     /// `fCombatStaminaRegenRateMult`: 5% a second becomes 1.75% (UESP "Skyrim:Stamina").
@@ -23,9 +21,6 @@ nonisolated public struct RegenerationSettings: Equatable, Sendable {
     public var npcMagickaDuringCast = false
 
     public static let vanilla = Self()
-    /// The player's `Combat Health Regen Multiply` when no record sets it: 0.7, so
-    /// 0.7% a second becomes 0.49% in combat (UESP "Skyrim:Health").
-    public static let playerCombatHealthMult: Float = 0.7
 
     public init() {}
 
@@ -40,7 +35,6 @@ nonisolated public struct RegenerationSettings: Equatable, Sendable {
 
     public static func resolve(store: GameSettingStore) -> Self {
         var settings = vanilla
-        store.read("fCombatHealthRegenRateMult", into: &settings, \.combatHealthMult)
         store.read("fCombatMagickaRegenRateMult", into: &settings, \.combatMagickaMult)
         store.read("fCombatStaminaRegenRateMult", into: &settings, \.combatStaminaMult)
         store.read("fDamagedAVRegenDelay", into: &settings, \.defaultDelay)

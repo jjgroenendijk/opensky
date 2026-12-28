@@ -42,7 +42,7 @@ extension RagdollPlayerFallAdapter {
             let regen = settings.bleedoutRefill(
                 threshold: sample.bleedoutRatio ?? settings.bleedoutThreshold, delta: delta
             )
-            recovery.restoreHealthShare(regen, of: .player)
+            recovery.refillInBleedout(share: regen, seconds: delta, of: .player)
         }
         for command in game.ragdoll.advancePlayerDeath(by: delta, health: sample) {
             run(command)
@@ -75,7 +75,7 @@ extension RagdollPlayerFallAdapter {
         case let .leaveBleedout(restoreHealth):
             setPlayerBleedingOut(nil)
             if restoreHealth {
-                recovery.restoreHealthShare(1, of: .player)
+                recovery.refillHealth(of: .player)
             }
             game.gameSession?.locomotion.raise(RagdollGraphNames.bleedOutStop)
         case .die:

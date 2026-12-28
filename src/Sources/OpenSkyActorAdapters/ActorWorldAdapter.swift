@@ -50,6 +50,7 @@ public protocol ActorBreathHost: AnyObject, SendableMetatype {
     var effectsWorld: any EffectsWorldPort { get }
     var packages: any PackagePort { get }
     var storyWorld: any StoryWorldPort { get }
+    var perks: any PerkPort { get }
 }
 
 /// What the actor names read beside `ActorWorldHost`: the quest alias display names.
@@ -73,6 +74,7 @@ public final class ActorWorldAdapter {
     let stance: any ActorStanceHost
     let names: ActorDisplayNames
     let breathStep: ActorBreathStep
+    let regeneration: ActorRegenerationReads
     let farAwayModels: ActorFarAwayModelStep
     let enabledActors: EnabledActorsStep
     /// `combatActors()` and what it was built from. A death, a move, or a residency
@@ -84,6 +86,7 @@ public final class ActorWorldAdapter {
         stance = game
         names = ActorDisplayNames(game: game)
         breathStep = ActorBreathStep(game: game)
+        regeneration = ActorRegenerationReads(game: game)
         farAwayModels = ActorFarAwayModelStep(game: game)
         enabledActors = EnabledActorsStep(game: game)
     }
@@ -134,7 +137,10 @@ extension ActorWorldAdapter: ActorValueWorld {
         var holders: [ActorValueHolder] = [.player]
         let streamer = game.streamer
         for entry in streamer.residentActorEntries() {
-            guard let actor = entry.placedActor else { continue }
+            guard
+                let actor = entry.placedActor,
+                game.worldState.component(ActorDeathState.self, for: entry.key)?.isDead != true
+            else { continue }
             holders.append(ActorValueHolder(
                 key: entry.key,
                 subject: .actor(base: actor.base),

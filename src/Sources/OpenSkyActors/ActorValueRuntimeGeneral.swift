@@ -231,6 +231,7 @@ extension ActorValueRuntime {
             updated = Self.carryingCurrent(kind, from: state, to: updated, derived: derived)
         }
         guard updated != state else { return true }
+        pauseDropped(from: state, to: updated, on: holder)
         persist(updated, for: holder)
         return true
     }

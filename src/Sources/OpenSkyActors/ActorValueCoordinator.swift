@@ -24,6 +24,8 @@ public final class ActorValueCoordinator {
     private var regenAccumulator: Double = 0
     /// Regeneration walks holders in key order; this keeps that order between frames.
     private var holderOrder = ReferenceKeyOrder()
+    /// Who fought in the last frame.
+    private var fighting: Set<ReferenceKey> = []
     /// The over-encumbered state last sent to the world, so the HUD message shows once.
     private(set) var isPlayerOverencumbered = false
     /// What sprinting costs.
@@ -53,9 +55,42 @@ public final class ActorValueCoordinator {
         guard let runtime, let world else { return }
         drainSprint(delta: delta, runtime: runtime, world: world)
         let holders = holderOrder.sorted(world.regeneratingHolders(), by: \.key)
+        noteEndedFights(holders, runtime: runtime, world: world)
         runtime.advance(delta: delta, accumulator: &regenAccumulator, over: holders) {
             Self.situation(of: $0.key, in: world)
         }
+    }
+
+    /// The end of a fight clears the player's health pause and gives an NPC one.
+    private func noteEndedFights(
+        _ holders: [ActorValueHolder], runtime: ActorValueRuntime, world: any ActorValueWorld
+    ) {
+        var now: Set<ReferenceKey> = []
+        for holder in holders {
+            if world.isInCombat(holder.key) {
+                now.insert(holder.key)
+            } else if fighting.contains(holder.key) {
+                if holder.subject == .player {
+                    runtime.endPause(.health, on: holder)
+                } else {
+                    runtime.pauseRegeneration(
+                        .health, on: holder, for: runtime.regeneration.healthDelay
+                    )
+                }
+            }
+        }
+        fighting = now
+    }
+
+    /// The health a kneeling actor regains in `seconds`, from a `share` of its maximum.
+    public func bleedoutRefill(
+        share: Float, seconds: Float, on holder: ActorValueHolder
+    ) -> Float {
+        guard let runtime else { return 0 }
+        return runtime.bleedoutRefill(
+            share: share, seconds: seconds, on: holder,
+            situation: world.map { Self.situation(of: holder.key, in: $0) } ?? .calm
+        )
     }
 
     /// Pays one hit frame of an attack.
@@ -69,7 +104,27 @@ public final class ActorValueCoordinator {
     private static func situation(
         of key: ReferenceKey, in world: any ActorValueWorld
     ) -> RegenerationSituation {
-        RegenerationSituation(isInCombat: world.isInCombat(key), isCasting: world.isCasting(key))
+        var situation = RegenerationSituation(
+            isInCombat: world.isInCombat(key), isCasting: world.isCasting(key)
+        )
+        situation.isSprinting = isSprinting(key, in: world)
+        situation.isBleedingOut = world.isBleedingOut(key)
+        situation.isUnkillable = key != .player && world.isUnkillable(key)
+        situation.healthPerks = { world.recoveredHealth($0, of: key) }
+        situation.uncounted = { world.playerSpellModifier(of: $0) }
+        return situation
+    }
+
+    private static func isSprinting(
+        _ key: ReferenceKey, in world: any ActorValueWorld
+    ) -> Bool {
+        if key == .player {
+            return world.playerSprintLoad() != nil
+        }
+        if world.riddenHorse()?.key == key {
+            return world.isRiddenHorseSprinting()
+        }
+        return world.isSprinting(key)
     }
 
     /// Sprinting drains the player's stamina, and an empty bar stops the sprint.

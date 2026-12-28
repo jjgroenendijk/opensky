@@ -136,7 +136,7 @@ struct RagdollWorldTests {
         #expect(!adapter.blocksBleedoutRecovery(of: Self.actor))
         #expect(adapter.healthFraction(of: Self.actor) == nil)
         #expect(adapter.bleedoutThreshold(of: Self.actor) == nil)
-        adapter.restoreHealthShare(0.5, of: Self.actor)
+        adapter.refillInBleedout(share: 0.5, seconds: 1, of: Self.actor)
         #expect(adapter.getUpDuration(of: Self.actor) == nil)
         #expect(adapter.getUpDuration(of: .player) == nil)
         #expect(adapter.placedDeath(of: Self.actor) == nil, "no placed actor")

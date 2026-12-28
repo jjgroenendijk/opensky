@@ -58,6 +58,40 @@ struct ActorValueGeneralDerivationTests {
         #expect(general[Self.oneHanded] == 15)
         #expect(baselines.playerRace(chosen: nil) == nil)
     }
+}
+
+extension ActorValueGeneralDerivationTests {
+    /// A playable race's NPC regains no health unless it is essential (0x2) or protected
+    /// (0x800); a creature follows its race.
+    @Test(arguments: [
+        (UInt32(1), UInt32(0), Float(0)), (1, 0x2, 0.7), (1, 0x800, 0.7), (0, 0, 0.7)
+    ])
+    func anNPCsHealRateDependsOnItsRaceAndFlags(
+        raceFlags: UInt32, actorFlags: UInt32, expected: Float
+    ) throws {
+        let race = try Self.raceRecord(flags: raceFlags)
+        var raceLink = Data()
+        raceLink.appendUInt32(race.formID.rawValue)
+        let actor = try ActorBase(
+            record: FactionFixture.decode(FactionFixture.actor(
+                formID: 0x600, editorID: "Actor", flags: actorFlags,
+                aiData: ESMFixture.field("RNAM", raceLink)
+            )),
+            localized: false
+        )
+        let baselines = ActorValueBaselineResolver(resolver: ActorValueResolver(
+            templates: ActorTemplateResolver(
+                actors: [actor.formID.rawValue: actor], leveledActors: [:]
+            ),
+            races: [race.formID.rawValue: race]
+        ))
+        let baseline = baselines.baseline(for: .actor(base: actor.formID))
+        #expect(baseline.base(at: ActorValueIdentity.rateIndex(of: .health)) == expected)
+        #expect(baseline.base(at: ActorValueIdentity.rateIndex(of: .magicka)) == 3)
+        #expect(baseline.base(at: ActorValueIdentity.rateMultIndex(of: .health)) == 100)
+        let player = baselines.playerBaseline(race: race.formID)
+        #expect(player.regenPercentPerSecond.health == 0.7)
+    }
 
     /// Only a race with `0x40` and without `0x800` draws in the water
     /// (docs/skyrim/formats/race-data.md).
@@ -257,7 +291,10 @@ struct ActorValueGeneralDerivationTests {
         for value in [Float(50), 50, 50, 300, 1] { // attributes, carry weight, mass
             data.appendUInt32(value.bitPattern)
         }
-        data.append(Data(count: 0x60 - data.count))
+        data.append(Data(count: 0x54 - data.count))
+        for percent in [Float(0.7), 3, 5] { // health, magicka, stamina regeneration
+            data.appendUInt32(percent.bitPattern)
+        }
         data.appendUInt32(Float(4).bitPattern) // unarmed damage
         data.append(Data(count: 128 - data.count))
         return try Race(

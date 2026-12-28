@@ -1270,7 +1270,8 @@ targets += composition(
         "OpenSkyFormatsAnimation", "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsTesting", "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyObjectAnimation", "OpenSkyPhysics",
-        "OpenSkyPlayer", "OpenSkyQuestsInterface", "OpenSkyScriptingInterface",
+        "OpenSkyPlayer", "OpenSkyProgressionInterface", "OpenSkyQuestsInterface",
+        "OpenSkyScriptingInterface",
         "OpenSkyRenderCore", "OpenSkyRenderResources", "OpenSkyRendering",
         "OpenSkySessionInterface", "OpenSkySessionTesting", "OpenSkyTagsTesting",
         "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyWorldTesting"

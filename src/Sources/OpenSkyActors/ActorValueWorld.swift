@@ -16,6 +16,15 @@ public protocol ActorValueWorld: AnyObject {
     func isCasting(_ key: ReferenceKey) -> Bool
     /// The player is in combat while any actor fights it.
     func isInCombat(_ key: ReferenceKey) -> Bool
+    /// Whether an actor other than the player and its horse sprints.
+    func isSprinting(_ key: ReferenceKey) -> Bool
+    func isBleedingOut(_ key: ReferenceKey) -> Bool
+    /// Whether the NPC is essential or protected now.
+    func isUnkillable(_ key: ReferenceKey) -> Bool
+    /// `gain` after the perk entry point `Modify Recovered Health` of `key`.
+    func recoveredHealth(_ gain: Float, of key: ReferenceKey) -> Float
+    /// What spells add to the player's maximum of `kind`. Regeneration does not count it.
+    func playerSpellModifier(of kind: ActorValueKind) -> Float
     /// The player's worn weight while it sprints, or nil while it does not.
     func playerSprintLoad() -> Float?
     /// An empty stamina bar turns the player's sprint into a run.
@@ -33,6 +42,26 @@ public protocol ActorValueWorld: AnyObject {
 }
 
 extension ActorValueWorld {
+    public func isSprinting(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isBleedingOut(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isUnkillable(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func recoveredHealth(_ gain: Float, of _: ReferenceKey) -> Float {
+        gain
+    }
+
+    public func playerSpellModifier(of _: ActorValueKind) -> Float {
+        0
+    }
+
     /// A session with no locomotion never sprints.
     public func playerSprintLoad() -> Float? {
         nil

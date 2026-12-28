@@ -4,6 +4,7 @@ public import OpenSkyGameData
 public protocol ActorValuePort: AnyObject {
     associatedtype ActorValueRuntime: ActorValueRuntimePort
     func advance(delta: Float)
+    func bleedoutRefill(share: Float, seconds: Float, on holder: ActorValueHolder) -> Float
     func payAttackStamina(_ cost: Float, on holder: ActorValueHolder)
     var runtime: ActorValueRuntime? { get }
 }

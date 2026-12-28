@@ -143,9 +143,6 @@ public struct ActorValueRuntime: ActorValueAccess {
         on holder: ActorValueHolder
     ) -> ActorValueState {
         guard !(godMode && holder.subject == .player) else { return state(of: holder) }
-        if amount.isFinite, amount > 0 {
-            delays.pause(kind, of: holder.key, for: regeneration.delay(after: kind))
-        }
         return write(state(of: holder).damaging(kind, by: amount), for: holder)
     }
 
@@ -228,6 +225,7 @@ public struct ActorValueRuntime: ActorValueAccess {
         guard hasRuntimeState(holder) || state != self.state(of: holder) else {
             return state
         }
+        pauseDropped(from: self.state(of: holder), to: state, on: holder)
         persist(state, for: holder)
         return state
     }
