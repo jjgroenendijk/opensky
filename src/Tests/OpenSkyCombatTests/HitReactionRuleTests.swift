@@ -90,14 +90,11 @@ struct HitReactionRuleTests {
             .staggerMagnitude != nil)
         blocked.facts.attackStagger = 0.1
         #expect(strength(blocked) == 0)
-        // From behind, the guard takes nothing off and forces nothing.
-        blocked.facts.direction = 0.5
-        #expect(!blocked.facts.isGuardedFromFront)
+        // Without the flag, the guard takes nothing off and forces nothing.
+        blocked.facts.targetBlocks = false
         #expect(strength(blocked) == 0.1)
         #expect(HitReactionRule.reaction(blocked, roll: 99, settings: settings)
             .staggerMagnitude == nil)
-        blocked.facts.direction = 0.9
-        #expect(blocked.facts.isGuardedFromFront)
     }
 
     @Test func aWeaponThatBlocksCountsAsAFixedArmour() {

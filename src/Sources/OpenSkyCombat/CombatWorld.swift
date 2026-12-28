@@ -10,6 +10,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
+public import OpenSkyPhysics
 public import OpenSkyProgressionInterface
 import simd
 
@@ -156,6 +157,8 @@ public protocol CombatWorld: AnyObject {
     func struckBodyPart(
         of target: ReferenceKey, closestTo point: SIMD3<Float>
     ) -> StruckBodyPart?
+    /// The first body of `target` on `line`: its own, a held weapon's, or its shield's.
+    func bodyStrike(on target: ReferenceKey, along line: RaySegment) -> ActorBodyStrike?
     /// `key`'s base actor value at AVIF `index`.
     func baseActorValue(at index: Int32, of key: ReferenceKey) -> Float?
     /// Damages `key`'s actor value at AVIF `index`, as a damage a restore undoes.

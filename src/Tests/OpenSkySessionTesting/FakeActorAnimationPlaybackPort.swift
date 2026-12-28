@@ -9,6 +9,7 @@ public import simd
 /// Stores each property and records each call to `ActorAnimationPlaybackPort`.
 nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPlaybackPort {
     public var armorAddons: [WornArmorAddon] = []
+    public var attachments: [ResolvedAttachment] = []
     public var clipValue: ActorAnimationClip?
     public var decapitationArmour: FormID?
     public var hasBoneCalls: [String] = []

@@ -107,14 +107,22 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         WorldReads(owner: self).combatPlayerMelee()
     }
 
-    /// The same blocker's term the player's swing resolves, so both directions
-    /// reduce a blow through one implementation.
-    func combatBlockMultiplier(of key: ReferenceKey) -> Float {
-        WorldReads(owner: self).combatBlockMultiplier(of: key)
+    func combatBlock(of key: ReferenceKey, from attacker: ReferenceKey) -> MeleeBlockKind? {
+        shared.strikes.meleeBlock(of: key, from: attacker)
     }
 
-    func applyCombatBlockStamina(_ damage: MeleeDamageResult, to blocker: ReferenceKey) {
-        WorldReads(owner: self).applyCombatBlockStamina(damage, to: blocker)
+    func combatBlocker(of key: ReferenceKey) -> MeleeBlocker {
+        shared.strikes.blocker(key)
+    }
+
+    func combatBlockPerks(_ share: Float, of key: ReferenceKey) -> Float {
+        shared.perks.blockedShare(share, of: key)
+    }
+
+    func applyCombatBlockStamina(
+        _ damage: MeleeDamageResult, stagger: Float, to blocker: ReferenceKey
+    ) {
+        shared.strikes.applyBlockStamina(damage, stagger: stagger, to: blocker)
     }
 
     func combatStrike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike {
@@ -310,10 +318,6 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
 
     func setCombatMusicActive(_ active: Bool) {
         CombatSteps(owner: self).setCombatMusicActive(active)
-    }
-
-    func combatBlockSkill(of key: ReferenceKey) -> Float {
-        WorldReads(owner: self).combatBlockSkill(of: key)
     }
 
     func startCombatKillMove(

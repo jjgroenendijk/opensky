@@ -1,10 +1,11 @@
-// Damage and the block formula, written out by hand. The constants are the
-// install's (0.300 base, 0.200 scaling, 2.000 skill weight, 0.700 cap), not
-// UESP's; `CombatSettings` explains the difference.
+// Damage and the block formula, written out by hand
+// (docs/skyrim/combat/melee-damage.md#the-block-formula).
 
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface
+import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 @testable import OpenSkyPhysics
 import Testing
 
@@ -32,30 +33,38 @@ struct MeleeDamageTests {
         #expect(fine.tempered(level: 0) == fine)
     }
 
-    @Test func aWeaponBlockFollowsThePinnedFormula() {
-        let weapon = MeleeWeaponProfile(damage: 10, reach: 1)
+    /// S = 1 + 1.5 x 15 / 100 = 1.225, and 1.225 x 10 x 0.2 / 100 + 0.3 = 0.3245.
+    @Test func aWeaponBlockFollowsTheFormula() {
+        let weapon = MeleeWeaponProfile(damage: 10, reach: 1).tempered(level: 3)
 
-        let result = MeleeDamage.resolve(
-            weapon: weapon, block: .weapon, settings: settings, blockSkill: 15
-        )
+        let result = MeleeDamage.resolve(weapon: weapon, block: .weapon, settings: settings)
 
-        // 0.3 + 0.2 * 10 * (1 + 15 * 2 / 100) / 100 = 0.3 + 0.026 = 0.326
-        #expect(abs(result.blockedFraction - 0.326) < 0.0001)
-        #expect(abs(result.applied - 10 * (1 - 0.326)) < 0.001)
+        #expect(abs(result.blockedFraction - 0.3245) < 0.0001, "tempering does not count")
+        #expect(abs(result.applied - weapon.temperedDamage * (1 - 0.3245)) < 0.001)
     }
 
-    @Test func aShieldBlockScalesOnTheShieldsOwnArmorRating() {
-        let weapon = MeleeWeaponProfile(damage: 10, reach: 1)
-
+    /// The page's example: a power attack of 15.4 on an iron shield at Block 40.
+    @Test func aShieldTakesAThirdOfAPowerAttack() {
         let result = MeleeDamage.resolve(
-            weapon: weapon,
-            block: .shield(baseArmorRating: 15),
+            weapon: MeleeWeaponProfile(damage: 7, reach: 1),
+            block: .shield(baseArmorRating: 20),
             settings: settings,
-            blockSkill: 100
+            blocker: MeleeBlocker(skill: 40),
+            isPowerAttack: true,
+            strike: WeaponStrike(damage: 15.4)
         )
+        #expect(abs(result.blockedFraction - 0.514 * 0.66) < 0.0001)
+        #expect(abs(result.applied - 10.18) < 0.01)
+    }
 
-        // 0.45 + 0.2 * 15 * (1 + 100 * 2 / 100) / 100 = 0.45 + 0.09 = 0.54
-        #expect(abs(result.blockedFraction - 0.54) < 0.0001)
+    /// Shield Perks adds to the skill term, and a Block above 100 counts in full.
+    @Test func shieldPerksAndAHighSkillCount() {
+        let share = MeleeDamage.blockedFraction(
+            attackerDamage: 0, block: .shield(baseArmorRating: 20), settings: settings,
+            blocker: MeleeBlocker(skill: 200, shieldPerks: 0.5)
+        )
+        // (4 + 0.5) x 20 x 0.2 / 100 + 0.45
+        #expect(abs(share - 0.63) < 0.0001)
     }
 
     @Test func theWeaponBranchScalesOnTheAttackersDamageNotTheBlockers() {
@@ -74,25 +83,37 @@ struct MeleeDamageTests {
         #expect(againstHeavy.blockedFraction > againstLight.blockedFraction)
     }
 
-    @Test func anUnarmedAttackerGivesTheFlatWeaponBase() {
+    /// The page's example: a power punch of 8 leaves 6.4.
+    @Test func aPunchIsBlockedByTheFlatPartOnly() {
         let result = MeleeDamage.resolve(
-            weapon: MeleeWeaponProfile(damage: 0, reach: 1),
-            block: .weapon,
-            settings: settings
-        )
-        #expect(abs(result.blockedFraction - 0.3) < 0.0001)
-    }
-
-    @Test func blockingIsCappedAtBlockMax() {
-        let result = MeleeDamage.resolve(
-            weapon: MeleeWeaponProfile(damage: 1000, reach: 1),
+            weapon: MeleeWeaponProfile(damage: 8, reach: 1),
             block: .weapon,
             settings: settings,
-            blockSkill: 100
+            isPowerAttack: true,
+            isBareHanded: true
         )
+        #expect(abs(result.blockedFraction - 0.198) < 0.0001)
+        #expect(abs(result.applied - 6.4) < 0.02)
+    }
 
-        #expect(result.blockedFraction == settings.blockMax.value)
-        #expect(abs(result.applied - 1000 * (1 - 0.7)) < 0.01)
+    @Test func aBlockStopsAtMost85Percent() {
+        let result = MeleeDamage.resolve(
+            weapon: MeleeWeaponProfile(damage: 1000, reach: 1), block: .weapon, settings: settings
+        )
+        #expect(result.blockedFraction == 0.85)
+        #expect(abs(result.applied - 150) < 0.01)
+    }
+
+    @Test func theSettingsComeFromTheLoadOrder() throws {
+        let store = try GameSettingFixture.store([
+            "fArmorRatingMax": .float(3), "fPlayerMaxResistance": .float(50)
+        ])
+        let read = CombatSettings.resolve(store: store)
+        #expect(read.armorRatingMax.value == 3 && read.maxResistance.value == 50)
+        #expect(read.armorRatingBase.value == 1)
+        #expect(MeleeDamage.blockedFraction(
+            attackerDamage: 1000, block: .weapon, settings: read
+        ) == 0.5)
     }
 
     @Test func aPowerAttackIsBlockedLessWell() {
@@ -113,13 +134,14 @@ struct MeleeDamageTests {
         )
     }
 
-    @Test func theBonusMultiplierCarriesThePerkAndEnchantmentTerms() {
+    /// The perks scale the whole share, the flat part included, before the cap.
+    @Test func thePerksScaleTheWholeShare() {
         let weapon = MeleeWeaponProfile(damage: 10, reach: 1)
 
         let plain = MeleeDamage.resolve(weapon: weapon, block: .weapon, settings: settings)
         let perked = MeleeDamage.resolve(
-            weapon: weapon, block: .weapon, settings: settings, bonusMultiplier: 1.5
-        )
+            weapon: weapon, block: .weapon, settings: settings
+        ) { $0 * 1.5 }
 
         #expect(abs(perked.blockedFraction - plain.blockedFraction * 1.5) < 0.0001)
     }

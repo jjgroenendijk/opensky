@@ -2,11 +2,13 @@
 // does to the running session. The app answers it; a test passes a fake.
 // See docs/skyrim/physics/ragdoll.md and docs/opensky/core/coordinators.md.
 
+import Foundation
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyPhysics
+public import OpenSkyWorldInterface
 public import simd
 
 /// One resident actor, as the death sweep and the corpse search see it.
@@ -31,6 +33,8 @@ nonisolated public struct RagdollActorPose: Sendable {
     public let skeleton: HKASkeleton
     /// Skeleton-world matrices in bone order.
     public let animatedBoneMatrices: [float4x4]
+    /// The models that hang on the skeleton's nodes.
+    public let attachments: [ResolvedAttachment]
 
     public init(
         reference: FormID,
@@ -39,7 +43,8 @@ nonisolated public struct RagdollActorPose: Sendable {
         actorToWorld: float4x4,
         skeletonMeshPath: String,
         skeleton: HKASkeleton,
-        animatedBoneMatrices: [float4x4]
+        animatedBoneMatrices: [float4x4],
+        attachments: [ResolvedAttachment] = []
     ) {
         self.reference = reference
         self.cell = cell
@@ -48,6 +53,23 @@ nonisolated public struct RagdollActorPose: Sendable {
         self.skeletonMeshPath = skeletonMeshPath
         self.skeleton = skeleton
         self.animatedBoneMatrices = animatedBoneMatrices
+        self.attachments = attachments
+    }
+}
+
+nonisolated extension RagdollActorPose {
+    /// The weapons and the shield, each with the matrix of its node. No line tests the quiver.
+    var carriedModels: [(model: ResolvedAttachment, node: float4x4)] {
+        attachments.compactMap { model in
+            guard
+                model.isWeapon || model.isShield,
+                let index = skeleton.bones.firstIndex(where: {
+                    $0.name.caseInsensitiveCompare(model.bone) == .orderedSame
+                }),
+                animatedBoneMatrices.indices.contains(index)
+            else { return nil }
+            return (model, animatedBoneMatrices[index])
+        }
     }
 }
 

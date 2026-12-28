@@ -20,7 +20,7 @@ nonisolated public struct HitReactionFacts: Equatable, Sendable {
     /// The target's `Block`, and the armour of its shield or the number of its weapon.
     public var targetBlock: Float = 0
     public var guardArmor: Float = 0
-    /// The target's guard is up, whichever way it faces.
+    /// The hit's first "blocked" flag: the guard is up, and the hit can be blocked.
     public var targetBlocks = false
     /// False for a target in a kill move or a knock state, one that is dead, and one
     /// that takes no damage. It gets no stagger and no large recoil.
@@ -35,15 +35,6 @@ nonisolated public struct HitReactionFacts: Equatable, Sendable {
     public var direction: Float = 0
 
     public init() {}
-
-    /// The part of a turn to each side that counts as the target's front.
-    static let frontTurn: Float = 0.25
-
-    /// The hit's first "blocked" flag: the guard is up and the hit comes from the front.
-    /// How wide the front is has no source; see docs/opensky/combat/unverified-values.md.
-    public var isGuardedFromFront: Bool {
-        targetBlocks && min(direction, 1 - direction) <= Self.frontTurn
-    }
 
     /// `staggerDirection`: 0 with no attacker, else 0 to 1 of a full clockwise turn.
     /// `targetFacing` is a yaw with `cos` on x and `sin` on y.
@@ -148,7 +139,7 @@ nonisolated public enum HitReactionRule {
         if hit.handType == .bow || hit.handType == .crossbow {
             strength += finite(facts.bowStaggerBonus)
         }
-        if facts.isGuardedFromFront, strength > 0 {
+        if facts.targetBlocks, strength > 0 {
             let guardStrength = settings.blockShieldMult * finite(facts.guardArmor)
                 + settings.blockShieldBase
                 + settings.blockSkillMult * finite(facts.targetBlock)
@@ -167,7 +158,7 @@ nonisolated public enum HitReactionRule {
     private static func bashMagnitude(_ hit: HitReactionHit, settings: StaggerSettings) -> Float {
         let facts = hit.facts
         let skill = 0.5 + 0.01 * finite(facts.attackerBlock)
-        var state: Float = facts.isGuardedFromFront ? finite(settings.blockingMult) : 1
+        var state: Float = facts.targetBlocks ? finite(settings.blockingMult) : 1
         if facts.targetRecoils {
             state *= 1.5
         }
@@ -193,7 +184,7 @@ nonisolated public enum HitReactionRule {
             let ranged = hit.handType == .bow || hit.handType == .crossbow
                 || hit.handType == .staff
             let forced = (hit.isPlayerTarget && settings.playerAlwaysStaggered) || ranged
-                || hit.isBash || hit.facts.isGuardedFromFront
+                || hit.isBash || hit.facts.targetBlocks
             let open = magnitude > 0 && !hit.facts.targetStaggered
             if open, forced || roll < settings.attackChance {
                 reaction.staggerMagnitude = magnitude

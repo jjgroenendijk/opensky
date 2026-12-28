@@ -46,8 +46,13 @@ final class FakeProjectileWorld: ProjectileWorld {
     var wall: Wall?
     /// The height of a flat ground that only a downward ray meets.
     var floor: Float?
-    /// A shield deflects every arrow: no damage lands.
+    /// The body every arrow meets first in an actor.
+    var bodyStrike: ActorBodyStrike?
+    private(set) var bodyLines: [RaySegment] = []
+    /// What the target's shield does with an arrow that strikes it.
     var deflects = false
+    var blockedFraction: Float = 0
+    var blockMaterial: FormID?
     /// How many arrows the fake quiver holds. Zero makes `consumeArrow` fail,
     /// which is what an empty quiver does.
     var arrowCount = 10
@@ -173,10 +178,28 @@ final class FakeProjectileWorld: ProjectileWorld {
     func applyProjectileDamage(
         _ amount: Float, to target: ReferenceKey, from shooter: ReferenceKey
     ) -> Bool {
-        guard !deflects else { return false }
         damage[target, default: 0] += amount
         damagedBy[target] = shooter
         return true
+    }
+
+    func landArrow(_ blow: ArrowBlow) -> ArrowBlowResult {
+        let landed = applyProjectileDamage(blow.amount, to: blow.target, from: blow.shooter)
+        let fraction = blow.shield == nil ? 0 : blockedFraction
+        var result = ArrowBlowResult(landed: landed, damage: MeleeDamageResult(
+            base: blow.amount, blockedFraction: fraction, applied: blow.amount * (1 - fraction)
+        ))
+        result.isDeflected = blow.shield != nil && deflects
+        return result
+    }
+
+    func bodyStrike(on _: ReferenceKey, along line: RaySegment) -> ActorBodyStrike? {
+        bodyLines.append(line)
+        return bodyStrike
+    }
+
+    func shieldBlockMaterial(of _: ReferenceKey) -> FormID? {
+        blockMaterial
     }
 
     func playProjectileImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {

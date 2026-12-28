@@ -232,6 +232,7 @@ public final class ProjectileRuntime {
         if projectile.hasBounced {
             return ProjectileLandings(owner: self).settle(projectile, at: impact)
         }
+        let impact = ProjectileLandings(owner: self).onBody(impact, of: projectile)
         let landing = ProjectilePayloadLanding(
             world: world, areaSettings: areaSettings, impacts: impacts, explosions: explosions
         ).land(projectile, impact: impact)
@@ -265,10 +266,9 @@ public final class ProjectileRuntime {
             stuck: didStick,
             spellHit: landing.spellHit
         )
-        if bounces {
-            trace.bounced = true
-            self.trace[self.trace.count - 1] = trace
-        }
+        trace.bounced = bounces
+        trace.blow = landing.blow
+        self.trace[self.trace.count - 1] = trace
         return trace
     }
 

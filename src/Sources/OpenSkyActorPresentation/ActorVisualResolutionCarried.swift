@@ -85,7 +85,7 @@ nonisolated extension ActorOutfitResolver {
                 continue
             }
             held.append(ResolvedAttachment(
-                modelPath: part.modelPath, bone: ActorAttachmentBone.drawnOffHand
+                modelPath: part.modelPath, bone: ActorAttachmentBone.drawnOffHand, isShield: true
             ))
         }
         return (body, held)

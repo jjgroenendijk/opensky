@@ -79,62 +79,15 @@ struct CombatFrameSteps {
         // Every arrow provokes, a spell only when its effects are hostile.
         let struck = archery.advanceProjectiles(by: delta).filter(\.provokes)
         if let loop = shared.loop {
-            let staggered = struck.compactMap { arrowStagger($0, bow: archery.bow, loop: loop) }
+            let staggered = struck.compactMap {
+                ArrowReactions(shared: shared, loop: loop).land($0, bow: archery.bow)
+            }
             let targets = struck.filter { $0.shooter ?? .player == .player }.compactMap(\.target)
             if !targets.isEmpty, !archery.bow.isNonHostile {
                 loop.notePlayerHits(targets, staggered: Set(staggered))
             }
         }
         return shared.pendingCommands
-    }
-
-    /// The target of a landed arrow when the hit staggers it, by the rule of a melee
-    /// hit. A spell projectile has no stagger value, so its magnitude is 0.
-    /// docs/skyrim/combat/hit-reactions.md.
-    func arrowStagger(
-        _ trace: ProjectileTrace, bow: MeleeWeaponProfile, loop: CombatLoopRuntime
-    ) -> ReferenceKey? {
-        guard let target = trace.target, trace.spellHit == nil, trace.appliedDamage > 0
-        else { return nil }
-        var hit = HitReactionHit()
-        let attacker = trace.shooter ?? .player
-        let fromPlayer = attacker == .player
-        hit.handType = fromPlayer ? bow.handType : trace.arrow?.handType ?? .bow
-        hit.facts = shared.strikes.hitFacts(
-            attacker: attacker, target: target,
-            event: hit.handType == .crossbow
-                ? ArcheryGraphNames.crossbowAttackStart : ArcheryGraphNames.bowAttackStart,
-            weaponStagger: fromPlayer ? bow.stagger : trace.arrow?.stagger ?? 0
-        )
-        hit.isMelee = false
-        hit.isPlayerTarget = target == .player
-        hit.perkMultiplier = shared.perks.staggerMultiplier(from: attacker, on: target)
-        let reaction = HitReactionRule.reaction(
-            hit, roll: loop.staggerRandom.percent(), settings: loop.tuning.staggers
-        )
-        shared.note(HitReactionReport(
-            attacker: attacker, target: target, hit: hit, reaction: reaction
-        ))
-        guard let magnitude = reaction.staggerMagnitude else { return nil }
-        let world = shared.world
-        guard target != .player else {
-            world.movement.writePlayerGraphVariable(
-                .real(magnitude), named: CombatGraphNames.staggerMagnitude
-            )
-            world.movement.writePlayerGraphVariable(
-                .real(hit.facts.direction), named: CombatGraphNames.staggerDirection
-            )
-            world.movement.raisePlayerGraphEvent(CombatGraphNames.staggerStart)
-            return target
-        }
-        world.movement.writeActorGraphVariable(
-            .real(magnitude), named: CombatGraphNames.staggerMagnitude, on: target
-        )
-        world.movement.writeActorGraphVariable(
-            .real(hit.facts.direction), named: CombatGraphNames.staggerDirection, on: target
-        )
-        _ = world.movement.raiseActorGraphEvent(CombatGraphNames.staggerStart, on: target)
-        return target
     }
 
     func noteWeaponUse(_ use: CombatWeaponUse, changed: Bool) {

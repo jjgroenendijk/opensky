@@ -67,6 +67,8 @@ nonisolated public struct ProjectileTrace: Equatable, Sendable {
     /// spell whose effects are hostile. Read by the combat loop, so a healing
     /// spell cast at a follower does not start a fight.
     public let provokes: Bool
+    /// What an arrow did to the actor it struck.
+    public var blow: ArrowBlowResult?
     /// Who fired it, and the arrow it carried. Nil for a trace built without a shot.
     public var shooter: ReferenceKey?
     public var arrow: ArrowPayload?
@@ -126,12 +128,12 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     func applyProjectileDamage(
         _ amount: Float, to target: ReferenceKey, from shooter: ReferenceKey
     ) -> Bool
-    /// The same at the contact point, which picks the body part struck.
-    @discardableResult
-    func applyProjectileDamage(
-        _ amount: Float, to target: ReferenceKey, from shooter: ReferenceKey,
-        at point: SIMD3<Float>
-    ) -> Bool
+    /// The same with the contact point, which picks the body part struck, and the shield.
+    func landArrow(_ blow: ArrowBlow) -> ArrowBlowResult
+    /// The first body of `target` on `line`: its own, a held weapon's, or its shield's.
+    func bodyStrike(on target: ReferenceKey, along line: RaySegment) -> ActorBodyStrike?
+    /// The material an arrow strikes on the shield `target` blocks with.
+    func shieldBlockMaterial(of target: ReferenceKey) -> FormID?
 
     /// A projectile left its shooter; the session shows its muzzle flash.
     func projectileLaunched(_ projectile: LiveProjectile)
@@ -244,13 +246,20 @@ extension ProjectileWorld {
     }
 }
 
-/// A world without body parts lands an arrow the same at any point.
+/// A world without body parts and shields lands an arrow the same at any point.
 extension ProjectileWorld {
-    @discardableResult
-    func applyProjectileDamage(
-        _ amount: Float, to target: ReferenceKey, from shooter: ReferenceKey,
-        at _: SIMD3<Float>
-    ) -> Bool {
-        applyProjectileDamage(amount, to: target, from: shooter)
+    public func landArrow(_ blow: ArrowBlow) -> ArrowBlowResult {
+        let landed = applyProjectileDamage(blow.amount, to: blow.target, from: blow.shooter)
+        return ArrowBlowResult(landed: landed, damage: MeleeDamageResult(
+            base: blow.amount, blockedFraction: 0, applied: landed ? blow.amount : 0
+        ))
+    }
+
+    public func bodyStrike(on _: ReferenceKey, along _: RaySegment) -> ActorBodyStrike? {
+        nil
+    }
+
+    public func shieldBlockMaterial(of _: ReferenceKey) -> FormID? {
+        nil
     }
 }

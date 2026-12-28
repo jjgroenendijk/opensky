@@ -75,13 +75,10 @@ would break vanilla items.
 
 ## Fortify effects in damage
 
-So each combat action reads two values, the enchantment one and the potion one, and adds them. They
-are not the same value: a worn item moves the first, and a potion the second. Reading one would drop
-half the sources. The indices are looked up by vanilla name.
-
-Not read here: `Melee Damage` (34) and `Unarmed Damage` (35) are flat point adds, not
-percentages, and `Attack Damage Mult` (154) is the value vanilla perks write. Adding a flat value
-into a multiplier would be a different formula.
+Combat adds no fortify value itself. The hidden perks `PerkSkillBoosts` and `AlchemySkillBoosts` read
+the enchantment value and the potion value, and they multiply at the perk entry points of the
+[weapon hit](../../skyrim/combat/melee-damage.md). An actor without these perks gets nothing from a
+fortify effect on its weapon damage or its block.
 
 ## Saving
 

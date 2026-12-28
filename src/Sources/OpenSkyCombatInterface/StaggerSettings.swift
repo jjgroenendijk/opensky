@@ -36,6 +36,10 @@ nonisolated public struct StaggerSettings: Equatable, Sendable {
     public var attackDisarmChance = 50
     public var blockDisarmChance = 50
 
+    /// `fCombatHitConeAngle`: how far to either side of its heading an actor can block, in
+    /// degrees.
+    public var hitCone: Float = 35
+
     /// A target runs from this share of the way from its walk speed to its run speed.
     public var runningShare: Float {
         (1 + jogInterpolation) / 2
@@ -59,6 +63,7 @@ nonisolated public struct StaggerSettings: Equatable, Sendable {
         store.read("fStaggerMin", into: &settings, \.minimum)
         store.read("fStaggerBlockingMult", into: &settings, \.blockingMult)
         store.read("fJogInterpolationBetweenWalkAndRun", into: &settings, \.jogInterpolation)
+        store.read("fCombatHitConeAngle", into: &settings, \.hitCone)
         store.read("iPerkAttackDisarmChance", into: &settings, \.attackDisarmChance)
         store.read("iPerkBlockDisarmChance", into: &settings, \.blockDisarmChance)
         return settings

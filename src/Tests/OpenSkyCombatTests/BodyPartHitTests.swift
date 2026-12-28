@@ -147,9 +147,9 @@ struct BodyPartHitTests {
         let (coordinator, world) = try Self.coordinator()
         world.struckParts[Self.target] = StruckBodyPart(partType: 0, node: "NPC Spine")
         #expect(coordinator.meleeWorld.applyMeleeDamage(4, to: Self.target, at: SIMD3(0, 0, 60)))
-        #expect(coordinator.projectileWorld.applyProjectileDamage(
+        #expect(coordinator.projectileWorld.landArrow(ArrowBlow(
             4, to: Self.target, from: .generated(7), at: SIMD3(0, 0, 60)
-        ))
+        )).landed)
         #expect(world.damage.count == 2)
     }
 

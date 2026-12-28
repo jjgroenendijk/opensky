@@ -279,10 +279,12 @@ final class CombatPerkTerms {
         world.perks.perkMultiplier(at: .modRecoverArrowChance, on: shooter)
     }
 
-    /// The blocker's fortify term times `Mod Percent Blocked`.
-    func blockMultiplier(of target: ReferenceKey) -> Float {
-        guard let values = world.actorValues(of: target) else { return 1 }
-        return CombatFortifyBonus.block(reading: values)
-            * world.perks.perkMultiplier(at: CombatCore.percentBlockedEntryPoint, on: target)
+    /// The blocked share after the blocker's `Mod Percent Blocked`, the fortify effects
+    /// included: the game's boost perks hold them.
+    func blockedShare(_ share: Float, of blocker: ReferenceKey) -> Float {
+        perkValue(
+            share, at: .modPercentBlocked, on: blocker,
+            subjects: PerkEvaluationSubjects(owner: blocker)
+        )
     }
 }

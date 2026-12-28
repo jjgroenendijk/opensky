@@ -112,6 +112,8 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
     public let sheathNodes: [String: String]
     /// The armour addon models the actor wears; one that names a graph runs it as a sub-graph.
     public let armorAddons: [WornArmorAddon]
+    /// The models on the actor's nodes: its weapons, shield, and quiver.
+    public let attachments: [ResolvedAttachment]
     /// True for the cut head of `actor`, which the scene poses from its own table.
     public let posesSeveredHead: Bool
     /// The race's decapitation armour for the actor's sex; nil when it cannot be cut.
@@ -132,6 +134,7 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         transform: float4x4 = matrix_identity_float4x4,
         sheathNodes: [String: String] = [:],
         armorAddons: [WornArmorAddon] = [],
+        attachments: [ResolvedAttachment] = [],
         posesSeveredHead: Bool = false,
         lagBones: ActorLagBoneRig? = nil,
         decapitationArmour: FormID? = nil
@@ -142,6 +145,7 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         self.posesSeveredHead = posesSeveredHead
         self.sheathNodes = sheathNodes
         self.armorAddons = armorAddons
+        self.attachments = attachments
         self.female = female
         self.transform = transform
         idleClip = clip

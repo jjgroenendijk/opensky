@@ -158,14 +158,15 @@ extension MeleeSwingDamage {
     func resolveDamage(
         on target: ReferenceKey, weapon: MeleeWeaponProfile, world: any MeleeCombatWorld
     ) -> MeleeDamageResult {
-        MeleeDamage.resolve(
+        let blow = owner.blow(world: world, weapon: weapon)
+        return MeleeDamage.resolve(
             weapon: weapon,
             block: world.meleeBlock(of: target),
             settings: owner.settings,
-            blockSkill: world.meleeBlockSkill(of: target),
-            isPowerAttack: owner.strikeKind.isPowerAttack,
-            bonusMultiplier: world.meleeBlockMultiplier(of: target),
-            strike: world.meleeStrike(owner.blow(world: world, weapon: weapon), on: target)
-        )
+            blocker: world.meleeBlocker(of: target),
+            isPowerAttack: blow.kind.isPowerAttack,
+            isBareHanded: blow.isBareHanded,
+            strike: world.meleeStrike(blow, on: target)
+        ) { world.meleeBlockPerks($0, of: target) }
     }
 }

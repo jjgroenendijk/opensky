@@ -56,15 +56,16 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
     /// Whether nothing solid stands between the attacker and `target`.
     func meleeHasClearLine(to target: MeleeTarget) -> Bool
 
-    /// What `target` is blocking with, or nil when it is not blocking.
+    /// What `target` blocks the player's blow with, or nil when its guard is down or the
+    /// player does not stand in front of it.
     func meleeBlock(of target: ReferenceKey) -> MeleeBlockKind?
     /// The shield and weapon `target` blocks with, for the impact material.
     func meleeBlockGear(of target: ReferenceKey) -> MeleeBlockGear
 
-    /// The blocker's fortify and perk multiplier, which is `MeleeDamage`'s
-    /// `bonusMultiplier`. The session answers; the default 1 means no Fortify Block
-    /// and no blocking perk.
-    func meleeBlockMultiplier(of target: ReferenceKey) -> Float
+    /// The actor values of the blocker that scale its block.
+    func meleeBlocker(of target: ReferenceKey) -> MeleeBlocker
+    /// The blocked share after the blocker's `Mod Percent Blocked` perks.
+    func meleeBlockPerks(_ share: Float, of target: ReferenceKey) -> Float
 
     /// The skill, sneak-attack, armour, and perk terms of the player's `blow` on `target`.
     func meleeStrike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike
@@ -80,8 +81,10 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
     /// The `ATKD` values of the player's attack that `event` starts, or nil.
     func meleeAttackData(event: String) -> RaceAttack.Properties?
 
-    /// Charges `blocker` the stamina a blocked blow costs.
-    func applyBlockStamina(_ damage: MeleeDamageResult, to blocker: ReferenceKey)
+    /// Charges `blocker` the stamina of a blocked blow with that `stagger` strength.
+    func applyBlockStamina(
+        _ damage: MeleeDamageResult, stagger: Float, to blocker: ReferenceKey
+    )
 
     /// Takes `cost` off the player's stamina. False, and nothing taken, below one point.
     func payMeleeStamina(_ cost: Float) -> Bool
@@ -131,9 +134,6 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
         _ value: BehaviorVariableValue, named name: String, on target: ReferenceKey?
     )
 
-    /// The Block skill of the blocker, which scales the blocked fraction.
-    func meleeBlockSkill(of target: ReferenceKey) -> Float
-
     /// What the stagger magnitude reads of the player's attack that `event` starts.
     func meleeHitFacts(on target: ReferenceKey, event: String, weaponStagger: Float)
         -> HitReactionFacts
@@ -167,14 +167,13 @@ extension MeleeCombatWorld {
 }
 
 nonisolated extension MeleeCombatWorld {
-    public func meleeBlockSkill(of _: ReferenceKey) -> Float {
-        MeleeDamage.defaultBlockSkill
+    public func meleeBlocker(of _: ReferenceKey) -> MeleeBlocker {
+        MeleeBlocker()
     }
 
-    /// A session with no fortify and no perk surface blocks by the base
-    /// formula, which is the value the term had before either existed.
-    public func meleeBlockMultiplier(of target: ReferenceKey) -> Float {
-        1
+    /// A session with no perks leaves the share as it is.
+    public func meleeBlockPerks(_ share: Float, of _: ReferenceKey) -> Float {
+        share
     }
 
     /// A session with no skills and no armour scales nothing.
@@ -201,7 +200,9 @@ nonisolated extension MeleeCombatWorld {
     }
 
     /// A session with no stamina pays nothing to block.
-    public func applyBlockStamina(_: MeleeDamageResult, to _: ReferenceKey) {}
+    public func applyBlockStamina(
+        _: MeleeDamageResult, stagger _: Float, to _: ReferenceKey
+    ) {}
 
     /// A session with no stamina pays for every power attack.
     public func payMeleeStamina(_: Float) -> Bool {

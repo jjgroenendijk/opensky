@@ -38,14 +38,6 @@ extension CombatLoopWorldPart {
             )
         }
 
-        func combatBlockMultiplier(of key: ReferenceKey) -> Float {
-            owner.shared.perks.blockMultiplier(of: key)
-        }
-
-        func applyCombatBlockStamina(_ damage: MeleeDamageResult, to blocker: ReferenceKey) {
-            owner.shared.strikes.applyBlockStamina(damage, to: blocker)
-        }
-
         func combatStrike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike {
             owner.shared.strikes.strike(blow, on: target)
         }
@@ -109,10 +101,6 @@ extension CombatLoopWorldPart {
                 after: isSheathing ? CombatGraphNames.unequip : CombatGraphNames.weapEquip,
                 of: actor
             )
-        }
-
-        func combatBlockSkill(of key: ReferenceKey) -> Float {
-            owner.shared.strikes.combatBlockSkill(of: key)
         }
 
         func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile {

@@ -33,8 +33,8 @@ struct CombatHitPartsTests {
         let part = Self.coordinator(world).meleeWorld
         let blow = CombatBlow(attacker: .player, handType: .sword, baseDamage: 8)
         #expect(part.meleeBlock(of: Self.foe) == nil)
-        #expect(part.meleeBlockSkill(of: Self.foe) == MeleeDamage.defaultBlockSkill)
-        #expect(part.meleeBlockMultiplier(of: Self.foe) == 1)
+        #expect(part.meleeBlocker(of: Self.foe) == MeleeBlocker())
+        #expect(part.meleeBlockPerks(0.4, of: Self.foe) == 0.4)
         #expect(part.meleeResolvedWeapon(nil) == nil)
         #expect(!part.meleeSweeps(blow))
         #expect(part.meleePowerAttackStamina(5, weapon: nil) == 10)
@@ -275,6 +275,27 @@ struct CombatRulePartsTests {
         #expect(facts().targetStaggered && !facts().targetAttacks)
     }
 
+    /// The page's example: a blow from 30 degrees to the side is blocked, from 40 it is not.
+    @Test func aGuardStopsOnlyBlowsFromItsFront() throws {
+        let world = FakeCoordinatorWorld()
+        let coordinator = Self.coordinator(world)
+        let melee = try #require(coordinator.melee)
+        melee.handleGraphEvents([CombatGraphNames.blockStart])
+        let part = coordinator.loopWorld
+        let facing = coordinator.shared.meleeAttacker.facing
+        for (degrees, blocks) in [(Float(30), true), (-30, true), (40, false), (180, false)] {
+            let angle = facing + degrees * .pi / 180
+            let feet = coordinator.shared.meleeAttacker.feet
+                + 100 * SIMD3(cosf(angle), sinf(angle), 0)
+            world.actors = [CombatActorObservation(key: Self.foe, feet: feet)]
+            #expect((part.combatBlock(of: .player, from: Self.foe) != nil) == blocks)
+            #expect(part.combatHitFacts(
+                from: Self.foe, on: .player, event: CombatGraphNames.attackStart, weaponStagger: 1
+            ).targetBlocks == blocks)
+        }
+        #expect(part.combatBlock(of: .player) != nil, "the guard itself stays up")
+    }
+
     /// Dead, in a kill move, knocked down, or in god mode: no stagger.
     @Test func theHitFactsSkipATargetThatCannotReact() {
         let world = FakeCoordinatorWorld()
@@ -319,7 +340,7 @@ struct CombatRulePartsTests {
         world.attackDatas[.player] = [ArcheryGraphNames.bowAttackStart: draw]
         let coordinator = Self.coordinator(world)
         let loop = try #require(coordinator.loop)
-        let steps = CombatFrameSteps(shared: coordinator.shared)
+        let reactions = ArrowReactions(shared: coordinator.shared, loop: loop)
         let bow = MeleeWeaponProfile(damage: 10, reach: 0, stagger: 1, handType: .bow)
         func trace(damage: Float, target: ReferenceKey? = Self.foe) -> ProjectileTrace {
             ProjectileTrace(
@@ -328,27 +349,27 @@ struct CombatRulePartsTests {
                 spellHit: nil, provokes: true
             )
         }
-        #expect(steps.arrowStagger(trace(damage: 5), bow: bow, loop: loop) == Self.foe)
+        #expect(reactions.land(trace(damage: 5), bow: bow) == Self.foe)
         #expect(world.actorGraphEvents[Self.foe] == [CombatGraphNames.staggerStart])
         #expect(world.actorGraphVariables[Self.foe]?[CombatGraphNames.staggerMagnitude] != nil)
         #expect(world.actorGraphVariables[Self.foe]?[CombatGraphNames.staggerDirection] != nil)
         #expect(coordinator.shared.hitReactions.last?.hit.isMelee == false)
         world.perkFactors[.modTargetStagger] = 2
         world.perkFactors[.modIncomingStagger] = 0.25
-        _ = steps.arrowStagger(trace(damage: 5), bow: bow, loop: loop)
+        _ = reactions.land(trace(damage: 5), bow: bow)
         #expect(coordinator.shared.hitReactions.last?.hit.perkMultiplier == 0.5)
         world.perkFactors = [:]
-        #expect(steps.arrowStagger(trace(damage: 0), bow: bow, loop: loop) == nil)
-        #expect(steps.arrowStagger(trace(damage: 5, target: nil), bow: bow, loop: loop) == nil)
+        #expect(reactions.land(trace(damage: 0), bow: bow) == nil)
+        #expect(reactions.land(trace(damage: 5, target: nil), bow: bow) == nil)
         let weak = MeleeWeaponProfile(damage: 10, reach: 0, handType: .bow)
-        #expect(steps.arrowStagger(trace(damage: 5), bow: weak, loop: loop) == nil)
+        #expect(reactions.land(trace(damage: 5), bow: weak) == nil)
         // A crossbow reads its own attack event, which has no attack data here.
         let crossbow = MeleeWeaponProfile(damage: 10, reach: 0, stagger: 1, handType: .crossbow)
-        #expect(steps.arrowStagger(trace(damage: 5), bow: crossbow, loop: loop) == nil)
+        #expect(reactions.land(trace(damage: 5), bow: crossbow) == nil)
         // The bonus of the attacker's perks staggers without any other value.
         let bonus = try #require(ActorValueIdentity.index(named: "BowStaggerBonus"))
         world.values[.player] = [bonus: 0.4]
-        #expect(steps.arrowStagger(trace(damage: 5), bow: weak, loop: loop) == Self.foe)
+        #expect(reactions.land(trace(damage: 5), bow: weak) == Self.foe)
     }
 
     /// An NPC's arrow uses the stagger value its own bow gave the arrow.
@@ -359,7 +380,7 @@ struct CombatRulePartsTests {
         world.attackDatas[Self.foe] = [ArcheryGraphNames.bowAttackStart: draw]
         let coordinator = Self.coordinator(world)
         let loop = try #require(coordinator.loop)
-        let steps = CombatFrameSteps(shared: coordinator.shared)
+        let reactions = ArrowReactions(shared: coordinator.shared, loop: loop)
         var arrow = ArrowPayload(damage: ArcheryDamage.resolve(
             bowDamage: 10, arrowDamage: 5
         ))
@@ -372,13 +393,13 @@ struct CombatRulePartsTests {
         trace.shooter = Self.foe
         trace.arrow = arrow
         let unarmed = MeleeWeaponProfile(damage: 0, reach: 0)
-        #expect(steps.arrowStagger(trace, bow: unarmed, loop: loop) == .player)
+        #expect(reactions.land(trace, bow: unarmed) == .player)
         #expect(world.raisedEvents.contains(CombatGraphNames.staggerStart))
         let report = try #require(coordinator.shared.hitReactions.last)
         #expect(report.attacker == Self.foe)
         #expect(report.hit.isPlayerTarget)
         trace.arrow?.stagger = 0
-        #expect(steps.arrowStagger(trace, bow: unarmed, loop: loop) == nil)
+        #expect(reactions.land(trace, bow: unarmed) == nil)
     }
 
     @Test func thePanelSwitchesWriteTheSharedState() {

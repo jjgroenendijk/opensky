@@ -354,8 +354,7 @@ extension EnchantmentRuntimeFixture {
 }
 
 /// The actor-value indices the fortify fixtures name, resolved through the
-/// vanilla table rather than written as numbers — the same rule
-/// `CombatFortifyBonus` follows.
+/// vanilla table rather than written as numbers.
 @MainActor
 enum CombatFortifyBonusIndices {
     static let oneHanded = ActorValueIdentity.index(named: "One-Handed Modifier") ?? -1

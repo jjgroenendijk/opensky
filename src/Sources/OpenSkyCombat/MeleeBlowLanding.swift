@@ -33,9 +33,6 @@ struct MeleeBlowLanding {
         // Before the damage, because only a hit on a living actor counts.
         world.reportMeleeStrike(damage.strike, blow: blow, on: hit.target)
         let landed = world.applyMeleeDamage(damage.applied, to: hit.target, at: hit.position)
-        if damage.wasBlocked {
-            world.applyBlockStamina(damage, to: hit.target)
-        }
         noteSkillUse(hit, damage: damage, landed: landed)
         if landed {
             world.applyMeleeHitSpell(blow, on: hit.target)
@@ -151,6 +148,9 @@ struct MeleeBlowLanding {
         guard damage.applied > 0 || damage.wasBlocked else { return false }
         var hit = reactionHit(on: target, damage: damage)
         hit.dealsDamage = landed && damage.applied > 0
+        world.applyBlockStamina(
+            damage, stagger: HitReactionRule.magnitude(hit, settings: staggers), to: target
+        )
         let reaction = HitReactionRule.reaction(hit, roll: random.percent(), settings: staggers)
         world.noteHitReaction(HitReactionReport(
             attacker: world.meleeAttacker.key, target: target, hit: hit, reaction: reaction

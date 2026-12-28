@@ -30,6 +30,7 @@ extension CombatShared {
             at point: SIMD3<Float>? = nil,
             hand: MeleeStrikeHand = .right,
             isBash: Bool = false,
+            isBlocked: Bool = false,
             isReflected: Bool = false
         ) -> Bool {
             // Read first: the swing that ends the attacker's Etherealize deals no damage.
@@ -59,7 +60,9 @@ extension CombatShared {
                 var hit = CombatHitRecord(damage: scaled, kind: kind, attacker: attacker)
                 hit.weapon = weapon
                 hit.isBash = isBash
-                hit.wasBlocked = kind == .melee && shared.strikes.meleeBlock(of: target) != nil
+                hit.wasBlocked = isBlocked || kind == .melee && attacker.flatMap {
+                    shared.strikes.meleeBlock(of: target, from: $0)
+                } != nil
                 hit.point = point ?? parts.blowPoint(hit, on: target)
                 shared.world.movement.recordHealthHit(hit, on: target)
                 if let part {
@@ -69,9 +72,9 @@ extension CombatShared {
                     shared.pendingCommands.append(.drewBlood(hit, target: target))
                 }
                 if kind != .other, target == .player, let attacker, attacker != .player {
-                    let blocked = shared.strikes.meleeBlock(of: target) != nil
                     shared.pendingCommands.append(.playerHit(
-                        attacker: blocked ? nil : attacker, strength: shared.pain.flashStrength
+                        attacker: hit.wasBlocked ? nil : attacker,
+                        strength: shared.pain.flashStrength
                     ))
                 }
                 if kind == .melee, attacker == .player, target != .player {
@@ -123,7 +126,7 @@ extension CombatShared {
         ) -> HitKnock? {
             let (attacker, kind) = blow
             guard
-                kind == .melee, shared.strikes.meleeBlock(of: target) == nil,
+                kind == .melee, shared.strikes.meleeBlock(of: target, from: attacker) == nil,
                 let impulses, let world = impulses.world, world.isPushable(target),
                 let from = feet(of: attacker), let to = feet(of: target)
             else { return nil }

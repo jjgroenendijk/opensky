@@ -12,13 +12,37 @@ import OpenSkyPhysics
 import simd
 
 extension ProjectileLandings {
-    /// Whether a landed arrow bounces instead of sticking. The `IPCT` result decides when
-    /// it names one; else a hit on an actor that took no damage was deflected by a shield.
+    /// The impact on the body of the actor that the arrow's line meets first. With none, the
+    /// contact with the capsule stays (docs/skyrim/combat/projectiles.md#an-arrow-on-a-shield).
+    func onBody(_ impact: ProjectileImpact, of projectile: LiveProjectile) -> ProjectileImpact {
+        let velocity = projectile.state.velocity
+        guard
+            projectile.payload.arrow != nil, let target = impact.target,
+            simd_length(velocity) > 0, simd_length(velocity).isFinite
+        else { return impact }
+        let along = simd_normalize(velocity)
+        let line = RaySegment(
+            origin: impact.position - along * Self.bodyLineReach, direction: along,
+            maximumDistance: 2 * Self.bodyLineReach
+        )
+        return owner.world?.bodyStrike(on: target, along: line).map(impact.moved) ?? impact
+    }
+
+    /// How far the line reaches before and past the contact with the capsule.
+    static let bodyLineReach: Float = 256
+
+    /// Whether a landed arrow bounces instead of sticking. On a shield, its deflection and
+    /// the material of its body decide; else the `IPCT` result, when it names one. An arrow
+    /// that could not hurt its actor bounces too.
     func bounces(
         _ projectile: LiveProjectile, at impact: ProjectileImpact,
         landing: ProjectilePayloadLanding.Report
     ) -> Bool {
         guard projectile.payload.arrow != nil else { return false }
+        if let shield = impact.shield, !landing.destroys {
+            return landing.blow?.isDeflected == true
+                || !owner.arrows.holds(material: shield.material)
+        }
         switch landing.impactResult {
         case 1, 3, 4: return false
         case 2: return true

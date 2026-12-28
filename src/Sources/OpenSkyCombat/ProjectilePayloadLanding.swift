@@ -26,13 +26,18 @@ struct ProjectilePayloadLanding {
 
     /// What the runtime records of one landing.
     struct Report {
-        let appliedDamage: Float
+        /// What an arrow did to the actor it struck.
+        let blow: ArrowBlowResult?
         let spellHit: SpellHitReport?
         /// An arrow that struck an actor, which may keep it.
         let keptArrow: (arrow: ArrowPayload, target: ReferenceKey)?
         /// The struck `IPCT`'s result: 1 destroy, 2 bounce, 3 impale, 4 stick; 0 or nil
         /// leaves it to the default rule (docs/skyrim/formats/footstep.md).
         var impactResult: UInt8?
+
+        var appliedDamage: Float {
+            blow.map { $0.landed ? $0.damage.applied : 0 } ?? 0
+        }
 
         /// The impact destroys the projectile, so it neither bounces nor sticks.
         var destroys: Bool {
@@ -44,42 +49,57 @@ struct ProjectilePayloadLanding {
         let arrow = applyArrow(projectile, impact: impact)
         let spellHit = applySpell(projectile, impact: impact)
         blameCause(of: projectile, impact: impact)
-        let result = impactResult(of: impact, projectile: projectile)
-        playImpact(of: impact, projectile: projectile)
+        let isBlocked = arrow.blow?.damage.wasBlocked ?? false
+        let result = impactResult(of: impact, projectile: projectile, isBlocked: isBlocked)
+        playImpact(of: impact, projectile: projectile, isBlocked: isBlocked)
         ProjectileBodyPush(explosions: explosions).pushStruckBody(projectile, impact: impact)
         damageStruckObject(projectile, impact: impact)
         detonateExplosion(of: projectile, impact: impact)
         return Report(
-            appliedDamage: arrow.damage, spellHit: spellHit, keptArrow: arrow.kept,
+            blow: arrow.blow, spellHit: spellHit, keptArrow: arrow.kept,
             impactResult: result
         )
     }
 
     /// The result byte of the `IPCT` this hit plays.
-    private func impactResult(of impact: ProjectileImpact, projectile: LiveProjectile) -> UInt8? {
+    private func impactResult(
+        of impact: ProjectileImpact, projectile: LiveProjectile, isBlocked: Bool
+    ) -> UInt8? {
         guard let world, let impacts else { return nil }
         let payload = projectile.payload
-        let material = impact.material ?? impact.target.flatMap { world.impactMaterial(of: $0) }
+        let material = material(of: impact, isBlocked: isBlocked, world: world)
         let dataSet = payload.spell?.launchedImpactDataSet ?? payload.arrow?.impactDataSet
         return dataSet.flatMap { impacts.impact(dataSet: $0, material: material)?.effect?.result }
     }
 
+    /// The surface's own, else the shield's for a blocked arrow, else the race's.
+    private func material(
+        of impact: ProjectileImpact, isBlocked: Bool, world: any ProjectileWorld
+    ) -> FormID? {
+        impact.material ?? impact.target.flatMap { target in
+            (isBlocked ? world.shieldBlockMaterial(of: target) : nil)
+                ?? world.impactMaterial(of: target)
+        }
+    }
+
     // MARK: - Private
 
-    /// One landed arrow's health damage, or zero for anything else.
+    /// What one landed arrow did to an actor; nothing for any other landing.
     private func applyArrow(
         _ projectile: LiveProjectile, impact: ProjectileImpact
-    ) -> (damage: Float, kept: (ArrowPayload, ReferenceKey)?) {
+    ) -> (blow: ArrowBlowResult?, kept: (ArrowPayload, ReferenceKey)?) {
         guard
             let arrow = projectile.payload.arrow, !arrow.options.contains(.dealsNoDamage),
             let target = impact.target ?? arrow.certainTarget, let world
-        else { return (0, nil) }
+        else { return (nil, nil) }
         // Read before the damage: the hit itself makes the target aware.
         let sneak = world.projectileIsSneakAttack(by: projectile.shooter, on: target)
-        let landed = world.applyProjectileDamage(
+        var blow = ArrowBlow(
             arrow.damage.applied, to: target, from: projectile.shooter, at: impact.position
         )
-        guard landed else { return (0, nil) }
+        blow.shield = impact.shield
+        let result = world.landArrow(blow)
+        guard result.landed else { return (result, nil) }
         // After the damage, as the melee path does.
         var event = ScriptHitEvent(
             target: target,
@@ -87,7 +107,8 @@ struct ProjectilePayloadLanding {
             source: arrow.weapon,
             projectile: projectile.profile.projectile,
             isSneakAttack: sneak,
-            damage: arrow.damage.applied
+            isBlocked: result.damage.wasBlocked,
+            damage: result.damage.applied
         )
         event.startsNoFight = arrow.options.contains(.startsNoFight)
         world.reportScriptHit(event)
@@ -99,14 +120,16 @@ struct ProjectilePayloadLanding {
             action: .weaponHit(.bow),
             amount: arrow.damage.bowDamage
         ))
-        world.reportSkillUse(SkillUseEvent(
-            actor: target, action: .armorHit, amount: arrow.damage.applied
-        ))
+        if !result.damage.wasBlocked {
+            world.reportSkillUse(SkillUseEvent(
+                actor: target, action: .armorHit, amount: result.damage.incoming
+            ))
+        }
         applyBowEnchantment(arrow, projectile: projectile, impact: impact, world: world)
         world.applyWeaponPoison(WeaponPoisonHit(
             attacker: projectile.shooter, weapon: arrow.weapon, target: target
         ))
-        return (arrow.damage.applied, (arrow, target))
+        return (result, result.isDeflected ? nil : (arrow, target))
     }
 
     /// The victim of a projectile a script placed reacts to the cause set on the projectile
@@ -206,11 +229,13 @@ struct ProjectilePayloadLanding {
 
     /// The IPCT chain for a hit, played where the world can play it. A weapon's shot on an
     /// actor leaves blood, from the weapon's or the race's set, and no mark of its own.
-    func playImpact(of impact: ProjectileImpact, projectile: LiveProjectile) {
+    func playImpact(
+        of impact: ProjectileImpact, projectile: LiveProjectile, isBlocked: Bool = false
+    ) {
         guard let world, let impacts else { return }
         let payload = projectile.payload
         // A spell shows its MGEF impact data set, an arrow its bow's `INAM`.
-        let material = impact.material ?? impact.target.flatMap { world.impactMaterial(of: $0) }
+        let material = material(of: impact, isBlocked: isBlocked, world: world)
         let dataSet = payload.spell?.launchedImpactDataSet ?? payload.arrow?.impactDataSet
         placeImpactHazard(of: projectile, dataSet: dataSet, at: impact, material: material)
         // Only the projectile's own data makes the event, with or without a sound to play.
@@ -219,7 +244,7 @@ struct ProjectilePayloadLanding {
                 level: heard.effect?.soundLevel, at: impact.position, by: projectile.shooter
             )
         }
-        let played = if let arrow = payload.arrow, impact.target != nil {
+        let played = if let arrow = payload.arrow, impact.target != nil, !isBlocked {
             impacts.resolveHit(
                 dataSet: MeleeImpactChoice.dataSet(
                     weapon: (arrow.weapon, arrow.impactDataSet),
@@ -231,7 +256,8 @@ struct ProjectilePayloadLanding {
             dataSet.flatMap { impacts.resolve(dataSet: $0, material: material) }
         }
         guard var resolved = played else { return }
-        resolved.isWeaponShot = payload.arrow != nil
+        // The marks of a weapon's shot on an actor are blood, and a blocked one draws none.
+        resolved.isWeaponShot = payload.arrow != nil && !isBlocked
         resolved.target = impact.target
         resolved.attacker = projectile.shooter
         resolved.surfaceNormal = impact.normal

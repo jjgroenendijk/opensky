@@ -365,6 +365,8 @@ struct PaceCall {
 
 /// The pace and charge calls, and the speeds the mover answers.
 struct CoordinatorCallLog {
+    var bodyLines: [RaySegment] = []
+    var bodyStrike: ActorBodyStrike?
     var repaced: [PaceCall] = []
     var walkRunSpeeds: [ReferenceKey: CombatWalkRunSpeeds] = [:]
     var presentSpeeds: [ReferenceKey: Float] = [:]
@@ -403,6 +405,11 @@ extension FakeCoordinatorWorld {
     ) -> StruckBodyPart? {
         struckAims.append(point)
         return struckParts[target]
+    }
+
+    func bodyStrike(on _: ReferenceKey, along line: RaySegment) -> ActorBodyStrike? {
+        calls.bodyLines.append(line)
+        return calls.bodyStrike
     }
 
     func combatAimPoint(

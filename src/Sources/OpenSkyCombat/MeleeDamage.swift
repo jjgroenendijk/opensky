@@ -1,7 +1,6 @@
 // How much health a landed swing takes off, and what a block leaves of it.
 // Every result is a fraction in `0...1`; the readout multiplies by 100.
-// The blocker's and the attacker's bonus terms stay separate, because they act
-// on opposite sides of the hit. Documented in docs/skyrim/combat/melee-damage.md.
+// Documented in docs/skyrim/combat/melee-damage.md.
 
 import Foundation
 import OpenSkyCombatInterface
@@ -14,6 +13,18 @@ nonisolated public enum MeleeBlockKind: Equatable, Sendable {
     case weapon
     /// Blocking with a shield: scales on the shield's own base armour rating.
     case shield(baseArmorRating: Float)
+}
+
+/// The actor values of the blocker that the block formula reads.
+nonisolated public struct MeleeBlocker: Equatable, Sendable {
+    public var skill: Float
+    /// The `ShieldPerks` actor value, which only a shield uses.
+    public var shieldPerks: Float
+
+    public init(skill: Float = MeleeDamage.defaultBlockSkill, shieldPerks: Float = 0) {
+        self.skill = skill
+        self.shieldPerks = shieldPerks
+    }
 }
 
 /// One resolved hit's damage accounting, kept whole so a readout can explain a
@@ -58,17 +69,17 @@ nonisolated public enum MeleeDamage: Sendable {
     /// for a race with no Block bonus (UESP "Skyrim:Block").
     public static let defaultBlockSkill: Float = 15
 
-    /// What one landed swing takes off the target's health. `block` is nil when the
-    /// target was not blocking. `bonusMultiplier` is the blocker's
-    /// `CombatFortifyBonus.block`.
+    /// What one landed swing takes off the target's health. `block` is nil when the hit
+    /// cannot be blocked. `perks` applies the blocker's perks to the blocked share.
     static func resolve(
         weapon: MeleeWeaponProfile,
         block: MeleeBlockKind?,
         settings: CombatSettings,
-        blockSkill: Float = defaultBlockSkill,
+        blocker: MeleeBlocker = MeleeBlocker(),
         isPowerAttack: Bool = false,
-        bonusMultiplier: Float = 1,
-        strike: WeaponStrike = .plain
+        isBareHanded: Bool = false,
+        strike: WeaponStrike = .plain,
+        perks: (Float) -> Float = { $0 }
     ) -> MeleeDamageResult {
         let base = weapon.damage.isFinite ? max(0, weapon.damage) : 0
         let tempered = weapon.temperedDamage
@@ -81,12 +92,12 @@ nonisolated public enum MeleeDamage: Sendable {
             )
         }
         let fraction = blockedFraction(
-            attackerDamage: base,
+            attackerDamage: isBareHanded ? 0 : base,
             block: block,
             settings: settings,
-            blockSkill: blockSkill,
+            blocker: blocker,
             isPowerAttack: isPowerAttack,
-            bonusMultiplier: bonusMultiplier
+            perks: perks
         )
         return MeleeDamageResult(
             base: base, incoming: incoming, blockedFraction: fraction,
@@ -94,32 +105,30 @@ nonisolated public enum MeleeDamage: Sendable {
         )
     }
 
-    /// The blocked fraction on its own, capped at `fBlockMax`.
+    /// The blocked fraction on its own, after the perks and the cap.
     static func blockedFraction(
         attackerDamage: Float,
         block: MeleeBlockKind,
         settings: CombatSettings,
-        blockSkill: Float = defaultBlockSkill,
+        blocker: MeleeBlocker = MeleeBlocker(),
         isPowerAttack: Bool = false,
-        bonusMultiplier: Float = 1
+        perks: (Float) -> Float = { $0 }
     ) -> Float {
-        let skill = blockSkill.isFinite ? max(0, blockSkill) : 0
-        let skillTerm = 1 + skill * settings.blockSkillMult.value / 100
-        let branch: Float = switch block {
+        let base = settings.armorRatingBase.value
+        let skill = base + (settings.armorRatingMax.value - base) * finite(blocker.skill) / 100
+        let raw: Float = switch block {
         case .weapon:
-            (settings.blockWeaponBase.value
-                + settings.blockWeaponScaling.value * max(0, attackerDamage) * skillTerm / 100)
-                * settings.blockAmountWeaponMult.value
+            skill * finite(attackerDamage) * settings.blockWeaponScaling.value / 100
+                + settings.blockWeaponBase.value
         case let .shield(rating):
-            settings.shieldBaseFactor.value
-                + settings.shieldScalingFactor.value
-                * (rating.isFinite ? max(0, rating) : 0) * skillTerm / 100
+            (skill + finite(blocker.shieldPerks)) * finite(rating)
+                * settings.shieldScalingFactor.value / 100 + settings.shieldBaseFactor.value
         }
-        let bonus = bonusMultiplier.isFinite ? max(0, bonusMultiplier) : 1
         let power = isPowerAttack ? settings.blockPowerAttackMult.value : 1
-        let raw = branch * bonus * power
-        let cap = settings.blockMax.value.isFinite ? max(0, settings.blockMax.value) : 0
-        guard raw.isFinite else { return 0 }
-        return min(max(raw, 0), cap)
+        return min(finite(perks(raw * power)), finite(settings.maxResistance.value) / 100)
+    }
+
+    private static func finite(_ value: Float) -> Float {
+        value.isFinite ? max(0, value) : 0
     }
 }

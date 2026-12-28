@@ -183,7 +183,8 @@ struct CombatLoopRuntimeTests {
         let expected = MeleeDamage.resolve(
             weapon: MeleeWeaponProfile(damage: 12, reach: 1),
             block: .weapon,
-            settings: .synthetic
+            settings: .synthetic,
+            isBareHanded: true
         )
         #expect(expected.wasBlocked)
         #expect(runtime.incomingTrace.last?.damage == expected)

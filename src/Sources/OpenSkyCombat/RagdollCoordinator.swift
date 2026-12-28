@@ -11,6 +11,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyPhysics
+import OpenSkyWorldInterface
 public import OpenSkyWorldState
 import simd
 
@@ -21,6 +22,9 @@ public final class RagdollCoordinator {
         _ skeletonMeshPath: String, _ skeleton: HKASkeleton, _ scale: Float
     ) -> RagdollDefinition?
 
+    /// Reads the bodies of one carried model, at one scale; nil for one without any.
+    typealias CarriedModelLoader = (_ modelPath: String, _ scale: Float) -> CarriedModelBody?
+
     /// Nil without game data. The readout then reports itself unavailable.
     public private(set) var runtime: RagdollRuntime?
     let world: any RagdollSessionWorld
@@ -30,6 +34,9 @@ public final class RagdollCoordinator {
     var hasPublishedPlayerRagdoll = false
     let store: WorldStateStore
     private let loadDefinition: DefinitionLoader?
+    private let loadCarriedModel: CarriedModelLoader?
+    /// By path and scale; nil for a model without a body.
+    private var carriedModels: [String: CarriedModelBody?] = [:]
     /// Keyed by path and scale: a definition bakes the scale into every pivot,
     /// so a giant and a Nord cannot share one.
     private var definitions: [String: RagdollDefinition] = [:]
@@ -82,6 +89,7 @@ public final class RagdollCoordinator {
         self.store = store
         self.world = world
         loadDefinition = data?.loadDefinition
+        loadCarriedModel = data?.loadCarriedModel
         deathSettings = data?.deathSettings ?? .vanilla
         playerDeath = PlayerDeath(settings: deathSettings)
         if data != nil {
@@ -295,6 +303,16 @@ public final class RagdollCoordinator {
         definitions[cacheKey] = definition
         return definition
     }
+
+    func carriedBody(of model: ResolvedAttachment, scale: Float) -> CarriedModelBody? {
+        let cacheKey = "\(model.modelPath)@\(scale)"
+        if let cached = carriedModels[cacheKey] {
+            return cached
+        }
+        let body = loadCarriedModel?(model.modelPath, scale)
+        carriedModels[cacheKey] = .some(body)
+        return body
+    }
 }
 
 extension RagdollCoordinator: RagdollWorldSeam {
@@ -318,6 +336,30 @@ extension RagdollCoordinator: RagdollWorldSeam {
                 ? pose.skeleton.parentIndices[index] : -1
         }
         return nodes
+    }
+
+    public func bodyStrike(on key: ReferenceKey, along line: RaySegment) -> ActorBodyStrike? {
+        guard let pose = world.ragdollPose(of: key) else { return nil }
+        var nearest = definition(for: pose)?.firstHit(
+            along: line, animatedBoneMatrices: pose.animatedBoneMatrices,
+            actorToWorld: pose.actorToWorld
+        )
+        var shield: ShieldStrike?
+        for (model, node) in pose.carriedModels {
+            guard
+                let hit = carriedBody(of: model, scale: pose.scale)?
+                    .firstHit(along: line, nodeToWorld: pose.actorToWorld * node),
+                nearest.map({ hit.distance < $0.distance }) ?? true
+            else { continue }
+            nearest = hit
+            shield = model.isShield ? ShieldStrike(material: hit.material) : nil
+        }
+        return nearest.map {
+            ActorBodyStrike(
+                position: line.origin + line.direction * $0.distance, normal: $0.normal,
+                shield: shield
+            )
+        }
     }
 
     public func ragdollActor(for key: ReferenceKey) -> RagdollActor? {
@@ -388,6 +430,7 @@ extension RagdollCoordinator: RagdollWorldSeam {
 /// can ragdoll, but deaths still record.
 public struct RagdollSessionData {
     let loadDefinition: RagdollCoordinator.DefinitionLoader?
+    let loadCarriedModel: RagdollCoordinator.CarriedModelLoader?
     let deathSettings: DeathSettings
 
     /// `materials` says how the bodies of a ragdoll float.
@@ -399,15 +442,24 @@ public struct RagdollSessionData {
             loadDefinition: collisionModels.map {
                 RagdollDefinitionLoading.definitionLoader($0, materials: materials)
             },
+            loadCarriedModel: collisionModels.map { library in
+                { path, scale in
+                    attempt { try library.model(path: path) }.flatMap {
+                        CarriedModelBody(model: $0, scale: scale, materials: materials)
+                    }
+                }
+            },
             deathSettings: deathSettings
         )
     }
 
     init(
         loadDefinition: RagdollCoordinator.DefinitionLoader?,
+        loadCarriedModel: RagdollCoordinator.CarriedModelLoader? = nil,
         deathSettings: DeathSettings = .vanilla
     ) {
         self.loadDefinition = loadDefinition
+        self.loadCarriedModel = loadCarriedModel
         self.deathSettings = deathSettings
     }
 }

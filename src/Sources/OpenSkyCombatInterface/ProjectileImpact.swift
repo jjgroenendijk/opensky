@@ -8,6 +8,31 @@ public import OpenSkyFormatsESM
 public import OpenSkyPhysics
 import simd
 
+/// The shield an arrow struck.
+nonisolated public struct ShieldStrike: Equatable, Sendable {
+    /// The `MATT` of the shield's body, which says whether the arrow stays in it.
+    public let material: FormID?
+
+    public init(material: FormID? = nil) {
+        self.material = material
+    }
+}
+
+/// The first body of an actor on the line of an arrow
+/// (docs/skyrim/combat/projectiles.md#an-arrow-on-a-shield).
+nonisolated public struct ActorBodyStrike: Equatable, Sendable {
+    public let position: SIMD3<Float>
+    public let normal: SIMD3<Float>
+    /// Nil for the actor's own body or a held weapon.
+    public let shield: ShieldStrike?
+
+    public init(position: SIMD3<Float>, normal: SIMD3<Float>, shield: ShieldStrike? = nil) {
+        self.position = position
+        self.normal = normal
+        self.shield = shield
+    }
+}
+
 /// Where a projectile touched something, and what.
 nonisolated public struct ProjectileImpact: Equatable, Sendable {
     /// Travel along the step's segment at which contact was found, world units.
@@ -23,6 +48,8 @@ nonisolated public struct ProjectileImpact: Equatable, Sendable {
     public var material: FormID?
     /// The struck surface's normal, for a decal. Nil for an actor.
     public var normal: SIMD3<Float>?
+    /// The struck actor's shield, when the arrow met it first.
+    public var shield: ShieldStrike?
 
     public init(
         distance: Float, position: SIMD3<Float>, target: ReferenceKey?, reference: FormID?,
@@ -38,6 +65,16 @@ nonisolated public struct ProjectileImpact: Equatable, Sendable {
 
     public var isActor: Bool {
         target != nil
+    }
+
+    /// The same impact moved to the body of the actor that the arrow met first.
+    public func moved(to strike: ActorBodyStrike) -> ProjectileImpact {
+        var moved = ProjectileImpact(
+            distance: distance, position: strike.position, target: target, reference: reference,
+            material: material, normal: strike.normal
+        )
+        moved.shield = strike.shield
+        return moved
     }
 }
 

@@ -13,8 +13,8 @@ import Testing
 
 @MainActor
 struct ProjectileBounceTests {
-    private static let wood = FormID(0x0001_0001)
-    private static let stone = FormID(0x0001_0002)
+    nonisolated private static let wood = FormID(0x0001_0001)
+    nonisolated private static let stone = FormID(0x0001_0002)
     private static let actor = ReferenceKey.generated(7)
 
     private static func runtime(
@@ -144,6 +144,10 @@ struct ProjectileBounceTests {
     @Test func aDeflectedArrowBouncesOffTheShield() {
         let world = FakeProjectileWorld()
         world.deflects = true
+        world.bodyStrike = ActorBodyStrike(
+            position: SIMD3(490, 0, 0), normal: SIMD3(-1, 0, 0),
+            shield: ShieldStrike(material: Self.wood)
+        )
         world.targets = [MeleeTarget(key: Self.actor, feet: SIMD3(500, 0, -64))]
         let runtime = Self.runtime(world: world)
 
@@ -151,6 +155,29 @@ struct ProjectileBounceTests {
 
         #expect(runtime.stuck.isEmpty)
         #expect(runtime.live.first?.hasBounced == true)
+        #expect(world.damage[Self.actor] == 15, "the damage still lands")
+        #expect(world.recovered.isEmpty)
+    }
+
+    /// Without a deflection the material of the shield's own body decides.
+    @Test(arguments: [(wood, true), (stone, false)])
+    func aShieldHoldsAnArrowByItsMaterial(material: FormID, holds: Bool) throws {
+        let world = FakeProjectileWorld()
+        world.bodyStrike = ActorBodyStrike(
+            position: SIMD3(490, 0, 0), normal: SIMD3(-1, 0, 0),
+            shield: ShieldStrike(material: material)
+        )
+        world.targets = [MeleeTarget(key: Self.actor, feet: SIMD3(500, 0, -64))]
+        let runtime = Self.runtime(world: world)
+
+        Self.fire(runtime, seconds: 0.6)
+
+        #expect(runtime.stuck.count == (holds ? 1 : 0))
+        #expect(runtime.live.first?.hasBounced == (holds ? nil : true))
+        let line = try #require(world.bodyLines.first)
+        #expect(line.maximumDistance == 512)
+        #expect(line.direction.x > 0.99)
+        #expect(runtime.trace.first?.endPosition == SIMD3(490, 0, 0))
     }
 
     @Test func aBoltSitsLessDeepThanAnArrow() throws {

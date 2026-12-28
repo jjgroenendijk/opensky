@@ -19,6 +19,8 @@ public protocol RagdollPort: AnyObject {
     /// The skeleton node of the hit body of `key` closest to `point`, then that node's
     /// parents up to the root. Empty when the actor has no hit bodies.
     func closestHitNodes(of key: ReferenceKey, to point: SIMD3<Float>) -> [String]
+    /// The first body of `key` on `line`: its own, a held weapon's, or its shield's.
+    func bodyStrike(on key: ReferenceKey, along line: RaySegment) -> ActorBodyStrike?
     func dropPlayerBody()
     /// Raises a corpse with its get-up clip; `risen` runs when it may live. False when no
     /// clip can play.

@@ -175,14 +175,18 @@ nonisolated public struct ResolvedAttachment: Equatable, Sendable {
     /// A WEAP in a hand or its sheath, the only model a weapon's enchantment shader covers.
     public let isWeapon: Bool
 
+    /// Worn armour that takes a hand (docs/skyrim/combat/projectiles.md#an-arrow-on-a-shield).
+    public let isShield: Bool
+
     public init(
         modelPath: String, bone: String, sheathBone: String? = nil, subtree: String? = nil,
-        isWeapon: Bool = false
+        isWeapon: Bool = false, isShield: Bool = false
     ) {
         self.modelPath = modelPath
         self.bone = bone
         self.sheathBone = sheathBone
         self.subtree = subtree
         self.isWeapon = isWeapon
+        self.isShield = isShield
     }
 }

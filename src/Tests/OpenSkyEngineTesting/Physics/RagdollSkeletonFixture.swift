@@ -81,7 +81,7 @@ public enum RagdollSkeletonFixture {
         )
     }
 
-    private static var dynamics: NIFRigidBodyDynamics {
+    static var dynamics: NIFRigidBodyDynamics {
         NIFRigidBodyDynamics(
             mass: 8,
             inertiaTensor: matrix_identity_float3x3,

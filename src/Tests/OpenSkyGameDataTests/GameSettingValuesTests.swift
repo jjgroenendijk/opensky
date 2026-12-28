@@ -90,7 +90,7 @@ struct GameSettingValuesTests {
         ])
         let settings = StaminaSettings.resolve(store: store)
         #expect(abs(settings.sprintDrain(wornWeight: 50) - 20) < 1e-4)
-        #expect(settings.blockCost(incomingDamage: 40) == 15)
+        #expect(settings.blockCost(blockedDamage: 40, stagger: 1) == 20)
         #expect(StaminaSettings.vanilla.sprintDrain(wornWeight: -3) == 7)
     }
 }
