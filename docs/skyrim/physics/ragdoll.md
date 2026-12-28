@@ -258,7 +258,8 @@ that is the number of seconds to refill to the threshold. These change the rate:
   0.75.
 - Perks for health regeneration, and `HealRateMult` divided by 100, multiply it too.
 - An essential or protected NPC out of combat gets 5 points a second more, a number built into the
-  program. The player never does.
+  program. Nothing multiplies it, and the NPC gets it
+  [when it stands](../progression/actor-value-store.md#regeneration) too. The player never does.
 
 `Health` while down is never below -30, which is built in.
 

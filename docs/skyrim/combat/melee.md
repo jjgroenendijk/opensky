@@ -150,7 +150,8 @@ the [attack input](attack-input.md) rules:
 - When both hands hold a sword, dagger, war axe, or mace, a press of the other button within 0.05
   seconds of the first makes one dual press. A tap raises `attackStartDualWield`. A hold of both
   buttons raises `attackPowerStartDualWield`.
-- A left strike uses the left weapon's damage, reach, weight, and enchantment. A dual strike lands
-  both weapons on its contact frame, one blow each, right first.
+- A left strike uses the left weapon's damage, reach, and enchantment. A dual tap lands one blow with
+  each weapon at the same moment, and a dual power attack lands three, left, right, and left
+  ([hit frames](hit-frames.md)).
 - Every power attack pays the right-hand weapon's price at each of its hit frames, the left-hand and
-  the dual ones too ([attack data](attack-data.md#stamina)).
+  the dual ones too ([hit frames](hit-frames.md#stamina)).

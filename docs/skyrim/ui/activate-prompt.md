@@ -40,26 +40,49 @@ cannot mount, and a plant that is harvested or has no produce.
 
 - The red colour is part of the setting. `sSteal` holds `<font color='#FF0000'>Steal</font>`. "Steal
   from" and "Pickpocket" are red in the same way.
-- A door shows `sUnlock` only when it is locked and the player has no right to enter.
+- A locked door shows `sUnlock`, whoever owns it, and also with the key at hand. The
+  [exceptions](#a-locked-door-that-shows-open) show `sOpen` and no third line.
 - A container whose record has the "show owner" flag puts "Owner's " before its name.
 - The `Set Activate Label` text of a perk replaces the whole text, the name included.
 
 ## A stack
 
 From two items up, the name is followed by a space and the count: "Take", "Iron Arrow (5)". One item
-shows no count. A book never shows one.
+shows no count. A book never shows one. `sSteal` shows the count too.
 
 ## The third line
 
-A locked container or door has a third line: the picture `DiamondMarker`, then the name of the
-[lock level](../world/locks.md#levels). No space stands between them. Example: "Unlock", "Chest",
-and the diamond with "Adept". "Requires Key" stands in the same place. A container that is theft
-keeps the line. Having the key does not change the text.
+A target with the verb `sUnlock`, or a locked container that is theft, has a third line: the picture
+`DiamondMarker`, then the name of the [lock level](../world/locks.md#levels). No space stands
+between them. Example: "Unlock", "Chest", and the diamond with "Adept". "Requires Key" stands in the
+same place. Having the key does not change the text.
 
 An [empty container](hud.md#an-empty-container) shows the diamond and `sEmpty` there. This replaces
 the lock level, also when the container is locked.
 
 The picture is 10 wide and 15 high, stands on the baseline, and has a vertical space of 5.
+
+## A locked door that shows Open
+
+A locked door opens without a pick, and shows `sOpen`, when one of these is true:
+
+- The `DOOR` record has the automatic flag.
+- It is a load door from an interior to the outside, and the player or a faction of the player owns
+  that interior. So the player can always leave their own house.
+- The player is trespassing, and the load door leads to a place where they do not trespass.
+
+## When the text changes
+
+The text is built when the target changes. For the same target it is built again when:
+
+- the player starts or stops sneaking;
+- the player enters combat, but not when the player leaves it;
+- the player opens or closes the door, harvests the plant, or grabs or drops an object;
+- the dialogue menu opens, or Activate was disabled and works again;
+- the cell changes.
+
+Nothing rebuilds it when a container was emptied, when its lock was picked, or when a menu closes. The
+old text then stays until the player looks away and back.
 
 ## Commands and dialogue
 
