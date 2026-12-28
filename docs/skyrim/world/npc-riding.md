@@ -32,9 +32,23 @@ All of these must hold:
 The test does not ask whether the horse is disabled, is loaded, fights, or belongs to somebody else,
 or whether a path leads to it.
 
-An NPC with no usable link takes the first other horse at the High
-[process level](../ai/ai-process-levels.md) that passes the test and that the NPC owns. A faction
-that owns the horse counts when the NPC has the rank for it. A horse with no owner does not count.
+### The horse of an NPC without a link
+
+An NPC that has no link at all, and whose own model is loaded, looks for a horse it owns. An NPC
+whose linked horse fails the test does not look, and stays on foot.
+
+The search takes the first horse in the list of actors at the High
+[process level](../ai/ai-process-levels.md), not the nearest one, for which all of these hold:
+
+- it has the keyword `ActorTypeHorse`;
+- it has no rider and nobody is getting on it;
+- it is in the same space, at most 3000 units away;
+- the NPC owns it: the owner of the horse's own reference is the NPC, or a faction in which the NPC
+  has the needed rank. A script can set this owner. The owner of the cell does not count, and a
+  horse with no owner does not count.
+
+The search gives one horse, and the whole test then runs on it. So a dead horse that comes first
+hides a living one behind it. The horse can be the linked horse of somebody else.
 
 ## When the model loads
 
@@ -55,22 +69,45 @@ When the player goes through a load door into an interior, it happens once the p
 ## When a step wants a path
 
 Below the Middle-high level the NPC is on the horse at once, and the horse walks the path. At High
-and Middle-high the NPC walks to the horse:
+and Middle-high the NPC walks to the horse. A package of the game lies on top of the NPC's own
+package meanwhile: walk, mount, end.
 
 1. A seated NPC stands up first.
-2. The horse stops. The goal is the mount offset of its race, for `HorseRace` 63.479 units to the
-   left of the horse. The two count as getting on for at most 8 seconds from here.
-3. A package of the game lies on top of the NPC's own package: walk, mount, end. The walk goes round
-   the horse's body.
+2. The horse drops its path. The goal is the mount offset of its race, for `HorseRace` 63.479 units
+   to the left of where the horse stands now. The goal does not move later.
+3. The NPC walks round the horse's body, at the preferred speed of its own package. Without one it
+   walks. It puts a drawn weapon away on the way, unless its package holds the weapon drawn.
 4. The NPC has arrived within `fAIMarkerDestinationRadius` (50) of the goal, measured flat. The path
-   ends facing the clip's way, within `fFurnitureMarkerAngleTolerance` (10 degrees).
+   ends facing north, within `fFurnitureMarkerAngleTolerance` (10 degrees), however the horse
+   stands.
 5. When the walk fails, the NPC is put on the goal, from any distance.
-6. A drawn weapon is put away. The NPC stands exactly on the goal, and the
-   [mount clip](riding.md#mounting-and-dismounting) plays.
+6. The NPC stands exactly on the goal. When its weapon is still out, it puts it away, and waits for
+   the end of that clip with no time limit. Then the
+   [mount clip](riding.md#mounting-and-dismounting) plays. From its first frame the clip gives the
+   NPC its place and direction beside the horse, so an NPC that faced another way turns at once.
 7. The package of the game ends, and the horse walks the NPC's own package from its present step.
 
 A Patrol on the navmesh runs the test at the start of each leg. The other steps run it each time
 they ask for a new path. No timer runs it, and nothing watches a horse that comes near.
+
+### What can happen during the walk
+
+The horse is held only from the start of the clip. Before that it keeps its own package, and walks
+on when that package wants a new path. The test does not run again.
+
+| Event | Result |
+| --- | --- |
+| The horse moves away | The NPC walks to the old goal. The clip then puts it beside the horse, from any distance |
+| Somebody else gets on the horse | The NPC walks to the goal. The package of the game ends there with no clip, and the NPC goes on on foot |
+| The horse dies | The NPC walks to the goal and stands there |
+| The NPC gets another package | The NPC first gets on, and does the new package from the saddle |
+| The NPC starts to fight | The walk ends at once, unless the NPC's package ignores combat |
+
+The two count as [getting on](riding.md#time-limits) for 8 seconds from the start of the walk. In
+that time nobody else can take the horse. The walk goes on after it.
+
+A horse that is not loaded, or is disabled, is a goal like any other. No clip plays then, and the
+NPC counts as its rider. The tie to the saddle waits until the horse's model loads.
 
 ## Static patrols
 
