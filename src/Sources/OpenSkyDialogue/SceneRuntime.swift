@@ -71,6 +71,8 @@ nonisolated public enum ScenePackageState: Equatable, Sendable {
     case running
     /// The package ended, or none of the action's packages can run.
     case done
+    /// The actor has no package yet, as in the first frames after a load.
+    case notSimulated
 }
 
 @MainActor

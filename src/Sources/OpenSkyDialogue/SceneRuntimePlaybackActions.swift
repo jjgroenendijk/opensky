@@ -228,6 +228,7 @@ extension SceneRuntime.Playback {
     /// One update of every running action. `earlier` ran before this frame; of the ones
     /// that started in it, only packages and timers get an update.
     mutating func updateActions(_ earlier: [UInt32]) {
+        holdLoadedPackages()
         restartReplacedPackages()
         for progress in state.running {
             let index = progress.action
@@ -245,6 +246,27 @@ extension SceneRuntime.Playback {
             } else if earlier.contains(index), progress.isDone(at: runtime.now) {
                 complete(index)
                 repeatIfLooping(index)
+            }
+        }
+    }
+
+    /// A done action keeps its package on the actor, so a load gives it back without starting
+    /// the action again.
+    private mutating func holdLoadedPackages() {
+        for index in state.unheld {
+            guard
+                !isPast(index),
+                case let .package(packages) = scene.actions[Int(index)].payload,
+                let actor = actor(of: scene.actions[Int(index)]), let host = runtime.host,
+                isAvailable(actor, alias: scene.actions[Int(index)].aliasID)
+            else {
+                state.hold(index)
+                continue
+            }
+            let translated = packages.map { entry.translation?($0) ?? $0 }
+            let progress = host.runScenePackages(translated, actor: actor, owner: owner(index))
+            if progress != .notSimulated {
+                state.hold(index)
             }
         }
     }

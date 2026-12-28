@@ -124,6 +124,7 @@ struct StorySaveTests {
         #expect(moved.pausedAt == 98.5)
         #expect(moved.savedAt == nil)
         #expect(sceneState.rebased(to: 100).running.map(\.startedAt) == [100, 100])
+        #expect(SceneRuntimeState(completed: [2]).rebased(to: 100).unheld == [2])
     }
 
     @Test func noStoryStateWritesNoChunk() {

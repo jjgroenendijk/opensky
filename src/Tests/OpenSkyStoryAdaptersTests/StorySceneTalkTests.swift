@@ -41,6 +41,10 @@ struct StorySceneTalkTests {
         #expect(adapter.runScenePackages([], actor: Self.speaker, owner: Self.owner) == .running)
         adapter.releaseScenePackages(actor: Self.speaker, owner: Self.owner)
         #expect(host.fakePackages.runOverrideCalls.map(\.override.packages) == [[FormID(0x90)], []])
+        host.fakePackages.runOverrideResult = .notSimulated
+        #expect(
+            adapter.runScenePackages([], actor: Self.speaker, owner: Self.owner) == .notSimulated
+        )
         #expect(host.fakePackages.clearOverrideCalls.map(\.actor) == [Self.speaker])
     }
 

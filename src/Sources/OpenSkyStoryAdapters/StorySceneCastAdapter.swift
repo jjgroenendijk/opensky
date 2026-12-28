@@ -60,7 +60,11 @@ extension StorySceneCastAdapter {
             owner: PackageOverrideOwner(source: owner.scene, slot: owner.action),
             aliasQuest: game.scenes.catalog.scene(owner.scene)?.quest
         )
-        return game.packages.runOverride(override, actor: actor) == .done ? .done : .running
+        return switch game.packages.runOverride(override, actor: actor) {
+        case .running: .running
+        case .done: .done
+        case .notSimulated: .notSimulated
+        }
     }
 
     public func scenePackagesWereReplaced(

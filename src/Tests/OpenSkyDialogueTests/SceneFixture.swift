@@ -233,8 +233,15 @@ final class FakeSceneHost: SceneWorld, SceneConversationPairs {
     }
 
     var packageDone = false
+
+    /// A load drops every package.
+    func dropPackages() {
+        running = [:]
+    }
+
     private(set) var running: [ReferenceKey: [FormID]] = [:]
     var wasReplaced = false
+    var isSimulated = true
     private(set) var released: [ReferenceKey] = []
     var statuses: [ReferenceKey: SceneActorStatus] = [:]
     var partnersMet = true
@@ -292,6 +299,7 @@ final class FakeSceneHost: SceneWorld, SceneConversationPairs {
     func runScenePackages(
         _ packages: [FormID], actor: ReferenceKey, owner: ScenePackageOwner
     ) -> ScenePackageState {
+        guard isSimulated else { return .notSimulated }
         running[actor] = packages
         return packageDone ? .done : .running
     }
