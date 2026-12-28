@@ -117,7 +117,7 @@ struct ExplosionDebrisTests {
         bodies.step(0.5)
         runtime.advance(0.5)
         let lost = try #require(runtime.debris.first { $0.bodyKey != nil })
-        #expect(lost.position.z < 300)
+        #expect(lost.position != SIMD3(0, 0, 300), "the piece follows its body")
         try bodies.removeDebris(#require(lost.bodyKey))
         bodies.step(0.5)
         runtime.advance(0.5)

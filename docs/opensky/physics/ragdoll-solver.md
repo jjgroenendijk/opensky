@@ -74,11 +74,14 @@ Four rules keep it bounded. Each one came from a measurement:
   With one pass the knees stayed seven units apart. But applying each pass separately spends the
   whole correction budget several times in one substep. That is a teleport, and a teleport does
   work against gravity. So: add up, clamp once, apply once.
-- Contacts and joints are one velocity solve. Normal clutter still uses four contact iterations.
-  A ragdoll uses sixteen combined iterations, and swaps whether contacts or joints go first each
-  time. Their impulses are kept for the whole substep, so the floor and the chain converge
-  together. Position recovery fixes joint drift first and floor penetration last, so it cannot
-  cause the next substep's contact.
+- Contacts and joints are one velocity solve. Normal clutter still uses four contact iterations. A
+  ragdoll uses sixteen combined iterations, and swaps whether contacts or joints go first each time.
+  Their impulses are kept for the whole substep, so the floor and the chain converge together. The
+  contact impulses and the pivot impulses of the joints also carry over to the next substep, at nine
+  tenths. From zero, sixteen iterations cannot hold a chain of bones against gravity: each bone of a
+  corpse on the floor sank at 10 to 20 units a second, and the position recovery that lifted it
+  again made the corpse creep. Position recovery fixes joint drift first and floor penetration last,
+  so it cannot cause the next substep's contact.
 - Every impulse is checked to be finite, and every effective mass is checked for size before any
   division. A degenerate joint adds nothing instead of a NaN.
 

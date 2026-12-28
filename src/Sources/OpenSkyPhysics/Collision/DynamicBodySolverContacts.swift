@@ -17,29 +17,29 @@ nonisolated extension DynamicBodySolver {
         guard !contacts.isEmpty else { return }
         let brake = SlowBodyBrake(iterationTime: dt / Float(iterationCount))
         wakeSleepingBodies(in: contacts, bodies: &bodies)
-        var state = ContactSolveState(contacts: contacts, bodies: bodies)
+        var state = ContactSolveState(contacts: contacts, bodies: bodies, dt: dt)
         state.warmStart(bodies: &bodies)
         for _ in 0 ..< iterationCount {
             solveContactVelocityIteration(state: &state, bodies: &bodies)
             brake.apply(to: &bodies, hasJoints: false)
         }
         state.storeWarmImpulses(in: &bodies)
-        correctPositions(contacts: contacts, bodies: &bodies)
     }
 
     /// Solves a ragdoll's floor contacts and joints as one constraint set.
     /// Alternating their order avoids giving either family the last word on
     /// every iteration, while the shared accumulated impulses let both
-    /// converge across the entire substep.
-    public static func resolveRagdoll(
+    /// converge across the entire substep. `joints` keeps its impulses for the next one.
+    static func resolveRagdoll(
         contacts: [DynamicContact],
-        joints: [RagdollJointDefinition],
+        joints: inout RagdollConstraintSolver.VelocityState,
         bodies: inout [DynamicBody],
         dt: Float
     ) -> Int {
         wakeSleepingBodies(in: contacts, bodies: &bodies)
-        var contactState = ContactSolveState(contacts: contacts, bodies: bodies)
-        var jointState = RagdollConstraintSolver.VelocityState(jointCount: joints.count)
+        var contactState = ContactSolveState(contacts: contacts, bodies: bodies, dt: dt)
+        contactState.warmStart(bodies: &bodies)
+        joints.warmStart(bodies: &bodies)
         var violations = 0
         let iterationTime = dt / Float(RagdollConstraintSolver.iterationCount)
         let brake = SlowBodyBrake(iterationTime: iterationTime)
@@ -48,21 +48,16 @@ nonisolated extension DynamicBodySolver {
                 solveContactVelocityIteration(state: &contactState, bodies: &bodies)
             }
             violations = RagdollConstraintSolver.solveVelocityIteration(
-                joints: joints,
+                state: &joints,
                 bodies: &bodies,
-                iterationTime: iterationTime,
-                state: &jointState
+                iterationTime: iterationTime
             )
             if !iteration.isMultiple(of: 2) {
                 solveContactVelocityIteration(state: &contactState, bodies: &bodies)
             }
             brake.apply(to: &bodies, hasJoints: true)
         }
-        RagdollConstraintSolver.correctPoses(joints: joints, bodies: &bodies)
-        // Leave contacts satisfied at the substep boundary. Joint drift
-        // recovery can otherwise push a bone back into the floor after contact
-        // recovery has finished, manufacturing the next substep's impulse.
-        correctPositions(contacts: contacts, bodies: &bodies)
+        contactState.storeWarmImpulses(in: &bodies)
         return violations
     }
 
@@ -100,7 +95,8 @@ nonisolated extension DynamicBodySolver {
         for index in order {
             let contact = set.contacts[index]
             set.normal[index] = applyNormalImpulse(
-                contact, accumulated: set.normal[index], bodies: &bodies
+                contact, approach: set.approach[index],
+                accumulated: set.normal[index], bodies: &bodies
             )
             set.friction[index] = applyFrictionImpulse(
                 contact, normalImpulse: set.normal[index],
@@ -112,7 +108,7 @@ nonisolated extension DynamicBodySolver {
     /// Pushes penetration out of positions, split by inverse mass. Moves add up per body
     /// and each contact subtracts what is done, so a dozen duplicate contacts give one
     /// move. `maximumCorrectionDistance` paces recovery over several substeps.
-    private static func correctPositions(
+    static func correctPositions(
         contacts: [DynamicContact],
         bodies: inout [DynamicBody]
     ) {
@@ -143,8 +139,10 @@ nonisolated extension DynamicBodySolver {
         }
     }
 
+    /// `approach` is the closing speed the contact still allows.
     private static func applyNormalImpulse(
         _ contact: DynamicContact,
+        approach: Float,
         accumulated: Float,
         bodies: inout [DynamicBody]
     ) -> Float {
@@ -153,7 +151,7 @@ nonisolated extension DynamicBodySolver {
         guard effective > Float.ulpOfOne else { return accumulated }
         let closing = simd_dot(relativeVelocity(contact, bodies: bodies), normal)
         let bounce = closing < -restitutionThreshold ? -contact.restitution * closing : 0
-        var impulse = (-closing + bounce) / effective
+        var impulse = (bounce > 0 ? bounce - closing : -closing - approach) / effective
         let total = max(0, accumulated + impulse)
         impulse = total - accumulated
         contact.apply(normal * impulse, to: &bodies)
@@ -261,9 +259,15 @@ nonisolated struct ContactSet {
     let contacts: [DynamicContact]
     var normal: [Float]
     var friction: [SIMD3<Float>]
+    /// The speed that brings each contact to `penetrationSlop` by the end of the substep. A
+    /// sample touches a little above the surface, and without this the body would stop there.
+    let approach: [Float]
 
-    init(_ contacts: [DynamicContact]) {
+    init(_ contacts: [DynamicContact], dt: Float) {
         self.contacts = contacts
+        approach = contacts.map {
+            max(0, DynamicBodySolver.penetrationSlop - $0.depth) / dt
+        }
         normal = [Float](repeating: 0, count: contacts.count)
         friction = [SIMD3<Float>](repeating: .zero, count: contacts.count)
     }
@@ -275,8 +279,8 @@ nonisolated struct ContactSolveState {
     var points: ContactSet
     var sweeps = 0
 
-    init(contacts: [DynamicContact], bodies: [DynamicBody]) {
-        patches = ContactSet(DynamicContactPatch.supports(of: contacts, bodies: bodies))
-        points = ContactSet(contacts)
+    init(contacts: [DynamicContact], bodies: [DynamicBody], dt: Float) {
+        patches = ContactSet(DynamicContactPatch.supports(of: contacts, bodies: bodies), dt: dt)
+        points = ContactSet(contacts, dt: dt)
     }
 }

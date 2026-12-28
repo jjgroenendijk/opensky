@@ -1,6 +1,6 @@
 // Fixed-step rigid-body solver on `PhysicsStep.fixedTimeStep` (1/120 s). Per step:
-// gravity and damping, then substeps short enough to stop tunneling. Each substep
-// integrates, solves contacts with sequential impulses, and pushes penetration out of
+// gravity and damping, then substeps short enough to stop tunneling. Each substep solves
+// contacts with sequential impulses, moves the poses, and pushes penetration out of
 // positions (a velocity bias never lets a body sleep). Still bodies sleep. Fixed order
 // and iteration counts make it bit-deterministic. See docs/skyrim/physics/dynamic-bodies.md.
 
@@ -114,11 +114,11 @@ nonisolated public enum DynamicBodySolver: Sendable {
             bodies[index].touches.removeAll(keepingCapacity: true)
             bodies[index].hasContacts = false
         }
+        if scratch.joints.joints.count != joints.count {
+            scratch.joints = RagdollConstraintSolver.VelocityState(joints: joints)
+        }
         var ties = joints.map { ($0.bodyA, $0.bodyB) } + scratch.links
         for _ in 0 ..< substeps {
-            for index in bodies.indices where !bodies[index].isSleeping {
-                integratePose(&bodies[index], dt: substepTime, stats: &stats)
-            }
             let contacts = gatherContacts(
                 bodies: bodies,
                 world: world,
@@ -142,16 +142,20 @@ nonisolated public enum DynamicBodySolver: Sendable {
             // moving them, and running the pass anyway both costs a settled
             // corpse solver time forever and reports its sub-degree residual to
             // the readout as work still outstanding.
-            if isRagdoll, bodies.contains(where: { !$0.isSleeping }) {
+            let solvesJoints = isRagdoll && bodies.contains { !$0.isSleeping }
+            if solvesJoints {
                 stats.jointViolationCount = resolveRagdoll(
                     contacts: contacts,
-                    joints: joints,
+                    joints: &scratch.joints,
                     bodies: &bodies,
                     dt: substepTime
                 )
             } else {
                 resolve(contacts: contacts, bodies: &bodies, dt: substepTime)
             }
+            movePoses(&bodies, joints: solvesJoints ? joints : [], dt: substepTime, stats: &stats)
+            // Contacts last: the joints can push a bone back into the floor.
+            correctPositions(contacts: contacts, bodies: &bodies)
         }
         updateRest(&bodies, ties: ties, dt: dt)
         stats.sleepingBodyCount = bodies.count(where: \.isSleeping)
@@ -160,6 +164,19 @@ nonisolated public enum DynamicBodySolver: Sendable {
     }
 
     // MARK: - Integration
+
+    /// Runs after the solve: the speed gravity adds must not sink a resting body.
+    private static func movePoses(
+        _ bodies: inout [DynamicBody], joints: [RagdollJointDefinition], dt: Float,
+        stats: inout DynamicStepStats
+    ) {
+        for index in bodies.indices where !bodies[index].isSleeping {
+            integratePose(&bodies[index], dt: dt, stats: &stats)
+        }
+        if !joints.isEmpty {
+            RagdollConstraintSolver.correctPoses(joints: joints, bodies: &bodies)
+        }
+    }
 
     private static func integrateVelocity(
         _ body: inout DynamicBody,

@@ -52,14 +52,13 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
         dt: Float
     ) -> Int {
         guard !joints.isEmpty, dt > 0, dt.isFinite else { return 0 }
-        var state = VelocityState(jointCount: joints.count)
+        var state = VelocityState(joints: joints)
         var violations = 0
         for _ in 0 ..< iterationCount {
             violations = solveVelocityIteration(
-                joints: joints,
+                state: &state,
                 bodies: &bodies,
-                iterationTime: dt / Float(iterationCount),
-                state: &state
+                iterationTime: dt / Float(iterationCount)
             )
         }
         correctPoses(joints: joints, bodies: &bodies)
@@ -93,11 +92,11 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
 
     /// Holds the two pivots together (or `length` apart) by cancelling the anchors'
     /// relative velocity. The 3x3 effective mass is inverted directly, so one visit
-    /// removes all of it.
-    public static func solvePoint(
+    /// removes all of it. Returns the impulse it applied.
+    static func solvePoint(
         _ joint: RagdollJointDefinition,
         bodies: inout [DynamicBody]
-    ) {
+    ) -> SIMD3<Float> {
         let anchors = joint.anchors(in: bodies)
         var direction = anchors.b - anchors.a
         if case let .distance(length) = joint.limits {
@@ -105,7 +104,7 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
             // along the line between the anchors and the free directions are
             // left to the solver's other passes.
             let separation = simd_length(direction)
-            guard separation > Float.ulpOfOne else { return }
+            guard separation > Float.ulpOfOne else { return .zero }
             direction = direction / separation * (separation - length)
         }
         let lever = (
@@ -122,9 +121,18 @@ nonisolated public enum RagdollConstraintSolver: Sendable {
         let effective = effectiveMass(
             bodies[joint.bodyA], bodies[joint.bodyB], leverA: lever.a, leverB: lever.b
         )
-        guard let inverse = invert(effective) else { return }
+        guard let inverse = invert(effective) else { return .zero }
         let impulse = inverse * -relative
-        guard impulse.isFiniteVector else { return }
+        guard impulse.isFiniteVector else { return .zero }
+        applyPoint(impulse, of: joint, to: &bodies)
+        return impulse
+    }
+
+    /// Pushes the two bones of `joint` apart from each other at its pivots.
+    static func applyPoint(
+        _ impulse: SIMD3<Float>, of joint: RagdollJointDefinition, to bodies: inout [DynamicBody]
+    ) {
+        let anchors = joint.anchors(in: bodies)
         addVelocity(-impulse, to: &bodies[joint.bodyA], at: anchors.a)
         addVelocity(impulse, to: &bodies[joint.bodyB], at: anchors.b)
     }

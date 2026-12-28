@@ -26,6 +26,8 @@ nonisolated public struct DynamicContactScratch: Sendable {
     var staticShapes = DynamicStaticShapes(bodyCount: 0)
     /// The pairs of bodies a script link holds together, which rest together.
     var links: [(Int, Int)] = []
+    /// The joints of the one ragdoll this scratch serves, with their impulses.
+    var joints = RagdollConstraintSolver.VelocityState(joints: [])
     /// Shape-major: the answers of shape `s` start at `s * sampleCount`.
     private var blocks = DynamicTriangleBlockCache()
     fileprivate var answers: [DynamicSampleAnswer] = []
