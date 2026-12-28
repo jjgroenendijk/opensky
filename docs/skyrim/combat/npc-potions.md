@@ -64,8 +64,10 @@ blocks itself.
 
 - The NPC waits 3 s after each drink. It looks again every 0.25 s when it had nothing to drink.
 - After a restore it waits before any other restore, by spell or potion: 15 s for `Health`, 10 s for
-  `Magicka`. The pause starts when the summed restored amount passes (limit + 0.25) × the maximum. A
-  second case also starts this pause, but when it does is not known.
+  `Magicka`. The pause starts when the summed restored amount passes (limit + 0.25) × the maximum. It
+  also starts, whatever the amount, when the chosen restore item stops being the NPC's equipped or
+  selected combat item. Example: an NPC with a healing spell in its hand changes to a sword, and does
+  not choose healing for 15 s.
 - The stock is the only other limit.
 
 ## What is seen

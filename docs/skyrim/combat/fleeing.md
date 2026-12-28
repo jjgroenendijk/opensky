@@ -74,7 +74,8 @@ and the actor does not count as in combat.
 
 The actor runs, at level 2. It prefers a load door. When no door fits, it goes away from the foe:
 5,000 units outdoors (`fFleeDistanceExterior`) or 3,000 indoors (`fFleeDistanceInterior`), moved to
-the nearest navmesh. When that direction has no place, it tries other directions. The two settings
+the nearest navmesh. When that direction has no place, it tries other directions. When none works, it
+takes any path that brings it at least 2,500 units away outdoors, or 600 indoors. The two settings
 act only here, not in a fight.
 
 A load door fits when all of these hold:

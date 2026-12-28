@@ -167,25 +167,21 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
 - Stagger: "Staggers the target. ... Duration determines how long before the target can be
   staggered again." While a stagger effect runs, a new one is ignored. An NPC plays the combat
   loop's stagger; the player's graph gets `staggerMagnitude` and then `staggerStart`.
-- Spawn Hazard: "Creates the specified Hazard object at the target." It goes through the same
-  path as Papyrus `PlaceAtMe`.
+- Spawn Hazard: "Creates the specified Hazard object at the target." The rules are
+  on [world effects](world-effects.md#spawn-hazard).
 - Bound Weapon: "Creates the specified Weapon, and dispels it when the duration expires or the
   weapon is sheathed." The weapon is added and equipped, then unequipped and removed when the
   effect ends. Sheathing the player's weapons ends every bound weapon effect the player
   holds.
-- Disarm: unequips every weapon the target holds. The weapon falls to the ground.
+- Disarm: the weapon in the target's right hand falls to the ground ([world effects](world-effects.md#disarm)).
 - Cloak: "While this spell is active, casts an effect spell on all targets in the area. ... the
   `<MAG>` of the Cloak effect is not the damage ... but the radius". UESP: cloaks hit only actors
   "hostile to you", and "casting a second will cancel the first". The radius is in feet, and 128
   units are 6 feet (<https://ck.uesp.net/wiki/Unit>). A cloak whose conditions fail is suspended and
   casts nothing, so Shield Charge only acts during a charge.
 - Slow Time: "Slows time for all but the player by the indicated amount (a multiplier, with 1
-  being normal time)." Only the player's own Slow Time effects count. UESP: the player is
-  "only slowed down to 70% of normal speed". Perk entry point 70 (Mod Player Magic Slowdown)
-  changes that 70% share; Quick Reflexes sets it to 1, and UESP says it "does not partially
-  slow the player". Two effects stack, so their shares multiply. The player never runs slower
-  than the world.
-- UESP says Slow Time "extends the duration of potions on the player".
+  being normal time)." The two speeds and the clocks are on
+  [world effects](world-effects.md#slow-time).
 - Summon Creature: "Summons the specified creature, placing them under the caster's control. On
   death, the creature automatically fades out and leaves no corpse." The effect runs on the caster.
   A target-location summon spell places the associated `NPC_` at the aim point, facing the caster.
@@ -207,8 +203,7 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
   ([combat allies](../combat/loop.md#allies)). A commanded actor that dies ends its effect, so a
   summon fades and a raised corpse stays down.
 - A summon walks back to its caster once it is `fSummonedCreatureMaxFollowDist` away and stops
-  `fSummonedCreatureMinFollowDist` from them. A summon whose effect ends stays
-  `fSummonedCreatureFadeOutSeconds` before it goes.
+  `fSummonedCreatureMinFollowDist` from them. Its effect ends with [a fade](#the-end-of-a-summon).
 - A second Telekinesis cast while one object is held shows `sMagicTelekinesisNoRecast`.
 
 ### Raising a corpse
@@ -259,6 +254,28 @@ The game starts the summoned-start action on a summon once its body has loaded. 
 fire, frost, and storm atronachs have a clip for it, `summonStart`. They act when that clip ends.
 Every other summon acts at once.
 
+The portal is the Hit Effect Art of the magic effect, `SummonTargetFX` in vanilla. The creature
+appears when the art sends its `PlaceActor` event, or after 4 s at the latest. The art goes when it
+sends `EndAnim`, or 2 s after the effect ends.
+
+### The end of a summon
+
+When the effect ends while the creature lives, the result follows its [process
+level](../ai/ai-process-levels.md):
+
+- At the High level it is killed without losing health. It then fades from solid to clear in a
+  straight line over `fSummonedCreatureFadeOutSeconds` (1.5 in `Skyrim.esm`), and is disabled and
+  deleted.
+- Below the High level it is disabled at once, with no fade.
+
+When the creature dies, the effect ends at its next update, and the same fade runs.
+
+The game itself plays no effect shader. The violet look comes from scripts on the creature's own
+abilities, which play `AtronachUnsummonDeathFXS`: 0.5 s in, 2.0 s full, 0.5 s out. The scripts of the
+three atronachs read `Health` at the death. Above 0 the effect ended, and they play the violet
+shader. At 0 or below the creature was killed, and they play its death explosion. Dawnguard uses
+`DLC1BonemanUnSummonFXS` and `DLC1DragonUnSummonFXS`.
+
 ## Cloak knock
 
 Shield Charge knocks enemies down through its cloak. The cloak's spell `shieldChargeSpellDMG`
@@ -274,26 +291,38 @@ asks for a knock-down, so the push can only come from the projectile. Dawnguard'
   held it ends. Command Summoned: "Takes control of Summoned Actors up to level `<MAG>`." The
   summon follows its new caster for the time its own effect has left; UESP's Command Daedra
   spell has a duration of 0. Both refuse an actor that nobody summoned, and both cap the level.
-- Werewolf and Vampire Lord: "Changes the target's race to the specified race." A script
-  turns the actor back with `SetRace`. "None - The default will set the actors race back to
-  the original race".
+- Werewolf and Vampire Lord: both act on the caster, which in vanilla is the target too. They put
+  the weapons away at once and interrupt the casts of both hands. The associated race is only loaded
+  early. The effect's script changes the race with `SetRace`, when the animation sends the event
+  `SetRace`, and it works on an NPC too. `SetRace` does nothing on a dead actor or for the same race.
+  For the player, the effect also blocks some controls and menus and puts the display in its beast
+  form state. Its end only takes these two away: a script must set the race back.
 - Werewolf Feed: "When cast on a dead actor, sets the HasBeenEaten property on actor from 0 to
   1." A living target is refused.
 
 ## Light and Enhance Weapon
 
-- Light: "Creates the specified light object." The `LIGH` shines for the effect's duration.
-  A self-cast light floats beside the caster at `fMagicLightForwardOffset` (13),
-  `fMagicLightSideOffset` (-28), and `fMagicLightHeightOffset` (-60) from the eye, along the
-  flat facing. An aimed light, such as Magelight, "sticks where it lands" and stays there until
-  its duration ends. The wiki says the
-  light comes from the Hit Effect Art.
+- Light: "Creates the specified light object." On an actor, the associated `LIGH` hangs on the node
+  `AttachLight` of the Hit Effect Art, or on the art's root without that node. It is made once the art
+  has loaded. Without a Hit Effect Art an actor gets no light. The game never reads
+  `fMagicLightForwardOffset`, `fMagicLightSideOffset`, and `fMagicLightHeightOffset`.
+  - The place beside the head comes from `LightSpellActorFX.nif`. Its moving node starts at
+    (-3.4, 40.2, 20.3), rises for 1.3 s, and then loops every 7.33 s near (14.4, 56.4, 80.8). At the
+    end it fades in 1.3 s.
+  - An actor has one such light. The highest magnitude wins, and the first wins a tie. When it ends,
+    the next best effect gets the light. An actor that already has another light gets none. The game
+    allows about 5 of these lights at once.
+  - An aimed light, such as Magelight, "sticks where it lands" and stays there until its duration
+    ends. There it is the light of its `PROJ`. On an actor it is the effect with its art.
 - Enhance Weapon: "Any equipped (melee) weapon receives the specified enchantment until
   unequipped or until the effect wears off." The effect also holds its related actor value;
   Elemental Fury's is `WeaponSpeedMult`. Each melee hit applies the `ENCH`'s effects to the
-  target, as a weapon enchantment does, without charge. A bow, staff, or crossbow, a bound
-  weapon, or an enchanted weapon is refused with `sMagicEnhanceWeaponNoWeapon` or
-  `sMagicEnhanceWeaponWeaponEnchanted`. Unequipping the weapon ends the effect.
+  target, as a weapon enchantment does, without charge. Each hand is tested alone: every hand with
+  a weapon that has no enchantment gets it, and a hand with an enchanted weapon is skipped. A bow,
+  staff, or crossbow, or a bound weapon does not count. When no hand can take it, the effect is
+  refused with `sMagicEnhanceWeaponNoWeapon` or `sMagicEnhanceWeaponWeaponEnchanted`. The right hand
+  changes `WeaponSpeedMult`, the left one `LeftWeaponSpeedMultiply`, and both hands change both.
+  Unequipping the weapon ends the effect. It makes no light: the glow is the art of the enchantment.
 
 ## Held effects
 
@@ -308,13 +337,13 @@ one effect of a [concentration](spellcasting.md) spell every 0.25 s, so the hold
   boolean actor value Telekinesis to 1". The first landing takes the nearest loose body on the
   aim ray that Telekinesis [can hold](../physics/grab.md#starting-a-grab), within
   `fMagicTelekinesisBaseDistance` times `fMagicTelekinesiDistanceMult` (2100).
-  UESP says an item "will fall to the ground" when the spell wears off.
-- Grab Actor: "Can pick up and throw selected NPC. ... Distance at which the target is held is
-  based on the GrabActorOffset actor value of the caster." The actor is held on the aim ray at
-  that distance, never nearer than `fMagicGrabActorMinDistance` (120). The `Grabbed` actor value
-  is 1, and the actor counts as paralysed. When the hold ends, a grabbed NPC is knocked down
-  along the aim at `fMagicGrabActorThrowForce` (15) Havok metres a second
-  ([knockdown](../physics/ragdoll.md#knockdown)), .
+  What happens at its end is on the [grab](../physics/grab.md#the-end-of-a-magic-hold) page.
+- Grab Actor: "Can pick up and throw selected NPC." The search reaches 750 units along the aim. The
+  actor is held on the aim ray at `fMagicGrabActorMinDistance` (120) units, and the caster's
+  `GrabActorOffset` only adds height. The `Grabbed` actor value is 1, and the actor counts as
+  paralysed. The game refuses only a target that is no actor or has no loaded model: there is no
+  level or mass limit. The conditions of `DLC1VampireGrabActorEffect` refuse children, and actors with
+  the keyword `ImmuneParalysis` except the player. Saving or loading ends the effect.
 - Guide: "Creates a trail of Hazard objects from the caster to the nearest quest target." The
   trail follows the navmesh path to the nearest tracked quest target, one hazard every
   `fMagicGuideSpacing` (46) units, at most `iMagicGuideWaypoints` (44). With no target the

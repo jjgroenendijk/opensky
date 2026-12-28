@@ -96,10 +96,14 @@ in this order:
 A witness does not walk to a guard. It raises an alarm, and every actor near enough hears it at
 once.
 
-- An actor hears the alarm when it is within 4000 units of the criminal.
-- An actor in a cell with less AI processing than the criminal's can still hear it. It must be
-  within 2000 units of one of the references the alarm carries, which look like the load doors near
-  the crime.
+| The hearer's [process level](../ai/ai-process-levels.md) | It hears the alarm |
+| --- | --- |
+| The criminal's own | Within 4,000 units of the criminal. Another interior or worldspace is infinitely far |
+| Any other, higher or lower | Within 2,000 units of one of the alarm's doors, and in that door's interior or worldspace |
+
+The alarm's doors are the load doors within 4,000 units of the actor that raises it. The search goes
+on through each door, with the distance that is left. Sound, line of sight, and whether a door is
+locked are not tested. A guard reached through a door takes the crime as a near one does.
 
 These actors are skipped:
 
@@ -142,7 +146,7 @@ a reaction R: Neutral, Enemy, Ally, or Friend.
 
 | Aggression | Hostile when |
 | --- | --- |
-| 0 | R is Enemy and the player is marked to be attacked on sight |
+| 0 | R is Enemy and C has the [attack on sight mark](#the-attack-on-sight-mark) |
 | 1 | R is Enemy |
 | 2 | R is Enemy or Neutral |
 | 3 | always |
@@ -153,7 +157,8 @@ R comes from these steps:
   enemy, or when W is alerted. A faction keeps the player as an enemy for 24 game hours after the
   last crime. W is alerted when it is angry with the player, when its crime faction has the player
   as an enemy, or when the crimes W saw itself add up to a value of 100 or more. A theft counts the
-  item value times the count, and a stolen horse counts 100.
+  item value times the count, and a stolen horse counts 100. When W is a guard, a faction enemy and an
+  alert count only while the player has the attack on sight mark.
 - Otherwise R starts from the relationship rank: Lover, Ally, or Confidant give Ally, and the
   factions are not read. Friend gives Friend. Acquaintance, Rival, and Foe give Neutral. Enemy and
   Archnemesis give Enemy.
@@ -163,6 +168,19 @@ R comes from these steps:
 
 Example: a shopkeeper with Aggression 1 and a Neutral reaction sees a theft. The shopkeeper is not
 hostile, so it does not fight.
+
+## The attack on sight mark
+
+This is a mark on an actor, and any actor can have it. Only the Papyrus function
+`Actor.SetAttackActorOnSight` sets and clears it, and a reset of the actor clears it. A save keeps it.
+Vanilla scripts set it on the player at the start of the werewolf and vampire lord forms and in
+`C03RampageQuest`. They clear it at the change back, on feeding as a vampire, and at the cure.
+
+Besides the hostility test, these rules read it:
+
+- a guard that hears an alarm about a marked criminal attacks at once and does not try to arrest;
+- a guard about to fight the marked player is not turned back to an arrest;
+- killing an actor that would be hostile by the same test is no murder.
 
 ## The Alarm package
 
@@ -310,18 +328,19 @@ An NPC criminal flees from the guard. Guards never arrest an NPC: they pursue it
 
 **Start.** The flight starts when a guard hears the alarm. The criminal must be at the High [process
 level](../ai/ai-process-levels.md), not in combat, and not already fleeing. Every guard that answers
-joins the criminal's list of threats.
+joins the criminal's list of threats, also a fifth one that does not join the pursuit.
 
 **Where to.** The criminal first looks for a load door within 4,000 units that
 [fits](../combat/fleeing.md#outside-a-fight). It looks at the start and then every 20 s. Without a
 door, the goal is a point straight away from the guard, at `fFleeDistanceExterior` (5,000) or
 `fFleeDistanceInterior` (3,000). The point is moved to the navmesh within 200 units. Outdoors, when
-that fails, the opposite direction is tried.
+that fails, the opposite direction is tried. When no point works, it takes any path that brings it at
+least 2,500 units away outdoors, or 600 indoors.
 
 **How long.** While the guard is nearer than that distance, the criminal makes a new run. Farther
 away, it stops and waits. A guard leaves the list when it is dead, disabled, or deleted, or when the
-criminal has not detected it for 30 s. The flight ends when the list is empty, unless the criminal
-is hostile to the player. Combat with the guard replaces the flight. Below the High level it ends
+criminal has not detected it for 30 s. The flight ends when the list is empty and the criminal has
+stood still for 5 s, unless it is hostile to the player. Combat with the guard replaces the flight. Below the High level it ends
 after 30 s without a threat.
 
 Example: a thief outdoors has no door near. It runs to a point 5,000 units from the guard. The guard
@@ -347,49 +366,4 @@ sequenceDiagram
     end
 ```
 
-## Statistics
-
-The game changes the bounty statistics on the "bounty changed" event,
-which carries the faction, the new bounty, and the old bounty.
-
-1. The faction counts only when its `FACT` `DATA` flag `0x40` (Track Crime) is set and its flag
-   `0x01` is not.
-2. When the faction is one of the ten hold factions below, its hold statistic is set to the new
-   bounty. It follows the bounty down too, so it is the current bounty, not the highest. These ten
-   statistics do not show in the Stats menu.
-3. Only when the bounty goes up: "Largest Bounty" becomes the larger of itself and the new bounty,
-   and "Total Lifetime Bounty" goes up by new − old.
-
-| Faction | Statistic |
-| --- | --- |
-| `CrimeFactionEastmarch` | Eastmarch Bounty |
-| `CrimeFactionFalkreath` | Falkreath Bounty |
-| `CrimeFactionHaafingar` | Haafingar Bounty |
-| `CrimeFactionHjaalmarch` | Hjaalmarch Bounty |
-| `CrimeFactionPale` | The Pale Bounty |
-| `CrimeFactionReach` | The Reach Bounty |
-| `CrimeFactionRift` | The Rift Bounty |
-| `CrimeFactionOrcs` | Tribal Orcs Bounty |
-| `CrimeFactionWhiterun` | Whiterun Bounty |
-| `CrimeFactionWinterhold` | Winterhold Bounty |
-
-Example: the player's Whiterun bounty goes from 40 to 1040 for a murder. Whiterun Bounty becomes
-1040, Largest Bounty becomes at least 1040, and Total Lifetime Bounty goes up by 1000. Paying the
-fine sets Whiterun Bounty to 0 and leaves the other two.
-
-"Horses Stolen", "Assaults", "Murders", "Times Jailed", "Jail Escapes", and "Locks Picked" count
-up in play, but no vanilla script calls `Game.IncrementStat` for them
-(found by searching the compiled scripts). So the game counts them itself, by a path that was not
-found. "Trespasses", "Items Stolen", "Items Pickpocketed", "Pockets Picked", "Days Jailed", and
-"Fines Paid" each change on their own game event, which was not read.
-
-The vanilla scripts count only these statistics:
-
-| Statistic | Counted by |
-| --- | --- |
-| Persuasions, Bribes, Intimidations | The favour dialogue script |
-| Horses Owned, Houses Owned, Stores Invested In | Stable dialogue, house, and Investor perk scripts |
-| Side Quests Completed, Questlines Completed | The achievements script and the last quest of each questline |
-| NumVampirePerks, NumWerewolfPerks, Necks Bitten, Werewolf Transformations, Vampirism Cures | Vampire and werewolf scripts |
-| Diseases Contracted | Only the Survival Mode disease script |
-| Standing Stones Found, Nirnroots Found, Wings Plucked, Brawls Won | Object and quest scripts |
+The statistics a crime changes are on [crime statistics](statistics.md).

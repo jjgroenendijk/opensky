@@ -29,8 +29,8 @@ shouts. The game goes over them in the order they were taken. An item counts whe
 - The maximum range of the set is the smallest maximum of the counted items. Its best range is the
   smallest best range of them. The radii are added afterwards. A sword beside Firebolt has the range
   of the sword.
-- When no item counts, the score is 0, and both ranges are the general maximum combat range. Its
-  value is not known.
+- When no item counts, the score is 0, and both ranges are the general maximum combat range, 4,096
+  units. This is also the limit for the range of a spell without a projectile.
 
 | Set, with a sword that scores 7 | Score |
 | --- | --- |
