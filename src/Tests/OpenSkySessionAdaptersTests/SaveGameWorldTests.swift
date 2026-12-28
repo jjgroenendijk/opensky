@@ -4,6 +4,7 @@ import Foundation
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMenusInterface
 @testable import OpenSkySessionAdapters
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -84,6 +85,16 @@ struct SaveGameWorldTests {
         )
         host.fakeMounts.phase = phase
         #expect(saves.isSavingDisabled == isDisabled)
+    }
+
+    /// The fake has no texts, so a quickload that went on would stop the test.
+    @Test func theQuickloadKeyDoesNothingWhileAMenuForbidsLoading() {
+        host.fakeMenuMode.stack = MenuStack(identifiers: [.inventoryMenu])
+        SaveGameWorldAdapter(
+            game: host,
+            now: { Date(timeIntervalSinceReferenceDate: 0) }
+        ).quickload()
+        #expect(host.fakeMapWorld.settingTextsCallCount == 0)
     }
 
     @Test func aPlayerInAPairedAnimationCannotSave() {

@@ -176,7 +176,10 @@ public final class SaveGameWorldAdapter: SaveGameService {
         lastSaveDate = nil
     }
 
+    /// The key does nothing while the Load row would be disabled
+    /// (docs/skyrim/ui/system-menu.md#which-rows-can-be-chosen).
     public func quickload() {
+        guard !refusals.forbidLoading else { return }
         let notices = game.mapWorld.settingTexts(SaveNoticeText.self)
         Task {
             if !hasListed {

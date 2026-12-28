@@ -51,7 +51,10 @@ final class SystemMenuSaveWork {
         page = SaveLoadPageModel(mode: saving ? .save : .load, rows: movieRows, texts: texts)
     }
 
+    /// The key and the row do nothing while saving is forbidden; only a save that starts and
+    /// then fails its test says so.
     func quicksave() {
+        guard !isSavingDisabled else { return }
         save(slot: AutosavePolicy.quicksaveSlot, running: texts.quickSaving)
     }
 
