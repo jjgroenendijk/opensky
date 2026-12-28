@@ -109,27 +109,48 @@ was found, so this most likely applies to the mouse too. An NPC's shots never tu
 
 ### Picking the target
 
-The game picks one target each frame. It needs the player to have 3D, a drawn weapon, and no state
+The game picks one target each frame. It needs the player to have 3D and no state
 that blocks it. A candidate is an actor in the high process level that:
 
 - is not dead, has 3D, and is not the player's mount;
 - is within 1800 units;
-- has a box on the screen that overlaps a small window around the crosshair, in both directions. The
-  window reaches 0.03 to each side, on a scale where the centre is 0 and the screen edge is 1. That
-  is 3 % of half the screen;
+- has a [box on the screen](#the-box-on-the-screen) that overlaps a small window around the
+  crosshair, in both directions. The window reaches 0.03 to each side, on a scale where the centre
+  is 0 and the screen edge is 1. That is 3 % of half the screen;
 - is seen by the player's character ([below](#the-line-of-sight));
 - is hostile to the player, or is a teammate of the player. It does not need to be in combat.
 
-The game walks through the list of candidates. A candidate takes the place of the best one so far
-when it is nearer to the crosshair sideways, or when it is nearer up and down. One of the two is
-enough, so the order of the list can matter. A game option takes the nearest one instead, but it is
+The game walks through the list of candidates. Each has two offsets, sideways and up and down: the
+absolute distance from the screen centre to the middle of its box. A candidate takes the place of the
+best one so far when one of the two is smaller, and then both of its numbers count. The first
+candidate is compared with 0.5 in both directions. Example: A has the offsets 0.01 and 0.10, and B
+has 0.04 and 0.05. The later one in the list wins, whichever it is.
+
+The list holds the actors with full AI processing. A new actor goes to the end. When an actor leaves,
+the last one takes its place. A game option takes the nearest candidate instead, but it is
 off. Nothing keeps a target: it is
 picked again every frame, so it drops as soon as one of the rules fails. The pick is read at the
 launch and not kept from the press of the button. The crosshair does not change. The HUD is told
 when the target changes, most likely for the name and the health bar of the enemy.
 
-The pick and the crosshair ray run only while the weapon or spell is drawn. No place was found that
-clears the last values when it is sheathed.
+The pick and the crosshair ray run while the weapon or spell is drawn, and also with sheathed hands
+while the player has a teammate. Otherwise they stop, and the last values stay.
+
+### The box on the screen
+
+The box has the centre of the bounding sphere of the actor's loaded model as its middle. From there,
+two half-sizes go along the camera's own axes, before the projection to the screen:
+
+- to the left and to the right, the maximum X of the actor's bounds box, about half the width of the
+  body. Without a loaded box it is the one of the base record's `OBND`. The actor's scale is not
+  applied;
+- up and down, the full radius of the bounding sphere.
+
+The edges are cut off at the edges of the screen. An actor whose box fills the whole width or the
+whole height of the screen is no candidate. So a very near actor is left out: one nearer than the
+sphere's radius / tan(half the vertical field of view), when the crosshair is on its centre. Example
+with round numbers: a radius of 64 units and a tangent of 0.4 give 160 units. An actor behind the
+camera is left out too.
 
 ### The line of sight
 
@@ -153,8 +174,8 @@ The launch direction is worked out in this order:
 3. When there is an aim point, work out the heading and the pitch from the launch point to it.
 4. Take the difference to the tilted line. The sideways part and the up and down part are each
    limited to the largest turn, apart from each other.
-5. The launch direction is the tilted line plus the limited difference. Without an aim point it is
-   the tilted line.
+5. The launch direction is the tilted line plus the limited difference. Without an aim point an arrow
+   or a bolt leaves on the tilted line, and a spell, shout, scroll, or staff on the aim line.
 
 So the turn can take the tilt away again. The aim point is:
 
@@ -163,6 +184,10 @@ So the turn can take the tilt away again. The aim point is:
 | A target is picked | The centre of its bounding sphere | The same |
 | A target is picked, a bow, crossbow, or staff is in the right hand, and the crosshair ray hits the target itself | None | The point the ray hits |
 | Nothing is picked | None | The point the ray hits |
+
+The second row looks only at the weapon in the right hand. It holds for every shot of the player, also
+for a shout and for a spell from the left hand beside a staff. The target must be the first thing the
+ray hits. The point is on its collision shape.
 
 The crosshair ray is `fAutoAimMaxDistance` (1800) units long and starts at the camera, along its
 view. While the player turns the camera freely around the character, it starts at the character's
