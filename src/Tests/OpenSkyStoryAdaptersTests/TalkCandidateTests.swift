@@ -7,9 +7,11 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyScriptingInterface
+import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
@@ -101,6 +103,40 @@ struct TalkCandidateTests {
         host.fakePlayer.isSneaking = true
         let sneaked = try #require(adapter.speakers.talkCandidates(along: ray).first)
         #expect(!sneaked.hidesPrompt && sneaked.opensPockets)
+    }
+
+    /// Only a fight with the player hides the words, and a script may allow them again.
+    @Test func anActorThatFightsThePlayerHasNoPrompt() throws {
+        try placeSpeaker(isDead: false)
+        let ray = try #require(InteractionRay(origin: .zero, direction: SIMD3(0, 1, 0)))
+        let loop = FakeCombatLoopRuntimePort()
+        host.fakeCombat.loop = loop
+        loop.targets = [Self.speaker: .generated(9)]
+        #expect(adapter.speakers.talkCandidates(along: ray).first?.fightsPlayer == false)
+        loop.targets = [Self.speaker: .player]
+        #expect(adapter.speakers.talkCandidates(along: ray).first?.fightsPlayer == true)
+        var kneeling = ScriptedReferenceState()
+        kneeling.setFlag(ScriptedStateName.bleedoutDialogue, true)
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.scriptedStateResult = kneeling
+        host.fakeScripts.bridge = bridge
+        #expect(adapter.speakers.talkCandidates(along: ray).first?.fightsPlayer == false)
+    }
+
+    /// A summon shows its owner and its name, and no verb.
+    @Test func aCommandedActorNamesItsOwner() throws {
+        try placeSpeaker(isDead: false)
+        let ray = try #require(InteractionRay(origin: .zero, direction: SIMD3(0, 1, 0)))
+        let plain = try #require(adapter.speakers.talkCandidates(along: ray).first)
+        #expect(plain.fixedPrompt == nil)
+        host.fakeWorldState.componentResult = PlayerIdentityState(
+            race: FormID(1), isFemale: false, name: "Prisoner"
+        )
+        host.fakeMagic.commanded = [CommandedActor(
+            actor: Self.speaker, caster: .player, kind: .summoned, holder: .player, sequence: 1
+        )]
+        let summon = try #require(adapter.speakers.talkCandidates(along: ray).first)
+        #expect(summon.fixedPrompt == "Prisoner's \(plain.name)")
     }
 
     /// The mount the player rides is a part of the player to the pick.

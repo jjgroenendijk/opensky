@@ -17,6 +17,8 @@ public enum InventoryBaselineFixture {
     public static let noActivationSound = FormID(0x0000_0106)
     public static let harvestFailedSound = FormID(0x0000_0107)
     public static let key = FormID(0x0000_0110)
+    /// The only item here with a name; the others show their editor ID.
+    public static let namedGem = FormID(0x0000_0120)
     public static let sword = FormID(0x0000_0200)
     public static let greatsword = FormID(0x0000_0210)
     public static let cuirass = FormID(0x0000_0300)
@@ -66,6 +68,10 @@ public enum InventoryBaselineFixture {
             + item(
                 "MISC", formID: lockpick.rawValue, editorID: "Lockpick", value: 5, weight: 0,
                 extra: InventoryFixture.formIDField("ZNAM", lockpickPutDownSound.rawValue)
+            )
+            + item(
+                "MISC", formID: namedGem.rawValue, editorID: "NamedGem", value: 50, weight: 0.5,
+                extra: ESMFixture.field("FULL", ESMFixture.zstring("Gem"))
             )
     }
 

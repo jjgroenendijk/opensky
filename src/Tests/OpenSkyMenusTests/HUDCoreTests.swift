@@ -24,9 +24,40 @@ struct HUDCoreTests {
     }
 
     @Test
-    func promptJoinsActionAndName() {
-        #expect(HUDCore.prompt(for: Self.target()) == "Open Test Door")
+    func promptPutsTheVerbAboveTheName() {
+        #expect(HUDCore.prompt(for: Self.target()) == "Open\nTest Door")
         #expect(HUDCore.prompt(for: nil) == nil)
+    }
+
+    private static func prompt(_ change: (inout PlacedInteraction) -> Void) -> String? {
+        var interaction = target().interaction
+        change(&interaction)
+        return HUDCore.prompt(for: InteractionTarget(
+            interaction: interaction, hitPosition: .zero, distance: 1
+        ))
+    }
+
+    @Test
+    func theThirdLineStartsWithTheDiamond() {
+        #expect(Self.prompt { $0.promptDetail = "Adept" }
+            == "Open\nTest Door\n\(HUDCore.diamond)Adept")
+        #expect(Self.prompt { $0 = $0.relabelled("") } == "Test Door")
+        #expect(Self.prompt { $0.isAutomaticDoor = true } == "Open Test Door")
+    }
+
+    /// A perk's label stands alone, also where the target itself has no words. A fight with
+    /// the player hides every text.
+    @Test
+    func aFixedTextReplacesThePromptAndAFightHidesIt() {
+        #expect(Self.prompt { $0.fixedPrompt = "Feed" } == "Feed")
+        #expect(Self.prompt {
+            $0.fixedPrompt = "Feed"
+            $0.hidesPrompt = true
+        } == "Feed")
+        #expect(Self.prompt {
+            $0.fixedPrompt = "Feed"
+            $0.fightsPlayer = true
+        } == nil)
     }
 
     /// An actor the player can do nothing with stays the target, without words or a marker.

@@ -258,6 +258,8 @@ nonisolated public struct SWFMovie: Sendable {
     public var importDiagnostics = SWFImportMergeDiagnostics()
     /// Engine pictures by `img://` name (`SWFImageSlot`). Empty for a decoded movie.
     public var imageSlots: [String: SWFImageSlot] = [:]
+    /// The shape that draws each exported picture, such as "E.png", by its export name.
+    public var pictureShapes: [String: UInt16] = [:]
     /// Movies `MovieClipLoader.loadClip` can put in a clip, by the lowercased name the
     /// actions use (`SWFMovieImportMerger.mergeLoadables`).
     public var loadableMovies: [String: SWFLoadableMovie] = [:]

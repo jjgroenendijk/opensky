@@ -19,6 +19,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
 import OpenSkyInventoryAdapters
+import OpenSkyInventoryInterface
 import OpenSkyMagicAdapters
 import OpenSkyMenuAdapters
 import OpenSkyMenus
@@ -183,11 +184,19 @@ struct GameSessionScopeBuild {
             guard let scope else { return }
             scope.hud.updateTarget(scope.inventoryWorld.perks.labelled(target))
             let item = target.flatMap { $0.interaction.action == .take ? $0.interaction.base : nil }
-            scope.hud.updateTargetStat(item.flatMap {
-                HUDItemStat.of(
-                    scope.inventory.itemCards.itemCard(for: $0), item: $0,
-                    stats: scope.combat.shownGearStats, texts: scope.mapWorld.settingTexts()
-                )
+            let value = item == nil ? nil
+                : target.flatMap { scope.inventory.runtime?.value(of: $0.interaction) }
+            scope.hud.updateTargetItem(item.flatMap { item in
+                scope.inventory.itemCards.itemCard(for: item).map { card in
+                    HUDTargetItem(
+                        weight: card.weight,
+                        value: value ?? card.value,
+                        stat: HUDItemStat.of(
+                            card, item: item,
+                            stats: scope.combat.shownGearStats, texts: scope.mapWorld.settingTexts()
+                        )
+                    )
+                }
             })
         }
         registerPlayTimeSteps(gameSession: gameSession)

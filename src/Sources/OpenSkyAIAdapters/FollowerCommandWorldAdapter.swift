@@ -157,6 +157,7 @@ public final class FollowerCommandWorldAdapter {
         else { return (target, nil) }
         var interaction = target.interaction.relabelled(texts[verb])
         interaction.hidesPrompt = false
+        interaction.fightsPlayer = false
         return (
             InteractionTarget(
                 interaction: interaction,

@@ -24,18 +24,20 @@ nonisolated public enum LockCore {
         return .refuse(.locked(level: lock.level, key: lock.key))
     }
 
-    /// `interaction` as the HUD shows it: "Unlock Chest (Novice)" while locked.
+    /// `interaction` as the HUD shows it while locked: "Unlock", its name, and the level.
+    /// `keepsVerb` leaves the red verb of a container whose content is not the player's.
     public static func labelled(
         _ interaction: PlacedInteraction,
         lock: ReferenceLockState?,
         texts: LockTexts = .vanilla,
-        noviceMaximum: UInt8 = 1
+        noviceMaximum: UInt8 = 1,
+        keepsVerb: Bool = false
     ) -> PlacedInteraction {
         guard let lock, lock.isLocked else { return interaction }
         let band = lock.difficulty(noviceMaximum: noviceMaximum)
-        return interaction.relabelled(
-            texts.unlock, name: "\(interaction.name) (\(texts.name(of: band)))"
-        )
+        var labelled = keepsVerb ? interaction : interaction.relabelled(texts.unlock)
+        labelled.promptDetail = texts.name(of: band)
+        return labelled
     }
 
     /// Why a press the gate refused cannot become a picking session, or nil when

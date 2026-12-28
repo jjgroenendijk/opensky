@@ -60,6 +60,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let bodyLookAt = "bodyLookAt"
     /// `Actor.AllowPCDialogue`.
     public static let pcDialogue = "pcDialogue"
+    /// `Actor.AllowBleedoutDialogue`.
+    public static let bleedoutDialogue = "bleedoutDialogue"
     public static let flyingMountLandingRefused = "flyingMountLandingRefused"
     public static let alerted = "alerted"
     /// The value `Actor.SetAlpha` stores, and whether it asked for a fade.

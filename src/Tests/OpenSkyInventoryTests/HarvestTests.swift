@@ -51,12 +51,13 @@ struct HarvestTests {
     @Test func aHarvestGrantsOneProduceAndMarksThePlant() throws {
         let harness = try Self.harness()
         let target = Self.flora(Self.plant, produce: Fixture.lockpick)
-        #expect(harness.runtime.labelled(target).actionLabel == "Harvest")
+        #expect(harness.runtime.labelled(target) == target)
+        #expect(harness.runtime.labelled(Self.flora(Self.plant, produce: nil)).hidesPrompt)
         let outcome = try harness.runtime.harvest(target, at: Self.moment)
         #expect(outcome.granted == [InventoryStack(item: Fixture.lockpick, count: 1)])
         #expect(harness.runtime.inventory.count(of: Fixture.lockpick, in: .player) == 1)
         #expect(harness.runtime.isHarvested(target))
-        #expect(harness.runtime.labelled(target).actionLabel == InteractionAction.harvestedLabel)
+        #expect(harness.runtime.labelled(target).hidesPrompt)
         #expect(
             harness.store.component(ReferenceHarvestState.self, for: outcome.reference)
                 == ReferenceHarvestState(isHarvested: true, harvestedOnDay: 3)

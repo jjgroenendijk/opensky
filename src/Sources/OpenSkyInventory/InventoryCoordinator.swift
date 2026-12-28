@@ -23,6 +23,8 @@ public final class InventoryCoordinator {
     public internal(set) var session: ContainerSession?
     /// The container whose menu is open, with what the player took from it.
     var containerVisit: ContainerSession?
+    /// The weapon that fell from each dead actor, by the actor. Not saved.
+    var droppedWeapons: [ReferenceKey: ReferenceKey] = [:]
     /// Captured on open, because the cell holding the container may be evicted
     /// while it is still open.
     public internal(set) var sessionName: String?

@@ -84,6 +84,10 @@ extension DialogueSpeakersAdapter {
             candidate.opensPockets = rule.opensPockets
             candidate.hidesPrompt = mountLabel == nil
                 && (!rule.offersPrompt || game.mountWorld.hidesPrompt(for: observation.key))
+            candidate.fightsPlayer = refusesTalkInFight(observation.key)
+            if mountLabel == nil {
+                candidate.fixedPrompt = commandedText(observation.key, name: candidate.name)
+            }
             return candidate
         }
     }
@@ -99,6 +103,26 @@ extension DialogueSpeakersAdapter {
                 .contains(.allowsPickpocket) ?? true,
             mayTalk: allowsPlayerDialogue(actor)
         )
+    }
+
+    /// An actor that fights the player has no prompt, unless a script allowed its bleedout
+    /// dialogue (docs/skyrim/ui/hud.md#the-activate-prompt).
+    private func refusesTalkInFight(_ actor: ReferenceKey) -> Bool {
+        guard game.combat.loop?.targets[actor] == .player else { return false }
+        return game.scripts.bridge?.scriptedState(of: actor)
+            .flag(ScriptedStateName.bleedoutDialogue) != true
+    }
+
+    /// "Owner's Name" for a summoned or reanimated actor.
+    private func commandedText(_ actor: ReferenceKey, name: String) -> String? {
+        guard let commander = game.magic.commanded.first(where: { $0.actor == actor })?.caster
+        else { return nil }
+        let owner = commander == .player
+            ? game.worldState.component(PlayerIdentityState.self, for: .player)?.name
+            : game.streamer.referenceEntry(key: commander).map {
+                speakerName(entry: $0, fallback: "")
+            }
+        return "\(owner ?? "")'s \(name)"
     }
 
     /// `Actor.AllowPCDialogue` wins; without it, the race's `DATA` flag `0x200000` decides.

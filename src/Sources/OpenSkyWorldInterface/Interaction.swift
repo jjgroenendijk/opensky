@@ -69,7 +69,7 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public let position: SIMD3<Float>
     public var name: String
     public let action: InteractionAction
-    public let actionLabel: String
+    public internal(set) var actionLabel: String
     /// Sound links resolved off the base record (DOOR/ACTI/CONT) at cell-build
     /// time. Nil when the base carries no decoded sound fields. The audio
     /// director consumes `activation` on use-key events and `close`/`loop` on
@@ -99,6 +99,14 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public var talkOpensPockets = false
     /// A target without words: the crosshair stops at it, and the use only sends `OnActivate`.
     public var hidesPrompt = false
+    /// An actor that fights the player: the crosshair stops at it without words.
+    public var fightsPlayer = false
+    /// The prompt's third line, such as a lock's level. The HUD puts a diamond before it.
+    public var promptDetail: String?
+    /// A text that replaces the whole prompt, the name included.
+    public var fixedPrompt: String?
+    /// A `TREE`, which offers Harvest where a `FLOR` offers its own verb.
+    public var isTree = false
     /// A dead actor: the use key opens the container menu on its inventory.
     public var isCorpse = false
     /// `XAPD` Parent Activate Only: the use key does nothing; a script or the
@@ -107,6 +115,11 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     /// The game knows no name for it, so the use key does not find it. `name` then holds the
     /// editor ID, for readouts.
     public var isUnnamed = false
+
+    /// Whether the crosshair shows words for it.
+    public var showsPrompt: Bool {
+        !fightsPlayer && (!hidesPrompt || fixedPrompt != nil)
+    }
 
     /// A FURN with a sleep marker. Using it opens the rest menu.
     public var isBed: Bool {

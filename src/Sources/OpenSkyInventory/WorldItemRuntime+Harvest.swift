@@ -53,12 +53,15 @@ extension WorldItemRuntime {
         harvestState(of: interaction)?.isHarvested ?? false
     }
 
-    /// `interaction` with the harvested label when its plant reads as harvested.
+    /// `interaction` without words when its plant is harvested or has no produce.
     public func labelled(_ interaction: PlacedInteraction) -> PlacedInteraction {
-        guard interaction.action == .harvest, isHarvested(interaction) else {
-            return interaction
-        }
-        return interaction.relabelled(InteractionAction.harvestedLabel)
+        guard
+            interaction.action == .harvest,
+            interaction.produce?.ingredient == nil || isHarvested(interaction)
+        else { return interaction }
+        var bare = interaction
+        bare.hidesPrompt = true
+        return bare
     }
 
     /// Rolls the season's chance, grants the produce `count` times over on a yield,

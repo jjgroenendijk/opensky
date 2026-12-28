@@ -31,7 +31,7 @@ struct LockTextsTests {
             target.interaction, lock: lock, texts: texts, noviceMaximum: settings.noviceMaximum
         )
         #expect(labelled.actionLabel == "Pick")
-        #expect(labelled.name == "Fixture Door (Easy as pie)")
+        #expect(labelled.promptDetail == "Easy as pie")
         #expect(texts.name(of: .master) == "Master")
         #expect(texts.requiresKey == "sImpossibleLock")
     }

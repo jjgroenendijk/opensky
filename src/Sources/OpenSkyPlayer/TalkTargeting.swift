@@ -76,6 +76,10 @@ nonisolated public struct TalkCandidate: Sendable {
     /// The pick stops at it, but the HUD shows no words, and the use only sends
     /// `OnActivate`.
     public var hidesPrompt = false
+    /// It fights the player, so the crosshair stops at it without words.
+    public var fightsPlayer = false
+    /// The whole text of a commanded actor, such as "Lydia's Familiar".
+    public var fixedPrompt: String?
     /// Its furniture disables activation: the pick stops at it, and it is no target.
     public var isRefused = false
 

@@ -15,8 +15,10 @@ struct HUDTargetTests {
         hud.setIdlePrompt(nil)
         #expect(hud.idlePrompt == nil)
         let stat = HUDItemStat(value: 7, label: "DAMAGE")
-        hud.updateTargetStat(stat)
-        #expect(hud.targetStat == stat)
+        let item = HUDTargetItem(weight: 9, value: 25, stat: stat)
+        hud.updateTargetItem(item)
+        #expect(hud.targetItem == item)
+        #expect(hud.shownItem == nil, "nothing is under the crosshair")
     }
 
     @Test func compassPlacesAreKeptUntilTheyChange() {

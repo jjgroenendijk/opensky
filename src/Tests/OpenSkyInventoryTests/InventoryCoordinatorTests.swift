@@ -178,9 +178,12 @@ struct InventoryCoordinatorTests {
     @Test func aPerkActivateLabelReplacesTheAuthoredOne() throws {
         let harness = try Self.harness()
         let plant = HarvestTests.flora(HarvestTests.plant, produce: Fixture.lockpick)
-        #expect(harness.coordinator.craftingBench.labelled(plant).actionLabel == "Harvest")
+        #expect(harness.coordinator.craftingBench.labelled(plant).actionLabel == "Activate")
+        var tree = plant
+        tree.isTree = true
+        #expect(harness.coordinator.craftingBench.labelled(tree).actionLabel == "Harvest")
         harness.world.activateLabel = "Feed"
-        #expect(harness.coordinator.craftingBench.labelled(plant).actionLabel == "Feed")
+        #expect(harness.coordinator.craftingBench.labelled(plant).fixedPrompt == "Feed")
     }
 
     @Test func aGrantGoesToTheChosenHolderAndKeepsItsOwnLine() throws {

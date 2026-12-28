@@ -28,11 +28,24 @@ nonisolated public struct HUDFrameUpdate: Equatable, Sendable {
 nonisolated public enum HUDCore {
     public static let scaleRange: ClosedRange<Float> = 0.5 ... 2
 
+    /// The picture before the prompt's third line.
+    static let diamond =
+        "<img src='DiamondMarker' width='10' height='15' align='baseline' vspace='5'>"
+
+    /// The verb, the name, and sometimes a third line. An automatic door's text is one line.
     static func prompt(for target: InteractionTarget?) -> String? {
-        guard let interaction = target?.interaction, !interaction.hidesPrompt else {
+        guard let interaction = target?.interaction, interaction.showsPrompt else {
             return nil
         }
-        return "\(interaction.actionLabel) \(interaction.name)"
+        if let text = interaction.fixedPrompt {
+            return text
+        }
+        if interaction.isAutomaticDoor {
+            return "\(interaction.actionLabel) \(interaction.name)"
+        }
+        let detail = interaction.promptDetail.map { diamond + $0 } ?? ""
+        return [interaction.actionLabel, interaction.name, detail]
+            .filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     /// Yaw counts counter-clockwise from east (+X); a compass heading counts
@@ -55,7 +68,7 @@ nonisolated public enum HUDCore {
         cameraPosition: SIMD3<Float>
     ) -> [HUDCompassMarker] {
         let location = target.flatMap { target in
-            target.interaction.hidesPrompt ? nil : heading(
+            !target.interaction.showsPrompt ? nil : heading(
                 to: target.interaction.position,
                 from: cameraPosition
             )
