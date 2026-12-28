@@ -89,7 +89,7 @@ public final class InventoryWorldAdapter {
 
     /// Builds the session's item runtime, texts, and vendors from the loaded data.
     public var sessions: InventorySessionBuilder {
-        InventorySessionBuilder(game: game)
+        InventorySessionBuilder(game: hosts)
     }
 
     let interactions: InventoryInteractions
@@ -189,7 +189,7 @@ extension InventoryWorldAdapter: InventoryWorldPort {}
 
 /// Builds the inventory session data from the loaded data stores.
 public struct InventorySessionBuilder {
-    let game: any InventoryWorldHost
+    let game: any InventoryWorldHosts
 
     /// Nil without inventory baselines: then there is no item runtime.
     public func sessionData(
@@ -198,6 +198,9 @@ public struct InventorySessionBuilder {
         guard let baselines = provider.inventoryBaselines else { return nil }
         let settings = provider.gameSettings
         baselines.items.enchantedValueSettings = EnchantedValueSettings.resolve(store: settings)
+        baselines.items.isSurvivalMode = { [weak game] in
+            game?.runtimeState.isSurvivalMode == true
+        }
         baselines.items.miscPotionKeyword = provider.rules.craftingCatalog?.categories.forgeKeyword
         var data = InventorySessionData(items: WorldItemRuntime(
             inventory: InventoryRuntime(store: store, baselines: baselines),

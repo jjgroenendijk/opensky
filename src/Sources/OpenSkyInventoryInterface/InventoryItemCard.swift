@@ -40,6 +40,8 @@ nonisolated public struct InventoryItemCard: Equatable, Sendable {
     public var count: Int32?
     /// On a scroll: the movie's number for what its main effect changes.
     public var potionType: Int?
+    /// The chance in percent to take or place it while a pocket is open; nil otherwise.
+    public var pickpocketChance: Int?
     /// A book's description line, or nil.
     public var description: String?
 

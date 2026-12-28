@@ -196,6 +196,8 @@ public protocol InventoryPickpocketingPort {
         roll: Float
     ) -> PickpocketOutcome
     func pickpocketRefused(by target: ReferenceKey) -> Bool
+    /// The percentage the item card shows for `row`.
+    func shownChance(_ row: PocketRow, target: InventoryHolder) -> Int
     @discardableResult func plant(
         _ stack: (item: FormID, count: Int32),
         named name: String,
@@ -273,9 +275,10 @@ public protocol InventoryTeammateTradesPort {
     func teammateRefusal(
         _ transfer: ContainerTransfer,
         item: FormID,
-        count: Int32,
         teammate: InventoryHolder
     ) -> TeammateTradeText?
+    /// How many of `count` pieces `teammate` can still carry.
+    func teammateRoom(for item: FormID, count: Int32, teammate: InventoryHolder) -> Int32
     /// Dresses `teammate` again after `item` moved between it and the player.
     @discardableResult func redress(_ teammate: InventoryHolder, after item: FormID) -> Bool
     /// Dresses `actor` again after a gift, when it is a teammate or lost what it wore.

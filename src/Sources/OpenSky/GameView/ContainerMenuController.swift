@@ -241,6 +241,7 @@ final class ContainerMenuController {
         card = bar.comparing(
             card, with: model.selectedEntry, isOwn: model.side == .player, numbers: numbers
         )
+        card?.pickpocketChance = deals.shownChance(model, of: pickpocketTarget, in: container)
         let (shown, bar) = (card, bar)
         movie.publish {
             ContainerMenuMovieBridge.publish(model, runtime: $0)
@@ -506,12 +507,15 @@ extension ContainerMenuTransfers {
         if
             isTeammateTrade,
             let notice = owner.deals.teammateRefusal(
-                transfer, (entry, count), of: container, name: owner.containerName
+                transfer, entry.item, of: container, name: owner.containerName
             )
         {
             owner.note(notice)
             return
         }
+        let count = isTeammateTrade && transfer == .store
+            ? owner.game.inventory.teammateTrades
+            .teammateRoom(for: entry.item, count: count, teammate: container) : count
         do {
             var deal = ContainerDeal(
                 transfer: transfer, move: (entry, count), container: container,

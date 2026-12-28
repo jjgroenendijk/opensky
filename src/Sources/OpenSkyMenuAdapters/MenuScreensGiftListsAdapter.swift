@@ -148,7 +148,7 @@ extension MenuScreensGiftListsAdapter {
             giving,
             let other = game.streamer.residents.inventoryHolder(of: actor),
             game.inventory.teammateTrades.teammateRefusal(
-                .store, item: item, count: 1, teammate: other
+                .store, item: item, teammate: other
             ) == .overencumbered
         else { return nil }
         return game.mapWorld.settingTexts(TeammateTradeText.self)[.itemTooHeavy]

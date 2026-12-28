@@ -68,9 +68,7 @@ extension InventoryVendorAdapter {
     }
 
     public func warmthKeywords(of item: FormID) -> Set<String>? {
-        let survival = game.runtimeState.globalResolution()
-            .floatValue(editorID: "Survival_ModeToggle")
-        guard survival == 1 else { return nil }
+        guard game.runtimeState.isSurvivalMode else { return nil }
         guard
             let store = game.worldRecords?.locationKeywords,
             let id = store.resolvedID(item, fromPlugin: FormIDResolver.loadOrderSpaceName)

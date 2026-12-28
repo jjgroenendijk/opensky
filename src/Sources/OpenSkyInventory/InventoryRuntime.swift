@@ -79,8 +79,10 @@ public struct InventoryRuntime: InventoryAccess, Sendable {
     /// `Double` to avoid rounding error on large stacks.
     public func carriedWeight(of holder: InventoryHolder) -> Float {
         let inventory = inventory(of: holder)
+        let items = baselines.items
+        let isSurvivalMode = items.isSurvivalMode()
         let total = inventory.stacks.reduce(0.0) { running, stack in
-            let weight = baselines.items.definition(stack.item)?.weight ?? 0
+            let weight = max(0, items.weight(of: stack.item, inSurvivalMode: isSurvivalMode))
             return running + Double(weight) * Double(stack.count)
         }
         return Float(total)

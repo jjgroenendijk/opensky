@@ -219,13 +219,15 @@ struct ContainerMenuDeals {
     ) -> (text: String, result: (took: Bool, caught: Bool)) {
         // A whole number, so a chance capped at 90 still fails on 90 to 99.
         let roll = Float(Int.random(in: 0 ... 99))
-        let outcome = side == .container
-            ? game.inventory.pickpocketing.pickpocket(
-                entry.item, count: count, named: entry.name, from: target, roll: roll
-            )
-            : game.inventory.pickpocketing.plant(
-                entry.item, count: count, named: entry.name, into: target, roll: roll
-            )
+        let outcome = acting(on: entry, in: side == .container ? target : .player) {
+            side == .container
+                ? game.inventory.pickpocketing.pickpocket(
+                    (entry.item, count), named: entry.name, from: target, roll: roll
+                )
+                : game.inventory.pickpocketing.plant(
+                    (entry.item, count), named: entry.name, into: target, roll: roll
+                )
+        }
         var took = false
         if case .took = outcome {
             took = true
@@ -242,14 +244,35 @@ struct ContainerMenuDeals {
         game.worldState.incrementMiscStat("Pockets Picked")
     }
 
+    /// The chance the card shows for the selected row; nil when no `target` has open pockets.
+    func shownChance(
+        _ model: ContainerMenuModel, of target: ReferenceKey?, in pocket: InventoryHolder?
+    ) -> Int? {
+        guard target != nil, let pocket, model.mode == .container, let entry = model.selectedEntry
+        else { return nil }
+        let row = PocketRow(
+            item: entry.item, count: entry.count, copy: entry.copy,
+            move: model.side == .container ? .take : .place
+        )
+        return game.inventory.pickpocketing.shownChance(row, target: pocket)
+    }
+
+    /// Runs `body` on the copy the row stands for.
+    private func acting<Result>(
+        on entry: InventoryMenuEntry, in holder: InventoryHolder, _ body: () -> Result
+    ) -> Result {
+        guard let inventory = game.inventory.runtime?.inventory else { return body() }
+        return inventory.acting(on: entry.copy, of: entry.item, in: holder, body)
+    }
+
     /// Shows the follower's refusal on the HUD, and returns it. Nil when the move is allowed.
     func teammateRefusal(
-        _ transfer: ContainerTransfer, _ move: (entry: InventoryMenuEntry, count: Int32),
+        _ transfer: ContainerTransfer, _ item: FormID,
         of teammate: InventoryHolder, name: String?
     ) -> String? {
         guard
             let refusal = game.inventory.teammateTrades.teammateRefusal(
-                transfer, item: move.entry.item, count: move.count, teammate: teammate
+                transfer, item: item, teammate: teammate
             )
         else { return nil }
         let text = game.mapWorld.settingTexts(TeammateTradeText.self)[refusal]

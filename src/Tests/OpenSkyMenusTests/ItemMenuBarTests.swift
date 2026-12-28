@@ -81,6 +81,14 @@ struct ItemMenuBarTests {
         #expect(info["armorChange"] == .integer(3))
     }
 
+    /// The movie shows "To steal" as soon as the field is there.
+    @Test func onlyAnOpenPocketSendsTheChance() {
+        var card = InventoryItemCard(layout: .weapon, name: "", kind: "", value: 1, weight: 1)
+        #expect(InventoryMenuMovieBridge.itemCardInfo(card)["pickpocketChance"] == nil)
+        card.pickpocketChance = 22
+        #expect(InventoryMenuMovieBridge.itemCardInfo(card)["pickpocketChance"] == .integer(22))
+    }
+
     @Test func aSpellCardCarriesItsSchool() throws {
         let runtime = try MenuMovieCallLog.emptyRuntime()
         let log = MenuMovieCallLog(runtime: runtime, names: ["UpdateItemCardInfo"])

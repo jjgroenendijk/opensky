@@ -50,6 +50,7 @@ nonisolated extension InventoryMenuMovieBridge {
         if let rating = card.armourRating {
             info["armor"] = .integer(Int(rating.rounded()))
         }
+        info["pickpocketChance"] = card.pickpocketChance.map { .integer($0) }
         info["damageChange"] = card.damageChange.map { .integer($0) }
         info["armorChange"] = card.armourChange.map { .integer($0) }
         if let skill = card.skillText {

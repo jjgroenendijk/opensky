@@ -1,6 +1,6 @@
 // AMMO record decoded into engine types: arrows and bolts. DATA is 16 bytes in
 // classic plugins and 20 in SSE, which adds weight, so the payload size picks
-// the layout. A classic payload decodes with weight 0.
+// the layout. A classic payload decodes with weight 0.1.
 // Layout from UESP and xEdit: docs/skyrim/formats/item-records.md.
 
 import Foundation
@@ -23,7 +23,7 @@ nonisolated public struct Ammunition: Sendable {
 
     public let formID: FormID
     public let fields: InventoryItemFields
-    /// DATA gold value and weight (weight 0 on a classic 16-byte payload).
+    /// DATA gold value and weight (weight 0.1 on a classic 16-byte payload).
     public let itemValue: ItemValue
     /// DATA — the PROJ this ammunition launches; nil when unset.
     public let projectile: FormID?
@@ -72,7 +72,8 @@ nonisolated public struct Ammunition: Sendable {
         var flags = Flags()
         var damage: Float = 0
         var value: Int32 = 0
-        var weight: Float = 0
+        /// The game's weight for a classic payload, which has none.
+        var weight: Float = 0.1
 
         init() {}
 
@@ -88,9 +89,8 @@ nonisolated public struct Ammunition: Sendable {
             flags = try Flags(rawValue: reader.readUInt32())
             damage = try reader.readFloat32()
             value = try Int32(bitPattern: reader.readUInt32())
-            // SSE-only trailing weight; a classic payload leaves it 0.
             if field.data.count >= 20 {
-                weight = try reader.readFloat32()
+                weight = try max(0, reader.readFloat32())
             }
         }
     }
