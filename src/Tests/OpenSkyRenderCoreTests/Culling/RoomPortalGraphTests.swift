@@ -98,6 +98,29 @@ struct RoomPortalGraphTests {
         #expect(kept?.contains(room: 0) == false)
     }
 
+    @Test func aNewViewStartsFromEveryRoomThatHoldsThePoint() throws {
+        let rooms = try [
+            Self.box(at: SIMD3(0, 1000, 0)), Self.box(at: .zero), Self.box(at: SIMD3(150, 0, 0))
+        ]
+        let graph = RoomPortalGraph(rooms: rooms, portals: [])
+        let point = SIMD3<Float>(80, 0, 0)
+        for previous in [nil, 0] {
+            let visibility = try #require(graph.visibleRooms(
+                eye: point, previous: previous, viewProjection: Self.lookingEast
+            ))
+            #expect(visibility.room == 1)
+            #expect(visibility.words == [0b110])
+        }
+    }
+
+    @Test func aRoomIsFoundByItsMarker() throws {
+        let rooms = try [Self.box(at: .zero), Self.box(at: SIMD3(200, 0, 0))]
+        let graph = RoomPortalGraph(rooms: rooms, portals: [], markers: [0x400, 0x401])
+        #expect(graph.room(ofMarker: 0x401) == 1)
+        #expect(graph.room(ofMarker: 0x402) == nil)
+        #expect(graph.room(ofMarker: 0) == nil)
+    }
+
     /// Room 1 is a secondary room of main room 2; the portal from A names room 1.
     @Test func aPortalToASecondaryRoomOpensItsWholeGroup() throws {
         let graph = try RoomPortalGraph(

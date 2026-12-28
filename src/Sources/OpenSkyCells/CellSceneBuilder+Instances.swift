@@ -194,6 +194,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                     ?? (isSkyStatic ? .region(RegionEmittance.skyStaticsKey) : nil)
             )
             resolved.isSkyStatic = isSkyStatic
+            resolved.boundMarker = ref.details.links["XMBR"]?.rawValue ?? 0
             return resolved
         } catch MeshLibraryError.editorMarkerOnly {
             counts.markers += 1

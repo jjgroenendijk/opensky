@@ -59,6 +59,9 @@ nonisolated public struct RenderPlacement: Sendable {
     /// The REFR of a sky static, or zero: a weather's `TNAM` list fades it
     /// (docs/skyrim/sky/weather-events.md#sky-statics).
     public var skyStatic: UInt32 = 0
+    /// The marker the reference names as its bound, or zero. A room marker puts a static in
+    /// that room (docs/skyrim/rendering/room-visibility.md).
+    public var boundMarker: UInt32 = 0
 
     public init(
         model: RenderModel,
@@ -445,10 +448,10 @@ nonisolated public struct RenderScene: Sendable {
     /// Only still statics get a room: an actor or a simulated body moves out of it.
     private static func room(of placement: RenderPlacement, in rooms: RoomPortalGraph?) -> UInt32 {
         guard
-            let rooms, let bounds = placement.bounds,
-            placement.layer == .statics, placement.referenceFormID == 0
+            let rooms, placement.layer == .statics, placement.referenceFormID == 0
         else { return RoomPortalGraph.noRoom }
-        return rooms.soleRoom(touching: bounds)
+        return rooms.room(ofMarker: placement.boundMarker)
+            ?? placement.bounds.map(rooms.soleRoom(touching:)) ?? RoomPortalGraph.noRoom
     }
 
     /// Merges already-built scenes into one draw-list union — grid/streaming

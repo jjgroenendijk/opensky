@@ -36,6 +36,7 @@ nonisolated extension CellSceneBuilder.CellObjectBuilder {
                 addOn1.masterParticleGroup = addOn.sharesMasterParticles ? node.index : nil
                 addOn1.addOnNode = node
                 addOn1.fadeCategory = instance.fadeCategory
+                addOn1.boundMarker = instance.boundMarker
                 addOn1.drawsParticles = !instance.surface.lightIsOff
                 added.append(addOn1)
             }

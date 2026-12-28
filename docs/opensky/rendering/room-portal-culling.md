@@ -12,16 +12,17 @@ An interior is cut into rooms. Doorways between rooms are portals. A room the ca
 see through a chain of portals is skipped, so its statics cost no draw work. This only saves
 time. The image must not change.
 
-The record fields are on the [placed references](../world/placed-references.md#rooms-and-portals)
-page. Which room the walk starts from, and how a secondary room joins its main room, follow
-the game's rules on the [placed references](../world/placed-references.md#room-lighting)
-page. The screen rectangles of the walk are an OpenSky policy.
+The record fields are on the
+[placed references](../../skyrim/formats/placed-references.md#rooms-and-portals) page. The game's
+rules are on the [room visibility](../../skyrim/rendering/room-visibility.md) page. The walk
+narrows the view with rectangles on the screen.
 
 ## The graph
 
 The interior build makes one graph from the cell's references:
 
-- A **room** is a reference with room data (`XRMR`) and a box primitive (`XPRM` type 1).
+- A **room** is a reference to `RoomMarker` with a box primitive (`XPRM` type 1). Its room data
+  (`XRMR`) is optional.
 - A **portal** is a reference with a portal box primitive (`XPRM` type 3) and an `XPOD`
   pair. Each end of the pair names a room marker. A pair with a missing end, or an end that
   is not a room in this cell, is dropped.
@@ -35,7 +36,8 @@ has no graph, and nothing is culled.
 
 ## Which room an instance is in
 
-When the render scene is built, each static instance is tested against every room. If its
+A static whose `XMBR` names a room marker of the cell belongs to that room. Every other static is
+tested against every room when the render scene is built. If its
 world box touches exactly one room, it belongs to that room. If it touches none or several,
 for example a door frame inside a portal, it is always drawn.
 
@@ -50,10 +52,10 @@ of it.
 
 Each frame, before the shadow pass, the renderer finds the rooms the camera can see:
 
-1. The start room is the main room that holds the camera's near-plane point: the camera
-   position moved forward by the near-plane distance. Last frame's room stays while one of its
-   boxes still holds the point; else the first room in the cell's list that holds it counts.
-   Every box of its group opens. If no room holds the point, culling is off for this frame.
+1. The start rooms are the main rooms that hold the camera's near-plane point: the camera
+   position moved forward by the near-plane distance. Last frame's room is the only one while one
+   of its boxes still holds the point. Every box of a start room's group opens. If no room holds
+   the point, culling is off for this frame.
    Example: a camera just behind a doorway, with the point past it, starts in the next room.
 2. Each open room has a screen rectangle, first the whole screen.
 3. For each portal of the room, project the 8 corners of the portal box. The part of the

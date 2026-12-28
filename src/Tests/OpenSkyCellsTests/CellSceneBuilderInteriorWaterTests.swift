@@ -52,6 +52,7 @@ extension CellSceneBuilderTests {
         let bytes = plugin(
             statRecords: statRecord(formID: 0x100, modelPath: "arch\\unit.nif")
                 + statRecord(formID: 0x101, modelPath: "water\\plane.nif")
+                + statRecord(formID: 0x1F, modelPath: nil)
                 + statRecord(formID: 0x102, modelPath: nil),
             interiorRecords: interiorCellGroup(
                 formID: Self.interiorID, refs: refs,
@@ -93,17 +94,17 @@ extension CellSceneBuilderTests {
         #expect(scene.summary.waterPlaneCount == 0)
     }
 
+    /// Room 0x401 has no `XRMR` and is a room all the same.
     @Test(.enabled(if: Self.hasDevice)) func interiorRoomsAndPortalsBecomeTheGraph() throws {
         let box = PrimitiveFixture(halfExtents: SIMD3(150, 150, 150), type: .box)
         var portalRooms = Data()
         portalRooms.appendUInt32(0x400)
         portalRooms.appendUInt32(0x401)
         let rooms = primitiveRefrRecord(
-            formID: 0x400, base: 0x102, position: SIMD3(-100, -100, 0), primitive: box,
+            formID: 0x400, base: 0x1F, position: SIMD3(-100, -100, 0), primitive: box,
             extraFields: ESMFixture.field("XRMR", Data([0, 0, 0, 0]))
         ) + primitiveRefrRecord(
-            formID: 0x401, base: 0x102, position: SIMD3(-100, 400, 0), primitive: box,
-            extraFields: ESMFixture.field("XRMR", Data([0, 0, 0, 0]))
+            formID: 0x401, base: 0x1F, position: SIMD3(-100, 400, 0), primitive: box
         ) + primitiveRefrRecord(
             formID: 0x402, base: 0x102, position: SIMD3(-100, 150, 0),
             primitive: PrimitiveFixture(halfExtents: SIMD3(50, 1, 50), type: .portalBox),
@@ -118,5 +119,24 @@ extension CellSceneBuilderTests {
         // The mesh at the origin sits in the first room; the other is outside both.
         #expect(placedRooms == [0, RoomPortalGraph.noRoom])
         #expect(scene.triggerVolumes.volumes.isEmpty)
+    }
+
+    /// The mesh at the origin stands in room 0x400, but its twin there names room 0x401.
+    @Test(.enabled(if: Self.hasDevice)) func aStaticStandsInTheRoomItsBoundNames() throws {
+        let box = PrimitiveFixture(halfExtents: SIMD3(150, 150, 150), type: .box)
+        var bound = Data()
+        bound.appendUInt32(0x401)
+        let refs = primitiveRefrRecord(formID: 0x400, base: 0x1F, primitive: box)
+            + primitiveRefrRecord(
+                formID: 0x401, base: 0x1F, position: SIMD3(0, 900, 0), primitive: box
+            )
+            + refrRecord(
+                formID: 0x302, base: 0x100, position: .zero,
+                extraFields: ESMFixture.field("XMBR", bound)
+            )
+        let scene = try interiorScene(waterHeight: nil, extraRefs: refs)
+        let placedRooms = (scene.renderScene.opaque + scene.renderScene.alphaTested)
+            .flatMap(\.instances).map(\.room).sorted()
+        #expect(placedRooms == [0, 1, RoomPortalGraph.noRoom])
     }
 }
