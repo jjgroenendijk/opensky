@@ -12,6 +12,20 @@ extension PackageCoordinator {
         return instantEntries.waitingRides.merging(seated) { _, seated in seated }
     }
 
+    /// An unloaded rider in the saddle keeps its mount, and sits on it when it is loaded again
+    /// (docs/skyrim/world/riding.md#a-ride-far-from-the-player).
+    func keepRide(of rider: ReferenceKey, runtime: inout ActorPackageRuntime) {
+        let sits = boardings.removeValue(forKey: rider) == nil && !gettingOff.contains(rider)
+        gettingOff.remove(rider)
+        guard let mount = mounts.removeValue(forKey: rider) else { return }
+        runtime.setRidden(false, actor: mount)
+        let isAround = (world as? any OffscreenScheduleWorld)?.offscreenActors()
+            .contains { $0.key == rider } == true
+        if sits, isAround, !instantEntries.awaitsSession {
+            instantEntries.waitingRides[rider] = mount
+        }
+    }
+
     /// Gives each rider of a loaded save its mount once the rider is loaded, and leaves every
     /// other actor of it on foot. Call it after `sessionReplaced()`.
     public func resumeRides(_ rides: [ReferenceKey: ReferenceKey]) {
@@ -26,6 +40,7 @@ extension PackageCoordinator {
                 continue
             }
             instantEntries.waitingRides[rider] = nil
+            guard world.packageActorActivity(rider) != .dead else { continue }
             if mounts[rider] == nil, world.seatPackageActor(rider, onSaved: mount) {
                 take(mount, for: rider)
             }

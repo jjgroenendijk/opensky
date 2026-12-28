@@ -82,6 +82,30 @@ struct PackageSavedRideTests {
         #expect(!entries.mountsAtOnce(Self.rider))
     }
 
+    @Test(arguments: [true, false])
+    func anUnloadedRiderKeepsItsMountUnlessItIsDisabled(isDisabled: Bool) throws {
+        let (coordinator, world) = try PackageMountTests.riding()
+        let place = OffscreenPlace(
+            location: .interior(FormID(0x900)), worldspace: nil, point: .zero
+        )
+        if !isDisabled {
+            world.offscreenActorList = [
+                OffscreenActor(key: Self.rider, base: FormID(0x600), place: place)
+            ]
+        }
+        world.residents = []
+        coordinator.advance(by: 0.1)
+        #expect(coordinator.mounts.isEmpty)
+        #expect(coordinator.savedRides() == (isDisabled ? [:] : [Self.rider: Self.horse]))
+        guard !isDisabled else { return }
+
+        coordinator.offscreen.move(Self.rider, to: place, world: world)
+        #expect(world.offscreenMoves.suffix(2).map(\.actor) == [Self.rider, Self.horse])
+        try Self.arrive(coordinator, world)
+        #expect(world.savedSeats == [Self.rider])
+        #expect(coordinator.mounts == [Self.rider: Self.horse])
+    }
+
     @Test func aRiderThatGetsOffIsNotSaved() throws {
         let (coordinator, world) = try PackageMountTests.riding()
         #expect(coordinator.savedRides() == [Self.rider: Self.horse])

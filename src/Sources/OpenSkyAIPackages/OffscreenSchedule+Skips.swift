@@ -70,7 +70,7 @@ extension OffscreenSchedule {
         }
         guard var place = places.last else { return }
         place.heading = place.heading ?? actor.place.heading
-        world.placeOffscreenActor(actor.key, at: place)
+        move(actor.key, to: place, world: world)
         actor.place = place
         runs[actor.key]?.walk = nil
         runs[actor.key]?.actor.place = place
