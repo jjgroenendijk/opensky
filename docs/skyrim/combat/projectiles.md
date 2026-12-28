@@ -159,14 +159,53 @@ Activating a projectile in the world needs an actor as the activator:
 An arrow that hits an actor joins its inventory on a roll of 0 to 99 below the chance. A
 non-playable `AMMO` never joins.
 
+### An arrow on a shield
+
+The shield body is the rigid body in the shield's third-person model, the one its armour addon
+names. Nearly every vanilla shield has one, a box or a convex hull. The Iron Shield's box has half
+sizes of about 18.9 x 18.9 x 2.2 units. The Spriggan shield has none, so no arrow ever strikes it.
+The body hangs on the node the model names, `SHIELD` on the left arm, and follows its animated
+position. It is there while the shield is worn, drawn or not, blocking or not. The player's
+first-person shield has no such body; the third-person one counts in first person too.
+
+The game finds what an arrow strikes in two steps:
+
+1. The arrow must touch the target's movement capsule. An arrow that crosses only a part of the
+   shield outside the capsule flies on. A dead actor, or a creature without a capsule, is touched on
+   its bodies.
+2. A line along the flight direction starts 256 units before the contact and is 512 units long. The
+   nearest body on it is struck, and the hit moves there. It tests the actor's bodies, its held
+   weapons, and its shield, but not the quiver. When it meets none, the body part nearest the contact
+   is struck, which is never the shield.
+
+A struck shield [blocks](melee-damage.md#what-a-block-needs) only when the target is blocking. If not,
+the hit is a normal one, with full damage and blood.
+
+The visible impact on an actor comes from the impact data set of the bow or crossbow. A blocked arrow
+uses the alternate block material of the shield's record and leaves no blood. Any other uses the
+race's skin material. An arrow that stays in the shield hangs on the shield's model and moves with it.
+
+Example: the line meets the shield at 230 units and the chest at 262, so the shield is struck. The
+damage after armour is 20, and the block stops half.
+
+| Case | Struck | Damage | Impact |
+| --- | --- | --- | --- |
+| The target blocks | Shield | 10 | Shield, no blood |
+| The target does not block | Shield | 20 | Flesh, blood |
+| The same arrow just above the rim, the target blocks | Chest | 20 | Flesh, blood |
+
+Spells, flames, wards, bashes, and melee hits have no test for the shield body.
+
 ### A deflected arrow
 
-Only a hit on the shield's own collision body can deflect. The chance is the perk entry point Mod
+Only a hit on the shield body can deflect. The chance is rolled whether the target blocks or not;
+only the perk's own conditions can ask for a block. The chance is the perk entry point Mod
 Shield Deflect Arrow Chance, from 0, at most 100. A deflected arrow bounces, as on a material that
 does not hold arrows. The weapon's enchantment and Apply Combat Hit Spell still run, and so does the
 damage, less what a [block](melee-damage.md#what-a-block-needs) stops.
 
-Without a deflection, the material of the shield decides. The two shield materials of `Skyrim.esm`,
+Without a deflection, the material of the shield body in the model decides, not the block material of
+the record. The two shield materials of `Skyrim.esm`,
 for light and heavy shields, let arrows stick. The plain metal materials make them bounce.
 
 ## Aim help in the game

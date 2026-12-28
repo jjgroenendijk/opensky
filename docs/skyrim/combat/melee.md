@@ -152,6 +152,5 @@ the [attack input](attack-input.md) rules:
   buttons raises `attackPowerStartDualWield`.
 - A left strike uses the left weapon's damage, reach, weight, and enchantment. A dual strike lands
   both weapons on its contact frame, one blow each, right first.
-- A left power attack pays the left weapon's stamina. A dual power attack pays both weapons'. The
-  game applies the power attack stamina entry point with the right-hand weapon
-  ([attack data](attack-data.md#stamina)).
+- Every power attack pays the right-hand weapon's price at each of its hit frames, the left-hand and
+  the dual ones too ([attack data](attack-data.md#stamina)).
