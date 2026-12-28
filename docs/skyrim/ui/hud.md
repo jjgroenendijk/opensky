@@ -31,6 +31,21 @@ actor value store, and the prompt and marker from
 Heading zero is north (world +Y), and east (+X) is 90. A local visual check confirmed that heading
 zero centers the movie's north marker, and that publishing a prompt does not move the compass.
 
+## The start of the movie
+
+The game calls the movie's `InitExtensions` once, before any other function. It does three things:
+
+- It pins each part to an edge of the screen, 15 pixels inside
+  ([stage](as2-display-runtime.md#stage)): the health bar to the bottom, the Magicka bar to the
+  bottom left, the stamina bar and the arrow count to the bottom right, the location name to the top
+  right, the messages to the top left, and the compass and the enemy's health to the top. The quest
+  updates keep their distance to the compass.
+- It lets the prompt grow downwards with its lines, and the subtitles grow upwards.
+- It registers the functions below as callbacks.
+
+At 1280 x 720, the middle of the compass is 37 pixels from the top. Without the call it would be at
+72, and a prompt with three lines would show two.
+
 ## The activate prompt
 
 `SetCrosshairTarget` takes ten arguments:
