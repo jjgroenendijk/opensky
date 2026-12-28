@@ -97,7 +97,8 @@ score    = value x duration x row weight
   doubles, by
   `fCombatInventoryRangedScoreMult` (2), when the spell reaches farther than `fCombatRangedDistance`
   (1024).
-- The spell is no option when its cost is above the caster's current value of its cost actor value.
+- The spell is no option when its cost is above the maximum of its cost actor value. The present value
+  counts only in the [choice](../combat/magic-choice.md#cost-and-budget).
   For a concentration spell the cost is multiplied by the deciding row's min cast time. An item
   paid with charge (actor values 64 and 82) skips this test when the item list is built; the
   equipment choice and the use-now pick test its charge instead

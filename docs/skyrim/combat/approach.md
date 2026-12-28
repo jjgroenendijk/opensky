@@ -62,7 +62,9 @@ distance 0, so the fighter does not stop dead.
 - When another attacker already searched on the same side of the target, within an angle sector,
   the fighter reuses that result or moves on to its next step. A chase that starts within the
   combat item's short range takes the same shortcut.
-- Head and aim tracking turn on within 768 units, also fixed in the program.
+- The path is searched again [on a timer](moving-paths.md#when-the-path-is-searched-again) while the
+  target moves.
+- Head and aim tracking turn on within 768 units + radii, also fixed in the program.
 
 ## Speed
 

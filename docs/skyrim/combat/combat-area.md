@@ -14,17 +14,22 @@ a fighter from chasing a target across the whole world.
 
 | Point | Rule |
 | --- | --- |
-| Centre | Where the actor stood when the fight began |
+| Shape | A sphere: the 3D distance to the centre must be below the radius. A move can add a margin, such as the body's radius |
+| Centre | Where the actor stood when the fight began. A flying actor's centre takes the target's height at each check |
 | Radius | 4,096 units, or 8,192 when it was attacked in the last 1,000 s |
 | Flying actor | Twice the radius |
 | Flying mount with a rider | No limit |
 | Off | While the actor flees, and below the High process level |
 
-The centre moves to the actor's present place in three cases:
+The time of the last attack starts as "never" in each fight. So a fight starts with a radius of 4,096,
+and the first hit makes it 8,192 for the next 1,000 s.
+
+The centre is checked once a second. It moves to the actor's present place in three cases:
 
 - it was attacked in the last 1 s;
 - a target faces it within 30 degrees and is near enough. The limit is 4,096 units when the target
-  looks straight at it, falls to 1,024 at 30 degrees, and has the radii added;
+  looks straight at it, falls to 1,024 at 30 degrees, and has the radii added. It needs no clear
+  line and no detection;
 - the area becomes active again.
 
 "Attacked" is the same event as the [combat event](strength.md#combat-events) of the threat ratio. A
@@ -41,7 +46,9 @@ when the actor's range is under 1,024 units.
 - The return to the area, below.
 - Search places and flight goals.
 - Places around a target, and path length.
-- The goal of a combat move. A goal outside is pulled back along the line to the area's edge.
+- The goal of a combat move. A goal outside is pulled back along the line to where
+  the line leaves the sphere. When the line never crosses the sphere, the goal becomes the start
+  point.
 
 ## Returning to the area
 

@@ -89,6 +89,9 @@ either hand when the actor's race has `DATA` flag 0x40000000 and its combat styl
 or spell, need only the race flag. The style flag changes only where a weapon can go, not which
 attack is picked.
 
+The attack loop [rolls its chance](attack-reach.md#the-loop-around-it) before any distance test, and
+waits 0.25 s after a pass that starts nothing.
+
 ## The block loop
 
 ```mermaid
@@ -184,7 +187,8 @@ The bash pick is the [attack pick](attack-data.md#the-ais-pick) over the attacks
 bash flag `0x2` and without the left-hand flag `0x8`. It uses the bash reach `fCombatBashReach`
 (141) and the same weights and multipliers as a swing. So the choice between `bashStart` and
 `bashPowerStart` is only this weighted roll. After the pick the target must be inside the attack's
-strike angle times 0.67, within reach, and the behaviour graph must take the event. On a start the
+strike angle times 0.67, it must pass the [reach check](attack-reach.md) with the bash reach, and the
+behaviour graph must take the event. On a start the
 NPC says the Bash combat topic. The bash lasts until the attack state is back to none.
 
 Example: vanilla `NordRace` gives `bashStart` a chance of 0.5 and `bashPowerStart` 0.33. A bash
