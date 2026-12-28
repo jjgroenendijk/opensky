@@ -170,6 +170,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var socialStates: [SaveStoryEntry<SavedSocialState>] = []
     /// Absent `AVDM`: no actor carries damage from an imported save.
     var importedDamage: [SaveStoryEntry<ImportedActorDamage>] = []
+    /// Absent `RIDE`: nobody rides, and the player has no last ridden horse.
+    var rides: [SaveStoryEntry<SavedRide>] = []
     /// Absent `PRUL`: god mode is off and the player's crimes are reported.
     var playerRules: [SaveStoryEntry<PlayerRuleSwitches>] = []
     /// Absent `SCRS`: no script set a flag the save keeps.

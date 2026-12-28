@@ -228,6 +228,8 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumSocialStateEntrySize = 9
     /// `AVDM` entry: the smallest key and cell (8) and three amounts (12).
     static let minimumImportedDamageEntrySize = 20
+    /// `RIDE` entry: the smallest key and cell (8) and the flag byte.
+    static let minimumRideEntrySize = 9
     /// One `HELP` record: an empty event name (2), the count (4), the done byte.
     static let minimumHelpMessageRecordSize = 7
     /// `PRUL` entry: the smallest key and cell (8) and two switch bytes.

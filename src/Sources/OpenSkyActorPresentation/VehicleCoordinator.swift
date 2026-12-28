@@ -70,6 +70,10 @@ public final class VehicleCoordinator {
         falling = []
     }
 
+    public func resumeLastMount(_ horse: ReferenceKey?) {
+        playersLastMount = horse
+    }
+
     /// Puts `rider` in its seat on `vehicle`, as `SetVehicle` does.
     @discardableResult
     public func board(_ rider: ReferenceKey, on vehicle: ReferenceKey) -> Bool {

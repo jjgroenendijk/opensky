@@ -36,19 +36,20 @@ extension PackageCoordinator {
 
     /// The present step of a package that rides can put its actor into the saddle as the actor is
     /// loaded; later the actor walks to its horse. A static-pathing patrol takes nobody off one
-    /// (docs/skyrim/world/npc-riding.md).
+    /// (docs/skyrim/world/npc-riding.md). The rider of a loaded save keeps its saddle in its first
+    /// update, because a scene gives its package only after it.
     func updateMount(_ actor: ReferenceKey, for execution: PackageOverrideExecution) {
         guard let world else { return }
         if execution.ridesHorse {
             guard
-                mounts[actor] == nil, instantEntries.actors.contains(actor),
+                mounts[actor] == nil, instantEntries.mountsAtOnce(actor),
                 execution.mountsAsLoaded,
                 let mount = world.mountPackageActor(actor, claimed: claimedMounts)
             else { return }
             take(mount, for: actor)
         } else if
             !execution.patrolsStatically, mounts[actor] != nil, boardings[actor] == nil,
-            !gettingOff.contains(actor)
+            !gettingOff.contains(actor), !instantEntries.actors.contains(actor)
         {
             world.dismountPackageActor(actor, atOnce: false)
             settleRide(of: actor)
@@ -58,6 +59,7 @@ extension PackageCoordinator {
     /// Ends the rides that are over. A rider comes off at once when it or its mount is dead,
     /// or when the mount is unloaded. A script can also start a dismount.
     func settleRides(by delta: Float) {
+        seatSavedRiders()
         for rider in boardings.keys.sorted() {
             advanceBoarding(of: rider, by: delta)
         }

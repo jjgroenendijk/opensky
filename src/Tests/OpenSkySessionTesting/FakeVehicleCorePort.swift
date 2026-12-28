@@ -8,6 +8,7 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeVehicleCorePort: VehicleCorePort {
     public var links: [ReferenceKey: VehicleLink] = [:]
     public var mounts: [ReferenceKey: ReferenceKey] = [:]
+    public var boardedRiders: Set<ReferenceKey> = []
 
     public init() {}
 }

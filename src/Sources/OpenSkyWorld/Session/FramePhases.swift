@@ -46,6 +46,8 @@ public enum WorldTickStep: Int, FramePhase {
     case followerCommands
     case perception
     case idles
+    /// Before the vehicles, which place a player who takes the ride of a loaded save.
+    case savedRide
     /// After the idles, so a dismount clip waits for its first mark check, and before the
     /// actor graphs, so its events reach both graphs in the same frame.
     case riderDismounts

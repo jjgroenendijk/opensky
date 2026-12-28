@@ -50,9 +50,8 @@ public protocol RuntimeStateSessionLoadHost: AnyObject, SendableMetatype {
 
 /// What the actors of a replaced game were doing.
 @MainActor
-public protocol RuntimeStateActorResetHost: RuntimeStatePackageProgressHost {
+public protocol RuntimeStateActorResetHost: RuntimeStatePackageProgressHost, RuntimeStateRideHost {
     var dialogueMenu: any DialogueMenuPort { get }
-    var mountWorld: any MountWorldPort { get }
     var streamer: any CellStreamerPort { get }
 }
 
@@ -102,6 +101,7 @@ extension RuntimeStateSessionLoadAdapter {
         actors.dialogueMenu.dropHeldConversation()
         actors.packages.sessionReplaced()
         RuntimeStatePackageProgressSave.restore(into: actors)
+        RuntimeStateRideSave.restore(into: actors)
         game.ragdoll.resetForLoad()
         // A load reloads the player's 3D, which drops a script's eye texture.
         game.player.eyeTextureSet = nil

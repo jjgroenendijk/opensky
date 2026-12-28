@@ -24,6 +24,12 @@ public protocol MountPort: AnyObject {
     func dismount() -> [MountCommand]
     func handleRiderEvents(_ names: [String]) -> [MountCommand]
     @discardableResult func mount(_ key: ReferenceKey) -> [MountCommand]
+    /// The ride as a save keeps it; nil on foot.
+    func savedRide() -> SavedRide?
+    /// Puts the player of a loaded save in the saddle. Nil while that cannot be done yet.
+    func resume(
+        _ ride: SavedRide, on kind: MountKind, saddleBone: String, isStolen: Bool
+    ) -> [MountCommand]?
     /// Ends the ride at once, for a new or a loaded game, and names the mount.
     func reset() -> ReferenceKey?
     var ridesStolenMount: Bool { get }

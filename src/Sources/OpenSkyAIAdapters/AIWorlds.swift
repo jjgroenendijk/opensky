@@ -145,6 +145,10 @@ public final class AIWorlds {
         horses.mountPackageActor(rider, claimed: claimed)
     }
 
+    public func seatPackageActor(_ rider: ReferenceKey, onSaved mount: ReferenceKey) -> Bool {
+        horses.seatPackageActor(rider, onSaved: mount)
+    }
+
     public func packageMountPlace(
         for rider: ReferenceKey, claimed: Set<ReferenceKey>
     ) -> PackageMountPlace? {

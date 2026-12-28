@@ -38,6 +38,10 @@ nonisolated public struct MountCandidate: Equatable, Sendable {
     public var isRidden = false
     public var ownership = MountOwnership.free
 
+    public var kind: MountKind {
+        isDragon && !riderDrives ? .dragon : .horse
+    }
+
     public init() {}
 }
 
@@ -74,7 +78,7 @@ nonisolated public enum MountRules: Sendable {
         guard !candidate.isKnockedDown else { return .refuse(.knockedDown) }
         guard !candidate.isRidden else { return .refuse(.ridden) }
         guard candidate.distance <= maximumMountDistance else { return .refuse(.tooFar) }
-        let kind: MountKind = candidate.isDragon && !candidate.riderDrives ? .dragon : .horse
+        let kind = candidate.kind
         if !candidate.hasHorseKeyword, candidate.allowMountActor == 0 {
             return .refuse(candidate.isDragon ? .needsPerk : .notMount)
         }

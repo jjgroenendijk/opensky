@@ -9,6 +9,8 @@ public protocol VehiclePort: AnyObject {
     @discardableResult func board(_ rider: ReferenceKey, on vehicle: ReferenceKey) -> Bool
     var lastPoses: [ReferenceKey: ReferenceTransformOverride] { get }
     var playersLastMount: ReferenceKey? { get }
+    /// The horse a loaded save says the player rode last.
+    func resumeLastMount(_ horse: ReferenceKey?)
     @discardableResult func seat(
         _ rider: ReferenceKey, on horse: ReferenceKey, bone: String, recordsLastMount: Bool
     ) -> Bool

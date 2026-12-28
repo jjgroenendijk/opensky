@@ -27,6 +27,10 @@ nonisolated public final class FakeMountPort: MountPort {
     public var handleRiderEventsResult: [MountCommand] = []
     public var mountCalls: [ReferenceKey] = []
     public var mountResult: [MountCommand] = []
+    public var savedRideCallCount = 0
+    public var savedRideResult: SavedRide?
+    public var resumeCalls: [ResumeCall] = []
+    public var resumeResult: [MountCommand]?
     public var resetCallCount = 0
     public var resetResult: ReferenceKey?
     public var ridesStolenMount = false
@@ -50,6 +54,22 @@ extension FakeMountPort {
                 "cameraYaw: " + String(describing: cameraYaw),
                 "weaponDrawn: " + String(describing: weaponDrawn),
                 "stepWorld: " + String(describing: stepWorld)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct ResumeCall: CustomStringConvertible {
+        public let ride: SavedRide
+        public let kind: MountKind
+        public let saddleBone: String
+        public let isStolen: Bool
+
+        public var description: String {
+            [
+                "ride: " + String(describing: ride),
+                "kind: " + String(describing: kind),
+                "saddleBone: " + String(describing: saddleBone),
+                "isStolen: " + String(describing: isStolen)
             ].joined(separator: ", ")
         }
     }
@@ -103,6 +123,23 @@ nonisolated extension FakeMountPort {
     public func mount(_ key: ReferenceKey) -> [MountCommand] {
         mountCalls.append(key)
         return mountResult
+    }
+
+    public func savedRide() -> SavedRide? {
+        savedRideCallCount += 1
+        return savedRideResult
+    }
+
+    public func resume(
+        _ ride: SavedRide, on kind: MountKind, saddleBone: String, isStolen: Bool
+    ) -> [MountCommand]? {
+        resumeCalls.append(ResumeCall(
+            ride: ride,
+            kind: kind,
+            saddleBone: saddleBone,
+            isStolen: isStolen
+        ))
+        return resumeResult
     }
 
     public func reset() -> ReferenceKey? {

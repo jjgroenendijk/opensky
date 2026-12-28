@@ -177,6 +177,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.socialStates = try OpenSkySaveStoryDecoder.decodeSocialStates(payload)
         case OpenSkySaveFormat.ChunkTag.importedDamage:
             body.side.importedDamage = try OpenSkySaveStoryDecoder.decodeImportedDamage(payload)
+        case OpenSkySaveFormat.ChunkTag.rides:
+            body.side.rides = try OpenSkySaveRides.decode(payload)
         default:
             return false
         }
@@ -191,6 +193,7 @@ nonisolated extension OpenSkySaveDecoder.Body {
         var merged = OpenSkySaveDeltaMerge.merge(body.side.idlePlays, into: entries)
         merged = OpenSkySaveDeltaMerge.merge(body.side.translations, into: merged)
         merged = OpenSkySaveDeltaMerge.merge(body.side.importedDamage, into: merged)
+        merged = OpenSkySaveDeltaMerge.merge(body.side.rides, into: merged)
         return OpenSkySaveDeltaMerge.merge(body.side.socialStates, into: merged)
     }
 }

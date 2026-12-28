@@ -1,8 +1,8 @@
 ---
 type: Save Format
 title: OpenSky save chunks — player and map
-description: Payload layouts of the PIDN, PCPX, MRKS, FOGS, PMRK, and PEXT chunks in an .osav
-  save, the player's identity, face, and map state.
+description: Payload layouts of the PIDN, PCPX, MRKS, FOGS, PMRK, PEXT, and RIDE chunks in an .osav
+  save, the player's identity, face, map state, and rides.
 tags: [format, save, world-state, map, race-menu]
 ---
 
@@ -58,3 +58,13 @@ worldspace and position the player had just before they last moved inside
 ([the player marker](../../skyrim/ui/world-map.md#the-player-marker)).
 
 `PIDN`, `PCPX`, `MRKS`, `FOGS`, `PMRK`, and `PEXT` merge into the `RDLT` deltas by key.
+
+## RIDE: rides
+
+One entry per actor that rides, and one for a player with a last ridden horse: the rider's key, the
+cell, and a flag byte. Then the key of what it rides (bit 0) and the key of the last ridden horse
+(bit 2). Bit 1 marks a vehicle that `SetVehicle` gave the actor; without it the rider is in a
+saddle. A ridden dragon (bit 3) adds a float32: the seconds left after a cancelled landing. Its
+bit 4 says that it flies and bit 5 that it was asked to land. Bit 6 adds the three float32
+coordinates a fast travel flies to. The tether of a cart to its horse is not kept
+([riding](../../skyrim/world/riding.md#saving-and-loading)). Minimum size: 9 bytes per entry.

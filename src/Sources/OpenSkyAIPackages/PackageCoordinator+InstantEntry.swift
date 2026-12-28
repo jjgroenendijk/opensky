@@ -17,12 +17,32 @@ struct PackageInstantEntries {
     private(set) var awaitsSession = false
     /// Not every cell of a replaced session has come yet.
     private var awaitsCells = false
+    /// The mount of each rider of a loaded save whose model has not come yet.
+    var waitingRides: [ReferenceKey: ReferenceKey] = [:]
+    private var isSavedGame = false
+    /// Actors a save says are on foot, so the pass does not put them in the saddle.
+    private var onFoot: Set<ReferenceKey> = []
     private var wasCovered = false
 
     mutating func awaitSession() {
         self = PackageInstantEntries()
         awaitsSession = true
         awaitsCells = true
+    }
+
+    /// After `awaitSession()`.
+    mutating func resume(_ rides: [ReferenceKey: ReferenceKey]) {
+        waitingRides = rides
+        isSavedGame = true
+    }
+
+    func mountsAtOnce(_ actor: ReferenceKey) -> Bool {
+        actors.contains(actor) && !onFoot.contains(actor)
+    }
+
+    mutating func finish(_ actor: ReferenceKey) {
+        actors.remove(actor)
+        onFoot.remove(actor)
     }
 
     /// False while a loading screen covers a replaced session: an actor whose cell is still
@@ -46,6 +66,9 @@ struct PackageInstantEntries {
             awaitsNewSpace = space != nil
         }
         guard !arrived.isEmpty else { return }
+        if isSavedGame, awaitsCells {
+            onFoot.formUnion(arrived)
+        }
         let isBehindScreen = awaitsNewSpace || awaitsSession
         awaitsNewSpace = false
         awaitsSession = false
@@ -119,7 +142,7 @@ extension PackageCoordinator {
     /// bed, and seats it at once.
     func enterFurnitureInstantly() {
         for actor in instantEntries.actors.sorted() {
-            defer { instantEntries.actors.remove(actor) }
+            defer { instantEntries.finish(actor) }
             guard let execution = executions[actor] else { continue }
             for leaf in execution.runner.runningNodes {
                 guard

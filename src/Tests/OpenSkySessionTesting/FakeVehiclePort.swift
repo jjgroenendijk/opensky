@@ -13,6 +13,7 @@ nonisolated public final class FakeVehiclePort: VehiclePort {
     public var boardResult = false
     public var lastPoses: [ReferenceKey: ReferenceTransformOverride] = [:]
     public var playersLastMount: ReferenceKey?
+    public var resumeLastMountCalls: [ReferenceKey?] = []
     public var seatCalls: [SeatCall] = []
     public var seatResult = false
     public var advanceCalls: [Float] = []
@@ -56,6 +57,10 @@ nonisolated extension FakeVehiclePort {
     public func board(_ rider: ReferenceKey, on vehicle: ReferenceKey) -> Bool {
         boardCalls.append((rider: rider, vehicle: vehicle))
         return boardResult
+    }
+
+    public func resumeLastMount(_ horse: ReferenceKey?) {
+        resumeLastMountCalls.append(horse)
     }
 
     @discardableResult

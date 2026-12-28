@@ -198,9 +198,14 @@ walks too.
 
 ## Saving
 
-The link is the world state component `vehicleLink`. It is not written to a save. When a follower
-leaves its carrier, its last pose is kept as a transform override. The follower also stands there:
-the walk it made before it got on no longer counts as where it is.
+A save keeps each rider with what it rides in the `RIDE` chunk
+([save chunks](../formats/save-player-chunks.md#ride-rides)). The world state component `vehicleLink`
+of a towed cart is not written. After a load a script's vehicle is linked at once. An NPC takes its
+saddle when the NPC is loaded. The player takes it when the mount's model and both behaviour graphs
+can.
+
+When a follower leaves its carrier, its last pose is kept as a transform override. The follower also
+stands there: the walk it made before it got on no longer counts as where it is.
 
 ## Commands
 

@@ -72,7 +72,7 @@ struct FrameScheduleTests {
             .grab, .ragdoll,
             .combatLoop,
             .enabledActors, .packages, .followerCommands, .perception, .idles,
-            .riderDismounts, .dragonFlight,
+            .savedRide, .riderDismounts, .dragonFlight,
             .actorGraphs, .vehicles, .farAwayModels, .furniture,
             .objectAnimation, .effectGraphs, .cloth,
             .dialogueCamera, .story
