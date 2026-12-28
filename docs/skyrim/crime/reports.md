@@ -46,6 +46,22 @@ More rules about witnesses:
   makes a child tell an adult or a guard. The only child rule found is that followers never pick a
   child as a combat target.
 
+### The victim of a theft
+
+The victim of a theft gives the crime its faction. The game looks for it among the actors with full
+AI processing: the first living owner, or member of the owning faction, that does not ignore the
+crime. It counts only when this sum is above 0:
+
+- the highest level at which any actor in range detects the player, from results of at most 2
+  seconds old, and -1000 when there is none;
+- plus the weight of one piece taken from the world. A container always adds -1, and a horse adds
+  the weight in its `NPC_` record.
+
+An arrow outside Survival Mode
+[weighs -1](../items/inventory-equipment.md#items-with-no-weight). When the sum finds nobody, a
+unique owner is still taken as the victim. The weight never adds a witness: a theft is reported only
+when the victim or another witness detects the thief without it.
+
 ### When an attack is seen
 
 A blow that lands sends the attack to the witnesses: a weapon, a projectile, a bash, or a hostile

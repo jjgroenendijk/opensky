@@ -47,8 +47,9 @@ zero centers the movie's north marker, and that publishing a prompt does not mov
 | `aFieldValue`, `aFieldText` | The [item stat](#crosshair-item-stat) and its label |
 
 The weight and the value are those of one piece, also for a stack. The value counts tempering and
-enchantment. Arrows send a weight of 0 outside survival mode. The movie shows the weight with at most
-one decimal, and the value rounded.
+enchantment. Arrows, bolts, and lockpicks send a weight of 0
+[outside Survival Mode](../items/inventory-equipment.md#items-with-no-weight). The movie shows the
+weight with at most one decimal, and the value rounded.
 
 The button is the [picture of the key](activate-prompt.md#the-picture-of-the-key) bound to Activate,
 E by default, left of the text. The game sends the key with `RefreshActivateButtonArt` when the

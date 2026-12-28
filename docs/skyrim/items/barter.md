@@ -24,7 +24,8 @@ follower's own items:
   outfit gives shows `sTeammateCantTakeOutfit`. An extra copy may go, as UESP's note on
   identical armour shows. [Take All](#take-all) does not work in a follower's trade.
 - A gift past its `CarryWeight` actor value shows its name and `sTeammateOverencumbered`
-  ("can't carry any more.").
+  ("can't carry any more."). An item fits when it weighs 0 or less, or when the weight carried plus
+  one piece is not above the limit. A stack is cut to the number that fits, rounded down.
 
 The gift menu has the same weight limit: a gift the receiver cannot
 carry shows `sItemTooHeavy` ("The item is too heavy to carry.") and stays with the player.
@@ -107,7 +108,10 @@ Worked example on the install: a container stack of 8 with two presses of left s
 `ItemTransfer(6, ...)`.
 
 `ContainerMenu.StartItemTransfer` takes a whole stack of weightless items from a container with no
-slider. `BarterMenu.onQuantityMenuSelect` asks its own question when the amount times the card's
+slider. Arrows, bolts, and lockpicks are [weightless](inventory-equipment.md#items-with-no-weight)
+outside Survival Mode.
+
+`BarterMenu.onQuantityMenuSelect` asks its own question when the amount times the card's
 value is more than its `iVendorGold`, with the text from `GetRawDealWarningString`.
 
 Reading a book from the container's list opens the same slider for more than 5 books with weight,

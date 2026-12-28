@@ -298,7 +298,9 @@ Another bashing item uses the default object's impact set
 | 0x0C | uint32 | value |
 | 0x10 | float32 | weight; SSE only, the 16-byte form ends before it |
 
-Vanilla SSE gives every arrow weight 0.1, but the game treats arrows as weightless.
+Vanilla SSE gives every arrow and bolt weight 0.1, except `boundArrow` with 0. The game counts that
+weight [only in Survival Mode](../items/inventory-equipment.md#items-with-no-weight). It gives a
+record in the 16-byte form a weight of 0.1.
 
 What the game does with the flags:
 

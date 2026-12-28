@@ -28,14 +28,14 @@ installed `itemcard.swf` and its `InventoryDefines`:
 | Field | Meaning |
 | --- | --- |
 | `type` | the card page: `ICT_ARMOR` 1, `ICT_WEAPON` 2, `ICT_MISC` 3, `ICT_BOOK` 4, `ICT_FOOD` 5, `ICT_POTION` 6, `ICT_INGREDIENT` 8, `ICT_KEY` 9, `ICT_SOUL_GEMS` 12 |
-| `name`, `value`, `weight` | the header line |
+| `name`, `value`, `weight` | the header line. The weight is that of one piece before perks, and 0 for an [item with no weight](../items/inventory-equipment.md#items-with-no-weight) |
 | `damage`, `armor` | the weapon and armour numbers |
 | `damageChange`, `armorChange`, `warmthChange` | [the difference](item-menu-bar.md#the-difference-in-brackets) from what the player wears |
 | `count`, `stolen`, `favorite` | the stack size and the marks |
 | `poisoned`, `usedCharge` | on weapons: a poison is on it, and the charge left after one more use, in percent |
 | `soulLVL` | the soul in a soul gem |
 | `potionType` | on potions and food: 0 Health, 1 Magicka, 2 anything else, as for [scrolls](#scrolls) |
-| `pickpocketChance` | only while pickpocketing: 0 to 100 |
+| `pickpocketChance` | only while pickpocketing: 0 to 100, [for one piece](../crime/pickpocket.md#the-chance) |
 | `skillText` | on armour: the name of the skill record of its weight class, `AVLightArmor` ("Light Armor") or `AVHeavyArmor` ("Heavy Armor"); empty for clothing |
 | `effects` | the effect text of a potion, food, weapon, or armour piece; a weapon's or armour's non-empty `DESC` comes first |
 | `itemEffect0` to `itemEffect3`, `numItemEffects` | an ingredient's known effects; the movie shows `$UNKNOWN` for an index below `numItemEffects` that has no name |
