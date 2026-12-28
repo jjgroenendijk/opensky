@@ -112,6 +112,8 @@ public protocol RagdollSessionWorld: AnyObject {
     /// Ends the movement of an actor that dies. Returns the direction it moved in, or faced
     /// when it stood, as a unit vector.
     func haltDying(_ key: ReferenceKey) -> SIMD3<Float>
+    /// Takes a rider that falls off its mount at once.
+    func leaveMount(_ key: ReferenceKey)
     func hasZeroHealth(_ key: ReferenceKey) -> Bool
     /// Nil where the actor has no animation playback.
     func ragdollPose(of key: ReferenceKey) -> RagdollActorPose?

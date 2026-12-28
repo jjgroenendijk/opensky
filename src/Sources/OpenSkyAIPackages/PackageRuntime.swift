@@ -61,7 +61,7 @@ nonisolated public struct ActorPackageRuntime {
         frameSeconds: Float = 0,
         context: (ReferenceKey) -> ConditionContext
     ) {
-        for actor in actors.keys.sorted() {
+        for actor in actors.keys.sorted() where !isFallen(actor) {
             actors[actor]?.secondsUntilPick -= frameSeconds
             guard needsEvaluation(actor, at: clock) else { continue }
             reevaluate(actor: actor, clock: clock, context: context(actor))
@@ -258,6 +258,8 @@ nonisolated public struct ActorPackageRuntime {
         var isSuspended = false
         /// A rider is on it (docs/skyrim/ai/ai-process-levels.md#ridden-mounts).
         var isRidden = false
+        /// It is knocked down or paralysed, and not up again yet.
+        var isFallen = false
         /// It stands for the seconds after a conversation, until `EvaluatePackage` or their end.
         var isStanding = false
         /// The procedure tree of the current package has ended. A fight keeps it.

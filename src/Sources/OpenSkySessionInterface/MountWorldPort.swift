@@ -4,6 +4,8 @@ public import OpenSkyWorldInterface
 /// What the world adapters use of `MountWorldAdapter`.
 public protocol MountWorldPort: AnyObject {
     func dismount(_ actor: ReferenceKey) -> Bool
+    /// Takes the player off at once, as it falls.
+    func fallOff()
     /// Ends every ride at once, of the player and of others, for a new or a loaded game.
     func endRides()
     /// What the player rides and its last ridden horse, as a save keeps them.

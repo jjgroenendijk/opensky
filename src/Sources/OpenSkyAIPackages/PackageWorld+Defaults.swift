@@ -84,6 +84,10 @@ extension PackageWorld {
         .free
     }
 
+    public func packageActorLies(_: ReferenceKey) -> Bool {
+        false
+    }
+
     public func packageSituations(
         of actors: [ReferenceKey]
     ) -> [ReferenceKey: PackageSituation] {

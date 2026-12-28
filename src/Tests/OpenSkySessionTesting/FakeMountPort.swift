@@ -23,6 +23,8 @@ nonisolated public final class FakeMountPort: MountPort {
     public var advanceResult: [MountCommand] = []
     public var dismountCallCount = 0
     public var dismountResult: [MountCommand] = []
+    public var fallOffCallCount = 0
+    public var fallOffResult: [MountCommand] = []
     public var handleRiderEventsCalls: [[String]] = []
     public var handleRiderEventsResult: [MountCommand] = []
     public var mountCalls: [ReferenceKey] = []
@@ -112,6 +114,11 @@ nonisolated extension FakeMountPort {
     public func dismount() -> [MountCommand] {
         dismountCallCount += 1
         return dismountResult
+    }
+
+    public func fallOff() -> [MountCommand] {
+        fallOffCallCount += 1
+        return fallOffResult
     }
 
     public func handleRiderEvents(_ names: [String]) -> [MountCommand] {

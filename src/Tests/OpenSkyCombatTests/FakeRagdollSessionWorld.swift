@@ -100,6 +100,12 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
         essentials.contains(key) ? .bleedsOut : .dies
     }
 
+    private(set) var unhorsed: [ReferenceKey] = []
+
+    func leaveMount(_ key: ReferenceKey) {
+        unhorsed.append(key)
+    }
+
     func hasZeroHealth(_ key: ReferenceKey) -> Bool {
         zeroHealth.contains(key)
     }

@@ -92,6 +92,9 @@ public protocol CellStreamerActorsPort {
     ) -> Bool
     @discardableResult func stopActor(_ actor: ReferenceKey) -> Bool
     func takeRiddenActor(_ actor: ReferenceKey) -> NPCRiddenHold?
+    /// Takes a living actor that falls. Its walk waits until `raiseFallenActor`.
+    func takeFallenActor(_ actor: ReferenceKey) -> NPCRiddenHold?
+    func raiseFallenActor(_ actor: ReferenceKey)
     func turnActor(
         _ actor: ReferenceKey,
         toHeading heading: Float,

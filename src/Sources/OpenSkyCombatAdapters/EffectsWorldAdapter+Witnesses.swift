@@ -92,13 +92,16 @@ extension EffectsWorldAdapter {
         from source: SIMD3<Float>,
         magnitude: Float
     ) -> Bool {
-        bodyImpulses.knockDown(actor, from: source, magnitude: magnitude)
+        knockDown(actor, from: source, magnitude: magnitude, staggerMult: 1)
     }
 
     public func knockDown(
         _ actor: ReferenceKey, from source: SIMD3<Float>, magnitude: Float, staggerMult: Float
     ) -> Bool {
-        bodyImpulses.knockDown(actor, from: source, magnitude: magnitude, staggerMult: staggerMult)
+        guard !trapControl.isRestrained(actor) else { return false }
+        return bodyImpulses.knockDown(
+            actor, from: source, magnitude: magnitude, staggerMult: staggerMult
+        )
     }
 
     public func knockActor(_ actor: ReferenceKey, velocity: SIMD3<Float>, knockdown: Bool) -> Bool {

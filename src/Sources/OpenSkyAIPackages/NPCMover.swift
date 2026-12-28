@@ -41,6 +41,8 @@ public struct NPCMover {
     /// The newest walk step: what it asked for and how far the body moved.
     public var lastStep: NPCMoveStepReadout?
     var stuckCheck = NPCStuckCheck()
+    /// How far a fall took the walker from where it stopped.
+    var thrown = SIMD3<Float>.zero
     /// The bodies the walker is near, for the stairs rule of the stuck check.
     var touched = TouchedBodies()
     /// Why the walk failed, once it has given up.
@@ -287,6 +289,10 @@ extension NPCMover {
         guard !isAtLoadDoor else { return }
         if waypointIndex >= path.waypoints.count {
             endPath(emissions: &emissions)
+        } else if step.walked, thrown != .zero {
+            // The stuck check goes before the test of the place after a fall.
+            checkStuck(frameTime: frameTime, world: world, emissions: &emissions)
+            thrown = .zero
         } else if
             hop == nil, !followsStaticPath,
             isOffPath || (step.walked && leavesNavmesh(frameTime: frameTime))

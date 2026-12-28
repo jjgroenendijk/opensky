@@ -8,6 +8,7 @@ import OpenSkyCombatInterface
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyPhysics
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 @testable import OpenSkyWorldState
@@ -92,10 +93,25 @@ struct EffectsBodyImpulsesTests {
         #expect(!adapter.knockDown(Self.actor, from: .zero, magnitude: 2))
     }
 
+    @Test func aRestrainedActorTakesNoKnockdown() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        host.fakeRagdoll.knockDownResult = true
+        bridge.scriptedStateResult = ScriptedReferenceState()
+        #expect(adapter.knockDown(Self.actor, from: .zero, magnitude: 2))
+        bridge.scriptedStateResult = ScriptedReferenceState(
+            flags: [ScriptedStateName.restrained: true]
+        )
+        #expect(!adapter.knockDown(Self.actor, from: .zero, magnitude: 2))
+        #expect(!adapter.knockDownActor(Self.actor, awayFrom: .player, magnitude: 2))
+        #expect(host.fakeRagdoll.knockDownCalls.count == 1)
+    }
+
     @Test func aNoKnockdownsRaceStaggersAtTheForceAfterItsPerksAtMostOne() {
         #expect(EffectsBodyImpulsesAdapter.noKnockdownStagger(force: 0.4, staggerMult: 1) == 0.4)
         #expect(EffectsBodyImpulsesAdapter.noKnockdownStagger(force: 40, staggerMult: 1) == 1)
         #expect(EffectsBodyImpulsesAdapter.noKnockdownStagger(force: 40, staggerMult: 0) == 0)
+        #expect(EffectsBodyImpulsesAdapter.noKnockdownStagger(force: -2, staggerMult: 1) == 0)
         #expect(EffectsBodyImpulsesAdapter.noKnockdownStagger(force: 0.5, staggerMult: .nan) == 0.5)
     }
 

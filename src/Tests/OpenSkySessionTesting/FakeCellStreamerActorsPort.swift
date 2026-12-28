@@ -75,6 +75,9 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var stopActorResult = false
     public var takeRiddenActorCalls: [ReferenceKey] = []
     public var takeRiddenActorResult: NPCRiddenHold?
+    public var takeFallenActorCalls: [ReferenceKey] = []
+    public var takeFallenActorResult: NPCRiddenHold?
+    public var raiseFallenActorCalls: [ReferenceKey] = []
     public var turnActorCalls: [TurnActorCall] = []
     public var turnActorResult: Float?
     public var isActorWalkingCalls: [ReferenceKey] = []
@@ -414,6 +417,15 @@ nonisolated extension FakeCellStreamerActorsPort {
     public func takeRiddenActor(_ actor: ReferenceKey) -> NPCRiddenHold? {
         takeRiddenActorCalls.append(actor)
         return takeRiddenActorResult
+    }
+
+    public func takeFallenActor(_ actor: ReferenceKey) -> NPCRiddenHold? {
+        takeFallenActorCalls.append(actor)
+        return takeFallenActorResult
+    }
+
+    public func raiseFallenActor(_ actor: ReferenceKey) {
+        raiseFallenActorCalls.append(actor)
     }
 
     public func turnActor(

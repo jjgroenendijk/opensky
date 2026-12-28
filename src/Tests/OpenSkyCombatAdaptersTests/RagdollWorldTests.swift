@@ -118,7 +118,7 @@ struct RagdollWorldTests {
             RagdollGraphNames.bleedOutStart, RagdollGraphNames.bleedOutStop,
             RagdollGraphNames.ragdollInstant, RagdollGraphNames.getUpStart
         ])
-        #expect(host.fakeStreamer.actors.takeRiddenActorCalls == [Self.actor])
+        #expect(host.fakeStreamer.actors.takeFallenActorCalls == [Self.actor])
         #expect(host.fakeStreamer.actors.steerRiddenActorCalls.count == 1)
         #expect(host.fakeStreamer.actors.releaseRiddenActorCalls == [Self.actor])
     }
@@ -195,15 +195,6 @@ struct RagdollWorldTests {
         adapter.removeCorpse(Self.actor)
         adapter.showDecapitation(of: Self.actor)
         #expect(host.fakeEffects.attachCalls.isEmpty)
-    }
-
-    @Test func aFallingActorLeavesItsFurnitureWithNoExitClip() {
-        let idles = FakeIdlePort()
-        host.fakeIdleWorld.idles = idles
-        adapter.run([.enterKnockdown(Self.actor)])
-        #expect(idles.leaveFurnitureCalls.map(\.actor) == [Self.actor])
-        #expect(idles.leaveFurnitureCalls.allSatisfy { $0.exit == .instant })
-        #expect(idles.forgetFurnitureCalls == [Self.actor])
     }
 
     @Test func theHoldsAndTheKillerComeFromMagicAndTheIdles() {

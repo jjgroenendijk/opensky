@@ -196,6 +196,10 @@ extension AIWorlds {
         packageState.packageActorActivity(actor)
     }
 
+    public func packageActorLies(_ actor: ReferenceKey) -> Bool {
+        seating.actorLies(actor)
+    }
+
     public func isAIDisabled(_ actor: ReferenceKey) -> Bool {
         packageState.isAIDisabled(actor)
     }

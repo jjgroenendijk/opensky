@@ -14,8 +14,9 @@ extension NPCMover {
         guard let step = lastStep, pathLeft > capsule.radius / 2 else { return }
         let wanted = plannedMove(of: step)
         let feet = controller.feetPosition
+        let moved = step.moved + thrown
         let verdict = stuckCheck.note(
-            wanted: wanted, moved: step.moved, seconds: frameTime, limits: stuckLimits
+            wanted: wanted, moved: moved, seconds: frameTime, limits: stuckLimits
         )
         guard !touched.isOnStairs else { return }
         switch verdict {
@@ -25,7 +26,7 @@ extension NPCMover {
             fail(.stuck, emissions: &emissions)
         case .stuck where !isAtGoal:
             let zone = NPCStuckCheck.zone(
-                feet: feet, wantedPlace: feet - step.moved + wanted, radius: capsule.radius
+                feet: feet, wantedPlace: feet - moved + wanted, radius: capsule.radius
             )
             fail(.stuck, zone: zone, emissions: &emissions)
         case .stuck, .smallMove:

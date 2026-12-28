@@ -234,6 +234,12 @@ final class FakePackageWorld: PackageWorld {
     var mountPlace: PackageMountPlace?
     private(set) var boarders: [ReferenceKey] = []
     private(set) var savedSeats: [ReferenceKey] = []
+    /// The actors that lie knocked down.
+    var fallen: Set<ReferenceKey> = []
+
+    func packageActorLies(_ actor: ReferenceKey) -> Bool {
+        fallen.contains(actor)
+    }
 
     func dismountPackageActor(_ rider: ReferenceKey, atOnce: Bool) {
         dismounts.append(rider)

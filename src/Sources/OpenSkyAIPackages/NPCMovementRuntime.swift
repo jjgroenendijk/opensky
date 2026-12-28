@@ -140,6 +140,8 @@ public struct NPCMovementRuntime {
     var facings: [ReferenceKey: NPCFacingHold] = [:]
     /// Mounts the player rides. Nothing else moves or turns them.
     var ridden: [ReferenceKey: NPCRiddenHold] = [:]
+    /// The walks of the actors that lie knocked down.
+    var fallen: [ReferenceKey: NPCMover] = [:]
     /// Standing actors a push or a current slides. A walking actor takes it on its mover.
     var slides: [ReferenceKey: NPCKnockbackSlide] = [:]
     /// Pushes this step gave characters that neither walk nor slide, such as the player and
@@ -176,6 +178,7 @@ public struct NPCMovementRuntime {
             mover.controller.knock(SIMD3(push.x, push.y, 0))
         }
         movers[start.actor] = mover
+        fallen[start.actor] = nil
         parked.removeValue(forKey: start.actor)
         // Walking somewhere outranks standing still looking at something: the
         // mover owns the yaw from here, and a hold left behind would fight it.
@@ -229,7 +232,7 @@ public struct NPCMovementRuntime {
     @discardableResult
     public mutating func stop(_ actor: ReferenceKey) -> Bool {
         moverClocks.remove(actor)
-        guard let mover = movers.removeValue(forKey: actor) else { return false }
+        guard let mover = movers.removeValue(forKey: actor) else { return stopFallen(actor) }
         commandCounts[actor, default: NPCMoveCommandCounts()].stops += 1
         parked[actor] = NPCParkedMovement(mover, readout: mover.readout(as: .halted))
         onPersist?(mover.persistence(reason: .halt))

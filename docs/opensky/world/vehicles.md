@@ -207,6 +207,9 @@ can.
 When a follower leaves its carrier, its last pose is kept as a transform override. The follower also
 stands there: the walk it made before it got on no longer counts as where it is.
 
+A passenger that a script tied to a vehicle and that is knocked down stops sitting, but its link
+stays until `SetVehicle(None)` or the end of the exit clip.
+
 ## Commands
 
 - `openskycli pex` reads the scripts that call `SetVehicle`.

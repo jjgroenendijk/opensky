@@ -136,7 +136,7 @@ extension EffectsBodyImpulsesAdapter {
     public func knockDown(
         _ actor: ReferenceKey, from source: SIMD3<Float>, magnitude: Float, staggerMult: Float
     ) -> Bool {
-        guard magnitude.isFinite, magnitude != 0 else { return false }
+        guard magnitude.isFinite, magnitude != 0, !races.isImmobile(actor) else { return false }
         if races.hasNoKnockdowns(actor) {
             return game.magicWorld.staggerActor(
                 actor, magnitude: Self.noKnockdownStagger(
@@ -159,7 +159,7 @@ extension EffectsBodyImpulsesAdapter {
 
     /// The stagger a "No Knockdowns" race takes instead of a knockdown.
     public static func noKnockdownStagger(force: Float, staggerMult: Float) -> Float {
-        let stagger = abs(force) * (staggerMult.isFinite ? max(0, staggerMult) : 1)
+        let stagger = max(0, force) * (staggerMult.isFinite ? max(0, staggerMult) : 1)
         return min(stagger, 1)
     }
 
@@ -408,6 +408,10 @@ struct EffectsRaceReads {
         guard let resolver = game.combatRecords?.actorValueBaselines?.resolver else { return nil }
         let identity = ActorIdentityRecords(resolver: resolver)
         return .some(identity.race(ofBase: base).flatMap { identity.races[$0.rawValue] })
+    }
+
+    func isImmobile(_ actor: ReferenceKey) -> Bool {
+        race(of: actor)?.flags.contains(.immobile) == true
     }
 
     func hasNoKnockdowns(_ actor: ReferenceKey) -> Bool {

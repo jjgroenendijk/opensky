@@ -212,3 +212,10 @@ extension AISeatingAdapter {
         poses.finishStanding(actor, at: pose)
     }
 }
+
+extension AISeatingAdapter {
+    /// The knock state ends with the `GetUpEnd` of the get-up clip.
+    func actorLies(_ actor: ReferenceKey) -> Bool {
+        game.ragdoll.knockdowns.knockedState(of: actor) != .standing
+    }
+}

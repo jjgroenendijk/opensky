@@ -30,7 +30,7 @@ extension PackageCoordinator {
         pickAgain(placed)
         enterFurnitureInstantly()
         retryWaitingMoves()
-        for actor in executions.keys.sorted() {
+        for actor in executions.keys.sorted() where !isFallen(actor) {
             if waiting.contains(actor) {
                 goOn(actor)
             }
@@ -64,6 +64,7 @@ extension PackageCoordinator {
     /// Starts the tree of the actor's current package when the package changed, and
     /// drops the tree when the actor may not run one now.
     func syncExecution(_ actor: ReferenceKey) {
+        guard !isFallen(actor) else { return }
         notePackageStart(of: actor)
         guard
             let runtime, let world, let current = runtime.currentPackage(for: actor),
@@ -288,7 +289,8 @@ extension PackageCoordinator {
 
     func requestMove(_ actor: ReferenceKey, along points: [SIMD3<Float>]) {
         guard
-            !gettingOff.contains(actor), boardings[actor] == nil, !startsBoarding(actor)
+            !isFallen(actor), !gettingOff.contains(actor), boardings[actor] == nil,
+            !startsBoarding(actor)
         else {
             movement.queue(actor, along: points)
             return
