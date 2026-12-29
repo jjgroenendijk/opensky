@@ -152,7 +152,8 @@ What the flags do in detail:
 - `0x20`: its only reader is a shadow check that nothing calls.
 - `0x40000000` also restores the crossbow bit of an old `VNAM`, and in combat turns a right-hand
   staff or unarmed slot into either hand ([actor records](actors.md#other-race-fields-in-the-game)).
-- `0x10000000`: besides picking up items, a disarmed actor may pick up a weapon in combat.
+- `0x10000000`: besides picking up items, an actor may
+  [pick up a weapon in combat](../combat/weapon-pickup.md).
 - `0x2000` with `0x4000`: a hit on the actor shows [no blood](body-parts.md#blood-around-a-hit).
   Either flag alone changes nothing. Many vanilla races have only `0x4000`, such as spiders and
   Dwarven machines; six have both, such as `SkeletonNecroRace` and `DLC2GhostFrostGiantRace`.

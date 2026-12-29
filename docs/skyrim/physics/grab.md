@@ -11,8 +11,7 @@ tags: [engine, physics, havok, player, input]
 The player can hold a loose object or a dead body in front of the camera, carry it, and let go.
 A spring pulls the object toward a point ahead of the eye.
 
-Telekinesis and the magical grab-actor effect use the same spring with their own values, and are
-not on this page.
+Telekinesis and the Grab Actor effect use the same spring with [their own values](#magic-holds).
 
 All values below are the ones that apply in play. Where `Skyrim.esm` overrides the program's
 built-in default, the page gives the plugin value.
@@ -30,8 +29,8 @@ nothing. Then:
 - Telekinesis holds no actor, living or dead. Its target needs a body on the clutter or weapon layer
   that is not fixed or keyframed, and its base must not be a container.
 - The hand holds an actor by the body that was hit, the grab-actor effect by the body of one named
-  skeleton node. The grab itself never makes a living actor limp: its animation still drives its
-  bodies, so the spring most likely cannot carry it.
+  skeleton node. The hand never makes a living actor limp: its animation still drives its bodies, so
+  the spring most likely cannot carry it. Grab Actor makes it limp first.
 - A non-actor body that is keyframed or fixed is let go at once.
 
 The grab most likely reaches as far as the crosshair activation pick.
@@ -93,6 +92,41 @@ Releasing the Activate key that started the grab keeps the object held. On letti
 is removed and the object keeps its speed. Grab has no throw. It was not found whether opening a
 menu lets go.
 
+## Magic holds
+
+| Held thing | Damping | Elasticity | Object damping | Maximum force |
+| --- | --- | --- | --- | --- |
+| An object with one body | 0.5 | 0.075 | 0.95 | 1,000 |
+| An object with joints or several bodies, and every actor | 0.9 | 0.1 | 0.7 | 1,000 |
+
+The maximum force is multiplied by the mass of the body, so a heavy and a light body follow equally
+well. The scales s and e of the hand are not used.
+
+Telekinesis holds its object on the aim ray from the eye:
+
+- The first distance is that of the object itself: its position at the pick, projected on the ray.
+- The point lies 30 units further along the ray. So an object that is fully pulled in, at the least
+  distance of 64, hangs 94 units from the eye.
+- Each frame a ray goes from the eye to the point. The first thing it hits limits the distance. The
+  held object and the player do not count. The shorter distance stays: the object does not move out
+  again once the wall is gone, as it does in the hand.
+
+A dual cast can hold up to 4 objects. The first is the normal pick. The others are the ones that
+overlap a sphere of about 17.5 units around the centre of the first body, in no fixed order, and each
+must be one Telekinesis can hold. All are pulled to the same point, each by its own spring.
+
+Grab Actor takes an actor on the aim ray within 750 units:
+
+- It knocks the actor down with a force of 0. The actor falls limp, is not pushed, and stays a
+  ragdoll while it is held.
+- The point is the eye plus `fMagicGrabActorMinDistance` (120) along the aim, at once and with no
+  pull. The caster's `GrabActorOffset` is then added straight up. The 30 units are not added.
+
+A hold that is lost, or a pick that finds nothing, ends the effect, but not the spell. While the
+caster keeps casting, the next [renewal](../magic/spell-delivery.md) makes a new effect within 0.25
+s, and it picks again along the aim of that moment. A new effect is refused while the caster still
+holds something.
+
 ## The end of a magic hold
 
 The game does not know why the spell ended. A release, no magicka, a stagger, and sheathing all give
@@ -104,11 +138,9 @@ by 10 each second, up to 30.
 
 | The effect ends | Result |
 | --- | --- |
-| After the pull is complete | The object is thrown along the aim at 1,000 + charge units/s, with the throw sound. A dual cast doubles the speed |
+| After the pull is complete | Each object is thrown along the aim at 1,000 + charge units/s, with the throw sound. A dual cast doubles the speed |
 | Before that | Its speed becomes 0, and it drops |
 | Because the hold is lost | No throw. The object is gone, or it presses on something over 4 times its mass while more than 10 units off its place |
-
-A dual cast can hold up to 4 objects.
 
 Grab Actor throws the held actor at every end. It is [knocked down](ragdoll.md#knockdown) and pushed
 away from the caster's position with `fMagicGrabActorThrowForce` (15), which counts as an attack. An
