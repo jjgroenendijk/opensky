@@ -55,25 +55,95 @@ by the time each has left, and the old centre counts too. Its radius is the dist
 point plus 256 units. It stays between 1,280 and 2,048 units outdoors, and between 768 and 1,280
 indoors.
 
-The group shares one map of what it has seen, with a sight range of 1,536 units. When 99% is seen,
-the map starts again.
+## The shared map
+
+The group shares one map of what it has seen. One part of the map is one navmesh triangle. The map
+holds the triangles whose centre lies inside the area, with the height difference counted three
+times. A triangle with the "Overlapping" flag is left out.
+
+At most once a second, every member that is in the same cell or worldspace as the area and stands on
+the navmesh marks triangles, the player too. A triangle is seen when all of these hold for one
+member:
+
+- its centre is within 1,536 units;
+- its centre is at most 90 degrees to either side of the way the member faces. This is a half
+  circle, not the view cone;
+- a straight walk over the navmesh from the centre to the member is possible. A border of the
+  navmesh, a closed edge, and a triangle outside the map stop it.
+
+Every triangle on that walk is seen too. No ray is tested against walls, and light, sneaking, and
+eyes play no part.
+
+When more than 99% of the triangles are seen, all marks go away and the area is made again at once.
+Size does not count. The map follows a new area only when the centre moved more than 64 units or
+the radius changed by more than 128. Triangles that stay in the map keep their marks.
 
 ## What each member does
 
 A member waits 1 s and then repeats these steps. The first one that works wins:
 
-1. Go to the most urgent point with at least 30 s left.
-2. Go to an unseen part of the area, more than 384 units from another member's goal. One member
-   plans at a time.
-3. Go to a point with less than 30 s left.
-4. Wander to a place more than 512 units away.
+1. Go to the most urgent point, when it has at least 30 s left.
+2. Go to an [unseen part](#the-choice-of-an-unseen-part) of the area.
+3. Go to the most urgent point with any time left.
+4. [Wander](#the-wander).
 5. Go to the centre, when it is more than 128 units away.
 6. Stand for 0.25 s.
 
-After a step it may look at a load door in the area ([below](#the-walk-through-a-door)). Otherwise
-it stands for 2.5 s when its goal was urgent, else for 1 s. Every 0.25 s it looks for a more urgent
-point. A point is checked from up to 512 units away when the navmesh line to it is clear. The first
-test of that comes after 2 s, and then one comes each second.
+The most urgent point is the one with the most time left. Its distance plays no part. It must lie
+inside the member's own [combat area](combat-area.md). Two members may go to the same point. When
+step 1 finds no path, step 3 can try the same point again.
+
+After each step that worked, the member looks at a load door when one fits ([the walk through a
+door](#the-walk-through-a-door)). Otherwise it stands. It stands for 2.5 s when the last point it
+set out for had more than 30 s left at that moment, else for 1 s. The other steps do not reset this.
+Nothing turns it while it stands, so it looks along its last walk.
+
+Every 0.25 s the member tests the points that were made since the last test. When a new one has at
+least as much time left as the last point it set out for had then, the member stops its step and
+starts again from step 1. Before its first point, any new point is enough.
+
+### Checking a point
+
+A point is checked from up to 512 units away, when the straight walk over the navmesh between the
+point and the member is free. The member does not need to see or face it.
+
+- When this holds already at the start, the member does not walk. It turns to the point, to within
+  5 degrees, and the point is done.
+- Otherwise it walks. The first test comes after 2 s, and then one comes each second. The point is
+  done when a test passes or when the walk ends.
+- When no path is found, the step fails and the point stays.
+
+### The choice of an unseen part
+
+The goal is the unseen triangle with the smallest sum of the length of the path to it and its
+straight distance to the most urgent point. The point must be in the same cell or worldspace. With
+no such point, the shortest path decides. Nothing is random. The goal must also pass these tests:
+
+- it is more than 384 units from the goal of every member's present path;
+- a full path to it exists;
+- the member is at most 8,192 units from the centre of the area.
+
+One member plans at a time. While its path is searched, step 2 fails at once for the others, and
+they go on with step 3.
+
+Once a second the walk ends early when some member has seen the goal by now and the walker is near
+enough:
+
+| Open edges of the goal triangle | Near enough |
+| --- | --- |
+| 1 | 256 |
+| 2 | 384 |
+| 3 | 512 |
+
+### The wander
+
+The game picks a random point up to 512 units to each side of the member on both horizontal axes.
+The goal is a triangle of the area that is more than 512 units from the member, with the smallest
+sum of path length and distance to the random point. So the place lies just past 512 units, roughly
+in a random direction. When no triangle fits, a partial path is taken. Whether the triangle was seen
+does not matter.
+
+### The speeds
 
 | Goal | Speed |
 | --- | --- |
@@ -89,8 +159,17 @@ to 25 s apart ([detection dialogue](detection-dialogue.md)).
 
 ## The walk through a door
 
-Each door is tried once, and the group stops after 3 failures. The searcher only looks as if it went
-through:
+There is no chance: when a door fits, the member looks at it. The door is the nearest load door in
+straight distance that passes all of these:
+
+- it lies in the area;
+- it is within 384 units, or 4,096 below the High process level;
+- no other member is at it now;
+- the group has not looked at it yet;
+- the search for a path to it has not failed four times. The failures are counted for each door. The
+  path search reaches 512 units.
+
+A race that cannot open doors never does this. The searcher only looks as if it went through:
 
 1. It goes to the door's arrival point at a jog, about 271 units a second for a human.
 2. It turns to face the door, within 5 degrees.
@@ -98,9 +177,8 @@ through:
 4. 3 s after the fade began, it is turned by 180 degrees and fades in over 0.5 s, at the same place.
 
 The door does not open, and no door animation or door sound is started. The NPC does not enter the
-other cell. A race that cannot open doors never does this. Below the High process level there is no
-walk or fade to see: the door is only marked as searched, and the door search then reaches 4,096
-units instead of 384.
+other cell. Below the High process level there is no walk or fade to see. The goal of the move is
+then the arrival place in the other cell, and the door is marked as done at its end.
 
 ## After combat
 

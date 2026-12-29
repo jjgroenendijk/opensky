@@ -69,7 +69,9 @@ is (50.6, 20.6), so the step costs 54.6.
 ## The order of the search
 
 - The estimate of the way left is the 3D distance from the path point to the goal. A flee uses the
-  distance still missing. A distant flank uses 0.
+  distance still missing, also a flee to cover, for its 1,024 units. A distant flank uses 0. A
+  [search](../combat/search.md) for an unseen part uses the distance to the most urgent point, or 0
+  without one. The wander of a search uses the distance to its random point.
 - The triangle with the smallest cost + estimate goes first. Of two equal sums the newer one goes
   first. The edges of a triangle are tried in the order 1, 2, 3.
 - The search ends when the goal's triangle is taken out as the cheapest one.
