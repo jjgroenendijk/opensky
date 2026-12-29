@@ -179,10 +179,11 @@ public final class ProjectileRuntime {
                 ProjectileAreaHits(owner: self).lookDown(&projectile, dt: dt)
                 ProjectileAreaHits(owner: self).damageFirstObject(of: &projectile)
                 ProjectileAreaHits(owner: self).coneObjects(of: &projectile, from: previous)
-                finished += ProjectileAreaHits(owner: self)
-                    .coneHits(of: &projectile, from: previous).map {
-                        resolve(projectile, impact: $0)
-                    }
+                let hits = ProjectileAreaHits(owner: self).coneHits(of: &projectile, from: previous)
+                for hit in hits {
+                    finished.append(resolve(projectile, impact: hit))
+                    projectile.hasSentHitEvent = true
+                }
             } else if !projectile.isPlaced, projectile.payload.spell != nil {
                 ProjectileAreaHits(owner: self).triggerRunes(by: projectile, sphere: ConeSphere(
                     from: previous, to: projectile.position,

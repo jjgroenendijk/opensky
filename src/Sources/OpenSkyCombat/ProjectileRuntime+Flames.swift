@@ -4,6 +4,7 @@
 public import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import simd
 
@@ -25,11 +26,14 @@ extension ProjectileRuntime {
             !world.flamePasses($0.key, from: shooter.key)
         }
         let hits = rays.compactMap { ray in
-            ProjectileImpactQuery.first(
-                step: ProjectileStep(from: start, to: start + ray * range, radius: 0),
+            let end = start + ray * range
+            let hit = ProjectileImpactQuery.first(
+                step: ProjectileStep(from: start, to: end, radius: 0),
                 targets: targets, shooter: shooter.key,
                 sweep: { world.sweepProjectile($0, meeting: shot.profile.solidLayers) }
             )
+            world.touchRunes(RuneTouch(from: start, to: hit?.position ?? end))
+            return hit
         }
         let flame = LiveProjectile(
             id: 0, shooter: shooter.key, profile: shot.profile, payload: shot.payload,

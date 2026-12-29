@@ -94,7 +94,7 @@ extension MagicSpellDeliveryAdapter.ScriptedAiming {
         else { return .none }
         return MagicSpellDeliveryAdapter.Aiming(owner: owner).ray(
             from: origin, reaching: direction * owner.castReach(within: range),
-            by: source, fromHand: false
+            by: source, landsAtFeet: false
         )
     }
 

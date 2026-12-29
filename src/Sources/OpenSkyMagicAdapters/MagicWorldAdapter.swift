@@ -311,12 +311,14 @@ final class MagicFrameSteps {
             let isPlayerControlled = gameSession.movementMode.isPlayerControlled
             let delta = locomotion.archeryIntent.deltaTime
             let events = locomotion.graphEvents.drain(locomotion.magicEventConsumer)
+            var intent = CastingIntent(
+                leftHeld: locomotion.meleeIntent.block,
+                rightHeld: locomotion.archeryIntent.drawing,
+                deltaTime: delta
+            )
+            intent.hasGraph = locomotion.graph != nil
             let commands = coordinator.frameStep.advanceCasting(
-                CastingIntent(
-                    leftHeld: locomotion.meleeIntent.block,
-                    rightHeld: locomotion.archeryIntent.drawing,
-                    deltaTime: delta
-                ),
+                intent,
                 isPlayerControlled: isPlayerControlled,
                 events: events,
                 weaponsDrawn: self?.game.combat.meleeWeaponInHand

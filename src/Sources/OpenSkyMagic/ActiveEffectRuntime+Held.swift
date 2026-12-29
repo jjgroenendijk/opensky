@@ -60,6 +60,7 @@ extension ActiveEffectRuntime {
     mutating func renew(
         _ mark: HeldEffect,
         by origin: HeldEffectOrigin,
+        entry: MagicItemEffect,
         on target: ActorValueHolder
     ) -> ActiveEffect?? {
         let key = ReferenceKey(resolved: origin.effect.id)
@@ -78,6 +79,7 @@ extension ActiveEffectRuntime {
             renewed = matchingDualCast(renewed, recovers: recovers(origin.effect))
             lastApplication.renew(key)
             tally.noteApplied()
+            noteHit(by: origin, entry: entry, on: target)
         } else {
             tally.noteEffectConditionSkipped()
             lastApplication.skip("effectConditions", of: key)

@@ -37,14 +37,17 @@ extension CasterRuntime {
         case .aimed where world.launchesFlame(payload):
             // The flame hits through its own launches, not through the aim ray.
             return 0
-        case .aimed, .targetActor:
-            return world.applyAtAim(
+        case .aimed:
+            return world.apply(
                 payload,
-                range: spell.data?.range ?? 0,
-                caster: caster.key
+                at: world.handAim(within: spell.data?.range ?? 0, of: payload)
+            )
+        case .targetActor:
+            return world.apply(
+                payload, at: world.targetActorAim(within: spell.data?.range ?? 0, of: payload)
             )
         case .touch:
-            return world.applyAtAim(payload, range: world.touchReach, caster: caster.key)
+            return world.applyTouch(payload)
         case .targetLocation:
             return world.deliverToLocation(payload, spell: spell, caster: caster)
         case .selfTarget, .unknown:
@@ -58,17 +61,22 @@ extension CasterRuntime {
 }
 
 extension CasterWorld {
-    /// Applies `payload` to whatever the caster's aim ray reaches.
+    /// A touch that finds nobody is centred on the caster, for the entries with an area.
+    func applyTouch(_ payload: SpellPayload) -> Int {
+        let candidates = spellHitCandidates()
+        let struck = touchTarget(of: payload.caster)
+        let centre = candidates.first { $0.key == struck ?? payload.caster }?.centre
+        return apply(payload, at: SpellAim(
+            target: struck, position: centre ?? SIMD3(), candidates: candidates
+        ))
+    }
+
+    /// Applies `payload` to what an aim reaches.
     ///
-    /// A ray that reaches nobody applies nothing and is not an error: sweeping
+    /// An aim that reaches nobody applies nothing and is not an error: sweeping
     /// a beam off a target between two applications is ordinary play, and the
     /// cast keeps running and keeps costing.
-    func applyAtAim(
-        _ payload: SpellPayload,
-        range: Float,
-        caster: ReferenceKey
-    ) -> Int {
-        let aim = aimedSpellTarget(within: range, for: caster)
+    func apply(_ payload: SpellPayload, at aim: SpellAim) -> Int {
         let targets = SpellHitTargeting.targets(
             of: payload,
             landing: (aim.position, aim.target),

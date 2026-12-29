@@ -74,11 +74,13 @@ extension MagicCoordinator {
     }
 
     struct RuneState {
-        /// Runes waiting on the ground, oldest first. Not saved.
+        /// Runes waiting on the ground, oldest first.
         var runes: [PlacedRune] = []
         var detonatedRunes = 0
         /// How many were ever placed.
         var placedRunes = 0
+        /// The runes as last read from or written to the world state.
+        var saved = PlacedRunesState()
     }
 
     struct EnchantingMemory {

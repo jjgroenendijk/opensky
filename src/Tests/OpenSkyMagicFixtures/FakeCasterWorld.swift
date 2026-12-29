@@ -36,6 +36,8 @@ public final class FakeCasterWorld: CasterWorld {
     public var canFireProjectile = true
     /// What the caster's aim ray finds. `.none` reaches nobody.
     public var aim = SpellAim.none
+    /// Whom a touch spell lands on.
+    public var touched: ReferenceKey?
     /// The actors a self cast with an area can reach, the caster among them.
     public var candidates: [MeleeTarget] = []
     public var playerHoldsSomething = false
@@ -76,6 +78,10 @@ public final class FakeCasterWorld: CasterWorld {
             target: target.key
         ))
         return storedPerApplication
+    }
+
+    public func touchTarget(of _: ReferenceKey) -> ReferenceKey? {
+        touched
     }
 
     public func spellHitCandidates() -> [MeleeTarget] {

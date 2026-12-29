@@ -120,6 +120,17 @@ public final class AIWorlds {
         perceptionSense.points(of: actor)
     }
 
+    public func hasClearLine(
+        from observer: ReferenceKey, toBodyOf target: ReferenceKey
+    ) -> Bool {
+        guard let eye = bodyPoints(of: observer)?.eye, let body = bodyPoints(of: target) else {
+            return false
+        }
+        return [body.eye, body.upper, body.middle, body.lower].contains {
+            perceptionHasLineOfSight(from: eye, to: $0)
+        }
+    }
+
     public func combatAimPoint(
         at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
     ) -> SIMD3<Float>? {

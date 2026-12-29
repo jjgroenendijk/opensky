@@ -119,15 +119,14 @@ later, the cast starts without a new press.
 
 ## Casting cues
 
-A graph that raises nothing lets the spell go after 0.4 seconds, an OpenSky value. [WARNING] Whether
-a staff's graph raises the third spelling, `Spellfire`, is not confirmed; without it, the
-0.4-second fallback releases the staff.
+The player's spell waits for the event of its hand, with no time limit. Without a running graph, as
+in a session with no player model, it leaves at once. [WARNING] Whether a staff's graph raises the
+third spelling, `Spellfire`, is not confirmed.
 
 OpenSky holds the player's concentration hand in its ready phase, with no Ready sound, until the
-event. The event checks the cost and starts the spell, or resets the hand with the notice. A graph
-that raises nothing starts it after the same 0.4 seconds. A release before the event still casts
-the spell for its minimum time. NPC hands raise no events into the caster, so an NPC's
-concentration spell starts when its charge ends.
+event. The event checks the cost and starts the spell, or resets the hand with the notice. A release
+before the event still casts the spell for its minimum time. NPC hands raise no events into the
+caster, so an NPC's concentration spell starts when its charge ends.
 
 ### Hand art and casting light
 

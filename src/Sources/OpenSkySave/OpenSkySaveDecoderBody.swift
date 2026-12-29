@@ -138,6 +138,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var removalLocks: [SaveRemovalLockEntry] = []
     /// Absent `HNDM`: nothing comes back into any hand.
     var handMemories: [SaveHandMemoryEntry] = []
+    /// Absent `RUNS`: no rune waits.
+    var placedRunes: [SavePlacedRunesEntry] = []
     /// Absent `CMST`: no actor has a style of its own.
     var combatStyles: [SaveCombatStyleEntry] = []
     /// Absent `ACAU`: nobody is to blame for what a reference does.

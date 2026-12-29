@@ -174,6 +174,7 @@ chunk cannot read into the next.
 | `RDLK` | doors random doors linked to | below |
 | `EQLK` | worn items scripts locked on with prevent removal | below |
 | `HNDM` | what the player's hands get back later | below |
+| `RUNS` | cast runes that wait on the ground | below |
 | `CMST` | combat styles set on placed actors | below |
 | `ACAU` | actors to blame for what references do | below |
 | `APQL` | qualities scripts gave apparatus records | below |
@@ -246,6 +247,15 @@ not 0, four more forms follow: the left and the right spell, and the left and th
 remembered at that time. A form is one byte: 0 for none, 1 with a uint32 FormID for an item, and 2
 with a key for a spell. An actor with nothing to get back writes no entry
 ([hands](../../skyrim/items/hands.md#what-it-replaces)).
+
+`RUNS` is a uint32 rune count, then per rune: the key of the spell, the key of the caster, the hand
+(0 left, 1 right, 255 none), a flags byte, and a uint32 count of spell entries. The flags are 1 for
+a dual cast, 2 for no caster, 4 for a script's cast that teaches the player when it lands, and 8
+for a rune that ignores the player. Each entry has its float32 magnitude, its uint32 area, and its
+uint32 duration. Then come the position as three float32 values, the cell, the float32 age, and a
+byte that says whether the rune was set off. If it was, the key of the actor that set it off and
+the float32 seconds that are left follow. A rune whose spell is gone after the load is dropped
+([runes](../../skyrim/magic/runes.md#in-a-save)).
 
 `ACAU` is a uint32 entry count, then per reference: the key, the cell, the key of the actor, and its
 position as three float32 values. A reference without a cause writes no entry. See

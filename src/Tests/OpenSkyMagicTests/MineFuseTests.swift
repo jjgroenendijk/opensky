@@ -73,7 +73,8 @@ struct MineFuseTests {
                 caster: .player, entries: [], isHostile: true, ignoresResistance: false,
                 projectile: nil, name: "Rune"
             ),
-            position: .zero, proximity: 150
+            position: .zero,
+            body: RuneBody(proximity: 150, collisionRadius: 10, explosionRadius: 200)
         )
         rune.age = 1
         let near = MeleeTarget(key: Self.wolf, feet: SIMD3(50, 0, 0))

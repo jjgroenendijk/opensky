@@ -44,6 +44,7 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public var enchantmentStore: EnchantmentStore?
     public var commanded: [CommandedActor] = []
     public var runeMarkers: [RuneMarker] = []
+    public var touchRunesCalls: [RuneTouch] = []
     public var healthDamageCalls: [SpellPayload] = []
     public var healthDamageResult: Float = 0
     public var effects: ActiveEffectRuntime?
@@ -101,6 +102,10 @@ nonisolated extension FakeMagicPort {
             preconditionFailure("FakeMagicPort.applySpellHit has no result")
         }
         return applySpellHitResult
+    }
+
+    public func touchRunes(_ touch: RuneTouch) {
+        touchRunesCalls.append(touch)
     }
 
     public func healthDamage(of spell: SpellPayload) -> Float {

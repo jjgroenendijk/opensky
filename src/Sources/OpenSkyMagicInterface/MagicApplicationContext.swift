@@ -3,6 +3,7 @@
 
 import Foundation
 public import OpenSkyConditions
+public import OpenSkyFormatsESM
 
 /// The cast behind the effects being applied right now.
 nonisolated public struct MagicApplicationContext: Equatable, Sendable {
@@ -14,6 +15,8 @@ nonisolated public struct MagicApplicationContext: Equatable, Sendable {
 
     /// Set for a hit of a concentration spell, which renews the effect it already runs.
     public var held: HeldCast?
+    /// The weapon whose enchantment or poison is applied, which its hit event names.
+    public var weapon: FormID?
 
     public init(isDualCast: Bool = false) {
         self.isDualCast = isDualCast

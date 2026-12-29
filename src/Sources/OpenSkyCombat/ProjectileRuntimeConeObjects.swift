@@ -123,16 +123,13 @@ extension ProjectileAreaHits {
             }
         }
 
-        /// `OnHit` with the shooter, the arrow's weapon if any, and the `PROJ`; flags false.
+        /// `OnHit` with the shooter, the spell or the weapon, and the `PROJ`; flags false.
         func sendHit(of projectile: LiveProjectile, to object: ConeObject) {
             sendHit(of: projectile, to: object.key)
         }
 
         func sendHit(of projectile: LiveProjectile, to target: ReferenceKey) {
-            owner.world?.reportScriptHit(ScriptHitEvent(
-                target: target, aggressor: projectile.shooter,
-                source: projectile.payload.arrow?.weapon, projectile: projectile.profile.projectile
-            ))
+            owner.world?.reportScriptHit(projectile.hitEvent(on: target))
         }
 
         /// The cone's spell, through the normal step of a projectile hit, with no `OnHit`.

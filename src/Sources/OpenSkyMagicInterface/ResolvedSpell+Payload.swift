@@ -46,13 +46,18 @@ nonisolated extension ResolvedSpell {
         payload.impactDataSet = launching?.effect.data?.impactData
         payload.dualCastScale = launching?.effect.data?.dualCastScale ?? 1
         payload.dualCastArt = launching?.dualCastArt
-        let flags = effects.compactMap { $0.effect?.effect.data?.flags }
-        payload.sendsHitEvent = flags.isEmpty || flags.contains { !$0.contains(.noHitEvent) }
         payload.keywordForms = [key] + effects.compactMap(\.effect).map {
             ReferenceKey(resolved: $0.id)
         }
         payload.destructionDamage = ObjectHealthDamage.total(of: effects)
         payload.explosion = SpellExplosion(of: effects, concentration: payload.isConcentration)
+        payload.effectExplosions = effects.compactMap { entry in
+            guard let effect = entry.effect, let explosion = effect.effect.data?.explosion
+            else { return nil }
+            return SpellEffectExplosion(
+                effect: entry.item.effect, explosion: explosion, plugin: effect.sourcePlugin
+            )
+        }
         return payload
     }
 }

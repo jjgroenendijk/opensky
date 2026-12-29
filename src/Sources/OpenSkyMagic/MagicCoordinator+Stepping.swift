@@ -200,6 +200,15 @@ extension MagicCoordinator.FrameStep {
         return healing
     }
 
+    /// Takes the hit events of the entries that landed, leaving none.
+    func takeEffectHits() -> [EffectHitNote] {
+        guard var runtime = coordinator.effects, !runtime.effectHits.isEmpty else { return [] }
+        let hits = runtime.effectHits
+        runtime.effectHits = []
+        coordinator.effects = runtime
+        return hits
+    }
+
     /// Takes the actors a calm from around its caster reached, leaving none.
     func takeCalmedAround() -> [ReferenceKey] {
         guard var runtime = coordinator.effects, !runtime.calmedAround.isEmpty else { return [] }

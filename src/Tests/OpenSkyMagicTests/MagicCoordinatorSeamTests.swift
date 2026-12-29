@@ -16,9 +16,7 @@ import simd
 import Testing
 
 /// A world that has only the defaults of the later archetypes.
-private final class BareArchetypeWorld: MagicArchetypeWorld {
-    func markThrownByPlayer(_: ReferenceKey) {}
-}
+private final class BareArchetypeWorld: MagicArchetypeWorld {}
 
 @MainActor
 struct MagicCoordinatorSeamTests {

@@ -13,7 +13,7 @@ import OpenSkyProgressionInterface
 import simd
 
 @MainActor
-final class FakeMagicWorld: MagicWorld {
+final class FakeMagicWorld: MagicWorld, MagicHeldBodyWorld {
     var gameDaysPassed: Float = 0
     /// Globals by editor ID.
     var globals: [String: Float] = [:]
@@ -52,6 +52,7 @@ final class FakeMagicWorld: MagicWorld {
     /// The difficulty's factor on the health magic takes, by victim.
     var healthLossFactors: [ReferenceKey: Float] = [:]
     var ghosts: Set<ReferenceKey> = []
+    private(set) var effectHits: [EffectHitNote] = []
     /// Actors that no other actor's hostile effect may harm.
     var spared: Set<ReferenceKey> = []
     private(set) var notifications: [String] = []
@@ -235,6 +236,9 @@ final class FakeMagicWorld: MagicWorld {
     }
 
     var runeTargets: [MeleeTarget] = []
+    var rune = RuneBody(proximity: 0, collisionRadius: 10, explosionRadius: 200)
+    var cellOfRunes: CellSceneLocation?
+    var loadedCells: Set<CellSceneLocation> = []
 
     func keyword(editorID: String) -> ReferenceKey? {
         keywords[editorID]
@@ -262,8 +266,12 @@ final class FakeMagicWorld: MagicWorld {
     private(set) var thrownByPlayer: [ReferenceKey] = []
     private(set) var pushes: [(body: ReferenceKey, impulse: SIMD3<Float>)] = []
 
+    var bodyHolds: any MagicHeldBodyWorld {
+        self
+    }
+
     func telekinesisTargets(
-        for _: ReferenceKey, within _: Float, limit: Int
+        along _: MagicAimRay, within _: Float, limit: Int
     ) -> [ReferenceKey] {
         Array(looseBodies.prefix(limit))
     }
@@ -367,6 +375,26 @@ extension FakeMagicWorld {
 
     func itemName(_ item: FormID) -> String {
         "item \(item.rawValue)"
+    }
+
+    func reportEffectHit(_ hit: EffectHitNote) {
+        effectHits.append(hit)
+    }
+
+    func runeBody(of _: SpellPayload) -> RuneBody {
+        rune
+    }
+
+    func runeCell(at _: SIMD3<Float>) -> CellSceneLocation? {
+        cellOfRunes
+    }
+
+    func isCellLoaded(_ cell: CellSceneLocation) -> Bool {
+        loadedCells.contains(cell)
+    }
+
+    func isGhost(_ actor: ReferenceKey) -> Bool {
+        ghosts.contains(actor)
     }
 
     func runeTriggers(for _: ReferenceKey) -> [MeleeTarget] {

@@ -15,6 +15,9 @@ public protocol AIWorldPort: AnyObject, PapyrusFurnitureBridge {
     func isWithin(_ location: Package.Location, actor: ReferenceKey) -> Bool
     /// Where the body points of a loaded actor or the player are now.
     func bodyPoints(of actor: ReferenceKey) -> ActorBodyPoints?
+    /// Whether nothing solid stands between the eyes of `observer` and one body point of
+    /// `target`.
+    func hasClearLine(from observer: ReferenceKey, toBodyOf target: ReferenceKey) -> Bool
     /// Where `shooter` aims a shot or an aimed spell at the actor `target`: low for a large
     /// blast. Nil when `target` is not loaded.
     func combatAimPoint(

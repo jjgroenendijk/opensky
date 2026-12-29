@@ -10,6 +10,8 @@ nonisolated public struct CastingIntent: Equatable, Sendable {
     public var rightHeld = false
     /// Seconds since the previous frame, for the charge and drain clocks.
     public var deltaTime: Float = 0
+    /// The player's graph runs, so a spell leaves the hand at that graph's event.
+    public var hasGraph = false
 
     public static let still = CastingIntent()
 

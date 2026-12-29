@@ -18,13 +18,14 @@ extension MagicCoordinator.HoldEffects {
     func grabBodies(_ started: MagicHold) {
         emptyGrip(of: started.caster)
         let world = coordinator.world
-        let targets = world.telekinesisTargets(
-            for: started.caster, within: coordinator.holdSettings.telekinesisReach,
-            limit: started.isDual ? MagicHoldCore.dualObjects : 1
-        )
-        guard
-            let ray = world.aimRay(of: started.caster),
-            let first = targets.first.flatMap(world.heldBody)
+        let ray = world.aimRay(of: started.caster)
+        let targets = ray.map {
+            world.bodyHolds.telekinesisTargets(
+                along: $0, within: coordinator.holdSettings.telekinesisReach,
+                limit: started.isDual ? MagicHoldCore.dualObjects : 1
+            )
+        } ?? []
+        guard let ray, let first = targets.first.flatMap(world.bodyHolds.heldBody)
         else {
             endEffect(of: started)
             return
@@ -54,7 +55,7 @@ extension MagicCoordinator.HoldEffects {
             endEffect(of: started)
             return
         }
-        let hang = coordinator.world.hangActor(target)
+        let hang = coordinator.world.bodyHolds.hangActor(target)
         guard hang != .refused else {
             endEffect(of: started)
             return
@@ -84,7 +85,7 @@ extension MagicCoordinator.HoldEffects {
         pull.advance(by: delta)
         // Only the first object lets the ray pass, and only it can lose the hold.
         if
-            let hit = coordinator.world.nearestHit(
+            let hit = coordinator.world.bodyHolds.nearestHit(
                 along: ray, within: pull.distance, ignoring: [first]
             )
         {
@@ -93,18 +94,20 @@ extension MagicCoordinator.HoldEffects {
         steered.pull = pull
         let point = ray.origin + ray.direction * pull.pointDistance
         guard
-            let body = coordinator.world.heldBody(first), !body.carriesPlayer,
+            let body = coordinator.world.bodyHolds.heldBody(first), !body.carriesPlayer,
             !isLost(body, toward: point, by: MagicHoldSpring.object)
         else {
             steered.isLost = true
             return steered
         }
         for key in hold.held {
-            guard let body = coordinator.world.heldBody(key) else { continue }
+            guard let body = coordinator.world.bodyHolds.heldBody(key) else { continue }
             let velocity = MagicHoldSpring.object.velocity(
                 position: body.position, velocity: body.velocity, target: point, dt: delta
             )
-            coordinator.world.pushBody(key, impulse: (velocity - body.velocity) * body.mass)
+            coordinator.world.bodyHolds.pushBody(
+                key, impulse: (velocity - body.velocity) * body.mass
+            )
         }
         return steered
     }
@@ -118,14 +121,14 @@ extension MagicCoordinator.HoldEffects {
         let point = ray.origin + ray.direction * coordinator.holdSettings.grabActorMinDistance
             + SIMD3(0, 0, height ?? 0)
         guard
-            let target = hold.held.first, let body = coordinator.world.heldBody(target),
+            let target = hold.held.first, let body = coordinator.world.bodyHolds.heldBody(target),
             !isLost(body, toward: point, by: MagicHoldSpring.actor)
         else {
             var lost = hold
             lost.isLost = true
             return lost
         }
-        coordinator.world.steerHungActor(target, velocity: MagicHoldSpring.actor.velocity(
+        coordinator.world.bodyHolds.steerHungActor(target, velocity: MagicHoldSpring.actor.velocity(
             position: body.position, velocity: body.velocity, target: point, dt: delta
         ))
         return hold
@@ -151,11 +154,11 @@ extension MagicCoordinator.HoldEffects {
         let aim = pull.isComplete ? world.aimRay(of: hold.caster)?.direction : nil
         let velocity = (aim ?? .zero) * pull.throwSpeed(isDual: hold.isDual)
         for key in hold.held {
-            guard let body = world.heldBody(key) else { continue }
-            world.pushBody(key, impulse: (velocity - body.velocity) * body.mass)
+            guard let body = world.bodyHolds.heldBody(key) else { continue }
+            world.bodyHolds.pushBody(key, impulse: (velocity - body.velocity) * body.mass)
             guard aim != nil else { continue }
             playSound(throwing: true)
-            if hold.caster == .player { world.markThrownByPlayer(key) }
+            if hold.caster == .player { world.bodyHolds.markThrownByPlayer(key) }
         }
     }
 
@@ -163,7 +166,7 @@ extension MagicCoordinator.HoldEffects {
     func throwActor(_ hold: MagicHold) {
         guard let target = hold.held.first else { return }
         setHeldFlag(MagicArchetypeRule.grabbedActorValue, on: target, by: -1)
-        coordinator.world.throwActor(
+        coordinator.world.bodyHolds.throwActor(
             target, from: hold.caster, force: coordinator.holdSettings.grabActorThrowForce
         )
     }
@@ -177,7 +180,9 @@ extension MagicCoordinator.HoldEffects {
 
     /// Both sounds play on the player, not on the object.
     private func playSound(throwing: Bool) {
-        guard let sound = coordinator.world.telekinesisSound(throwing: throwing) else { return }
+        guard let sound = coordinator.world.bodyHolds.telekinesisSound(throwing: throwing) else {
+            return
+        }
         coordinator.pendingCommands.append(.itemUseSound(sound, actor: .player))
     }
 }

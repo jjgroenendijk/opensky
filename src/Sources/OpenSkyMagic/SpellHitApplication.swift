@@ -103,7 +103,9 @@ public enum SpellHitApplication {
         reaching target: SpellHitTarget,
         settings: MagicAreaSettings = .documentedDefaults
     ) -> [MagicItemEffect] {
-        entries(payload.entries, reaching: target, settings: settings)
+        let entries = target.isDirect ? payload.entries
+            : payload.entries.filter { !payload.chainEffects.contains($0.effect) }
+        return Self.entries(entries, reaching: target, settings: settings)
     }
 
     /// The same rule for an entry list without a payload.
@@ -170,7 +172,9 @@ public enum SpellHitApplication {
                 baseMagnitude: entry.magnitude,
                 multiplier: multiplier
             ))
-            scaled.append(entry.scalingMagnitude(by: multiplier))
+            var reduced = entry.scalingMagnitude(by: multiplier)
+            reduced.isFullyResisted = multiplier <= 0
+            scaled.append(reduced)
         }
         return (scaled, adjustments)
     }

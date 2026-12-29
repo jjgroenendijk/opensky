@@ -55,9 +55,9 @@ extension MagicHeldMagicAdapter {
                 ),
                 let origin = owner.handPosition(hand)
             else { return }
-            let aim = owner.spellDelivery.aimedSpellTarget(
-                within: profile.range, for: hand.caster, fromHand: true
-            )
+            var payload = hand.spell.payload(caster: hand.caster)
+            payload.hand = hand.hand
+            let aim = owner.spellDelivery.handAim(within: profile.range, of: payload)
             show(
                 profile, in: slot(hand), over: BeamLine(
                     origin: origin, end: aim.impactPoint ?? aim.position,
@@ -106,6 +106,7 @@ extension MagicHeldMagicAdapter {
             let toward = line.end - line.origin
             let length = simd_length(toward)
             guard length > 0, let model = profile.visuals.model else { return }
+            game.magic.touchRunes(RuneTouch(from: line.origin, to: line.end))
             game.effectsWorld.effects.showBeam(LightningBeam(
                 model: model,
                 light: game.effectsWorld.effects.records.resolve(

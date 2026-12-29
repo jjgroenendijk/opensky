@@ -107,12 +107,32 @@ extension MagicWorldAdapter {
             .flatMap { $0 > 0 ? $0 : nil }
     }
 
+    public func reportEffectHit(_ hit: EffectHitNote) {
+        spellDelivery.hitReports.reportEffectHit(hit)
+    }
+
     public func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
         spellDelivery.aimedSpellTarget(within: range, for: caster)
     }
 
-    public func aimedLocationTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
-        spellDelivery.aimedSpellTarget(within: range, for: caster, fromHand: true)
+    public func chainEffects(of payload: SpellPayload) -> Set<FormID> {
+        spellDelivery.handAiming.chainEffects(of: payload)
+    }
+
+    public func handAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        spellDelivery.handAim(within: range, of: payload)
+    }
+
+    public func targetActorAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        spellDelivery.handAiming.targetActorAim(within: range, of: payload)
+    }
+
+    public func touchTarget(of caster: ReferenceKey) -> ReferenceKey? {
+        spellDelivery.handAiming.touchTarget(of: caster)
+    }
+
+    public func aimedLocationTarget(within range: Float, of payload: SpellPayload) -> SpellAim {
+        spellDelivery.handAiming.aim(within: range, of: payload, landsAtFeet: true)
     }
 
     public func castFailSound(shout: Bool) -> FormID? {
@@ -155,8 +175,24 @@ extension MagicWorldAdapter {
         spellDelivery.isOutdoors
     }
 
-    public func projectileProximity(of payload: SpellPayload) -> Float {
-        spellDelivery.projectileProximity(of: payload)
+    public func runeBody(of payload: SpellPayload) -> RuneBody {
+        spellDelivery.runeReads.body(of: payload)
+    }
+
+    public func runeCell(at position: SIMD3<Float>) -> CellSceneLocation? {
+        spellDelivery.runeReads.cell(at: position)
+    }
+
+    public func isCellLoaded(_ cell: CellSceneLocation) -> Bool {
+        spellDelivery.runeReads.isLoaded(cell)
+    }
+
+    public func isGhost(_ actor: ReferenceKey) -> Bool {
+        spellDelivery.runeReads.isGhost(actor)
+    }
+
+    public func touchRunes(_ touch: RuneTouch) {
+        game.magic.touchRunes(touch)
     }
 
     public func navmeshPoint(near point: SIMD3<Float>, within radius: Float) -> SIMD3<Float>? {
@@ -191,53 +227,8 @@ extension MagicWorldAdapter {
         aimRay(of: key)?.direction
     }
 
-    public func telekinesisTargets(
-        for caster: ReferenceKey, within reach: Float, limit: Int
-    ) -> [ReferenceKey] {
-        guard let ray = aimRay(of: caster) else { return [] }
-        return heldBodies.telekinesisTargets(along: ray, within: reach, limit: limit)
-    }
-
-    public func heldBody(_ key: ReferenceKey) -> MagicHeldBody? {
-        heldBodies.heldBody(key)
-    }
-
-    public func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>) {
-        heldBodies.pushBody(key, impulse: impulse)
-    }
-
-    public func nearestHit(
-        along ray: MagicAimRay, within reach: Float, ignoring ignored: [ReferenceKey]
-    ) -> Float? {
-        heldBodies.nearestHit(along: ray, within: reach, ignoring: ignored)
-    }
-
-    public func telekinesisSound(throwing: Bool) -> FormID? {
-        heldBodies.telekinesisSound(throwing: throwing)
-    }
-
-    public var playerHandHolds: Bool {
-        heldBodies.playerHandHolds
-    }
-
-    public func emptyPlayerHand() {
-        heldBodies.emptyPlayerHand()
-    }
-
-    public func markThrownByPlayer(_ key: ReferenceKey) {
-        heldBodies.markThrownByPlayer(key)
-    }
-
-    public func hangActor(_ actor: ReferenceKey) -> MagicActorHang {
-        heldBodies.hangActor(actor)
-    }
-
-    public func steerHungActor(_ actor: ReferenceKey, velocity: SIMD3<Float>) {
-        heldBodies.steerHungActor(actor, velocity: velocity)
-    }
-
-    public func throwActor(_ actor: ReferenceKey, from caster: ReferenceKey, force: Float) {
-        heldBodies.throwActor(actor, from: caster, force: force)
+    public var bodyHolds: any MagicHeldBodyWorld {
+        heldBodies
     }
 
     public func guidePath(for caster: ReferenceKey) -> MagicGuidePath {

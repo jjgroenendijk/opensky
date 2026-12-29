@@ -202,6 +202,8 @@ extension MagicCoordinator.WeaponEnchantments.HitEffects {
             let potion = items.ingestibles[spent.rawValue]
         else { return }
         let landed = owner.coordinator.withEffects { runtime -> Bool in
+            runtime.application.weapon = hit.weapon
+            defer { runtime.application.weapon = nil }
             _ = MagicCoordinator.PoisonDoses.land(
                 PoisonDose(potion: potion, id: spent, plugin: plugin),
                 caster: hit.attacker, on: target, using: &runtime

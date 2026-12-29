@@ -138,6 +138,26 @@ struct AIBodyPointsTests {
         #expect(worlds.bodyPoints(of: Self.actor) == points.points(of: Self.actor, feet: Self.feet))
     }
 
+    /// A wall between the eyes and every body point hides an actor.
+    @Test func aClearLineNeedsTwoLoadedActorsAndNoWall() {
+        let body = FakePlayerBodyPort()
+        body.transform = matrix_identity_float4x4
+        body.animation.animatedBonesByName = [:]
+        let session = FakeGameSessionPort()
+        session.rigs.playerBody = body
+        session.locomotion.status.feetPosition = Self.feet + SIMD3(500, 0, 0)
+        session.locomotion.status.gaitValue = NamedGait.gait("walk")
+        host.gameSession = session
+        let worlds = AIWorldAdapter(game: host, stage: nil).worlds
+        #expect(!worlds.hasClearLine(from: .player, toBodyOf: Self.actor))
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.actor, feet: Self.feet
+        )
+        #expect(worlds.hasClearLine(from: .player, toBodyOf: Self.actor))
+        host.fakeStreamer.collision.staticCollisionBlocksResult = true
+        #expect(!worlds.hasClearLine(from: .player, toBodyOf: Self.actor))
+    }
+
     /// The shooter's combat target is aimed at where its newest check saw it, else in the
     /// middle. Another actor is aimed at in the upper point, and a large blast goes low.
     @Test func anNPCAimsByWhatItSeesOfItsCombatTarget() {

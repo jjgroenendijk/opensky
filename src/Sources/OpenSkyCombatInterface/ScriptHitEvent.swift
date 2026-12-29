@@ -20,6 +20,9 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     /// The WEAP, SPEL, EXPL, INGR, ALCH or ENCH behind the hit, or nil where
     /// the path names none — an unarmed blow, above all.
     public let source: FormID?
+    /// The spell, the scroll, or the staff enchantment behind a hit of magic. `source` is nil
+    /// then, unless the `PROJ` has a default weapon.
+    public var magicSource: ReferenceKey?
     /// The PROJ that struck, or nil for a melee hit. `scriptProjectile` is what scripts see.
     public let projectile: FormID?
     public let isPowerAttack: Bool
@@ -39,6 +42,9 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     public var startsNoFight = false
     /// The hit of an explosion, which no weapon in a hand made.
     public var isBlast = false
+    /// False for a hit the fight hears of but scripts do not, such as the second actor that a
+    /// cone meets.
+    public var tellsScripts = true
 
     public init(
         target: ReferenceKey,
@@ -72,9 +78,10 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
         delivery == .ranged && !isBlast ? nil : projectile
     }
 
-    /// How the blow arrived: a projectile with no source form is a spell, any other
+    /// How the blow arrived: magic names its source, a projectile without one is a spell, any other
     /// projectile an arrow or bolt, and no projectile a swing.
     public var delivery: CombatHitDelivery {
+        guard magicSource == nil else { return .spell }
         guard projectile != nil else { return .melee }
         return source == nil ? .spell : .ranged
     }

@@ -68,6 +68,8 @@ nonisolated public final class FakeCombatPort: CombatPort {
     public var projectileShooterValue: ProjectileShooter?
     public var projectileTargetsCallCount = 0
     public var projectileTargetsResult: [MeleeTarget] = []
+    public var touchOrderCalls: [ReferenceKey] = []
+    public var touchOrderResult: [ReferenceKey] = []
     public var raiseCombatEventCalls: [(name: String, target: ReferenceKey?)] = []
     public var raiseCombatEventResult = false
     public var sweepProjectileCalls: [ShapeSweepQuery] = []
@@ -327,6 +329,11 @@ nonisolated extension FakeCombatPort {
     public func projectileTargets() -> [MeleeTarget] {
         projectileTargetsCallCount += 1
         return projectileTargetsResult
+    }
+
+    public func touchOrder(of caster: ReferenceKey) -> [ReferenceKey] {
+        touchOrderCalls.append(caster)
+        return touchOrderResult
     }
 
     @discardableResult

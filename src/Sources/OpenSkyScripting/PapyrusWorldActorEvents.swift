@@ -21,7 +21,8 @@ extension PapyrusWorldRuntime.ScriptEvents {
             on: hit.target,
             arguments: [
                 hit.scriptAggressor.map { .object(world.objectHandle(for: $0)) } ?? .none,
-                formValue(hit.source),
+                hit.source == nil ? hit.magicSource
+                    .map { .object(world.objectHandle(for: $0)) } ?? .none : formValue(hit.source),
                 formValue(hit.scriptProjectile),
                 .boolean(hit.isPowerAttack),
                 .boolean(hit.isSneakAttack),

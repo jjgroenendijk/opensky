@@ -20,6 +20,8 @@ public protocol MountWorldPort: AnyObject {
     func flyToMarker(_ destination: SIMD3<Float>) -> Bool
     /// The actor the player rides now, or nil.
     var riddenMount: ReferenceKey? { get }
+    /// The actor the player locked on from a flying mount.
+    var riderLockedTarget: ReferenceKey? { get }
     func mountOnActivation(_ key: ReferenceKey) -> Bool
     func promptLabel(for key: ReferenceKey) -> String?
     func hidesPrompt(for key: ReferenceKey) -> Bool

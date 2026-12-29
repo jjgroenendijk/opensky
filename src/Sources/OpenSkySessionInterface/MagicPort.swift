@@ -45,6 +45,8 @@ public protocol MagicPort: AnyObject {
     var commanded: [CommandedActor] { get }
     /// The runes waiting on the ground.
     var runeMarkers: [RuneMarker] { get }
+    /// Sets off each cast rune `touch` meets.
+    func touchRunes(_ touch: RuneTouch)
     /// The health `spell` takes from the actor it lands on, before resistance.
     func healthDamage(of spell: SpellPayload) -> Float
     var effects: ActiveEffectRuntime? { get }

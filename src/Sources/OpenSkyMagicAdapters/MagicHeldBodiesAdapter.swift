@@ -27,8 +27,7 @@ public protocol MagicHeldBodiesHost: AnyObject, SendableMetatype {
     var worldState: any WorldStateStorePort { get }
 }
 
-@MainActor
-struct MagicHeldBodiesAdapter {
+struct MagicHeldBodiesAdapter: MagicHeldBodyWorld {
     static let chestNode = "NPC Spine2 [Spn2]"
     static let rootNode = "NPC Root [Root]"
     /// The feet pull a hanging actor upright; no other body has weight.

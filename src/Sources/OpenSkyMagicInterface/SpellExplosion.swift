@@ -64,3 +64,12 @@ nonisolated public struct EffectExplosion: Equatable, Sendable {
         self.caster = caster
     }
 }
+
+/// The explosion the magic effect of one entry names, before its link is resolved.
+nonisolated public struct SpellEffectExplosion: Equatable, Sendable {
+    /// The entry's effect, as the spell names it.
+    public let effect: FormID
+    public let explosion: FormID
+    /// The plugin `explosion` is relative to.
+    public let plugin: String
+}

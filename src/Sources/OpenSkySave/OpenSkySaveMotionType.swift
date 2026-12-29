@@ -99,6 +99,8 @@ nonisolated extension OpenSkySaveDecoder {
         switch tag {
         case OpenSkySaveFormat.ChunkTag.handMemory:
             body.side.handMemories = try OpenSkySaveHandMemory.decode(payload)
+        case OpenSkySaveFormat.ChunkTag.placedRunes:
+            body.side.placedRunes = try OpenSkySavePlacedRunes.decode(payload)
         case OpenSkySaveFormat.ChunkTag.leveledRolls:
             body.side.leveledRolls = try OpenSkySaveLeveledRollDecoder.decodeLeveledRolls(payload)
         case OpenSkySaveFormat.ChunkTag.leveledPicks:

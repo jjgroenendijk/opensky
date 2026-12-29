@@ -12,6 +12,7 @@ extension MagicCoordinator.CastingCueTracker {
     /// The event also starts a concentration hand that waits for it.
     func latched(_ intent: CastingIntent, events: [String]) -> CastingIntent {
         guard let caster = coordinator.caster else { return intent }
+        caster.spellFireCasters = intent.hasGraph ? [.player] : []
         var latched = intent
         for hand in SpellHand.allCases {
             let fired = firedSpell(in: hand, events: events)
@@ -22,7 +23,7 @@ extension MagicCoordinator.CastingCueTracker {
                 hand,
                 state: (intent.isHeld(hand), caster.phase(of: hand)),
                 fired: fired,
-                delta: intent.deltaTime
+                hasGraph: intent.hasGraph
             )
             switch hand {
             case .left: latched.leftHeld = held

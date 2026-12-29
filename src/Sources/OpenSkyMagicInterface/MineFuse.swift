@@ -25,13 +25,22 @@ nonisolated public struct MineFuse: Equatable, Sendable {
 
     public init() {}
 
+    /// The fuse of a loaded mine.
+    public init(remaining: Float?, trigger: ReferenceKey?, ignoresPlayer: Bool) {
+        self.remaining = remaining
+        self.trigger = trigger
+        self.ignoresPlayer = ignoresPlayer
+    }
+
     public var isBurning: Bool {
         remaining != nil
     }
 
     /// Starts the fuse for `actor`, once. The player must pass `playerRoll`, a check that
     /// returns false on a failed roll; a failure means this mine never checks the player again.
-    public mutating func notice(_ actor: ReferenceKey, playerRoll: () -> Bool) {
+    public mutating func notice(
+        _ actor: ReferenceKey, burning seconds: Float = triggerSeconds, playerRoll: () -> Bool
+    ) {
         guard remaining == nil else { return }
         if actor == .player {
             guard !ignoresPlayer else { return }
@@ -40,7 +49,7 @@ nonisolated public struct MineFuse: Equatable, Sendable {
                 return
             }
         }
-        remaining = Self.triggerSeconds
+        remaining = seconds
         trigger = actor
     }
 

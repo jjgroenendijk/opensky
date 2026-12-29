@@ -48,6 +48,8 @@ public struct ActiveEffectRuntime {
     var pained: [ReferenceKey] = []
     /// Health healing effects gave back since the coordinator last drained it.
     var healing: [MagicHealingUse] = []
+    /// The hit events of the entries that landed since the coordinator last drained them.
+    var effectHits: [EffectHitNote] = []
     /// Actors a Harmony-shaped calm reached, which forget a pickpocket catch.
     var calmedAround: [ReferenceKey] = []
     /// Effects whose conditions just let them act, and who carries them: their looks start.
@@ -426,7 +428,7 @@ extension ActiveEffectRuntime.Storing {
                 continue
             }
             let hit = HeldEffectOrigin(effect: resolved, source: source, caster: caster)
-            if let held, let renewed = owner.renew(held, by: hit, on: target) {
+            if let held, let renewed = owner.renew(held, by: hit, entry: entry, on: target) {
                 stored += renewed.map { [$0] } ?? []
                 continue
             }
@@ -500,6 +502,7 @@ extension ActiveEffectRuntime.Storing {
     ) -> ActiveEffect? {
         let (hit, target) = (landing.hit, landing.target)
         owner.lastApplication.landed += 1
+        owner.noteHit(by: hit, entry: landing.entry, on: target)
         owner.lastApplication.outcomes.append(application.isInstant ? "landed" : "stored")
         if isAwake {
             if hurts(hit.effect, from: hit.source) {
