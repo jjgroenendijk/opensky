@@ -45,6 +45,10 @@ extension NPCAIAcceptanceChain: PerceptionWorld {
         )]
     }
 
+    func perceptionGroups() -> [PerceptionGroup] {
+        combat.perceptionGroups
+    }
+
     func perceptionHasLineOfSight(
         from origin: SIMD3<Float>,
         to destination: SIMD3<Float>
@@ -65,6 +69,14 @@ extension NPCAIAcceptanceChain: NoCasterCombatWorld {
             isDead: guardIsDead,
             name: "Guard"
         )]
+    }
+
+    var combatGroups: any CombatGroupWorld {
+        PerceivedCombatGroups(perception: perception)
+    }
+
+    func combatConfidence(of _: ReferenceKey) -> Float? {
+        guardConfidence
     }
 
     func combatHostility(of key: ReferenceKey) -> ActorHostility {
@@ -102,7 +114,7 @@ extension NPCAIAcceptanceChain: NoCasterCombatWorld {
     }
 
     func combatHealthFraction(of _: ReferenceKey) -> Float {
-        guardHealth
+        1
     }
 
     func combatWeapon(of _: ReferenceKey) -> MeleeWeaponProfile {

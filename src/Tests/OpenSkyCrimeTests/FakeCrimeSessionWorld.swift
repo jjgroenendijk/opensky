@@ -63,6 +63,12 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
     /// Each item given back, by the actor that took it.
     private(set) var givenBack: [ReferenceKey: [FormID]] = [:]
 
+    var playerTargets: [ReferenceKey] = []
+
+    func playerCombatTargets() -> [ReferenceKey] {
+        playerTargets
+    }
+
     func isInCombat(_ key: ReferenceKey) -> Bool {
         fighting.contains(key)
     }

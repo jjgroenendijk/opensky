@@ -15,8 +15,6 @@ nonisolated enum CombatAllyRule {
         .followDistance(leaderIsPlayer: true)
     /// How close to the commander an ally stops.
     static let keepDistance: Float = 150
-    /// An ally defends its commander against foes this close to the commander.
-    static let defendRadius: Float = 2048
 
     /// Where `ally` walks to stay near `commander`, or nil when it is near enough. It
     /// walks back once past `followDistance` and stops `keep` from the commander.
@@ -28,21 +26,5 @@ nonisolated enum CombatAllyRule {
         let distance = simd_length(offset)
         guard distance > max(followDistance, keep) else { return nil }
         return commander + offset / distance * keep
-    }
-
-    /// The foe nearest `ally` among those within `defendRadius` of `commander`.
-    static func foe(
-        for ally: SIMD3<Float>, defending commander: SIMD3<Float>, among foes: [MeleeTarget]
-    ) -> MeleeTarget? {
-        nearest(
-            foes.filter { simd_distance($0.feet, commander) <= defendRadius }, to: ally
-        )
-    }
-
-    /// The target nearest `feet`, ties broken by key so a run is reproducible.
-    static func nearest(_ targets: [MeleeTarget], to feet: SIMD3<Float>) -> MeleeTarget? {
-        targets.min {
-            (simd_distance($0.feet, feet), $0.key) < (simd_distance($1.feet, feet), $1.key)
-        }
     }
 }

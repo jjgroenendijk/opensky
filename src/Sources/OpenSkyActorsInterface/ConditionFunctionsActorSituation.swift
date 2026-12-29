@@ -19,19 +19,8 @@ nonisolated enum ConditionFunctionsActorSituation {
                 return .success(ConditionFunctions.isTrue(isOver))
             }
         })
-        // A combat group is every living actor that fights the same target. An actor with
-        // no known target counts the NPCs that fight, as one side against the player.
         registry.register(ConditionFunction(index: 415, name: "GetGroupMemberCount") { call in
-            call.referenceKey().flatMap { key in
-                call.actorState().map { state in
-                    guard !state.isDead, state.combatActivity != .notFighting else { return 0 }
-                    let actors = call.context.actors
-                    guard let target = state.combatTarget else {
-                        return key == .player ? 1 : Float(actors.fightingNonPlayerCount)
-                    }
-                    return Float(actors.fightingCount(against: target))
-                }
-            }
+            call.actorState().map { $0.isDead ? 0 : Float($0.groupMemberCount) }
         })
         // The CK wiki: the graph's `Injured`, set below the race's injured health share.
         registry.register(ConditionFunction(index: 645, name: "GetIsInjured") { call in

@@ -74,10 +74,7 @@ public final class StoryWorldAdapter {
     }
 
     /// `now` is the wall clock the subtitles time their lines on.
-    public init(
-        game: some StoryWorldHosts,
-        now: @escaping () -> Date
-    ) {
+    public init(game: some StoryWorldHosts, now: @escaping () -> Date) {
         self.game = game
         quests = StoryQuestStarts(game: game)
         frames = StoryFrameSteps(hosts: game, state: state, now: now)
@@ -477,6 +474,9 @@ extension StoryWorldAdapter {
         func reportKill(victim: ReferenceKey, killer: ReferenceKey?) {
             let frames = host.frames
             frames.events.reportKill(victim: victim, killer: killer)
+            if killer == .player {
+                frames.ambientTalk.game.combat.loop?.noteKillingSeen(of: victim)
+            }
         }
 
         func rerunSessionStart() {

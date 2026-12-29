@@ -77,10 +77,28 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     }
 
     /// `Confidence` is actor value 1 (UESP "Actor Value Indices").
-    func combatTemperament(
-        of key: ReferenceKey, toward target: ReferenceKey
-    ) -> CombatTemperament? {
-        CombatSteps(owner: self).combatTemperament(of: key, toward: target)
+    func combatConfidence(of key: ReferenceKey) -> Float? {
+        ActorReads(owner: self).combatConfidence(of: key)
+    }
+
+    var combatGroups: any CombatGroupWorld {
+        shared.world.groups
+    }
+
+    var combatWitnesses: any CombatWitnessWorld {
+        shared.world.witnesses
+    }
+
+    var combatSearch: any CombatSearchWorld {
+        shared.world.search
+    }
+
+    var combatFlight: any CombatFlightWorld {
+        shared.world.flight
+    }
+
+    var combatPeace: any CombatPeaceWorld {
+        shared.world.peace
     }
 
     /// `Assistance` is actor value 5 and `Aggression` 0 (UESP "Actor Value Indices").
@@ -435,7 +453,7 @@ extension CombatLoopWorldPart {
 }
 
 extension CombatLoopWorldPart {
-    /// Reads the combat facts of one actor: its influence, temperament, awareness, hands, and crime
+    /// Reads the combat facts of one actor: its influence, Confidence, awareness, hands, and crime
     /// standing.
     struct ActorReads {
         unowned let owner: CombatLoopWorldPart
@@ -444,27 +462,9 @@ extension CombatLoopWorldPart {
             owner.shared.world.gearReads.magicInfluence(of: key)
         }
 
-        func combatTemperament(
-            of key: ReferenceKey, toward target: ReferenceKey
-        ) -> CombatTemperament? {
-            guard
-                owner.shared.usesTemperament,
-                let confidence = owner.shared.world
-                    .actorValues(of: key)?(CombatLoopWorldPart.confidenceIndex)
-            else { return nil }
-            return CombatTemperament(
-                confidence: confidence,
-                modifier: CombatTemperament.modifier(
-                    for: key, range: owner.shared.combatAI.confidenceModifierRange
-                ),
-                strengthRatio: CombatTemperament.strengthRatio(
-                    level: owner.shared.world.level(of: key) ?? 1,
-                    healthFraction: owner.combatHealthFraction(of: key),
-                    targetLevel: owner.shared.world.level(of: target) ?? 1,
-                    targetHealthFraction: owner.combatHealthFraction(of: target)
-                ),
-                settings: owner.shared.combatAI
-            )
+        func combatConfidence(of key: ReferenceKey) -> Float? {
+            guard owner.shared.usesTemperament else { return nil }
+            return owner.shared.world.actorValues(of: key)?(CombatLoopWorldPart.confidenceIndex)
         }
 
         func combatAssists(_ helper: ReferenceKey, ally: ReferenceKey) -> Bool {

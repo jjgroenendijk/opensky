@@ -56,12 +56,14 @@ struct ConditionActorFunctionTests {
         let activity = banditActivity
             ?? (banditHostility == .hostile ? ActorCombatActivity.fighting : .notFighting)
         var context = try ConditionEvaluatorFixture.populatedContext()
-        context.actors = ActorStateResolution.fight(
+        let isFighting = !banditIsDead && activity != .notFighting
+        context.actors = ActorStateResolution(
             states: [
                 playerKey: ActorConditionState(
                     current: ActorValues(health: playerHealth, magicka: 60, stamina: 70),
                     maximums: ActorValues(repeating: 100),
                     weaponDrawState: playerDraw,
+                    combatTarget: isFighting ? banditKey : nil,
                     general: playerResistFire.map { points in
                         [Int32(resistFireIndex): ActorValueEntry(base: points)]
                     } ?? [:]
@@ -70,14 +72,10 @@ struct ConditionActorFunctionTests {
                     current: ActorValues(repeating: 100),
                     maximums: ActorValues(repeating: 100),
                     isDead: banditIsDead,
-                    combatActivity: activity
+                    combatActivity: activity,
+                    combatTarget: isFighting ? playerKey : nil
                 )
-            ],
-            playerKey: playerKey,
-            // The player is fighting the bandit only while the bandit is both
-            // alive and actually engaged, which is what `CombatLoopState.derive`
-            // says.
-            playerTarget: banditIsDead || activity == .notFighting ? nil : banditKey
+            ]
         )
         return context
     }

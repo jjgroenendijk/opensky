@@ -10,7 +10,7 @@ struct GuardCrimeCriminalsTests {
         let other = ReferenceKey.plugin(name: "base.esm", objectID: 0x21)
         let thief = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
         var hostility = GuardCrimeHostility(
-            guardFaction: nil, bounties: [:], crimeValues: [:], resisted: []
+            guardFaction: nil, bounties: [:], crimeValues: [:], seeksArrest: []
         )
         #expect(hostility.criminals == [.player])
         hostility.alarmFighters = [witness: [thief], other: [thief, .player]]

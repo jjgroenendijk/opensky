@@ -89,29 +89,18 @@ struct CombatLoopFireLineTests {
         #expect(world.arrowShots.first?.aimsNormally == true)
     }
 
-    /// Whom the shooter's group fights: its targets and its attackers, but no ally.
+    /// Whom the shooter's group fights, but no ally.
     @Test func theGroupsTargetsMayStandInTheWay() {
-        let (runtime, _) = CombatLoopFixture.session()
-        let (wolf, bear, guardKey) = (
-            ReferenceKey.generated(20), ReferenceKey.generated(21), ReferenceKey.generated(22)
+        let (runtime, world) = CombatLoopFixture.session()
+        let (wolf, bear) = (ReferenceKey.generated(20), ReferenceKey.generated(21))
+        let id = runtime.groups.start(Self.caster, against: wolf)
+        runtime.groups.join(CombatLoopFixture.second, to: id)
+        runtime.groups.list(bear, in: id)
+        let line = CombatLoopRuntime.BehaviorStrikes(owner: runtime).fireLine(
+            of: world.actors[0], at: MeleeTarget(key: wolf, feet: .zero),
+            weapon: .bow(MeleeWeaponProfile(damage: 8, reach: 1, handType: .bow))
         )
-        for key in [Self.caster, CombatLoopFixture.second, wolf, bear, guardKey] {
-            var machine = CombatBehaviorMachine(seed: 1)
-            _ = machine.step(seconds: 0.1, inputs: CombatBehaviorFixture.inputs(isForced: true))
-            #expect(machine.isEngaged)
-            runtime.behaviors[key] = machine
-        }
-        runtime.targets = [
-            Self.caster: wolf, CombatLoopFixture.second: wolf, bear: CombatLoopFixture.second,
-            guardKey: .generated(23)
-        ]
-        #expect(runtime.groupTargets(of: Self.caster) == [wolf, bear])
-        runtime.playerListers = [CombatLoopFixture.second]
-        #expect(runtime.groupTargets(of: Self.caster) == [wolf, bear, .player])
-        // Two fighters of one commander form a group, with the foes of that commander.
-        runtime.commanders = [Self.caster: .player, guardKey: .player]
-        runtime.playerListers = []
-        runtime.targets[bear] = .player
-        #expect(runtime.groupTargets(of: Self.caster) == [wolf, .generated(23), bear])
+        #expect(world.actors[0].key == Self.caster)
+        #expect(line.foes == [wolf, bear])
     }
 }

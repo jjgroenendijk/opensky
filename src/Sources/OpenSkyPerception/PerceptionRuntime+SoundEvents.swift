@@ -92,11 +92,10 @@ extension PerceptionRuntime {
             of: event, sight: sight, inputs: inputs, settings: settings
         )
         guard value > 0 else { return false }
-        var pool = pools[key.target] ?? StealthPointPool(settings: stealthPoints)
-        pool.holdRefill(for: stealthPoints.detectedEventWait)
-        pool.cap(at: CombatTargetTrack.eventPointCap)
-        pools[key.target] = pool
-        tracks[key.target, default: CombatTargetTrack()].addSearchPlace(event.position)
+        alert(
+            groups.record(of: key), wait: stealthPoints.detectedEventWait,
+            cap: CombatTargetTrack.eventPointCap, place: event.position
+        )
         pairs[key] = pair.hearing(at: event.position)
         return true
     }

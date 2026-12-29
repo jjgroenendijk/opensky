@@ -227,9 +227,9 @@ struct CrimeCoordinatorTests {
         let coordinator = try Self.coordinator(world)
         let text = coordinator.factionPanel.resistArrestWithSelectedFaction().text
         #expect(text == "Resisted arrest with CrimeFactionHold.")
-        #expect(coordinator.guards.resisted == [Self.hold])
+        #expect(coordinator.guards.seeking == [Self.hold])
         let commands = coordinator.takeCommands()
-        #expect(Self.hostility(commands)?.resisted == [Self.hold])
+        #expect(Self.hostility(commands)?.seeksArrest == [Self.hold])
         #expect(commands.contains(.setPlayerEnemy(true, of: Self.hold)))
     }
 

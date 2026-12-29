@@ -49,7 +49,7 @@ extension CombatMotionAdapter {
     }
 
     public func firstReached(of key: ReferenceKey, among goals: [SIMD3<Float>]) -> Int? {
-        game.streamer.actors.npcFirstReached(of: key, among: goals)
+        game.streamer.actors.npcFirstReached(of: key, among: goals, avoiding: [])
     }
 
     public func spot(
@@ -142,19 +142,24 @@ nonisolated extension CombatWalk {
     var limits: WalkLimits {
         var limits = WalkLimits()
         limits.via = via
-        limits.zones = avoids.map { zone in
-            var avoided = NavigationAvoidZone(
-                center: zone.centre, radius: zone.radius, cost: zone.cost, isHard: zone.isHard
-            )
-            avoided.isClosed = zone.isClosed
-            avoided.leavesRoomForWalker = zone.leavesRoomForWalker
-            return avoided
-        }
+        limits.zones = avoids.map(\.avoided)
         limits.combat.searchLimit = searchLimit
         limits.combat.area = area.map { .init(centre: $0.centre, radius: $0.radius) }
         limits.combat.skipsStraightLine = skipsStraightLine
         limits.combat.keepsPathPoints = keepsPathPoints
         limits.combat.asksAgain = asksAgain
         return limits
+    }
+}
+
+nonisolated extension CombatWalk.Zone {
+    /// The zone as a path search takes it.
+    var avoided: NavigationAvoidZone {
+        var avoided = NavigationAvoidZone(
+            center: centre, radius: radius, cost: cost, isHard: isHard
+        )
+        avoided.isClosed = isClosed
+        avoided.leavesRoomForWalker = leavesRoomForWalker
+        return avoided
     }
 }

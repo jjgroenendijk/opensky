@@ -5,7 +5,7 @@ import OpenSkyConditions
 public import OpenSkyDialogue
 import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 import OpenSkyQuestsInterface
 import OpenSkySessionInterface
 public import OpenSkyWorldState
@@ -24,9 +24,6 @@ public final class StoryPartState {
     var sceneFaces: [ReferenceKey: SceneEmotion] = [:]
     /// The ambient speech pass's frame count.
     public var framesSinceAmbientSpeech = 0
-    /// The dead actors of the last pass. Nil before the first pass, so bodies that lie
-    /// there at a load have no witnesses.
-    public var knownDead: Set<ReferenceKey>?
     public var lastAmbientSpeechSeconds: Double?
     /// Whom each actor last spoke to, and until which scene second its own line lasts.
     var addressed: [ReferenceKey: (target: ReferenceKey, until: Double)] = [:]

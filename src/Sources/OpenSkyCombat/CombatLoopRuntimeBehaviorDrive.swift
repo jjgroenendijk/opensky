@@ -124,6 +124,10 @@ extension CombatLoopRuntime.BehaviorStrikes {
     ) {
         let (actor, target) = fight
         guard owner.pickups[actor.key]?.run == nil else { return }
+        let escape = CombatLoopRuntime.EscapeSteps(
+            owner: owner, world: world, actor: actor, target: target
+        )
+        guard !escape.advance() else { return }
         let holding = CombatLoopRuntime.AreaHolding(owner: owner)
         if owner.holdAreas[actor.key] == nil {
             // The first step of a fight already walks, so its area must count by now.
@@ -133,10 +137,17 @@ extension CombatLoopRuntime.BehaviorStrikes {
         let isBack = holding.goesBack(actor, movesNext: movesNext, world: world)
             || holding.runsBack(actor, world: world)
         guard !isBack else {
+            CombatLoopRuntime.SearchSteps(owner: owner, world: world).breakOff(actor.key)
             owner.places[target.key]?.free(actor.key)
             owner.keepingPlayerGroup {
                 owner.updateBehavior(of: actor.key) { $0.moves.reset() }
             }
+            return
+        }
+        guard owner.machines[actor.key]?.phase != .searching else {
+            CombatLoopRuntime.SearcherSteps(
+                owner: owner, world: world, actor: actor, radius: inputs.actorRadius
+            ).advance()
             return
         }
         if let move = step.move {

@@ -32,7 +32,7 @@ nonisolated enum GuardAction: Equatable, Sendable {
 }
 
 /// Session state for guard response: who is mid-confrontation, who was just
-/// dealt with, and which factions the player resisted.
+/// dealt with, and which factions count the player as an enemy or seek the arrest.
 ///
 /// Session state rather than a component, for the reason `assaultedActors`
 /// is: it answers "what happened in this encounter", and a reloaded save starts
@@ -56,12 +56,21 @@ nonisolated struct GuardResponseState: Equatable, Sendable {
     private(set) var active: GuardAction?
     /// Game time before which each guard will not confront again.
     private(set) var cooldownUntil: [ReferenceKey: Double] = [:]
-    /// Crime factions whose guards the player resisted.
-    private(set) var resisted: Set<ReferenceKey> = []
-    /// Game time of the last resistance per faction. A faction keeps the player as an
-    /// enemy for `enemyGameSeconds` after it.
-    private(set) var resistedAt: [ReferenceKey: Double] = [:]
+    /// Crime factions that count the player as an enemy, with the game time of the last
+    /// crime. It ends `enemyGameSeconds` later.
+    private(set) var enemySince: [ReferenceKey: Double] = [:]
     static let enemyGameSeconds: Double = 24 * 3600
+    /// Crime factions that seek the arrest: their guards attack at once. The value is the
+    /// play time at which it began.
+    private(set) var soughtSince: [ReferenceKey: Double] = [:]
+    /// Play seconds after which a faction needs a guard in the fight to go on seeking.
+    static let seekPlaySeconds: Double = 300
+    /// The factions the player gave up to. They seek the arrest again when it draws.
+    private(set) var surrenderedTo: Set<ReferenceKey> = []
+
+    var seeking: Set<ReferenceKey> {
+        Set(soughtSince.keys)
+    }
 
     /// What to do this tick. At most one confrontation at a time, with the nearest
     /// eligible guard. An attack-on-sight guard is skipped: it is already hostile.
@@ -76,7 +85,7 @@ nonisolated struct GuardResponseState: Equatable, Sendable {
         let eligible = guards.filter { guardView in
             guard
                 guardView.detectsPlayer,
-                !resisted.contains(guardView.crimeFaction),
+                soughtSince[guardView.crimeFaction] == nil,
                 (cooldownUntil[guardView.guardKey] ?? -.infinity) <= now
             else { return false }
             let response = CrimeResponsePolicy.response(
@@ -122,22 +131,62 @@ nonisolated struct GuardResponseState: Equatable, Sendable {
     }
 
     /// The player refused arrest: every guard of that faction turns hostile.
-    mutating func resist(_ crimeFaction: ReferenceKey, now: Double) {
-        resisted.insert(crimeFaction)
-        resistedAt[crimeFaction] = now
+    mutating func resist(_ crimeFaction: ReferenceKey, now: Double, playTime: Double) {
+        markEnemy(crimeFaction, now: now)
+        seekArrest(crimeFaction, playTime: playTime)
         end(settled: true, now: now)
     }
 
-    /// Forgets a faction's resistance once its bounty is gone, so paying later
-    /// does not leave the guards angry forever.
+    mutating func markEnemy(_ crimeFaction: ReferenceKey, now: Double) {
+        enemySince[crimeFaction] = now
+    }
+
+    mutating func seekArrest(_ crimeFaction: ReferenceKey, playTime: Double) {
+        soughtSince[crimeFaction] = playTime
+    }
+
+    mutating func endSeeking(_ crimeFaction: ReferenceKey) {
+        soughtSince[crimeFaction] = nil
+    }
+
+    /// The player gave up to guards of `factions`, which stop to seek the arrest.
+    mutating func surrender(to factions: Set<ReferenceKey>) {
+        surrenderedTo.formUnion(factions)
+        for faction in factions {
+            soughtSince[faction] = nil
+        }
+    }
+
+    /// The player draws again after a surrender.
+    mutating func resume(playTime: Double) {
+        for faction in surrenderedTo where enemySince[faction] != nil {
+            seekArrest(faction, playTime: playTime)
+        }
+        surrenderedTo = []
+    }
+
+    mutating func clearSurrender() {
+        surrenderedTo = []
+    }
+
+    /// The faction's last crime is gone, so it is no enemy and seeks no arrest.
     mutating func forgive(_ crimeFaction: ReferenceKey) {
-        resisted.remove(crimeFaction)
-        resistedAt[crimeFaction] = nil
+        enemySince[crimeFaction] = nil
+        soughtSince[crimeFaction] = nil
+        surrenderedTo.remove(crimeFaction)
     }
 
     /// The factions whose enemy time ran out at `now`.
-    func expiredResistance(now: Double) -> [ReferenceKey] {
-        resisted.filter { (resistedAt[$0] ?? now) + Self.enemyGameSeconds <= now }.sorted()
+    func expiredEnemies(now: Double) -> [ReferenceKey] {
+        enemySince.filter { $0.value + Self.enemyGameSeconds <= now }.keys.sorted()
+    }
+
+    /// The factions that stop to seek the arrest now.
+    func endedSeeking(playTime: Double, guardFights: () -> Bool) -> [ReferenceKey] {
+        soughtSince.filter { faction, since in
+            enemySince[faction] == nil
+                || (playTime - since >= Self.seekPlaySeconds && !guardFights())
+        }.keys.sorted()
     }
 
     /// Drops every cooldown and resistance, for a new game or a dev reset.

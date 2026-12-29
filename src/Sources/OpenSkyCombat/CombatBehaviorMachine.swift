@@ -107,38 +107,21 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         }
     }
 
-    /// One fixed step of an actor whose package ignores combat. It notices, loses, and gives
-    /// up its target as a fighter does, but it orders nothing
+    /// One fixed step of a fighter whose package ignores combat. It orders nothing
     /// (docs/skyrim/combat/groups.md#ignore-combat).
     /// - Returns: true in the step that stops its own combat behaviour.
-    mutating func standBy(seconds: Float, inputs: CombatBehaviorInputs) -> Bool {
+    mutating func standBy(seconds: Float, isSearching: Bool) -> Bool {
         guard seconds > 0, seconds.isFinite else { return false }
         phaseSeconds += seconds
-        let knowsTarget = inputs.isForced || inputs.awareness.isDetected
-        switch phase {
-        case .idle, .disengaged:
-            guard inputs.isTargetAlive, inputs.mayStartCombat, knowsTarget else { return false }
+        let wasFighting = phase.isEngaged && phase != .standingBy && phase != .searching
+        if !phase.isEngaged {
             fightCount += 1
-            enter(.standingBy)
-            return false
-        case .searching:
-            if !inputs.isTargetAlive || !knowsTarget && phaseSeconds >= settings.searchSeconds {
-                enter(.disengaged)
-            } else if knowsTarget {
-                enter(.standingBy)
-            }
-            return false
-        default:
-            let wasFighting = phase != .standingBy
-            if !inputs.isTargetAlive {
-                enter(.disengaged)
-            } else if !knowsTarget {
-                enter(inputs.awareness.lastKnownPosition == nil ? .disengaged : .searching)
-            } else if wasFighting {
-                enter(.standingBy)
-            }
-            return wasFighting
         }
+        let next = isSearching ? CombatBehaviorPhase.searching : .standingBy
+        if phase != next {
+            enter(next)
+        }
+        return wasFighting
     }
 
     /// Interrupts whatever is in flight, as the graph's stagger does. An actor that
@@ -166,21 +149,15 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
 
     // MARK: - Waiting
 
-    /// Not in a fight: engage when the target is perceived or a script says so.
-    /// Hostility itself is still entered only by a blow, the readout, or a script. An
-    /// actor under the flee threshold does not start a fight. A frightened actor
+    /// A member of a combat group that does not fight yet starts at once. A frightened actor
     /// "will not flee until combat begins", and then runs at once. Any other actor whose
     /// Confidence breaks it off starts the fight first and flees on the next step.
     private mutating func advanceWaiting(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
-        let isAfraid = inputs.influence.flees || inputs.fleesAtOnce
-        guard
-            inputs.mayStartCombat,
-            isAfraid || inputs.temperament != nil || !inputs.shouldFlee(settings: settings),
-            inputs.isForced || inputs.awareness.isDetected else { return unchanged() }
+        guard inputs.mayStartCombat else { return unchanged() }
         fightCount += 1
         flight.reset()
-        if isAfraid {
-            return enterFlee(inputs)
+        if inputs.influence.flees {
+            return enterFlee()
         }
         enter(.approaching)
         var step = approach(inputs)
@@ -193,11 +170,11 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     /// Approaching, spacing, blocking or attacking: the phases that mean "I
     /// have my target and I am working on it".
     private mutating func advanceFighting(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
-        if inputs.shouldFlee(settings: settings) {
-            return enterFlee(inputs)
+        if inputs.shouldFlee {
+            return enterFlee()
         }
-        if !inputs.awareness.isDetected, !inputs.isForced {
-            return enterSearch(inputs)
+        if inputs.isSearching {
+            return enterSearch()
         }
         if inputs.flies, flight.stage != .ground, phase.isWaitingToAttack {
             return advanceAirborne(inputs)
@@ -264,63 +241,40 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
 
     // MARK: - Fleeing
 
-    private mutating func enterFlee(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
+    /// The fight's escape steps move the actor from here.
+    private mutating func enterFlee() -> CombatBehaviorStep {
         enter(.fleeing)
-        var step = unchanged()
-        step.command = command(.flee(fleePoint(inputs)))
-        return step
+        return unchanged()
     }
 
-    /// Running: ask for points further away until out of the fight, then hand back
-    /// to the package. Recovering health does not bring the actor back.
     private mutating func advanceFleeing(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
-        guard inputs.distance < settings.fleeBreakDistance else { return endPursuit() }
-        guard secondsSinceCommand >= settings.commandIntervalSeconds else { return unchanged() }
-        var step = unchanged()
-        step.command = command(.flee(fleePoint(inputs)))
-        return step
+        guard inputs.shouldFlee else {
+            enter(.approaching)
+            return approach(inputs)
+        }
+        return unchanged()
     }
 
-    /// A point to run to, turned by an angle drawn from the same generator the
-    /// block roll uses so two actors fleeing one swing scatter.
-    private mutating func fleePoint(_ inputs: CombatBehaviorInputs) -> SIMD3<Float> {
-        // ±45 degrees.
-        let turn = (Float(random.percent()) / 100 - 0.5) * (.pi / 2)
-        return inputs.fleePoint(turnedBy: turn, settings: settings)
-    }
+    // MARK: - Searching
 
-    // MARK: - Searching and giving up
-
-    /// Lost the target: go and look at the last place it was perceived.
-    ///
-    /// With no remembered position there is nothing to search — the level
-    /// decayed to nothing before this step, which is 16.6's own rule that a
-    /// stale investigate position can never be walked to — so the actor gives
-    /// up outright rather than searching where it happens to be standing.
-    private mutating func enterSearch(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
-        guard let position = inputs.awareness.lastKnownPosition else { return endPursuit() }
+    /// The group lost every target. The group's search moves the actor from here.
+    private mutating func enterSearch() -> CombatBehaviorStep {
         searchCount += 1
         enter(.searching)
         var step = unchanged()
         step.startedSearch = true
-        step.command = command(.investigate(position))
         return step
     }
 
     private mutating func advanceSearching(
         _ inputs: CombatBehaviorInputs
     ) -> CombatBehaviorStep {
-        if inputs.awareness.isDetected || inputs.isForced {
-            enter(.approaching)
-            return approach(inputs)
-        }
-        guard phaseSeconds >= settings.searchSeconds else { return unchanged() }
-        return endPursuit()
+        guard !inputs.isSearching else { return unchanged() }
+        enter(.approaching)
+        return approach(inputs)
     }
 
-    /// The fight is over for this actor: stop moving and hand it back to its
-    /// 16.5 package. Hostility is untouched — the actor still has its quarrel,
-    /// and re-engages the moment it perceives the target again.
+    /// The target died: stop moving. The group ends the fight, or gives another target.
     private mutating func endPursuit() -> CombatBehaviorStep {
         enter(.disengaged)
         var step = unchanged()

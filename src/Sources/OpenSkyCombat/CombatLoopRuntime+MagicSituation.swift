@@ -172,7 +172,7 @@ extension CombatLoopRuntime {
             var foes = world.combatActors().filter {
                 !$0.isDead && owner.targets[$0.key] == actor.key
             }.map { ThreateningFoe(key: $0.key, feet: $0.feet, yaw: $0.yaw) }
-            if owner.groupTargets(of: actor.key).contains(world.combatPlayer.key) {
+            if owner.combatTargets(of: actor.key).contains(world.combatPlayer.key) {
                 let player = world.combatPlayer
                 foes.append(
                     ThreateningFoe(key: player.key, feet: player.feet, yaw: player.facing)

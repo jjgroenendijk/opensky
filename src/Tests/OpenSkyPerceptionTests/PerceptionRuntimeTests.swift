@@ -223,6 +223,9 @@ struct PerceptionRuntimeTests {
 }
 
 extension PerceptionRuntimeTests {
+    /// The record of the player that observers outside a group share.
+    private static let shared = CombatRecordKey(group: nil, target: .player)
+
     /// A detection event puts an aggressive observer in range in its Alert state, with the
     /// event as the place to search (CK wiki "Category:Detection").
     @Test func aDetectionEventMakesAnAggressiveObserverSuspicious() {
@@ -271,7 +274,7 @@ extension PerceptionRuntimeTests {
         )
         let runtime = PerceptionRuntime(settings: settings, world: world)
         advance(runtime, steps: 120)
-        #expect(runtime.targetTrack(of: .player).phase == .noticed)
+        #expect(runtime.tracks[Self.shared]?.phase == .noticed)
         #expect(runtime.state(observer: PerceptionFixture.guardKey, target: .player).state
             == .detected)
 
@@ -286,12 +289,12 @@ extension PerceptionRuntimeTests {
         #expect(kept.state == .detected)
         #expect(kept.lastKnownPosition == SIMD3(300, 0, 0))
         advance(runtime, steps: 60 * 16)
-        #expect(runtime.targetTrack(of: .player).phase == .lost)
+        #expect(runtime.tracks[Self.shared]?.phase == .lost)
         #expect(runtime.state(observer: PerceptionFixture.guardKey, target: .player).state
             != .detected)
 
-        runtime.noteAttack(by: .player)
-        #expect(runtime.pools[.player]?.points ?? 100 <= CombatTargetTrack.hitPointCap)
+        runtime.noteAttack(by: .player, on: PerceptionFixture.guardKey)
+        #expect(runtime.pools[Self.shared]?.points ?? 100 <= CombatTargetTrack.hitPointCap)
     }
 
     /// A revealed target is detected at once, and a hostile observer keeps it

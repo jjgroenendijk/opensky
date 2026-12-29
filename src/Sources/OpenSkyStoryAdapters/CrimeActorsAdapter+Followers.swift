@@ -14,6 +14,10 @@ extension CrimeActorsAdapter {
         game.actorWorld.isInCombat(key)
     }
 
+    public func playerCombatTargets() -> [ReferenceKey] {
+        game.combat.loop?.combatTargets(of: .player).sorted() ?? []
+    }
+
     public func canTakeCrime(_ key: ReferenceKey) -> Bool {
         guard !isInCombat(key), !isHeldByAScript(key) else { return false }
         guard let id = game.scenes.scene(holding: key) else { return true }

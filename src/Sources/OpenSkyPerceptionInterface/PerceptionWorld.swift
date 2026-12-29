@@ -151,6 +151,10 @@ public protocol PerceptionWorld: AnyObject {
     /// on sight. Every observer tracks the player.
     func perceptionActorPairs() -> [DetectionPairKey]
 
+    /// The combat groups. Each member checks each target of its group, and the group keeps
+    /// one record of each.
+    func perceptionGroups() -> [PerceptionGroup]
+
     /// Whether the segment from `origin` to `destination` is clear of static
     /// collision. An exact ray, because a sight line has no thickness. Actors are
     /// not obstacles: a guard behind a guard can still see you.
@@ -163,6 +167,10 @@ public protocol PerceptionWorld: AnyObject {
 extension PerceptionWorld {
     /// A world without NPC foes tracks the player only.
     public func perceptionActorPairs() -> [DetectionPairKey] {
+        []
+    }
+
+    public func perceptionGroups() -> [PerceptionGroup] {
         []
     }
 }

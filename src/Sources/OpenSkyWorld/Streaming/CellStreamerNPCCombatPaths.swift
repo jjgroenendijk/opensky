@@ -79,8 +79,11 @@ extension CellNPCMovers {
         return streamer.navigationState.graph.straightWay(from: start, to: goal, radius: radius)
     }
 
-    func firstReached(of actor: ReferenceKey, among goals: [SIMD3<Float>]) -> Int? {
-        guard let query = searchQuery(for: actor) else { return nil }
+    func firstReached(
+        of actor: ReferenceKey, among goals: [SIMD3<Float>], avoiding zones: [NavigationAvoidZone]
+    ) -> Int? {
+        guard var query = searchQuery(for: actor) else { return nil }
+        query.avoidZones = zones
         return streamer.navigationState.graph.firstReached(query, among: goals)
     }
 
@@ -91,7 +94,32 @@ extension CellNPCMovers {
         guard var query = searchQuery(for: actor) else { return nil }
         query.avoidZones = search.zones
         query.combat = search.rules
-        return streamer.navigationState.graph.firstSpot(query, where: accepts)
+        return streamer.navigationState.graph.firstSpot(
+            query, search: search, where: accepts
+        )
+    }
+
+    func searchTiles(in area: NavigationSearchArea) -> [NavigationSearchTile] {
+        streamer.navigation.reconcileNavigation()
+        return streamer.navigationState.graph.searchTiles(in: area)
+    }
+
+    func seenTiles(
+        of tiles: [NavigationSearchTile], by eye: NavigationSearchEye,
+        within reach: Float
+    ) -> Set<NavigationTriangleID> {
+        streamer.navigation.reconcileNavigation()
+        return streamer.navigationState.graph.seenTiles(of: tiles, by: eye, within: reach)
+    }
+
+    func ground(under point: SIMD3<Float>) -> SIMD3<Float>? {
+        streamer.navigation.reconcileNavigation()
+        return streamer.navigationState.graph.nearestGround(to: point)
+    }
+
+    func hasClearWalk(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Bool {
+        guard let start = ground(under: start) else { return false }
+        return streamer.navigationState.graph.clearLine(from: start, to: end)?.isClear == true
     }
 
     /// The query of a search from where a fighter stands, which has no goal of its own.
@@ -146,8 +174,10 @@ extension CellStreamer.ActorSteps {
         movers.straightWay(from: start, to: goal, radius: radius)
     }
 
-    public func npcFirstReached(of actor: ReferenceKey, among goals: [SIMD3<Float>]) -> Int? {
-        movers.firstReached(of: actor, among: goals)
+    public func npcFirstReached(
+        of actor: ReferenceKey, among goals: [SIMD3<Float>], avoiding zones: [NavigationAvoidZone]
+    ) -> Int? {
+        movers.firstReached(of: actor, among: goals, avoiding: zones)
     }
 
     public func npcFirstSpot(
@@ -155,6 +185,24 @@ extension CellStreamer.ActorSteps {
         where accepts: (SIMD3<Float>) -> Bool
     ) -> SIMD3<Float>? {
         movers.firstSpot(for: actor, search: search, where: accepts)
+    }
+
+    public func npcSearchTiles(in area: NavigationSearchArea) -> [NavigationSearchTile] {
+        movers.searchTiles(in: area)
+    }
+
+    public func npcSeenTiles(
+        of tiles: [NavigationSearchTile], by eye: NavigationSearchEye, within reach: Float
+    ) -> Set<NavigationTriangleID> {
+        movers.seenTiles(of: tiles, by: eye, within: reach)
+    }
+
+    public func npcGround(under point: SIMD3<Float>) -> SIMD3<Float>? {
+        movers.ground(under: point)
+    }
+
+    public func npcHasClearWalk(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Bool {
+        movers.hasClearWalk(from: start, to: end)
     }
 
     public func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool {

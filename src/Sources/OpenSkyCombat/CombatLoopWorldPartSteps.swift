@@ -1,4 +1,4 @@
-// The combat loop world's steps: blows, dangers, temperament, and the fight's transients.
+// The combat loop world's steps: blows, dangers, and the fight's transients.
 
 import OpenSkyActorsInterface
 import OpenSkyBehavior
@@ -11,7 +11,7 @@ import OpenSkyPhysics
 import simd
 
 extension CombatLoopWorldPart {
-    /// Applies blows, reads dangers and temperament, and trims the fight's transients.
+    /// Applies blows, reads dangers, and trims the fight's transients.
     struct CombatSteps {
         unowned let owner: CombatLoopWorldPart
         var shared: CombatShared {
@@ -24,12 +24,6 @@ extension CombatLoopWorldPart {
                 amount, to: key, attacker: blow.attacker, kind: .melee, weapon: blow.weapon,
                 hand: blow.hand, isBash: blow.kind.isBash
             )
-        }
-
-        func combatTemperament(
-            of key: ReferenceKey, toward target: ReferenceKey
-        ) -> CombatTemperament? {
-            ActorReads(owner: owner).combatTemperament(of: key, toward: target)
         }
 
         func combatAwareness(

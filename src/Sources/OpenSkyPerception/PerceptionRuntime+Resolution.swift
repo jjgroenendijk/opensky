@@ -15,7 +15,9 @@ extension PerceptionRuntime {
             positions[target.key] = target.feet
         }
         return DetectionResolution(
-            pairs: pairs.merging(playerPairs) { tracked, _ in tracked }, positions: positions
+            pairs: pairs.merging(playerPairs) { tracked, stored in
+                tracked.breakdown.isPerceiving ? tracked : stored
+            }, positions: positions
         )
     }
 }

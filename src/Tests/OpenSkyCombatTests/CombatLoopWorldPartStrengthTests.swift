@@ -8,6 +8,7 @@ import Foundation
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyMagicInterface
 import Testing
 
 @MainActor
@@ -40,7 +41,7 @@ struct CombatLoopWorldPartStrengthTests {
         world.magicPort.held[Self.foe] = [bolt]
         let part = try Self.coordinator(world).loopWorld
 
-        let facts = try #require(part.combatStrengthFacts(of: Self.foe))
+        let facts = try #require(part.combatStrengthFacts(of: Self.foe, best: nil))
 
         #expect(facts.attackFigures == [7, 10])
         #expect(facts.health == 40)
@@ -55,11 +56,24 @@ struct CombatLoopWorldPartStrengthTests {
         let oneHanded = try #require(ActorValueIdentity.index(named: "One-Handed"))
         world.values[Self.foe] = [oneHanded: 100]
         let part = try Self.coordinator(world).loopWorld
-        #expect(part.combatStrengthFacts(of: Self.foe)?.attackFigures == [21])
+        #expect(part.combatStrengthFacts(of: Self.foe, best: nil)?.attackFigures == [21])
+    }
+
+    @Test func theFirstEntryOfTheAttackListCounts() throws {
+        let world = FakeCoordinatorWorld()
+        world.healths[Self.foe] = (current: 40, maximum: 50)
+        let bolt = try MagicSourceFixture.spell(magnitude: 30, charge: 2)
+        world.magicPort.sources[Self.foe] = [bolt]
+        let part = try Self.coordinator(world).loopWorld
+        let facts = part.combatStrengthFacts(of: Self.foe, best: .spell(bolt.key))
+        #expect(facts?.attackFigures.isEmpty == true)
+        #expect(facts?.inventoryBest == 10)
+        #expect(part.combatStrengthFacts(of: Self.foe, best: .potion(FormID(1)))?
+            .inventoryBest == nil)
     }
 
     @Test func anActorWithoutHealthHasNoStrength() throws {
         let part = try Self.coordinator(FakeCoordinatorWorld()).loopWorld
-        #expect(part.combatStrengthFacts(of: Self.foe) == nil)
+        #expect(part.combatStrengthFacts(of: Self.foe, best: nil) == nil)
     }
 }

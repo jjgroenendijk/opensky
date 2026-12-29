@@ -27,6 +27,8 @@ nonisolated public struct ActorConditionState: ActorValueReadable, Equatable, Se
     public var weaponDrawState: WeaponDrawState?
     /// Who this actor is fighting, or nil when it is fighting nobody.
     public var combatTarget: ReferenceKey?
+    /// How many members its combat group has, itself included. 0 outside a group.
+    public var groupMemberCount = 0
     /// Non-primary actor values this actor has moved off its baseline, so
     /// `GetActorValue` can answer for a resistance.
     public var general: [Int32: ActorValueEntry]
@@ -147,43 +149,9 @@ nonisolated public struct ActorStateResolution: Sendable {
         self.states = states
     }
 
-    /// `states` with both sides of one fight filled in: the player fights
-    /// `playerTarget`, and every engaged living actor fights the player. The engine
-    /// models every fight as one against the player. An angry but not yet engaged
-    /// actor has no target, and a dead actor has none, as in `CombatLoopState.derive`.
-    public static func fight(
-        states: [ReferenceKey: ActorConditionState],
-        playerKey: ReferenceKey,
-        playerTarget: ReferenceKey?
-    ) -> ActorStateResolution {
-        var resolved = states
-        for (key, state) in states {
-            guard !state.isDead else { continue }
-            if key == playerKey {
-                resolved[key]?.combatTarget = playerTarget
-            } else if state.combatActivity != .notFighting {
-                resolved[key]?.combatTarget = playerKey
-            }
-        }
-        return ActorStateResolution(states: resolved)
-    }
-
     /// `key`'s state, or nil when this resolution carries none for it.
     public func state(for key: ReferenceKey) -> ActorConditionState? {
         states[key]
-    }
-
-    /// Living NPCs that fight now. Every fight in OpenSky is one side against the player,
-    /// so they form one combat group.
-    var fightingNonPlayerCount: Int {
-        states.count { $0.key != .player && !$0.value.isDead
-            && $0.value.combatActivity != .notFighting
-        }
-    }
-
-    /// Living actors that fight `target`: one combat group.
-    func fightingCount(against target: ReferenceKey) -> Int {
-        states.count { !$0.value.isDead && $0.value.combatTarget == target }
     }
 
     /// Who `key` is fighting, or nil when it is fighting nobody and when

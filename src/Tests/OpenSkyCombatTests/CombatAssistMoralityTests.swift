@@ -45,8 +45,8 @@ struct CombatAssistMoralityTests {
 
     @Test func aHelperThatDoesNotDetectItsAllyStaysOutAndPerceptionWatchesThePair() {
         let (runtime, world) = Self.session()
-        withExtendedLifetime(world) { Fixture.run(runtime, seconds: 0.5) }
-        #expect(runtime.npcAssists.isEmpty)
+        withExtendedLifetime(world) { Fixture.run(runtime, seconds: 2.5) }
+        #expect(runtime.groups.id(of: Self.helper) == nil)
         #expect(runtime.watchedPairs.contains(
             CombatFoePair(observer: Self.helper, target: Self.guardKey)
         ))
@@ -57,7 +57,7 @@ struct CombatAssistMoralityTests {
         world.awareness[Self.helper] = .detected(at: SIMD3(500, 0, 0))
         world.moralities[Self.helper] = 3
         Fixture.run(runtime, seconds: Fixture.cycleSeconds * 2)
-        #expect(runtime.npcAssists.isEmpty)
+        #expect(runtime.groups.id(of: Self.helper) == nil)
         #expect(runtime.combatTarget(of: Self.helper) == nil)
     }
 
@@ -65,7 +65,7 @@ struct CombatAssistMoralityTests {
         let (runtime, world) = Self.session()
         world.awareness[Self.helper] = .detected(at: SIMD3(500, 0, 0))
         Fixture.run(runtime, seconds: Fixture.cycleSeconds * 3)
-        #expect(runtime.npcAssists[Self.helper] == Self.bandit)
+        #expect(runtime.combatTarget(of: Self.helper) == Self.bandit)
         #expect(runtime.aggressors.contains(Self.helper))
     }
 
@@ -80,16 +80,14 @@ struct CombatAssistMoralityTests {
         #expect(!view.committedCrime(.player, judgedBy: Self.helper))
     }
 
-    @Test func aScriptStartMarksTheAttackerUnlessItIsAGuard() {
+    @Test func aScriptStartMarksTheAttackerUntilItsFightEnds() {
         let (runtime, world) = Self.session()
         world.hostilePairs = []
-        world.guards = [Self.bandit]
-        runtime.startCombat(Self.guardKey, with: .player)
-        runtime.startCombat(Self.bandit, with: .player)
+        runtime.startCombat(Self.guardKey, with: Self.bandit)
         Fixture.run(runtime, seconds: Fixture.cycleSeconds)
-        #expect(runtime.aggressors.contains(Self.guardKey))
-        #expect(!runtime.aggressors.contains(Self.bandit))
+        #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
+        #expect(runtime.aggressors == [Self.guardKey])
         runtime.stopCombat(Self.guardKey)
-        #expect(!runtime.aggressors.contains(Self.guardKey))
+        #expect(runtime.aggressors.isEmpty)
     }
 }

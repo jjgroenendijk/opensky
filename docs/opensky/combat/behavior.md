@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Combat behavior
-description: The per-actor combat machine - its phases, the loops that cast, shout, and drink beside it, its settings and why each was chosen, blocking, fleeing, searching and giving up, hit reactions in both directions, reaction clips, and its cost per step.
+description: The per-actor combat machine - its phases, the loops that cast, shout, and drink beside it, its settings and why each was chosen, blocking, searching and giving up, hit reactions in both directions, reaction clips, and its cost per step.
 tags: [engine, combat, combat-ai, npc, magic]
 ---
 
@@ -32,7 +32,7 @@ run at 144 give the same fight. Each actor has its own machine.
 | `contact` | One step | Nothing. Without a graph the hit volume runs here, once |
 | `recovery` | The combo window opens or the graph ends the attack; without a graph the recovery time | Nothing |
 | `staggered` | The stagger time is over | Nothing |
-| `fleeing` | It is further from the target than the break distance | A path away from the target |
+| `fleeing` | Its side is strong enough again | Nothing. The [flight](flight.md) moves it |
 | `searching` | It sees the target again, or the search time is over | A path to the remembered position |
 | `disengaged` | It sees the target again | A stop, and a new package choice |
 
@@ -48,11 +48,10 @@ the player. The graph also decides when an attack may start
 The machine asks for movement and never moves anything. Its command goes to the navigation mover,
 which owns the capsule, the navmesh path, stuck recovery, and saving
 ([navigation](../ai/navigation.md)). A combat layer that wrote positions would be a second source of
-movement that disagreed with the first. So fleeing is "ask for a point away from the target", not
-"walk backwards". A point no navmesh reaches is a refused request the machine tries again, not a
-slide through a wall.
+movement that disagreed with the first. A point no navmesh reaches is a refused request the machine
+tries again, not a slide through a wall.
 
-The block roll and the flee angle are random. They come from a generator seeded per actor from its
+The block roll is random. It comes from a generator seeded per actor from its
 `ReferenceKey`, the same splitmix generator `GetRandomPercent` uses. The seed is built from the
 key's own text, not from `hashValue`: Swift seeds `String` hashing per process, so a `hashValue`
 seed would make two runs of the same fight differ.
@@ -109,9 +108,6 @@ Every value here is OpenSky's. So they are chosen in the open, with a reason eac
 | Block time | 1.6 s | Equal to the interval, so blocking replaces the wait without changing the rhythm |
 | Reach slack | 24 units | More than the mover's 12-unit waypoint tolerance, so a target at the edge of reach does not cause back and forth |
 | Command interval | 0.5 s | Sixteen path queries a second at the engagement limit, inside the navigation budget |
-| Flee health | 0.2 of maximum | Visible before the kill, not set off by the first blow |
-| Flee distance | from the install | See [game settings](#game-settings) |
-| Flee break distance | flee distance + 400 units | More than one flee hop, so a path the navmesh cut short is tried again |
 | Search time | 30 s | The time after which the game drops a lost target ([detection](../ai/detection.md#keeping-a-combat-target)) |
 | Combo chance | 0.3 | A chain about one swing in three: often enough to see, rare enough that a block still answers most swings |
 | Most swings in a combo | 3 | The vanilla one-handed attack chain has three swings |
@@ -161,8 +157,6 @@ Each use of a setting is OpenSky's reading.
 | `fConfidenceAverage` | The same for average |
 | `fConfidenceBrave` | The same for brave |
 | `fCombatConfidenceModifierMin`, `...Max` | The range of the per-actor confidence nudge |
-| `fFleeDistanceInterior` | How far a fleeing actor runs indoors |
-| `fFleeDistanceExterior` | The same outdoors |
 | `fCombatDistance` | The base spacing the follow radius scales |
 | `fCombatFollowRadiusMult` | An NPC's ally farther than spacing times this walks back |
 | `fCombatTeammateFollowRadiusMult` | The same for the player's allies |
@@ -199,49 +193,27 @@ After a perch or ground stage the actor goes back to the air. The stages pick wh
 flies: [dragon flight](../world/dragon-flight.md) takes off, circles, hovers, and lands it. The
 stage order and the time mapping are OpenSky's reading.
 
-## Fleeing
-
-When its Confidence breaks it off (see Confidence and Assistance), or without one at or below
-the flee health fraction, an actor stops fighting and runs. It asks for a point at the flee
-distance along the line from the target through itself, turned by a seeded angle. So a straight
-line into whatever is behind it is not the only try, and two actors fleeing one swing scatter. It
-asks again each command interval until it is past the break distance, and then leaves the fight.
-
-A fleeing actor is still engaged, so the combat music plays while it runs and stops when it is away.
-Health rising above the threshold does not bring it back: nothing heals an NPC mid-fight, and an
-actor that ran and then turned around again would be hard to read. An actor still under the
-threshold does not start a fight at all, so the one it fled from does not restart the moment it
-looks back.
-
 ## Confidence and Assistance
 
 OpenSky reads both as actor values, 1 and 5, so a script that sets them is followed. Each
 actor's values start from its AI data, through the template's Use AI Data flag. An actor with
 no AI data starts as average, which is 2.
 
-For the levels between, the numbers are OpenSky's.
-The actor compares its strength with its target's:
-
-- strength = own health fraction / target health fraction × √(level ratio)
-- the level ratio is clamped to 0.5 through 2, so a low-level wolf at full health still fights
-- it breaks off below the `fConfidence*` strength of its level: cautious 0.375, average 0.15,
-  brave 0.0375 ([game settings](#game-settings))
-- the modifier is fixed per actor in the range of `fCombatConfidenceModifierMin` and `...Max`,
-  so a crowd of one record does not run at one moment. A nudged confidence between two levels
-  blends their strengths
+The actor breaks off when the [threat ratio](../../skyrim/combat/strength.md#threat-ratio) of its
+group is below the `fConfidence*` strength of its Confidence ([game settings](#game-settings)).
+`CombatNerve` keeps the Confidence and the ratio for one fight: the Confidence is read once, with a
+random step in the range of `fCombatConfidenceModifierMin` and `...Max`.
 
 An actor whose Confidence breaks it off starts the fight and flees on the next step. Only an actor
 with Aggression 0 and Confidence 0 flees at once and starts no fight: when its aggro radius would
-make another actor attack, or when its race has the "non-hostile" flag. Without actor values, the
-flee health fraction below is the rule.
+make another actor attack, or when its race has the "non-hostile" flag. An actor
+without actor values never breaks off.
 
-Assistance: a calm living actor within 2,048 units of an engaged one joins
-the fight on that actor's side when it helps it. The radius is
-OpenSky's. Against an NPC the helper fights that NPC and stays calm toward
-the player ([NPC foes](loop.md#npc-foes)).
+Assistance: an actor that detects an ally or a friend in a fight joins its
+[combat group](groups.md) when it accepts every target of that group.
 
-The launcher's graphics page has a saved switch, Confidence and Assistance. Off gives the flat
-health rule and lone fighters.
+The launcher's graphics page has a saved switch, Confidence and Assistance. Off gives lone
+fighters that never flee.
 
 ## Aggro radius
 

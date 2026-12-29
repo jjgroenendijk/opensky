@@ -72,9 +72,9 @@ struct OneHitKillTests {
             }
             coordinator.resistArrest(with: Self.hold)
             coordinator.forgetCrimes(against: .generated(8))
-            #expect(coordinator.guards.resisted == [Self.hold])
+            #expect(coordinator.guards.seeking == [Self.hold])
             coordinator.forgetCrimes(against: Self.victim)
-            #expect(coordinator.guards.resisted.isEmpty == !hasOther)
+            #expect(coordinator.guards.seeking.isEmpty == !hasOther)
             #expect(coordinator.takeCommands()
                 .contains(.setPlayerEnemy(false, of: Self.hold)) == !hasOther)
             #expect(coordinator.crimeGold(of: Self.hold) == gold)

@@ -42,6 +42,8 @@ nonisolated struct NavigationCombatSearch {
     let badEdges: Set<NavigationCrossing>
     /// Nil for a search without a goal.
     let target: SIMD3<Float>?
+    /// What is left after a place, for a search without a goal.
+    private let spotEstimate: NavigationSpotEstimate
     private let area: NavigationCombatRules.Area?
     private(set) var nodes: [NavigationTriangleID: Node] = [:]
     private var open = Heap<Entry>()
@@ -52,11 +54,12 @@ nonisolated struct NavigationCombatSearch {
 
     init(
         _ query: NavigationPathQuery, graph: RuntimeNavigationGraph, target: SIMD3<Float>?,
-        badEdges: Set<NavigationCrossing> = []
+        badEdges: Set<NavigationCrossing> = [], spotEstimate: NavigationSpotEstimate = .none
     ) {
         self.graph = graph
         self.query = query
         self.target = target
+        self.spotEstimate = spotEstimate
         self.badEdges = badEdges
         area = query.combat.area.flatMap { $0.holds(query.start) ? $0 : nil }
     }
@@ -105,7 +108,8 @@ nonisolated struct NavigationCombatSearch {
         from previous: NavigationTriangleID?
     ) {
         if let known = nodes[id], known.cost <= cost { return }
-        let estimate = nodes[id]?.estimate ?? target.map { simd_distance(point, $0) } ?? 0
+        let estimate = nodes[id]?.estimate ?? target.map { simd_distance(point, $0) }
+            ?? spotEstimate.value(at: point)
         tickets += 1
         nodes[id] = Node(
             cost: cost, estimate: estimate, point: point, previous: previous, ticket: tickets
@@ -277,18 +281,28 @@ nonisolated extension RuntimeNavigationGraph.Pathfinder {
     /// The first triangle by cost that `stops`, for a fighter without one goal.
     static func combatFlood(
         from start: NavigationProjection, query: NavigationPathQuery,
-        graph: RuntimeNavigationGraph,
+        graph: RuntimeNavigationGraph, spots: NavigationSpotSearch? = nil,
         where stops: (NavigationTriangleID, SIMD3<Float>) -> Bool
     ) -> NavigationTriangleID? {
-        var search = NavigationCombatSearch(query, graph: graph, target: nil)
+        let estimate = spots?.estimate ?? .none
+        var search = NavigationCombatSearch(
+            query, graph: graph, target: nil, spotEstimate: estimate
+        )
         search.begin(at: start)
+        var nearest: (node: NavigationTriangleID, left: Float)?
         while let node = search.next() {
-            if let centre = graph.triangle(node)?.centroid, stops(node, centre) {
-                return node
+            if let centre = graph.triangle(node)?.centroid {
+                if stops(node, centre) {
+                    return node
+                }
+                let left = estimate.value(at: centre)
+                if left < nearest?.left ?? .infinity {
+                    nearest = (node, left)
+                }
             }
             search.expand(node)
         }
-        return nil
+        return spots?.takesNearest == true ? nearest?.node : nil
     }
 }
 

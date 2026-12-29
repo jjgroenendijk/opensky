@@ -40,11 +40,8 @@ extension CombatLoopRuntime {
                 tuned.blockChance *= max(0, owner.combatAI.blockChanceWeaponMult)
                 tuned.blockLoop?.blockChance *= max(0, owner.combatAI.blockChanceWeaponMult)
             }
-            return owner.combatAI.applyingFlee(
-                to: owner.applyingGameSettings ? owner.combatAI
-                    .applyingRanges(to: tuned, tuning: tuning) : tuned,
-                interior: owner.world?.combatInInterior ?? false
-            )
+            return owner.applyingGameSettings
+                ? owner.combatAI.applyingRanges(to: tuned, tuning: tuning) : tuned
         }
 
         func placeDegrees(of key: ReferenceKey) -> Float? {

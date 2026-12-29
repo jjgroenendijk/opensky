@@ -1,5 +1,5 @@
-// The stored detection records of the pairs the pass does not track all the time: two
-// NPCs, worked out only when something asks, and what the player detects
+// The stored detection records of all pairs. The pass checks two NPCs, and what the player
+// detects, only when something asks
 // (docs/skyrim/animation/head-tracking.md#the-default-target).
 
 public import OpenSkyFormatsESM
@@ -13,7 +13,7 @@ nonisolated struct DetectionRecord: Equatable {
     let step: Int
 }
 
-/// The stored answers about NPC targets.
+/// The stored answers.
 nonisolated struct DetectionRecords {
     var answers: [DetectionPairKey: DetectionRecord] = [:]
     /// The last step in which each pair's check found the target.
@@ -52,6 +52,11 @@ extension PerceptionRuntime {
             .map { $0.value >= 0 } ?? false
     }
 
+    /// Whether the newest check of the pair is at most two seconds old.
+    public func hasFreshCheck(of target: ReferenceKey, by observer: ReferenceKey) -> Bool {
+        freshRecord(DetectionPairKey(observer: observer, target: target)) != nil
+    }
+
     public func secondsSinceDetected(
         _ target: ReferenceKey, by observer: ReferenceKey
     ) -> Float? {
@@ -74,8 +79,7 @@ extension PerceptionRuntime {
         return record
     }
 
-    /// The player detects `target` now. No pass checks what the player detects, so the
-    /// answer goes when the record is too old.
+    /// The player detects `target` now, up to the next check of the pair.
     func recordPlayerDetects(_ target: ReferenceKey) {
         let key = DetectionPairKey(observer: .player, target: target)
         records.answers[key] = DetectionRecord(
@@ -86,7 +90,10 @@ extension PerceptionRuntime {
     /// What the player detects, as pairs for the conditions.
     var playerPairs: [DetectionPairKey: DetectionPairState] {
         records.answers
-            .filter { $0.key.observer == .player && stepCount - $0.value.step <= recordSteps }
+            .filter {
+                $0.key.observer == .player && $0.value.value > 0
+                    && stepCount - $0.value.step <= recordSteps
+            }
             .mapValues { _ in DetectionPairState.unaware.revealed(at: nil) }
     }
 
@@ -96,7 +103,7 @@ extension PerceptionRuntime {
     }
 
     func store(_ state: DetectionPairState?, for key: DetectionPairKey) {
-        guard key.target != .player, let state else { return }
+        guard let state else { return }
         records.answers[key] = DetectionRecord(
             value: state.breakdown.value,
             step: stepCount

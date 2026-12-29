@@ -34,7 +34,7 @@ struct CombatNPCFoeTests {
         world.pairAwareness[Self.guardSeesBandit] = .detected(at: SIMD3(560, 0, 0))
         Fixture.run(runtime, seconds: Fixture.cycleSeconds * 3)
 
-        #expect(runtime.foePairs == [Self.guardSeesBandit])
+        #expect(runtime.watchedPairs.contains(Self.guardSeesBandit))
         #expect(runtime.combatTarget(of: Self.guardKey) == Self.bandit)
         #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
         #expect(runtime.combatTargets(of: Self.guardKey) == [Self.bandit])
@@ -57,7 +57,7 @@ struct CombatNPCFoeTests {
         world.reactions[Self.bandit] = .friend
         Fixture.run(runtime, seconds: Fixture.cycleSeconds * 3)
 
-        #expect(runtime.foePairs == [Self.guardSeesBandit])
+        #expect(runtime.watchedPairs.contains(Self.guardSeesBandit))
         #expect(runtime.combatTarget(of: Self.guardKey) == Self.bandit)
         #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
     }
@@ -77,9 +77,9 @@ struct CombatNPCFoeTests {
 
         #expect(runtime.combatTarget(of: helper) == Self.bandit)
         #expect(!runtime.isPlayerInCombat)
-        world.actors.removeAll { $0.key == Self.bandit }
+        world.kill(Self.bandit)
         Fixture.run(runtime, seconds: Fixture.cycleSeconds)
-        #expect(runtime.npcAssists.isEmpty)
+        #expect(runtime.groups.id(of: helper) == nil)
     }
 
     /// A helper that would help both sides stays out.
@@ -97,7 +97,7 @@ struct CombatNPCFoeTests {
         world.awareness[helper] = .detected(at: SIMD3(500, 0, 0))
         Fixture.run(runtime, seconds: Fixture.cycleSeconds * 3)
         #expect(runtime.combatTarget(of: helper) == nil)
-        #expect(runtime.npcAssists.isEmpty)
+        #expect(runtime.groups.id(of: helper) == nil)
     }
 
     /// Pairs sort by observer, then target, so perception tracks them in a fixed order.
@@ -147,7 +147,7 @@ struct CombatNPCFoeTests {
         Fixture.run(runtime, seconds: 2.1)
         #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
 
-        world.actors.removeAll { $0.key == Self.guardKey }
+        world.kill(Self.guardKey)
         Fixture.run(runtime, seconds: Fixture.cycleSeconds)
         #expect(runtime.combatTarget(of: Self.bandit) == nil)
         #expect(!runtime.isPlayerInCombat)
@@ -159,20 +159,11 @@ struct CombatNPCFoeTests {
         runtime.setHostility(.hostile, on: Self.bandit)
         world.awareness[Self.bandit] = .detected(at: world.player.feet)
         world.pairAwareness[Self.guardSeesBandit] = .detected(at: SIMD3(560, 0, 0))
-        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds * 2)
         #expect(runtime.combatTarget(of: Self.bandit) == Self.guardKey)
-        world.actors.removeAll { $0.key == Self.guardKey }
+        world.kill(Self.guardKey)
         Fixture.run(runtime, seconds: 0.1)
         #expect(runtime.combatTarget(of: Self.bandit) == .player)
-    }
-
-    @Test func thePlayersAllyIsNoNPCFoe() {
-        let (runtime, world) = Self.session()
-        world.pairAwareness[Self.guardSeesBandit] = .detected(at: SIMD3(560, 0, 0))
-        runtime.command(Self.bandit, by: .player)
-        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
-        #expect(runtime.foePairs.isEmpty)
-        #expect(runtime.combatTarget(of: Self.guardKey) == nil)
     }
 
     /// docs/skyrim/ai/detection-schedule.md#complex-scenes

@@ -189,6 +189,13 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     var combatMagic: any CombatMagicWorld { get }
     /// The weapons that lie about, and how a fighter takes one.
     var combatPickups: any CombatPickupWorld { get }
+    /// What the combat groups know of their targets.
+    var combatGroups: any CombatGroupWorld { get }
+    /// Who sees an attack or a killing.
+    var combatWitnesses: any CombatWitnessWorld { get }
+    var combatSearch: any CombatSearchWorld { get }
+    var combatFlight: any CombatFlightWorld { get }
+    var combatPeace: any CombatPeaceWorld { get }
 
     /// Sends `key` walking to `point` through the NPC mover.
     /// - Returns: true when a path was found and the mover took it. False for an
@@ -322,8 +329,8 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     var isCombatSceneComplex: Bool { get }
     /// `key`'s Aggression actor value: 0 unaggressive through 3 frenzied.
     func combatAggression(of key: ReferenceKey) -> Float
-    /// `key`'s Confidence beside `target`, or nil when its actor values are unknown.
-    func combatTemperament(of key: ReferenceKey, toward target: ReferenceKey) -> CombatTemperament?
+    /// The Confidence that decides a flight, or nil when no actor values are known.
+    func combatConfidence(of key: ReferenceKey) -> Float?
     /// True when `helper`'s Assistance and its regard for `ally` make it join `ally`'s fight.
     func combatAssists(_ helper: ReferenceKey, ally: ReferenceKey) -> Bool
     /// Starts a paired kill move by `actor` on `target` in place of its swing.
@@ -368,10 +375,11 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     func combatLineIsClear(_ line: CombatFireLine) -> Bool
     /// Deals an NPC blow's damage to a destructible object.
     func damageCombatDestructible(_ object: ReferenceKey, amount: Float)
-    /// What `key`'s combat strength is made of, or nil when the world cannot tell.
-    func combatStrengthFacts(of key: ReferenceKey) -> CombatStrengthFacts?
-    /// Whether the player detects `key`, for the battle music.
-    func combatPlayerDetects(_ key: ReferenceKey) -> Bool
+    /// What `key`'s combat strength is made of, or nil when the world cannot tell. `best` is
+    /// the first entry of its attack list.
+    func combatStrengthFacts(
+        of key: ReferenceKey, best: CombatEquipmentItem?
+    ) -> CombatStrengthFacts?
     /// `fArmorScalingFactor` and `fArmorBaseFactor`, for the combat strength.
     var combatArmourFactors: (scaling: Float, base: Float) { get }
 }
@@ -379,12 +387,10 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
 extension CombatLoopWorld {
     /// A world with no strength facts gives every actor strength 0, so no music is wanted
     /// by strength.
-    public func combatStrengthFacts(of _: ReferenceKey) -> CombatStrengthFacts? {
+    public func combatStrengthFacts(
+        of _: ReferenceKey, best _: CombatEquipmentItem?
+    ) -> CombatStrengthFacts? {
         nil
-    }
-
-    public func combatPlayerDetects(_: ReferenceKey) -> Bool {
-        true
     }
 
     public var combatArmourFactors: (scaling: Float, base: Float) {
@@ -558,9 +564,7 @@ nonisolated extension CombatLoopWorld {
     }
 
     /// A session with no actor values keeps the health-fraction rule.
-    public func combatTemperament(
-        of _: ReferenceKey, toward _: ReferenceKey
-    ) -> CombatTemperament? {
+    public func combatConfidence(of _: ReferenceKey) -> Float? {
         nil
     }
 

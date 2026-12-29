@@ -1,6 +1,7 @@
 // `state social`: NPC conversations, watchers, finders, timers, and the speech state.
 
 import OpenSkyAgentControl
+import OpenSkyCombatInterface
 import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -10,6 +11,7 @@ public import OpenSkySessionInterface
 /// What `state social` reads from the session.
 @MainActor
 public protocol AgentSocialHost: AnyObject, SendableMetatype {
+    var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
     var faceMorphs: any FaceMorphPort { get }
     var storyManager: any StoryManagerPort { get }
@@ -108,6 +110,9 @@ extension AgentWorldAdapter {
                         ($0.key.description, .number(Double($0.value)))
                     }
                 )),
+                "combatGroups": .array(
+                    (hub.hosts.combat.loop?.groupReadouts ?? []).map(CombatGroupReads.json)
+                ),
                 "detection": .object(Dictionary(
                     uniqueKeysWithValues: hub.hosts.dialogue.detectionRecords.map {
                         ($0.key.description, .string($0.value.rawValue))

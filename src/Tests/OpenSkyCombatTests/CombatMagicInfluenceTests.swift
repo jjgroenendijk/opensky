@@ -18,24 +18,19 @@ struct CombatMagicInfluenceTests {
     @Test func aFrightenedActorFleesAtFullHealth() {
         var inputs = Fixture.inputs()
         inputs.influence = Self.afraid
-        #expect(inputs.shouldFlee(settings: Fixture.settings))
+        #expect(inputs.shouldFlee)
     }
 
     @Test func aRalliedActorDoesNotFleeWhenHurt() {
         var inputs = Fixture.inputs(healthFraction: 0.01)
         inputs.influence = ActorMagicInfluence(isFrightened: true, isRallied: true)
-        #expect(!inputs.shouldFlee(settings: Fixture.settings))
+        #expect(!inputs.shouldFlee)
     }
 
     /// "Allies affected by Demoralize prior to combat will not flee until combat
-    /// begins": the actor waits unseen, then runs once it perceives the target.
+    /// begins": a member of a group runs in its first step.
     @Test func aFrightenedActorRunsWhenTheFightBegins() {
         var machine = Fixture.machine()
-        var unseen = Fixture.inputs(state: .unaware)
-        unseen.influence = Self.afraid
-        _ = machine.step(seconds: Fixture.step, inputs: unseen)
-        #expect(machine.phase == .idle)
-
         var seen = Fixture.inputs()
         seen.influence = Self.afraid
         let step = machine.step(seconds: Fixture.step, inputs: seen)

@@ -135,6 +135,9 @@ public protocol PapyrusWorldActorBridge: Sendable {
     @discardableResult
     func stopActorCombat(_ key: ReferenceKey) -> Bool
 
+    /// The same, and every combat group forgets `key` as a target.
+    func stopActorCombatAlarm(_ key: ReferenceKey)
+
     /// Gives `key` one perk through `PerkRuntime` and applies its abilities.
     /// - Returns: true when the perk was not already owned. False for an untracked
     ///   actor, no perk data, or a record this load order lacks.

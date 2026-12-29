@@ -571,7 +571,18 @@ struct AgentAlarmReadout {
                 "trespassing": .bool(readout.trespass.isTrespassing),
                 "warned": .bool(readout.trespass.isWarnedToLeave),
                 "cellOpened": .bool(readout.trespass.isCellOpened)
-            ]
+            ],
+            "arrest": arrestState(readout.arrest)
+        ]
+    }
+
+    private func arrestState(_ arrest: CrimeAlarmReadout.Arrest) -> AgentJSON {
+        [
+            "enemies": .array(arrest.enemies.map(alarmRef)),
+            "seeking": .array(arrest.seeking.map(alarmRef)),
+            "surrenderedTo": .array(arrest.surrenderedTo.map(alarmRef)),
+            "beingArrested": .bool(arrest.isBeingArrested),
+            "escapedJail": .bool(arrest.hasEscapedJail)
         ]
     }
 

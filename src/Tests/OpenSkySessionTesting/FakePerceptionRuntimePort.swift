@@ -6,7 +6,11 @@ public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `PerceptionRuntimePort`.
 nonisolated public final class FakePerceptionRuntimePort: PerceptionRuntimePort {
-    public var noteAttackCalls: [ReferenceKey] = []
+    public var noteAttackCalls: [(target: ReferenceKey, victim: ReferenceKey)] = []
+    public var combatRecordCalls: [(target: ReferenceKey, group: Int)] = []
+    public var combatRecordResult: CombatTargetRecord?
+    public var mergeCombatRecordsCalls: [(incoming: Int, receiver: Int)] = []
+    public var copyCombatRecordsCalls: [(group: Int, other: Int)] = []
     public var revealCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var noteSoundEventCalls: [NoteSoundEventCall] = []
     public var noteActionSoundCalls: [(owner: ReferenceKey, level: Float)] = []
@@ -20,6 +24,8 @@ nonisolated public final class FakePerceptionRuntimePort: PerceptionRuntimePort 
     public var detectsResult = false
     public var noticesCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var noticesResult = false
+    public var hasFreshCheckCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
+    public var hasFreshCheckResult = false
     public var secondsSinceDetectedCalls: [(target: ReferenceKey, observer: ReferenceKey)] = []
     public var secondsSinceDetectedResult: Float?
     public var askedActorPairs: Set<DetectionPairKey> = []
@@ -67,8 +73,24 @@ extension FakePerceptionRuntimePort {
 }
 
 nonisolated extension FakePerceptionRuntimePort {
-    public func noteAttack(by target: ReferenceKey) {
-        noteAttackCalls.append(target)
+    public func noteAttack(by target: ReferenceKey, on victim: ReferenceKey) {
+        noteAttackCalls.append((target: target, victim: victim))
+    }
+
+    public func combatRecord(of target: ReferenceKey, group: Int) -> CombatTargetRecord {
+        combatRecordCalls.append((target: target, group: group))
+        guard let combatRecordResult else {
+            preconditionFailure("FakePerceptionRuntimePort.combatRecord has no result")
+        }
+        return combatRecordResult
+    }
+
+    public func mergeCombatRecords(of incoming: Int, into receiver: Int) {
+        mergeCombatRecordsCalls.append((incoming: incoming, receiver: receiver))
+    }
+
+    public func copyCombatRecords(of group: Int, to other: Int) {
+        copyCombatRecordsCalls.append((group: group, other: other))
     }
 
     public func reveal(_ target: ReferenceKey, to observer: ReferenceKey) {
@@ -113,6 +135,11 @@ nonisolated extension FakePerceptionRuntimePort {
     public func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool {
         noticesCalls.append((target: target, observer: observer))
         return noticesResult
+    }
+
+    public func hasFreshCheck(of target: ReferenceKey, by observer: ReferenceKey) -> Bool {
+        hasFreshCheckCalls.append((target: target, observer: observer))
+        return hasFreshCheckResult
     }
 
     public func secondsSinceDetected(_ target: ReferenceKey, by observer: ReferenceKey) -> Float? {

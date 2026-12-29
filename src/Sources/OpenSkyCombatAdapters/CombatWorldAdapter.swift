@@ -48,11 +48,11 @@ public protocol CombatWorldHost: AnyObject, SendableMetatype {
 
 /// Answers `CombatWorld` from the session systems `game` owns.
 /// Every host a `CombatWorldAdapter` part reads, all one object.
-public typealias CombatWorldHosts = CombatActorFactsHost & CombatGearHost &
-    CombatImpactEffectsHost &
-    CombatMotionHost & CombatOutcomesHost & CombatPainHost & CombatPickupHost &
+public typealias CombatWorldHosts = CombatActorFactsHost &
+    CombatFlightHost & CombatGearHost & CombatGroupsHost & CombatImpactEffectsHost &
+    CombatMotionHost & CombatOutcomesHost & CombatPainHost & CombatPeaceHost & CombatPickupHost &
     CombatReportsHost &
-    CombatSpellCastsHost &
+    CombatSearchHost & CombatSpellCastsHost & CombatWitnessHost &
     CombatWorldHost
 
 public final class CombatWorldAdapter {

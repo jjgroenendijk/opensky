@@ -244,6 +244,10 @@ extension CombatAcceptanceChain: RagdollWorldSeam {
 // MARK: - The combat loop
 
 extension CombatAcceptanceChain: NoCasterCombatWorld {
+    var combatGroups: any CombatGroupWorld {
+        AwareCombatGroups(world: self)
+    }
+
     var combatPlayer: MeleeAttacker {
         meleeAttacker
     }

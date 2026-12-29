@@ -55,7 +55,13 @@ extension ScriptActorBindingsAdapter {
         bridge.natives.actor.stopPlayerRest = { [weak game = self.game] in
             game?.menuScreens.sleepWait.stopRest()
         }
-        bridge.natives.actor.endAlert = { [weak game = self.game] in game?.crime.endAlert(of: $0) }
+        bridge.natives.actor.endAlert = { [weak game = self.game, weak resets = self.resets] in
+            game?.crime.endAlert(of: $0)
+            resets?.factions.forgetAnger(of: $0)
+        }
+        bridge.natives.actor.markBeingArrested = { [weak game = self.game] in
+            game?.crime.markBeingArrested()
+        }
         bridge.natives.actor.inventoryWasReset = { [weak resets = self.resets] in
             resets?.inventory.teammateTrades.actorReset($0)
         }

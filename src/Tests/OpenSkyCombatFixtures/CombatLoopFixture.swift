@@ -5,6 +5,7 @@
 @testable public import OpenSkyCombat
 @testable import OpenSkyCombatInterface
 @testable public import OpenSkyFormatsESM
+import OpenSkyPerceptionInterface
 import simd
 
 @MainActor
@@ -38,6 +39,7 @@ public enum CombatLoopFixture {
         )
         let runtime = CombatLoopRuntime(settings: .synthetic, world: world)
         runtime.behaviorSettings = CombatBehaviorSettings(blockChance: blockChance)
+        world.fight = runtime
         return (runtime, world)
     }
 
@@ -50,6 +52,17 @@ public enum CombatLoopFixture {
     ) {
         world.awareness[key] = .detected(at: world.player.feet)
         runtime.setHostility(.hostile, on: key)
+    }
+
+    /// Every group lost the player so long ago, and so far away, that it gives up
+    /// (docs/skyrim/combat/detection-dialogue.md#when-a-group-drops-a-target).
+    public static func losePlayer(_ world: FakeCombatWorld) {
+        world.awareness = [:]
+        var record = CombatTargetRecord()
+        record.phase = .lost
+        record.lastKnown = SIMD3(9000, 0, 0)
+        record.lostSeconds = 61
+        world.groups.records[.player] = record
     }
 
     /// Advances `runtime` for `seconds`, one fixed step per call.

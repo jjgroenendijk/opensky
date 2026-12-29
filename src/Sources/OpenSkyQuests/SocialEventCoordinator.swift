@@ -173,6 +173,13 @@ public final class SocialEventCoordinator {
         state.spectators[actor] != nil
     }
 
+    /// Everybody that watches a fight stops.
+    public func endWatches() {
+        for (key, watch) in state.spectators.sorted(by: { $0.key < $1.key }) {
+            pendingCommands += SocialEventCore.stopWatching(key, watch, state: &state)
+        }
+    }
+
     public func headTrackReach(isLargeCreature: Bool) -> Float {
         settings.lookReach(isLargeCreature: isLargeCreature)
     }

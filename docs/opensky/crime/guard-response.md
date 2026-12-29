@@ -40,6 +40,18 @@ It ends the [pickpocket](pickpocket.md) refusals charged to that faction.
 This state lives in the session, not in a saved component, like the set of assaulted actors. A
 loaded save starts every encounter again from the ledger.
 
+## Seeking the arrest
+
+`GuardResponseState` holds two times for each crime faction. `enemySince` is a game time, and the
+faction is an enemy of the player for 24 hours after it. `soughtSince` is a time of play: while it is
+set, the guards of the faction attack at once and do not confront. Every tick `CrimeCoordinator`
+ends the states whose [time is over](../../skyrim/crime/violent-crimes.md#when-guards-seek-the-arrest).
+Play time comes from `advanceReports(by:)`, which does not run while the game is paused.
+
+The [yield](../combat/yield.md) reaches the crime side through `CrimePort`: `surrender(to:)`,
+`resumeResistance()`, and `forgiveCrimes(against:)`. `Actor.StopCombatAlarm` on the player calls
+`markBeingArrested()`. `openskycli game state alarm` shows all of it under `arrest`.
+
 ## NPC criminals
 
 An [NPC criminal that a guard answers](../../skyrim/crime/reports.md#npc-criminals) flees through

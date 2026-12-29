@@ -23,10 +23,6 @@ public final class CombatLoopRuntime: CombatControlling {
     /// `ActorValueRuntime.maximumStepsPerAdvance`.
     public static let maximumStepsPerAdvance = 8
 
-    /// With this many actors fighting the player, no other joins
-    /// (docs/skyrim/combat/loop.md#how-many-fight-the-player).
-    static let maximumFightingPlayer = 20
-
     /// How many incoming hits the trace keeps.
     static let traceLimit = 16
 
@@ -81,8 +77,7 @@ public final class CombatLoopRuntime: CombatControlling {
         didSet { playerGroup = nil }
     }
 
-    /// Hostile living actors the cap refused a machine at the last step.
-    private(set) var crowdedOutCount = 0
+    /// How often the full target list of the player refused a new fight.
     /// Blows the player has taken, oldest first.
     private(set) var incomingTrace: [CombatIncomingHit] = []
     private(set) var incomingHitCount = 0
@@ -96,24 +91,40 @@ public final class CombatLoopRuntime: CombatControlling {
 
     private(set) weak var world: (any CombatLoopWorld)?
     private var accumulator: Double = 0
-    /// Targets `StartCombat` named, which engage without waiting to perceive
-    /// anything and stay engaged while they cannot.
-    private var forcedTargets: [ReferenceKey: ReferenceKey] = [:]
-    /// Actors the player has struck that have not turned around yet. Cleared as
-    /// soon as the machine is engaged, so a blow is a one-off shove into the
-    /// fight rather than a standing override.
-    var provoked: Set<ReferenceKey> = []
+    /// Who fights beside whom, and the target list of each group.
+    var groups = CombatGroupBook() {
+        didSet { playerGroup = nil }
+    }
+
+    /// The attacks and killings that somebody has not judged yet.
+    var pendingWitnesses: [CombatPendingWitnesses] = []
+    /// What each member of a searching group does.
+    var searchers: [ReferenceKey: CombatSearcher] = [:]
+    /// What each fighter that flees or hides does, also behind a door.
+    var escapes: [ReferenceKey: CombatEscape] = [:]
+    /// The last door each actor fled through in a fight.
+    var fledDoors: [ReferenceKey: CombatFledDoor] = [:]
+    /// When a group last accepted a yield of the player, on the step clock.
+    var acceptedYieldAt: Double?
+    /// The step in which a member last looked for an unseen part. Only one does in a step.
+    var searchPlanStep: Double = 0
+    /// Each fighter's Confidence and threat ratio in its fight.
+    var nerves: [ReferenceKey: CombatNerve] = [:]
+    var nerveRandom = ConditionRandom(seed: 0xC0F1_DE4C)
+    /// The step clock at which an actor whose fight just ended starts one on sight again.
+    var fightRests: [ReferenceKey: Double] = [:]
     /// The battle music decision between steps (CombatLoopRuntime+Music.swift).
     var musicState = CombatMusicState()
     /// Actors that fight for a commander, keyed by actor. See `CombatAllyRule`.
     public internal(set) var commanders: [ReferenceKey: ReferenceKey] = [:]
     /// The commanded corpses, which a blow never makes angry.
     var raised: Set<ReferenceKey> = []
-    /// The living actors under Frenzy at the last step.
+    /// The living actors under Frenzy, and under Calm, at the last step.
     var frenzied: Set<ReferenceKey> = []
+    var calmed: Set<ReferenceKey> = []
     /// The actors in a fight whose package ignores combat.
     var bystanders: Set<ReferenceKey> = []
-    /// Who each engaged actor fought at the last step.
+    /// The target each fighter chose from its group's list.
     public internal(set) var targets: [ReferenceKey: ReferenceKey] = [:] {
         didSet { playerGroup = nil }
     }
@@ -139,41 +150,21 @@ public final class CombatLoopRuntime: CombatControlling {
     var replacedHands: [ReferenceKey: ReplacedHandTypes] = [:]
     /// Each NPC fighter's weapon choice clock and the weapon it waits to swap in.
     public internal(set) var weaponChoices: [ReferenceKey: CombatWeaponClock] = [:]
-    /// NPC pairs whose observer attacks its target on sight, from the last foe scan.
-    public internal(set) var foePairs: Set<CombatFoePair> = []
-    /// NPC pairs an aggro radius turned into a fight: the observer attacks its target.
-    var aggroFoePairs: Set<CombatFoePair> = []
     /// Actors that flee at once where their aggro radius would make another attack.
     public internal(set) var aggroFleers: Set<ReferenceKey> = []
     /// What the group on the player is counted from, one entry per driven fighter.
     var groupFighters: [ReferenceKey: CombatGroupFighter] = [:]
     /// The group on the player, until a step, a machine, or a target changes it.
     var playerGroup: CombatPlayerGroup?
-    /// The pairs each NPC's own detection pass found, by observer.
-    var scannedFoes: [ReferenceKey: Set<CombatFoePair>] = [:]
+    /// Whom each NPC's own detection pass found.
+    var scans: [ReferenceKey: CombatScan] = [:]
     /// Seconds until each NPC's next detection pass.
     var foeScanWaits: [ReferenceKey: Float] = [:]
     var foeScanRandom = ConditionRandom(seed: 0xF0E5_CA11)
     /// Each fighting NPC's target pick: the target and the seconds until it picks again.
     var targetPicks: [ReferenceKey: CombatTargetPick] = [:]
-    /// The engaged actors that have the player on their target list.
-    var playerListers: Set<ReferenceKey> = []
-    /// The engaged actors on the player's own target list.
-    var playerTargets: Set<ReferenceKey> = []
-    /// Actors that fight an NPC that fights them, this step. They engage unseen.
-    var retaliating: Set<ReferenceKey> = []
-    /// Calm actors that joined an ally's fight against an NPC, with that NPC.
-    var npcAssists: [ReferenceKey: ReferenceKey] = [:]
-    /// Each calm actor beside an ally in a fight, which perception tracks so the actor
-    /// helps only an ally it detects.
-    public internal(set) var allyWatchPairs: Set<CombatFoePair> = []
     /// The actors that started the fight they are in.
     public internal(set) var aggressors: Set<ReferenceKey> = []
-    /// Actors whose mark this fight was decided. A swing parks the machine, so a fighter
-    /// re-enters combat many times in one fight.
-    var markJudged: Set<ReferenceKey> = []
-    /// Actors that joined an ally's fight, with that ally, until they enter combat.
-    var joinedGroups: [ReferenceKey: ReferenceKey] = [:]
 
     public init(settings: CombatSettings, world: (any CombatLoopWorld)? = nil) {
         self.settings = settings
@@ -213,57 +204,33 @@ public final class CombatLoopRuntime: CombatControlling {
     // MARK: - Reading
 
     /// The player's combat state as `GetCombatState` and `IsInCombat` read it: it fights
-    /// while an actor fights it or its allies.
+    /// while a group lists it, or while its own list holds somebody.
     public var isPlayerInCombat: Bool {
-        machines
-            .contains {
-                $0.value.isEngaged && CombatFightJoining(owner: self).fightsPlayerSide($0.key)
-            }
+        !groups.groups(listing: .player).isEmpty || !groups.targets(of: .player).isEmpty
     }
 
-    /// The player has no machine: it fights while an actor fights it or its allies, and
-    /// searches while those actors only search.
+    /// The player searches while each group that fights it only searches.
     public func activity(of key: ReferenceKey) -> ActorCombatActivity {
         guard key == .player else {
-            guard let phase = machines[key]?.phase, phase.isEngaged else { return .notFighting }
-            return phase == .searching ? .searching : .fighting
+            guard let group = groups.group(of: key) else { return .notFighting }
+            return group.isSearching ? .searching : .fighting
         }
-        let engaged = machines.lazy
-            .filter { CombatFightJoining(owner: self).fightsPlayerSide($0.key) }
-            .map(\.value.phase).filter(\.isEngaged)
-        if engaged.contains(where: { $0 != .searching }) {
+        let hunters = groups.groups(listing: .player)
+        if hunters.contains(where: { !$0.isSearching }) || !groups.targets(of: .player).isEmpty {
             return .fighting
         }
-        return engaged.isEmpty ? .notFighting : .searching
+        return hunters.isEmpty ? .notFighting : .searching
     }
 
-    /// The player targets the actor the loop picked. Another actor targets whom it
-    /// fought at the last step: the player, or an ally of the player.
+    /// The player targets the actor the loop picked. Another actor targets whom it chose.
     public func combatTarget(of key: ReferenceKey) -> ReferenceKey? {
-        guard activity(of: key) != .notFighting else { return nil }
-        return key == .player ? state.target : targets[key] ?? .player
+        guard isFighting(key) else { return nil }
+        return key == .player ? state.target : targets[key] ?? groups.targets(of: key).first
     }
 
     /// Whether `key` fights from range: with a bow, a crossbow, a staff, or a spell.
     public func fightsRanged(_ key: ReferenceKey) -> Bool {
         FightSteps(owner: self).fightsRanged(key)
-    }
-
-    /// Whether `key` engages without having to perceive its target: a script
-    /// called `StartCombat`, the player hit it and it has not detected the player yet,
-    /// it is an ally sent at its commander's foe, or it fights back an NPC that attacks it.
-    func engagesWithoutPerceiving(_ key: ReferenceKey) -> Bool {
-        isSentAtPlayer(key) || retaliating.contains(key)
-    }
-
-    /// Whether a script, a blow, a joined fight, or a commander put `key` in the fight.
-    func isSentAtPlayer(_ key: ReferenceKey) -> Bool {
-        forcedTargets[key] != nil || provoked.contains(key) || isSentByCommander(key)
-    }
-
-    /// Whether a script named the player as `key`'s target.
-    func isForcedOntoPlayer(_ key: ReferenceKey) -> Bool {
-        forcedTargets[key] != nil
     }
 
     // MARK: - Frames
@@ -333,9 +300,8 @@ public final class CombatLoopRuntime: CombatControlling {
 
     /// Forgets one machine outright, for an actor that is no longer resident.
     public func retireBehavior(of key: ReferenceKey) {
+        groupSteps?.leave(key)
         machines.removeValue(forKey: key)
-        forcedTargets.removeValue(forKey: key)
-        provoked.remove(key)
         targets.removeValue(forKey: key)
         strikes.removeValue(forKey: key)
         swings.attackTracks.removeValue(forKey: key)
@@ -355,7 +321,7 @@ public final class CombatLoopRuntime: CombatControlling {
         recoilers.removeValue(forKey: key)
         following.removeValue(forKey: key)
         weaponChoices.removeValue(forKey: key)
-        CombatFightJoining(owner: self).forgetMark(of: key)
+        escapes.removeValue(forKey: key)
     }
 
     public func record(_ outcome: CombatLoopOutcome) {
@@ -381,11 +347,14 @@ public final class CombatLoopRuntime: CombatControlling {
         ScriptedAttackSteps(owner: self, world: world).step()
         state = CombatLoopState.derive(
             actors: world.combatActors(),
-            hostility: { key in hostility[key] ?? world.combatHostility(of: key) },
+            hostility: { key in
+                fightsPlayerSide(key)
+                    ? .hostile : hostility[key] ?? world.combatHostility(of: key)
+            },
             phase: { key in
                 guard
-                    let phase = machines[key]?.phase, phase.isEngaged,
-                    CombatFightJoining(owner: self).fightsPlayerSide(key) else { return nil }
+                    let phase = machines[key]?.phase, phase.isEngaged, fightsPlayerSide(key)
+                else { return nil }
                 return phase
             },
             playerFeet: world.combatPlayer.feet
@@ -401,58 +370,77 @@ public final class CombatLoopRuntime: CombatControlling {
 extension CombatLoopRuntime {
     // MARK: - Script control (scope point 6)
 
-    /// `StartCombat`: makes `actor` fight `target` at once.
-    /// - Returns: true when the actor is now fighting. False for the player as the
-    ///   aggressor, an untracked actor, or a target other than the player.
+    /// `StartCombat`: makes `actor` fight `target` at once. The target is not alerted, and
+    /// nobody changes how it feels.
+    /// - Returns: true when `target` is on the actor's list now. False for the player as the
+    ///   starter, a dead or an absent actor, and a target the actor does not accept.
     @discardableResult
     public func startCombat(_ actor: ReferenceKey, with target: ReferenceKey) -> Bool {
-        guard
-            let world, actor != .player, target == .player,
-            world.combatActor(key: actor)?.isDead == false else { return false }
-        forcedTargets[actor] = target
-        setHostility(.hostile, on: actor)
+        guard groupSteps?.startFight(actor, against: target, cause: .script) == true
+        else { return false }
         record(.scriptStarted(actor))
         return true
     }
 
-    /// `StopCombat`: ends `actor`'s fight and hands it back to its package,
-    /// leaving its stored hostility alone — the wiki's `StopCombat` stops the
-    /// fighting, and `SetRelationshipRank` is what changes how somebody feels.
-    ///
+    /// `StopCombat`: ends `actor`'s fight and hands it back to its package. How it feels about
+    /// anybody stays. For the player only the player's own side stops.
     /// - Returns: true when there was a fight to stop.
     @discardableResult
     public func stopCombat(_ actor: ReferenceKey) -> Bool {
-        guard let world, machines[actor]?.isEngaged == true else {
-            forcedTargets.removeValue(forKey: actor)
-            return false
-        }
+        guard let world, groups.id(of: actor) != nil else { return false }
         FightSteps(owner: self).endFight(of: actor, world: world)
         record(.scriptStopped(actor))
         return true
     }
+
+    /// `StopCombatAlarm`: `actor` stops fighting, and no group fights it any more. The
+    /// player's teammates stop with the player.
+    public func stopCombatAlarm(_ actor: ReferenceKey) {
+        guard let world else { return }
+        if actor == .player {
+            for member in groups.group(of: .player)?.fighters ?? []
+                where world.combatIsTeammate(member)
+            {
+                stopCombat(member)
+            }
+        }
+        stopCombat(actor)
+        groups.dropEverywhere(actor)
+    }
 }
 
 extension CombatLoopRuntime {
-    /// Every landed melee hit the player's swing produced: provokes each target and
-    /// puts it in the fight. A hit that staggered also interrupts what it was doing.
+    /// Every blow of the player that landed on somebody who may turn on the player for it. A
+    /// hit that staggered also interrupts what the target was doing.
     public func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey> = []) {
         for target in targets where target != .player {
             guard FightSteps(owner: self).turnsOnPlayer(target) else { continue }
             provoke(target)
-            provoked.insert(target)
+            noteHit(on: target, by: .player)
             if staggered.contains(target) {
                 noteStagger(of: target)
             }
         }
     }
+
+    /// `attacker` struck `victim`, which fights back unless it takes the attacker for a friend.
+    /// The player fights back an attacker it detects.
+    public func noteHit(on victim: ReferenceKey, by attacker: ReferenceKey) {
+        guard let groupSteps, let world, victim != attacker else { return }
+        noteCombatEvent(on: victim)
+        defer { SearchSteps(owner: self, world: world).noteHit(on: victim, by: attacker) }
+        guard groupSteps.isAlive(victim), groupSteps.isAlive(attacker) else { return }
+        guard victim == .player else {
+            groupSteps.startFight(victim, against: attacker, cause: .hit)
+            return
+        }
+        if world.combatGroups.playerDetects(attacker) {
+            groupSteps.listForPlayer(attacker)
+        }
+    }
 }
 
 extension CombatLoopRuntime {
-    /// Records how many hostile living actors the engagement cap refused.
-    func noteCrowdedOut(_ count: Int) {
-        crowdedOutCount = count
-    }
-
     /// Appends one incoming hit to the trace, trimming to the limit.
     func append(_ hit: CombatIncomingHit) {
         incomingHitCount += 1
@@ -465,15 +453,6 @@ extension CombatLoopRuntime {
 }
 
 extension CombatLoopRuntime {
-    /// `actor` joins `ally`'s fight against the player, as Assistance asks: it turns
-    /// hostile and engages without first having to see the player.
-    func joinFight(_ actor: ReferenceKey, assisting ally: ReferenceKey) {
-        guard provoke(actor) else { return }
-        provoked.insert(actor)
-        joinedGroups[actor] = ally
-        record(.assisted(actor, ally: ally))
-    }
-
     /// Interrupts `key`'s attack and plays its stagger clip.
     ///
     /// A charge in the actor's hand goes with the attack: the same blow that
@@ -502,7 +481,9 @@ extension CombatLoopRuntime {
             let wasEngaged = box.isEngaged
             let step = box.machine
                 .step(seconds: CombatLoopRuntime.fixedStepSeconds, inputs: inputs)
-            noteEngagement(of: key, was: wasEngaged, now: box.isEngaged, inputs: inputs)
+            if wasEngaged != box.isEngaged {
+                owner.playerGroup = nil
+            }
             return step
         }
 
@@ -516,18 +497,19 @@ extension CombatLoopRuntime {
             return made
         }
 
-        /// Ends one actor's fight: parks its machine, stops it walking, drops any
-        /// script override, and hands it back to its package.
+        /// Ends one actor's fight: it leaves its group at once, its machine parks, it stops
+        /// walking, and it goes back to its package.
         func endFight(of key: ReferenceKey, world: any CombatLoopWorld) {
-            owner.forcedTargets.removeValue(forKey: key)
-            owner.provoked.remove(key)
-            CombatFightJoining(owner: owner).forgetMark(of: key)
+            owner.groupSteps?.leave(key)
             guard owner.machines[key] != nil else { return }
             owner.stopCasts(of: key)
             owner.dropGraphSwing(of: key)
             owner.updateBehavior(of: key) { $0.park() }
             world.stopCombatMovement(of: key)
-            world.resumeCombatPackage(for: key)
+            // A bystander's package never stopped.
+            if !owner.bystanders.contains(key) {
+                world.resumeCombatPackage(for: key)
+            }
         }
 
         func enforceLimits(world: any CombatLoopWorld) {
@@ -553,7 +535,7 @@ extension CombatLoopRuntime {
             }
             return owner.friendlyFire.noteHit(
                 on: target, reaction: owner.reactionToBlow(target),
-                inCombat: owner.machines[target]?.phase.isEngaged == true,
+                inCombat: owner.isFighting(target),
                 ignoresFriendlyHits: owner.world?.combatIgnoresFriendlyHits(target) == true,
                 now: owner.stepSeconds
             ) && owner.mayGetAngry(target)

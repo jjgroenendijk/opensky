@@ -205,7 +205,7 @@ nonisolated extension SocialEventCore {
         return commands
     }
 
-    private static func stopWatching(
+    static func stopWatching(
         _ key: ReferenceKey, _ watch: SocialSpectator, state: inout SocialState
     ) -> [SocialEventCommand] {
         state.spectators[key] = nil

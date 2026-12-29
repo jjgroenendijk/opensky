@@ -20,6 +20,8 @@ nonisolated public struct AlarmCrime: Equatable, Sendable {
     public let stolenStacks: [StolenStack]
     /// The guard that took the crime. Then no other guard hears it.
     public internal(set) var takenBy: ReferenceKey?
+    /// The play time of the crime.
+    var raisedAt: Double = 0
 
     var held: HeldCrime {
         HeldCrime(faction: faction, gold: gold, victim: victim)
@@ -190,14 +192,14 @@ nonisolated public struct CrimeAlarmState: Equatable, Sendable {
     public init() {}
 
     mutating func add(
-        _ event: CrimeEvent, faction: ReferenceKey, gold: Int32
+        _ event: CrimeEvent, faction: ReferenceKey, gold: Int32, at playTime: Double = 0
     ) -> Int {
         let id = nextID
         nextID += 1
         crimes[id] = AlarmCrime(
             kind: event.kind, criminal: event.perpetrator, faction: faction,
             victim: event.victim, gold: gold, violent: event.kind.isViolent,
-            stolenStacks: event.stolenStacks
+            stolenStacks: event.stolenStacks, raisedAt: playTime
         )
         return id
     }

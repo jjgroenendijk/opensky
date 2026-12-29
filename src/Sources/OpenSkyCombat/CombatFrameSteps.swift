@@ -32,6 +32,10 @@ struct CombatFrameSteps {
             bowAiming: shared.archery?.state.phase.isDrawing == true,
             leftArmed: hands.leftWeapon != nil
         ))
+        if let draws = melee.readyOrder {
+            melee.readyOrder = nil
+            shared.loop?.noteReadyOrder(draws: draws)
+        }
         noteHits(melee.handleGraphEvents(events))
         noteWeaponUse(.swing, changed: melee.state.swingID != swing)
         if melee.state.swingID != swing, let weapon = melee.weapon.weapon {

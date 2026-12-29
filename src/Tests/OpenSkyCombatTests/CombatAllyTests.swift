@@ -46,6 +46,7 @@ struct CombatAllyTests {
 
     @Test func anAllyFightsTheFoeThatFightsThePlayer() {
         let (runtime, world) = Self.session(ally: SIMD3(60, 80, 0))
+        world.awareness[Self.ally] = .detected(at: world.player.feet)
         Fixture.engage(runtime, world)
         Fixture.run(runtime, seconds: Fixture.cycleSeconds * 3)
         #expect(runtime.combatTarget(of: Self.ally) == Fixture.opponent)
@@ -63,8 +64,11 @@ struct CombatAllyTests {
         #expect((world.damage[Fixture.opponent] ?? 0) == 0)
     }
 
-    @Test func aFoeTurnsOnANearerAlly() {
+    /// 940 units less to go outweigh the points for its current target.
+    @Test func aFoeTurnsOnAMuchNearerAlly() {
         let (runtime, world) = Self.session(ally: SIMD3(100, 0, 0))
+        world.player = MeleeAttacker(key: .player, feet: SIMD3(-920, 0, 0), facing: 0)
+        world.awareness[Self.ally] = .detected(at: world.player.feet)
         Fixture.engage(runtime, world)
         Fixture.run(runtime, seconds: Fixture.cycleSeconds * 3)
         #expect(runtime.combatTarget(of: Fixture.opponent) == Self.ally)
@@ -132,7 +136,7 @@ struct CombatAllyTests {
         Fixture.run(runtime, seconds: 1)
         #expect(runtime.combatTarget(of: Self.ally) == .player)
 
-        world.hostility[Self.ally] = .neutral
+        runtime.setHostility(.neutral, on: Self.ally)
         Fixture.run(runtime, seconds: 0.1)
         #expect(runtime.combatTarget(of: Self.ally) == nil)
     }
@@ -156,15 +160,6 @@ struct CombatAllyTests {
         #expect(runtime.allies(of: .player).isEmpty)
         #expect(world.stopRequests.contains(Self.ally))
         #expect(world.packageResumes.contains(Self.ally))
-        #expect(!runtime.engagesWithoutPerceiving(Self.ally))
-    }
-
-    @Test func theFoeNearestTheAllyIsChosenWithinTheDefendRadius() {
-        let near = MeleeTarget(key: .generated(1), feet: SIMD3(200, 0, 0))
-        let far = MeleeTarget(key: .generated(2), feet: SIMD3(5000, 0, 0))
-        let chosen = CombatAllyRule.foe(
-            for: SIMD3(4900, 0, 0), defending: SIMD3(), among: [near, far]
-        )
-        #expect(chosen == near)
+        #expect(runtime.commanders[Self.ally] == nil)
     }
 }

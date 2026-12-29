@@ -21,6 +21,9 @@ public protocol CombatControlling: AnyObject {
     /// Stops `actor` fighting. Returns true when it was fighting.
     @discardableResult
     func stopCombat(_ actor: ReferenceKey) -> Bool
+
+    /// Stops `actor` fighting, and every group forgets it as a target.
+    func stopCombatAlarm(_ actor: ReferenceKey)
 }
 
 /// Turning an actor whose health reached zero into a dead one.

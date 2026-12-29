@@ -218,7 +218,7 @@ struct EffectsTrapControlTests {
         #expect(host.fakeCrime.reportAssaultCalls.map(\.aggressor)
             == [Self.other, Self.other, .player])
         #expect(host.fakeCrime.reportAssaultCalls.map(\.wasHostile) == [false, true, true])
-        #expect(perception.noteAttackCalls == [Self.other, Self.other, .player])
+        #expect(perception.noteAttackCalls.map(\.target) == [Self.other, Self.other, .player])
     }
 
     @Test func anNPCsTrapMakesNoAssaultOnAVictimInAKillMove() {

@@ -46,8 +46,12 @@ public protocol PerceptionSessionWorld: AnyObject {
     ) -> (present: [ReferenceKey], fresh: [PerceptionCandidate])
     /// The player, and each NPC another NPC attacks on sight.
     func perceptionTargets() -> [PerceptionTarget]
+    /// The player as somebody who looks and listens. Only the pairs that something asks
+    /// about are checked.
+    func perceptionPlayer() -> PerceptionObserver?
     /// The observer and NPC target pairs to track.
     func perceptionActorPairs() -> [DetectionPairKey]
+    func perceptionGroups() -> [PerceptionGroup]
     func perceptionHasLineOfSight(from origin: SIMD3<Float>, to destination: SIMD3<Float>) -> Bool
 }
 
@@ -55,6 +59,14 @@ extension PerceptionSessionWorld {
     /// A world without NPC foes tracks the player only.
     public func perceptionActorPairs() -> [DetectionPairKey] {
         []
+    }
+
+    public func perceptionGroups() -> [PerceptionGroup] {
+        []
+    }
+
+    public func perceptionPlayer() -> PerceptionObserver? {
+        nil
     }
 
     /// Builds every candidate and keeps the due ones, for a world where one is cheap.
@@ -138,7 +150,7 @@ extension PerceptionCoordinator: PerceptionWorld {
         PerceptionCore.observers(
             from: bandedCandidates(),
             asked: Set(runtime?.askedActorPairs.map(\.observer) ?? [])
-        )
+        ) + [world.perceptionPlayer()].compactMap(\.self)
     }
 
     /// The targets the observers were measured from, read once per roster refresh.
@@ -148,6 +160,10 @@ extension PerceptionCoordinator: PerceptionWorld {
 
     public func perceptionActorPairs() -> [DetectionPairKey] {
         world.perceptionActorPairs()
+    }
+
+    public func perceptionGroups() -> [PerceptionGroup] {
+        world.perceptionGroups()
     }
 
     public func perceptionHasLineOfSight(

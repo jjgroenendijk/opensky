@@ -64,7 +64,7 @@ struct CrimeAssistStandingTests {
         #expect(coordinator.assistStanding(of: .player, judgedBy: Self.owner) == .criminal)
         #expect(coordinator.assistStanding(of: .player, judgedBy: Self.stranger) == .clean)
         #expect(coordinator.assistStanding(of: Self.stranger, judgedBy: Self.owner) == .clean)
-        world.gameSeconds = (world.gameSeconds ?? 0) + 301
+        coordinator.advanceReports(by: 301)
         #expect(
             coordinator.assistStanding(of: .player, judgedBy: Self.owner)
                 == .criminalWhileAGuardFights

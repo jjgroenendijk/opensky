@@ -15,116 +15,80 @@ struct CombatBehaviorRetreatTests {
 
     // MARK: - Fleeing
 
-    @Test func lowHealthBreaksOffAlongAPathAwayFromTheTarget() {
+    private static func inputs(strength: Float) -> CombatBehaviorInputs {
+        var inputs = Fixture.inputs()
+        inputs.temperament = CombatTemperament(confidence: 2, strengthRatio: strength)
+        return inputs
+    }
+
+    @Test func aWeakSideBreaksOffAndGivesNoCommand() {
         var machine = Fixture.machine()
-        Fixture.run(&machine, seconds: 1, inputs: Fixture.inputs())
+        Fixture.run(&machine, seconds: 1, inputs: Self.inputs(strength: 1))
         #expect(machine.isEngaged)
 
-        let hurt = machine.step(
-            seconds: Fixture.step,
-            inputs: Fixture.inputs(healthFraction: Fixture.settings.fleeHealthFraction)
-        )
-        #expect(hurt.phase == .fleeing)
-        guard case let .flee(point) = hurt.command else {
-            Issue.record("a fleeing actor asks to be somewhere else")
-            return
-        }
-        // Away from the target, which is at the origin.
-        #expect(simd_length(point) > Fixture.inReach)
+        let weak = machine.step(seconds: Fixture.step, inputs: Self.inputs(strength: 0.01))
+        #expect(weak.phase == .fleeing)
+        #expect(weak.command == nil, "the escape steps move it")
         // Still in the fight, which is what keeps the combat music playing.
         #expect(machine.isEngaged)
     }
 
-    @Test func aFleeingActorLeavesTheFightOnceItIsFarEnoughAway() {
+    @Test func lowHealthAloneBreaksNobodyOff() {
         var machine = Fixture.machine()
-        // Healthy first: an actor already under the threshold never starts a
-        // fight, which is its own case below.
-        Fixture.run(&machine, seconds: 1, inputs: Fixture.inputs())
-        let hurt = Fixture.inputs(healthFraction: 0.1)
-        Fixture.run(&machine, until: { $0.phase == .fleeing }, inputs: hurt)
-        #expect(machine.phase == .fleeing)
-
-        let far = Fixture.inputs(
-            distance: Fixture.settings.fleeBreakDistance + 1, healthFraction: 0.1
-        )
-        let ended = machine.step(seconds: Fixture.step, inputs: far)
-        #expect(ended.endedPursuit)
-        #expect(ended.command == .hold)
-        #expect(machine.phase == .disengaged)
-        #expect(!machine.isEngaged)
+        Fixture.run(&machine, seconds: 2, inputs: Fixture.inputs(healthFraction: 0.01))
+        #expect(machine.isEngaged)
+        #expect(machine.phase != .fleeing)
     }
 
-    @Test func anActorThatRanDoesNotStartTheFightAgainWhileItIsStillHurt() {
+    @Test func aFleeingActorFightsAgainOnceItsSideIsStrongEnough() {
         var machine = Fixture.machine()
-        Fixture.run(&machine, seconds: 1, inputs: Fixture.inputs())
-        let hurt = Fixture.inputs(healthFraction: 0.1)
-        Fixture.run(&machine, until: { $0.phase == .fleeing }, inputs: hurt)
-        _ = machine.step(
-            seconds: Fixture.step,
-            inputs: Fixture.inputs(
-                distance: Fixture.settings.fleeBreakDistance + 1, healthFraction: 0.1
-            )
-        )
-        #expect(machine.phase == .disengaged)
-
-        Fixture.run(&machine, seconds: 5, inputs: hurt)
-        #expect(machine.phase == .disengaged)
+        Fixture.run(&machine, seconds: 1, inputs: Self.inputs(strength: 1))
+        Fixture.run(&machine, seconds: 1, inputs: Self.inputs(strength: 0.01))
+        #expect(machine.phase == .fleeing)
+        let brave = machine.step(seconds: Fixture.step, inputs: Self.inputs(strength: 1))
+        #expect(brave.phase == .approaching)
     }
 
     // MARK: - Losing the target, searching and giving up
 
-    @Test func losingTheTargetSendsTheActorToTheLastPlaceItSawIt() {
+    private static var searching: CombatBehaviorInputs {
+        var inputs = Fixture.inputs(state: .unaware)
+        inputs.isSearching = true
+        return inputs
+    }
+
+    @Test func theActorSearchesWithItsGroup() {
         var machine = Fixture.machine()
         Fixture.run(&machine, seconds: 1, inputs: Fixture.inputs())
 
-        let remembered = SIMD3<Float>(10, 20, 0)
-        let lost = machine.step(
-            seconds: Fixture.step,
-            inputs: Fixture.inputs(state: .suspicious, lastKnown: remembered)
-        )
+        let lost = machine.step(seconds: Fixture.step, inputs: Self.searching)
         #expect(lost.startedSearch)
         #expect(lost.phase == .searching)
-        #expect(lost.command == .investigate(remembered))
+        #expect(lost.command == nil, "the group's search moves it")
         #expect(machine.searchCount == 1)
         // Searching is still being in the fight.
         #expect(machine.isEngaged)
     }
 
-    @Test func theSearchEndsInGivingUpAfterTheStatedTime() {
+    /// The group decides when the search ends, so the actor has no timer of its own.
+    @Test func theSearchLastsAsLongAsTheGroupSearches() {
         var machine = Fixture.machine()
         Fixture.run(&machine, seconds: 1, inputs: Fixture.inputs())
-        let lost = Fixture.inputs(state: .unaware)
-        Fixture.run(&machine, seconds: Fixture.step, inputs: lost)
+        let steps = Fixture.run(&machine, seconds: 60, inputs: Self.searching)
+        #expect(!steps.contains { $0.endedPursuit })
         #expect(machine.phase == .searching)
-
-        let steps = Fixture.run(&machine, seconds: Fixture.settings.searchSeconds, inputs: lost)
-        #expect(steps.contains { $0.endedPursuit })
-        #expect(machine.phase == .disengaged)
-        #expect(!machine.isEngaged)
+        #expect(machine.searchCount == 1)
     }
 
     @Test func findingTheTargetAgainMidSearchResumesTheChase() {
         var machine = Fixture.machine()
         Fixture.run(&machine, seconds: 1, inputs: Fixture.inputs())
-        Fixture.run(&machine, seconds: Fixture.step, inputs: Fixture.inputs(state: .unaware))
+        Fixture.run(&machine, seconds: Fixture.step, inputs: Self.searching)
         #expect(machine.phase == .searching)
 
         let found = machine.step(seconds: Fixture.step, inputs: Fixture.inputs(distance: 4000))
         #expect(found.phase == .approaching)
         #expect(found.command == .approach(SIMD3(0, 0, 0)))
-    }
-
-    @Test func aTargetLostWithNothingRememberedGivesUpRatherThanSearchingNowhere() {
-        var machine = Fixture.machine()
-        Fixture.run(&machine, seconds: 1, inputs: Fixture.inputs())
-
-        let lost = machine.step(
-            seconds: Fixture.step,
-            inputs: Fixture.inputs(state: .unaware, lastKnown: nil)
-        )
-        #expect(lost.endedPursuit)
-        #expect(machine.phase == .disengaged)
-        #expect(machine.searchCount == 0)
     }
 
     @Test func aDeadTargetEndsThePursuit() {
@@ -136,15 +100,10 @@ struct CombatBehaviorRetreatTests {
         #expect(!machine.isEngaged)
     }
 
-    @Test func perceivingTheTargetAgainAfterGivingUpStartsASecondFight() {
+    @Test func aFightAfterTheLastOneEndedIsASecondFight() {
         var machine = Fixture.machine()
         Fixture.run(&machine, seconds: 1, inputs: Fixture.inputs())
-        Fixture.run(
-            &machine,
-            seconds: Fixture.settings.searchSeconds + 1,
-            inputs: Fixture.inputs(state: .unaware)
-        )
-        #expect(machine.phase == .disengaged)
+        machine.park()
 
         let again = machine.step(seconds: Fixture.step, inputs: Fixture.inputs())
         #expect(again.startedFight)

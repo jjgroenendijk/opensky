@@ -32,6 +32,7 @@ nonisolated public final class FakeFactionPort: FactionPort {
     public var associationWordResult: String?
     public var disguisePlayerCalls: [ReferenceKey?] = []
     public var dropAbsentObserversCallCount = 0
+    public var forgetAngerCalls: [ReferenceKey] = []
     public var setCrimeHostilityCalls: [any CrimeHostilitySource] = []
     public var setHostilityCalls: [(hostility: ActorHostility, key: ReferenceKey)] = []
     public var setHostilityResult = false
@@ -133,6 +134,10 @@ nonisolated extension FakeFactionPort {
 
     public func dropAbsentObservers() {
         dropAbsentObserversCallCount += 1
+    }
+
+    public func forgetAnger(of key: ReferenceKey) {
+        forgetAngerCalls.append(key)
     }
 
     public func setCrimeHostility(_ source: any CrimeHostilitySource) {

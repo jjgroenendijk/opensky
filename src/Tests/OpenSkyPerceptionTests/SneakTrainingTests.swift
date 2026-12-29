@@ -112,13 +112,16 @@ struct SneakTrainingTests {
     /// In combat the stealth points move the eye, and closing it fully gives 2.5 uses.
     @Test func inCombatTheStealthPointsDecide() {
         let (runtime, world) = Self.runtime(feet: SIMD3(-2200, 0, 0), inCombat: true)
+        world.groups = [PerceptionGroup(
+            id: 1, members: [PerceptionFixture.guardKey], targets: [.player]
+        )]
         var worn = StealthPointPool()
         worn.cap(at: 40.5)
         worn.holdRefill(for: 100)
-        runtime.pools[.player] = worn
+        runtime.pools[CombatRecordKey(group: 1, target: .player)] = worn
         #expect(abs(Self.uses(runtime) - 0.625) < 0.02)
         #expect(runtime.sneakEye.shown == 60)
-        runtime.pools[.player] = StealthPointPool()
+        runtime.pools[CombatRecordKey(group: 1, target: .player)] = StealthPointPool()
         #expect(abs(Self.uses(runtime) - 2.5) < 0.02)
         #expect(runtime.sneakEye.shown == 0)
         withExtendedLifetime(world) {}

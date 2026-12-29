@@ -11,6 +11,21 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public typealias CrimeReporter = FakeCrimeReporterPort
     public var clearPrisonCallCount = 0
     public var endAlertCalls: [ReferenceKey] = []
+    public var surrenderCalls: [[ReferenceKey]] = []
+    public var surrenderResult = false
+    public var resumeResistanceCallCount = 0
+    public var isRecentVictimCalls: [ReferenceKey] = []
+    public var isRecentVictimResult = false
+    public var forgiveCrimesCalls: [[ReferenceKey]] = []
+    public var markBeingArrestedCallCount = 0
+    public var hasEscapedJail = false
+    public var isAngryCalls: [ReferenceKey] = []
+    public var isAngryResult = false
+    public var reportsPlayerCrimes = false
+    public var caresCalls: [(witness: ReferenceKey, victim: ReferenceKey)] = []
+    public var caresResult = false
+    public var hasReportedAttackCalls: [(victim: ReferenceKey, attacker: ReferenceKey)] = []
+    public var hasReportedAttackResult = false
     public var forgetCrimesCalls: [ReferenceKey] = []
     public var conditionResolutionCalls: [[ReferenceKey]] = []
     public var conditionResolutionResult: CrimeConditionResolution?
@@ -95,6 +110,43 @@ nonisolated extension FakeCrimePort {
 
     public func endAlert(of key: ReferenceKey) {
         endAlertCalls.append(key)
+    }
+
+    public func surrender(to guards: [ReferenceKey]) -> Bool {
+        surrenderCalls.append(guards)
+        return surrenderResult
+    }
+
+    public func resumeResistance() {
+        resumeResistanceCallCount += 1
+    }
+
+    public func isRecentVictim(_ key: ReferenceKey) -> Bool {
+        isRecentVictimCalls.append(key)
+        return isRecentVictimResult
+    }
+
+    public func forgiveCrimes(against members: [ReferenceKey]) {
+        forgiveCrimesCalls.append(members)
+    }
+
+    public func markBeingArrested() {
+        markBeingArrestedCallCount += 1
+    }
+
+    public func isAngry(_ key: ReferenceKey) -> Bool {
+        isAngryCalls.append(key)
+        return isAngryResult
+    }
+
+    public func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool {
+        caresCalls.append((witness: witness, victim: victim))
+        return caresResult
+    }
+
+    public func hasReportedAttack(on victim: ReferenceKey, by attacker: ReferenceKey) -> Bool {
+        hasReportedAttackCalls.append((victim: victim, attacker: attacker))
+        return hasReportedAttackResult
     }
 
     public func forgetCrimes(against victim: ReferenceKey) {

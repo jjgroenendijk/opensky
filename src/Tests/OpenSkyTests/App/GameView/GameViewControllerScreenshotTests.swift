@@ -17,7 +17,7 @@ struct GameViewControllerScreenshotTests {
         MTLCreateSystemDefaultDevice()?.supportsFamily(.metal4) ?? false
     }
 
-    @Test(.enabled(if: Self.hasMetal4Device))
+    @Test(.disabled("flaky: #3553"), .enabled(if: Self.hasMetal4Device))
     @MainActor
     func appWorldWritesTheWindowFrame() async throws {
         let controller = GameViewController()

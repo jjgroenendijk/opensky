@@ -74,7 +74,7 @@ struct CombatFrenzyTests {
         let (runtime, world) = Self.frenziedFight()
         runtime.setHostility(.hostile, on: Self.bandit)
         world.awareness[Self.bandit] = .detected(at: world.player.feet)
-        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds * 2)
         #expect(runtime.combatTarget(of: Self.bandit) == Self.citizen)
 
         world.influences[Self.citizen] = nil
@@ -87,7 +87,7 @@ struct CombatFrenzyTests {
         let (runtime, world) = Self.frenziedFight()
         runtime.setHostility(.hostile, on: Self.bandit)
         world.influences[Self.bandit] = ActorMagicInfluence(isFrightened: true)
-        Fixture.run(runtime, seconds: 0.5)
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
         #expect(runtime.phase(of: Self.bandit) == .fleeing)
         #expect(runtime.combatTarget(of: Self.bandit) == Self.citizen)
 
@@ -102,7 +102,7 @@ struct CombatFrenzyTests {
         runtime.setHostility(.hostile, on: Self.bandit)
         world.awareness[Self.bandit] = .detected(at: world.player.feet)
         world.influences[Self.bandit] = ActorMagicInfluence(isFrightened: true)
-        Fixture.run(runtime, seconds: Fixture.cycleSeconds)
+        Fixture.run(runtime, seconds: Fixture.cycleSeconds * 2)
         #expect(runtime.phase(of: Self.bandit) == .fleeing)
         #expect(runtime.combatTarget(of: Self.bandit) == Self.citizen)
         let fights = runtime.behaviors[Self.bandit]?.fightCount

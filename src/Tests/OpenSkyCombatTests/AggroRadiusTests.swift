@@ -145,12 +145,12 @@ struct AggroRadiusTests {
         let (runtime, world) = Fixture.session(feet: SIMD3(100, 0, 0))
         world.aggroRadii[Fixture.opponent] = radius
         world.awareness[Fixture.opponent] = .detected(at: .zero)
-        world.temperaments[Fixture.opponent] = CombatTemperament(confidence: 0, strengthRatio: 1)
+        world.confidences[Fixture.opponent] = 0
         world.aggressions[Fixture.opponent] = aggression
 
         Fixture.run(runtime, seconds: 1)
         #expect(runtime.aggroFleers.contains(Fixture.opponent) == (aggression == 0))
-        #expect(runtime.phase(of: Fixture.opponent) == .fleeing)
+        #expect((runtime.phase(of: Fixture.opponent) == .fleeing) == (aggression > 0))
     }
 
     /// A cowardly actor is provoked like any other, and its Confidence then makes it flee.
@@ -158,10 +158,11 @@ struct AggroRadiusTests {
         let (runtime, world) = Fixture.session(feet: SIMD3(100, 0, 0))
         world.aggroRadii[Fixture.opponent] = radius
         world.awareness[Fixture.opponent] = .detected(at: .zero)
-        world.temperaments[Fixture.opponent] = CombatTemperament(confidence: 0, strengthRatio: 1)
+        world.confidences[Fixture.opponent] = 0
+        world.aggressions[Fixture.opponent] = 1
 
         Fixture.run(runtime, seconds: 1)
-        #expect(runtime.hostility(of: Fixture.opponent) == .hostile)
+        #expect(runtime.combatTarget(of: Fixture.opponent) == .player)
         #expect(runtime.phase(of: Fixture.opponent) == .fleeing)
     }
 
@@ -206,7 +207,7 @@ struct AggroRadiusTests {
         #expect(runtime.aggroZone(of: Fixture.opponent) == .warnOrAttack)
         #expect(runtime.aggroWatches[teammate] == nil)
         Fixture.run(runtime, seconds: AggroRadiusRule.warnInterval * 4)
-        #expect(runtime.hostility(of: Fixture.opponent) == .hostile)
+        #expect(runtime.combatTarget(of: Fixture.opponent) == teammate)
     }
 
     @Test func aNeutralActorThatDetectsThePlayerNearbyWarnsThenAttacks() {
@@ -221,7 +222,7 @@ struct AggroRadiusTests {
         #expect(runtime.hostility(of: Fixture.opponent) == .neutral)
 
         Fixture.run(runtime, seconds: AggroRadiusRule.warnInterval * 4)
-        #expect(runtime.hostility(of: Fixture.opponent) == .hostile)
+        #expect(runtime.combatTarget(of: Fixture.opponent) == .player)
         #expect(runtime.aggroZone(of: Fixture.opponent) == nil)
     }
 

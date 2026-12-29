@@ -30,11 +30,9 @@ final class WhiterunFight {
     /// that no sense reaches, which is the honest way to hide from a pass whose
     /// only occluders are the city's own collision.
     static let hidingDistance: Float = 20000
-    /// Steps spent hidden: the 30 s search time, and 10 s more for the level to decay
-    /// before the search and for the give-up to land after it.
-    static let hidingSteps = Int(
-        (CombatBehaviorSettings.standard.searchSeconds + 10) / CombatLoopRuntime.fixedStepSeconds
-    )
+    /// Steps spent hidden: 80 s, because a group forgets a target it lost 60 s ago, and
+    /// some seconds pass before the target counts as lost.
+    static let hidingSteps = Int(80 / CombatLoopRuntime.fixedStepSeconds)
 
     let combat: CombatLoopRuntime
     let combatWorld: FakeCombatWorld
@@ -120,7 +118,13 @@ final class WhiterunFight {
         )]
         combatWorld.player = MeleeAttacker(key: .player, feet: feet, facing: 0)
         for _ in 0 ..< count {
+            perceptionWorld.groups = combat.perceptionGroups
             perception.advance(by: PerceptionRuntime.fixedStepSeconds)
+            for group in combat.perceptionGroups where group.targets.contains(.player) {
+                combatWorld.groups.records[.player] = perception.combatRecord(
+                    of: .player, group: group.id
+                )
+            }
             let pair = perception.state(observer: guardKey, target: .player)
             combatWorld.awareness[guardKey] = CombatAwareness(
                 state: pair.state, lastKnownPosition: pair.lastKnownPosition

@@ -17,6 +17,9 @@ nonisolated public enum NavigationStraightWay: Equatable, Sendable {
 nonisolated public struct NavigationSpotSearch: Equatable, Sendable {
     public var zones: [NavigationAvoidZone]
     public var rules: NavigationCombatRules
+    public var estimate = NavigationSpotEstimate.none
+    /// Without a spot that fits, the triangle with the least of the estimate left is taken.
+    public var takesNearest = false
 
     public init(zones: [NavigationAvoidZone], rules: NavigationCombatRules) {
         self.zones = zones

@@ -114,21 +114,21 @@ struct GuardResponseTests {
         let player = ActorSocialProfile(key: .player)
         let attacking = try values(arrest: true, attackOnSight: true)
         func hostility(
-            bounty: Int32, violent: Int32 = 0, resisted: Set<ReferenceKey> = []
+            bounty: Int32, violent: Int32 = 0, seeksArrest: Set<ReferenceKey> = []
         ) -> ActorReaction? {
             GuardCrimeHostility(
                 guardFaction: guardFaction,
                 bounties: [hold: row(bounty, violent: violent)],
                 crimeValues: [hold: attacking],
-                resisted: resisted
+                seeksArrest: seeksArrest
             ).crimeReaction(of: guardProfile(), toward: player)
         }
 
         #expect(hostility(bounty: 40) == nil)
-        #expect(hostility(bounty: 40, resisted: [hold]) == .enemy)
+        #expect(hostility(bounty: 40, seeksArrest: [hold]) == .enemy)
         #expect(hostility(bounty: 0, violent: line + 1) == .enemy)
         #expect(hostility(bounty: 0, violent: line) == nil)
-        #expect(hostility(bounty: 0, resisted: [hold]) == nil)
+        #expect(hostility(bounty: 0, seeksArrest: [hold]) == nil)
     }
 
     @Test func nonGuardsAndOtherTargetsGetNoOpinionFromCrime() throws {
@@ -136,7 +136,7 @@ struct GuardResponseTests {
             guardFaction: guardFaction,
             bounties: [hold: row(5000)],
             crimeValues: [hold: values(arrest: true, attackOnSight: true)],
-            resisted: [hold]
+            seeksArrest: [hold]
         )
         let civilian = guardProfile(member: false)
         #expect(term.crimeReaction(of: civilian, toward: ActorSocialProfile(key: .player)) == nil)
@@ -149,7 +149,7 @@ struct GuardResponseTests {
             guardFaction: guardFaction,
             bounties: [hold: row(40)],
             crimeValues: [hold: values(arrest: true, attackOnSight: false)],
-            resisted: [hold]
+            seeksArrest: [hold]
         )
         let decision = derivation.decide(guardProfile(), toward: ActorSocialProfile(key: .player))
         #expect(decision.reaction == .enemy)
@@ -231,14 +231,14 @@ struct GuardResponseTests {
         var state = GuardResponseState()
         let near = [candidate(0x801, distance: 10)]
         try state.begin(#require(try actions(state, near).first))
-        state.resist(hold, now: 0)
+        state.resist(hold, now: 0, playTime: 0)
         #expect(state.active == nil)
-        #expect(state.resisted == [hold])
+        #expect(state.seeking == [hold])
         #expect(try actions(state, near).isEmpty)
 
         state.forgive(hold)
         #expect(try actions(state, near).count == 1)
-        state.resist(hold, now: 0)
+        state.resist(hold, now: 0, playTime: 0)
         state.reset()
         #expect(state == GuardResponseState())
     }

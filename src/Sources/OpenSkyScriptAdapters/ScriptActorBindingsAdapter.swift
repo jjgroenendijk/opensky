@@ -41,9 +41,10 @@ public protocol ScriptActorBindingsHost: AnyObject, SendableMetatype {
     var streamer: any CellStreamerPort { get }
 }
 
-/// What the reset of an actor's inventory reads beside `ScriptActorBindingsHost`.
+/// What a reset or a calmed actor touches beside `ScriptActorBindingsHost`.
 @MainActor
 public protocol ScriptActorResetHost: AnyObject, SendableMetatype {
+    var factions: any FactionPort { get }
     var inventory: any InventoryPort { get }
 }
 

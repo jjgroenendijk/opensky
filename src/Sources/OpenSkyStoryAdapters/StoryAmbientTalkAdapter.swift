@@ -81,53 +81,6 @@ extension StoryAmbientTalkAdapter {
         AmbientTalkReads(owner: self).sayDetectionLines(ambient)
     }
 
-    /// Each actor that died since the last pass is seen by the living actors near it.
-    /// A witness the rule turns on the killer starts combat with it and says its line.
-    func witnessDeaths(
-        among actors: [CombatActorObservation], killer: (ReferenceKey) -> ReferenceKey?
-    ) {
-        let dead = Set(actors.filter(\.isDead).map(\.key))
-        defer { state.knownDead = dead }
-        guard let known = state.knownDead, let loop = game.combat.loop else { return }
-        for victim in actors where victim.isDead && !known.contains(victim.key) {
-            guard let killer = killer(victim.key) else { continue }
-            for actor in actors where !actor.isDead && actor.key != killer {
-                guard
-                    simd_distance(actor.feet, victim.feet) <= FriendDeathRule.witnessDistance,
-                    FriendDeathRule.turnsOnKiller(witness(actor.key, of: victim.key, by: killer)),
-                    loop.startCombat(actor.key, with: killer),
-                    let info = game.dialogue.friendDeathLine(speaker: actor.key)
-                else {
-                    continue
-                }
-                sceneLines.speak(
-                    info: info, speaker: actor.key, lookAt: nil, seconds: SceneLine.defaultSeconds
-                )
-            }
-        }
-    }
-
-    private func witness(
-        _ actor: ReferenceKey, of victim: ReferenceKey, by killer: ReferenceKey
-    ) -> FriendDeathWitness {
-        let factions = game.factions
-        func isFriend(of other: ReferenceKey) -> Bool {
-            factions.reaction(of: actor, toward: other).map { $0 <= .friend } ?? false
-        }
-        var witness = FriendDeathWitness()
-        witness.isFriendOfVictim = isFriend(of: victim)
-        witness.isFriendOfKiller = isFriend(of: killer)
-        witness.isInCrimeFaction = factions.profile(of: actor)?.crimeFaction != nil
-        if killer == .player {
-            witness.isHostileToKiller = factions.hostility(of: actor) == .hostile
-            witness.detectsKiller = game.perception.runtime?
-                .state(observer: actor, target: .player).state == .detected
-        } else {
-            witness.isHostileToKiller = factions.reaction(of: actor, toward: killer) == .enemy
-        }
-        return witness
-    }
-
     /// `speaker` says its line of `line`'s subtype now, if its wait allows.
     public func sayOwnLine(_ line: NPCSpeechLine, speaker: ReferenceKey) {
         guard let info = game.dialogue.npcLine(line, speaker: speaker, now: sceneCast.sceneSeconds)
@@ -185,9 +138,9 @@ extension StoryAmbientTalkAdapter {
                 let player = game.gameSession?.walkController.feetPosition
             else { return }
             let actors = game.actorWorld.combatActors()
-            owner.witnessDeaths(among: actors) { [scripts = game.scripts] victim in
-                scripts.bridge?.scriptedState(of: victim).form(ScriptedStateName.killer)
-            }
+            let groups = Dictionary(loop.perceptionGroups.flatMap { group in
+                group.members.map { ($0, group.id) }
+            }) { first, _ in first }
             let free = Dictionary(ambient.speakers.map { ($0.key, $0) }) { first, _ in first }
             var positions: [ReferenceKey: SIMD3<Float>] = [.player: player]
             for actor in actors {
@@ -195,12 +148,12 @@ extension StoryAmbientTalkAdapter {
             }
             let members = actors.compactMap { actor -> DetectionMember? in
                 guard
-                    !actor.isDead,
+                    !actor.isDead, let group = groups[actor.key],
                     let target = loop.combatTarget(of: actor.key) else { return nil }
                 let speaker = free[actor.key]
                 return DetectionMember(
-                    key: actor.key, target: target, feet: actor.feet,
-                    isSearching: loop.activity(of: actor.key) == .searching,
+                    key: actor.key, group: group, target: target, feet: actor.feet,
+                    record: record(of: target, group: group),
                     canSpeak: speaker?.isFree == true && loop.actsInFight(actor.key)
                         && (speaker?.distanceToPlayer ?? .infinity) <= StoryAmbientTalkAdapter
                         .detectionHearingDistance
@@ -217,6 +170,16 @@ extension StoryAmbientTalkAdapter {
                 sceneLines.speak(
                     info: line.info, speaker: line.request.speaker, lookAt: nil, seconds: seconds
                 )
+            }
+        }
+
+        /// docs/skyrim/combat/detection-dialogue.md#a-groups-record-of-a-target
+        private func record(of target: ReferenceKey, group: Int) -> DetectionRecord {
+            let record = owner.game.perception.runtime?.combatRecord(of: target, group: group)
+            return switch record?.phase {
+            case .noticed where record?.isDetected(isCurrent: false) == true: .combat
+            case .lost: .lost
+            default: .alert
             }
         }
 

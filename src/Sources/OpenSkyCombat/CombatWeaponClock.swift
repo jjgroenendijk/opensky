@@ -31,6 +31,8 @@ nonisolated public struct CombatWeaponClock: Equatable, Sendable {
     /// The best score of an attack it carries, before the distance terms. Nil before the first
     /// choice.
     var bestPlainAttack: Float?
+    /// False when no attack of the last choice strikes past the target's unreachable mark.
+    var reachesTarget = true
     /// The last choice fights with bare hands.
     var fightsBareHanded = false
 

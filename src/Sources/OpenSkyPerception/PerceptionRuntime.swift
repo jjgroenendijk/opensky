@@ -19,21 +19,25 @@ public final class PerceptionRuntime {
     /// spend a minute of watching in a single frame.
     public static let maximumStepsPerAdvance = 8
 
-    /// Most pairs tracked at once. Eight movers is `NPCMovementRuntime`'s named
-    /// crowd cap and a handful of targets is all 16.6 produces, so 64 leaves
-    /// room above anything the milestone creates while still bounding the work.
-    static let maximumPairs = 64
+    /// Most pairs tracked at once: room for a fight of two sides with 8 actors each, where
+    /// every actor checks every foe.
+    static let maximumPairs = 128
 
     /// Most due pairs checked per fixed step. At the cap this spreads a full sweep over
-    /// eight steps, which is below the shortest interval between two checks of a pair.
-    static let pairsPerStep = 8
+    /// 13 steps, which is below the shortest interval between two checks of a pair.
+    static let pairsPerStep = 10
 
     public let settings: DetectionSettings
     public let stealthPoints: StealthPointSettings
-    /// Each target's stealth points.
-    var pools: [ReferenceKey: StealthPointPool] = [:]
-    /// What the hostile observers of each target remember of it.
-    var tracks: [ReferenceKey: CombatTargetTrack] = [:]
+    /// The stealth points each group keeps of each of its targets, and those the hostile
+    /// observers outside a group share.
+    var pools: [CombatRecordKey: StealthPointPool] = [:]
+    /// What they remember of it.
+    var tracks: [CombatRecordKey: CombatTargetTrack] = [:]
+    /// The best detection value of any member of the group.
+    var bestValues: [CombatRecordKey: Float] = [:]
+    /// Which group each actor is in, and the target lists.
+    var groups = PerceptionGroupIndex()
     /// Pairs whose observer has the target detected through the pool.
     var detectedPairs: Set<DetectionPairKey> = []
     /// Each target's last sound event.
@@ -75,7 +79,7 @@ public final class PerceptionRuntime {
     var targetIndex: [ReferenceKey: PerceptionTarget] = [:]
     /// Step index each pair was last advanced at, so a sliced evaluation knows
     /// how much simulated time to charge it.
-    private var lastEvaluatedStep: [DetectionPairKey: Int] = [:]
+    private(set) var lastEvaluatedStep: [DetectionPairKey: Int] = [:]
     /// The observers whose pairs the next step checks before its slice.
     private var askedObservers: Set<ReferenceKey> = []
     /// The step until which a revealed pair keeps its value.
@@ -103,17 +107,22 @@ public final class PerceptionRuntime {
         pairs[DetectionPairKey(observer: observer, target: target)] ?? .unaware
     }
 
-    /// Every observer that has `target` detected for combat, in ascending order.
+    /// Every NPC that has `target` detected for combat, in ascending order.
     public func observersDetecting(_ target: ReferenceKey) -> [ReferenceKey] {
         pairs
-            .filter { $0.key.target == target && $0.value.state == .detected }
+            .filter {
+                $0.key.target == target && $0.key.observer != .player
+                    && $0.value.state == .detected
+            }
             .map(\.key.observer)
             .sorted()
     }
 
     public func observersWitnessing(_ target: ReferenceKey) -> [ReferenceKey] {
         pairs
-            .filter { $0.key.target == target && $0.value.isDetected }
+            .filter {
+                $0.key.target == target && $0.key.observer != .player && $0.value.isDetected
+            }
             .map(\.key.observer)
             .sorted()
     }
@@ -162,6 +171,8 @@ public final class PerceptionRuntime {
         pairs = [:]
         pools = [:]
         tracks = [:]
+        bestValues = [:]
+        groups = PerceptionGroupIndex()
         detectedPairs = []
         soundEvents = [:]
         actionSounds = [:]
@@ -195,7 +206,10 @@ public final class PerceptionRuntime {
         targetIndex = Dictionary(targets.map { ($0.key, $0) }) { first, _ in first }
         let roster = (observers: observers.map(\.key), targets: targets.map(\.key))
         dropOldRecords()
-        let asked = Set(world.perceptionActorPairs()).union(records.asked.keys)
+        groups = PerceptionGroupIndex(world.perceptionGroups())
+        dropRecordsOfEndedGroups()
+        let asked = Set(world.perceptionActorPairs())
+            .union(records.asked.keys).union(groups.pairs)
         if
             droppedPairCount == 0,
             let orderRoster,
@@ -217,7 +231,8 @@ public final class PerceptionRuntime {
         for observer in observers {
             for target in targets where target.key != observer.key {
                 let key = DetectionPairKey(observer: observer.key, target: target.key)
-                let isPlayer = target.key == .player
+                let isPlayer = target.key == .player || observer.key == .player
+                    && actorPairs.contains(key)
                 guard isPlayer || actorPairs.contains(key) else { continue }
                 candidates.append((
                     key,

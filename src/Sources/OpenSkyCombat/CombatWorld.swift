@@ -242,6 +242,15 @@ public protocol CombatWorld: AnyObject {
     var movement: any CombatActorMotion { get }
     /// The weapons that lie about, and how a fighter takes one.
     var pickups: any CombatPickupPort { get }
+    /// Who sees an attack or a killing.
+    var witnesses: any CombatWitnessWorld { get }
+    /// What the combat groups know of their targets.
+    var groups: any CombatGroupWorld { get }
+    /// The ground and the doors a group searches.
+    var search: any CombatSearchWorld { get }
+    /// The ways out of a fight.
+    var flight: any CombatFlightWorld { get }
+    var peace: any CombatPeaceWorld { get }
 }
 
 extension CombatWorld {
@@ -251,6 +260,26 @@ extension CombatWorld {
 
     public var pickups: any CombatPickupPort {
         NoCombatPickups()
+    }
+
+    public var witnesses: any CombatWitnessWorld {
+        NoCombatWitnesses()
+    }
+
+    public var search: any CombatSearchWorld {
+        NoCombatSearch()
+    }
+
+    public var flight: any CombatFlightWorld {
+        NoCombatFlight()
+    }
+
+    public var peace: any CombatPeaceWorld {
+        NoCombatPeace()
+    }
+
+    public var groups: any CombatGroupWorld {
+        NoCombatGroups()
     }
 
     public var playerViewFOVYRadians: Float? {

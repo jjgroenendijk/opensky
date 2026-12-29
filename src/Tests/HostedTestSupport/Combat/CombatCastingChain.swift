@@ -136,6 +136,10 @@ public final class CombatCastingChain {
 // MARK: - The fight
 
 extension CombatCastingChain: StillCombatWorld {
+    public var combatGroups: any CombatGroupWorld {
+        AwareCombatGroups(world: self)
+    }
+
     public func combatStamina(of _: ReferenceKey) -> Float? {
         nil
     }

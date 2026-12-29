@@ -1,7 +1,6 @@
 // The opponents' half of one fixed step: each engaged actor's machine, movement, clip,
-// and blow, landed through the player's own hit path. Engaged means living, not the
-// player or its ally, and hostile or pushed in. Nearest first; past
-// `maximumFightingPlayer`, no actor starts a fight with the player, and those are counted.
+// and blow, landed through the player's own hit path. The members of the combat groups
+// fight, nearest to the player first.
 // See docs/skyrim/combat/behavior.md.
 
 import Foundation
@@ -11,6 +10,7 @@ import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyMagicInterface
+import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import OpenSkyProgressionInterface
 import simd
@@ -63,36 +63,6 @@ private struct CombatStances {
     var held: [ReferenceKey] = []
 }
 
-/// An actor that may fight this step. It names its place in the roster, because an
-/// observation is large and the list is sorted.
-private struct FightCandidate {
-    let index: Int
-    let key: ReferenceKey
-    let distance: Float
-    let influence: ActorMagicInfluence
-    /// The nearest NPC the actor fights, if any.
-    let foe: MeleeTarget?
-    let isHostile: Bool
-
-    /// It would fight the player and nobody else.
-    var wantsPlayer: Bool {
-        isHostile && foe == nil
-    }
-}
-
-/// Whom one actor may fight this step.
-private struct TargetChoices {
-    /// The player's allies.
-    let allies: [MeleeTarget]
-    /// The nearest NPC the actor fights, if any.
-    let foe: MeleeTarget?
-    /// The actor fights the player's side: it is hostile, frenzied, or pushed in.
-    var fightsPlayer = false
-    /// The player is on the actor's target list. Hostility alone does not put it there.
-    var listsPlayer = false
-    let influence: ActorMagicInfluence
-}
-
 extension CombatLoopRuntime {
     /// What one fighter knows this step: its blocks, bash, place, reach, and picked attack.
     struct BehaviorInputReads {
@@ -111,112 +81,96 @@ extension CombatLoopRuntime {
         @discardableResult
         func driveBehaviors(world: any CombatLoopWorld) -> [ReferenceKey: ActorHostility] {
             let actors = world.combatActors()
-            settleRoster(actors)
-            owner.notePlayerTargets(world: world)
-            let player = world.combatPlayer
-            let standing = stances(of: actors, player: player.key, world: world)
-            var hostility = standing.hostility
-            let (influences, heldOut) = (standing.influences, standing.heldOut)
+            settleRoster(actors, world: world)
+            let standing = stances(of: actors, player: world.combatPlayer.key, world: world)
+            let influences = standing.influences
             owner.bystanders = standing.ignoring
+            let joining = CombatFightJoining(owner: owner)
+            joining.settleInfluences(influences, world: world)
             for key in standing.held {
                 holdStill(key, world: world)
             }
-            let joining = CombatFightJoining(owner: owner)
-            joining.settleFrenzy(influences: influences, world: world)
-            joining.watchAggroRadii(actors, hostility: &hostility, world: world)
-            joining.recruitAssistants(among: actors, hostility: &hostility, world: world)
-            joining.scanFoes(actors, world: world)
-            let foes = joining.actorFoes(among: actors, world: world)
-            var candidates: [FightCandidate] = []
-            for (index, actor) in actors.enumerated() {
-                guard
-                    let stance = hostility[actor.key], !owner.sidesWithPlayer(actor.key)
-                else { continue }
-                let influence = influences[actor.key] ?? .none
-                let foe = foes[actor.key]
-                guard
-                    fights(actor.key, stance: stance, influence: influence, hasFoe: foe != nil),
-                    !heldOut.contains(actor.key) else { continue }
-                candidates.append(FightCandidate(
-                    index: index, key: actor.key,
-                    distance: simd_distance(actor.feet, player.feet), influence: influence,
-                    foe: foe, isHostile: stance == .hostile
-                ))
+            joining.dropEndedFlights(world: world)
+            joining.watchAggroRadii(actors, hostility: standing.hostility, world: world)
+            joining.scan(actors, world: world)
+            joining.actOnSight(actors, stances: standing.hostility, world: world)
+            owner.judgeWitnesses(world: world)
+            let steps = CombatLoopRuntime.GroupSteps(owner: owner, world: world)
+            steps.settlePlayer()
+            steps.checkTargets()
+            steps.settleSearches()
+            CombatLoopRuntime.SearchSteps(owner: owner, world: world).advance()
+            owner.stepNerves(world: world)
+            let fighters = actors.filter {
+                !$0.isDead && owner.groups.id(of: $0.key) != nil
+                    && !standing.heldOut.contains($0.key)
+                    && influences[$0.key]?.refusesCombat != true
             }
-            candidates.sort {
-                $0.distance == $1.distance ? $0.key < $1.key : $0.distance < $1.distance
+            for actor in nearestFirst(fighters, to: world.combatPlayer.feet) {
+                driveFighter(actor, influence: influences[actor.key] ?? .none, world: world)
             }
-            let allies = playerAllies(among: actors)
-            let driven = admitted(candidates)
-            if owner.playerListers.contains(where: { !isEngaged($0) }) {
-                owner.playerListers = owner.playerListers.filter { isEngaged($0) }
-            }
-            for fighter in driven {
-                let choices = TargetChoices(
-                    allies: allies, foe: fighter.foe, fightsPlayer: fighter.isHostile,
-                    influence: fighter.influence
-                )
-                driveFighter(actors[fighter.index], choices: choices, player: player, world: world)
-            }
-            owner.keepTargetPicks(of: driven.map(\.key))
-            guard !owner.commanders.isEmpty else { return hostility }
-            owner.driveAllies(
-                among: actors,
-                foes: BehaviorDrive.meleeTargets(
-                    driven.filter { isEngaged($0.key) }.map { actors[$0.index] }
-                ),
-                influences: influences, world: world
-            )
-            return hostility
+            steps.settlePlayer()
+            owner.keepTargetPicks()
+            owner.followCommanders(among: actors, influences: influences, world: world)
+            return standing.hostility
         }
 
-        /// Drives one fighter at its target. A fight without a target ends.
+        private func nearestFirst(
+            _ actors: [CombatActorObservation], to feet: SIMD3<Float>
+        ) -> [CombatActorObservation] {
+            let distances = Dictionary(
+                actors.map { ($0.key, simd_distance($0.feet, feet)) }
+            ) { first, _ in first }
+            return actors.sorted {
+                let (one, other) = (distances[$0.key] ?? 0, distances[$1.key] ?? 0)
+                return one == other ? $0.key < $1.key : one < other
+            }
+        }
+
+        /// Drives one fighter at its target. A fight without a target ends, after a running
+        /// swing.
         private func driveFighter(
-            _ actor: CombatActorObservation, choices: TargetChoices, player: MeleeAttacker,
+            _ actor: CombatActorObservation, influence: ActorMagicInfluence,
             world: any CombatLoopWorld
         ) {
-            var choices = choices
-            let unseen = owner.engagesWithoutPerceiving(actor.key)
-                && !owner.retaliating.contains(actor.key)
-            choices.fightsPlayer = choices.fightsPlayer || unseen
-                || CombatFightJoining(owner: owner)
-                .attacksEverybody(actor.key, influence: choices.influence)
-            choices.listsPlayer = owner.listsPlayer(actor.key, player: player.key, world: world)
-            let picked = target(of: actor, player: player, choices: choices, world: world)
-            guard picked.key != player.key || choices.listsPlayer || !owner.mayEndFight(actor.key)
-            else {
-                CombatLoopRuntime.FightSteps(owner: owner).endFight(of: actor.key, world: world)
+            let key = actor.key
+            // An earlier fighter's blow may have ended this fight.
+            guard let group = owner.groups.group(of: key) else { return }
+            let steps = CombatLoopRuntime.GroupSteps(owner: owner, world: world)
+            let chosen = steps.chooseTarget(of: actor)
+            guard chosen != nil || !owner.mayEndFight(key) else {
+                CombatLoopRuntime.FightSteps(owner: owner).endFight(of: key, world: world)
                 return
             }
-            let target = repick(actor.key, picked: picked, choices: choices, player: player)
-            guard !owner.bystanders.contains(actor.key) else {
-                standBy(actor, target: target, influence: choices.influence, world: world)
+            guard
+                let target = (chosen ?? owner.targets[key]).flatMap({
+                    meleeTarget($0, in: group, world: world)
+                })
+            else { return }
+            guard !owner.bystanders.contains(key) else {
+                standBy(actor, target: target, world: world)
                 return
             }
-            owner.drive(actor: actor, influence: choices.influence, target: target, world: world)
+            owner.drive(actor: actor, influence: influence, target: target, world: world)
         }
 
-        /// The living allies of the player, as targets.
-        func playerAllies(among actors: [CombatActorObservation]) -> [MeleeTarget] {
-            guard !owner.commanders.isEmpty else { return [] }
-            return BehaviorDrive
-                .meleeTargets(actors.filter { !$0.isDead && owner.sidesWithPlayer($0.key) })
+        /// A target that is not loaded stands where the group last knew it.
+        private func meleeTarget(
+            _ key: ReferenceKey, in group: CombatGroup, world: any CombatLoopWorld
+        ) -> MeleeTarget? {
+            if key == .player {
+                let player = world.combatPlayer
+                return MeleeTarget(key: key, feet: player.feet, capsule: player.capsule)
+            }
+            if let actor = world.combatActor(key: key) {
+                return MeleeTarget(key: key, feet: actor.feet, capsule: actor.capsule)
+            }
+            return world.combatGroups.record(of: key, group: group.id).lastKnown
+                .map { MeleeTarget(key: key, feet: $0) }
         }
 
-        /// Whether an actor that is free to fight does: it is hostile to the player, frenzied,
-        /// pushed in, or has an NPC foe.
-        func fights(
-            _ key: ReferenceKey, stance: ActorHostility, influence: ActorMagicInfluence,
-            hasFoe: Bool
-        ) -> Bool {
-            guard !influence.refusesCombat else { return false }
-            return stance == .hostile || hasFoe || owner.engagesWithoutPerceiving(key)
-                || CombatFightJoining(owner: owner)
-                .attacksEverybody(key, influence: influence)
-        }
-
-        /// Retires the machines of actors that left and parks those of the dead.
-        func settleRoster(_ actors: [CombatActorObservation]) {
+        /// Actors that left the loaded cells and the dead leave their fights.
+        func settleRoster(_ actors: [CombatActorObservation], world: any CombatLoopWorld) {
             var resident = Set<ReferenceKey>(minimumCapacity: actors.count)
             for actor in actors {
                 resident.insert(actor.key)
@@ -224,87 +178,16 @@ extension CombatLoopRuntime {
             // Over a snapshot of the keys, not the live view: retiring mutates the
             // dictionary being walked. Sorted so a run is reproducible even though
             // nothing here observes the order.
-            for key in owner.machines.keys.filter({ !resident.contains($0) }).sorted() {
+            owner.settleAway(resident: resident)
+            for key in owner.machines.keys.filter({ !resident.contains($0) }).sorted()
+                where owner.escapes[key]?.isAway != true
+            {
                 owner.retireBehavior(of: key)
             }
             for actor in actors where actor.isDead {
+                owner.groupSteps?.leave(actor.key)
                 owner.parkBehavior(of: actor.key)
             }
-        }
-
-        static func meleeTargets(
-            _ actors: some Sequence<CombatActorObservation>
-        ) -> [MeleeTarget] {
-            actors.map { MeleeTarget(key: $0.key, feet: $0.feet, capsule: $0.capsule) }
-        }
-
-        /// A foe of the player fights the nearest of the listed player, the player's allies it
-        /// has seen, and its NPC foe. An actor that is no foe of the player fights its NPC foe.
-        /// A script's `StartCombat` keeps it on the player. The player is also the answer when
-        /// there is no target.
-        fileprivate func target(
-            of actor: CombatActorObservation,
-            player: MeleeAttacker,
-            choices: TargetChoices,
-            world: any CombatLoopWorld
-        ) -> MeleeTarget {
-            let you = MeleeTarget(key: player.key, feet: player.feet, capsule: player.capsule)
-            if !choices.fightsPlayer, let foe = choices.foe {
-                return foe
-            }
-            guard
-                !owner.isForcedOntoPlayer(actor.key),
-                choices.foe != nil || !choices.allies.isEmpty
-            else { return you }
-            let seen = choices.allies.filter {
-                world.combatAwareness(of: actor.key, toward: $0.key).isDetected
-            }
-            // An undetected player does not pull the actor away from a foe it fights.
-            let knowsPlayer = choices.listsPlayer && (
-                choices.foe == nil || owner.isSentAtPlayer(actor.key)
-                    || world.combatAwareness(of: actor.key, toward: player.key).isDetected
-            )
-            let options = (knowsPlayer ? [you] : []) + seen + (choices.foe.map { [$0] } ?? [])
-            // An ally it fights stays its target when it loses sight of it.
-            let lost = choices.allies.first { $0.key == owner.targets[actor.key] }
-            return CombatAllyRule.nearest(options, to: actor.feet) ?? lost ?? you
-        }
-
-        /// The target is picked again at once when it is no longer valid, else 1 second after
-        /// the last pick, or 3 seconds after a pick that changed it
-        /// (docs/skyrim/combat/loop.md#npc-foes).
-        fileprivate func repick(
-            _ key: ReferenceKey, picked: MeleeTarget, choices: TargetChoices, player: MeleeAttacker
-        ) -> MeleeTarget {
-            let you = MeleeTarget(key: player.key, feet: player.feet, capsule: player.capsule)
-            var valid = choices.foe.map { [$0] } ?? []
-            if choices.fightsPlayer || valid.isEmpty {
-                valid.insert(contentsOf: choices.allies, at: 0)
-                if choices.listsPlayer {
-                    valid.insert(you, at: 0)
-                }
-            }
-            // Without a target the actor picks again as soon as it has one.
-            guard valid.contains(where: { $0.key == picked.key }) else {
-                owner.targetPicks[key] = nil
-                return picked
-            }
-            let step = CombatLoopRuntime.fixedStepSeconds
-            if
-                var kept = owner.targetPicks[key], kept.wait - step > 0,
-                !owner.isForcedOntoPlayer(key),
-                let current = valid.first(where: { $0.key == kept.target })
-            {
-                kept.wait -= step
-                owner.targetPicks[key] = kept
-                return current
-            }
-            let changed = owner.targetPicks[key].map { $0.target != picked.key } ?? false
-            owner.targetPicks[key] = CombatTargetPick(
-                target: picked.key,
-                wait: changed ? CombatTargetPick.changedSeconds : CombatTargetPick.keptSeconds
-            )
-            return picked
         }
 
         /// What the actor's machine is told this step.
@@ -315,23 +198,24 @@ extension CombatLoopRuntime {
         ) -> CombatBehaviorInputs {
             let settings = owner.settings
             let (actor, target) = fight
+            let group = owner.groups.group(of: actor.key)
             var inputs = CombatBehaviorInputs(
                 actorPosition: actor.feet,
                 targetPosition: target.feet,
-                awareness: world.combatAwareness(of: actor.key, toward: target.key),
+                awareness: awareness(of: target.key, in: group, world: world),
                 reach: MeleeSwing.reach(
                     weapon: reach.weapon, settings: settings, actorScale: actor.scale,
                     unarmedReach: actor.unarmedReach
                 ),
                 healthFraction: world.combatHealthFraction(of: actor.key),
-                isTargetAlive: true,
-                isForced: owner.engagesWithoutPerceiving(actor.key),
+                isTargetAlive: target.key == .player
+                    || world.combatActor(key: target.key)?.isDead != true,
+                isSearching: group?.isSearching == true,
                 influence: influence,
-                temperament: world.combatTemperament(of: actor.key, toward: target.key)
+                temperament: owner.temperament(of: actor.key)
             )
             inputs.mayStartCombat = world.combatMayStart(actor.key)
-            inputs.fleesAtOnce = owner.aggroFleers.contains(actor.key)
-                || world.combatFleesInsteadOfFighting(actor.key)
+            inputs.isChild = world.combatIsChild(actor.key)
             if reach.shoots {
                 let range = BehaviorInputReads(owner: owner).archerRange(
                     of: actor, against: target, world: world
@@ -369,25 +253,36 @@ extension CombatLoopRuntime {
             BehaviorInputReads(owner: owner).fillPlaceInputs(&inputs, of: fight, world: world)
             return inputs
         }
+
+        /// What the group's record of the target tells one member.
+        private func awareness(
+            of target: ReferenceKey, in group: CombatGroup?, world: any CombatLoopWorld
+        ) -> CombatAwareness {
+            guard let group else { return .unaware }
+            let record = world.combatGroups.record(of: target, group: group.id)
+            return CombatAwareness(
+                state: record.phase == .noticed ? .detected : .unaware,
+                lastKnownPosition: record.lastKnown
+            )
+        }
     }
 }
 
 extension CombatLoopRuntime {
-    /// Forgets the target picks of actors that are no longer driven.
-    func keepTargetPicks(of driven: [ReferenceKey]) {
-        let kept = Set(driven)
-        targetPicks.keepOnly { kept.contains($0) }
-        groupFighters.keepOnly { kept.contains($0) }
+    /// Forgets what the fighters knew that are no longer in a fight.
+    func keepTargetPicks() {
+        let fights = { (key: ReferenceKey) in self.groups.id(of: key) != nil }
+        targetPicks.keepOnly(where: fights)
+        nerves.keepOnly(where: fights)
+        groupFighters.keepOnly(where: fights)
         playerGroup = nil
-        unreachables.keepOnly { kept.contains($0) }
-        let fights = { (key: ReferenceKey) in
-            kept.contains(key) && self.machines[key]?.isEngaged == true
-        }
+        unreachables.keepOnly(where: fights)
         holdAreas.keepOnly(where: fights)
         fightAreas.keepOnly(where: fights)
         walkGoals.keepOnly(where: fights)
         sightClocks.keepOnly(where: fights)
         pickups.keepOnly(where: fights)
+        escapes.keepOnly(where: fights)
     }
 }
 
@@ -425,35 +320,7 @@ extension CombatLoopRuntime.BehaviorDrive {
         return stances
     }
 
-    /// The candidates that may fight this step: an actor that already fights, one with
-    /// another foe, and new foes of the player up to the limit.
-    fileprivate func admitted(_ candidates: [FightCandidate]) -> [FightCandidate] {
-        let joins = candidates.map { $0.wantsPlayer && !isEngaged($0.key) }
-        var fighting = zip(candidates, joins).count { $0.wantsPlayer && !$1 }
-        var refused = 0
-        var admitted: [FightCandidate] = []
-        admitted.reserveCapacity(candidates.count)
-        for (candidate, isJoining) in zip(candidates, joins) {
-            guard isJoining else {
-                admitted.append(candidate)
-                continue
-            }
-            guard fighting < CombatLoopRuntime.maximumFightingPlayer else {
-                refused += 1
-                continue
-            }
-            fighting += 1
-            admitted.append(candidate)
-        }
-        owner.noteCrowdedOut(refused)
-        return admitted
-    }
-
-    fileprivate func isEngaged(_ key: ReferenceKey) -> Bool {
-        owner.machines[key]?.isEngaged == true
-    }
-
-    /// Calm, Paralysis, or a knockdown ends the fight's own movement, and the package goes on.
+    /// Paralysis or a knockdown stops the fighter's own movement. It stays in its fight.
     func holdStill(_ key: ReferenceKey, world: any CombatLoopWorld) {
         guard let phase = owner.machines[key]?.phase, phase != .idle else { return }
         owner.parkBehavior(of: key)

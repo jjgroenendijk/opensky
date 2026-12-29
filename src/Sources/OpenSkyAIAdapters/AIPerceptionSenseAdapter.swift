@@ -127,8 +127,8 @@ extension AIPerceptionSenseAdapter {
         watchedPairs.sorted().map { DetectionPairKey(observer: $0.observer, target: $0.target) }
     }
 
-    /// The NPC pairs of the fight rules, each guard with its suspects, and the pairs a look
-    /// asked about.
+    /// The NPC pairs of the fight rules, each guard with its suspects, each fighter with the
+    /// targets of its group, and the pairs a look asked about.
     private var watchedPairs: Set<CombatFoePair> {
         let guards = game.packages.guardSuspects.flatMap { guardKey, suspects in
             suspects.map { CombatFoePair(observer: guardKey, target: $0) }
@@ -136,14 +136,47 @@ extension AIPerceptionSenseAdapter {
         let asked = (game.perception.runtime?.askedActorPairs ?? []).map {
             CombatFoePair(observer: $0.observer, target: $0.target)
         }
-        return (game.combat.loop?.watchedPairs ?? []).union(guards).union(asked)
+        let grouped = perceptionGroups().flatMap { group in
+            group.members.flatMap { member in
+                group.targets.filter { $0 != .player && $0 != member }
+                    .map { CombatFoePair(observer: member, target: $0) }
+            }
+        }
+        return (game.combat.loop?.watchedPairs ?? [])
+            .union(guards).union(asked).union(grouped)
+    }
+
+    public func perceptionGroups() -> [PerceptionGroup] {
+        game.combat.loop?.perceptionGroups ?? []
+    }
+
+    /// The player looks and listens by the same rules, with the player rule on its skill.
+    public func perceptionPlayer() -> PerceptionObserver? {
+        guard let status = game.gameSession?.locomotion.status else { return nil }
+        var observer = PerceptionObserver(
+            key: .player,
+            feet: status.feetPosition,
+            eye: bodyPoints.playerPoints(status: status).eye,
+            facing: status.yaw,
+            isExterior: game.streamer.interiorScene == nil,
+            name: "Player",
+            sneakSkill: detectionSense.playerEffectiveSneak()
+                ?? detectionSense.sneakSkill(of: .player)
+        )
+        observer.blindness = detectionSense.blindness(of: .player)
+        observer.hasNightEye = detectionSense.hasNightEye(.player)
+        observer.combatTarget = game.combat.loop?.combatTarget(of: .player)
+        observer.isOffStealthMeter = true
+        return observer
     }
 
     private func actorTargets() -> [PerceptionTarget] {
         let wanted = Set(watchedPairs.map(\.target))
+        // A witness of a killing asks about the body.
+        let asked = Set((game.perception.runtime?.askedActorPairs ?? []).map(\.target))
         guard !wanted.isEmpty else { return [] }
         return game.actorWorld.combatActors()
-            .filter { wanted.contains($0.key) && !$0.isDead }
+            .filter { wanted.contains($0.key) && (!$0.isDead || asked.contains($0.key)) }
             .map { actor in
                 let body = bodyPoints.points(of: actor.key, feet: actor.feet)
                 return PerceptionTarget(

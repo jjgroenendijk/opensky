@@ -84,16 +84,15 @@ extension PapyrusNativeActorTests {
         ) == .returned(.boolean(false)))
     }
 
-    /// `StartCombat` writes hostility on its way through, so a scripted fight
-    /// is saved exactly as one the player started.
-    @Test func startCombatEngagesTheActorAgainstThePlayerAndWritesHostility() throws {
+    /// The call makes no enemy of the player: the fight is all that it starts.
+    @Test func startCombatEngagesTheActorWithoutChangingItsHostility() throws {
         let fixture = try Self.fixture()
         let player = fixture.session.world.objectHandle(for: .player)
 
         call("StartCombat", fixture, receiver: fixture.receiver, arguments: [.object(player)])
         fixture.combat.advance(by: CombatLoopRuntime.fixedStepSeconds * 2)
 
-        #expect(fixture.combatWorld.hostility[fixture.key] == .hostile)
+        #expect(fixture.combatWorld.hostility[fixture.key] == nil)
         #expect(fixture.combat.state.isPlayerInCombat)
     }
 
@@ -115,6 +114,7 @@ extension PapyrusNativeActorTests {
     /// alone: the wiki's `StopCombat` stops the fighting, not the feeling.
     @Test func stopCombatEndsTheFightAndLeavesHostilityAlone() throws {
         let fixture = try Self.fixture()
+        fixture.combat.setHostility(.hostile, on: fixture.key)
         fixture.combat.startCombat(fixture.key, with: .player)
         fixture.combat.advance(by: CombatLoopRuntime.fixedStepSeconds * 2)
 

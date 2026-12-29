@@ -10,7 +10,17 @@ import simd
 
 /// What the detection dialogue keeps between passes.
 nonisolated public struct DetectionDialogueState: Equatable, Sendable {
-    /// One group: the actors that fight one target.
+    /// One target of one combat group.
+    struct Key: Hashable, Comparable, Sendable {
+        let group: Int
+        let target: ReferenceKey
+
+        static func < (one: Self, other: Self) -> Bool {
+            (one.group, one.target) < (other.group, other.target)
+        }
+    }
+
+    /// What one group said of one target.
     struct Group: Equatable, Sendable {
         var record = DetectionRecord.normal
         /// The members at the last pass, with where they stood.
@@ -20,21 +30,20 @@ nonisolated public struct DetectionDialogueState: Equatable, Sendable {
         var nextSearchUpdate: Double = 0
     }
 
-    var groups: [ReferenceKey: Group] = [:]
+    var groups: [Key: Group] = [:]
     var random = ConditionRandom(seed: 0x4445_5444)
 
     public init() {}
 
     /// Each target a group has a record of, for a state read.
     var records: [ReferenceKey: DetectionRecord] {
-        groups.mapValues(\.record)
+        let ordered = groups.sorted { $0.key < $1.key }
+        return Dictionary(ordered.map { ($0.key.target, $0.value.record) }) { first, _ in first }
     }
 
     /// Seconds until `subtype` may be said about `target`; 0 when it may be said now.
-    func wait(for subtype: DetectionSubtype, about target: ReferenceKey, now: Double)
-        -> Double
-    {
-        max(0, (groups[target]?.readyAt[subtype] ?? 0) - now)
+    func wait(for subtype: DetectionSubtype, about key: Key, now: Double) -> Double {
+        max(0, (groups[key]?.readyAt[subtype] ?? 0) - now)
     }
 }
 
@@ -53,29 +62,18 @@ nonisolated public enum DetectionDialogueCore {
         say: (DetectionLineRequest) -> Bool
     ) {
         let npcs = frame.members.filter { $0.key != .player }
-        let byTarget = Dictionary(grouping: npcs, by: \.target)
-        let targets = Set(byTarget.keys).union(state.groups.keys).sorted()
-        for target in targets {
-            var group = state.groups[target] ?? DetectionDialogueState.Group()
-            let members = (byTarget[target] ?? []).sorted { $0.key < $1.key }
+        let byKey = Dictionary(grouping: npcs) {
+            DetectionDialogueState.Key(group: $0.group, target: $0.target)
+        }
+        for key in Set(byKey.keys).union(state.groups.keys).sorted() {
+            var group = state.groups[key] ?? DetectionDialogueState.Group()
+            let members = (byKey[key] ?? []).sorted { $0.key < $1.key }
             let pass = GroupPass(
-                frame: frame, target: target, members: members, idleWait: idleWait
+                frame: frame, target: key.target, members: members, idleWait: idleWait
             )
             pass.advance(&group, random: &state.random, say: say)
-            state.groups[target] = group.record == .normal ? nil : group
+            state.groups[key] = group.record == .normal ? nil : group
         }
-    }
-
-    /// The record a group has of its target now. A group that only searches has lost a
-    /// target it saw, and is alert about one it never saw.
-    static func record(of members: [DetectionMember], previous: DetectionRecord)
-        -> DetectionRecord
-    {
-        guard !members.isEmpty else { return .normal }
-        if members.contains(where: { !$0.isSearching }) {
-            return .combat
-        }
-        return previous == .combat || previous == .lost ? .lost : .alert
     }
 
     static func roll(_ range: ClosedRange<Double>, _ random: inout ConditionRandom) -> Double {
@@ -98,7 +96,7 @@ nonisolated extension DetectionDialogueCore {
             say: (DetectionLineRequest) -> Bool
         ) {
             let before = group.record
-            let after = DetectionDialogueCore.record(of: members, previous: before)
+            let after = members.first?.record ?? .normal
             group.record = after
             if before != after {
                 change((before, after), group: &group, random: &random, say: say)
@@ -154,7 +152,7 @@ nonisolated extension DetectionDialogueCore {
 
         /// A member that detects the target again.
         private var detector: ReferenceKey? {
-            members.first { !$0.isSearching && $0.canSpeak }?.key
+            members.first(where: \.canSpeak)?.key
         }
 
         private func nearest(to point: SIMD3<Float>?) -> ReferenceKey? {

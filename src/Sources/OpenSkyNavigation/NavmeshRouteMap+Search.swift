@@ -116,7 +116,7 @@ nonisolated extension NavmeshRouteMap {
 
     /// Where a walker uses a door: the arrival marker in front of it, which the far door's
     /// `XTEL` names. The door itself often stands in a wall.
-    func nearPoint(of door: FormID) -> SIMD3<Float>? {
+    public func nearPoint(of door: FormID) -> SIMD3<Float>? {
         guard let near = doors[door] else { return nil }
         return doors[near.destination]?.arrival ?? near.position
     }

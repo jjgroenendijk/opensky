@@ -1,5 +1,4 @@
 // Confidence decides who breaks off and who fights; Assistance decides whom an actor helps.
-// The numbers are OpenSky's reading of the AI Data tab's words.
 
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface
@@ -35,31 +34,11 @@ struct CombatTemperamentTests {
         #expect(settings.confidenceModifierRange == -0.25 ... 1)
     }
 
-    @Test func theFleeAndFollowDistancesComeFromTheSettings() {
-        let settings = CombatAISettings.vanilla
-        let fled = settings.applyingFlee(to: .standard, interior: true)
-        #expect(fled.fleeDistance == 3000)
-        #expect(fled.fleeBreakDistance == 3400)
-        #expect(settings.fleeDistance(interior: false) == 5000)
-        #expect(settings.followDistance(leaderIsPlayer: true) == 423)
+    @Test func theFollowDistanceComesFromTheSettings() {
+        #expect(CombatAISettings.vanilla.followDistance(leaderIsPlayer: true) == 423)
     }
 
-    @Test func aLowLevelActorAtFullHealthStillFightsAStrongerTarget() {
-        let ratio = CombatTemperament.strengthRatio(
-            level: 1, healthFraction: 1, targetLevel: 40, targetHealthFraction: 1
-        )
-        #expect(abs(ratio - Float(0.5).squareRoot()) < 0.001)
-        #expect(!temperament(2, strength: ratio).breaksOff)
-    }
-
-    @Test func theModifierIsFixedPerActorAndInRange() {
-        let key = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x1234)
-        let modifier = CombatTemperament.modifier(for: key)
-        #expect(modifier == CombatTemperament.modifier(for: key))
-        #expect(CombatTemperament.modifierRange.contains(modifier))
-    }
-
-    /// Confidence 0 alone breaks a fight off; with Aggression 0 there is no fight at all.
+    /// Confidence 0 alone breaks a fight off.
     @Test func aCowardFleesFromTheFightItStarts() {
         var machine = Fixture.machine()
         var inputs = Fixture.inputs()
@@ -68,12 +47,6 @@ struct CombatTemperamentTests {
         #expect(first.startedFight)
         #expect(first.phase == .approaching)
         #expect(machine.step(seconds: Fixture.step, inputs: inputs).phase == .fleeing)
-
-        var timid = Fixture.machine()
-        inputs.fleesAtOnce = true
-        let fled = timid.step(seconds: Fixture.step, inputs: inputs)
-        #expect(fled.phase == .fleeing)
-        #expect(!fled.startedFight)
     }
 
     @Test func aFoolhardyActorFightsOnWhenNearlyDead() {

@@ -2,10 +2,10 @@
 
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyFeaturesTesting
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import OpenSkyRuntimeState
 @testable import OpenSkyScriptAdapters
@@ -27,7 +27,7 @@ struct ScriptNativesTests {
 
     @Test func actorNativesAnswerFromTheirPorts() {
         host.fakeRuntimeStateWorld.conditionDataResult = .empty
-        host.fakePerception.perceptionResolutionResult = .empty
+        host.fakePerception.perceptionResolutionResult = PerceptionFixture.nobodyDetects
         host.fakeAIWorld.scriptLightLevelResult = 25
         host.fakePackages.templateResult = FormID(0x50)
         adapter.actorBindings.fillActorNatives(bridge: bridge)
@@ -109,7 +109,7 @@ struct ScriptNativesTests {
     }
 
     @Test func anActorSeesThroughPerception() {
-        host.fakePerception.perceptionResolutionResult = .empty
+        host.fakePerception.perceptionResolutionResult = PerceptionFixture.nobodyDetects
         ScriptLineOfSightNatives(nodes: adapter.nodeBindings).fill(bridge: bridge)
         #expect(bridge.natives.perception.seesTarget?(Self.actor, .player) == nil)
         #expect(bridge.natives.perception.seesTarget?(.player, Self.actor) == nil)

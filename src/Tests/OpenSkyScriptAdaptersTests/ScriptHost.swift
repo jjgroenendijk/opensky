@@ -29,6 +29,7 @@ final class ScriptHost: ScriptWorldHost, ScriptActorBindingsHost, ScriptPerkBind
     let fakeSleepWait = FakeSleepWaitMenuPort()
     let fakeEffects = FakeEffectsPort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
+    let fakeFactions = FakeFactionPort()
     let fakeFactionWorld = FakeFactionWorldPort()
     let fakeHUD = FakeHUDPort()
     let fakeInventory = FakeInventoryPort()
@@ -113,6 +114,10 @@ final class ScriptHost: ScriptWorldHost, ScriptActorBindingsHost, ScriptPerkBind
 
     var hud: any HUDPort {
         fakeHUD
+    }
+
+    var factions: any FactionPort {
+        fakeFactions
     }
 
     var inventory: any InventoryPort {

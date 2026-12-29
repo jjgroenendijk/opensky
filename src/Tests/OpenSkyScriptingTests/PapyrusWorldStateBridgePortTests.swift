@@ -212,4 +212,6 @@ private final class WillingCombat: CombatControlling {
     func stopCombat(_: ReferenceKey) -> Bool {
         false
     }
+
+    func stopCombatAlarm(_: ReferenceKey) {}
 }

@@ -155,6 +155,11 @@ nonisolated extension RuntimeNavigationGraph {
         return NavigationReach(end: reached, node: here, isClear: false)
     }
 
+    /// Whether a line may cross that side of the triangle.
+    func hasStep(from node: NavigationTriangleID, across side: Int) -> Bool {
+        step(from: node, across: side) != nil
+    }
+
     /// The step across a side, unless no line may cross there.
     private func step(from node: NavigationTriangleID, across side: Int) -> NavigationLineStep? {
         guard let mesh = mesh(containing: node), let triangle = mesh.triangle(node.triangle) else {

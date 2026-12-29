@@ -70,7 +70,8 @@ final class NPCAIAcceptanceChain {
     /// by combat, which is exactly the direction the app's data flows.
     var guardFeet = postPosition
     var guardIsDead = false
-    var guardHealth: Float = 1
+    /// Average at first. At 0 it flees from any fight.
+    var guardConfidence: Float = 2
     /// Stored regard, written through the combat world seam exactly as the app
     /// writes it through `WorldStateStore`.
     var hostilityState: [ReferenceKey: ActorHostility] = [:]
@@ -166,12 +167,6 @@ final class NPCAIAcceptanceChain {
 
     func setGuardHostile(_ hostile: Bool) {
         combat.setHostility(hostile ? .hostile : .neutral, on: Self.guardKey)
-    }
-
-    /// Takes the guard down to `fraction` of its health, which is what makes it
-    /// break off rather than fight to the end.
-    func woundGuard(to fraction: Float) {
-        guardHealth = fraction
     }
 
     var packageResumes: [ReferenceKey] {

@@ -36,12 +36,12 @@ struct CrimeCoreTests {
         let runtime = try CrimeFixture.runtime()
         runtime.setCrimeGold(1500, of: Self.hold)
         let hostility = CrimeCore.guardHostility(
-            ledger: runtime.ledger(), factions: store, resisted: [Self.hold]
+            ledger: runtime.ledger(), factions: store, seeksArrest: [Self.hold]
         )
         #expect(hostility.bounties.mapValues(\.gold) == [Self.hold: 1500])
         #expect(hostility.crimeValues[Self.hold] != nil)
         #expect(hostility.guardFaction == CrimeFixture.key(CrimeFixture.Factions.guards))
-        #expect(hostility.resisted == [Self.hold])
+        #expect(hostility.seeksArrest == [Self.hold])
     }
 
     @Test func aPursuingGuardRepathsOnlyOnceThePlayerMovedAway() {

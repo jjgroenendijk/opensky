@@ -88,9 +88,7 @@ extension CombatLoopRuntime {
             if source == actor {
                 return true
             }
-            let player = world.combatPlayer.key
-            let sourceWithPlayer = source == player || owner.sidesWithPlayer(source)
-            return sourceWithPlayer == owner.sidesWithPlayer(actor)
+            return owner.groups.id(of: source).map { $0 == owner.groups.id(of: actor) } ?? false
         }
     }
 }
