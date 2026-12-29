@@ -79,6 +79,23 @@ extension InventoryCoordinatorTests {
         #expect(trades.teammateOutfit(of: teammate).isEmpty)
     }
 
+    /// One sword in each hand: only the asked hand is emptied, and the pair is broken.
+    @Test func aPairLosesOnlyTheCopyInTheAskedHand() throws {
+        let coordinator = try Self.harness().coordinator
+        let equipment = try #require(coordinator.equipment)
+        try coordinator.runtime?.inventory.add(Fixture.sword, count: 2, to: .player)
+        _ = try equipment.equip(Fixture.sword, on: .player, hand: .rightHand)
+        _ = try equipment.equip(Fixture.sword, on: .player, hand: .leftHand)
+        #expect(equipment.leftHand(on: .player) == LeftHandHold(item: Fixture.sword, paired: true))
+        let changes = coordinator.equipmentChanges
+        let result = changes.unequipItem(Fixture.sword, on: .player, from: .leftHand)
+        #expect(result.commands == [.equipmentChanged(.player)])
+        #expect(equipment.equipped(on: .player) == [Fixture.sword])
+        #expect(equipment.leftHand(on: .player) == nil)
+        _ = changes.unequipItem(Fixture.sword, on: .player, from: .rightHand)
+        #expect(equipment.equipped(on: .player).isEmpty)
+    }
+
     /// The sword weighs 9, so 20 units of room hold two.
     @Test func aTeammateTakesAsManyPiecesAsItCanCarry() throws {
         let harness = try Self.harness()

@@ -109,4 +109,37 @@ struct PerceptionActorRecordsTests {
         #expect(runtime.resolution().pair(observer: .player, target: watcher) == nil)
         #expect(!runtime.detects(watcher, by: .player))
     }
+
+    // MARK: - Groups that join and split
+
+    private func remember(group: Int, points: Float, value: Float, at place: SIMD3<Float>) {
+        let key = CombatRecordKey(group: group, target: other)
+        var pool = StealthPointPool()
+        pool.cap(at: points)
+        runtime.pools[key] = pool
+        runtime.bestValues[key] = value
+        var track = CombatTargetTrack.listed()
+        track.notice(at: place)
+        runtime.tracks[key] = track
+    }
+
+    @Test func aJoinedGroupKeepsTheLowerPointsAndTheBestValue() {
+        remember(group: 1, points: 80, value: 5, at: .zero)
+        remember(group: 2, points: 30, value: 20, at: SIMD3(9, 0, 0))
+        runtime.mergeCombatRecords(of: 2, into: 1)
+        let record = runtime.combatRecord(of: other, group: 1)
+        #expect(record.points == 30)
+        #expect(record.value == 20)
+        #expect(record.phase == .noticed)
+        #expect(record.lastKnown == .zero, "a place of the same age does not replace it")
+    }
+
+    @Test func aGroupThatSplitsOffKnowsWhatTheOldOneKnew() {
+        remember(group: 1, points: 40, value: 7, at: SIMD3(5, 0, 0))
+        runtime.copyCombatRecords(of: 1, to: 3)
+        #expect(runtime.combatRecord(of: other, group: 3) == runtime.combatRecord(
+            of: other, group: 1
+        ))
+        #expect(runtime.combatRecord(of: other, group: 3).points == 40)
+    }
 }

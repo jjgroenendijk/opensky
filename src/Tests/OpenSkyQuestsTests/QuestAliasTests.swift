@@ -302,6 +302,21 @@ struct QuestAliasTests {
         #expect(quests.aliasResolution().aliasFlags(holding: key(0x0500)).isEmpty)
     }
 
+    @Test func aRunningAliasGivesItsSpells() throws {
+        let quests = try runtime(
+            WorldStateStore(),
+            aliases: forced(
+                id: 0, name: "Arniel", reference: arniel,
+                extras: QuestFixture.word("ALSP", 0x0B1) + QuestFixture.word("ALSP", 0x0B2)
+            ) + forced(id: 1, name: "Book", reference: book)
+        )
+        #expect(quests.aliasResolution().aliasSpells(of: key(0x0500)).isEmpty)
+        try quests.startQuest(quest)
+        let aliases = quests.aliasResolution()
+        #expect(aliases.aliasSpells(of: key(0x0500)) == [key(0x0B1), key(0x0B2)])
+        #expect(aliases.aliasSpells(of: key(0x0501)).isEmpty)
+    }
+
     /// The component normalizes on the way in, which is what keeps two stores
     /// that filled the same aliases byte-identical.
     @Test func theComponentSortsAndDeduplicatesItsFills() {

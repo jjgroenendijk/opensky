@@ -78,9 +78,8 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     private(set) var spawned: [ReferenceSpawnState] = []
     private var nextKey: UInt64 = 100
 
-    var playerAttacker: MeleeAttacker? {
-        MeleeAttacker(key: .player, feet: SIMD3(), facing: 0)
-    }
+    var playerAttacker: MeleeAttacker? = MeleeAttacker(key: .player, feet: SIMD3(), facing: 0)
+    var pickups: any CombatPickupPort = NoCombatPickups()
 
     var playerShooter: ProjectileShooter?
     var teammates: Set<ReferenceKey> = []
