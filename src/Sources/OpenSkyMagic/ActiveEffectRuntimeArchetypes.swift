@@ -169,7 +169,7 @@ extension ActiveEffectRuntime {
                 magnitude: application.magnitude
             )
             action.caster = caster
-            action.source = actingSource
+            action.source = actingSource?.record
             action.duration = application.duration
             action.area = application.area
             if archetype == .spawnHazard {
@@ -211,7 +211,9 @@ extension ActiveEffectRuntime {
             } else {
                 restore(
                     value.magnitude, at: value.index, on: target,
-                    from: (application.effect, caster)
+                    from: HealingOrigin(
+                        effect: application.effect, source: actingSource, caster: caster
+                    )
                 )
             }
         }

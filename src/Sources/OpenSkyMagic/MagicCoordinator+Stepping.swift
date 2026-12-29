@@ -190,7 +190,7 @@ extension MagicCoordinator.FrameStep {
         return pained
     }
 
-    /// Takes the actors a calm from around its caster reached, leaving none.
+    /// Takes the health the healing effects gave back, leaving none.
     func takeHealing() -> [MagicHealingUse] {
         guard var runtime = coordinator.effects, !runtime.healing.isEmpty else { return [] }
         let healing = runtime.healing
@@ -199,6 +199,7 @@ extension MagicCoordinator.FrameStep {
         return healing
     }
 
+    /// Takes the actors a calm from around its caster reached, leaving none.
     func takeCalmedAround() -> [ReferenceKey] {
         guard var runtime = coordinator.effects, !runtime.calmedAround.isEmpty else { return [] }
         let calmed = runtime.calmedAround

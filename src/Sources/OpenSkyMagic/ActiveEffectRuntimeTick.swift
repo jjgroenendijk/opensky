@@ -146,7 +146,9 @@ extension ActiveEffectRuntime {
             } else {
                 restore(
                     amount, at: value.index, on: holder,
-                    from: (effect.effect, effect.caster)
+                    from: HealingOrigin(
+                        effect: effect.effect, source: effect.source, caster: effect.caster
+                    )
                 )
             }
         }
