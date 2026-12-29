@@ -90,8 +90,15 @@ score    = value x duration x row weight
 ### The spell
 
 - The spell's score is the sum of its effect scores.
-- The best scoring effect whose row names a min cast time decides how the NPC uses the spell. The
-  Magicka and Stamina damage rows and the Self Stamina row name none.
+- The best scoring effect whose row has a rule for its use decides how the NPC uses the spell. The
+  first effect wins a tie. It can decide with a score of 0, when nothing with a rule scores higher.
+- Three rows have no such rule: hostile `Magicka` damage, hostile `Stamina` damage, and Self
+  `Stamina`. They only add to the score, and their min cast time is never used. A spell with only
+  such effects is not listed at all. The same is true for a scroll, a staff, a shout, or a potion.
+- The two parts of a dual value modifier compete on their own.
+- The deciding effect also gives the duration of the spell: its plain duration, without the taper. A
+  concentration spell counts as 0. Example: armour of 40 for 60 s scores 2,400, and armour of 100 for
+  20 s scores 2,000. A spell with both is a long effect of 60 s.
 - The item score is the spell score times the combat style's magic score multiplier (the shout
   multiplier for a shout, the staff multiplier for a staff, and 1 for a scroll or a potion). It
   doubles, by

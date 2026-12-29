@@ -13,8 +13,8 @@ one list. This page gives the rules that only the magic items and the torch have
 ## Tests of an item
 
 The list is built with few tests. One effect needs a [rule for its
-use](../ai/ai-spell-use.md#each-effect), the skill must be high enough, the race must have the
-slot, and the cost must be at most the *maximum* `Magicka`.
+use](../ai/ai-spell-use.md#the-spell), and three rows have none. The skill must be high enough, the
+race must have the slot, and the cost must be at most the *maximum* `Magicka`.
 
 In a pass, each item then goes through these tests. The ideal set and the use-now set both run them.
 
@@ -65,6 +65,8 @@ Only restore, ward, and invisibility pass while the NPC flees.
 | Shout | The test of its effect's kind. The voice recovery left is at most 5 s |
 | Scroll, staff, potion | The test of its effect's kind |
 | Torch | A held torch passes. Another one needs the [dark test](equipment.md#scores) |
+
+A duration is that of the [deciding effect](../ai/ai-spell-use.md#the-spell).
 
 No rule counts the live summons. Only the pause and "not active" stop a second one.
 
@@ -167,6 +169,8 @@ hold of the old item must also be over, and the old item may not be in use.
 - **Staff, scroll**: the normal equip path of an item, like a weapon. The loop also waits until a
   pending equip is done.
 - A spell that the hand already holds is not equipped again.
+- The hand of a [used-up scroll](npc-casting.md#staffs-and-scrolls) stays empty until the next
+  choice.
 
 Each hand then runs its own [cast loop](npc-casting.md#two-hands).
 

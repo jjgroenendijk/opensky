@@ -46,12 +46,18 @@ These tests come before the start:
 | --- | --- | --- |
 | The hand is not casting, and the graph says it is ready | Yes | Yes |
 | The kind's [own test](#kinds-of-spells) | Yes | Yes |
-| The predicted aim point is within the maximum range + radii | Yes | Yes |
+| The predicted aim point is within the maximum range + radii ¹ | Yes | Yes |
 | The target is in sight | No | Yes |
-| The aim is within 15 degrees to each side, and the path is clear | No | Yes |
+| The aim is within 15 degrees to each side, and the path is clear ¹ | No | Yes |
 | The cost is below the present value | Yes | Yes |
 | The same effect is not already on the target | Yes, but not for attack spells | Yes, but not for attack spells |
 | The effect's conditions pass on the target | Yes | Yes |
+| The voice does not hold a spell (a staff skips this) | Yes | Yes |
+
+¹ Only for the deliveries Aimed and Target Actor.
+
+The first pass comes at once, when the item is in the hand and the hands are drawn. A new item starts
+a fresh loop, without the wait of the old one.
 
 **A charged fire-and-forget spell.** An attack spell is held for a random time from 0.1 s to
 blend(`O`, 1.5, 0.5) s. When the target is nearer than 256 units + radii, `O` counts as 1. Every
@@ -64,7 +70,13 @@ blend(`O`, 4, 10) s. The first check comes after 1 s, then one every 0.25 s. It 
 is over, the target is out of range, the aim is more than 22.5 degrees off to a side, or the path is
 blocked. Lost sight alone does not stop it.
 
-**The wait after an attack cast** is max(0.5, random(0.5 to blend(`O`, 2.5, 0.5)) − charge time) s.
+**The wait after a cast** exists only for a concentration attack spell. It is max(0.5, random(0.5 to
+blend(`O`, 2.5, 0.5)) − charge time) s. After every other cast the next pass comes at once, when the
+caster has let the spell go. An attack spell then rolls its chance again. The other kinds are held
+back by their own tests, and look again every 0.25 s.
+
+Example: `O` is 0.5 and the spell is Firebolt. The chance is 0.4 per pass, so the mean time between
+a free hand and the next start is about 0.4 s.
 
 | Cause | What happens to a cast |
 | --- | --- |
@@ -77,9 +89,42 @@ blocked. Lost sight alone does not stop it.
 | Death, unload, bleedout | All casts stop |
 | The target is out of range or lost while a spell is charged | The spell is held, not dropped |
 
+### A refused start
+
+| When | What happens |
+| --- | --- |
+| At the request, for example too little `Magicka` | Nothing is cast or paid. The game performs the hand's cast-interrupt action, and the loop waits 0.25 s. After a failed dual cast the normal cast is rolled in the same pass |
+| The graph never raises its begin-cast event | The hand stays busy, with no time limit, until something breaks the cast off |
+| The start action is refused after that event | A spell with a charge time is broken off before anything is paid, and the loop passes again at once. A spell without one goes on |
+| `Magicka` runs out during the charge | The cast breaks off. What was paid is not given back. The loop passes again at once |
+| The spell is lost while it is held ready | The loop waits 0.25 s |
+| The release is refused | The cast ends without its spell. The loop passes again at once |
+
+The loop needs a present value above the cost. The request needs at least the cost, and for a
+concentration spell any `Magicka` above 0. A failed request starts no pause.
+
+## Staffs and scrolls
+
+They use the same loop, with the same chances, times, and tests. The casting type of the item picks
+the column. A staff pays with charge and a scroll with nothing. Both get into the hand by the normal
+item path, so their loop starts later than that of a spell.
+
+A scroll is used up at the release. A cast that breaks off earlier keeps it.
+
+| Scrolls before the release | What happens |
+| --- | --- |
+| One | It is removed, and the hand is empty |
+| Two, one in each hand | One is removed, and the hand that cast is empty. The other hand keeps its own |
+| Two or more, in one hand | One is removed. The hand keeps the scroll, and the loop goes on |
+| Three or more, in both hands | The same |
+
+An emptied hand waits for the next [equipment choice](equipment.md), up to about 1 s.
+
 ## Two hands
 
-Each hand has its own loop, so both can cast at the same time. The idle conditions of a hand's spell
+Each hand has its own loop, so both can cast at the same time. The loops run in the order of the
+race's `QNAM` slot list: the right hand first for a Nord, the left hand first for a Breton. Both can
+start in the same update. The idle conditions of a hand's spell
 only ask that this hand holds a spell. They do not look at the other hand. On a human body:
 
 - While the left hand casts, the right hand can swing. The swing plays with the arm over the casting
