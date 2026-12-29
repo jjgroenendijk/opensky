@@ -433,6 +433,14 @@ extension CombatCastingChain: CasterWorld {
     /// The caster's aim ray reaches the player, which is what a fight of one
     /// NPC against one player means. The position is the player's feet, so an
     /// area entry measures its radius from where the player is standing.
+    public var playerHoldsSomething: Bool {
+        false
+    }
+
+    public func touchTarget(of _: ReferenceKey) -> ReferenceKey? {
+        nil
+    }
+
     public func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
         SpellAim(
             target: .player,

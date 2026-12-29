@@ -1,6 +1,7 @@
 // Whom a script's cast reaches, what it costs, and how long a concentration spell runs.
 // See docs/skyrim/scripting/papyrus-spell-natives.md.
 
+import Foundation
 import OpenSkyActorsInterface
 import OpenSkyConditions
 import OpenSkyFeaturesTesting
@@ -28,6 +29,17 @@ struct ScriptedCastTests {
     private static let guardsman = holder(0x9001)
     private static let trap = ReferenceKey.plugin(name: "base.esm", objectID: 0x9100)
 
+    /// Fire and forget at a place. Its effect names a projectile.
+    private static let groundSpellID: UInt32 = 0x0700
+    private static var groundSpell: Data {
+        SpellbookFixture.spell(
+            formID: groundSpellID, editorID: "GroundFire",
+            equipType: SpellbookFixture.Slot.eitherHand,
+            spit: SpellbookFixture.spit(type: 0, chargeTime: 0, casting: 1, delivery: 4),
+            effects: [SpellbookFixture.EffectSpec(SpellbookFixture.fireDamage, 40, 0, area: 15)]
+        )
+    }
+
     private let world = FakeMagicWorld()
 
     init() {
@@ -41,7 +53,7 @@ struct ScriptedCastTests {
     }
 
     private func coordinator(magicka: Float = 100) throws -> MagicCoordinator {
-        let index = try SpellbookFixture.index()
+        let index = try SpellbookFixture.index(extraRecords: [Self.groundSpell])
         let values = FixedActorValues(
             values: ActorValues(health: 100, magicka: magicka, stamina: 100)
         )
@@ -52,7 +64,8 @@ struct ScriptedCastTests {
             conditionRegistry: ConditionFunctionRegistry()
         )
         data.casting = try MagicCastingData(
-            spellbook: SpellbookFixture.runtime().0, values: values,
+            spellbook: SpellbookFixture.runtime(extraRecords: [Self.groundSpell]).0,
+            values: values,
             spellPluginName: SpellbookFixture.pluginName, baselines: nil
         )
         return MagicCoordinator(world: world, data: data)
@@ -217,5 +230,40 @@ struct ScriptedCastTests {
         ability.isCombatApply = true
         #expect(coordinator.scriptCasts.cast(ability) == nil)
         #expect(coordinator.effects?.active(on: Self.mage).isEmpty == false)
+    }
+
+    /// An object uses its own casting point as the place. An NPC has no place for a spell
+    /// with a projectile.
+    @Test func aSpellForAPlaceLandsAtTheCastingPoint() throws {
+        let coordinator = try coordinator(magicka: 1000)
+        coordinator.scriptCasts.cast(cast(Self.groundSpellID, from: Self.trap))
+        #expect(hits(coordinator).first?.contains(Self.guardsman.key) == true)
+        #expect(coordinator.scriptCasts.cast(cast(Self.groundSpellID, from: Self.mage.key)) == nil)
+        #expect(hits(coordinator).isEmpty)
+        world.castingPoints = [:]
+        coordinator.scriptCasts.cast(cast(Self.groundSpellID, from: Self.trap))
+        #expect(hits(coordinator).isEmpty)
+    }
+
+    /// The effect of a held cast goes on while its caster casts it.
+    @Test func anEffectGoesOnWithItsCast() throws {
+        let coordinator = try coordinator()
+        coordinator.scriptCasts.cast(
+            cast(Spell.healOther, from: Self.mage.key, at: Self.guardsman.key)
+        )
+        func effect(of spell: UInt32) -> ActiveEffect {
+            ActiveEffect(
+                sequence: 1,
+                source: ActiveEffectSource(kind: .spell, record: SpellbookFixture.key(spell)),
+                effect: SpellbookFixture.key(SpellbookFixture.restoreHealth),
+                caster: Self.mage.key, mode: .constant, isDetrimental: false, duration: 1,
+                values: []
+            )
+        }
+        let casts = coordinator.heldCasts
+        #expect(casts.goesOn(effect(of: Spell.healOther), on: Self.guardsman))
+        #expect(!casts.goesOn(effect(of: Spell.firebolt), on: Self.guardsman))
+        coordinator.scriptCasts.interrupt(Self.mage.key)
+        #expect(!casts.goesOn(effect(of: Spell.healOther), on: Self.guardsman))
     }
 }

@@ -226,4 +226,16 @@ struct CellEntryTests {
             record: .actor(actor)
         )
     }
+
+    @Test func aPublicOrAnOwnedCellIsOpenToNoDarkness() throws {
+        let owner = try Self.actor(0x711)
+        references.entries = [owner]
+        let coordinator = try makeCoordinator()
+        #expect(!coordinator.isPublicOrOwned(cellOf: owner.key))
+        world.trespassFlags[Self.home] = CellTrespassFlags(isPublicArea: true)
+        #expect(coordinator.isPublicOrOwned(cellOf: owner.key))
+        world.trespassFlags = [:]
+        world.cellOwners[Self.home] = RecordOwnership(owner: FormID(Self.ownerBase))
+        #expect(coordinator.isPublicOrOwned(cellOf: owner.key))
+    }
 }

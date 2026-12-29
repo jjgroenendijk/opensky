@@ -9,7 +9,7 @@ nonisolated struct CombatGroup: Equatable, Sendable {
     /// In the order they joined.
     fileprivate(set) var members: [ReferenceKey]
     /// In the order they were listed.
-    fileprivate(set) var targets: [ReferenceKey] = []
+    fileprivate(set) var targets: [ReferenceKey]
     /// When each target was listed, on the step clock.
     var listedAt: [ReferenceKey: Double] = [:]
     var isSearching = false

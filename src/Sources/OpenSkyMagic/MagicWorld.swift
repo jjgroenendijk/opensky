@@ -165,27 +165,12 @@ extension MagicWorld {
         handAim(within: range, of: payload)
     }
 
-    public func touchTarget(of _: ReferenceKey) -> ReferenceKey? {
-        nil
-    }
-
     public func aimedLocationTarget(within range: Float, of payload: SpellPayload) -> SpellAim {
         handAim(within: range, of: payload)
     }
 
-    /// A session with no scripts tells nobody.
-    public func reportEffectHit(_: EffectHitNote) {}
-
     /// A session with no pickpocketing has no catch to forget.
     public func forgetPickpocketCatch(of _: ReferenceKey) {}
-
-    public var playerRace: FormID? {
-        nil
-    }
-
-    public func aliasSpells(of _: ReferenceKey) -> Set<ReferenceKey> {
-        []
-    }
 
     /// A session with no mounts has no rider in the air.
     public func isOnFlyingMount(_: ReferenceKey) -> Bool {
@@ -267,22 +252,6 @@ extension MagicWorld {
 
     public func spellHitCandidates() -> [MeleeTarget] {
         []
-    }
-
-    public func runeBody(of _: SpellPayload) -> RuneBody {
-        .none
-    }
-
-    public func runeCell(at _: SIMD3<Float>) -> CellSceneLocation? {
-        nil
-    }
-
-    public func isCellLoaded(_: CellSceneLocation) -> Bool {
-        true
-    }
-
-    public func isGhost(_: ReferenceKey) -> Bool {
-        false
     }
 
     public func navmeshPoint(near _: SIMD3<Float>, within _: Float) -> SIMD3<Float>? {

@@ -134,10 +134,14 @@ struct ArrowOnShieldTests {
             ResolvedAttachment(modelPath: "shield.nif", bone: "bone1", isShield: true)
         ]
         var loads: [String] = []
+        // The nearest body is looked for among those that name a body part.
+        let body = RagdollFixture.definition(
+            boneCount: 3, joints: RagdollFixture.limb().definition.joints, parts: [1, 2, 3]
+        )
         let coordinator = RagdollCoordinator(
             store: WorldStateStore(), world: world,
             data: RagdollSessionData(
-                loadDefinition: { _, _, _ in RagdollFixture.limb().definition },
+                loadDefinition: { _, _, _ in body },
                 loadCarriedModel: { path, _ in
                     loads.append(path)
                     return path == "shield.nif" ? CarriedModelFixture.box(
@@ -160,6 +164,11 @@ struct ArrowOnShieldTests {
         let back = try #require(strike(from: SIMD3(0, -256, 0)))
         #expect(back.shield == nil)
         #expect(loads == ["none.nif", "shield.nif"], "each model is read once")
+        let beside = try #require(coordinator.bodyStrike(on: Self.foe, along: RaySegment(
+            origin: SIMD3(-4000, 5000, 120), direction: SIMD3(1, 0, 0), maximumDistance: 8000
+        )))
+        #expect(beside.shield == nil)
+        #expect(beside.normal == SIMD3(-1, 0, 0), "a line that meets no body strikes the nearest")
         #expect(coordinator.bodyStrike(on: .generated(99), along: RaySegment(
             origin: .zero, direction: SIMD3(1, 0, 0), maximumDistance: 1
         )) == nil)

@@ -6,20 +6,6 @@ public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 
 extension PackageWorld {
-    public func packageFlightDoors(for _: ReferenceKey) -> [FlightDoor] {
-        []
-    }
-
-    public func packageFlightThreat(
-        _: ReferenceKey, of _: ReferenceKey
-    ) -> FlightThreatSense? {
-        nil
-    }
-
-    public func packageActorIsHostileToPlayer(_: ReferenceKey) -> Bool {
-        false
-    }
-
     public func packageActorEnergy(_: ReferenceKey) -> Float? {
         nil
     }

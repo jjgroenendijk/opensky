@@ -172,4 +172,18 @@ struct StoryManagerCoordinatorTests {
         #expect(story.newestEventNumber == 0)
         #expect(story.queuedEventCount == 1)
     }
+
+    @Test func everybodyStopsWatchingAtOnce() {
+        let world = NoWorld()
+        let social = SocialEventCoordinator(world: world)
+        var state = SocialState()
+        state.spectators = [
+            .generated(1): SocialSpectator(threats: [], startedAt: 0),
+            .generated(2): SocialSpectator(threats: [], startedAt: 0)
+        ]
+        social.restore(state)
+        social.endWatches()
+        #expect(social.state.spectators.isEmpty)
+        withExtendedLifetime(world) {}
+    }
 }

@@ -1,10 +1,13 @@
 // How a chosen set reaches the two hands of an NPC.
 
+import OpenSkyActorsInterface
 import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyMagicInterface
+import OpenSkySessionTesting
 import Testing
 
 @MainActor
@@ -64,5 +67,25 @@ struct CombatHandChangeTests {
         let hands = Hands()
         try CombatHandChange(equipment: hands, holder: .player).hold(set)
         #expect(hands.calls == calls)
+    }
+
+    /// A new set takes the spells of the old one out of the hands of the actor.
+    @Test func anEmptySetTakesTheSpellOutOfTheHand() {
+        let host = CombatHost()
+        let mage = ReferenceKey.generated(1)
+        let holder = InventoryHolder(key: mage, owner: .actor(base: FormID(0x900)))
+        host.fakeStreamer.residents.inventoryHolderResult = holder
+        let equipment = FakeEquipmentRuntimePort()
+        host.fakeInventory.equipment = equipment
+        let spellbook = FakeSpellbookRuntimePort()
+        spellbook.stateResult = SpellbookState(rightHand: .generated(2))
+        let caster = FakeCasterRuntimePort()
+        caster.spellbook = spellbook
+        host.fakeMagic.caster = caster
+        host.fakeMagic.weaponEnchantments.equipmentChangedResult = WornEnchantmentReport.none
+        #expect(CombatWorldAdapter(game: host).gearReads.hold(CombatHeldSet(), on: mage))
+        #expect(spellbook.unequipCalls.map(\.hand) == [.right])
+        #expect(spellbook.unequipCalls.first?.holder.subject == .actor(base: FormID(0x900)))
+        #expect(equipment.emptyHandsCalls.map(\.hands) == [.bothHands])
     }
 }

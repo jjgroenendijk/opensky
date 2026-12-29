@@ -224,4 +224,17 @@ struct RagdollRuntimeTests {
         )
         return (RagdollRuntime(seam: world), world)
     }
+
+    /// A bone's own factor wins over the one for the whole body.
+    @Test func aRagdollsGravityIsScaledPerBone() throws {
+        let (runtime, world) = Self.session(declaring: [])
+        defer { withExtendedLifetime(world) {} }
+        runtime.noteZeroHealth(of: Self.key)
+        let bones = try #require(runtime.world.instance(for: Self.key)).definition.bones
+        let first = try #require(bones.first).boneName
+        runtime.scaleGravity(of: Self.key, by: 0.5, bones: [first: 0])
+        let scales = runtime.world.instance(for: Self.key)?.bodies.map(\.gravityScale) ?? []
+        #expect(scales.first == 0)
+        #expect(scales.dropFirst().allSatisfy { $0 == 0.5 })
+    }
 }

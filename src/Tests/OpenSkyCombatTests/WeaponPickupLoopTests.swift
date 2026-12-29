@@ -170,4 +170,27 @@ struct WeaponPickupLoopTests {
         Fixture.run(runtime, seconds: 0.2)
         #expect(pickups.reaches == [768, 2048])
     }
+
+    @Test func aFighterWalksToAWeaponThatLiesFurtherAway() {
+        let fight = session()
+        defer { withExtendedLifetime(fight) {} }
+        let (runtime, world, pickups) = (fight.runtime, fight.world, fight.pickups)
+        let far = Self.feet + SIMD3<Float>(400, 0, 0)
+        pickups.places = [CombatFoundWeapon(
+            place: CombatWeaponPlace(
+                reference: Self.bowKey, item: Self.bow, point: far, isOnGround: true
+            ),
+            gear: .weapon(Self.carried(Self.bow, damage: 100, .bow))
+        )]
+        var steps = 0
+        while runtime.pickedUpItem(by: Fixture.opponent) == nil, steps < 600 {
+            Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
+            steps += 1
+        }
+        Fixture.run(runtime, seconds: 0.1)
+        #expect(runtime.pickedUpItem(by: Fixture.opponent)?.stage == "walk")
+        world.actors[0] = CombatActorObservation(key: Fixture.opponent, feet: far)
+        Fixture.run(runtime, seconds: 4)
+        #expect(pickups.takes == [Self.bow])
+    }
 }

@@ -61,4 +61,26 @@ struct CombatEquipmentReadsTests {
         world.leftHands[Self.foe] = LeftHandHold(item: Self.sword)
         #expect(part.combatEquipment(of: Self.foe).weapons.map(\.heldIn) == [.leftHand])
     }
+
+    /// The arrows that lie near a bow say how far it shoots.
+    @Test func aBowOnTheGroundShootsTheArrowsBesideIt() throws {
+        let world = FakeCoordinatorWorld()
+        let coordinator = try CombatCoordinator(
+            world: world,
+            data: CombatSessionData(
+                combat: .synthetic, archery: .synthetic,
+                items: CombatNPCArcherShotTests.archerItems()
+            )
+        )
+        let reads = CombatEquipmentReads(owner: coordinator.loopWorld)
+        var place = CombatWeaponPlace(
+            reference: .generated(50), item: FormID(0x800), point: .zero, isOnGround: true
+        )
+        #expect(reads.found(place, by: Self.foe)?.ballisticRange == .infinity)
+        place.arrows = CombatWeaponPlace.Arrows(
+            reference: .generated(51), item: FormID(0x810), point: .zero, radius: 0
+        )
+        let range = try #require(reads.found(place, by: Self.foe)?.ballisticRange)
+        #expect(range.isFinite && range > 0)
+    }
 }

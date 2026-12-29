@@ -75,4 +75,14 @@ struct MagicEffectStoreTests {
                 + ESMFixture.field("DATA", MagicEffectFixture.data())
         )
     }
+
+    @Test func aKeyOfAPluginHasAPlaceInTheLoadOrder() throws {
+        let base = try ESMFixture.plugin(records: [
+            magicEffect(formID: 0x42, editorID: "BaseEffect", name: "Base name")
+        ])
+        let store = MagicEffectStore(plugins: [("Base.esm", base)])
+        let key = ReferenceKey.plugin(name: "base.esm", objectID: 0x42)
+        #expect(store.loadOrderFormID(key) == FormID(0x42))
+        #expect(store.loadOrderFormID(.generated(1)) == nil)
+    }
 }

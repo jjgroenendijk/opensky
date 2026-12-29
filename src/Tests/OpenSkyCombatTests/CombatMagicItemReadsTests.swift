@@ -172,4 +172,22 @@ struct CombatMagicItemReadsTests {
         world.magicPort.held[Self.mage] = try [Fixture.spell(shape: .init(delivery: 3))]
         #expect(magic.heldRange(of: Self.mage) == 4096)
     }
+
+    /// The spell carries the weapon it makes, which the choice of a weapon then scores.
+    @Test func aBoundWeaponSpellCarriesItsWeapon() throws {
+        let items = try CombatNPCArcherShotTests.archerItems()
+        let coordinator = CombatCoordinator(
+            world: world,
+            data: CombatSessionData(combat: .synthetic, archery: .synthetic, items: items)
+        )
+        world.magicPort.sources[Self.mage] = try [Fixture.spell(
+            shape: .init(archetype: 17, delivery: 0, flags: [])
+        )]
+        world.magicPort.boundWeapon = FormID(0x800)
+        let magic = coordinator.loopWorld.combatMagic
+        let made = try #require(magic.facts(of: Self.mage, against: Self.foe).items.first)
+        #expect(made.use.kind == .boundWeapon)
+        #expect(made.boundWeapon?.item == FormID(0x800))
+        #expect(made == made)
+    }
 }

@@ -213,4 +213,23 @@ struct PlayerHandsTests {
         #expect(rig.forms.right == .item(Fixture.sword))
         #expect(!rig.hands.memory(of: .player).holdsSomething)
     }
+
+    @Test func aScrollComesBackAfterAGreatswordWhileACopyIsLeft() throws {
+        let rig = try rig()
+        try rig.press(Self.scroll, .leftAttack)
+        try rig.wear(Fixture.greatsword)
+        #expect(rig.forms.fillsBoth)
+        rig.takeOff(Fixture.greatsword)
+        #expect(rig.hands.readiedScrolls == [Self.scroll])
+        try rig.wear(Fixture.greatsword)
+        try rig.inventory.remove(Self.scroll, count: 1, from: .player)
+        rig.takeOff(Fixture.greatsword)
+        #expect(rig.forms.isEmpty)
+    }
+
+    /// The race of the rig holds one weapon, so its sword goes to the right hand only.
+    @Test func aSwordHasAnActionForThePressedHand() throws {
+        let rig = try rig()
+        #expect(rig.hands.action(for: Fixture.sword, .rightAttack) == .ready(.rightHand))
+    }
 }

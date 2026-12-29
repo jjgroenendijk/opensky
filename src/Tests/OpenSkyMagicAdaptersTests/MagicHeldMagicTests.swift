@@ -140,6 +140,7 @@ struct MagicHeldMagicTests {
             gameSession: { nil }, now: { now }
         )
         #expect(HazardWorldAdapter(dependencies).hazardCause(of: Self.actor) == nil)
+        #expect(HazardWorldAdapter(dependencies).hazardCell(at: .zero) == nil)
         dependencies.actorCause = { _ in .player }
         let hazards = HazardWorldAdapter(dependencies)
         #expect(hazards.hazardCause(of: Self.actor) == .player)

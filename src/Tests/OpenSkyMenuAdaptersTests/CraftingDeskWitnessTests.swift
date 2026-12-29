@@ -171,6 +171,18 @@ struct CraftingDeskWitnessTests {
             == GiftMove(text: "No inventory", moved: false))
         screens.answerGiftMenu(token: 1, total: 5)
     }
+
+    /// The rows of the shouts follow the rows of the spells.
+    @Test func aReadiedRowIsASpellOrAShout() {
+        let screens = MenuScreensWorldAdapter(game: host)
+        host.fakeMagic.menuLines.useKnownSpellLineResult = "Flames"
+        #expect(screens.readySpell(at: 2, .rightAttack) == "Flames")
+        #expect(host.fakeMagic.menuLines.useKnownSpellLineCalls.map(\.index) == [2])
+        host.fakeMapWorld.settingTextsResult = GameSettingTexts<ShoutMenuText>.vanilla
+        host.fakeMagic.magicMenu.readyShoutResult = "Fire Breath"
+        #expect(screens.readySpell(at: (1 << 20) + 3, .rightAttack) == "Fire Breath")
+        #expect(host.fakeMagic.magicMenu.readyShoutCalls.map(\.index) == [3])
+    }
 }
 
 /// The book menu's spell tomes reach the magic port.

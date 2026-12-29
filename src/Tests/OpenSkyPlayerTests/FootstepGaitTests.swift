@@ -55,4 +55,14 @@ struct FootstepGaitTests {
         bridge.movement.canRun = false
         #expect(gait(LocomotionIntent(moveForward: 1)) == .run)
     }
+
+    /// The larger of the two rotate-in-place speeds of the movement type.
+    @Test func theTurnInPlaceUsesTheFasterSpeed() {
+        var configuration = PlayerMovementConfiguration.synthetic
+        configuration.walkingTypeSpeeds = nil
+        #expect(LocomotionBridge(configuration: configuration).rotateInPlaceSpeed == nil)
+        configuration.walkingTypeSpeeds = Self.speeds
+        let bridge = LocomotionBridge(configuration: configuration)
+        #expect(bridge.rotateInPlaceSpeed == 3.14)
+    }
 }

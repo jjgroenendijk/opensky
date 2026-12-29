@@ -655,6 +655,7 @@ targets += feature(
         "OpenSkyInventoryInterface", "OpenSkyPerceptionInterface", "OpenSkyWorldInterface"
     ],
     tests: [
+        "OpenSkyPerceptionInterface",
         "OpenSkyFeaturesTesting", "OpenSkyFormatsTesting", "OpenSkyEngineTesting",
         "OpenSkyActorsInterface", "OpenSkyConditions",
         "OpenSkyCrimeFixtures", "OpenSkyCrimeInterface", "OpenSkyFactionsInterface",

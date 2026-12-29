@@ -62,11 +62,7 @@ struct SpellDeliveryAcceptanceRealDataTests {
         var castingGameDay: Int32 = 0
         private(set) var reports: [SpellHitReport] = []
 
-        init(
-            effects: ActiveEffectRuntime,
-            items: ItemDefinitionStore,
-            holder: ActorValueHolder
-        ) {
+        init(effects: ActiveEffectRuntime, items: ItemDefinitionStore, holder: ActorValueHolder) {
             self.effects = effects
             self.items = items
             self.holder = holder
@@ -95,6 +91,14 @@ struct SpellDeliveryAcceptanceRealDataTests {
             return projectiles.fire(
                 ProjectileShot.spell(profile: profile, payload: payload)
             ) != nil
+        }
+
+        var playerHoldsSomething: Bool {
+            false
+        }
+
+        func touchTarget(of _: ReferenceKey) -> ReferenceKey? {
+            nil
         }
 
         func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {

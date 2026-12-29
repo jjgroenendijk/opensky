@@ -166,10 +166,6 @@ extension CrimeSessionWorld {
         []
     }
 
-    public func loseJailProgress(ofSkills _: Int) -> Int {
-        0
-    }
-
     public var lockpickItem: FormID? {
         nil
     }

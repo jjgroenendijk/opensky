@@ -1,6 +1,7 @@
 // Who takes a yield, over fakes of the crime, faction, and social ports
 // (docs/skyrim/combat/groups.md#yielding).
 
+import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyFactionsInterface
 import OpenSkyFormatsESM
@@ -90,5 +91,11 @@ struct CombatPeaceAdapterTests {
         #expect(host.fakeStoryWorld.sayTopicCalls.count == 1)
         peace.resumeResistance()
         #expect(host.fakeCrime.resumeResistanceCallCount == 1)
+    }
+
+    @Test func theCombatWorldMakesPeaceThroughTheSamePorts() {
+        let (host, _) = Self.setUp()
+        CombatWorldAdapter(game: host).peace.calmBystanders()
+        #expect(host.fakePackages.endFlightsCalls == [.player])
     }
 }

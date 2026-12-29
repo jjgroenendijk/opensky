@@ -5,6 +5,7 @@ import Foundation
 
 import OpenSkyActorsInterface
 import OpenSkyAudio
+import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -193,5 +194,30 @@ struct AudioRuntimeStateTests {
         audio.applySoundMix(to: engine)
         #expect(engine.soundMix == nil)
         #expect(audio.footstepStore == nil)
+    }
+
+    @Test func theFightsOfTheLoopFillTheActorStates() {
+        let world = RuntimeStateWorldAdapter(
+            game: host, now: { Date(timeIntervalSinceReferenceDate: 0) }
+        )
+        let values = FakeActorValueRuntimePort()
+        let full = ActorValues(repeating: 100)
+        values.baselineResult = ActorValueBaseline(
+            maximums: full, regenPercentPerSecond: ActorValues(repeating: 0)
+        )
+        values.baselines = ActorValueBaselineResolver(resolver: ActorValueResolver(
+            templates: ActorTemplateResolver(actors: [:], leveledActors: [:]), races: [:]
+        ))
+        values.currentResult = full
+        values.maximumsResult = full
+        host.fakeActorValues.runtime = values
+        let knockdowns = FakeKnockdownTrackerPort()
+        knockdowns.knockedStateResult = .standing
+        host.fakeRagdoll.knockdowns = knockdowns
+        let loop = FakeCombatLoopRuntimePort()
+        loop.activityResult = .fighting
+        loop.combatTargetResult = Self.speaker
+        host.fakeCombat.loop = loop
+        #expect(world.actorResolution().combatTarget(of: .player) == Self.speaker)
     }
 }

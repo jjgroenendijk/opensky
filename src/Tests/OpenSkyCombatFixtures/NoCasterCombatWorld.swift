@@ -17,6 +17,24 @@ public protocol NoCasterCombatWorld: StillCombatWorld {}
 public protocol StillCombatWorld: CombatLoopWorld, NoSurfaceWorld {}
 
 extension StillCombatWorld {
+    public var combatPeace: any CombatPeaceWorld {
+        NoCombatPeace()
+    }
+
+    public var combatWitnesses: any CombatWitnessWorld {
+        NoCombatWitnesses()
+    }
+
+    public func combatLineIsOpen(from _: SIMD3<Float>, to _: SIMD3<Float>) -> Bool {
+        true
+    }
+
+    public func combatAttackClips(
+        of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
+    ) -> [String: AttackClipReach]? {
+        nil
+    }
+
     public func combatSweeps(_: CombatBlow) -> Bool {
         false
     }

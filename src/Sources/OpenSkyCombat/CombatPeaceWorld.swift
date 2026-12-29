@@ -54,9 +54,3 @@ public struct NoCombatPeace: CombatPeaceWorld {
 
     public func sayPeace(_: ReferenceKey) {}
 }
-
-extension CombatLoopWorld {
-    public var combatPeace: any CombatPeaceWorld {
-        NoCombatPeace()
-    }
-}

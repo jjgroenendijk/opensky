@@ -274,6 +274,39 @@ struct EffectsCoordinatorShellTests {
         #expect(effects.drawing.posing === poser)
         #expect(effects.explosionModelState("fx/blast.nif") == .loading)
         #expect(EffectsCoordinator().explosionModelState("fx/blast.nif") == .failed)
+        effects.skip(2, onEffect: 1)
+        #expect(!effects.hasSent("EndAnim", fromEffect: 1))
+        #expect(!EffectsCoordinator().hasSent("EndAnim", fromEffect: 1))
+    }
+
+    @Test func aLastingLookOfARaceGoesAndTheOthersStay() throws {
+        let effects = EffectsCoordinator()
+        let glow = VisualEffectSpec(name: "Glow", artModel: "fx/glow.nif", membrane: nil)
+        effects.visualEffects.attach(glow, to: .actor(Self.target), cause: .race, duration: nil)
+        let smoke = VisualEffectSpec(name: "Smoke", artModel: "fx/smoke.nif", membrane: nil)
+        let attached = effects.visualEffects.attach(
+            smoke, to: .actor(Self.target), cause: .script, duration: nil
+        )
+        let script = try #require(attached)
+        effects.detachLasting(from: Self.target)
+        #expect(effects.visualEffects.instances.map(\.id) == [script])
+        effects.endEffect(script)
+        #expect(effects.visualEffects.instances.isEmpty)
+    }
+
+    /// Without meshes there is nothing to load ahead, and no art has a light node.
+    @Test func effectsWithoutMeshesHaveNoArtLight() {
+        let world = PointWorld()
+        let effects = EffectsCoordinator(world: world)
+        let spell = ReferenceKey.plugin(name: "Skyrim.esm", objectID: 0x12FCD)
+        effects.preloadModels(["fx/glow.nif"], for: spell)
+        effects.releaseModels(for: spell)
+        #expect(effects.lightNode(ofModel: "fx/glow.nif", effect: 1) == nil)
+        effects.visualEffects.attach(
+            VisualEffectSpec(name: "Glow", artModel: "fx/glow.nif", membrane: nil),
+            to: .actor(Self.target), cause: .spellHit, duration: nil, magicEffect: spell
+        )
+        #expect(effects.artLight(of: spell, on: Self.target) == nil)
     }
 
     @Test func anEffectWithoutDrawnParticlesHasNoParticleRead() {

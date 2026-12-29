@@ -284,4 +284,18 @@ struct CrimeCoordinatorTests {
         expectFresh()
         #expect(coordinator.conditionResolution().currentCrimeFaction == nil)
     }
+
+    @Test func anAttackIsReportedOnce() throws {
+        let world = FakeCrimeSessionWorld()
+        let coordinator = try Self.coordinator(world)
+        #expect(coordinator.reportsPlayerCrimes)
+        #expect(!coordinator.hasReportedAttack(on: Self.victim, by: .player))
+        coordinator.reportAssault(on: Self.victim, wasHostile: false)
+        #expect(coordinator.hasReportedAttack(on: Self.victim, by: .player))
+        #expect(!coordinator.hasReportedAttack(on: Self.victim, by: Self.guardKey))
+        coordinator.actorFirstStrikes = [
+            ActorStrike(aggressor: Self.guardKey, target: Self.victim)
+        ]
+        #expect(coordinator.hasReportedAttack(on: Self.victim, by: Self.guardKey))
+    }
 }

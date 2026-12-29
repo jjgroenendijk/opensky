@@ -1,6 +1,5 @@
 // The part of the world the later archetypes reach: commanding, race changes, holding
-// bodies and actors, and the Guide path. Every member has a default that does
-// nothing, so a session without the seam leaves the effect counted and harmless.
+// bodies and actors, and the Guide path.
 // See docs/skyrim/magic/archetypes.md.
 
 public import OpenSkyFormatsESM
@@ -81,39 +80,4 @@ public protocol MagicArchetypeWorld: AnyObject {
         _ hazard: ReferenceKey, at point: SIMD3<Float>, along direction: SIMD3<Float>,
         madeBy maker: HazardMaker
     ) -> Bool
-}
-
-extension MagicArchetypeWorld {
-    public func disarmTarget(_: ReferenceKey) -> DisarmTarget? {
-        nil
-    }
-
-    public func dropRightHandWeapon(of _: ReferenceKey) -> Bool {
-        false
-    }
-
-    public func commandActor(_: ReferenceKey, for _: ReferenceKey) {}
-
-    public func putWeaponsAway(of _: ReferenceKey) {}
-
-    public func markEaten(_: ReferenceKey) {}
-
-    public func aimRay(of _: ReferenceKey) -> MagicAimRay? {
-        nil
-    }
-
-    public var bodyHolds: any MagicHeldBodyWorld {
-        NoHeldBodies()
-    }
-
-    public func guidePath(for _: ReferenceKey) -> MagicGuidePath {
-        .noMarker
-    }
-
-    @discardableResult
-    public func placeHazard(
-        _: ReferenceKey, at _: SIMD3<Float>, along _: SIMD3<Float>, madeBy _: HazardMaker
-    ) -> Bool {
-        false
-    }
 }

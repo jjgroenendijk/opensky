@@ -2,7 +2,9 @@
 // docs/skyrim/combat/fleeing.md#outside-a-fight.
 
 @testable import OpenSkyAIPackages
+import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyWorldConditions
@@ -151,5 +153,25 @@ struct ActorFlightTests {
         coordinator.advanceFlights(by: 0.1)
         #expect(!coordinator.isFleeing(Self.actor))
         #expect(!coordinator.startFlight(of: Self.actor, from: Self.guardKey))
+    }
+
+    @Test func theEndOfAThreatEndsTheFlightsFromIt() throws {
+        let (coordinator, world) = try session()
+        defer { withExtendedLifetime(world) {} }
+        coordinator.startFlight(of: Self.actor, from: Self.guardKey)
+        coordinator.endFlights(from: PackageRuntimeFixture.key(0x701))
+        #expect(coordinator.isFleeing(Self.actor))
+        coordinator.endFlights(from: Self.guardKey)
+        #expect(!coordinator.isFleeing(Self.actor))
+        #expect(!coordinator.isSuspended(Self.actor))
+    }
+
+    @Test func thePluginSettingsSetTheFlightDistances() throws {
+        let store = try GameSettingFixture.store([
+            "fFleeDistanceExterior": .float(700), "fFleeDistanceInterior": .float(90)
+        ])
+        let distances = FlightDistances.resolve(store: store)
+        #expect(distances.tooNear(isIndoors: false) == 700)
+        #expect(distances.tooNear(isIndoors: true) == 90)
     }
 }

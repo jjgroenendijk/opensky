@@ -134,4 +134,14 @@ struct DetectionEventRuleTests {
             #expect(runtime.actionSound(of: .player) == sound)
         }
     }
+
+    @Test func theHighestDetectionIsTheBestOfTheObservers() {
+        let world = world()
+        let runtime = PerceptionRuntime(settings: settings, world: world)
+        #expect(runtime.highestDetection(of: .player) == nil)
+        advance(runtime, steps: 60)
+        let pair = runtime.state(observer: PerceptionFixture.guardKey, target: .player)
+        #expect(runtime.highestDetection(of: .player) == pair.breakdown.value)
+        #expect(runtime.highestDetection(of: PerceptionFixture.guardKey) == nil)
+    }
 }

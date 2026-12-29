@@ -156,4 +156,18 @@ struct CombatEquipmentListTests {
         #expect(NPCArcheryRange.ballisticRange(speed: 100, gravity: 10) == 1000)
         #expect(NPCArcheryRange.ballisticRange(speed: 100, gravity: 0) == .infinity)
     }
+
+    /// The bonus of a bound weapon stays out when a spell that makes one is compared.
+    @Test func aBoundWeaponsPlainScoreLeavesItsBonusOut() {
+        let bound = CombatCarriedWeapon(
+            item: Self.sword,
+            profile: MeleeWeaponProfile(damage: 7, reach: 1, speed: 1, handType: .sword),
+            flags: .boundWeapon, isEquipped: false
+        )
+        let plain = CombatEquipmentList.plainScore(
+            of: Self.weapon(Self.sword, .sword), style: .neutral
+        )
+        #expect(CombatEquipmentList.plainScore(of: bound, style: .neutral) == plain)
+        #expect(CombatEquipmentList.score(of: bound, style: .neutral) > plain)
+    }
 }
