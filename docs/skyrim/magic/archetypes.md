@@ -123,7 +123,10 @@ ratio](../combat/behavior.md#confidence-and-assistance) at which an actor in a f
 why an ally does not flee before the combat begins. An actor with Aggression 0 is the exception: it
 can also [flee outside a fight](../combat/fleeing.md#outside-a-fight).
 
-Calm also stops combat. Frenzy on an actor in combat first stops that combat: the actor leaves its
+Calm also stops combat. An attack on a calmed actor ends the Calm effect on that actor at once, and
+other calmed actors stay calm ([UESP](https://en.uesp.net/wiki/Skyrim:Pacify_(effect))).
+
+Frenzy on an actor in combat first stops that combat: the actor leaves its
 combat group and forgets its targets. Then its Aggression rises, and it finds new targets by normal
 detection. Others that fight it keep it as their target. When Frenzy ends while the actor is in
 combat, its fight stops again, every combat group drops it as a target, and every loaded actor that

@@ -216,13 +216,14 @@ pixel, the centre and the sky included. Its blur radius is 0, so it draws no ful
 
 | Source | Strength |
 | --- | --- |
-| A spell hit on the player | 1, from the `MGEF` image-space modifier |
+| A cast by the player, at the [spell-fire event](../magic/held-spells.md#what-each-hit-sends) | 1, from the image-space modifier of the spell's `MGEF` |
 | An explosion that targets the player | 1 − (d / r)², d the distance to the player and r the `EXPL` image-space radius, scaled as the [damage radius](../combat/explosion-effects.md#radius) is; a zero radius plays at 1. A close blast also swaps in a fixed modifier at 1 ([explosion effects](../combat/explosion-effects.md)) |
 | `ImageSpaceModifier.Apply(float afStrength = 1.0)` or `PopTo(ImageSpaceModifier, float)` | The script's strength, clamped to 0 to 1 |
 | `ImageSpaceModifier.ApplyCrossFade(float afFadeDuration = 1.0)` | Rises from 0 to 1 over the fade time, held until `Remove` or the global `RemoveCrossFade(float afFadeDuration = 1.0)`, which falls back to 0 over its own fade time |
 
-A spell hit on another actor starts no modifier, because the modifier describes what the
-player sees.
+A spell hit starts no modifier, also when it hits the player, and neither does a cast by another
+actor.
+
 The main menu and loading screen scenes do not use the world's image space. They draw through the
 `LSIS` default object's image space ([loading screens](../ui/loading-screens.md)).
 
