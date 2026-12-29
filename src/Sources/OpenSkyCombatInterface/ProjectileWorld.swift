@@ -77,10 +77,8 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     public var isBolt = false
     /// The player shot it in first person, so its weapon plays the `XNAM` fire sound.
     public var firedInFirstPerson = false
-    /// An arrow that bounced: it does no more harm and lies where it next lands.
-    public var hasBounced = false
-    /// The actor a bounce left, which the bounced arrow cannot strike again.
-    public var bouncedOff: ReferenceKey?
+    /// A missile or an arrow does not move in its first update.
+    public var hasStarted = false
     /// The fuse of an alternate-trigger shot that waits for an actor to come near.
     public var fuse = MineFuse()
     /// A `PGRE` rune a cell placed: it does not move, never expires, and has no shooter.
@@ -91,6 +89,21 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     public var beamLength: Float?
     /// The destruction damage it has taken, for a profile with `DEST` stages.
     public var destruction = DestructionProgress()
+
+    /// Whether this update is the first of a missile or an arrow.
+    public var waitsForItsStart: Bool {
+        !hasStarted && (profile.kind == .missile || profile.kind == .arrow)
+    }
+
+    /// The trail of a fast arrow shows only once it has flown some way
+    /// (docs/skyrim/combat/projectiles.md#the-types).
+    public var hidesTrail: Bool {
+        profile.kind == .arrow && profile.speed >= Self.trailMinimumSpeed
+            && state.travelled < Self.trailStart
+    }
+
+    static let trailMinimumSpeed: Float = 1500
+    static let trailStart: Float = 300
 
     /// Where the shot is now, which is what a readout draws.
     public var position: SIMD3<Float> {

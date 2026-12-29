@@ -33,8 +33,8 @@ spell that was cast, not whatever the caster has readied when it lands.
 ## Spell projectiles
 
 There is one projectile pipeline. An aimed fire-and-forget cast fires its `PROJ` through the same
-runtime an arrow flies through, with the same fixed step, integrator, impact query, and range and
-lifetime limits. The arrow-only parts (spending ammunition, sticking in the surface, the
+runtime an arrow flies through, with the same update, integrator, impact query, and range and
+lifetime limits. The arrow-only parts (spending ammunition, the
 draw-scaled speed, and the upward tilt) apply only to an arrow
 ([projectiles](../combat/projectiles.md)).
 

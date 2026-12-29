@@ -13,7 +13,7 @@ struct PortShortcutTests {
         let combat = FakeCombatPort()
         #expect(combat.liveProjectiles.isEmpty)
         #expect(combat.projectileImpacts == nil)
-        #expect(combat.removeArrows(stuckIn: FormID(0x14)) == 0)
+        #expect(combat.removeArrows(hungOn: .generated(8)) == 0)
         #expect(combat.meleeWeaponInHand == nil)
 
         let archery = FakeArcheryRuntimePort()
@@ -22,8 +22,8 @@ struct PortShortcutTests {
         let melee = FakeMeleeCombatRuntimePort()
         melee.state.drawStateValue = .drawn
         combat.melee = melee
-        #expect(combat.removeArrows(stuckIn: FormID(0x14)) == 3)
-        #expect(archery.projectiles.removeArrowsCalls == [FormID(0x14)])
+        #expect(combat.removeArrows(hungOn: .generated(8)) == 3)
+        #expect(archery.projectiles.removeArrowsCalls == [.generated(8)])
         #expect(combat.liveProjectiles.isEmpty)
         #expect(combat.projectileImpacts == nil)
         #expect(combat.meleeWeaponInHand == true)

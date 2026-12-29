@@ -130,8 +130,15 @@ extension AgentAssistReadout {
     func projectilesState() -> AgentJSON {
         let readout = hub.hosts.combat.projectileReadout
         return [
-            "inFlight": .init(readout.inFlight), "bouncing": .init(readout.bouncing),
+            "inFlight": .init(readout.inFlight),
             "stuck": .array(readout.stuck.map { .string($0.description) }),
+            "bounced": .array(readout.bounced.map { .string($0.description) }),
+            "hung": .array(readout.hung.map { arrow in
+                [
+                    "actor": .string(arrow.actor.description), "node": .string(arrow.node),
+                    "age": .init(arrow.age)
+                ]
+            }),
             "placedRunes": .array(readout.placedRunes.map { rune in
                 [
                     "ref": .string(rune.key.description), "position": .init(rune.position),

@@ -27,6 +27,8 @@ nonisolated public struct CellCollisionPlacement: Sendable {
     public let scale: Float
     /// The motion type a script set, which overrides the model's own.
     public var motionType: ReferenceMotionType?
+    /// What an arrow or a bolt shows of its model; nil for any other base.
+    public var ammunition: AmmunitionLook?
     /// A script set `motionType`, not the base.
     public var hasScriptedMotion = false
     /// The base is a `STAT` or `SCOL`, which fixes every body of a mesh with the Havok flag.
@@ -119,7 +121,7 @@ nonisolated public struct CellCollisionPartitionCache: Sendable {
 
     public mutating func evict(dropping modelKeys: Set<String>) {
         entries = entries.filter { key, _ in
-            !modelKeys.contains(key.modelKey)
+            !modelKeys.contains(NIFCollisionLibrary.fileKey(of: key.modelKey))
         }
     }
 
@@ -229,7 +231,7 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
                     statIndex: statIndex,
                     modelBaseIndex: modelBaseIndex
                 ),
-                let modelPath = base.modelPath
+                let modelPath = ref.modelOverride ?? base.modelPath
             else { return nil }
             var placement = CellCollisionPlacement(
                 reference: ref.formID,
@@ -243,6 +245,7 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
                 placement: ref.placement,
                 scale: ref.scale
             )
+            placement.ammunition = ref.ammunitionLook(baseType: base.recordType)
             // A static never moves, even where its mesh carries a simulated body,
             // such as wall-mounted antlers (CK wiki, Bethesda Tutorial Clutter).
             placement.motionType = motionTypes[ref.formID]

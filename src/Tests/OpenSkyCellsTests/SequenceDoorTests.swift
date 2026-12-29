@@ -199,19 +199,23 @@ struct SequenceDoorTests {
         #expect(!doors.swingOpen(0x20))
     }
 
-    @Test func theLeafCollisionMovesAndTheFrameStays() {
+    /// A door at x 1000 with a fixed frame box and one box for each leaf, from the hinge.
+    private static func hingedDoor(leaves: [SIMD3<Float>]) -> CellDoorCollision {
         let placement = MatrixMath.placement(position: [1000, 0, 0], rotation: .zero, scale: 1)
         func box(at center: SIMD3<Float>) -> StaticCollisionShape {
             StaticCollisionShape.placed(
-                reference: FormID(0x20),
-                transform: placement * Self.moved(center),
+                reference: FormID(0x20), transform: placement * moved(center),
                 geometry: .box(halfExtents: [5, 5, 5])
             )[0]
         }
-        let door = CellDoorCollision(
-            reference: FormID(0x20), placement: placement,
-            fixed: [box(at: [-50, 0, 0])], leaves: [[box(at: [10, 0, 0])]]
+        return CellDoorCollision(
+            reference: FormID(0x20), placement: placement, fixed: [box(at: [-50, 0, 0])],
+            leaves: leaves.map { [box(at: $0)] }
         )
+    }
+
+    @Test func theLeafCollisionMovesAndTheFrameStays() {
+        let door = Self.hingedDoor(leaves: [[10, 0, 0]])
         let everywhere = ModelBounds(
             min: SIMD3(repeating: -10000), max: SIMD3(repeating: 10000)
         )
@@ -225,6 +229,18 @@ struct SequenceDoorTests {
         #expect(door.shapes(leafDeltas: [Self.moved([0, 0, 100])], overlapping: atRest)
             .isEmpty)
         #expect(door.shapes(leafDeltas: nil, overlapping: atRest).count == 1)
+    }
+
+    /// A stuck arrow finds the leaf it struck where the leaf is now, and not in the frame.
+    @Test func theLeafAtAPointIsTheOneThatStandsThereNow() {
+        let door = Self.hingedDoor(leaves: [[10, 0, 0], [30, 0, 0]])
+        let deltas = [Self.moved([0, 0, 100]), Self.moved([0, 0, -100])]
+        #expect(door.leaf(near: [1010, 0, 106], leafDeltas: deltas) == 0)
+        #expect(door.leaf(near: [1030, 0, -94], leafDeltas: deltas) == 1)
+        #expect(door.leaf(near: [1030, 0, 6], leafDeltas: nil) == 1)
+        #expect(door.leaf(near: [950, 0, 6], leafDeltas: deltas) == nil)
+        #expect(door.pose(ofLeaf: 0, leafDeltas: deltas).columns.3 == SIMD4(1000, 0, 100, 1))
+        #expect(door.pose(ofLeaf: 0, leafDeltas: nil) == door.placement)
     }
 
     /// The child attached while the bone stood at 100, so at 130 it has moved 30.

@@ -98,7 +98,8 @@ struct AgentAssistReadoutTests {
     @Test func theProjectilesReadListsShotsArrowsAndLandings() throws {
         var readout = ProjectileReadout()
         readout.inFlight = 2
-        readout.bouncing = 1
+        readout.bounced = [.generated(8)]
+        readout.hung = [HungProjectileRow(actor: .generated(3), node: "NPC Spine", age: 2)]
         readout.stuck = [.generated(9)]
         readout.placedRunes = [PlacedRuneRow(
             key: .generated(4),
@@ -123,7 +124,9 @@ struct AgentAssistReadoutTests {
         let reply = try world.query(.projectiles)
 
         #expect(reply.value(atPath: "inFlight") == .init(2))
-        #expect(reply.value(atPath: "bouncing") == .init(1))
+        #expect(reply.value(atPath: "bounced.0") == .string("\(ReferenceKey.generated(8))"))
+        #expect(reply.value(atPath: "hung.0.node") == .string("NPC Spine"))
+        #expect(reply.value(atPath: "hung.0.age") == .init(Float(2)))
         #expect(reply.value(atPath: "placedRunes.0.burning") == .bool(true))
         #expect(reply.value(atPath: "landings.0.bounced") == .bool(true))
         #expect(reply.value(atPath: "landings.0.target") == .null)

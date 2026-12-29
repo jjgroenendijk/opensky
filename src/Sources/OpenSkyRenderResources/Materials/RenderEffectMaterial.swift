@@ -33,6 +33,9 @@ nonisolated public struct RenderEffectMaterial: Sendable {
                 ? textureProvider(shading.paletteTexture, .color) : nil,
             sourceIsVolume: resolved?.textureType == .type3D
         )
+        if source == nil {
+            flags |= UInt32(EffectFlag.noSource.rawValue)
+        }
     }
 
     /// `palette` is the resolved palette texture, nil when the shading uses none.

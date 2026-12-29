@@ -33,6 +33,8 @@ nonisolated public struct ReferenceSpawnState: WorldStateComponent, Sendable {
     public let count: Int32
     /// The difficulty a leveled actor rolls with, as `XLCM` gives a placed one.
     public var levelModifier: Int32?
+    /// The model it shows instead of its base's: the flight model of an arrow that hit.
+    public var model: String?
 
     public static var componentKind: WorldStateComponentKind {
         .spawn

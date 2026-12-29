@@ -5,23 +5,30 @@
 
 import Foundation
 import OpenSkyCombatInterface
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
 
 extension ProjectileLandings {
-    /// Whether the projectile has run out of range or lifetime. Range is the shorter
-    /// of the PROJ `range` and GMST `fVisibleNavmeshMoveDist`; past the latter a shot
-    /// does no damage (UESP). A zero value bounds nothing.
+    /// How long a lobber lives whose `PROJ` gives no lifetime.
+    static let lobberLifetime: Float = 90
+
+    /// Whether the projectile has run out of range, or a lobber out of its lifetime. Range is
+    /// the shorter of the PROJ `range` and GMST `fVisibleNavmeshMoveDist`; past the latter a
+    /// shot does no damage (UESP). A zero range bounds nothing.
     func expiry(of projectile: LiveProjectile) -> ProjectileOutcome? {
         guard !projectile.isPlaced else { return nil }
+        if projectile.profile.kind == .lobber {
+            let lifetime = projectile.profile.lifetime
+            // A mine waits for ever.
+            guard lifetime > 0 || projectile.profile.explosionProximity <= 0 else { return nil }
+            let end = lifetime > 0 ? lifetime : Self.lobberLifetime
+            return projectile.state.age >= end ? .expired : nil
+        }
         let limits = [projectile.profile.range, owner.settings.visibleMoveDistance.value]
             .filter { $0 > 0 }
         if let range = limits.min(), projectile.state.travelled >= range {
             return .outOfRange
-        }
-        let lifetime = projectile.profile.lifetime
-        if lifetime > 0, projectile.state.age >= lifetime {
-            return .expired
         }
         return nil
     }

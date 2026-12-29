@@ -36,7 +36,7 @@ extension CombatLoopWorldPart {
         private func threat(of shot: LiveProjectile) -> CombatShotThreat? {
             let profile = shot.profile
             guard
-                profile.kind != .beam, !profile.isHitscan, !shot.hasBounced, !shot.isPlaced,
+                profile.kind != .beam, !profile.isHitscan, !shot.isPlaced,
                 profile.explosionTimer <= 0 || shot.state.age >= Self.thrownDelay,
                 damage(of: shot) > 0
             else { return nil }

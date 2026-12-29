@@ -21,11 +21,13 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     ) {
         guard
             let model = loadCollisionModel(
-                placement.modelPath, library: library, stats: &accumulator.stats
+                placement, library: library, stats: &accumulator.stats
             ) else { return }
         accumulator.record(model: model)
         let solid = model.bodies.enumerated().filter(\.element.isPlayerSolid)
-        let modelKey = library.canonicalKey(for: placement.modelPath)
+        let modelKey = library.canonicalKey(
+            for: placement.modelPath, ammunition: placement.ammunition
+        )
         // Only the *simulated* bodies leave the immutable set. A model routinely
         // mixes the two — a shelf whose plank is fixed and whose contents are
         // not — and the real-data probe measured the cost of getting this wrong:
@@ -232,11 +234,15 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     }
 
     nonisolated private func loadCollisionModel(
-        _ path: String,
+        _ placement: CellCollisionPlacement,
         library: NIFCollisionLibrary,
         stats: inout StaticCollisionStats
     ) -> NIFCollisionModel? {
+        let path = placement.modelPath
         do {
+            if let ammunition = placement.ammunition {
+                return try library.model(path: path, ammunition: ammunition)
+            }
             return try library.model(path: path)
         } catch {
             stats.loadFailureCount += 1

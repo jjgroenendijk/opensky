@@ -29,10 +29,7 @@ extension ScriptReferenceBindingsAdapter {
     public func fillReferenceRules(_ hooks: inout PapyrusGameNatives) {
         fillActivation(&hooks)
         hooks.clearExtraArrows = { [weak game = self.game] actor in
-            guard let game, let host = game.streamer.referenceEntry(key: actor)?.formID else {
-                return 0
-            }
-            return game.combat.removeArrows(stuckIn: host)
+            game?.combat.removeArrows(hungOn: actor) ?? 0
         }
         hooks.playImpact = { dataSet, pick in
             guard

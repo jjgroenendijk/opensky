@@ -95,11 +95,12 @@ struct ProjectileFlightTests {
     }
 
     @Test func aStuckProjectilesPitchStopsShortOfVertical() {
-        let down = ProjectileImpactQuery.stuckRotation(alongFlight: SIMD3(0, 0, -1))
-        let up = ProjectileImpactQuery.stuckRotation(alongFlight: SIMD3(0, 0, 1))
-
-        #expect(down.y == ProjectileFlight.largestPitch)
-        #expect(up.y == -ProjectileFlight.largestPitch)
+        for side: Float in [-1, 1] {
+            let turn = ProjectilePose.matrix(
+                at: .zero, along: SIMD3(0, 0, side), scale: 1
+            )
+            #expect(abs(turn.columns.1.z - side * sin(ProjectileFlight.largestPitch)) < 1e-5)
+        }
     }
 
     @Test func dropIsUnreportableWhenTheShotHasNoHorizontalSpeed() {

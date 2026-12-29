@@ -68,10 +68,12 @@ nonisolated public struct ProjectileReadout: Equatable, Sendable {
     }
 
     public var inFlight = 0
-    /// Arrows in the air after a bounce.
-    public var bouncing = 0
+    /// The arrows that bounced and are loose objects now, oldest first.
+    public var bounced: [ReferenceKey] = []
     /// The spawned arrows standing in the world, oldest first.
     public var stuck: [ReferenceKey] = []
+    /// The projectiles that hang on an actor, oldest first.
+    public var hung: [HungProjectileRow] = []
     /// The newest finished shots, oldest first.
     public var landings: [Landing] = []
     public var lastKillCamCheck: KillCamCheck?
@@ -79,6 +81,19 @@ nonisolated public struct ProjectileReadout: Equatable, Sendable {
     public var placedRunes: [PlacedRuneRow] = []
 
     public init() {}
+}
+
+/// One projectile that hangs on an actor: whom, which node, and for how long.
+nonisolated public struct HungProjectileRow: Equatable, Sendable {
+    public let actor: ReferenceKey
+    public let node: String
+    public let age: Float
+
+    public init(actor: ReferenceKey, node: String, age: Float) {
+        self.actor = actor
+        self.node = node
+        self.age = age
+    }
 }
 
 /// One waiting `PGRE` rune: its reference, where it waits, and whether its fuse burns.

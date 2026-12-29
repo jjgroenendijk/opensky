@@ -258,11 +258,14 @@ struct CombatMotionTests {
             placement: PlacedReference.Placement(position: .zero, rotation: .zero)
         )
         host.fakeWorldState.allocateGeneratedKeyResult = .generated(7)
-        #expect(adapter.movement.spawn(arrow, in: arrow.location) == .generated(7))
-        let motion = host.fakeWorldState.setCalls.compactMap {
-            $0.component as? ReferenceMotionType
-        }
-        #expect(motion == [.keyframed])
+        #expect(adapter.movement.spawn(arrow, in: arrow.location, isLoose: true) == .generated(7))
+        #expect(motionTypes.isEmpty, "a loose arrow falls")
+        #expect(adapter.movement.spawn(arrow, in: arrow.location, isLoose: false) == .generated(7))
+        #expect(motionTypes == [.keyframed])
+    }
+
+    private var motionTypes: [ReferenceMotionType] {
+        host.fakeWorldState.setCalls.compactMap { $0.component as? ReferenceMotionType }
     }
 
     @Test func withoutFootstepRecordsThereIsNoImpact() {

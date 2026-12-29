@@ -149,6 +149,14 @@ extension CombatAcceptanceChain: ProjectileWorld {
         .none
     }
 
+    func sweepProjectile(_ query: ShapeSweepQuery, meeting _: Set<UInt8>?) -> ShapeSweepHit? {
+        sweepProjectile(query)
+    }
+
+    func throwArrow(_: ReferenceKey, velocity _: SIMD3<Float>) -> ThrownArrowState {
+        .bodiless
+    }
+
     func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
         ShapeSweeper.firstHit(
             query: query,

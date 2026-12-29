@@ -149,7 +149,7 @@ nonisolated extension CellSceneBuilder.CellReferenceStateBuilder {
             }
             var placed = ref
             let damage = deltas[entry.key]?.component(ReferenceDamageModel.self)
-            placed.modelOverride = damage?.path
+            placed.modelOverride = damage?.path ?? ref.modelOverride
             placed.damageStage = damage?.stage
             if resolved.overriddenKinds.contains(.transform) {
                 placed.placement = resolved.transform.placement

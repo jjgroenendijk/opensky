@@ -338,6 +338,14 @@ struct SpellDeliveryAcceptanceRealDataTests {
 }
 
 extension SpellDeliveryAcceptanceRealDataTests.AcceptanceWorld {
+    func sweepProjectile(_ query: ShapeSweepQuery, meeting _: Set<UInt8>?) -> ShapeSweepHit? {
+        sweepProjectile(query)
+    }
+
+    func throwArrow(_: ReferenceKey, velocity _: SIMD3<Float>) -> ThrownArrowState {
+        .bodiless
+    }
+
     func shieldBlockMaterial(of _: ReferenceKey) -> FormID? {
         nil
     }

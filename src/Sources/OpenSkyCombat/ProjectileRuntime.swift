@@ -1,6 +1,5 @@
 // Live projectiles: what is in the air, how it advances, what it hits, and what
-// stays behind. Frame time accumulates into `PhysicsStep.fixedTimeStep` steps,
-// so a trajectory is the same at 60 Hz and 120 Hz. Impacts resolve in
+// stays behind. Each frame is one flight update. Impacts resolve in
 // projectile-id order. World access goes through `ProjectileWorld`.
 // See docs/skyrim/combat/projectiles.md.
 
@@ -20,9 +19,8 @@ public final class ProjectileRuntime {
     public static let traceLimit = 16
     /// How many arrows may stay stuck in the world at once; the oldest despawns.
     static let stuckLimit = CombatTransientLimits.standard.stuckProjectiles
-    /// Ceiling on fixed steps run for one frame, so a long stall costs bounded
-    /// time. The same bound `PhysicsStep.maximumFrameTime` puts on the
-    /// capsule.
+    /// The longest update, so a stall does not throw a shot across the cell. The same
+    /// bound `PhysicsStep.maximumFrameTime` puts on the capsule.
     public static let maximumFrameTime = PhysicsStep.maximumFrameTime
 
     public let settings: ArcherySettings
@@ -33,11 +31,11 @@ public final class ProjectileRuntime {
     public var arrows = ArrowSettings.vanilla
     /// The cone look-ahead distance and timer; the coordinator sets them.
     var magicWorld = MagicWorldSettings.vanilla
-    var attached = AttachedArrows()
+    var hanging = HungProjectiles()
     /// The seeded generator an NPC spell's aim noise draws from.
     var spellAimRandom = ConditionRandom()
-    /// Arrows that bounced this step, which fly on from the next one.
-    var pendingBounces: [LiveProjectile] = []
+    /// Bounced arrows that wait for their body.
+    var thrown: [ReferenceKey] = []
     /// Projectiles in the air, in id order.
     public internal(set) var live: [LiveProjectile] = []
     /// Runes a cone or a spell touched; each goes off on its own next update, and stays
@@ -45,9 +43,13 @@ public final class ProjectileRuntime {
     var triggeredRunes: Set<Int> = []
     /// The most recent finished shots, oldest first.
     public private(set) var trace: [ProjectileTrace] = []
-    /// Arrows standing in the world, oldest first, with the key each was
+    /// Arrows that stuck in the world or bounced, oldest first, with the key each was
     /// spawned under.
     public internal(set) var stuck: [(arrow: StuckProjectile, key: ReferenceKey?)] = []
+    /// Some stuck arrow is drawn away from where it stuck.
+    var posesArrows = false
+    /// The models that hang on actors, and spell missiles stuck in the world, oldest first.
+    public internal(set) var hung: [HungProjectile] = []
     public internal(set) var firedCount = 0
     /// The auto-aim target of the player's last shot, or nil when it had none.
     public internal(set) var lastAutoAim: ProjectileAimCandidate?
@@ -70,7 +72,6 @@ public final class ProjectileRuntime {
     /// Weak, because the world owns this runtime.
     public private(set) weak var world: (any ProjectileWorld)?
     var nextID = 1
-    private var accumulatedTime: Float = 0
 
     init(settings: ArcherySettings, world: (any ProjectileWorld)? = nil) {
         self.settings = settings
@@ -100,29 +101,24 @@ public final class ProjectileRuntime {
 
     // MARK: - Simulation
 
-    /// Advances every live projectile by `frameTime`, in fixed steps.
+    /// Advances every live projectile by `frameTime`, in one update.
     ///
     /// - Returns: the traces of every projectile that ended this frame.
     @discardableResult
     public func advance(by frameTime: Float) -> [ProjectileTrace] {
         evictUnloadedStuckArrows()
-        ProjectileLandings(owner: self).ageAttachedArrows(by: frameTime)
+        ProjectileLandings(owner: self).launchThrownArrows()
+        ProjectileLandings(owner: self).followHosts()
+        ProjectileLandings(owner: self).ageHungProjectiles(by: frameTime)
         ageFlames(by: frameTime)
-        var finished = applyPendingBlasts()
-        guard !live.isEmpty else {
-            accumulatedTime = 0
-            return finished
-        }
-        accumulatedTime += min(max(frameTime.isFinite ? frameTime : 0, 0), Self.maximumFrameTime)
-        while accumulatedTime + Float.ulpOfOne >= PhysicsStep.fixedTimeStep, !live.isEmpty {
-            finished += stepAll(dt: PhysicsStep.fixedTimeStep)
-            accumulatedTime -= PhysicsStep.fixedTimeStep
-        }
-        return finished
+        let broken = applyPendingBlasts()
+        let step = min(max(frameTime.isFinite ? frameTime : 0, 0), Self.maximumFrameTime)
+        guard !live.isEmpty, step > 0 else { return broken }
+        return broken + stepAll(dt: step)
     }
 
-    /// Removes every live projectile without resolving it, and forgets the
-    /// accumulated time. Called when the bridge resets, so a teleport does not
+    /// Removes every live projectile without resolving it, and every model that hangs on
+    /// an actor. Called when the bridge resets, so a teleport does not
     /// carry an arrow through a door and land it in the wrong cell — and on a
     /// world-state reload, which is what makes an in-flight projectile a thing
     /// that does not survive a save/load.
@@ -132,7 +128,7 @@ public final class ProjectileRuntime {
         }
         live = []
         flames = []
-        accumulatedTime = 0
+        hung = []
     }
 
     /// Pulls every stuck arrow back out of the world, as a full reset does.
@@ -164,20 +160,21 @@ public final class ProjectileRuntime {
 
     // MARK: - Private
 
-    /// One fixed step over every live projectile.
+    /// One update of every live projectile.
     private func stepAll(dt: Float) -> [ProjectileTrace] {
         var survivors: [LiveProjectile] = []
         survivors.reserveCapacity(live.count)
         var finished: [ProjectileTrace] = []
         for var projectile in live {
             let previous = projectile.state.position
-            if projectile.isPlaced {
+            if projectile.isPlaced || projectile.waitsForItsStart {
                 projectile.state.age += dt
             } else {
                 projectile.state = ProjectileFlight.step(
                     projectile.state, profile: projectile.profile, dt: dt
                 )
             }
+            projectile.hasStarted = true
             if projectile.profile.isCone {
                 ProjectileAreaHits(owner: self).lookDown(&projectile, dt: dt)
                 ProjectileAreaHits(owner: self).damageFirstObject(of: &projectile)
@@ -214,8 +211,7 @@ public final class ProjectileRuntime {
             }
             survivors.append(projectile)
         }
-        live = survivors + pendingBounces
-        pendingBounces = []
+        live = survivors
         triggeredRunes.formIntersection(live.map(\.id))
         return finished
     }
@@ -235,34 +231,14 @@ public final class ProjectileRuntime {
         detonated: Bool = false
     ) -> ProjectileTrace {
         impactCount += 1
-        if projectile.hasBounced {
-            return ProjectileLandings(owner: self).settle(projectile, at: impact)
-        }
-        let impact = ProjectileLandings(owner: self).onBody(impact, of: projectile)
+        let landings = ProjectileLandings(owner: self)
+        let impact = landings.onBody(impact, of: projectile)
         let landing = ProjectilePayloadLanding(
             world: world, areaSettings: areaSettings, impacts: impacts, explosions: explosions
         ).land(projectile, impact: impact)
-        if let world, let kept = landing.keptArrow {
-            ProjectileLandings(owner: self).recoverArrow(
-                kept.arrow,
-                from: projectile.shooter,
-                into: kept.target,
-                world: world
-            )
-        }
-        let bounces = !detonated && ProjectileLandings(owner: self).bounces(
-            projectile,
-            at: impact,
-            landing: landing
-        )
-        if bounces {
-            ProjectileLandings(owner: self).bounce(projectile, off: impact)
-        }
-        let didStick = !detonated && !bounces && !landing.destroys
-            && ProjectileLandings(owner: self).stick(
-                projectile,
-                at: impact
-            )
+        let ending = detonated ? .vanishes : ProjectileEnding.of(landing.contact, arrows: arrows)
+        let didBounce = ending == .bounces && landings.bounce(projectile, off: impact)
+        let didStick = ending == .sticks && landings.stick(projectile, at: impact)
         var trace = record(
             projectile,
             outcome: detonated ? .detonated : (impact.isActor ? .hitActor : .hitStatic),
@@ -272,7 +248,7 @@ public final class ProjectileRuntime {
             stuck: didStick,
             spellHit: landing.spellHit
         )
-        trace.bounced = bounces
+        trace.bounced = didBounce
         trace.blow = landing.blow
         self.trace[self.trace.count - 1] = trace
         return trace
@@ -317,7 +293,7 @@ public final class ProjectileRuntime {
     }
 }
 
-/// What a landed or deflected projectile does next: it sticks, bounces, or ages out.
+/// What a landed or deflected projectile does next: it sticks, bounces, or ends.
 struct ProjectileLandings {
     let owner: ProjectileRuntime
 }

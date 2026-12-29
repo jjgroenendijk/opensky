@@ -44,7 +44,8 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
                 )
                 continue
             }
-            let reference = PlacedReference(spawn: spawn, formID: formID)
+            var reference = PlacedReference(spawn: spawn, formID: formID)
+            reference.modelOverride = spawn.model
             references.append(reference)
             entries.append(RuntimeReferenceEntry(
                 key: entry.key,

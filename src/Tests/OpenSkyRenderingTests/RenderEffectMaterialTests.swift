@@ -133,6 +133,8 @@ struct RenderEffectMaterialTests {
             )
         )]
         let copy = try RenderModel(device: device, model: model) { _, _ in texture }
+        let effect = try #require(copy.materials[0].effect)
+        #expect(effect.flags & UInt32(EffectFlag.noSource.rawValue) != 0)
         #expect(copy.materials[0].scalars(at: 9).effectBaseColor.w == 1)
         copy.sequenceDrive?.play([RunningSequence(name: "AutoPlay", seconds: 0.25)])
         #expect(copy.materials[0].scalars(at: 9).effectBaseColor.w == 0.25)

@@ -73,14 +73,13 @@ extension EffectsFrameStep {
             EffectsHazardLooksAdapter(game: hosts, state: state).step(seconds)
             hosts.combat.explosions.advance(seconds)
             EffectsDestructionAdapter(game: hosts).step(seconds, burns: &state.burns)
-            EffectsEffectPlacementAdapter(game: hosts, state: state).stepHealthCues(
-                seconds,
-                gameSession: gameSession
-            )
+            let placement = EffectsEffectPlacementAdapter(game: hosts, state: state)
+            placement.stepHealthCues(seconds, gameSession: gameSession)
             do {
                 try hosts.effects.step(
                     seconds,
-                    extraModels: frameLooks.extraModels() + heldLightModels(),
+                    extraModels: frameLooks.extraModels() + placement.hungModels()
+                        + heldLightModels(),
                     renderer: renderer
                 )
             } catch {

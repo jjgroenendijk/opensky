@@ -196,6 +196,26 @@ extension CombatMotionAdapter {
         PlacementCalls(owner: self).sweep(query)
     }
 
+    public func sweep(_ query: ShapeSweepQuery, meeting layers: Set<UInt8>?) -> ShapeSweepHit? {
+        let streamer = game.streamer
+        let shapes = streamer.collisionCandidates(overlapping: query.bounds)
+            + streamer.terrainCollisionCandidates(overlapping: query.bounds)
+        return ShapeSweeper.firstHit(query: query, shapes: shapes.filter { shape in
+            guard let layers, let layer = shape.layer else { return true }
+            return layers.contains(layer)
+        })
+    }
+
+    public func throwSpawned(_ key: ReferenceKey, velocity: SIMD3<Float>) -> ThrownArrowState {
+        guard let body = game.streamer.dynamicBodies.body(for: key) else {
+            return game.streamer.referenceEntry(key: key) == nil ? .waiting : .bodiless
+        }
+        game.streamer.dynamicBodies.applyImpulse(
+            velocity * body.definition.mass, at: body.position, to: key
+        )
+        return .thrown
+    }
+
     public func groundHit(
         from point: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float
     ) -> TerrainRayHit? {
@@ -216,9 +236,9 @@ extension CombatMotionAdapter {
 
     public func spawn(
         _ reference: ReferenceSpawnState,
-        in location: CellSceneLocation
+        in location: CellSceneLocation, isLoose: Bool
     ) -> ReferenceKey? {
-        PlacementCalls(owner: self).spawn(reference, in: location)
+        PlacementCalls(owner: self).spawn(reference, in: location, isLoose: isLoose)
     }
 
     /// Dropping the whole delta, as `WorldItemRuntime.removeFromWorld` does,
@@ -314,7 +334,7 @@ extension CombatMotionAdapter {
         }
 
         func spawn(
-            _ reference: ReferenceSpawnState, in location: CellSceneLocation
+            _ reference: ReferenceSpawnState, in location: CellSceneLocation, isLoose: Bool
         ) -> ReferenceKey? {
             let worldState = owner.game.worldState
             let key = worldState.allocateGeneratedKey()
@@ -323,7 +343,9 @@ extension CombatMotionAdapter {
             worldState.set(reference, for: key, in: location)
             // The AMMO model carries a movable body. A stuck arrow stays where it hit, so
             // physics must not drop it out of the wall.
-            worldState.set(ReferenceMotionType.keyframed, for: key, in: location)
+            if !isLoose {
+                worldState.set(ReferenceMotionType.keyframed, for: key, in: location)
+            }
             return key
         }
     }

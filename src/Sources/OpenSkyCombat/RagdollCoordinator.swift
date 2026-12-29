@@ -344,22 +344,41 @@ extension RagdollCoordinator: RagdollWorldSeam {
             along: line, animatedBoneMatrices: pose.animatedBoneMatrices,
             actorToWorld: pose.actorToWorld
         )
+        var node = nearest?.node
         var shield: ShieldStrike?
-        for (model, node) in pose.carriedModels {
+        for (model, nodeInActor) in pose.carriedModels {
             guard
                 let hit = carriedBody(of: model, scale: pose.scale)?
-                    .firstHit(along: line, nodeToWorld: pose.actorToWorld * node),
+                    .firstHit(along: line, nodeToWorld: pose.actorToWorld * nodeInActor),
                 nearest.map({ hit.distance < $0.distance }) ?? true
             else { continue }
             nearest = hit
+            node = model.bone
             shield = model.isShield ? ShieldStrike(material: hit.material) : nil
         }
-        return nearest.map {
-            ActorBodyStrike(
-                position: line.origin + line.direction * $0.distance, normal: $0.normal,
-                shield: shield
+        guard let nearest else { return nearestBody(of: pose, to: line) }
+        return ActorBodyStrike(
+            position: line.origin + line.direction * nearest.distance, normal: nearest.normal,
+            shield: shield, node: node.flatMap(pose.struckNode)
+        )
+    }
+
+    /// The centre of the body part nearest the middle of `line`, for a line that meets none.
+    private func nearestBody(of pose: RagdollActorPose, to line: RaySegment) -> ActorBodyStrike? {
+        guard
+            let bone = definition(for: pose)?.closestBone(
+                to: line.origin + line.direction * line.maximumDistance / 2,
+                animatedBoneMatrices: pose.animatedBoneMatrices, actorToWorld: pose.actorToWorld
+            ),
+            let body = RagdollPose(
+                matrix: pose.actorToWorld * pose.animatedBoneMatrices[bone.boneIndex]
+                    * bone.bindBoneInverse
             )
-        }
+        else { return nil }
+        return ActorBodyStrike(
+            position: body.position + body.orientation.act(bone.body.centerOfMass),
+            normal: -line.direction, node: pose.struckNode(bone.boneName)
+        )
     }
 
     public func ragdollActor(for key: ReferenceKey) -> RagdollActor? {

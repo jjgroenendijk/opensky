@@ -33,6 +33,11 @@ nonisolated enum OpenSkySaveSpawnDecoder: Sendable {
             let worldspace = try reader.string("SPWN worldspace")
             entries[index].spawn.worldspace = worldspace.isEmpty ? nil : worldspace
         }
+        guard reader.bytesRemaining > 0 else { return entries }
+        for index in entries.indices {
+            let model = try reader.string("SPWN model")
+            entries[index].spawn.model = model.isEmpty ? nil : model
+        }
         return entries
     }
 

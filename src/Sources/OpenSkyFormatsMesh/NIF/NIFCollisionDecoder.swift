@@ -46,13 +46,21 @@ nonisolated extension NIFFile {
                 }
             }
             var model = NIFCollisionModel(
-                bodies: bodies,
+                bodies: bodies.filter { isKept($0, in: scene) },
                 unsupportedReachableBlocks: unsupported,
                 decodeFailures: failures
             )
             model.currentPlanes = scene.currentPlanes
             model.hasHavokFlag = file.bsxFlags.contains(.havok)
             return model
+        }
+
+        /// An arrow loses the bodies of the branches it does not show.
+        private func isKept(_ body: NIFCollisionBody, in scene: SceneTargets) -> Bool {
+            guard let look = file.ammunition else { return true }
+            let isOnRoot = file.roots.contains(body.targetBlock)
+            return look.dropsRootBody && isOnRoot
+                ? false : scene.transforms[Int(body.targetBlock)] != nil
         }
 
         private mutating func decodeCollisionObject(
@@ -314,6 +322,7 @@ nonisolated extension NIFFile {
             let parent = visit.parent
             let block = file.blocks[index]
             if let node = try Self.placingNode(block, header: file.header) {
+                guard !file.hides(block, named: node.object.name) else { return }
                 let world = parent * node.object.localTransform
                 transforms[index] = world
                 names[index] = node.object.name

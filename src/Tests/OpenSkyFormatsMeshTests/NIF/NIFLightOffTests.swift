@@ -62,6 +62,16 @@ struct NIFLightOffTests {
         #expect(try file.particleSystems().isEmpty)
     }
 
+    /// The quiver goes with all it holds: a shape and the particles.
+    @Test func aLooseArrowLosesItsQuiver() throws {
+        var file = try torch(flameName: "ArrowQuiver")
+        file.ammunition = .pile(1)
+        #expect(try file.model().meshes.count == 2)
+        #expect(try file.particleSystems().isEmpty)
+        file.ammunition = .pile(5)
+        #expect(try file.model().meshes.count == 3)
+    }
+
     @Test func aModelThatIsOffHasItsOwnCacheKey() {
         let lit = ModelSurfaceOverride(diffuseTexture: nil, normalTexture: nil, tint: nil)
         var off = lit

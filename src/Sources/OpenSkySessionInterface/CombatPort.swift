@@ -94,8 +94,13 @@ extension CombatPort {
         archery?.projectiles.impacts
     }
 
-    @discardableResult public func removeArrows(stuckIn host: FormID) -> Int {
-        archery?.projectiles.removeArrows(stuckIn: host) ?? 0
+    /// The projectiles that hang where they hit.
+    public var hungProjectiles: [HungProjectile] {
+        archery?.projectiles.hung ?? []
+    }
+
+    @discardableResult public func removeArrows(hungOn actor: ReferenceKey) -> Int {
+        archery?.projectiles.removeArrows(hungOn: actor) ?? 0
     }
 
     /// Nil for a reference that is no stuck projectile.

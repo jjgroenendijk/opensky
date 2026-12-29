@@ -27,7 +27,8 @@ extension ProjectileRuntime {
         let hits = rays.compactMap { ray in
             ProjectileImpactQuery.first(
                 step: ProjectileStep(from: start, to: start + ray * range, radius: 0),
-                targets: targets, shooter: shooter.key, sweep: { world.sweepProjectile($0) }
+                targets: targets, shooter: shooter.key,
+                sweep: { world.sweepProjectile($0, meeting: shot.profile.solidLayers) }
             )
         }
         let flame = LiveProjectile(

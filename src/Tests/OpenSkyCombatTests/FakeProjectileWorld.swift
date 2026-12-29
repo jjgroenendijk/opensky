@@ -90,10 +90,10 @@ final class FakeProjectileWorld: ProjectileWorld {
     }
 
     /// Enchanted hits the runtime handed out.
-    private(set) var enchantedHits: [WeaponEnchantmentHit] = []
+    fileprivate(set) var enchantedHits: [WeaponEnchantmentHit] = []
     /// Whether the bow can pay its charge at launch.
     var paysEnchantments = true
-    private(set) var enchantmentPayers: [ReferenceKey] = []
+    fileprivate(set) var enchantmentPayers: [ReferenceKey] = []
     private var nextSpawnID: UInt64 = 1
 
     /// Stuck arrows still in the world, which is what the cap and the eviction
@@ -244,6 +244,43 @@ final class FakeProjectileWorld: ProjectileWorld {
         return key
     }
 
+    /// The speed each bounced arrow was given.
+    private(set) var throwsMade: [SIMD3<Float>] = []
+    var thrownState = ThrownArrowState.thrown
+
+    func throwArrow(_: ReferenceKey, velocity: SIMD3<Float>) -> ThrownArrowState {
+        throwsMade.append(velocity)
+        return thrownState
+    }
+
+    /// What every struck actor does with its arrows.
+    var host = ProjectileHost.awake
+
+    func projectileHost(_: ReferenceKey) -> ProjectileHost {
+        host
+    }
+
+    /// Where the struck object is; nil once it is gone.
+    var hostPose: float4x4? = matrix_identity_float4x4
+    private(set) var posed: [ReferenceKey: PlacedReference.Placement] = [:]
+    private(set) var settled: [PlacedReference.Placement] = []
+
+    func arrowHostPose(of _: FormID, part _: Int?) -> float4x4? {
+        hostPose
+    }
+
+    func poseStuckArrows(_ poses: [ReferenceKey: PlacedReference.Placement]) {
+        posed = poses
+    }
+
+    func settleStuckArrow(_: ReferenceKey, at placement: PlacedReference.Placement) {
+        settled.append(placement)
+    }
+
+    func sweepProjectile(_ query: ShapeSweepQuery, meeting _: Set<UInt8>?) -> ShapeSweepHit? {
+        sweepProjectile(query)
+    }
+
     func removeStuckProjectile(_ key: ReferenceKey) {
         removed.append(key)
     }
@@ -302,7 +339,9 @@ final class FakeProjectileWorld: ProjectileWorld {
         }
         return report
     }
+}
 
+extension FakeProjectileWorld {
     /// Records the enchanted hit instead of applying it, for the reason a landed
     /// spell is recorded: what the projectile suites need to know is
     /// that the bow's enchantment reached the seam with the right target and
@@ -326,5 +365,14 @@ final class FakeProjectileWorld: ProjectileWorld {
             storedCount: 0,
             adjustments: []
         )
+    }
+}
+
+extension ProjectileProfile {
+    /// The same profile with a model, without which nothing hangs on an actor.
+    func showing(_ model: String) -> ProjectileProfile {
+        var profile = self
+        profile.visuals.model = model
+        return profile
     }
 }

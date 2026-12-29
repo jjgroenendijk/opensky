@@ -15,7 +15,9 @@ public protocol ProjectileRuntimePort: AnyObject {
     ) -> Float
     var impacts: MeleeImpactResolver? { get }
     var live: [LiveProjectile] { get }
-    @discardableResult func removeArrows(stuckIn host: FormID) -> Int
+    /// The models that hang on actors, and spell missiles stuck in the world.
+    var hung: [HungProjectile] { get }
+    @discardableResult func removeArrows(hungOn actor: ReferenceKey) -> Int
     func activateStuck(_ key: ReferenceKey) -> StuckProjectileUse?
     func stuckActivation(_ key: ReferenceKey) -> ProjectileActivation?
     /// The launch direction of an NPC's aimed spell; nil keeps the caster's own aim.

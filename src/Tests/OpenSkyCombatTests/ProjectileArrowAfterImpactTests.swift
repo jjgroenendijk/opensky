@@ -65,24 +65,6 @@ struct ProjectileArrowAfterImpactTests {
         #expect(abs(positions[1] - positions[0] - 20) < 0.05)
     }
 
-    @Test func anArrowInAnActorComesOutAfterTheMaximumAge() {
-        let world = FakeProjectileWorld()
-        world.targets = [MeleeTarget(key: Self.actor, feet: SIMD3(500, 0, -64))]
-        let runtime = Self.runtime(world: world, arrows: .vanilla)
-        Self.fire(runtime)
-        #expect(runtime.stuck.count == 1)
-        #expect(runtime.attached.expiry.count == 1)
-
-        // The arrow stuck 1.5 s before `fire` returned.
-        Self.advance(runtime, seconds: 8)
-        #expect(runtime.stuck.count == 1)
-        Self.advance(runtime, seconds: 1)
-
-        #expect(runtime.stuck.isEmpty)
-        #expect(runtime.attached.expiry.isEmpty)
-        #expect(world.removed.count == 1)
-    }
-
     @Test func anArrowInAWallStays() {
         let world = FakeProjectileWorld()
         world.wall = FakeProjectileWorld.Wall(x: 500, reference: FormID(0x0002_0000))
@@ -90,7 +72,7 @@ struct ProjectileArrowAfterImpactTests {
         Self.fire(runtime, seconds: 30)
 
         #expect(runtime.stuck.count == 1)
-        #expect(runtime.attached.expiry.isEmpty)
+        #expect(runtime.hung.isEmpty)
     }
 
     @Test func theInventoryChanceDecidesWhetherTheTargetKeepsTheArrow() {
@@ -104,7 +86,7 @@ struct ProjectileArrowAfterImpactTests {
             let runtime = Self.runtime(world: world, arrows: settings)
             Self.fire(runtime)
             #expect(world.recovered == expected)
-            #expect(runtime.attached.recoveredCount == expected.count)
+            #expect(runtime.hanging.recoveredCount == expected.count)
         }
     }
 

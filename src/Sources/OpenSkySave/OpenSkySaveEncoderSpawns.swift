@@ -31,9 +31,12 @@ nonisolated enum OpenSkySaveSpawnsWriter {
                 payload.writeCell(each.spawn.location)
                 writePlacement(each.spawn, into: &payload)
             }
-            // After the entries, so that a save from before the worldspace still loads.
+            // After the entries, so that a save without the worldspaces or the models still loads.
             for each in spawned {
                 payload.writeString(each.spawn.worldspace ?? "")
+            }
+            for each in spawned {
+                payload.writeString(each.spawn.model ?? "")
             }
         }
     }

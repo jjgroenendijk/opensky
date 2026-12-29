@@ -116,6 +116,11 @@ public struct RenderInstancePoses {
         didSet { revision = revisions.next() }
     }
 
+    /// Where a loose or animated object has carried the arrows stuck in it, as `scriptedPoses`.
+    public var carriedArrowPoses: [UInt32: float4x4] = [:] {
+        didSet { revision = revisions.next() }
+    }
+
     /// How far attached references (`XATR`) moved with their parent's node, and which
     /// parent each follows, so the parent's own move carries the child as well.
     public var attachedMoves: [UInt32: (parent: UInt32, delta: float4x4)] = [:] {

@@ -98,7 +98,7 @@ A source texture that is a volume samples transparent black; see
 
 Particle systems take the emittance of their reference too.
 
-An effect shape with no source texture is skipped, because the static path has no look for it.
+An effect shape with no source texture draws too. The shader takes 1 for the texture.
 
 An effect block that does not decode keeps the fallback material.
 

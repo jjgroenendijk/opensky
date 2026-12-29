@@ -192,6 +192,7 @@ extension EffectsBlastsAdapter {
                 instanceID: Self.projectileInstanceBase + projectile.id
             )
             shown.addOns = .whenFlagged
+            shown.hidesTrail = projectile.hidesTrail
             return shown
         } + beamModels()
     }

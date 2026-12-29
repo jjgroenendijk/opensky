@@ -32,6 +32,8 @@ typedef NS_ENUM(EnumBackingType, EffectFlag)
     EffectFlagFogsToWhite = 1 << 13,
     /// An additive shape that fog mixes with the fog colour, as a blended one.
     EffectFlagPlainFog = 1 << 14,
+    /// The shape names no source texture, which counts as 1.
+    EffectFlagNoSource = 1 << 15,
 };
 
 /// One live CPU particle uploaded per frame. Vertex shader expands it into a

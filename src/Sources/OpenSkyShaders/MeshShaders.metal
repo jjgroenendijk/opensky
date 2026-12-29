@@ -250,6 +250,9 @@ fragment float4 staticMeshFragment(
     if (!solidSurface && (draw.effectFlags & EffectFlagSourceVolume) != 0) {
         diffuse = float4(0.0);
     }
+    if (!solidSurface && (draw.effectFlags & EffectFlagNoSource) != 0) {
+        diffuse = float4(1.0);
+    }
     bool isEffect = !solidSurface && (draw.effectFlags & EffectFlagEnabled) != 0;
     float4 effect = 0.0;
     float alpha = diffuse.a * in.color.a * draw.materialAlpha;

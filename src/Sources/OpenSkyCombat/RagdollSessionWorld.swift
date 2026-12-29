@@ -58,6 +58,19 @@ nonisolated public struct RagdollActorPose: Sendable {
 }
 
 nonisolated extension RagdollActorPose {
+    /// The node `name` as it stands in the world.
+    func struckNode(_ name: String) -> StruckNode? {
+        skeleton.bones.firstIndex {
+            $0.name.caseInsensitiveCompare(name) == .orderedSame
+        }.flatMap { index in
+            animatedBoneMatrices.indices.contains(index)
+                ? StruckNode(
+                    name: skeleton.bones[index].name,
+                    toWorld: actorToWorld * animatedBoneMatrices[index]
+                ) : nil
+        }
+    }
+
     /// The weapons and the shield, each with the matrix of its node. No line tests the quiver.
     var carriedModels: [(model: ResolvedAttachment, node: float4x4)] {
         attachments.compactMap { model in

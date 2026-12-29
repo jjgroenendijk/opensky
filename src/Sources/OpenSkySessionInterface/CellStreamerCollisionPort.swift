@@ -1,7 +1,7 @@
 // Ground, water, and collision queries against the resident cells.
 
 public import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 public import OpenSkyPhysics
@@ -9,7 +9,7 @@ public import OpenSkyRenderCore
 import OpenSkyRendering
 public import OpenSkyWorldInterface
 import OpenSkyWorldState
-import simd
+public import simd
 
 /// Ground, water, and collision queries against the resident cells. Part of `CellStreamerPort`.
 public protocol CellStreamerCollisionPort {
@@ -25,5 +25,9 @@ public protocol CellStreamerCollisionPort {
     func terrainCollisionCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape]
     func topCollisionSurface(at position: SIMD2<Float>) -> SIMD3<Float>?
     func landHeight(at position: SIMD2<Float>) -> Float?
+    /// The moving part of `reference` nearest `point`, such as one leaf of a door.
+    func movingPart(of reference: FormID, near point: SIMD3<Float>) -> Int?
+    /// Where a moving part of `reference`, or a cart, is now. Nil for any other object.
+    func movingPose(of reference: FormID, part: Int?) -> float4x4?
     func water(at point: SIMD3<Float>) -> WaterReading?
 }

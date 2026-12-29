@@ -76,27 +76,46 @@ nonisolated public struct ProjectileTrace: Equatable, Sendable {
 
 /// One arrow left standing in whatever it hit.
 nonisolated public struct StuckProjectile: Equatable, Sendable {
-    /// The AMMO to draw it from. A stuck arrow is the ammunition's own ground
-    /// model, which is the model a spent arrow is picked back up as.
+    /// The `AMMO` that a taker gets.
     public let base: FormID
     public let location: CellSceneLocation
-    public let position: SIMD3<Float>
+    public var position: SIMD3<Float>
     /// Rotation in the same radians `PlacedReference.Placement` uses, aligned
     /// with the flight direction at impact so the shaft points into the surface.
-    public let rotation: SIMD3<Float>
+    public var rotation: SIMD3<Float>
     /// The reference it stuck in, for the readout. Nil for terrain and for
     /// anything the sweep could not name.
     public let host: FormID?
     public var activation = ProjectileActivation()
     /// Set by the first use of a projectile with Can Be Disabled.
     public var isDisabled = false
+    /// The model it flew with, which it keeps.
+    public var model: String?
+    /// How fast it leaves the surface it bounced off; nil for one that stuck.
+    public var bounceVelocity: SIMD3<Float>?
+    /// What it follows. Nil in the land and for one that bounced.
+    public var hold: ArrowHold?
+
+    public var placement: PlacedReference.Placement {
+        get { PlacedReference.Placement(position: position, rotation: rotation) }
+        set { (position, rotation) = (newValue.position, newValue.rotation) }
+    }
+}
+
+/// What became of the speed a bounced arrow was given.
+nonisolated public enum ThrownArrowState: Equatable, Sendable {
+    /// Its cell does not hold it yet.
+    case waiting
+    case thrown
+    /// Its model has no body that can move.
+    case bodiless
 }
 
 /// Everything the archery runtimes need from the session around them. It refines
 /// `WeaponEnchantmentApplying`, so bows and blades share one implementation.
 @MainActor
 public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHitApplying,
-    WeaponEnchantmentApplying, ImpactMaterialReading
+    WeaponEnchantmentApplying, ImpactMaterialReading, StuckArrowWorld
 {
     /// Where the player is aiming from, this frame.
     var projectileShooter: ProjectileShooter { get }
@@ -126,6 +145,8 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     /// First static-collision touch along `query`, or nil where it is clear.
     /// Normally `ShapeSweeper.firstHit` over the streamer's broadphase.
     func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit?
+    /// The same with the land and every loose body, on the Havok layers `layers` only.
+    func sweepProjectile(_ query: ShapeSweepQuery, meeting layers: Set<UInt8>?) -> ShapeSweepHit?
 
     /// Takes `amount` off `target`'s health. `shooter` is who fired it: the player,
     /// or a trap whose script called `Weapon.Fire`.
@@ -166,6 +187,11 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     ///   the session cannot spawn — a synthetic scene, or a shot with no cell.
     @discardableResult
     func spawnStuckProjectile(_ arrow: StuckProjectile) -> ReferenceKey?
+
+    /// Gives the bounced arrow `key` its speed, once it has a body.
+    func throwArrow(_ key: ReferenceKey, velocity: SIMD3<Float>) -> ThrownArrowState
+    /// What `actor` does with the projectiles that hang on it.
+    func projectileHost(_ actor: ReferenceKey) -> ProjectileHost
 
     /// Takes a stuck arrow back out, for the count cap and for a cell that has
     /// unloaded.
@@ -214,6 +240,20 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
 
 extension ProjectileWorld {
     public func projectileLaunched(_: LiveProjectile) {}
+
+    public func sweepProjectile(
+        _ query: ShapeSweepQuery, meeting _: Set<UInt8>?
+    ) -> ShapeSweepHit? {
+        sweepProjectile(query)
+    }
+
+    public func throwArrow(_: ReferenceKey, velocity _: SIMD3<Float>) -> ThrownArrowState {
+        .thrown
+    }
+
+    public func projectileHost(_: ReferenceKey) -> ProjectileHost {
+        .awake
+    }
 
     /// Puts one arrow into `target`'s inventory. False where nothing holds items.
     @discardableResult
