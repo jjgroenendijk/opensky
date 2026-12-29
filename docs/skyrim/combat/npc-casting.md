@@ -173,7 +173,7 @@ While the NPC flees, only restore, ward, and invisibility are allowed.
 | Kind | When it is cast | Wait or stop |
 | --- | --- | --- |
 | Attack | Its own wait is over and the NPC can pay. One target, an area, and concentration follow the same rule | See above |
-| Heal self, restore `Magicka` | Below the limit above | No other restore for 15 s after `Health`, 10 s after `Magicka`. A concentration heal lasts at least 2 s and stops 0.25 of the maximum above the limit |
+| Heal self, restore `Magicka` | Below the limit above | No other restore for 15 s after `Health`, 10 s after `Magicka`, with [one timer](npc-potions.md#one-pause) for all. A concentration heal lasts at least 2 s and stops 0.25 of the maximum above the limit |
 | Heal others | Never on an ally: it has no rule for that | |
 | Ward | `Magicka` is above 50%, no ward is active, and a threat is present (below) | Stops 1 s after the threat ends, or below 25% `Magicka` |
 | Armour, 30 s or more | The target holds an attack item, at any distance | Not while it is active |
