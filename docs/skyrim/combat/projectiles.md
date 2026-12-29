@@ -88,13 +88,62 @@ Only a lobber reads the `PROJ` `lifetime`:
 
 - With 0 it lives 90 s. A rune or a mine, with an alternate trigger and a proximity above 0, stays for
   ever. Only a lobber made during play runs out.
-- Its speed becomes 0 when it hits an actor. When it touches a surface in its first moment, it is
-  put on that surface.
+- It is launched with gravity 1.0. After that it follows ordinary physics: it bounces and rolls with
+  the friction, restitution, and damping of its model. Only its first contact counts as an impact.
+- Its speed becomes 0 when that contact is an actor, and it falls. When it touches a surface in its
+  first update, it is put just outside the surface and thrown back, mirrored, at the full `PROJ` speed.
 - With an explosion and no alternate trigger, it explodes at the first impact. With one, it waits for
   its timer, its proximity test, or a touch by another projectile's trigger body.
 - It cannot hit the shooter's side in its first second.
 
-The trail of an arrow with speed 1,500 or more is hidden until the arrow has flown 300 units.
+The install has 10 lobbers. Nine are runes. The tenth, `DLC2ExpSpiderOilDecal`, has no model, and no
+magic effect uses it. So no vanilla cast or weapon launches a lobber that is not a rune.
+
+The trail of an arrow with speed 1,500 or more is hidden until the arrow has flown 300 units. At its
+first impact the trail is removed for good. The trail is every add-on node (`BSValueNode`) below
+the root of the model, such as `AddOnNode99` in `ironarrowflight.nif`.
+
+## What stops a projectile
+
+The collision layer of the `PROJ` decides, with the "collides with" list of its
+`COLL` record. A `PROJ` that names no layer gets one by its type:
+
+| Type | Layer |
+| --- | --- |
+| Arrow | `L_PROJECTILE` (6) |
+| Cone | `L_CONEPROJECTILE` (38) |
+| Missile, lobber, beam, flame, barrier | `L_SPELL` (7) |
+
+In the vanilla lists, statics, moving statics, ground, terrain, trees, props, clutter, weapons, large
+debris, traps, invisible walls, and the body capsule of an actor stop both `L_PROJECTILE` and
+`L_SPELL`. Stair helpers, small debris, collision boxes, and `L_TRANSPARENT` stop neither. Only
+`L_SPELL` also meets wards, `L_SPELLTRIGGER`, `L_DROPPINGPICK`, and `L_BIPED`.
+
+Some rules come on top of the lists:
+
+- A body with the "no collision" flag, the shooter, the shooter's mount, and a ghost are never hit.
+- The two small-transparent layers (26 and 28) stop a lobber, and a missile that lacks either `PROJ`
+  flag Hitscan (`0x1`) or Pass Through Small Transparent (`0x200`). A missile with one of the two flags
+  goes through, and so does every arrow, beam, flame, and cone.
+- A volume that only reports an overlap, such as a trigger box or water, gives no impact.
+- A contact on the trigger layer (12), the projectile zone (23), or the gas trap layer (24) gives no
+  impact. It sends the [hit event](../magic/spell-hit-events.md), and the projectile goes on to the
+  next contact. A rune is set off in the same way.
+- Two flying projectiles do not stop each other.
+
+The contacts of one update are handled from the nearest on. When one is refused and is not a trigger,
+such as a ghost, the later ones of that update are not looked at.
+
+### Water
+
+Water stops no arrow and no missile. There is no impact, sound, decal, explosion, or hazard at the
+surface, and the shot does not slow down or bend. A shot from under water leaves it in the same way.
+A flame's rays pass through too. A beam that goes down stops at the water height of the cell and
+hits nothing under it. One that starts under water, or meets placed water, is not cut. A cone makes
+a [ripple](../magic/spell-delivery.md).
+
+A lobber and a bounced arrow are free physics bodies, so water acts on them as on loose clutter: they
+splash, float or sink, and slow down.
 
 ## Range settings
 
@@ -127,7 +176,8 @@ The impact sound uses the same `IPCT` chain as footsteps and melee. In the game 
 comes from the shot's source: a projectile fired from a weapon uses that weapon's `INAM`, so an
 arrow uses its bow's or crossbow's set; otherwise the magic effect's impact set, or the dual-cast
 data's set when the spell is dual-cast. `AMMO` has no impact link. The material is the one of the
-surface hit: the `MATT` type of the static shape struck, or for an actor its race's `NAM4`. No
+surface hit: the `MATT` type of the shape struck, for the land that of its
+[texture](../formats/land.md#the-material-under-a-point), or for an actor its race's `NAM4`. No
 race `NAM5` is used for projectiles. The `IPCT` `NAM2` hazard is placed at the impact, with the
 shooter as its creator.
 
@@ -162,7 +212,10 @@ With the default result a missile vanishes, and an arrow follows the material:
 
 - A material that lets arrows stick holds the arrow. Any other material makes it bounce. With no
   material the arrow vanishes.
-- A stuck arrow follows a moving physics body, or stays fixed on a static one.
+- A stuck arrow stays fixed at its place on a fixed body. On any other body, loose or moved by an
+  animation, it keeps its place on the struck part and follows it. So an arrow in the leaf of a
+  swinging door turns with the door, and one in a load door with a fixed body does not move.
+- A stuck or bounced arrow keeps the flight model of its `PROJ`, not the model of its `AMMO`.
 - A bolt sticks 5 units deep. Any other ammunition and a spell missile stick 20 units deep.
 - Impale acts as stick on anything that is not an actor. On an actor it works only when the struck body
   part is already cut off: the projectile carries that piece, 12 units deep, and flies on.
@@ -182,7 +235,8 @@ projectile is removed.
 
 At most 15 arrows and bolts that stuck or bounced stay in the world. A new one removes the one that
 finished first. There is no timer. An arrow also goes when its cell unloads, when someone picks it up,
-or when the object it sits in is gone, disabled, or destroyed.
+or when the object it sits in is picked up, disabled, deleted, or destroyed. Such an arrow is gone:
+it neither drops nor goes into the inventory. None of these removals has a fade.
 
 A stuck spell missile is not counted and has no limit. It bounces when the surface has no physics
 body to hold it, and `IceProjectile01.nif` has no rigid body, so it is then removed. Its impact set
@@ -195,9 +249,16 @@ In the update of the hit, just after the damage, the flying model moves onto the
 its angle and loses its body, and the projectile is removed. Dead actors, creatures, and the player
 get arrows by the same rule, and so does a spell missile that sticks.
 
-- An actor shows at most 3, and a fourth replaces the oldest.
-- Each one is removed after 10 seconds of real time. The game looks about once a second. On a near actor
-  it fades out first.
+- An actor shows at most 3. A fourth removes the oldest at once, without a fade.
+- Each one is removed after 10 seconds of real time. The game looks about once a second.
+- On the player and on an actor with full AI processing, the look that finds the 10 seconds passed
+  starts a fade of 2 seconds in a straight line. A later look removes the faded arrow, so it goes
+  about 12 to 14 seconds after the hit. One update takes off at most 0.1 of the fade.
+- The fade runs only while the arrow is drawn. An arrow that was not drawn since its fade began is
+  removed at the next look. One that leaves the view in the middle of its fade is gone when it would
+  be drawn again.
+- One level of AI processing lower, the arrow is removed at the first look after 10 seconds, with no
+  fade. At the levels below that no time runs.
 - The time does not run on a dead actor. Its arrows stay until a fourth one comes or its model unloads.
 - Nothing hangs on a child. A ghost is never hit.
 - With the default result the material of the struck body decides. The two metal-skin materials

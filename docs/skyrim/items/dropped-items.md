@@ -71,6 +71,24 @@ Several script drops fan out only within one frame.
 Example: three swords with a 3D radius of 40, dropped in one menu visit at distance 100. a is about
 23.6 degrees. The swords land at 0, 47, and 94 degrees.
 
+## Arrows and bolts on the ground
+
+The model of an `AMMO` holds a loose arrow and a quiver with 4 to 7 more arrows, under the node
+`ArrowQuiver`. The count of the reference decides what shows, at the moment its model is loaded. No
+count means 1. This holds for a pile placed in the editor and for a dropped one.
+
+| Count | Shown | Body |
+| --- | --- | --- |
+| 1 | The loose arrow. The whole `ArrowQuiver` branch is removed | The small box of the arrow |
+| n, 2 or more | The quiver, the loose arrow, and the shapes `Arrow1` to `Arrow(n-1)` | The bigger one of the quiver. The body on the root node is removed |
+
+From a count of 20 on no shape is removed. Example: `ironarrow.nif` has five such shapes, so a pile
+of three shows the quiver, the loose arrow, and two in the quiver, and a pile of six or more looks
+full.
+
+The loose bolt of a crossbow hangs with its body on a child node, not on the root, so that small body
+stays with a count of 2 or more.
+
 ## An item with no model
 
 An item whose record names no model still leaves its holder. A reference is made at the drop place,
