@@ -22,14 +22,16 @@ struct CasterSpellFireTests {
         let cost: Float
     }
 
-    private func harness() throws -> Harness {
+    private func harness(
+        spell formID: UInt32 = SpellbookFixture.Spell.healing
+    ) throws -> Harness {
         let store = WorldStateStore()
         let (spellbook, _) = try SpellbookFixture.runtime(store: store)
         let values = SpellbookFixture.values(store: store)
         let world = FakeCasterWorld()
         let runtime = CasterRuntime(spellbook: spellbook, values: values, world: world)
         runtime.spellFireCasters = [.player]
-        let key = SpellbookFixture.key(SpellbookFixture.Spell.healing)
+        let key = SpellbookFixture.key(formID)
         spellbook.learn(key, on: .player)
         try spellbook.equip(key, in: .right, on: .player)
         let spell = try #require(spellbook.record(key))
@@ -85,13 +87,16 @@ struct CasterSpellFireTests {
     }
 
     @Test func aReleaseBeforeTheEventStillCastsTheMinimum() throws {
-        let harness = try harness()
+        // Its cast duration is 4 s.
+        let harness = try harness(spell: SpellbookFixture.Spell.flamestream)
         harness.runtime.begin(.right, on: .player)
 
         harness.runtime.release(.right, on: .player)
 
         #expect(harness.runtime.phase(of: .right) == .concentrating)
-        #expect(harness.world.applications.count == 1)
+        #expect(harness.runtime.tally.concentrationHits == 1)
+        harness.runtime.advance(delta: 3.5, on: .player)
+        #expect(harness.runtime.phase(of: .right) == .concentrating)
         harness.runtime.advance(delta: 0.5, on: .player)
         #expect(harness.runtime.phase(of: .right) == .idle)
     }

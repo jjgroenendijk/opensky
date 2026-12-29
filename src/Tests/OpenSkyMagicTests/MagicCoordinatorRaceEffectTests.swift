@@ -52,12 +52,46 @@ struct MagicCoordinatorRaceEffectTests {
         #expect(known() == keys(Spell.flames, Spell.healing, Spell.dragonskin))
         spellbook.learn(SpellbookFixture.key(Spell.firebolt), on: .player)
 
-        coordinator.itemUse.changePlayerRace(from: FormID(Self.nord), to: FormID(elf))
+        coordinator.itemUse.changeRace(of: .player, from: FormID(Self.nord), to: FormID(elf))
         #expect(known() == keys(Spell.flames, Spell.healing, Spell.firebolt, Spell.resistFire))
         #expect(coordinator.itemUse.recordSpells(of: .player, race: FormID(elf))
             == keys(Spell.flames, Spell.healing, Spell.resistFire))
         #expect(coordinator.itemUse.recordSpells(of: .player, race: nil)
             == keys(Spell.flames, Spell.healing, Spell.dragonskin))
+    }
+
+    /// An NPC swaps the spells of its race too, once it has a spell list.
+    @Test func anNPCThatChangesRaceSwapsTheSpellsOfTheRace() throws {
+        typealias Spell = SpellbookFixture.Spell
+        let wolf: UInt32 = 0x0902
+        var data = MagicSessionData()
+        let spellbook = try SpellbookFixture.runtime().0
+        data.casting = try MagicCastingData(
+            spellbook: spellbook, values: FixedActorValues(),
+            spellPluginName: SpellbookFixture.pluginName,
+            baselines: ActorSpellFixture.resolver(
+                npcs: [ActorSpellFixture.npc(
+                    formID: Self.villager, race: Self.nord, spells: [Spell.flames]
+                )],
+                races: [
+                    ActorSpellFixture.race(formID: Self.nord, spells: [Spell.healing]),
+                    ActorSpellFixture.race(formID: wolf, spells: [Spell.resistFire])
+                ]
+            )
+        )
+        let coordinator = MagicCoordinator(world: FakeMagicWorld(), data: data)
+        let holder = ActorValueHolder(
+            key: SpellbookFixture.key(Self.villager),
+            subject: .actor(base: FormID(Self.villager))
+        )
+        let itemUse = coordinator.itemUse
+        itemUse.changeRace(of: holder, from: FormID(Self.nord), to: FormID(wolf))
+        #expect(spellbook.state(of: holder).known.isEmpty)
+
+        itemUse.grantAuthoredSpells(to: holder)
+        itemUse.changeRace(of: holder, from: FormID(Self.nord), to: FormID(wolf))
+        #expect(Set(spellbook.state(of: holder).known)
+            == Set([Spell.flames, Spell.resistFire].map(SpellbookFixture.key)))
     }
 
     /// A race power, such as Dragonskin, shows its look only while it is cast.

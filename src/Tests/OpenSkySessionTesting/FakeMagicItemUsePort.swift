@@ -20,11 +20,27 @@ nonisolated public final class FakeMagicItemUsePort: MagicItemUsePort {
     public var recordSpellsCalls: [(holder: ActorValueHolder, race: FormID?)] = []
     public var recordSpellsResult: Set<ReferenceKey> = []
     public var grantPlayerSpellsCallCount = 0
-    public var changePlayerRaceCalls: [(old: FormID, new: FormID)] = []
+    public var changeRaceCalls: [ChangeRaceCall] = []
     public var hasReadiedSpellCalls: [SpellHand] = []
     public var hasReadiedSpellResult = false
 
     public init() {}
+}
+
+extension FakeMagicItemUsePort {
+    nonisolated public struct ChangeRaceCall: CustomStringConvertible {
+        public let holder: ActorValueHolder
+        public let old: FormID
+        public let new: FormID
+
+        public var description: String {
+            [
+                "holder: " + String(describing: holder),
+                "old: " + String(describing: old),
+                "new: " + String(describing: new)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeMagicItemUsePort {
@@ -72,8 +88,8 @@ nonisolated extension FakeMagicItemUsePort {
         grantPlayerSpellsCallCount += 1
     }
 
-    public func changePlayerRace(from old: FormID, to new: FormID) {
-        changePlayerRaceCalls.append((old: old, new: new))
+    public func changeRace(of holder: ActorValueHolder, from old: FormID, to new: FormID) {
+        changeRaceCalls.append(ChangeRaceCall(holder: holder, old: old, new: new))
     }
 
     public func hasReadiedSpell(in hand: SpellHand) -> Bool {

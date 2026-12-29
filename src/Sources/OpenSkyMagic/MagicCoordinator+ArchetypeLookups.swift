@@ -26,8 +26,14 @@ extension MagicCoordinator.ArchetypeLookups {
             runtime.entryConditions = { [weak coordinator] effect in
                 coordinator?.carriedSpells.entryConditions(of: effect)
             }
+            runtime.castGoesOn = { [weak coordinator] effect, holder in
+                coordinator?.heldCasts.goesOn(effect, on: holder) ?? false
+            }
             runtime.worldRefusal = { [weak coordinator] archetype, holder in
                 coordinator?.weaponArchetypes.worldRefusal(archetype, on: holder)
+            }
+            runtime.playerSlowShare = { [weak coordinator] source in
+                coordinator?.slowTimeClock.playerShare(under: source) ?? 1
             }
             runtime.valueAndParts = coordinator.holdSettings.valueAndParts
             runtime.world = coordinator.rules.world

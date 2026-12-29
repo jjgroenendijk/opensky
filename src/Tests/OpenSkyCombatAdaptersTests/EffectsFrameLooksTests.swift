@@ -19,8 +19,8 @@ struct EffectsFrameLooksTests {
 
     @Test func anActorThatLeftLosesItsRaceLooks() {
         let effects = adapter()
-        effects.frameLooks.raceChecked = [Self.actor]
-        effects.frameLooks.attachRaceEffects()
+        effects.frameLooks.raceChecked = [Self.actor: nil]
+        effects.frameLooks.attachRaceEffects { _ in nil }
         #expect(host.fakeEffects.detachAllCalls == [Self.actor])
         #expect(effects.frameLooks.raceChecked.isEmpty)
     }

@@ -152,9 +152,8 @@ struct CasterRuntimeTests {
 
     // MARK: - Concentration
 
-    /// Cost drains continuously and the effect list lands once on entry and
-    /// once per whole second after that.
-    @Test func aMaintainedCastDrainsPerSecondAndAppliesEachSecond() throws {
+    /// Cost drains continuously, and the effect list lands on entry and every quarter second.
+    @Test func aMaintainedCastDrainsPerSecondAndRenewsEachQuarter() throws {
         let harness = try harness()
         let spell = try ready(SpellbookFixture.Spell.healing, in: .right, harness)
         let perSecond = Float(spell.cost.cost)
@@ -170,10 +169,10 @@ struct CasterRuntimeTests {
         }
 
         #expect(harness.runtime.phase(of: .right) == .concentrating)
-        #expect(harness.world.applications.count == 3)
+        #expect(harness.world.applications.count == 9)
         let spent = 100 - harness.values.current(of: .player).magicka
         #expect(abs(spent - perSecond * 2) < 0.05)
-        #expect(harness.runtime.tally.concentrationSeconds == 3)
+        #expect(harness.runtime.tally.concentrationHits == 9)
     }
 
     /// UESP: "Concentration spells do not have a set duration. Rather, the
@@ -203,17 +202,32 @@ struct CasterRuntimeTests {
         #expect(100 - harness.values.current(of: .player).magicka == spentWhileHeld)
     }
 
-    /// The SPIT cast duration is the floor: a release inside it keeps the cast
-    /// running until it elapses.
-    @Test func aReleaseInsideTheMinimumDurationKeepsTheCastRunning() throws {
+    /// What a renewal is late is lost, and a long frame gives only one.
+    @Test func aLongFrameRenewsOnce() throws {
         let harness = try harness()
         try ready(SpellbookFixture.Spell.healing, in: .right, harness)
+        harness.runtime.begin(.right, on: .player)
+        harness.runtime.advance(delta: 1, on: .player)
+        #expect(harness.world.applications.count == 2)
+        harness.runtime.advance(delta: 0.2, on: .player)
+        #expect(harness.world.applications.count == 2)
+        harness.runtime.advance(delta: 0.05, on: .player)
+        #expect(harness.world.applications.count == 3)
+    }
+
+    /// The SPIT cast duration is exact: a release inside it keeps the cast running, and the
+    /// cast ends when it is over.
+    @Test func aReleaseInsideTheMinimumDurationKeepsTheCastRunning() throws {
+        let harness = try harness()
+        try ready(SpellbookFixture.Spell.flamestream, in: .right, harness)
         harness.runtime.begin(.right, on: .player)
 
         harness.runtime.release(.right, on: .player)
 
         #expect(harness.runtime.phase(of: .right) == .concentrating)
-        harness.runtime.advance(delta: 0.5, on: .player)
+        harness.runtime.advance(delta: 3.9, on: .player)
+        #expect(harness.runtime.phase(of: .right) == .concentrating)
+        harness.runtime.advance(delta: 0.1, on: .player)
         #expect(harness.runtime.phase(of: .right) == .idle)
     }
 

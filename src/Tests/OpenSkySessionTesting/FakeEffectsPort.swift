@@ -8,6 +8,7 @@ public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkySessionInterface
 public import OpenSkyWorldInterface
+public import simd
 
 /// Stores each property and records each call to `EffectsPort`.
 nonisolated public final class FakeEffectsPort: EffectsPort {
@@ -66,15 +67,24 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var explosionModelStateCalls: [String] = []
     public var explosionModelStateResult: ExplosionModelState?
     public var attachLastingCalls: [(links: [SpellHitEffectLinks], actor: ReferenceKey)] = []
+    public var detachLastingCalls: [ReferenceKey] = []
     public var detachAllCalls: [ReferenceKey] = []
+    public var hasSentCalls: [(event: String, id: Int)] = []
+    public var hasSentResult = false
+    public var skipCalls: [(seconds: Float, id: Int)] = []
+    public var endEffectCalls: [Int] = []
+    public var artLightCalls: [(magicEffect: ReferenceKey, actor: ReferenceKey)] = []
+    public var artLightResult: SIMD3<Float>?
     public var preloadModelsCalls: [(paths: [String], spell: ReferenceKey)] = []
     public var releaseModelsCalls: [ReferenceKey] = []
     public var modelCentreCalls: [String] = []
     public var modelCentreResult: SIMD3<Float>?
     public var lightNodesCalls: [String] = []
     public var lightNodesResult: LightModelNodes?
+    public var lightNodeCalls: [(path: String, id: Int)] = []
+    public var lightNodeResult: float4x4?
     public var detonateAreaExplosionsCalls: [SpellHitEvent] = []
-    public var handleSpellHitCalls: [(event: SpellHitEvent, imageSpace: ImageSpaceState)] = []
+    public var handleSpellHitCalls: [SpellHitEvent] = []
     public var showModelCalls: [ShowModelCall] = []
     public var showMuzzleFlashCalls: [ShowMuzzleFlashCall] = []
     public var stepCalls: [StepCall] = []

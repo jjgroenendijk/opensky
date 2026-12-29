@@ -44,19 +44,20 @@ extension RagdollCoordinator {
     @discardableResult
     public func collapse(_ key: ReferenceKey, downTime: Float) -> Bool {
         guard
-            let runtime, isUp(key, runtime: runtime), !knockdowns.isKnockedDown(key),
-            runtime.activate(key, instant: false)
+            let runtime, isUp(key, runtime: runtime), !knockdowns.isKnockedDown(key)
         else { return false }
+        world.leaveMount(key)
+        guard runtime.activate(key, instant: false) else { return false }
         knockdowns.knockDown(key, downTime: downTime)
         queuedKnockdownCommands.append(.enterKnockdown(key))
         return true
     }
 
     /// Every living paralysed actor that stands or is getting up falls from its pose, with
-    /// no push. One that already lies stays as it is. An actor held by Grab Actor hangs.
+    /// no push. One that already lies stays as it is.
     private func dropParalysed(runtime: RagdollRuntime) {
         let actors = [.player] + world.ragdollResidents.map(\.key)
-        for key in actors where world.isParalysed(key) && !world.isGrabbed(key) {
+        for key in actors where world.isParalysed(key) {
             guard [.standing, .gettingUp].contains(knockdowns.knockedState(of: key)), isUp(
                 key,
                 runtime: runtime

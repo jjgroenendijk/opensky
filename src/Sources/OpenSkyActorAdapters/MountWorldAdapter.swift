@@ -36,6 +36,7 @@ public protocol MountCandidateHost: AnyObject, SendableMetatype {
     var ragdoll: any RagdollPort { get }
     var actorRecords: (any ActorRecordsPort)? { get }
     var furniture: any FurniturePort { get }
+    var effectsWorld: any EffectsWorldPort { get }
 }
 
 /// What `MountWorldAdapter` reads from the session. `GameViewController` conforms.

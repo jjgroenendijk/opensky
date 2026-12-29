@@ -48,13 +48,20 @@ nonisolated public struct KeptLeveledPicks: Hashable, Sendable {
 
 /// What a placed reference keeps of its leveled roll until its cell resets.
 nonisolated public struct FrozenLeveledRoll: Hashable, Sendable {
-    public var playerLevel: Int
+    /// Nil rolls at the live level.
+    public var playerLevel: Int?
     /// Empty when only the level is known, as in a save without the picks.
     public var picks: KeptLeveledPicks
 
-    public init(playerLevel: Int, picks: KeptLeveledPicks = KeptLeveledPicks()) {
+    /// The race a script gave the actor, in place of its record's.
+    public var race: FormID?
+
+    public init(
+        playerLevel: Int?, picks: KeptLeveledPicks = KeptLeveledPicks(), race: FormID? = nil
+    ) {
         self.playerLevel = playerLevel
         self.picks = picks
+        self.race = race
     }
 }
 

@@ -10,6 +10,7 @@ nonisolated public final class FakeHazardPort: HazardPort {
     public var runtime: HazardRuntime = FakeHazardRuntimePort()
     public var spawnCalls: [HazardPlacement] = []
     public var spawnResult = false
+    public var endCalls: [HazardMaker] = []
     public var removeCalls: [ReferenceKey] = []
 
     public init() {}
@@ -20,6 +21,10 @@ nonisolated extension FakeHazardPort {
     public func spawn(_ placement: HazardPlacement) -> Bool {
         spawnCalls.append(placement)
         return spawnResult
+    }
+
+    public func end(madeBy maker: HazardMaker) {
+        endCalls.append(maker)
     }
 
     public func remove(_ id: ReferenceKey) {

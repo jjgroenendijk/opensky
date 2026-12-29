@@ -145,7 +145,7 @@ struct MenuWorldScreensTests {
         ))
     }
 
-    @Test func onlyThePlayerChangesRace() {
+    @Test func anActorWithoutRecordsKeepsItsRace() {
         let menus = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
         #expect(!menus.setRace(of: Self.actor, to: FormID(0x13746)))
         #expect(menus.race(of: Self.actor) == nil)

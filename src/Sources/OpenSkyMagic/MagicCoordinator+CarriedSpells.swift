@@ -104,6 +104,8 @@ extension MagicCoordinator.CarriedSpells: CarriedSpellControl {
             key != .player && store.component(ActiveEffectState.self, for: key)?.isEmpty == false
         })
         coordinator.withEffects { $0.reestablishModifiers(on: .player) }
+        coordinator.archetypeActions.showLoaded(on: .player)
+        coordinator.summonCommands.restoreBonds()
     }
 
     private func rebuildLoadedModifiers(over holders: [ActorValueHolder]) {
@@ -111,6 +113,7 @@ extension MagicCoordinator.CarriedSpells: CarriedSpellControl {
         for holder in holders where coordinator.pendingModifierRebuild.contains(holder.key) {
             coordinator.pendingModifierRebuild.remove(holder.key)
             coordinator.withEffects { $0.reestablishModifiers(on: holder) }
+            coordinator.archetypeActions.showLoaded(on: holder)
         }
     }
 

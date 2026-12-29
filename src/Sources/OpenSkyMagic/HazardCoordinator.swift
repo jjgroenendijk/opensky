@@ -23,6 +23,8 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
     var hazardLaunchSettings: HazardLaunchSettings { get }
     /// The ground below `position`, where a hazard with the flag drops to, or `position`.
     func grounded(_ position: SIMD3<Float>) -> SIMD3<Float>
+    /// The cell that holds `position`, whose detach ends a spawned hazard.
+    func hazardCell(at position: SIMD3<Float>) -> CellSceneLocation?
     /// The actor a script set as the cause of a hazard, who then owns the hazard.
     func hazardCause(of hazard: ReferenceKey) -> ReferenceKey?
 }
@@ -38,6 +40,10 @@ extension HazardWorld {
 
     public func grounded(_ position: SIMD3<Float>) -> SIMD3<Float> {
         position
+    }
+
+    public func hazardCell(at _: SIMD3<Float>) -> CellSceneLocation? {
+        nil
     }
 
     public func hazardCause(of _: ReferenceKey) -> ReferenceKey? {
@@ -89,6 +95,9 @@ public final class HazardCoordinator {
         var spawned = hazard(of: placement, spec: spec, source: .spawned)
         spawned.creator = placement.launch?.creator ?? placement.creator
         spawned.isLaunched = placement.launch != nil
+        spawned.magnitude = placement.launch?.magnitude ?? 0
+        spawned.maker = placement.launch?.maker ?? placement.maker
+        spawned.cell = world?.hazardCell(at: spawned.position)
         let surface = placement.surface ?? placement.launch?.surface
         if spec.alignsToSurface, let turned = surface?.rotation {
             spawned.rotation = turned
@@ -100,6 +109,16 @@ public final class HazardCoordinator {
     /// Drops the hazard `id` at once, as the end event of its model's graph does.
     public func remove(_ id: ReferenceKey) {
         runtime.remove(id)
+    }
+
+    /// Ends the hazards a magic effect made, when that effect ends early.
+    public func end(madeBy maker: HazardMaker) {
+        runtime.removeAll(madeBy: maker)
+    }
+
+    /// Ends the spawned hazards of a cell that detaches.
+    public func cellDetached(_ cell: CellSceneLocation) {
+        runtime.removeSpawned(in: cell)
     }
 
     private func hazard(
@@ -130,7 +149,9 @@ public final class HazardCoordinator {
                 unresolvedSpellTotal += 1
                 continue
             }
-            let report = world.applySpellHit(SpellHit(payload: payload, targets: hit.targets))
+            let report = world.applySpellHit(SpellHit(
+                payload: payload.replacingMagnitude(hit.magnitude), targets: hit.targets
+            ))
             hitTotal += 1
             lastHits[hit.hazard] = HazardHitRecord(
                 targets: hit.targets.map(\.key),

@@ -141,4 +141,11 @@ extension ResolvedSpell {
         guard case .spell = record else { return false }
         return !isStaff && spellType == .spell && data?.castingType != .constantEffect
     }
+
+    /// A Telekinesis or Grab Actor spell (docs/skyrim/physics/grab.md#magic-holds).
+    var holdsThings: Bool {
+        effects.contains {
+            [.telekinesis, .grabActor].contains($0.effect?.effect.data?.archetype)
+        }
+    }
 }

@@ -89,6 +89,26 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
         return payload
     }
 
+    /// This payload with one magnitude for every entry, or itself for 0.
+    public func replacingMagnitude(_ magnitude: Float) -> SpellPayload {
+        guard magnitude != 0 else { return self }
+        var payload = self
+        payload.entries = entries.map {
+            MagicItemEffect(
+                effect: $0.effect, magnitude: magnitude, area: $0.area, duration: $0.duration,
+                conditions: $0.conditions
+            )
+        }
+        return payload
+    }
+
+    /// This payload with `entries` as its effect list.
+    public func with(_ entries: [MagicItemEffect]) -> SpellPayload {
+        var payload = self
+        payload.entries = entries
+        return payload
+    }
+
     /// This payload carrying a dual cast's `entries`, or itself for nil.
     public func dualCast(_ entries: [MagicItemEffect]?) -> SpellPayload {
         guard let entries else { return self }
@@ -229,7 +249,15 @@ nonisolated public struct SpellHitReport: Equatable, Sendable {
     /// What became of each entry on each target, in order.
     public private(set) var entryOutcomes: [String] = []
 
+    /// The magic effects that did not start on each target: renewed, refused, or asleep.
+    public private(set) var unseen: [ReferenceKey: Set<ReferenceKey>] = [:]
+
     public static let none = SpellHitReport()
+
+    public mutating func noteUnseen(_ effects: Set<ReferenceKey>, on target: ReferenceKey) {
+        guard !effects.isEmpty else { return }
+        unseen[target] = effects
+    }
 
     public mutating func noteBlockedByWall() {
         blockedByWallCount += 1

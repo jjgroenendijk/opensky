@@ -56,3 +56,15 @@ nonisolated extension ResolvedSpell {
         return payload
     }
 }
+
+nonisolated extension SpellPayload {
+    /// The spell of effects that already landed, for what they show on an actor.
+    public init(
+        shown spell: ReferenceKey, from sourcePlugin: String, caster: ReferenceKey, name: String
+    ) {
+        self.init(
+            spell: spell, sourcePlugin: sourcePlugin, caster: caster, entries: [],
+            isHostile: false, ignoresResistance: true, projectile: nil, name: name
+        )
+    }
+}

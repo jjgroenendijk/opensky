@@ -1,8 +1,7 @@
 // Archetype dispatch: one decoded MGEF plus its EFIT numbers becomes what the
 // runtime does. Pure. Each archetype's rule is `MagicArchetypeRule`, from
 // <https://ck.uesp.net/wiki/Magic_Effect>. The Detrimental flag sets direction.
-// No Magnitude and No Duration are ignored, as the wiki says they change only
-// the editor. See docs/skyrim/magic/active-effects.md and docs/skyrim/magic/archetypes.md.
+// See docs/skyrim/magic/active-effects.md and docs/skyrim/magic/archetypes.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -22,11 +21,13 @@ nonisolated public struct MagicEffectApplication: Equatable, Sendable {
     public let isDetrimental: Bool
     /// EFIT duration in seconds; zero for an instantaneous effect.
     public let duration: Float
+    /// A concentration spell put it there, so even without a duration it pays per frame.
+    public var isHeld = false
     /// The MGEF taper, which goes on after `duration`.
     public var taper = EffectTaper.none
     /// The actor values acted on, first value first. An archetype that acts on
     /// no actor value carries one value at `noneIndex` holding the magnitude.
-    public let values: [ActiveEffectValue]
+    public var values: [ActiveEffectValue]
     /// Peak Value Modifier's second associated item.
     public let stackKeyword: ReferenceKey?
     /// The EFIT area, feet. Detect Life reads its range here.
@@ -41,14 +42,14 @@ nonisolated public struct MagicEffectApplication: Equatable, Sendable {
     /// Whether the effect applies once rather than persisting. A constant effect also
     /// has zero duration but persists, so the mode is checked first.
     public var isInstant: Bool {
-        mode != .constant && duration <= 0 && taper.duration <= 0
+        !isHeld && !mode.isConstant && duration <= 0 && taper.duration <= 0
     }
 
     /// Whether the magnitude moves the value when the effect lands: no duration, even
     /// with a taper still to come, as Firebolt's hit does
     /// (docs/skyrim/magic/active-effects.md#tapering).
     public var hitsAtOnce: Bool {
-        mode != .constant && duration <= 0
+        !isHeld && !mode.isConstant && duration <= 0
     }
 
     /// The EFIT magnitude, which a level cap or a cloak radius reads.
@@ -107,12 +108,14 @@ nonisolated public enum MagicEffectPlanner: Sendable {
 
     /// Plans one EFID/EFIT/CTDA `entry` of the resolved MGEF `effect`.
     /// `isConstant` marks a worn enchantment, whose zero duration means "while
-    /// worn". `resolveKeyword` turns the plugin-relative keyword link into a key,
+    /// worn", and `isHeld` one a concentration spell keeps alive. `resolveKeyword` turns the
+    /// plugin-relative keyword link into a key,
     /// so the planner stays pure.
     static func plan(
         effect: ResolvedMagicEffect,
         entry: MagicItemEffect,
         isConstant: Bool = false,
+        isHeld: Bool = false,
         valueAndParts: MagicValueAndPartsScale = MagicValueAndPartsScale(),
         resolveKeyword: (FormID) -> ReferenceKey? = { _ in nil }
     ) -> Outcome {
@@ -124,12 +127,17 @@ nonisolated public enum MagicEffectPlanner: Sendable {
             return .skip(.unimplementedArchetype(data.archetype))
         }
         let rule = MagicArchetypeRule.rule(for: data.archetype)
-        let duration = isConstant ? 0 : Float(entry.duration)
-        if let reason = refusal(of: rule, data: data, duration: duration, isConstant: isConstant) {
+        let duration = isConstant || data.flags.contains(.noDuration) ? 0 : Float(entry.duration)
+        let magnitude = data.flags.contains(.noMagnitude) ? 0 : entry.magnitude
+        if
+            let reason = refusal(
+                of: rule, data: data, duration: duration, isTimeless: isConstant || isHeld
+            )
+        {
             return .skip(reason)
         }
         let planned = rule.map {
-            values(of: $0, data: data, magnitude: entry.magnitude, scale: valueAndParts)
+            values(of: $0, data: data, magnitude: magnitude, scale: valueAndParts)
         } ?? .success([])
         let values: [ActiveEffectValue]
         switch planned {
@@ -158,7 +166,8 @@ nonisolated public enum MagicEffectPlanner: Sendable {
             refusesRecast: data.flags.contains(.noRecast)
         )
         application.area = entry.area
-        if !isConstant {
+        application.isHeld = isHeld
+        if !isConstant, data.flags.isDisjoint(with: [.noDuration, .noMagnitude]) {
             application.taper = EffectTaper(
                 weight: data.taperWeight, curve: data.taperCurve, duration: data.taperDuration
             )
@@ -173,10 +182,10 @@ nonisolated public enum MagicEffectPlanner: Sendable {
         of rule: MagicArchetypeRule?,
         data: MagicEffectData,
         duration: Float,
-        isConstant: Bool
+        isTimeless: Bool
     ) -> MagicEffectPlanFailure? {
         guard let rule else { return nil }
-        if rule.needsDuration, !isConstant, duration <= 0 {
+        if rule.needsDuration, !isTimeless, duration <= 0 {
             return .needsDuration(data.archetype)
         }
         if rule == .influence(.paralysis), !data.flags.contains(.recover) {
@@ -186,15 +195,21 @@ nonisolated public enum MagicEffectPlanner: Sendable {
     }
 
     /// A held flag, paralysis, and a growing value hold their slot whatever the
-    /// Recover flag says; Absorb pays out each second, because it moves health
-    /// between two actors and a held slot cannot.
+    /// Recover flag says; Absorb pays out each frame, because it moves health
+    /// between two actors and a held slot cannot. A constant effect without Recover on plain
+    /// actor values pays too (docs/skyrim/magic/active-effects.md).
     private static func mode(
         of rule: MagicArchetypeRule?,
         flags: MagicEffectFlags,
         isConstant: Bool
     ) -> ActiveEffectMode {
         if isConstant {
-            return .constant
+            switch rule {
+            case .absorb: return .constantPerSecond
+            case .actorValues, .valueAndParts:
+                return flags.contains(.recover) ? .constant : .constantPerSecond
+            default: return .constant
+            }
         }
         switch rule {
         case .heldFlag, .influence(.paralysis), .accumulate, .world(.enhanceWeapon):
@@ -228,6 +243,13 @@ nonisolated public enum MagicEffectPlanner: Sendable {
             ])
         case .actorValues, .absorb, .accumulate:
             actorValues(of: data, magnitude: magnitude)
+        case .valueAndParts where ActorValueIdentity.isVanilla(index: data.secondActorValue):
+            // The second value takes the whole amount, and the main one the share of a part.
+            actorValues(of: data, magnitude: magnitude * scale.parts).map { values in
+                values + [ActiveEffectValue(
+                    index: data.secondActorValue, magnitude: magnitude * scale.value
+                )]
+            }
         case .valueAndParts:
             actorValues(of: data, magnitude: magnitude * scale.value).map { values in
                 values + MagicArchetypeRule.bodyPartConditionValues.map {

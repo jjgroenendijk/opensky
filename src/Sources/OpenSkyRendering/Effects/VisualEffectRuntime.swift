@@ -191,9 +191,11 @@ nonisolated public struct VisualEffectRuntime: Sendable {
     }
 
     /// Removes every effect on `anchor`, for an actor that unloads or dies. An actor
-    /// anchor also takes the effects on that actor's bones and weapon.
-    public mutating func detachAll(from anchor: EffectAnchor) {
+    /// anchor also takes the effects on that actor's bones and weapon. With a `cause`, only the
+    /// effects of that cause go.
+    public mutating func detachAll(from anchor: EffectAnchor, cause: VisualEffectCause? = nil) {
         instances.removeAll { instance in
+            guard cause == nil || instance.cause == cause else { return false }
             if case let .actor(key) = anchor {
                 switch instance.anchor {
                 case let .node(owner, _), let .weapon(owner, _): return owner == key

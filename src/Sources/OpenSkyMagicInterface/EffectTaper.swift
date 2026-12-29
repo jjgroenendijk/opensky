@@ -20,40 +20,11 @@ nonisolated public struct EffectTaper: Equatable, Hashable, Sendable {
         self.duration = duration.isFinite ? max(0, duration) : 0
     }
 
-    /// The share of the magnitude `seconds` after the duration ended:
-    /// `weight * (1 - seconds / duration) ^ curve`. One inside the duration, zero after
-    /// the taper.
-    public func share(after seconds: Float) -> Float {
-        guard seconds > 0 else { return 1 }
-        guard duration > 0, seconds < duration else { return 0 }
-        let left = 1 - seconds / duration
-        let share = weight * (curve == 0 ? 1 : powf(left, curve))
+    /// The share of the magnitude with `left` seconds to go: 1 until less than the taper
+    /// duration is left, then `weight * (left / duration) ^ curve`.
+    public func share(left: Float) -> Float {
+        guard duration > 0, left < duration else { return 1 }
+        let share = weight * powf(max(0, left) / duration, curve)
         return share.isFinite ? share : 0
-    }
-
-    /// The mean share over `start ... end` seconds after the duration ended: 1 before it
-    /// ended, the curve's integral inside the taper, 0 after. A whole taper then pays
-    /// `weight * duration / (curve + 1)` of the magnitude, as UESP gives.
-    public func meanShare(from start: Float, to end: Float) -> Float {
-        guard end > start else { return share(after: end) }
-        var area = max(0, min(end, 0) - start)
-        let lower = max(start, 0)
-        let upper = min(end, duration)
-        if duration > 0, upper > lower {
-            area += integral(from: lower, to: upper)
-        }
-        let mean = area / (end - start)
-        return mean.isFinite ? mean : share(after: end)
-    }
-
-    /// The integral of the share from `lower` to `upper`, both inside the taper.
-    private func integral(from lower: Float, to upper: Float) -> Float {
-        let low = 1 - lower / duration
-        let high = 1 - upper / duration
-        let power = curve + 1
-        if abs(power) < 1e-6 {
-            return weight * duration * (logf(low) - logf(high))
-        }
-        return weight * duration / power * (powf(low, power) - powf(high, power))
     }
 }

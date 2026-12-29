@@ -26,6 +26,9 @@ public protocol CasterWorld: SkillUseReporting, SpellHitApplying {
     /// The caster rides a dragon in the air (`IsOnFlyingMount`).
     func castsFromFlyingMount(key: ReferenceKey) -> Bool
 
+    /// The player holds an object or an actor, by hand or by a spell.
+    var playerHoldsSomething: Bool { get }
+
     /// Applies one spell's effect list to `target`.
     ///
     /// - Returns: how many timed effects were stored.
@@ -44,6 +47,9 @@ public protocol CasterWorld: SkillUseReporting, SpellHitApplying {
 
     /// Whether `payload` keeps a flame projectile alive while it is cast.
     func launchesFlame(_ payload: SpellPayload) -> Bool
+
+    /// How often the projectile of a held aimed spell launches again, or nil without one.
+    func relaunchInterval(of payload: SpellPayload) -> Float?
 
     /// What `caster`'s aim ray reaches, for deliveries that need a target. The caster
     /// is a parameter, because NPCs cast through this runtime too.
@@ -68,6 +74,14 @@ public protocol CasterWorld: SkillUseReporting, SpellHitApplying {
 }
 
 extension CasterWorld {
+    public var playerHoldsSomething: Bool {
+        false
+    }
+
+    public func relaunchInterval(of _: SpellPayload) -> Float? {
+        nil
+    }
+
     public func spellWasCast(_: ReferenceKey, by _: ReferenceKey) {}
 
     public func launchesFlame(_: SpellPayload) -> Bool {
@@ -134,10 +148,8 @@ nonisolated public struct SpellAim: Equatable, Sendable {
 
 @MainActor
 public final class CasterRuntime {
-    /// Most whole applications one `advance` may run for a maintained cast, so
-    /// a multi-second stall cannot land a minute of healing in one frame. The
-    /// same cap `ActiveEffectRuntime` puts on its steps.
-    static let maximumApplicationsPerAdvance = ActiveEffectRuntime.maximumStepsPerAdvance
+    /// The most completed casts kept for the coordinator.
+    static let completedCastLimit = ActiveEffectRuntime.maximumStepsPerAdvance
 
     public let spellbook: SpellbookRuntime
     public let values: any ActorValueAccess
@@ -153,6 +165,8 @@ public final class CasterRuntime {
     public private(set) var lastOutcome: [SpellHand: SpellCastOutcome] = [:]
     /// The player's refused casts since the coordinator last took them.
     public private(set) var playerFailures: [SpellCastFailure] = []
+    /// Casters refused a Telekinesis or Grab Actor cast, which hear its fail sound.
+    var refusedHolds: [ReferenceKey] = []
 
     /// The world a cast happens in. Readable across the satellites for the
     /// reason `tally` is settable across them.
@@ -197,16 +211,6 @@ public final class CasterRuntime {
         self.spellbook = spellbook
         self.values = values
         self.world = world
-    }
-
-    /// Whether `caster`'s `hand` button was down on the previous frame.
-    /// Internal so the input satellite can read it.
-    public func wasHeld(_ hand: SpellHand, on caster: ReferenceKey = .player) -> Bool {
-        heldButtons[CastSlot(caster: caster, hand: hand)] ?? false
-    }
-
-    public func setHeld(_ hand: SpellHand, _ held: Bool, on caster: ReferenceKey = .player) {
-        heldButtons[CastSlot(caster: caster, hand: hand)] = held
     }
 
     // MARK: - Casting
@@ -323,6 +327,10 @@ public final class CasterRuntime {
         {
             return .notFromFlyingMount
         }
+        if spell.holdsThings {
+            guard caster.key == .player else { return .playerOnly }
+            guard world?.playerHoldsSomething != true else { return .alreadyHolding }
+        }
         if spell.spellType == .power, let world {
             let day = world.castingGameDay
             if spellbook.state(of: caster).hasSpentPower(key, onDay: day) {
@@ -399,7 +407,7 @@ public final class CasterRuntime {
         notePowerSpent(spell, caster: caster)
         tally.noteCast()
         completedCasts.append(CompletedCast(slot: slot(hand, caster), spell: spell.key))
-        completedCasts = completedCasts.suffix(Self.maximumApplicationsPerAdvance)
+        completedCasts = completedCasts.suffix(Self.completedCastLimit)
         return .cast(SpellCastResult(
             magickaSpent: cost,
             entryCount: spell.record.effects.count,
@@ -445,6 +453,9 @@ public final class CasterRuntime {
     ) -> SpellCastOutcome {
         if let failure = outcome.failure {
             tally.note(failure)
+            if [.alreadyHolding, .playerOnly].contains(failure) {
+                refusedHolds.append(caster.key)
+            }
         }
         if case .ignored = outcome {
             return outcome
@@ -493,5 +504,17 @@ extension CasterRuntime {
     /// counts so an NPC mid-charge is visible rather than assumed.
     var castingActors: [ReferenceKey] {
         Set(casts.filter(\.value.phase.isCasting).keys.map(\.caster)).sorted()
+    }
+}
+
+extension CasterRuntime {
+    /// Whether `caster`'s `hand` button was down on the previous frame.
+    /// Internal so the input satellite can read it.
+    public func wasHeld(_ hand: SpellHand, on caster: ReferenceKey = .player) -> Bool {
+        heldButtons[CastSlot(caster: caster, hand: hand)] ?? false
+    }
+
+    public func setHeld(_ hand: SpellHand, _ held: Bool, on caster: ReferenceKey = .player) {
+        heldButtons[CastSlot(caster: caster, hand: hand)] = held
     }
 }

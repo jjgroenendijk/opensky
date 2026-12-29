@@ -28,7 +28,7 @@ struct StreamerEventPhaseTests {
             .resetPrepare, .leveledRolls, .bareActors, .lockList, .scripts, .resetEnqueue,
             .audio, .agentEvents
         ])
-        #expect(CellDetachStep.allCases == [.scripts, .reset, .audio, .agentEvents])
+        #expect(CellDetachStep.allCases == [.scripts, .reset, .hazards, .audio, .agentEvents])
     }
 
     @Test func theRefusalStepsAndTheTriggerStepsKeepTheirOrder() {

@@ -121,11 +121,27 @@ extension InventoryCoordinator.ItemActions {
         coordinator.world.playItemSound(sound, at: position)
     }
 
-    /// A dead actor's drawn weapon falls to `placement`, out of its inventory. A weapon
-    /// flagged `Can't Drop` or embedded stays with the body.
+    /// A dead actor's drawn weapon falls to `placement`, and its body still offers it.
     /// - Returns: the item dropped, or nil when the actor holds no weapon that can drop.
     @discardableResult
     public func dropWeapon(of holder: InventoryHolder, at placement: DropPlacement) -> FormID? {
+        guard let fallen = letGo(of: holder, at: placement) else { return nil }
+        coordinator.droppedWeapons[holder.key] = fallen.reference
+        return fallen.item
+    }
+
+    @discardableResult
+    public func dropHeldWeapon(
+        of holder: InventoryHolder, at placement: DropPlacement
+    ) -> FormID? {
+        letGo(of: holder, at: placement)?.item
+    }
+
+    /// The weapon in the right hand of `holder` falls to `placement`, out of its inventory.
+    /// A weapon flagged `Can't Drop` or embedded stays.
+    private func letGo(of holder: InventoryHolder, at placement: DropPlacement)
+        -> (item: FormID, reference: ReferenceKey)?
+    {
         guard
             let runtime = coordinator.runtime, let equipment = coordinator.equipment,
             let weapon = equipment.equipped(on: holder).first(where: { item in
@@ -135,10 +151,22 @@ extension InventoryCoordinator.ItemActions {
             runtime.inventory.baselines.items.weapon(weapon)?.flags
                 .isDisjoint(with: [.cannotDrop, .embeddedWeapon]) != false,
             let dropped = attempt({
-                try runtime.drop(weapon, count: 1, from: holder, at: placement)
+                try dropWorn(weapon, from: holder, at: placement, in: runtime)
             })
         else { return nil }
-        coordinator.droppedWeapons[holder.key] = dropped
-        return weapon
+        return (weapon, dropped)
+    }
+
+    /// The first copy is the one in the hand, so it falls and not a spare.
+    private func dropWorn(
+        _ weapon: FormID, from holder: InventoryHolder, at placement: DropPlacement,
+        in runtime: WorldItemRuntime
+    ) throws -> ReferenceKey {
+        let inventory = runtime.inventory
+        let copies = inventory.itemCopies(of: holder)
+            .copies(of: weapon, held: inventory.count(of: weapon, in: holder))
+        return try inventory.moving(copies.first ?? .plain, of: weapon) {
+            try runtime.drop(weapon, count: 1, from: holder, at: placement)
+        }
     }
 }

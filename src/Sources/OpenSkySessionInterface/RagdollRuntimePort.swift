@@ -19,4 +19,5 @@ public protocol RagdollRuntimePort: DeathReporting {
     @discardableResult func steerBody(
         _ index: Int, of key: ReferenceKey, velocity: SIMD3<Float>
     ) -> Bool
+    func scaleGravity(of key: ReferenceKey, by scale: Float, bones: [String: Float])
 }

@@ -41,6 +41,7 @@ public protocol EffectsWorldHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var streamer: any CellStreamerPort { get }
     var audioFileSystem: (any GameFileSource)? { get }
+    var worldState: any WorldStateStorePort { get }
 }
 
 /// Every host an `EffectsWorldAdapter` part reads, all one object.
@@ -61,7 +62,10 @@ public final class EffectsWorldAdapter {
     }
 
     public var bodyImpulses: EffectsBodyImpulsesAdapter {
-        EffectsBodyImpulsesAdapter(game: hosts, effects: effects, locator: locator)
+        EffectsBodyImpulsesAdapter(
+            game: hosts, effects: effects, locator: locator, worldState: hosts.worldState,
+            state: state
+        )
     }
 
     var locator: EffectsLocatorAdapter {
@@ -191,7 +195,7 @@ struct EffectsSpellHits {
 
     func handleSpellHit(_ event: SpellHitEvent) {
         guard let gameSession = game.gameSession else { return }
-        effects.handleSpellHit(event, imageSpace: &gameSession.imageSpace)
+        effects.handleSpellHit(event)
         effects.detonateAreaExplosions(of: event)
         noteSpellHit(event.hit)
         playHitSounds(of: event, director: gameSession.soundDirector)
@@ -221,31 +225,44 @@ struct EffectsSpellHits {
         guard let director else { return }
         for link in event.links {
             guard let sound = link.hitSound else { continue }
-            for target in event.hit.targets {
+            for target in event.targets(showing: link) {
                 playHitSound(
                     sound,
-                    lasting: link.lastingSeconds,
-                    on: target.key,
+                    until: soundEnd(of: link, on: target),
+                    on: target,
                     director: director
                 )
             }
         }
     }
 
+    private func soundEnd(
+        of link: SpellHitEffectLinks, on target: ReferenceKey
+    ) -> LastingHitSounds.End? {
+        if
+            link.persists, let effect = link.magicEffect,
+            game.worldState.component(ActiveEffectState.self, for: target)?
+                .hasAwakeEffect(effect) == true
+        {
+            return .effect(effect)
+        }
+        return link.lastingSeconds.map { .seconds($0) }
+    }
+
     private func playHitSound(
         _ sound: FormID,
-        lasting seconds: Float?,
+        until end: LastingHitSounds.End?,
         on target: ReferenceKey,
         director: any WorldAudioSoundDirectorPort
     ) {
         guard let transform = effectPlacement.effectTransform(of: target) else { return }
         let origin = transform.columns.3
         let position = SIMD3(origin.x, origin.y, origin.z)
-        guard let seconds else {
+        guard let end else {
             director.forcePlaySound(formID: sound, position: position)
             return
         }
-        if state.lastingHitSounds.start(sound, on: target, seconds: seconds) {
+        if state.lastingHitSounds.start(sound, on: target, until: end) {
             director.stopSound(formID: sound, source: target)
         }
         director.playSound(formID: sound, source: target, at: position)
@@ -257,8 +274,8 @@ final class EffectsFrameLooks {
     let game: any EffectsWorldHost
     let blastsHost: any EffectsBlastsHost
     let state: EffectsPartState
-    /// Actors whose race abilities were looked at, so each is resolved once.
-    var raceChecked: Set<ReferenceKey> = []
+    /// The race each actor had when its race abilities were looked at.
+    var raceChecked: [ReferenceKey: FormID?] = [:]
 
     init(game: any EffectsWorldHost, blastsHost: any EffectsBlastsHost, state: EffectsPartState) {
         self.game = game
@@ -318,16 +335,21 @@ final class EffectsFrameLooks {
 
     /// Lasting race-ability looks for actors that arrived, and their removal for
     /// actors that left.
-    func attachRaceEffects() {
+    func attachRaceEffects(raceOf: (ReferenceKey) -> FormID?) {
         let resident = game.streamer.residentActorEntries()
         let keys = Set(resident.map(\.key))
-        for gone in raceChecked.subtracting(keys) {
+        for gone in raceChecked.keys where !keys.contains(gone) {
             effects.detachAll(from: gone)
+            raceChecked[gone] = nil
         }
-        raceChecked.formIntersection(keys)
-        for entry in resident where !raceChecked.contains(entry.key) {
-            guard let base = entry.placedActor?.base else { continue }
-            raceChecked.insert(entry.key)
+        for entry in resident {
+            let race = raceOf(entry.key)
+            let checked = raceChecked[entry.key]
+            guard checked != .some(race), let base = entry.placedActor?.base else { continue }
+            if checked != nil {
+                effects.detachLasting(from: entry.key)
+            }
+            raceChecked[entry.key] = .some(race)
             effects.attachLasting(
                 game.magic.raceEffectLinks(base: base, actor: entry.key),
                 to: entry.key

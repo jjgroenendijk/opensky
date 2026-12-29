@@ -9,7 +9,7 @@ public import OpenSkyMagicInterface
 /// rather than silent.
 nonisolated public struct CastingTally: Equatable, Sendable {
     public private(set) var castCount = 0
-    private(set) var concentrationSeconds = 0
+    private(set) var concentrationHits = 0
     public private(set) var failureCounts: [String: Int] = [:]
     /// Spell projectiles launched.
     public private(set) var projectileCount = 0
@@ -23,8 +23,8 @@ nonisolated public struct CastingTally: Equatable, Sendable {
         castCount += 1
     }
 
-    mutating func noteConcentrationSecond() {
-        concentrationSeconds += 1
+    mutating func noteConcentrationHit() {
+        concentrationHits += 1
     }
 
     public mutating func note(_ failure: SpellCastFailure) {

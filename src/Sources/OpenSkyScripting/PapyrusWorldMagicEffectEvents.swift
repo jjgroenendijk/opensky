@@ -33,6 +33,13 @@ extension PapyrusWorldStateBridge.EffectEvents {
                 start(effect, on: entry.key, in: world)
                 changed += 1
             }
+            // A hit of a held spell renews its effect, which only this event reports.
+            let renewals = Dictionary(uniqueKeysWithValues: old.map {
+                ($0.sequence, $0.held?.renewals ?? 0)
+            })
+            for effect in new where effect.held?.renewals ?? 0 > renewals[effect.sequence] ?? 0 {
+                queueMagicEffectApply(effect, on: entry.key, in: world)
+            }
             for effect in old where !newSequences.contains(effect.sequence) {
                 world.activeEffects.finishEffectScripts(PapyrusActiveEffectID(
                     target: entry.key, sequence: effect.sequence

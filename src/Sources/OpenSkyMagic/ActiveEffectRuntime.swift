@@ -36,7 +36,7 @@ public struct ActiveEffectRuntime {
     /// would put it out of reach there.
     public var tally = ActiveEffectTally()
     /// What the last `apply` did with its entries, for the caster's notices.
-    public private(set) var lastApplication = ApplicationTally()
+    public internal(set) var lastApplication = ApplicationTally()
     /// The tick walks holders in key order; this keeps that order between frames.
     /// Internal, because the tick half reads it from another file.
     var holderOrder = ReferenceKeyOrder()
@@ -50,6 +50,8 @@ public struct ActiveEffectRuntime {
     var healing: [MagicHealingUse] = []
     /// Actors a Harmony-shaped calm reached, which forget a pickpocket catch.
     var calmedAround: [ReferenceKey] = []
+    /// Effects whose conditions just let them act, and who carries them: their looks start.
+    var woken: [(effect: ActiveEffect, holder: ActorValueHolder)] = []
     /// The actor-value holder of a caster, for Absorb. Only the player without a world.
     var holderResolver: (ReferenceKey) -> ActorValueHolder? = { key in
         key == .player ? .player : nil
@@ -67,6 +69,9 @@ public struct ActiveEffectRuntime {
     var worldRefusal: (MagicWorldArchetype, ActorValueHolder)
         -> MagicEffectPlanFailure? = { _, _ in nil }
 
+    /// The player's speed under a Slow Time from a source, which stretches its duration.
+    var playerSlowShare: (ActiveEffectSource) -> Float = { _ in 1 }
+
     /// The game settings that scale a Value and Parts magnitude.
     public var valueAndParts = MagicValueAndPartsScale()
     /// The game settings for wards and the world, such as how fast a ward builds up.
@@ -74,6 +79,13 @@ public struct ActiveEffectRuntime {
     /// The spell-side `CTDA` list of the entry a stored effect came from, which is
     /// checked again every second. Nil when the source is not known here.
     var entryConditions: (ActiveEffect) -> ConditionList? = { _ in nil }
+    /// The largest area and the longest duration of the entries that are applied now, which a
+    /// hazard can take over.
+    var appliedReach = (area: UInt32(0), duration: Float(0))
+    /// The spell or item whose entries are applied now.
+    var actingSource: ReferenceKey?
+    /// Whether the cast that holds an effect still runs, near enough to its target.
+    var castGoesOn: (ActiveEffect, ActorValueHolder) -> Bool = { _, _ in false }
     /// Seconds toward the next condition check. Internal for the tick file.
     var conditionClock: Float = 0
     /// What the effects being applied right now came from, for `EffectWasDualCast`
@@ -186,12 +198,13 @@ public struct ActiveEffectRuntime {
     /// asked about the actor receiving the effect.
     mutating func allows(
         _ list: ConditionList,
-        on target: ActorValueHolder
+        on target: ActorValueHolder,
+        facing other: ReferenceKey? = nil
     ) -> Bool {
         guard !list.conditions.isEmpty else { return true }
         var context = conditions
         context.subject = target.key
-        context.target = target.key
+        context.target = other ?? target.key
         context[resolution: MagicApplicationContext.self] = application
         let holds = EntryConditions.holds(list, in: &context)
         conditions.random = context.random
@@ -206,7 +219,8 @@ public struct ActiveEffectRuntime {
         source: ActiveEffectSource,
         caster: ReferenceKey?,
         on target: ActorValueHolder,
-        suspended: Bool = false
+        suspended: Bool = false,
+        held: HeldEffect? = nil
     ) -> ActiveEffect? {
         if application.refusesRecast, state(of: target).hasEffect(application.effect) {
             tally.noteRecastRefused()
@@ -229,12 +243,13 @@ public struct ActiveEffectRuntime {
             caster: caster,
             mode: application.mode,
             isDetrimental: application.isDetrimental,
-            duration: application.duration,
+            duration: duration(of: application, from: source),
             taper: application.taper,
             values: application.values,
             stackKeyword: application.stackKeyword
         )
         effect.wasDualCast = self.application.isDualCast
+        effect.held = held
         if suspended {
             effect = effect.suspended(true)
         } else if appliesAtOnce(application) {
@@ -243,13 +258,24 @@ public struct ActiveEffectRuntime {
             effect = effect.owningModifiers(claim(effect, on: target))
         }
         write(state.adding(effect), for: target)
-        if !suspended, let action = worldAction(.began, of: effect, on: target) {
+        if !suspended, var action = worldAction(.began, of: effect, on: target) {
+            action.area = application.area
             worldActions.append(action)
         }
         tally.noteApplied()
         guard application.stackKeyword != nil else { return effect }
         settlePeaks(on: target)
         return self.state(of: target).effects.first { $0.sequence == sequence }
+    }
+
+    /// Slow Time's duration is stretched once, by the player's speed over the world's.
+    private func duration(
+        of application: MagicEffectApplication, from source: ActiveEffectSource
+    ) -> Float {
+        guard application.rule == .world(.slowTime), application.magnitude > 0 else {
+            return application.duration
+        }
+        return application.duration * playerSlowShare(source) / application.magnitude
     }
 
     /// Adds each of `effect`'s values to the temporary modifier slot, reporting
@@ -321,13 +347,15 @@ extension WorldStateStore {
 nonisolated extension MagicEffectStore {
     /// What one effect entry does, with its keywords resolved from the effect's plugin.
     func plan(
-        _ resolved: ResolvedMagicEffect, entry: MagicItemEffect, isConstant: Bool,
+        _ resolved: ResolvedMagicEffect, entry: MagicItemEffect,
+        lasting: (isConstant: Bool, isHeld: Bool),
         valueAndParts: MagicValueAndPartsScale
     ) -> MagicEffectPlanner.Outcome {
         MagicEffectPlanner.plan(
             effect: resolved,
             entry: entry,
-            isConstant: isConstant,
+            isConstant: lasting.isConstant,
+            isHeld: lasting.isHeld,
             valueAndParts: valueAndParts,
             resolveKeyword: { link in
                 self.resolvedID(link, fromPlugin: resolved.sourcePlugin)
@@ -385,68 +413,114 @@ extension ActiveEffectRuntime.Storing {
     ) -> [ActiveEffect] {
         let (pluginName, source) = origin
         var stored: [ActiveEffect] = []
+        owner.actingSource = source.record
+        owner.appliedReach = (
+            entries.map(\.area).max() ?? 0, Float(entries.map(\.duration).max() ?? 0)
+        )
         owner.lastApplication = .beginning(at: owner.state(of: target).nextSequence)
-        for entry in entries {
+        let marks = owner.heldMarks(of: entries)
+        for (entry, held) in zip(entries, marks) {
             guard let resolved = owner.effects.resolve(entry, fromPlugin: pluginName) else {
                 owner.tally.noteUnresolvedEffect()
                 owner.lastApplication.skip("unresolved")
                 continue
             }
-            // "Effect-side conditions are checked when an effect is applied and
-            // determine whether an actor will ever receive the effect, while
-            // spell-side conditions determine when the effect is active."
-            // (<https://ck.uesp.net/wiki/Magic_Effect>)
-            guard owner.allows(resolved.effect.conditions, on: target) else {
-                owner.tally.noteEffectConditionSkipped()
-                owner.lastApplication.skip("effectConditions")
+            let hit = HeldEffectOrigin(effect: resolved, source: source, caster: caster)
+            if let held, let renewed = owner.renew(held, by: hit, on: target) {
+                stored += renewed.map { [$0] } ?? []
                 continue
             }
-            let entryHolds = owner.allows(entry.conditions, on: target)
-            guard entryHolds || isConstant else {
-                owner.tally.noteConditionSkipped()
-                owner.lastApplication.skip("entryConditions")
-                continue
-            }
-            let outcome = owner.effects.plan(
-                resolved, entry: entry, isConstant: isConstant, valueAndParts: owner.valueAndParts
+            let landing = Landing(
+                hit: hit, entry: entry, held: held, isConstant: isConstant, target: target
             )
-            switch outcome {
-            case let .skip(reason):
-                owner.tally.note(reason)
-                owner.lastApplication.noteUnimplemented(reason)
-            case let .apply(application):
-                if let reason = owner.refusal(of: application, on: target) {
-                    owner.tally.note(reason)
-                    owner.lastApplication.note(reason)
-                    continue
-                }
-                owner.lastApplication.landed += 1
-                owner.lastApplication.outcomes.append(application.isInstant ? "landed" : "stored")
-                if entryHolds {
-                    if hurts(resolved, from: source) {
-                        owner.pained.append(target.key)
-                    }
-                    owner.actOnce(application, caster: caster, on: target)
-                }
-                if application.isInstant {
-                    owner.tally.noteInstant()
-                    if resolved.hasScripts {
-                        owner.pulse(application, source: source, caster: caster, on: target)
-                    }
-                } else if
-                    let effect = owner.storeTimed(
-                        application,
-                        source: source,
-                        caster: caster,
-                        on: target,
-                        suspended: !entryHolds
-                    )
-                {
-                    stored.append(effect)
-                }
+            if let effect = land(&owner, landing) {
+                stored.append(effect)
             }
         }
         return stored
+    }
+
+    /// One entry that lands on its target for the first time.
+    private struct Landing {
+        let hit: HeldEffectOrigin
+        let entry: MagicItemEffect
+        let held: HeldEffect?
+        let isConstant: Bool
+        let target: ActorValueHolder
+    }
+
+    /// Plans one entry and starts it.
+    /// - Returns: the effect when it was stored to run over time.
+    private static func land(
+        _ owner: inout ActiveEffectRuntime, _ landing: Landing
+    ) -> ActiveEffect? {
+        let (resolved, entry, target) = (landing.hit.effect, landing.entry, landing.target)
+        // "Effect-side conditions are checked when an effect is applied and
+        // determine whether an actor will ever receive the effect, while
+        // spell-side conditions determine when the effect is active."
+        // (<https://ck.uesp.net/wiki/Magic_Effect>)
+        guard owner.allows(resolved.effect.conditions, on: target) else {
+            owner.tally.noteEffectConditionSkipped()
+            owner.lastApplication.skip("effectConditions", of: resolved.key)
+            return nil
+        }
+        let entryHolds = owner.allows(entry.conditions, on: target)
+        let outcome = owner.effects.plan(
+            resolved, entry: entry, lasting: (landing.isConstant, landing.held != nil),
+            valueAndParts: owner.valueAndParts
+        )
+        guard case let .apply(planned) = outcome else {
+            if case let .skip(reason) = outcome {
+                owner.tally.note(reason)
+                owner.lastApplication.noteUnimplemented(reason)
+            }
+            return nil
+        }
+        // A timed effect is stored asleep; one without a time has nothing to wait for.
+        guard entryHolds || !planned.isInstant else {
+            owner.tally.noteConditionSkipped()
+            owner.lastApplication.skip("entryConditions", of: resolved.key)
+            return nil
+        }
+        let application = owner.cuttingOneTimeDamage(
+            of: planned, isConditional: !entry.conditions.conditions.isEmpty, on: target
+        )
+        if let reason = owner.refusal(of: application, on: target) {
+            owner.tally.note(reason)
+            owner.lastApplication.note(reason, of: resolved.key)
+            return nil
+        }
+        return start(&owner, application, of: landing, isAwake: entryHolds)
+    }
+
+    /// Starts a planned effect that nothing refused.
+    private static func start(
+        _ owner: inout ActiveEffectRuntime, _ application: MagicEffectApplication,
+        of landing: Landing, isAwake: Bool
+    ) -> ActiveEffect? {
+        let (hit, target) = (landing.hit, landing.target)
+        owner.lastApplication.landed += 1
+        owner.lastApplication.outcomes.append(application.isInstant ? "landed" : "stored")
+        if isAwake {
+            if hurts(hit.effect, from: hit.source) {
+                owner.pained.append(target.key)
+            }
+            owner.actOnce(application, caster: hit.caster, on: target)
+            owner.lastApplication.show(hit.effect.key)
+        } else {
+            owner.lastApplication.hide(hit.effect.key)
+        }
+        guard application.isInstant else {
+            return owner.storeTimed(
+                application, source: hit.source, caster: hit.caster, on: target,
+                suspended: !isAwake, held: landing.held
+            )
+        }
+        owner.tally.noteInstant()
+        if hit.effect.hasScripts {
+            owner.pulse(application, source: hit.source, caster: hit.caster, on: target)
+        }
+        return nil
     }
 
     static func release(

@@ -16,10 +16,18 @@ nonisolated public struct LightModelNodes: Equatable, Sendable {
     public let parentBone: String?
     /// The `AttachLight` node in the model's space; the root when the model has none.
     public let light: float4x4
+    /// The light's node and the nodes above it, lowercased, the nearest first.
+    public let chain: [String]
 
-    public init(parentBone: String?, light: float4x4) {
+    public init(parentBone: String?, light: float4x4, chain: [String] = []) {
         self.parentBone = parentBone
         self.light = light
+        self.chain = chain
+    }
+
+    /// The light's node after the model's nodes moved by `deltas`.
+    public func light(movedBy deltas: [String: float4x4]) -> float4x4 {
+        ParticleSimulator.delta(of: chain, in: deltas) * light
     }
 }
 
@@ -119,7 +127,8 @@ nonisolated public final class MeshExtraData {
                     LightModelNodes(
                         parentBone: NIFStringExtraData.parentBone(in: file),
                         light: hierarchy.transform(ofNode: NIFNodeHierarchy.lightNodeName)
-                            ?? matrix_identity_float4x4
+                            ?? matrix_identity_float4x4,
+                        chain: hierarchy.chain(toNode: NIFNodeHierarchy.lightNodeName)
                     )
                 }
             }

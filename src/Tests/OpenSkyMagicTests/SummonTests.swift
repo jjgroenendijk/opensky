@@ -102,6 +102,41 @@ struct SummonTests {
         #expect(coordinator.effects?.active(on: .player).isEmpty == true)
     }
 
+    /// Below the High level nobody sees it go.
+    @Test func aSummonThatIsNotLoadedGoesAtOnce() throws {
+        let coordinator = try makeCoordinator()
+        world.loadsSummons = false
+        Self.cast(Archetype.summon, on: .player, coordinator)
+        for _ in 0 ..< 610 {
+            _ = coordinator.frameStep.advanceEffects(delta: 0.1)
+        }
+        #expect(world.releasedActors.map(\.actor) == [.generated(1)])
+    }
+
+    @Test func aLoadKeepsTheBond() throws {
+        let coordinator = try makeCoordinator()
+        Self.cast(Archetype.summon, on: .player, coordinator)
+        let bond = try #require(coordinator.commanded.first)
+        #expect(world.bonds == [bond.actor: bond])
+
+        coordinator.commanded = []
+        coordinator.carriedSpells.noteEffectsRestored()
+        #expect(coordinator.commanded == [bond])
+        coordinator.summonCommands.advanceCommanded(delta: 0)
+        #expect(world.rejoined == [bond])
+    }
+
+    @Test func aLoadSendsASummonWithNoEffectAway() throws {
+        let coordinator = try makeCoordinator()
+        let bond = CommandedActor(
+            actor: .generated(4), caster: .player, kind: .summoned, holder: .player, sequence: 9
+        )
+        world.bonds = [bond.actor: bond]
+        coordinator.carriedSpells.noteEffectsRestored()
+        #expect(coordinator.commanded.isEmpty)
+        #expect(world.releasedActors == [bond])
+    }
+
     /// Without Twin Souls a second summon sends the first away and ends its effect.
     @Test func aSecondSummonReplacesTheFirst() throws {
         let coordinator = try makeCoordinator()

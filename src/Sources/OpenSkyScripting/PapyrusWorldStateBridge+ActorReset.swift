@@ -168,8 +168,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         let death = store.component(ActorDeathState.self, for: key)
         let isDead = death?.isDead ?? staysDead
         if target == nil || !isDead {
-            store.reset(.leveledRoll, for: key)
-            store.reset(.temporaryActorBase, for: key)
+            store.endLeveledRoll(of: key)
         }
         if staysDead {
             liftBody(of: key, death: death)

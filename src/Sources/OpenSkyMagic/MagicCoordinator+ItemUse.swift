@@ -157,10 +157,10 @@ extension MagicCoordinator.ItemUse {
         grantAuthoredSpells(to: .player)
     }
 
-    /// The player loses the spells, powers, and abilities of `old` and gets those of `new`,
-    /// but keeps what the `NPC_` record gives
+    /// `holder` loses the spells, powers, and abilities of `old` and gets those of `new`, but
+    /// keeps what the `NPC_` record gives
     /// (docs/skyrim/magic/spellcasting.md#where-spells-come-from).
-    public func changePlayerRace(from old: FormID, to new: FormID) {
+    public func changeRace(of holder: ActorValueHolder, from old: FormID, to new: FormID) {
         guard
             old != new, let caster = coordinator.caster,
             let baselines = coordinator.spellBaselines, let plugin = coordinator.spellPluginName
@@ -168,18 +168,32 @@ extension MagicCoordinator.ItemUse {
         let resolved = { (spells: [FormID]) in
             caster.spellbook.resolve(spells, fromPlugin: plugin)
         }
-        let base = MenuRecordData.playerBase
-        let kept = Set(resolved(baselines.baseline(for: base).actorSpells))
-        for spell in resolved(baselines.raceSpells(of: old, for: base))
+        let roll: LeveledRoll?
+        let base: FormID
+        switch holder.subject {
+        case .player: (base, roll) = (MenuRecordData.playerBase, nil)
+        case let .actor(own):
+            base = own
+            roll = baselines.templates.leveling.roll(
+                of: holder, frozen: caster.spellbook.store.frozenLeveledRoll(of: holder.key)
+            )
+        case .generated: return
+        }
+        let rolled = baselines.rolling(roll)
+        let kept = Set(resolved(rolled.baseline(for: base).actorSpells))
+        for spell in resolved(rolled.raceSpells(of: old, for: base))
             where !kept.contains(spell)
         {
-            caster.spellbook.forget(spell, on: .player)
+            caster.spellbook.forget(spell, on: holder)
             if caster.spellbook.record(spell)?.spellType.isCarried == true {
-                _ = dispelEffects(on: .player) { $0.source.record == spell }
+                _ = dispelEffects(on: holder) { $0.source.record == spell }
             }
         }
-        caster.spellbook.grant(resolved(baselines.raceSpells(of: new, for: base)), to: .player)
-        coordinator.carriedSpells.startRecordSpells(on: .player, race: new)
+        // An actor that has no spell list yet gets the one of its new race on the first ask.
+        if holder.key == .player || coordinator.grantedActors.contains(holder.key) {
+            caster.spellbook.grant(resolved(rolled.raceSpells(of: new, for: base)), to: holder)
+        }
+        coordinator.carriedSpells.startRecordSpells(on: holder, race: new)
     }
 
     /// The carried items, in FormID order, that `transform` maps to a value.

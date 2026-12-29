@@ -19,10 +19,10 @@ nonisolated public struct ActiveEffectState: WorldStateComponent, Sendable {
 
     /// Normalizes on the way in, so a corrupt save degrades to a valid state. An
     /// effect with no values is dropped, and so is a timed one with duration not
-    /// above zero. A constant effect is kept whatever its duration.
+    /// above zero. A constant or held effect is kept whatever its duration.
     public init(effects: [ActiveEffect] = []) {
         self.effects = effects
-            .filter { !$0.values.isEmpty && ($0.lifetime > 0 || $0.isConstant) }
+            .filter { !$0.values.isEmpty && ($0.lifetime > 0 || $0.isConstant || $0.held != nil) }
             .sorted { $0.sequence < $1.sequence }
     }
 
@@ -45,6 +45,11 @@ nonisolated public struct ActiveEffectState: WorldStateComponent, Sendable {
     /// the `HasMagicEffect` condition and Papyrus native read.
     public func hasEffect(_ effect: ReferenceKey) -> Bool {
         effects.contains { $0.effect == effect }
+    }
+
+    /// Whether `effect` runs here and its conditions do not hold it asleep.
+    public func hasAwakeEffect(_ effect: ReferenceKey) -> Bool {
+        effects.contains { $0.effect == effect && !$0.isSuspended }
     }
 
     /// The total each actor value's temporary modifier slot should hold for

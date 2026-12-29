@@ -5,7 +5,7 @@ import OpenSkyActorsInterface
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyConditions
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagic
@@ -25,7 +25,7 @@ import OpenSkyWorldState
 extension MagicWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
     public convenience init(
-        game: some MagicWorldHosts & MagicHazardHost,
+        game: some MagicWorldHosts,
         stage: SessionStage?
     ) {
         self.init(game: game)
@@ -37,5 +37,13 @@ extension MagicWorldAdapter {
         let gameSession = stage.gameSession
         frames.registerEffects(gameSession: gameSession)
         frames.registerCasting(gameSession: gameSession)
+    }
+
+    public func preloadArt(of spell: ReferenceKey) {
+        SpellArtPreload(game: game, hazardHost: hazardHost).preloadArt(of: spell)
+    }
+
+    public func unloadArt(of spell: ReferenceKey) {
+        SpellArtPreload(game: game, hazardHost: hazardHost).unloadArt(of: spell)
     }
 }

@@ -4,7 +4,7 @@ import OpenSkyActorPresentation
 import OpenSkyAIAdapters
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
-import OpenSkyGameData
+@testable import OpenSkyGameData
 import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkySessionTesting
@@ -56,7 +56,12 @@ final class AIHost: AIBodyPointsHost, AIBumpsHost, AIDetectionSenseHost, AIGuard
     let fakeStreamer = FakeCellStreamerPort()
     let fakeVehicleWorld = FakeVehicleWorldPort()
     let fakeMountWorld = FakeMountWorldPort()
-    let fakeWorldState = FakeWorldStateStorePort()
+    let fakeWorldState = {
+        let store = FakeWorldStateStorePort()
+        store.leveledRollResult = LeveledRoll(seed: 1, playerLevel: 1, encounterLevel: 1)
+        return store
+    }()
+
     var animationClips: ActorClipLoader?
     /// A session whose test sets no gait and no speeds gets a walking player.
     var gameSession: (any GameSessionPort)? {

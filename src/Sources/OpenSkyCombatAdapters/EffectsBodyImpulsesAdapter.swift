@@ -1,4 +1,5 @@
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyAudio
 import OpenSkyCells
 public import OpenSkyCombat
@@ -38,6 +39,8 @@ public struct EffectsBodyImpulsesAdapter {
     public let game: any EffectsBodyImpulsesHost
     public let effects: any EffectsPort
     public let locator: EffectsLocatorAdapter
+    let worldState: any WorldStateStorePort
+    let state: EffectsPartState
 }
 
 extension EffectsBodyImpulsesAdapter {
@@ -206,7 +209,7 @@ extension EffectsBodyImpulsesAdapter {
     }
 
     var races: EffectsRaceReads {
-        EffectsRaceReads(game: game)
+        EffectsRaceReads(game: game, worldState: worldState, state: state)
     }
 
     var splashesAndActors: EffectsSplashesAndActors {
@@ -367,7 +370,14 @@ struct EffectsBodyContacts {
 /// What an actor's race says about water, pushes, and knockdowns, for
 /// `EffectsBodyImpulsesAdapter`.
 struct EffectsRaceReads {
+    /// The states a race is read from.
+    private static let sources: [WorldStateComponentKind] = [
+        .playerIdentity, .leveledRoll, .actorRace
+    ]
+
     let game: any EffectsBodyImpulsesHost
+    let worldState: any WorldStateStorePort
+    let state: EffectsPartState
 
     func raceSize(of actor: ReferenceKey) -> Int {
         race(of: actor)?.details.properties.map { Int($0.size) } ?? 1
@@ -394,20 +404,30 @@ struct EffectsRaceReads {
     }
 
     func race(of actor: ReferenceKey) -> Race? {
-        guard let base = base(of: actor), let race = race(ofBase: base) else { return nil }
+        let revision = worldState.revision(of: Self.sources)
+        if state.raceRevision != revision {
+            state.races = [:]
+            state.raceRevision = revision
+        }
+        if let known = state.races[actor] { return known }
+        guard let resolver = game.combatRecords?.actorValueBaselines?.resolver else { return nil }
+        let identity = ActorIdentityRecords(resolver: resolver)
+        let form: FormID?
+        if actor == .player {
+            form = worldState.component(PlayerIdentityState.self, for: .player)?.race
+        } else {
+            guard let base = base(of: actor) else { return nil }
+            form = identity.race(ofBase: base, roll: worldState.leveledRoll(
+                of: actor, base: base, with: resolver.templates.leveling
+            ))
+        }
+        let race = form.flatMap { identity.races[$0.rawValue] }
+        state.races[actor] = .some(race)
         return race
     }
 
     func base(of actor: ReferenceKey) -> FormID? {
-        actor == .player ? nil : game.streamer.residents.residentActorEntry(key: actor)?
-            .placedActor?.base
-    }
-
-    /// Nil when the records are not loaded, so a caller does not keep that answer.
-    func race(ofBase base: FormID) -> Race?? {
-        guard let resolver = game.combatRecords?.actorValueBaselines?.resolver else { return nil }
-        let identity = ActorIdentityRecords(resolver: resolver)
-        return .some(identity.race(ofBase: base).flatMap { identity.races[$0.rawValue] })
+        game.streamer.residents.residentActorEntry(key: actor)?.placedActor?.base
     }
 
     func isImmobile(_ actor: ReferenceKey) -> Bool {

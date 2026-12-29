@@ -9,6 +9,8 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeInventoryItemActionsPort: InventoryItemActionsPort {
     public var dropPlayerItemCalls: [(item: FormID?, count: Int32)] = []
     public var dropPlayerItemResult: ItemActionOutcome?
+    public var dropHeldWeaponCalls: [(holder: InventoryHolder, placement: DropPlacement)] = []
+    public var dropHeldWeaponResult: FormID?
     public var dropWeaponCalls: [(holder: InventoryHolder, placement: DropPlacement)] = []
     public var dropWeaponResult: FormID?
     public var takeCalls: [PlacedInteraction] = []
@@ -27,6 +29,15 @@ nonisolated extension FakeInventoryItemActionsPort {
             preconditionFailure("FakeInventoryItemActionsPort.dropPlayerItem has no result")
         }
         return dropPlayerItemResult
+    }
+
+    @discardableResult
+    public func dropHeldWeapon(
+        of holder: InventoryHolder,
+        at placement: DropPlacement
+    ) -> FormID? {
+        dropHeldWeaponCalls.append((holder: holder, placement: placement))
+        return dropHeldWeaponResult
     }
 
     @discardableResult

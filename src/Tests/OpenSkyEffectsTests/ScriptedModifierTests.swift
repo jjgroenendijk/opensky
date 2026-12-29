@@ -1,5 +1,4 @@
-// docs/skyrim/formats/image-spaces.md#sampling: a script's Apply adds an instance, a spell
-// hit does not.
+// docs/skyrim/formats/image-spaces.md#sampling: a script's Apply adds an instance.
 
 @testable import OpenSkyEffects
 import OpenSkyFormatsESM
@@ -36,25 +35,5 @@ struct ScriptedModifierTests {
         #expect(imageSpace.modifiers.instances.map(\.elapsed) == [1, 0])
         effects.stopModifier(Self.blur, on: &imageSpace)
         #expect(imageSpace.modifiers.instances.isEmpty)
-    }
-
-    @Test func aSecondSpellHitLeavesTheRunningOne() throws {
-        let effects = try Self.effects()
-        var imageSpace = ImageSpaceState()
-        let link = SpellHitEffectLinks(
-            plugin: "Base.esm", imageSpaceModifier: FormID(0x800)
-        )
-        let payload = SpellPayload(
-            spell: .plugin(name: "Base.esm", objectID: 0x900), sourcePlugin: "Base.esm",
-            caster: .player, entries: [], isHostile: false, ignoresResistance: false,
-            projectile: nil, name: "Flash"
-        )
-        let hit = SpellHitEvent(
-            hit: SpellHit(payload: payload, targets: [SpellHitTarget(key: .player)]),
-            links: [link]
-        )
-        effects.handleSpellHit(hit, imageSpace: &imageSpace)
-        effects.handleSpellHit(hit, imageSpace: &imageSpace)
-        #expect(imageSpace.modifiers.instances.count == 1)
     }
 }

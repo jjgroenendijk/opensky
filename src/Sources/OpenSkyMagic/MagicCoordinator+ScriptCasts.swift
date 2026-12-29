@@ -15,8 +15,14 @@ struct ScriptedCastRun {
     /// The source when it is an actor.
     let actor: ActorValueHolder?
     var held: Float = 0
-    /// Whole seconds whose application already happened.
-    var applied = 0
+    /// The held time at which the spell is applied again. An actor's cast starts with one in
+    /// its next update (docs/skyrim/magic/held-spells.md#when-the-spell-renews).
+    var nextRenewal: Float = 0
+
+    /// Only the aimed spell of an object launches from an update, never from the call.
+    var launchesLater: Bool {
+        actor == nil && payload.isConcentration && payload.delivery == .aimed
+    }
 }
 
 extension MagicCoordinator.ScriptCasts: ScriptedSpellCasting {
@@ -43,9 +49,11 @@ extension MagicCoordinator.ScriptCasts: ScriptedSpellCasting {
             cast: cast, spell: spell, payload: payload(of: spell, for: cast, by: actor),
             actor: actor
         )
-        deliver(run)
         if run.payload.isConcentration, actor != nil || run.payload.delivery == .aimed {
             coordinator.scriptedRuns[cast.source] = run
+        }
+        if !run.launchesLater {
+            deliver(run)
         }
         return nil
     }
@@ -105,6 +113,13 @@ extension MagicCoordinator.ScriptCasts: ScriptedSpellCasting {
 
     // MARK: - Running casts
 
+    /// An aimed spell uses its projectile's own relaunch interval when it has one.
+    private func renewalInterval(of run: ScriptedCastRun) -> Float {
+        let relaunch = run.payload.delivery == .aimed
+            ? coordinator.world.relaunchInterval(of: run.payload) : nil
+        return relaunch ?? CasterRuntime.renewalSeconds
+    }
+
     /// Runs every scripted concentration spell for `delta` seconds. An actor pays its cost
     /// all the time and stops at 0 magicka.
     func advance(delta: Float) {
@@ -129,12 +144,16 @@ extension MagicCoordinator.ScriptCasts: ScriptedSpellCasting {
             }
             run.held += delta
             let duration = max(0, run.spell.data?.castDuration ?? 0)
-            let isOver = duration > 0 && run.held >= duration
-            let shown = isOver ? duration.nextDown : run.held
-            let due = min(Int(shown) - run.applied, CasterRuntime.maximumApplicationsPerAdvance)
-            run.applied = Int(shown)
-            coordinator.scriptedRuns[source] = isOver ? nil : run
-            for _ in 0 ..< max(0, due) {
+            guard duration <= 0 || run.held < duration else {
+                interrupt(source)
+                continue
+            }
+            let isDue = run.held + SpellCastState.secondTolerance >= run.nextRenewal
+            if isDue {
+                run.nextRenewal = run.held + renewalInterval(of: run)
+            }
+            coordinator.scriptedRuns[source] = run
+            if isDue {
                 deliver(run)
             }
         }

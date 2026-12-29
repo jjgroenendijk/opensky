@@ -21,8 +21,24 @@ nonisolated public struct NIFNodeHierarchy: Sendable {
 
     /// The transform of the first node named `name`, in any case.
     public func transform(ofNode name: String) -> float4x4? {
+        node(named: name).flatMap { worldTransforms[$0] }
+    }
+
+    /// The first node named `name` and the nodes above it, lowercased, the nearest first.
+    public func chain(toNode name: String) -> [String] {
+        var chain: [String] = []
+        var next = node(named: name)
+        while let index = next {
+            if let name = names[index] {
+                chain.append(name.lowercased())
+            }
+            next = parents[index]
+        }
+        return chain
+    }
+
+    private func node(named name: String) -> Int? {
         names.filter { $0.value.caseInsensitiveCompare(name) == .orderedSame }.keys.min()
-            .flatMap { worldTransforms[$0] }
     }
 }
 

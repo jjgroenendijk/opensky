@@ -2,11 +2,11 @@
 // See docs/skyrim/magic/spell-delivery.md#what-a-projectile-shows.
 
 import Foundation
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyRendering
 public import OpenSkyWorldInterface
-import simd
+public import simd
 
 extension EffectsCoordinator {
     /// At most this many flash lights live; the oldest goes first. OpenSky's limit.
@@ -86,6 +86,23 @@ extension EffectsCoordinator {
 
     public func lightNodes(ofModel path: String) -> LightModelNodes? {
         meshes?.extraData.lightNodes(forPath: path)
+    }
+
+    public func lightNode(ofModel path: String, effect id: Int) -> float4x4? {
+        lightNodes(ofModel: path)?.light(movedBy: drawing.nodeDeltas[id] ?? [:])
+    }
+
+    public func artLight(of magicEffect: ReferenceKey, on actor: ReferenceKey) -> SIMD3<Float>? {
+        let art = visualEffects.instances.first {
+            $0.magicEffect == magicEffect && $0.anchor == .actor(actor) && $0.spec.artModel != nil
+        }
+        guard
+            let art, let model = art.spec.artModel,
+            let node = lightNode(ofModel: model, effect: art.id),
+            let place = Self.locate(art.anchor, world: world)
+        else { return nil }
+        let light = (place * node).columns.3
+        return SIMD3(light.x, light.y, light.z)
     }
 
     func ageFlashLights(_ seconds: Float) {

@@ -22,6 +22,10 @@ extension MagicCoordinator.CasterBridge {
         coordinator.world.isOnFlyingMount(key)
     }
 
+    var playerHoldsSomething: Bool {
+        coordinator.holdEffects.playerHoldsSomething
+    }
+
     @discardableResult
     func reportSkillUse(_ use: SkillUseEvent) -> Float {
         coordinator.world.reportSkillUse(use)
@@ -43,13 +47,17 @@ extension MagicCoordinator.CasterBridge {
             )
             : entries
         let isDualCast = coordinator.caster?.isApplyingDualCast == true
+        let held = source.kind == .spell
+            ? coordinator.heldCasts.cast(ofSpell: source.record, by: caster) : nil
         let stored = coordinator.withEffects { runtime in
             runtime.application.isDualCast = isDualCast
+            runtime.application.held = held
             defer { runtime.application = MagicApplicationContext() }
             return runtime.apply(
                 scaled, fromPlugin: pluginName, source: source, caster: caster, on: target
             )
         }
+        showOnCaster(scaled, origin: origin, isDualCast: isDualCast, caster: target.key)
         return stored?.count ?? 0
     }
 
@@ -60,6 +68,10 @@ extension MagicCoordinator.CasterBridge {
 
     func launchesFlame(_ payload: SpellPayload) -> Bool {
         coordinator.world.launchesFlame(payload)
+    }
+
+    func relaunchInterval(of payload: SpellPayload) -> Float? {
+        coordinator.world.relaunchInterval(of: payload)
     }
 
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
@@ -89,6 +101,9 @@ extension MagicCoordinator.CasterBridge {
         {
             coordinator.pendingCommands.append(.playerCast(delivery))
         }
+        if caster == .player {
+            startCastModifier(of: spell)
+        }
         guard caster == .player, let storyEvents = coordinator.storyEvents else { return }
         storyEvents.reportStoryEvent(.castMagic(
             caster: caster,
@@ -107,9 +122,11 @@ extension MagicCoordinator.CasterBridge {
     @discardableResult
     func applySpellHit(_ hit: SpellHit) -> SpellHitReport {
         let holders = residentHolders(of: hit.targets)
+        let held = coordinator.heldCasts.cast(of: hit.payload)
         guard
             let report = coordinator.withEffects({ runtime in
                 runtime.application.isDualCast = hit.payload.isDualCast
+                runtime.application.held = held
                 defer { runtime.application = MagicApplicationContext() }
                 return SpellHitApplication
                     .apply(
@@ -136,9 +153,9 @@ extension MagicCoordinator.CasterBridge {
             )
         }
         if !hit.targets.isEmpty, let store = coordinator.effects?.effects {
-            coordinator.pendingCommands.append(
-                .spellHit(SpellHitEvent(hit: hit, links: store.hitEffectLinks(of: hit.payload)))
-            )
+            var event = SpellHitEvent(hit: hit, links: store.hitEffectLinks(of: hit.payload))
+            event.unseen = report.unseen
+            coordinator.pendingCommands.append(.spellHit(event))
         }
         return report
     }

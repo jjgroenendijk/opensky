@@ -45,19 +45,31 @@ struct LastingHitEffectTests {
         #expect(persisting.lastingSeconds == nil)
     }
 
-    @Test func aLastingSoundEndsWithItsEffectAndRestartsOnANewHit() {
+    @Test func aLastingSoundEndsAfterItsTimeAndRestartsOnANewHit() {
         var sounds = LastingHitSounds()
         let target = ReferenceKey.generated(7)
-        let first = sounds.start(FormID(0x10), on: target, seconds: 2)
+        let first = sounds.start(FormID(0x10), on: target, until: .seconds(2))
         #expect(!first)
-        let none = sounds.advance(1)
+        let none = sounds.advance(1) { _, _ in false }
         #expect(none.isEmpty)
-        let restarted = sounds.start(FormID(0x10), on: target, seconds: 2)
+        let restarted = sounds.start(FormID(0x10), on: target, until: .seconds(2))
         #expect(restarted, "a new hit restarts it")
-        let stillNone = sounds.advance(1.5)
+        let stillNone = sounds.advance(1.5) { _, _ in false }
         #expect(stillNone.isEmpty)
-        let ended = sounds.advance(0.5)
+        let ended = sounds.advance(0.5) { _, _ in false }
         #expect(ended.map(\.sound) == [FormID(0x10)])
         #expect(sounds.entries.isEmpty)
+    }
+
+    @Test func aLastingSoundFollowsItsActiveEffect() {
+        var sounds = LastingHitSounds()
+        let effect = ReferenceKey.generated(8)
+        sounds.start(FormID(0x10), on: .generated(7), until: .effect(effect))
+        let running = sounds.advance(100) { asked, target in
+            asked == effect && target == .generated(7)
+        }
+        #expect(running.isEmpty)
+        let ended = sounds.advance(0.1) { _, _ in false }
+        #expect(ended.map(\.sound) == [FormID(0x10)])
     }
 }

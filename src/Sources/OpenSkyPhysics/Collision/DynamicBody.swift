@@ -361,6 +361,8 @@ nonisolated public struct DynamicBody: Sendable {
     public var orientation: simd_quatf
     public var linearVelocity: SIMD3<Float> = .zero
     public var angularVelocity: SIMD3<Float> = .zero
+    /// Multiplies the gravity of the definition: 0 for a body that Grab Actor holds up.
+    public var gravityScale: Float = 1
     /// True once the body has been still long enough to stop being integrated.
     public var isSleeping = false
     /// The checks that say whether the body is still.

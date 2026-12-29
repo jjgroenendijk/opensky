@@ -195,6 +195,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let leveledRolls = "LVRL"
         /// The entries that those leveled lists gave.
         static let leveledPicks = "LVPK"
+        /// The races scripts gave placed actors.
+        static let actorRaces = "ACRC"
         /// The temporary bases of leveled actors.
         static let temporaryActorBases = "TABS"
         static let questDisplayNames = "QDNM"

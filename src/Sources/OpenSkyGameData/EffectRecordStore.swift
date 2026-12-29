@@ -40,6 +40,9 @@ nonisolated public struct EffectRecordStore: Sendable {
     public let menuModifier: ReferenceKey?
     /// The default objects `MFSN` and `SFSN`: the sound of a failed cast, and of a failed shout.
     public let magicFailSound: ReferenceKey?
+    /// `TKGS` and `TKTS`: Telekinesis takes an object, and throws one.
+    public let telekinesisGrabSound: ReferenceKey?
+    public let telekinesisThrowSound: ReferenceKey?
     public let shoutFailSound: ReferenceKey?
     /// `DOP3` and `DOP2`: the output models a voice line without its own uses, in the world
     /// and without a place (docs/skyrim/formats/sound-output-reverb.md#attenuation).
@@ -79,6 +82,8 @@ nonisolated public struct EffectRecordStore: Sendable {
         slowHeartbeat = defaults.object(tag: "HSSD").map(ReferenceKey.init(resolved:))
         fastHeartbeat = defaults.object(tag: "HFSD").map(ReferenceKey.init(resolved:))
         menuModifier = defaults.object(tag: "IMID").map(ReferenceKey.init(resolved:))
+        telekinesisGrabSound = defaults.object(tag: "TKGS").map(ReferenceKey.init(resolved:))
+        telekinesisThrowSound = defaults.object(tag: "TKTS").map(ReferenceKey.init(resolved:))
         magicFailSound = defaults.object(tag: "MFSN").map(ReferenceKey.init(resolved:))
         shoutFailSound = defaults.object(tag: "SFSN").map(ReferenceKey.init(resolved:))
         dialogueModel3D = defaults.object(tag: "DOP3").flatMap(outputModels.record(_:))?.record

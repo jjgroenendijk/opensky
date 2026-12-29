@@ -68,6 +68,21 @@ nonisolated public struct HazardSpec: Equatable, Sendable {
     }
 }
 
+/// The running magic effect that made a hazard. When it ends early, the hazard ends too.
+nonisolated public struct HazardMaker: Hashable, Sendable {
+    /// The actor the effect runs on.
+    public let actor: ReferenceKey
+    public let effect: ReferenceKey
+    /// The effect's number on the actor; zero for a trail that landings renew.
+    public let sequence: UInt64
+
+    public init(actor: ReferenceKey, effect: ReferenceKey, sequence: UInt64 = 0) {
+        self.actor = actor
+        self.effect = effect
+        self.sequence = sequence
+    }
+}
+
 /// What a launch passes to the hazard it places.
 nonisolated public struct HazardLaunch: Equatable, Sendable {
     /// Who made the hazard. Only the player's hazards count toward the `HAZD` limit.
@@ -82,6 +97,9 @@ nonisolated public struct HazardLaunch: Equatable, Sendable {
     public var isConcentration = false
     /// The surface a projectile struck.
     public var surface: HazardSurface?
+    /// Above or below 0, it replaces the magnitude of each effect of the hazard's spell.
+    public var magnitude: Float = 0
+    public var maker: HazardMaker?
 
     public init(creator: ReferenceKey?, area: Float, duration: Float) {
         self.creator = creator
@@ -114,6 +132,11 @@ nonisolated public struct ActiveHazard: Equatable, Sendable {
     public var scale: Float = 1
     /// The turn of the model: a placed hazard's reference, or the surface it was made on.
     public var rotation = matrix_identity_float3x3
+    /// Not 0, it replaces the magnitude of each effect of the spell.
+    public var magnitude: Float = 0
+    public var maker: HazardMaker?
+    /// The cell a spawned hazard stands in, whose detach ends it.
+    public var cell: CellSceneLocation?
     public package(set) var age: Float = 0
     /// Steps on which this hazard hit at least one actor.
     public package(set) var tickCount = 0

@@ -45,6 +45,14 @@ extension MagicCoordinator {
         Set(commanded.filter { $0.kind == .reanimated }.map(\.actor))
     }
 
+    public func isArriving(_ actor: ReferenceKey) -> Bool {
+        arrivalClips.holds(actor)
+    }
+
+    public func endArrival(of actor: ReferenceKey) {
+        arrivalClips.end(actor)
+    }
+
     public var summonFades: [ReferenceKey: Float] {
         summonCommands.summonFades
     }

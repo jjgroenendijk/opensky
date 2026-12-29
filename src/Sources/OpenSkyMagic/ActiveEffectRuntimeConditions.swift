@@ -13,27 +13,30 @@ extension ActiveEffectRuntime {
     /// How often the entry conditions of a stored effect are checked.
     static let conditionCheckSeconds: Float = 1
 
-    /// Counts `seconds` toward the next check and runs it once a second passes.
+    /// Counts `seconds` toward the next check of the constant effects, whose own clock
+    /// stands still, and runs it once a second passes.
     mutating func advanceConditionClock(by seconds: Float, over holders: [ActorValueHolder]) {
         conditionClock += seconds
         guard conditionClock + ActiveEffect.secondTolerance >= Self.conditionCheckSeconds
         else { return }
         conditionClock = max(0, conditionClock - Self.conditionCheckSeconds)
         for holder in holders {
-            recheckConditions(on: holder)
+            recheckConditions(on: holder) { $0.isConstant }
         }
     }
 
-    /// Suspends every effect on `holder` whose entry conditions now fail, and
-    /// resumes every suspended one whose conditions now pass.
+    /// Suspends every effect on `holder` that `isDue` picks and whose entry conditions now
+    /// fail, and resumes every suspended one whose conditions now pass.
     /// - Returns: how many effects changed.
     @discardableResult
-    mutating func recheckConditions(on holder: ActorValueHolder) -> Int {
+    mutating func recheckConditions(
+        on holder: ActorValueHolder, where isDue: (ActiveEffect) -> Bool = { _ in true }
+    ) -> Int {
         let state = state(of: holder)
         let applying = application
         defer { application = applying }
         var changed: [ActiveEffect] = []
-        for effect in state.effects {
+        for effect in state.effects where isDue(effect) {
             guard let list = entryConditions(effect), !list.conditions.isEmpty else { continue }
             application.isDualCast = effect.wasDualCast
             let holds = allows(list, on: holder)
@@ -64,6 +67,7 @@ extension ActiveEffectRuntime {
         if let action = worldAction(.began, of: resumed, on: holder) {
             worldActions.append(action)
         }
+        woken.append((resumed, holder))
         return resumed
     }
 }

@@ -105,7 +105,13 @@ struct AIOffscreenPathAdapter {
     private func race(of actor: OffscreenActor) -> Race? {
         let identity = (game.aiRecords?.actorValueBaselines?.resolver)
             .map(ActorIdentityRecords.init(resolver:))
-        return identity?.race(ofBase: actor.base).flatMap { identity?.races[$0.rawValue] }
+        let roll = identity.map {
+            game.worldState.leveledRoll(
+                of: actor.key, base: actor.base, with: $0.templates.leveling
+            )
+        }
+        return identity?.race(ofBase: actor.base, roll: roll)
+            .flatMap { identity?.races[$0.rawValue] }
     }
 
     private func plainSpeed(

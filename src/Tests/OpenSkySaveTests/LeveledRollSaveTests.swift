@@ -56,6 +56,21 @@ struct LeveledRollSaveTests {
         #expect(file.snapshot == original)
     }
 
+    @Test func aRaceFromAScriptSurvivesAnEncodeAndDecode() throws {
+        let race = ActorRaceState(race: FormID(0x000C_DD84), base: FormID(0x0001_2345))
+        let original = OpenSkySaveFixture.snapshot(
+            [OpenSkySaveFixture.entry(
+                key: bandit, cell: .exterior(CellCoordinate(x: 5, y: -24)),
+                components: [LeveledRollState(playerLevel: 12).erased, race.erased]
+            )],
+            bystanderCell: OpenSkySaveFixture.riverwood
+        )
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(original))
+        #expect(file.snapshot[bandit]?.component(ActorRaceState.self) == race)
+        #expect(file.snapshot[bandit]?.frozenLeveledRoll?.race == race.race)
+        #expect(file.snapshot == original)
+    }
+
     @Test func aTemporaryBaseSurvivesAnEncodeAndDecode() throws {
         let temporary = TemporaryActorBase(base: .generated(7))
         let placed = PlacedTemporaryBase(base: .generated(5))

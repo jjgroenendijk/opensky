@@ -5,10 +5,6 @@ import simd
 
 /// The game settings the world archetypes read. Defaults are the vanilla values.
 nonisolated public struct MagicHoldSettings: Equatable, Sendable {
-    /// `fMagicLightForwardOffset`, `fMagicLightSideOffset`, `fMagicLightHeightOffset`.
-    public var lightForwardOffset: Float = 13
-    public var lightSideOffset: Float = -28
-    public var lightHeightOffset: Float = -60
     /// `fMagicGuideSpacing`: world units between two hazards of a Guide trail.
     public var guideSpacing: Float = 46
     /// `iMagicGuideWaypoints`: the most hazards one trail places.
@@ -17,9 +13,9 @@ nonisolated public struct MagicHoldSettings: Equatable, Sendable {
     /// Telekinesis reaches.
     public var telekinesisBaseDistance: Float = 2100
     public var telekinesisDistanceMult: Float = 1
-    /// `fMagicTelekinesisDistanceMin`: the nearest a held object comes.
+    /// `fMagicTelekinesisDistanceMin`: how near a held object is pulled before it charges.
     public var telekinesisDistanceMin: Float = 64
-    /// `fMagicGrabActorMinDistance`: the nearest a grabbed actor is held.
+    /// `fMagicGrabActorMinDistance`: how far along the aim a grabbed actor hangs.
     public var grabActorMinDistance: Float = 120
     /// `fMagicGrabActorThrowForce`.
     public var grabActorThrowForce: Float = 15
@@ -33,9 +29,6 @@ nonisolated public struct MagicHoldSettings: Equatable, Sendable {
 
     public static func resolve(store: GameSettingStore) -> Self {
         var settings = vanilla
-        store.read("fMagicLightForwardOffset", into: &settings, \.lightForwardOffset)
-        store.read("fMagicLightSideOffset", into: &settings, \.lightSideOffset)
-        store.read("fMagicLightHeightOffset", into: &settings, \.lightHeightOffset)
         store.read("fMagicGuideSpacing", into: &settings, \.guideSpacing)
         store.read("iMagicGuideWaypoints", into: &settings, \.guideWaypoints)
         store.read("fMagicTelekinesisBaseDistance", into: &settings, \.telekinesisBaseDistance)

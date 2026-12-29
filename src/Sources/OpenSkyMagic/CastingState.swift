@@ -27,11 +27,8 @@ nonisolated public struct SpellCastState: Equatable, Sendable {
     public private(set) var charged: Float = 0
     /// Seconds the concentration has been maintained.
     public private(set) var held: Float = 0
-    /// Whole seconds of concentration whose effect application already
-    /// happened. Counted rather than derived from `held`, for the reason
-    /// `ActiveEffect.paidSeconds` is: repeated small steps must not round into
-    /// an extra application.
-    private(set) var appliedSeconds: UInt32 = 0
+    /// The held time at which the spell reaches its targets again.
+    private(set) var nextRenewal: Float = 0
     /// Magicka this cast has taken so far, which for a concentration spell
     /// grows for as long as it runs.
     public private(set) var magickaSpent: Float = 0
@@ -104,8 +101,10 @@ nonisolated public struct SpellCastState: Equatable, Sendable {
         held += delta
     }
 
-    mutating func noteApplied() {
-        appliedSeconds += 1
+    /// The spell was applied now, so the next renewal is `interval` seconds away. What the
+    /// last one was late is lost (docs/skyrim/magic/held-spells.md#when-the-spell-renews).
+    mutating func noteApplied(interval: Float) {
+        nextRenewal = held + interval
     }
 
     mutating func spend(_ magicka: Float) {
@@ -118,15 +117,10 @@ nonisolated public struct SpellCastState: Equatable, Sendable {
 
     /// How close to a whole second counts as one. Sixty 1/60 s steps sum to just
     /// under one second in binary floating point; without this tolerance a
-    /// maintained spell would skip an application.
+    /// renewal would come a frame late.
     static let secondTolerance: Float = 0.001
 
-    /// Applications that are due, capped at the steps one advance may run. One at
-    /// entry plus one per whole second held, hence `elapsed + 1`.
-    func pendingApplications(limit: Int) -> Int {
-        let elapsed = UInt32(max(0, held + Self.secondTolerance).rounded(.down))
-        let due = elapsed &+ 1
-        guard due > appliedSeconds else { return 0 }
-        return min(Int(due - appliedSeconds), limit)
+    var isRenewalDue: Bool {
+        held + Self.secondTolerance >= nextRenewal
     }
 }

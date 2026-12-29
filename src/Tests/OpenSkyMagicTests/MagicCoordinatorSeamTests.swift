@@ -98,6 +98,9 @@ struct MagicCoordinatorSeamTests {
     }
 
     @Test func aWorldWithoutHazardsPlacesNone() {
-        #expect(!BareArchetypeWorld().placeHazard(.player, at: .zero, along: SIMD3(1, 0, 0)))
+        #expect(!BareArchetypeWorld().placeHazard(
+            .player, at: .zero, along: SIMD3(1, 0, 0),
+            madeBy: HazardMaker(actor: .player, effect: .player)
+        ))
     }
 }

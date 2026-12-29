@@ -222,6 +222,16 @@ nonisolated public struct ActorTemplateResolver: Sendable {
         )
     }
 
+    /// The race a script gave the actor, else the one of its records.
+    private func race(
+        in npcs: [ActorBase], flag: ActorBase.TemplateFlags
+    ) -> ActorSourcedField<FormID?> {
+        let own = resolveField(in: npcs, flag: flag) {
+            ActorSourcedField(value: $0.race, source: $0.formID)
+        }
+        return placedRoll?.race.map { ActorSourcedField(value: $0, source: own.source) } ?? own
+    }
+
     public func resolve(base: FormID) throws -> ResolvedActorAppearance {
         let (npcs, chain) = try resolveChain(base: base)
         var appearance = ResolvedActorAppearance(
@@ -230,9 +240,7 @@ nonisolated public struct ActorTemplateResolver: Sendable {
             isFemale: resolveField(in: npcs, flag: .useTraits) {
                 ActorSourcedField(value: $0.isFemale, source: $0.formID)
             },
-            race: resolveField(in: npcs, flag: .useTraits) {
-                ActorSourcedField(value: $0.race, source: $0.formID)
-            },
+            race: race(in: npcs, flag: .useTraits),
             voiceType: resolveField(in: npcs, flag: .useTraits) {
                 ActorSourcedField(value: $0.voiceType, source: $0.formID)
             },
@@ -287,12 +295,8 @@ nonisolated public struct ActorTemplateResolver: Sendable {
     public func resolveStats(base: FormID) throws -> ResolvedActorStats {
         let (npcs, _) = try resolveChain(base: base)
         return ResolvedActorStats(
-            race: resolveField(in: npcs, flag: .useTraits) {
-                ActorSourcedField(value: $0.race, source: $0.formID)
-            },
-            statsRace: resolveField(in: npcs, flag: .useStats) {
-                ActorSourcedField(value: $0.race, source: $0.formID)
-            },
+            race: race(in: npcs, flag: .useTraits),
+            statsRace: race(in: npcs, flag: .useStats),
             stats: resolveField(in: npcs, flag: .useStats) {
                 ActorSourcedField(value: $0.stats, source: $0.formID)
             },
@@ -346,9 +350,7 @@ nonisolated public struct ActorTemplateResolver: Sendable {
             perks: resolveField(in: npcs, flag: .useSpellList) {
                 ActorSourcedField(value: $0.perks, source: $0.formID)
             },
-            race: resolveField(in: npcs, flag: .useTraits) {
-                ActorSourcedField(value: $0.race, source: $0.formID)
-            }
+            race: race(in: npcs, flag: .useTraits)
         )
     }
 

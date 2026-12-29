@@ -162,7 +162,7 @@ extension CellSceneBuilder.CellBaseScripts {
     ) -> LeveledRoll {
         owner.leveling.roll(
             for: key, base: base, cell: nil,
-            frozen: deltas[key]?.component(LeveledRollState.self)?.frozen
+            frozen: deltas[key]?.frozenLeveledRoll
         )
     }
 

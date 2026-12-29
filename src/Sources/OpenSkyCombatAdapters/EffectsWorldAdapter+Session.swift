@@ -66,7 +66,8 @@ extension EffectsFrameStep {
             let elapsed = lastFrame.map { Float(now.timeIntervalSince($0)) } ?? 0
             let seconds = paused ? 0 : min(elapsed, Self.longestStep)
             lastFrame = paused ? nil : now
-            frameLooks.attachRaceEffects()
+            let races = EffectsRaceReads(game: hosts, worldState: hosts.worldState, state: state)
+            frameLooks.attachRaceEffects { races.race(of: $0)?.formID }
             showWeatherEffects(gameSession.sky.weatherEffects)
             retargetModifiers(&gameSession.imageSpace.modifiers)
             stopEndedHitSounds(seconds)
@@ -101,7 +102,12 @@ extension EffectsFrameStep {
     /// Stops the On Hit sounds of Effects Persist effects that ended.
     func stopEndedHitSounds(_ seconds: Float) {
         let director = hosts.gameSession?.soundDirector
-        for ended in state.lastingHitSounds.advance(seconds) {
+        let worldState = hosts.worldState
+        let ended = state.lastingHitSounds.advance(seconds) { effect, target in
+            worldState.component(ActiveEffectState.self, for: target)?
+                .hasAwakeEffect(effect) == true
+        }
+        for ended in ended {
             director?.stopSound(formID: ended.sound, source: ended.target)
         }
     }

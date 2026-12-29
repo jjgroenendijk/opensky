@@ -1,7 +1,6 @@
 // The held magic part holds, throws, and lights actors, and places hazards.
 
 import Foundation
-import OpenSkyCombatInterface
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -26,26 +25,11 @@ struct MagicHeldMagicTests {
     }
 
     private static let actor = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
-    private static let moved = ReferenceTransformOverride(
-        position: SIMD3(100, 0, 0), rotation: .zero, scale: 1
-    )
+    private static let maker = HazardMaker(actor: .player, effect: actor)
 
-    init() {
-        host.fakeCombat.meleeAttackerValue = MeleeAttacker(key: .player, feet: .zero, facing: 0)
-    }
-
-    @Test func livingActorsAreFoundAroundAMovedNPC() {
-        host.fakeStreamer.actors.npcTransformResult = Self.moved
-        #expect(adapter.livingActors(near: Self.actor, radius: 150) == [.player])
-        #expect(adapter.livingActors(near: Self.actor, radius: 50).isEmpty)
-        #expect(adapter.livingActors(near: .player, radius: 150).isEmpty)
-    }
-
-    @Test func raceAndEatingGoThroughTheirPorts() {
-        host.fakeMenuWorld.setRaceResult = true
-        #expect(adapter.changeRace(of: Self.actor, to: FormID(0x50)))
-        #expect(host.fakeMenuWorld.setRaceCalls.map(\.race) == [FormID(0x50)])
-        adapter.markEaten(Self.actor)
+    @Test func anActorPutsItsWeaponsAwayThroughItsGraph() {
+        adapter.putWeaponsAway(of: Self.actor)
+        #expect(host.fakeActorGraphs.raiseCalls.map(\.event) == ["Unequip"])
     }
 
     @Test func aBodyThrownByThePlayerIsMarkedForItsImpact() {
@@ -55,37 +39,14 @@ struct MagicHeldMagicTests {
         #expect(impulses.markThrownByPlayerCalls == [Self.actor])
     }
 
-    @Test func aLetGoActorIsSetDownAndReleased() {
-        host.fakeStreamer.actors.npcTransformResult = Self.moved
-        let adapter = adapter
-        adapter.state.grabbedActors = [Self.actor]
-        adapter.holdActor(Self.actor, at: nil)
-        #expect(host.fakeStreamer.actors.steerRiddenActorCalls.count == 1)
-        #expect(host.fakeStreamer.actors.releaseRiddenActorCalls == [Self.actor])
-        #expect(adapter.state.grabbedActors.isEmpty)
-    }
-
-    @Test func anActorTheStreamerCannotHoldStaysFree() {
-        adapter.holdActor(Self.actor, at: SIMD3(1, 2, 3))
-        adapter.holdActor(.player, at: SIMD3(1, 2, 3))
-        #expect(host.fakeStreamer.actors.takeRiddenActorCalls == [Self.actor])
-        #expect(host.fakeStreamer.actors.steerRiddenActorCalls.isEmpty)
-    }
-
-    @Test func aThrownNPCIsKnockedDownAlongTheThrow() {
-        host.fakeStreamer.actors.npcTransformResult = Self.moved
-        adapter.throwActor(Self.actor, along: SIMD3(1, 0, 0), force: 5)
-        adapter.throwActor(Self.actor, along: SIMD3(0, 0, 1), force: 5)
-        adapter.throwActor(.player, along: SIMD3(1, 0, 0), force: 5)
-        #expect(host.fakeEffectsWorld.knockDownCalls.count == 1)
-    }
-
     @Test func withoutAMarkerOrAStoreNothingIsGuidedOrPlaced() {
         #expect(adapter.guidePath(for: Self.actor) == .noMarker)
         #expect(adapter.guidePath(for: .player) == .noMarker)
-        #expect(!adapter.placeHazard(Self.actor, at: .zero, along: SIMD3(1, 0, 0)))
+        #expect(!adapter.placeHazard(
+            Self.actor, at: .zero, along: SIMD3(1, 0, 0), madeBy: Self.maker
+        ))
         #expect(adapter.aimRay(of: .player) == nil)
-        #expect(adapter.telekinesisTarget(for: .player, within: 100) == nil)
+        #expect(adapter.telekinesisTargets(for: .player, within: 100, limit: 1).isEmpty)
     }
 
     /// The nearest body on the ray is a trap, which Telekinesis passes over.
@@ -110,7 +71,7 @@ struct MagicHeldMagicTests {
                 }
         )
         host.fakeStreamer.dynamicBodiesValue = world
-        #expect(adapter.telekinesisTarget(for: .player, within: 500) == .generated(5))
+        #expect(adapter.telekinesisTargets(for: .player, within: 500, limit: 1) == [.generated(5)])
 
         let fields = InventoryFixture.formIDField("NAME", 0x700)
             + ESMFixture.field("DATA", Data(count: 24))
@@ -126,7 +87,7 @@ struct MagicHeldMagicTests {
             data: ESMFixture.tes4() + ESMFixture.topGroup("CONT", contents: chest)
         ))
         host.fakeInventory.runtime = runtime
-        #expect(adapter.telekinesisTarget(for: .player, within: 500) == nil)
+        #expect(adapter.telekinesisTargets(for: .player, within: 500, limit: 1).isEmpty)
     }
 
     @Test func anEndedCastingLightIsForgotten() throws {
@@ -160,13 +121,14 @@ struct MagicHeldMagicTests {
         host.fakeHazards.spawnResult = true
         host.fakeEffectsWorld.nextHazardKeyResult = .generated(1)
         let path = SIMD3<Float>(1, 0, 0)
-        #expect(adapter.placeHazard(Self.actor, at: .zero, along: path))
+        #expect(adapter.placeHazard(Self.actor, at: .zero, along: path, madeBy: Self.maker))
         spec.alignsToSurface = true
         host.fakeHazardWorld.hazardSpecResult = spec
-        #expect(adapter.placeHazard(Self.actor, at: .zero, along: path))
+        #expect(adapter.placeHazard(Self.actor, at: .zero, along: path, madeBy: Self.maker))
         #expect(host.fakeHazards.spawnCalls.map(\.surface) == [
             nil, HazardSurface(normal: SIMD3(0, 0, 1), path: path)
         ])
+        #expect(host.fakeHazards.spawnCalls.map(\.maker) == [Self.maker, Self.maker])
     }
 
     @Test func theHazardClockStepsOnlyWhileTheWorldRuns() {

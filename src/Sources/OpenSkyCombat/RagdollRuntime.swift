@@ -318,6 +318,17 @@ public final class RagdollRuntime: DeathReporting {
         return steered
     }
 
+    /// Scales the gravity of each body in a ragdoll by `scale`, or by its bone's own in `bones`.
+    public func scaleGravity(of key: ReferenceKey, by scale: Float, bones: [String: Float]) {
+        world.update(key) { instance in
+            for (index, bone) in instance.definition.bones.enumerated()
+                where instance.bodies.indices.contains(index)
+            {
+                instance.bodies[index].gravityScale = bones[bone.boneName] ?? scale
+            }
+        }
+    }
+
     /// The dev trigger: kills `key` if it is not dead already, then hands off
     /// without waiting for a graph. What the readout's button calls.
     ///

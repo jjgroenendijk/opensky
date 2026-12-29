@@ -179,7 +179,7 @@ extension SpellbookFixture {
             ),
             spell(
                 formID: Spell.healing, editorID: "Healing", equipType: Slot.eitherHand,
-                spit: spit(type: 0, chargeTime: 0, casting: 2, delivery: 0, castDuration: 0.5),
+                spit: spit(type: 0, chargeTime: 0, casting: 2, delivery: 0),
                 effects: [EffectSpec(restoreHealth, 10, 1)]
             ),
             spell(
@@ -212,7 +212,7 @@ extension SpellbookFixture {
             spell(
                 formID: Spell.flamestream, editorID: "Flamestream", equipType: Slot.eitherHand,
                 spit: spit(
-                    type: 0, chargeTime: 0, casting: 2, delivery: 2, castDuration: 0.5
+                    type: 0, chargeTime: 0, casting: 2, delivery: 2, castDuration: 4
                 ),
                 effects: [EffectSpec(fireDamage, 8, 0)]
             ),

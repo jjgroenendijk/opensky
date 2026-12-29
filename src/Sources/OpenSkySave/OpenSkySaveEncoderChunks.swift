@@ -83,6 +83,7 @@ nonisolated enum OpenSkySaveItemAndWorldChunks {
         OpenSkySaveApparatusQuality.write(entries, into: &writer)
         OpenSkySaveLeveledRollWriter.writeLeveledRolls(entries, into: &writer)
         OpenSkySaveLeveledPicks.write(entries, into: &writer)
+        OpenSkySaveActorRace.write(entries, into: &writer)
         OpenSkySaveTemporaryActorBase.write(entries, into: &writer)
         OpenSkySaveQuestDisplayNameWriter.write(entries, into: &writer)
         OpenSkySaveStoryManagerStateWriter.write(entries, into: &writer)

@@ -38,12 +38,7 @@ struct MountDismountReads {
     let candidateHost: any MountCandidateHost
 
     func race(of key: ReferenceKey) -> Race? {
-        guard
-            let base = game.streamer.residentActorEntry(key: key)?.placedActor?.base,
-            let resolver = candidateHost.actorRecords?.actorValueBaselines?.resolver
-        else { return nil }
-        let identity = ActorIdentityRecords(resolver: resolver)
-        return identity.race(ofBase: base).flatMap { identity.races[$0.rawValue] }
+        candidateHost.effectsWorld.race(of: key)
     }
 
     func dismountOffset(of key: ReferenceKey) -> SIMD3<Float> {

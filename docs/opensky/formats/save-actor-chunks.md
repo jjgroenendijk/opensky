@@ -104,23 +104,25 @@ Key, cell, uint32 effect count, then effects:
 | key | sourceRecord | the ALCH, INGR, SPEL, or ENCH |
 | key | effect | the MGEF |
 | optional key | caster | presence byte, then the key |
-| uint32 | mode | 0 held modifier, 1 per second |
+| uint32 | mode | 0 held modifier, 1 paid over time, 2 held with no timer, 3 paid with no timer |
 | uint8 | detrimental | 1 when the magnitude is taken off |
 | float32 | duration | seconds, from `EFIT` |
 | float32 | taperWeight | the `MGEF` taper weight, 0 for none |
 | float32 | taperCurve | the `MGEF` taper curve |
 | float32 | taperDuration | seconds the effect goes on after `duration` |
 | float32 | elapsed | seconds since it started |
-| uint32 | paidSeconds | whole seconds a per-second effect has paid |
+| uint32 | endMark | `0xFFFFFFFF` when the end of its cast ends the effect, else 0 |
 | optional key | stackKeyword | the no-stack keyword |
 | uint32 | valueCount | records that follow |
 | bytes | values | per record: int32 index, float32 magnitude, float32 applied |
 
 `elapsed` is stored, not the time left, so a reloaded effect shows the same total duration.
 `applied` is how much of the temporary modifier each effect owns, so the modifier is rebuilt from it
-([magic](../magic/active-effects.md)). Instant effects are not stored; their result is already in
-`AVAL` and `AVOV`. An unknown `sourceKind` or `mode` is `invalidValue`. An effect with no duration
-or no values is dropped. Sizes: 12 bytes minimum per entry, 61 per effect, 12 per value.
+([magic](../magic/active-effects.md)). No cast goes on after a load, so an effect with the end mark
+ends in the first step. A value that is not the mark means no mark. Instant effects are not stored;
+their result is already in `AVAL` and `AVOV`. An unknown `sourceKind` or `mode` is `invalidValue`. An
+effect with no duration or no values is dropped. Sizes: 12 bytes minimum per entry, 61 per effect,
+12 per value.
 
 ## ECHG: enchanted items
 

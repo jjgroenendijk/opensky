@@ -24,6 +24,10 @@ public protocol EffectsWorldPort: AnyObject, PapyrusEffectPresenting, PapyrusTra
         -> Bool
     /// The carried lights that actors hold out now, with their models.
     func heldLights() -> [HeldLight]
+    /// `SetRestrained`: no push and no knockdown moves the actor.
+    func isRestrained(_ actor: ReferenceKey) -> Bool
+    /// An attack that is no hit: assault, crime, and combat, but no `OnHit`.
+    func noteAttack(on victim: ReferenceKey, by cause: ReferenceKey)
     func nextHazardKey() -> ReferenceKey
     func placeAtMe(_ base: ReferenceKey, at anchor: ReferenceKey, count: Int) -> ReferenceKey?
     /// Places a spell's `HAZD` at a point with what its launch passes. False when none.

@@ -38,6 +38,7 @@ public final class FakeCasterWorld: CasterWorld {
     public var aim = SpellAim.none
     /// The actors a self cast with an area can reach, the caster among them.
     public var candidates: [MeleeTarget] = []
+    public var playerHoldsSomething = false
     /// How many timed effects each landed spell reports storing, per target.
     public var storedPerHitTarget = 1
 

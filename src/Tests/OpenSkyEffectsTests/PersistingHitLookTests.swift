@@ -78,8 +78,7 @@ struct PersistingHitLookTests {
         let world = EffectBearingWorld()
         world.active = [Self.magicEffect]
         let effects = try Self.effects(world)
-        var imageSpace = ImageSpaceState()
-        effects.handleSpellHit(Self.hit(Self.link(persists: true)), imageSpace: &imageSpace)
+        effects.handleSpellHit(Self.hit(Self.link(persists: true)))
         #expect(effects.visualEffects.instances.map(\.duration) == [nil])
         effects.endFinishedLooks()
         #expect(effects.visualEffects.instances.count == 1)
@@ -91,8 +90,7 @@ struct PersistingHitLookTests {
     /// An effect that changes no actor value has no active effect to follow.
     @Test func withoutAnActiveEffectTheLookKeepsItsOwnTime() throws {
         let effects = try Self.effects(EffectBearingWorld())
-        var imageSpace = ImageSpaceState()
-        effects.handleSpellHit(Self.hit(Self.link(persists: true)), imageSpace: &imageSpace)
+        effects.handleSpellHit(Self.hit(Self.link(persists: true)))
         effects.endFinishedLooks()
         #expect(effects.visualEffects.instances.map(\.duration) == [30])
     }

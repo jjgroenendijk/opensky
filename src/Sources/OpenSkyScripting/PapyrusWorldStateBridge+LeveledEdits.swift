@@ -1,5 +1,6 @@
-// Hands the leveled-list changes scripts made to the shared roller: the entries
-// `AddForm` added and the global values `LVLG` reads (docs/skyrim/items/leveled-lists.md).
+// Hands the changes scripts made to the shared roller: the entries `AddForm` added, the
+// global values `LVLG` reads (docs/skyrim/items/leveled-lists.md), and the races of
+// actor bases.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -16,10 +17,11 @@ extension PapyrusWorldStateBridge.LeveledEdits {
         "addedCount:\(form)"
     }
 
-    /// Run after an `AddForm`, a `Revert`, a global write, and a load.
+    /// Run after an `AddForm`, a `Revert`, a global write, a `SetRace`, and a load.
     public func publishLeveledEdits() {
         guard let edits = bridge.natives.session.leveledEdits?() else { return }
         edits.setAddedEntries(scriptAddedLeveledEntries())
+        edits.setRaces(bridge.worldState.changedBaseRaces())
         var globals: [FormID: Float] = [:]
         for key in bridge.worldState.sortedOverriddenGlobalKeys() {
             guard

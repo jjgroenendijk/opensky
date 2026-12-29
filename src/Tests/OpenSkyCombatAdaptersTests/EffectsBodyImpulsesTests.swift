@@ -163,8 +163,10 @@ struct EffectsBodyImpulsesTests {
 extension EffectsBodyImpulsesTests {
     /// Without loaded records the race read gives no answer, so no caller keeps one.
     @Test func aRaceReadWithoutRecordsGivesNoAnswer() {
-        let reads = EffectsRaceReads(game: host)
-        #expect(reads.race(ofBase: FormID(0x100)) == nil)
+        let reads = EffectsRaceReads(
+            game: host, worldState: host.worldState, state: EffectsPartState()
+        )
+        #expect(reads.race(of: Self.actor) == nil)
         #expect(reads.base(of: .player) == nil)
     }
 }

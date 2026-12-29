@@ -75,12 +75,7 @@ extension EffectsWorldAdapter {
     }
 
     public func race(of actor: ReferenceKey) -> Race? {
-        let reads = bodyImpulses.races
-        guard let base = reads.base(of: actor) else { return nil }
-        if let known = state.racesByBase[base.rawValue] { return known }
-        guard let race = reads.race(ofBase: base) else { return nil }
-        state.racesByBase[base.rawValue] = race
-        return race
+        bodyImpulses.races.race(of: actor)
     }
 
     public func actorHealth(of actor: ReferenceKey) -> (current: Float, maximum: Float)? {
@@ -212,6 +207,14 @@ extension EffectsWorldAdapter {
 
     public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
         trapBlame.noteTrapHit(on: victim, by: cause, damage: damage)
+    }
+
+    public func noteAttack(on victim: ReferenceKey, by cause: ReferenceKey) {
+        trapBlame.noteAttack(on: victim, by: cause)
+    }
+
+    public func isRestrained(_ actor: ReferenceKey) -> Bool {
+        trapControl.isRestrained(actor)
     }
 
     public func noteStrikeWithoutKiller(on victim: ReferenceKey) {
@@ -412,7 +415,7 @@ extension EffectsWorldAdapter {
 
     public func hasActiveEffect(_ magicEffect: ReferenceKey, on actor: ReferenceKey) -> Bool {
         hosts.worldState.component(ActiveEffectState.self, for: actor)?
-            .hasEffect(magicEffect) == true
+            .hasAwakeEffect(magicEffect) == true
     }
 
     public func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>) {

@@ -10,7 +10,6 @@ nonisolated public enum MagicEffectActionOutcome: Equatable, Sendable {
     case dispelled(removed: Int)
     case boundWeaponFailed(reason: String)
     case boundWeaponStayed(reason: String)
-    case raceChangeFailed(actor: String)
 }
 
 nonisolated public enum CastingActionOutcome: Equatable, Sendable {

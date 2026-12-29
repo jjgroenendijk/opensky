@@ -35,12 +35,16 @@ nonisolated public struct MagicWorldAction: Equatable, Sendable {
     let magnitude: Float
     /// Who cast the effect, where one is known.
     var caster: ReferenceKey?
-    /// The stored effect's sequence on `target`; zero for an effect that acts once.
+    /// The spell of an effect that acts once.
+    var source: ReferenceKey?
+    /// The stored effect's sequence on `target`. An effect that acts once has the number it
+    /// gets when it is stored.
     var sequence: UInt64 = 0
     /// The EFIT duration, seconds, of an effect that acts once.
     var duration: Float = 0
-    /// The EFIT area, feet, of an effect that acts once.
+    /// The EFIT area, feet, of an effect that acts once or begins.
     var area: UInt32 = 0
+    var isDual = false
 }
 
 extension ActiveEffectRuntime {
@@ -79,21 +83,33 @@ extension ActiveEffectRuntime {
             .heldFlag(actorValue: MagicArchetypeRule.invisibilityActorValue),
             .influence(.etherealize)
         ]
-        let concealed = active(on: holder).filter { effect in
-            rule(of: effect).map { concealing.contains($0) } ?? false
+        return end(concealing, on: holder)
+    }
+
+    /// Ends Calm on an attacked actor (docs/skyrim/magic/archetypes.md#influence).
+    @discardableResult
+    public mutating func endCalm(on holder: ActorValueHolder) -> Int {
+        end([.influence(.calm)], on: holder)
+    }
+
+    private mutating func end(
+        _ rules: [MagicArchetypeRule], on holder: ActorValueHolder
+    ) -> Int {
+        let ending = active(on: holder).filter { effect in
+            rule(of: effect).map { rules.contains($0) } ?? false
         }
-        guard !concealed.isEmpty else { return 0 }
-        let sequences = Set(concealed.map(\.sequence))
+        guard !ending.isEmpty else { return 0 }
+        let sequences = Set(ending.map(\.sequence))
         return dispel(on: holder) { sequences.contains($0.sequence) }
     }
 
-    /// Whether the MGEF's own conditions hold with `holder` as the subject. Detect Life
-    /// asks this of each actor it may paint.
+    /// Whether the MGEF's own conditions hold with `holder` as the subject and `target` as
+    /// the target. Grab Actor asks this of the actor it found.
     mutating func effectConditionsHold(
-        _ effect: ReferenceKey, on holder: ActorValueHolder
+        _ effect: ReferenceKey, on holder: ActorValueHolder, facing target: ReferenceKey
     ) -> Bool {
         guard let resolved = effects.effect(key: effect) else { return false }
-        return allows(resolved.effect.conditions, on: holder)
+        return allows(resolved.effect.conditions, on: holder, facing: target)
     }
 
     // MARK: - Target checks
@@ -153,8 +169,13 @@ extension ActiveEffectRuntime {
                 magnitude: application.magnitude
             )
             action.caster = caster
+            action.source = actingSource
             action.duration = application.duration
             action.area = application.area
+            if archetype == .spawnHazard {
+                (action.area, action.duration) = appliedReach
+            }
+            action.sequence = state(of: target).nextSequence
             worldActions.append(action)
         case .influence(.calm) where application.spreadsFromCaster && target.key != caster:
             calmedAround.append(target.key)
@@ -216,6 +237,23 @@ extension ActiveEffectRuntime {
         let taken = max(0, before - (values.value(at: index, on: source) ?? before))
         guard let receiver, taken > 0 else { return }
         values.restore(at: index, by: taken, on: receiver)
+    }
+
+    /// One step of an absorb that lasts: the receiver gains the whole amount, also when the
+    /// other side had less left.
+    func absorbOverTime(
+        _ amount: Float,
+        at index: Int32,
+        _ isDetrimental: Bool,
+        _ sides: (caster: ReferenceKey?, target: ActorValueHolder)
+    ) {
+        let casterHolder = sides.caster.flatMap(holderResolver)
+        let source = isDetrimental ? sides.target : casterHolder
+        let receiver = isDetrimental ? casterHolder : sides.target
+        guard let source else { return }
+        take(amount, at: index, from: source)
+        guard let receiver else { return }
+        values.restore(at: index, by: amount, on: receiver)
     }
 
     /// Removes the effects `filter` names from `target`.
@@ -306,8 +344,11 @@ extension ActiveEffectRuntime {
         of effect: ActiveEffect,
         on holder: ActorValueHolder
     ) -> MagicWorldAction? {
-        guard let rule = rule(of: effect), case let .world(archetype) = rule, !rule.actsOnce
-        else { return nil }
+        guard let rule = rule(of: effect), case let .world(archetype) = rule else { return nil }
+        if rule.actsOnce {
+            // A hazard outlives an effect that ran its whole time.
+            guard phase == .ended, archetype == .spawnHazard, !effect.isExpired else { return nil }
+        }
         var action = MagicWorldAction(
             phase: phase,
             archetype: archetype,
@@ -317,6 +358,8 @@ extension ActiveEffectRuntime {
         )
         action.caster = effect.caster
         action.sequence = effect.sequence
+        action.isDual = effect.wasDualCast
+        action.area = effect.held?.entry.area ?? 0
         return action
     }
 

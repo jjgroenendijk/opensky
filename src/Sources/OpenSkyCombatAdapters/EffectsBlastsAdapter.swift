@@ -256,8 +256,9 @@ extension EffectsBlastsAdapter {
                     .record(ResolvedFormID(plugin: name, objectID: objectID))?.record,
                 record.shinesWhenPlaced, record.radius > 0, record.fade > hazard.lightLoss
             else { return nil }
-            let node = hazard.shown.look.model.flatMap(game.effects.lightNodes)?.light
-                ?? matrix_identity_float4x4
+            let node = hazard.shown.look.model.flatMap {
+                game.effects.lightNode(ofModel: $0, effect: hazard.instanceID)
+            } ?? matrix_identity_float4x4
             let place = hazard.shown.transform * node
             var animation = RenderLightAnimation(
                 light: record, reference: UInt32(hazard.instanceID)

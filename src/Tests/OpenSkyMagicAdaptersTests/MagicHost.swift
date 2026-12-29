@@ -3,6 +3,7 @@
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicAdapters
+import OpenSkyPhysics
 import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkySessionTesting
@@ -11,7 +12,8 @@ import OpenSkySessionTesting
 final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSoundsHost,
     MagicVoiceLinesHost,
     MagicSpellDeliveryHost,
-    MagicHeldMagicHost, MagicHazardHost, MagicSummonedActorsHost, MagicWorldFactsHost
+    MagicHeldMagicHost, MagicHazardHost, MagicSummonedActorsHost, MagicWorldFactsHost,
+    MagicDisarmHost, MagicSummonShowHost, MagicHeldBodiesHost
 {
     let fakeActorGraphs = FakeActorGraphPort()
     let fakeActorValues = FakeActorValuePort()
@@ -37,6 +39,7 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSound
     let fakeMountWorld = FakeMountWorldPort()
     let fakePackages = FakePackagePort()
     let fakePerks = FakePerkPort()
+    let fakePlayerGrab = FakePlayerGrabPort()
     let fakeProgression = FakeProgressionPort()
     let fakeRagdoll = FakeRagdollPort()
     let fakeRuntimeState = FakeRuntimeStatePort()
@@ -46,6 +49,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSound
     let fakeWorldState = FakeWorldStateStorePort()
     var worldRecords: (any WorldRecordsPort)?
     var renderer: (any RendererPort)?
+
+    init() {
+        fakeStreamer.dynamicBodiesValue = DynamicBodyWorld()
+    }
 
     var ragdoll: any RagdollPort {
         fakeRagdoll
@@ -147,6 +154,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicCastSound
 
     var perks: any PerkPort {
         fakePerks
+    }
+
+    var playerGrab: any PlayerGrabPort {
+        fakePlayerGrab
     }
 
     var progression: any ProgressionPort {

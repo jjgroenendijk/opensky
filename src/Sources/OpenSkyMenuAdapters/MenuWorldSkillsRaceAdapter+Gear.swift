@@ -54,7 +54,7 @@ struct MenuWorldRaceGearAdapter {
     }
 
     func changeRace(from old: FormID, to new: FormID) {
-        game.magic.itemUse.changePlayerRace(from: old, to: new)
+        game.magic.itemUse.changeRace(of: .player, from: old, to: new)
     }
 }
 

@@ -99,6 +99,7 @@ extension CombatReportsAdapter {
     private func noteAttack(_ hit: ScriptHitEvent) {
         let wasHostile = actorFacts.hostility(of: hit.target) == .hostile
         if !hit.isNonHostile {
+            game.magic.archetypeActions.endCalm(of: hit.target)
             game.crime.reportAssault(
                 on: hit.target, wasHostile: wasHostile, aggressor: hit.aggressor
             )

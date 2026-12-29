@@ -16,6 +16,9 @@ nonisolated public struct MagicWorldSettings: Equatable, Sendable {
     public var coneEnvironmentDistance: Float = 192
     /// `fConeProjectileEnvironmentTimer`: seconds between two of those looks.
     public var coneEnvironmentTimer: Float = 0.125
+    /// `fVATSPlayerMagicTimeSlowdownMult`: the player's speed during Slow Time, before entry
+    /// point 70.
+    public var playerMagicTimeShare: Float = 0.6
 
     public static let vanilla = Self()
 
@@ -28,6 +31,7 @@ nonisolated public struct MagicWorldSettings: Equatable, Sendable {
         store.read("fMagicWardPowerMaxMult", into: &settings, \.wardPowerMaxMult)
         store.read("fConeProjectileEnvironmentDistance", into: &settings, \.coneEnvironmentDistance)
         store.read("fConeProjectileEnvironmentTimer", into: &settings, \.coneEnvironmentTimer)
+        store.read("fVATSPlayerMagicTimeSlowdownMult", into: &settings, \.playerMagicTimeShare)
         return settings
     }
 

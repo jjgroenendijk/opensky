@@ -25,7 +25,6 @@ struct MagicWorldArchetypeTests {
         static let command: UInt32 = 0x71
         static let werewolf: UInt32 = 0x72
         static let feed: UInt32 = 0x73
-        static let grab: UInt32 = 0x74
         static let guide: UInt32 = 0x75
         static let disguise: UInt32 = 0x76
         static let race: UInt32 = 0x7A
@@ -52,7 +51,7 @@ struct MagicWorldArchetypeTests {
         let specs = [
             Spec(Effect.banish, "Banish", 42), Spec(Effect.command, "Command", 10),
             Spec(Effect.werewolf, "Werewolf", 36, item: Effect.race), Spec(Effect.feed, "Feed", 26),
-            Spec(Effect.grab, "Grab", 45), Spec(Effect.guide, "Guide", 25, item: Effect.hazard),
+            Spec(Effect.guide, "Guide", 25, item: Effect.hazard),
             Spec(Effect.disguise, "Disguise", 44)
         ]
         return specs.map { spec in
@@ -148,19 +147,10 @@ struct MagicWorldArchetypeTests {
 
     // MARK: - Race and feeding
 
-    @Test func werewolfChangesTheRaceOnce() throws {
+    @Test func werewolfPutsTheWeaponsAwayOnce() throws {
         let coordinator = try makeCoordinator()
         Self.cast(Effect.werewolf, on: .player, duration: 10, coordinator)
-        #expect(world.raceChanges.map(\.actor) == [.player])
-        #expect(world.raceChanges.map(\.race.objectID) == [Effect.race])
-    }
-
-    @Test func aRaceChangeThatFailsIsRecorded() throws {
-        let coordinator = try makeCoordinator()
-        world.canChangeRace = false
-        Self.cast(Effect.werewolf, on: .player, duration: 10, coordinator)
-        #expect(world.raceChanges.isEmpty)
-        #expect(coordinator.lastEffectAction == .raceChangeFailed(actor: world.actorName(.player)))
+        #expect(world.sheathed == [.player])
     }
 
     @Test func werewolfFeedNeedsACorpse() throws {
@@ -200,34 +190,12 @@ struct MagicWorldArchetypeTests {
         #expect(world.disguiseChanges.last == Self.victim)
     }
 
-    // MARK: - Grab Actor
-
-    /// The grabbed actor floats `fMagicGrabActorMinDistance` along the caster's aim and
-    /// is let go once no landing renews the hold.
-    @Test func grabActorHoldsThenLetsGo() throws {
-        let coordinator = try makeCoordinator()
-        world.aimRays[.player] = MagicAimRay(origin: .zero, direction: SIMD3(0, 1, 0))
-        Self.cast(Effect.grab, on: Self.victim, coordinator)
-        #expect(coordinator.archetypeActions.isGrabbed(Self.victim))
-        #expect(coordinator.archetypeActions.influence(of: Self.victim).isParalysed)
-
-        _ = coordinator.frameStep.advanceEffects(delta: 0.1)
-        #expect(world.actorHolds.last?.point == SIMD3(0, 120, 0))
-
-        for _ in 0 ..< 20 {
-            _ = coordinator.frameStep.advanceEffects(delta: 0.1)
-        }
-        #expect(!coordinator.holdEffects.isGrabbed(Self.victim))
-        #expect(world.actorHolds.last?.actor == Self.victim)
-        #expect(world.actorHolds.last.map { $0.point == nil } == true)
-    }
-
     // MARK: - Guide
 
     @Test func guideWithoutAQuestTargetSaysSo() throws {
         let coordinator = try makeCoordinator()
         world.guide = .noMarker
-        Self.cast(Effect.guide, on: .player, coordinator)
+        Self.cast(Effect.guide, on: .player, duration: 5, coordinator)
         #expect(coordinator.frameStep.takeCommands()
             .contains {
                 if case .notice = $0 {
@@ -243,7 +211,7 @@ struct MagicWorldArchetypeTests {
     @Test func guideLaysHazardsAlongThePath() throws {
         let coordinator = try makeCoordinator()
         world.guide = .path([.zero, SIMD3(0, 100, 0)])
-        Self.cast(Effect.guide, on: .player, coordinator)
+        Self.cast(Effect.guide, on: .player, duration: 5, coordinator)
         #expect(world.placedHazards == [SIMD3(0, 46, 0), SIMD3(0, 92, 0)])
     }
 }

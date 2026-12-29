@@ -101,7 +101,10 @@ struct ScriptedCastTests {
     @Test func theAreaOfASelfSpellIsAroundTheSource() throws {
         let coordinator = try coordinator()
         coordinator.scriptCasts.cast(cast(Spell.fireStorm, from: Self.mage.key))
-        #expect(hits(coordinator) == [[.player, Self.guardsman.key]])
+        #expect(
+            hits(coordinator) == [[Self.mage.key], [.player, Self.guardsman.key]],
+            "the heal has no area, so it lands on the caster"
+        )
         coordinator.scriptCasts.cast(
             cast(Spell.fireStorm, from: Self.trap, blame: Self.guardsman.key)
         )
@@ -155,8 +158,9 @@ struct ScriptedCastTests {
         #expect(world.spellCasts.isEmpty, "no OnSpellCast")
     }
 
-    /// A concentration spell applies at the start and after each whole second, until its
-    /// source is interrupted. An activator keeps only an aimed one.
+    /// An actor's concentration spell applies in the call, in the next update, and then every
+    /// quarter second, until its source is interrupted. An activator keeps only an aimed one,
+    /// which launches from its first update.
     @Test func aConcentrationSpellKeepsRunning() throws {
         let coordinator = try coordinator()
         let casts = coordinator.scriptCasts
@@ -165,7 +169,7 @@ struct ScriptedCastTests {
         for _ in 0 ..< 5 {
             casts.advance(delta: 0.5)
         }
-        #expect(hits(coordinator).count == 3)
+        #expect(hits(coordinator).count == 6)
         let (first, second) = (casts.interrupt(Self.mage.key), casts.interrupt(Self.mage.key))
         #expect(first && !second)
         casts.advance(delta: 1)
@@ -175,8 +179,11 @@ struct ScriptedCastTests {
         #expect(casts.channels.isEmpty)
         casts.cast(cast(Spell.flamestream, from: Self.trap))
         #expect(casts.channels.map(\.source) == [Self.trap])
+        #expect(hits(coordinator).count == 1, "only the heal of the trap, once")
         casts.advance(delta: 0.5)
-        #expect(casts.channels.isEmpty, "its cast duration of 0.5 s is over")
+        #expect(!casts.channels.isEmpty)
+        casts.advance(delta: 3.5)
+        #expect(casts.channels.isEmpty, "its cast duration of 4 s is over")
     }
 
     @Test func aConcentrationSpellEndsWithoutMagickaOrCaster() throws {

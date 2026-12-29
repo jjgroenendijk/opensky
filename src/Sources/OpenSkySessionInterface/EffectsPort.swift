@@ -5,6 +5,7 @@ public import OpenSkyMagicInterface
 public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkyWorldInterface
+public import simd
 
 /// What the world adapters use of `EffectsCoordinator`.
 public protocol EffectsPort: AnyObject {
@@ -93,7 +94,17 @@ public protocol EffectsPort: AnyObject {
     /// How far the load of an explosion's model is, with its times. The first call starts it.
     func explosionModelState(_ path: String) -> ExplosionModelState
     func attachLasting(_ links: [SpellHitEffectLinks], to actor: ReferenceKey)
+    /// Ends the looks of `attachLasting`.
+    func detachLasting(from actor: ReferenceKey)
     func detachAll(from actor: ReferenceKey)
+    /// Whether the graph of effect `id` has sent `event` since it started.
+    func hasSent(_ event: String, fromEffect id: Int) -> Bool
+    /// Moves the graph of effect `id` on by `seconds` once it runs.
+    func skip(_ seconds: Float, onEffect id: Int)
+    func endEffect(_ id: Int)
+    /// Where the light of the art that a magic effect shows on `actor` hangs. Nil for an
+    /// effect with no art, or whose art has not loaded.
+    func artLight(of magicEffect: ReferenceKey, on actor: ReferenceKey) -> SIMD3<Float>?
     /// Loads the models of `spell` in the background, and counts the request.
     func preloadModels(_ paths: [String], for spell: ReferenceKey)
     /// Takes one request back; the last one lets go of loads that still run.
@@ -102,8 +113,10 @@ public protocol EffectsPort: AnyObject {
     func modelCentre(of path: String) -> SIMD3<Float>?
     /// Where the light model at `path` hangs and shines; nil when it does not load.
     func lightNodes(ofModel path: String) -> LightModelNodes?
+    /// Where the light node of effect `id` is now, in the space of its model at `path`.
+    func lightNode(ofModel path: String, effect id: Int) -> float4x4?
     func detonateAreaExplosions(of event: SpellHitEvent)
-    func handleSpellHit(_ event: SpellHitEvent, imageSpace: inout ImageSpaceState)
+    func handleSpellHit(_ event: SpellHitEvent)
     func showModel(
         _ path: String,
         at anchor: EffectAnchor,

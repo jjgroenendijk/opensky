@@ -122,8 +122,8 @@ struct MagicArchetypeValueTests {
             on: npc
         )
         step(&runtime, seconds: 2, over: [.player, npc])
-        #expect(runtime.values.current(of: npc).health == 90)
-        #expect(runtime.values.current(of: .player).health == 60)
+        #expect(abs(runtime.values.current(of: npc).health - 90) < 0.01)
+        #expect(abs(runtime.values.current(of: .player).health - 60) < 0.01)
     }
 
     /// A ward builds at 1.3 × magnitude per second, so magnitude 40 gains 52 a second

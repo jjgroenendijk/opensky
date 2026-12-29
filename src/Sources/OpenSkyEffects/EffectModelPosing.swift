@@ -45,6 +45,18 @@ public protocol EffectModelPosing: AnyObject {
     func graphStatus(ofEffect id: Int, model: String) -> EffectGraphStatus
     /// Sends an event to the effect's graph; false when no graph takes it.
     func raise(_ event: String, onEffect id: Int) -> Bool
+    /// Whether the effect's graph has sent `event` since it started.
+    func hasSent(_ event: String, fromEffect id: Int) -> Bool
+    /// Moves the effect's graph on by `seconds` once it runs.
+    func skip(_ seconds: Float, onEffect id: Int)
     /// How far the load of an explosion's model is, with its times. The first call starts it.
     func explosionModelState(_ path: String) -> ExplosionModelState
+}
+
+extension EffectModelPosing {
+    public func skip(_: Float, onEffect _: Int) {}
+
+    public func hasSent(_: String, fromEffect _: Int) -> Bool {
+        false
+    }
 }

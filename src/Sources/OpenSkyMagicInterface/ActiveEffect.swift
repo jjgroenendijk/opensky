@@ -1,7 +1,8 @@
 // One magic effect acting on an actor. The Recover flag picks the mode
 // (<https://ck.uesp.net/wiki/Magic_Effect>): `modifier` holds a temporary slice
-// and returns it on expiry; `perSecond` pays out each second and reverses nothing.
-// A zero-duration effect applies once and is never stored. A taper keeps it going
+// and returns it on expiry; `perSecond` pays out each frame and reverses nothing.
+// A zero-duration effect applies once and is stored only while a cast holds it. A taper keeps it
+// going
 // past its duration. See docs/skyrim/magic/active-effects.md.
 
 import Foundation
@@ -65,18 +66,24 @@ nonisolated public enum ActiveEffectMode: UInt32, CaseIterable, Hashable, Sendab
     /// Recover set: the magnitude is held in the temporary modifier slot for
     /// the whole duration and handed back on expiry.
     case modifier = 0
-    /// Recover clear: the magnitude is paid into the value once per completed
-    /// second and never taken back.
+    /// Recover clear: each step pays the magnitude times its seconds into the value, and
+    /// nothing is taken back.
     case perSecond = 1
     /// A constant effect: held in the temporary slot like `modifier`, with no timer.
     /// Armor enchantments must be constant (<https://ck.uesp.net/wiki/Enchantment>),
     /// so only taking the item off removes it.
     case constant = 2
+    /// A constant effect with Recover clear: it pays like `perSecond`, with no timer.
+    case constantPerSecond = 3
 
     /// Whether this mode owns a slice of its actor values' temporary modifier
     /// slot for as long as the effect exists.
     public var ownsModifierSlot: Bool {
-        self != .perSecond
+        self == .modifier || self == .constant
+    }
+
+    public var isConstant: Bool {
+        self == .constant || self == .constantPerSecond
     }
 }
 
@@ -135,10 +142,6 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
     public let taper: EffectTaper
     /// Seconds since application, capped at `lifetime`.
     public private(set) var elapsed: Float
-    /// Whole seconds a `perSecond` effect has already paid out, so a tick that
-    /// crosses two second boundaries pays twice and one that crosses none pays
-    /// nothing.
-    public private(set) var paidSeconds: UInt32
     /// The actor values this effect acts on, in the order the MGEF names them.
     public private(set) var values: [ActiveEffectValue]
     /// Peak Value Modifier's second associated item: the keyword two effects
@@ -149,6 +152,8 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
     public private(set) var isSuspended = false
     /// The cast was dual, which `EffectWasDualCast` reads.
     public var wasDualCast = false
+    /// Set for an effect that a held concentration spell keeps alive.
+    public var held: HeldEffect?
 
     public init(
         sequence: UInt64,
@@ -160,7 +165,6 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
         duration: Float,
         taper: EffectTaper = .none,
         elapsed: Float = 0,
-        paidSeconds: UInt32 = 0,
         values: [ActiveEffectValue],
         stackKeyword: ReferenceKey? = nil
     ) {
@@ -174,14 +178,13 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
         self.taper = taper
         let lifetime = self.duration + taper.duration
         self.elapsed = elapsed.isFinite ? min(max(0, elapsed), lifetime) : 0
-        self.paidSeconds = paidSeconds
         self.values = values
         self.stackKeyword = stackKeyword
     }
 
     /// Whether nothing but an explicit removal ends this effect.
     public var isConstant: Bool {
-        mode == .constant
+        mode.isConstant
     }
 
     /// Seconds left before the effect expires. Zero for a constant effect,
@@ -195,8 +198,25 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
         duration + taper.duration
     }
 
-    var isExpired: Bool {
-        !isConstant && elapsed >= lifetime
+    /// Whether its cast alone ends it, and no time.
+    public var isBoundToCast: Bool {
+        switch held?.end {
+        case .cast: true
+        case .castInReach: duration <= 0
+        case .time, nil: false
+        }
+    }
+
+    /// Whether the end of its cast ends it.
+    public var endsWithCast: Bool {
+        switch held?.end {
+        case .cast, .castInReach: true
+        case .time, nil: false
+        }
+    }
+
+    public var isExpired: Bool {
+        !isConstant && !isBoundToCast && elapsed >= lifetime
     }
 
     /// The largest magnitude the effect carries, which is what the Peak Value
@@ -220,24 +240,30 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
         guard !isConstant, seconds.isFinite, seconds > 0 else { return self }
         var copy = self
         let next = elapsed + seconds
+        guard !isBoundToCast else {
+            copy.elapsed = next
+            return copy
+        }
         copy.elapsed = lifetime - next < seconds / 2 ? lifetime : min(lifetime, next)
         return copy
     }
 
-    /// Whole seconds a `perSecond` effect owes but has not paid. A ten-second
-    /// effect pays ten times, the first after one second. The payout count is
-    /// stored, so small ticks cannot round into an extra payment.
-    public var unpaidSeconds: UInt32 {
-        guard mode == .perSecond else { return 0 }
-        let whole = UInt32(clamping: Int((elapsed + Self.secondTolerance).rounded(.down)))
-        return whole > paidSeconds ? whole - paidSeconds : 0
+    /// Whether the time since `earlier` passed a full second, which tests the entry's
+    /// conditions again (docs/skyrim/magic/held-spells.md#conditions-while-it-is-held).
+    public func passedSecond(since earlier: ActiveEffect) -> Bool {
+        func whole(_ seconds: Float) -> Int {
+            Int((seconds + Self.secondTolerance).rounded(.down))
+        }
+        return whole(elapsed) > whole(earlier.elapsed)
     }
 
-    /// This effect with `count` more whole seconds recorded as paid.
-    public func paying(_ count: UInt32) -> ActiveEffect {
-        var copy = self
-        copy.paidSeconds = paidSeconds &+ count
-        return copy
+    /// The share of the magnitude paid by the step of `seconds` that led here from `earlier`.
+    /// The step is cut to the time that was left (docs/skyrim/magic/active-effects.md).
+    public func payout(since earlier: ActiveEffect, over seconds: Float) -> Float {
+        guard !mode.ownsModifierSlot else { return 0 }
+        guard !isConstant, !isBoundToCast else { return seconds }
+        let step = lifetime > 0 ? elapsed - earlier.elapsed : seconds
+        return step * taper.share(left: lifetime - elapsed)
     }
 
     /// This effect recording that it now owns `amounts[index]` of each named
@@ -261,14 +287,6 @@ nonisolated public struct ActiveEffect: Equatable, Sendable {
         return copy
     }
 
-    /// The share of the magnitude the `second`-th payout gives, one-based: the mean share
-    /// over that second. A payout inside the duration gives all of it; one in the taper
-    /// gives the taper's mean share.
-    public func payoutShare(ofSecond second: UInt32) -> Float {
-        let end = Float(second) - duration
-        return taper.meanShare(from: end - 1, to: end)
-    }
-
     /// The signed change one application of `value` makes to an actor value.
     public func delta(of value: ActiveEffectValue) -> Float {
         isDetrimental ? -value.magnitude : value.magnitude
@@ -280,7 +298,25 @@ nonisolated extension ActiveEffect {
     public func restarted() -> ActiveEffect {
         var copy = self
         copy.elapsed = 0
-        copy.paidSeconds = 0
+        return copy
+    }
+
+    /// This effect after another hit of its held spell. A hit that the conditions refuse
+    /// leaves its clock running.
+    public func renewed(accepted: Bool) -> ActiveEffect {
+        var copy = accepted ? restarted() : self
+        copy.held?.renewals &+= 1
+        return copy
+    }
+
+    /// This effect with each magnitude multiplied by `factor`.
+    public func scalingMagnitudes(by factor: Float) -> ActiveEffect {
+        var copy = self
+        copy.values = values.map {
+            ActiveEffectValue(
+                index: $0.index, magnitude: $0.magnitude * factor, applied: $0.applied
+            )
+        }
         return copy
     }
 }

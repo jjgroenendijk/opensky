@@ -237,6 +237,37 @@ struct HazardRuntimeTests {
         withExtendedLifetime(world) {}
     }
 
+    /// The early end of an effect ends its own hazards, and a detached cell those in it.
+    @MainActor
+    @Test func anEffectAndACellEndTheirHazards() {
+        let world = CauseHazardWorld()
+        let coordinator = HazardCoordinator(world: world)
+        let maker = HazardMaker(actor: .player, effect: Self.id(9), sequence: 4)
+        var launch = HazardLaunch(creator: .player, area: 0, duration: 0)
+        launch.maker = maker
+        launch.magnitude = 25
+        coordinator.spawn(HazardPlacement(
+            id: Self.id(1), spec: Self.spec(lifetime: 9), position: .zero, launch: launch
+        ))
+        coordinator.spawn(HazardPlacement(
+            id: Self.id(2), spec: Self.spec(lifetime: 9), position: .zero
+        ))
+        coordinator.spawn(HazardPlacement(
+            id: Self.id(3), spec: Self.spec(lifetime: 0), position: .zero
+        ))
+        #expect(coordinator.runtime.active[Self.id(1)]?.magnitude == 25)
+        coordinator.end(madeBy: HazardMaker(actor: .player, effect: Self.id(9), sequence: 5))
+        #expect(coordinator.runtime.active.count == 3)
+        coordinator.end(madeBy: maker)
+        #expect(coordinator.runtime.active[Self.id(1)] == nil)
+
+        coordinator.cellDetached(CauseHazardWorld.other)
+        #expect(coordinator.runtime.active.count == 2)
+        coordinator.cellDetached(CauseHazardWorld.cell)
+        #expect(Array(coordinator.runtime.active.keys) == [Self.id(3)])
+        withExtendedLifetime(world) {}
+    }
+
     @Test func aZeroIntervalIsRaisedToTheMinimum() {
         #expect(Self.spec(interval: 0).targetInterval == HazardSpec.minimumInterval)
     }
@@ -244,6 +275,13 @@ struct HazardRuntimeTests {
 
 @MainActor
 private final class CauseHazardWorld: HazardWorld {
+    static let cell = CellSceneLocation.interior(FormID(0x90))
+    static let other = CellSceneLocation.interior(FormID(0x91))
+
+    func hazardCell(at _: SIMD3<Float>) -> CellSceneLocation? {
+        Self.cell
+    }
+
     func grounded(_ position: SIMD3<Float>) -> SIMD3<Float> {
         SIMD3(position.x, position.y, -50)
     }

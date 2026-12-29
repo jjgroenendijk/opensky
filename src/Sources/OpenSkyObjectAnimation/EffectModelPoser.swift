@@ -167,6 +167,14 @@ public final class EffectModelPoser: EffectModelPosing {
         graphs.raise(event, onEffect: id)
     }
 
+    public func skip(_ seconds: Float, onEffect id: Int) {
+        graphs.skip(seconds, onEffect: id)
+    }
+
+    public func hasSent(_ event: String, fromEffect id: Int) -> Bool {
+        graphs.hasSent(event, fromEffect: id)
+    }
+
     public func explosionModelState(_ path: String) -> ExplosionModelState {
         drainLoads()
         return switch nodeRig(forModel: path) {

@@ -18,6 +18,10 @@ public protocol CellStreamerCollisionPort {
     func collisionCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape]
     func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume]
     func nearestCollisionHit(ray: InteractionRay) -> InteractionRayHit?
+    /// The nearest hit on a reference that is not in `ignored`.
+    func nearestHitPastBodies(
+        ray: InteractionRay, ignoring ignored: Set<FormID>
+    ) -> InteractionRayHit?
     func sampleTerrain(at position: SIMD2<Float>) -> TerrainGroundSample?
     func sampleWaterHeight(at position: SIMD2<Float>) -> Float?
     func staticCollisionBlocks(ray: InteractionRay) -> Bool

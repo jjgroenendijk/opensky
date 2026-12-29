@@ -14,7 +14,7 @@ extension MagicCoordinator.WorldArchetypeActions {
         switch (action.archetype, action.phase) {
         case (.banish, .began): banish(action.target.key)
         case (.commandSummoned, .began): takeCommand(of: action.target.key, by: action.caster)
-        case (.changeRace, .began): changeRace(action)
+        case (.beastForm, .began): beginBeastForm(of: action.target)
         case (.werewolfFeed, .began): coordinator.world.markEaten(action.target.key)
         case (.disguise, .began): startDisguise(as: action.target.key)
         case (.disguise, .ended): endDisguise(as: action.target.key)
@@ -52,7 +52,7 @@ extension MagicCoordinator.WorldArchetypeActions {
                 .firstIndex(where: { $0.actor == actor && $0.kind == .summoned })
         else { return }
         let summon = coordinator.commanded.remove(at: index)
-        coordinator.world.releaseCommandedActor(summon)
+        coordinator.summonCommands.send(summon)
         guard let holder = coordinator.world.actorValueHolder(for: summon.holder) else { return }
         coordinator.withEffects { $0.dispel(on: holder) { $0.sequence == summon.sequence } }
     }
@@ -76,26 +76,21 @@ extension MagicCoordinator.WorldArchetypeActions {
 
     // MARK: - Race and feeding
 
-    /// "Changes the target's race to the specified race." A script changes it back, so
-    /// the end of the effect leaves the race as it is.
-    private func changeRace(_ action: MagicWorldAction) {
-        guard
-            let item = coordinator.associatedItem(of: action.effect),
-            let race = coordinator.effects?.effects.loadOrderFormID(item)
-        else { return }
-        if !coordinator.world.changeRace(of: action.target.key, to: race) {
-            coordinator
-                .recordEffect(.raceChangeFailed(actor: coordinator.world.actorName(action.target)))
-        }
+    /// The effect's own script changes the race with `SetRace`
+    /// (docs/skyrim/magic/archetypes.md#summons-races-and-feeding).
+    private func beginBeastForm(of holder: ActorValueHolder) {
+        coordinator.world.putWeaponsAway(of: holder.key)
+        coordinator.caster?.interruptCasts(on: holder)
     }
 
     // MARK: - Light
 
-    /// "Creates the specified light object." It rides the actor the effect runs on.
+    /// "Creates the specified light object." It rides the effect's art on the actor.
     private func startLight(_ action: MagicWorldAction) {
         guard let light = associatedLight(of: action.effect) else { return }
         coordinator.magicLights.append(MagicLight(
-            light: light, anchor: .actor(action.target.key), sequence: action.sequence
+            light: light, anchor: .actor(action.target.key), sequence: action.sequence,
+            effect: action.effect, magnitude: action.magnitude
         ))
     }
 

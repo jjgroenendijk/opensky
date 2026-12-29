@@ -19,6 +19,8 @@ nonisolated public struct HazardPlacement: Equatable, Sendable {
     public var rotation = matrix_identity_float3x3
     /// The ground a guide trail lays it on; a launch brings its own.
     public var surface: HazardSurface?
+    /// The guide effect that lays it; a launch brings its own.
+    public var maker: HazardMaker?
 
     public init(
         id: ReferenceKey, spec: HazardSpec, position: SIMD3<Float>, launch: HazardLaunch? = nil
