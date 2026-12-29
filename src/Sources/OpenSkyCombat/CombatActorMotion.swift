@@ -30,6 +30,21 @@ public protocol CombatActorMotion {
     func pathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
     /// Whether a navmesh triangle holds `key`'s place.
     func standsOnNavmesh(_ key: ReferenceKey) -> Bool
+    /// Starts a walk of the movement loop. False when no path reaches its goal.
+    func walkActor(_ key: ReferenceKey, _ walk: CombatWalk) -> Bool
+    func straightWay(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> CombatStraightWay
+    /// The index of the place in `goals` that a path of `key` reaches first.
+    func firstReached(of key: ReferenceKey, among goals: [SIMD3<Float>]) -> Int?
+    /// The first navmesh spot on the cheapest way that passes `search` and `accepts`.
+    func spot(
+        for key: ReferenceKey, _ search: CombatSpotSearch, where accepts: (SIMD3<Float>) -> Bool
+    ) -> SIMD3<Float>?
+    /// Keeps the face of a walking `key` on `point`, or with nil on its way.
+    func faceWalk(of key: ReferenceKey, on point: SIMD3<Float>?)
+    /// Whether the movement type of `key` can walk and run to both sides.
+    func movesSideways(_ key: ReferenceKey) -> Bool
     /// Gives the walk `key` already has to `point` a new pace. False when no such walk runs.
     @discardableResult
     func repaceActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace) -> Bool
@@ -138,6 +153,32 @@ extension CombatActorMotion {
     }
 
     public func standsOnNavmesh(_: ReferenceKey) -> Bool {
+        true
+    }
+
+    public func walkActor(_ key: ReferenceKey, _ walk: CombatWalk) -> Bool {
+        moveActor(key, to: walk.goal, pace: walk.pace, within: walk.tolerance)
+    }
+
+    public func straightWay(
+        from _: SIMD3<Float>, to _: SIMD3<Float>, radius _: Float
+    ) -> CombatStraightWay {
+        .free
+    }
+
+    public func firstReached(of _: ReferenceKey, among _: [SIMD3<Float>]) -> Int? {
+        nil
+    }
+
+    public func spot(
+        for _: ReferenceKey, _: CombatSpotSearch, where _: (SIMD3<Float>) -> Bool
+    ) -> SIMD3<Float>? {
+        nil
+    }
+
+    public func faceWalk(of _: ReferenceKey, on _: SIMD3<Float>?) {}
+
+    public func movesSideways(_: ReferenceKey) -> Bool {
         true
     }
 

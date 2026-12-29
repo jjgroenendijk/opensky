@@ -20,8 +20,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
         world: any CombatLoopWorld
     ) {
         note(actor.key, fighting: target.key)
-        CombatLoopRuntime.AreaHolding(owner: owner)
-            .advance(actor, target: target.key, world: world)
+        let holding = CombatLoopRuntime.AreaHolding(owner: owner)
+        holding.advance(actor, target: target.key, world: world)
+        holding.advanceFightArea(of: actor, against: target, world: world)
         guard !owner.dodges(actor, goal: target.feet, world: world) else { return }
         let right = world.combatWeapon(of: actor.key)
         let shoots = right.handType.isRanged
@@ -33,18 +34,14 @@ extension CombatLoopRuntime.BehaviorStrikes {
             of: (actor, target), influence: influence,
             reach: (weapon: reachWeapon, shoots: shoots), world: world
         )
-        inputs.castMayLeave = castMayLeave(actor, at: target, world: world)
-        inputs.holdsTwoWeapons = left != nil && right.handType.isOneHandedMelee
-        if !shoots {
-            reads.addMeleeGate(
-                to: &inputs, of: (actor.key, target.key), weapons: (right, left), world: world
-            )
+        fill(&inputs, of: (actor, target), weapons: (right, left), world: world)
+        if redrawRefusedSwing(of: actor, at: target, weapons: (right, left), world: world) {
+            owner.parkBehavior(of: actor.key)
+            return
         }
-        dropRefusedSwing(of: actor.key, world: world)
         let step = CombatLoopRuntime.FightSteps(owner: owner)
             .stepBehavior(of: actor.key, inputs: inputs)
-        markReach(of: (actor, target), failedAdvance: step.failedAdvanceDistance, world: world)
-        reads.bookPlace(step.booksPlace, of: inputs.place, by: actor.key, around: target.key)
+        markReach(of: (actor, target), failedAdvance: step.move?.failedAdvance, world: world)
         let bashing = owner.machines[actor.key]?.isBashing == true
         let swing = bashing ? NPCSwing(hand: .right, weapons: [right], shoots: false)
             : swing(of: actor.key, started: step, right: right, left: left)
@@ -55,6 +52,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
             by: actor, at: target,
             attack: (step.startedAttack && !shoots, inputs.reach), world: world
         )
+        if step.startedAttack {
+            owner.swings.refusals[actor.key] = nil
+        }
         if step.startedBash {
             reads.startBash(by: actor, at: target, world: world)
         } else if step.startedAttack, startSwing(swing, by: actor, at: target, world: world) {
@@ -73,26 +73,56 @@ extension CombatLoopRuntime.BehaviorStrikes {
         if step.endedPursuit {
             world.resumeCombatPackage(for: actor.key)
         }
-        steer(actor, against: target.key, by: step, world: world)
+        steer((actor, target), by: step, inputs: inputs, world: world)
     }
 
-    /// The step's movement, unless the fighter walks back into the area it holds.
-    private func steer(
-        _ actor: CombatActorObservation, against target: ReferenceKey,
-        by step: CombatBehaviorStep, world: any CombatLoopWorld
+    /// What the attack loops and the movement loop read beside the basic inputs.
+    private func fill(
+        _ inputs: inout CombatBehaviorInputs,
+        of fight: (actor: CombatActorObservation, target: MeleeTarget),
+        weapons: (right: MeleeWeaponProfile, left: MeleeWeaponProfile?),
+        world: any CombatLoopWorld
     ) {
+        let (actor, target) = fight
+        let reads = CombatLoopRuntime.BehaviorInputReads(owner: owner)
+        inputs.castMayLeave = castMayLeave(actor, at: target, world: world)
+        inputs.holdsTwoWeapons = weapons.left != nil && weapons.right.handType.isOneHandedMelee
+        inputs.leftHandFirst = owner.weaponChoices[actor.key]?.leftHandFirst ?? false
+        if !weapons.right.handType.isRanged {
+            reads.addMeleeGate(
+                to: &inputs, of: (actor.key, target.key), weapons: weapons, world: world
+            )
+        }
+        reads.fillMoveInputs(&inputs, of: fight, world: world)
+    }
+
+    /// The step's movement, unless the fighter goes back into its area.
+    private func steer(
+        _ fight: (actor: CombatActorObservation, target: MeleeTarget),
+        by step: CombatBehaviorStep, inputs: CombatBehaviorInputs, world: any CombatLoopWorld
+    ) {
+        let (actor, target) = fight
         let holding = CombatLoopRuntime.AreaHolding(owner: owner)
         if owner.holdAreas[actor.key] == nil {
             // The first step of a fight already walks, so its area must count by now.
-            holding.advance(actor, target: target, world: world)
+            holding.advance(actor, target: target.key, world: world)
         }
-        guard !holding.goesBack(actor, movesNext: step.command != nil, world: world)
-        else { return }
-        if let command = step.command {
+        let movesNext = step.command != nil || step.move != nil
+        let isBack = holding.goesBack(actor, movesNext: movesNext, world: world)
+            || holding.runsBack(actor, world: world)
+        guard !isBack else {
+            owner.places[target.key]?.free(actor.key)
+            owner.keepingPlayerGroup {
+                owner.updateBehavior(of: actor.key) { $0.moves.reset() }
+            }
+            return
+        }
+        if let move = step.move {
+            CombatLoopRuntime.FighterMoves(
+                owner: owner, world: world, actor: actor, target: target, inputs: inputs
+            ).carryOut(move)
+        } else if let command = step.command {
             route(command, pace: step.pace, actor: actor.key, world: world)
-        } else if let point = step.repaces, let pace = step.pace {
-            let goal = owner.holdAreas[actor.key]?.walkGoal(for: point) ?? point
-            world.repaceCombatActor(actor.key, to: goal, pace: pace)
         }
     }
 
@@ -241,8 +271,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         }
     }
 
-    /// Hands one movement decision to the mover, which owns the path and the capsule. A
-    /// point no navmesh reaches is refused, and the advance asks again after a wait.
+    /// Hands one movement decision to the mover, which owns the path and the capsule.
     func route(
         _ command: CombatMovementCommand,
         pace: CombatPace?,
@@ -257,36 +286,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
             world.stopCombatMovement(of: actor)
             return
         }
-        if case .approach = command, !owner.asksAdvancePath(of: actor) {
-            owner.skipAdvance(of: actor)
-            return
-        }
-        if case .reposition = command {
-            reposition(actor, to: destination, pace: pace, world: world)
-            return
-        }
-        let moved = world.moveCombatActor(actor, to: destination, pace: pace)
-        if case .approach = command {
-            owner.noteAdvance(of: actor, reached: moved)
-        }
-    }
-
-    /// Walks to a point near the target. A circle tries its other side once.
-    private func reposition(
-        _ actor: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?,
-        world: any CombatLoopWorld
-    ) {
-        let tolerance = CombatPathTolerance.distance(
-            radius: world.combatActor(key: actor).map { $0.capsule.radius * $0.scale } ?? 0
-        )
-        guard
-            !world.moveCombatActor(actor, to: point, pace: pace, within: tolerance),
-            let other = owner.refuseCloseMove(of: actor).flatMap({
-                CombatLoopRuntime.AreaHolding(owner: owner).goal($0, of: actor, world: world)
-            }),
-            !world.moveCombatActor(actor, to: other, pace: pace, within: tolerance)
-        else { return }
-        _ = owner.refuseCloseMove(of: actor)
+        world.moveCombatActor(actor, to: destination, pace: pace)
     }
 
     /// An attack that the pick did not choose costs nothing.
@@ -354,7 +354,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         _ swing: NPCSwing, by actor: CombatActorObservation, at target: MeleeTarget,
         world: any CombatLoopWorld
     ) -> Bool {
-        let attack = CombatLoopRuntime.BehaviorInputReads(owner: owner).pickAttack(
+        let choice = CombatLoopRuntime.BehaviorInputReads(owner: owner).pickAttack(
             for: swing,
             by: actor,
             at: target,
@@ -370,11 +370,16 @@ extension CombatLoopRuntime.BehaviorStrikes {
             owner.archers.graphShots[actor.key] = drawing ? NPCGraphShot() : nil
             return false
         }
+        guard choice != .none else {
+            owner.cancelAttack(of: actor.key)
+            return false
+        }
         // The kill move is asked for once, by the idle search of the attack the actor
         // picked; nothing walks it toward a kill.
         if startsKillMove(actor: actor, swing: swing, target: target, world: world) {
             return true
         }
+        let attack = choice.attack
         let event = attack?.event ?? (swing.hand == .left
             ? CombatGraphNames.attackStartLeftHand : CombatGraphNames.attackStart)
         if world.raiseCombatEvent(event, on: actor.key) {
@@ -389,16 +394,6 @@ extension CombatLoopRuntime.BehaviorStrikes {
             )
         }
         return false
-    }
-
-    /// A swing the graph refused has no hit frame to wait for.
-    private func dropRefusedSwing(of key: ReferenceKey, world: any CombatLoopWorld) {
-        guard
-            owner.swings.graphSwings.contains(key),
-            let event = owner.swings.pickedAttacks[key]?.event,
-            world.combatGraphTook(event, on: key) == false
-        else { return }
-        owner.dropGraphSwing(of: key)
     }
 
     /// A swing whose target is in reach may play a kill move instead.

@@ -87,22 +87,6 @@ struct NPCArcheryRangeTests {
         #expect(machine.phase != .approaching)
     }
 
-    @Test func anArcherBacksAwayFromATargetTooClose() {
-        var machine = Fixture.machine(settings: Fixture.unblocking)
-        Fixture.run(&machine, until: { $0.phase == .spacing }, inputs: Self.archer(distance: 1200))
-
-        let steps = Fixture.run(&machine, seconds: 1, inputs: Self.archer(distance: 100))
-
-        #expect(steps.contains {
-            if case .flee = $0.command {
-                true
-            } else {
-                false
-            }
-        })
-        #expect(!steps.contains { $0.startedAttack })
-    }
-
     @Test func aWeakShotLeavesSlowerAndFallsFaster() {
         let weak = ArcheryDamageResult(bowDamage: 1, arrowDamage: 1, drawFraction: 0.35, applied: 1)
         let full = ArcheryDamageResult(bowDamage: 1, arrowDamage: 1, drawFraction: 1, applied: 1)

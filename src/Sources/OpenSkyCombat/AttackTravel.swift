@@ -23,31 +23,40 @@ nonisolated public enum AttackTravel {
     /// The clip annotation an attack's travel is read at.
     static let hitFrame = "HitFrame"
 
-    /// The largest travel of `events` in `set`, starting from 0. An entry with the flag
-    /// counts -1; one with no clip or no hit frame counts 0.
+    /// The largest travel of `events` in `set`, starting from 0, so an entry with the flag, with
+    /// no clip, or with no hit frame counts for nothing.
     public static func travel(
         events: [String],
         set: AnimationSet,
         clips data: AttackClipData,
         scale: Float
     ) -> Float {
-        events.reduce(Float(0)) { largest, event in
-            guard
-                let entry = set.attacks.first(where: {
-                    $0.event.caseInsensitiveCompare(event) == .orderedSame
-                })
-            else { return largest }
-            if entry.hasNoTravel {
-                return max(largest, -1)
-            }
-            guard
-                let name = entry.clips.first,
-                let clip = data.clips.clip(named: name),
-                let hit = clip.triggers.first(where: { $0.name == hitFrame }),
-                let motion = data.motions.motions[clip.motionIndex]
-            else { return largest }
-            return max(largest, simd_length(motion.offset(at: hit.time)) * scale)
+        let clips = clips(set: set, clips: data)
+        return events.reduce(Float(0)) { largest, event in
+            guard let clip = clips[event.lowercased()], !clip.hasNoTravel else { return largest }
+            return max(largest, simd_length(clip.hitOffset) * scale)
         }
+    }
+
+    /// The first clip of each attack in `set`, by its lowercased event. An attack with no clip
+    /// or no hit frame is left out, because it is never picked.
+    public static func clips(
+        set: AnimationSet, clips data: AttackClipData
+    ) -> [String: AttackClipReach] {
+        var reaches: [String: AttackClipReach] = [:]
+        for entry in set.attacks where reaches[entry.event.lowercased()] == nil {
+            guard
+                let clip = entry.clips.first.flatMap({ data.clips.clip(named: $0) }),
+                let hit = clip.triggers.first(where: { $0.name == hitFrame })
+            else { continue }
+            let motion = data.motions.motions[clip.motionIndex]
+            reaches[entry.event.lowercased()] = AttackClipReach(
+                hitSeconds: hit.time, hitOffset: motion?.offset(at: hit.time) ?? .zero,
+                endOffset: motion.map { $0.offset(at: $0.duration) } ?? .zero,
+                hasNoTravel: entry.hasNoTravel
+            )
+        }
+        return reaches
     }
 
     /// A body's radius: the forward half size of its bounds times its scale.

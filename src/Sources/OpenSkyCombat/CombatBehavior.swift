@@ -191,10 +191,15 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     /// The item in the hand can block; it can bash, and the attack list has a bash.
     var canBlock = false
     var canBash = false
-    /// The fighter's place around its target. Nil for a fighter that books none.
-    var place: CombatPlaceInputs?
+    /// The places round its target, and the fighter's own.
+    var place = CombatPlaceInputs()
+    /// The ranges it moves by. Nil works them out from `reach`.
+    var moveDistances: CombatMoveDistances?
+    var moves = CombatMoveInputs()
     /// A one-handed melee weapon in each hand, so each hand rolls its own attack chance.
     var holdsTwoWeapons = false
+    /// The race lists its left hand slot before its right one, so that hand rolls first.
+    var leftHandFirst = false
     /// The point the actor's walk heads for now. Nil once the walk has ended.
     var pathPoint: SIMD3<Float>?
     /// Set while no path reaches the target: a weapon or spell must reach past it.
@@ -238,6 +243,10 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     var distanceAhead: Float {
         let offset = targetPosition + targetVelocity * 0.5 - actorPosition
         return simd_length(SIMD2(offset.x, offset.y))
+    }
+
+    var distances: CombatMoveDistances {
+        moveDistances ?? .melee(weaponReach: reach, radii: bodyRadii)
     }
 
     /// Both bodies' radii, which the game adds to its close-range distances.
@@ -309,14 +318,9 @@ nonisolated struct CombatBehaviorStep: Equatable, Sendable {
     var command: CombatMovementCommand?
     /// The pace of the command's approach; nil lets the mover pick its gait.
     var pace: CombatPace?
-    /// The pace is the approach's, so the machine works it out again on the way.
-    var pacesByDistance = false
-    /// Where the running approach walks to, on a step that only gives it a new `pace`.
-    var repaces: SIMD3<Float>?
-    /// The bearing from the target, in radians, of the place the actor books this step.
-    var booksPlace: Float?
+    /// What the movement loop of a styled fighter does. Nil for any other actor, which
+    /// follows `command`.
+    var move: CombatMoveStep?
     /// The hand whose roll started the attack, for an actor that rolls per hand.
     var attackHand: MeleeStrikeHand?
-    /// On a step whose advance has failed: the distance a weapon must reach past.
-    var failedAdvanceDistance: Float?
 }

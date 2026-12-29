@@ -84,8 +84,6 @@ struct CombatCoordinatorTests {
         let moves = coordinator.assistReadout.closeMoves
         #expect(moves.map(\.actor) == [Self.guardKey])
         #expect(moves.first?.current == nil)
-        let other = loop?.refuseCloseMove(of: Self.guardKey)
-        #expect(other == nil)
     }
 
     /// The HUD names the actor the player last hurt while it lives and stays

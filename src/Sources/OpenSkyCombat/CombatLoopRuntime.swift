@@ -61,6 +61,11 @@ public final class CombatLoopRuntime: CombatControlling {
     /// Each archer's target track, held shot, and graph shot.
     var archers = NPCArcherState()
     var holdAreas: [ReferenceKey: CombatHoldArea] = [:]
+    /// The area every fighter has round the place its fight began.
+    var fightAreas: [ReferenceKey: CombatFightArea] = [:]
+    /// Where the walk of each fighter's movement loop goes.
+    var walkGoals: [ReferenceKey: SIMD3<Float>] = [:]
+    var sightClocks: [ReferenceKey: CombatSightClock] = [:]
     /// The attacks that packages make outside a fight.
     var scriptedAttacks: [ReferenceKey: ScriptedAttack] = [:]
     /// Each NPC's picked attack, the attack it keeps facing through, and its kill move seek.
@@ -307,14 +312,11 @@ public final class CombatLoopRuntime: CombatControlling {
         world?.combatStyle(of: key)
     }
 
-    /// Parks one machine without losing its counts, for an actor that died or
-    /// whose cell unloaded. A charge in flight is dropped with it.
-    /// No path reaches `key`'s close-range move. Returns the circle's other side to try.
-    func refuseCloseMove(of key: ReferenceKey) -> SIMD3<Float>? {
-        updateBehavior(of: key) { $0.refuseCloseMove() }.flatMap(\.self)
+    /// The bash pick found nothing for `key`'s machine.
+    func cancelAttack(of key: ReferenceKey) {
+        updateBehavior(of: key) { $0.cancelAttack() }
     }
 
-    /// The bash pick found nothing for `key`'s machine.
     func cancelBash(of key: ReferenceKey) {
         updateBehavior(of: key) { $0.cancelBash() }
     }
@@ -342,9 +344,13 @@ public final class CombatLoopRuntime: CombatControlling {
         strikes.removeValue(forKey: key)
         swings.attackTracks.removeValue(forKey: key)
         swings.pickedAttacks.removeValue(forKey: key)
+        swings.refusals.removeValue(forKey: key)
         swings.graphSwings.remove(key)
         attackUses.removeValue(forKey: key)
         holdAreas.removeValue(forKey: key)
+        fightAreas.removeValue(forKey: key)
+        walkGoals.removeValue(forKey: key)
+        sightClocks.removeValue(forKey: key)
         dangerWatches.removeValue(forKey: key)
         archers.firingHolds.removeValue(forKey: key)
         archers.graphShots.removeValue(forKey: key)

@@ -141,4 +141,30 @@ struct RaceWeaponRuleTests {
             == .choice([.rightHand, .leftHand]))
         #expect(RaceWeaponRule.unarmedHands(FormID(both), listed: [], slots: table) == nil)
     }
+
+    /// The slot list may begin with a slot for both hands, which is neither hand's own.
+    @Test func theSlotListSaysWhichHandIsFirst() throws {
+        let right: UInt32 = 0x100, left: UInt32 = 0x110, both: UInt32 = 0x130
+        func slot(_ id: UInt32, _ name: String, _ parents: [UInt32] = []) throws -> EquipSlot {
+            try EquipSlot(record: ShoutFixture.record(
+                type: "EQUP",
+                fields: EquipSlotFixture.fields(
+                    editorID: name, parents: parents, usesAllParents: true
+                ),
+                formID: id
+            ))
+        }
+        let table = try EquipSlotTable(slots: [
+            right: slot(right, "RightHand"), left: slot(left, "LeftHand"),
+            both: slot(both, "BothHands", [right, left])
+        ])
+        func leftFirst(_ listed: [UInt32]) -> Bool {
+            RaceWeaponRule.listsLeftFirst(listed.map { FormID($0) }, slots: table)
+        }
+        #expect(leftFirst([both, left, right]))
+        #expect(leftFirst([left]))
+        #expect(!leftFirst([both, right, left]))
+        #expect(!leftFirst([both]))
+        #expect(!leftFirst([]))
+    }
 }

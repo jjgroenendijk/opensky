@@ -99,6 +99,10 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         ActorReads(owner: self).combatLeftHandItem(of: key)
     }
 
+    func combatLeftHandIsEmpty(_ key: ReferenceKey) -> Bool {
+        WorldReads(owner: self).combatLeftHandIsEmpty(key)
+    }
+
     func combatShieldRating(of key: ReferenceKey) -> Float? {
         WorldReads(owner: self).combatShieldRating(of: key)
     }
@@ -230,18 +234,6 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
 
     func holdCombatSet(_ set: CombatHeldSet, on key: ReferenceKey) -> Bool {
         shared.world.gearReads.hold(set, on: key)
-    }
-
-    func combatAttackEvents(
-        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
-    ) -> Set<String>? {
-        shared.world.attackEvents(of: key, right: right, left: left)
-    }
-
-    func combatAttackTravel(
-        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
-    ) -> Float {
-        shared.world.attackTravel(of: key, right: right, left: left)
     }
 
     func combatBodyRadius(of key: ReferenceKey) -> Float {

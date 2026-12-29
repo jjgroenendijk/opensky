@@ -125,15 +125,16 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
     public var attackRollSeconds: Float = 0.25
     /// What the attack chance is multiplied by against a staggered target.
     public var staggeredAttackMult: Float = 1
-    /// The back off, circle, and fall back moves in reach. A combat style sets them; nil
-    /// holds still between attacks.
-    public var closeRange: CombatCloseRangeSettings?
+    /// A combat style sets this: the fighter moves by the movement loop beside its attacks.
+    /// Without a style it walks up to its target and holds still between attacks.
+    public var movesByStyle = false
+    /// The back off, circle, and fall back moves in reach.
+    public var closeRange = CombatCloseRangeSettings()
     /// The block loop. A combat style sets it; nil rolls the block chance once per gap.
     public var blockLoop: CombatBlockLoopSettings?
-    /// The surround, distant circle, and place moves of a styled melee NPC, and the
-    /// strafe of a styled archer. Nil advances straight at the target and never strafes.
-    public var movement: CombatMovementSettings?
-    public var strafe: CombatStrafeSettings?
+    /// The surround and distant circle moves out of reach, and the strafe of an archer.
+    public var movement = CombatMovementSettings(circle: 0.2)
+    public var strafe = CombatStrafeSettings(strafe: 0.2)
     /// The flanking loop, for a style with the flanking flag. Nil runs the close loop.
     public var flank: CombatFlankSettings?
 

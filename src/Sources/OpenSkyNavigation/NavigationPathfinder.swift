@@ -155,6 +155,54 @@ nonisolated extension RuntimeNavigationGraph {
             }
         }
 
+        /// The first triangle by cost that `stops`, in a search with no goal to head for.
+        static func flood(
+            from start: NavigationTriangleID, query: NavigationPathQuery,
+            graph: RuntimeNavigationGraph, search: NavigationSpotSearch? = nil,
+            where stops: (NavigationTriangleID, SIMD3<Float>) -> Bool
+        ) -> NavigationTriangleID? {
+            var scratch = NavigationQueryScratch()
+            var lengths: [NavigationTriangleID: Float] = [start: 0]
+            let goal = NavigationSearchGoal(query: query)
+            scratch.costs[start] = 0
+            scratch.push(NavigationOpenEntry(node: start, cost: 0, heuristic: 0))
+            while let entry = scratch.pop() {
+                let node = entry.node
+                guard
+                    scratch.closed.insert(node).inserted, let centre = graph.triangle(node)?
+                        .centroid else { continue }
+                if stops(node, centre) {
+                    return node
+                }
+                graph.transitions(
+                    from: node, largeActor: query.largeActor, into: &scratch.transitions
+                )
+                for transition in scratch.transitions
+                    where !scratch.closed.contains(transition.target)
+                {
+                    guard
+                        let next = graph.triangle(transition.target),
+                        query.water.enters(water: next.flags.contains(.water)),
+                        search?.allows(next.centroid) != false,
+                        let step = transitionCost(transition, from: node, in: graph, goal: goal)
+                    else { continue }
+                    let cost = entry.cost + step
+                    let length = lengths[node, default: 0]
+                        + simd_distance(centre.xy, next.centroid.xy)
+                    guard
+                        length <= search?.lengthLimit ?? .infinity,
+                        cost < scratch.costs[transition.target] ?? .infinity
+                    else { continue }
+                    scratch.costs[transition.target] = cost
+                    lengths[transition.target] = length
+                    scratch.push(NavigationOpenEntry(
+                        node: transition.target, cost: cost, heuristic: 0
+                    ))
+                }
+            }
+            return nil
+        }
+
         /// The cost of one step: the flat distance between the two triangle centres, times
         /// the factors of docs/skyrim/ai/navigation.md#search. Nil when an open door refuses it.
         private static func transitionCost(

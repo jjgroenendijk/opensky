@@ -59,8 +59,9 @@ struct CombatPlaceRuntimeTests {
     /// The approach asks for one path; the new pace reaches the walk without another.
     @Test func aCloserFightersWalkGetsANewPace() {
         let (runtime, world) = CombatLoopFixture.session(feet: SIMD3(2000, 0, 0))
+        world.styles[Self.opponent] = .neutral
+        world.pathPoints[Self.opponent] = SIMD3(200, 0, 0)
         runtime.behaviorSettings.walkRadius = 256
-        runtime.behaviorSettings.commandIntervalSeconds = 100
         CombatLoopFixture.engage(runtime, world)
         CombatLoopFixture.run(runtime, seconds: 1.5)
         let moves = world.moveRequests.count
@@ -78,6 +79,6 @@ struct CombatPlaceRuntimeTests {
         world.movementSucceeds = false
         CombatLoopFixture.engage(runtime, world)
         CombatLoopFixture.run(runtime, seconds: 3)
-        #expect((runtime.behaviors[Self.opponent]?.pathMoveCount ?? 0) >= 1)
+        #expect((runtime.behaviors[Self.opponent]?.closeMoveCount ?? 0) >= 1)
     }
 }

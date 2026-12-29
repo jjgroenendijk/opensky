@@ -12,6 +12,7 @@ nonisolated public struct CombatPace: Equatable, Sendable {
 
     public static let walk = CombatPace(level: 1)
     public static let fastWalk = CombatPace(level: 1.33)
+    public static let jog = CombatPace(level: 1.66)
     public static let run = CombatPace(level: 2)
     public static let sprint = CombatPace(level: 2, sprints: true)
 

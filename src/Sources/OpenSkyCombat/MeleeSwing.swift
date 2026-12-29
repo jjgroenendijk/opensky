@@ -54,6 +54,17 @@ nonisolated enum MeleeSwing: Sendable {
     /// horizontal width rather than for the steel.
     static let arcRadiusFraction: Float = 0.75
 
+    /// How far the cast along a swing goes when the cone found nobody. Nil for a hand type
+    /// with no length of its own (docs/skyrim/combat/attack-data.md#the-hit-cone).
+    static func castLength(of hand: CombatHandType) -> Float? {
+        switch hand {
+        case .handToHand: 64
+        case .greatsword, .battleaxe: 112
+        case .sword, .dagger, .axe, .mace: 150
+        default: nil
+        }
+    }
+
     /// The swing volume as a sweep query. `facing` is yaw in radians (`cos` on x, `sin` on
     /// y); `reach` comes from `reach(weapon:settings:)`.
     static func volume(

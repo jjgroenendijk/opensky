@@ -49,6 +49,7 @@ struct CombatEquipmentReads {
         }
         facts.allowsMelee = rule.allowsMelee
         facts.dualWields = rule.dualWields
+        facts.leftHandFirst = rule.leftHandFirst
         facts.blockSkill = value("Block", of: key)
         return facts
     }

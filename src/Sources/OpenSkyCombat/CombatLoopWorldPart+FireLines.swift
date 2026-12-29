@@ -19,13 +19,14 @@ extension CombatLoopWorldPart {
             let aimsLow = !line.aimsNormally
                 && owner.shared.archery?.settings
                 .aimsLow(explosionRadius: launch.blastRadius, spellArea: 0) == true
+            let origin = launch.origin + line.shift
             let point = shots.aimedPoint(
                 at: line.target, by: line.shooter.key, aimsLow: aimsLow
             )
             let path = FirePath(
-                from: launch.origin,
+                from: origin,
                 to: NPCArcheryAim.lead(
-                    from: launch.origin, to: point, velocity: line.targetVelocity,
+                    from: origin, to: point, velocity: line.targetVelocity,
                     speed: launch.profile.speed, gravity: launch.profile.aimGravity
                 ),
                 speed: launch.profile.speed,

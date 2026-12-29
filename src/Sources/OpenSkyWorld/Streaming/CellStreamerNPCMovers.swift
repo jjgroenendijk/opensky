@@ -34,7 +34,7 @@ extension CellNPCMovers {
         }
         guard streamer.npcMovementState.isImmobile?(actor) != true else { return .immobile }
         if
-            staticVia == nil, runSlowdown == nil, targetSpace == nil,
+            staticVia == nil, runSlowdown == nil, targetSpace == nil, limits.via.isEmpty,
             streamer.actors.npcMovement.repace(
                 actor, to: point, gait: gait, walkRunBlend: walkRunBlend
             )
@@ -55,6 +55,7 @@ extension CellNPCMovers {
         query.allowsPartial = limits.allowsPartial
         query.goalFacing = limits.goalFacing
         query.flight = limits.flight
+        query.via = limits.via
         if isCombat, query.startHeading == nil {
             query.startHeading = SIMD2(heading: standing.placement.rotation.z)
         }
@@ -84,8 +85,7 @@ extension CellNPCMovers {
         start.walkRunBlend = walkRunBlend
         start.isCombat = isCombat
         start.limits = limits
-        let started = streamer.actors.npcMovement.start(start)
-        return started ? .started : .ridden
+        return streamer.actors.npcMovement.start(start) ? .started : .ridden
     }
 
     private func noteNoPath(

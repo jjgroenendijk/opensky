@@ -17,15 +17,19 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
     /// The hands the race's `UNES` slot takes. Nil when it does not pass `QNAM`: the combat AI
     /// then has no unarmed option.
     public let unarmed: EquipSlotHandChoice?
+    /// `QNAM` lists the left hand slot before the right one. The hands' attack loops run in
+    /// that order (docs/skyrim/combat/blocking.md#loops-that-run-together).
+    public let leftHandFirst: Bool
 
     public init(
         equipmentTypes: UInt32?, hands: HandSlots?, dualWields: Bool,
-        unarmed: EquipSlotHandChoice? = .fixed([.rightHand, .leftHand])
+        unarmed: EquipSlotHandChoice? = .fixed([.rightHand, .leftHand]), leftHandFirst: Bool = false
     ) {
         self.equipmentTypes = equipmentTypes
         self.hands = hands
         self.dualWields = dualWields
         self.unarmed = unarmed
+        self.leftHandFirst = leftHandFirst
     }
 
     /// The style flag that lets a dual-wield race put a melee weapon in either hand.
@@ -43,8 +47,15 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
             dualWields: race.flags.contains(.canDualWield) && styleAllows,
             unarmed: Self.unarmedHands(
                 race.details.unarmedEquipSlot, listed: race.details.equipSlots, slots: slots
-            )
+            ),
+            leftHandFirst: Self.listsLeftFirst(qnam, slots: slots)
         )
+    }
+
+    static func listsLeftFirst(_ listed: [FormID], slots: EquipSlotTable) -> Bool {
+        let single = listed.lazy.compactMap { slots.slots[$0.rawValue] }
+            .map { EquipSlotHands.hands(of: $0) { slots.slots[$0.rawValue] } }
+        return single.first { $0 == .leftHand || $0 == .rightHand } == .leftHand
     }
 
     /// The hands of the unarmed slot, when it passes the race's own slots.

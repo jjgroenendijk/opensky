@@ -72,7 +72,8 @@ struct AgentAssistReadout {
             "actor": .string(moves.actor.description),
             "current": moves.current.map(AgentJSON.string) ?? .null,
             "started": .init(moves.started),
-            "place": moves.placeDegrees.map { AgentJSON($0) } ?? .null
+            "place": moves.placeDegrees.map { AgentJSON($0) } ?? .null,
+            "branch": moves.branch.map(AgentJSON.string) ?? .null
         ]
     }
 

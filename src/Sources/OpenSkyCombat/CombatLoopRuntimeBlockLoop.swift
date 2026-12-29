@@ -10,17 +10,20 @@ import OpenSkyPhysics
 import simd
 
 extension CombatLoopRuntime.BehaviorInputReads {
-    /// Fills what the block loop reads. A bow blocks and bashes with nothing here, because
-    /// an archer runs no block loop; bare hands bash nothing and block only with a shield.
+    /// Fills what the block loop reads. Only a shield, or a one-handed weapon but a dagger
+    /// beside an empty left hand, runs that loop
+    /// (docs/skyrim/combat/blocking.md#loops-that-run-together).
     func fillBlockInputs(
         _ inputs: inout CombatBehaviorInputs,
         of fight: (actor: CombatActorObservation, target: MeleeTarget),
-        reach: (weapon: MeleeWeaponProfile, shoots: Bool), world: any CombatLoopWorld
+        world: any CombatLoopWorld
     ) {
         let (actor, target) = fight
         inputs.target = targetActions(of: target, isPlayer: inputs.targetIsPlayer, world: world)
-        let hasShield = world.combatShieldRating(of: actor.key) != nil
-        inputs.canBlock = !reach.shoots && (reach.weapon.handType != .handToHand || hasShield)
+        let right = world.combatWeapon(of: actor.key).handType
+        inputs.canBlock = world.combatWearsShield(actor.key)
+            || (right.isOneHandedMelee && right != .dagger
+                && world.combatLeftHandIsEmpty(actor.key))
         inputs.canBash = inputs.canBlock
             && inputs.distance <= bashReach(of: actor) + inputs.target.radius
             && world.combatAttacks(of: actor.key).contains {
@@ -45,7 +48,9 @@ extension CombatLoopRuntime.BehaviorInputReads {
             shoots: false
         )
         guard
-            let bash = pickAttack(for: swing, bash: true, by: actor, at: target, world: world)
+            let bash = pickAttack(
+                for: swing, bash: true, by: actor, at: target, world: world
+            ).attack
         else {
             owner.cancelBash(of: actor.key)
             return false
@@ -132,7 +137,8 @@ extension CombatLoopRuntime.BehaviorInputReads {
             return true
         }
         let volume = MeleeSwing.volume(
-            feet: actor.feet, capsule: actor.capsule, facing: actor.yaw, reach: cone.reach
+            feet: actor.feet, capsule: actor.capsule, facing: actor.yaw,
+            reach: MeleeSwing.castLength(of: weapon.handType) ?? cone.reach
         )
         return cone.isAhead(struck)
             && !MeleeHitDetector.hits(swing: volume, targets: [struck], attacker: actor.key).isEmpty

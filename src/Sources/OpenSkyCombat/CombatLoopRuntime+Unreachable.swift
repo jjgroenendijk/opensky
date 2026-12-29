@@ -55,22 +55,6 @@ extension CombatLoopRuntime {
         guard let mark = unreachables[key], mark.target == target else { return nil }
         return mark.distance
     }
-
-    /// The mover took or refused `key`'s advance path.
-    func noteAdvance(of key: ReferenceKey, reached: Bool) {
-        keepingPlayerGroup { updateBehavior(of: key) { $0.noteAdvance(reached: reached) } }
-    }
-
-    func asksAdvancePath(of key: ReferenceKey) -> Bool {
-        machines[key]?.machine.asksAdvancePath(
-            isMarked: unreachables[key] != nil,
-            standsOnNavmesh: world?.combatStandsOnNavmesh(key) ?? true
-        ) ?? true
-    }
-
-    func skipAdvance(of key: ReferenceKey) {
-        keepingPlayerGroup { updateBehavior(of: key) { $0.skipAdvance() } }
-    }
 }
 
 extension CombatLoopRuntime.BehaviorStrikes {

@@ -76,6 +76,8 @@ nonisolated public struct CombatEquipmentFacts: Equatable, Sendable {
     public var allowsMelee = true
     /// The race and the combat style let a melee weapon go in either hand.
     public var dualWields = false
+    /// The race lists its left hand slot before its right one.
+    public var leftHandFirst = false
     public var blockSkill: Float = 0
 
     public init(weapons: [CombatCarriedWeapon] = [], shields: [CombatCarriedShield] = []) {

@@ -173,6 +173,8 @@ nonisolated public struct WalkLimits: Equatable, Sendable {
     public var flight: NavigationFlight?
     /// The point a fighter keeps its face on while it walks.
     public var facePoint: SIMD3<Float>?
+    /// Points the path passes before its goal.
+    public var via: [SIMD3<Float>] = []
 
     public init(ignoring actor: ReferenceKey? = nil) {
         ignoredActor = actor
@@ -243,6 +245,8 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public var turningRadius: Float = 0
     /// Places the path goes round: a step that ends inside one costs more.
     public var avoidZones: [NavigationAvoidZone] = []
+    /// Points the path passes before `target`.
+    public var via: [SIMD3<Float>] = []
     /// The walker flees. Without a door, the search picks the goal and `target` counts for nothing.
     public var flight: NavigationFlight?
     /// A path may stop short of the target.

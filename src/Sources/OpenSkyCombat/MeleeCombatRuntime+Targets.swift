@@ -43,7 +43,8 @@ extension MeleeCombatRuntime {
     func strikeVolume(of attacker: MeleeAttacker) -> ShapeSweepQuery {
         MeleeSwing.volume(
             feet: attacker.feet, capsule: attacker.capsule, facing: attacker.facing,
-            reach: strikeReach(of: attacker)
+            reach: MeleeSwing.castLength(of: strikeWeapon.handType)
+                ?? strikeReach(of: attacker)
         )
     }
 

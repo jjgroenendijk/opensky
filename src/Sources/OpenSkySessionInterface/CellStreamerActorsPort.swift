@@ -110,6 +110,17 @@ public protocol CellStreamerActorsPort {
     func npcCombatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
     /// Whether a navmesh triangle holds the actor's place.
     func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool
+    /// How far a body of `radius` gets on the straight line over the navmesh.
+    func npcStraightWay(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> NavigationStraightWay
+    /// The index of the place in `goals` that a path of the actor reaches first.
+    func npcFirstReached(of actor: ReferenceKey, among goals: [SIMD3<Float>]) -> Int?
+    /// The first navmesh spot, by the cheapest way, that `accepts` takes.
+    func npcFirstSpot(
+        for actor: ReferenceKey, search: NavigationSpotSearch,
+        where accepts: (SIMD3<Float>) -> Bool
+    ) -> SIMD3<Float>?
 }
 
 extension CellStreamerActorsPort {

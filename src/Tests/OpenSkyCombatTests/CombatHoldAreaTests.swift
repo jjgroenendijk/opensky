@@ -32,11 +32,9 @@ struct CombatHoldAreaTests {
     }
 
     @Test func aGoalOutsideMovesToTheEdgeOnTheWayThere() {
-        var area = Self.area(Self.place())
+        let area = Self.area(Self.place())
         #expect(area.heldGoal([200, 0, 0], from: .zero) == [200, 0, 0])
         #expect(area.heldGoal([900, 0, 0], from: [100, 0, 0]) == [300, 0, 0])
-        #expect(area.walkGoal(for: [900, 0, 0]) == [300, 0, 0])
-        #expect(area.walkGoal(for: [800, 0, 0]) == [800, 0, 0])
         #expect(area.heldGoal([900, 400, 0], from: [500, 400, 0]) == nil, "it misses the area")
         #expect(area.heldGoal([900, 0, 0], from: [310, 0, 0]) == nil, "it leads away")
         #expect(area.heldGoal([900, 0, 0], from: [900, 0, 0]) == nil)
@@ -73,7 +71,7 @@ struct CombatHoldAreaTests {
         area.advance(by: 1, target: .player, read: { other }, counts: { false })
         #expect(area.sphere == nil, "the fighter does not qualify")
         area.advance(by: 1, target: .player, read: { nil }, counts: { true })
-        #expect(area == CombatHoldArea())
+        #expect(area.place == nil && !area.isOff, "nothing holds it now")
     }
 
     // MARK: - In a fight

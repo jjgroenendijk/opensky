@@ -84,6 +84,19 @@ final class CombatAttackTravelAdapter {
         )
     }
 
+    func attackClips(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> [String: AttackClipReach]? {
+        guard case let (loaded, set)? = attackSet(of: key, right: right, left: left) else {
+            return nil
+        }
+        return set.map {
+            AttackTravel.clips(
+                set: $0, clips: AttackClipData(clips: loaded.clips, motions: loaded.motions)
+            )
+        } ?? [:]
+    }
+
     /// An entry is a candidate only when the project has clips for its event at the actor's
     /// hand types (docs/skyrim/combat/attack-data.md#attack-events-in-the-game).
     func attackEvents(
