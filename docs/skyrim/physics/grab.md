@@ -107,9 +107,18 @@ Telekinesis holds its object on the aim ray from the eye:
 - The first distance is that of the object itself: its position at the pick, projected on the ray.
 - The point lies 30 units further along the ray. So an object that is fully pulled in, at the least
   distance of 64, hangs 94 units from the eye.
-- Each frame a ray goes from the eye to the point. The first thing it hits limits the distance. The
-  held object and the player do not count. The shorter distance stays: the object does not move out
-  again once the wall is gone, as it does in the hand.
+- Each frame a ray goes from the eye along the aim, as long as the distance without the 30. When it
+  hits something, the distance to the hit becomes the new distance. So the point can lie 30 units
+  behind a wall, and the spring presses the object against it.
+- The ray ignores the player and the first held object only. Another object of a dual cast shortens
+  the distance for all.
+- The shorter distance stays: the object does not move out again once the wall is gone, as it does in
+  the hand.
+
+One frame of the pull runs in this order: the speed grows, the distance shrinks by the new speed times
+the frame time, a distance below 64 becomes 64 and completes the pull, the ray is tested, and the
+point is placed. The ray may leave a distance below 64. The next frame puts it back to 64, which also
+completes the pull. A distance that the ray shortened to 64 or more does not complete it.
 
 A dual cast can hold up to 4 objects. The first is the normal pick. The others are the ones that
 overlap a sphere of about 17.5 units around the centre of the first body, in no fixed order, and each
@@ -124,14 +133,33 @@ Grab Actor takes an actor on the aim ray within 750 units:
 - It holds the body of the node `NPC Spine2 [Spn2]`. When the skeleton has no such node, the root is
   used, and when that has no body, the heaviest body of the actor. With no body at all the hold
   fails.
+- The conditions of the `MGEF` are tested on the caster at each landing. They are tested once more
+  on the actor that was found, when the effect starts, with the caster as the target of the
+  condition. When they fail, the effect ends, and no other actor is tried.
 - During the hold the two feet, `NPC L Foot [Lft ]` and `NPC R Foot [Rft ]`, have twice the normal
   gravity, and every other body has none. So the actor hangs upright from the chest. At the end all
   of them get normal gravity again.
 
+The ray takes the first thing it hits, so it can find the horse and not the rider. No state of the
+actor protects it, but the result differs:
+
+| Actor | Result |
+| --- | --- |
+| Dead | Is taken |
+| Rider, or an actor in furniture | Leaves the mount or the furniture at once, with no clip, and falls limp |
+| Race with the No Knockdowns flag, race with the Immobile flag, or a restrained actor | Is held, but does not fall limp |
+
 A hold that is lost, or a pick that finds nothing, ends the effect, but not the spell. While the
 caster keeps casting, the next [renewal](../magic/spell-delivery.md) makes a new effect within 0.25
-s, and it picks again along the aim of that moment. A new effect is refused while the caster still
-holds something.
+s, and it picks again along the aim of that moment. An effect that a renewal makes first lets go of
+whatever the player holds.
+
+The start of a cast of either spell is refused while the player holds anything: an object in the
+hand, a Telekinesis object, or an actor. The cast stops, its fail sound plays, and the player reads
+`sMagicTelekinesisNoRecast`. The game shows the same notice again only when 5 s have passed since it
+was last shown. A renewal is never refused for this.
+
+Only the player can cast these two spells. The cast of any other actor fails with the fail sound.
 
 ## The end of a magic hold
 
@@ -146,11 +174,36 @@ by 10 each second, up to 30.
 | --- | --- |
 | After the pull is complete | Each object is thrown along the aim at 1,000 + charge units/s, with the throw sound. A dual cast doubles the speed |
 | Before that | Its speed becomes 0, and it drops |
-| Because the hold is lost | No throw. The object is gone, or it presses on something over 4 times its mass while more than 10 units off its place |
+| Because the hold is lost | No throw, and all objects drop |
+
+Only the first object of a dual cast can lose the hold. It does so when one of these is true:
+
+- The object or its body is gone.
+- It is more than 10 units off its place and touches a body of over 4 times its mass.
+- The player stands on it.
+
+When another object is gone, only that one is no longer moved, and the effect goes on.
 
 Grab Actor throws the held actor at every end. It is [knocked down](ragdoll.md#knockdown) and pushed
-away from the caster's position with `fMagicGrabActorThrowForce` (15), which counts as an attack. An
-actor that cannot be knocked down staggers, or nothing happens.
+away from the caster's position with `fMagicGrabActorThrowForce` (15). An actor of a No Knockdowns race
+gets a stagger of full size instead. A dead actor, a restrained one, and one of an Immobile race get
+nothing.
+
+The throw then counts as an attack, unless the actor is dead or a ghost, or the player's right-hand
+weapon has the Non-hostile flag:
+
+1. A Calm effect on the actor ends.
+2. A friend, an ally, or a teammate of the player bears it within the
+   [limits of a friendly hit](../ai/hostility.md#friendly-fire). It may say a line, and nothing
+   more happens.
+3. An animal with an owner is a crime against that owner. Any other actor is an assault, when it does
+   not yet fight the player and is not hostile to them. The normal [crime](../crime/bounty.md) rules
+   follow.
+4. An actor in furniture stands up.
+5. The actor starts combat with the player. One already in combat makes the player known to its
+   group.
+
+The actor gets no `OnHit` event, and the throw makes no detection event.
 
 Both Telekinesis sounds are default objects. They play on the player, not on the object, and once:
 

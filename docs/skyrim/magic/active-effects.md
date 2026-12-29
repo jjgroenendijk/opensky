@@ -140,7 +140,10 @@ checked again each time its elapsed time passes a full second. When the check fa
 suspended: it gives back its share of the modifier slot, and its clock pays nothing. When the check
 passes again, it takes its share back. A constant effect whose entry list fails at first is stored
 suspended, so a night-only ability starts to act at dusk. A timed effect whose list fails at first
-is skipped.
+is also stored suspended: it has no visuals and no sound, and its clock runs. When the list passes at
+a later check, the effect starts with the time that is left. When it never passes, the effect ends at
+its normal time and has done nothing. A potion follows the same rule. An effect with a duration of 0
+ends in its first update, so such an effect is skipped in practice.
 
 ## Effects of abilities
 

@@ -46,6 +46,8 @@ The delivery decides this, and the duration of the entry does not.
 
 - For a self spell, each update asks whether the caster still casts this spell with a hand or with the
   voice. So Healing stops when the button is let go, although its duration is 1 s.
+- For a self spell with an area, the effect on another actor also ends when that actor is further from
+  the caster than the area of the entry (feet × 22 units). Each frame tests this.
 - An aimed effect with a duration of 0 and no taper lives for one update, and pays
   magnitude × frame time in it. The next hit makes a new
   effect. Four vanilla aimed spells and one target actor spell have only a duration of 0.
@@ -79,6 +81,7 @@ running effect is multiplied or divided by the dual cast factor, unless it has t
 | --- | --- | --- |
 | Script `OnEffectStart` | Yes | No |
 | On Hit sound, hit shader, and hit art | Yes | No |
+| [Image space modifier](../rendering/image-space.md) of the effect | At the spell-fire event, when the player is the caster | No |
 | Pain reaction to a hostile effect without the Painless flag | Yes | No |
 | Script `OnMagicEffectApply` | Yes | Yes, also when the conditions then refuse it |
 | Script `OnHit` | Yes | Yes, after a renewal that succeeded |
@@ -86,6 +89,16 @@ running effect is multiplied or divided by the dual cast factor, unless it has t
 
 `OnHit` is not sent for an effect with the No Hit Event flag, or when the caster and the target have
 the same base actor. For an aimed effect with a duration of 0, each hit is a first landing.
+
+The FX Persist flag of the `MGEF` decides how long the sound and the visuals last:
+
+| | With FX Persist | Without it |
+| --- | --- | --- |
+| On Hit sound | Loops until the effect ends or goes to sleep. A load starts it again | Plays once |
+| Hit shader and hit art | Last until the effect ends or goes to sleep, and then fade or play their end | Play through once, and do not follow the effect |
+
+All three start again when a sleeping effect wakes, or when a new effect takes the place of an ended
+one. The modifier runs for its own length, and only that of the entry with the highest cost is used.
 
 ## Conditions while it is held
 

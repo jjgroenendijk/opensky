@@ -206,7 +206,8 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
   summon fades and a raised corpse stays down.
 - A summon walks back to its caster once it is `fSummonedCreatureMaxFollowDist` away and stops
   `fSummonedCreatureMinFollowDist` from them. Its effect ends with [a fade](#the-end-of-a-summon).
-- A second Telekinesis cast while one object is held shows `sMagicTelekinesisNoRecast`.
+- A Telekinesis or Grab Actor cast is refused while the player
+  [holds anything](../physics/grab.md#magic-holds).
 
 ### Raising a corpse
 
@@ -343,7 +344,17 @@ effects have no time limit and [end with the cast](held-spells.md#when-the-effec
 - Detect Life: "Applies a visual effect to all valid targets in range." The range is the
   effect's area. A valid target passes the effect's own conditions as the subject: vanilla uses
   them to split the living from the undead and the indoor from the outdoor version. Each
-  painted actor gets the effect's hit shader until a landing no longer finds it.
+  painted actor gets an effect of its own, with the hit shader.
+  - Each landing, so every 0.25 s, looks for new targets. A target has a loaded model, is not a
+    ghost and not the caster, and is in line of sight unless the spell ignores it.
+  - The paint of an actor ends when it is further from the caster than the area (feet × 22 units),
+    which is tested every frame, or when the cast ends. Conditions that fail later do not end it, so
+    an actor that turns hostile keeps its first colour. Death ends it, unless the effect has the
+    No Death Dispel flag, as Detect Dead has.
+  - A timed one searches once and drops nobody by distance. It is saved with its elapsed time, and a
+    load paints on for the rest. A held one ends in its first update after a load.
+  - Aura Whisper looks alike, but its effects are Script effects with a hit shader. It searches
+    once, at the shout.
 - Telekinesis: "Applies the Telekinesis effect to the target object ... This will also set the
   boolean actor value Telekinesis to 1". The first landing takes the nearest loose body on the
   aim ray that Telekinesis [can hold](../physics/grab.md#starting-a-grab), within
@@ -352,11 +363,15 @@ effects have no time limit and [end with the cast](held-spells.md#when-the-effec
 - Grab Actor: "Can pick up and throw selected NPC." The search reaches 750 units along the aim. The
   actor is held on the aim ray at `fMagicGrabActorMinDistance` (120) units, and the caster's
   `GrabActorOffset` only adds height. It is a [ragdoll](../physics/grab.md#magic-holds) meanwhile.
-  The `Grabbed` actor value is 1, and the actor counts as paralysed. The game refuses only a target
-  that is no actor or has no loaded model: there is no level or mass limit. The conditions of
+  The `Grabbed` actor value is 1, and the actor counts as paralysed. There is no level
+  or mass limit. The actor needs a loaded model and must pass the effect's conditions: those of
   `DLC1VampireGrabActorEffect` refuse children, and actors with the keyword `ImmuneParalysis`
   except the player. Saving or loading ends the effect.
 - Guide: "Creates a trail of Hazard objects from the caster to the nearest quest target." The
-  trail follows the navmesh path to the nearest tracked quest target, one hazard every
+  trail follows the navmesh path to the nearest tracked quest target or the player's own map
+  marker, whichever is nearer, one hazard every
   `fMagicGuideSpacing` (46) units, at most `iMagicGuideWaypoints` (44). With no target the
   player sees `sMagicGuideNoMarker`, and with no path `sMagicGuideNoPath`.
+  The path is searched once, when the effect starts. The trail does not follow the player, and a
+  renewal does not move it. After a notice the effect ends itself but the spell goes on, so the next
+  renewal makes a new effect and searches again. The same notice shows at most once in 5 s.

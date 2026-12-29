@@ -58,6 +58,9 @@ events. A projectile that a ward stops still sends it.
 Example: a Firebolt with two entries hits a bandit. Its scripts get two effect events and then one
 projectile event.
 
+[Grab Actor](../physics/grab.md#the-end-of-a-magic-hold) sends its victim no event, neither while it
+holds it nor when it throws it.
+
 A waiting [rune](runes.md) gets a projectile event from a cone, a spell projectile, a flame, or a beam
 that touches it, and then it goes off. A spell projectile can send it two, because it can pass both
 the general hit and the trigger step.

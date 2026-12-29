@@ -60,7 +60,8 @@ or when the hazard is disabled. It has no fade.
 The end begins when the age is above the lifetime, when the count limit takes the oldest hazard,
 when the Clairvoyance effect ends, or when the [Spawn Hazard](world-effects.md#spawn-hazard) effect
 ends early. The detach of its cell also begins the end of a run-time hazard with a limited
-lifetime. A hazard updates only in an attached cell, so the player does not see that end.
+lifetime. All hazards of one Clairvoyance trail begin their end together. A hazard updates only in
+an attached cell, so the player does not see that end.
 
 ```mermaid
 stateDiagram-v2
