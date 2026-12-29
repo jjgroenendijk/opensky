@@ -182,7 +182,7 @@ sees A, and they go on until one falls.
 | The others that fight it | Groups of NPCs keep it as a target. The player's own group drops it when its fight ends | It leaves the target list of every combat group |
 | Crimes that this actor saw | Forgotten | Not cleared directly |
 | The "angry with the player" mark | Cleared | Cleared |
-| Called on the player | Ends only the player's side | Does the same for all teammates, and clears the pending crime and the resist-arrest state |
+| Called on the player | Ends only the player's side | Does the same for all teammates, and [clears crime states](#stopcombatalarm-on-the-player) |
 
 Both return nothing and log nothing. After either call, a hostile actor that detects the other can
 start again at its next detection result of 0 or more, about 1 to 2 s later. There is no other wait.
@@ -196,6 +196,18 @@ for a combat target, and 2 for searching. Both work the same for an NPC that fig
 Example: a wolf fights a guard. `wolf.StopCombat()` ends the wolf's side. The guard still attacks,
 so the wolf starts again. `wolf.StopCombatAlarm()` also makes the guard lose the wolf, until it
 detects the wolf again.
+
+### `StopCombatAlarm` on the player
+
+- The game forgets which reported assault or murder of the player is the latest. That is the crime
+  guards take up at a [surrender](../crime/violent-crimes.md#the-surrender), so a later surrender
+  brings no guard by itself. The crime stays and still waits for its witnesses.
+- The surrender mark and the "escaped from jail" mark are cleared, and the count of guards that pursue
+  goes to 0.
+- The player gets the
+  ["being arrested" mark](../crime/violent-crimes.md#the-being-arrested-mark). It soon ends the enemy
+  state of the factions whose crimes a loaded actor knows.
+- No bounty changes.
 
 ## PathToReference
 

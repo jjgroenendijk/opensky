@@ -43,6 +43,8 @@ More rules about witnesses:
 - An animal can be a witness, such as a horse, a dog, or a chicken. There is no test for animals,
   race, or keyword. To erase the crime, the player must kill it too. An animal has no crime faction,
   so it never hears or raises an alarm, and no bounty comes from it.
+- At most 2 witnesses say a line for one crime. A witness whose faction ignores the crime leaves the
+  list.
 - A child is a normal witness, and a child with a crime faction is a normal alarm hearer. No rule
   makes a child tell an adult or a guard. The only child rule found is that followers never pick a
   child as a combat target.
@@ -60,7 +62,8 @@ spell. The start of combat does not, and a missed swing does not. All of these m
 The victim fights after the first blow, so in practice only the first blow is reported. The same
 attacker and victim are not reported twice while the record of the crime exists. Two other things
 report an attack too: an assault alarm from a script or a package, and being caught while using
-something that is owned.
+something that is owned. The [violent crimes](violent-crimes.md#a-witness-to-an-attack) page gives what
+each witness does.
 
 ### A beast change
 
@@ -272,9 +275,9 @@ When a guard answers an alarm:
 2. The crime is marked as answered by a guard.
 3. At most 4 guards answer one criminal. A fifth guard in range does nothing.
 4. Below the cap, the guard runs the Alarm package and pursues the criminal.
-5. The guard attacks at once when the criminal is the player and an enemy of the faction, which
-   follows resisting arrest. That enemy state lasts 300 seconds of real time, and a faction cools
-   down after 24 game hours.
+5. The guard attacks at once when the criminal is the player and the guard's faction
+   [seeks the arrest](violent-crimes.md#when-guards-seek-the-arrest). A reported assault or murder
+   starts that state, and so does a refused arrest.
 
 ### The crimes a guard takes
 

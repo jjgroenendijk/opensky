@@ -141,7 +141,7 @@ NPC attack its friend acts at the first blow, not at the death ([below](#a-witne
 
 The event is not sent when one of these holds:
 
-- the victim is not marked to raise the murder alarm;
+- the victim is not [marked to raise the murder alarm](../crime/violent-crimes.md#the-murder-alarm-mark);
 - the player's crime reporting is switched off. This is most likely the switch that
   `SetPlayerReportCrime` sets;
 - the victim is in a faction with the Special Combat flag, and the player is too, or the player is
@@ -176,6 +176,9 @@ it is handled once for that witness:
 The killer becomes a listed target even when the witness does not detect the killer. The search
 point lies at the killer's exact place at that moment, with no random shift, and lives 40 s.
 
+When any loaded guard already runs an Alarm package at that moment, the murder counts as reported,
+also when nobody detects the player.
+
 ```mermaid
 flowchart TD
     A[An NPC witnesses a killing<br/>by the player] --> B{Detects the killer and<br/>in the crime faction of the victim?}
@@ -190,22 +193,6 @@ flowchart TD
 
 ## A witness to an attack
 
-A blow that lands sends a witness event for any attacker: a weapon, a projectile, a bash, or a
-hostile spell. A missed swing and the start of combat send none. All of these must hold:
-
-- the victim is not in combat and is not fleeing at that moment;
-- the victim was not hostile to the attacker already;
-- the attacker is not a guard;
-- crime reporting for the player is on.
-
-After the first blow the victim fights, so in practice the event is sent once, at the first blow.
-The same attacker and victim are not reported twice while the record of the crime exists. Two other
-things also send it: an assault alarm from a script or a package, and being caught while using
-something that is owned.
-
-A witness that detects both the attacker and the victim starts to fight the attacker, and gets a
-search point for 40 s, when one of these holds:
-
-- it is a guard of the victim's crime faction;
-- it is hostile to the attacker;
-- it is a friend of the victim and not of the attacker.
+[A witness to an attack](../crime/violent-crimes.md#a-witness-to-an-attack) acts by its own rules.
+The line has the subtype Assault, or AssaultNC when the faction of the witness ignores assaults. A
+witness that starts to fight says no line of its own.
