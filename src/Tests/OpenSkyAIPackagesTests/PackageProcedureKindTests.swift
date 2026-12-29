@@ -125,6 +125,7 @@ struct PackageProcedureKindTests {
         #expect(machine.state == .waiting)
     }
 
+    /// The path search picks the goal from the flight, so the walk names the actor's own place.
     @Test func aFleeRunsAwayUntilItIsFarEnough() {
         var machine = Self.machine(.flee) {
             $0.watched = Self.first
@@ -134,10 +135,31 @@ struct PackageProcedureKindTests {
         _ = machine.start()
         let threat = SIMD3<Float>(100, 0, 0)
         #expect(machine.handle(.sensed(.init(actor: .zero, watched: threat)))
-            == [.move(to: SIMD3(-1000, 0, 0))])
+            == [.move(to: .zero)])
+        #expect(machine.flight == NavigationFlight(
+            threats: [threat], origin: .zero, clearance: 1000, headsForDoor: false, radius: 300
+        ))
         let away = SIMD3<Float>(-1200, 0, 0)
         #expect(machine.handle(.sensed(.init(actor: away, watched: threat))) == [.stop])
         #expect(machine.state == .complete)
+    }
+
+    @Test(arguments: [Float(0), 100], [true, false])
+    func aFleeWithoutADistanceUsesTheUsualOnes(far: Float, isIndoors: Bool) {
+        var machine = Self.machine(.flee) {
+            $0.watched = Self.first
+            $0.far = far
+            $0.flag = true
+        }
+        _ = machine.start()
+        var senses = PackageSenses(
+            actor: .zero, watched: SIMD3(isIndoors ? 2900 : 4900, 0, 0)
+        )
+        senses.isIndoors = isIndoors
+        _ = machine.handle(.sensed(senses))
+        #expect(machine.flight?.clearance == ActorFlight.runDistance(isIndoors: isIndoors))
+        senses.watched = SIMD3(isIndoors ? 3100 : 5100, 0, 0)
+        #expect(machine.handle(.sensed(senses)) == [.stop])
     }
 
     @Test func anEscortWaitsForItsCharge() {

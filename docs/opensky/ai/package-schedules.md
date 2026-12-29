@@ -93,7 +93,7 @@ unloaded leaves the place where it was last.
 | DialogueActivate | Walk to the place. With the player as target, open the conversation; with an NPC, send `ADIA` and wait up to 20 s for a quest to answer, as in [random conversations](../../skyrim/dialogue/random-conversations.md#the-dialogueactivate-procedure) |
 | Follow | Walk to the target each time it is out of range; sprint or sneak with it |
 | Escort | Walk to the place; stop while the escorted actor is too far behind |
-| Flee | Run to the place, or straight away from the threat until far enough |
+| Flee | Run to the place, or to the cheapest place away from the threat until it is far enough |
 | UseWeapon | Walk to the place, take the weapon in hand, and attack the target in barrages without a fight; with a staff, only aim at it ([UseWeapon](../../skyrim/ai/use-weapon-procedure.md)) |
 | UseMagic | Walk to the place, then cast the spell |
 | Shout | Without Just Headtrack, get up from a seat, walk to the place, and turn the body to the target within 5°; with it, stay seated and only turn the head; it is ready at once. Then cast the highest word slot that has a word and a spell ([an NPC shout](../../skyrim/magic/shouts.md#an-npc-shout)) |

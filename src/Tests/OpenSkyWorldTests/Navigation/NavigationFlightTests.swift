@@ -89,4 +89,14 @@ struct NavigationFlightTests {
         #expect(!flight.mayStop(at: SIMD3(1599, 0, 0)))
         #expect(!flight.mayStop(at: SIMD3(100, 0, 0)))
     }
+
+    @Test func aPackageSetsTheRadiusOfTheDangerCircle() {
+        let flight = NavigationFlight(
+            threats: [.zero], origin: SIMD3(1000, 0, 0), clearance: 0, headsForDoor: false,
+            radius: 100
+        )
+        #expect(!flight.mayStop(at: SIMD3(99, 0, 0)))
+        #expect(flight.mayStop(at: SIMD3(100, 0, 0)))
+        #expect(flight.stepCost(from: SIMD3(100, 0, 0), to: SIMD3(200, 0, 0)) == 100)
+    }
 }

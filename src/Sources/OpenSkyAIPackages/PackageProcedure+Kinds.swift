@@ -273,7 +273,7 @@ nonisolated extension PackageProcedureMachine {
         case .escort:
             return escort(from: senses.actor, distance: distance)
         case .flee where setup.flag:
-            return flee(from: target, actor: senses.actor, distance: distance)
+            return flee(from: target, senses, distance: distance)
         case .forceGreet:
             return greet(target, actor: senses.actor)
         case .dialogueActivate:
@@ -340,22 +340,6 @@ nonisolated extension PackageProcedureMachine {
             return move(to: goal)
         }
         return []
-    }
-
-    /// Runs straight away from the threat and is done once it is `far` away.
-    private mutating func flee(
-        from threat: SIMD3<Float>, actor: SIMD3<Float>, distance: Float
-    ) -> [PackageProcedureCommand] {
-        let safe = max(setup.far, Self.followSlack)
-        guard distance < safe else {
-            state = .complete
-            return [.stop]
-        }
-        guard state == .waiting else { return [] }
-        var away = actor - threat
-        away.z = 0
-        let direction = simd_length(away) > 0 ? simd_normalize(away) : SIMD3(1, 0, 0)
-        return move(to: actor + direction * safe)
     }
 
     /// Walks into its own place, waits there until the player is in the trigger place, and

@@ -16,15 +16,19 @@ nonisolated public struct NavigationFlight: Equatable, Sendable {
     public let clearance: Float
     /// The run has a door as its goal, so any place may be its end.
     public let headsForDoor: Bool
+    /// The radius of the danger circle round each foe.
+    public let radius: Float
     private let middle: SIMD2<Float>
 
     public init(
-        threats: [SIMD3<Float>], origin: SIMD3<Float>, clearance: Float, headsForDoor: Bool
+        threats: [SIMD3<Float>], origin: SIMD3<Float>, clearance: Float, headsForDoor: Bool,
+        radius: Float = dangerRadius
     ) {
         self.threats = threats
         self.origin = origin
         self.clearance = clearance
         self.headsForDoor = headsForDoor
+        self.radius = radius
         let sum = threats.reduce(SIMD2<Float>.zero) { $0 + Self.flat($1) }
         middle = sum / Float(max(threats.count, 1))
     }
@@ -34,7 +38,7 @@ nonisolated public struct NavigationFlight: Equatable, Sendable {
     }
 
     private func danger(at point: SIMD3<Float>) -> Float {
-        let radius = Self.dangerRadius * Self.dangerRadius
+        let radius = radius * radius
         return threats.reduce(0) { sum, threat in
             let distance = simd_distance_squared(Self.flat(point), Self.flat(threat))
             return distance < radius ? sum + radius * (1 - distance / radius) : sum
@@ -61,7 +65,7 @@ nonisolated public struct NavigationFlight: Equatable, Sendable {
         !headsForDoor
             && simd_distance(Self.flat(point), Self.flat(origin)) >= clearance
             && threats.allSatisfy {
-                simd_distance(Self.flat(point), Self.flat($0)) >= Self.dangerRadius
+                simd_distance(Self.flat(point), Self.flat($0)) >= radius
             }
     }
 }

@@ -99,7 +99,7 @@ nonisolated extension PackageProcedureMachine {
         guard let watched = senses.watched else { return [] }
         let distance = simd_distance(senses.actor, watched)
         let goesOn = switch kind {
-        case .flee: setup.flag && distance < max(setup.far, Self.followSlack)
+        case .flee: setup.flag && distance < tooNear(senses)
         case .escort: distance > max(setup.far, Self.followSlack)
         case .followTo: distance > max(setup.far, setup.near)
         default: false

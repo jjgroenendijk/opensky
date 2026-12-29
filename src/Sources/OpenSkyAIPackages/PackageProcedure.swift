@@ -287,6 +287,8 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
     var takenFood: FormID?
     /// Seconds since the last walk was asked for.
     var walkSeconds: Float = 0
+    /// What the path search of a Flee run reads.
+    var flight: NavigationFlight?
     var sandbox = SandboxProgress()
     var place = PackagePlaceProgress()
 

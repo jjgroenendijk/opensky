@@ -79,6 +79,9 @@ nonisolated public struct PackageSenses: Equatable, Sendable {
     /// keeps from them (`fFollowSpaceBetweenFollowers`).
     var fellows: [SIMD3<Float>] = []
     var followerSpacing: Float = 0
+    /// The distances of a Flee without its own.
+    var flightDistances = FlightDistances.vanilla
+    var isIndoors = false
     /// Whether the watched reference is in the cell of a guard's place.
     var isInsideArea = false
     /// Whether the actor is in the cell or worldspace of a guard's place.
