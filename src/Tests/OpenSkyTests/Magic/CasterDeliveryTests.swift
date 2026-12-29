@@ -201,9 +201,8 @@ struct CasterDeliveryTests {
     // MARK: - Concentration
 
     /// The flamethrower shape: an aimed concentration spell applies to whatever
-    /// the ray reaches, on the same cadence a maintained self cast runs — once
-    /// on entry, once per whole second held.
-    @Test func anAimedConcentrationCastAppliesOnEveryWholeSecond() throws {
+    /// the ray reaches, at the pace of a maintained self cast.
+    @Test func anAimedConcentrationCastAppliesAtEachRenewal() throws {
         let harness = try harness()
         harness.world.aim = aim(at: Self.victim)
         try ready(SpellbookFixture.Spell.flamestream, in: .right, harness)
@@ -219,14 +218,14 @@ struct CasterDeliveryTests {
             harness.runtime.advance(delta: 1.0 / 60, on: .player)
         }
 
-        #expect(harness.world.spellHits.count == 3)
+        #expect(harness.world.spellHits.count == 9)
         #expect(harness.world.spellHits.allSatisfy { $0.targets.map(\.key) == [Self.victim] })
-        #expect(harness.runtime.tally.concentrationSeconds == 3)
+        #expect(harness.runtime.tally.concentrationHits == 9)
     }
 
     /// Heal Other's shape: a concentration cast at a target actor applies to the aimed
-    /// actor within the SPIT range, once on entry and once per whole second.
-    @Test func aConcentrationCastAtATargetActorAppliesEverySecond() throws {
+    /// actor within the SPIT range, on entry and at each renewal.
+    @Test func aConcentrationCastAtATargetActorRenews() throws {
         let harness = try harness()
         harness.world.aim = aim(at: Self.victim)
         try ready(SpellbookFixture.Spell.healOther, in: .right, harness)
@@ -237,7 +236,7 @@ struct CasterDeliveryTests {
             harness.runtime.advance(delta: 1.0 / 60, on: .player)
         }
 
-        #expect(harness.world.spellHits.count == 2)
+        #expect(harness.world.spellHits.count == 5)
         #expect(harness.world.spellHits.allSatisfy { $0.targets.map(\.key) == [Self.victim] })
         #expect(harness.world.aimRanges.allSatisfy { $0 == 1500 })
     }

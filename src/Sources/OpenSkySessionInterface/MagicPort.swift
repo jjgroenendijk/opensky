@@ -61,6 +61,9 @@ public protocol MagicPort: AnyObject {
     var shoutMachine: ShoutMachine { get }
     var shouts: [ReferenceKey: ResolvedShout] { get }
     var summonFades: [ReferenceKey: Float] { get }
+    /// The actor plays its arrival clip, so it does not act yet.
+    func isArriving(_ actor: ReferenceKey) -> Bool
+    func endArrival(of actor: ReferenceKey)
 
     var timeScales: MagicTimeScales { get }
 
@@ -102,7 +105,7 @@ public protocol MagicItemUsePort {
     /// Gives the player of a new game the spell lists of its record and race.
     func grantPlayerSpells()
     /// Swaps the race's spells, powers, and abilities for those of the new race.
-    func changePlayerRace(from old: FormID, to new: FormID)
+    func changeRace(of holder: ActorValueHolder, from old: FormID, to new: FormID)
     func hasReadiedSpell(in hand: SpellHand) -> Bool
 }
 
@@ -253,10 +256,14 @@ public protocol MagicArchetypeActionsPort {
     func influence(of key: ReferenceKey) -> ActorMagicInfluence
     /// Whether a running Grab Actor holds `key`.
     func isGrabbed(_ key: ReferenceKey) -> Bool
+    /// Whether that Grab Actor holds `key` on its feet, because nothing knocks it down.
+    func isHeldUpright(_ key: ReferenceKey) -> Bool
     /// Whether an Invisibility effect runs on `key`.
     func isInvisible(_ key: ReferenceKey) -> Bool
     /// Ends `key`'s Invisibility and Etherealize, because it acted. Returns how many ended.
     @discardableResult func breakConcealment(of key: ReferenceKey) -> Int
+    /// Ends every Calm effect on an attacked actor.
+    @discardableResult func endCalm(of key: ReferenceKey) -> Int
 }
 
 /// The default arguments a protocol requirement cannot carry.

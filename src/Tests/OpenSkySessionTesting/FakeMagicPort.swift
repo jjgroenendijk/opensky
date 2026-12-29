@@ -63,6 +63,9 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public var shoutMachine: ShoutMachine = FakeShoutMachinePort()
     public var shouts: [ReferenceKey: ResolvedShout] = [:]
     public var summonFades: [ReferenceKey: Float] = [:]
+    public var isArrivingCalls: [ReferenceKey] = []
+    public var isArrivingResult = false
+    public var endArrivalCalls: [ReferenceKey] = []
     public var timeScalesValue: MagicTimeScales?
     public var wantsCastCalls: [SpellHand] = []
     public var wantsCastResult = false
@@ -142,6 +145,15 @@ nonisolated extension FakeMagicPort {
     public func raceEffectLinks(base: FormID, actor: ReferenceKey) -> [SpellHitEffectLinks] {
         raceEffectLinksCalls.append((base: base, actor: actor))
         return raceEffectLinksResult
+    }
+
+    public func isArriving(_ actor: ReferenceKey) -> Bool {
+        isArrivingCalls.append(actor)
+        return isArrivingResult
+    }
+
+    public func endArrival(of actor: ReferenceKey) {
+        endArrivalCalls.append(actor)
     }
 
     public var timeScales: MagicTimeScales {

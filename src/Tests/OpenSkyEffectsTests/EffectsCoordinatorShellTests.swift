@@ -184,10 +184,9 @@ struct EffectsCoordinatorShellTests {
     @Test func goreOffStartsNoGoryHitEffect() {
         let effects = EffectsCoordinator(world: PointWorld())
         effects.goreEnabled = false
-        var imageSpace = ImageSpaceState()
         var link = SpellHitEffectLinks(plugin: "Skyrim.esm", hitShader: FormID(0x51))
         link.isGory = true
-        effects.handleSpellHit(Self.hit(links: [link]), imageSpace: &imageSpace)
+        effects.handleSpellHit(Self.hit(links: [link]))
         #expect(effects.visualEffects.instances.isEmpty)
     }
 
@@ -223,17 +222,16 @@ struct EffectsCoordinatorShellTests {
     @Test func aSpellHitCountsItsTargetsAndEffects() {
         let world = PointWorld()
         let effects = EffectsCoordinator(world: world)
-        var imageSpace = ImageSpaceState()
         let links = [
             SpellHitEffectLinks(
                 plugin: "Skyrim.esm", imageSpaceModifier: FormID(0x50), hitShader: FormID(0x51),
                 explosion: FormID(0x52), area: 10
             )
         ]
-        effects.handleSpellHit(Self.hit(links: links), imageSpace: &imageSpace)
+        effects.handleSpellHit(Self.hit(links: links))
         #expect(effects.spellHitCount == 1)
         #expect(effects
-            .lastSpellHit == "Flames: 1 target(s), 0 effect(s), 0 image-space modifier(s)")
+            .lastSpellHit == "Flames: 1 target(s), 0 effect(s)")
         effects.detonateAreaExplosions(of: Self.hit(links: links))
         #expect(world.detonations.isEmpty)
     }

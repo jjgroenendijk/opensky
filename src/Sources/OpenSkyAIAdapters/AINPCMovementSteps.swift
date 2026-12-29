@@ -132,7 +132,9 @@ extension AINPCMovementSteps {
     enum RaceRules {
         static func register(on streamer: any NPCMovementHooks, hosts: any AIWorldHosts) {
             streamer.npcIsImmobile = { [weak hosts] actor in
-                hosts?.effectsWorld.race(of: actor)?.flags.contains(.immobile) ?? false
+                guard let hosts else { return false }
+                return hosts.magic.isArriving(actor)
+                    || hosts.effectsWorld.race(of: actor)?.flags.contains(.immobile) == true
             }
             streamer.npcNeverOpensDoors = { [weak hosts] actor in
                 hosts?.effectsWorld.race(of: actor)?.flags.contains(.neverOpensDoors) ?? false

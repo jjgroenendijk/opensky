@@ -7,6 +7,7 @@ public import OpenSkyMagicInterface
 public import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkyWorldInterface
+public import simd
 
 nonisolated extension FakeEffectsPort {
     public func resetHealthCues() {
@@ -244,8 +245,30 @@ nonisolated extension FakeEffectsPort {
         attachLastingCalls.append((links: links, actor: actor))
     }
 
+    public func detachLasting(from actor: ReferenceKey) {
+        detachLastingCalls.append(actor)
+    }
+
     public func detachAll(from actor: ReferenceKey) {
         detachAllCalls.append(actor)
+    }
+
+    public func hasSent(_ event: String, fromEffect id: Int) -> Bool {
+        hasSentCalls.append((event: event, id: id))
+        return hasSentResult
+    }
+
+    public func skip(_ seconds: Float, onEffect id: Int) {
+        skipCalls.append((seconds: seconds, id: id))
+    }
+
+    public func endEffect(_ id: Int) {
+        endEffectCalls.append(id)
+    }
+
+    public func artLight(of magicEffect: ReferenceKey, on actor: ReferenceKey) -> SIMD3<Float>? {
+        artLightCalls.append((magicEffect: magicEffect, actor: actor))
+        return artLightResult
     }
 
     public func preloadModels(_ paths: [String], for spell: ReferenceKey) {
@@ -266,12 +289,17 @@ nonisolated extension FakeEffectsPort {
         return lightNodesResult
     }
 
+    public func lightNode(ofModel path: String, effect id: Int) -> float4x4? {
+        lightNodeCalls.append((path: path, id: id))
+        return lightNodeResult
+    }
+
     public func detonateAreaExplosions(of event: SpellHitEvent) {
         detonateAreaExplosionsCalls.append(event)
     }
 
-    public func handleSpellHit(_ event: SpellHitEvent, imageSpace: inout ImageSpaceState) {
-        handleSpellHitCalls.append((event: event, imageSpace: imageSpace))
+    public func handleSpellHit(_ event: SpellHitEvent) {
+        handleSpellHitCalls.append(event)
     }
 
     public func showModel(

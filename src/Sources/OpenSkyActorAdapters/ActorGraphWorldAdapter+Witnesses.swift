@@ -23,11 +23,16 @@ import simd
 extension ActorGraphWorldAdapter {
     /// The mark in a get-up clip from which a raised corpse is alive.
     static let getUpEnd = "GetUpEnd"
+    /// The end of an atronach's arrival clip.
+    static let summonStop = "summonStop"
 
     public func actorGraphFired(_ fired: String, from actor: ReferenceKey) {
         let event = graphEventsHost.idleWorld.idles.eventChanges(for: actor).engineEvent(fired)
         if event?.caseInsensitiveCompare(Self.getUpEnd) == .orderedSame {
             game.ragdoll.finishRise(of: actor)
+        }
+        if event?.caseInsensitiveCompare(Self.summonStop) == .orderedSame {
+            voiceHost.magic.endArrival(of: actor)
         }
         graphEvents.actorGraphFired(fired, from: actor)
     }

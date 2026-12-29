@@ -134,6 +134,7 @@ struct EffectsHeldLightsTests {
         }
         host.fakeEffects.hazards = [hazard(light: Self.torch)]
         #expect(adapter.projectileAndFlashLights().isEmpty, "a light that is off by default")
+        host.fakeEffects.lightNodeResult = host.fakeEffects.lightNodesResult?.light
         var burning = hazard(light: Self.fire)
         host.fakeEffects.hazards = [burning]
         let lights = adapter.projectileAndFlashLights()

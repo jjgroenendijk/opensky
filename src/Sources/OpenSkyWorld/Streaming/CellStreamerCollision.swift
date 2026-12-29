@@ -3,7 +3,7 @@
 import OpenSkyActorPresentation
 import OpenSkyCells
 public import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyPhysics
 import OpenSkyPlayer
@@ -105,6 +105,13 @@ extension CellStreamer.CollisionSteps {
     /// along the ray. The same hit as `collisionCandidates(overlapping: ray.bounds)`.
     public func nearestCollisionHit(ray: InteractionRay) -> InteractionRayHit? {
         nearestCollisionHit(ray: ray) { _ in false }
+    }
+
+    /// The nearest hit on a reference that is not in `ignored`.
+    public func nearestHitPastBodies(
+        ray: InteractionRay, ignoring ignored: Set<FormID>
+    ) -> InteractionRayHit? {
+        nearestCollisionHit(ray: ray) { ignored.contains($0) }
     }
 
     /// The nearest hit on a reference that `skipping` does not name.

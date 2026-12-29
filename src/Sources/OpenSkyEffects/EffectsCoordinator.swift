@@ -169,6 +169,18 @@ public final class EffectsCoordinator {
         return visualEffects.detach(spec, from: anchor)
     }
 
+    public func hasSent(_ event: String, fromEffect id: Int) -> Bool {
+        posing?.hasSent(event, fromEffect: id) ?? false
+    }
+
+    public func skip(_ seconds: Float, onEffect id: Int) {
+        posing?.skip(seconds, onEffect: id)
+    }
+
+    public func endEffect(_ id: Int) {
+        visualEffects.end(id)
+    }
+
     /// A hand's casting art, under the hand's magic node. Returns false when the art
     /// draws nothing. See docs/skyrim/magic/spellcasting.md#hand-art-and-casting-light.
     @discardableResult
@@ -186,6 +198,10 @@ public final class EffectsCoordinator {
 
     func removeAll(cause: VisualEffectCause? = nil) {
         visualEffects.removeAll(cause: cause)
+    }
+
+    public func detachLasting(from actor: ReferenceKey) {
+        visualEffects.detachAll(from: .actor(actor), cause: .race)
     }
 
     public func detachAll(from actor: ReferenceKey) {

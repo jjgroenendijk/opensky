@@ -32,7 +32,6 @@ struct ActiveEffectSaveTests {
             duration: 60,
             taper: taper,
             elapsed: elapsed,
-            paidSeconds: mode == .perSecond ? 4 : 0,
             values: [
                 ActiveEffectValue(index: 41, magnitude: 20, applied: 20),
                 ActiveEffectValue(index: 43, magnitude: 10, applied: 10)
@@ -82,9 +81,21 @@ struct ActiveEffectSaveTests {
         #expect(restored.effects[0].caster == ReferenceKey.player)
         #expect(restored.effects[0].stackKeyword == keyword)
         #expect(restored.effects[1].mode == .perSecond)
-        #expect(restored.effects[1].paidSeconds == 4)
         #expect(restored.effects[1].taper.duration == 8)
         #expect(restored.ownedModifiers == [41: 40, 43: 20])
+    }
+
+    /// No cast goes on after a load, so an effect that its cast ends comes back without one.
+    @Test func aHeldEffectComesBackBoundToAnEndedCast() throws {
+        let entry = HeldEntry(area: 0, place: 0)
+        var ward = effect(sequence: 1)
+        ward.held = HeldEffect(entry: entry, hand: .left, end: .cast)
+        var flame = effect(sequence: 2, mode: .perSecond)
+        flame.held = HeldEffect(entry: entry, hand: .right, end: .time)
+        let state = ActiveEffectState(effects: [ward, flame])
+        let restored = try #require(try roundTrip(state))
+        #expect(restored.effects[0].held == HeldEffect(entry: entry, hand: nil, end: .cast))
+        #expect(restored.effects[1].held == nil)
     }
 
     /// The chunk is what makes the dropped temporary modifier recoverable: the

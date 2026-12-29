@@ -27,6 +27,7 @@ nonisolated public final class FakeRagdollRuntimePort: RagdollRuntimePort {
     public var isDeadResult = false
     public var steerBodyCalls: [SteerBodyCall] = []
     public var steerBodyResult = false
+    public var scaleGravityCalls: [ScaleGravityCall] = []
     public var noteZeroHealthCalls: [(key: ReferenceKey, killer: ReferenceKey?)] = []
     public var noteZeroHealthResult = false
     public var removeRagdollCalls: [ReferenceKey] = []
@@ -45,6 +46,20 @@ extension FakeRagdollRuntimePort {
                 "index: " + String(describing: index),
                 "key: " + String(describing: key),
                 "velocity: " + String(describing: velocity)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct ScaleGravityCall: CustomStringConvertible {
+        public let key: ReferenceKey
+        public let scale: Float
+        public let bones: [String: Float]
+
+        public var description: String {
+            [
+                "key: " + String(describing: key),
+                "scale: " + String(describing: scale),
+                "bones: " + String(describing: bones)
             ].joined(separator: ", ")
         }
     }
@@ -116,6 +131,10 @@ nonisolated extension FakeRagdollRuntimePort {
     ) -> Bool {
         steerBodyCalls.append(SteerBodyCall(index: index, key: key, velocity: velocity))
         return steerBodyResult
+    }
+
+    public func scaleGravity(of key: ReferenceKey, by scale: Float, bones: [String: Float]) {
+        scaleGravityCalls.append(ScaleGravityCall(key: key, scale: scale, bones: bones))
     }
 
     @discardableResult

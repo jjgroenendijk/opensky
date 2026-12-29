@@ -34,13 +34,13 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
     public var isGory = false
     /// The effect's `RFCT` has flag 0x1: its hit art turns to face the caster.
     public var artFacesCaster = false
-    /// `MGEF` Effects Persist: the hit shader and art last until the active effect ends, the
-    /// sound for `duration`. Without it they play once (docs/skyrim/formats/magic-records.md).
+    /// `MGEF` Effects Persist: the hit shader, art, and sound last until the active effect ends.
+    /// Without it they play once (docs/skyrim/magic/held-spells.md#what-each-hit-sends).
     public var persists = false
     /// The MGEF itself, whose active effect a persisting look follows.
     public var magicEffect: ReferenceKey?
 
-    /// How long the sound lasts, and the look of an effect no active effect stands for. Nil
+    /// How long the sound and the look of an effect last that no active effect stands for. Nil
     /// when they play once.
     public var lastingSeconds: Float? {
         persists && duration > 0 ? Float(duration) : nil
@@ -79,10 +79,26 @@ nonisolated extension SpellHitEffectLinks {
 nonisolated public struct SpellHitEvent: Equatable, Sendable {
     public let hit: SpellHit
     public let links: [SpellHitEffectLinks]
+    /// The magic effects that did not start on each target: renewed, refused, or asleep.
+    public var unseen: [ReferenceKey: Set<ReferenceKey>] = [:]
 
     public init(hit: SpellHit, links: [SpellHitEffectLinks]) {
         self.hit = hit
         self.links = links
+    }
+
+    /// The targets on which `link` plays its sound, shader, and art, which start with the effect
+    /// (docs/skyrim/magic/held-spells.md#what-each-hit-sends).
+    public func targets(showing link: SpellHitEffectLinks) -> [ReferenceKey] {
+        hit.targets.map(\.key).filter { target in
+            guard let effect = link.magicEffect else { return true }
+            return unseen[target]?.contains(effect) != true
+        }
+    }
+
+    /// Whether any effect started, so there is something to see or hear.
+    public var showsAnything: Bool {
+        links.contains { !targets(showing: $0).isEmpty }
     }
 }
 
@@ -96,53 +112,63 @@ nonisolated extension MagicEffectStore {
             payload.entries, fromPlugin: payload.sourcePlugin, castingType: .fireAndForget
         )
         let main = MainMagicEffect.index(of: effects, concentration: false)
-        return payload.entries.enumerated().compactMap { index, entry -> SpellHitEffectLinks? in
-            guard
-                let resolved = resolve(entry, fromPlugin: payload.sourcePlugin),
-                let effect = resolved.effect.data
-            else { return nil }
-            let shows = !effect.flags.contains(.noHitEffect)
-            let dual = payload.isDualCast
-            let shader = shows
-                ? Self.hitLink(
-                    of: resolved,
-                    dualCast: dual,
-                    (\.effectShader, \.shader),
-                    own: effect.hitShader
+        return payload.entries.enumerated().compactMap { index, entry in
+            resolve(entry, fromPlugin: payload.sourcePlugin).flatMap {
+                hitEffectLinks(
+                    of: $0, reach: (entry.area, entry.duration), dualCast: payload.isDualCast,
+                    isMain: index == main
                 )
-                : nil
-            let art = shows
-                ? Self.hitLink(
-                    of: resolved,
-                    dualCast: dual,
-                    (\.hitEffectArt, \.effectArt),
-                    own: effect.hitEffectArt
-                )
-                : nil
-            var links = SpellHitEffectLinks(
-                plugin: resolved.sourcePlugin,
-                imageSpaceModifier: effect.imageSpaceModifier,
-                hitShader: shader?.link,
-                hitEffectArt: art?.link,
-                explosion: effect.explosion,
-                area: entry.area,
-                duration: entry.duration
-            )
-            links.hitShaderPlugin = shader?.plugin
-            links.hitEffectArtPlugin = art?.plugin
-            links.isAbsorb = effect.archetype == .absorb
-            links.isMain = index == main
-            links.isHostile = effect.flags.contains(.hostile)
-            links.isGory = effect.flags.contains(.goryVisuals)
-            links.persists = effect.flags.contains(.effectsPersist)
-            links.magicEffect = resolved.key
-            links.artFacesCaster = resolved.hitVisuals?.facesTarget == true
-            links.hitSound = resolved.effect.sounds.first { $0.kind == Self.onHitSoundKind }
-                .flatMap(\.descriptor)
-                .flatMap { resolvedID($0, fromPlugin: resolved.sourcePlugin) }
-                .flatMap(loadOrderFormID)
-            return links
+            }
         }
+    }
+
+    /// The links of one effect, such as one that wakes on its actor.
+    public func hitEffectLinks(
+        of resolved: ResolvedMagicEffect, reach: (area: UInt32, duration: UInt32),
+        dualCast: Bool, isMain: Bool = false
+    ) -> SpellHitEffectLinks? {
+        guard let effect = resolved.effect.data else { return nil }
+        let shows = !effect.flags.contains(.noHitEffect)
+        let shader = shows
+            ? Self.hitLink(
+                of: resolved,
+                dualCast: dualCast,
+                (\.effectShader, \.shader),
+                own: effect.hitShader
+            )
+            : nil
+        // The art of a summon is its portal, not a look on the caster.
+        let art = shows && effect.archetype != .summonCreature
+            ? Self.hitLink(
+                of: resolved,
+                dualCast: dualCast,
+                (\.hitEffectArt, \.effectArt),
+                own: effect.hitEffectArt
+            )
+            : nil
+        var links = SpellHitEffectLinks(
+            plugin: resolved.sourcePlugin,
+            imageSpaceModifier: effect.imageSpaceModifier,
+            hitShader: shader?.link,
+            hitEffectArt: art?.link,
+            explosion: effect.explosion,
+            area: reach.area,
+            duration: reach.duration
+        )
+        links.hitShaderPlugin = shader?.plugin
+        links.hitEffectArtPlugin = art?.plugin
+        links.isAbsorb = effect.archetype == .absorb
+        links.isMain = isMain
+        links.isHostile = effect.flags.contains(.hostile)
+        links.isGory = effect.flags.contains(.goryVisuals)
+        links.persists = effect.flags.contains(.effectsPersist)
+        links.magicEffect = resolved.key
+        links.artFacesCaster = resolved.hitVisuals?.facesTarget == true
+        links.hitSound = resolved.effect.sounds.first { $0.kind == Self.onHitSoundKind }
+            .flatMap(\.descriptor)
+            .flatMap { resolvedID($0, fromPlugin: resolved.sourcePlugin) }
+            .flatMap(loadOrderFormID)
+        return links
     }
 
     /// One hit link: a dual cast's `DUAL` link first. Else an `RFCT`, when the effect has one,
@@ -161,5 +187,17 @@ nonisolated extension MagicEffectStore {
             return visuals[keyPath: link.visuals].map { ($0, resolved.hitVisualsPlugin) }
         }
         return own.map { ($0, nil) }
+    }
+}
+
+nonisolated extension MagicEffectStore {
+    /// The Hit Effect Art of a summon effect, which is the portal its creature comes through.
+    public func summonArt(of effect: ReferenceKey) -> (art: FormID, plugin: String)? {
+        guard let resolved = self.effect(key: effect), let data = resolved.effect.data
+        else { return nil }
+        let link = Self.hitLink(
+            of: resolved, dualCast: false, (\.hitEffectArt, \.effectArt), own: data.hitEffectArt
+        )
+        return link.map { ($0.link, $0.plugin ?? resolved.sourcePlugin) }
     }
 }

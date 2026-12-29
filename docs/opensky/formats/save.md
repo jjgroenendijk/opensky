@@ -178,6 +178,7 @@ chunk cannot read into the next.
 | `APQL` | qualities scripts gave apparatus records | below |
 | `LVRL` | player level each leveled roll froze | below |
 | `LVPK` | entries each frozen leveled roll gave | below |
+| `ACRC` | race a script gave each placed actor | uint32 count, then per actor: the key, the cell, the uint32 race, and the uint32 `NPC_` base that has it, 0 for a leveled actor |
 | `TABS` | temporary bases of leveled actors | below |
 | `QDNM` | display names quest aliases gave references | below |
 | `SUMM` | save list row: name, level, race, location, play time | below |

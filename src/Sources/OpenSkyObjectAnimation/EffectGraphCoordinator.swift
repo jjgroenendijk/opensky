@@ -31,8 +31,8 @@ public final class EffectGraphCoordinator {
         let instance: BehaviorGraphInstance
         var lastEvent: String?
         var takenCount = 0
-        /// The graph gave `EndAnim`; it stays set.
-        var hasEnded = false
+        /// Every event the graph gave so far, in lower case.
+        private(set) var sent: Set<String> = []
         /// The graph's newest pose, in the bone order of `skeleton`.
         var bones: [HKABonePose] = []
         /// The attach values are set once, at the first step the actor is loaded.
@@ -53,11 +53,16 @@ public final class EffectGraphCoordinator {
             self.controlsBaseSkeleton = controlsBaseSkeleton
         }
 
-        /// Remembers the event that ends the art
+        /// The graph gave the event that ends the art
         /// (docs/skyrim/sky/weather-events.md#how-the-effect-stops).
-        func noteEnd(in events: [String]) {
-            hasEnded = hasEnded
-                || events.contains { $0.caseInsensitiveCompare("EndAnim") == .orderedSame }
+        var hasEnded: Bool {
+            sent.contains("endanim")
+        }
+
+        func note(_ events: [String]) {
+            for event in events {
+                sent.insert(event.lowercased())
+            }
         }
 
         /// Raises the event when the graph declares it.
@@ -82,6 +87,10 @@ public final class EffectGraphCoordinator {
     private var loader: SerialAssetLoadWorker<String, LoadedEffectGraphProject?>?
     private(set) var models: [String: ModelState] = [:]
     private(set) var running: [SubGraphID: Running] = [:]
+    /// How far each effect's graph moves on before its first step.
+    private var skips: [Int: Float] = [:]
+    /// The step length of a skip.
+    private static let skipStep: Float = 1 / 30
     /// The pose buffers an armour addon graph moved at the last step, by actor.
     var overlaidPoses: [ReferenceKey: SkinnedPoseBuffer] = [:]
     /// Off stops every effect graph; the effects still draw.
@@ -127,6 +136,30 @@ public final class EffectGraphCoordinator {
         running[.effect(id)]?.take(event) ?? false
     }
 
+    /// Whether the graph of effect `id` has given `event` since it started.
+    public func hasSent(_ event: String, fromEffect id: Int) -> Bool {
+        running[.effect(id)]?.sent.contains(event.lowercased()) ?? false
+    }
+
+    public func skip(_ seconds: Float, onEffect id: Int) {
+        guard seconds.isFinite, seconds > 0 else { return }
+        skips[id] = seconds
+    }
+
+    /// Steps `entry` through the time a load skips, in short steps so each event comes.
+    private func passSkip(of id: SubGraphID, _ entry: Running) {
+        guard case let .effect(effect) = id, let left = skips.removeValue(forKey: effect) else {
+            return
+        }
+        for _ in 0 ..< Int(left / Self.skipStep) {
+            let result = entry.instance.update(deltaTime: Self.skipStep)
+            entry.note(
+                result.firedEvents.compactMap(\.name) + result.unboundEvents
+                    + entry.instance.passedSequenceKeys
+            )
+        }
+    }
+
     /// `Actor.SetSubGraphFloatVariable`: sets the variable on every sub-graph of the actor
     /// that declares it. True when one did.
     @discardableResult
@@ -163,12 +196,13 @@ public final class EffectGraphCoordinator {
         for id in running.keys.sorted() {
             guard let entry = running[id] else { continue }
             prepare(entry, world: world)
+            passSkip(of: id, entry)
             let result = entry.instance.update(deltaTime: deltaTime)
             if !result.bones.isEmpty {
                 entry.bones = result.bones
             }
             let names = result.firedEvents.compactMap(\.name) + result.unboundEvents
-            entry.noteEnd(in: names + entry.instance.passedSequenceKeys)
+            entry.note(names + entry.instance.passedSequenceKeys)
             guard let actor = entry.attachment.actor else { continue }
             for name in names {
                 world.effectGraphFired(name, from: actor)

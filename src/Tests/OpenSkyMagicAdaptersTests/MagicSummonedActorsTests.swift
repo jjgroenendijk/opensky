@@ -99,11 +99,6 @@ struct MagicSummonedActorsTests {
         #expect(loop.commandCalls.map(\.isRaised) == [false])
     }
 
-    @Test func aStoppedSummonIsDismissed() {
-        adapter.stopCommandedActor(Self.actor)
-        #expect(loop.dismissCalls == [Self.actor])
-    }
-
     @Test func aReleasedSummonLeavesItsCell() {
         host.fakeWorldState.componentResult = ReferenceSpawnState(
             base: FormID(0x30), location: Self.cell,

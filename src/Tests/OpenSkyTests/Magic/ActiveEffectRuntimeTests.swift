@@ -111,10 +111,9 @@ struct ActiveEffectRuntimeTests {
 
     // MARK: - Per-second effects
 
-    /// Recover clear: the magnitude is paid once per completed second, so a
-    /// three-second effect of magnitude two takes six points and takes none of
-    /// them back.
-    @Test func perSecondEffectPaysOncePerWholeSecondAndNeverReverses() throws {
+    /// Recover clear: each step pays its share, so a three-second effect of magnitude two
+    /// takes six points and gives none of them back.
+    @Test func perSecondEffectPaysEachStepAndNeverReverses() throws {
         var (runtime, _) = try runtime()
         ActiveEffectFixture.apply(
             &runtime,
@@ -123,11 +122,10 @@ struct ActiveEffectRuntimeTests {
         #expect(runtime.values.current(of: .player).health == 100)
 
         step(&runtime, seconds: 1)
-        #expect(runtime.values.current(of: .player).health == 98)
+        #expect(abs(runtime.values.current(of: .player).health - 98) < 0.01)
         step(&runtime, seconds: 2)
-        #expect(runtime.values.current(of: .player).health == 94)
+        #expect(abs(runtime.values.current(of: .player).health - 94) < 0.01)
         #expect(runtime.active(on: .player).isEmpty)
-        #expect(runtime.tally.secondsPaid == 3)
     }
 
     /// UESP "Skyrim:Time": a one-hour wait at timescale 20 is 180 real seconds, so a
@@ -146,17 +144,14 @@ struct ActiveEffectRuntimeTests {
         #expect(runtime.values.entry(at: ActorValueIndex.resistFire, on: .player)?.temporary == 0)
     }
 
-    /// A partial step pays nothing: the documented rule is per second, and a
-    /// sixtieth of a second is not one.
-    @Test func partialStepPaysNothing() throws {
+    @Test func oneStepPaysItsShareOfTheSecond() throws {
         var (runtime, _) = try runtime()
         ActiveEffectFixture.apply(
             &runtime,
             [ActiveEffectFixture.entry(ActiveEffectFixture.damageHealth, magnitude: 2, duration: 3)]
         )
         runtime.step(over: [.player])
-        #expect(runtime.values.current(of: .player).health == 100)
-        #expect(runtime.tally.secondsPaid == 0)
+        #expect(abs(runtime.values.current(of: .player).health - (100 - 2.0 / 60)) < 0.001)
     }
 
     // MARK: - Held modifiers on a primary

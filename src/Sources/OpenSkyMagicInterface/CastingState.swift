@@ -33,6 +33,10 @@ nonisolated public enum SpellCastFailure: Equatable, Sendable {
     case notFromFlyingMount
     /// A self Invisibility spell while the other hand is casting.
     case castingAnother
+    /// Telekinesis or Grab Actor while the player already holds something.
+    case alreadyHolding
+    /// Telekinesis or Grab Actor cast by anyone but the player.
+    case playerOnly
 
     public var describedReason: String {
         switch self {
@@ -59,6 +63,8 @@ nonisolated public enum SpellCastFailure: Equatable, Sendable {
         case .notDualCastable: "no dual casting perk covers this spell"
         case .notFromFlyingMount: "this kind of spell cannot be cast from a flying dragon"
         case .castingAnother: "an invisibility spell waits for the other hand's cast"
+        case .alreadyHolding: "the player already holds something"
+        case .playerOnly: "only the player can cast this spell"
         }
     }
 }
@@ -152,7 +158,7 @@ nonisolated public enum SpellCastPhase: String, Equatable, Sendable, CaseIterabl
     /// that spends the magicka and applies the effects.
     case ready
     /// A concentration spell is being maintained: magicka drains and the effect
-    /// list lands once per whole second held.
+    /// list lands again at each renewal (docs/skyrim/magic/held-spells.md).
     case concentrating
 
     /// Whether the hand is doing anything at all, which is what a readout means

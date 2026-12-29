@@ -80,12 +80,8 @@ struct ParalysisFallTests {
         #expect(coordinator.knockdowns.phases[Self.actor] == .down(remaining: 0))
     }
 
-    @Test func aGrabbedActorHangsAndAGrabbedBodyStaysDown() {
+    @Test func aGrabbedBodyStaysDown() {
         world.paralysed = [Self.actor]
-        world.grabbed = [Self.actor]
-        _ = step()
-        #expect(!coordinator.knockdowns.isKnockedDown(Self.actor))
-        world.grabbed = []
         _ = step()
         world.paralysed = []
         world.grabbed = [Self.actor]

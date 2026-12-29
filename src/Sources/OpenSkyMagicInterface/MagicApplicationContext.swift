@@ -12,6 +12,9 @@ nonisolated public struct MagicApplicationContext: Equatable, Sendable {
     /// item, false replaces it. Nil for anything else, which stacks.
     public var enchantmentRecast: Bool?
 
+    /// Set for a hit of a concentration spell, which renews the effect it already runs.
+    public var held: HeldCast?
+
     public init(isDualCast: Bool = false) {
         self.isDualCast = isDualCast
     }

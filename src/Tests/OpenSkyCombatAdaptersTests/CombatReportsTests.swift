@@ -37,6 +37,7 @@ struct CombatReportsTests {
         let hit = ScriptHitEvent(target: Self.foe, aggressor: .player, damage: 30)
         #expect(adapter.reporter.reportScriptHit(hit) == 0)
         #expect(host.fakeCrime.reportAssaultCalls.count == 1)
+        #expect(host.fakeMagic.archetypeActions.endCalmCalls == [Self.foe])
         #expect(host.fakeDialogue.combatLineCalls.map(\.speaker) == [Self.foe])
         host.fakeActorWorld.combatActorResult = CombatActorObservation(key: Self.foe, feet: .zero)
         let back = ScriptHitEvent(target: .player, aggressor: Self.foe, damage: 30)
@@ -85,6 +86,7 @@ struct CombatReportsTests {
         var hit = ScriptHitEvent(target: Self.foe, aggressor: .player, damage: 30)
         hit.isNonHostile = true
         adapter.reporter.reportScriptHit(hit)
+        #expect(host.fakeMagic.archetypeActions.endCalmCalls.isEmpty)
         #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
         #expect(host.fakeFurniture.standCalls.isEmpty)
     }

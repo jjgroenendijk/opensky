@@ -21,6 +21,33 @@ struct PapyrusLeveledEditsTests {
         #expect(edits.revision == before + 1)
     }
 
+    /// The race belongs to the base, so an actor that no script touched has it too.
+    @Test func aChangedBaseGivesItsRaceToEachOfItsActors() {
+        let store = WorldStateStore()
+        let edits = LeveledScriptEdits()
+        let roller = LeveledListRoller(scriptEdits: edits)
+        let bridge = PapyrusWorldStateBridge(worldState: store)
+        bridge.natives.session.leveledEdits = { edits }
+        let (changed, leveled) = (ReferenceKey.generated(1), ReferenceKey.generated(2))
+        store.set(ActorRaceState(race: FormID(0x70), base: FormID(0x10)), for: changed)
+        store.set(ActorRaceState(race: FormID(0x71)), for: leveled)
+        bridge.publishLeveledEdits()
+
+        func race(_ key: ReferenceKey, _ base: UInt32) -> FormID? {
+            store.leveledRoll(of: key, base: FormID(base), with: roller).race
+        }
+        #expect(race(.generated(3), 0x10) == FormID(0x70))
+        #expect(race(leveled, 0x11) == FormID(0x71))
+        #expect(race(.generated(4), 0x11) == nil)
+        #expect(roller.roll(forActor: FormID(0x10)).race == FormID(0x70))
+
+        store.endLeveledRoll(of: changed)
+        store.endLeveledRoll(of: leveled)
+        bridge.publishLeveledEdits()
+        #expect(race(changed, 0x10) == FormID(0x70), "a reset keeps the race of a base")
+        #expect(race(leveled, 0x11) == nil, "a new roll has its own race")
+    }
+
     @Test func aSessionWithoutLeveledListsPublishesNothing() {
         let bridge = PapyrusWorldStateBridge(worldState: WorldStateStore())
         bridge.publishLeveledEdits()

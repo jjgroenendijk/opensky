@@ -45,7 +45,7 @@ public final class CellResetCoordinator {
     /// What resets. Enable state, created references, quest and script state do not.
     static let resetKinds: [WorldStateComponentKind] = [
         .death, .actorValues, .combat, .inventory, .activation, .lock, .deletion, .transform,
-        .relocation, .harvest, .itemCopies, .leveledRoll, .temporaryActorBase
+        .relocation, .harvest, .itemCopies
     ]
 
     public let store: WorldStateStore
@@ -188,6 +188,7 @@ public final class CellResetCoordinator {
         for kind in Self.resetKinds where !kept.contains(kind) {
             changed = store.reset(kind, for: entry.key) || changed
         }
+        changed = store.endLeveledRoll(of: entry.key) || changed
         if let inventory {
             changed = store.set(inventory, for: entry.key, in: delta.cell) || changed
         }

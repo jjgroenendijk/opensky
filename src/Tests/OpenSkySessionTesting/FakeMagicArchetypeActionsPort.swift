@@ -15,10 +15,14 @@ nonisolated public final class FakeMagicArchetypeActionsPort: MagicArchetypeActi
     public var influenceResult: ActorMagicInfluence?
     public var isGrabbedCalls: [ReferenceKey] = []
     public var isGrabbedResult = false
+    public var isHeldUprightCalls: [ReferenceKey] = []
+    public var isHeldUprightResult = false
     public var isInvisibleCalls: [ReferenceKey] = []
     public var isInvisibleResult = false
     public var breakConcealmentCalls: [ReferenceKey] = []
     public var breakConcealmentResult = 0
+    public var endCalmCalls: [ReferenceKey] = []
+    public var endCalmResult = 0
 
     public init() {}
 }
@@ -47,6 +51,11 @@ nonisolated extension FakeMagicArchetypeActionsPort {
         return isGrabbedResult
     }
 
+    public func isHeldUpright(_ key: ReferenceKey) -> Bool {
+        isHeldUprightCalls.append(key)
+        return isHeldUprightResult
+    }
+
     public func isInvisible(_ key: ReferenceKey) -> Bool {
         isInvisibleCalls.append(key)
         return isInvisibleResult
@@ -56,5 +65,11 @@ nonisolated extension FakeMagicArchetypeActionsPort {
     public func breakConcealment(of key: ReferenceKey) -> Int {
         breakConcealmentCalls.append(key)
         return breakConcealmentResult
+    }
+
+    @discardableResult
+    public func endCalm(of key: ReferenceKey) -> Int {
+        endCalmCalls.append(key)
+        return endCalmResult
     }
 }

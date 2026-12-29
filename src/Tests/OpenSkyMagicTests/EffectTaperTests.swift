@@ -14,52 +14,64 @@ struct EffectTaperTests {
     private let taper = EffectTaper(weight: 0.5, curve: 1, duration: 4)
 
     @Test func theShareFallsAlongTheCurve() {
-        #expect(taper.share(after: 0) == 1)
-        #expect(taper.share(after: 1) == 0.375)
-        #expect(taper.share(after: 2) == 0.25)
-        #expect(taper.share(after: 4) == 0)
-        #expect(EffectTaper.none.share(after: 1) == 0)
+        #expect(taper.share(left: 4) == 1)
+        #expect(taper.share(left: 3) == 0.375)
+        #expect(taper.share(left: 2) == 0.25)
+        #expect(taper.share(left: 0) == 0)
+        #expect(EffectTaper.none.share(left: 1) == 1)
+        #expect(EffectTaper(weight: 0.5, curve: 0, duration: 4).share(left: 0) == 0.5)
         let growing = EffectTaper(weight: 1, curve: -1, duration: 4)
-        #expect(growing.share(after: 2) == 2)
+        #expect(growing.share(left: 2) == 2)
         #expect(EffectTaper(weight: .nan, curve: .infinity, duration: -3) == .none)
     }
 
-    /// UESP: the whole taper pays `weight * duration / (curve + 1)` of the magnitude.
-    @Test func theMeanShareIsTheCurvesIntegral() {
-        let burn = EffectTaper(weight: 0.3, curve: 2, duration: 1)
-        #expect(abs(burn.meanShare(from: 0, to: 1) - 0.1) < 0.0001)
-        #expect(burn.meanShare(from: -1, to: 0) == 1)
-        #expect(abs(burn.meanShare(from: -0.5, to: 0.5) - (0.5 + 0.3 * (1 - 0.125) / 3)) < 0.0001)
-        #expect(burn.meanShare(from: 1, to: 2) == 0)
-        let flat = EffectTaper(weight: 1, curve: -1, duration: 4)
-        #expect(abs(flat.meanShare(from: 0, to: 2) - 4 * logf(2) / 2) < 0.0001)
-        #expect(burn.meanShare(from: 0.5, to: 0.5) == burn.share(after: 0.5))
-    }
-
-    @Test func aTaperedEffectLivesLongerAndPaysLess() {
-        let effect = ActiveEffect(
+    private func damage(duration: Float, taper: EffectTaper) -> ActiveEffect {
+        ActiveEffect(
             sequence: 1,
             source: ActiveEffectSource(kind: .spell, record: .player),
             effect: .player,
             mode: .perSecond,
             isDetrimental: true,
-            duration: 5,
+            duration: duration,
             taper: taper,
             values: [ActiveEffectValue(index: 24, magnitude: 10)]
         )
+    }
+
+    /// Adds the payouts of every step until the effect ends.
+    private func paid(by effect: ActiveEffect, step: Float) -> Float {
+        var (moved, total) = (effect, Float(0))
+        while !moved.isExpired {
+            let next = moved.advanced(by: step)
+            total += next.payout(since: moved, over: step)
+            moved = next
+        }
+        return total
+    }
+
+    @Test func aTaperedEffectLivesLongerAndPaysLess() {
+        let effect = damage(duration: 5, taper: taper)
         #expect(effect.lifetime == 9)
         #expect(effect.remaining == 9)
-        #expect(effect.payoutShare(ofSecond: 5) == 1)
-        #expect(effect.payoutShare(ofSecond: 6) == 0.4375)
-        let taperPaid = (6 ... 9).map { effect.payoutShare(ofSecond: UInt32($0)) }.reduce(0, +)
-        #expect(abs(taperPaid - 1) < 0.0001)
-        var moved = effect
-        for _ in 0 ..< 7 {
-            moved = moved.advanced(by: 1)
-        }
-        #expect(moved.unpaidSeconds == 7)
-        #expect(!moved.isExpired)
-        #expect(moved.advanced(by: 3).isExpired)
+        let half = effect.advanced(by: 0.5)
+        #expect(half.payout(since: effect, over: 0.5) == 0.5)
+        let late = (0 ..< 13).reduce(effect) { moved, _ in moved.advanced(by: 0.5) }
+        // At 7 s, 2 of the 4 taper seconds are left.
+        #expect(late.advanced(by: 0.5).payout(since: late, over: 0.5) == 0.125)
+        #expect(!late.isExpired)
+        #expect(late.advanced(by: 3).isExpired)
+    }
+
+    /// Without a taper the steps pay exactly the magnitude times the duration.
+    @Test func thePayoutsAddUpToTheDuration() {
+        #expect(abs(paid(by: damage(duration: 10, taper: .none), step: 1 / 60) - 10) < 0.001)
+    }
+
+    /// Firebolt's burn at 60 frames per second: a little less than the integral of 0.1.
+    @Test func aBurnPaysItsShareAtTheEndOfEachStep() {
+        let burn = EffectTaper(weight: 0.3, curve: 2, duration: 1)
+        let total = paid(by: damage(duration: 0, taper: burn), step: 1 / 60)
+        #expect(abs(total - 0.0975) < 0.0005)
     }
 
     @Test func thePlannerReadsTheTaperFromTheRecord() throws {

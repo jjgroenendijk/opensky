@@ -89,9 +89,8 @@ extension MagicSummonedActorsAdapter {
         loop.command(actor, by: caster, isRaised: isRaised)
     }
 
-    /// Summons "fade out and leave no corpse" (CK wiki "Magic Effect").
-    public func stopCommandedActor(_ key: ReferenceKey) {
-        game.combat.loop?.dismiss(key)
+    func summonSpot(_ base: FormID, at aim: SummonAim, for caster: ReferenceKey) -> SIMD3<Float>? {
+        feet(of: caster).map { Summoning(owner: self).spot(base, at: aim, for: caster, from: $0) }
     }
 
     public func releaseCommandedActor(_ actor: CommandedActor) {
@@ -242,6 +241,19 @@ extension MagicSummonedActorsAdapter.Summoning {
         }
     }
 
+    func spot(
+        _ base: FormID, at aim: SummonAim, for caster: ReferenceKey, from origin: SIMD3<Float>
+    ) -> SIMD3<Float> {
+        switch aim {
+        case let .point(point): point
+        case let .ahead(searchRadius, largeActorRadius):
+            ahead(
+                of: caster, at: origin, base: base,
+                radii: (search: searchRadius, largeActor: largeActorRadius)
+            )
+        }
+    }
+
     /// The summon faces its caster. It is placed in the caster's cell.
     func summonActor(_ base: FormID, at aim: SummonAim, for caster: ReferenceKey)
         -> ReferenceKey?
@@ -252,14 +264,7 @@ extension MagicSummonedActorsAdapter.Summoning {
             let location = caster == .player
             ? streamer.currentCellLocation : streamer.cellLocation(of: caster)
         else { return nil }
-        let position = switch aim {
-        case let .point(point): point
-        case let .ahead(searchRadius, largeActorRadius):
-            ahead(
-                of: caster, at: origin, base: base,
-                radii: (search: searchRadius, largeActor: largeActorRadius)
-            )
-        }
+        let position = spot(base, at: aim, for: caster, from: origin)
         let toward = origin - position
         let heading = simd_length(toward) > 1 ? atan2(toward.x, toward.y) : 0
         let placement = PlacedReference.Placement(

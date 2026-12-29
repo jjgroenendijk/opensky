@@ -157,6 +157,11 @@ public protocol InventoryFollowerTakesPort {
 /// Take, search, drop, and close: the item actions of the use key and the Items readout.
 public protocol InventoryItemActionsPort {
     @discardableResult func dropPlayerItem(_ item: FormID?, count: Int32) -> ItemActionOutcome
+    /// Drops the weapon in the right hand of a living actor.
+    @discardableResult func dropHeldWeapon(
+        of holder: InventoryHolder,
+        at placement: DropPlacement
+    ) -> FormID?
     @discardableResult func dropWeapon(
         of holder: InventoryHolder,
         at placement: DropPlacement

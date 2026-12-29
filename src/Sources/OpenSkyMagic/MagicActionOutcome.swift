@@ -12,7 +12,6 @@ nonisolated extension MagicEffectActionOutcome {
         case let .dispelled(removed): MagicCore.dispelText(removed: removed)
         case let .boundWeaponFailed(reason): "Bound weapon failed: " + reason
         case let .boundWeaponStayed(reason): "Bound weapon stayed: " + reason
-        case let .raceChangeFailed(actor): "Race change failed: \(actor) cannot change race"
         }
     }
 }

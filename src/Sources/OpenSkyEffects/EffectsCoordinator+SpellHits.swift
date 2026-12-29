@@ -4,30 +4,20 @@
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyMagicInterface
-public import OpenSkyRenderCore
+import OpenSkyRenderCore
 import OpenSkyRendering
 
 extension EffectsCoordinator {
-    /// One landed spell: the modifier when the player was hit, and the hit shader and art
-    /// on each target. `detonateAreaExplosions(of:)` runs after, because an explosion
-    /// starts its own modifier on the same image-space state.
-    public func handleSpellHit(_ event: SpellHitEvent, imageSpace: inout ImageSpaceState) {
+    /// One landed spell: the hit shader and art on each target.
+    public func handleSpellHit(_ event: SpellHitEvent) {
         spellHitCount += 1
-        let targets = event.hit.targets.map(\.key)
-        var started = 0
         var attached = 0
         for link in event.links {
-            if
-                targets.contains(.player),
-                let modifier = records.resolve(link.imageSpaceModifier, fromPlugin: link.plugin),
-                records.startModifier(modifier, on: &imageSpace, strength: 1)
-            {
-                started += 1
-            }
+            let targets = event.targets(showing: link)
             attached += attachHitEffects(link, to: targets, caster: event.hit.payload.caster)
         }
-        lastSpellHit = "\(event.hit.payload.name): \(targets.count) target(s), "
-            + "\(attached) effect(s), \(started) image-space modifier(s)"
+        lastSpellHit = "\(event.hit.payload.name): \(event.hit.targets.count) target(s), "
+            + "\(attached) effect(s)"
     }
 
     /// The look of an actor's race abilities: with Effects Persist the hit shader and art

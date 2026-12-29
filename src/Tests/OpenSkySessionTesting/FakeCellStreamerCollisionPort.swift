@@ -18,6 +18,8 @@ nonisolated public final class FakeCellStreamerCollisionPort: CellStreamerCollis
     public var triggerCandidatesResult: [TriggerVolume] = []
     public var nearestCollisionHitCalls: [InteractionRay] = []
     public var nearestCollisionHitResult: InteractionRayHit?
+    public var nearestHitPastBodiesCalls: [(ray: InteractionRay, ignored: Set<FormID>)] = []
+    public var nearestHitPastBodiesResult: InteractionRayHit?
     public var sampleTerrainCalls: [SIMD2<Float>] = []
     public var sampleTerrainResult: TerrainGroundSample?
     public var sampleWaterHeightCalls: [SIMD2<Float>] = []
@@ -61,6 +63,13 @@ nonisolated extension FakeCellStreamerCollisionPort {
     public func nearestCollisionHit(ray: InteractionRay) -> InteractionRayHit? {
         nearestCollisionHitCalls.append(ray)
         return nearestCollisionHitResult
+    }
+
+    public func nearestHitPastBodies(
+        ray: InteractionRay, ignoring ignored: Set<FormID>
+    ) -> InteractionRayHit? {
+        nearestHitPastBodiesCalls.append((ray: ray, ignored: ignored))
+        return nearestHitPastBodiesResult
     }
 
     public func sampleTerrain(at position: SIMD2<Float>) -> TerrainGroundSample? {

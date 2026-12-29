@@ -11,7 +11,7 @@ The game's rules are on [the Skyrim page](../../skyrim/magic/lightning-beams.md)
 
 - A held beam spell launches a bolt from the casting hand at once and then each relaunch
   interval. Its length comes from the spell's aim ray, the `PROJ` range long. The spell's hits
-  still come from that ray once a second ([spell delivery](spell-delivery.md)).
+  still come from that ray, at the times of [a held spell](../../skyrim/magic/held-spells.md).
 - Each frame a shown bolt moves to the casting hand and turns with its caster's aim, the player's
   camera or an NPC's cast target. A caster that aims nowhere, such as Storm Call's activator, keeps
   the direction of the launch. The length never changes.

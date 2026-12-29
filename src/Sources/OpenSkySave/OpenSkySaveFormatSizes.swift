@@ -167,6 +167,8 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumApparatusQualityEntrySize = 12
     /// Smallest `LVRL` entry: the smallest key and cell (8) and the level (4).
     static let minimumLeveledRollEntrySize = 12
+    /// Smallest `ACRC` entry: the smallest key and cell (8), the race (4), and the base (4).
+    static let minimumActorRaceEntrySize = 16
     /// Smallest `LVPK` entry: the smallest key and cell (8), the level, and a request count.
     static let minimumLeveledPicksEntrySize = 16
     /// Smallest `TABS` entry: the smallest key and cell (8), the use (1), and a plugin key with
@@ -259,8 +261,11 @@ nonisolated extension OpenSkySaveFormat {
     /// the source kind (4), a plugin key with an empty name for the source
     /// record and for the MGEF (7 each), the "no caster" and "no keyword" tags
     /// (1 each), the mode (4), the detrimental byte (1), duration, the three taper
-    /// words, elapsed and paid-seconds words (4 each) and a zero value count (4).
+    /// words, elapsed and end-mark words (4 each) and a zero value count (4).
     static let minimumActiveEffectSize = 61
+    /// The `AEFF` end mark of an effect that ends with its cast. A count of paid seconds in
+    /// an older save never reaches it.
+    static let endsWithCastMark = UInt32.max
     /// Bytes one `AEFF` value record occupies: the actor-value index, the
     /// magnitude and the applied modifier amount.
     static let activeEffectValueRecordSize = 12

@@ -63,14 +63,30 @@ public final class MagicCoordinator {
     public internal(set) var shoutMachine = ShoutMachine()
     /// Dismissed summons and the seconds before each goes.
     var fadingSummons: [(actor: CommandedActor, seconds: Float)] = []
-    /// Summoned and reanimated actors, oldest first. Not saved.
-    public internal(set) var commanded: [CommandedActor] = []
+    /// Summoned and reanimated actors, oldest first.
+    public internal(set) var commanded: [CommandedActor] = [] {
+        didSet {
+            for actor in commanded where !oldValue.contains(actor) {
+                world.keepBond(actor)
+            }
+        }
+    }
+
+    /// The portals that show, and the arrival clips that play. Not saved.
+    var summonPortals: [SummonPortal] = []
+    var arrivalClips = SummonArrivalClips()
+    /// The bonds of a load that have not joined their caster again.
+    var loadedBonds = LoadedBonds()
     /// Detect Life paint, Telekinesis and Grab Actor holds, and Guide trails. Not saved.
     var holds: [MagicHold] = []
+    /// The one Slow Time value of the world. Not saved: the running effects bring it back.
+    var slowTime = SlowTimeState.unread
     /// Lights the Light archetype placed. Not saved.
     public internal(set) var magicLights: [MagicLight] = []
     /// The target of the newest running Disguise effect, whoever cast it.
     var playerDisguise: ReferenceKey?
+    /// The disarmed actors whose weapon has not fallen yet. Not saved.
+    var disarmWaits = DisarmWaits()
     /// Each system's game settings, as the session read them.
     let rules: MagicRules
     /// The words the readouts and notices show.
@@ -167,6 +183,10 @@ extension MagicCoordinator {
 
     public var archetypeActions: ArchetypeActions {
         ArchetypeActions(coordinator: self)
+    }
+
+    var heldCasts: HeldCasts {
+        HeldCasts(coordinator: self)
     }
 
     var archetypeLookups: ArchetypeLookups {
@@ -302,6 +322,10 @@ extension MagicCoordinator {
     }
 
     /// The lookups the effect runtime asks at load: source categories and undead actors.
+    struct HeldCasts {
+        let coordinator: MagicCoordinator
+    }
+
     struct ArchetypeLookups {
         let coordinator: MagicCoordinator
     }

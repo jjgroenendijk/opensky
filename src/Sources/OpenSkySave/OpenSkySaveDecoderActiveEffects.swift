@@ -79,9 +79,9 @@ nonisolated enum OpenSkySaveActiveEffectDecoder: Sendable {
             duration: reader.float32("AEFF taper duration")
         )
         let elapsed = try reader.float32("AEFF elapsed")
-        let paidSeconds = try reader.uint32("AEFF paid seconds")
+        let endMark = try reader.uint32("AEFF end mark")
         let stackKeyword = try decodeOptionalKey(&reader)
-        return try ActiveEffect(
+        var decoded = try ActiveEffect(
             sequence: sequence,
             source: ActiveEffectSource(kind: kind, record: record),
             effect: effect,
@@ -91,10 +91,13 @@ nonisolated enum OpenSkySaveActiveEffectDecoder: Sendable {
             duration: duration,
             taper: taper,
             elapsed: elapsed,
-            paidSeconds: paidSeconds,
             values: decodeValues(&reader),
             stackKeyword: stackKeyword
         )
+        if endMark == OpenSkySaveFormat.endsWithCastMark {
+            decoded.held = HeldEffect(entry: HeldEntry(area: 0, place: 0), hand: nil, end: .cast)
+        }
+        return decoded
     }
 
     private static func decodeValues(_ reader: inout SaveReader) throws -> [ActiveEffectValue] {

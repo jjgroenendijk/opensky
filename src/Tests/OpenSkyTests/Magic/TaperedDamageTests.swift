@@ -48,7 +48,7 @@ struct TaperedDamageTests {
         for _ in 0 ..< steps {
             runtime.step(over: [.player])
         }
-        // UESP's total for the burn: 25 * 0.3 * 1 / (2 + 1).
-        #expect(abs(runtime.values.current(of: .player).health - 72.5) < 0.01)
+        // 60 frames, each at the value of its end: a little below 25 * 0.3 * 1 / (2 + 1).
+        #expect(abs(runtime.values.current(of: .player).health - 72.562) < 0.01)
     }
 }

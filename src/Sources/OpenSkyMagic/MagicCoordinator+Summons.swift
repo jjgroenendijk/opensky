@@ -38,21 +38,26 @@ extension MagicCoordinator.SummonCommands {
     private func spell(
         behind actor: CommandedActor
     ) -> (subject: ConditionFormSubject, seams: ConditionContext)? {
-        guard
-            let holder = coordinator.world.actorValueHolder(for: actor.holder),
-            let effect = coordinator.effects?.active(on: holder)
-                .first(where: { $0.sequence == actor.sequence })
-        else { return nil }
+        guard let effect = effect(behind: actor) else { return nil }
         return coordinator.perkEffects.spellSubject(effect.source.record)
     }
 
     /// "On death, the creature automatically fades out": a fallen actor ends its effect,
     /// and the end sends it away.
     func advanceCommanded(delta: Float) {
-        for actor in coordinator.commanded where coordinator.world.isActorDead(actor.actor) {
+        rejoinLoaded()
+        let raising = Set(coordinator.loadedBonds.toRaise.map(\.actor))
+        for actor in coordinator.commanded
+            where !raising.contains(actor.actor) && coordinator.world.isActorDead(actor.actor)
+        {
             dispel(actor.sequence, on: actor.holder)
         }
         let step = delta.isFinite ? max(delta, 0) : 0
+        advancePortals(by: step)
+        coordinator.arrivalClips.advance(
+            start: coordinator.world.startSummonClip(of:),
+            isTaken: coordinator.world.tookSummonClip(_:)
+        )
         coordinator.fadingSummons = coordinator.fadingSummons.map { ($0.actor, $0.seconds - step) }
         for gone in coordinator.fadingSummons where gone.seconds <= 0 {
             coordinator.world.releaseCommandedActor(gone.actor)
@@ -60,14 +65,18 @@ extension MagicCoordinator.SummonCommands {
         coordinator.fadingSummons.removeAll { $0.seconds <= 0 }
     }
 
-    /// A summon stays `fSummonedCreatureFadeOutSeconds` before it goes; a raised corpse
-    /// falls at once.
-    private func send(_ actor: CommandedActor) {
-        guard actor.kind == .summoned, coordinator.rules.summons.fadeOutSeconds > 0 else {
+    /// A loaded summon dies and fades for `fSummonedCreatureFadeOutSeconds` before it goes.
+    /// One that is not loaded goes at once, and a raised corpse falls at once
+    /// (docs/skyrim/magic/archetypes.md#the-end-of-a-summon).
+    func send(_ actor: CommandedActor) {
+        coordinator.arrivalClips.end(actor.actor)
+        guard
+            actor.kind == .summoned, coordinator.world.endSummon(actor.actor),
+            coordinator.rules.summons.fadeOutSeconds > 0
+        else {
             coordinator.world.releaseCommandedActor(actor)
             return
         }
-        coordinator.world.stopCommandedActor(actor.actor)
         coordinator.fadingSummons.append((actor, coordinator.rules.summons.fadeOutSeconds))
     }
 
@@ -89,12 +98,86 @@ extension MagicCoordinator.SummonCommands {
             )
         guard
             let item = coordinator.associatedItem(of: action.effect),
-            let base = coordinator.effects?.effects.loadOrderFormID(item),
-            let actor = coordinator.world.summonActor(base, at: aim, for: caster)
+            let base = coordinator.effects?.effects.loadOrderFormID(item)
         else { return }
-        command(CommandedActor(
+        if let spot = coordinator.world.summonSpot(base, at: aim, for: caster) {
+            let kept = KeptSummonPortal(
+                holder: action.target.key, sequence: action.sequence, spot: spot
+            )
+            let arrival = SummonArrival(base: base, spot: spot, caster: caster)
+            if open(kept, for: action.effect, arrival: arrival, waited: 0) {
+                coordinator.world.keepPortal(kept, isOpen: true)
+                return
+            }
+        }
+        guard let actor = coordinator.world.summonActor(base, at: aim, for: caster) else { return }
+        welcome(CommandedActor(
             actor: actor, caster: caster, kind: .summoned, holder: action.target.key,
             sequence: action.sequence
+        ))
+    }
+
+    private func welcome(_ summon: CommandedActor) {
+        command(summon)
+        coordinator.arrivalClips.begin(summon.actor)
+    }
+
+    /// Shows the portal of a summon effect. False for an effect whose art draws nothing.
+    func open(
+        _ kept: KeptSummonPortal, for effect: ReferenceKey, arrival: SummonArrival?,
+        waited: Float
+    ) -> Bool {
+        guard
+            let art = coordinator.effects?.effects.summonArt(of: effect),
+            let artID = coordinator.world.openSummonPortal(
+                SummonPortalArt(art: art.art, plugin: art.plugin), at: kept.spot
+            )
+        else { return false }
+        coordinator.summonPortals.append(SummonPortal(
+            artID: artID, holder: kept.holder, sequence: kept.sequence, spot: kept.spot,
+            arrival: arrival, waited: waited
+        ))
+        return true
+    }
+
+    private func advancePortals(by seconds: Float) {
+        let world = coordinator.world
+        var open: [SummonPortal] = []
+        var arrived: [(portal: SummonPortal, arrival: SummonArrival)] = []
+        for var portal in coordinator.summonPortals {
+            let step = portal.advance(
+                by: seconds, events: world.summonPortalEvents(portal.artID)
+            )
+            if let arrival = step.arrival {
+                arrived.append((portal, arrival))
+            }
+            if step.closes, portal.arrival == nil {
+                world.closeSummonPortal(portal.artID)
+                world.keepPortal(portal.kept, isOpen: false)
+            } else {
+                open.append(portal)
+            }
+        }
+        // Stored first: a creature that comes may end the effect of another portal.
+        coordinator.summonPortals = open
+        for (portal, arrival) in arrived {
+            letIn(arrival, through: portal)
+        }
+    }
+
+    /// Without its caster no creature comes, and the effect ends.
+    private func letIn(_ arrival: SummonArrival, through portal: SummonPortal) {
+        guard
+            let actor = coordinator.world.summonActor(
+                arrival.base, at: .point(arrival.spot), for: arrival.caster
+            )
+        else {
+            dispel(portal.sequence, on: portal.holder)
+            return
+        }
+        welcome(CommandedActor(
+            actor: actor, caster: arrival.caster, kind: .summoned, holder: portal.holder,
+            sequence: portal.sequence
         ))
     }
 
@@ -127,10 +210,16 @@ extension MagicCoordinator.SummonCommands {
         ))
     }
 
+    private func effect(behind actor: CommandedActor) -> ActiveEffect? {
+        guard let holder = coordinator.world.actorValueHolder(for: actor.holder) else { return nil }
+        return coordinator.effects?.active(on: holder).first { $0.sequence == actor.sequence }
+    }
+
     /// Past the limit the caster's oldest actor goes, and the effect that held it ends.
     private func command(_ actor: CommandedActor) {
         let outcome = SummonCore.commanding(
-            actor, in: coordinator.commanded, limit: commandLimit(for: actor)
+            actor, in: coordinator.commanded, limit: commandLimit(for: actor),
+            age: { effect(behind: $0)?.elapsed }
         )
         coordinator.commanded = outcome.kept
         for old in outcome.released {
@@ -140,6 +229,12 @@ extension MagicCoordinator.SummonCommands {
     }
 
     private func release(_ action: MagicWorldAction) {
+        for index in coordinator.summonPortals.indices {
+            let portal = coordinator.summonPortals[index]
+            guard portal.holder == action.target.key, portal.sequence == action.sequence
+            else { continue }
+            coordinator.summonPortals[index].effectEnded()
+        }
         guard let index = SummonCore.ending(
             action.sequence,
             on: action.target.key,

@@ -240,7 +240,8 @@ extension RagdollRecoveryAdapter {
 /// What holds an actor down, and what a cut head's throw needs to know.
 extension RagdollRecoveryAdapter {
     public func isParalysed(_ key: ReferenceKey) -> Bool {
-        game.magic.archetypeActions.influence(of: key).isParalysed
+        let actions = game.magic.archetypeActions
+        return actions.influence(of: key).isParalysed && !actions.isHeldUpright(key)
     }
 
     public func isGrabbed(_ key: ReferenceKey) -> Bool {

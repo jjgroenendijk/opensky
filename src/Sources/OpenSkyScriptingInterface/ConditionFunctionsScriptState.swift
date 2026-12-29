@@ -70,6 +70,13 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let alpha = "SetAlpha"
     public static let alphaFades = "alphaFades"
     public static let bribed = "bribed"
+    /// The caster that commands a summoned or raised actor, and the effect that holds it: the
+    /// actor it runs on, and the two halves of its sequence.
+    public static let commander = "commander"
+    public static let commandHolder = "commandHolder"
+    public static let commandEffectLow = "commandEffectLow"
+    public static let commandEffectHigh = "commandEffectHigh"
+    public static let commandRaised = "commandRaised"
     public static let cleared = "cleared"
     /// Stays set once a location was cleared, also after it stops being cleared.
     public static let everCleared = "everCleared"

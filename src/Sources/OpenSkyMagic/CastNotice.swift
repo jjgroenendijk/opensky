@@ -58,8 +58,9 @@ nonisolated public enum CastNoticeText: String, GameSettingTextKey {
         case .powerAlreadyUsedToday: .powerUsed
         case .notFromFlyingMount: .flyingMountNoCast
         case .castingAnother: .castingAnother
+        case .alreadyHolding: .telekinesisNoRecast
         case .noSpellReadied, .unknownSpell, .notCharged, .deliveryUnsupported,
-             .abilityNotCastable, .notDualCastable: nil
+             .abilityNotCastable, .notDualCastable, .playerOnly: nil
         }
     }
 }

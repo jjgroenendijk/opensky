@@ -19,6 +19,9 @@ nonisolated public struct ActorMagicInfluence: Equatable, Sendable {
     /// Etherealize: the actor deals and takes no damage.
     public var isEthereal = false
 
+    /// A summon that plays its arrival clip: it does not act yet.
+    public var isArriving = false
+
     public static let none = ActorMagicInfluence()
 
     public init(
@@ -45,7 +48,7 @@ nonisolated public struct ActorMagicInfluence: Equatable, Sendable {
 
     /// Whether the actor refuses to fight.
     public var refusesCombat: Bool {
-        isCalmed || isParalysed
+        isCalmed || isParalysed || isArriving
     }
 
     /// Whether nothing forces any behaviour.

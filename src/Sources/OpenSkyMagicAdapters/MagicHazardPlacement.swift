@@ -22,12 +22,14 @@ struct MagicHazardPlacement {
 
     @discardableResult
     func placeHazard(
-        _ hazard: ReferenceKey, at point: SIMD3<Float>, along direction: SIMD3<Float>
+        _ hazard: ReferenceKey, at point: SIMD3<Float>, along direction: SIMD3<Float>,
+        madeBy maker: HazardMaker
     ) -> Bool {
         guard let spec = game.hazardWorld.hazardSpec(for: hazard) else { return false }
         var placement = HazardPlacement(
             id: game.effectsWorld.nextHazardKey(), spec: spec, position: point
         )
+        placement.maker = maker
         if spec.alignsToSurface, let ground = game.hazardWorld.groundHit(below: point) {
             placement.surface = HazardSurface(normal: ground.normal, path: direction)
         }

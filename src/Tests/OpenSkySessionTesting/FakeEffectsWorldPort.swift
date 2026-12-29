@@ -27,6 +27,9 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var knockDownActorResult = false
     public var heldLightsCallCount = 0
     public var heldLightsResult: [HeldLight] = []
+    public var isRestrainedCalls: [ReferenceKey] = []
+    public var isRestrainedResult = false
+    public var noteAttackCalls: [(victim: ReferenceKey, cause: ReferenceKey)] = []
     public var nextHazardKeyCallCount = 0
     public var nextHazardKeyResult: ReferenceKey?
     public var placeAtMeCalls: [PlaceAtMeCall] = []
@@ -340,6 +343,15 @@ nonisolated extension FakeEffectsWorldPort {
     public func heldLights() -> [HeldLight] {
         heldLightsCallCount += 1
         return heldLightsResult
+    }
+
+    public func isRestrained(_ actor: ReferenceKey) -> Bool {
+        isRestrainedCalls.append(actor)
+        return isRestrainedResult
+    }
+
+    public func noteAttack(on victim: ReferenceKey, by cause: ReferenceKey) {
+        noteAttackCalls.append((victim: victim, cause: cause))
     }
 
     public func nextHazardKey() -> ReferenceKey {

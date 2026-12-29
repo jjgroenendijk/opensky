@@ -1386,7 +1386,8 @@ targets += composition(
 targets += composition(
     "OpenSkyMagicAdapters",
     dependencies: [
-        "OpenSkyActorsInterface", "OpenSkyBehavior", "OpenSkyCells", "OpenSkyCombatInterface",
+        "OpenSkyActorPresentation", "OpenSkyActorsInterface", "OpenSkyBehavior", "OpenSkyCells",
+        "OpenSkyCombatInterface",
         "OpenSkyConditions", "OpenSkyDialogueInterface", "OpenSkyEffects",
         "OpenSkyFactionsInterface", "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData",
@@ -1395,7 +1396,8 @@ targets += composition(
         "OpenSkyProgressionInterface", "OpenSkyQuestsInterface", "OpenSkyRenderCore",
         "OpenSkyRendering",
         "OpenSkyRuntimeState", "OpenSkyScriptingInterface", "OpenSkySessionInterface",
-        "OpenSkyWorld", "OpenSkyWorldConditions", "OpenSkyWorldInterface", "OpenSkyWorldState"
+        "OpenSkyTerrain", "OpenSkyWorld", "OpenSkyWorldConditions", "OpenSkyWorldInterface",
+        "OpenSkyWorldState"
     ],
     tests: [
         "OpenSkyActorsInterface", "OpenSkyBehavior", "OpenSkyCells", "OpenSkyCombatInterface",

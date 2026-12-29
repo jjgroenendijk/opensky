@@ -30,6 +30,8 @@ final class EffectModelDrawing {
     /// The shared particles of effects that ended, until the last one dies.
     private var orphans: [ParticlePlayback] = []
     private var drewModels = false
+    /// The nodes each posed effect moved in the last frame, by instance id.
+    private(set) var nodeDeltas: [Int: [String: float4x4]] = [:]
     /// `sParticleArrayAttachExcludeList` and the rest of the particle array settings.
     var arraySettings = ParticleArraySettings.vanilla
 
@@ -46,6 +48,7 @@ final class EffectModelDrawing {
         seconds: Float, renderer: Renderer
     ) throws {
         let posed = posing?.pose(models.effects, deltaTime: seconds) ?? [:]
+        nodeDeltas = posed.mapValues(\.nodeDeltas)
         let all = models.effects + models.extra
         try syncParticles(all, posed: posed, renderer: renderer)
         let playbacks = particles.keys.sorted().flatMap { particles[$0]?.all ?? [] } + orphans

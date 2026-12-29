@@ -35,6 +35,7 @@ public enum CellAttachStep: Int, FramePhase {
 public enum CellDetachStep: Int, FramePhase {
     case scripts
     case reset
+    case hazards
     case audio
     case agentEvents
 }

@@ -22,6 +22,8 @@ final class FakeMagicWorld: MagicWorld {
     var residents: [ReferenceKey] = []
     var aim = SpellAim.none
     var canFireProjectile = true
+    /// How often a held aimed spell launches again.
+    var launchInterval: Float?
     private(set) var firedProjectiles: [SpellPayload] = []
     private(set) var aimRequests: [(range: Float, caster: ReferenceKey)] = []
     private(set) var skillUses: [SkillUseEvent] = []
@@ -29,6 +31,9 @@ final class FakeMagicWorld: MagicWorld {
     private(set) var spellCasts: [ReferenceKey] = []
     private(set) var probedFunctions: [UInt16] = []
     var nearbyHostiles: [ReferenceKey] = []
+    var disarmTargets: [ReferenceKey: DisarmTarget] = [:]
+    /// Actors whose weapon fell.
+    private(set) var disarmed: [ReferenceKey] = []
     /// Every actor's perks at an entry point, as a factor on the value.
     var perkFactors: [PerkEntryPoint: Float] = [:]
     /// Every actor's perks at an entry point, as a value that replaces the input.
@@ -56,69 +61,15 @@ final class FakeMagicWorld: MagicWorld {
     /// Nil stands for the end of a disguise.
     private(set) var disguiseChanges: [ReferenceKey?] = []
 
-    @discardableResult
-    func reportSkillUse(_ use: SkillUseEvent) -> Float {
-        skillUses.append(use)
-        return 0
-    }
-
-    func globalValue(editorID: String) -> Float? {
-        globals[editorID]
-    }
-
-    func caster(_: ReferenceKey, mayHarm target: ReferenceKey) -> Bool {
-        !spared.contains(target)
-    }
-
-    func healthLossFactor(of victim: ReferenceKey) -> Float {
-        healthLossFactors[victim] ?? 1
-    }
-
-    func refusesMagic(_ key: ReferenceKey) -> Bool {
-        ghosts.contains(key)
-    }
-
-    func actorValueHolder(for key: ReferenceKey) -> ActorValueHolder? {
-        key == .player ? .player : holders[key]
-    }
-
     /// Living actors with a loaded body, beside the player.
     var bodies: [ActorValueHolder] = []
     var playerRace: FormID?
     var aliasSpells: [ReferenceKey: Set<ReferenceKey>] = [:]
 
-    func regeneratingHolders() -> [ActorValueHolder] {
-        [.player] + bodies
-    }
-
-    func aliasSpells(of key: ReferenceKey) -> Set<ReferenceKey> {
-        aliasSpells[key] ?? []
-    }
-
-    func nearestActorValueHolder() -> ActorValueHolder? {
-        nil
-    }
-
-    func residentActorKeys() -> [ReferenceKey] {
-        residents
-    }
-
     var drawnWeapons: Set<ReferenceKey> = []
 
     func weaponsDrawn(of key: ReferenceKey) -> Bool {
         drawnWeapons.contains(key)
-    }
-
-    func actorName(_ holder: ActorValueHolder) -> String {
-        holder.key.description
-    }
-
-    func carriedName(_ item: FormID) -> String {
-        "carried \(item.rawValue)"
-    }
-
-    func itemName(_ item: FormID) -> String {
-        "item \(item.rawValue)"
     }
 
     @discardableResult
@@ -226,6 +177,57 @@ final class FakeMagicWorld: MagicWorld {
 
     func releaseCommandedActor(_ actor: CommandedActor) {
         releasedActors.append(actor)
+        bonds[actor.actor] = nil
+    }
+
+    /// Nil opens no portal, so a summon is there at once.
+    var portalID: Int?
+    var portalEvents = SummonPortalEvents()
+    private(set) var closedPortals: [Int] = []
+    var clipStart: Bool? = false
+    var clipTaken: Bool?
+    var loadsSummons = true
+    var bonds: [ReferenceKey: CommandedActor] = [:]
+    private(set) var rejoined: [CommandedActor] = []
+
+    func summonSpot(_: FormID, at _: SummonAim, for _: ReferenceKey) -> SIMD3<Float>? {
+        .zero
+    }
+
+    func openSummonPortal(_: SummonPortalArt, at _: SIMD3<Float>) -> Int? {
+        portalID
+    }
+
+    func summonPortalEvents(_: Int) -> SummonPortalEvents {
+        portalEvents
+    }
+
+    func closeSummonPortal(_ artID: Int) {
+        closedPortals.append(artID)
+    }
+
+    func startSummonClip(of _: ReferenceKey) -> Bool? {
+        clipStart
+    }
+
+    func tookSummonClip(_: ReferenceKey) -> Bool? {
+        clipTaken
+    }
+
+    func endSummon(_: ReferenceKey) -> Bool {
+        loadsSummons
+    }
+
+    func keepBond(_ bond: CommandedActor) {
+        bonds[bond.actor] = bond
+    }
+
+    func savedBonds() -> [CommandedActor] {
+        Array(bonds.values)
+    }
+
+    func rejoin(_ bond: CommandedActor) {
+        rejoined.append(bond)
     }
 
     func isActorDead(_ key: ReferenceKey) -> Bool {
@@ -236,6 +238,135 @@ final class FakeMagicWorld: MagicWorld {
 
     func keyword(editorID: String) -> ReferenceKey? {
         keywords[editorID]
+    }
+
+    // MARK: - Later archetypes
+
+    private(set) var commandedBy: [(actor: ReferenceKey, caster: ReferenceKey)] = []
+    private(set) var sheathed: [ReferenceKey] = []
+    private(set) var eaten: [ReferenceKey] = []
+    /// What `hangActor` answers, who hangs, and how each was steered and thrown.
+    var hang = MagicActorHang.limp
+    var playerHandHolds = false
+    private(set) var emptiedHands = 0
+    private(set) var hung: [ReferenceKey] = []
+    private(set) var hungSteps: [SIMD3<Float>] = []
+    private(set) var actorThrows: [ReferenceKey] = []
+    var wallDistance: Float?
+    private(set) var ignoredByRay: [ReferenceKey] = []
+    private(set) var placedHazards: [SIMD3<Float>] = []
+    var guide = MagicGuidePath.noMarker
+    var aimRays: [ReferenceKey: MagicAimRay] = [:]
+    var looseBodies: [ReferenceKey] = []
+    var heldBodies: [ReferenceKey: MagicHeldBody] = [:]
+    private(set) var thrownByPlayer: [ReferenceKey] = []
+    private(set) var pushes: [(body: ReferenceKey, impulse: SIMD3<Float>)] = []
+
+    func telekinesisTargets(
+        for _: ReferenceKey, within _: Float, limit: Int
+    ) -> [ReferenceKey] {
+        Array(looseBodies.prefix(limit))
+    }
+
+    func nearestHit(
+        along _: MagicAimRay, within reach: Float, ignoring ignored: [ReferenceKey]
+    ) -> Float? {
+        ignoredByRay = ignored
+        return wallDistance.flatMap { $0 <= reach ? $0 : nil }
+    }
+
+    func telekinesisSound(throwing: Bool) -> FormID? {
+        FormID(throwing ? 0x0C02 : 0x0C01)
+    }
+
+    func heldBody(_ key: ReferenceKey) -> MagicHeldBody? {
+        heldBodies[key]
+    }
+
+    func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>) {
+        pushes.append((body: key, impulse: impulse))
+    }
+
+    func markThrownByPlayer(_ key: ReferenceKey) {
+        thrownByPlayer.append(key)
+    }
+
+    func commandActor(_ actor: ReferenceKey, for caster: ReferenceKey) {
+        commandedBy.append((actor: actor, caster: caster))
+    }
+
+    func putWeaponsAway(of key: ReferenceKey) {
+        sheathed.append(key)
+    }
+
+    func markEaten(_ key: ReferenceKey) {
+        eaten.append(key)
+    }
+
+    func placeHazard(
+        _: ReferenceKey, at point: SIMD3<Float>, along _: SIMD3<Float>, madeBy _: HazardMaker
+    ) -> Bool {
+        placedHazards.append(point)
+        return true
+    }
+}
+
+extension FakeMagicWorld {
+    func relaunchInterval(of _: SpellPayload) -> Float? {
+        launchInterval
+    }
+
+    func reportSkillUse(_ use: SkillUseEvent) -> Float {
+        skillUses.append(use)
+        return 0
+    }
+
+    func globalValue(editorID: String) -> Float? {
+        globals[editorID]
+    }
+
+    func caster(_: ReferenceKey, mayHarm target: ReferenceKey) -> Bool {
+        !spared.contains(target)
+    }
+
+    func healthLossFactor(of victim: ReferenceKey) -> Float {
+        healthLossFactors[victim] ?? 1
+    }
+
+    func refusesMagic(_ key: ReferenceKey) -> Bool {
+        ghosts.contains(key)
+    }
+
+    func actorValueHolder(for key: ReferenceKey) -> ActorValueHolder? {
+        key == .player ? .player : holders[key]
+    }
+
+    func regeneratingHolders() -> [ActorValueHolder] {
+        [.player] + bodies
+    }
+
+    func aliasSpells(of key: ReferenceKey) -> Set<ReferenceKey> {
+        aliasSpells[key] ?? []
+    }
+
+    func nearestActorValueHolder() -> ActorValueHolder? {
+        nil
+    }
+
+    func residentActorKeys() -> [ReferenceKey] {
+        residents
+    }
+
+    func actorName(_ holder: ActorValueHolder) -> String {
+        holder.key.description
+    }
+
+    func carriedName(_ item: FormID) -> String {
+        "carried \(item.rawValue)"
+    }
+
+    func itemName(_ item: FormID) -> String {
+        "item \(item.rawValue)"
     }
 
     func runeTriggers(for _: ReferenceKey) -> [MeleeTarget] {
@@ -280,71 +411,36 @@ final class FakeMagicWorld: MagicWorld {
         return points
     }
 
-    // MARK: - Later archetypes
-
-    private(set) var commandedBy: [(actor: ReferenceKey, caster: ReferenceKey)] = []
-    private(set) var raceChanges: [(actor: ReferenceKey, race: FormID)] = []
-    private(set) var eaten: [ReferenceKey] = []
-    private(set) var actorHolds: [(actor: ReferenceKey, point: SIMD3<Float>?)] = []
-    private(set) var placedHazards: [SIMD3<Float>] = []
-    var canChangeRace = true
-    var guide = MagicGuidePath.noMarker
-    var aimRays: [ReferenceKey: MagicAimRay] = [:]
-    var looseBody: ReferenceKey?
-    var heldBodies: [ReferenceKey: MagicHeldBody] = [:]
-    var living: [ReferenceKey] = []
-    private(set) var thrownByPlayer: [ReferenceKey] = []
-    private(set) var pushes: [(body: ReferenceKey, impulse: SIMD3<Float>)] = []
-
-    func livingActors(near _: ReferenceKey, radius _: Float) -> [ReferenceKey] {
-        living
+    func disarmTarget(_ key: ReferenceKey) -> DisarmTarget? {
+        disarmTargets[key]
     }
 
-    func telekinesisTarget(for _: ReferenceKey, within _: Float) -> ReferenceKey? {
-        looseBody
-    }
-
-    func heldBody(_ key: ReferenceKey) -> MagicHeldBody? {
-        heldBodies[key]
-    }
-
-    func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>) {
-        pushes.append((body: key, impulse: impulse))
-    }
-
-    func markThrownByPlayer(_ key: ReferenceKey) {
-        thrownByPlayer.append(key)
-    }
-
-    func commandActor(_ actor: ReferenceKey, for caster: ReferenceKey) {
-        commandedBy.append((actor: actor, caster: caster))
-    }
-
-    func changeRace(of key: ReferenceKey, to race: FormID) -> Bool {
-        guard canChangeRace else { return false }
-        raceChanges.append((actor: key, race: race))
+    func dropRightHandWeapon(of key: ReferenceKey) -> Bool {
+        disarmed.append(key)
         return true
     }
 
-    func markEaten(_ key: ReferenceKey) {
-        eaten.append(key)
-    }
-
-    func placeHazard(
-        _: ReferenceKey, at point: SIMD3<Float>, along _: SIMD3<Float>
-    ) -> Bool {
-        placedHazards.append(point)
-        return true
-    }
-}
-
-extension FakeMagicWorld {
     func aimRay(of key: ReferenceKey) -> MagicAimRay? {
         aimRays[key]
     }
 
-    func holdActor(_ actor: ReferenceKey, at point: SIMD3<Float>?) {
-        actorHolds.append((actor: actor, point: point))
+    func hangActor(_ actor: ReferenceKey) -> MagicActorHang {
+        guard hang != .refused else { return .refused }
+        hung.append(actor)
+        return hang
+    }
+
+    func emptyPlayerHand() {
+        emptiedHands += 1
+        playerHandHolds = false
+    }
+
+    func steerHungActor(_: ReferenceKey, velocity: SIMD3<Float>) {
+        hungSteps.append(velocity)
+    }
+
+    func throwActor(_ actor: ReferenceKey, from _: ReferenceKey, force _: Float) {
+        actorThrows.append(actor)
     }
 
     func guidePath(for _: ReferenceKey) -> MagicGuidePath {

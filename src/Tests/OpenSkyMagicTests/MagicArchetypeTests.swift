@@ -95,13 +95,13 @@ struct MagicArchetypeTests {
         #expect(MagicArchetypeRule.rule(for: .invisibility) == .heldFlag(actorValue: 54))
         #expect(MagicArchetypeRule.rule(for: .summonCreature) == .world(.summon))
         #expect(MagicArchetypeRule.rule(for: .light) == .world(.light))
-        #expect(MagicArchetypeRule.rule(for: .werewolf) == .world(.changeRace))
-        #expect(MagicArchetypeRule.rule(for: .vampireLord) == .world(.changeRace))
+        #expect(MagicArchetypeRule.rule(for: .werewolf) == .world(.beastForm))
+        #expect(MagicArchetypeRule.rule(for: .vampireLord) == .world(.beastForm))
         #expect(MagicArchetypeRule.rule(for: .lock) == .carrier)
         #expect(MagicArchetypeRule.rule(for: .valueAndParts) == .valueAndParts)
         #expect(MagicArchetypeRule.rule(for: .unknown13) == nil)
         #expect(MagicArchetypeRule.rule(for: .banish)?.capsTargetLevel == true)
-        #expect(MagicArchetypeRule.rule(for: .detectLife)?.actsOnce == true)
+        #expect(MagicArchetypeRule.rule(for: .detectLife)?.needsDuration == true)
         #expect(MagicArchetypeRule.rule(for: .light)?.needsDuration == true)
         #expect(MagicArchetypeRule.rule(for: .calm)?.capsTargetLevel == true)
         #expect(MagicArchetypeRule.rule(for: .paralysis)?.capsTargetLevel == false)
@@ -157,6 +157,11 @@ struct MagicArchetypeTests {
         Self.cast(Archetype.calm, magnitude: 9, duration: 30, on: coordinator)
         #expect(coordinator.archetypeActions.influence(of: .player).isCalmed)
         #expect(coordinator.archetypeActions.influence(of: .player).refusesCombat)
+        #expect(coordinator.archetypeActions.endCalm(of: .generated(99)) == 0)
+        #expect(coordinator.archetypeActions.influence(of: .player).isCalmed)
+        #expect(coordinator.archetypeActions.endCalm(of: .player) == 1)
+        #expect(!coordinator.archetypeActions.influence(of: .player).isCalmed)
+        #expect(coordinator.archetypeActions.endCalm(of: .player) == 0)
     }
 
     /// UESP "Skyrim:Pickpocket": Harmony, a calm cast from self over an area, makes its
@@ -248,24 +253,50 @@ struct MagicArchetypeTests {
         #expect(coordinator.frameStep.takeCommands() == [.stagger(.player, magnitude: 0.5)])
     }
 
-    /// With nothing equipped to drop, a disarm unequips nothing and counts nothing.
-    @Test func aDisarmWithNoWeaponCountsNoStat() throws {
-        let coordinator = try makeCoordinator()
-        Self.cast(Archetype.disarm, magnitude: 50, on: coordinator)
-        #expect(coordinator.frameStep.takeCommands().isEmpty)
-        #expect(coordinator.effects?.store.miscStats.value("Weapons Disarmed") == 0)
-    }
-
     @Test func spawnHazardPlacesTheAssociatedHazard() throws {
         let coordinator = try makeCoordinator()
         Self.cast(Archetype.spawnHazard, magnitude: 10, on: coordinator)
         let hazard = ReferenceKey(resolved: ResolvedFormID(
             plugin: ActiveEffectFixture.pluginName, objectID: Archetype.hazard
         ))
-        let launch = HazardLaunch(creator: .player, area: 0, duration: 0)
-        #expect(coordinator.frameStep.takeCommands() == [
-            .spawnHazard(hazard, at: .player, launch: launch)
-        ])
+        var launch = HazardLaunch(creator: .player, area: 0, duration: 0)
+        launch.magnitude = 10
+        launch.maker = try Self.launch(in: coordinator.frameStep.takeCommands(), of: hazard)?.maker
+        Self.cast(Archetype.spawnHazard, magnitude: 10, on: coordinator)
+        #expect(try Self.launch(in: coordinator.frameStep.takeCommands(), of: hazard) == launch)
+    }
+
+    /// The hazard goes with an effect that is dispelled, and outlives one that ran its time.
+    @Test func onlyAnEarlyEndOfTheEffectEndsItsHazard() throws {
+        let coordinator = try makeCoordinator()
+        let hazard = ReferenceKey(resolved: ResolvedFormID(
+            plugin: ActiveEffectFixture.pluginName, objectID: Archetype.hazard
+        ))
+        Self.cast(Archetype.spawnHazard, magnitude: 0, duration: 5, on: coordinator)
+        let maker = try #require(
+            Self.launch(in: coordinator.frameStep.takeCommands(), of: hazard)?.maker
+        )
+        _ = coordinator.itemUse.dispelEffects(on: .player) { _ in true }
+        #expect(coordinator.frameStep.takeCommands().contains(.endHazards(maker)))
+
+        Self.cast(Archetype.spawnHazard, magnitude: 0, duration: 5, on: coordinator)
+        _ = coordinator.frameStep.takeCommands()
+        let commands = (0 ..< 60).flatMap { _ in
+            coordinator.frameStep.advanceEffects(delta: 0.1)
+        }
+        #expect(coordinator.effects?.active(on: .player).isEmpty == true)
+        #expect(!commands.contains {
+            if case .endHazards = $0 { true } else { false }
+        })
+    }
+
+    private static func launch(
+        in commands: [MagicCommand], of hazard: ReferenceKey
+    ) throws -> HazardLaunch? {
+        commands.lazy.compactMap { command in
+            guard case .spawnHazard(hazard, at: .player, let launch) = command else { return nil }
+            return launch
+        }.first
     }
 
     /// "You may only have one cloak spell active at any given time."
@@ -276,15 +307,16 @@ struct MagicArchetypeTests {
         let cloaks = coordinator.effects?.active(on: .player) ?? []
         #expect(cloaks.map(\.peakMagnitude) == [300])
     }
+}
 
+extension MagicArchetypeTests {
     // MARK: - Slow Time
 
-    /// UESP "Skyrim:Slow Time": the world runs at the magnitude, the player at 70%.
     @Test func slowTimeSlowsTheWorldMoreThanThePlayer() throws {
         let coordinator = try makeCoordinator()
         #expect(coordinator.slowTimeClock.timeScales == .normal)
         Self.cast(Archetype.slowTime, magnitude: 0.3, duration: 8, on: coordinator)
-        #expect(coordinator.slowTimeClock.timeScales == MagicTimeScales(world: 0.3, player: 0.7))
+        #expect(coordinator.slowTimeClock.timeScales == MagicTimeScales(world: 0.3, player: 0.6))
     }
 
     /// Quick Reflexes sets entry point 70 to 1: the player is not slowed at all.
@@ -295,21 +327,36 @@ struct MagicArchetypeTests {
         #expect(coordinator.slowTimeClock.timeScales == MagicTimeScales(world: 0.05, player: 1))
     }
 
-    @Test func slowTimeEffectsStack() {
-        let scales = SlowTimeRule.scales([(world: 0.3, player: 0.7), (world: 0.5, player: 1)])
-        #expect(abs(scales.world - 0.15) < 1e-6)
-        #expect(abs(scales.player - 0.7) < 1e-6)
-        let stopped = SlowTimeRule.scales([(world: 0, player: 0)])
-        #expect(stopped.world == SlowTimeRule.minimumWorldShare)
-    }
-
-    /// The player's effects run on the player's clock, so an 8 s Slow Time ends after
-    /// 8 s of the player's time, not 8 s of the slowed world's.
-    @Test func slowTimeEndsOnThePlayersClock() throws {
+    /// The second one replaces the first, and the end of either gives normal speed.
+    @Test func oneSlowTimeHoldsTheWorld() throws {
         let coordinator = try makeCoordinator()
         Self.cast(Archetype.slowTime, magnitude: 0.3, duration: 8, on: coordinator)
-        // 4 s of world time in small frames: 9.3 s on the player's clock.
-        for _ in 0 ..< 200 {
+        Self.cast(Archetype.slowTime, magnitude: 0.5, duration: 8, on: coordinator)
+        #expect(coordinator.slowTimeClock.timeScales == MagicTimeScales(world: 0.5, player: 0.6))
+        let first = try #require(coordinator.effects?.active(on: .player).first).sequence
+        _ = coordinator.itemUse.dispelEffects(on: .player) { $0.sequence == first }
+        #expect(coordinator.slowTimeClock.timeScales == .normal)
+    }
+
+    /// Without a start since the load, the running effect sets the speeds.
+    @Test func aLoadedSlowTimeStillSlowsTheWorld() throws {
+        let coordinator = try makeCoordinator()
+        Self.cast(Archetype.slowTime, magnitude: 0.3, duration: 8, on: coordinator)
+        coordinator.slowTime = .unread
+        #expect(coordinator.slowTimeClock.timeScales == MagicTimeScales(world: 0.3, player: 0.6))
+    }
+
+    /// 8 s at 0.3 becomes 16 s on the player's clock: 26.7 real seconds, or 8 s of the world.
+    @Test func slowTimeLastsLongerOnThePlayersClock() throws {
+        let coordinator = try makeCoordinator()
+        Self.cast(Archetype.slowTime, magnitude: 0.3, duration: 8, on: coordinator)
+        let effect = try #require(coordinator.effects?.active(on: .player).first)
+        #expect(abs(effect.duration - 16) < 1e-4)
+        for _ in 0 ..< 390 {
+            _ = coordinator.frameStep.advanceEffects(delta: 0.02)
+        }
+        #expect(coordinator.slowTimeClock.timeScales != .normal)
+        for _ in 0 ..< 20 {
             _ = coordinator.frameStep.advanceEffects(delta: 0.02)
         }
         #expect(coordinator.slowTimeClock.timeScales == .normal)
@@ -326,33 +373,6 @@ struct MagicArchetypeTests {
         #expect(line.contains("calm: \(MagicArchetypeRule.influence(.calm).summary)"))
         #expect(line.contains("at magnitude 9.0"))
         #expect(MagicEffectControlReadout.influenceText(for: snapshot).contains("calmed"))
-    }
-}
-
-extension MagicArchetypeTests {
-    /// A disarm unequips every held weapon except one flagged `Can't Drop` (DNAM 0x8).
-    @Test func aDisarmKeepsAWeaponThatCannotDrop() throws {
-        func weapon(_ formID: FormID, flags: UInt16) -> Data {
-            ESMFixture.record("WEAP", formID: formID.rawValue, data: ESMFixture.field(
-                "DATA", InventoryFixture.weaponData(value: 10, weight: 5, damage: 7)
-            ) + ESMFixture.field("DNAM", InventoryFixture.weaponDNAM(
-                animation: 1, speed: 1, reach: 1, flags: flags
-            )))
-        }
-        let (loose, bound) = (FormID(0xA01), FormID(0xA02))
-        let file = try ActiveEffectFixture.plugin(
-            records: ActiveEffectFixture.effectRecords
-                + ActiveEffectFixture.archetypeRecords
-                + [weapon(loose, flags: 0), weapon(bound, flags: 0x8)]
-        )
-        let equipment = FakeHandEquipment()
-        equipment.worn = [loose, bound]
-        world.inventory = FakeInventory(baselines: InventoryBaselineResolver.build(from: file))
-        world.equipment = equipment
-        let coordinator = try makeCoordinator()
-        Self.cast(Archetype.disarm, magnitude: 50, on: coordinator)
-        #expect(equipment.worn == [bound])
-        #expect(coordinator.effects?.store.miscStats.value("Weapons Disarmed") == 1)
     }
 }
 

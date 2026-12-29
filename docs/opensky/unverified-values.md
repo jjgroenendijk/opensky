@@ -43,7 +43,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Area and range cost terms | Area: `1 + mult x area`; range: a multiplier on aimed and target spells | [spellcasting](magic/spellcasting.md) |
 | Staffs | Right hand only; whether the staff graph raises the cast event is not confirmed | [spellcasting](magic/spellcasting.md) |
 | Light and other spell radii | OpenSky's radius | [magic archetypes](magic/archetypes.md) |
-| Telekinesis hold distance and throw speed | OpenSky's numbers | [magic archetypes](magic/archetypes.md) |
 | Paralysis ragdoll speed scale | OpenSky's scale | [magic archetypes](magic/archetypes.md) |
 | Favour test crime value | The bounty the crime would cost, for every kind but theft and a werewolf transformation | [Crime](crime/bounty.md) |
 

@@ -1,6 +1,6 @@
-// Maintained casts: drain magicka while a concentration spell is held, apply its
-// effects once a second, and stop when magicka runs out or the release is due
-// (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>). See docs/skyrim/magic/spellcasting.md.
+// Maintained casts: drain magicka while a concentration spell is held, renew its effects,
+// and stop when magicka runs out or the release is due
+// (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>). See docs/skyrim/magic/held-spells.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -46,8 +46,8 @@ extension CasterRuntime {
         fire(hand, on: caster)
     }
 
-    /// Enters the held state: the drain starts and the first application lands now
-    /// rather than a second later, so a maintained heal heals when it starts costing.
+    /// Enters the held state: the drain starts and the first application lands now, so a
+    /// maintained heal heals when it starts costing.
     func startConcentration(
         _ hand: SpellHand, spell: ResolvedSpell, caster: ActorValueHolder
     ) -> SpellCastOutcome {
@@ -64,8 +64,12 @@ extension CasterRuntime {
         )
     }
 
-    /// One frame of a maintained cast: drain, apply the whole seconds that
-    /// elapsed, and stop when the magicka runs out or the release is due.
+    /// How long a held spell waits before it reaches its targets again, when its projectile
+    /// gives no relaunch interval.
+    static let renewalSeconds: Float = 0.25
+
+    /// One frame of a maintained cast: drain, renew at most once, and stop when the magicka
+    /// runs out, the cast duration is over, or the release is due.
     func maintain(
         _ hand: SpellHand,
         spell: ResolvedSpell,
@@ -93,16 +97,14 @@ extension CasterRuntime {
         running.spend(drain)
         running.addHeld(delta)
         casts[slot(hand, caster)] = running
-        let pending = running.pendingApplications(limit: Self.maximumApplicationsPerAdvance)
-        for _ in 0 ..< pending {
+        let castDuration = max(0, spell.data?.castDuration ?? 0)
+        guard castDuration > 0 ? running.held < castDuration : !running.isReleasing else {
+            return stopConcentration(hand, spell: spell.key, caster: caster)
+        }
+        if running.isRenewalDue {
             applyOnce(hand, spell: spell, caster: caster)
         }
-        let minimum = max(0, spell.data?.castDuration ?? 0)
-        let after = state(of: hand, on: caster.key)
-        guard after.isReleasing, after.held >= minimum else {
-            return .concentrating(spell: spell.key, costPerSecond: perSecond)
-        }
-        return stopConcentration(hand, spell: spell.key, caster: caster)
+        return .concentrating(spell: spell.key, costPerSecond: perSecond)
     }
 
     /// One application of a maintained spell's effect list.
@@ -112,12 +114,19 @@ extension CasterRuntime {
         caster: ActorValueHolder
     ) {
         var state = state(of: hand, on: caster.key)
-        state.noteApplied()
+        state.noteApplied(interval: renewalInterval(of: spell, caster: caster))
         casts[slot(hand, caster)] = state
         castingHand = hand
         defer { castingHand = nil }
         _ = apply(spell, caster: caster, dual: state.isDualCast)
-        tally.noteConcentrationSecond()
+        tally.noteConcentrationHit()
+    }
+
+    /// An aimed spell uses its projectile's own relaunch interval when it has one.
+    private func renewalInterval(of spell: ResolvedSpell, caster: ActorValueHolder) -> Float {
+        guard spell.data?.delivery == .aimed else { return Self.renewalSeconds }
+        return world?.relaunchInterval(of: spell.payload(caster: caster.key))
+            ?? Self.renewalSeconds
     }
 
     public func stopConcentration(

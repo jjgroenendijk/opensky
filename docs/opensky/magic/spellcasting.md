@@ -59,8 +59,8 @@ The game's readings of the hands a spell names are on the Skyrim page. What read
 ## The cast
 
 The cost is the one the [spell records](magic-records.md) already computed, so a manual
-cost is respected. The same one-millisecond slack as for effects keeps a held spell from skipping
-an application each second.
+cost is respected. A one-millisecond slack keeps a held spell from missing a renewal, because the
+steps of 1/60 s add up to slightly less than the renewal time.
 
 ## Dual casting
 

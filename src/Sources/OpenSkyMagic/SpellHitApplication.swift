@@ -81,6 +81,7 @@ public enum SpellHitApplication {
                 healthTaken: healthBefore - runtime.values.current(of: holder).health,
                 outcomes: tally.outcomes
             )
+            report.noteUnseen(tally.unseen, on: target.key)
             if tally.refused > 0 {
                 report.noteRefusal(SpellTargetRefusal(
                     target: target.key, levelCapRefusals: tally.levelCapRefusals,

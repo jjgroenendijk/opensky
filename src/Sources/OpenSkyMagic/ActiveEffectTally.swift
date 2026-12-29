@@ -28,8 +28,6 @@ nonisolated public struct ActiveEffectTally: Equatable, Sendable {
     private(set) var peakStackResolved = 0
     /// EFID links that resolved to no MGEF in the load order.
     public private(set) var unresolvedEffect = 0
-    /// Whole-second pay-outs a `perSecond` effect made.
-    private(set) var secondsPaid = 0
     /// Why entries produced no application, by reason.
     public private(set) var skips: [MagicEffectPlanFailure: Int] = [:]
 
@@ -79,9 +77,5 @@ nonisolated public struct ActiveEffectTally: Equatable, Sendable {
 
     public mutating func noteUnresolvedEffect() {
         unresolvedEffect += 1
-    }
-
-    mutating func noteSecondsPaid(_ count: Int) {
-        secondsPaid += count
     }
 }

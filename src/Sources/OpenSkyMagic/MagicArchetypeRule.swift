@@ -65,8 +65,8 @@ nonisolated public enum MagicWorldArchetype: Equatable, Sendable {
     /// "Any equipped (melee) weapon receives the specified enchantment until unequipped
     /// or until the effect wears off."
     case enhanceWeapon
-    /// Werewolf and Vampire Lord: "Changes the target's race to the specified race."
-    case changeRace
+    /// Werewolf and Vampire Lord. The effect's script changes the race.
+    case beastForm
     /// "When cast on a dead actor, sets the HasBeenEaten property on actor from 0 to 1."
     case werewolfFeed
     /// "Applies the Telekinesis effect to the target object, allowing the caster to
@@ -144,8 +144,8 @@ nonisolated public enum MagicArchetypeRule: Equatable, Sendable {
         .boundWeapon: .boundWeapon, .disarm: .disarm, .soulTrap: .soulTrap,
         .slowTime: .slowTime, .summonCreature: .summon, .reanimate: .reanimate,
         .banish: .banish, .commandSummoned: .commandSummoned, .detectLife: .detectLife,
-        .light: .light, .enhanceWeapon: .enhanceWeapon, .werewolf: .changeRace,
-        .vampireLord: .changeRace, .werewolfFeed: .werewolfFeed,
+        .light: .light, .enhanceWeapon: .enhanceWeapon, .werewolf: .beastForm,
+        .vampireLord: .beastForm, .werewolfFeed: .werewolfFeed,
         .telekinesis: .telekinesis, .grabActor: .grabActor, .guide: .guide,
         .disguise: .disguise
     ]
@@ -182,8 +182,7 @@ nonisolated public enum MagicArchetypeRule: Equatable, Sendable {
         switch self {
         case .dispel, .world(.stagger), .world(.spawnHazard), .world(.disarm),
              .world(.banish), .world(.commandSummoned), .world(.werewolfFeed),
-             .world(.changeRace), .world(.detectLife), .world(.telekinesis),
-             .world(.grabActor), .world(.guide):
+             .world(.beastForm):
             true
         default: false
         }
@@ -195,7 +194,8 @@ nonisolated public enum MagicArchetypeRule: Equatable, Sendable {
         switch self {
         case .influence, .heldFlag, .accumulate, .world(.cloak), .world(.boundWeapon),
              .world(.soulTrap), .world(.slowTime), .world(.summon), .world(.reanimate),
-             .world(.light), .world(.enhanceWeapon):
+             .world(.light), .world(.enhanceWeapon), .world(.detectLife),
+             .world(.telekinesis), .world(.grabActor), .world(.guide):
             true
         default: false
         }

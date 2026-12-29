@@ -1,7 +1,7 @@
 // Casting by the MGEF DATA delivery value
 // (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MGEF>). Self with an area
 // spreads around the caster. Aimed fires the PROJ,
-// or for concentration applies to the aim ray target once a second. Target Actor and
+// or for concentration applies to the aim ray target at each renewal. Target Actor and
 // Touch apply to the aimed actor; Target Location lands at the aim point or as a rune.
 // See docs/skyrim/magic/spell-delivery.md.
 

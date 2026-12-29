@@ -16,6 +16,7 @@ nonisolated public struct HazardHit: Equatable, Sendable {
     public let targets: [SpellHitTarget]
     /// Who made the hazard, as in `ActiveHazard`.
     public var creator: ReferenceKey?
+    public var magnitude: Float = 0
 }
 
 nonisolated public struct HazardRuntime: Equatable, Sendable {
@@ -86,6 +87,20 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
         }
     }
 
+    /// Ends the hazards a magic effect made.
+    public mutating func removeAll(madeBy maker: HazardMaker) {
+        for (id, hazard) in active where hazard.maker == maker {
+            remove(id)
+        }
+    }
+
+    /// Ends the spawned hazards with a limited lifetime in `cell`, as it detaches.
+    public mutating func removeSpawned(in cell: CellSceneLocation) {
+        for (id, hazard) in active where hazard.cell == cell && hazard.remainingLifetime != nil {
+            remove(id)
+        }
+    }
+
     /// Ages every hazard by `seconds` and returns who each one hits, in id order.
     /// The rules: docs/skyrim/magic/hazard-targets.md.
     public mutating func step(_ seconds: Float, among actors: HazardCandidates) -> [HazardHit] {
@@ -106,7 +121,8 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
                 if !targets.isEmpty {
                     hazard.tickCount += 1
                     hits.append(HazardHit(
-                        hazard: id, spec: hazard.spec, targets: targets, creator: hazard.creator
+                        hazard: id, spec: hazard.spec, targets: targets, creator: hazard.creator,
+                        magnitude: hazard.magnitude
                     ))
                 }
             }

@@ -16,7 +16,7 @@ nonisolated enum OpenSkySaveLeveledPicks: Sendable {
     static func write(_ entries: [WorldStateSnapshotEntry], into writer: inout BinaryWriter) {
         let saved = entries.compactMap { entry in
             entry.delta.component(LeveledRollState.self)
-                .flatMap { $0.frozen.picks.isEmpty ? nil : (entry, $0.frozen) }
+                .flatMap { $0.picks.isEmpty ? nil : (entry, $0) }
         }
         guard !saved.isEmpty else { return }
         writer.writeChunk(tag: tag) { payload in

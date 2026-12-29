@@ -11,6 +11,8 @@ nonisolated public enum MagicCommand: Equatable, Sendable {
     case playerGrab(ReferenceKey, held: Bool)
     /// A Spawn Hazard effect began: the hazard is placed at the actor.
     case spawnHazard(ReferenceKey, at: ReferenceKey, launch: HazardLaunch)
+    /// A magic effect ended early, or a guide ended, so its hazards end.
+    case endHazards(HazardMaker)
     /// Raise this event on the player's behaviour graph.
     case playerGraphEvent(String)
     /// Raise this event on an NPC's behaviour graph.
@@ -41,9 +43,9 @@ nonisolated public enum MagicCommand: Equatable, Sendable {
     case playerShouted(words: Int)
     /// The player cast a spell from a hand, on itself or as a projectile.
     case playerCast(MagicEffectDelivery)
-    /// Show or hide an `EFSH`, written in `plugin`, on the actor, as Detect Life paints.
-    case paintActor(ReferenceKey, shader: FormID, plugin: String, shown: Bool)
-    /// A spell reached someone: its hit shaders, art, sounds, and image-space modifier.
+    /// The player's spell fired: start its main effect's `IMAD`, written in `plugin`.
+    case castModifier(FormID, plugin: String)
+    /// A spell reached someone: its hit shaders, art, and sounds.
     case spellHit(SpellHitEvent)
     /// A hostile effect started on this actor, which reacts with pain.
     case pain(ReferenceKey)

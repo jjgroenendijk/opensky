@@ -15,6 +15,9 @@ nonisolated public struct MagicLight: Equatable, Sendable {
     public let anchor: Anchor
     /// The stored effect that holds an actor's light; zero for a point light.
     public let sequence: UInt64
+    /// The MGEF whose Hit Effect Art carries an actor's light; nil for a point light.
+    public let effect: ReferenceKey?
+    public let magnitude: Float
     /// Seconds a point light has left. Nil while an effect holds the light.
     public var remaining: Float?
 
@@ -22,11 +25,30 @@ nonisolated public struct MagicLight: Equatable, Sendable {
         light: ReferenceKey,
         anchor: Anchor,
         sequence: UInt64 = 0,
+        effect: ReferenceKey? = nil,
+        magnitude: Float = 0,
         remaining: Float? = nil
     ) {
         self.light = light
         self.anchor = anchor
         self.sequence = sequence
+        self.effect = effect
+        self.magnitude = magnitude
         self.remaining = remaining
+    }
+
+    /// The lights that shine: an actor has one, of the highest magnitude, and the first wins a
+    /// tie (docs/skyrim/magic/archetypes.md#light-and-enhance-weapon).
+    public static func shining(_ lights: [MagicLight]) -> [MagicLight] {
+        var best: [ReferenceKey: Int] = [:]
+        for (index, light) in lights.enumerated() {
+            guard case let .actor(actor) = light.anchor else { continue }
+            if let current = best[actor], lights[current].magnitude >= light.magnitude { continue }
+            best[actor] = index
+        }
+        return lights.enumerated().compactMap { index, light in
+            guard case let .actor(actor) = light.anchor else { return light }
+            return best[actor] == index ? light : nil
+        }
     }
 }

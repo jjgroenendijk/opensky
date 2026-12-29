@@ -16,7 +16,7 @@ import simd
 /// through to the session's skill runtime.
 @MainActor
 public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld,
-    ScriptedCastWorld
+    ScriptedCastWorld, SummonWorld
 {
     /// `GameClock.daysPassed`. Zero without a renderer.
     var gameDaysPassed: Float { get }
@@ -47,6 +47,9 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld,
     func fireSpellProjectile(_ payload: SpellPayload) -> Bool
     /// Whether `payload` keeps a flame projectile alive while it is cast.
     func launchesFlame(_ payload: SpellPayload) -> Bool
+
+    /// How often the projectile of a held aimed spell launches again, or nil without one.
+    func relaunchInterval(of payload: SpellPayload) -> Float?
     /// What `caster`'s aim ray reaches, out to `range`.
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim
     /// Where a target-location cast lands: the player's ray starts at the casting hand.
@@ -118,15 +121,6 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld,
         subjects: PerkEvaluationSubjects,
         seams: ConditionContext
     ) -> [PerkEntryPointChoice]
-    /// Places a new actor of `base` where `aim` says, facing `caster`.
-    func summonActor(_ base: FormID, at aim: SummonAim, for caster: ReferenceKey)
-        -> ReferenceKey?
-    /// Raises the dead `corpse`. False when it is not dead.
-    func reanimate(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool
-    /// A summon fades away; a reanimated actor falls dead again.
-    func releaseCommandedActor(_ actor: CommandedActor)
-    /// A dismissed summon stops fighting while it fades.
-    func stopCommandedActor(_ key: ReferenceKey)
     func isActorDead(_ key: ReferenceKey) -> Bool
     /// The race the player has now; nil in a session that does not know it.
     var playerRace: FormID? { get }
@@ -267,20 +261,6 @@ extension MagicWorld {
     }
 
     /// A session with no world places no actor.
-    public func summonActor(_: FormID, at _: SummonAim, for _: ReferenceKey)
-        -> ReferenceKey?
-    {
-        nil
-    }
-
-    public func reanimate(_: ReferenceKey, for _: ReferenceKey) -> Bool {
-        false
-    }
-
-    public func releaseCommandedActor(_: CommandedActor) {}
-
-    public func stopCommandedActor(_: ReferenceKey) {}
-
     public func isActorDead(_: ReferenceKey) -> Bool {
         false
     }

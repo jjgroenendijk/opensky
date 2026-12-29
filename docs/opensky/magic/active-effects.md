@@ -14,13 +14,23 @@ how OpenSky applies, stores, ticks, and saves an effect once it is applied.
 ## The two timed behaviors
 
 Each effect records how much of the slot it owns, so two overlapping buffs each give back exactly
-what they put in. The count of paid seconds is stored, so many small steps cannot round into an
-extra payment.
+what they put in. An effect with the Recover flag clear pays the magnitude times the step's seconds
+in each step.
 
 The simulation step is 1/60 s, which has no exact binary value, so sixty steps add up to slightly
-less than one second. An effect snaps to its duration once less than half a step remains, and a
-second counts as paid within a millisecond. Without both, an effect would take one extra step to
-end, and a per-second effect would skip its last payment. The tests caught both.
+less than one second. An effect snaps to its duration once less than half a step remains. Without
+that, it would take one extra step to end, and pay for it.
+
+## Held casts
+
+The hits of one held cast carry a `HeldCast`: the hand, and what ends the effect (its time, the
+cast, or the cast within the spell's area). `ActiveEffectRuntime` renews the effect that the same
+hand already holds and starts no second one. An effect that its cast ends asks the caster in each
+step whether that cast still runs.
+
+An `ApplicationTally` counts, for each application, what started, what was renewed, and what stayed
+hidden. From it the coordinator knows whose hit look and sound to show, as
+[the game does](../../skyrim/magic/held-spells.md#what-each-hit-sends).
 
 ## Which archetypes run
 
@@ -78,13 +88,12 @@ spell by the same caster replaces its older cast.
 
 ## Tapering
 
-OpenSky applies it to an effect that pays out each second (Recover clear). The payout at whole
-second `n` pays the mean share over that second, from `t = n - 1 - duration` to `t = n - duration`.
-A payout inside the duration gets the full magnitude, and the whole taper pays UESP's total.
+OpenSky applies it to an effect that pays in each step (Recover clear). A step in the taper pays the
+mean share over its own time, so the whole taper pays UESP's total at any step length.
 For example, a 5 second Damage Health of 10 with weight 0.5, curve 1, and taper duration 4 pays
-10 for five seconds, then 4.375, 3.125, 1.875, and 0.625: 10 in all, as `10 * 0.5 * 4 / 2` gives.
-An effect with no duration also moves the value when it lands, so Firebolt's hit takes 25 at once
-and its burn pays 2.5 one second later.
+10 a second for five seconds, and then 4.375, 3.125, 1.875, and 0.625 over the next four: 10 in all,
+as `10 * 0.5 * 4 / 2` gives. An effect with no duration also moves the value when it lands, so
+Firebolt's hit takes 25 at once, and its burn starts from there.
 
 ## Hit notices
 

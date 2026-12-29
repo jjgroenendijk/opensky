@@ -100,6 +100,7 @@ protocol SessionPortSet:
     CombatGearHost, CombatMotionHost, CombatOutcomesHost, MagicArchetypeEffectsHost,
     MagicCastSoundsHost,
     MagicSpellDeliveryHost, MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost,
+    MagicDisarmHost, MagicSummonShowHost, MagicHeldBodiesHost,
     EffectsBodyImpulsesHost, EffectsDestructionHost, EffectsLocatorHost, EffectsTrapBlameHost,
     EffectsTrapControlHost, EffectsHazardLooksHost, EffectsHeldLightsHost,
     EffectsBlastsHost,

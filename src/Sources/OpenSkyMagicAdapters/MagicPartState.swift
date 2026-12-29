@@ -6,8 +6,6 @@ public import OpenSkyFormatsESM
 import OpenSkyMagicInterface
 
 public final class MagicPartState {
-    /// The NPCs a Grab Actor effect holds through the ridden-actor hold.
-    public var grabbedActors: Set<ReferenceKey> = []
     /// The `MGEF` casting light each readying caster shows, by caster.
     var castingLights: [CastingLightSlot: ReferenceKey] = [:]
     /// How many beams each concentrating hand has launched (docs/skyrim/magic/lightning-beams.md).

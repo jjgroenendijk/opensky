@@ -42,13 +42,17 @@ public protocol MagicWorldHost: AnyObject, SendableMetatype {
 /// Answers `MagicWorld` from the session systems `game` owns.
 /// Every host a `MagicWorldAdapter` part reads, all one object.
 public typealias MagicWorldHosts = MagicArchetypeEffectsHost & MagicCastSoundsHost &
-    MagicHeldMagicHost & MagicSpellDeliveryHost & MagicSummonedActorsHost & MagicVoiceLinesHost &
+    MagicDisarmHost & MagicHazardHost & MagicHeldBodiesHost & MagicHeldMagicHost &
+    MagicSpellDeliveryHost & MagicSummonShowHost & MagicSummonedActorsHost & MagicVoiceLinesHost &
     MagicWorldFactsHost &
     MagicWorldHost
 
 public final class MagicWorldAdapter {
     public let game: any MagicWorldHost
     let hazardHost: any MagicHazardHost
+    let disarmHost: any MagicDisarmHost
+    let summonShowHost: any MagicSummonShowHost
+    let heldBodies: MagicHeldBodiesAdapter
     let state = MagicPartState()
 
     let frames: MagicFrameSteps
@@ -78,9 +82,12 @@ public final class MagicWorldAdapter {
         MagicSessionBuilder(game: game)
     }
 
-    public init(game: some MagicWorldHosts & MagicHazardHost) {
+    public init(game: some MagicWorldHosts) {
         self.game = game
         hazardHost = game
+        disarmHost = game
+        summonShowHost = game
+        heldBodies = MagicHeldBodiesAdapter(game: game)
         frames = MagicFrameSteps(hosts: game, state: state)
     }
 
@@ -234,7 +241,8 @@ final class MagicFrameSteps {
     var archetypeEffects: MagicArchetypeEffectsAdapter {
         MagicArchetypeEffectsAdapter(
             game: hosts, state: state, heldMagic: heldMagic,
-            spellDelivery: spellDelivery, voiceLines: MagicVoiceLinesAdapter(game: hosts)
+            spellDelivery: spellDelivery, voiceLines: MagicVoiceLinesAdapter(game: hosts),
+            hazards: hosts
         )
     }
 

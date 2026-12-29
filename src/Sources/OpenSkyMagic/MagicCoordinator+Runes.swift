@@ -206,10 +206,12 @@ extension MagicCoordinator.RunePlacement {
     /// ends, and the failure sound plays at the caster, with an empty message.
     private func failCast(_ spell: ResolvedSpell, caster: ActorValueHolder) {
         coordinator.caster?.interruptCasts(on: caster)
-        let shout = spell.spellType == .voice
-        if let sound = coordinator.world.castFailSound(shout: shout) {
-            coordinator.pendingCommands.append(.itemUseSound(sound, actor: caster.key))
-        }
+        playFailSound(shout: spell.spellType == .voice, on: caster.key)
+    }
+
+    func playFailSound(shout: Bool, on caster: ReferenceKey) {
+        guard let sound = coordinator.world.castFailSound(shout: shout) else { return }
+        coordinator.pendingCommands.append(.itemUseSound(sound, actor: caster))
     }
 
     /// `SPIT` range through entry point 88, as Rune Master's "five times farther".

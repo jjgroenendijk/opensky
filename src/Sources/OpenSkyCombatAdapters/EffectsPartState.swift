@@ -8,9 +8,10 @@ public final class EffectsPartState {
     public var cameraPosition: SIMD3<Float>?
     /// The weather `NNAM` effects shown now.
     var weatherEffects: Set<FormID> = []
-    /// Each actor base's race, read once: the race comes from the base's records, which do
-    /// not change while the game runs, and each read walks the template chain.
-    var racesByBase: [UInt32: Race?] = [:]
+    /// Each actor's race, because a read walks the template chain. Kept until
+    /// `raceRevision` changes.
+    var races: [ReferenceKey: Race?] = [:]
+    var raceRevision: UInt64?
     /// When the impulse step last ran, for the splash timer.
     var lastImpulseStep: TimeInterval?
     /// The heartbeat's script-sound instance; 0 when none plays.

@@ -4,6 +4,7 @@
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
+import OpenSkyWorldState
 
 extension MagicCoordinator.RaceEffects {
     /// The hit-shader and art links of each ability in the `SPLO` list of the
@@ -17,7 +18,11 @@ extension MagicCoordinator.RaceEffects {
         else {
             return []
         }
-        let spells = spellBaselines.baseline(for: base).raceSpells
+        let roll = spellBaselines.templates.leveling.roll(
+            for: actor, base: base, cell: nil,
+            frozen: caster.spellbook.store.frozenLeveledRoll(of: actor)
+        )
+        let spells = spellBaselines.baseline(for: .actor(base: base), roll: roll).raceSpells
         let resolved = caster.spellbook.resolve(spells, fromPlugin: spellPluginName)
         return resolved.flatMap { key -> [SpellHitEffectLinks] in
             guard

@@ -101,17 +101,68 @@ extension MenuWorldScriptMenusAdapter {
         return records.race(ofBase: base, roll: roll)
     }
 
-    /// Only the player changes race: an NPC's body is built from its record.
+    /// A nil `race` gives the first race back. Nothing changes for a dead actor or for the race
+    /// the actor has (docs/skyrim/magic/archetypes.md#summons-races-and-feeding).
     @discardableResult
     public func setRace(of actor: ReferenceKey, to race: FormID?) -> Bool {
-        guard actor == .player, var identity = skillsRace.playerIdentity else { return false }
+        guard game.worldState.delta(for: actor)?.component(ActorDeathState.self)?.isDead != true
+        else { return false }
+        guard actor == .player else { return setNPCRace(of: actor, to: race) }
+        guard var identity = skillsRace.playerIdentity else { return false }
         let original = state.originalPlayerRace ?? identity.race
-        guard let wanted = race ?? state.originalPlayerRace else { return true }
+        guard let wanted = race ?? state.originalPlayerRace, wanted != identity.race
+        else { return true }
         state.originalPlayerRace = wanted == original ? nil : original
         identity.race = wanted
         skillsRace.applyPlayerIdentity(identity)
         game.scripts.runtime?.queueRaceSwitchComplete(actor: .player)
         return true
+    }
+
+    /// The changed state builds the body again, with the gear the actor wears. The race goes to
+    /// the actor's base; a leveled actor has a base of its own.
+    private func setNPCRace(of actor: ReferenceKey, to race: FormID?) -> Bool {
+        guard
+            let base = game.scripts.bridge?.baseObject(of: actor),
+            let old = self.race(of: actor), let own = self.race(ofBase: base, of: actor)
+        else { return false }
+        let wanted = race ?? own
+        let holder = ActorValueHolder(
+            key: actor, subject: .actor(base: base), cell: game.streamer.cellLocation(of: actor)
+        )
+        guard wanted != old else { return true }
+        let changed = leveledActorBase(of: actor, base: base) == nil ? base : nil
+        if let changed {
+            forgetRace(ofBase: changed)
+        }
+        // The write builds the body again, also when another actor of the base held the race.
+        game.worldState.set(
+            ActorRaceState(race: wanted, base: changed), for: actor, in: holder.cell
+        )
+        if wanted == own {
+            game.worldState.reset(.actorRace, for: actor)
+        }
+        game.scripts.bridge?.publishLeveledEdits()
+        game.magic.itemUse.changeRace(of: holder, from: old, to: wanted)
+        game.scripts.runtime?.queueRaceSwitchComplete(actor: actor)
+        return true
+    }
+
+    private func forgetRace(ofBase base: FormID) {
+        for key in game.worldState.sortedDirtyKeys()
+            where game.worldState.component(ActorRaceState.self, for: key)?.base == base
+        {
+            game.worldState.reset(.actorRace, for: key)
+        }
+    }
+
+    /// The race of the records of `actor`, whatever race a script gave it.
+    private func race(ofBase base: FormID, of actor: ReferenceKey) -> FormID? {
+        guard let records = skillsRace.identityRecords else { return nil }
+        let roll = game.worldState.leveledRoll(
+            of: actor, base: base, with: records.templates.leveling
+        )
+        return records.race(ofBase: base, roll: roll.withFirstRace)
     }
 
     public func sex(ofBase base: FormID) -> Int? {

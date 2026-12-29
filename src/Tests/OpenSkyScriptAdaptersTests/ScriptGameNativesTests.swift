@@ -120,7 +120,14 @@ struct ScriptGameNativesTests {
     @Test func referenceRulesNeedTheirReference() {
         #expect(natives.clearExtraArrows?(Self.actor) == 0)
         #expect(natives.resetCell?(Self.actor) == false)
-        #expect(host.fakeStreamer.referenceEntryKeyCalls == [Self.actor])
+    }
+
+    @Test func clearExtraArrowsPullsOutTheArrowsOfTheActor() {
+        let archery = FakeArcheryRuntimePort()
+        archery.projectiles.removeArrowsResult = 2
+        host.fakeCombat.archery = archery
+        #expect(natives.clearExtraArrows?(Self.actor) == 2)
+        #expect(archery.projectiles.removeArrowsCalls == [Self.actor])
     }
 
     @Test func theScriptsUseReachesTheStreamerWithItsFlag() throws {
@@ -168,7 +175,9 @@ struct ScriptGameNativesTests {
             .referenceEntry(objectID: 0x20)
         #expect(natives.clearExtraArrows?(Self.actor) == 0)
     }
+}
 
+extension ScriptGameNativesTests {
     /// The fade shows on the drawn body, and the end runs once it is gone.
     @Test func aResetBodyFadesOutOnlyWhileItIsLoaded() throws {
         let session = FakeGameSessionPort()

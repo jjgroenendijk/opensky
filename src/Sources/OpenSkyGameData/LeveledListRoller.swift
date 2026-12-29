@@ -80,6 +80,8 @@ nonisolated public struct LeveledRoll: Hashable, Sendable {
     let revision: Int
     /// What the owner's lists gave when its cell froze them. They answer before a new roll.
     let kept: KeptLeveledPicks
+    /// The race a script gave the owner, in place of its record's.
+    public internal(set) var race: FormID?
 
     init(
         seed: UInt64, playerLevel: Int, encounterLevel: Int,
@@ -97,10 +99,19 @@ nonisolated public struct LeveledRoll: Hashable, Sendable {
     /// The same levels with another draw, for a list that rolls again during play. `draw` is
     /// a number that differs at each roll, such as the next journal sequence. Nothing is kept.
     public func redrawn(at draw: UInt64) -> LeveledRoll {
-        LeveledRoll(
+        var roll = LeveledRoll(
             seed: seed ^ (draw &* 0x9E37_79B9_7F4A_7C15), playerLevel: playerLevel,
             encounterLevel: encounterLevel, difficulty: difficulty, revision: revision
         )
+        roll.race = race
+        return roll
+    }
+
+    /// The same roll with the race of the owner's record.
+    public var withFirstRace: LeveledRoll {
+        var roll = self
+        roll.race = nil
+        return roll
     }
 
     /// What an item or spell list asks at.
@@ -143,10 +154,12 @@ nonisolated public struct LeveledListRoller: Sendable {
 
     /// The roll of an actor base with no placed reference in hand, seeded by the base.
     public func roll(forActor base: FormID) -> LeveledRoll {
-        roll(
+        var roll = roll(
             seed: UInt64(base.rawValue), placement: placements.placement(of: base),
             playerLevel: playerLevel.level
         )
+        roll.race = scriptEdits.race(ofBase: base)
+        return roll
     }
 
     /// The roll of one placed actor or container, seeded by its key. `frozen` is
@@ -158,11 +171,13 @@ nonisolated public struct LeveledListRoller: Sendable {
         let placement = placements.placement(ofReference: reference)
             ?? base.flatMap(placements.placement(of:))
             ?? LeveledActorPlacement(zone: cell.flatMap(placements.zone(of:)), difficulty: .none)
-        return roll(
+        var roll = roll(
             seed: LeveledListRoll.seed(text: reference.description), placement: placement,
             playerLevel: frozen?.playerLevel ?? playerLevel.level,
             kept: frozen?.picks ?? KeptLeveledPicks()
         )
+        roll.race = frozen?.race ?? base.flatMap(scriptEdits.race(ofBase:))
+        return roll
     }
 
     /// `CalculateEncounterLevel`: the encounter level of the reference's place times the

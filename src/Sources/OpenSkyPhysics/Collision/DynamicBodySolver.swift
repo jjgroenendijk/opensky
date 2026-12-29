@@ -185,7 +185,7 @@ nonisolated public enum DynamicBodySolver: Sendable {
         dt: Float
     ) {
         let definition = body.definition
-        let gravity = world.gravity * definition.gravityFactor
+        let gravity = world.gravity * definition.gravityFactor * body.gravityScale
         let verticalSpeed = body.linearVelocity.z
         body.linearVelocity += gravity * dt
         if let water = world.water, let immersion = water.immersion(of: body) {

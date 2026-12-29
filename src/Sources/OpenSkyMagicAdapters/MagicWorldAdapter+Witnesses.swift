@@ -101,6 +101,12 @@ extension MagicWorldAdapter {
         spellDelivery.launchProfile(of: payload)?.kind == .flame
     }
 
+    public func relaunchInterval(of payload: SpellPayload) -> Float? {
+        spellDelivery.launchProfile(of: payload)
+            .map(\.visuals.relaunchInterval)
+            .flatMap { $0 > 0 ? $0 : nil }
+    }
+
     public func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
         spellDelivery.aimedSpellTarget(within: range, for: caster)
     }
@@ -161,10 +167,6 @@ extension MagicWorldAdapter {
         heldMagic.commandActor(actor, for: caster)
     }
 
-    public func livingActors(near key: ReferenceKey, radius: Float) -> [ReferenceKey] {
-        heldMagic.livingActors(near: key, radius: radius)
-    }
-
     public var playerRace: FormID? {
         heldMagic.playerRace
     }
@@ -173,8 +175,8 @@ extension MagicWorldAdapter {
         heldMagic.aliasSpells(of: key)
     }
 
-    public func changeRace(of key: ReferenceKey, to race: FormID) -> Bool {
-        heldMagic.changeRace(of: key, to: race)
+    public func putWeaponsAway(of key: ReferenceKey) {
+        heldMagic.putWeaponsAway(of: key)
     }
 
     public func markEaten(_ key: ReferenceKey) {
@@ -189,28 +191,53 @@ extension MagicWorldAdapter {
         aimRay(of: key)?.direction
     }
 
-    public func telekinesisTarget(for caster: ReferenceKey, within reach: Float) -> ReferenceKey? {
-        heldMagic.telekinesisTarget(for: caster, within: reach)
+    public func telekinesisTargets(
+        for caster: ReferenceKey, within reach: Float, limit: Int
+    ) -> [ReferenceKey] {
+        guard let ray = aimRay(of: caster) else { return [] }
+        return heldBodies.telekinesisTargets(along: ray, within: reach, limit: limit)
     }
 
     public func heldBody(_ key: ReferenceKey) -> MagicHeldBody? {
-        heldMagic.heldBody(key)
+        heldBodies.heldBody(key)
     }
 
     public func pushBody(_ key: ReferenceKey, impulse: SIMD3<Float>) {
-        heldMagic.pushBody(key, impulse: impulse)
+        heldBodies.pushBody(key, impulse: impulse)
+    }
+
+    public func nearestHit(
+        along ray: MagicAimRay, within reach: Float, ignoring ignored: [ReferenceKey]
+    ) -> Float? {
+        heldBodies.nearestHit(along: ray, within: reach, ignoring: ignored)
+    }
+
+    public func telekinesisSound(throwing: Bool) -> FormID? {
+        heldBodies.telekinesisSound(throwing: throwing)
+    }
+
+    public var playerHandHolds: Bool {
+        heldBodies.playerHandHolds
+    }
+
+    public func emptyPlayerHand() {
+        heldBodies.emptyPlayerHand()
     }
 
     public func markThrownByPlayer(_ key: ReferenceKey) {
-        heldMagic.markThrownByPlayer(key)
+        heldBodies.markThrownByPlayer(key)
     }
 
-    public func holdActor(_ actor: ReferenceKey, at point: SIMD3<Float>?) {
-        heldMagic.holdActor(actor, at: point)
+    public func hangActor(_ actor: ReferenceKey) -> MagicActorHang {
+        heldBodies.hangActor(actor)
     }
 
-    public func throwActor(_ actor: ReferenceKey, along direction: SIMD3<Float>, force: Float) {
-        heldMagic.throwActor(actor, along: direction, force: force)
+    public func steerHungActor(_ actor: ReferenceKey, velocity: SIMD3<Float>) {
+        heldBodies.steerHungActor(actor, velocity: velocity)
+    }
+
+    public func throwActor(_ actor: ReferenceKey, from caster: ReferenceKey, force: Float) {
+        heldBodies.throwActor(actor, from: caster, force: force)
     }
 
     public func guidePath(for caster: ReferenceKey) -> MagicGuidePath {
@@ -219,9 +246,11 @@ extension MagicWorldAdapter {
 
     @discardableResult
     public func placeHazard(
-        _ hazard: ReferenceKey, at point: SIMD3<Float>, along direction: SIMD3<Float>
+        _ hazard: ReferenceKey, at point: SIMD3<Float>, along direction: SIMD3<Float>,
+        madeBy maker: HazardMaker
     ) -> Bool {
-        MagicHazardPlacement(game: hazardHost).placeHazard(hazard, at: point, along: direction)
+        MagicHazardPlacement(game: hazardHost)
+            .placeHazard(hazard, at: point, along: direction, madeBy: maker)
     }
 
     public func perkChoices(
@@ -241,14 +270,6 @@ extension MagicWorldAdapter {
 
     public func reanimate(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
         summonedActors.reanimate(corpse, for: caster)
-    }
-
-    public func stopCommandedActor(_ key: ReferenceKey) {
-        summonedActors.stopCommandedActor(key)
-    }
-
-    public func releaseCommandedActor(_ actor: CommandedActor) {
-        summonedActors.releaseCommandedActor(actor)
     }
 
     public func isActorDead(_ key: ReferenceKey) -> Bool {

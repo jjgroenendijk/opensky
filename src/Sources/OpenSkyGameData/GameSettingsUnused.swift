@@ -150,7 +150,6 @@ nonisolated private let vatsSettings = [
     "fVATSParalyzePalmChance",
     "fVATSPlaybackDelay",
     "fVATSPlayerDamageMult",
-    "fVATSPlayerMagicTimeSlowdownMult",
     "fVATSPlayerTimeUpdateMult",
     "fVATSRadialRampup",
     "fVATSRadialStart",

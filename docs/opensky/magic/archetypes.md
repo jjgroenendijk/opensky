@@ -66,10 +66,10 @@ the change, through `MagicWorld`. A queue keeps the runtime a value with no worl
   then `staggerStart`.
 - Cloak: OpenSky casts the associated spell once a second on every hostile living actor inside the
   radius. The rate is an OpenSky choice; the wiki names none.
-- Slow Time: the world never runs below 1% (an OpenSky floor, so a magnitude of 0 cannot stop every
-  clock). The session runs the world sim, animation, and particles at the world share, and the
-  camera at the player's share. The player's effects tick on the player's clock while time is slow,
-  so an 8 second Slow Time ends after 8 seconds of the player's time.
+- Slow Time: the coordinator keeps one value, as [the game does](../../skyrim/magic/world-effects.md#slow-time).
+  It is not saved, so after a load the last running effect sets it. The session runs the world sim,
+  animation, and particles at the world share, and the camera and the player's effects at the
+  player's share.
 - Summon Creature: a target-location summon is a spawned actor in the caster's cell; the next cell
   build draws it. OpenSky takes the navmesh point nearest the aim point that lies within the reach,
   has a sphere of radius `s` free above it, and that the caster can path to. Where no resident
@@ -78,13 +78,19 @@ the change, through `MagicWorld`. A queue keeps the runtime a value with no worl
 - Summon fade: over `fSummonedCreatureFadeOutSeconds` the renderer drops a growing share of the
   summon's pixels in a fixed screen pattern, so it is gone when the time ends. The magic readout
   shows each fading summon's share.
-- Light: the renderer draws it as one more point light.
-- Held effects: a hold no landing renews ends after 1.5 seconds, an OpenSky number.
-- Telekinesis: the body floats 150 units in front of the caster, never nearer than
-  `fMagicTelekinesisDistanceMin` (64). When the hold ends, the body is thrown along the aim at 1,200
-  units a second. [WARNING] The hold distance and throw speed are OpenSky numbers.
-- Grab Actor: a grabbed player is knocked back at 15 times 100 units a second. [WARNING] The
-  player's scale is OpenSky's.
+- Light: the renderer draws it as one more point light. On an actor it hangs from the light node of
+  the effect's hit art, so an effect without loaded art shows none.
+- Beast forms: the effect only puts the weapons away and stops the casts. Its script calls `SetRace`,
+  which stores an `ActorRaceState` on the actor with the base that has the race. The shared leveled
+  roller hands that race to each actor of the base.
+- Held effects: `MagicCoordinator` keeps a `MagicHold` for each running Telekinesis, Grab Actor,
+  and Guide effect. It begins and ends with the stored effect. The
+  [rules](../../skyrim/physics/grab.md#magic-holds) are `TelekinesisPull` and `MagicHoldSpring`; the
+  spring is the `GrabHold` of the player's own grab with other numbers.
+- Grab Actor: the actor's ragdoll hangs by one body, and `DynamicBody.gravityScale` takes its weight
+  away. The end goes through the same knockdown as a script's `PushActorAway`.
+- A summon's portal: the save keeps the place on the actor that carries the effect. The elapsed time
+  of the effect says how far the portal was, and the load steps the graph of its art that far.
 
 ## Cloak knock
 

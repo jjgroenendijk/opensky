@@ -41,6 +41,7 @@ public struct MagicArchetypeEffectsAdapter {
     let heldMagic: MagicHeldMagicAdapter
     let spellDelivery: MagicSpellDeliveryAdapter
     let voiceLines: MagicVoiceLinesAdapter
+    let hazards: any MagicHazardHost
 }
 
 extension MagicArchetypeEffectsAdapter {
@@ -57,8 +58,8 @@ extension MagicArchetypeEffectsAdapter {
             castingSound(sound, caster: caster, starts: starts)
         case let .itemUseSound(sound, actor):
             castingSound(sound, caster: actor, starts: true)
-        case let .paintActor(actor, shader, plugin, shown):
-            heldMagic.paintActor(actor, shader: shader, plugin: plugin, shown: shown)
+        case let .castModifier(modifier, plugin):
+            startCastModifier(modifier, plugin: plugin)
         case let .castingArt(art, plugin, caster, hand, starts):
             game.effectsWorld.effects.showCastingArt(
                 art, fromPlugin: plugin, on: .node(caster, hand.magicNode), shown: starts
@@ -75,6 +76,12 @@ extension MagicArchetypeEffectsAdapter {
         default: return false
         }
         return true
+    }
+
+    private func startCastModifier(_ modifier: FormID, plugin: String) {
+        let world = game.effectsWorld
+        guard let key = world.effects.records.resolve(modifier, fromPlugin: plugin) else { return }
+        _ = world.applyImageSpaceModifier(key, strength: 1, held: false, fadeSeconds: 0)
     }
 
     /// Only a shot and a spell on the caster itself have a line subtype.
@@ -95,6 +102,7 @@ extension MagicArchetypeEffectsAdapter {
                 holder: hit.holder, caster: caster, spell: spell, status: hit.status.rawValue
             )
         case let .spawnHazard(hazard, key, launch): spawnHazard(hazard, at: key, launch: launch)
+        case let .endHazards(maker): hazards.hazards.end(madeBy: maker)
         case let .actorGraphEvent(name, actor): game.actorGraphs.raise(name, on: actor)
         case let .actorGraphFlag(name, value, actor):
             game.actorGraphs.setVariable(.bool(value), named: name, on: actor)

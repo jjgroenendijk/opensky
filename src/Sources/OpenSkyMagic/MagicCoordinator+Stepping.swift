@@ -105,6 +105,7 @@ extension MagicCoordinator.FrameStep {
         }
         coordinator.effects = runtime
         coordinator.archetypeActions.performWorldActions()
+        coordinator.disarms.advance(delta: delta)
         coordinator.carriedSpells.maintainCarriedEffects(delta: delta)
         coordinator.cloakPulses.pulseCloaks(delta: delta)
         coordinator.scriptCasts.advance(delta: delta)
@@ -150,6 +151,10 @@ extension MagicCoordinator.FrameStep {
             }
         }
         advanceActorCasts(delta: intent.deltaTime)
+        for key in caster.refusedHolds {
+            coordinator.runePlacement.playFailSound(shout: false, on: key)
+        }
+        caster.refusedHolds = []
         coordinator.runePlacement.advanceRunes(delta: intent.deltaTime)
         coordinator.summonCommands.advanceCommanded(delta: intent.deltaTime)
         coordinator.castingCues.advanceCastingCues(weaponsDrawn: weaponsDrawn)

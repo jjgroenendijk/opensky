@@ -1,5 +1,5 @@
-// The held archetypes: Detect Life paints actors, Telekinesis floats a loose body, Grab
-// Actor lifts an actor, and Guide lays a hazard trail. Each landing renews its hold;
+// The held archetypes: Telekinesis floats loose bodies, Grab Actor lifts an actor, and
+// Guide lays a hazard trail. Each lives as long as its effect;
 // the rules live in `MagicHoldCore`. See docs/skyrim/magic/archetypes.md.
 
 import Foundation
@@ -7,37 +7,46 @@ import OpenSkyActorsInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
-import OpenSkyPhysics
 import simd
 
 extension MagicCoordinator.HoldEffects {
     func performHold(_ action: MagicWorldAction) {
         let caster = action.caster ?? action.target.key
-        let lifetime = MagicHoldCore.lifetime(duration: action.duration)
         switch action.archetype {
-        case .detectLife:
-            paintLife(action, caster: action.target.key, lifetime: lifetime)
         case .telekinesis:
-            grabBody(caster: caster, effect: action.effect, lifetime: lifetime)
+            grabBodies(MagicHold(kind: .telekinesis, caster: caster, action: action))
         case .grabActor:
-            grabActor(action.target.key, caster: caster, effect: action.effect, lifetime: lifetime)
+            grabActor(MagicHold(kind: .grabActor, caster: caster, action: action))
         case .guide:
-            layGuideTrail(caster: action.target.key, effect: action.effect)
+            layGuideTrail(MagicHold(kind: .guide, caster: action.target.key, action: action))
         default:
             break
         }
     }
 
-    /// Ages every hold, steers what is held, and lets go of what no landing renewed.
+    /// The effect that kept a hold is over.
+    func endHold(of action: MagicWorldAction) {
+        guard let index = coordinator.holds.firstIndex(where: { $0.isKept(by: action) }) else {
+            return
+        }
+        release(coordinator.holds.remove(at: index))
+    }
+
+    /// Steers what is held. A hold that is lost takes its effect with it.
     func advanceHolds(delta: Float) {
         guard delta.isFinite, delta > 0 else { return }
-        let (running, ended) = MagicHoldCore.advancing(coordinator.holds, by: delta)
-        coordinator.holds = running
-        for hold in ended {
-            release(hold)
+        for index in coordinator.holds.indices {
+            coordinator.holds[index] = steered(coordinator.holds[index], delta: delta)
         }
-        for hold in coordinator.holds {
-            steer(hold, delta: delta)
+        for hold in coordinator.holds where hold.isLost {
+            endEffect(of: hold)
+        }
+    }
+
+    /// Ends the effect that keeps `hold`. The spell goes on, so its next hit starts anew.
+    func endEffect(of hold: MagicHold) {
+        coordinator.withEffects { runtime in
+            _ = runtime.dispel(on: hold.carrier) { $0.sequence == hold.sequence }
         }
     }
 
@@ -51,134 +60,33 @@ extension MagicCoordinator.HoldEffects {
         coordinator.holds.contains { $0.kind == .grabActor && $0.held.contains(key) }
     }
 
-    // MARK: - Detect Life
-
-    /// "Applies a visual effect to all valid targets in range." The range is the
-    /// entry's area; a valid target passes the MGEF's own conditions as the subject.
-    private func paintLife(_ action: MagicWorldAction, caster: ReferenceKey, lifetime: Float) {
-        guard let shader = hitShader(of: action.effect) else { return }
-        let radius = MagicAreaSettings.documentedDefaults.radius(ofArea: action.area)
-        let painted = coordinator.world.livingActors(near: caster, radius: radius).filter { key in
-            guard let holder = coordinator.world.actorValueHolder(for: key) else { return false }
-            return coordinator
-                .withEffects { $0.effectConditionsHold(action.effect, on: holder) } ?? false
+    func store(_ hold: MagicHold) {
+        coordinator.holds.removeAll {
+            $0.sequence == hold.sequence && $0.carrier.key == hold.carrier.key
         }
-        let before = coordinator.holds.first { $0.kind == .detectLife && $0.caster == caster }?
-            .held ?? []
-        for key in painted where !before.contains(key) {
-            coordinator.pendingCommands.append(.paintActor(
-                key, shader: shader.form, plugin: shader.plugin, shown: true
-            ))
-        }
-        for key in before where !painted.contains(key) {
-            coordinator.pendingCommands.append(.paintActor(
-                key, shader: shader.form, plugin: shader.plugin, shown: false
-            ))
-        }
-        coordinator.holds.removeAll { $0.kind == .detectLife && $0.caster == caster }
-        coordinator.holds.append(MagicHold(
-            kind: .detectLife, caster: caster, effect: action.effect, remaining: lifetime,
-            held: painted
-        ))
+        coordinator.holds.append(hold)
     }
 
-    /// The hit shader, from the `RFCT` hit visuals when the effect has them, even when they
-    /// name none, else the MGEF's own, and the plugin its link is written in.
-    private func hitShader(of effect: ReferenceKey) -> (form: FormID, plugin: String)? {
-        guard let resolved = coordinator.effects?.effects.effect(key: effect) else { return nil }
-        if let visuals = resolved.hitVisuals {
-            guard
-                let shader = visuals.shader,
-                let plugin = resolved.hitVisualsPlugin else { return nil }
-            return (shader, plugin)
-        }
-        return resolved.effect.data?.hitShader.map { ($0, resolved.sourcePlugin) }
+    func conditions(of hold: MagicHold, holdOn key: ReferenceKey) -> Bool {
+        guard let holder = coordinator.world.actorValueHolder(for: key) else { return false }
+        return coordinator.withEffects {
+            $0.effectConditionsHold(hold.effect, on: holder, facing: hold.caster)
+        } ?? false
     }
-
-    // MARK: - Telekinesis
-
-    /// "Applies the Telekinesis effect to the target object." The first landing picks
-    /// the loose body under the aim; later landings keep holding it. A second
-    /// Telekinesis, as from the other hand, finds the hands full: `sMagicTelekinesisNoRecast`.
-    private func grabBody(caster: ReferenceKey, effect: ReferenceKey, lifetime: Float) {
-        let existing = coordinator.holds.first { $0.kind == .telekinesis && $0.caster == caster }
-        if let existing, !existing.held.isEmpty, existing.effect != effect {
-            if caster == .player {
-                coordinator.pendingCommands
-                    .append(.notice(coordinator.texts.castNotices[.telekinesisNoRecast]))
-            }
-            return
-        }
-        if existing == nil || existing?.held.isEmpty == true {
-            coordinator.holds.removeAll { $0.kind == .telekinesis && $0.caster == caster }
-            let body = coordinator.world.telekinesisTarget(
-                for: caster, within: coordinator.holdSettings.telekinesisReach
-            )
-            coordinator.holds.append(MagicHold(
-                kind: .telekinesis, caster: caster, effect: effect, remaining: lifetime,
-                held: body.map { [$0] } ?? []
-            ))
-            setHeldFlag(MagicArchetypeRule.telekinesisActorValue, on: caster, by: 1)
-            if caster == .player, let body {
-                coordinator.pendingCommands.append(.playerGrab(body, held: true))
-            }
-            return
-        }
-        coordinator.holds = MagicHoldCore.renewing(
-            MagicHold(kind: .telekinesis, caster: caster, effect: effect, remaining: lifetime),
-            in: coordinator.holds
-        )
-    }
-
-    // MARK: - Grab Actor
-
-    /// "Can pick up and throw selected NPC." The actor is held in front of the caster.
-    private func grabActor(
-        _ target: ReferenceKey, caster: ReferenceKey, effect: ReferenceKey, lifetime: Float
-    ) {
-        guard target != caster else { return }
-        if coordinator.holds.contains(where: { $0.kind == .grabActor && $0.caster == caster }) {
-            coordinator.holds = MagicHoldCore.renewing(
-                MagicHold(kind: .grabActor, caster: caster, effect: effect, remaining: lifetime),
-                in: coordinator.holds
-            )
-            return
-        }
-        coordinator.holds.append(MagicHold(
-            kind: .grabActor, caster: caster, effect: effect, remaining: lifetime,
-            held: [target]
-        ))
-        setHeldFlag(MagicArchetypeRule.grabbedActorValue, on: target, by: 1)
-    }
-
-    /// "Distance at which the target is held is based on the GrabActorOffset actor
-    /// value of the caster", never nearer than `fMagicGrabActorMinDistance`.
-    private func grabDistance(of caster: ReferenceKey) -> Float {
-        let offset = coordinator.world.actorValueHolder(for: caster)
-            .flatMap { coordinator.effects?.values.value(at: Self.grabActorOffsetValue, on: $0) } ??
-            0
-        return max(coordinator.holdSettings.grabActorMinDistance, offset)
-    }
-
-    /// `Grab Actor Offset` in the vanilla actor-value table.
-    static let grabActorOffsetValue: Int32 = 160
 
     // MARK: - Guide
 
     /// "Creates a trail of Hazard objects from the caster to the nearest quest target."
-    private func layGuideTrail(caster: ReferenceKey, effect: ReferenceKey) {
-        guard let hazard = coordinator.associatedItem(of: effect) else { return }
-        switch coordinator.world.guidePath(for: caster) {
+    /// Without a trail the effect ends, so the next renewal searches again.
+    private func layGuideTrail(_ hold: MagicHold) {
+        guard let hazard = coordinator.associatedItem(of: hold.effect) else { return }
+        switch coordinator.world.guidePath(for: hold.caster) {
         case .noMarker:
-            if caster == .player {
-                coordinator.pendingCommands
-                    .append(.notice(coordinator.texts.castNotices[.guideNoMarker]))
-            }
+            tellPlayer(.guideNoMarker, caster: hold.caster)
+            endEffect(of: hold)
         case .noPath:
-            if caster == .player {
-                coordinator.pendingCommands
-                    .append(.notice(coordinator.texts.castNotices[.guideNoPath]))
-            }
+            tellPlayer(.guideNoPath, caster: hold.caster)
+            endEffect(of: hold)
         case let .path(points):
             let trail = MagicHoldCore.trail(
                 along: points, spacing: coordinator.holdSettings.guideSpacing,
@@ -186,79 +94,55 @@ extension MagicCoordinator.HoldEffects {
             )
             for point in trail {
                 coordinator.world.placeHazard(
-                    ReferenceKey(resolved: hazard), at: point.position, along: point.direction
+                    ReferenceKey(resolved: hazard), at: point.position, along: point.direction,
+                    madeBy: HazardMaker(actor: hold.caster, effect: hold.effect)
                 )
             }
+            store(hold)
         }
     }
 
-    // MARK: - Steering and release
+    // MARK: - Release
 
-    private func steer(_ hold: MagicHold, delta: Float) {
-        guard
-            let target = hold.held.first,
-            let ray = coordinator.world.aimRay(of: hold.caster) else { return }
+    func release(_ hold: MagicHold) {
         switch hold.kind {
         case .telekinesis:
-            guard let body = coordinator.world.heldBody(target) else { return }
-            let distance = max(
-                coordinator.holdSettings.telekinesisDistanceMin,
-                MagicHoldCore.telekinesisHoldDistance
-            )
-            let impulse = MagicHoldCore.steeringImpulse(
-                body, toward: ray.origin + ray.direction * distance, delta: delta,
-                gravity: PhysicsStep.gravity
-            )
-            coordinator.world.pushBody(target, impulse: impulse)
+            letGoOfBodies(hold)
         case .grabActor:
-            coordinator.world.holdActor(
-                target,
-                at: ray.origin + ray.direction * grabDistance(of: hold.caster)
-            )
-        case .detectLife, .guide:
-            break
-        }
-    }
-
-    private func release(_ hold: MagicHold) {
-        switch hold.kind {
-        case .detectLife:
-            guard let shader = hitShader(of: hold.effect) else { return }
-            for key in hold.held {
-                coordinator.pendingCommands.append(.paintActor(
-                    key, shader: shader.form, plugin: shader.plugin, shown: false
-                ))
-            }
-        case .telekinesis:
-            setHeldFlag(MagicArchetypeRule.telekinesisActorValue, on: hold.caster, by: -1)
-            if hold.caster == .player, let target = hold.held.first {
-                coordinator.pendingCommands.append(.playerGrab(target, held: false))
-            }
-            guard
-                let target = hold.held.first, let body = coordinator.world.heldBody(target),
-                let ray = coordinator.world.aimRay(of: hold.caster)
-            else { return }
-            let throwVelocity = ray.direction * MagicHoldCore.telekinesisThrowSpeed
-            coordinator.world.pushBody(target, impulse: (throwVelocity - body.velocity) * body.mass)
-            if hold.caster == .player { coordinator.world.markThrownByPlayer(target) }
-        case .grabActor:
-            guard let target = hold.held.first else { return }
-            setHeldFlag(MagicArchetypeRule.grabbedActorValue, on: target, by: -1)
-            coordinator.world.holdActor(target, at: nil)
-            if let ray = coordinator.world.aimRay(of: hold.caster) {
-                coordinator.world.throwActor(
-                    target,
-                    along: ray.direction,
-                    force: coordinator.holdSettings.grabActorThrowForce
-                )
-            }
+            throwActor(hold)
         case .guide:
-            break
+            coordinator.pendingCommands.append(.endHazards(
+                HazardMaker(actor: hold.caster, effect: hold.effect)
+            ))
         }
+    }
+
+    /// Whether the player holds anything, which refuses the start of these two spells.
+    var playerHoldsSomething: Bool {
+        coordinator.world.playerHandHolds || coordinator.holds.contains {
+            $0.caster == .player && ($0.kind == .telekinesis || $0.kind == .grabActor)
+        }
+    }
+
+    /// An effect that a renewal makes first lets go of whatever the caster holds.
+    func emptyGrip(of caster: ReferenceKey) {
+        if caster == .player {
+            coordinator.world.emptyPlayerHand()
+        }
+        for hold in coordinator.holds
+            where hold.caster == caster && hold.kind != .guide
+        {
+            endEffect(of: hold)
+        }
+    }
+
+    func tellPlayer(_ notice: CastNoticeText, caster: ReferenceKey) {
+        guard caster == .player else { return }
+        coordinator.pendingCommands.append(.notice(coordinator.texts.castNotices[notice]))
     }
 
     /// Raises or lowers a flag actor value by one, as a held effect would.
-    private func setHeldFlag(_ index: Int32, on key: ReferenceKey, by change: Float) {
+    func setHeldFlag(_ index: Int32, on key: ReferenceKey, by change: Float) {
         guard let holder = coordinator.world.actorValueHolder(for: key) else { return }
         coordinator.effects?.values.addModifier(change, to: .temporary, at: index, on: holder)
     }

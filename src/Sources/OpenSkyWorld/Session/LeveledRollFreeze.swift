@@ -22,13 +22,14 @@ public enum LeveledRollFreeze {
         for entry in scene.references.sortedEntries() {
             let saved = store.frozenLeveledRoll(of: entry.key)
             guard
-                saved?.picks.isEmpty ?? true, let new = roll(entry, saved?.playerLevel)
+                saved?.picks.isEmpty ?? true, let new = roll(entry, saved?.playerLevel),
+                let level = new.playerLevel
             else { continue }
             store.set(
-                LeveledRollState(playerLevel: new.playerLevel, picks: new.picks),
+                LeveledRollState(playerLevel: level, picks: new.picks),
                 for: entry.key, in: scene.location
             )
-            if saved == nil {
+            if saved?.playerLevel == nil {
                 frozen.append(entry.key)
             }
         }

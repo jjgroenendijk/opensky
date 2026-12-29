@@ -13,6 +13,7 @@ public import OpenSkyMagicInterface
 public import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkySessionInterface
+import OpenSkyTerrain
 public import OpenSkyWorld
 import OpenSkyWorldInterface
 import simd
@@ -67,6 +68,7 @@ public final class HazardWorldAdapter {
     public private(set) var store: HazardStore?
     public private(set) var hazardLaunchSettings = HazardLaunchSettings()
     var lastFrame: Date?
+    private weak var streamer: CellStreamer?
 
     public init(_ dependencies: HazardWorldDependencies) {
         self.dependencies = dependencies
@@ -76,10 +78,14 @@ public final class HazardWorldAdapter {
     public convenience init(_ dependencies: HazardWorldDependencies, stage: SessionStage?) {
         self.init(dependencies)
         guard let stage else { return }
+        streamer = stage.streamer
         store = stage.data.rules.lockTrapData.hazards
         hazardLaunchSettings = HazardLaunchSettings.resolve(store: stage.data.gameSettings)
         stage.streamer.events.cellHazards.register(.hazards) { [weak self] event in
             self?.load(event)
+        }
+        stage.streamer.events.onCellDetached.register(.hazards) { [weak self] cell in
+            self?.hazards.cellDetached(cell)
         }
         let gameSession = stage.gameSession
         gameSession.frameSteps.register(.hazards) { [weak self, weak gameSession] _ in
@@ -175,6 +181,14 @@ extension HazardWorldAdapter: HazardWorld {
 extension HazardWorldAdapter {
     public func actor(_ actor: ReferenceKey, isHostileTo creator: ReferenceKey) -> Bool {
         dependencies.isHostile(actor, creator)
+    }
+
+    public func hazardCell(at position: SIMD3<Float>) -> CellSceneLocation? {
+        guard let streamer else { return nil }
+        if let interior = streamer.interiorScene {
+            return interior.location
+        }
+        return streamer.composition.cells[CellGridManager.cellCoordinate(for: position)]?.location
     }
 
     public func hazardCause(of hazard: ReferenceKey) -> ReferenceKey? {

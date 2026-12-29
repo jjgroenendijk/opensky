@@ -1,20 +1,23 @@
 // The model files behind the art that `Spell.Preload` asks for
 // (docs/skyrim/scripting/papyrus-spell-natives.md#preload).
 
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyRendering
 import OpenSkySessionInterface
 
-extension MagicWorldAdapter {
-    public func preloadArt(of spell: ReferenceKey) {
+struct SpellArtPreload {
+    let game: any MagicWorldHost
+    let hazardHost: any MagicHazardHost
+
+    func preloadArt(of spell: ReferenceKey) {
         guard let record = game.magic.caster?.spellbookAccess.record(spell) else { return }
         let paths = SpellPreloadArt(of: record).links.compactMap(preloadedModel)
         hazardHost.effectsWorld.effects.preloadModels(paths, for: spell)
     }
 
-    public func unloadArt(of spell: ReferenceKey) {
+    func unloadArt(of spell: ReferenceKey) {
         hazardHost.effectsWorld.effects.releaseModels(for: spell)
     }
 
