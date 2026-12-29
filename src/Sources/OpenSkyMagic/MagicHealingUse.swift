@@ -11,8 +11,17 @@ import OpenSkyGameData
 /// Health one healing effect gave back, already scaled by the effect's skill usage factor.
 nonisolated struct MagicHealingUse: Equatable, Sendable {
     let caster: ReferenceKey
+    /// The spell that healed: only some records teach.
+    let source: ActiveEffectSource
     let skill: Int32
     let amount: Float
+}
+
+/// The effect, the spell, and the caster behind a restored value.
+nonisolated struct HealingOrigin {
+    let effect: ReferenceKey
+    let source: ActiveEffectSource?
+    let caster: ReferenceKey?
 }
 
 nonisolated extension MagicEffectData {
@@ -32,20 +41,21 @@ extension ActiveEffectRuntime {
         _ amount: Float,
         at index: Int32,
         on target: ActorValueHolder,
-        from source: (effect: ReferenceKey, caster: ReferenceKey?)
+        from origin: HealingOrigin
     ) {
-        let (effect, caster) = source
         let before = values.value(at: index, on: target) ?? 0
         values.restore(at: index, by: amount, on: target)
         guard
-            let caster,
-            let data = effects.effect(key: effect)?.effect.data, data.isHealing,
+            let caster = origin.caster, let source = origin.source, source.kind == .spell,
+            let data = effects.effect(key: origin.effect)?.effect.data, data.isHealing,
             index == data.relatedActorValue
         else { return }
         let healed = max(0, (values.value(at: index, on: target) ?? before) - before)
         let factor = data.skillUsageMultiplier
         let scaled = healed * (factor.isFinite ? max(0, factor) : 0)
         guard scaled > 0 else { return }
-        healing.append(MagicHealingUse(caster: caster, skill: data.magicSkill, amount: scaled))
+        healing.append(MagicHealingUse(
+            caster: caster, source: source, skill: data.magicSkill, amount: scaled
+        ))
     }
 }

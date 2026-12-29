@@ -20,6 +20,14 @@ extension CasterRuntime {
     }
 }
 
+nonisolated extension ResolvedSpell {
+    /// A staff and a scroll give no skill experience
+    /// (docs/skyrim/magic/spellcasting.md#the-cast).
+    var teachesSkills: Bool {
+        if case .spell = record { true } else { false }
+    }
+}
+
 extension CasterWorld {
     /// Reports one cast's skill uses, one per effect that names a magic skill.
     ///
@@ -28,7 +36,7 @@ extension CasterWorld {
     ///     base cost for a fire-and-forget cast, the magicka drained for one
     ///     step of a maintained one.
     func reportSkillUses(of spell: ResolvedSpell, amount: Float, caster: ActorValueHolder) {
-        guard amount.isFinite, amount > 0, !spell.isStaff else { return }
+        guard amount.isFinite, amount > 0, spell.teachesSkills else { return }
         for entry in spell.effects {
             // A healing effect reports the health it restores instead (`MagicHealingUse`).
             guard

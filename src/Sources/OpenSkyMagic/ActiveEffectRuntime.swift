@@ -83,7 +83,7 @@ public struct ActiveEffectRuntime {
     /// hazard can take over.
     var appliedReach = (area: UInt32(0), duration: Float(0))
     /// The spell or item whose entries are applied now.
-    var actingSource: ReferenceKey?
+    var actingSource: ActiveEffectSource?
     /// Whether the cast that holds an effect still runs, near enough to its target.
     var castGoesOn: (ActiveEffect, ActorValueHolder) -> Bool = { _, _ in false }
     /// Seconds toward the next condition check. Internal for the tick file.
@@ -413,7 +413,7 @@ extension ActiveEffectRuntime.Storing {
     ) -> [ActiveEffect] {
         let (pluginName, source) = origin
         var stored: [ActiveEffect] = []
-        owner.actingSource = source.record
+        owner.actingSource = source
         owner.appliedReach = (
             entries.map(\.area).max() ?? 0, Float(entries.map(\.duration).max() ?? 0)
         )

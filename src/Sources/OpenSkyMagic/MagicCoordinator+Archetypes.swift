@@ -71,11 +71,15 @@ extension MagicCoordinator.ArchetypeActions {
         for key in coordinator.frameStep.takeCalmedAround() {
             coordinator.world.forgetPickpocketCatch(of: key)
         }
-        for use in coordinator.frameStep.takeHealing() {
+        for use in coordinator.frameStep.takeHealing() where teaches(use) {
             coordinator.world.reportSkillUse(SkillUseEvent(
                 actor: use.caster, action: .spellEffect(skill: use.skill), amount: use.amount
             ))
         }
+    }
+
+    private func teaches(_ use: MagicHealingUse) -> Bool {
+        coordinator.caster?.spellbook.record(use.source.record)?.teachesSkills == true
     }
 
     private func perform(_ action: MagicWorldAction) {
