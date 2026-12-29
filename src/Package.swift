@@ -1341,7 +1341,7 @@ targets += composition(
         "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface", "OpenSkyAudio",
         "OpenSkyBehavior",
         "OpenSkyCamera", "OpenSkyCombat", "OpenSkyCombatInterface", "OpenSkyConditions",
-        "OpenSkyCrimeInterface", "OpenSkyFactionsInterface",
+        "OpenSkyCrimeInterface", "OpenSkyFactionsInterface", "OpenSkyFeaturesTesting",
         "OpenSkyDialogueInterface", "OpenSkyEngineTesting", "OpenSkyFormatsAnimation",
         "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsTesting", "OpenSkyGameData",
