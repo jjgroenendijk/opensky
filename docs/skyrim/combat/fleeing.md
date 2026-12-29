@@ -25,6 +25,10 @@ of these that works:
    or plus 2,048 indoors. The path must not pass close to foes.
 5. The same, but a path near foes is only less liked.
 
+Steps 4 and 5 are tried only while the target is within 8,192 units outdoors, or 4,096 indoors. Every
+path of the five steps goes round each foe within 3,072 units, by [the zones of the combat path
+search](../ai/combat-path-search.md#zones-of-each-movement).
+
 When the run ends, the actor draws its weapon, faces the target, and hides. The weapon is never put
 away. No cower step was found in a fight. It tests every 0.5 s, and the hiding ends when:
 
@@ -91,7 +95,8 @@ The NPC goes through, so it can leave the cell. It looks for a door at the start
 
 ### The run without a door
 
-The game searches the navmesh outwards from the actor. The goal is the cheapest triangle whose
+This search is only for a flight outside a fight, and for a spectator of a fight that steps back. The
+game searches the navmesh outwards from the actor. The goal is the cheapest triangle whose
 centre fits both of these:
 
 - it is at least 2,500 units outdoors, or 600 indoors, from the place where the run starts, measured
@@ -111,6 +116,16 @@ towards them only when there is no other way. A step to the side costs nothing e
 the goal, the same search runs, and 10 × the flat distance to the door is added.
 
 When no place fits, the actor stays where it is, and the next update tries again.
+
+The distances above are for the flight that the game starts itself. A package record with the Flee
+procedure can set its own:
+
+- "Distance to Flee" is the "too near" limit and the least distance of the goal. At 100 or less the
+  usual values apply.
+- The radius is the radius of the danger circle.
+- The template `FleeFrom` has a radius of 200 and a distance of 0.
+- The template `FleeTo` names a place to go to. Then the actor takes the [normal path
+  search](../ai/navigation.md#search), which does not avoid foes.
 
 ### When it runs again
 
