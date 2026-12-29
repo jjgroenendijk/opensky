@@ -21,6 +21,7 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
     let seed: UInt64
     var guardWarnings = AggroWarningSettings.vanilla
     var sandboxSettings = SandboxSettings.vanilla
+    var flightDistances = FlightDistances.vanilla
     /// Builds the context the branch conditions read; a coordinator shares one per frame.
     let makeContext: () -> ConditionContext
     /// Read once, on the first branch condition, because a context costs a world walk.
@@ -92,12 +93,16 @@ struct PackageTreeSession: PackageTreeHost, PackageInputResolving {
     }
 
     func senses(watching watched: ReferenceKey) -> PackageSenses? {
-        world.packageActorPosition(actor).map {
-            PackageSenses(
-                actor: $0, watched: world.packageActorPosition(watched),
-                watchedGait: world.packageActorGait(watched)
-            )
+        guard let feet = world.packageActorPosition(actor) else { return nil }
+        var senses = PackageSenses(
+            actor: feet, watched: world.packageActorPosition(watched),
+            watchedGait: world.packageActorGait(watched)
+        )
+        senses.flightDistances = flightDistances
+        if case .interior = world.packageActorSpace(actor) {
+            senses.isIndoors = true
         }
+        return senses
     }
 
     func place(of location: Package.Location) -> PackagePlace? {

@@ -47,6 +47,11 @@ nonisolated public struct FlightDistances: Equatable, Sendable {
 
     public init() {}
 
+    /// How near a foe makes the actor run again.
+    func tooNear(isIndoors: Bool) -> Float {
+        isIndoors ? interior : exterior
+    }
+
     public static func resolve(store: GameSettingStore) -> Self {
         var distances = vanilla
         store.read("fFleeDistanceExterior", into: &distances, \.exterior)
@@ -91,6 +96,10 @@ nonisolated struct ActorFlight: Equatable {
     private(set) var headsForDoor = false
     private(set) var isRunning = false
 
+    static func runDistance(isIndoors: Bool) -> Float {
+        isIndoors ? runDistanceIndoors : runDistanceOutdoors
+    }
+
     init(from threat: ReferenceKey) {
         threats = [threat: 0]
     }
@@ -119,7 +128,7 @@ nonisolated struct ActorFlight: Equatable {
         }
         stoodSeconds = 0
         let looksForDoor = sinceDoorSearch.map { $0 >= Self.doorSearchSeconds } ?? true
-        let safe = senses.isIndoors ? distances.interior : distances.exterior
+        let safe = distances.tooNear(isIndoors: senses.isIndoors)
         let startsRun = !isRunning && simd_distance(nearest, senses.actor) < safe
         guard startsRun || (looksForDoor && !headsForDoor) else { return .none }
         if looksForDoor {
@@ -133,7 +142,7 @@ nonisolated struct ActorFlight: Equatable {
         NavigationFlight(
             threats: threats.keys.sorted().compactMap { senses.threats[$0]?.feet },
             origin: senses.actor,
-            clearance: senses.isIndoors ? Self.runDistanceIndoors : Self.runDistanceOutdoors,
+            clearance: Self.runDistance(isIndoors: senses.isIndoors),
             headsForDoor: headsForDoor
         )
     }

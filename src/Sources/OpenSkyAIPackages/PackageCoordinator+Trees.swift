@@ -247,6 +247,7 @@ extension PackageCoordinator {
         )
         session.guardWarnings = settings.guardWarnings
         session.sandboxSettings = settings.sandbox
+        session.flightDistances = settings.flight
         return session
     }
 
