@@ -141,19 +141,50 @@ of a target as those of an NPC do. The player says no detection lines.
 
 ### Yielding
 
-Putting the weapons away during a fight is a yield. Each group that lists the player decides on its
-own. It accepts when no member would be hostile to the player with its Aggression counted as 0. So
-one angry member, or one guard with a crime reason, refuses for its whole group. When the group
-accepts:
+Putting the weapons away during a fight is a yield. It happens at the moment the sheathing starts,
+and not at the end of the animation. Weapons, spells, and bare fists are the same. The player must be
+in combat, and a group that searches counts. An order to sheathe a weapon that is already away does
+nothing, so the player must draw and sheathe again for a second yield. A player that serves a jail
+sentence, or has escaped from jail, cannot yield.
+
+```mermaid
+flowchart TD
+    S[The player starts to sheathe in a fight] --> G{A guard on the player's list<br/>seeks the arrest?}
+    G -- yes --> A[Surrender: every fight stops,<br/>and the guard comes to arrest]
+    G -- no --> W{Did a group accept a yield<br/>less than 600 s ago?}
+    W -- yes --> N[Nothing happens]
+    W -- no --> C[Set aside the player's crimes<br/>of the last 10 s]
+    C --> E{For each group: is a member<br/>hostile with Aggression 0?}
+    E -- yes --> F[The group fights on, with no line]
+    E -- no --> P[The group makes peace,<br/>and the nearest member speaks]
+```
+
+The 600 s are seconds of play, and the wait starts only when a group accepted. Loading a save ends
+it. A surrender neither tests nor starts it.
+
+Each group that lists the player decides on its own. It accepts when no member would be hostile to
+the player with its Aggression counted as 0. So one angry member, or one guard with a crime reason,
+refuses for its whole group. When the group accepts:
 
 - the player leaves the group's list;
 - the group's members leave the player's list;
-- a member speaks a yield line.
+- the member nearest to the player says a line of the subtype AcceptYield, code `ACYI`, in the combat
+  category. A refusal has no line;
+- a teammate on the group's list leaves the fight too, unless it is a commanded actor;
+- an ally in the player's group that is no teammate can stay. When it and a member of the accepting
+  group would be hostile to each other with Aggression 0, the ally fights on in a group of its own.
 
-The combat of the members then ends in the normal way when they have no other target. A wait of 600
-follows before the next normal yield. What a yield does during that wait is not known. No rule was
-found that stops an aggressive actor from starting again at its next detection check. A surrender to
-a guard uses the same step.
+The combat of the members then ends in the normal way when they have no other target. No rule was
+found that stops an aggressive actor from starting again at its next detection check.
+
+The crimes that are set aside also lose their effect for the test. The victim's anger mark is
+cleared, and so is the hostile state of its crime group when no other crime keeps it. So a group that
+is hostile only because of a hit in the last 10 s can accept. Afterwards a crime against a member that
+accepted is deleted. A crime against anybody else is put back, and its crime group is hostile again.
+Relationship ranks, factions, and Aggression do not change.
+
+On every yield that the wait does not block, loaded NPCs that flee from the player or watch the fight
+stop doing so, also when all groups refuse.
 
 ## Followers
 

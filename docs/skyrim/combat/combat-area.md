@@ -44,7 +44,8 @@ when the actor's range is under 1,024 units.
 
 - The [choice of a target](loop.md) takes 2,000 points off a target outside it.
 - The return to the area, below.
-- Search places and flight goals.
+- The search points and the centre that a [searching](search.md) member goes to. The area is off
+  while the actor flees, so it limits no flight goal.
 - Places around a target, and path length.
 - The goal of a combat move. A goal outside is pulled back along the line to where
   the line leaves the sphere. When the line never crosses the sphere, the goal becomes the start
