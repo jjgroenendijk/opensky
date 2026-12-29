@@ -47,12 +47,14 @@ on is not left out, so a breath can hit its own perch.
 Any of the 4 rays can hit an actor, also one that the caster does not aim at or fight. [Who may be
 harmed](spell-delivery.md#who-may-be-harmed) then decides whether it hurts. An actor counts once per
 launch, so one launch reaches at most 4 actors. The actor gets every effect of the spell in the same
-update, after a ward took its part, and the conditions of each effect still decide.
+update, after a ward took its part. Its [conditions](held-spells.md#conditions-while-it-is-held) still
+decide.
 
 A launch does not give the full magnitude. It renews one running effect:
 
 1. The first hit adds the effect.
-2. A later hit of the same spell, effect entry, caster, and hand slot sets its elapsed time to 0.
+2. A later hit of [the same effect](held-spells.md#the-same-effect) sets its elapsed time to 0. For
+   this damage the hand counts too.
 3. In each frame the actor loses magnitude × frame time.
 4. The effect ends when its elapsed time reaches its duration plus the `MGEF` taper duration.
 

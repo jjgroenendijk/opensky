@@ -101,7 +101,9 @@ stateDiagram-v2
 - For a weapon in a container or on a dead actor, the NPC walks to that container or actor.
 - The clip is the one for `ActionActivate` on the item. For a weapon, the idle records give
   `IdleActivatePickUp` at a height value of 41 or more, and `IdleActivatePickUpLow` at 40 or less.
-- The weapon goes into the inventory during the clip, at an event whose name is not known yet.
+- The weapon goes into the inventory at the time of the event `PickUp`: 1.0 s in both clips. The time
+  comes from `meshes\animationdatasinglefile.txt` and is divided by the play speed of the clip. A clip
+  without the event gives the weapon after 0.01 s.
 - The NPC takes one weapon. After a bow it also fetches the arrows that were found, the whole stack.
 
 An NPC that is not the player's teammate then equips the weapon with the most damage in its
