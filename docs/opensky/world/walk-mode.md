@@ -42,11 +42,11 @@ height with barycentric weights, and takes the face normal from the same vertice
 bilinear interpolation. On a saddle quad this matters: the drawn diagonal can be at height 0 where
 a bilinear center would be 50.
 
-A ground sample also names the ground's material. Each exterior cell resolves its `LAND` textures
-into one `MATT` per terrain vertex: the heaviest-weighted texture at that vertex, from the same
-ordered blends the terrain shader uses. A sample reports the material of the nearest of the quad's
-four corners. Height blends across a face, but material does not: a surface is one material or the
-other ([material types](../physics/material-type.md)).
+A ground sample also names the ground's material, by the rules for
+[the material under a point](../../skyrim/formats/land.md#the-material-under-a-point). Each exterior
+cell resolves its `LAND` textures into one `MATT` per vertex of each quadrant, so the shared edge of
+two quadrants keeps both answers. An arrow that hits the land takes the material of this sample at
+the hit point too.
 
 A world XY maps to its loaded cell by floor division. The exact east or north border belongs to
 the neighbor. Distant LOD never gives the player ground.

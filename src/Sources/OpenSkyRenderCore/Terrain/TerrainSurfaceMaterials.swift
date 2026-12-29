@@ -1,95 +1,60 @@
-// What exterior ground is made of, per terrain vertex. LAND has no Havok material, so
-// each painted LTEX names a MATT. The splat weights are resolved on the 33x33 height
-// grid, and the heaviest texture at a vertex wins.
+// What exterior ground is made of, at each corner of each terrain quad. LAND has no Havok
+// material, so each painted LTEX names a MATT (docs/skyrim/formats/land.md).
 
 public import OpenSkyFormatsESM
-import simd
 
 nonisolated public struct TerrainSurfaceMaterials: Equatable, Sendable {
-    /// One MATT FormID per terrain vertex, row-major south->north /
-    /// west->east like `TerrainHeightField.heights`. Nil where the winning
-    /// texture names no material, or where nothing is painted at all.
-    public let materials: [FormID?]
+    /// One MATT FormID per vertex of each quadrant, the quadrants one after another. Two
+    /// quadrants share an edge but each paints it with its own textures.
+    private let materials: [FormID?]
 
-    public init?(materials: [FormID?]) {
-        guard materials.count == Land.vertexCount else { return nil }
-        self.materials = materials
+    /// The material at one corner of a terrain quad, `east` and `north` 0 or 1. The quad's
+    /// quadrant decides which textures count.
+    public func material(column: Int, row: Int, east: Int, north: Int) -> FormID? {
+        let quads = TerrainMeshBuilder.quadrantDimension - 1
+        let last = 2 * quads - 1
+        let column = min(max(column, 0), last)
+        let row = min(max(row, 0), last)
+        let quadrant = (row / quads) * 2 + column / quads
+        return materials[
+            (quadrant * TerrainMeshBuilder.quadrantDimension + row % quads + north)
+                * TerrainMeshBuilder.quadrantDimension + column % quads + east
+        ]
     }
 
-    /// The material at a terrain grid position, clamped to the grid.
-    public func material(column: Int, row: Int) -> FormID? {
-        let dimension = TerrainMeshBuilder.gridDimension
-        let clampedColumn = min(max(column, 0), dimension - 1)
-        let clampedRow = min(max(row, 0), dimension - 1)
-        return materials[clampedRow * dimension + clampedColumn]
-    }
-
-    /// One quadrant's splat stack, base first, each layer's opacities baked
-    /// dense onto the 17x17 quadrant grid.
     private struct Quadrant {
-        let base: FormID?
+        let base: FormID
         let layers: [TerrainMeshBuilder.Layer]
 
-        var isPainted: Bool {
-            base != nil || !layers.isEmpty
-        }
-
-        /// The texture with the most weight at one quadrant vertex, from the
-        /// same ordered lerps the terrain fragment shader runs: each layer
-        /// scales what is already there down by its own opacity and adds
-        /// itself on top. A tie goes to the later layer, which is the one
-        /// drawn over the other.
-        func winningTexture(at position: Int) -> FormID? {
-            var weights: [FormID: Float] = [:]
-            var blendOrder: [FormID: Int] = [:]
-            if let base {
-                weights[base] = 1
-                blendOrder[base] = 0
+        /// The painted layer with the highest opacity, or the base texture when no layer is
+        /// above what the layers leave of it.
+        func winningTexture(at position: Int) -> FormID {
+            var best = (texture: base, weight: Float(1))
+            for layer in layers where position < layer.opacities.count {
+                best.weight -= layer.opacities[position]
             }
-            for (index, layer) in layers.enumerated() {
-                guard position < layer.opacities.count else { continue }
+            for layer in layers where position < layer.opacities.count {
                 let opacity = layer.opacities[position]
-                for texture in weights.keys {
-                    weights[texture, default: 0] *= 1 - opacity
-                }
-                weights[layer.texture, default: 0] += opacity
-                blendOrder[layer.texture] = index + 1
+                if opacity > best.weight { best = (layer.texture, opacity) }
             }
-            return weights.max { first, second in
-                first.value == second.value
-                    ? (blendOrder[first.key] ?? 0) < (blendOrder[second.key] ?? 0)
-                    : first.value < second.value
-            }?.key
+            return best.texture
         }
     }
 
-    /// Builds the grid for one LAND. Returns nil when the record paints
-    /// nothing this could resolve, so a caller keeps a height field with no
-    /// material rather than one claiming every vertex is unpainted.
+    /// Builds the grid for one LAND. Returns nil when no texture in it names a material.
     public static func build(
         land: Land,
         materialTypes: MaterialTypeIndex
     ) -> TerrainSurfaceMaterials? {
-        let dimension = TerrainMeshBuilder.gridDimension
-        var resolved = [FormID?](repeating: nil, count: Land.vertexCount)
-        var painted = false
-        for index in UInt8(0) ... 3 {
+        let count = TerrainMeshBuilder.quadrantDimension * TerrainMeshBuilder.quadrantDimension
+        let materials = (UInt8(0) ... 3).flatMap { index in
             let quadrant = quadrant(index, in: land)
-            guard quadrant.isPainted else { continue }
-            let origin = quadrantOrigin(index)
-            for row in 0 ..< TerrainMeshBuilder.quadrantDimension {
-                for column in 0 ..< TerrainMeshBuilder.quadrantDimension {
-                    let local = row * TerrainMeshBuilder.quadrantDimension + column
-                    guard
-                        let texture = quadrant.winningTexture(at: local),
-                        let material = materialTypes.material(forLandTexture: texture)
-                    else { continue }
-                    painted = true
-                    resolved[(origin.row + row) * dimension + origin.column + column] = material
-                }
+            return (0 ..< count).map {
+                materialTypes.material(forLandTexture: quadrant.winningTexture(at: $0))
             }
         }
-        return painted ? TerrainSurfaceMaterials(materials: resolved) : nil
+        guard materials.contains(where: { $0 != nil }) else { return nil }
+        return TerrainSurfaceMaterials(materials: materials)
     }
 
     private static func quadrant(_ index: UInt8, in land: Land) -> Quadrant {
@@ -105,19 +70,5 @@ nonisolated public struct TerrainSurfaceMaterials: Equatable, Sendable {
                     )
                 }
         )
-    }
-
-    /// South-west corner of a quadrant on the full-cell grid. Matches
-    /// `TerrainMeshBuilder`'s quadrant patches: quadrants share the centre row
-    /// and column, and later quadrants overwrite it, which is harmless because
-    /// both painted it from the same LAND.
-    private static func quadrantOrigin(_ quadrant: UInt8) -> (column: Int, row: Int) {
-        let half = TerrainMeshBuilder.quadrantDimension - 1
-        return switch quadrant {
-        case 0: (column: 0, row: 0)
-        case 1: (column: half, row: 0)
-        case 2: (column: 0, row: half)
-        default: (column: half, row: half)
-        }
     }
 }

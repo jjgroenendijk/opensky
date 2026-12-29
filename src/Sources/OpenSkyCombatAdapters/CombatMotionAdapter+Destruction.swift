@@ -38,12 +38,7 @@ extension CombatMotionAdapter {
 
 extension CombatMotionAdapter {
     public func strikeSurface(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
-        let streamer = game.streamer
-        let shapes = streamer.collisionCandidates(overlapping: query.bounds)
-            + streamer.terrainCollisionCandidates(overlapping: query.bounds)
-        return ShapeSweeper.firstHit(
-            query: query, shapes: shapes.filter { SurfaceSwing.meets(layer: $0.layer) }
-        )
+        firstWorldHit(query) { SurfaceSwing.meets(layer: $0) }
     }
 
     public func objectWasHit(_ hit: ScriptHitEvent) {
