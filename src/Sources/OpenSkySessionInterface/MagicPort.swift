@@ -147,7 +147,7 @@ public protocol MagicShoutVoicePort {
     /// The body has no way to perform the release, so the shout ends without its spell.
     func voiceReleaseFailed(of actor: ReferenceKey)
     func npcShouts(of holder: ActorValueHolder) -> [ResolvedShout]
-    func restoreShoutCooldown(_ seconds: Float)
+    func restoreShoutCooldown(_ seconds: Float, of total: Float)
     func advanceShout(
         held: Bool,
         delta: Float,

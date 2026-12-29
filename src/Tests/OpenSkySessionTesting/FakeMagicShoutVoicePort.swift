@@ -18,7 +18,7 @@ nonisolated public final class FakeMagicShoutVoicePort: MagicShoutVoicePort {
     public var voiceReleaseFailedCalls: [ReferenceKey] = []
     public var npcShoutsCalls: [ActorValueHolder] = []
     public var npcShoutsResult: [ResolvedShout] = []
-    public var restoreShoutCooldownCalls: [Float] = []
+    public var restoreShoutCooldownCalls: [(seconds: Float, total: Float)] = []
     public var advanceShoutCalls: [AdvanceShoutCall] = []
     public var advanceShoutResult: [MagicCommand] = []
     public var interruptVoiceCalls: [ReferenceKey] = []
@@ -102,8 +102,8 @@ nonisolated extension FakeMagicShoutVoicePort {
         return npcShoutsResult
     }
 
-    public func restoreShoutCooldown(_ seconds: Float) {
-        restoreShoutCooldownCalls.append(seconds)
+    public func restoreShoutCooldown(_ seconds: Float, of total: Float) {
+        restoreShoutCooldownCalls.append((seconds: seconds, total: total))
     }
 
     public func advanceShout(

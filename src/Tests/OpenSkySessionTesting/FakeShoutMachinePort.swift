@@ -5,6 +5,7 @@ public import OpenSkySessionInterface
 /// Stores each property and records each call to `ShoutMachinePort`.
 nonisolated public final class FakeShoutMachinePort: ShoutMachinePort {
     public var cooldown: Float = 0
+    public var cooldownTotal: Float = 0
     public var wantsVoice = false
 
     public init() {}
