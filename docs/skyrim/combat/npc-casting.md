@@ -117,6 +117,10 @@ A scroll is used up at the release. A cast that breaks off earlier keeps it.
 | Two, one in each hand | One is removed, and the hand that cast is empty. The other hand keeps its own |
 | Two or more, in one hand | One is removed. The hand keeps the scroll, and the loop goes on |
 | Three or more, in both hands | The same |
+| One that fills both hands | It is removed, and both hands are empty |
+| Two or more of one that fills both hands | One is removed. The hands keep the scroll |
+
+The table holds for the player too.
 
 An emptied hand waits for the next [equipment choice](equipment.md), up to about 1 s.
 

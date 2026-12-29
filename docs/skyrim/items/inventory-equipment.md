@@ -128,6 +128,10 @@ the game. Other vanilla armour has no `ETYP` and fills no hand.
 Ammunition (`AMMO`) fills neither a hand nor a body slot. It has a slot of its own, so equipping
 one kind of arrow unequips the other, and it never conflicts with a weapon or armour.
 
+Scrolls use the same slots: 90 have `EitherHand` and 14 have `BothHands`. When something fills both
+hands of the player, the game remembers what they held and can give it back
+([which hand](hands.md#what-it-replaces)).
+
 In vanilla, 5 weapons have no `ETYP` at all, and every other one resolves.
 
 A spell's `ETYP` needs one difference a weapon's never did. `BothHands` and `EitherHand` name the

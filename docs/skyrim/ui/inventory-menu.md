@@ -111,8 +111,8 @@ limit is allowed:
 The numbers of `equipState` are the `ES_` constants of `InventoryDefines`: `ES_NONE` 0,
 `ES_EQUIPPED` 1, `ES_LEFT_EQUIPPED` 2, `ES_RIGHT_EQUIPPED` 3, and `ES_BOTH_EQUIPPED` 4. The rows
 send 2 for the item in the left hand, 4 when a second copy is in the right hand, 3 for any other
-worn weapon, 1 for anything else worn, and 0 for the rest. A two-handed weapon gets 3; which icon
-the game shows for it is not confirmed (unverified values).
+worn one-handed weapon, 1 for anything else worn, and 0 for the rest. A two-handed weapon gets 4. A
+worn scroll always gets 1, whatever hand holds it.
 
 `InventoryDefines` holds no category list. It names the item card pages (`ICT_`), the equip states
 (`ES_`), and `QUANTITY_MENU_COUNT_LIMIT`, 5. The tabs come from the game, as below.
@@ -200,9 +200,11 @@ through state 5, `TRANSITIONING_TO_TWO_PANELS`, and the lists take no keys until
 ## Actions
 
 - Activate equips a row, or unequips it if it is equipped. This is the vanilla toggle.
-- The right mouse button is `LeftEquip`: it puts a one-handed weapon into the left hand, or
-  takes the left-hand weapon off ([the left hand](../items/inventory-state.md#the-left-hand)).
-  On any other row it acts as Activate.
+  Without a hand named, a weapon goes to the right hand. A scroll goes to the left hand, except when
+  the left hand is filled and the right hand is empty.
+- The left mouse button is `RightEquip` and the right mouse button is `LeftEquip`. On a weapon or a
+  scroll each one works on its own hand: it readies the item there, moves it there, or takes it off
+  ([which hand](../items/hands.md)). On any other row both act as Activate.
 - Using a book opens the book menu. The inventory stays open below it, not drawn
   ([books](books.md#from-a-menu)).
 - Eating an ingredient also teaches its first effect, and using a poison puts it on the drawn weapon
@@ -216,7 +218,7 @@ The movie's own outbound calls, read from `InventoryMenu` in the installed movie
 
 | Call | Arguments | When |
 | --- | --- | --- |
-| `ItemSelect` | the hand slot, or none | a mouse press on a row, or the game's `AttemptEquip(aiSlot)` callback; it equips the selected row |
+| `ItemSelect` | the hand of the mouse button, or none for the Activate key and Enter | a mouse press on a row, or the game's `AttemptEquip(aiSlot)` callback; it equips the selected row |
 | `ItemDrop` | the amount | after the drop key, see [quantity](#quantity) |
 | `QuantitySliderOpen` | true or false | an item card sub-menu opens or closes |
 | `UpdateItem3D` | true or false | true when a row is highlighted or the item panel opens, false when it closes |

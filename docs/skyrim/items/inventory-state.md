@@ -17,6 +17,9 @@ attack button in an item menu: the install's `controlmap.txt` binds `LeftEquip` 
 as `Left Attack/Block`. UESP calls a weapon in each hand dual wielding
 (<https://en.uesp.net/wiki/Skyrim:Block>).
 
+Scrolls and spells go into the left hand too, and two copies of one scroll can fill both hands. The
+hand of each input, and which copy leaves on a removal, are on their [own page](hands.md).
+
 ## Script item natives
 
 Papyrus scripts change inventories through `AddItem`, `RemoveItem`, `RemoveAllItems`,
