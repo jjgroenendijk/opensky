@@ -159,6 +159,11 @@ tan(`PROJ` cone spread in degrees); a spread of 0 or less does not grow. It is r
 distance flown passes the `PROJ` range. Example: a cone 100 units above a stone floor leaves a
 scorch mark below it every 0.125 s; at 250 units above the floor it leaves none.
 
+A spell projectile that meets a body on the trigger, projectile zone, or gas trap layer sends the
+hit event and flies on to its next contact. When the body is on `L_TRIGGER`, the spell also reaches
+the object that owns it. What stops a projectile is on the
+[projectiles](../combat/projectiles.md#what-stops-a-projectile) page.
+
 ### Cones and walls
 
 On each step the cone goes through every object its sphere overlaps. It handles each object at most

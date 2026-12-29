@@ -138,7 +138,8 @@ cape whose geometry has dynamic vertices (`BSDynamicTriShape`), so the vanilla c
 swing in the game either.
 
 An `AMMO` model holds the quiver with its arrows under the node `ArrowQuiver`, and the arrow on
-the string (`Arrow:0`) beside it. Its `Prn` names `QUIVER`.
+the string (`Arrow:0`) beside it. Its `Prn` names `QUIVER`. On the ground the same model shows
+[as many arrows as the pile has](../items/dropped-items.md#arrows-and-bolts-on-the-ground).
 
 The vanilla skeleton (`skeleton.nif`) has no node for a shield on the back. So a sheathed shield
 stays on the arm, as in the game. Vanilla has no left-hand sheath nodes either.

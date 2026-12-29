@@ -109,8 +109,29 @@ install has it: the record census of `make rank-gaps` finds no `LAND` field left
 
 `GNAM` drives [grass placement](../world/grass.md). See [grass records](grass.md).
 
-Exterior ground is not a collision mesh, so it has no Havok material. `MNAM` gives its
+Exterior ground is not a collision mesh, so its texture gives the material. `MNAM` gives its
 material instead. See [material types](material-type.md).
+
+### The material under a point
+
+A hit on the land takes the material of one texture. Nothing is blended.
+
+1. Find the quadrant (2,048 units), the square of 128 units in it, and the triangle under the point.
+2. Take the nearest of the three corners of the triangle, by flat distance.
+3. Each painted layer has its opacity at that corner. The base texture has 1 minus their sum.
+4. The painted layer with the highest opacity wins when it is above the share of the base.
+   Otherwise the base texture wins. Between two equal layers the first one wins.
+5. The `MNAM` of that `LTEX` is the material.
+
+Example: a corner has a base of dirt, grass at 0.3, and snow at 0.45. The dirt has 0.25, so the hit
+is on snow.
+
+The game keeps the answer for the last square it was asked about. A second hit in the same square gets
+that answer too, also when it is nearer to another corner.
+
+When no texture is found, or it names no material, the material of the ground's collision shape
+counts. With none there either, the hit has no material: no impact effect plays, and an arrow
+vanishes. All 115 vanilla `LTEX` records name a material.
 
 An `LTEX` also holds `HNAM` (Havok friction and restitution, one byte each), `SNAM`
 (specular exponent, one byte), and `INAM` (Skyrim SE snow flag, uint32).

@@ -76,7 +76,8 @@ material matches is normal.
 
 ## LTEX MNAM for terrain
 
-Exterior ground is a `LAND` record, not a collision mesh, so it has no Havok material. Each
-landscape texture names a material instead. `LTEX MNAM` is a `MATT` FormID (xEdit
+Exterior ground is a `LAND` record, not a collision mesh, so its textures give the
+material. Each landscape texture names one. `LTEX MNAM` is a `MATT` FormID (xEdit
 `wbFormIDCk(MNAM, 'Material Type', [MATT, NULL])`). See
-[terrain records](land.md) for the rest of `LTEX` and how texture layers stack.
+[terrain records](land.md) for the rest of `LTEX` and how texture layers stack, and
+[the material under a point](land.md#the-material-under-a-point) for the texture a hit takes.

@@ -31,15 +31,15 @@ dragon fire does. On the spell layer:
 | Stops a ray | Lets it through |
 | --- | --- |
 | Buildings, moving ones too, and the real shape of stairs | The smooth ramp that helps feet on stairs |
-| Terrain, trees, and water | Small debris |
+| Terrain and trees | Small debris and water |
 | Large debris, clutter, props, and weapons | Large transparent objects |
 | Invisible walls, wards, and traps | |
 | Living and dead actors | |
 
 A flame has no moving body that touches things: it hits only with these rays, and the `PROJ` speed
 has no effect. Each ray stops at its first valid hit. The rays never count the shooter, the mount
-it rides, or a ghost. With the `PROJ` flag "pass through small transparent" they pass such objects;
-every vanilla flame has it except `DLC1BatsDmgProjectile`. The furniture or perch the shooter sits
+it rides, or a ghost. They always pass small transparent objects, with or without the `PROJ` flag for
+it. The furniture or perch the shooter sits
 on is not left out, so a breath can hit its own perch.
 
 ## Effects on an actor
@@ -113,7 +113,8 @@ sequence, so they go at once ([hazard looks](hazard-looks.md#the-end)).
 
 Example: dragon fire leaves its hazards at least 236 units apart, 264 × √0.8.
 `MAGDragonFireImpactSet` leaves them on sand, stone, dirt, wood, gravel, glass, ice, metal, snow,
-mud, and grass. Water has an impact but no hazard, and skin and stairs are not in the set.
+mud, and grass. The set has an impact without a hazard for
+water, but a ray never hits water. Skin and stairs are not in the set.
 
 ## The model
 
