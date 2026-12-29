@@ -37,6 +37,9 @@ flowchart TD
     I -- no --> K[Graph head tracking is cleared: look ahead]
 ```
 
+An actor as target gives its head. Any other reference gives its position now, read again on each
+update, and not the centre of its model. So the head looks at the foot of a tall statue.
+
 Every slot loses a target actor that is no longer loaded. When the looker dies, all its slots are
 cleared. `Actor.SetHeadTracking(false)` stops the actor's whole head-tracking update, and the
 animation events `HeadTrackingOff` and `HeadTrackingOn` switch the same flag. `Actor.SetLookAt` with

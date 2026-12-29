@@ -163,7 +163,7 @@ With the default result a missile vanishes, and an arrow follows the material:
 - A material that lets arrows stick holds the arrow. Any other material makes it bounce. With no
   material the arrow vanishes.
 - A stuck arrow follows a moving physics body, or stays fixed on a static one.
-- A bolt sticks 5 units deep, any other ammunition 20.
+- A bolt sticks 5 units deep. Any other ammunition and a spell missile stick 20 units deep.
 - Impale acts as stick on anything that is not an actor. On an actor it works only when the struck body
   part is already cut off: the projectile carries that piece, 12 units deep, and flies on.
   Otherwise the projectile is removed. Only `DA09LightBeamImpact01` asks for it, so a player never
@@ -172,9 +172,42 @@ With the default result a missile vanishes, and an arrow follows the material:
   reflected about the surface normal, at a tenth of the `PROJ` speed. A bounced arrow does not
   stick. Example: an arrow with speed 5000 bounces off at 500 units a second.
 
-At most 15 stuck projectiles stay in the world. A new one removes the oldest. An actor shows at most
-3 arrows stuck in it, and a fourth replaces the oldest. Each one is removed after 10 seconds of
-real time. These are only for show.
+The body of a bounced arrow is the first rigid body in its flight model. `ironarrowflight.nif` has
+a box with half sizes 1.754 × 28.732 × 0.25 units, mass 5, friction 0.5, and restitution 0.4. The
+body goes on the clutter collision layer with normal gravity. It leaves without a spin that can be
+seen, and tumbles once it touches something. A model without a rigid body cannot bounce, so the
+projectile is removed.
+
+### How long an arrow stays
+
+At most 15 arrows and bolts that stuck or bounced stay in the world. A new one removes the one that
+finished first. There is no timer. An arrow also goes when its cell unloads, when someone picks it up,
+or when the object it sits in is gone, disabled, or destroyed.
+
+A stuck spell missile is not counted and has no limit. It bounces when the surface has no physics
+body to hold it, and `IceProjectile01.nif` has no rigid body, so it is then removed. Its impact set
+asks for stick only on skin, organic, meat, bone, dragon, and metal-skin materials, so the ice
+spike vanishes on a wall. Its effects, area, and hazard are the same whatever the result is.
+
+### An arrow in an actor
+
+In the update of the hit, just after the damage, the flying model moves onto the struck bone. It keeps
+its angle and loses its body, and the projectile is removed. Dead actors, creatures, and the player
+get arrows by the same rule, and so does a spell missile that sticks.
+
+- An actor shows at most 3, and a fourth replaces the oldest.
+- Each one is removed after 10 seconds of real time. The game looks about once a second. On a near actor
+  it fades out first.
+- The time does not run on a dead actor. Its arrows stay until a fourth one comes or its model unloads.
+- Nothing hangs on a child. A ghost is never hit.
+- With the default result the material of the struck body decides. The two metal-skin materials
+  make an arrow bounce. Skin, dragon, insect, organic, and skeleton materials hold it.
+
+These are only for show. A stuck arrow also joins the actor's inventory on a roll of 0 to 99 below the
+chance. One that bounces, vanishes, or impales never does, nor does a non-playable `AMMO` or a spell
+missile.
+
+### Activating a projectile
 
 Activating a projectile in the world needs an actor as the activator:
 
@@ -192,8 +225,7 @@ Activating a projectile in the world needs an actor as the activator:
   normal theft rules apply. There is no roll. Then the projectile is removed.
 - Both steps can run on one activation. With neither flag, the activation does nothing.
 
-An arrow that hits an actor joins its inventory on a roll of 0 to 99 below the chance. A
-non-playable `AMMO` never joins.
+A bounced arrow is activated in the same way as a stuck one.
 
 ### An arrow on a shield
 
