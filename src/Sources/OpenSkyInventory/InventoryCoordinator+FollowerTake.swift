@@ -21,30 +21,40 @@ extension InventoryCoordinator.FollowerTakes {
             let source = coordinator.scriptItems.scriptHolder(key),
             let destination = coordinator.scriptItems.scriptHolder(follower)
         else { return InventoryResult(false) }
+        var moved = false
+        for stack in runtime.inventory.inventory(of: source).stacks {
+            let isMoved = move(stack, from: (key, source), to: destination, in: runtime)
+            moved = isMoved || moved
+        }
+        return InventoryResult(moved, commands: moved ? [.equipmentChanged(source)] : [])
+    }
+
+    /// Moves one stack to the player's teammate, and reports the theft of it.
+    func move(
+        _ stack: InventoryStack, from source: (key: ReferenceKey, holder: InventoryHolder),
+        to destination: InventoryHolder, in runtime: WorldItemRuntime
+    ) -> Bool {
         // Looting a body is no theft.
-        let isBody = if case .actor = source.owner {
+        let isBody = if case .actor = source.holder.owner {
             true
         } else {
             false
         }
-        var moved = false
-        for stack in runtime.inventory.inventory(of: source).stacks {
-            let verdict: OwnershipVerdict = isBody
-                ? .unowned : runtime.crime?.verdict(on: key, item: stack.item) ?? .unowned
-            let transferred: Void? = attempt {
-                try runtime.inventory.transfer(
-                    stack.item, count: stack.count, from: source, to: destination
-                )
-            }
-            guard transferred != nil else { continue }
-            moved = true
-            if verdict.isTheft {
-                runtime.crime?.reportTheft(
-                    of: stack.item, count: stack.count, from: key, owner: verdict.owner
-                )
-            }
+        let verdict: OwnershipVerdict = isBody
+            ? .unowned : runtime.crime?.verdict(on: source.key, item: stack.item) ?? .unowned
+        let transferred: Void? = attempt {
+            try runtime.inventory.transfer(
+                stack.item, count: stack.count, from: source.holder, to: destination,
+                owners: .cleared
+            )
         }
-        return InventoryResult(moved, commands: moved ? [.equipmentChanged(source)] : [])
+        guard transferred != nil else { return false }
+        if verdict.isTheft {
+            runtime.crime?.reportTheft(
+                of: stack.item, count: stack.count, from: source.key, owner: verdict.owner
+            )
+        }
+        return true
     }
 
     /// Moves a loose item into `follower`'s inventory and out of the world.

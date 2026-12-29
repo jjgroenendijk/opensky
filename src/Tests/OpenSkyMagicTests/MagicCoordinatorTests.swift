@@ -138,7 +138,7 @@ struct MagicCoordinatorTests {
         #expect(card.kind == .spell)
         #expect(card.level == "Novice", "a fixture effect has no minimum skill level")
         #expect(card.cost >= 0)
-        #expect(!coordinator.menuLines.readyKnownSpellLine(at: 0, in: .right).isEmpty)
+        #expect(!coordinator.menuLines.useKnownSpellLine(at: 0, .rightAttack).isEmpty)
         #expect(coordinator.magicMenu.magicMenuSpells.map(\.isReadied) == [true])
         #expect(coordinator.menuLines.readBookLine(FormID(0x0700)) == nil)
         #expect(MagicCoordinator(world: FakeMagicWorld()).magicMenu.magicMenuSpells.isEmpty)
@@ -160,9 +160,9 @@ struct MagicCoordinatorTests {
             SpellbookFixture.key(SpellbookFixture.Spell.healing)
         ))
         #expect(coordinator.magicMenu.magicMenuSpells.map(\.name) == [healing.displayName])
-        _ = coordinator.menuLines.readyKnownSpellLine(at: 0, in: .right)
+        _ = coordinator.menuLines.useKnownSpellLine(at: 0, .rightAttack)
         #expect(caster.spellbook.state(of: .player).spell(in: .right) == healing.key)
-        #expect(coordinator.magicMenu.readyKnownSpell(at: 1, in: .right) == .noSpellSelected)
+        #expect(coordinator.magicMenu.useKnownSpell(at: 1, .rightAttack) == .noSpellSelected)
     }
 
     @Test func theMagicMenuNamesItsTabsAndTheActiveEffects() throws {

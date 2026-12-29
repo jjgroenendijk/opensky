@@ -173,6 +173,7 @@ chunk cannot read into the next.
 | `RDMG` | models and damage stages destruction set | below |
 | `RDLK` | doors random doors linked to | below |
 | `EQLK` | worn items scripts locked on with prevent removal | below |
+| `HNDM` | what the player's hands get back later | below |
 | `CMST` | combat styles set on placed actors | below |
 | `ACAU` | actors to blame for what references do | below |
 | `APQL` | qualities scripts gave apparatus records | below |
@@ -237,6 +238,14 @@ that ends before this second list still loads. See
 `EQLK` is a uint32 entry count, then per actor: the key, the cell, a uint32 item count, and
 one uint32 FormID per item that `EquipItem` locked on with `abPreventRemoval`. An actor with
 no lock writes no entry ([armour, equip rule](../../skyrim/formats/armor.md#equip-rule)).
+
+`HNDM` is a uint32 entry count, then per actor: the key, the cell, and four forms, which are the
+left and the right form remembered before something filled both hands, and the left and the right
+form a bound weapon replaced. A byte then says whether a beast form put the hands aside; if it is
+not 0, four more forms follow: the left and the right spell, and the left and the right form
+remembered at that time. A form is one byte: 0 for none, 1 with a uint32 FormID for an item, and 2
+with a key for a spell. An actor with nothing to get back writes no entry
+([hands](../../skyrim/items/hands.md#what-it-replaces)).
 
 `ACAU` is a uint32 entry count, then per reference: the key, the cell, the key of the actor, and its
 position as three float32 values. A reference without a cause writes no entry. See

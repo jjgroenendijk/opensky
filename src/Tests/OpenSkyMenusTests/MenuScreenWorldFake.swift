@@ -149,8 +149,8 @@ extension FakeMenuScreenWorld: MagicMenuWorld, GiftMenuWorld, CraftingMenuWorld,
         categories
     }
 
-    func readySpell(at index: Int, leftHand: Bool) -> String {
-        actions.append("ready \(index) \(leftHand ? "left" : "right")")
+    func readySpell(at index: Int, _ press: HandPress) -> String {
+        actions.append("ready \(index) \(press)")
         return "Readied"
     }
 

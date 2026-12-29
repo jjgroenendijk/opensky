@@ -386,6 +386,9 @@ extension FakeMagicWorld {
         case let .equipPower(power):
             shoutKnowledge.equippedPower = power
             shoutKnowledge.equipped = nil
+        case .clearVoice:
+            shoutKnowledge.equipped = nil
+            shoutKnowledge.equippedPower = nil
         case let .teachWord(word): shoutKnowledge.knownWords.insert(word)
         case let .unlockWord(word): shoutKnowledge.unlockedWords.insert(word)
         }

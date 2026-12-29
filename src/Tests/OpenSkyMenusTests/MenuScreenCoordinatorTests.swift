@@ -117,7 +117,7 @@ struct MenuScreenCoordinatorTests {
         menu.route(.move(.down))
         menu.route(.button(.accept))
         menu.route(.button(.xButton))
-        #expect(world.actions == ["ready 1 right", "ready 1 left"])
+        #expect(world.actions == ["ready 1 activate", "ready 1 leftAttack"])
         #expect(menu.lastResult == "Readied")
     }
 
@@ -140,7 +140,7 @@ struct MenuScreenCoordinatorTests {
         menu.route(.button(.xButton))
         #expect(world.hudLines == ["Dragon Souls are required."])
         menu.route(.button(.accept))
-        #expect(world.actions == ["unlock 7", "ready 8 right"])
+        #expect(world.actions == ["unlock 7", "ready 8 activate"])
     }
 
     @Test func craftingListsWhatCanBeMadeFirstAndClosesTheStation() {

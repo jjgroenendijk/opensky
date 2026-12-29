@@ -3,6 +3,7 @@
 
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
+import OpenSkyInventoryInterface
 @testable import OpenSkyMagic
 import OpenSkyMagicFixtures
 @testable import OpenSkyMagicInterface
@@ -19,7 +20,7 @@ struct MagicCoordinatorCastingGraphTests {
             spell: FormID(SpellbookFixture.Spell.healing)
         )
         _ = panels.selectNextKnownSpell()
-        _ = panels.readySelectedSpell(in: .right)
+        _ = panels.useSelectedSpell(.rightAttack)
         let step = coordinator.frameStep
         var events: [String] = []
         for _ in 0 ..< 3 {

@@ -47,7 +47,7 @@ extension MagicCoordinator.MagicMenu {
         ShoutCards(owner: self).shoutCard(of: shout)
     }
 
-    /// Equips the shout; a shout in progress keeps the old one.
+    /// Readies the shout, or takes a readied one off; a shout in progress keeps the old one.
     public func readyShout(at index: Int, texts: GameSettingTexts<ShoutMenuText>) -> String {
         ShoutCards(owner: self).readyShout(at: index, texts: texts)
     }
@@ -98,6 +98,10 @@ extension MagicCoordinator.MagicMenu {
             let shouts = owner.menuShouts
             guard shouts.indices.contains(index) else { return "No shout selected." }
             guard coordinator.shoutMachine.isIdle else { return texts[.failShouting] }
+            if coordinator.world.shoutKnowledge.equipped == shouts[index].key {
+                coordinator.world.changeShoutKnowledge(.clearVoice)
+                return "Put away \(shouts[index].shout.displayName)."
+            }
             coordinator.shoutReadout.equipShout(shouts[index].key)
             return "Equipped \(shouts[index].shout.displayName)."
         }

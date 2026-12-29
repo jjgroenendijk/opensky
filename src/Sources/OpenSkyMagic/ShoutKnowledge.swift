@@ -30,6 +30,8 @@ nonisolated public enum ShoutKnowledgeChange: Equatable, Sendable {
     case addShout(ReferenceKey)
     case equip(ReferenceKey)
     case equipPower(ReferenceKey)
+    /// The shout or the power leaves the voice slot.
+    case clearVoice
     case teachWord(ReferenceKey)
     case unlockWord(ReferenceKey)
 }

@@ -139,6 +139,12 @@ public protocol InventoryEquipmentChangesPort {
         _ item: FormID?,
         on target: EquipmentTargetSelector
     ) -> InventoryResult<ItemActionOutcome>
+    /// Takes `item` out of `hands` only, so a pair of one weapon keeps the other copy.
+    func unequipItem(
+        _ item: FormID,
+        on target: EquipmentTargetSelector,
+        from hands: HandSlots
+    ) -> InventoryResult<ItemActionOutcome>
 }
 
 /// The player's favourites and hotkeys.
@@ -151,6 +157,11 @@ public protocol InventoryFavouriteItemsPort {
 /// Followers picking items up and taking from containers.
 public protocol InventoryFollowerTakesPort {
     func followerPickUp(_ item: ReferenceKey, by follower: ReferenceKey) -> Bool
+    /// A fighter takes the `item` that lies as `reference`, or all that `reference` holds of it.
+    /// Only a teammate steals.
+    func fighterTake(
+        _ item: FormID, from reference: ReferenceKey, by fighter: ReferenceKey, asTeammate: Bool
+    ) -> InventoryResult<Bool>
     func followerTakeAll(from key: ReferenceKey, by follower: ReferenceKey) -> InventoryResult<Bool>
 }
 
@@ -227,6 +238,8 @@ public protocol InventoryReadoutLinesPort {
 /// The inventory calls Papyrus scripts make.
 public protocol InventoryScriptItemsPort {
     func isQuestItem(_ item: FormID) -> Bool
+    /// Whether the player wears `item` and cannot take it off.
+    func isLockedOn(_ item: FormID) -> Bool
     var questItems: Set<FormID> { get }
     var hiddenItems: Set<FormID> { get }
     func scriptAdd(

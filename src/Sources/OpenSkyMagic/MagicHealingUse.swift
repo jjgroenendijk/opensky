@@ -7,6 +7,7 @@ import Foundation
 import OpenSkyActorsInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 
 /// Health one healing effect gave back, already scaled by the effect's skill usage factor.
 nonisolated struct MagicHealingUse: Equatable, Sendable {

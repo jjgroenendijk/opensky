@@ -194,6 +194,9 @@ extension MagicCoordinator.ItemUse {
             caster.spellbook.grant(resolved(rolled.raceSpells(of: new, for: base)), to: holder)
         }
         coordinator.carriedSpells.startRecordSpells(on: holder, race: new)
+        if holder.key == .player {
+            coordinator.playerHands.raceChanged(from: old, to: new)
+        }
     }
 
     /// The carried items, in FormID order, that `transform` maps to a value.

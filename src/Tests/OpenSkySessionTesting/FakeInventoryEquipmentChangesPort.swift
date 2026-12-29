@@ -11,8 +11,10 @@ nonisolated public final class FakeInventoryEquipmentChangesPort: InventoryEquip
     public var equipItemItemOnResult: InventoryResult<ItemActionOutcome>?
     public var equipItemItemOnHandCalls: [EquipItemItemOnHandCall] = []
     public var equipItemItemOnHandResult: InventoryResult<ItemActionOutcome>?
-    public var unequipItemCalls: [(item: FormID?, target: EquipmentTargetSelector)] = []
-    public var unequipItemResult: InventoryResult<ItemActionOutcome>?
+    public var unequipItemItemOnCalls: [(item: FormID?, target: EquipmentTargetSelector)] = []
+    public var unequipItemItemOnResult: InventoryResult<ItemActionOutcome>?
+    public var unequipItemItemOnFromCalls: [UnequipItemItemOnFromCall] = []
+    public var unequipItemItemOnFromResult: InventoryResult<ItemActionOutcome>?
 
     public init() {}
 }
@@ -28,6 +30,20 @@ extension FakeInventoryEquipmentChangesPort {
                 "item: " + String(describing: item),
                 "target: " + String(describing: target),
                 "hand: " + String(describing: hand)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct UnequipItemItemOnFromCall: CustomStringConvertible {
+        public let item: FormID
+        public let target: EquipmentTargetSelector
+        public let hands: HandSlots
+
+        public var description: String {
+            [
+                "item: " + String(describing: item),
+                "target: " + String(describing: target),
+                "hands: " + String(describing: hands)
             ].joined(separator: ", ")
         }
     }
@@ -65,10 +81,26 @@ nonisolated extension FakeInventoryEquipmentChangesPort {
         _ item: FormID?,
         on target: EquipmentTargetSelector
     ) -> InventoryResult<ItemActionOutcome> {
-        unequipItemCalls.append((item: item, target: target))
-        guard let unequipItemResult else {
+        unequipItemItemOnCalls.append((item: item, target: target))
+        guard let unequipItemItemOnResult else {
             preconditionFailure("FakeInventoryEquipmentChangesPort.unequipItem has no result")
         }
-        return unequipItemResult
+        return unequipItemItemOnResult
+    }
+
+    public func unequipItem(
+        _ item: FormID,
+        on target: EquipmentTargetSelector,
+        from hands: HandSlots
+    ) -> InventoryResult<ItemActionOutcome> {
+        unequipItemItemOnFromCalls.append(UnequipItemItemOnFromCall(
+            item: item,
+            target: target,
+            hands: hands
+        ))
+        guard let unequipItemItemOnFromResult else {
+            preconditionFailure("FakeInventoryEquipmentChangesPort.unequipItem has no result")
+        }
+        return unequipItemItemOnFromResult
     }
 }

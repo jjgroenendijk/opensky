@@ -2,7 +2,6 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface
-public import OpenSkyMagicInterface
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `MagicMenuLinesPort`.
@@ -11,8 +10,8 @@ nonisolated public final class FakeMagicMenuLinesPort: MagicMenuLinesPort {
     public var readBookLineResult: String?
     public var readTomeLineCalls: [(item: FormID, holder: InventoryHolder)] = []
     public var readTomeLineResult: String?
-    public var readyKnownSpellLineCalls: [(index: Int, hand: SpellHand)] = []
-    public var readyKnownSpellLineResult = ""
+    public var useKnownSpellLineCalls: [(index: Int, press: HandPress)] = []
+    public var useKnownSpellLineResult = ""
 
     public init() {}
 }
@@ -28,8 +27,8 @@ nonisolated extension FakeMagicMenuLinesPort {
         return readTomeLineResult
     }
 
-    public func readyKnownSpellLine(at index: Int, in hand: SpellHand) -> String {
-        readyKnownSpellLineCalls.append((index: index, hand: hand))
-        return readyKnownSpellLineResult
+    public func useKnownSpellLine(at index: Int, _ press: HandPress) -> String {
+        useKnownSpellLineCalls.append((index: index, press: press))
+        return useKnownSpellLineResult
     }
 }

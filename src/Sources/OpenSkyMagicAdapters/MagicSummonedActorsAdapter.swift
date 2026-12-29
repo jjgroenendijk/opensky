@@ -181,6 +181,7 @@ extension MagicSummonedActorsAdapter {
                 state.setFlag(ScriptedStateName.shoutUnequipped, nil)
             case let .equipPower(power):
                 state.fillVoiceSlot(power: power)
+            case .clearVoice: state.clearVoiceSlot()
             case let .teachWord(word): state.setFlag(ScriptedStateName.wordKnown(word), true)
             case let .unlockWord(word): state.setFlag(ScriptedStateName.wordUnlocked(word), true)
             }

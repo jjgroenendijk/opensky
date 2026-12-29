@@ -19,6 +19,10 @@ extension MagicCoordinator.NPCSources {
         return all.filter { isSkilled(holder, for: $0) }.map(ordered)
     }
 
+    public func staff(_ item: FormID, for holder: ActorValueHolder) -> NPCMagicSource? {
+        coordinator.caster.flatMap { staff(item, of: holder, caster: $0) }
+    }
+
     /// The charge left on the staff in each hand.
     public func staffCharges(of holder: ActorValueHolder) -> [SpellHand: Float] {
         SpellHand.allCases.reduce(into: [:]) { charges, hand in

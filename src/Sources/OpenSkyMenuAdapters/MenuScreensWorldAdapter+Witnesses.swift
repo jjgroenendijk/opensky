@@ -165,8 +165,8 @@ extension MenuScreensWorldAdapter {
         ItemPreviewReads.model(of: item, in: giftLists.game.inventory)
     }
 
-    public func readySpell(at index: Int, leftHand: Bool) -> String {
-        giftLists.readySpell(at: index, leftHand: leftHand)
+    public func readySpell(at index: Int, _ press: HandPress) -> String {
+        giftLists.readySpell(at: index, press)
     }
 
     public func shoutUnlockStep(at index: Int) -> ShoutUnlockStep? {

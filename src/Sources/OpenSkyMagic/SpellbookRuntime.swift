@@ -72,6 +72,12 @@ public struct SpellbookRuntime: SpellbookAccess {
             .occupancy(preferring: hand.slots)
     }
 
+    /// The hands the slot of `spell` offers; nil when it takes none.
+    func handChoice(of spell: ResolvedSpell) -> EquipSlotHandChoice? {
+        equipSlots.handChoice(of: spell.record.equipType, fromPlugin: spell.sourcePlugin)
+            .flatMap { $0.candidates.isEmpty ? nil : $0 }
+    }
+
     /// Whether readying `spell` puts it in the voice slot, whichever hand was asked.
     public func goesToVoice(_ spell: ResolvedSpell) -> Bool {
         (spell.spellType == .power || spell.spellType == .lesserPower)

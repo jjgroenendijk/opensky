@@ -1,8 +1,10 @@
-// The magic menu: the player's known spells and powers by kind. Accept readies the
-// selected spell in the right hand, R in the left. See docs/skyrim/ui/magic-menu.md#magic-menu.
+// The magic menu: the player's known spells and powers by kind. Accept readies the selected
+// spell in the default hand, and each attack button in its own.
+// See docs/skyrim/ui/magic-menu.md#magic-menu.
 
 import Foundation
 import OpenSkyFormatsSWF
+public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
 public import OpenSkyMenusInterface
 import OpenSkyRendering
@@ -13,8 +15,8 @@ public protocol MagicMenuWorld: ItemPreviewWorld {
     var magicMenuCategories: [ItemListCategory] { get }
     /// The player's numbers for the bar under the list.
     var itemMenuBar: ItemMenuBar { get }
-    /// Readies the known spell at `index`; the outcome text.
-    func readySpell(at index: Int, leftHand: Bool) -> String
+    /// Readies the known spell at `index` or takes it off; the outcome text.
+    func readySpell(at index: Int, _ press: HandPress) -> String
     /// What the unlock key does on the row at `index`; nil for a row that is no shout.
     func shoutUnlockStep(at index: Int) -> ShoutUnlockStep?
     func unlockShout(at index: Int) -> ShoutUnlockReply
@@ -23,7 +25,7 @@ public protocol MagicMenuWorld: ItemPreviewWorld {
 
 public final class MagicMenuCoordinator: ItemListMenuScreen {
     public static let identifier: MenuIdentifier = "MagicMenu"
-    public static let hint = "W/S: spell   A/D: tab   E: right hand   R: left hand   Esc: close"
+    public static let hint = "W/S: spell   A/D: tab   E: ready   R: left hand   Esc: close"
     private weak var world: (any MagicMenuWorld)?
 
     public init(
@@ -69,11 +71,11 @@ public final class MagicMenuCoordinator: ItemListMenuScreen {
     }
 
     /// The left-hand key on a shout unlocks its next word instead.
-    override func choose(_ row: ItemListRow, alternate: Bool) -> String {
+    override func choose(_ row: ItemListRow, _ press: HandPress) -> String {
         guard let world else { return "No game" }
         let index = Int(row.tag)
-        guard alternate, let step = world.shoutUnlockStep(at: index) else {
-            return world.readySpell(at: index, leftHand: alternate)
+        guard press == .leftAttack, let step = world.shoutUnlockStep(at: index) else {
+            return world.readySpell(at: index, press)
         }
         switch step {
         case let .refuse(text):

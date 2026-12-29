@@ -25,6 +25,8 @@ nonisolated public enum CastingActionOutcome: Equatable, Sendable {
     case noSpellSelected
     case readied(SpellEquipChange, spell: String, unequipped: [String])
     case readyFailed(spell: String, reason: String)
+    /// The spell left its hand, or the power its voice slot.
+    case putAway(spell: String)
     case cast(SpellCastOutcome)
     case noUnreadSkillBook
     case unresolvedBook(String)

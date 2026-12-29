@@ -66,6 +66,22 @@ extension InventoryCoordinator.EquipmentChanges {
         return InventoryResult(outcome, commands: [.equipmentChanged(holder)])
     }
 
+    /// Takes `item` out of `hands` only, so a pair of one weapon keeps the other copy.
+    public func unequipItem(
+        _ item: FormID, on target: EquipmentTargetSelector, from hands: HandSlots
+    ) -> InventoryResult<ItemActionOutcome> {
+        guard
+            let equipment = coordinator.equipment, let holder = holder(for: target),
+            equipment.leftHand(on: holder) == LeftHandHold(item: item, paired: true),
+            hands != .bothHands
+        else { return unequipItem(item, on: target) }
+        equipment.emptyHands(hands, on: holder)
+        let outcome = coordinator.note(.unequipped(
+            item: coordinator.name(of: item), target: label(target), changed: true
+        ))
+        return InventoryResult(outcome, commands: [.equipmentChanged(holder)])
+    }
+
     /// What `target` wears. Empty without equipment or without a target.
     func equippedReadout(on target: EquipmentTargetSelector) -> [EquippedItemReadout] {
         guard

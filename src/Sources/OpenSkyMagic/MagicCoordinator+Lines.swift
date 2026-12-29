@@ -2,7 +2,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyInventoryInterface
-public import OpenSkyMagicInterface
+import OpenSkyMagicInterface
 
 extension MagicCoordinator.MenuLines {
     public func readBookLine(_ item: FormID) -> String? {
@@ -22,7 +22,7 @@ extension MagicCoordinator.MenuLines {
         return ""
     }
 
-    public func readyKnownSpellLine(at index: Int, in hand: SpellHand) -> String {
-        coordinator.magicMenu.readyKnownSpell(at: index, in: hand).text
+    public func useKnownSpellLine(at index: Int, _ press: HandPress) -> String {
+        coordinator.magicMenu.useKnownSpell(at: index, press).text
     }
 }

@@ -144,9 +144,12 @@ extension MagicCoordinator.ArchetypeActions {
             let weapon = boundWeapon(of: action.effect)
         else { return }
         let holder = InventoryHolder(actor: action.target)
+        let before = coordinator.playerHands.forms(of: action.target)
         do {
             try inventory.add(weapon, count: 1, to: holder)
             try equipment.equip(weapon, on: holder)
+            coordinator.weaponEnchantments.equipmentChanged(on: holder)
+            coordinator.playerHands.boundWeaponReplaced(before, on: action.target)
         } catch {
             coordinator.recordEffect(.boundWeaponFailed(reason: String(describing: error)))
         }
@@ -160,12 +163,15 @@ extension MagicCoordinator.ArchetypeActions {
         else { return }
         let holder = InventoryHolder(actor: action.target)
         coordinator.world.equipment?.unequip(weapon, on: holder)
-        guard inventory.count(of: weapon, in: holder) > 0 else { return }
-        do {
-            try inventory.remove(weapon, count: 1, from: holder)
-        } catch {
-            coordinator.recordEffect(.boundWeaponStayed(reason: String(describing: error)))
+        if inventory.count(of: weapon, in: holder) > 0 {
+            do {
+                try inventory.remove(weapon, count: 1, from: holder)
+            } catch {
+                coordinator.recordEffect(.boundWeaponStayed(reason: String(describing: error)))
+            }
         }
+        coordinator.playerHands.boundWeaponEnded(on: action.target)
+        coordinator.weaponEnchantments.equipmentChanged(on: holder)
     }
 
     // MARK: - Cloaks

@@ -2,7 +2,7 @@ import Foundation
 import OpenSkyCells
 public import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyInventoryInterface
+public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
 public import OpenSkyMenus
 public import OpenSkyMenusInterface
@@ -87,13 +87,13 @@ extension MenuScreensGiftListsAdapter {
     /// Shout rows carry tags from here on, past any spell or effect row.
     static let shoutTagBase = 1 << 20
 
-    public func readySpell(at index: Int, leftHand: Bool) -> String {
+    public func readySpell(at index: Int, _ press: HandPress) -> String {
         if index >= Self.shoutTagBase {
             return game.magic.magicMenu.readyShout(
                 at: index - Self.shoutTagBase, texts: game.mapWorld.settingTexts()
             )
         }
-        return game.magic.menuLines.readyKnownSpellLine(at: index, in: leftHand ? .left : .right)
+        return game.magic.menuLines.useKnownSpellLine(at: index, press)
     }
 
     public func shoutUnlockStep(at index: Int) -> ShoutUnlockStep? {

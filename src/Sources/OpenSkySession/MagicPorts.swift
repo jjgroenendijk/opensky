@@ -14,6 +14,7 @@ extension MagicCoordinator.MagicMenu: MagicMenuListPort {}
 extension MagicCoordinator.NPCSources: MagicNPCSourcesPort {}
 extension MagicCoordinator.MenuLines: MagicMenuLinesPort {}
 extension MagicCoordinator.Enchanter: MagicEnchanterPort {}
+extension MagicCoordinator.PlayerHands: MagicPlayerHandsPort {}
 extension MagicCoordinator.ScriptCasts: MagicScriptCastsPort {}
 extension MagicCoordinator.ShoutVoice: MagicShoutVoicePort {}
 extension MagicCoordinator.SoulTrapping: MagicSoulTrappingPort {}

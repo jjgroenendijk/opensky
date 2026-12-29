@@ -83,6 +83,7 @@ extension MagicCoordinator.FrameStep {
     /// Whole effect steps for the delta this frame simulated, over the player
     /// and the resident actors. A menu-paused frame delivers delta 0.
     public func advanceEffects(delta: Float) -> [MagicCommand] {
+        coordinator.playerHands.settle()
         guard var runtime = coordinator.effects else { return takeCommands() }
         let holders = coordinator.world.regeneratingHolders()
         let scales = coordinator.slowTimeClock.timeScales

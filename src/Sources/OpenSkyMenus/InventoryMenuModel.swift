@@ -22,7 +22,7 @@ nonisolated public struct InventoryMenuEntry: Equatable, Sendable {
     public let weight: Float
     /// Per-item gold value, likewise before multiplying by `count`.
     public let value: Int32
-    public let isEquipped: Bool
+    public internal(set) var isEquipped: Bool
     /// The record family the item came from, or nil when no loaded plugin
     /// describes the form. A nil family lands in `.miscellaneous` for
     /// filtering, because dropping the row entirely would hide an item the
@@ -156,7 +156,7 @@ nonisolated public struct InventoryMenuCategory: Equatable, Sendable {
 /// selected one, and the two totals the vanilla menu keeps on screen.
 nonisolated public struct InventoryMenuModel: Equatable, Sendable {
     /// Every row the owner carries, before category filtering, sorted by name.
-    public private(set) var allEntries: [InventoryMenuEntry]
+    public internal(set) var allEntries: [InventoryMenuEntry]
     public let categories: [InventoryMenuCategory]
     public private(set) var selectedCategoryIndex: Int
     public private(set) var selectedIndex: Int

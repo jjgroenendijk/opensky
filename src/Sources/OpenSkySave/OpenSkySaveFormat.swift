@@ -185,6 +185,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let doorLinks = "RDLK"
         /// The worn items scripts locked on with prevent removal.
         static let removalLocks = "EQLK"
+        /// What the hands get back when a two-handed thing, a bound weapon, or a beast form ends.
+        static let handMemory = "HNDM"
         /// The combat styles set on placed actors.
         static let combatStyles = "CMST"
         /// The actors to blame for what references do.

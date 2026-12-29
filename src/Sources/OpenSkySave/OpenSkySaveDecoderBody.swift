@@ -136,6 +136,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var doorLinks: [SaveDoorLinkEntry] = []
     /// Absent `EQLK`: no script locked an item on.
     var removalLocks: [SaveRemovalLockEntry] = []
+    /// Absent `HNDM`: nothing comes back into any hand.
+    var handMemories: [SaveHandMemoryEntry] = []
     /// Absent `CMST`: no actor has a style of its own.
     var combatStyles: [SaveCombatStyleEntry] = []
     /// Absent `ACAU`: nobody is to blame for what a reference does.

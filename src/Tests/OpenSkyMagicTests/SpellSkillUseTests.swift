@@ -10,7 +10,7 @@ import Testing
 
 @MainActor
 struct SpellSkillUseTests {
-    private static let scrollID: UInt32 = 0x0900
+    nonisolated private static let scrollID: UInt32 = 0x0900
 
     /// A firebolt whose record is a scroll.
     private static func scrollRecord() -> Data {

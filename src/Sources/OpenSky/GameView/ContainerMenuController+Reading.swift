@@ -3,6 +3,7 @@
 
 import OpenSkyInventory
 import OpenSkyInventoryInterface
+import OpenSkyMenuAdapters
 import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyRendering
@@ -16,6 +17,20 @@ struct ContainerMenuReading {
     /// The menu is open but not drawn while a book shows.
     var isUnderBook: Bool {
         owner.game.menuMode.stack.contains(BookMenuCoordinator.identifier)
+    }
+
+    /// Advances the movie and the item model. Both stand still under a book.
+    func tick(now: Double) {
+        guard owner.isOpen, !isUnderBook else { return }
+        owner.movie.advance(now: now)
+        guard let renderer = owner.game.renderer else { return }
+        owner.itemPreview.tick(
+            now: now,
+            model: ItemPreviewReads.model(
+                of: owner.model.selectedEntry?.item, in: owner.game.inventory
+            ),
+            movie: owner.movie, renderer: renderer
+        )
     }
 
     private var side: ContainerMenuModel.Side {
@@ -36,11 +51,11 @@ struct ContainerMenuReading {
         case .accept:
             guard side == .container || !read() else { return }
             owner.activateSelection()
-        case .equip:
+        case .equip, .leftEquip:
             read()
         case .xButton:
             storeOrTakeAll()
-        case .leftEquip, .yButton, .cancel:
+        case .yButton, .cancel:
             return
         }
     }

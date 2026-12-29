@@ -31,6 +31,8 @@ public protocol MagicPort: AnyObject {
     var magicMenu: MagicMenu { get }
     associatedtype WorldArchetypeActions: MagicWorldArchetypesPort
     var worldArchetypeActions: WorldArchetypeActions { get }
+    associatedtype PlayerHands: MagicPlayerHandsPort
+    var playerHands: PlayerHands { get }
     associatedtype ArchetypeActions: MagicArchetypeActionsPort
     var archetypeActions: ArchetypeActions { get }
 
@@ -178,6 +180,8 @@ public protocol MagicNPCSourcesPort {
     /// Its spells, scrolls, staffs, shouts, and potions. `heldOnly` leaves out everything that
     /// is in no hand.
     func sources(of holder: ActorValueHolder, heldOnly: Bool) -> [NPCMagicSource]
+    /// `item` as a staff that `holder` could use, carried or not. Nil for anything else.
+    func staff(_ item: FormID, for holder: ActorValueHolder) -> NPCMagicSource?
     /// The weapon that a Bound Weapon effect makes, as a load-order form ID.
     func boundWeapon(of effect: ResolvedSpellEffect) -> FormID?
     func staffCharges(of holder: ActorValueHolder) -> [SpellHand: Float]
@@ -219,8 +223,8 @@ public protocol MagicMenuLinesPort {
     /// Uses the spell tome `item` of `holder`, which loses it when the spell is new. Gives the
     /// line to show, empty for a new spell; nil for no spell tome.
     func readTomeLine(_ item: FormID, from holder: InventoryHolder) -> String?
-    /// Readies a known spell and gives the line the outcome shows.
-    func readyKnownSpellLine(at index: Int, in hand: SpellHand) -> String
+    /// Readies a known spell or takes it off, and gives the line the outcome shows.
+    func useKnownSpellLine(at index: Int, _ press: HandPress) -> String
 }
 
 /// What the Magic menu lists.
@@ -237,6 +241,17 @@ public protocol MagicMenuListPort {
     func readyShout(at index: Int, texts: GameSettingTexts<ShoutMenuText>) -> String
     func shoutUnlockStep(at index: Int, texts: GameSettingTexts<ShoutMenuText>) -> ShoutUnlockStep?
     func unlockShout(at index: Int) -> ShoutUnlockReply
+}
+
+/// The player's hands, and what they hold.
+public protocol MagicPlayerHandsPort {
+    /// What `press` does with a carried item; nil for an item that takes no hand.
+    func action(for item: FormID, _ press: HandPress) -> HandAction?
+    /// Readies a scroll or puts it away, and gives the line to show. Nil for another item.
+    func useScroll(_ item: FormID, _ action: HandAction) -> String?
+    var readiedScrolls: Set<FormID> { get }
+    /// Takes everything out of `hands`.
+    func clear(_ hands: HandSlots)
 }
 
 /// Effects that act on the world when a spell or a weapon lands.

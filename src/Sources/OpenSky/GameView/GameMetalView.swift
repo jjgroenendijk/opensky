@@ -190,12 +190,12 @@ final class GameMetalView: MTKView {
                 return
             }
             if captured {
-                menuMode?.routeMenuInput(.button(.accept))
+                menuMode?.routeMenuInput(.button(itemMenuButton(0) ?? .accept))
                 if bindings.action(forMouseButton: 0) == .activate {
                     menuMode?.routeMenuInput(.activate)
                 }
             } else {
-                menuMode?.routeMenuPointer(menuPointer(.pressed, event))
+                menuMode?.routeMenuPointer(menuPointer(.pressed, event, button: 0))
             }
             return
         }
@@ -217,7 +217,7 @@ final class GameMetalView: MTKView {
         // A captured cursor's press arrives as accept, but a menu that drags, such as
         // the loading screen, still needs to see the button come up.
         if inMenu {
-            menuMode?.routeMenuPointer(menuPointer(.released, event))
+            menuMode?.routeMenuPointer(menuPointer(.released, event, button: 0))
         }
     }
 
@@ -233,9 +233,9 @@ final class GameMetalView: MTKView {
                 return
             }
             if inMenu, captured {
-                menuMode?.routeMenuInput(.button(.leftEquip))
+                menuMode?.routeMenuInput(.button(itemMenuButton(1) ?? .leftEquip))
             } else if inMenu {
-                menuMode?.routeMenuPointer(menuPointer(.pressed, event, right: true))
+                menuMode?.routeMenuPointer(menuPointer(.pressed, event, button: 1))
             } else {
                 super.rightMouseDown(with: event)
             }
@@ -248,7 +248,7 @@ final class GameMetalView: MTKView {
         holdMapTurn(false)
         releaseMouse(1)
         if inMenu, !captured {
-            menuMode?.routeMenuPointer(menuPointer(.released, event, right: true))
+            menuMode?.routeMenuPointer(menuPointer(.released, event, button: 1))
         }
     }
 
@@ -456,10 +456,29 @@ extension GameMetalView {
 }
 
 extension GameMetalView {
+    /// Whether mouse button `button` is bound to the left attack rather than the right one;
+    /// nil when it is bound to neither.
+    private func isLeftAttack(_ button: Int) -> Bool? {
+        switch bindings.action(forMouseButton: button) {
+        case .attack: false
+        case .block: true
+        default: nil
+        }
+    }
+
+    /// Over the lists that fill the hands, a press names the hand of its attack button.
+    private func itemMenuButton(_ button: Int) -> MenuInputEvent.Button? {
+        guard
+            let top = menuMode?.topMenu, MenuRouter.handMenus.contains(top),
+            let isLeft = isLeftAttack(button)
+        else { return nil }
+        return isLeft ? .leftEquip : .equip
+    }
+
     private func menuPointer(
         _ phase: MenuPointerEvent.Phase,
         _ event: NSEvent,
-        right: Bool = false
+        button: Int? = nil
     ) -> MenuPointerEvent {
         let point = convert(event.locationInWindow, from: nil)
         let top = isFlipped ? point.y : bounds.height - point.y
@@ -468,7 +487,7 @@ extension GameMetalView {
             location: SIMD2(Float(point.x), Float(top)),
             viewSize: SIMD2(Float(bounds.width), Float(bounds.height))
         )
-        pointer.isRightButton = right
+        pointer.isRightButton = button.map { isLeftAttack($0) ?? ($0 == 1) } ?? false
         pointer.isShiftHeld = event.modifierFlags.contains(.shift)
         return pointer
     }
