@@ -306,6 +306,7 @@ nonisolated extension CombatMoveLoop {
             running.followed = inputs.targetAhead
             running.pace = order.pace
             step.order = order
+            step.order?.asksAgain = true
             return
         }
         guard let pace = running.pace, running.isWalking, clock >= running.nextPace else { return }

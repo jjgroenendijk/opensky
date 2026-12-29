@@ -25,7 +25,7 @@ struct AIPackageSituationsAdapter {
     func packageSituations(of actors: [ReferenceKey]) -> [ReferenceKey: PackageSituation] {
         let loop = game.combat.loop
         let observations = game.actorWorld.combatActors().map { actor in
-            let engaged = loop?.phase(of: actor.key)?.isEngaged == true
+            let engaged = loop?.actsInFight(actor.key) == true
             let held = game.packages.runtime?.source(for: actor.key) == .situation(.combat)
                 && game.combat.combatHostility(of: actor.key) == .hostile
             return PackageSituationObservation(

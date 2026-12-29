@@ -71,7 +71,7 @@ struct MagicDisarmAdapter {
             ? streamer.currentCellLocation : streamer.cellLocation(of: key),
             let hand = game.effectsWorld.effectBones(of: key)[node]
         else { return false }
-        return game.inventory.itemActions.dropHeldWeapon(
+        let dropped = game.inventory.itemActions.dropHeldWeapon(
             of: holder,
             at: DropPlacement(
                 location: cell, worldspace: streamer.residentWorldspace,
@@ -79,6 +79,10 @@ struct MagicDisarmAdapter {
                 rotation: MatrixMath.eulerAngles(of: MatrixMath.orientation(of: hand))
             )
         ) != nil
+        if dropped {
+            game.combat.loop?.noteDisarm(of: key)
+        }
+        return dropped
     }
 }
 

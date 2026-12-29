@@ -131,7 +131,7 @@ extension AIPackageStateAdapter {
         if isAIDisabled(actor) {
             return .aiDisabled
         }
-        return game.combat.loop?.phase(of: actor)?.isEngaged == true ? .fighting : .free
+        return game.combat.loop?.actsInFight(actor) == true ? .fighting : .free
     }
 
     public func isAIDisabled(_ actor: ReferenceKey) -> Bool {

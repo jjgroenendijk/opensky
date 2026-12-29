@@ -24,9 +24,12 @@ extension CombatLoopRuntime.BehaviorStrikes {
         holding.advance(actor, target: target.key, world: world)
         holding.advanceFightArea(of: actor, against: target, world: world)
         guard !owner.dodges(actor, goal: target.feet, world: world) else { return }
-        let right = world.combatWeapon(of: actor.key)
+        CombatLoopRuntime.WeaponPickups(
+            owner: owner, world: world, actor: actor, target: target
+        ).advance()
+        guard owner.pickups[actor.key]?.isAtItem != true else { return }
+        let (right, left) = weapons(of: actor.key, world: world)
         let shoots = right.handType.isRanged
-        let left = shoots ? nil : world.combatLeftWeapon(of: actor.key)
         let reachWeapon = right.holdsWeapon
             ? owner.strikes[actor.key]?.weapon(right: right, left: left) ?? right : left ?? right
         track(target)
@@ -59,9 +62,11 @@ extension CombatLoopRuntime.BehaviorStrikes {
             owner.parkBehavior(of: actor.key)
             return
         }
-        CombatLoopRuntime.FighterMagicSteps(
-            owner: owner, world: world, actor: actor, target: target, inputs: inputs
-        ).run()
+        if !endsAll(actor.key) {
+            CombatLoopRuntime.FighterMagicSteps(
+                owner: owner, world: world, actor: actor, target: target, inputs: inputs
+            ).run()
+        }
         if influence.isEthereal {
             owner.archers.firingHolds[actor.key] = nil
         } else {
@@ -74,6 +79,14 @@ extension CombatLoopRuntime.BehaviorStrikes {
             world.resumeCombatPackage(for: actor.key)
         }
         steer((actor, target), by: step, inputs: inputs, world: world)
+    }
+
+    /// The weapon of each hand. Nothing in the left hand strikes beside a bow.
+    private func weapons(
+        of key: ReferenceKey, world: any CombatLoopWorld
+    ) -> (right: MeleeWeaponProfile, left: MeleeWeaponProfile?) {
+        let right = world.combatWeapon(of: key)
+        return (right, right.handType.isRanged ? nil : world.combatLeftWeapon(of: key))
     }
 
     /// What the attack loops and the movement loop read beside the basic inputs.
@@ -96,6 +109,12 @@ extension CombatLoopRuntime.BehaviorStrikes {
             )
         }
         reads.fillMoveInputs(&inputs, of: fight, world: world)
+        inputs.weaponOut = inputs.weaponOut && !endsAll(actor.key)
+    }
+
+    /// The fighter ends what it does to pick something up.
+    private func endsAll(_ key: ReferenceKey) -> Bool {
+        owner.pickups[key]?.isArriving == true
     }
 
     /// The step's movement, unless the fighter goes back into its area.
@@ -104,6 +123,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         by step: CombatBehaviorStep, inputs: CombatBehaviorInputs, world: any CombatLoopWorld
     ) {
         let (actor, target) = fight
+        guard owner.pickups[actor.key]?.run == nil else { return }
         let holding = CombatLoopRuntime.AreaHolding(owner: owner)
         if owner.holdAreas[actor.key] == nil {
             // The first step of a fight already walks, so its area must count by now.
@@ -172,7 +192,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         guard var hold = owner.archers.firingHolds[actor.key] else { return }
         // The hold counts from the graph's full draw.
         if owner.archers.graphShots[actor.key]?.isDrawn == false {
-            world.turnCombatActor(actor.key, toward: target.feet)
+            aim(actor.key, at: target.feet, world: world)
             return
         }
         hold.pickHold {
@@ -193,7 +213,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
         switch decision {
         case .hold:
             owner.archers.firingHolds[actor.key] = hold
-            world.turnCombatActor(actor.key, toward: target.feet)
+            aim(actor.key, at: target.feet, world: world)
         case .giveUp:
             // The interrupt reaches no bow state, so the archer keeps its draw and picks a new
             // hold.
@@ -241,7 +261,13 @@ extension CombatLoopRuntime.BehaviorStrikes {
             distance: simd_distance(actor.feet, target.feet), reach: reach
         )
         owner.swings.attackTracks[actor.key] = track
-        world.turnCombatActor(actor.key, toward: aim)
+        self.aim(actor.key, at: aim, world: world)
+    }
+
+    /// A fighter on its way to a weapon does not aim.
+    private func aim(_ key: ReferenceKey, at point: SIMD3<Float>, world: any CombatLoopWorld) {
+        guard owner.pickups[key]?.run == nil else { return }
+        world.turnCombatActor(key, toward: point)
     }
 
     /// Notes where `target` stands this step; a second actor in the same step reads the

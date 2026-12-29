@@ -50,7 +50,8 @@ public protocol CombatWorldHost: AnyObject, SendableMetatype {
 /// Every host a `CombatWorldAdapter` part reads, all one object.
 public typealias CombatWorldHosts = CombatActorFactsHost & CombatGearHost &
     CombatImpactEffectsHost &
-    CombatMotionHost & CombatOutcomesHost & CombatPainHost & CombatReportsHost &
+    CombatMotionHost & CombatOutcomesHost & CombatPainHost & CombatPickupHost &
+    CombatReportsHost &
     CombatSpellCastsHost &
     CombatWorldHost
 

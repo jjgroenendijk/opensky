@@ -51,6 +51,19 @@ extension CellNPCMovers {
         return path.waypoints.last
     }
 
+    func combatPathLength(
+        of actor: ReferenceKey, to point: SIMD3<Float>, along limits: WalkLimits,
+        within tolerance: Float
+    ) -> Float? {
+        guard let place = standingPlace(of: actor) else { return nil }
+        var query = pathQuery(for: actor, from: place, to: point, isCombat: true)
+        query.avoidZones = limits.zones.map { $0.fitted(to: query.capsuleRadius) }
+        query.combat = limits.combat
+        guard case let .path(path) = combatPath(query, within: tolerance) else { return nil }
+        return zip([place] + path.waypoints, path.waypoints)
+            .reduce(0) { $0 + simd_distance($1.0, $1.1) }
+    }
+
     /// Whether a triangle holds the actor's place, and nobody got stuck there.
     func standsOnNavmesh(_ actor: ReferenceKey) -> Bool {
         streamer.navigation.reconcileNavigation()
@@ -75,8 +88,10 @@ extension CellNPCMovers {
         for actor: ReferenceKey, search: NavigationSpotSearch,
         where accepts: (SIMD3<Float>) -> Bool
     ) -> SIMD3<Float>? {
-        guard let query = searchQuery(for: actor) else { return nil }
-        return streamer.navigationState.graph.firstSpot(query, search: search, where: accepts)
+        guard var query = searchQuery(for: actor) else { return nil }
+        query.avoidZones = search.zones
+        query.combat = search.rules
+        return streamer.navigationState.graph.firstSpot(query, where: accepts)
     }
 
     /// The query of a search from where a fighter stands, which has no goal of its own.
@@ -116,6 +131,13 @@ extension CellStreamer.ActorSteps {
         of actor: ReferenceKey, to point: SIMD3<Float>
     ) -> SIMD3<Float>? {
         movers.combatPathEnd(of: actor, to: point)
+    }
+
+    public func npcCombatPathLength(
+        of actor: ReferenceKey, to point: SIMD3<Float>, along limits: WalkLimits,
+        within tolerance: Float
+    ) -> Float? {
+        movers.combatPathLength(of: actor, to: point, along: limits, within: tolerance)
     }
 
     public func npcStraightWay(

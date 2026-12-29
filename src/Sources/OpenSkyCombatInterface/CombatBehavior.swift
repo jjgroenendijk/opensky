@@ -30,6 +30,9 @@ nonisolated public enum CombatBehaviorPhase: String, Equatable, Sendable, CaseIt
     /// The target was lost. Moving to the last place it was perceived and
     /// looking around. `GetCombatState` reads 2 here.
     case searching
+    /// In the fight with a target, but its package ignores combat: it does nothing for the
+    /// fight, and its package goes on.
+    case standingBy
     /// Pursuit is over. The actor has been handed back to its 16.5 package and
     /// is out of combat until it perceives the target again.
     case disengaged

@@ -34,12 +34,7 @@ extension CombatMotionAdapter {
             ?? ActorMoveRequest(key, to: walk.goal)
         request.isCombat = true
         request.endTolerance = walk.tolerance
-        request.limits.via = walk.via
-        if let zone = walk.avoids {
-            request.limits.zones = [NavigationAvoidZone(
-                center: zone.centre, radius: zone.radius, cost: zone.cost
-            )]
-        }
+        request.limits = walk.limits
         return start(request)
     }
 
@@ -60,10 +55,9 @@ extension CombatMotionAdapter {
     public func spot(
         for key: ReferenceKey, _ search: CombatSpotSearch, where accepts: (SIMD3<Float>) -> Bool
     ) -> SIMD3<Float>? {
-        let ways = NavigationSpotSearch(
-            centre: search.target, leastDistance: search.leastDistance,
-            lengthLimit: search.lengthLimit
-        )
+        var walk = search.walk(to: search.target)
+        walk.area = search.area
+        let ways = NavigationSpotSearch(zones: walk.limits.zones, rules: walk.limits.combat)
         return game.streamer.actors.npcFirstSpot(for: key, search: ways) {
             search.accepts($0) && accepts($0)
         }
@@ -140,5 +134,27 @@ extension CombatMotionAdapter {
         request.isCombat = true
         request.brakesHard = pace.brakesHard
         return request
+    }
+}
+
+nonisolated extension CombatWalk {
+    /// What the walk adds to the rules of every walk.
+    var limits: WalkLimits {
+        var limits = WalkLimits()
+        limits.via = via
+        limits.zones = avoids.map { zone in
+            var avoided = NavigationAvoidZone(
+                center: zone.centre, radius: zone.radius, cost: zone.cost, isHard: zone.isHard
+            )
+            avoided.isClosed = zone.isClosed
+            avoided.leavesRoomForWalker = zone.leavesRoomForWalker
+            return avoided
+        }
+        limits.combat.searchLimit = searchLimit
+        limits.combat.area = area.map { .init(centre: $0.centre, radius: $0.radius) }
+        limits.combat.skipsStraightLine = skipsStraightLine
+        limits.combat.keepsPathPoints = keepsPathPoints
+        limits.combat.asksAgain = asksAgain
+        return limits
     }
 }

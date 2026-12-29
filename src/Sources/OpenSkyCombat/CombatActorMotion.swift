@@ -112,6 +112,10 @@ public protocol CombatActorMotion: StuckArrowWorld {
     func trimBodyTransients(to limits: CombatTransientLimits) -> CombatTransientCounts
     /// True while `key`'s current AI package has the Ignore Combat flag.
     func packageIgnoresCombat(_ key: ReferenceKey) -> Bool
+    /// True while a script keeps `key`'s AI turned off.
+    func isAIDisabled(_ key: ReferenceKey) -> Bool
+    /// Whether the loaded scene counts as complex (docs/skyrim/ai/detection-schedule.md).
+    var isSceneComplex: Bool { get }
     /// The area `key`'s AI package keeps it in during a fight.
     func packageHoldPlace(of key: ReferenceKey) -> CombatHoldPlace?
     /// The actors whose AI package holds the weapon drawn now.
@@ -201,6 +205,14 @@ extension CombatActorMotion {
     }
 
     public func packageIgnoresCombat(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isAIDisabled(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public var isSceneComplex: Bool {
         false
     }
 

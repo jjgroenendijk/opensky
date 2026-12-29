@@ -24,6 +24,7 @@ public protocol AIPackageFindHost: AnyObject, SendableMetatype {
     var inventory: any InventoryPort { get }
     var packages: any PackagePort { get }
     var streamer: any CellStreamerPort { get }
+    var worldState: any WorldStateStorePort { get }
 }
 
 struct AIPackageFindAdapter {
@@ -42,21 +43,17 @@ struct AIPackageFindAdapter {
                 .map { [find(of: $0, for: actor)] } ?? []
         }
         let feet = references.packageMoves.packageActorPosition(actor) ?? center
-        var candidates = references.residentPlaced(near: center, within: radius)
-            .filter { $0.key != actor && matches($0, selector) && !isSkipped($0, for: actor) }
-            .map { entry in
-                Candidate(
-                    find: PackageFind(
-                        reference: entry.key,
-                        place: place(of: entry.key, for: actor)
-                    ),
-                    distance: simd_distance(position(of: entry) ?? feet, feet)
-                )
-            }
-        if selector.kind == .objectID || PackageObjectType.isCarried(selector.value) {
-            candidates += held(
-                selector, for: actor, in: Area(center: center, radius: radius, feet: feet)
+        let area = Area(center: center, radius: radius, feet: feet)
+        var candidates = present(in: area) {
+            $0.key != actor && matches($0, selector) && !isSkipped($0, for: actor)
+        }.map { entry, distance in
+            Candidate(
+                find: PackageFind(reference: entry.key, place: place(of: entry.key, for: actor)),
+                distance: distance
             )
+        }
+        if selector.kind == .objectID || PackageObjectType.isCarried(selector.value) {
+            candidates += held(selector, for: actor, in: area)
         }
         if searchesOwnInventory {
             candidates += contents(of: actor, matching: selector)
@@ -109,10 +106,22 @@ struct AIPackageFindAdapter {
         } ?? false
     }
 
-    private func position(of entry: RuntimeReferenceEntry) -> SIMD3<Float>? {
-        let live = entry.placedActor == nil
-            ? nil : references.packageMoves.packageActorPosition(entry.key)
-        return live ?? AIPackageMovesAdapter.Places.placedPosition(entry)
+    /// The loaded references in `area` that `fits`, each with its distance from the actor. One
+    /// that is disabled or deleted is not there, and a moved one lies at its new place.
+    private func present(
+        in area: Area, where fits: (RuntimeReferenceEntry) -> Bool
+    ) -> [(entry: RuntimeReferenceEntry, distance: Float)] {
+        game.streamer.residentReferenceIndex().sortedEntries().compactMap { entry in
+            guard fits(entry) else { return nil }
+            let state = ReferenceState(baseline: entry)
+                .applying(game.worldState.delta(for: entry.key))
+            guard state.enableState.isEnabled, !state.deletion.isDeleted else { return nil }
+            let live = entry.placedActor == nil
+                ? nil : references.packageMoves.packageActorPosition(entry.key)
+            let point = live ?? state.transform.position
+            guard simd_distance(point, area.center) <= area.radius else { return nil }
+            return (entry, simd_distance(point, area.feet))
+        }
     }
 
     /// What a Find passes over, although it matches.
@@ -158,23 +167,18 @@ extension AIPackageFindAdapter {
     private func held(
         _ selector: Package.Target, for actor: ReferenceKey, in area: Area
     ) -> [Candidate] {
-        game.streamer.residentReferenceIndex().sortedEntries()
-            .filter { $0.key != actor && $0.key != .player }
-            .flatMap { entry -> [Candidate] in
-                guard
-                    entry.placedActor != nil || recordType(of: entry) == "CONT",
-                    let point = position(of: entry),
-                    simd_distance(point, area.center) <= area.radius
-                else { return [] }
-                let distance = simd_distance(point, area.feet)
-                return contents(of: entry.key, matching: selector).map { content in
-                    let find = PackageFind(
-                        reference: entry.key, item: content.item, count: content.count,
-                        place: place(inside: entry, isWorn: content.isWorn, for: actor)
-                    )
-                    return Candidate(find: find, distance: distance)
-                }
+        present(in: area) { entry in
+            entry.key != actor && entry.key != .player
+                && (entry.placedActor != nil || recordType(of: entry) == "CONT")
+        }.flatMap { entry, distance in
+            contents(of: entry.key, matching: selector).map { content in
+                let find = PackageFind(
+                    reference: entry.key, item: content.item, count: content.count,
+                    place: place(inside: entry, isWorn: content.isWorn, for: actor)
+                )
+                return Candidate(find: find, distance: distance)
             }
+        }
     }
 
     /// Only the owner faction of a container counts, so one that a person owns is open.
@@ -189,8 +193,8 @@ extension AIPackageFindAdapter {
         return isForbidden(holder.key, for: actor) ? .closedContainer : .openHolder
     }
 
-    /// One entry for each matching form. A container that nobody has opened or changed has no
-    /// contents of its own yet, so it gives nothing.
+    /// One entry for each matching form. A container has contents of its own once something used
+    /// it, or from its load on when its base lists a levelled item. Any other gives nothing.
     private func contents(
         of holder: ReferenceKey, matching selector: Package.Target
     ) -> [Content] {
@@ -198,8 +202,11 @@ extension AIPackageFindAdapter {
             let inventory = game.inventory.runtime?.inventory,
             let owner = game.streamer.inventoryHolder(of: holder)
         else { return [] }
-        if case .container = owner.owner, !inventory.hasRuntimeInventory(owner) {
-            return []
+        if case let .container(base) = owner.owner, !inventory.hasRuntimeInventory(owner) {
+            let entries = inventory.baselines.items.container(base)?.entries ?? []
+            guard entries.contains(where: { inventory.baselines.isLeveled($0.item) }) else {
+                return []
+            }
         }
         let state = inventory.inventory(of: owner)
         let items = inventory.baselines.items

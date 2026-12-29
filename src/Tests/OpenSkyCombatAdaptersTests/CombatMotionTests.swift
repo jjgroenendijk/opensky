@@ -43,8 +43,10 @@ struct CombatMotionTests {
 
     @Test func aPackageOrDisabledAIKeepsAnActorOutOfCombat() {
         #expect(!adapter.movement.packageIgnoresCombat(Self.foe))
+        #expect(!adapter.movement.isAIDisabled(Self.foe))
         host.fakeAiWorld.isAIDisabledResult = true
-        #expect(adapter.movement.packageIgnoresCombat(Self.foe))
+        #expect(adapter.movement.isAIDisabled(Self.foe))
+        #expect(!adapter.movement.packageIgnoresCombat(Self.foe))
         host.fakeAiWorld.isAIDisabledResult = false
         host.fakePackages.ignoresCombatResult = true
         #expect(adapter.movement.packageIgnoresCombat(Self.foe))

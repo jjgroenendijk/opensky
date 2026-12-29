@@ -28,6 +28,9 @@ nonisolated public struct CombatWeaponClock: Equatable, Sendable {
     var leftHandFirst = false
     /// The best attack of the last choice, at the distance it was made for.
     var bestAttack: CombatEquipmentEntry?
+    /// The best score of an attack it carries, before the distance terms. Nil before the first
+    /// choice.
+    var bestPlainAttack: Float?
     /// The last choice fights with bare hands.
     var fightsBareHanded = false
 
@@ -40,6 +43,11 @@ nonisolated public struct CombatWeaponClock: Equatable, Sendable {
         guard untilChoice <= 0 else { return false }
         untilChoice = Self.chooseSeconds
         return true
+    }
+
+    /// What the fighter carries changed, so the next step chooses again.
+    mutating func noteNewItem() {
+        untilChoice = 0
     }
 
     /// The hands whose item may be replaced.

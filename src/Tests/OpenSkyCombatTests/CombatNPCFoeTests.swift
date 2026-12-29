@@ -175,6 +175,16 @@ struct CombatNPCFoeTests {
         #expect(runtime.combatTarget(of: Self.guardKey) == nil)
     }
 
+    /// docs/skyrim/ai/detection-schedule.md#complex-scenes
+    @Test(arguments: [(false, Float(1) ... 2), (true, Float(2.5) ... 5)])
+    func aComplexSceneSlowsTheSearchForFoes(isComplex: Bool, waits: ClosedRange<Float>) throws {
+        let (runtime, world) = Self.session()
+        world.isCombatSceneComplex = isComplex
+        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
+        let wait = try #require(runtime.foeScanWaits[Self.guardKey])
+        #expect(waits.contains(wait))
+    }
+
     @Test func friendlyReactionsAreAllyAndFriend() {
         #expect(ActorReaction.ally.isFriendly)
         #expect(ActorReaction.friend.isFriendly)

@@ -13,6 +13,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     /// The actors that fled at once from a foe instead of a fight.
     var aggroFleers: Set<ReferenceKey> { get }
     func activity(of key: ReferenceKey) -> ActorCombatActivity
+    /// Whether `key` is in a fight and acts in it. False while its package ignores combat.
+    func actsInFight(_ key: ReferenceKey) -> Bool
     var behaviors: [ReferenceKey: CombatBehaviorMachine] { get }
     /// Whether a large blast of `caster`'s newest charged spell aims at the normal point.
     func castAimsNormally(by caster: ReferenceKey) -> Bool
@@ -47,6 +49,10 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func hostility(of key: ReferenceKey) -> ActorHostility
     var isPlayerInCombat: Bool { get }
     func noteStagger(of key: ReferenceKey)
+    /// The weapon of `key` fell out of its hand, so it soon looks for another one.
+    func noteDisarm(of key: ReferenceKey)
+    /// What `key` picks up now, or nil.
+    func pickedUpItem(by key: ReferenceKey) -> CombatPickupReadout?
     /// Hands one event an NPC's graph fired to the combat loop, such as an archer's release.
     func hearGraphEvent(_ event: String, from actor: ReferenceKey)
     func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey>)

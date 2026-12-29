@@ -44,6 +44,15 @@ struct CombatMagicItemReads {
         return facts
     }
 
+    /// A staff that the caster does not carry, as it could use it.
+    func found(_ staff: NPCMagicSource) -> CombatMagicItem? {
+        let rule = owner.shared.world.gearReads.weaponRule(of: pair.caster)
+        guard
+            isAllowed(staff, by: rule, voice: CombatVoice()),
+            let slots = Self.slots(of: staff, rule: rule) else { return nil }
+        return item(staff, in: slots, loss: targetLoss())
+    }
+
     /// A shout counts only while the recovery left is short.
     static let longestRecovery: Float = 5
 

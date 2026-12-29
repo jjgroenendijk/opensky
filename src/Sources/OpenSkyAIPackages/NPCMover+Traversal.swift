@@ -256,7 +256,8 @@ extension NPCMover {
             query.avoidsPreferred = owner.avoidsRoads
             query.water = owner.water
             query.doors = owner.doors
-            query.avoidZones = owner.limits.zones + zones
+            query.avoidZones = owner.limits.zones.map { $0.fitted(to: query.capsuleRadius) } + zones
+            query.combat = owner.limits.combat
             query.allowsPartial = owner.limits.allowsPartial
             query.targetSpace = owner.targetSpace
             query.goalRadius = owner.goalRadius

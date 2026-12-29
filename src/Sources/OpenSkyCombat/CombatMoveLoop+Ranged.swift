@@ -14,7 +14,7 @@ nonisolated enum CombatAttackLocation {
     static let unseenSeconds: Float = 3
     static let blockedSeconds: Float = 1.5
     static let sideSteps: [Float] = [64, 128, 256, 384, 512]
-    static let pathLength: Float = 1024
+    static let searchLimit: Float = 1024
     static let targetMargin: Float = 384
 }
 
@@ -54,7 +54,7 @@ nonisolated extension CombatMoveLoop {
         case .searchPath:
             let search = CombatSpotSearch(
                 leastDistance: inputs.target.radius + CombatAttackLocation.targetMargin,
-                target: inputs.targetPosition, lengthLimit: CombatAttackLocation.pathLength,
+                target: inputs.targetPosition, searchLimit: CombatAttackLocation.searchLimit,
                 shotRange: inputs.distances.greatest
             )
             return .order(CombatMoveOrder(.searchPath, .spot(search), pace: .jog))

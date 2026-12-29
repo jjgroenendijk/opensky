@@ -82,18 +82,44 @@ struct CombatEquipmentReads {
                 resolve: owner.shared.items?.archeryAmmunition ?? { _ in nil }
             )
             guard let arrow else { return nil }
-            made.ballisticRange = NPCArcheryRange.ballisticRange(
-                speed: arrow.profile.speed,
-                gravity: arrow.profile.aimGravity
-            )
-            made.blastRadius = owner.shared.explosions
-                .spec(itemLink: arrow.profile.explosion)?.radius ?? 0
+            load(arrow, in: &made)
         default:
             made.damageBonus = value("Melee Damage", of: key)
         }
         made.heldIn = carrier.held[item] ?? []
         made.count = gear.itemCount(item, of: key)
         made.skillMultiplier = owner.shared.strikes.skillMultiplier(of: key, with: profile.handType)
+        return made
+    }
+
+    /// What the arrow gives the bow that shoots it.
+    private func load(_ arrow: ArcheryAmmunition, in bow: inout CombatCarriedWeapon) {
+        bow.ballisticRange = NPCArcheryRange.ballisticRange(
+            speed: arrow.profile.speed, gravity: arrow.profile.aimGravity
+        )
+        bow.blastRadius = owner.shared.explosions
+            .spec(itemLink: arrow.profile.explosion)?.radius ?? 0
+    }
+
+    /// The weapon at `place` as `key` could use it. Nil for a staff, and for a weapon that its
+    /// race cannot hold. A bow shoots the arrows that lie near it.
+    func found(_ place: CombatWeaponPlace, by key: ReferenceKey) -> CombatCarriedWeapon? {
+        let gear = owner.shared.world.gearReads
+        guard
+            let record = owner.shared.items?.weapon(place.item), record.animationType != .staff,
+            !record.moreFlags.contains(.playerOnly),
+            gear.weaponRule(of: key).allows(
+                type: record.animationType,
+                hands: gear.equipment?.occupancy(of: place.item).hands ?? .rightHand
+            ),
+            var made = weapon(place.item, of: key)
+        else { return nil }
+        if
+            let arrows = place.arrows,
+            let arrow = owner.shared.items?.archeryAmmunition(arrows.item)
+        {
+            load(arrow, in: &made)
+        }
         return made
     }
 

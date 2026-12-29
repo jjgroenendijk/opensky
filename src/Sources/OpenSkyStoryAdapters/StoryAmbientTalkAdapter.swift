@@ -201,7 +201,7 @@ extension StoryAmbientTalkAdapter {
                 return DetectionMember(
                     key: actor.key, target: target, feet: actor.feet,
                     isSearching: loop.activity(of: actor.key) == .searching,
-                    canSpeak: speaker?.isFree == true
+                    canSpeak: speaker?.isFree == true && loop.actsInFight(actor.key)
                         && (speaker?.distanceToPlayer ?? .infinity) <= StoryAmbientTalkAdapter
                         .detectionHearingDistance
                 )
@@ -231,12 +231,15 @@ extension StoryAmbientTalkAdapter {
                 let flags = game.packages.runtime?.currentPackage(for: actor.key)?
                     .package.general.interruptFlags ?? 0
                 let state = perception?.state(observer: actor.key, target: .player).state
+                let isFighting = loop?.phase(of: actor.key)?.isEngaged ?? false
+                // An actor whose package ignores combat says no combat line.
+                let isBystander = isFighting && loop?.actsInFight(actor.key) == false
                 return AmbientSpeaker(
                     key: actor.key,
                     distanceToPlayer: simd_distance(actor.feet, player),
                     seesPlayer: state == .detected,
-                    isFighting: loop?.phase(of: actor.key)?.isEngaged ?? false,
-                    isFree: !actor.isDead && !inScenes.contains(actor.key) && actor
+                    isFighting: isFighting,
+                    isFree: !isBystander && !actor.isDead && !inScenes.contains(actor.key) && actor
                         .key != conversation
                         && !game.storyManager.social.isWatchingCombat(actor.key),
                     allowsHello: flags & 0x01 != 0,

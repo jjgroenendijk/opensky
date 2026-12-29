@@ -62,8 +62,11 @@ that searched, gave up, and went back to work, are both hostile and both out of 
 from engagement is why the combat music stops when the fight ends, not when the actor is killed or
 calmed.
 
-An actor whose current AI package has the Ignore Combat flag is never engaged, and leaves a fight it
-was in.
+An actor whose current AI package has the
+[Ignore Combat flag](../../skyrim/combat/groups.md#ignore-combat) is engaged like any other, in the
+phase `standingBy`. `CombatLoopRuntime.standBy` lets it notice, lose, and give up its target, and
+orders nothing. A reader that asks whether the actor does something for the fight, such as the
+package rules or the weapon draw, uses `actsInFight` instead of the phase.
 
 The current target is the nearest hostile living actor, engaged or not, with ties going to the lower
 `ReferenceKey`. From the player's side, "who am I fighting?" is answered by turning to face someone.

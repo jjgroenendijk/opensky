@@ -49,6 +49,12 @@ struct AIPackageHolderFindTests {
                 + ESMFixture.field("ENIT", InventoryFixture.enitData(value: 1, flags: 2))
         )
         let barrel = ESMFixture.record("CONT", formID: 0x70, data: Data())
+        let supplies = ESMFixture.record(
+            "CONT", formID: 0x73, data: ESMFixture.field(
+                "CNTO", InventoryFixture.cntoData(item: 0x80, count: 1)
+            )
+        )
+        let list = ESMFixture.record("LVLI", formID: 0x80, data: Data())
         let light = ESMFixture.record(
             "LIGH", formID: 0x71, data: ESMFixture.field("DATA", Data(count: 48))
         )
@@ -59,7 +65,8 @@ struct AIPackageHolderFindTests {
         return try ESMFile(
             data: ESMFixture.tes4(masters: [])
                 + ESMFixture.topGroup("ALCH", contents: stew)
-                + ESMFixture.topGroup("CONT", contents: barrel)
+                + ESMFixture.topGroup("CONT", contents: barrel + supplies)
+                + ESMFixture.topGroup("LVLI", contents: list)
                 + ESMFixture.topGroup("LIGH", contents: light)
                 + ESMFixture.topGroup("BOOK", contents: book)
         )
@@ -112,6 +119,27 @@ struct AIPackageHolderFindTests {
             == [entry(Self.actor, .ownInventory), entry(Self.barrel, .openHolder)])
         runtime.inventory.hasRuntimeInventoryResult = false
         #expect(find().isEmpty, "nobody has opened it, so it has no contents of its own")
+    }
+
+    /// A levelled item in the base list gives a container its contents when it loads.
+    @Test func anUntouchedContainerWithALevelledItemIsSearched() throws {
+        try place(Self.placed(base: 0x73), holds: .container(base: FormID(0x73)))
+        runtime.inventory.hasRuntimeInventoryResult = false
+        #expect(find() == [entry(Self.barrel, .openHolder)])
+    }
+
+    @Test func aMovedContainerCountsAtItsNewPlaceAndADisabledOneNever() throws {
+        try place(Self.placed(base: 0x70), holds: .container(base: FormID(0x70)))
+        var delta = ReferenceStateDelta()
+        _ = delta.set(ReferenceTransformOverride(position: [600, 0, 0]).erased)
+        host.fakeWorldState.deltaResult = delta
+        #expect(find().isEmpty)
+        _ = delta.set(ReferenceTransformOverride(position: [400, 0, 0]).erased)
+        host.fakeWorldState.deltaResult = delta
+        #expect(find().count == 1)
+        _ = delta.set(ReferenceEnableState(isEnabled: false).erased)
+        host.fakeWorldState.deltaResult = delta
+        #expect(find().isEmpty)
     }
 
     @Test func aNamedReferenceIsFreeUnlessSomeoneElseOwnsIt() {

@@ -148,7 +148,8 @@ extension AINPCMovementSteps {
                 return ActorWaterRule.access(
                     race: race.flags,
                     packageAllowsSwimming: package?.general.flags.contains(.allowsSwimming) == true,
-                    isFighting: phase?.isEngaged == true, isFleeing: phase == .fleeing
+                    isFighting: hosts.combat.loop?.actsInFight(actor) == true,
+                    isFleeing: phase == .fleeing
                 )
             }
             streamer.npcAvoidsRoads = { [weak hosts] actor in

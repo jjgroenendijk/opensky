@@ -53,9 +53,16 @@ public struct CombatMotionAdapter {
 }
 
 extension CombatMotionAdapter {
-    /// An actor whose AI a script turned off does not fight either.
     public func packageIgnoresCombat(_ key: ReferenceKey) -> Bool {
-        game.packages.ignoresCombat(key) || game.aiWorld.isAIDisabled(key)
+        game.packages.ignoresCombat(key)
+    }
+
+    public func isAIDisabled(_ key: ReferenceKey) -> Bool {
+        game.aiWorld.isAIDisabled(key)
+    }
+
+    public var isSceneComplex: Bool {
+        game.gameSession?.isSceneComplex == true
     }
 
     /// An actor whose AI a script turned off keeps its weapon as it is.

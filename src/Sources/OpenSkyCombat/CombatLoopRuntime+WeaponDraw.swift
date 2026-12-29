@@ -63,11 +63,13 @@ extension CombatLoopRuntime.WeaponReadiness {
                 }
                 continue
             }
-            let fighting = owner.activity(of: key) != .notFighting
+            let fighting = owner.actsInFight(key)
             // A package that uses a weapon chose it already.
             let isScripted = owner.scriptedAttacks[key] != nil
-            let wantsDrawn = world.combatIsInKillMove(key) || isScripted
-                || fighting || byPackage.contains(key) || followers.contains(key)
+            // It draws again during the wait before the clip.
+            let putsAway = owner.pickups[key]?.run?.stage == .putAway
+            let wantsDrawn = world.combatIsInKillMove(key) || !putsAway
+                && (isScripted || fighting || byPackage.contains(key) || followers.contains(key))
             var draw = owner.weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
             // In furniture the weapon stays as it is

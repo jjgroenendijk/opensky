@@ -51,11 +51,10 @@ extension CellNPCMovers {
         )
         query.targetSpace = targetSpace
         query.asksFacing = asksFacing
-        query.avoidZones = limits.zones
-        query.allowsPartial = limits.allowsPartial
-        query.goalFacing = limits.goalFacing
-        query.flight = limits.flight
-        query.via = limits.via
+        query.add(limits)
+        if limits.combat.asksAgain {
+            query.combat.oldPath = streamer.actors.npcMovement.pathPoints(of: actor)
+        }
         if isCombat, query.startHeading == nil {
             query.startHeading = SIMD2(heading: standing.placement.rotation.z)
         }
@@ -64,6 +63,7 @@ extension CellNPCMovers {
         query.setBody(
             radius: body.halfSize?.x ?? body.capsule.radius, height: body.capsule.height
         )
+        query.avoidZones = limits.zones.map { $0.fitted(to: query.capsuleRadius) }
         if staticVia == nil, let zone = streamer.npcMovementState.pathFailures.takeZone(of: actor) {
             query.avoidZones.append(zone)
         }
@@ -73,9 +73,8 @@ extension CellNPCMovers {
         switch planned {
         case let .path(found): path = found
         case let .miss(reason):
-            if staticVia == nil {
-                noteNoPath(of: actor, for: query, isCombat: isCombat)
-            }
+            guard staticVia == nil else { return .noPath(reason) }
+            noteNoPath(of: actor, for: query, isCombat: isCombat)
             return .noPath(reason)
         }
         var start = moveStart(of: entry, from: standing, body: body, on: (path, query))
@@ -435,5 +434,15 @@ extension CellNPCMovers {
                 streamer?.navigation.openEdgeChains(near: point, reach: reach, inset: inset) ?? []
             }
         }
+    }
+}
+
+nonisolated extension NavigationPathQuery {
+    fileprivate mutating func add(_ limits: WalkLimits) {
+        allowsPartial = limits.allowsPartial
+        goalFacing = limits.goalFacing
+        flight = limits.flight
+        via = limits.via
+        combat = limits.combat
     }
 }

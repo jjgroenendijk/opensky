@@ -21,6 +21,10 @@ extension CombatLoopRuntime {
         /// The body of the target, and this much more, costs a flank's path more.
         static let zoneMargin: Float = 11
         static let zoneCost: Float = 24
+        /// The approach costs more on the ground this much inside the goal distance.
+        static let approachMargin: Float = 16
+        /// A goal further away than this brings no such ground.
+        static let approachReach: Float = 2048
     }
 }
 
@@ -100,14 +104,19 @@ extension CombatLoopRuntime.FighterMoves {
         case let .place(distance):
             return walkToPlace(distance, order: order)
         case let .path(point):
-            return pulled(point).map { walk(CombatWalk(to: $0, pace: order.pace)) } ?? false
+            return pulled(point).map { walk(path(to: $0, order: order)) } ?? false
         case let .round(ways):
             return ways.contains { walkRound($0, order: order) }
-        case let .spot(search):
+        case var .spot(search):
+            search.area = owner.pathArea(of: actor)
             let spot = world.combatSpot(for: actor.key, search) { point in
                 isInArea(point) && (search.shotRange == nil || hasShot(from: point))
             }
-            return spot.map { walk(CombatWalk(to: $0, pace: order.pace)) } ?? false
+            guard var walk = spot.map({ search.walk(to: $0, pace: order.pace) }) else {
+                return false
+            }
+            walk.skipsStraightLine = order.kind == .flankDistant
+            return self.walk(walk)
         case .stand:
             return true
         }
@@ -117,9 +126,37 @@ extension CombatLoopRuntime.FighterMoves {
     private func walk(_ walk: CombatWalk) -> Bool {
         var walk = walk
         walk.tolerance = CombatPathTolerance.distance(radius: inputs.actorRadius)
+        walk.area = owner.pathArea(of: actor)
         guard world.walkCombatActor(actor.key, walk) else { return false }
         owner.walkGoals[actor.key] = walk.goal
         return true
+    }
+
+    private func path(to goal: SIMD3<Float>, order: CombatMoveOrder) -> CombatWalk {
+        var walk = CombatWalk(to: goal, pace: order.pace)
+        walk.asksAgain = order.asksAgain
+        return walk
+    }
+
+    /// The path of an advance, a chase, or a flank, which never is a plain line.
+    private func approach(to goal: SIMD3<Float>, order: CombatMoveOrder) -> CombatWalk {
+        var walk = path(to: goal, order: order)
+        walk.skipsStraightLine = true
+        return walk
+    }
+
+    /// The ground nearer to the target than the goal costs more, for a fighter outside it.
+    private func approachZone(
+        to goal: SIMD3<Float>, distance: Float
+    ) -> [CombatWalk.Zone] {
+        guard
+            simd_distance(goal, actor.feet) < Self.approachReach, inputs.distance3D > distance
+        else { return [] }
+        var zone = CombatWalk.Zone(
+            centre: target.feet, radius: distance - Self.approachMargin, cost: 1
+        )
+        zone.leavesRoomForWalker = true
+        return [zone]
     }
 
     private func walkStraight(
@@ -165,10 +202,10 @@ extension CombatLoopRuntime.FighterMoves {
     }
 
     private func walkToPlace(_ distance: Float, order: CombatMoveOrder) -> Bool {
-        let head = CombatWalk(to: target.feet, pace: order.pace)
+        let head = approach(to: target.feet, order: order)
         guard inputs.distance <= CombatPlaceInputs.greatestDistance else {
             free()
-            return pulled(head.goal).map { walk(CombatWalk(to: $0, pace: order.pace)) } ?? false
+            return pulled(head.goal).map { walk(approach(to: $0, order: order)) } ?? false
         }
         free()
         let places = inputs.place
@@ -183,8 +220,10 @@ extension CombatLoopRuntime.FighterMoves {
         let chosen = nearest
             ?? world.combatFirstReached(of: actor.key, among: places.map(\.point))
             .map { places[$0] }
-        guard let chosen, walk(CombatWalk(to: chosen.point, pace: order.pace))
-        else { return false }
+        guard let chosen else { return false }
+        var way = approach(to: chosen.point, order: order)
+        way.avoids = approachZone(to: chosen.point, distance: distance)
+        guard walk(way) else { return false }
         book(inputs.place.booked(chosen.arc, standingOn: inputs.bearing))
         return true
     }
@@ -210,12 +249,15 @@ extension CombatLoopRuntime.FighterMoves {
 
     private func walkRound(_ way: CombatFlankPath, order: CombatMoveOrder) -> Bool {
         guard isInArea(way.goal) else { return false }
-        var walk = CombatWalk(to: way.goal, pace: order.pace)
+        var walk = approach(to: way.goal, order: order)
         walk.via = way.via
-        walk.avoids = CombatWalk.Zone(
+        walk.keepsPathPoints = true
+        var body = CombatWalk.Zone(
             centre: target.feet, radius: target.capsule.radius + Self.zoneMargin,
             cost: Self.zoneCost
         )
+        body.isHard = true
+        walk.avoids = approachZone(to: way.goal, distance: inputs.distances.reach) + [body]
         guard self.walk(walk) else { return false }
         book(way.arc)
         return true

@@ -68,6 +68,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var sightClocks: [ReferenceKey: CombatSightClock] = [:]
     /// The spells, scrolls, staffs, shout, and potion of each NPC fighter.
     var magics: [ReferenceKey: CombatFighterMagic] = [:]
+    /// The weapon each NPC fighter goes to, and when it looks again.
+    var pickups: [ReferenceKey: CombatPickupState] = [:]
     /// The attacks that packages make outside a fight.
     var scriptedAttacks: [ReferenceKey: ScriptedAttack] = [:]
     /// Each NPC's picked attack, the attack it keeps facing through, and its kill move seek.
@@ -100,7 +102,7 @@ public final class CombatLoopRuntime: CombatControlling {
     /// Actors the player has struck that have not turned around yet. Cleared as
     /// soon as the machine is engaged, so a blow is a one-off shove into the
     /// fight rather than a standing override.
-    private var provoked: Set<ReferenceKey> = []
+    var provoked: Set<ReferenceKey> = []
     /// The battle music decision between steps (CombatLoopRuntime+Music.swift).
     var musicState = CombatMusicState()
     /// Actors that fight for a commander, keyed by actor. See `CombatAllyRule`.
@@ -109,6 +111,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var raised: Set<ReferenceKey> = []
     /// The living actors under Frenzy at the last step.
     var frenzied: Set<ReferenceKey> = []
+    /// The actors in a fight whose package ignores combat.
+    var bystanders: Set<ReferenceKey> = []
     /// Who each engaged actor fought at the last step.
     public internal(set) var targets: [ReferenceKey: ReferenceKey] = [:] {
         didSet { playerGroup = nil }
@@ -341,6 +345,7 @@ public final class CombatLoopRuntime: CombatControlling {
         attackUses.removeValue(forKey: key)
         holdAreas.removeValue(forKey: key)
         fightAreas.removeValue(forKey: key)
+        pickups.removeValue(forKey: key)
         walkGoals.removeValue(forKey: key)
         sightClocks.removeValue(forKey: key)
         dangerWatches.removeValue(forKey: key)
@@ -497,27 +502,12 @@ extension CombatLoopRuntime {
             let wasEngaged = box.isEngaged
             let step = box.machine
                 .step(seconds: CombatLoopRuntime.fixedStepSeconds, inputs: inputs)
-            let isEngaged = box.isEngaged
-            if wasEngaged != isEngaged {
-                owner.playerGroup = nil
-            }
-            if !wasEngaged, isEngaged, let world = owner.world {
-                CombatFightJoining(owner: owner).noteEnteredCombat(
-                    key,
-                    provoked: owner.provoked.contains(key),
-                    world: world
-                )
-            } else if wasEngaged, !isEngaged {
-                CombatFightJoining(owner: owner).forgetMark(of: key)
-            }
-            if isEngaged, inputs.awareness.isDetected {
-                owner.provoked.remove(key)
-            }
+            noteEngagement(of: key, was: wasEngaged, now: box.isEngaged, inputs: inputs)
             return step
         }
 
         /// `key`'s machine, made now when it has none.
-        private func machineBox(of key: ReferenceKey) -> CombatMachineBox {
+        func machineBox(of key: ReferenceKey) -> CombatMachineBox {
             if let known = owner.machines[key] {
                 return known
             }

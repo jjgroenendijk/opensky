@@ -99,6 +99,6 @@ struct KillMoveTests {
         world.inKillMove = [Self.npc]
         coordinator.shared.damage.applyHealthDamage(2, to: Self.npc, attacker: nil)
         #expect(world.damage.map(\.amount) == [20])
-        #expect(coordinator.loopWorld.combatIgnoredByPackage(Self.npc))
+        #expect(coordinator.loopWorld.combatIsHeldOut(Self.npc))
     }
 }
