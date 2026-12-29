@@ -32,8 +32,10 @@ cell or worldspace. This happens for kind 1, and for the object types that can b
 - The distance is tested on the container or actor that holds the items.
 - Each matching form gives one entry, with the total that the holder has. A form can most likely
   appear twice when its stacks differ.
-- A holder without contents data of its own gives no entry. When the game makes that data for a
-  container that nobody has opened is not known.
+- A holder without contents data of its own gives no entry. A container with a levelled item in its
+  base list gets the data, and the rolls, when its reference is loaded. One with only fixed items gets
+  it later, when something needs it, such as a player who opens it or an NPC in combat that
+  [looks for a weapon](../combat/weapon-pickup.md#which-weapons-count).
 
 ## What it skips
 
