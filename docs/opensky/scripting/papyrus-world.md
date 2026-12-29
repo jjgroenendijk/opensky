@@ -190,7 +190,7 @@ attaches. After a restart of the app the library holds few scripts. So a load fi
 script that the save names, off the main actor, with its ancestors and the scripts whose global
 functions they call. A script that is not in the install, such as one of a removed mod, is logged.
 Its state is skipped and counted as `unknownSaveScript`, and the rest of the save loads. The bytes
-are the `PSCR` chunk ([save chunks](../formats/save-world-chunks.md)). Variables that hold objects
+are the `PSCR` chunk ([save chunks](../formats/save-script-chunks.md)). Variables that hold objects
 or arrays, and the scripts of running magic effects, are in the [`PVAR`
 chunk](../formats/save-script-chunks.md). They are read after every instance exists, because a
 variable can name any of them.

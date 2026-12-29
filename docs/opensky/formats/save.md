@@ -101,9 +101,9 @@ chunk cannot read into the next.
 | `CLOK` | game clock | world |
 | `PLOC` | the player's cell, position, and facing | world |
 | `WTHR` | the weather and its transition | world |
-| `PSCR` | Papyrus script instance state | world |
-| `PTMR` | pending Papyrus update timers | world |
-| `PCAL` | Papyrus calls that were running or waiting | world |
+| `PSCR` | Papyrus script instance state | [script](save-script-chunks.md) |
+| `PTMR` | pending Papyrus update timers | [script](save-script-chunks.md) |
+| `PCAL` | Papyrus calls that were running or waiting | [script](save-script-chunks.md) |
 | `PVAR` | objects and arrays in script variables, and scripts of magic effects | [script](save-script-chunks.md) |
 | `SCRS` | form changes a script made through natives | world |
 | `INVN` | inventories | world |
