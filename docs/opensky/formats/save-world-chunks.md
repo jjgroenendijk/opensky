@@ -1,18 +1,18 @@
 ---
 type: Save Format
-title: OpenSky save chunks — world and scripts
-description: Payload layouts of the world, script, inventory, quest, story, and running-state
-  chunks in an .osav save, such as GVAR, PSCR, INVN, QSTS, IDLP, TRNS, and SOCL.
+title: OpenSky save chunks — world
+description: Payload layouts of the world, inventory, quest, story, and running-state
+  chunks in an .osav save, such as GVAR, INVN, QSTS, IDLP, TRNS, and SOCL.
 tags: [format, save, world-state, papyrus, inventory, quests]
 ---
 
-# OpenSky save chunks: world and scripts
+# OpenSky save chunks: world
 
-These chunks hold world, script, inventory, and quest state in an `.osav` file. The
+These chunks hold world, inventory, and quest state in an `.osav` file. The
 container, the key and cell encodings, and the error rules are on
 [OpenSky save](save.md). Actor chunks are on
-[save chunks: actors](save-actor-chunks.md). Script variables and quest starts are on
-[save chunks: script variables](save-script-chunks.md).
+[save chunks: actors](save-actor-chunks.md). Scripts and quest starts are on
+[save chunks: scripts](save-script-chunks.md).
 
 Rules for every chunk on this page:
 
@@ -59,109 +59,6 @@ key. Then float32 `age`, the game hours of the weather so far, float32 `progress
 
 The weather loads before the player's place. The region there keeps it when it is the saved region,
 and else picks its own. A form that the load order no longer has counts as empty.
-
-## PSCR: script instances
-
-A uint32 instance count, then per instance: the key of the reference the script is attached
-to, then:
-
-| type | field | notes |
-| --- | --- | --- |
-| string | scriptName | lowercase |
-| string | activeState | as the script spells it |
-| uint8 | firedOnInit | 0 or 1: `OnInit` already sent |
-| uint32 | variableCount | variables that follow |
-
-Each variable: string declaring script (lowercase), string name (lowercase), uint8 value
-tag, then the value:
-
-| tag | kind | payload |
-| --- | --- | --- |
-| 0 | none | nothing |
-| 1 | boolean | one byte, 0 or 1 |
-| 2 | integer | int32 |
-| 3 | float | float32 |
-| 4 | string | uint16 length + UTF-8 |
-
-Object handles and arrays are written as `none`. The running VM gives them their identity,
-and it means nothing after a reload. So a restored script sees its compiled default
-([Papyrus VM](../scripting/papyrus-vm.md)). An unknown value tag is `invalidValue`. A float that
-is NaN or infinite is read as 0.0, because a mod script can divide by zero. Minimum sizes:
-16 bytes per instance, 5 bytes per variable.
-
-## PTMR: update timers
-
-One entry per armed timer slot: the instance's reference key, then:
-
-| type | field | notes |
-| --- | --- | --- |
-| string | scriptName | lowercase |
-| uint8 | slot | 0 real-time repeating, 1 real-time once, 2 game-time repeating, 3 game-time once |
-| float64 | interval | the registered interval |
-| float64 | remaining | time left when the save was written |
-
-Real-time slots use seconds; game-time slots use game hours. `remaining` is relative to the
-save, not an absolute time, so time between saving and loading does not count. The slot
-byte is the raw value of `PapyrusUpdateTimerSlot`
-([Papyrus VM](../scripting/papyrus-timers.md)). A slot above 3 is `invalidValue`. An
-interval or remaining time that is negative or not finite is read as 0.0, so the timer fires
-on the next step. Minimum entry size: 26 bytes.
-
-## PCAL: script calls
-
-The Papyrus calls that were running or waiting when the save was written
-([script state in a save](../scripting/papyrus-world.md#script-state-in-a-save)). The chunk is
-left out when no call waits.
-
-A uint32 array count, then per array: string element type, uint32 value count, the values.
-Then a uint32 call count, then per call:
-
-| type | field | notes |
-| --- | --- | --- |
-| uint8 | flags | bit 0: an owner follows. Bit 1: the call holds its instance |
-| instance | owner | only with bit 0: the instance whose event started the call |
-| string | nativeScript | the native function the call waits in |
-| string | nativeFunction | |
-| string | returnType | the native's return type, as Papyrus spells it |
-| wake | wake | what the call waits for |
-| return | resume | where the native's answer goes |
-| uint32 | frameCount | the frames that follow, bottom of the stack first |
-
-Each frame: string script, uint32 function ordinal, uint32 instruction count, uint8 instance
-flag, an instance when the flag is 1, a return, uint32 instruction index, uint32 value count,
-and the values of the function's slots. The ordinal is the function's place in its script.
-The instruction count tells a changed script from the saved one.
-
-An instance is a reference key and a string script name. A value is a uint8 tag and a
-payload. Tags 0 to 4 are those of `PSCR`. The others:
-
-| tag | kind | payload |
-| --- | --- | --- |
-| 5 | script instance | an instance |
-| 6 | reference or form | a reference key |
-| 7 | quest alias | the quest's key, uint32 alias ID |
-| 8 | array | uint32 index into the chunk's arrays |
-
-Two values with one array index share one array after the load, as before the save.
-
-A return is a uint8 tag: 0 the result of the whole call, 1 thrown away, 2 a value nobody
-reads, 3 a variable, followed by its name as a string.
-
-A wake is a uint8 tag and a payload:
-
-| tag | waits for | payload |
-| --- | --- | --- |
-| 0 | real seconds of world time | float64 seconds left, uint8 answer flag, a value when the flag is 1 |
-| 1 | real seconds that also pass in a menu | float64 seconds left |
-| 2 | game hours | float64 hours left |
-| 3 | the fragments of a quest stage | the quest's key, the value to answer with |
-| 4 | the queued start of a quest | the quest's key, uint8: 1 when the stage fragments follow |
-| 5 | something the save does not keep | nothing |
-| 6 | the walk of a story event | the uint64 number of the event in [`SMST`](save-script-chunks.md#smst-waiting-story-events) |
-
-A time is relative to the save, as in `PTMR`. A time that is negative or not finite is read
-as 0.0. An unknown value, return, or wake tag is `invalidValue`. Minimum sizes: 6 bytes per
-array, 13 bytes per call, 20 bytes per frame, 1 byte per value.
 
 ## INVN: inventories
 
@@ -211,6 +108,10 @@ After the last entry comes one string for each entry, in the same order: the edi
 worldspace, empty for an interior or an unknown world. Two worldspaces share grid coordinates, so
 the cell alone does not name the place. A chunk that ends after its entries still loads. Its
 objects then appear in that cell of any worldspace.
+
+A second list of strings follows, one for each entry: the model the object shows instead of the one
+of its base, empty for none. An arrow that hit something keeps the model it flew with. A chunk
+without this list loads too, and its arrows then show their ground model.
 
 ## QSTS: quest state
 

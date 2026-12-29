@@ -84,7 +84,7 @@ An instance keeps its timers when its cell unloads, because the instance itself 
 ([instances](papyrus-world.md)).
 
 The timers of all instances are saved in the `PTMR` chunk, apart from `PSCR`, because a timer is
-not a variable ([save chunks](../formats/save-world-chunks.md)). Each entry stores the time
+not a variable ([save chunks](../formats/save-script-chunks.md)). Each entry stores the time
 left, not a deadline, and a restore starts it from the current tick and game hour. So time between
 save and load never counts. A saved timer for an instance the session does not hold is counted as
 `unknownSaveTimerTarget`, not a fault. Timers restore after instances, because each timer names its
