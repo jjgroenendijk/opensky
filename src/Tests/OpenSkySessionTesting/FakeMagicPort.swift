@@ -14,6 +14,7 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public typealias WeaponEnchantments = FakeMagicWeaponEnchantmentsPort
     public typealias ShoutVoice = FakeMagicShoutVoicePort
     public typealias SoulTrapping = FakeMagicSoulTrappingPort
+    public typealias NPCSources = FakeMagicNPCSourcesPort
     public typealias MenuLines = FakeMagicMenuLinesPort
     public typealias Enchanter = FakeMagicEnchanterPort
     public typealias MagicMenu = FakeMagicMenuListPort
@@ -29,6 +30,7 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public var weaponEnchantments: WeaponEnchantments = FakeMagicWeaponEnchantmentsPort()
     public var shoutVoice: ShoutVoice = FakeMagicShoutVoicePort()
     public var soulTrapping: SoulTrapping = FakeMagicSoulTrappingPort()
+    public var npcSources: NPCSources = FakeMagicNPCSourcesPort()
     public var menuLines: MenuLines = FakeMagicMenuLinesPort()
     public var enchanter: Enchanter = FakeMagicEnchanterPort()
     public var magicMenu: MagicMenu = FakeMagicMenuListPort()

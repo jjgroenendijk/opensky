@@ -55,6 +55,7 @@ struct AgentAssistReadout {
             "attackPicks": .array(picks),
             "closeMoves": .array(readout.closeMoves.map(Self.closeMovesJSON)),
             "guards": .array(guards),
+            "magic": .array(readout.magic.map(Self.magicJSON)),
             "autoAim": readout.autoAim.map {
                 ["target": key($0.key)]
             } ?? .null,
@@ -74,6 +75,16 @@ struct AgentAssistReadout {
             "started": .init(moves.started),
             "place": moves.placeDegrees.map { AgentJSON($0) } ?? .null,
             "branch": moves.branch.map(AgentJSON.string) ?? .null
+        ]
+    }
+
+    private static func magicJSON(_ magic: CombatAssistReadout.Magic) -> AgentJSON {
+        [
+            "actor": .string(magic.actor.description),
+            "place": .string(magic.place),
+            "spell": .string(magic.spell.description),
+            "use": .string(magic.use),
+            "casting": .bool(magic.isCasting)
         ]
     }
 

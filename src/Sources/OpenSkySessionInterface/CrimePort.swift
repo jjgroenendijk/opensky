@@ -14,6 +14,8 @@ public protocol CrimePort: CrimeArrestSession {
     func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution
     func crimeActor(_ key: ReferenceKey) -> CrimeActor
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner?
+    /// Whether the cell `key` stands in is a public area or has an owner.
+    func isPublicOrOwned(cellOf key: ReferenceKey) -> Bool
     /// Whether `key` counts as the owner of the interior `cell` or as the owner's friend.
     /// Its lock list and the owner's stranger warning spare them.
     func isOwnerOrFriend(_ key: ReferenceKey, ofInterior cell: FormID) -> Bool

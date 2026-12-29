@@ -248,31 +248,6 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         shared.world.isInInterior
     }
 
-    func combatCasting(of key: ReferenceKey) -> CombatCastingProfile {
-        WorldReads(owner: self).combatCasting(of: key)
-    }
-
-    /// A shout takes no hand, so there is nothing to ready.
-    @discardableResult
-    func beginCombatCast(_ option: CombatSpellOption, by key: ReferenceKey) -> Bool {
-        option.purpose == .shout || shared.world.beginCast(option.spell, by: key)
-    }
-
-    @discardableResult
-    func releaseCombatCast(_ option: CombatSpellOption, by key: ReferenceKey) -> Bool {
-        let finished = option.purpose == .shout
-            ? shared.world.shout(option.spell, by: key) : shared.world.releaseCast(by: key)
-        shared.actorCastCount += finished ? 1 : 0
-        if finished, let delay = option.scriptDelay, delay > 0 {
-            shared.scriptSpellWaits[key] = delay
-        }
-        return finished
-    }
-
-    func cancelCombatCast(by key: ReferenceKey) {
-        shared.world.cancelCast(by: key)
-    }
-
     @discardableResult
     func moveCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {
         WorldReads(owner: self).moveCombatActor(key, to: point)
@@ -519,7 +494,12 @@ extension CombatLoopWorldPart {
         }
 
         func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType? {
+            guard owner.shared.world.magic.readiedSpell(in: .left, of: key) == nil
+            else { return .spell }
             guard let items = owner.shared.items else { return nil }
+            if handWeapon(of: key, \.left)?.handType == .staff {
+                return .staff
+            }
             let reads = owner.shared.world.gearReads
             var found: CombatHandType?
             for worn in reads.equippedItems(of: key)

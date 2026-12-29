@@ -104,15 +104,4 @@ struct CombatUnreachableTests {
         #expect(!Mark.isOutOfRange(minimum: 150, reach: 200, distance: 150))
         #expect(!Mark.isOutOfRange(minimum: 256, reach: 4096, distance: 150))
     }
-
-    @Test func aSpellMustReachPastTheMark() {
-        typealias Machine = CombatBehaviorFixture
-        var inputs = Machine.inputs(
-            distance: 300, casting: Machine.casting(magicka: 100, [Machine.flames])
-        )
-        inputs.unreachableDistance = 449
-        #expect(inputs.castableSpell(settings: Machine.settings) == Machine.flames)
-        inputs.unreachableDistance = 450
-        #expect(inputs.castableSpell(settings: Machine.settings) == nil)
-    }
 }

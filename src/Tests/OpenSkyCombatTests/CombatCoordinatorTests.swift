@@ -214,29 +214,6 @@ struct CombatCoordinatorTests {
         #expect(coordinator.loopWorld.combatHealthFraction(of: .generated(2)) == 1)
     }
 
-    @Test func turningCastingOffAnswersNoSpellsWithoutAsking() {
-        let world = FakeCoordinatorWorld()
-        world.casting[Self.guardKey] = CombatCastingFacts(magicka: 50, spells: [])
-        let coordinator = Self.coordinator(world)
-        coordinator.panels.isActorCastingEnabled = false
-        #expect(coordinator.loopWorld.combatCasting(of: Self.guardKey) == .none)
-        #expect(world.castingQueries.isEmpty)
-        coordinator.panels.isActorCastingEnabled = true
-        #expect(coordinator.loopWorld.combatCasting(of: Self.guardKey).magicka == 50)
-        #expect(world.castingQueries == [Self.guardKey])
-    }
-
-    @Test func onlyAFinishedReleaseCountsAsACast() {
-        let world = FakeCoordinatorWorld()
-        let coordinator = Self.coordinator(world)
-        let option = CombatSpellOption(spell: .generated(3), cost: 10, range: 1000)
-        #expect(coordinator.loopWorld.releaseCombatCast(option, by: Self.guardKey))
-        world.finishesCasts = false
-        #expect(!coordinator.loopWorld.releaseCombatCast(option, by: Self.guardKey))
-        #expect(coordinator.shared.actorCastCount == 1)
-        #expect(coordinator.combatLoopSnapshot.actorCastCount == 1)
-    }
-
     @Test func aStuckArrowIsRemovedOnlyIfThisCoordinatorSpawnedIt() throws {
         let world = FakeCoordinatorWorld()
         let coordinator = Self.coordinator(world)

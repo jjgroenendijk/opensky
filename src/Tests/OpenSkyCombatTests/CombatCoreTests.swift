@@ -196,27 +196,6 @@ struct CombatCoreTests {
         #expect(CombatCore.healthFraction(current: 0, maximum: 0) == 1)
     }
 
-    @Test func onlyAHostileDeliverableHandSpellIsAnOption() {
-        let flames = Self.candidate(spell: 2)
-        #expect(CombatCore.spellOption(flames) == flames.option)
-        #expect(CombatCore.spellOption(Self.candidate(spell: 2, isSpell: false)) == nil)
-        #expect(CombatCore.spellOption(Self.candidate(spell: 2, targetsSelf: true)) == nil)
-        #expect(CombatCore.spellOption(Self.candidate(spell: 2, isDeliverable: false)) == nil)
-        #expect(CombatCore.spellOption(Self.candidate(spell: 2, isHostile: false)) == nil)
-        #expect(CombatCore.spellOption(Self.candidate(spell: 2, fitsHand: false)) == nil)
-    }
-
-    @Test func theCastingProfileKeepsOptionsInSpellOrder() {
-        let facts = CombatCastingFacts(magicka: 80, spells: [
-            Self.candidate(spell: 9),
-            Self.candidate(spell: 5, isHostile: false),
-            Self.candidate(spell: 3)
-        ])
-        let profile = CombatCore.castingProfile(facts)
-        #expect(profile.magicka == 80)
-        #expect(profile.options.map(\.spell) == [.generated(3), .generated(9)])
-    }
-
     @Test func thePlayerBlocksFromItsGuardAndAnNPCFromItsMachine() {
         let npc = ReferenceKey.generated(7)
         #expect(CombatCore.block(of: .player, playerIsBlocking: true, machineBlock: nil) == .weapon)
@@ -228,23 +207,5 @@ struct CombatCoreTests {
         #expect(CombatCore.block(of: npc, playerIsBlocking: true, machineBlock: nil) == nil)
         #expect(CombatCore
             .block(of: npc, playerIsBlocking: false, machineBlock: .weapon) == .weapon)
-    }
-
-    private static func candidate(
-        spell: UInt64,
-        isSpell: Bool = true,
-        targetsSelf: Bool = false,
-        isDeliverable: Bool = true,
-        isHostile: Bool = true,
-        fitsHand: Bool = true
-    ) -> CombatSpellCandidate {
-        CombatSpellCandidate(
-            option: CombatSpellOption(spell: .generated(spell), cost: 14, range: 2048),
-            isSpell: isSpell,
-            targetsSelf: targetsSelf,
-            isDeliverable: isDeliverable,
-            isHostile: isHostile,
-            fitsHand: fitsHand
-        )
     }
 }

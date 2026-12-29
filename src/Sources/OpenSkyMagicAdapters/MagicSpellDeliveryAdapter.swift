@@ -163,6 +163,12 @@ extension MagicSpellDeliveryAdapter {
             return point
         }
         if
+            let corpse = game.combat.loop?.corpseToRaise(by: caster),
+            let point = game.aiWorld.combatAimPoint(at: corpse, by: caster, aimsLow: aimsLow)
+        {
+            return point
+        }
+        if
             let key = game.combat.loop?.combatTarget(of: caster), key != .player,
             let target = game.combat.combatActor(key: key)
         {
@@ -420,7 +426,8 @@ extension MagicSpellDeliveryAdapter.Aiming {
             .castAimsNormally(by: shooter.key) != true
         let shoutTarget = owner.game.magic.shoutVoice.packageShoutTarget(of: shooter.key)
         let loop = owner.game.combat.loop
-        let target = shoutTarget ?? loop?.combatTarget(of: shooter.key) ?? .player
+        let target = shoutTarget ?? loop?.corpseToRaise(by: shooter.key)
+            ?? loop?.combatTarget(of: shooter.key) ?? .player
         var spellAim = NPCSpellAim(
             origin: shooter.origin,
             point: owner.castTarget(of: shooter.key, aimsLow: aimsLow),

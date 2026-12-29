@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Combat behavior
-description: The per-actor combat machine - its phases, how it chooses between a swing and a spell, its settings and why each was chosen, blocking, fleeing, searching and giving up, hit reactions in both directions, reaction clips, and its cost per step.
+description: The per-actor combat machine - its phases, the loops that cast, shout, and drink beside it, its settings and why each was chosen, blocking, fleeing, searching and giving up, hit reactions in both directions, reaction clips, and its cost per step.
 tags: [engine, combat, combat-ai, npc, magic]
 ---
 
@@ -9,7 +9,8 @@ tags: [engine, combat, combat-ai, npc, magic]
 
 The game's combat facts are on [the Skyrim page](../../skyrim/combat/behavior.md).
 
-Each engaged actor runs one combat machine. It decides when to swing, block, cast, run, and search.
+Each engaged actor runs one combat machine. It decides when to swing, block, run, and search.
+Its magic runs in loops of their own beside it.
 Who fights at all is on the [combat loop](loop.md) page.
 
 The machine does not own a damage path. The blow, the block, the stagger, the death, and the ragdoll
@@ -27,7 +28,6 @@ run at 144 give the same fight. Each actor has its own machine.
 | `approaching` | It is inside its own weapon reach, minus the slack | A path to the target |
 | `spacing` | The attack interval is over | A stop |
 | `blocking` | The block time is over | A stop |
-| `casting` | The spell's charge time is over, plus the hold for a held spell | A stop, and a cast started and released |
 | `windup` | The first hit frame, or without a graph the windup time | Nothing |
 | `contact` | One step | Nothing. Without a graph the hit volume runs here, once |
 | `recovery` | The combo window opens or the graph ends the attack; without a graph the recovery time | Nothing |
@@ -57,27 +57,27 @@ The block roll and the flee angle are random. They come from a generator seeded 
 key's own text, not from `hashValue`: Swift seeds `String` hashing per process, so a `hashValue`
 seed would make two runs of the same fight differ.
 
-## Swing or spell
+## Magic beside the machine
 
-Casting is a phase, not a kind of attack. A swing lands at its hit frames, or without a graph at the
-contact step. A cast is timed by the `SPIT` charge time and lands wherever its delivery takes it
-([magic](../magic/active-effects.md)). They share only when they are chosen:
+A cast is not a phase of the machine. An NPC can swing with one hand while the other holds a ward,
+so each hand, the voice, and the potions run a loop of their own in the same step, after the
+machine. The rules are the game's:
 
-- An actor that cannot reach its target with a weapon casts with probability `rangedCastChance`
-  when it can afford a spell that reaches. The roll is made once per approach, not once per step.
-  At the base value of 1 it always casts, because it would otherwise walk toward someone while
-  holding something it could have thrown. A style that prefers weapons lowers it.
-- An actor inside weapon reach casts with probability `castChance`, and swings otherwise, from the
-  same seeded generator as the block roll.
-- The spell is the most expensive one it can both afford and reach with. Ties go by spell order.
-  Cost as a measure of strength is a choice: no record says how a caster ranks its spells. This
-  spends a full bar on the strongest spell and falls down the list as the bar drains.
-- A caster that can afford nothing goes back to closing in and swinging, so a mage out of magicka
-  stays in the fight.
+| Loop | Rules |
+| --- | --- |
+| What goes in the hands | [equipment choice](../../skyrim/combat/equipment.md) and its [magic items](../../skyrim/combat/magic-choice.md) |
+| One hand's spell, scroll, or staff | [NPC casting](../../skyrim/combat/npc-casting.md) |
+| Shouts and powers | [NPC shouts](../../skyrim/combat/npc-shouts.md) |
+| Potions | [NPC potions](../../skyrim/combat/npc-potions.md) |
 
-A charge is dropped in exactly one place: the step that left the casting phase without releasing.
-So fleeing, losing the target, giving up, a stagger, and death all clean up a cast none of them
-started.
+A loop does not cast by itself. It asks the [caster runtime](../magic/spellcasting.md), the one the
+player's casts use, to begin, release, or stop, and reads back the phase of the hand. So magicka,
+charge time, interruption, and delivery are the same code for both.
+
+When a fighter flees, loses its target, or dies, its loops stop what they hold. A hand that casts
+does not swing, and the machine reads that from the hand loops.
+
+`openskycli game state assist` lists what each fighter chose under `magic`, and whether it casts.
 
 ## Combos
 
@@ -113,9 +113,6 @@ Every value here is OpenSky's. So they are chosen in the open, with a reason eac
 | Flee distance | from the install | See [game settings](#game-settings) |
 | Flee break distance | flee distance + 400 units | More than one flee hop, so a path the navmesh cut short is tried again |
 | Search time | 30 s | The time after which the game drops a lost target ([detection](../ai/detection.md#keeping-a-combat-target)) |
-| Cast chance | 0.5 | Even odds in weapon reach. A caster that never swings is pinned by an opponent who closes in. One that always swings never looks like a mage |
-| Ranged cast chance | 1 | Out of weapon reach a caster with a spell to throw throws it |
-| Held spell time | 1.5 s | Two applications of a once-a-second effect: long enough to see a beam, short enough to decide again |
 | Combo chance | 0.3 | A chain about one swing in three: often enough to see, rare enough that a block still answers most swings |
 | Most swings in a combo | 3 | The vanilla one-handed attack chain has three swings |
 
@@ -136,13 +133,12 @@ multipliers to 0.24, so an actor on it attacks less often and blocks less than t
 | Attack interval | Offensive multiplier | Base times 0.5 / offensive: twice the offense, half the wait. An archer's wait | 0.5 to 2 times the base |
 | Block time | Offensive multiplier | The same scale as the attack interval, so a block still replaces one gap | 0.5 to 2 times the base |
 | Block chance | Defensive multiplier | Base times defensive / 0.5 | 0 to 0.9 |
-| Cast chance | Melee and magic equipment score multipliers | Base times 2 times magic / (magic + melee); equal scores give the base | 0 to 0.9 |
-| Ranged cast chance | Melee and magic equipment score multipliers | 2 times magic / (magic + melee); equal scores and a magic-leaning style keep 1 | 0 to 1 |
 
-So two bandits with the same spell fight differently: one on a melee style (magic score below
-melee) mostly closes in and swings, and one on a magic style stands off and casts.
+The equipment score multipliers of the style weigh the items of the
+[equipment choice](../../skyrim/combat/equipment.md#scores). So two bandits with the same spell can
+fight differently: one on a melee style holds its sword, and one on a magic style its spell.
 
-The in-reach chances never reach 1, so the other choice stays possible. A member a record leaves
+A member a record leaves
 out, or a value that is not finite or not positive, counts as the neutral value. An actor with no
 style of its own has the [default style](combat-style.md#actors).
 
@@ -171,44 +167,28 @@ Each use of a setting is OpenSky's reading.
 | `fCombatFollowRadiusMult` | An NPC's ally farther than spacing times this walks back |
 | `fCombatTeammateFollowRadiusMult` | The same for the player's allies |
 | `fCombatAdvanceOuterRadius...` | An approach runs beyond this; note 1 |
-| `fCombatAdvanceInnerRadius...` | A caster backs off to this first; note 1 |
+| `fCombatAdvanceInnerRadius...` | An approach has arrived inside this; note 1 |
 | `fCombatCurrentWeaponAbsoluteMaxRangeMult` | Striking distance times this keeps a fighter waiting |
-| `fCombatAbsoluteMaxRangeMult` | Past striking distance times this, a closer casts |
-| `fAIUseWeaponDistance` | No spell or shout at a target farther than this |
-| `iAICombatRestoreHealthPercentage` | Below this health share an actor heals itself |
-| `fAIShoutMinAimSeconds` | A shout aims at least this long |
-| `fAIShoutToleranceDegrees` | A shout needs the target inside this angle |
-| `fAIShoutRetryDelaySeconds` | A shout that missed its aim waits this long |
 | `fCombatOrbitDistance` | How far a flying actor circles from its target |
 | `fCombatHoverTimeMin` | The shortest air stage of a flying actor |
 | `fCombatPerchAttackTimeMin` | The shortest perch stage |
 | `fCombatGroundAttackTimeMin`, `...Max` | The ground stage, by the style's ground time |
 
 Note 1: [combat approach](approach.md) gives the game's rule for both radii and
-for the speed in each band. A caster's back-off lasts at most 2 s, which is OpenSky's own number.
+for the speed in each band.
 
-The advance, range, healing, shout, and flight settings reach the fights that start while the
+The advance, range, and flight settings reach the fights that start while the
 switch "Game combat settings" is on. Off keeps OpenSky's own numbers, for the older tests.
-
-Healing: a spell counts as a heal when it is a hand-cast spell aimed at the caster, carries no
-hostile effect, and one of its effects is a value modifier on Health that is not detrimental, such
-as Healing. The costliest heal the actor can pay for wins.
-
-Shouts: a shout on the NPC's own or race spell list (`SPLO` entries that name a `SHOU`) goes off
-as its strongest word. The actor stands, turns to its target, and lets go once the aim time has
-passed and it faces the target within the tolerance. Facing away for twice the aim time drops the
-shout. After a shout the actor waits the word's recovery time; an NPC has no Shout Recovery Mult.
-A shout needs no magicka and no hand, and comes before a spell or a swing.
 
 ## Flying combat
 
 An actor whose race flies fights
 in three stages: in the air, on a perch, and on the ground. A fight starts in the air.
 
-- Air: the actor circles its target at the orbit distance and casts from range, but does not
-  swing. It lasts `fCombatHoverTimeMin` times the style's hover time over its 0.5 default, never
-  less than the minimum.
-- Perch: after an air stage, with the style's perch attack chance, the actor stops and casts from
+- Air: the actor circles its target at the orbit distance and does not swing. It lasts
+  `fCombatHoverTimeMin` times the style's hover time over its 0.5 default, never less than the
+  minimum.
+- Perch: after an air stage, with the style's perch attack chance, the actor stops and fights from
   where it stands. It lasts like the air stage, from `fCombatPerchAttackTimeMin` and the style's
   perch attack time.
 - Ground: otherwise the actor lands and fights as any actor does, for a time between the two

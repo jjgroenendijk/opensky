@@ -66,6 +66,8 @@ public final class CombatLoopRuntime: CombatControlling {
     /// Where the walk of each fighter's movement loop goes.
     var walkGoals: [ReferenceKey: SIMD3<Float>] = [:]
     var sightClocks: [ReferenceKey: CombatSightClock] = [:]
+    /// The spells, scrolls, staffs, shout, and potion of each NPC fighter.
+    var magics: [ReferenceKey: CombatFighterMagic] = [:]
     /// The attacks that packages make outside a fight.
     var scriptedAttacks: [ReferenceKey: ScriptedAttack] = [:]
     /// Each NPC's picked attack, the attack it keeps facing through, and its kill move seek.
@@ -290,9 +292,7 @@ public final class CombatLoopRuntime: CombatControlling {
     public func prepareForPersistence() {
         world?.despawnCombatTransients()
         for key in machines.keys.sorted() {
-            if machines[key]?.pendingCast != nil {
-                world?.cancelCombatCast(by: key)
-            }
+            stopCasts(of: key)
             updateBehavior(of: key) { $0.park() }
         }
         swings.graphSwings = []
@@ -322,17 +322,9 @@ public final class CombatLoopRuntime: CombatControlling {
     }
 
     public func parkBehavior(of key: ReferenceKey) {
-        if machines[key]?.pendingCast != nil {
-            world?.cancelCombatCast(by: key)
-        }
+        stopCasts(of: key)
         dropGraphSwing(of: key)
         updateBehavior(of: key) { $0.park() }
-    }
-
-    /// Drops a charge the world refused to begin, leaving the fight running.
-    func abandonCast(of key: ReferenceKey, world: any CombatLoopWorld) {
-        world.cancelCombatCast(by: key)
-        updateBehavior(of: key) { $0.abandonCast() }
     }
 
     /// Forgets one machine outright, for an actor that is no longer resident.
@@ -354,7 +346,7 @@ public final class CombatLoopRuntime: CombatControlling {
         dangerWatches.removeValue(forKey: key)
         archers.firingHolds.removeValue(forKey: key)
         archers.graphShots.removeValue(forKey: key)
-        archers.castChecks.removeValue(forKey: key)
+        magics.removeValue(forKey: key)
         recoilers.removeValue(forKey: key)
         following.removeValue(forKey: key)
         weaponChoices.removeValue(forKey: key)
@@ -494,7 +486,7 @@ extension CombatLoopRuntime {
 
         func fightsRanged(_ key: ReferenceKey) -> Bool {
             guard let type = owner.world?.combatWeapon(of: key).handType else { return false }
-            return type.isRanged || type == .staff || type == .spell
+            return type.isRanged || owner.magics[key]?.aimedAttack != nil
         }
 
         func stepBehavior(
@@ -541,9 +533,7 @@ extension CombatLoopRuntime {
             owner.provoked.remove(key)
             CombatFightJoining(owner: owner).forgetMark(of: key)
             guard owner.machines[key] != nil else { return }
-            if owner.machines[key]?.pendingCast != nil {
-                world.cancelCombatCast(by: key)
-            }
+            owner.stopCasts(of: key)
             owner.dropGraphSwing(of: key)
             owner.updateBehavior(of: key) { $0.park() }
             world.stopCombatMovement(of: key)
@@ -581,9 +571,7 @@ extension CombatLoopRuntime {
 
         func noteStagger(of key: ReferenceKey, playsClip: Bool = true) {
             var machine = owner.machines[key]?.machine ?? owner.makeMachine(for: key)
-            if machine.pendingCast != nil {
-                owner.world?.cancelCombatCast(by: key)
-            }
+            owner.stopCasts(of: key)
             guard machine.stagger() else { return }
             owner.machines[key] = CombatMachineBox(machine)
             if playsClip {

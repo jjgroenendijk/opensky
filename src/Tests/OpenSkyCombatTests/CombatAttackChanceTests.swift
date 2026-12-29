@@ -9,7 +9,7 @@ struct CombatAttackChanceTests {
     private typealias Fixture = CombatBehaviorFixture
 
     private static func settings(chance: Float) -> CombatBehaviorSettings {
-        var settings = Fixture.neverCasting
+        var settings = Fixture.unblocking
         settings.attackChance = chance
         settings.movesByStyle = true
         return settings

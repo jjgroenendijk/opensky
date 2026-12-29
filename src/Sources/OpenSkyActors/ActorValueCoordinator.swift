@@ -82,6 +82,13 @@ public final class ActorValueCoordinator {
         fighting = now
     }
 
+    public func gainPerSecond(_ kind: ActorValueKind, of holder: ActorValueHolder) -> Float {
+        runtime?.gainPerSecond(
+            kind, of: holder,
+            situation: world.map { Self.situation(of: holder.key, in: $0) } ?? .calm
+        ) ?? 0
+    }
+
     /// The health a kneeling actor regains in `seconds`, from a `share` of its maximum.
     public func bleedoutRefill(
         share: Float, seconds: Float, on holder: ActorValueHolder

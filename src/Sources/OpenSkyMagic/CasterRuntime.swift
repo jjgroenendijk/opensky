@@ -360,7 +360,7 @@ public final class CasterRuntime {
 
     /// The charge finished: a fire-and-forget spell waits for the release. A concentration
     /// spell starts, or waits for the spell-fire event when its caster's graph raises one.
-    private func finishCharge(
+    func finishCharge(
         _ hand: SpellHand,
         spell: ResolvedSpell,
         caster: ActorValueHolder
@@ -392,9 +392,9 @@ public final class CasterRuntime {
         pay(cost, for: spell, caster: caster)
         // UESP: "Dual-casting a spell gives the same experience per cast as one-handed cast."
         noteSkillUse(of: spell, amount: baseSkillUseAmount(of: spell), caster: caster)
-        world?.spellWasCast(spell.key, by: caster.key)
         castingHand = hand
         defer { castingHand = nil }
+        world?.spellWasCast(spell.key, by: caster.key)
         let stored = apply(spell, caster: caster, dual: state.isDualCast)
         notePowerSpent(spell, caster: caster)
         tally.noteCast()

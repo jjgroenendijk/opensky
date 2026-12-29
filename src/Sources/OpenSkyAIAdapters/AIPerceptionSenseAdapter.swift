@@ -213,6 +213,13 @@ extension AIPerceptionSenseAdapter {
         points(of: key).map { detectionSense.scriptLightLevel(of: key, middle: $0.middle) } ?? 0
     }
 
+    /// Whether it is dark for a fighter. Never in a public or an owned cell.
+    func combatIsDark(for key: ReferenceKey) -> Bool {
+        guard !game.crime.isPublicOrOwned(cellOf: key), let points = points(of: key)
+        else { return false }
+        return detectionSense.isDark(for: key, middle: points.middle)
+    }
+
     /// The body points of the player or of a loaded actor.
     func points(of key: ReferenceKey) -> ActorBodyPoints? {
         key == .player

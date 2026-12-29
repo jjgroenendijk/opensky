@@ -132,6 +132,8 @@ nonisolated public struct CombatEquipmentEntry: Equatable, Sendable {
     public var isEquipped: Bool
     /// A melee weapon that is no dagger and no fist: it can block with the left hand empty.
     public var blocksAlone = false
+    /// A melee weapon or bare hands.
+    public var isMelee = false
     /// The form ID in the load order. The higher one comes first when scores are equal.
     public var order: UInt32
 
@@ -169,6 +171,7 @@ nonisolated public struct CombatEquipmentEntry: Equatable, Sendable {
             copy.cost = entry.cost
             copy.copies = entry.copies
             copy.blocksAlone = entry.blocksAlone
+            copy.isMelee = entry.isMelee
             copy.isEquipped = heldIn.contains(hand)
             return copy
         }

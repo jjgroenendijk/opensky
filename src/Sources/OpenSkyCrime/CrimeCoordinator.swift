@@ -231,6 +231,11 @@ public final class CrimeCoordinator {
         return owners.mayEnter(key, ownedBy: owner)
     }
 
+    public func isPublicOrOwned(cellOf key: ReferenceKey) -> Bool {
+        let cell = owners.crimeCell(of: key)
+        return world.isPublicArea(cell) || owners.cellOwner(at: cell) != nil
+    }
+
     public func ownedCell(of key: ReferenceKey) -> CellSceneLocation? {
         guard
             let cell = owners.crimeCell(of: key), let owner = owners.cellOwner(at: cell),

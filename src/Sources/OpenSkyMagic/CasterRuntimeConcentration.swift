@@ -54,7 +54,9 @@ extension CasterRuntime {
         var state = state(of: hand, on: caster.key)
         state.beginConcentration()
         casts[slot(hand, caster)] = state
+        castingHand = hand
         world?.spellWasCast(spell.key, by: caster.key)
+        castingHand = nil
         applyOnce(hand, spell: spell, caster: caster)
         return .concentrating(
             spell: spell.key,

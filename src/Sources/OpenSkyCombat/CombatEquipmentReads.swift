@@ -39,8 +39,12 @@ struct CombatEquipmentReads {
                     item: item, armourRating: Float(armor.armorRating & 0xFFFF),
                     isEquipped: !hands.isEmpty
                 ))
-            } else if hands.contains(.leftHand) {
-                facts.heldTorch = item
+            } else if items.definition(item)?.family == .light {
+                if hands.contains(.leftHand) {
+                    facts.heldTorch = item
+                } else if rule.allowed(.fixed(.leftHand)) != nil {
+                    facts.carriedTorch = facts.carriedTorch ?? item
+                }
             }
         }
         if let hands = rule.unarmed {
@@ -90,6 +94,20 @@ struct CombatEquipmentReads {
         made.heldIn = carrier.held[item] ?? []
         made.count = gear.itemCount(item, of: key)
         made.skillMultiplier = owner.shared.strikes.skillMultiplier(of: key, with: profile.handType)
+        return made
+    }
+
+    /// A weapon `key` does not carry, such as the one a bound weapon spell makes.
+    func weapon(_ id: FormID, of key: ReferenceKey) -> CombatCarriedWeapon? {
+        guard let weapon = owner.shared.items?.weapon(id) else { return nil }
+        let profile = MeleeWeaponProfile(weapon: weapon)
+        var made = CombatCarriedWeapon(
+            item: id, profile: profile, flags: weapon.moreFlags, isEquipped: false
+        )
+        made.skillMultiplier = owner.shared.strikes.skillMultiplier(of: key, with: profile.handType)
+        if !made.isRanged {
+            made.damageBonus = value("Melee Damage", of: key)
+        }
         return made
     }
 

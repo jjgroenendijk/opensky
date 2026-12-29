@@ -158,7 +158,7 @@ struct ScriptedAttackTests {
         #expect(ask(use()) == .goesOn)
         #expect(runtime.drawState(of: Self.archer) == .drawn)
         #expect(!events.contains("attackStart"))
-        #expect(world.castBegins.isEmpty)
+        #expect(world.magic.begins.isEmpty)
     }
 
     @Test func anArrowLeavesAfterTwoSecondsOfFullDraw() {

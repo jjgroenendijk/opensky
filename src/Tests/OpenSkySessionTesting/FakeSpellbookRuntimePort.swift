@@ -11,6 +11,8 @@ nonisolated public final class FakeSpellbookRuntimePort: SpellbookRuntimePort {
     public var equipCalls: [EquipCall] = []
     public var equipError: (any Error)?
     public var equipResult: SpellEquipChange?
+    public var unequipCalls: [(hand: SpellHand, holder: ActorValueHolder)] = []
+    public var unequipResult: ReferenceKey?
     public var knownSpellsCalls: [ActorValueHolder] = []
     public var knownSpellsResult: [ResolvedSpell] = []
     public var stateCalls: [ActorValueHolder] = []
@@ -60,6 +62,14 @@ nonisolated extension FakeSpellbookRuntimePort {
             preconditionFailure("FakeSpellbookRuntimePort.equip has no result")
         }
         return equipResult
+    }
+
+    @discardableResult
+    public func unequip(
+        _ hand: SpellHand, on holder: ActorValueHolder
+    ) -> ReferenceKey? {
+        unequipCalls.append((hand: hand, holder: holder))
+        return unequipResult
     }
 
     public func knownSpells(of holder: ActorValueHolder) -> [ResolvedSpell] {

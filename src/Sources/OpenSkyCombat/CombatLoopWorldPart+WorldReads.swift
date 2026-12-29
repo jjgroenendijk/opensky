@@ -29,9 +29,10 @@ extension CombatLoopWorldPart {
 
         func combatLeftHandIsEmpty(_ key: ReferenceKey) -> Bool {
             let reads = owner.shared.world.gearReads
-            return reads.leftHand(of: key) == nil && !reads.equippedItems(of: key).contains {
-                reads.equipment?.occupancy(of: $0.item).hands.contains(.leftHand) == true
-            }
+            return owner.shared.world.magic.readiedSpell(in: .left, of: key) == nil
+                && reads.leftHand(of: key) == nil && !reads.equippedItems(of: key).contains {
+                    reads.equipment?.occupancy(of: $0.item).hands.contains(.leftHand) == true
+                }
         }
 
         func combatShieldRating(of key: ReferenceKey) -> Float? {
@@ -83,19 +84,6 @@ extension CombatLoopWorldPart {
             )
         }
 
-        func combatCasting(of key: ReferenceKey) -> CombatCastingProfile {
-            guard
-                owner.shared.allowsActorCasting,
-                let facts = owner.shared.world.castingFacts(of: key) else { return .none }
-            guard owner.shared.scriptSpellWaits[key] != nil
-            else { return CombatCore.castingProfile(facts) }
-            return CombatCore.castingProfile(CombatCastingFacts(
-                magicka: facts.magicka,
-                spells: facts.spells.filter { $0.option.scriptDelay == nil },
-                shouts: facts.shouts
-            ))
-        }
-
         func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool? {
             owner.shared.world.movement.actorGraphVariable(
                 named: CombatGraphNames.isAttackReady,
@@ -111,7 +99,11 @@ extension CombatLoopWorldPart {
         }
 
         func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile {
-            ActorReads(owner: owner).handWeapon(of: key, \.right) ?? .unarmed
+            if let weapon = ActorReads(owner: owner).handWeapon(of: key, \.right) {
+                return weapon
+            }
+            return owner.shared.world.magic.readiedSpell(in: .right, of: key) == nil
+                ? .unarmed : .readiedSpell
         }
 
         func moveCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {

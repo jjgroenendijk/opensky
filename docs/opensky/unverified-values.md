@@ -70,7 +70,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Follower commands | 0.5 s wait; acts at 128 units | [follower commands](ai/follower-commands.md) |
 | Assault alarm member | The resident member nearest the player | [guard response](crime/guard-response.md) |
 | Default `NAM7` weight | 50 | [actor resolution](actors/actor-resolution.md) |
-| Combat weapon choice | Picked once, not scored again in a fight | [actor resolution](actors/actor-resolution.md) |
 | Idle naming and entry side rules | Read from names seen on the install | [idle runtime](animation/idle-runtime.md) |
 | Hearing range of a combat detection line | 4096 units from the player | [combat detection dialogue](combat/detection-dialogue.md#in-opensky) |
 | Furniture rotation | Reset on standing up | [furniture](world/furniture.md) |

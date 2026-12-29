@@ -28,27 +28,14 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     private(set) var contactCount = 0
     var blockCount = 0
     private(set) var searchCount = 0
-    /// Casts begun since construction, which differs from casts released by the
-    /// ones a stagger or a retreat interrupted.
-    private(set) var castCount = 0
-
-    /// The spell being charged right now, or nil when nothing is. Readable so
-    /// the runtime can drop the cast behind a stagger or a park, which happen
-    /// outside `step(seconds:inputs:)`.
-    public internal(set) var pendingCast: CombatSpellOption?
 
     /// Seeded per actor, drawn from only for the block roll.
     var random: ConditionRandom
     /// Seconds since the last movement command, so a chase re-paths on the
     /// stated interval rather than every step.
     var secondsSinceCommand: Float = 0
-    /// The out-of-reach cast roll, made once per approach so a chase does not
-    /// re-roll every step until it casts.
-    var approachCasts: Bool?
     /// The air, perch, and ground stages of a flying actor's fight.
     public internal(set) var flight = CombatFlightCycle()
-    /// Seconds until the actor may shout again.
-    var shoutCooldown: Float = 0
     /// True through a recovery whose next swing follows at once: `GetAttackState` 4.
     private(set) var chainsNextAttack = false
     /// Swings so far in the current chain.
@@ -86,17 +73,11 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     }
 
     /// Advances by exactly one fixed step and reports what it did.
-    ///
-    /// A cast in flight is dropped in exactly one place: here, whenever a step
-    /// left the casting phase without releasing. Fleeing, losing the target and
-    /// giving up all reach that line, so no exit has to remember to clean up
-    /// after a charge it did not start.
     mutating func step(seconds: Float, inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
         guard seconds > 0, seconds.isFinite else { return unchanged() }
         phaseSeconds += seconds
         secondsSinceCommand += seconds
         secondsSinceShot += seconds
-        shoutCooldown = max(0, shoutCooldown - seconds)
         blockLoop.tick(seconds)
         handRolls.tick(seconds)
         secondsSinceAttackEnd += seconds
@@ -106,10 +87,6 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         if settings.movesByStyle {
             step = moving(step, inputs: inputs, seconds: seconds)
         }
-        // A released cast cleared `pendingCast` itself, so what is left here is
-        // exactly a charge the machine walked away from.
-        step.cancelledCast = pendingCast != nil && phase != .casting
-        pendingCast = phase == .casting ? pendingCast : nil
         return step
     }
 
@@ -137,7 +114,6 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         if !phase.isEngaged {
             fightCount += 1
         }
-        pendingCast = nil
         enter(.staggered)
         return true
     }
@@ -145,7 +121,6 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     /// Ends the fight outright without touching the counts, for `StopCombat`
     /// and for an actor whose cell unloaded.
     public mutating func park() {
-        pendingCast = nil
         enter(.idle)
         secondsSinceCommand = 0
         flight.reset()
@@ -196,7 +171,6 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         case .approaching: return advanceApproaching(inputs)
         case .spacing: return advanceSpacing(inputs)
         case .blocking: return advanceBlocking(inputs)
-        case .casting: return advanceCasting(inputs)
         case .windup: return advanceWindup()
         case .contact:
             enter(.recovery)
@@ -208,20 +182,11 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         }
     }
 
-    /// Closing: a caster that is already in range of something it can pay for
-    /// casts from where it stands rather than walking into sword reach first,
-    /// which is the one decision that makes a mage read as a mage.
     private mutating func advanceApproaching(
         _ inputs: CombatBehaviorInputs
     ) -> CombatBehaviorStep {
         guard inputs.distance > inputs.strikingDistance(settings: settings)
         else { return enterSpacing() }
-        if let special = startSpecialCast(inputs) {
-            return special
-        }
-        if let option = inputs.castableSpell(settings: settings), castsFromRange(inputs) {
-            return backOff(inputs) ?? startCast(option)
-        }
         guard secondsSinceCommand >= settings.commandIntervalSeconds else { return unchanged() }
         return approach(inputs)
     }
@@ -236,35 +201,7 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         if let range = inputs.archery {
             return shot(inputs, range: range) ?? enterSpacing()
         }
-        return startAttackOrCast(inputs)
-    }
-
-    mutating func startCast(_ option: CombatSpellOption) -> CombatBehaviorStep {
-        castCount += 1
-        pendingCast = option
-        enter(.casting)
-        var step = unchanged()
-        step.startedCast = option
-        step.command = command(.hold)
-        return step
-    }
-
-    /// Charging, and for a maintained spell holding it afterwards. The charge is the
-    /// record's `chargeTime`; the hold time is ours. A target leaving range does not
-    /// cancel the cast.
-    private mutating func advanceCasting(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
-        guard let option = pendingCast else { return enterSpacing() }
-        if option.purpose == .shout {
-            return advanceShout(option, inputs: inputs)
-        }
-        let hold = max(0, option.chargeSeconds)
-            + (option.isConcentration ? settings.concentrationSeconds : 0)
-        guard phaseSeconds >= hold, inputs.castMayLeave else { return unchanged() }
-        pendingCast = nil
-        enter(.recovery)
-        var step = unchanged()
-        step.releasedCast = option
-        return step
+        return startGatedAttack(inputs)
     }
 
     private mutating func advanceWindup() -> CombatBehaviorStep {
@@ -363,9 +300,6 @@ nonisolated extension CombatBehaviorMachine {
     }
 
     mutating func enter(_ next: CombatBehaviorPhase) {
-        if next != phase {
-            approachCasts = nil
-        }
         if next != .recovery {
             chainsNextAttack = false
         }
@@ -401,46 +335,9 @@ nonisolated extension CombatBehaviorMachine {
 }
 
 nonisolated extension CombatBehaviorMachine {
-    /// The one place a swing and a cast are chosen between
-    /// (docs/skyrim/combat/behavior.md). Out of weapon reach, cast on the ranged roll;
-    /// in reach, cast with probability `castChance`. Uses the seeded block-roll RNG.
-    mutating func startAttackOrCast(
-        _ inputs: CombatBehaviorInputs
-    ) -> CombatBehaviorStep {
-        if let special = startSpecialCast(inputs) {
-            return special
-        }
-        guard let option = inputs.castableSpell(settings: settings) else {
-            return startGatedAttack(inputs)
-        }
-        guard inputs.distance <= inputs.strikingDistance(settings: settings)
-        else { return startCast(option) }
-        let roll = Float(random.percent()) / 100
-        return roll < settings.castChance ? startCast(option) : startGatedAttack(inputs)
-    }
-
     /// A melee attack starts only inside the range gate; outside it nothing starts.
     mutating func startGatedAttack(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
         inputs.passesAttackRangeGate() ? startAttack() : unchanged()
-    }
-
-    /// A style that prefers a weapon may close in rather than cast from range, unless
-    /// the target is out of its weapon's absolute range. A chance of 1 draws nothing,
-    /// so the seeded sequence stays as it was.
-    mutating func castsFromRange(_ inputs: CombatBehaviorInputs) -> Bool {
-        guard settings.rangedCastChance < 1, inputs.unreachableDistance == nil
-        else { return true }
-        let absolute = inputs.strikingDistance(settings: settings) * settings
-            .weaponAbsoluteRangeMult
-        if inputs.distance > absolute {
-            return true
-        }
-        if let approachCasts {
-            return approachCasts
-        }
-        let casts = Float(random.percent()) / 100 < settings.rangedCastChance
-        approachCasts = casts
-        return casts
     }
 }
 

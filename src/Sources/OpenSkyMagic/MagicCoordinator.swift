@@ -254,6 +254,10 @@ extension MagicCoordinator {
         SlowTimeClock(coordinator: self)
     }
 
+    public var npcSources: NPCSources {
+        NPCSources(coordinator: self)
+    }
+
     public var soulTrapping: SoulTrapping {
         SoulTrapping(coordinator: self)
     }
@@ -448,6 +452,11 @@ extension MagicCoordinator {
 
     /// Consuming magic items, granting authored spells, and dispelling.
     public struct ItemUse {
+        let coordinator: MagicCoordinator
+    }
+
+    /// What an NPC could cast or drink in a fight.
+    public struct NPCSources {
         let coordinator: MagicCoordinator
     }
 

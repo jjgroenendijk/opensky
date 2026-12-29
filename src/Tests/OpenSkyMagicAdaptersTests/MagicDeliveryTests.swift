@@ -172,6 +172,16 @@ struct MagicDeliveryTests {
         #expect(loop.combatVelocityCalls == [Self.friend])
     }
 
+    /// A spell that raises the dead goes to the body and not to the fighter's foe.
+    @Test func aReanimationAimsAtItsCorpse() {
+        let delivery = MagicSpellDeliveryAdapter(game: host)
+        host.fakeAIWorld.combatAimPointResult = SIMD3(0, 300, 10)
+        loop.corpseToRaiseResult = Self.friend
+        #expect(delivery.castTarget(of: Self.foe) == SIMD3(0, 300, 10))
+        #expect(host.fakeAIWorld.combatAimPointCalls.map(\.target) == [Self.friend])
+        #expect(loop.corpseToRaiseCalls == [Self.foe])
+    }
+
     /// A spell area of 10 is 220 units, past `fCombatAimProjectileGroundMinRadius`: the
     /// NPC aims at the lower body point of its target.
     @Test func anNPCAimsALargeBlastLow() {

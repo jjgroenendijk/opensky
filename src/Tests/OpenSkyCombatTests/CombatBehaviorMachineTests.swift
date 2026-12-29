@@ -112,7 +112,7 @@ struct CombatBehaviorMachineTests {
     /// A one-handed chain: the next swing starts inside the follow-through, the attack
     /// state reads 4 while it waits, and a chain stops at three swings.
     @Test func aOneHandedSwingChainsIntoTheNextUpToThree() {
-        var settings = Fixture.neverCasting
+        var settings = Fixture.unblocking
         settings.comboChance = 1
         var machine = Fixture.machine(settings: settings)
         var inputs = Fixture.inputs()
@@ -132,7 +132,7 @@ struct CombatBehaviorMachineTests {
     }
 
     @Test func aTwoHandedSwingNeverChains() {
-        var settings = Fixture.neverCasting
+        var settings = Fixture.unblocking
         settings.comboChance = 1
         var machine = Fixture.machine(settings: settings)
         let steps = Fixture.run(&machine, seconds: 3.5, inputs: Fixture.inputs())

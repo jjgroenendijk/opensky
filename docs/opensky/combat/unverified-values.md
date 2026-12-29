@@ -13,7 +13,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
-| Which weapon can be too close in the combat weapon choice | Only one with a minimum range, a bow or crossbow | [combat equipment](../../skyrim/combat/equipment.md#scores) |
 | How far apart NPC foes are found | Within 4096 units | [combat loop](loop.md#npc-foes) |
 | NPC foe search in a complex scene | Always 1 to 2 s; the game's complex-scene test is not built | [combat loop](loop.md#npc-foes) |
 | How near a death an actor counts as its witness | 2048 units, with no detection check | [combat detection dialogue](detection-dialogue.md#in-opensky) |
@@ -32,7 +31,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Longest swing of a graph that sends no marks | 10 s, then the actor may attack again | [combat behaviour](behavior.md) |
 | `fInitialPowerAttackDelay` section | No source names its INI section, so every section is searched | [attack input](attack-input.md) |
 | NPC combo chance without a behaviour graph | 0.3 per swing, at most 3 swings, no Offensive Mult term | [combat behaviour](behavior.md) |
-| NPC back-off time | At most 2 s | [combat behaviour](behavior.md) |
 | Assistance range | A helper is asked within 2,048 units of its ally; perception tracks only those pairs for the detection check | [combat](loop.md#who-an-assisting-actor-fights) |
 | Resisted-arrest crime window | The 300 seconds after resisting arrest are game seconds, and every fight target counts as having AI | [combat](loop.md#who-an-assisting-actor-fights) |
 | Combat setting formulas | Read from the setting names | [combat](loop.md) |

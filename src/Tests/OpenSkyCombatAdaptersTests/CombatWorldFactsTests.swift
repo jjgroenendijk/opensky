@@ -235,11 +235,12 @@ struct CombatWorldFactsTests {
     }
 
     @Test func spellCastsNeedACasterRuntime() {
-        #expect(adapter.castingFacts(of: Self.foe) == nil)
-        #expect(!adapter.shout(Self.foe, by: Self.foe))
-        #expect(!adapter.beginCast(Self.foe, by: Self.foe))
-        #expect(!adapter.releaseCast(by: Self.foe))
-        adapter.cancelCast(by: Self.foe)
+        let magic: any CombatMagicPort = adapter.magic
+        #expect(magic.caster(of: Self.foe) == nil)
+        #expect(magic.readiedSpell(in: .left, of: Self.foe) == nil)
+        #expect(!magic.shout(Self.foe, by: Self.foe))
+        #expect(!magic.begin(in: .right, dual: false, by: Self.foe))
+        magic.stop(in: .right, by: Self.foe)
     }
 
     /// Without race records there is no animation project, so no travel and no size.

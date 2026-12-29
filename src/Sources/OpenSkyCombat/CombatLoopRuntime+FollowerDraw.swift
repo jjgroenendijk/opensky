@@ -42,7 +42,10 @@ extension CombatLoopRuntime.WeaponReadiness {
             .map { ($0, CombatEquipmentList.score(of: $0, style: style)) }
             .max { ($0.1, $0.0.value) < ($1.1, $1.0.value) }
         if let (weapon, score) = best, score > 0 {
-            _ = world.holdCombatSet(CombatHeldSet(held: facts).taking(weapon), on: key)
+            let magic = world.combatMagic.facts(of: key, against: key).items
+            _ = world.holdCombatSet(
+                CombatHeldSet(held: facts, magic: magic).taking(weapon), on: key
+            )
         }
     }
 }

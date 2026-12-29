@@ -68,6 +68,17 @@ struct CrimeTheftHookTests {
         func letsPickpocketGo(_: ReferenceKey) -> Bool {
             false
         }
+
+        /// The owner, who belongs to the hold as every witness here does.
+        func theftVictim(
+            of _: CrimeEvent, owner: ReferenceOwner, ownersCount _: Bool
+        ) -> TheftParty? {
+            TheftParty(key: owner.key, crimeFaction: faction)
+        }
+
+        func theftWitness(_ witness: ReferenceKey) -> TheftParty {
+            TheftParty(key: witness, crimeFaction: faction)
+        }
     }
 
     /// The chain with a crime reporter attached, a live witness, and the loose

@@ -8,8 +8,7 @@ public import OpenSkyCombatInterface
 public import OpenSkyGameData
 
 /// A `CombatLoopWorld` whose actors have nothing to cast, so every fight is a
-/// melee fight. A conformer gets the four casting members from here, and no actor
-/// reacts to the player, so no hit counts as friendly fire.
+/// melee fight. No actor reacts to the player, so no hit counts as friendly fire.
 @MainActor
 public protocol NoCasterCombatWorld: StillCombatWorld {}
 
@@ -187,20 +186,4 @@ extension NoCasterCombatWorld {
     public func combatReaction(toPlayerOf _: ReferenceKey) -> ActorReaction? {
         nil
     }
-
-    public func combatCasting(of _: ReferenceKey) -> CombatCastingProfile {
-        .none
-    }
-
-    @discardableResult
-    public func beginCombatCast(_: CombatSpellOption, by _: ReferenceKey) -> Bool {
-        false
-    }
-
-    @discardableResult
-    public func releaseCombatCast(_: CombatSpellOption, by _: ReferenceKey) -> Bool {
-        false
-    }
-
-    public func cancelCombatCast(by _: ReferenceKey) {}
 }

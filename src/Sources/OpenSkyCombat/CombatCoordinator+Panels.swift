@@ -128,6 +128,9 @@ extension CombatCoordinator {
                         )
                     }
                 }
+                readout.magic = loop.magics.keys.sorted().flatMap { key in
+                    loop.magics[key]?.readout(of: key) ?? []
+                }
                 readout.watches = loop.dangerWatches
                 readout.threats = loopWorld.combatDangerThreats()
             }

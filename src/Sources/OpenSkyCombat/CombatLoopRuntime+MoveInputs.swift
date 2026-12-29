@@ -35,8 +35,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
     func aimedWeapon(
         of key: ReferenceKey, world: any CombatLoopWorld
     ) -> CombatFireLine.Weapon? {
-        if let cast = owner.machines[key]?.pendingCast, cast.purpose == .attack {
-            return .spell(cast.spell)
+        if let spell = owner.magics[key]?.aimedAttack {
+            return .spell(spell)
         }
         let weapon = world.combatWeapon(of: key)
         return weapon.handType.isRanged ? .bow(weapon) : nil

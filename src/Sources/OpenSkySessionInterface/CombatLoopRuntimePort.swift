@@ -16,6 +16,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     var behaviors: [ReferenceKey: CombatBehaviorMachine] { get }
     /// Whether a large blast of `caster`'s newest charged spell aims at the normal point.
     func castAimsNormally(by caster: ReferenceKey) -> Bool
+    /// The dead body that `caster` raises with the spell in its hand.
+    func corpseToRaise(by caster: ReferenceKey) -> ReferenceKey?
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?
     /// How `key` moved over the last combat step, units per second. Zero outside a fight.
     func combatVelocity(of key: ReferenceKey) -> SIMD3<Float>

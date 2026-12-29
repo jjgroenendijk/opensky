@@ -81,14 +81,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var refusesHeldSets = false
     public var weaponEquips: [(key: ReferenceKey, item: FormID)] = []
     public var styles: [ReferenceKey: CombatStyleTuning] = [:]
-    /// What each actor could cast, and what it can pay for.
-    public var casting: [ReferenceKey: CombatCastingProfile] = [:]
-    /// Whether a begun cast is accepted. False is the world refusing a cast the
-    /// machine chose — magicka that fell between the decision and the call —
-    /// which the machine has to fall back from rather than stall on.
-    public var castingBegins = true
-    /// Whether a released cast actually left the hand.
-    public var castingReleases = true
+    public let magic = FakeCombatMagic()
     /// The event of the idle tree's power attack; nil when no idle fits.
     public var genericPowerAttack: String?
     public var transients = CombatTransientCounts.none
@@ -182,10 +175,6 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var moveRequests: [(key: ReferenceKey, point: SIMD3<Float>)] = []
     public private(set) var stopRequests: [ReferenceKey] = []
     public private(set) var packageResumes: [ReferenceKey] = []
-    /// Casts begun, released and dropped, in the order they happened.
-    public private(set) var castBegins: [(option: CombatSpellOption, key: ReferenceKey)] = []
-    public private(set) var castReleases: [(option: CombatSpellOption, key: ReferenceKey)] = []
-    public private(set) var castCancels: [ReferenceKey] = []
     public private(set) var trimRequests = 0
     /// Each kill move an NPC asked for, attacker first.
     public private(set) var killMoveAttempts: [(actor: ReferenceKey, target: ReferenceKey)] = []
@@ -237,24 +226,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
         )
     }
 
-    public func combatCasting(of key: ReferenceKey) -> CombatCastingProfile {
-        casting[key] ?? .none
-    }
-
-    @discardableResult
-    public func beginCombatCast(_ option: CombatSpellOption, by key: ReferenceKey) -> Bool {
-        castBegins.append((option: option, key: key))
-        return castingBegins
-    }
-
-    @discardableResult
-    public func releaseCombatCast(_ option: CombatSpellOption, by key: ReferenceKey) -> Bool {
-        castReleases.append((option: option, key: key))
-        return castingReleases
-    }
-
-    public func cancelCombatCast(by key: ReferenceKey) {
-        castCancels.append(key)
+    public var combatMagic: any CombatMagicWorld {
+        magic
     }
 
     @discardableResult
@@ -502,13 +475,19 @@ extension FakeCombatWorld {
 
     /// A fake actor has a graph with every variable at 0 until written, and equipment changes
     /// allowed, unless listed in `graphless`.
+    /// The variables a graph at rest holds true.
+    private static let readyVariables: Set<String> = [
+        CombatGraphNames.isEquipAllowed, CombatGraphNames.leftCastReady,
+        CombatGraphNames.rightCastReady
+    ]
+
     public func combatActorVariable(
         named name: String,
         on actor: ReferenceKey
     ) -> BehaviorVariableValue? {
         guard !graphless.contains(actor) else { return nil }
         return actorVariables[actor]?[name]
-            ?? (name == CombatGraphNames.isEquipAllowed ? .bool(true) : .int(0))
+            ?? (Self.readyVariables.contains(name) ? .bool(true) : .int(0))
     }
 
     public func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool? {

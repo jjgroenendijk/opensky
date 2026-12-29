@@ -324,7 +324,6 @@ extension CombatLoopRuntime {
                 healthFraction: world.combatHealthFraction(of: actor.key),
                 isTargetAlive: true,
                 isForced: owner.engagesWithoutPerceiving(actor.key),
-                casting: world.combatCasting(of: actor.key),
                 influence: influence,
                 temperament: world.combatTemperament(of: actor.key, toward: target.key)
             )

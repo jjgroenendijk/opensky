@@ -92,7 +92,7 @@ public final class CombatPanelControls {
         shared.allowsActorCasting = allowed
         guard !allowed, let loop = shared.loop else { return }
         for key in loop.behaviors.keys.sorted() {
-            shared.world.cancelCast(by: key)
+            loop.stopCasts(of: key)
         }
         loop.record(.castingDisallowed)
     }

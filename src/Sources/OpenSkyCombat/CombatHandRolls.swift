@@ -2,6 +2,7 @@
 // See docs/skyrim/combat/blocking.md#loops-that-run-together.
 
 import OpenSkyCombatInterface
+import OpenSkyMagicInterface
 
 nonisolated struct CombatHandRolls: Equatable, Sendable {
     private(set) var right: Float = 0
@@ -26,9 +27,15 @@ nonisolated struct CombatHandRolls: Equatable, Sendable {
 }
 
 nonisolated extension CombatBehaviorInputs {
-    /// The hands that run an attack loop, in the order of the race's slots.
+    /// The hands that run an attack loop, in the order of the race's slots. A hand with magic
+    /// runs none, and a bare hand beside one only when bare hands were chosen.
     var attackHands: [MeleeStrikeHand] {
-        guard holdsTwoWeapons else { return [.right] }
-        return leftHandFirst ? [.left, .right] : [.right, .left]
+        let hands: [MeleeStrikeHand] = leftHandFirst ? [.left, .right] : [.right, .left]
+        return hands.filter { hand in
+            hand == .left
+                ? holdsLeftWeapon && !castingHands.contains(.left)
+                : !castingHands.contains(.right)
+                && (holdsWeapon || fightsBareHanded || castingHands.isEmpty && !holdsLeftWeapon)
+        }
     }
 }
