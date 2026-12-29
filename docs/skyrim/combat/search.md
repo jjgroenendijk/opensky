@@ -51,9 +51,18 @@ A search point is a place worth a look.
 ## The area
 
 The area is set at the start and again every 5 s. Its centre is the average of the points, weighted
-by the time each has left, and the old centre counts too. Its radius is the distance to the farthest
-point plus 256 units. It stays between 1,280 and 2,048 units outdoors, and between 768 and 1,280
-indoors.
+by the time each has left. The old centre counts as one more point with 20 s left. Only points in the
+same cell or worldspace as the point with the most time left count, and the old centre can be that
+point. Its radius is the distance to the farthest of these points, height included, plus 256 units.
+It stays between 1,280 and 2,048 units outdoors, and between 768 and 1,280 indoors. When the centre
+is then farther from the strongest point than the radius, it is pulled back to exactly the radius
+from that point.
+
+- The first area has no old centre. The end of a search clears it.
+- When no point is left at a renewal, the area stays as it is.
+- When there is no point at the first setting, the places of the members are used. The weight of a
+  member is 1 − (distance to its target)² / 4,096², and at least 0.01. When no member can be used,
+  there is no area.
 
 ## The shared map
 
@@ -69,7 +78,10 @@ member:
 - its centre is at most 90 degrees to either side of the way the member faces. This is a half
   circle, not the view cone;
 - a straight walk over the navmesh from the centre to the member is possible. A border of the
-  navmesh, a closed edge, and a triangle outside the map stop it.
+  navmesh, a closed edge, and a navmesh with no part in the map stop it.
+
+The walk must end in exactly the triangle of the member. A triangle within 40 units in height is taken
+as the member's own at once, else the one with the smallest height difference.
 
 Every triangle on that walk is seen too. No ray is tested against walls, and light, sneaking, and
 eyes play no part.
@@ -107,11 +119,19 @@ starts again from step 1. Before its first point, any new point is enough.
 A point is checked from up to 512 units away, when the straight walk over the navmesh between the
 point and the member is free. The member does not need to see or face it.
 
+The 512 units are measured from the real point, with height. The walk starts at the point. A point off
+the navmesh is moved to the nearest triangle, just inside its edge. The walk succeeds when it reaches
+the horizontal place of the member. Height is not compared, so a member on the floor above can pass,
+and the member need not stand on the navmesh.
+
 - When this holds already at the start, the member does not walk. It turns to the point, to within
   5 degrees, and the point is done.
 - Otherwise it walks. The first test comes after 2 s, and then one comes each second. The point is
   done when a test passes or when the walk ends.
 - When no path is found, the step fails and the point stays.
+
+The place of an archer on a wall is first moved straight down to the navmesh, or to the nearest
+triangle when none lies below. The member walks there, and the end of the walk clears the point.
 
 ### The choice of an unseen part
 
@@ -129,11 +149,13 @@ they go on with step 3.
 Once a second the walk ends early when some member has seen the goal by now and the walker is near
 enough:
 
+An open edge leads on to another triangle, also one in a neighbouring navmesh.
+
 | Open edges of the goal triangle | Near enough |
 | --- | --- |
 | 1 | 256 |
 | 2 | 384 |
-| 3 | 512 |
+| 3 or none | 512 |
 
 ### The wander
 
@@ -175,6 +197,12 @@ A race that cannot open doors never does this. The searcher only looks as if it 
 2. It turns to face the door, within 5 degrees.
 3. Its body fades out over 0.5 s.
 4. 3 s after the fade began, it is turned by 180 degrees and fades in over 0.5 s, at the same place.
+
+A [new point](#what-each-member-does) with enough time left stops this step too, and so does the
+end of the search. When the fade has begun, the member is then turned by 180 degrees at once and
+fades in from its present transparency. When it has not reached the door yet, nothing is turned or
+faded. In both cases nobody looks at that door again in this search. An attack has no rule of its
+own here, but the hit makes a new point.
 
 The door does not open, and no door animation or door sound is started. The NPC does not enter the
 other cell. Below the High process level there is no walk or fade to see. The goal of the move is

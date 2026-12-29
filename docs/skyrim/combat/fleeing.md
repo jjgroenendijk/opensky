@@ -120,6 +120,32 @@ A child flees at any ratio, by the steps above. An essential actor that is
 [down](../physics/ragdoll.md#bleedout) counts as fleeing but lies still, because lying still ranks
 above the flight. Plain bleedout is not named by the flee test.
 
+## Hiding without a flight
+
+A fighter that does not flee can hide too. It must have no attack that can reach its target, and one
+of these must hold, tested in this order:
+
+1. It is already hiding.
+2. It was attacked less than 1 s ago.
+3. The target can shoot it. All of these must hold:
+   - the greatest range of the target's own equipment, with both body sizes added, is more than 1,024
+     units, as with a bow or a ranged spell;
+   - the target faces the fighter to within 30 degrees, measured flat and with the turn of its head;
+   - the distance, height included, is below a limit plus both body sizes. The limit is 4,096 units
+     at 0 degrees and falls evenly to 1,024 at 30 degrees.
+
+The first of these that works wins:
+
+| Step | Distances |
+| --- | --- |
+| Run to cover | At least 1,024 units from the target. The path search reaches 3,072 |
+| Run to a far place | The present distance plus 4,096 outdoors or 2,048 indoors. Only while the target is within 8,192 outdoors or 4,096 indoors |
+| Stay | None |
+
+The zones round the foes are closed for both runs, and the [combat area](combat-area.md) limits the
+goals. Then the fighter [hides](#the-hiding), with the same end tests. This hiding does not raise the
+Confidence.
+
 ## Outside a fight
 
 An actor with Aggression 0 that is not in combat can flee from a hostile actor that it notices

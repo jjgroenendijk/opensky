@@ -150,7 +150,7 @@ sentence, or has escaped from jail, cannot yield.
 ```mermaid
 flowchart TD
     S[The player starts to sheathe in a fight] --> G{A guard on the player's list<br/>seeks the arrest?}
-    G -- yes --> A[Surrender: every fight stops,<br/>and the guard comes to arrest]
+    G -- yes --> A[Surrender: the guards and the teammates stop,<br/>and a guard comes to arrest]
     G -- no --> W{Did a group accept a yield<br/>less than 600 s ago?}
     W -- yes --> N[Nothing happens]
     W -- no --> C[Set aside the player's crimes<br/>of the last 10 s]
@@ -160,7 +160,9 @@ flowchart TD
 ```
 
 The 600 s are seconds of play, and the wait starts only when a group accepted. Loading a save ends
-it. A surrender neither tests nor starts it.
+it. A surrender neither tests nor starts it. The crime pages hold
+[when a guard seeks the arrest](../crime/violent-crimes.md#when-guards-seek-the-arrest) and
+[what a surrender does](../crime/violent-crimes.md#the-surrender).
 
 Each group that lists the player decides on its own. It accepts when no member would be hostile to
 the player with its Aggression counted as 0. So one angry member, or one guard with a crime reason,
@@ -180,8 +182,9 @@ found that stops an aggressive actor from starting again at its next detection c
 The crimes that are set aside also lose their effect for the test. The victim's anger mark is
 cleared, and so is the hostile state of its crime group when no other crime keeps it. So a group that
 is hostile only because of a hit in the last 10 s can accept. Afterwards a crime against a member that
-accepted is deleted. A crime against anybody else is put back, and its crime group is hostile again.
-Relationship ranks, factions, and Aggression do not change.
+accepted is [deleted](../crime/violent-crimes.md#a-crime-deleted-by-a-yield), but its gold stays. A
+crime against anybody else is put back, and its crime group is hostile again. Relationship ranks,
+factions, and Aggression do not change.
 
 On every yield that the wait does not block, loaded NPCs that flee from the player or watch the fight
 stop doing so, also when all groups refuse.

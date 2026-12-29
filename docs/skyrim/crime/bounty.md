@@ -368,8 +368,9 @@ reported. Quick Hands sets it to 0, so nothing is reported.
 
 The journal's Stats page counts "Items Stolen", "Assaults", "Murders", "Trespasses", "Total
 Lifetime Bounty", "Largest Bounty", "Locks Picked", and the jail stats ([jail](jail.md)). The names
-are the Creation Kit's `QueryStat` list. A crime counts whether or not it was seen; the bounty
-stats count only gold that was charged.
+are the Creation Kit's `QueryStat` list. The bounty stats count only gold that was charged. A
+murder by the player counts whether or not it was seen. An assault by the player counts only when
+it was [reported](violent-crimes.md#when-it-counts-as-reported) or the victim detected the player.
 
 A caught [pickpocket](pickpocket.md) is a pickpocket crime with the target as witness. It
 costs the `CRVA` pickpocket price, 25 in vanilla, instead of the steal multiplier times the value.
