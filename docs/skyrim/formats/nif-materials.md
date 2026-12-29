@@ -102,7 +102,7 @@ fields:
 | uint32 | Shader flags 2 | `SkyrimShaderPropertyFlags2` |
 | float x 2 | UV offset | |
 | float x 2 | UV scale | |
-| SizedString | Source texture | Effect texture path |
+| SizedString | Source texture | Effect texture path. It can be empty ([the colour](../rendering/effect-shapes.md#the-colour)) |
 | byte | Texture clamp mode | `TexClampMode` |
 | byte | Lighting influence | 0 to 255: the share of scene light an effect-lit shape takes |
 | byte | (Env map min LOD) | |

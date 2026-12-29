@@ -101,7 +101,8 @@ magic effect uses it. So no vanilla cast or weapon launches a lobber that is not
 
 The trail of an arrow with speed 1,500 or more is hidden until the arrow has flown 300 units. At its
 first impact the trail is removed for good. The trail is every add-on node (`BSValueNode`) below
-the root of the model, such as `AddOnNode99` in `ironarrowflight.nif`.
+the root of the model, such as `AddOnNode99` in `ironarrowflight.nif`. Its
+shape has no source texture and still draws, in its vertex colours times its base colour.
 
 ## What stops a projectile
 
@@ -122,9 +123,9 @@ debris, traps, invisible walls, and the body capsule of an actor stop both `L_PR
 Some rules come on top of the lists:
 
 - A body with the "no collision" flag, the shooter, the shooter's mount, and a ghost are never hit.
-- The two small-transparent layers (26 and 28) stop a lobber, and a missile that lacks either `PROJ`
-  flag Hitscan (`0x1`) or Pass Through Small Transparent (`0x200`). A missile with one of the two flags
-  goes through, and so does every arrow, beam, flame, and cone.
+- The two small-transparent layers (26 and 28) stop a lobber, and a missile that has neither the
+  `PROJ` flag Hitscan (`0x1`) nor Pass Through Small Transparent (`0x200`). A missile with one of the
+  two flags goes through, and so does every arrow, beam, flame, and cone.
 - A volume that only reports an overlap, such as a trigger box or water, gives no impact.
 - A contact on the trigger layer (12), the projectile zone (23), or the gas trap layer (24) gives no
   impact. It sends the [hit event](../magic/spell-hit-events.md), and the projectile goes on to the

@@ -59,6 +59,9 @@ and `EitherHand` name the same two parents and differ only in the `DATA` "use al
 | Choice of hands | One of them, the equipper picks |
 | No hand | A slot that takes no hand, such as Voice or Potion |
 
+When the player names no hand, a spell for either hand goes to the
+[default hand](../items/hands.md#the-hand-of-each-input).
+
 In the install, over 300 spells resolve to a hand. A few do not: `WerewolfChangeFX`,
 `DLC1VampireChangeFX`, and the `DLC2VoiceElementalFury` set are typed as spells but use Voice or
 nothing, because a script or a shout applies them. Most powers resolve to no hand. A power belongs
@@ -110,6 +113,8 @@ The same rules hold for the player and for NPCs:
 
 Magicka does not regenerate while a hand or the voice charges, holds, or casts. A staff pays the
 same way from its charge. A scroll pays nothing: it is used up at the spell-fire event.
+It gives no skill experience, and it cannot be dual cast. The perk entry points for magnitude,
+duration, and area count for it as for a spell. Its casting noise is that of a spell.
 
 Concentration: begin starts the held cast. The cost is taken continuously (`cost x delta`) from the
 spell-fire event on, so the bar moves smoothly. One effect is kept alive on the target: every 0.25

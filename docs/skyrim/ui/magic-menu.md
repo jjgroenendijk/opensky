@@ -21,8 +21,10 @@ goes under the school of its costliest effect, and a lesser power goes under pow
 with nothing in it is left out. The titles are string settings, because
 `interface\translate_english.txt` has no `$` key for them: `sAlteration` to `sRestoration`,
 `sShouts`, `sPowers`, and `sActiveEffects`. Accept, or the movie's `ItemSelect`, readies the
-spell in the right hand. The X key, or the right mouse button (`LeftEquip`), readies it in the
-left hand.
+spell and names no hand. A spell for either hand then goes to the left hand, except when the left
+hand is filled and the right hand is empty ([which hand](../items/hands.md)). The left mouse button
+(`RightEquip`) always means the right hand. The X key, or the right mouse button (`LeftEquip`),
+means the left hand.
 
 Each tab row carries a `flag` and `bDontHide`, as the inventory's do, because a tab with a `flag` of
 0 draws as a divider. The movie opens with its item panel hidden; `ShowItemsList` opens it, as for
