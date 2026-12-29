@@ -40,8 +40,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Get-up fallback blend | 1 s when the graph runs no `hkbGetUpModifier` | [ragdoll](../../skyrim/physics/ragdoll.md#knockdown) |
 | Actor splash | An actor splashes heavy going in, and not coming out | [impulses](../../skyrim/physics/impulses.md#water) |
 | Kill camera timing | OpenSky's numbers | [kill camera](../camera/kill-cam.md) |
-| Projectile settings | Formulas read from the setting names | [projectiles](projectiles.md) |
-| Arrow gravity unit | Read as the record value with no scale | [projectiles format](projectile-records.md) |
 | Trap scales, speed, repeat interval | OpenSky's numbers | [traps](../physics/traps.md) |
 | Combat style choice | Not confirmed against the game | [combat style](combat-style.md) |
 | Body parts on the head side of a cut | 30, 31, 41 to 44, 50, 55, 130 to 132, 141 to 143, 150 | [ragdoll](../physics/ragdoll.md#decapitation) |
@@ -50,7 +48,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Kill cam focus | 96 units above the feet, times the actor's scale; a frame steps the shot by at most 0.1 s | [kill cam](../camera/kill-cam.md) |
 | Splash ripple strength | 1 for a heavy splash, 0.6 for the others | [sky and water](../sky/water.md) |
 | Spell-fire fallback | A hand whose graph raises no spell-fire event releases or starts its spell after 0.4 s | [spellcasting](../magic/spellcasting.md#casting-cues) |
-| Bounced arrow | Flies on as a harmless projectile and lies where it lands; one that lands on an actor is gone | [projectiles](projectiles.md) |
 | `CSME` bash defaults | A missing bash value reads as 1 | [combat blocking](blocking.md#in-opensky) |
 | NPC bash clip | `1hm_blockbash.hkx`, or `shd_blockbash.hkx` with a shield | [combat blocking](blocking.md#in-opensky) |
 | Hit body number | A hit body with part number 0 (`P_OTHER`, such as the neck) counts as a body without a number, so no hit strikes it | [body parts](body-parts.md#the-struck-part) |

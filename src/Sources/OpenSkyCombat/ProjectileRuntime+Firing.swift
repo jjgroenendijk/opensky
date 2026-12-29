@@ -132,8 +132,8 @@ extension ProjectileRuntime {
                     radius: projectile.profile.collisionRadius
                 ),
                 targets: world.projectileTargets(),
-                shooter: projectile.bouncedOff ?? projectile.shooter,
-                sweep: { world.sweepProjectile($0) }
+                shooter: projectile.shooter,
+                sweep: { world.sweepProjectile($0, meeting: projectile.profile.solidLayers) }
             )
         }
     }

@@ -25,11 +25,17 @@ nonisolated public struct ActorBodyStrike: Equatable, Sendable {
     public let normal: SIMD3<Float>
     /// Nil for the actor's own body or a held weapon.
     public let shield: ShieldStrike?
+    /// The node the struck body hangs on.
+    public let node: StruckNode?
 
-    public init(position: SIMD3<Float>, normal: SIMD3<Float>, shield: ShieldStrike? = nil) {
+    public init(
+        position: SIMD3<Float>, normal: SIMD3<Float>, shield: ShieldStrike? = nil,
+        node: StruckNode? = nil
+    ) {
         self.position = position
         self.normal = normal
         self.shield = shield
+        self.node = node
     }
 }
 
@@ -50,6 +56,8 @@ nonisolated public struct ProjectileImpact: Equatable, Sendable {
     public var normal: SIMD3<Float>?
     /// The struck actor's shield, when the arrow met it first.
     public var shield: ShieldStrike?
+    /// The node of the struck actor's body.
+    public var node: StruckNode?
 
     public init(
         distance: Float, position: SIMD3<Float>, target: ReferenceKey?, reference: FormID?,
@@ -74,6 +82,7 @@ nonisolated public struct ProjectileImpact: Equatable, Sendable {
             material: material, normal: strike.normal
         )
         moved.shield = strike.shield
+        moved.node = strike.node
         return moved
     }
 }
@@ -181,21 +190,5 @@ nonisolated public enum ProjectileImpactQuery: Sendable {
             )
         }
         return best
-    }
-
-    /// The rotation a stuck arrow is placed at, so its shaft points along its flight.
-    /// Uses `MatrixMath.eulerAngles(of:)`, the conversion REFR placements use.
-    public static func stuckRotation(alongFlight direction: SIMD3<Float>) -> SIMD3<Float> {
-        let forward = ProjectileFlight.normalized(direction)
-        // Yaw about Z, then pitch down from the horizon. Roll is left at zero:
-        // an arrow is rotationally symmetric about its own shaft, so there is
-        // no third angle to recover and inventing one would only make two
-        // identical shots look different.
-        let yaw = atan2f(forward.y, forward.x)
-        let pitch = min(
-            max(asinf(min(max(forward.z, -1), 1)), -ProjectileFlight.largestPitch),
-            ProjectileFlight.largestPitch
-        )
-        return SIMD3(0, -pitch, yaw)
     }
 }

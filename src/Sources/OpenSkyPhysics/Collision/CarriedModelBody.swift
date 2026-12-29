@@ -12,6 +12,8 @@ nonisolated public struct BodyRayHit: Equatable, Sendable {
     public let normal: SIMD3<Float>
     /// The `MATT` of the shape, for a carried model.
     public var material: FormID?
+    /// The bone, for the skeleton of an actor.
+    public var node: String?
 
     public init(distance: Float, normal: SIMD3<Float>, material: FormID? = nil) {
         self.distance = distance
@@ -78,7 +80,13 @@ nonisolated extension RagdollDefinition {
             let local = ray.inFrame(of: pose).moved(by: -bone.body.centerOfMass)
             return bone.body.volumes.compactMap { $0.entry(of: local) }
                 .min { $0.distance < $1.distance }
-                .map { BodyRayHit(distance: $0.distance, normal: pose.orientation.act($0.normal)) }
+                .map { entry in
+                    var hit = BodyRayHit(
+                        distance: entry.distance, normal: pose.orientation.act(entry.normal)
+                    )
+                    hit.node = bone.boneName
+                    return hit
+                }
         }.min { $0.distance < $1.distance }
     }
 }

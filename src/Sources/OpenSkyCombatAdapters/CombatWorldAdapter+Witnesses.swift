@@ -422,4 +422,8 @@ extension CombatWorldAdapter {
     public func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
         motion.sweep(query)
     }
+
+    public func sweep(_ query: ShapeSweepQuery, meeting layers: Set<UInt8>?) -> ShapeSweepHit? {
+        motion.sweep(query, meeting: layers)
+    }
 }

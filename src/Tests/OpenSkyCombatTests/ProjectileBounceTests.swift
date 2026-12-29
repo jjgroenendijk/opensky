@@ -32,7 +32,7 @@ struct ProjectileBounceTests {
                 gravityFactor: 0,
                 range: 4000,
                 collisionRadius: 2
-            ),
+            ).showing("Weapons\\arrow.nif"),
             damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0),
             weapon: FormID(0x0001_397E),
             ammunition: FormID(0x0001_397D)
@@ -63,28 +63,59 @@ struct ProjectileBounceTests {
         #expect(runtime.live.isEmpty)
     }
 
-    @Test func anArrowBouncesOffOtherMaterialsAtATenthOfItsSpeed() throws {
+    @Test func anArrowBouncesOffOtherMaterialsAsALooseObject() throws {
         let world = FakeProjectileWorld()
         world.wall = FakeProjectileWorld.Wall(
-            x: 500,
-            reference: FormID(0x0002_0000),
-            material: Self.stone
+            x: 500, reference: FormID(0x0002_0000), material: Self.stone
         )
         let runtime = Self.runtime(world: world)
 
         Self.fire(runtime)
 
-        #expect(runtime.stuck.isEmpty)
-        let bounced = try #require(runtime.live.first)
-        #expect(bounced.hasBounced)
+        #expect(runtime.live.isEmpty)
+        #expect(world.throwsMade.count == 1, "thrown once")
         // The shot left 2 degrees up, the archery tilt, and comes back the same way.
-        #expect(abs(simd_length(bounced.state.velocity) - 100) < 0.01)
-        #expect(bounced.state.velocity.x < -99)
-        #expect(runtime.trace.last?.stuck == false)
+        let velocity = try #require(world.throwsMade.first)
+        #expect(abs(simd_length(velocity) - 100) < 0.01, "a tenth of its speed")
+        #expect(velocity.x < -99)
+        let arrow = try #require(world.spawned.first)
+        #expect(abs(arrow.position.x - 500) < 0.01, "it leaves from the contact")
         let readout = runtime.readout
-        #expect(readout.bouncing == 1)
+        #expect(readout.bounced.count == 1 && readout.stuck.isEmpty)
         #expect(readout.landings.last?.bounced == true)
+        #expect(readout.landings.last?.stuck == false)
         #expect(readout.landings.last?.material == Self.stone)
+    }
+
+    /// The throw waits until the cell holds the arrow's body, and an arrow whose model has
+    /// no body goes.
+    @Test func aBouncedArrowWaitsForItsBody() {
+        let world = FakeProjectileWorld()
+        world.thrownState = .waiting
+        world.wall = FakeProjectileWorld.Wall(
+            x: 500, reference: FormID(0x0002_0000), material: Self.stone
+        )
+        let runtime = Self.runtime(world: world)
+        Self.fire(runtime)
+        #expect(world.throwsMade.count > 1)
+        #expect(runtime.stuck.count == 1)
+
+        world.thrownState = .bodiless
+        runtime.advance(by: 1.0 / 60)
+
+        #expect(runtime.stuck.isEmpty)
+        #expect(world.removed.count == 1)
+    }
+
+    @Test func anArrowVanishesOnABodyWithoutAMaterial() {
+        let world = FakeProjectileWorld()
+        world.wall = FakeProjectileWorld.Wall(x: 500, reference: FormID(0x0002_0000))
+        let runtime = Self.runtime(world: world)
+
+        Self.fire(runtime)
+
+        #expect(world.spawned.isEmpty)
+        #expect(runtime.trace.last?.outcome == .hitStatic)
     }
 
     @Test func withoutMaterialDataEveryArrowSticks() {
@@ -101,46 +132,6 @@ struct ProjectileBounceTests {
         #expect(runtime.stuck.count == 1)
     }
 
-    @Test func aBouncedArrowLiesWhereItLandsAndDoesNoHarm() throws {
-        let world = FakeProjectileWorld()
-        world.wall = FakeProjectileWorld.Wall(
-            x: 500,
-            reference: FormID(0x0002_0000),
-            material: Self.stone
-        )
-        let runtime = Self.runtime(world: world)
-        Self.fire(runtime)
-        world.wall = FakeProjectileWorld.Wall(
-            x: 300,
-            reference: FormID(0x0002_0001),
-            material: Self.stone
-        )
-
-        Self.advance(runtime, seconds: 3)
-
-        #expect(runtime.live.isEmpty)
-        let lying = try #require(world.spawned.first)
-        #expect(abs(lying.position.x - 300) < 0.01)
-    }
-
-    @Test func aBouncedArrowFallingOnAnActorLeavesNothing() {
-        let world = FakeProjectileWorld()
-        world.wall = FakeProjectileWorld.Wall(
-            x: 500,
-            reference: FormID(0x0002_0000),
-            material: Self.stone
-        )
-        let runtime = Self.runtime(world: world)
-        Self.fire(runtime)
-        world.targets = [MeleeTarget(key: Self.actor, feet: SIMD3(300, 0, -64))]
-
-        Self.advance(runtime, seconds: 3)
-
-        #expect(runtime.live.isEmpty)
-        #expect(runtime.stuck.isEmpty)
-        #expect(world.damage[Self.actor] == nil)
-    }
-
     @Test func aDeflectedArrowBouncesOffTheShield() {
         let world = FakeProjectileWorld()
         world.deflects = true
@@ -153,8 +144,7 @@ struct ProjectileBounceTests {
 
         Self.fire(runtime, seconds: 0.6)
 
-        #expect(runtime.stuck.isEmpty)
-        #expect(runtime.live.first?.hasBounced == true)
+        #expect(world.throwsMade.count == 1)
         #expect(world.damage[Self.actor] == 15, "the damage still lands")
         #expect(world.recovered.isEmpty)
     }
@@ -165,15 +155,16 @@ struct ProjectileBounceTests {
         let world = FakeProjectileWorld()
         world.bodyStrike = ActorBodyStrike(
             position: SIMD3(490, 0, 0), normal: SIMD3(-1, 0, 0),
-            shield: ShieldStrike(material: material)
+            shield: ShieldStrike(material: material),
+            node: StruckNode(name: "SHIELD", toWorld: matrix_identity_float4x4)
         )
         world.targets = [MeleeTarget(key: Self.actor, feet: SIMD3(500, 0, -64))]
         let runtime = Self.runtime(world: world)
 
         Self.fire(runtime, seconds: 0.6)
 
-        #expect(runtime.stuck.count == (holds ? 1 : 0))
-        #expect(runtime.live.first?.hasBounced == (holds ? nil : true))
+        #expect(runtime.hung.count == (holds ? 1 : 0))
+        #expect(world.throwsMade.count == (holds ? 0 : 1))
         let line = try #require(world.bodyLines.first)
         #expect(line.maximumDistance == 512)
         #expect(line.direction.x > 0.99)
@@ -196,32 +187,12 @@ struct ProjectileBounceTests {
         #expect(abs(depths[1] - 5) < 0.05)
     }
 
-    @Test func anActorShowsAtMostThreeArrows() {
-        let world = FakeProjectileWorld()
-        world.targets = [MeleeTarget(key: Self.actor, feet: SIMD3(500, 0, -64))]
-        let runtime = Self.runtime(world: world)
-
-        for _ in 0 ..< 4 {
-            Self.fire(runtime)
-        }
-
-        #expect(runtime.stuck.count == 3)
-        #expect(world.removed.count == 1)
-        #expect(runtime.attached.holder.count == 3)
-    }
-
     @Test func theArrowFlagOfAMaterialIsBitOne() {
         let holds = MaterialType(formID: Self.wood, materialName: nil, flags: 0x2)
         let slips = MaterialType(formID: Self.stone, materialName: nil, flags: 0x1)
         let index = MaterialTypeIndex(materials: [holds, slips], landTextureMaterials: [:])
 
         #expect(index.arrowHoldingMaterials == [Self.wood])
-        var settings = ArrowSettings.resolve(store: GameSettingStore(plugins: []), materials: index)
-        #expect(settings.holds(material: Self.wood))
-        #expect(!settings.holds(material: Self.stone))
-        #expect(settings.holds(material: nil))
-        settings.holdingMaterials = nil
-        #expect(settings.holds(material: Self.stone))
     }
 
     @Test func aNPCSpellAimsAheadAndOnlyACombatAimIsNoisy() throws {

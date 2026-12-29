@@ -4,7 +4,7 @@
 
 import Foundation
 public import OpenSkyAssetCache
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh
 public import OpenSkyGameData
 
@@ -26,6 +26,39 @@ nonisolated public final class NIFCollisionLibrary {
 
     public init(fileSystem: any GameFileSource) {
         self.fileSystem = fileSystem
+    }
+
+    /// The bodies an arrow or a bolt has left, cached apart from the whole model.
+    public func model(path: String, ammunition: AmmunitionLook) throws -> NIFCollisionModel {
+        let file = try meshKey(for: path)
+        touchedKeys.insert(file)
+        let key = Self.variantKey(file, ammunition)
+        if let cached = cache[key] {
+            return cached
+        }
+        guard let data = attempt({ try fileSystem.contents(forPath: file) }) else {
+            throw NIFCollisionLibraryError.fileNotFound(path: file)
+        }
+        do {
+            var nif = try NIFFile(data: data)
+            nif.ammunition = ammunition
+            let model = nif.collisionModel()
+            cache[key] = model
+            return model
+        } catch {
+            throw NIFCollisionLibraryError.parseFailed(
+                path: file, reason: String(describing: error)
+            )
+        }
+    }
+
+    /// The key of the file a model came from, for the key of a whole model or of a part.
+    public static func fileKey(of key: String) -> String {
+        String(key.prefix { $0 != "|" })
+    }
+
+    private static func variantKey(_ key: String, _ ammunition: AmmunitionLook) -> String {
+        key + "|" + ammunition.cacheKey
     }
 
     public func model(path: String) throws -> NIFCollisionModel {
@@ -91,19 +124,20 @@ nonisolated public final class NIFCollisionLibrary {
 
     @discardableResult
     public func evict(dropping keys: Set<String>) -> Int {
-        keys.reduce(into: 0) { count, key in
-            if cache.removeValue(forKey: key) != nil {
-                count += 1
-            }
+        let before = cache.count
+        cache = cache.filter { key, _ in
+            !keys.contains(Self.fileKey(of: key))
         }
+        return before - cache.count
     }
 
     var loadedCount: Int {
         cache.count
     }
 
-    public func canonicalKey(for path: String) -> String {
-        attempt { try meshKey(for: path) } ?? path
+    public func canonicalKey(for path: String, ammunition: AmmunitionLook? = nil) -> String {
+        let key = attempt { try meshKey(for: path) } ?? path
+        return ammunition.map { Self.variantKey(key, $0) } ?? key
     }
 
     private func meshKey(for path: String) throws -> String {

@@ -123,7 +123,7 @@ nonisolated extension NIFFile {
         /// flatten deliberately drops.
         private func drawableNode(_ block: NIFBlock) throws -> NIFNode? {
             let node = try NodeDraws(owner: self).drawableNode(block)
-            return file.hidesFlame(node?.object.name) ? nil : node
+            return file.hides(block, named: node?.object.name) ? nil : node
         }
 
         /// The slot of the shape's material, added when it is new.
@@ -150,9 +150,11 @@ nonisolated extension NIFFile {
                 editorMarkerShapeCount += 1
                 return
             }
+            // The game draws no shape without a shader property (docs/skyrim/formats/nif.md).
             guard
-                !shape.object.isHidden, !NIFCurrentPlane.isCurrentPlane(shape.object.name),
-                try !isUndrawableShape(shape)
+                !shape.object.isHidden, !file.hides(block, named: shape.object.name),
+                !NIFCurrentPlane.isCurrentPlane(shape.object.name),
+                shape.shaderPropertyRef >= 0
             else {
                 skippedShapeCount += 1
                 return
@@ -294,19 +296,6 @@ nonisolated extension NIFFile.Flattener {
         return colours.map {
             SIMD4(rgb ? $0.x : 1, rgb ? $0.y : 1, rgb ? $0.z : 1, alpha ? $0.w : 1)
         }
-    }
-
-    /// The game draws no shape without a shader property (docs/skyrim/formats/nif.md). The
-    /// static path has no texture-less effect look, so such effect shapes are skipped too.
-    func isUndrawableShape(_ shape: NIFTriShape) throws -> Bool {
-        guard shape.shaderPropertyRef >= 0 else { return true }
-        let block = try block(at: Int(shape.shaderPropertyRef))
-        guard
-            block.typeName == NIFFile.effectShaderType,
-            let effect =
-            attempt({ try NIFEffectShaderProperty(data: block.data, header: file.header) })
-        else { return false }
-        return effect.sourceTexturePath == nil
     }
 
     /// The static path draws an effect shape with its source texture, palette, and

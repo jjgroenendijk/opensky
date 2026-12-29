@@ -172,4 +172,55 @@ struct ProjectileStuckArrowTests {
 
         #expect(runtime.trace.count == ProjectileRuntime.traceLimit)
     }
+
+    // MARK: - The object it sits in
+
+    private static func stuck(in world: FakeProjectileWorld) -> ProjectileRuntime {
+        world.wall = FakeProjectileWorld.Wall(x: 500, reference: FormID(0x0002_0000))
+        let runtime = Self.runtime(world: world)
+        runtime.fire(Self.shot(profile: Self.flatProfile()))
+        Self.advance(runtime, seconds: 1)
+        return runtime
+    }
+
+    @Test func aStuckArrowFollowsItsHostAndIsStoredWhereItRests() throws {
+        let world = FakeProjectileWorld()
+        let runtime = Self.stuck(in: world)
+        let start = try #require(world.spawned.first?.position)
+        #expect(world.posed.isEmpty)
+
+        world.hostPose = float4x4(simd_quatf(angle: .pi / 2, axis: SIMD3(0, 0, 1)))
+        runtime.advance(by: 1.0 / 60)
+
+        let posed = try #require(world.posed.values.first)
+        #expect(simd_distance(posed.position, SIMD3(-start.y, start.x, start.z)) < 0.01)
+        #expect(world.settled.isEmpty)
+
+        runtime.advance(by: 1.0 / 60)
+        #expect(world.settled == [posed])
+        runtime.advance(by: 1.0 / 60)
+        #expect(world.settled.count == 1)
+        #expect(world.posed.count == 1)
+    }
+
+    @Test func aStuckArrowGoesWithItsHost() {
+        let world = FakeProjectileWorld()
+        let runtime = Self.stuck(in: world)
+
+        world.hostPose = nil
+        runtime.advance(by: 1.0 / 60)
+
+        #expect(runtime.stuck.isEmpty)
+        #expect(world.removed.count == 1)
+    }
+
+    /// The land has no pose, and never moves.
+    @Test func anArrowInTheLandHoldsOnToNothing() {
+        let world = FakeProjectileWorld()
+        world.hostPose = nil
+        let runtime = Self.stuck(in: world)
+
+        #expect(runtime.stuck.count == 1)
+        #expect(runtime.stuck.first?.arrow.hold == nil)
+    }
 }

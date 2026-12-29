@@ -64,10 +64,21 @@ final class EffectModelDrawing {
         drewModels = !all.isEmpty || !meshParticles.isEmpty
     }
 
+    private static let plain = ModelSurfaceOverride(
+        diffuseTexture: nil, normalTexture: nil, tint: nil
+    )
+    private static let withoutTrail = {
+        var surface = plain
+        surface.ammunition = .landed
+        return surface
+    }()
+
     private func placement(_ model: VisualEffectModel) -> RenderPlacement? {
         guard let meshes, !failedModels.contains(model.path) else { return nil }
         do {
-            return try placement(model, drawing: meshes.model(path: model.path))
+            return try placement(model, drawing: meshes.model(
+                path: model.path, surface: model.hidesTrail ? Self.withoutTrail : Self.plain
+            ))
         } catch {
             failedModels.insert(model.path)
             return nil

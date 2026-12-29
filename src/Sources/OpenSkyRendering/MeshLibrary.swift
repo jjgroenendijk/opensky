@@ -451,19 +451,20 @@ nonisolated extension MeshLibrary {
     /// The NIF behind one normalized key, flattened. Skeleton choice: an
     /// explicit actor skeleton when the caller supplied one, otherwise the
     /// shared character rig for skinned character meshes, otherwise none.
-    /// A placed object's mesh at one destruction stage, or a light's that is off, parsed apart
-    /// from the caches. Nil for every other mesh.
+    /// A placed object's mesh at one destruction stage, a light's that is off, or an arrow's,
+    /// parsed apart from the caches. Nil for every other mesh.
     private func decode(
         pathKey: String, damageStage: Int?, surface: ModelSurfaceOverride?
     ) throws -> (model: Model, particles: [ParticleSystemDefinition])? {
         let lightIsOff = surface?.lightIsOff ?? false
-        guard damageStage != nil || lightIsOff else { return nil }
+        guard damageStage != nil || lightIsOff || surface?.ammunition != nil else { return nil }
         guard let data = attempt({ try fileSystem.contents(forPath: pathKey) }) else {
             throw MeshLibraryError.fileNotFound(path: pathKey)
         }
         do {
             var file = try NIFFile(data: data)
             file.lightIsOff = lightIsOff
+            file.ammunition = surface?.ammunition
             return try (file.model(damageStage: damageStage), file.particleSystems())
         } catch {
             throw MeshLibraryError.parseFailed(path: pathKey, reason: String(describing: error))

@@ -89,7 +89,8 @@ extension Renderer {
             ? input.dynamicDeltas
             : input.dynamicDeltas.merging(input.npcDeltas) { _, npc in npc }
         let sources: [(poses: [UInt32: float4x4], unscaled: Set<UInt32>)] = [
-            (input.vehiclePoses, input.unscaledVehicleRiders), (input.scriptedPoses, [])
+            (input.vehiclePoses, input.unscaledVehicleRiders), (input.scriptedPoses, []),
+            (input.carriedArrowPoses, [])
         ]
         for (poses, unscaled) in sources where !poses.isEmpty {
             moving.merge(deltas(from: poses, unscaled: unscaled)) { _, posed in posed }

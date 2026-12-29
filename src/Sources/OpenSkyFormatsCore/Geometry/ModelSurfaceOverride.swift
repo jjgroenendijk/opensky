@@ -36,6 +36,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     public var shapeProjections: [ShapeProjection] = []
     /// The model of a placed light that is off. The NIF walk applies it, not `applied(to:)`.
     public var lightIsOff = false
+    /// What an arrow or a bolt shows of its model. The NIF walk applies it too.
+    public var ammunition: AmmunitionLook?
 
     /// The textures one named shape draws instead of its own.
     public struct ShapeTextures: Hashable, Sendable {
@@ -112,26 +114,12 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         return skinned
     }
 
-    /// This override with a placed reference's `XALP` cutoff byte; nil keeps it as it is.
-    public func withAlphaCutoff(_ cutoff: UInt8?) -> ModelSurfaceOverride {
-        guard let cutoff else { return self }
-        var cut = ModelSurfaceOverride(
-            diffuseTexture: diffuseTexture, normalTexture: normalTexture, tint: tint,
-            shapes: shapes, skinTone: skinTone, detailTexture: detailTexture,
-            faceTintTexture: faceTintTexture, skinTextures: skinTextures, projected: projected,
-            alphaCutoff: Float(cutoff) / 255
-        )
-        cut.hairTint = hairTint
-        cut.solidTint = solidTint
-        cut.overlay = overlay
-        return cut
-    }
-
     public var isEmpty: Bool {
         diffuseTexture == nil && normalTexture == nil && tint == nil && shapes.isEmpty
             && skinTone == nil && detailTexture == nil && faceTintTexture == nil
             && skinTextures == nil && projected == nil && alphaCutoff == nil
             && hairTint == nil && !solidTint && shapeProjections.isEmpty && !lightIsOff
+            && ammunition == nil
     }
 
     /// Part of a mesh cache key: two overrides that draw alike key alike.
@@ -146,6 +134,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             + (alphaCutoff.map { "|cutoff:\($0)" } ?? "")
             + (hairTint.map { "|hair:" + Self.colorKey($0) } ?? "")
             + (solidTint ? "|solid" : "") + (lightIsOff ? "|light-off" : "")
+            + (ammunition.map { "|" + $0.cacheKey } ?? "")
             + shapeProjections.map { "|\($0.name):" + $0.projected.cacheKey }.joined()
         let shapes = shapes.map {
             "\($0.shapeName.lowercased())=\($0.diffuseTexture ?? "-"),\($0.normalTexture ?? "-")"
@@ -303,6 +292,21 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
 }
 
 nonisolated extension ModelSurfaceOverride {
+    /// This override with a placed reference's `XALP` cutoff byte; nil keeps it as it is.
+    public func withAlphaCutoff(_ cutoff: UInt8?) -> ModelSurfaceOverride {
+        guard let cutoff else { return self }
+        var cut = ModelSurfaceOverride(
+            diffuseTexture: diffuseTexture, normalTexture: normalTexture, tint: tint,
+            shapes: shapes, skinTone: skinTone, detailTexture: detailTexture,
+            faceTintTexture: faceTintTexture, skinTextures: skinTextures, projected: projected,
+            alphaCutoff: Float(cutoff) / 255
+        )
+        cut.hairTint = hairTint
+        cut.solidTint = solidTint
+        cut.overlay = overlay
+        return cut
+    }
+
     /// A mesh without vertex colors draws white, so it gets the tint itself.
     private func tinted(_ mesh: Mesh, by tint: SIMD3<Float>?) -> Mesh {
         guard let tint else { return mesh }

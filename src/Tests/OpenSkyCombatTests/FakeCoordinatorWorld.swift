@@ -274,6 +274,10 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     var sweepHit: ShapeSweepHit?
     private(set) var sweeps: [ShapeSweepQuery] = []
 
+    func sweep(_ query: ShapeSweepQuery, meeting _: Set<UInt8>?) -> ShapeSweepHit? {
+        sweep(query)
+    }
+
     func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
         sweeps.append(query)
         return sweepHit
@@ -303,7 +307,13 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
         limbDamage.append(LimbDamageCall(key: key, index: index, amount: amount))
     }
 
-    func spawn(_ reference: ReferenceSpawnState, in _: CellSceneLocation) -> ReferenceKey? {
+    func throwSpawned(_: ReferenceKey, velocity _: SIMD3<Float>) -> ThrownArrowState {
+        .thrown
+    }
+
+    func spawn(
+        _ reference: ReferenceSpawnState, in _: CellSceneLocation, isLoose _: Bool
+    ) -> ReferenceKey? {
         spawned.append(reference)
         nextKey += 1
         return .generated(nextKey)

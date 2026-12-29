@@ -29,36 +29,33 @@ struct ProjectilePayloadLanding {
         /// What an arrow did to the actor it struck.
         let blow: ArrowBlowResult?
         let spellHit: SpellHitReport?
-        /// An arrow that struck an actor, which may keep it.
-        let keptArrow: (arrow: ArrowPayload, target: ReferenceKey)?
-        /// The struck `IPCT`'s result: 1 destroy, 2 bounce, 3 impale, 4 stick; 0 or nil
-        /// leaves it to the default rule (docs/skyrim/formats/footstep.md).
-        var impactResult: UInt8?
+        /// What decides whether the projectile sticks.
+        let contact: ProjectileEnding.Contact
 
         var appliedDamage: Float {
             blow.map { $0.landed ? $0.damage.applied : 0 } ?? 0
         }
-
-        /// The impact destroys the projectile, so it neither bounces nor sticks.
-        var destroys: Bool {
-            impactResult == 1
-        }
     }
 
     func land(_ projectile: LiveProjectile, impact: ProjectileImpact) -> Report {
-        let arrow = applyArrow(projectile, impact: impact)
+        let blow = applyArrow(projectile, impact: impact)
         let spellHit = applySpell(projectile, impact: impact)
         blameCause(of: projectile, impact: impact)
-        let isBlocked = arrow.blow?.damage.wasBlocked ?? false
-        let result = impactResult(of: impact, projectile: projectile, isBlocked: isBlocked)
+        let isBlocked = blow?.damage.wasBlocked ?? false
         playImpact(of: impact, projectile: projectile, isBlocked: isBlocked)
         ProjectileBodyPush(explosions: explosions).pushStruckBody(projectile, impact: impact)
         damageStruckObject(projectile, impact: impact)
         detonateExplosion(of: projectile, impact: impact)
-        return Report(
-            blow: arrow.blow, spellHit: spellHit, keptArrow: arrow.kept,
-            impactResult: result
-        )
+        var contact = ProjectileEnding.Contact()
+        contact.result = impactResult(of: impact, projectile: projectile, isBlocked: isBlocked)
+        contact.isArrow = projectile.payload.arrow != nil
+        contact.isActor = impact.isActor
+        contact.material = world.flatMap {
+            material(of: impact, isBlocked: isBlocked, world: $0)
+        } ?? impact.material
+        contact.shield = impact.shield
+        contact.isDeflected = blow?.isDeflected == true
+        return Report(blow: blow, spellHit: spellHit, contact: contact)
     }
 
     /// The result byte of the `IPCT` this hit plays.
@@ -84,14 +81,14 @@ struct ProjectilePayloadLanding {
 
     // MARK: - Private
 
-    /// What one landed arrow did to an actor; nothing for any other landing.
+    /// What one landed arrow did to an actor; nil for any other landing.
     private func applyArrow(
         _ projectile: LiveProjectile, impact: ProjectileImpact
-    ) -> (blow: ArrowBlowResult?, kept: (ArrowPayload, ReferenceKey)?) {
+    ) -> ArrowBlowResult? {
         guard
             let arrow = projectile.payload.arrow, !arrow.options.contains(.dealsNoDamage),
             let target = impact.target ?? arrow.certainTarget, let world
-        else { return (nil, nil) }
+        else { return nil }
         // Read before the damage: the hit itself makes the target aware.
         let sneak = world.projectileIsSneakAttack(by: projectile.shooter, on: target)
         var blow = ArrowBlow(
@@ -99,7 +96,7 @@ struct ProjectilePayloadLanding {
         )
         blow.shield = impact.shield
         let result = world.landArrow(blow)
-        guard result.landed else { return (result, nil) }
+        guard result.landed else { return result }
         // After the damage, as the melee path does.
         var event = ScriptHitEvent(
             target: target,
@@ -129,7 +126,7 @@ struct ProjectilePayloadLanding {
         world.applyWeaponPoison(WeaponPoisonHit(
             attacker: projectile.shooter, weapon: arrow.weapon, target: target
         ))
-        return (result, result.isDeflected ? nil : (arrow, target))
+        return result
     }
 
     /// The victim of a projectile a script placed reacts to the cause set on the projectile
@@ -291,7 +288,7 @@ struct ProjectilePayloadLanding {
 
     func damageStruckObject(_ projectile: LiveProjectile, impact: ProjectileImpact) {
         guard
-            !impact.isActor, !projectile.hasBounced,
+            !impact.isActor,
             projectile.payload.arrow?.options.contains(.dealsNoDamage) != true,
             let reference = impact.reference
         else { return }

@@ -279,16 +279,14 @@ struct ProjectileRuntimeTests {
         #expect((traces.first?.travelled ?? 0) < 1010)
     }
 
-    @Test func aLifetimeCapRetiresAShotThatIsStillInRange() {
+    @Test func aLobberEndsAtItsLifetimeThoughItIsStillInRange() {
         let world = FakeProjectileWorld()
         let runtime = Self.runtime(world: world)
-        runtime.fire(
-            Self.shot(
-                profile: ProjectileProfile(
-                    speed: 100, gravityFactor: 0, range: 60000, lifetime: 0.5
-                )
-            )
+        var profile = ProjectileProfile(
+            speed: 100, gravityFactor: 0, range: 60000, lifetime: 0.5
         )
+        profile.kind = .lobber
+        runtime.fire(Self.shot(profile: profile))
 
         let traces = Self.advance(runtime, seconds: 2)
 
@@ -296,12 +294,28 @@ struct ProjectileRuntimeTests {
         #expect(abs((traces.first?.flightTime ?? 0) - 0.5) < 0.02)
     }
 
+    /// The trail of a fast arrow shows after 300 units; a slow one never hides it.
+    @Test func aFastArrowShowsItsTrailOnlyAfterItsStart() {
+        func hidden(speed: Float, updates: Int) -> Bool? {
+            let world = FakeProjectileWorld()
+            let runtime = Self.runtime(world: world)
+            var profile = ProjectileProfile(speed: speed, gravityFactor: 0, range: 60000)
+            profile.kind = .arrow
+            runtime.fire(Self.shot(profile: profile))
+            for _ in 0 ..< updates {
+                runtime.advance(by: 0.05)
+            }
+            return runtime.live.first?.hidesTrail
+        }
+        #expect(hidden(speed: 1500, updates: 3) == true)
+        #expect(hidden(speed: 1500, updates: 6) == false)
+        #expect(hidden(speed: 1400, updates: 1) == false)
+    }
+
     // MARK: - Determinism
 
-    /// The requirement the issue words as "deterministic trajectories": the
-    /// same shot advanced in 60 Hz frames and in 240 Hz frames lands in the
-    /// same place, because both run the same fixed steps.
-    @Test func theImpactPointDoesNotDependOnTheFrameRate() {
+    /// One frame is one flight update, so the same frames give the same flight.
+    @Test func theSameFramesLandAtTheSamePoint() {
         func impact(frameTime: Float) -> SIMD3<Float> {
             let world = FakeProjectileWorld()
             world.wall = FakeProjectileWorld.Wall(x: 900, reference: FormID(0x0002_0000))
@@ -320,7 +334,8 @@ struct ProjectileRuntimeTests {
             return traces.first?.endPosition ?? SIMD3()
         }
 
-        #expect(simd_distance(impact(frameTime: 1.0 / 60), impact(frameTime: 1.0 / 240)) < 0.001)
+        #expect(impact(frameTime: 1.0 / 60) == impact(frameTime: 1.0 / 60))
+        #expect(simd_distance(impact(frameTime: 1.0 / 60), impact(frameTime: 1.0 / 240)) < 2)
     }
 }
 

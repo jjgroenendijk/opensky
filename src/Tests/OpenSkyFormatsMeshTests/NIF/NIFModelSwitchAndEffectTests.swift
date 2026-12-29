@@ -134,11 +134,14 @@ struct NIFModelSwitchAndEffectTests {
             .init("NiAlphaProperty", NIFFixture.niAlphaProperty(flags: 0x0D, threshold: 0))
         ]))
         let model = try file.model()
-        #expect(model.meshes.count == 2, "the untextured shape is skipped")
-        #expect(model.skippedShapeCount == 1)
+        #expect(model.meshes.count == 3, "the untextured shape draws too")
+        #expect(model.skippedShapeCount == 0)
+        #expect(model.materials.contains { $0.diffuseTexture == nil && $0.effect != nil })
         let blends = model.meshes.map { model.materials[$0.materialSlot].additiveBlend }
         #expect(Set(blends) == [nil, .sourceAlpha])
-        let material = try #require(model.materials.first { $0.additiveBlend == nil })
+        let material = try #require(model.materials.first {
+            $0.additiveBlend == nil && $0.diffuseTexture != nil
+        })
         #expect(material.diffuseTexture == "textures/effects/cloudtile.dds")
         #expect(material.alphaBlend)
         #expect(material.doubleSided)

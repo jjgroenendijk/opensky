@@ -13,9 +13,9 @@ OpenSky reads the `PROJ` gravity as a multiplier.
 
 ## The flight model
 
-Projectiles advance on the same fixed step as dynamic bodies. So a shot from one pose lands in the
-same place at 60 Hz and at 240 Hz. They are ordered by projectile number, which is creation order,
-so two runs resolve hits in the same order.
+Projectiles advance once per frame, as in the game, and not on the fixed step of the dynamic bodies.
+They are ordered by projectile number, which is creation order, so two runs with the same frame times
+resolve hits in the same order.
 
 Flight runs outside the walk-mode gate. An arrow in the air must finish its flight even if the
 player switches to fly mode. It runs on the world update, so a frame paused by a menu moves
@@ -23,7 +23,7 @@ nothing.
 
 ## One shot model, two payloads
 
-A spell projectile uses this same pipeline: the same integrator, fixed step, impact query, and
+A spell projectile uses this same pipeline: the same integrator, update, impact query, and
 limits. Only what it carries and what it does on landing differ.
 
 | | Arrow | Spell |
@@ -33,7 +33,7 @@ limits. Only what it carries and what it does on landing differ.
 | Aim ray | Camera forward, tilted up | Camera forward |
 | On an actor | Health damage, and `OnHit` with the `WEAP` as `akSource` | The effect list, scaled by resistance |
 | On a destructible object | The larger of the arrow's damage and its enchantment's health damage | The [health damage](../../skyrim/scripting/papyrus-destruction.md#spell-projectiles) of its effects |
-| After impact | Sticks in the surface, at most 15 at once | Nothing stays |
+| After impact | Sticks, bounces, or vanishes | Vanishes, or sticks when its `IPCT` says so |
 | Provokes combat | Always | Only when the spell's effects are hostile |
 
 The tilt lifts a bow shot above the crosshair to make up for arrow drop. A spell does not leave a
@@ -55,13 +55,17 @@ source "UESP-documented default". They are still looked up, so a mod that adds o
 Static geometry and actors use different queries.
 
 - Static geometry uses the shape sweep ([dynamic body contacts](../physics/dynamic-narrowphase.md)).
-  A vanilla arrow flies 3600 units a second, so one 1/120 s substep covers 30 units. A ray would be
+  A vanilla arrow flies 3600 units a second, so one update at 60 Hz covers 60 units. A ray would be
   exact for an infinitely thin arrow. But `PROJ` has a `collisionRadius`, and honoring it is the
   difference between an arrow that clips a door frame and one that slides past. A sphere of that
   radius is swept along the step. A zero radius becomes a ray with no second code path.
 - Actor capsules use the exact segment-to-segment test a melee swing uses. Each capsule is tested
   once against the whole step segment, not at sample points. So a thin actor cannot slip between
   two samples of a fast arrow.
+
+`ProjectileCollisionLayers` works out the Havok layers that stop a `PROJ` once, as its profile is made.
+The sweep then leaves out every shape on another layer, so a flame does not read the `COLL` records
+on each update.
 
 Both run on the same segment and the nearer hit wins. An arrow passing an actor who stands behind a
 wall hits the wall.
@@ -74,17 +78,30 @@ distance, because the first step starts inside the shooter's own capsule.
 | Setting | What OpenSky does with it |
 | --- | --- |
 | `fCombatMissileStickDepth` | A stuck arrow sits this far past the contact point, along its flight |
-| `fAttachedArrowAgeMax` | An arrow stuck in an actor comes out after this many seconds |
+| `fAttachedArrowAgeMax` | An arrow in an actor starts to fade after this many seconds |
 | `iArrowInventoryChance` | Percent chance an arrow that hits an actor joins its inventory |
 | `sNoArrows`, `sNoBolts` | The HUD notice for a press with no arrow; the bow does not draw |
 
 The roll uses a seeded random source, so a test replays it.
 
-OpenSky reads the stick depth as how deep the shaft goes in. Where the `AMMO` model has its origin
-is not confirmed, so the depth may need a sign or an offset once a capture shows the arrow.
+What is left of a shot is one of three things:
 
-An arrow stuck in an actor does not follow its bones, so it would float after the actor moves. The
-age limit removes it after 10 seconds. A wall arrow has no age limit; only the cap of 15 removes it.
+| What | How OpenSky keeps it |
+| --- | --- |
+| An arrow in the world | A spawned `AMMO` reference that draws the `PROJ` model. A bounced one has a loose body, a stuck one does not |
+| An arrow or a missile in an actor | A picture with no reference. It keeps its pose from the struck node, so it moves with the body |
+| A missile in the world | The same picture, with a fixed place |
+
+The spawn stores the model, so an arrow looks the same after a load.
+
+The [trail](../../skyrim/combat/projectiles.md#the-types) belongs to the flight model. While it
+must not show, the renderer draws a copy of the mesh without its add-on nodes, the same copy that a
+landed arrow uses.
+
+A stuck arrow keeps its pose from the object it is in, or from the moving part, such as one leaf of
+a door. Each frame that moves the object, the renderer gets a new pose for the arrow. When the
+object comes to rest, the place goes into the world state, so a save and the crosshair find the
+arrow there. Without a pose the object is gone, and the arrow goes too.
 
 ## Commands
 

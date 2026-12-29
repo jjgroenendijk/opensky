@@ -14,7 +14,8 @@ nonisolated public final class FakeProjectileRuntimePort: ProjectileRuntimePort 
     public var launchFlameResult: Float = 0
     public var impacts: MeleeImpactResolver?
     public var live: [LiveProjectile] = []
-    public var removeArrowsCalls: [FormID] = []
+    public var hung: [HungProjectile] = []
+    public var removeArrowsCalls: [ReferenceKey] = []
     public var removeArrowsResult = 0
     public var activateStuckCalls: [ReferenceKey] = []
     public var activateStuckResult: StuckProjectileUse?
@@ -62,8 +63,8 @@ nonisolated extension FakeProjectileRuntimePort {
     }
 
     @discardableResult
-    public func removeArrows(stuckIn host: FormID) -> Int {
-        removeArrowsCalls.append(host)
+    public func removeArrows(hungOn actor: ReferenceKey) -> Int {
+        removeArrowsCalls.append(actor)
         return removeArrowsResult
     }
 

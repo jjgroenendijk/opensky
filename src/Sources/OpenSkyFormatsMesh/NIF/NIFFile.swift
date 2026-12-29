@@ -3,7 +3,7 @@
 // skipped. Layout: docs/skyrim/formats/nif.md.
 
 public import Foundation
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 
 /// One block: type name from the header table + raw payload bytes.
 nonisolated public struct NIFBlock: Sendable {
@@ -20,6 +20,8 @@ nonisolated public struct NIFFile: Sendable {
     public let roots: [Int32]
     /// The model of a placed light that is off: no flame, no glow. See `flameNodeName`.
     public var lightIsOff = false
+    /// The model of an arrow or a bolt, which shows only a part of it.
+    public var ammunition: AmmunitionLook?
 
     public init(data: Data) throws {
         var reader = BinaryReader(data)

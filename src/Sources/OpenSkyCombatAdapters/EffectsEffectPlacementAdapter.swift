@@ -119,6 +119,32 @@ extension EffectsEffectPlacementAdapter {
         return pose.named.mapValues { toWorld * $0 }
     }
 
+    /// The projectiles that hang where they hit. The first-person view shows none on the
+    /// player, whose body it does not show.
+    func hungModels() -> [VisualEffectModel] {
+        let hung = game.combat.hungProjectiles
+        guard !hung.isEmpty else { return [] }
+        var nodes: [ReferenceKey: [String: float4x4]] = [:]
+        for actor in Set(hung.compactMap(\.actor)) {
+            let isHidden = actor == .player && game.renderer?.areFirstPersonArmsVisible == true
+            nodes[actor] = isHidden ? [:] : effectBones(of: actor)
+        }
+        return hung.compactMap { projectile in
+            projectile.transform(nodes: projectile.actor.flatMap { nodes[$0] } ?? [:]).map {
+                var model = VisualEffectModel(
+                    path: projectile.model, transform: $0,
+                    instanceID: Self.hungInstanceBase + projectile.id
+                )
+                model.hidesTrail = true
+                model.alphaFade = projectile.fade ?? 0
+                return model
+            }
+        }
+    }
+
+    /// Above the instance ids of the beams.
+    static let hungInstanceBase = (1 << 30) + (1 << 28) + (1 << 27)
+
     /// The posed skeleton's bone segments in world space, for effect shader particles.
     public func effectBoneSegments(of actor: ReferenceKey) -> ParticleBoneSegments? {
         if actor == .player {

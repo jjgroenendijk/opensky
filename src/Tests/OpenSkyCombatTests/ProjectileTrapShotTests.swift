@@ -42,7 +42,7 @@ struct ProjectileTrapShotTests {
         #expect(world.arrowCount == 10)
         #expect(world.damage[.player] == 15)
         #expect(world.damagedBy[.player] == trap)
-        #expect(world.spawned.map(\.base) == [dart])
+        #expect(world.spawned.isEmpty, "an arrow in an actor is no object")
     }
 
     /// The readout keeps the player's pick when an NPC or a trap fires after it.

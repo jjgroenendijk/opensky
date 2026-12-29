@@ -122,6 +122,8 @@ nonisolated public struct VisualEffectModel: Equatable, Sendable {
     public var beamLength: Float?
     /// Whether the model's add-on nodes give births to the shared particle systems.
     public var addOns = AddOnFeed.never
+    /// An arrow whose trail does not show: it has just been shot, or it has hit something.
+    public var hidesTrail = false
 
     public init(path: String, transform: float4x4, instanceID: Int? = nil) {
         self.path = path

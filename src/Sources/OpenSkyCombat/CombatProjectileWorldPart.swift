@@ -59,6 +59,10 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
         shared.world.movement.sweep(query)
     }
 
+    func sweepProjectile(_ query: ShapeSweepQuery, meeting layers: Set<UInt8>?) -> ShapeSweepHit? {
+        shared.world.movement.sweep(query, meeting: layers)
+    }
+
     /// A shot no wielder fired, such as a dart trap's, takes no perks or sneak bonus.
     @discardableResult
     func applyProjectileDamage(
@@ -114,22 +118,51 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
         shared.world.gearReads.removeOneFromPlayer(ammunition)
     }
 
-    /// A stuck arrow is a spawned AMMO model at the impact point. It does not
-    /// follow the bone of the actor it hit.
+    /// A stuck arrow is a spawned `AMMO` at the impact point.
     @discardableResult
     func spawnStuckProjectile(_ arrow: StuckProjectile) -> ReferenceKey? {
-        let spawn = ReferenceSpawnState(
+        var spawn = ReferenceSpawnState(
             base: arrow.base,
             location: arrow.location,
-            placement: PlacedReference.Placement(
-                position: arrow.position,
-                rotation: arrow.rotation
-            ),
+            placement: arrow.placement,
             count: 1
         )
-        guard let key = shared.world.movement.spawn(spawn, in: arrow.location) else { return nil }
+        spawn.model = arrow.model
+        guard
+            let key = shared.world.movement.spawn(
+                spawn, in: arrow.location, isLoose: arrow.bounceVelocity != nil
+            )
+        else { return nil }
         shared.stuckKeys.insert(key)
         return key
+    }
+
+    func arrowHostPart(of host: FormID, near point: SIMD3<Float>) -> Int? {
+        shared.world.movement.arrowHostPart(of: host, near: point)
+    }
+
+    func arrowHostPose(of host: FormID, part: Int?) -> float4x4? {
+        shared.world.movement.arrowHostPose(of: host, part: part)
+    }
+
+    func poseStuckArrows(_ poses: [ReferenceKey: PlacedReference.Placement]) {
+        shared.world.movement.poseStuckArrows(poses)
+    }
+
+    func settleStuckArrow(_ key: ReferenceKey, at placement: PlacedReference.Placement) {
+        shared.world.movement.settleStuckArrow(key, at: placement)
+    }
+
+    func throwArrow(_ key: ReferenceKey, velocity: SIMD3<Float>) -> ThrownArrowState {
+        shared.world.movement.throwSpawned(key, velocity: velocity)
+    }
+
+    /// An actor in bleedout is awake; a dead one keeps its arrows.
+    func projectileHost(_ actor: ReferenceKey) -> ProjectileHost {
+        if actor == .player { return .awake }
+        guard let seen = shared.world.residentActor(key: actor) else { return .gone }
+        if shared.world.actorIsChild(actor) { return .holdsNone }
+        return seen.isDead ? .still : .awake
     }
 
     func removeStuckProjectile(_ key: ReferenceKey) {
@@ -148,7 +181,8 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
 
     @discardableResult
     func giveRecoveredArrow(_ ammunition: FormID, to target: ReferenceKey) -> Bool {
-        shared.world.gearReads.addItem(ammunition, count: 1, to: target)
+        guard shared.items?.definition(ammunition)?.isPlayable ?? true else { return false }
+        return shared.world.gearReads.addItem(ammunition, count: 1, to: target)
     }
 
     func showArcheryNotice(_ text: String) {
@@ -230,6 +264,9 @@ extension CombatProjectileWorldPart.AimAndDamage {
         return shooter.isFirstPerson ? nil : hit.point
     }
 
+    /// Statics, moving statics, clutter, trees, props, terrain, and the ground.
+    private static let crosshairLayers: Set<UInt8> = [1, 2, 4, 9, 10, 13, 17]
+
     /// Where the crosshair ray ends. With a pick, the other actors let it pass.
     private func crosshairHit(
         from shooter: ProjectileShooter, pick: ReferenceKey?
@@ -240,7 +277,7 @@ extension CombatProjectileWorldPart.AimAndDamage {
             step: ProjectileStep(from: start, to: end, radius: 0),
             targets: owner.projectileTargets().filter { pick == nil || $0.key == pick },
             shooter: .player,
-            sweep: { owner.sweepProjectile($0) }
+            sweep: { owner.sweepProjectile($0, meeting: Self.crosshairLayers) }
         )
         return (hit?.position ?? end, hit?.target)
     }

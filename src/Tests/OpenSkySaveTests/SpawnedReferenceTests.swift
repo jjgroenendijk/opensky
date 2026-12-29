@@ -104,6 +104,23 @@ struct SpawnedReferenceTests {
         #expect(file.snapshot == store.snapshot())
     }
 
+    /// An arrow that hit keeps the model it flew with, beside a spawn without one.
+    @MainActor
+    @Test func theModelOfALandedArrowSurvivesASave() throws {
+        let store = WorldStateStore()
+        var arrow = Self.spawn()
+        arrow.model = "Weapons\\Iron\\IronArrowFlight.nif"
+        let landed = store.allocateGeneratedKey()
+        let dropped = store.allocateGeneratedKey()
+        store.set(arrow, for: landed, in: Self.cell)
+        store.set(Self.spawn(), for: dropped, in: Self.cell)
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveEncoder.encode(
+            snapshot: store.snapshot(), fingerprint: [], metadata: Self.metadata()
+        ))
+        #expect(file.snapshot[landed]?.component(ReferenceSpawnState.self) == arrow)
+        #expect(file.snapshot[dropped]?.component(ReferenceSpawnState.self)?.model == nil)
+    }
+
     /// A spawned object usually has no other component, so it writes no `RDLT`
     /// entry at all — which is exactly what lets a build that predates this
     /// chunk load the same save and simply not see the dropped items.

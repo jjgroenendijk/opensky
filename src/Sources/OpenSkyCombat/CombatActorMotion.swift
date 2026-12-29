@@ -9,7 +9,7 @@ import simd
 
 /// How the fighters move and look, what their graphs and bodies do, and the world they
 /// strike. `CombatWorld.movement` answers it.
-public protocol CombatActorMotion {
+public protocol CombatActorMotion: StuckArrowWorld {
     /// The cell `key` stands in, where its arrows stick. Nil outside a streamed world.
     func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
     /// A landed health hit, kept for the death effects of the actor it may kill.
@@ -80,13 +80,19 @@ public protocol CombatActorMotion {
         _ value: BehaviorVariableValue, named name: String, on key: ReferenceKey
     )
     func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit?
+    /// The same with the land and every loose body, on the Havok layers `layers` only.
+    func sweep(_ query: ShapeSweepQuery, meeting layers: Set<UInt8>?) -> ShapeSweepHit?
     /// Where a ray first meets the land, which the static sweep does not hold.
     func groundHit(
         from point: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float
     ) -> TerrainRayHit?
     func residentCells() -> Set<CellSceneLocation>
-    /// Spawns a stuck arrow. Nil when the store refused it.
-    func spawn(_ reference: ReferenceSpawnState, in location: CellSceneLocation) -> ReferenceKey?
+    /// Spawns an arrow, which stays where it is unless it is loose. Nil when the store
+    /// refused it.
+    func spawn(
+        _ reference: ReferenceSpawnState, in location: CellSceneLocation, isLoose: Bool
+    ) -> ReferenceKey?
+    func throwSpawned(_ key: ReferenceKey, velocity: SIMD3<Float>) -> ThrownArrowState
     /// What a swing first meets: statics, the land, and every loose body.
     func strikeSurface(_ query: ShapeSweepQuery) -> ShapeSweepHit?
     /// Sends the object of `hit` its `OnHit` event. A movable one takes the attacker as the

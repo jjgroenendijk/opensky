@@ -147,8 +147,8 @@ nonisolated public final class ItemDefinitionStore {
     /// PROJ decodes, keyed by raw FormID. Not carryable, but an arrow's shot needs
     /// its PROJ, so it is indexed here.
     public let projectiles: [UInt32: Projectile]
-    /// The raw FormIDs of the `COLL` layers with the trigger flag.
-    public let triggerLayers: Set<UInt32>
+    /// The `COLL` layers a projectile can name.
+    public let collisionLayers: ProjectileCollisionLayers
 
     /// The pickup and putdown sounds of items that name none of their own.
     public internal(set) var soundDefaults = ItemSoundDefaults()
@@ -227,7 +227,7 @@ nonisolated public final class ItemDefinitionStore {
         projectiles = Self.decodeAll("PROJ", in: loadOrder, skipped: &skipped) { record, _ in
             try Projectile(record: record)
         }
-        triggerLayers = Self.triggerLayers(in: loadOrder, skipped: &skipped)
+        collisionLayers = Self.decodeCollisionLayers(in: loadOrder, skipped: &skipped)
         skippedRecords = skipped
         // The family loop above already counted these decoders' failures.
         var repeated = SkippedRecords()
@@ -260,6 +260,14 @@ nonisolated public final class ItemDefinitionStore {
         soundDefaults = ItemSoundDefaults(loadOrder: loadOrder)
         (playerVoices, brewTemplates) = (.init(loadOrder: loadOrder), .init(loadOrder: loadOrder))
         applyTemplatedViews(ownWeapons: ownWeapons, strings: strings)
+    }
+
+    private static func decodeCollisionLayers(
+        in loadOrder: LoadOrderPlugins, skipped: inout SkippedRecords
+    ) -> ProjectileCollisionLayers {
+        ProjectileCollisionLayers(decodeAll("COLL", in: loadOrder, skipped: &skipped) {
+            try CollisionLayer(record: $0, localized: $1)
+        })
     }
 
     /// The armour type of a worn piece — heavy, light or clothing — or nil when
@@ -341,10 +349,7 @@ nonisolated public final class ItemDefinitionStore {
         guard let projectile = projectiles[id.rawValue], projectile.isBallistic else {
             return nil
         }
-        var profile = ProjectileProfile(record: projectile)
-        profile.isOnTriggerLayer = projectile.collisionLayer
-            .map { triggerLayers.contains($0.rawValue) } ?? false
-        return profile
+        return collisionLayers.profile(of: projectile)
     }
 
     /// Every definition of one family, in FormID order — a stable listing for
@@ -373,15 +378,6 @@ nonisolated public final class ItemDefinitionStore {
             try Book(record: $0, localized: $1)
         }
         return (books, bookModelPaths(books, in: loadOrder))
-    }
-
-    /// The raw FormIDs of the `COLL` layers with the trigger flag.
-    private static func triggerLayers(
-        in loadOrder: LoadOrderPlugins, skipped: inout SkippedRecords
-    ) -> Set<UInt32> {
-        Set(decodeAll("COLL", in: loadOrder, skipped: &skipped) {
-            try CollisionLayer(record: $0, localized: $1)
-        }.filter { $0.value.flags.contains(.triggerVolume) }.keys)
     }
 
     private static func decodeAll<Value>(

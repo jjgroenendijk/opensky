@@ -28,12 +28,6 @@ nonisolated public struct ArrowSettings: Equatable, Sendable {
 
     public init() {}
 
-    /// Whether an arrow that lands on `material` sticks. Actors always hold arrows.
-    public func holds(material: FormID?) -> Bool {
-        guard let holdingMaterials, let material else { return true }
-        return holdingMaterials.contains(material)
-    }
-
     /// `text` resolves a string setting through the plugin's string table.
     public static func resolve(
         store: GameSettingStore, materials: MaterialTypeIndex? = nil,

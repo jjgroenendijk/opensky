@@ -79,6 +79,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
             var surface = owner.objectBuilder.surface(for: resolved)
                 .withAlphaCutoff(ref.details.alpha?.x)
             surface.lightIsOff = ref.lightIsOff && resolved.recordType == "LIGH"
+            surface.ammunition = ref.ammunitionLook(baseType: resolved.recordType)
             if
                 var instance = loadInstance(
                     ref: ref, model: (modelPath, surface),

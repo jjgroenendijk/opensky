@@ -56,6 +56,9 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     /// Its `COLL` layer has the trigger flag, as `L_SPELLTRIGGER` for runes: a cone or a
     /// spell projectile that touches it detonates it.
     public var isOnTriggerLayer = false
+    /// The Havok layers that stop it, from its `COLL` record. Nil without such data: every
+    /// solid shape does.
+    public var solidLayers: Set<UInt8>?
     /// The PROJ `DEST` stages, when it declares any: an explosion can break it in flight.
     public var destruction: Destructible?
 

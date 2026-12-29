@@ -71,7 +71,8 @@ nonisolated public struct PlacedReference: Sendable {
     /// XSCL — uniform scale, defaulting to 1 when the field is absent. `var`
     /// for the same runtime-override reason as `placement`.
     public var scale: Float
-    /// A model the runtime swapped in, such as a destruction stage's; nil draws the base's.
+    /// A model the runtime swapped in, such as a destruction stage's or the flight model of a
+    /// stuck arrow; nil draws the base's.
     public var modelOverride: String?
     /// The destruction stage whose `BSDamageStage` nodes the model draws; nil draws all.
     public var damageStage: Int?
