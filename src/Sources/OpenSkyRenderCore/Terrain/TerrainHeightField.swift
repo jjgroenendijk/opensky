@@ -59,7 +59,8 @@ nonisolated public struct TerrainGroundSample: Equatable, Sendable {
 /// south-west to north-east, as `TerrainHeightField.sample(at:)` does.
 nonisolated public struct TerrainQuad: Equatable, Sendable {
     public let corners: [SIMD3<Float>]
-    /// The ground material at the quad's centre.
+    /// The material of a contact with the quad as a whole. A hit at one point asks
+    /// `TerrainHeightField.sample(at:)`.
     public let material: FormID?
 }
 
@@ -127,12 +128,10 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
         let northWest = height(column: column, row: row + 1)
         let northEast = height(column: column + 1, row: row + 1)
 
-        // The material is per vertex while the height is interpolated across
-        // the face, so it snaps to the nearest corner of the quad rather than
-        // blending: a surface is one material or the other, never half of each.
+        // The nearest corner of the quad is always a corner of the triangle under the point.
         let material = surfaceMaterials?.material(
-            column: column + (fractionX >= 0.5 ? 1 : 0),
-            row: row + (fractionY >= 0.5 ? 1 : 0)
+            column: column, row: row,
+            east: fractionX >= 0.5 ? 1 : 0, north: fractionY >= 0.5 ? 1 : 0
         )
         if fractionY <= fractionX {
             let height = southWest * (1 - fractionX)

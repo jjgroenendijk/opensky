@@ -197,13 +197,29 @@ extension CombatMotionAdapter {
     }
 
     public func sweep(_ query: ShapeSweepQuery, meeting layers: Set<UInt8>?) -> ShapeSweepHit? {
-        let streamer = game.streamer
-        let shapes = streamer.collisionCandidates(overlapping: query.bounds)
-            + streamer.terrainCollisionCandidates(overlapping: query.bounds)
-        return ShapeSweeper.firstHit(query: query, shapes: shapes.filter { shape in
-            guard let layers, let layer = shape.layer else { return true }
+        firstWorldHit(query) { layer in
+            guard let layers, let layer else { return true }
             return layers.contains(layer)
-        })
+        }
+    }
+
+    /// The first hit on the land or on a shape whose layer `meets` accepts. A hit on the land
+    /// takes the material under that point.
+    func firstWorldHit(_ query: ShapeSweepQuery, meets: (UInt8?) -> Bool) -> ShapeSweepHit? {
+        let streamer = game.streamer
+        let solid = ShapeSweeper.firstHit(
+            query: query,
+            shapes: streamer.collisionCandidates(overlapping: query.bounds)
+                .filter { meets($0.layer) }
+        )
+        var land = ShapeSweeper.firstHit(
+            query: query, shapes: streamer.terrainCollisionCandidates(overlapping: query.bounds)
+        )
+        if let point = land?.position {
+            land?.material = streamer.sampleTerrain(at: SIMD2(point.x, point.y))?.material
+        }
+        guard let solid, let land else { return solid ?? land }
+        return land.distance < solid.distance ? land : solid
     }
 
     public func throwSpawned(_ key: ReferenceKey, velocity: SIMD3<Float>) -> ThrownArrowState {
