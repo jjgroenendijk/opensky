@@ -11,6 +11,29 @@ time. Every 0.25 s the spell reaches its targets again, and each hit renews the 
 runs there: its elapsed time goes back to 0. A flame spell does the same at each launch of its
 [flame](flame-spells.md#effects-on-an-actor).
 
+## When the spell renews
+
+The spell-fire event applies the spell at once. Then a counter runs with the frame time of the caster.
+When 0.25 s have passed, the spell is applied once more, and the next 0.25 s start at that moment.
+
+- What passed over 0.25 s is lost. At 40 ms per frame the interval is 0.28 s.
+- One frame gives at most one renewal, a very long frame too.
+- An actor's spells come before the effects on it, so a self effect is renewed before it pays.
+- With a `SPIT` cast duration above 0, the cast stops when the counter passes it, with no renewal in
+  that frame.
+
+A cast that a script orders depends on its source:
+
+| Source | Renewal |
+| --- | --- |
+| An actor | The call applies the spell, the actor's next update applies it again, and then the rules above hold |
+| An object, aimed spell | The projectile launches in the first update after the call, and again at its own relaunch interval |
+| An object, any other delivery | None. The call applies the spell once, and the `SPIT` cast duration does nothing |
+
+A `SPIT` cast duration of 0 sets no limit. The cast goes on until something ends it, such as a new cast
+from the same source, or an actor that has no magicka left. Vanilla sets a cast duration only on aimed
+concentration spells, from 1 to 4 s.
+
 ## When the effect ends
 
 The delivery decides this, and the duration of the entry does not.
@@ -23,7 +46,8 @@ The delivery decides this, and the duration of the entry does not.
 
 - For a self spell, each update asks whether the caster still casts this spell with a hand or with the
   voice. So Healing stops when the button is let go, although its duration is 1 s.
-- An aimed effect with a duration of 0 and no taper lives for one update. The next hit makes a new
+- An aimed effect with a duration of 0 and no taper lives for one update, and pays
+  magnitude × frame time in it. The next hit makes a new
   effect. Four vanilla aimed spells and one target actor spell have only a duration of 0.
 - A missed renewal has no result of its own. The elapsed time only goes on.
 

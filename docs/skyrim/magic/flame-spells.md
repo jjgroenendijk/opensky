@@ -71,7 +71,9 @@ magnitude × taper weight × (time left / taper duration) ^ taper curve.
 
 Example: Flames held for 1 s on one actor hits last at about 0.92 s. The damage is
 8 × (0.92 + 1) + 0.08, about 15.4. An actor that stands in `VoiceDragonFire01` for its whole 2.4 s
-takes 20 × (2.35 + 1) + 2, about 69. Resistance and difficulty are not in these numbers.
+takes 20 × (2.35 + 1) + 2, about 69. The taper numbers are for very short frames. The
+[real sum](active-effects.md#tapering) is a little lower. Resistance and difficulty are not in
+these numbers.
 
 An object with destruction data takes the full magnitude at every launch instead.
 

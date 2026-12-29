@@ -52,20 +52,45 @@ So a timed effect has one of two modes:
 
 - Modifier (Recover set): the magnitude is added to the value's temporary modifier slot when the
   effect starts, and taken away when it ends or is dispelled.
-- Per second (Recover clear): the magnitude is paid into the value once per completed second and
-  never taken back. A ten-second effect of magnitude two pays twenty points, the first two one
-  second after it starts.
+- Per second (Recover clear): each frame pays magnitude × frame time into the value, and it is never
+  taken back. A ten-second effect of magnitude two pays twenty points: about two in the first second,
+  spread over its frames.
 
-A zero-duration effect is neither. It applies once and is stored nowhere, so a restore health potion
-never appears in the active effect list. An effect of a disease,
+An effect with a duration of 0 pays its full magnitude once at the start. It ends in the same frame
+when it has no taper, so a restore health potion never appears in the active effect list. With a
+taper it stays for that time. One group is different: an effect with a duration of 0 from a
+concentration spell, a disease, an ability, or a constant item effect pays per frame, for as long as
+it runs, and nothing at the start.
+
+One frame does four things, in this order:
+
+1. A new effect starts. It pays a one-time magnitude here.
+2. The frame time is added to the elapsed time.
+3. The effect pays for this frame.
+4. The effect ends when its elapsed time has reached the duration plus the taper duration.
+
+In the last frame the frame time is cut to the time left. So without a taper the total is exactly
+magnitude × duration: a poison of 3 for 10 s takes 30. An effect whose duration and taper are both 0
+gets no cut.
+
+The same step works for potions, poisons, hazards, weapon enchantments, and spells, and for these
+archetypes:
+
+- Dual Value pays the second value the same amount × the second value weight, in the same frame.
+- Absorb takes the amount from the target and gives the caster the same amount. When it pays over
+  time, the caster gets the full amount even when the target had less left.
+- Value and Parts gives each of the seven body part condition values 0.1 of the payment. With a
+  second value, that value gets the full payment and the main value 0.1 of it.
+
+One-time damage to a value other than Health is cut to what the target has left, and the cut number
+becomes the magnitude of the effect. For example, a hit of 40 on a target with 10 Magicka takes 10,
+and its taper starts from 10. An effect whose entry has conditions is not cut. An effect of a disease,
 an ability, or an addiction is stored and stays, whatever its duration says. The direction comes
 from the Detrimental flag: "This Effect is applied as a negative value (damage) to the specified
 Actor Value". A detrimental effect damages the value, and any other restores it.
 
-The No Magnitude, No Area, and No Duration flags are ignored. The same page says why: "No
-Magnitude, No Area and No Duration do not actually affect the inner workings of the effect, checking
-them just makes it so these parameters will be unavailable when you assign the effect". The `EFIT`
-numbers are used as written.
+The No Magnitude flag makes the magnitude of a running effect 0, and the No Duration flag makes its
+duration 0. Either of the two also turns the taper off.
 
 ## Which archetypes run
 
@@ -111,10 +136,11 @@ Kit](https://ck.uesp.net/wiki/Magic_Effect) separates the two lists:
 > checked every second while an actor has the effect.
 
 So a failing `MGEF` list means the effect is never stored. A stored effect has its entry list
-checked again once a second. When the check fails, the effect is suspended: it gives back its share
-of the modifier slot, and its clock pays nothing. When the check passes again, it takes its share
-back. A constant effect whose entry list fails at first is stored suspended, so a night-only
-ability starts to act at dusk. A timed effect whose list fails at first is skipped.
+checked again each time its elapsed time passes a full second. When the check fails, the effect is
+suspended: it gives back its share of the modifier slot, and its clock pays nothing. When the check
+passes again, it takes its share back. A constant effect whose entry list fails at first is stored
+suspended, so a night-only ability starts to act at dusk. A timed effect whose list fails at first
+is skipped.
 
 ## Effects of abilities
 
@@ -187,11 +213,18 @@ At `t` seconds after the duration, the magnitude is
 takes about `magnitude * weight * taper duration / (curve + 1)`
 (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>, Tapering Durations).
 
+Each frame pays the magnitude at `t` × frame time. Here `t` is the elapsed time after the frame time
+was added, and the taper applies as soon as less than the taper duration is left. So the frame that
+crosses from the duration into the taper pays the taper value for its whole length, and the last
+frame pays nothing when the curve is above 0.
+
 An effect with no duration still tapers. Firebolt "deals fire damage and sets targets on fire,
 dealing 30% damage and scaling down quadratically over 1 second"
 (<https://en.uesp.net/wiki/Skyrim:Firebolt>). Its fire damage effect has weight 0.3, curve 2, and
-a taper duration of 1. So the hit takes the full 25 at once, and the burn adds about 2.5 over the
-next second.
+a taper duration of 1. So the hit takes the full 25 at once, and the taper starts in the same frame.
+The first step at 60 frames per second is 25 × 0.3 × 0.983² × 0.0167, about 0.12, and all steps add
+about 2.44. The sum stays a little below the 2.5 of the formula, because each frame uses the value
+at its end. At 30 frames per second it is about 2.38.
 
 The wiki says a Recover effect keeps its magnitude in the taper: "taper weight is always 1 and
 taper curve is always 0". The taper duration still makes it last longer. So a held effect keeps
