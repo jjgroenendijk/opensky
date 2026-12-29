@@ -26,8 +26,16 @@ An NPC in combat can walk to a better weapon and pick it up. A
 
 The test is made before the search. No test was found that stops the walk when an enemy comes near.
 
-The first search after a disarm is 0.5 s later. After a failed search the NPC waits 5 s, and after a
-successful one 15 s.
+The first search after a disarm is 0.5 s later. After that, a wait starts when the whole pick-up ends,
+so after the walk, the clip, and the arrows:
+
+| How it ends | Wait |
+| --- | --- |
+| Everything was taken | 15 s |
+| The NPC may not look, or found nothing | 5 s |
+| There is no path, or the path fails | 5 s |
+| The weapon is gone, disabled, or deleted | 5 s |
+| The weapon was taken, but the arrows failed | 5 s |
 
 ## How far it looks
 
@@ -49,13 +57,15 @@ An item more than 256 units from the NPC is skipped when it lies less than 256 u
 ## Which weapons count
 
 The search covers loose weapons in the loaded cells, and weapons inside containers and on dead
-actors. It skips living actors, and these weapons:
+actors. A container that nobody has opened counts too: the game reads its base list with the
+changes, and a form counts when its total is above 0. The levelled items of a placed container were
+already rolled when its reference was loaded. The search skips living actors, and these weapons:
 
 - a disabled or deleted reference;
 - a quest item;
 - a weapon marked as not playable or not droppable;
 - a weapon the race cannot equip;
-- a weapon in a locked container, unless the NPC has the key;
+- a weapon in a locked container, unless the NPC owns the container or has the key;
 - a weapon outside the [area](combat-area.md) the NPC must hold, when it has one;
 - anything but a bow, crossbow, or staff, when the target is unreachable.
 
@@ -63,7 +73,7 @@ actors. It skips living actors, and these weapons:
 | --- | --- |
 | Bow | Needs arrows on the ground within 384 units of the bow. The arrows with the most damage count, and the nearest on a tie. Arrows the NPC carries do not count |
 | Crossbow | None. Its bolts are not tested |
-| Staff | Needs charge for at least 3 casts |
+| Staff | Its enchantment must have an effect. The charge left in that copy must be at least 3 times the cost of the enchantment for this NPC, with its skill and perks. A copy with no charge of its own counts as full |
 | Two-handed weapon | None |
 
 No test was found for the owner of the weapon, for line of sight, for detection, or for a weapon that
@@ -71,11 +81,15 @@ still moves or that the player holds.
 
 ## Which weapon it takes
 
-1. Each weapon gets the [score](equipment.md) it would have in the inventory. A bow is scored with the
-   arrows that were found.
+1. Each weapon gets the plain [score](equipment.md) it would have in the inventory: without the terms
+   for the distance to the target and for a held item. A bow is scored with the arrows that were
+   found.
 2. A melee weapon on the ground then counts half. A bow, crossbow, or staff does not.
-3. The weapon must score more than 1.5 times the current score. The current score is the one of the
-   best attack item the NPC has chosen, and 0 when it has none. At 0, any score above 0 is enough.
+3. The weapon must score more than 1.5 times the current score. The current score is the
+   best plain score of all attack items the NPC carries, in its hands or not. Bare hands (0.01 less),
+   spells, scrolls, staves, and shouts count too. It is 0 only when there is no such item, and then
+   any score above 0 is enough. The list is scored again about every 1 s, so the value can be that
+   old.
 4. The weapons left are sorted by score, the best first. Each next one gets an extra cost of
    (1 − its score / the score before it) × 4,096. The costs add up down the list.
 5. The NPC takes the weapon with the lowest sum of walking distance and extra cost.
@@ -88,27 +102,66 @@ Example: the best weapon scores 10, and the second 8. The second gets a cost of 
 ```mermaid
 stateDiagram-v2
     [*] --> Walk: a weapon is chosen
-    Walk --> [*]: no path, or the weapon is gone
-    Walk --> Ready: 48 units + the NPC's radius from the item
-    Ready --> Clip: the weapon in hand is fully drawn, or after 1.0 s
-    Clip --> [*]: the weapon is gone
+    Walk --> [*]: no path, or the path fails
+    Walk --> PutAway: near enough to the item
+    PutAway --> Pause: the weapon in hand is put away, or on its way
+    Pause --> Clip: 1.0 s
     Clip --> Taken: event in the clip, or after 0.01 s with no clip
+    PutAway --> [*]: the weapon is gone
+    Clip --> [*]: the weapon is gone
     Taken --> [*]: the clip ends
 ```
 
-- The NPC runs at full speed and does nothing else on the way. No time-out was found.
-- The path keeps out of a circle around the target of 256 units plus the target's radius.
+- "Near enough" is 48 units + the NPC's radius + the item's radius. The item's radius is half the
+  horizontal diagonal of the bounds in its base record.
+- The NPC runs at full speed. The path keeps out of a circle around the target of 256 units plus the
+  target's radius. No time-out was found, for the walk or for putting the weapon away.
+- The NPC does not notice during the walk that the weapon is gone. The game tests this at arrival,
+  before the clip, and when the weapon is taken.
 - For a weapon in a container or on a dead actor, the NPC walks to that container or actor.
 - The clip is the one for `ActionActivate` on the item. For a weapon, the idle records give
   `IdleActivatePickUp` at a height value of 41 or more, and `IdleActivatePickUpLow` at 40 or less.
 - The weapon goes into the inventory at the time of the event `PickUp`: 1.0 s in both clips. The time
-  comes from `meshes\animationdatasinglefile.txt` and is divided by the play speed of the clip. A clip
-  without the event gives the weapon after 0.01 s.
-- The NPC takes one weapon. After a bow it also fetches the arrows that were found, the whole stack.
+  comes from `meshes\animationdatasinglefile.txt` and is divided by the play speed of the clip.
 
-An NPC that is not the player's teammate then equips the weapon with the most damage in its
-inventory. That need not be the new one. Its [list of combat items](equipment.md) is also built
-again, so the normal choice can change the weapon soon after.
+### What else the NPC does
+
+On the way the NPC can still attack, block, cast, shout, drink, and change equipment, but it does not
+aim. From the arrival on it starts none of these until the pick-up ends.
+
+| Event | Effect on the pick-up |
+| --- | --- |
+| It dodges a danger | A pause; the pick-up goes on after the dodge |
+| It is knocked down or paralysed | A pause until it is up again |
+| It begins to flee | None. A fleeing NPC only starts no new search |
+| It is staggered, it gets a new target, or the target dies | None was found |
+| The fight ends, the NPC dies, or it is told to ignore combat | The pick-up ends |
+
+### The weapon in hand
+
+An NPC that is not the player's teammate equips the weapon with the most damage in its inventory at
+the moment it takes a loose weapon. That need not be the new one. Its
+[list of combat items](equipment.md) is also built again at each take, so the normal choice can
+change the weapon soon after.
+
+### The arrows after a bow
+
+The arrows that were found with a bow are a second pick-up right after the first, of the whole stack.
+The NPC puts its weapon away again, walks, waits, and plays the clip in the same way. Two things
+differ: the path does not keep out of the circle around the target, and arrows that are already gone
+at the start are skipped, which counts as success. When the arrows fail later, the NPC keeps the bow.
+
+### Containers and dead actors
+
+- There is most likely no clip, because both pick-up idles need a target that can be carried. The
+  weapon is then taken 0.01 s after the pause of 1.0 s.
+- The NPC takes all copies of that weapon that the container or actor holds.
+- A container plays its open sound. One whose record leaves the sound to its open animation is silent,
+  because that animation starts only for the player. No sound was found for a dead actor, and no close
+  sound.
+- The weapon with the most damage is not equipped at once. The normal choice puts it in the hand.
+- From a locked container of someone else, an NPC that has only the key gets nothing. That does not
+  count as a failure, so the wait is 15 s.
 
 ## Owned weapons
 

@@ -47,7 +47,8 @@ states limit the list:
 - an essential actor that is [down](../physics/ragdoll.md#bleedout) can use no item;
 - an invisible melee fighter may use only melee weapons, a shield, and a torch.
 
-An NPC may also [pick up a weapon](weapon-pickup.md) from the ground, a container, or a corpse.
+An NPC may also [pick up a weapon](weapon-pickup.md) from the ground, a container, or a corpse. That
+weapon must beat the best plain score in the list of attack items.
 
 ## Which items it lists
 
