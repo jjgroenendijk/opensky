@@ -332,7 +332,9 @@ extension CombatLoopRuntime {
             inputs.fleesAtOnce = owner.aggroFleers.contains(actor.key)
                 || world.combatFleesInsteadOfFighting(actor.key)
             if reach.shoots {
-                let range = BehaviorInputReads(owner: owner).archerRange(of: actor, against: target)
+                let range = BehaviorInputReads(owner: owner).archerRange(
+                    of: actor, against: target, world: world
+                )
                 inputs.archery = range
                 // The machine closes to its striking distance, which is the reach less the slack.
                 let slack = owner.machines[actor.key]?.machine.settings.reachSlack
@@ -353,6 +355,7 @@ extension CombatLoopRuntime {
             inputs.weaponOut = owner.drawState(of: actor.key) == .drawn
                 && world.combatGraphIsAttackReady(actor.key) ?? true
                 && owner.archers.graphShots[actor.key] == nil
+                && owner.archers.firingHolds[actor.key] == nil
             inputs.targetIsStaggered = owner.machines[target.key]?.phase == .staggered
             inputs.actorRadius = actor.capsule.radius * actor.scale
             inputs.targetVelocity = owner.archers.targetTracks[target.key]?.velocity ?? .zero

@@ -27,7 +27,7 @@ extension CombatLoopRuntime.BehaviorInputReads {
         {
             owner.playerGroup = nil
         }
-        inputs.groupSize = groupSize(on: target, player: player.key)
+        inputs.groupSize = groupSize(on: target.key, player: player)
         CombatLoopRuntime.BehaviorStrikes(owner: owner).track(MeleeTarget(
             key: actor.key, feet: actor.feet, capsule: actor.capsule
         ))
@@ -44,10 +44,15 @@ extension CombatLoopRuntime.BehaviorInputReads {
 
     /// Where an archer stands, led by the better set it would hold.
     func archerRange(
-        of actor: CombatActorObservation, against target: MeleeTarget
+        of actor: CombatActorObservation, against target: MeleeTarget, world: any CombatLoopWorld
     ) -> NPCArcheryRange {
         let style = owner.styleTuning(of: actor.key) ?? .neutral
-        var range = NPCArcheryRange(style: style, radius: actor.capsule.radius * actor.scale)
+        let bow = owner.weaponChoices[actor.key]?.bow
+        var range = NPCArcheryRange(
+            style: style, radius: actor.capsule.radius * actor.scale + target.radius,
+            ballisticRange: bow?.ballisticRange ?? .infinity, blastRadius: bow?.blastRadius ?? 0,
+            groupShare: groupShare(of: actor.key, style: style, world: world)
+        )
         if let sets = owner.weaponChoices[actor.key]?.sets {
             range.follow(
                 sets, distance: simd_distance(actor.feet, target.feet),
@@ -59,21 +64,33 @@ extension CombatLoopRuntime.BehaviorInputReads {
         return range
     }
 
+    /// What is left of `key`'s offensive multiplier in its group.
+    func groupShare(
+        of key: ReferenceKey, style: CombatStyleTuning, world: any CombatLoopWorld
+    ) -> Float {
+        guard let target = owner.targets[key] else { return 1 }
+        return CombatAdvanceSettings.groupShare(
+            of: groupSize(on: target, player: world.combatPlayer),
+            offensive: style.groupOffensiveMultiplier,
+            least: owner.combatAI.advance.groupOffensiveMin
+        )
+    }
+
     /// The fighters whose number makes a style hold back. Only a fight against the player
     /// counts one.
-    private func groupSize(on target: MeleeTarget, player: ReferenceKey) -> Int {
-        guard target.key == player else { return 1 }
+    private func groupSize(on target: ReferenceKey, player: MeleeAttacker) -> Int {
+        guard target == player.key else { return 1 }
         let now = owner.stepSeconds
-        if let kept = owner.playerGroup, kept.step == now, kept.feet == target.feet {
+        if let kept = owner.playerGroup, kept.step == now, kept.feet == player.feet {
             return kept.size
         }
         let size = owner.groupFighters.count(where: { key, fighter in
             // The machine is a large value, so the cheap tests come first.
-            owner.targets[key] == player
-                && fighter.counts(against: target.feet, now: owner.stepSeconds)
+            owner.targets[key] == player.key
+                && fighter.counts(against: player.feet, now: owner.stepSeconds)
                 && owner.machines[key]?.isEngaged == true
         })
-        owner.playerGroup = CombatPlayerGroup(step: now, feet: target.feet, size: size)
+        owner.playerGroup = CombatPlayerGroup(step: now, feet: player.feet, size: size)
         return size
     }
 }

@@ -47,6 +47,20 @@ struct NPCArcheryAimTests {
             #expect(all(abs(moved) .<= SIMD3(repeating: 0.9 * 16)))
         }
         #expect(NPCArcheryAim.noisy(.one, random: &random, variance: 0) == .one)
+        // The noise also goes up to the variance's share of the way to another body point.
+        var highest: Float = 0
+        var lowest: Float = 0
+        for _ in 0 ..< 500 {
+            let moved = NPCArcheryAim.noisy(
+                .zero, random: &random, base: 1e-6, drifts: [SIMD3(0, 0, 40), SIMD3(0, 0, -40)]
+            )
+            highest = max(highest, moved.z)
+            lowest = min(lowest, moved.z)
+        }
+        #expect(highest > 30)
+        #expect(highest <= 36.001)
+        #expect(lowest < -30)
+        #expect(lowest >= -36.001)
     }
 
     @Test func theSpreadNarrowsWithSkillAndStaysInsideTheCone() {

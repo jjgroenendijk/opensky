@@ -25,6 +25,8 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var bodyPointsResult: ActorBodyPoints?
     public var combatAimPointCalls: [CombatAimPointCall] = []
     public var combatAimPointResult: SIMD3<Float>?
+    public var combatAimDriftsCalls: [(target: ReferenceKey, shooter: ReferenceKey)] = []
+    public var combatAimDriftsResult: [SIMD3<Float>] = []
     public var shoutAimPointCalls: [ReferenceKey] = []
     public var shoutAimPointResult: SIMD3<Float>?
     public var scriptLightLevelCalls: [ReferenceKey] = []
@@ -130,6 +132,14 @@ nonisolated extension FakeAIWorldPort {
             aimsLow: aimsLow
         ))
         return combatAimPointResult
+    }
+
+    public func combatAimDrifts(
+        at target: ReferenceKey,
+        by shooter: ReferenceKey
+    ) -> [SIMD3<Float>] {
+        combatAimDriftsCalls.append((target: target, shooter: shooter))
+        return combatAimDriftsResult
     }
 
     public func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>? {

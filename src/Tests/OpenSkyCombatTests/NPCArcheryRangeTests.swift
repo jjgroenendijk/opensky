@@ -36,7 +36,50 @@ struct NPCArcheryRangeTests {
         #expect(range.minimum == 276)
         #expect(range.preferred == 1300)
         #expect(range.farthest == 1812)
-        #expect(abs(range.backOffDistance - 207) < 0.001)
+    }
+
+    /// A blast is shot from outside its radius, and never needs more than the longest shot.
+    @Test func aBlastRaisesTheMinimumRange() {
+        let bolt = NPCArcheryRange(style: .neutral, radius: 20, blastRadius: 400)
+        #expect(bolt.minimum == 420)
+        let huge = NPCArcheryRange(style: .neutral, radius: 0, blastRadius: 9000)
+        #expect(huge.minimum == 4096 - 256)
+        let small = NPCArcheryRange(style: .neutral, radius: 0, blastRadius: 40)
+        #expect(small.minimum == 256)
+    }
+
+    /// Three attackers of the player at a group multiplier of 0.5 keep a quarter.
+    @Test func aGroupScalesTheHoldAndTheShotChanceButNotThePlace() {
+        let share = CombatAdvanceSettings.groupShare(of: 3, offensive: 0.5, least: 0.1)
+        #expect(share == 0.25)
+        #expect(CombatAdvanceSettings.groupShare(of: 9, offensive: 0.5, least: 0.1) == 0.1)
+        #expect(CombatAdvanceSettings.groupShare(of: 3, offensive: 1.5, least: 0.1) == 1)
+        let style = Self.style(offense: 1, defense: 0.5)
+        let alone = NPCArcheryRange(style: style, radius: 0)
+        let grouped = NPCArcheryRange(style: style, radius: 0, groupShare: share)
+        #expect(alone.holdCeiling(distance: 1000) == 0.25)
+        #expect(abs(grouped.holdCeiling(distance: 1000) - 1.1875) < 0.0001)
+        #expect(grouped.shotChance(secondsSinceShot: 0) < alone.shotChance(secondsSinceShot: 0))
+        #expect(grouped.preferred == alone.preferred)
+    }
+
+    /// The draw needs a target in reach that was seen in the last 3 seconds.
+    @Test func anArcherDrawsOnlyAtATargetInReachItSawLately() {
+        var settings = Fixture.neverCasting
+        settings.movesByStyle = true
+        let bold = NPCArcheryRange(style: Self.style(offense: 1, defense: 0), radius: 10)
+        func draws(distance: Float, unseen: Float) -> Bool {
+            var machine = Fixture.machine(settings: settings)
+            var inputs = Self.archer(distance: distance)
+            inputs.archery = bold
+            inputs.moves.unseenSeconds = unseen
+            return machine.shot(inputs, range: bold)?.startedAttack == true
+        }
+        #expect(draws(distance: 1000, unseen: 0))
+        #expect(draws(distance: 1000, unseen: 3))
+        #expect(!draws(distance: 1000, unseen: 3.1))
+        #expect(draws(distance: 4100, unseen: 0))
+        #expect(!draws(distance: 4110, unseen: 0))
     }
 
     @Test func aShortShotIsNotRanged() {

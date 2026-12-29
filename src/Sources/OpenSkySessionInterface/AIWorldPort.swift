@@ -20,6 +20,9 @@ public protocol AIWorldPort: AnyObject, PapyrusFurnitureBridge {
     func combatAimPoint(
         at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
     ) -> SIMD3<Float>?
+    /// The ways from that point to the other body points the noise of the aim may take. Empty
+    /// without a clear line to it.
+    func combatAimDrifts(at target: ReferenceKey, by shooter: ReferenceKey) -> [SIMD3<Float>]
     /// Where a Shout package aims at `target`, an actor or any other reference.
     func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>?
     /// What `GetLightLevel` returns for `actor`.

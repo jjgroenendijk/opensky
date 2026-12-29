@@ -1,5 +1,5 @@
-// A drawn shot waits until the shooter faces its target (docs/skyrim/formats/race-data.md, the aim
-// angle tolerance).
+// A drawn shot waits for its hold time, then until the shooter faces its target and the way is
+// free. See docs/skyrim/combat/archery.md#range-and-timing.
 
 import Foundation
 
@@ -19,6 +19,8 @@ nonisolated public struct RangedFiringHold: Equatable, Sendable {
     }
 
     public private(set) var heldSeconds: Float = 0
+    /// How long the draw is held before the first check. Nil until the first step picks it.
+    private(set) var holdSeconds: Float?
     private var check = FiringCheck()
 
     public init() {}
@@ -28,14 +30,20 @@ nonisolated public struct RangedFiringHold: Equatable, Sendable {
         check.aimsNormally
     }
 
+    /// Picks the hold time at the first step after full draw.
+    mutating func pickHold(_ seconds: () -> Float) {
+        holdSeconds = holdSeconds ?? seconds()
+    }
+
     /// `yaw` and `directionToTarget` are yaws in radians, counter-clockwise from +X. The first
-    /// step checks at once. `isClear` tests the line of fire, and gets whether a large blast
-    /// aims at the normal point.
+    /// check follows the hold time at once. `isClear` tests the line of fire, and gets whether a
+    /// large blast aims at the normal point.
     public mutating func step(
         yaw: Float, directionToTarget: Float, deltaTime: Float, isClear: (Bool) -> Bool
     ) -> Decision {
         guard heldSeconds < Self.maximumHold else { return .giveUp }
         heldSeconds += deltaTime
+        guard heldSeconds >= holdSeconds ?? 0 else { return .hold }
         let fires = check.step(
             yaw: yaw, directionToTarget: directionToTarget, deltaTime: deltaTime,
             isClear: isClear

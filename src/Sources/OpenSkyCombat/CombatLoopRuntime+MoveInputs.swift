@@ -108,7 +108,8 @@ extension CombatLoopRuntime.BehaviorInputReads {
         if moving.maximum > CombatMoveDistances.rangedDistance {
             let isShorter = sets.ideal.maximum < sets.useNow.maximum
             band = CombatRangedBand(
-                low: isShorter ? 0 : NPCArcheryRange.rangedMinimumRange + radii,
+                low: isShorter ? 0
+                    : inputs.archery?.minimum ?? NPCArcheryRange.rangedMinimumRange + radii,
                 high: preferred + radii
             )
         }

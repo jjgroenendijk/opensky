@@ -159,9 +159,16 @@ struct AIBodyPointsTests {
         host.fakeCombat.loop = loop
         loop.combatTargetResult = Self.actor
         #expect(aim() == body.lower)
+        func drifts() -> [SIMD3<Float>] {
+            worlds.combatAimDrifts(at: Self.actor, by: shooter)
+        }
+        #expect(drifts() == [body.middle - body.lower])
+        perception.clearSightPointResult = .middle
+        #expect(drifts() == [body.upper - body.middle, body.lower - body.middle])
         #expect(perception.clearSightPointCalls.last?.observer == shooter)
         perception.clearSightPointResult = nil
         #expect(aim() == body.middle)
+        #expect(drifts().isEmpty)
         #expect(aim(low: true) == body.lower)
     }
 

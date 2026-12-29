@@ -15,6 +15,8 @@ nonisolated public struct CombatWeaponClock: Equatable, Sendable {
     var leftHeld: Float = .infinity
     /// What the last choice found, which guides the movement.
     var sets: CombatEquipmentSets?
+    /// The bow or crossbow in hand after the last choice.
+    var bow: CombatCarriedWeapon?
     /// The race lists its left hand slot before its right one.
     var leftHandFirst = false
 

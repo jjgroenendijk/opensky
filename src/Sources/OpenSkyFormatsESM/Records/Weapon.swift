@@ -47,6 +47,8 @@ nonisolated public struct Weapon: Sendable {
 
         /// No NPC picks the weapon for itself.
         public static let playerOnly = MoreFlags(rawValue: 0x0001)
+        /// An NPC's shots with it use up arrows (xEdit, `WEAP DNAM`). No vanilla weapon has it.
+        public static let npcsUseAmmo = MoreFlags(rawValue: 0x0002)
         /// An NPC picking a combat weapon gives it a score of 0.
         public static let notUsedInNormalCombat = MoreFlags(rawValue: 0x0040)
         /// A hit with the weapon starts no hostility, crime, or fight.

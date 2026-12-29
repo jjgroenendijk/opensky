@@ -51,7 +51,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Cut head turn | 6 rad/s across the throw | [ragdoll](../physics/ragdoll.md#decapitation) |
 | Kill cam focus | 96 units above the feet, times the actor's scale; a frame steps the shot by at most 0.1 s | [kill cam](../camera/kill-cam.md) |
 | Splash ripple strength | 1 for a heavy splash, 0.6 for the others | [sky and water](../sky/water.md) |
-| NPC archer ammunition and shot roll | Needs one arrow and spends none; the shot chance is rolled at the end of each gap between attacks | [archery](archery.md#npc-archers) |
 | Spell-fire fallback | A hand whose graph raises no spell-fire event releases or starts its spell after 0.4 s | [spellcasting](../magic/spellcasting.md#casting-cues) |
 | Bounced arrow | Flies on as a harmless projectile and lies where it lands; one that lands on an actor is gone | [projectiles](projectiles.md) |
 | `CSME` bash defaults | A missing bash value reads as 1 | [combat blocking](blocking.md#in-opensky) |

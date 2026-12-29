@@ -18,8 +18,6 @@ nonisolated struct NPCArcheryRange: Equatable, Sendable {
     static let optimalMiddle: Float = 1280
     static let optimalMaximum: Float = 1536
     static let maximumBuffer: Float = 512
-    /// `fCombatBackoffMinDistanceMult`.
-    static let backOffMult: Float = 0.75
     /// `fCombatRangedAttackChanceMin`, `Max`, `LastAttackBonus`, and `LastAttackBonusTime`.
     static let attackChance: (min: Float, max: Float) = (0.05, 1)
     static let lastAttackBonus: Float = 0.5
@@ -36,12 +34,17 @@ nonisolated struct NPCArcheryRange: Equatable, Sendable {
     private(set) var preferred: Float
     /// How far past `preferred` it may stand.
     private(set) var buffer = maximumBuffer
-    /// The style's offensive multiplier.
+    /// The style's offensive multiplier, less in a group against the player.
     let offense: Float
-    /// What the game adds to each distance: the archer's radius.
+    /// What the game adds to each distance: the radii of both actors.
     let radius: Float
 
-    init(style: CombatStyleTuning, radius: Float, ballisticRange: Float = .infinity) {
+    /// `groupShare` is what is left of the offense in a group. A blast is not shot at a target
+    /// inside `blastRadius`.
+    init(
+        style: CombatStyleTuning, radius: Float, ballisticRange: Float = .infinity,
+        blastRadius: Float = 0, groupShare: Float = 1
+    ) {
         let reach = radius.isFinite ? max(0, radius) : 0
         let shot = min(
             Self.maximumProjectileRange,
@@ -49,10 +52,12 @@ nonisolated struct NPCArcheryRange: Equatable, Sendable {
                 * Self.projectileMaxRangeMult
         )
         longest = shot
-        let ranged = shot > Self.rangedDistance ? Self.rangedMinimumRange : 0
+        let blast = blastRadius.isFinite ? blastRadius : 0
+        let ranged = shot > Self.rangedDistance ? max(Self.rangedMinimumRange, blast) : 0
         minimum = min(ranged, max(0, shot - Self.rangedMinimumRange)) + reach
         preferred = Self.preferredDistance(style: style) + reach
-        offense = style.offensiveMultiplier.isFinite ? max(0, style.offensiveMultiplier) : 0
+        offense = style.offensiveMultiplier.isFinite
+            ? max(0, style.offensiveMultiplier) * groupShare : 0
         self.radius = reach
     }
 
@@ -90,9 +95,9 @@ nonisolated struct NPCArcheryRange: Equatable, Sendable {
         buffer = 0
     }
 
-    /// Closer than this the archer steps back to `minimum`.
-    var backOffDistance: Float {
-        Self.backOffMult * minimum
+    /// Whether a target this far away, half a second ahead, is near enough to draw at.
+    func reaches(_ distance: Float) -> Bool {
+        distance < longest + radius
     }
 
     /// The chance to loose a shot, which grows with the time since the last one.

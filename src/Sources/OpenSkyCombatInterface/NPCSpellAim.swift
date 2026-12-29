@@ -11,6 +11,8 @@ nonisolated public struct NPCSpellAim: Equatable, Sendable {
     /// Whether the caster's combat aim is a little off. A concentration spell and the shout
     /// of a package are not.
     public let isNoisy: Bool
+    /// The ways from `point` to the other body points the noise may take.
+    public var drifts: [SIMD3<Float>] = []
 
     public init(
         origin: SIMD3<Float>, point: SIMD3<Float>, velocity: SIMD3<Float>,

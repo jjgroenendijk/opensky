@@ -77,18 +77,23 @@ nonisolated public enum NPCArcheryAim {
         return aim
     }
 
-    /// The tracker's noise: a uniform offset of up to ± variance × base on each axis.
+    /// The tracker's noise: a uniform offset of up to ± variance × base on each axis, then a
+    /// random share of the variance of the way to another body point. `drifts` holds the ways to
+    /// the points it may take, each as likely.
     public static func noisy(
         _ point: SIMD3<Float>, random: inout ConditionRandom,
-        variance: Float = aimVariance, base: Float = aimNoiseBase
+        variance: Float = aimVariance, base: Float = aimNoiseBase, drifts: [SIMD3<Float>] = []
     ) -> SIMD3<Float> {
         let reach = max(0, variance * base)
         guard reach > 0, reach.isFinite else { return point }
-        return point + SIMD3(
+        let moved = point + SIMD3(
             (unit(&random) * 2 - 1) * reach,
             (unit(&random) * 2 - 1) * reach,
             (unit(&random) * 2 - 1) * reach
         )
+        guard !drifts.isEmpty else { return moved }
+        let drift = drifts[Int(unit(&random) * Float(drifts.count))]
+        return moved + drift * (variance * unit(&random))
     }
 
     /// The largest angle a shot leaves the aim line by, in radians.

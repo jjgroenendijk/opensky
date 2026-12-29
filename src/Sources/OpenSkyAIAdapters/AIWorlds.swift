@@ -126,6 +126,12 @@ public final class AIWorlds {
         perceptionSense.combatAimPoint(at: target, by: shooter, aimsLow: aimsLow)
     }
 
+    public func combatAimDrifts(
+        at target: ReferenceKey, by shooter: ReferenceKey
+    ) -> [SIMD3<Float>] {
+        perceptionSense.combatAimDrifts(at: target, by: shooter)
+    }
+
     public func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>? {
         packageActs.references.shoutAimPoint(of: target)
     }
