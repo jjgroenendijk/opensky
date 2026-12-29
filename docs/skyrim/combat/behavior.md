@@ -95,8 +95,12 @@ as fleeing at any ratio too, but it lies still. The test does not name plain ble
   `fCombatConfidenceModifierMax` is added to the level. It is rolled once per fight. The
   threshold is then read between the levels. For example, Average with a number of 0.5 reads a
   threshold between the Average and Brave values. Levels 0 and 4 get no random number.
-- The ratio is worked out every 5 s (`fCombatThreatRatioUpdateTime`). For a Frenzied actor, and
-  120 s after the last combat event, it is 100. Then everyone but a Cowardly actor stops fleeing.
+- The Confidence is read once, at the actor's first combat update. A later change does nothing in
+  that fight.
+- The ratio is worked out at the first combat update, and then every 5 s
+  (`fCombatThreatRatioUpdateTime`). A hit or a new target does not make it earlier. For a Frenzied
+  actor, and 120 s after the last combat event, it is 100. Then everyone but a Cowardly actor stops
+  fleeing.
 - An actor that cannot flee raises its Confidence by one step, for the rest of that fight. It fights
   when the ratio is now enough. A Cowardly actor is never raised.
 - An actor that flees does not attack. It may heal, raise a ward, turn invisible, and drink potions

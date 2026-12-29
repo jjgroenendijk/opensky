@@ -20,7 +20,7 @@ actor is the only member, and its foe is the only target. The start is refused w
 
 - the starter is the player, is dead, is restrained, or is unconscious;
 - the target is dead, or is the starter itself;
-- the two cannot be hostile to each other;
+- the starter does not [accept the target](#who-accepts-a-target);
 - the starter is a mount with a rider and may not fight then.
 
 An actor that notices another one tries these reactions in order. The first that fits wins:
@@ -37,12 +37,49 @@ An actor that notices another one tries these reactions in order. The first that
 A new fight with the player is refused when the player's own list already has 20 targets. An actor
 that already fights is not refused.
 
+## Who accepts a target
+
+Before a target goes on a list, the game asks whether an actor would accept it. This is the
+[hostility test](../ai/hostility.md) with the assumption that the target already fights the actor.
+For most pairs it only refuses a friend or an ally.
+
+The question has a direction: the actor is asked, and the target is not. When a group starts, the
+starter is asked about its foe. When a target is added to a group that does not list it yet, every
+member is asked. When an actor joins, it is asked about every listed target.
+
+The first row that fits gives the answer:
+
+| Case | Accepts |
+| --- | --- |
+| The actor is the target | No |
+| Both belong to a faction with the Special Combat flag. A teammate counts as the player here, and a commanded actor as its leader | Yes |
+| The target is not the player, and the actor is the player or one of the two is a teammate | Yes |
+| The actor's Aggression is -1 | No |
+| The actor has a leader: it is commanded, or it is a teammate and the target is the player | The table below |
+| The actor is Frenzied | Yes |
+| The target is the player, and the actor is angry with the player or is a guard with a reason to act against the player's crimes | Yes, a friend too |
+| The actor's reaction to the target is friend or ally | Only when the target is Frenzied |
+| The reaction is neutral or enemy | Yes, at any Aggression from 0 up |
+
+A target with a leader is judged as its leader. So an NPC never accepts its own summon as a target.
+
+An actor with a leader has its own rows:
+
+| Case | Accepts |
+| --- | --- |
+| A teammate against the player | When it is angry with the player, or would attack for crimes and has an Aggression above 0 |
+| A commanded actor against the player | When it is angry with the player |
+| Every other case | Only when the target is in combat, is no child, and its group lists the leader or the actor |
+
+Two guards have no rule of their own. When their factions have no relation, they are neutral, and
+each accepts the other.
+
 ## Joining and merging
 
 A bystander joins the group of a fighter that is its friend or ally by the
-[help rules](loop.md#who-an-assisting-actor-fights). It must be able to be hostile to every listed
-target. It must not be a target itself, a friend of a target, or hostile to a member. It gets the
-whole target list.
+[help rules](loop.md#who-an-assisting-actor-fights). It must [accept](#who-accepts-a-target) every
+listed target. It must not be a target itself, a friend of a target, or
+[hostile](../ai/hostility.md) to a member. It gets the whole target list.
 
 Two groups merge when a fighting actor is asked to join another group. Every member of each group
 must accept every target of the other. One refusal stops the whole merge.
@@ -76,7 +113,9 @@ One case splits a group: a member of the player's group gets the player as a tar
   the old list plus the traitor.
 - Other helpers stay in the old group.
 
-A member leaves when its own combat ends or when it dies. A group ends when it has no members.
+A member leaves when its own combat ends or when it dies. It leaves in the step that ends its
+combat, and that end waits for a running swing or bash. The other members keep a target that this
+actor could not choose. A group ends when it has no members.
 
 ## The player's group
 
@@ -87,9 +126,34 @@ The player is a member of its own group. The group appears when one of these hap
 - the player is hit by an actor it detects;
 - an actor that the player detects starts combat with the player.
 
+An actor whose own combat ends, for any reason, leaves the list of the player's group in the same
+step. Sight and detection do not matter for this. The groups of NPCs keep it as a target. An actor
+that dropped the player but still fights somebody else stays on the player's list, and there the
+[drop table](detection-dialogue.md#when-a-group-drops-a-target) decides.
+
 The player leaves when its target list is empty. The player counts as in combat when any group that
 lists it has members, or when its own list has targets. The player is not counted as an active,
-fleeing, or engaged member.
+fleeing, or engaged member. So a group with only the player never [searches](search.md), and it
+drops a lost target after 30 s, never after 60 s.
+
+The player's own detection checks feed the group's [record](../ai/detection.md#keeping-a-combat-target)
+of a target as those of an NPC do. The player says no detection lines.
+
+### Yielding
+
+Putting the weapons away during a fight is a yield. Each group that lists the player decides on its
+own. It accepts when no member would be hostile to the player with its Aggression counted as 0. So
+one angry member, or one guard with a crime reason, refuses for its whole group. When the group
+accepts:
+
+- the player leaves the group's list;
+- the group's members leave the player's list;
+- a member speaks a yield line.
+
+The combat of the members then ends in the normal way when they have no other target. A wait of 600
+follows before the next normal yield. What a yield does during that wait is not known. No rule was
+found that stops an aggressive actor from starting again at its next detection check. A surrender to
+a guard uses the same step.
 
 ## Followers
 

@@ -19,6 +19,12 @@ A search starts when all of these hold:
 - at least one member is engaged: it has one of the targets as its current target;
 - fewer members flee than are active.
 
+The player is not an active member, so a group with only the player never searches.
+
+The test runs at every group update. A fight that starts on a detection value that
+[does not count](../ai/detection.md#keeping-a-combat-target) has a lost target at once, so it
+searches within a few frames: after the first combat update of the actor, which picks its target.
+
 It ends when a target is no longer lost, when the target list is empty, or when at least as many
 members flee as are active. At the end the area, the points, and the doors are cleared, and each
 member sends a combat state event. Then the fight goes on, or combat ends.

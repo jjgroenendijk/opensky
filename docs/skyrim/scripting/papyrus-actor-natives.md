@@ -126,10 +126,9 @@ These refusals write nothing:
 
 - the caller and the target are the same actor;
 - the caller is restrained or unconscious;
-- the target is a friend or ally of the caller, or of anyone in the caller's combat group. When the
-  caller or the target is frenzied, this test is skipped;
-- both are guards;
-- some cases with a player teammate. Which ones is not known;
+- the caller, or anyone in the caller's combat group, does not
+  [accept the target](../combat/groups.md#who-accepts-a-target). This refuses a friend or an ally,
+  unless one side is frenzied;
 - the target swims and the caller cannot, or the caller can only swim and the target is on land;
 - the caller is a mount with a rider, and its race cannot fight mounted. An NPC rider gets the call
   instead;
@@ -180,13 +179,15 @@ sees A, and they go on until one falls.
 | | `StopCombat` | `StopCombatAlarm` |
 | --- | --- | --- |
 | This actor's fight | An NPC stops at its next combat update, the player at once | Ends at once |
-| The others that fight it | They keep it as a target | It leaves the target list of every combat group |
+| The others that fight it | Groups of NPCs keep it as a target. The player's own group drops it when its fight ends | It leaves the target list of every combat group |
 | Crimes that this actor saw | Forgotten | Not cleared directly |
 | The "angry with the player" mark | Cleared | Cleared |
 | Called on the player | Ends only the player's side | Does the same for all teammates, and clears the pending crime and the resist-arrest state |
 
 Both return nothing and log nothing. After either call, a hostile actor that detects the other can
-start again at once. When the fight of an NPC ends, `OnCombatStateChanged` is sent with `None` and
+start again at its next detection result of 0 or more, about 1 to 2 s later. There is no other wait.
+An actor that was hostile only because of anger or crimes does not start again, because both are
+cleared. When the fight of an NPC ends, `OnCombatStateChanged` is sent with `None` and
 state 0.
 
 `GetCombatTarget` returns the stored target, or `None`. `GetCombatState` returns 0 for no combat, 1

@@ -108,6 +108,20 @@ than the player, that has the target as its current target.
 - The time is played time in seconds, not calendar time. It stops in menus that pause. That slowed
   time also slows it is not confirmed.
 
+### Removals without the check
+
+| Event | The player's own group | Groups of NPCs |
+| --- | --- | --- |
+| The combat of the target ends, for any reason | Drops it | Keep it |
+| A script's `StopCombat` on the target | Drops it when its combat ends | Keep it |
+| A script's `StopCombatAlarm` on the target | Drops it | Drop it |
+| A Calm effect starts on a target that is in combat | Drops it | Drop it |
+| A Frenzy effect starts on the target, which ends its combat | Drops it | Keep it |
+| A Frenzy effect ends on the target, which ends its combat | Drops it | Drop it |
+| The player [yields](groups.md#yielding), and the group accepts | Drops the members | Drop the player |
+
+### After a drop
+
 When a target is dropped, its record goes away. A member that had it as its target chooses again at
 its next update. With no target to choose, its combat ends, after a running swing or bash has
 finished.

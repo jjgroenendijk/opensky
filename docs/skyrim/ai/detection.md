@@ -300,7 +300,7 @@ stateDiagram-v2
   3. The value is below 0, the target is not noticed, and a member within 256 units of the
      last known position has a clear line to it.
   4. The value is positive but does not count.
-  5. The target was never seen, and the value is negative.
+  5. The target was never seen, and the value is 0 or less.
 - The points refill only while the target is lost: 5 per second, or 0.2 per point of value
   below 0 when that is more. The refill waits 10 s after the target was alerted or lost, and
   the [waits](#stealth-points) after an attack or a detection event.

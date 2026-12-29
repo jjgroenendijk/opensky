@@ -45,7 +45,8 @@ actor gets on the list in four ways:
 
 Being hostile alone puts nobody on the list. For example, a bandit is hostile to the player but has
 not noticed the player. A guard attacks the bandit. The bandit fights the guard, and the player is
-no target. Every member must be able to be hostile to a new target, or the target is refused. A new
+no target. Every member must [accept](groups.md#who-accepts-a-target) a new target, or the target is
+refused. A new
 fight with the player is also refused when the player's own list already has 20 targets
 ([how a group starts](groups.md#how-a-group-starts)).
 
@@ -58,10 +59,10 @@ for a detection check of it at once.
 A hit adds the attacker while the hit is processed, and starts combat for a victim that was not
 fighting. The attacker is not added when the victim is dead or is the attacker itself, when the
 weapon has the Non-hostile flag, or when the attacker is a friend or an ally of the victim and is
-not Frenzied. A victim that already fights somebody else also refuses an attacker it cannot be
-hostile to, unless that one is Frenzied. A neutral NPC whose blow goes astray is such an attacker,
-as long as the victim is not on its own list. A swing or an arrow that misses adds nobody. The
-player's blows on friends and allies go through the [friendly
+not Frenzied. A victim that already fights somebody else also refuses an attacker that a member of
+its group does not [accept](groups.md#who-accepts-a-target). A neutral NPC whose blow goes astray
+is such an attacker, as long as the victim is not on its own list. A swing or an arrow that misses
+adds nobody. The player's blows on friends and allies go through the [friendly
 fire](../ai/hostility.md#friendly-fire) count first.
 
 An actor that starts combat with another one, without a hit, puts only that one on its own list. The
@@ -71,8 +72,8 @@ A target on the list is not tested again for hostility, so two neutral NPCs that
 against each other fight on. A target leaves the list by the rules of
 [keeping a combat target](../ai/detection.md#keeping-a-combat-target).
 
-A dead target stays on the list until the group's next check, about one second. A script's
-`StopCombat` takes the actor off the list of every group at once.
+A dead target stays on the list until the group's next check, about one second. Some events take an
+actor off a list [at once](detection-dialogue.md#removals-without-the-check).
 
 ## Whom a blow may harm
 
