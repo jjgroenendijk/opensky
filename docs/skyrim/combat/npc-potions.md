@@ -84,10 +84,18 @@ The amount comes from the effect that decides the kind of the item, without its 
 - A held heal counts magnitude × the seconds it has run on top of the sum. The game tests that after
   1 s and then every 0.25 s. At the end of the cast the whole is added to the sum.
 
-The `Health` sum is not tested while the NPC is in bleedout. The sum goes back to 0 when the pause
-starts, or when the NPC gets a new item in that hand or potion slot. Time alone never lowers it. Each
-item has its own sum, but a fighter has one pause for each value, and it stops spells and potions
-alike.
+The `Health` sum is not tested while the NPC is in bleedout. Each item has its own sum. It goes
+back to 0 when it starts the pause, or when the NPC gets a new item in that hand or potion slot.
+Time alone never lowers it.
+
+### One pause
+
+A fighter has one restore pause for `Health` and `Magicka`, spells and potions together. So the 15 s
+after healing also block a `Magicka` potion. The value that caused the pause only gives its length.
+A new pause replaces the old one, also when it ends earlier.
+
+Example: an NPC has 13 s of a `Health` pause left and puts its `Magicka` spell away. Now it has 10
+s left.
 
 ## What is seen
 
