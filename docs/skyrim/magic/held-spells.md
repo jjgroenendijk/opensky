@@ -1,0 +1,76 @@
+---
+type: Game Behaviour
+title: Held Spells
+description: How long the effect of a concentration spell lives, what makes a renewal the same effect, what each renewal sends again, and when conditions are tested.
+---
+
+# Held spells
+
+A concentration spell works for as long as its caster holds it. It does not add a new effect all the
+time. Every 0.25 s the spell reaches its targets again, and each hit renews the effect that already
+runs there: its elapsed time goes back to 0. A flame spell does the same at each launch of its
+[flame](flame-spells.md#effects-on-an-actor).
+
+## When the effect ends
+
+The delivery decides this, and the duration of the entry does not.
+
+| Delivery | End |
+| --- | --- |
+| Self, such as Healing, a ward, Telekinesis, and Grab Actor | With the cast, in the next update of effects. There is no time limit and no taper |
+| Target location | With the cast, or when the caster is further from the target than the area of the entry (feet × 22 units). A duration above 0 is a limit too |
+| Aimed, target actor, and touch | When the elapsed time reaches the duration plus the `MGEF` taper duration. The end of the cast is not tested |
+
+- For a self spell, each update asks whether the caster still casts this spell with a hand or with the
+  voice. So Healing stops when the button is let go, although its duration is 1 s.
+- An aimed effect with a duration of 0 and no taper lives for one update. The next hit makes a new
+  effect. Four vanilla aimed spells and one target actor spell have only a duration of 0.
+- A missed renewal has no result of its own. The elapsed time only goes on.
+
+## The same effect
+
+A hit renews a running effect when all of these match:
+
+- the spell
+- the caster
+- the entry, by its values: the magic effect, magnitude, duration, area, and conditions. A value
+  that a flag of the effect turns off counts as 0
+- the hand and the source item, for some archetypes only
+
+| The hand and the source item | Archetypes |
+| --- | --- |
+| Count | Value, Dual Value, Peak Value, Accumulate Magnitude, Absorb, Paralysis, Grab Actor |
+| Do not count | Script, Stagger, Cloak, Light, Slow Time, Detect Life, Summon Creature, Telekinesis, Target Value Modifier |
+
+So Flames in both hands give two damage effects, which add up. A script effect of the same spell in
+both hands is one effect, and both hands renew it.
+
+A renewal keeps the old magnitude. A new skill level or perk counts only once the effect has ended and
+starts again. There is one exception: when the caster changes between a single and a dual cast, the
+running effect is multiplied or divided by the dual cast factor, unless it has the Recover flag.
+
+## What each hit sends
+
+| Event | First landing | Renewal |
+| --- | --- | --- |
+| Script `OnEffectStart` | Yes | No |
+| On Hit sound, hit shader, and hit art | Yes | No |
+| Pain reaction to a hostile effect without the Painless flag | Yes | No |
+| Script `OnMagicEffectApply` | Yes | Yes, also when the conditions then refuse it |
+| Script `OnHit` | Yes | Yes, after a renewal that succeeded |
+| Reaction of the target to an attack, for a hostile spell | Yes | Yes, after a renewal that succeeded |
+
+`OnHit` is not sent for an effect with the No Hit Event flag, or when the caster and the target have
+the same base actor. For an aimed effect with a duration of 0, each hit is a first landing.
+
+## Conditions while it is held
+
+The conditions of the `MGEF` record are tested at every renewal. When they fail, that renewal does
+nothing, and the running effect goes on: an aimed one to its duration plus its taper, a self one until
+the cast ends.
+
+The conditions of the entry in the spell are tested when the effect is added. When they fail, the
+effect is added asleep: it does nothing and has not started. After that they are tested each time the
+elapsed time passes a full second. So they are not tested again while renewals come more often than
+once a second. An effect whose conditions fail at such a test goes to sleep: its work ends, its
+visuals stop, and its clock runs on. When they pass later, it starts again.

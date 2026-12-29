@@ -302,6 +302,9 @@ asks for a knock-down, so the push can only come from the projectile. Dawnguard'
   the weapons away at once and interrupt the casts of both hands. The associated race is only loaded
   early. The effect's script changes the race with `SetRace`, when the animation sends the event
   `SetRace`, and it works on an NPC too. `SetRace` does nothing on a dead actor or for the same race.
+  It changes the race of the base actor, which remembers its first race, and the save keeps both. A
+  cell reset or a respawn does not give the first race back. Only a levelled NPC gets the race of its
+  new roll then. `SetRace` without a race sets the first one again.
   For the player, the effect also blocks some controls and menus and puts the display in its beast
   form state. Its end only takes these two away: a script must set the race back.
 - Werewolf Feed: "When cast on a dead actor, sets the HasBeenEaten property on actor from 0 to
@@ -334,7 +337,8 @@ asks for a knock-down, so the push can only come from the projectile. Dawnguard'
 ## Held effects
 
 Detect Life, Telekinesis, Grab Actor, and Guide are concentration spells in vanilla. The game renews
-one effect of a [concentration](spellcasting.md) spell every 0.25 s, so the hold goes on.
+one effect of a [concentration](spellcasting.md) spell every 0.25 s, so the hold goes on. These self
+effects have no time limit and [end with the cast](held-spells.md#when-the-effect-ends).
 
 - Detect Life: "Applies a visual effect to all valid targets in range." The range is the
   effect's area. A valid target passes the effect's own conditions as the subject: vanilla uses

@@ -28,9 +28,9 @@ nothing. Then:
   is not by default, or through the grab-actor effect. Otherwise the actor must be dead or dying.
 - Telekinesis holds no actor, living or dead. Its target needs a body on the clutter or weapon layer
   that is not fixed or keyframed, and its base must not be a container.
-- The hand holds an actor by the body that was hit, the grab-actor effect by the body of one named
-  skeleton node. The hand never makes a living actor limp: its animation still drives its bodies, so
-  the spring most likely cannot carry it. Grab Actor makes it limp first.
+- The hand holds an actor by the body that was hit, the grab-actor effect by the body of
+  [one skeleton node](#magic-holds). The hand never makes a living actor limp: its animation still
+  drives its bodies, so the spring most likely cannot carry it. Grab Actor makes it limp first.
 - A non-actor body that is keyframed or fixed is let go at once.
 
 The grab most likely reaches as far as the crosshair activation pick.
@@ -121,6 +121,12 @@ Grab Actor takes an actor on the aim ray within 750 units:
   ragdoll while it is held.
 - The point is the eye plus `fMagicGrabActorMinDistance` (120) along the aim, at once and with no
   pull. The caster's `GrabActorOffset` is then added straight up. The 30 units are not added.
+- It holds the body of the node `NPC Spine2 [Spn2]`. When the skeleton has no such node, the root is
+  used, and when that has no body, the heaviest body of the actor. With no body at all the hold
+  fails.
+- During the hold the two feet, `NPC L Foot [Lft ]` and `NPC R Foot [Rft ]`, have twice the normal
+  gravity, and every other body has none. So the actor hangs upright from the chest. At the end all
+  of them get normal gravity again.
 
 A hold that is lost, or a pick that finds nothing, ends the effect, but not the spell. While the
 caster keeps casting, the next [renewal](../magic/spell-delivery.md) makes a new effect within 0.25
@@ -145,6 +151,16 @@ by 10 each second, up to 30.
 Grab Actor throws the held actor at every end. It is [knocked down](ragdoll.md#knockdown) and pushed
 away from the caster's position with `fMagicGrabActorThrowForce` (15), which counts as an attack. An
 actor that cannot be knocked down staggers, or nothing happens.
+
+Both Telekinesis sounds are default objects. They play on the player, not on the object, and once:
+
+| Sound | When |
+| --- | --- |
+| `TKGS`, grab | An effect starts and its pick found something. A dual cast plays one for all its objects, and a new pick after a lost hold plays it again |
+| `TKTS`, throw | The end of the effect, once for each object that is thrown. A dropped object plays nothing |
+
+Grab Actor plays neither. The script of its vanilla effect plays
+`MAGAlterationTelekinesisVampireThrow` on the caster when the effect ends, also when nobody was held.
 
 ## Running
 

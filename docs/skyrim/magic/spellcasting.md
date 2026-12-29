@@ -121,12 +121,12 @@ spell-fire event on, so the bar moves smoothly. One effect is kept alive on the 
 seconds the game finds it again and sets its elapsed time back to 0, and no second effect is added.
 An aimed spell uses its projectile's own relaunch interval when it has one. The magnitude counts
 per second, as magnitude × frame time in each frame. So a flame of 8 takes 8 health in one second
-of steady contact, not 32. The effect goes on after the last hit for its duration and its taper, so
-one second of Flames takes about 15 ([flame spells](flame-spells.md#effects-on-an-actor)). A held
-heal starts healing when it starts costing. UESP: "Concentration spells do not have a set duration.
-Rather, the duration is determined by how long you hold the casting trigger." The `SPIT` cast
-duration is a minimum: a release inside it keeps the cast going until it ends. When magicka runs
-out, the cast ends with the insufficient magicka refusal and takes what was left.
+of steady contact, not 32. The effect of a self spell ends with the cast. That of an aimed or touch
+spell goes on for its duration and its taper ([held spells](held-spells.md)). A held heal starts
+healing when it starts costing. UESP: "Concentration spells do not have a set duration. Rather, the
+duration is determined by how long you hold the casting trigger." The `SPIT` cast duration is a
+minimum: a release inside it keeps the cast going until it ends. When magicka runs out, the cast
+ends with the insufficient magicka refusal and takes what was left.
 
 ## Dual casting
 
