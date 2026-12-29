@@ -53,14 +53,9 @@ then empty. A weapon, shield, or torch in the left hand is unequipped too, but s
 inventory. A disarm by the player counts in "Weapons Disarmed". The player can be disarmed, and then
 sees `sPlayerDisarmedMessage`.
 
-The NPC chooses its combat equipment again. After 0.5 s it can also look for a weapon on the ground:
-
-- For the first 2 s it searches 512 to 2,048 units, and a near enemy does not stop the search.
-- It takes the best free weapon that scores at least 1.5 times its current one, walks there, and plays
-  the pick-up. This can be its own weapon.
-- It needs the race flag "Can Pickup Items", a race that uses equipment, and Confidence above 0. It
-  must not be fleeing.
-- It waits 5 s after a failed search, and 15 s after a successful one.
+The NPC chooses its combat equipment again. After 0.5 s it can also look for a
+[weapon to pick up](../combat/weapon-pickup.md), and for the first 2 s a near target does not block
+this search. It can find its own weapon again.
 
 ## Slow Time
 

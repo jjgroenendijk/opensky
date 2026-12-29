@@ -199,7 +199,8 @@ and takes away 2, so it is -3. Calm ends, and it is 1 again.
   point 53 (Apply Reanimate Spell) picks a spell for the raised actor, as Dark Souls does.
 - A caster commands one summoned or reanimated actor at a time. Perk entry point 68 (Mod
   Commanded Actor Limit) adds to that 1: Twin Souls allows "two atronachs or reanimated
-  zombies". Past the limit, the caster's oldest actor goes and its effect ends.
+  zombies". Past the limit, the actor whose effect has run longest goes. This happens when the new
+  creature appears, so the old one still fights while the portal shows.
 - A commanded actor follows its caster and fights the caster's foes, and foes fight it back
   ([combat allies](../combat/loop.md#allies)). A commanded actor that dies ends its effect, so a
   summon fades and a raised corpse stays down.
@@ -258,6 +259,11 @@ Every other summon acts at once.
 The portal is the Hit Effect Art of the magic effect, `SummonTargetFX` in vanilla. The creature
 appears when the art sends its `PlaceActor` event, or after 4 s at the latest. The art goes when it
 sends `EndAnim`, or 2 s after the effect ends.
+
+A save while the portal shows keeps the elapsed time of the effect, the place and angle, and the
+state of the portal's animation. The load builds the portal again at that place, and its animation and
+the time go on from there. So exactly one creature appears, at the event or at 4 s. When the caster
+no longer exists, the effect ends without a creature.
 
 ### The end of a summon
 
@@ -338,13 +344,14 @@ one effect of a [concentration](spellcasting.md) spell every 0.25 s, so the hold
   boolean actor value Telekinesis to 1". The first landing takes the nearest loose body on the
   aim ray that Telekinesis [can hold](../physics/grab.md#starting-a-grab), within
   `fMagicTelekinesisBaseDistance` times `fMagicTelekinesiDistanceMult` (2100).
-  What happens at its end is on the [grab](../physics/grab.md#the-end-of-a-magic-hold) page.
+  How it is held and thrown is on the [grab](../physics/grab.md#magic-holds) page.
 - Grab Actor: "Can pick up and throw selected NPC." The search reaches 750 units along the aim. The
   actor is held on the aim ray at `fMagicGrabActorMinDistance` (120) units, and the caster's
-  `GrabActorOffset` only adds height. The `Grabbed` actor value is 1, and the actor counts as
-  paralysed. The game refuses only a target that is no actor or has no loaded model: there is no
-  level or mass limit. The conditions of `DLC1VampireGrabActorEffect` refuse children, and actors with
-  the keyword `ImmuneParalysis` except the player. Saving or loading ends the effect.
+  `GrabActorOffset` only adds height. It is a [ragdoll](../physics/grab.md#magic-holds) meanwhile.
+  The `Grabbed` actor value is 1, and the actor counts as paralysed. The game refuses only a target
+  that is no actor or has no loaded model: there is no level or mass limit. The conditions of
+  `DLC1VampireGrabActorEffect` refuse children, and actors with the keyword `ImmuneParalysis`
+  except the player. Saving or loading ends the effect.
 - Guide: "Creates a trail of Hazard objects from the caster to the nearest quest target." The
   trail follows the navmesh path to the nearest tracked quest target, one hazard every
   `fMagicGuideSpacing` (46) units, at most `iMagicGuideWaypoints` (44). With no target the

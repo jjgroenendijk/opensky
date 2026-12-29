@@ -47,9 +47,7 @@ states limit the list:
 - an essential actor that is [down](../physics/ragdoll.md#bleedout) can use no item;
 - an invisible melee fighter may use only melee weapons, a shield, and a torch.
 
-A disarmed actor looks for a weapon to pick up after 2 s, at least 384 units from its target,
-within a search distance of 512 to 2,048 units
-([race data](../formats/race-data.md)).
+An NPC may also [pick up a weapon](weapon-pickup.md) from the ground, a container, or a corpse.
 
 ## Which items it lists
 
