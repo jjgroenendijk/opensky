@@ -83,6 +83,9 @@ extension MagicCoordinator.WeaponEnchantments {
         {
             caster.spellbook.releaseHands(wornBy: holder, on: values)
         }
+        if holder.key == .player {
+            coordinator.playerHands.settle()
+        }
         if let values = coordinator.world.actorValueHolder(for: holder.key) {
             coordinator.weaponArchetypes.endWeaponEnhancement(on: values)
             reconcileEquipAbilities(on: values)

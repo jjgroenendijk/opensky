@@ -53,9 +53,10 @@ struct GamepadMenuInputTests {
 }
 
 extension GamepadMenuInputTests {
-    @Test func bothTriggersSendTheEquipInput() {
+    @Test func eachTriggerSendsTheEquipInputOfItsHand() {
         var input = GamepadMenuInput()
-        #expect(input.events(for: GamepadSnapshot(pressed: [.leftTrigger])) == [.button(.equip)])
+        #expect(input
+            .events(for: GamepadSnapshot(pressed: [.leftTrigger])) == [.button(.leftEquip)])
         #expect(input.events(for: GamepadSnapshot(pressed: [.rightTrigger])) == [.button(.equip)])
     }
 }

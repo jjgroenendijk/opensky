@@ -1,16 +1,12 @@
 // Item actions the game refuses with a notice: dropping a key, a quest item, or
-// anything in the air, changing gear mid-attack, and marking an item that cannot be a
-// favourite. See docs/skyrim/ui/inventory-menu.md#refused-actions.
+// anything in the air, changing gear that is locked on, and marking an item that cannot be
+// a favourite. See docs/skyrim/ui/inventory-menu.md#refused-actions.
 
 public import OpenSkyGameData
 
 nonisolated public enum ItemRefusalText: String, GameSettingTextKey {
-    case equipWeaponWhileAttacking = "sAnimationCanNotEquipWeapon"
-    case equipArmourWhileAttacking = "sAnimationCanNotEquipArmor"
-    case unequipWhileAttacking = "sAnimationCanNotUnequip"
     case cannotEquip = "sCantEquipGeneric"
     case cannotUnequip = "sCantUnequipGeneric"
-    case cannotEquipEnchanted = "sCanNotEquipWornEnchantment"
     case cannotRemoveWorn = "sCantRemoveWornItem"
     case cannotFavourite = "sCantHotkeyItem"
     case dropInAir = "sNoJumpWarning"
@@ -22,12 +18,8 @@ nonisolated public enum ItemRefusalText: String, GameSettingTextKey {
 
     public var fallback: String {
         switch self {
-        case .equipWeaponWhileAttacking, .unequipWhileAttacking:
-            "You cannot change weapons while attacking."
-        case .equipArmourWhileAttacking: "You cannot change armor while attacking."
         case .cannotEquip: "You cannot equip this item."
         case .cannotUnequip: "You cannot unequip this item."
-        case .cannotEquipEnchanted: "You cannot equip this item right now."
         case .cannotRemoveWorn: "Unable to remove the worn item."
         case .cannotFavourite: "You cannot favorite that item."
         case .dropInAir: "You can not drop objects while in the air."
@@ -44,7 +36,9 @@ nonisolated public enum ItemRefusalText: String, GameSettingTextKey {
 nonisolated public enum ItemRequest: Equatable, Sendable {
     case drop
     case consume
-    case equip(isArmour: Bool)
+    case equip
+    /// A scroll goes into a hand.
+    case readyScroll
     case unequip
     case favourite
     /// Moving a worn item into a container or a trade.
@@ -58,12 +52,10 @@ nonisolated public struct ItemRequestFacts: Equatable, Sendable {
     public var isEquipped = false
     /// Weapons, armour, spells, potions, food, ingredients, poisons, and scrolls.
     public var canBeFavourite = true
-    /// An enchanted item whose enchantment the equip runtime cannot apply.
-    var hasUnusableEnchantment = false
-    /// The item cannot be worn by the player's race or its slots.
-    var cannotBeWorn = false
-    /// A non-playable item, such as a creature's skin, which the player cannot take off.
-    public var isNonPlayable = false
+    /// An item of a kind that nothing can put on, such as a key.
+    public var cannotBeWorn = false
+    /// The mark of a script's "prevent removal" and of a bound weapon.
+    public var isLockedOn = false
     public var playerIsAirborne = false
     public var playerIsAttacking = false
     public var hasDropRoom = true
@@ -80,8 +72,9 @@ nonisolated public enum ItemRefusalRule {
         switch request {
         case .drop: dropRefusal(facts)
         case .consume: facts.isQuestItem ? .eatQuestItem : nil
-        case let .equip(isArmour): equipRefusal(isArmour: isArmour, facts)
-        case .unequip: unequipRefusal(facts)
+        case .equip: lockRefusal(facts) ?? (facts.cannotBeWorn ? .cannotEquip : nil)
+        case .readyScroll: lockRefusal(facts) ?? (facts.isQuestItem ? .eatQuestItem : nil)
+        case .unequip: lockRefusal(facts)
         case .favourite: facts.canBeFavourite ? nil : .cannotFavourite
         case .giveWorn: facts.isQuestItem ? .cannotRemoveWorn : nil
         }
@@ -103,23 +96,9 @@ nonisolated public enum ItemRefusalRule {
         return facts.hasDropRoom ? nil : .noRoom
     }
 
-    private static func unequipRefusal(_ facts: ItemRequestFacts) -> ItemRefusalText? {
-        if facts.playerIsAttacking {
-            return .unequipWhileAttacking
-        }
-        return facts.isNonPlayable ? .cannotUnequip : nil
-    }
-
-    private static func equipRefusal(
-        isArmour: Bool,
-        _ facts: ItemRequestFacts
-    ) -> ItemRefusalText? {
-        if facts.playerIsAttacking {
-            return isArmour ? .equipArmourWhileAttacking : .equipWeaponWhileAttacking
-        }
-        if facts.cannotBeWorn {
-            return .cannotEquip
-        }
-        return facts.hasUnusableEnchantment ? .cannotEquipEnchanted : nil
+    /// One marked copy refuses every press on the row.
+    private static func lockRefusal(_ facts: ItemRequestFacts) -> ItemRefusalText? {
+        guard facts.isLockedOn else { return nil }
+        return facts.isEquipped ? .cannotUnequip : .cannotEquip
     }
 }

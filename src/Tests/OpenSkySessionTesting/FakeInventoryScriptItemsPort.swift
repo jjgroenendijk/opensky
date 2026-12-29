@@ -8,6 +8,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeInventoryScriptItemsPort: InventoryScriptItemsPort {
     public var isQuestItemCalls: [FormID] = []
     public var isQuestItemResult = false
+    public var isLockedOnCalls: [FormID] = []
+    public var isLockedOnResult = false
     public var questItems: Set<FormID> = []
     public var hiddenItems: Set<FormID> = []
     public var scriptAddCalls: [ScriptAddCall] = []
@@ -164,6 +166,11 @@ nonisolated extension FakeInventoryScriptItemsPort {
     public func isQuestItem(_ item: FormID) -> Bool {
         isQuestItemCalls.append(item)
         return isQuestItemResult
+    }
+
+    public func isLockedOn(_ item: FormID) -> Bool {
+        isLockedOnCalls.append(item)
+        return isLockedOnResult
     }
 
     public func scriptAdd(

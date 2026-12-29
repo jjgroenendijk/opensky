@@ -255,6 +255,8 @@ extension ShoutTests {
         let trial = try session()
         let menu = trial.coordinator.magicMenu
         #expect(menu.magicMenuShouts.map(\.isReadied) == [true])
+        #expect(menu.readyShout(at: 0, texts: .vanilla).hasPrefix("Put away"))
+        #expect(menu.magicMenuShouts.map(\.isReadied) == [false])
         #expect(menu.readyShout(at: 0, texts: .vanilla).hasPrefix("Equipped"))
         #expect(menu.readyShout(at: 9, texts: .vanilla) == "No shout selected.")
         #expect(menu.shoutUnlockStep(at: 9, texts: .vanilla) == nil)

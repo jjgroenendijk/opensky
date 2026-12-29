@@ -124,6 +124,10 @@ final class InventoryMenuController {
         refreshed.soulTexts = itemDetails.menuTexts.souls
         refreshed.markQuestItems(game.inventory.scriptItems.questItems)
         refreshed.hide(game.inventory.scriptItems.hiddenItems)
+        refreshed.markHands(
+            scrolls: game.magic.playerHands.readiedScrolls,
+            twoHanded: game.inventory.takesBothHands
+        )
         if !model.categories.isEmpty {
             refreshed.selectCategory(model.selectedCategoryIndex)
             refreshed.select(model.selectedIndex)
@@ -210,7 +214,7 @@ final class InventoryMenuController {
             return
         case let .move(direction):
             move(direction)
-        case .button(.accept) where !showsItems:
+        case .button(.accept) where !showsItems, .button(.equip) where !showsItems:
             move(.right)
         case .button:
             guard showsItems else { return }
@@ -223,7 +227,7 @@ final class InventoryMenuController {
         guard isOpen, !itemPreview.isZooming else { return }
         guard movie.isLoaded else {
             if event.phase == .pressed {
-                route(.button(.accept))
+                route(.button(.equip))
             }
             return
         }
@@ -237,22 +241,6 @@ final class InventoryMenuController {
         InventoryMenuMovieBridge.adoptSelection(into: &model, runtime: runtime)
         if before != (model.selectedCategoryIndex, model.selectedIndex) {
             publishModel()
-        }
-    }
-
-    /// The row keys, which act only while the item panel shows.
-    private func routeItemKey(_ event: MenuInputEvent) {
-        switch event {
-        case .button(.accept):
-            activateSelection()
-        case .button(.xButton):
-            requestDrop()
-        case .button(.yButton):
-            toggleFavouriteSelection()
-        case .button(.leftEquip):
-            perform { itemActions.useInLeftHand($0.item) }
-        default:
-            return
         }
     }
 
@@ -301,8 +289,9 @@ final class InventoryMenuController {
         case .close:
             close()
         case .equipSelected:
+            // Only a mouse press on a row makes the movie select it.
             adoptMovieSelection()
-            activateSelection()
+            activateSelection(.rightAttack)
         case let .drop(count):
             movieAnsweredDrop = true
             movieQuantityOpen = false
@@ -321,17 +310,6 @@ final class InventoryMenuController {
         case let .chooseCardListEntry(index):
             chooseSoulGem(index)
         }
-    }
-
-    // MARK: - Readout
-
-    var snapshot: InventoryMenuControlSnapshot {
-        var snapshot = InventoryMenuControlSnapshot(
-            entryLines: model.entries.map(\.readoutLine),
-            selectedIndex: model.selectedIndex
-        )
-        snapshot.preview = itemPreview.presenter.readout
-        return snapshot
     }
 
     private static let logger = EngineLogger(

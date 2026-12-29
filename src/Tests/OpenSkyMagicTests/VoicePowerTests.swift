@@ -5,6 +5,7 @@ import OpenSkyFeaturesTesting
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 @testable import OpenSkyMagic
 import OpenSkyMagicFixtures
 import OpenSkyMagicInterface
@@ -19,7 +20,7 @@ struct VoicePowerTests {
         let caster = try #require(coordinator.caster)
         caster.spellbook.grant([Self.power], to: .player)
         coordinator.controlPanels.selectNextKnownSpell()
-        coordinator.controlPanels.readySelectedSpell(in: .right)
+        coordinator.controlPanels.useSelectedSpell(.rightAttack)
         return coordinator
     }
 

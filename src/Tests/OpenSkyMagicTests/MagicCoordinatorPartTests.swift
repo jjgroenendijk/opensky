@@ -6,6 +6,7 @@ import OpenSkyConditions
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
 @testable import OpenSkyGameData
+import OpenSkyInventoryInterface
 @testable import OpenSkyMagic
 import OpenSkyMagicFixtures
 @testable import OpenSkyMagicInterface
@@ -201,7 +202,7 @@ struct MagicCastingPartTests {
             spell: FormID(SpellbookFixture.Spell.healing)
         )
         _ = panels.selectNextKnownSpell()
-        _ = panels.readySelectedSpell(in: .right)
+        _ = panels.useSelectedSpell(.rightAttack)
         _ = panels.castReadiedSpell(in: .right)
         let step = coordinator.frameStep
         for drawn in [true, true, false] {
@@ -228,7 +229,7 @@ struct MagicCastingPartTests {
             spell: FormID(SpellbookFixture.Spell.healing)
         )
         _ = panels.selectNextKnownSpell()
-        _ = panels.readySelectedSpell(in: .right)
+        _ = panels.useSelectedSpell(.rightAttack)
         return coordinator
     }
 

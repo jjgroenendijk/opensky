@@ -8,16 +8,51 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeInventoryFollowerTakesPort: InventoryFollowerTakesPort {
     public var followerPickUpCalls: [(item: ReferenceKey, follower: ReferenceKey)] = []
     public var followerPickUpResult = false
+    public var fighterTakeCalls: [FighterTakeCall] = []
+    public var fighterTakeResult: InventoryResult<Bool>?
     public var followerTakeAllCalls: [(key: ReferenceKey, follower: ReferenceKey)] = []
     public var followerTakeAllResult: InventoryResult<Bool>?
 
     public init() {}
 }
 
+extension FakeInventoryFollowerTakesPort {
+    nonisolated public struct FighterTakeCall: CustomStringConvertible {
+        public let item: FormID
+        public let reference: ReferenceKey
+        public let fighter: ReferenceKey
+        public let asTeammate: Bool
+
+        public var description: String {
+            [
+                "item: " + String(describing: item),
+                "reference: " + String(describing: reference),
+                "fighter: " + String(describing: fighter),
+                "asTeammate: " + String(describing: asTeammate)
+            ].joined(separator: ", ")
+        }
+    }
+}
+
 nonisolated extension FakeInventoryFollowerTakesPort {
     public func followerPickUp(_ item: ReferenceKey, by follower: ReferenceKey) -> Bool {
         followerPickUpCalls.append((item: item, follower: follower))
         return followerPickUpResult
+    }
+
+    public func fighterTake(
+        _ item: FormID, from reference: ReferenceKey, by fighter: ReferenceKey, asTeammate: Bool
+    ) -> InventoryResult<Bool> {
+        fighterTakeCalls.append(FighterTakeCall(
+            item: item,
+            reference: reference,
+            fighter: fighter,
+            asTeammate: asTeammate
+        ))
+        guard let fighterTakeResult else {
+            preconditionFailure("FakeInventoryFollowerTakesPort.fighterTake has no result")
+        }
+        return fighterTakeResult
     }
 
     public func followerTakeAll(

@@ -122,7 +122,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
 | 3D book lights | Falloff exponent 1, and no ambient or sun light in the book scene beside the two book lights | [books](../skyrim/ui/books.md#placement-and-lights) |
-| Equip icon of a two-handed weapon | `ES_RIGHT_EQUIPPED`, the right-hand icon | [inventory menu](ui/inventory-menu.md#list-data) |
 | Quest items in jail | They stay on the player in every stay; a real jail hides them from the inventory menu | [jail](../skyrim/crime/jail.md#the-two-parameters-in-the-game) |
 | Lockpick widening per broken pick | Counts the picks broken on the open lock only | [locks](world/locks.md) |
 | Ingredient use settings | Not read: the install adds 0 uses, so no effect is ever taught | [alchemy](items/alchemy.md) |

@@ -39,9 +39,9 @@ extension InventoryMenuController {
         InventoryItemActions(game: game)
     }
 
-    /// Activating an equipped row unequips it, as the vanilla menu does. A book opens over
-    /// the inventory, which stays open but is not drawn.
-    func activateSelection() {
+    /// Uses the row as `press` asks. A book opens over the inventory, which stays open but is
+    /// not drawn.
+    func activateSelection(_ press: HandPress = .activate) {
         let books = game.menuScreens.book
         if let entry = model.selectedEntry, books.isBook(entry.item) {
             if books.readTome(entry.item, from: .player) {
@@ -57,7 +57,7 @@ extension InventoryMenuController {
         if let entry = model.selectedEntry, askBeforePoison(entry) {
             return
         }
-        perform { itemActions.use($0.item) }
+        perform { itemActions.use($0.item, press) }
     }
 
     /// A poison the weapon can take asks first; Yes puts it on.
@@ -70,7 +70,7 @@ extension InventoryMenuController {
         else { return false }
         itemDetails.ask(question) { [weak self] yes in
             guard let self, yes, isOpen, model.selectedEntry?.item == item else { return }
-            perform { itemActions.use($0.item) }
+            perform { itemActions.use($0.item, .activate) }
         }
         lastActionText = question
         return true
@@ -87,12 +87,20 @@ extension InventoryMenuController {
 /// Uses and refuses the inventory menu's items. It holds the host, not the menu.
 struct InventoryItemActions {
     let game: any InventoryMenuHost
+    private static let cancelSound = "UIMenuCancel"
 
     /// The refusal notice of `request` on `item`, shown on the HUD, or nil to go on.
     func refusal(_ request: ItemRequest, of item: FormID) -> String? {
         guard let text = ItemRefusalRule.refusal(request, facts(for: item)) else { return nil }
         let notice = game.mapWorld.settingTexts(ItemRefusalText.self)[text]
-        game.hud.showNotification(notice)
+        if
+            game.inventory.scriptItems.isLockedOn(item),
+            [.cannotEquip, .cannotUnequip].contains(text)
+        {
+            game.hud.showNotice(notice, sound: Self.cancelSound)
+        } else {
+            game.hud.showNotification(notice)
+        }
         return notice
     }
 
@@ -100,8 +108,7 @@ struct InventoryItemActions {
         switch use {
         case .applyPoison, .consume: .consume
         case .unequip: .unequip
-        case .equip:
-            .equip(isArmour: definition(of: item)?.family == .armor)
+        case .equip: .equip
         }
     }
 
@@ -109,10 +116,12 @@ struct InventoryItemActions {
         var facts = ItemRequestFacts()
         let family = definition(of: item)?.family
         facts.isKey = family == .key
-        facts.isNonPlayable = definition(of: item)?.isPlayable == false
+        facts.isLockedOn = game.inventory.scriptItems.isLockedOn(item)
+        facts.cannotBeWorn = game.inventory.equipment?.occupancy(of: item).isEmpty == true
         facts.isQuestItem = game.inventory.scriptItems.isQuestItem(item)
         facts.canBeFavourite = family.map(Self.favouriteFamilies.contains) ?? true
         facts.isEquipped = game.inventory.consumables.use(of: item) == .unequip
+            || game.magic.playerHands.readiedScrolls.contains(item)
         facts.playerIsAttacking = game.combat.playerActionFacts?.attackState.isAttacking == true
         let status = game.gameSession?.locomotion.status
         facts.playerIsAirborne = status.map { !$0.isGrounded } ?? false
@@ -129,37 +138,81 @@ struct InventoryItemActions {
         .armor, .ammunition, .ingestible, .ingredient, .scroll, .weapon
     ]
 
-    /// The left attack button puts a weapon into the left hand, or takes the left-hand
-    /// weapon off. Any other row is used as activate uses it.
-    func useInLeftHand(_ item: FormID) -> String {
-        let inventory = game.inventory
-        let use = inventory.consumables.use(of: item)
-        let inLeft = inventory.equipment?.leftHand(on: .player)?.item == item
-        guard use == .equip || (use == .unequip && !inLeft) else { return self.use(item) }
-        if let refused = refusal(request(for: .equip, item: item), of: item) {
-            return refused
-        }
-        return game.inventoryWorld.run(
-            inventory.equipmentChanges.equipItem(item, on: .player, hand: .leftHand)
-        ).text
+    /// The line of one use; a refusal already showed it.
+    struct UseLine {
+        let text: String
+        var isRefusal = false
     }
 
-    func use(_ item: FormID) -> String {
-        let inventory = game.inventory
-        let use = inventory.consumables.use(of: item)
-        if let refused = refusal(request(for: use, item: item), of: item) {
-            return refused
+    func use(_ item: FormID, _ press: HandPress) -> String {
+        useLine(item, press).text
+    }
+
+    /// Uses a carried item: a thing for the hands goes to the hand `press` asks for or comes
+    /// off, and anything else is consumed, worn, or taken off
+    /// (docs/skyrim/items/hands.md#the-hand-of-each-input).
+    func useLine(_ item: FormID, _ press: HandPress) -> UseLine {
+        guard let action = game.magic.playerHands.action(for: item, press) else {
+            let use = game.inventory.consumables.use(of: item)
+            if use == .equip, isQuestAmmunition(item) {
+                return UseLine(text: "", isRefusal: true)
+            }
+            if let refused = refusal(request(for: use, item: item), of: item) {
+                return UseLine(text: refused, isRefusal: true)
+            }
+            return UseLine(text: perform(use, of: item))
         }
+        let request: ItemRequest
+        switch action {
+        case .ready: request = isNewScroll(item) ? .readyScroll : .equip
+        case .takeOff: request = .unequip
+        case .nothing: return UseLine(text: "")
+        }
+        if let refused = refusal(request, of: item) {
+            // A scroll is refused only after its hand was emptied.
+            if request == .readyScroll, case let .ready(hands) = action {
+                game.magic.playerHands.clear(hands)
+            }
+            return UseLine(text: refused, isRefusal: true)
+        }
+        return UseLine(
+            text: game.magic.playerHands.useScroll(item, action) ?? changeHands(item, action)
+        )
+    }
+
+    /// A scroll that no hand holds yet. A second copy skips the test for quest items.
+    private func isNewScroll(_ item: FormID) -> Bool {
+        definition(of: item)?.family == .scroll
+            && !game.magic.playerHands.readiedScrolls.contains(item)
+    }
+
+    /// Arrows and bolts that a quest holds are refused without a notice.
+    private func isQuestAmmunition(_ item: FormID) -> Bool {
+        definition(of: item)?.family == .ammunition
+            && game.inventory.scriptItems.isQuestItem(item)
+    }
+
+    private func changeHands(_ item: FormID, _ action: HandAction) -> String {
+        let changes = game.inventory.equipmentChanges
+        switch action {
+        case let .ready(hands):
+            return game.inventoryWorld.run(changes.equipItem(item, on: .player, hand: hands)).text
+        case let .takeOff(hands):
+            return game.inventoryWorld
+                .run(changes.unequipItem(item, on: .player, from: hands)).text
+        case .nothing: return ""
+        }
+    }
+
+    private func perform(_ use: ItemUse, of item: FormID) -> String {
+        let inventory = game.inventory
         switch use {
         case .applyPoison: return inventory.consumables.applyPoison(item)
             .text(game.mapWorld.settingTexts())
         case .consume: return game.magic.itemUse.consumeMagicItem(item).text
         case .unequip:
-            return game.inventoryWorld.run(inventory.equipmentChanges.unequipItem(
-                item,
-                on: .player
-            ))
-            .text
+            return game.inventoryWorld
+                .run(inventory.equipmentChanges.unequipItem(item, on: .player)).text
         case .equip:
             return game.inventoryWorld.run(inventory.equipmentChanges.equipItem(item, on: .player))
                 .text

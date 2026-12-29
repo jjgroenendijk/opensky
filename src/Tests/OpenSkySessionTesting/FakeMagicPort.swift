@@ -19,6 +19,7 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public typealias Enchanter = FakeMagicEnchanterPort
     public typealias MagicMenu = FakeMagicMenuListPort
     public typealias WorldArchetypeActions = FakeMagicWorldArchetypesPort
+    public typealias PlayerHands = FakeMagicPlayerHandsPort
     public typealias ArchetypeActions = FakeMagicArchetypeActionsPort
     public typealias ActiveEffectRuntime = FakeActiveEffectRuntimePort
     public typealias ShoutMachine = FakeShoutMachinePort
@@ -35,6 +36,7 @@ nonisolated public final class FakeMagicPort: MagicPort {
     public var enchanter: Enchanter = FakeMagicEnchanterPort()
     public var magicMenu: MagicMenu = FakeMagicMenuListPort()
     public var worldArchetypeActions: WorldArchetypeActions = FakeMagicWorldArchetypesPort()
+    public var playerHands: PlayerHands = FakeMagicPlayerHandsPort()
     public var archetypeActions: ArchetypeActions = FakeMagicArchetypeActionsPort()
     public var applySpellHitCalls: [SpellHit] = []
     public var applySpellHitResult: SpellHitReport?

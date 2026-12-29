@@ -64,27 +64,11 @@ extension MagicCoordinator.ControlPanels {
     }
 
     @discardableResult
-    func readySelectedSpell(in hand: SpellHand) -> CastingActionOutcome {
-        guard let caster = coordinator.caster
-        else { return coordinator.recordCasting(.unavailable) }
+    func useSelectedSpell(_ press: HandPress) -> CastingActionOutcome {
+        guard coordinator.caster != nil else { return coordinator.recordCasting(.unavailable) }
         guard let spell = selectedKnownSpell()
         else { return coordinator.recordCasting(.noSpellSelected) }
-        if caster.spellbook.goesToVoice(spell) {
-            return coordinator.recordCasting(coordinator.shoutVoice.equipPower(spell))
-        }
-        do {
-            let change = try caster.spellbook.equip(
-                spell.key, in: hand, on: .player,
-                inventory: coordinator.world.inventory == nil ? nil : .player
-            )
-            return coordinator.recordCasting(.readied(
-                change, spell: spell.displayName, unequipped: change.unequippedItems.map(itemName)
-            ))
-        } catch {
-            return coordinator.recordCasting(.readyFailed(
-                spell: spell.displayName, reason: String(describing: error)
-            ))
-        }
+        return coordinator.recordCasting(coordinator.playerHands.use(spell, press))
     }
 
     /// Fast-forwards the charge, then the maintenance floor, so one press is

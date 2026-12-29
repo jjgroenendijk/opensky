@@ -9,6 +9,8 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeMagicNPCSourcesPort: MagicNPCSourcesPort {
     public var sourcesCalls: [(holder: ActorValueHolder, heldOnly: Bool)] = []
     public var sourcesResult: [NPCMagicSource] = []
+    public var staffCalls: [(item: FormID, holder: ActorValueHolder)] = []
+    public var staffResult: NPCMagicSource?
     public var boundWeaponCalls: [ResolvedSpellEffect] = []
     public var boundWeaponResult: FormID?
     public var staffChargesCalls: [ActorValueHolder] = []
@@ -25,6 +27,11 @@ nonisolated extension FakeMagicNPCSourcesPort {
     public func sources(of holder: ActorValueHolder, heldOnly: Bool) -> [NPCMagicSource] {
         sourcesCalls.append((holder: holder, heldOnly: heldOnly))
         return sourcesResult
+    }
+
+    public func staff(_ item: FormID, for holder: ActorValueHolder) -> NPCMagicSource? {
+        staffCalls.append((item: item, holder: holder))
+        return staffResult
     }
 
     public func boundWeapon(of effect: ResolvedSpellEffect) -> FormID? {

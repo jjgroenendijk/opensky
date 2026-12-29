@@ -44,9 +44,9 @@ one plain object per row into `EntriesA`: `text`, `index`, `count`, `weight`, `v
 `equipState`, `favorite`, and `enabled`.
 
 OpenSky
-sends 2 for the item in the left hand, 4 when a second copy is in the right hand, 3 for any other
-worn weapon, 1 for anything else worn, and 0 for the rest. A two-handed weapon gets 3; which icon
-the game shows for it is not confirmed ([unverified values](../unverified-values.md)).
+sends 2 for the item in the left hand, 4 when a second copy is in the right hand and for a weapon
+for both hands, 3 for any other worn weapon, 1 for anything else worn and for a readied scroll, and
+0 for the rest.
 The magic menu sends a readied spell's hands the same way, and `negativeEffect` for a harmful
 effect on the player.
 
@@ -103,8 +103,7 @@ brackets for the selected row. The item card carries it to the movie.
 ## Refused actions
 
 `ItemRefusalRule` refuses the actions of [the Skyrim
-page](../../skyrim/ui/inventory-menu.md#refused-actions) with a HUD notice. Which actions refuse
-when is OpenSky's reading of the settings' words.
+page](../../skyrim/ui/inventory-menu.md#refused-actions) with a HUD notice.
 
 ## Quest items
 

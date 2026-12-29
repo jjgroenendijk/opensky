@@ -31,6 +31,7 @@ nonisolated extension CastingActionOutcome {
         case let .readied(change, spell, unequipped):
             MagicCore.readyText(change, name: spell, itemNames: unequipped)
         case let .readyFailed(spell, reason): "Could not ready \(spell): " + reason
+        case let .putAway(spell): "Put away \(spell)."
         case let .cast(outcome): MagicCore.castText(outcome)
         case .noUnreadSkillBook, .unresolvedBook, .bookAlreadyRead, .readSkillBook:
             skillBookText

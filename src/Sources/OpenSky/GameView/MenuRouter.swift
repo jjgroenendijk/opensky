@@ -48,6 +48,11 @@ final class MenuRouter {
         ContainerMenuController.containerIdentifier, ContainerMenuController.barterIdentifier
     ] + MenuScreens.cursorMenus
 
+    /// The lists whose rows go into a hand.
+    static let handMenus: Set<MenuIdentifier> = [
+        InventoryMenuController.identifier, MagicMenuCoordinator.identifier
+    ]
+
     /// A script opens the race menu during play, while look holds the cursor.
     func menuCursorFree(for route: InputRoute) -> Bool {
         route == .menu && routeHosts.front.menuMode.topMenu.map(Self.cursorMenus.contains) == true
@@ -67,7 +72,7 @@ final class MenuRouter {
         if let route = top.flatMap({ pointerRoutes[$0] }) {
             route(event)
         } else if event.phase == .pressed {
-            route(.button(.accept))
+            route(.button(top.map(Self.handMenus.contains) == true ? .equip : .accept))
         }
     }
 

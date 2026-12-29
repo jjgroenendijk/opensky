@@ -166,6 +166,11 @@ public struct EquipmentRuntime: EquipmentAccess, Sendable {
     @discardableResult
     func unequipAll(on holder: InventoryHolder, keeping kept: [FormID]) -> Bool {
         let worn = inventory.inventory(of: holder).equipped
+        // The hands forget first, so nothing comes back (docs/skyrim/items/hands.md).
+        if var memory = inventory.store.component(HandMemoryState.self, for: holder.key) {
+            memory.remembered = HeldForms()
+            inventory.store.set(memory, for: holder.key, in: holder.cell)
+        }
         return inventory.setEquipped(
             worn.filter { isBound($0) || kept.contains($0) }, on: holder
         )

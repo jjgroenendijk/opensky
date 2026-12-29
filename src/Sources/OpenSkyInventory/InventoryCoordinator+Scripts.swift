@@ -139,6 +139,13 @@ extension InventoryCoordinator.ScriptItems {
         questItems.contains(item)
     }
 
+    /// `EquipItem` with "prevent removal" locks an item on, and so does a bound weapon's effect.
+    public func isLockedOn(_ item: FormID) -> Bool {
+        guard let equipment = coordinator.equipment else { return false }
+        return equipment.removalLocks(on: .player).contains(item)
+            || equipment.isBound(item) && equipment.equipped(on: .player).contains(item)
+    }
+
     public var questItems: Set<FormID> {
         coordinator.world.questItemBases(exceptOfQuestsHolding: nil)
     }

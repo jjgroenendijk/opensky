@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
 
 extension MagicCoordinator.MagicMenu {
@@ -111,9 +112,9 @@ extension MagicCoordinator.MagicMenu {
         coordinator.texts.magic.word("sActiveEffects", or: "ACTIVE EFFECTS")
     }
 
-    /// Selects the known spell at `index` and readies it in `hand`.
+    /// Selects the known spell at `index` and readies it or takes it off, as `press` asks.
     @discardableResult
-    func readyKnownSpell(at index: Int, in hand: SpellHand) -> CastingActionOutcome {
+    func useKnownSpell(at index: Int, _ press: HandPress) -> CastingActionOutcome {
         let listed = listedSpells
         guard
             listed.indices.contains(index),
@@ -121,7 +122,7 @@ extension MagicCoordinator.MagicMenu {
                 .firstIndex(where: { $0.key == listed[index].key })
         else { return coordinator.recordCasting(.noSpellSelected) }
         coordinator.castingState.selection = position
-        return coordinator.controlPanels.readySelectedSpell(in: hand)
+        return coordinator.controlPanels.useSelectedSpell(press)
     }
 
     /// The menu lists spells and powers. An ability or a disease shows only under the

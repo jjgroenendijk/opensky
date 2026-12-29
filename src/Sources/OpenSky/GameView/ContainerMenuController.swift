@@ -88,6 +88,7 @@ final class ContainerMenuController {
 
     /// The player's own damage and armour, for the card.
     let shownGearStats: () -> ShownGearStats
+    fileprivate let readiedScrolls: () -> Set<FormID>
     /// Reads the player's numbers for the bar.
     fileprivate let readBar: () -> ItemMenuBar
     fileprivate var bar = ItemMenuBar()
@@ -103,6 +104,7 @@ final class ContainerMenuController {
         books: @escaping () -> any BookMenuPort,
         playerName: @escaping () -> String,
         shownGearStats: @escaping () -> ShownGearStats,
+        readiedScrolls: @escaping () -> Set<FormID>,
         bar: @escaping () -> ItemMenuBar,
         marksTheft: @escaping (ItemOwner?, Int32, ReferenceKey) -> Bool
     ) {
@@ -111,6 +113,7 @@ final class ContainerMenuController {
         self.books = books
         self.playerName = playerName
         self.shownGearStats = shownGearStats
+        self.readiedScrolls = readiedScrolls
         readBar = bar
         self.marksTheft = marksTheft
         movie = MenuMovieSession(
@@ -382,14 +385,7 @@ extension ContainerMenuController {
     }
 
     func tick(now: Double) {
-        guard isOpen, !ContainerMenuReading(owner: self).isUnderBook else { return }
-        movie.advance(now: now)
-        guard let renderer = game.renderer else { return }
-        itemPreview.tick(
-            now: now,
-            model: ItemPreviewReads.model(of: model.selectedEntry?.item, in: game.inventory),
-            movie: movie, renderer: renderer
-        )
+        ContainerMenuReading(owner: self).tick(now: now)
     }
 
     func lookStick(_ stick: SIMD2<Float>) {
@@ -460,6 +456,9 @@ extension ContainerMenuTransfers {
             )
             refreshed.container = refreshed.container.adding(ownModel.unworn)
         }
+        refreshed.player.markHands(
+            scrolls: owner.readiedScrolls(), twoHanded: owner.game.inventory.takesBothHands
+        )
         refreshed.player.carriedWeight = owner.game.inventory.armourWeights.playerCarriedWeight
         if owner.teammateTarget != nil {
             refreshed.container = refreshed.container

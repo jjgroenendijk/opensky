@@ -32,16 +32,12 @@ extension InventoryMenuController {
         case let .failure(outcome):
             lastActionText = outcome.text
         case let .success(item):
-            // A refusal shows its own notice.
-            let request = itemActions.request(
-                for: game.inventory.consumables.use(of: item),
-                item: item
-            )
-            if let refused = itemActions.refusal(request, of: item) {
-                lastActionText = refused
+            let line = itemActions.useLine(item, .hotkey)
+            lastActionText = line.text
+            // A refusal shows its own notice, and a key that does nothing shows none.
+            if line.isRefusal || line.text.isEmpty {
                 return
             }
-            lastActionText = itemActions.use(item)
         }
         game.hud.showNotification(lastActionText ?? "")
         if isOpen {
@@ -150,5 +146,41 @@ extension InventoryMenuController {
     func scroll(steps: Float) {
         guard isOpen, itemPreview.turnWheel(steps: steps, movie: movie) else { return }
         adoptMovieSelection()
+    }
+
+    /// The row keys, which act only while the item panel shows.
+    func routeItemKey(_ event: MenuInputEvent) {
+        switch event {
+        case .button(.accept):
+            activateSelection()
+        case .button(.xButton):
+            requestDrop()
+        case .button(.yButton):
+            toggleFavouriteSelection()
+        case .button(.leftEquip):
+            activateSelection(.leftAttack)
+        case .button(.equip):
+            activateSelection(.rightAttack)
+        default:
+            return
+        }
+    }
+
+    // MARK: - Readout
+
+    var snapshot: InventoryMenuControlSnapshot {
+        var snapshot = InventoryMenuControlSnapshot(
+            entryLines: model.entries.map(\.readoutLine),
+            selectedIndex: model.selectedIndex
+        )
+        snapshot.preview = itemPreview.presenter.readout
+        return snapshot
+    }
+}
+
+extension InventoryPort {
+    /// Whether an item needs both hands.
+    var takesBothHands: (FormID) -> Bool {
+        { [equipment] item in equipment?.occupancy(of: item).hands == .bothHands }
     }
 }

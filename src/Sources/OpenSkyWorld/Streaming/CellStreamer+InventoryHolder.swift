@@ -1,18 +1,28 @@
-// The inventory holder of a resident actor, which equipment and tempering read.
+// The inventory holder of a loaded reference.
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyInventoryInterface
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension CellStreamer.ResidentSteps {
-    /// The player's own holder, or a resident actor's; nil for anything else.
+    /// The holder of the player, a resident actor, or a placed container; nil for anything else.
     public func inventoryHolder(of key: ReferenceKey) -> InventoryHolder? {
         if key == .player {
             return .player
         }
-        guard let actor = referenceEntry(key: key)?.placedActor else { return nil }
-        return .resident(key, base: actor.base, cell: cellLocation(of: key))
+        guard let entry = referenceEntry(key: key) else { return nil }
+        let cell = cellLocation(of: key)
+        if let actor = entry.placedActor {
+            return .resident(key, base: actor.base, cell: cell)
+        }
+        guard
+            let base = entry.placedReference?.base,
+            streamer.placedRecords?.recordType(ofBase: base) == "CONT"
+        else { return nil }
+        return InventoryHolder(key: key, owner: .container(base: base), cell: cell)
     }
 }
 

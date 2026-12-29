@@ -1,4 +1,4 @@
-// The item actions refused with a notice: drops, quest items, gear changes mid-attack,
+// The item actions refused with a notice: drops, quest items, gear that is locked on,
 // and favourites.
 
 @testable import OpenSkyInventory
@@ -17,16 +17,39 @@ struct ItemRefusalRuleTests {
         #expect(ItemRefusalRule.refusal(.consume, facts) == .eatQuestItem)
     }
 
-    @Test func anAttackBlocksGearChanges() {
+    @Test func anAttackHoldsBackOnlyADropOfWornGear() {
         var facts = ItemRequestFacts()
         facts.playerIsAttacking = true
-        #expect(ItemRefusalRule
-            .refusal(.equip(isArmour: true), facts) == .equipArmourWhileAttacking)
-        #expect(ItemRefusalRule
-            .refusal(.equip(isArmour: false), facts) == .equipWeaponWhileAttacking)
-        #expect(ItemRefusalRule.refusal(.unequip, facts) == .unequipWhileAttacking)
+        #expect(ItemRefusalRule.refusal(.equip, facts) == nil)
+        #expect(ItemRefusalRule.refusal(.unequip, facts) == nil)
         facts.isEquipped = true
         #expect(ItemRefusalRule.refusal(.drop, facts) == .dropWhileActing)
+    }
+
+    @Test func aMarkRefusesEveryPress() {
+        var facts = ItemRequestFacts()
+        facts.isLockedOn = true
+        facts.isQuestItem = true
+        for request in [ItemRequest.equip, .readyScroll, .unequip] {
+            facts.isEquipped = true
+            #expect(ItemRefusalRule.refusal(request, facts) == .cannotUnequip)
+            facts.isEquipped = false
+            #expect(ItemRefusalRule.refusal(request, facts) == .cannotEquip)
+        }
+    }
+
+    @Test func aQuestHoldsBackAScrollButNoWeapon() {
+        var facts = ItemRequestFacts()
+        facts.isQuestItem = true
+        #expect(ItemRefusalRule.refusal(.readyScroll, facts) == .eatQuestItem)
+        #expect(ItemRefusalRule.refusal(.equip, facts) == nil)
+        #expect(ItemRefusalRule.refusal(.unequip, facts) == nil)
+    }
+
+    @Test func aKeyCannotBePutOn() {
+        var facts = ItemRequestFacts()
+        facts.cannotBeWorn = true
+        #expect(ItemRefusalRule.refusal(.equip, facts) == .cannotEquip)
     }
 
     @Test func onlySomeFamiliesBecomeFavourites() {

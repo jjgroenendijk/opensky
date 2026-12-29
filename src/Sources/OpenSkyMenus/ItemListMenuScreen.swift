@@ -4,6 +4,7 @@
 
 import Foundation
 import OpenSkyFormatsSWF
+import OpenSkyInventoryInterface
 public import OpenSkyMenusInterface
 
 public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
@@ -120,19 +121,21 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
         case .move(.down): model.moveRow(by: 1)
         case .move(.left): model.moveCategory(by: -1)
         case .move(.right): model.moveCategory(by: 1)
-        case .button(.accept): chooseSelected(alternate: false)
-        case .button(.xButton), .button(.leftEquip): chooseSelected(alternate: true)
+        case .button(.accept): chooseSelected(.activate)
+        case .button(.equip): chooseSelected(.rightAttack)
+        case .button(.xButton), .button(.leftEquip): chooseSelected(.leftAttack)
         case .button(.cancel): requestClose()
         case .button(.yButton): runAuxiliary()
-        case .button(.equip), .pointer, .release, .activate: return
+        case .pointer, .release, .activate: return
         }
     }
 
     override func handle(_ event: ItemListMovieEvent) {
         switch event {
         case .select:
+            // Only a mouse press on a row makes the movie select it.
             adoptMovieRow()
-            chooseSelected(alternate: false)
+            chooseSelected(.rightAttack)
         case .close:
             requestClose()
         case .aux:
@@ -164,12 +167,12 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
         reload()
     }
 
-    private func chooseSelected(alternate: Bool) {
+    private func chooseSelected(_ press: HandPress) {
         guard let row = model.selected else {
             lastResult = "No row selected"
             return
         }
-        lastResult = choose(row, alternate: alternate)
+        lastResult = choose(row, press)
         reload()
     }
 
@@ -225,7 +228,12 @@ public class ItemListMenuScreen: MenuScreen<ItemListMovieEvent> {
         close()
     }
 
-    /// Acts on `row`; the text for the readout. `alternate` is the second action key.
+    /// Acts on `row`; the text for the readout. A list of things for the hands overrides it.
+    func choose(_ row: ItemListRow, _ press: HandPress) -> String {
+        choose(row, alternate: press == .leftAttack)
+    }
+
+    /// The same for a list with one more action. `alternate` is the second action key.
     func choose(_: ItemListRow, alternate _: Bool) -> String {
         "none"
     }

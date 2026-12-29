@@ -351,6 +351,9 @@ nonisolated private let oblivionSettings = [
 
 nonisolated private let wikiUnusedSettings = [
     "fCombatDamageBonusSneakingMult",
+    "sAnimationCanNotEquipArmor",
+    "sAnimationCanNotEquipWeapon",
+    "sAnimationCanNotUnequip",
     "sCanNotReadBook",
     "sHairColor0",
     "sHairColor1",

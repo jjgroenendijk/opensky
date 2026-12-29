@@ -117,3 +117,14 @@ public protocol EquipmentAccess {
     /// The weapon in `holder`'s left hand, or nil.
     func leftHand(on holder: InventoryHolder) -> LeftHandHold?
 }
+
+extension EquipmentAccess {
+    /// The hands that hold `item` now; both for a pair of one weapon.
+    public func hands(of item: FormID, on holder: InventoryHolder) -> HandSlots {
+        guard equipped(on: holder).contains(item) else { return [] }
+        guard let left = leftHand(on: holder), left.item == item else {
+            return occupancy(of: item).hands
+        }
+        return left.paired ? .bothHands : .leftHand
+    }
+}
