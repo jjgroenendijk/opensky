@@ -114,8 +114,10 @@ stateDiagram-v2
 
 - "Near enough" is 48 units + the NPC's radius + the item's radius. The item's radius is half the
   horizontal diagonal of the bounds in its base record.
-- The NPC runs at full speed. The path keeps out of a circle around the target of 256 units plus the
-  target's radius. No time-out was found, for the walk or for putting the weapon away.
+- The NPC runs at full speed. A sphere around the target of 256 units plus the target's radius is
+  [closed ground](../ai/combat-path-search.md#closed-ground). An NPC inside it may leave it, or
+  walk straight to the weapon. A weapon inside, with the NPC outside, normally gives no path. No
+  time-out was found, for the walk or for putting the weapon away.
 - The path ends with the NPC facing the item, the container, or the body, within 5°. Nothing was found
   that turns it after that.
 - The NPC gets the order to put its weapon away at the arrival. Fists and spells count like a weapon.
@@ -164,7 +166,7 @@ change the weapon soon after.
 
 The arrows that were found with a bow are a second pick-up right after the first, of the whole stack.
 The NPC puts its weapon away again, walks, waits, and plays the clip in the same way. Two things
-differ: the path does not keep out of the circle around the target, and arrows that are already gone
+differ: no ground around the target is closed, and arrows that are already gone
 at the start are skipped, which counts as success. When the arrows fail later, the NPC keeps the bow.
 
 ### Containers and dead actors

@@ -372,8 +372,8 @@ from the NPC's own start bearing, before it may turn in:
 | Sprint | Allowed | Allowed |
 
 **Flank distant.** The NPC runs to any navmesh spot on the other side of the target, farther away
-than the flank distance. The path avoids a circle of the flank distance around the target. The NPC
-faces where it runs, and the step ends at the path's end. It cannot start while an animation drives
-the NPC.
+than the flank distance. A circle of the flank distance around the target costs more
+([zones](../ai/combat-path-search.md#zones-of-each-movement)). The NPC faces where it runs, and the
+step ends at the path's end. It cannot start while an animation drives the NPC.
 
 **Watch.** The NPC stands and faces the target for 1 s.

@@ -75,7 +75,7 @@ the place:
 - The distance from the target is at least the larger of 768 units and low − 512. It is at most the
   smaller of high + 768 and the greatest range. The hiding spot and the attack spot must keep to
   this. The middle of the edge may lie 256 units beyond the greatest distance.
-- The path is at most `1536 + 1536 × Df` units long.
+- The search closes ground further than `1536 + 1536 × Df` units from the NPC, in a straight line.
 - Other enemies seen in the last 5 s are at least 512 units away. None of them has a clear line
   within 2,048 units.
 - The place is in the [combat area](combat-area.md).
@@ -112,7 +112,8 @@ Three searches run in order, and the first success wins:
 1. **Step sideways.** The NPC must face the target within 30 degrees to each side, be in range, and
    not be driven by an animation. The first side is random, then the other side is tried. Points at
    64, 128, 256, 384, and 512 units are tested. The first with a clear shot is taken, at fast walk.
-2. **Path search.** The path is at most 1,024 units long, and stays at least the target's radius +
+2. **Path search.** The search closes ground further than 1,024 units from the
+   NPC in a straight line, and stays at least the target's radius +
    384 units away from the target. The first reached point with a clear shot in range is taken, at a
    jog, and the NPC faces its way. Places are not rated: the cheapest path wins.
 3. **Go to an ally.** This is used only when the NPC does not see the target and its group has more

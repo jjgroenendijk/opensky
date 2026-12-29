@@ -185,8 +185,9 @@ Combat builds its paths by its own steps:
    ground walk.
 3. A fighter or goal off the navmesh is joined by the edge search, 512 units each. Only navmeshes
    joined by edge links, directly or through others, to the fighter's navmesh are searched.
-4. The straight-line check of combat runs (below), then the triangle search. A partial path counts
-   only when the request allows it and its end is more than 64 units from its start.
+4. The straight-line check of combat runs (below), then the [triangle search of
+   combat](combat-path-search.md), which has its own costs. A partial path counts
+   only when the request allows it, which most do not, and its end is more than 64 units from its start.
 
 The lines of combat differ from [the ordinary ones](#the-straight-line-check):
 
@@ -200,7 +201,7 @@ The lines of combat differ from [the ordinary ones](#the-straight-line-check):
 - Avoid zones do not skip the check. A line that meets a zone the fighter does not stand in fails.
 - The path is the start and the goal, with no extra points for the height.
 
-Some combat requests skip the check. Which ones is not known.
+An advance, a chase, a flank, and a distant flank skip the check. They always run the search.
 
 The advance looks for a place to stand near the target. When the target stands off the triangles,
 the advance goes to the target's own position. While no movement runs, a fighter on a triangle, not
