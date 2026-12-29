@@ -238,16 +238,20 @@ The game refuses some actions with a HUD notice, from string settings:
 | Drop | The player is in the air | `sNoJumpWarning` |
 | Drop | An equipped item while the player attacks | `sDropEquippedItemWarning` |
 | Drop | No resident cell to drop into | `sNotEnoughRoomWarning` |
-| Use | Eating or drinking a quest item | `sNoEatQuestItem` |
-| Equip | While the player attacks | `sAnimationCanNotEquipWeapon`, or `sAnimationCanNotEquipArmor` for armour |
-| Unequip | While the player attacks | `sAnimationCanNotUnequip` |
-| Unequip | A non-playable item | `sCantUnequipGeneric` |
+| Use | Eating or drinking a quest item, or readying [a scroll that a quest holds](../items/hands.md#refusals) | `sNoEatQuestItem` |
+| Equip | A copy with the ["cannot be equipped" mark](../items/hands.md#refusals) | `sCantEquipGeneric`, with the cancel sound |
+| Equip | An item of a kind that cannot be readied, such as a key or a miscellaneous item | `sCantEquipGeneric` |
+| Unequip | A copy with the same mark | `sCantUnequipGeneric`, with the cancel sound |
 | Favourite | Not a weapon, armour, ammunition, potion, food, ingredient, or scroll | `sCantHotkeyItem` |
 
-The rule also holds the texts
-`sCantEquipGeneric`, `sCanNotEquipWornEnchantment`, and `sCantRemoveWornItem`, for gear the
-player's race cannot wear, an enchantment that cannot apply, and a worn quest item moved to a
-container.
+`sCantRemoveWornItem` is for a worn quest item moved to a container. `sCanNotEquipWornEnchantment` is
+for armour whose constant enchantment has a Bound Weapon effect, while another worn enchantment
+already runs one. No vanilla armour is known to have such an enchantment.
+
+The game never shows `sAnimationCanNotEquipWeapon`, `sAnimationCanNotEquipArmor`, or
+`sAnimationCanNotUnequip`. No notice tells the player that an attack blocks a change of gear.
+
+The same notice is not shown again within 5 s, and its sound does not play then either.
 
 ## Quest items
 

@@ -35,8 +35,31 @@ The default hand of a scroll or a spell is the left hand. There is one exception
 is filled and the right hand is empty, it is the right hand. So a scroll goes left when both hands
 are empty, and also when both are filled. The default hand of a weapon is the right hand.
 
-A copy with the "cannot be equipped" mark is refused with a notice and the cancel sound. A scroll
-that a quest holds is refused too, with the notice for quest items.
+## Refusals
+
+Two tests can refuse the press. They are the same for every input, a hotkey and the favourites menu
+included, and they hold only for the player.
+
+**A copy with the "cannot be equipped" mark.** One marked copy refuses the whole row, and nothing in
+the hands changes. The cancel sound plays. The notice is `sCantUnequipGeneric` when a copy is
+readied, and `sCantEquipGeneric` when none is. These things set the mark:
+
+- the script function `EquipItem` with "prevent removal", such as for the Ring of Hircine;
+- a bound weapon, so the player cannot take it off in a menu;
+- an outfit that the game puts on an actor;
+- the console commands that ready an item or take it off, with their "lock" option.
+
+The script function `UnequipItem` clears it, and so does every route that takes the item off. The
+"prevent equip" option of `UnequipItem` does not set the mark. So in normal play the mark is on
+readied items only.
+
+**A scroll that a quest holds.** The notice is `sNoEatQuestItem`, without a sound. The game tests the
+first copy in the item's copy list, and plain copies are not in that list. So a quest copy beside
+plain copies refuses the scroll. When one copy is in a hand and a second one goes into the other
+hand, the test does not run. The test comes late: what filled the hand has already been taken off.
+
+A weapon, armour, or a torch that a quest holds is readied as usual. Arrows and bolts that a quest
+holds are refused without a notice.
 
 ## An item that is already readied
 

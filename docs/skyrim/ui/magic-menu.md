@@ -108,3 +108,15 @@ The movie picks the cost layout from `castTime`. When it is 0, the movie goes to
 `Magic_time_label` frame and writes the cost into `MagicCostTimeValue`, the per-second
 cost field. Any other value goes to `Magic_reg` and `MagicCostValue`. So a concentration
 spell sends 0, and any other spell sends 1.
+
+## Refused rows
+
+Readying a spell shows no notice. A greyed row, or any shout while the player shouts, is refused:
+
+| Row | Notice | Sound |
+| --- | --- | --- |
+| Greyed spell | Why it cannot be cast now, such as `sMagicCastInsufficientMagicka` or `sMagicCastPowerUsed` | The cancel sound |
+| Shout, while the player shouts | `sFailShouting` | None |
+
+A hotkey or the favourites menu does nothing for a shout while the player shouts, and shows no
+notice.
