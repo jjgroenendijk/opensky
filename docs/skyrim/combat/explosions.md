@@ -211,6 +211,9 @@ An explosion sends `OnHit` before it takes health:
 
 The projectile is None in both, and in the first one all four flags are false.
 
+The explosion of a spell projectile sends these beside the
+[events of the spell](../magic/spell-hit-events.md).
+
 An explosion with a cause also passes it to every movable object it hits.
 
 Example: a trap with the player as its cause shoots a fireball at a guard. The guard's scripts get
