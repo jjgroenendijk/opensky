@@ -88,6 +88,8 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var faceNPCWalkResult = false
     public var npcCombatPathEndCalls: [(actor: ReferenceKey, point: SIMD3<Float>)] = []
     public var npcCombatPathEndResult: SIMD3<Float>?
+    public var npcCombatPathLengthCalls: [NpcCombatPathLengthCall] = []
+    public var npcCombatPathLengthResult: Float?
     public var npcStandsOnNavmeshCalls: [ReferenceKey] = []
     public var npcStandsOnNavmeshResult = false
     public var npcStraightWayCalls: [NpcStraightWayCall] = []
@@ -212,6 +214,22 @@ extension FakeCellStreamerActorsPort {
             [
                 "actor: " + String(describing: actor),
                 "heading: " + String(describing: heading),
+                "tolerance: " + String(describing: tolerance)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct NpcCombatPathLengthCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let point: SIMD3<Float>
+        public let limits: WalkLimits
+        public let tolerance: Float
+
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "point: " + String(describing: point),
+                "limits: " + String(describing: limits),
                 "tolerance: " + String(describing: tolerance)
             ].joined(separator: ", ")
         }
@@ -478,6 +496,19 @@ nonisolated extension FakeCellStreamerActorsPort {
     public func npcCombatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>? {
         npcCombatPathEndCalls.append((actor: actor, point: point))
         return npcCombatPathEndResult
+    }
+
+    public func npcCombatPathLength(
+        of actor: ReferenceKey, to point: SIMD3<Float>, along limits: WalkLimits,
+        within tolerance: Float
+    ) -> Float? {
+        npcCombatPathLengthCalls.append(NpcCombatPathLengthCall(
+            actor: actor,
+            point: point,
+            limits: limits,
+            tolerance: tolerance
+        ))
+        return npcCombatPathLengthResult
     }
 
     public func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool {

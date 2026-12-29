@@ -244,6 +244,7 @@ nonisolated extension RuntimeNavigationGraph {
     private func combatLine(
         between ends: NavigationProjectedEndpoints, query: NavigationPathQuery
     ) -> NavigationLineWalk? {
+        guard !query.combat.skipsStraightLine else { return nil }
         let (start, goal) = (ends.start.position, ends.target.position)
         let sides = NavigationStraightLine.sides(
             from: start, to: goal, offset: query.capsuleRadius, pull: 0
@@ -268,12 +269,16 @@ nonisolated extension RuntimeNavigationGraph {
 }
 
 nonisolated extension NavigationPathQuery {
-    /// The segment runs through an avoid zone the walker does not stand in.
+    /// The request takes the search of a fighter, and not the one of a flight or a walk.
+    var usesCombatSearch: Bool {
+        isCombat && flight == nil
+    }
+
+    /// The segment runs through an avoid zone the fighter does not stand in.
     func meetsZone(from first: SIMD3<Float>, to second: SIMD3<Float>) -> Bool {
         avoidZones.contains { zone in
-            let near = TriggerVolumeMath.closestSegments((first, second), (zone.start, zone.end))
-            return simd_distance(near.first, near.second) < zone.radius
-                && zone.extra(at: start) == 0
+            NavigationZonePart(of: zone, from: first, to: second) != nil
+                && simd_distance(start, zone.start) >= zone.radius
         }
     }
 }

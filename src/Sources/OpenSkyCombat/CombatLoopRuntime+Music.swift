@@ -187,7 +187,10 @@ extension CombatLoopRuntime {
             group.searching = owner.machines[key]?.phase == .searching
             group.flees = owner.machines[key]?.phase == .fleeing
             group.fairFight = owner.musicState.fairFights[key] ?? .undecided
-            if let actor = world.combatActor(key: key), !actor.isDead {
+            if
+                !owner.bystanders.contains(key),
+                let actor = world.combatActor(key: key), !actor.isDead
+            {
                 group.memberDistances = [simd_distance(actor.feet, world.combatPlayer.feet)]
             }
             group.playerDetectsMember = world.combatPlayerDetects(key)

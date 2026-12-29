@@ -182,6 +182,10 @@ nonisolated struct NavigationPathRequest {
     private func connected(
         _ ends: NavigationProjectedEndpoints, scratch: inout NavigationQueryScratch
     ) -> NavigationPathResult {
+        // A fighter crosses no load door, and searches every loaded navmesh at once.
+        guard !query.usesCombatSearch else {
+            return leg(ends, steps: nil, query: query, scratch: &scratch)
+        }
         let steps = graph.route(between: ends, query: query)
         if let steps, steps.contains(where: { $0.door != nil }) {
             return legs(steps, ends: ends, query: query, scratch: &scratch)

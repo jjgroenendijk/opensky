@@ -56,7 +56,9 @@ extension CombatLoopRuntime {
 private struct CombatStances {
     var hostility: [ReferenceKey: ActorHostility] = [:]
     var influences: [ReferenceKey: ActorMagicInfluence] = [:]
+    /// The actors in a fight that do nothing for it.
     var ignoring: Set<ReferenceKey> = []
+    var heldOut: Set<ReferenceKey> = []
     /// The actors that stand still this step, in roster order.
     var held: [ReferenceKey] = []
 }
@@ -114,12 +116,11 @@ extension CombatLoopRuntime {
             let player = world.combatPlayer
             let standing = stances(of: actors, player: player.key, world: world)
             var hostility = standing.hostility
-            let (influences, ignoring) = (standing.influences, standing.ignoring)
+            let (influences, heldOut) = (standing.influences, standing.heldOut)
+            owner.bystanders = standing.ignoring
             for key in standing.held {
                 holdStill(key, world: world)
             }
-            // An actor whose package ignores combat still enters it, and keeps its
-            // behaviour; only the drive waits (docs/skyrim/ai/package-schedules.md).
             let joining = CombatFightJoining(owner: owner)
             joining.settleFrenzy(influences: influences, world: world)
             joining.watchAggroRadii(actors, hostility: &hostility, world: world)
@@ -135,7 +136,7 @@ extension CombatLoopRuntime {
                 let foe = foes[actor.key]
                 guard
                     fights(actor.key, stance: stance, influence: influence, hasFoe: foe != nil),
-                    !ignoring.contains(actor.key) else { continue }
+                    !heldOut.contains(actor.key) else { continue }
                 candidates.append(FightCandidate(
                     index: index, key: actor.key,
                     distance: simd_distance(actor.feet, player.feet), influence: influence,
@@ -187,11 +188,12 @@ extension CombatLoopRuntime {
                 CombatLoopRuntime.FightSteps(owner: owner).endFight(of: actor.key, world: world)
                 return
             }
-            owner.drive(
-                actor: actor, influence: choices.influence,
-                target: repick(actor.key, picked: picked, choices: choices, player: player),
-                world: world
-            )
+            let target = repick(actor.key, picked: picked, choices: choices, player: player)
+            guard !owner.bystanders.contains(actor.key) else {
+                standBy(actor, target: target, influence: choices.influence, world: world)
+                return
+            }
+            owner.drive(actor: actor, influence: choices.influence, target: target, world: world)
         }
 
         /// The living allies of the player, as targets.
@@ -385,6 +387,7 @@ extension CombatLoopRuntime {
         fightAreas.keepOnly(where: fights)
         walkGoals.keepOnly(where: fights)
         sightClocks.keepOnly(where: fights)
+        pickups.keepOnly(where: fights)
     }
 }
 
@@ -409,11 +412,13 @@ extension CombatLoopRuntime.BehaviorDrive {
             stances.hostility[actor.key] = world.combatHostility(of: actor.key)
             let influence = world.combatInfluence(of: actor.key)
             stances.influences[actor.key] = influence
-            let isIgnoring = world.combatIgnoredByPackage(actor.key)
-            if isIgnoring {
+            let isHeldOut = world.combatIsHeldOut(actor.key)
+            if isHeldOut {
+                stances.heldOut.insert(actor.key)
+            } else if world.combatIgnoredByPackage(actor.key) {
                 stances.ignoring.insert(actor.key)
             }
-            if isIgnoring || influence.refusesCombat {
+            if isHeldOut || influence.refusesCombat {
                 stances.held.append(actor.key)
             }
         }
@@ -448,8 +453,7 @@ extension CombatLoopRuntime.BehaviorDrive {
         owner.machines[key]?.isEngaged == true
     }
 
-    /// Calm, Paralysis, or a package with Ignore Combat ends the fight's own movement, and the
-    /// package goes on (docs/skyrim/combat/groups.md#ignore-combat).
+    /// Calm, Paralysis, or a knockdown ends the fight's own movement, and the package goes on.
     func holdStill(_ key: ReferenceKey, world: any CombatLoopWorld) {
         guard let phase = owner.machines[key]?.phase, phase != .idle else { return }
         owner.parkBehavior(of: key)

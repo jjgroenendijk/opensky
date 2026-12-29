@@ -99,7 +99,45 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         case .staggered: return advanceStaggered()
         case .fleeing: return advanceFleeing(inputs)
         case .searching: return advanceSearching(inputs)
+        case .standingBy:
+            // The package let go of it, so its combat behaviour is built again.
+            enter(.approaching)
+            return advanceFighting(inputs)
         default: return advanceFighting(inputs)
+        }
+    }
+
+    /// One fixed step of an actor whose package ignores combat. It notices, loses, and gives
+    /// up its target as a fighter does, but it orders nothing
+    /// (docs/skyrim/combat/groups.md#ignore-combat).
+    /// - Returns: true in the step that stops its own combat behaviour.
+    mutating func standBy(seconds: Float, inputs: CombatBehaviorInputs) -> Bool {
+        guard seconds > 0, seconds.isFinite else { return false }
+        phaseSeconds += seconds
+        let knowsTarget = inputs.isForced || inputs.awareness.isDetected
+        switch phase {
+        case .idle, .disengaged:
+            guard inputs.isTargetAlive, inputs.mayStartCombat, knowsTarget else { return false }
+            fightCount += 1
+            enter(.standingBy)
+            return false
+        case .searching:
+            if !inputs.isTargetAlive || !knowsTarget && phaseSeconds >= settings.searchSeconds {
+                enter(.disengaged)
+            } else if knowsTarget {
+                enter(.standingBy)
+            }
+            return false
+        default:
+            let wasFighting = phase != .standingBy
+            if !inputs.isTargetAlive {
+                enter(.disengaged)
+            } else if !knowsTarget {
+                enter(inputs.awareness.lastKnownPosition == nil ? .disengaged : .searching)
+            } else if wasFighting {
+                enter(.standingBy)
+            }
+            return wasFighting
         }
     }
 
@@ -318,6 +356,13 @@ nonisolated extension CombatBehaviorMachine {
         keepBlockLoop(entering: next)
         phase = next
         phaseSeconds = 0
+    }
+
+    /// Drops a guard, a held shot, or a spell, and stays in the fight.
+    mutating func endAction() {
+        guard phase.isEngaged else { return }
+        enter(.approaching)
+        secondsSinceCommand = 0
     }
 
     /// A new combat target ends the move under way, and the loop starts again from its top

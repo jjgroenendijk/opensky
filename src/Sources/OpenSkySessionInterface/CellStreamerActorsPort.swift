@@ -108,6 +108,11 @@ public protocol CellStreamerActorsPort {
     func faceNPCWalk(of actor: ReferenceKey, on point: SIMD3<Float>?) -> Bool
     /// Where a combat path from the actor to `point` would end, or nil without one.
     func npcCombatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
+    /// How long that path is, when it ends within `tolerance` of `point`.
+    func npcCombatPathLength(
+        of actor: ReferenceKey, to point: SIMD3<Float>, along limits: WalkLimits,
+        within tolerance: Float
+    ) -> Float?
     /// Whether a navmesh triangle holds the actor's place.
     func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool
     /// How far a body of `radius` gets on the straight line over the navmesh.

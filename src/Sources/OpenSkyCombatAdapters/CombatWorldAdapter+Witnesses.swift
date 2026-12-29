@@ -158,6 +158,12 @@ extension CombatWorldAdapter {
         actorFacts
     }
 
+    public var pickups: any CombatPickupPort {
+        CombatPickupAdapter(
+            game: frames.hosts, raceFlags: impactEffects.raceFlags, weaponRule: gear.weaponRule
+        )
+    }
+
     public var gearReads: any CombatGearReads {
         gear
     }

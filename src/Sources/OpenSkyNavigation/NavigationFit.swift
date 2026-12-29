@@ -21,6 +21,8 @@ nonisolated struct NavigationCorridor {
     let ends: NavigationProjectedEndpoints
     let triangles: [NavigationTriangleID]
     let expanded: Int
+    /// The path points of a fighter's search, with the exact start and goal.
+    var points: [SIMD3<Float>] = []
 }
 
 nonisolated struct NavigationFit {
@@ -169,6 +171,9 @@ nonisolated extension RuntimeNavigationGraph.Pathfinder {
             guard let corridor = corridor(ends, goal, graph: graph, scratch: &scratch) else {
                 break
             }
+            guard !goal.query.usesCombatSearch || !goal.query.combat.keepsPathPoints else {
+                return rawPath(corridor, query: goal.query, graph: graph)
+            }
             let fit = NavigationFit(corridor, query: goal.query, graph: graph)
             last = (corridor, fit)
             guard !fit.isComplete else { break }
@@ -179,6 +184,26 @@ nonisolated extension RuntimeNavigationGraph.Pathfinder {
         }
         guard let last else { return .miss(.disconnected) }
         return path(last.corridor, last.fit, query: goal.query, graph: graph)
+    }
+
+    /// A walk over the points of the search, without a fit.
+    private static func rawPath(
+        _ corridor: NavigationCorridor, query: NavigationPathQuery, graph: RuntimeNavigationGraph
+    ) -> NavigationPathResult {
+        guard !corridor.ends.isIncomplete || query.allowsPartial else {
+            return .miss(.disconnected)
+        }
+        var path = NavigationPath(
+            waypoints: corridor.points, doorCrossings: [],
+            stats: NavigationPathStats(
+                nodesExpanded: corridor.expanded, corridorTriangleCount: corridor.triangles.count
+            ),
+            corridor: corridor.triangles,
+            cellSequences: graph.cellSequences(of: corridor.triangles),
+            target: corridor.ends.goal ?? query.target
+        )
+        path.isIncomplete = corridor.ends.isIncomplete
+        return .path(path)
     }
 
     private static func path(

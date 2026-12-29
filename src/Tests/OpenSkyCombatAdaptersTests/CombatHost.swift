@@ -13,7 +13,7 @@ import simd
 @MainActor
 final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGearHost,
     CombatImpactEffectsHost, CombatMotionHost, CombatOutcomesHost, CombatPainHost,
-    CombatReportsHost,
+    CombatPickupHost, CombatReportsHost,
     CombatSpellCastsHost, CombatWorldHost, EffectsBlastsHost, EffectsBodyImpulsesHost,
     EffectsDestructionHost,
     EffectsEffectPlacementHost, EffectsLocatorHost, EffectsTrapBlameHost,
@@ -46,6 +46,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeIdleWorld = FakeIdleWorldPort()
     let fakeDragonFlight = FakeDragonFlightPort()
     let fakeInventory = FakeInventoryPort()
+    let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeMagic = FakeMagicPort()
     let fakeMagicWorld = FakeMagicWorldPort()
     let fakeMapWorld = FakeMapWorldPort()
@@ -184,6 +185,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
 
     var inventory: any InventoryPort {
         fakeInventory
+    }
+
+    var inventoryWorld: any InventoryWorldPort {
+        fakeInventoryWorld
     }
 
     var magic: any MagicPort {

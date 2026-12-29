@@ -69,6 +69,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var influences: [ReferenceKey: ActorMagicInfluence] = [:]
     /// Actors whose current package has the Ignore Combat flag.
     public var ignoringCombat: Set<ReferenceKey> = []
+    public var heldOut: Set<ReferenceKey> = []
+    public var isCombatSceneComplex = false
     public var ignoringFriendlyHits: Set<ReferenceKey> = []
     public var children: Set<ReferenceKey> = []
     public var weapons: [ReferenceKey: MeleeWeaponProfile] = [:]
@@ -150,6 +152,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var lineIsOpen: (SIMD3<Float>, SIMD3<Float>) -> Bool = { _, _ in true }
     public var straightWays: (SIMD3<Float>, SIMD3<Float>) -> CombatStraightWay = { _, _ in .free }
     public var walks: [(key: ReferenceKey, walk: CombatWalk)] = []
+    /// What lies about for a fighter to pick up.
+    public var combatPickups: any CombatPickupWorld = NoCombatPickups()
     public var torchBearers: Set<ReferenceKey> = []
     public var graphless: Set<ReferenceKey> = []
     /// Whether the graphs took each event; nil while they have not updated.
@@ -327,6 +331,10 @@ public final class FakeCombatWorld: CombatLoopWorld {
 
     public func combatIgnoredByPackage(_ key: ReferenceKey) -> Bool {
         ignoringCombat.contains(key)
+    }
+
+    public func combatIsHeldOut(_ key: ReferenceKey) -> Bool {
+        heldOut.contains(key)
     }
 
     public func combatIgnoresFriendlyHits(_ key: ReferenceKey) -> Bool {

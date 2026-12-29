@@ -17,7 +17,7 @@ nonisolated extension RuntimeNavigationGraph {
             places[node, default: []].append(index)
         }
         guard !places.isEmpty else { return nil }
-        let found = Pathfinder.flood(from: start.triangle, query: query, graph: self) { node, _ in
+        let found = Pathfinder.combatFlood(from: start, query: query, graph: self) { node, _ in
             places[node] != nil
         }
         return found.flatMap { places[$0] }?.min {
@@ -27,13 +27,10 @@ nonisolated extension RuntimeNavigationGraph {
 
     /// The middle of the first triangle whose middle `accepts` takes.
     public func firstSpot(
-        _ query: NavigationPathQuery, search: NavigationSpotSearch,
-        where accepts: (SIMD3<Float>) -> Bool
+        _ query: NavigationPathQuery, where accepts: (SIMD3<Float>) -> Bool
     ) -> SIMD3<Float>? {
         guard let start = landing(of: query.start) else { return nil }
-        let found = Pathfinder.flood(
-            from: start.triangle, query: query, graph: self, search: search
-        ) { node, centre in
+        let found = Pathfinder.combatFlood(from: start, query: query, graph: self) { node, centre in
             node != start.triangle && accepts(centre)
         }
         return found.flatMap(triangle)?.centroid
@@ -80,6 +77,9 @@ nonisolated extension RuntimeNavigationGraph {
                 largeActor: query.largeActor
             )
             leg.copyRules(of: query)
+            if whole != nil {
+                leg.combat.oldPath = []
+            }
             let result = findPath(leg, ground: ground)
             guard case let .path(found) = result else { return result }
             guard !found.isIncomplete, let end = found.waypoints.last else {
@@ -97,6 +97,7 @@ nonisolated extension NavigationPathQuery {
     fileprivate mutating func copyRules(of other: NavigationPathQuery) {
         bodyHeight = other.bodyHeight
         isCombat = other.isCombat
+        combat = other.combat
         opensDoors = other.opensDoors
         avoidsPreferred = other.avoidsPreferred
         water = other.water

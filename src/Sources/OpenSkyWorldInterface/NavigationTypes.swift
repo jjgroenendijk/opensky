@@ -134,6 +134,11 @@ nonisolated public struct NavigationAvoidZone: Equatable, Sendable {
     public let cost: Float
     /// No line of a path crosses it; a soft one can be crossed at an extra cost.
     public var isHard = false
+    /// No step of a combat path goes in
+    /// (docs/skyrim/ai/combat-path-search.md#closed-ground).
+    public var isClosed = false
+    /// The walker's path radius is taken off the radius.
+    public var leavesRoomForWalker = false
 
     public init(center: SIMD3<Float>, radius: Float, cost: Float, isHard: Bool = false) {
         self.init(from: center, to: center, radius: radius, cost: cost)
@@ -145,6 +150,14 @@ nonisolated public struct NavigationAvoidZone: Equatable, Sendable {
         self.end = end
         self.radius = radius
         self.cost = cost
+    }
+
+    /// The zone for a walker with this path radius.
+    public func fitted(to pathRadius: Float) -> Self {
+        guard leavesRoomForWalker else { return self }
+        var zone = Self(from: start, to: end, radius: max(radius - pathRadius, 0), cost: cost)
+        (zone.isHard, zone.isClosed) = (isHard, isClosed)
+        return zone
     }
 
     /// The extra cost share at `point`: 0 outside the zone or for a zone of no radius.
@@ -175,6 +188,7 @@ nonisolated public struct WalkLimits: Equatable, Sendable {
     public var facePoint: SIMD3<Float>?
     /// Points the path passes before its goal.
     public var via: [SIMD3<Float>] = []
+    public var combat = NavigationCombatRules()
 
     public init(ignoring actor: ReferenceKey? = nil) {
         ignoredActor = actor
@@ -226,6 +240,8 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public var bodyHeight: Float = 128
     /// The actor fights: its request follows docs/skyrim/ai/navigation-off-mesh.md#combat-paths.
     public var isCombat = false
+    /// What the fighter's movement adds to its search.
+    public var combat = NavigationCombatRules()
     /// Large-actor pathing: the path keeps off triangles marked "no large creatures".
     public var largeActor: Bool
     /// False for a race with `DATA` flag `0x100000`: the path takes no door.

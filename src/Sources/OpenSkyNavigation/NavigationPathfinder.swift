@@ -26,17 +26,15 @@ nonisolated public struct NavigationOpenEntry: Comparable, Sendable {
     public let node: NavigationTriangleID
     public let cost: Float
     public let heuristic: Float
+    /// Counts up with each entry of one search.
+    public internal(set) var order = 0
 
-    /// Cost, then heuristic, then triangle: a strict total order, so equal
-    /// inputs always expand triangles in the same order.
+    /// Of two equal costs the newer entry comes first.
     public static func < (lhs: Self, rhs: Self) -> Bool {
         if lhs.cost != rhs.cost {
             return lhs.cost < rhs.cost
         }
-        if lhs.heuristic != rhs.heuristic {
-            return lhs.heuristic < rhs.heuristic
-        }
-        return lhs.node < rhs.node
+        return lhs.order > rhs.order
     }
 }
 
@@ -47,6 +45,7 @@ nonisolated public struct NavigationQueryScratch: Sendable {
     public var costs: [NavigationTriangleID: Float] = [:]
     public var closed: Set<NavigationTriangleID> = []
     public var corridor: [NavigationTriangleID] = []
+    private var pushed = 0
 
     public init() {}
 
@@ -58,9 +57,13 @@ nonisolated public struct NavigationQueryScratch: Sendable {
         costs.removeAll(keepingCapacity: true)
         closed.removeAll(keepingCapacity: true)
         corridor.removeAll(keepingCapacity: true)
+        pushed = 0
     }
 
     public mutating func push(_ entry: NavigationOpenEntry) {
+        var entry = entry
+        entry.order = pushed
+        pushed += 1
         openHeap.insert(entry)
     }
 
@@ -79,6 +82,9 @@ nonisolated extension RuntimeNavigationGraph {
             scratch: inout NavigationQueryScratch
         ) -> NavigationCorridor? {
             let (start, target, query) = (ends.start, ends.target, goal.query)
+            guard !query.usesCombatSearch else {
+                return combatCorridor(ends, goal, graph: graph)
+            }
             scratch.reset()
             scratch.costs[start.triangle] = 0
             let firstHeuristic = estimate(from: start.triangle, to: target.triangle, goal, graph)
@@ -153,54 +159,6 @@ nonisolated extension RuntimeNavigationGraph {
                     heuristic: estimate
                 ))
             }
-        }
-
-        /// The first triangle by cost that `stops`, in a search with no goal to head for.
-        static func flood(
-            from start: NavigationTriangleID, query: NavigationPathQuery,
-            graph: RuntimeNavigationGraph, search: NavigationSpotSearch? = nil,
-            where stops: (NavigationTriangleID, SIMD3<Float>) -> Bool
-        ) -> NavigationTriangleID? {
-            var scratch = NavigationQueryScratch()
-            var lengths: [NavigationTriangleID: Float] = [start: 0]
-            let goal = NavigationSearchGoal(query: query)
-            scratch.costs[start] = 0
-            scratch.push(NavigationOpenEntry(node: start, cost: 0, heuristic: 0))
-            while let entry = scratch.pop() {
-                let node = entry.node
-                guard
-                    scratch.closed.insert(node).inserted, let centre = graph.triangle(node)?
-                        .centroid else { continue }
-                if stops(node, centre) {
-                    return node
-                }
-                graph.transitions(
-                    from: node, largeActor: query.largeActor, into: &scratch.transitions
-                )
-                for transition in scratch.transitions
-                    where !scratch.closed.contains(transition.target)
-                {
-                    guard
-                        let next = graph.triangle(transition.target),
-                        query.water.enters(water: next.flags.contains(.water)),
-                        search?.allows(next.centroid) != false,
-                        let step = transitionCost(transition, from: node, in: graph, goal: goal)
-                    else { continue }
-                    let cost = entry.cost + step
-                    let length = lengths[node, default: 0]
-                        + simd_distance(centre.xy, next.centroid.xy)
-                    guard
-                        length <= search?.lengthLimit ?? .infinity,
-                        cost < scratch.costs[transition.target] ?? .infinity
-                    else { continue }
-                    scratch.costs[transition.target] = cost
-                    lengths[transition.target] = length
-                    scratch.push(NavigationOpenEntry(
-                        node: transition.target, cost: cost, heuristic: 0
-                    ))
-                }
-            }
-            return nil
         }
 
         /// The cost of one step: the flat distance between the two triangle centres, times
@@ -309,7 +267,7 @@ nonisolated extension RuntimeNavigationGraph {
 }
 
 nonisolated struct NavigationProjectedEndpoints {
-    let start: NavigationProjection
+    var start: NavigationProjection
     let target: NavigationProjection
     /// The goal the path keeps, when a partial path moved it to the path's end.
     var goal: SIMD3<Float>?
@@ -336,6 +294,21 @@ nonisolated extension RuntimeNavigationGraph {
     func transitions(
         from node: NavigationTriangleID,
         largeActor: Bool = false,
+        into result: inout [NavigationTransition]
+    ) {
+        appendEdgeSteps(from: node, largeActor: largeActor, into: &result)
+        result.sort(by: Self.transitionPrecedes)
+    }
+
+    /// The steps out of a triangle in the order of its edges.
+    func edgeSteps(from node: NavigationTriangleID, largeActor: Bool) -> [NavigationTransition] {
+        var steps: [NavigationTransition] = []
+        appendEdgeSteps(from: node, largeActor: largeActor, into: &steps)
+        return steps
+    }
+
+    private func appendEdgeSteps(
+        from node: NavigationTriangleID, largeActor: Bool,
         into result: inout [NavigationTransition]
     ) {
         result.removeAll(keepingCapacity: true)
@@ -387,7 +360,6 @@ nonisolated extension RuntimeNavigationGraph {
                 portal: .edge(edgeVertices.0, edgeVertices.1)
             ))
         }
-        result.sort(by: Self.transitionPrecedes)
     }
 
     static func edge(

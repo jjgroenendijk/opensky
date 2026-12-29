@@ -111,17 +111,6 @@ extension AIPackageActsAdapter {
             else { return nil }
             return AIPackageShoutAdapter.highestSpell(of: shout)
         }
-
-        /// Resident references within `reach` of `point`, in key order.
-        func residentPlaced(
-            near point: SIMD3<Float>,
-            within reach: Float
-        ) -> [RuntimeReferenceEntry] {
-            game.streamer.residentReferenceIndex().sortedEntries().filter { entry in
-                AIPackageMovesAdapter.Places.placedPosition(entry)
-                    .map { simd_distance($0, point) <= reach } ?? false
-            }
-        }
     }
 }
 

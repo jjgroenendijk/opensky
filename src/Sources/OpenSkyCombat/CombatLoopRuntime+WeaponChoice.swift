@@ -25,12 +25,15 @@ extension CombatLoopRuntime.WeaponReadiness {
             guard
                 let targetKey = targets[key],
                 let actor = actors[key], !actor.isDead,
-                owner.activity(of: key) != .notFighting
+                owner.actsInFight(key)
             else {
                 owner.weaponChoices[key] = nil
                 continue
             }
-            guard allowsEquip(key, world: world), !world.combatIsInKillMove(key) else { continue }
+            guard
+                allowsEquip(key, world: world), !world.combatIsInKillMove(key),
+                owner.pickups[key]?.isAtItem != true
+            else { continue }
             var clock = owner.weaponChoices[key] ?? CombatWeaponClock()
             if
                 clock.advance(by: CombatLoopRuntime.fixedStepSeconds),
@@ -106,6 +109,7 @@ extension CombatLoopRuntime.WeaponReadiness {
         let attacks = gear + CombatMagicList.entries(of: magic, style: style) {
             $0.use.kind == .attack
         }
+        clock.bestPlainAttack = attacks.filter { $0.itemClass == .attack }.map(\.score).max() ?? 0
         clock.bestAttack = attacks.filter { $0.itemClass == .attack }.map { entry in
             var entry = entry
             entry.score = CombatEquipmentChoice.score(of: entry, in: choice.situation)

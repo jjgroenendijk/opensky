@@ -238,9 +238,15 @@ public protocol CombatWorld: AnyObject {
     func flatHalfSize(of key: ReferenceKey) -> SIMD2<Float>?
     /// How the fighters move and look, and what their graphs and bodies do.
     var movement: any CombatActorMotion { get }
+    /// The weapons that lie about, and how a fighter takes one.
+    var pickups: any CombatPickupPort { get }
 }
 
 extension CombatWorld {
+    public var pickups: any CombatPickupPort {
+        NoCombatPickups()
+    }
+
     public var playerViewFOVYRadians: Float? {
         nil
     }

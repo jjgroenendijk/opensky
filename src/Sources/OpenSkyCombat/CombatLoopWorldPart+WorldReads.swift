@@ -154,8 +154,12 @@ extension CombatLoopWorldPart {
         }
 
         func combatIgnoredByPackage(_ key: ReferenceKey) -> Bool {
+            owner.shared.world.movement.packageIgnoresCombat(key)
+        }
+
+        func combatIsHeldOut(_ key: ReferenceKey) -> Bool {
             let world = owner.shared.world
-            return world.movement.packageIgnoresCombat(key) || world.movement.isKnockedDown(key)
+            return world.movement.isAIDisabled(key) || world.movement.isKnockedDown(key)
                 || world.isInKillMove(key)
         }
     }

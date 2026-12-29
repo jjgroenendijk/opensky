@@ -13,21 +13,13 @@ nonisolated public enum NavigationStraightWay: Equatable, Sendable {
     case refused
 }
 
-/// A search for the first spot that fits, by the cheapest way.
+/// A fighter's search for the first spot that fits, by the cheapest way.
 nonisolated public struct NavigationSpotSearch: Equatable, Sendable {
-    /// No step comes nearer to `centre` than `leastDistance`, measured flat.
-    public var centre: SIMD3<Float>
-    public var leastDistance: Float
-    /// The greatest flat length of the way.
-    public var lengthLimit: Float?
+    public var zones: [NavigationAvoidZone]
+    public var rules: NavigationCombatRules
 
-    public init(centre: SIMD3<Float>, leastDistance: Float, lengthLimit: Float? = nil) {
-        self.centre = centre
-        self.leastDistance = leastDistance
-        self.lengthLimit = lengthLimit
-    }
-
-    public func allows(_ point: SIMD3<Float>) -> Bool {
-        simd_distance(SIMD2(point.x, point.y), SIMD2(centre.x, centre.y)) >= leastDistance
+    public init(zones: [NavigationAvoidZone], rules: NavigationCombatRules) {
+        self.zones = zones
+        self.rules = rules
     }
 }

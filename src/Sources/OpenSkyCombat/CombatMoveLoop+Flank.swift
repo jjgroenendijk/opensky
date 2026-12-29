@@ -5,6 +5,8 @@ import OpenSkyCombatInterface
 import simd
 
 nonisolated extension CombatMoveLoop {
+    static let distantFlankZoneCost: Float = 10
+
     func startFlanking(_ kind: Kind, inputs: CombatBehaviorInputs, rules: Rules) -> Start {
         guard let settings = rules.settings.flank else { return .failed }
         switch kind {
@@ -26,7 +28,7 @@ nonisolated extension CombatMoveLoop {
             guard !inputs.moves.clipDrives else { return .failed }
             let search = CombatSpotSearch(
                 leastDistance: settings.flankDistance, target: inputs.targetPosition,
-                awayFrom: inputs.actorPosition
+                awayFrom: inputs.actorPosition, zoneCost: Self.distantFlankZoneCost
             )
             return .order(CombatMoveOrder(.flankDistant, .spot(search), pace: .run))
         }
@@ -59,6 +61,7 @@ nonisolated extension CombatMoveLoop {
         _ running: inout Move, inputs: CombatBehaviorInputs, rules: Rules,
         step: inout CombatMoveStep
     ) {
+        let asksAgain = running.isWalking
         if running.isWalking {
             running.isWalking = inputs.pathPoint != nil
             guard running.isWalking, CombatPathFollow.isDue(&running, clock, inputs) else { return }
@@ -68,5 +71,6 @@ nonisolated extension CombatMoveLoop {
         }
         running.followed = inputs.targetAhead
         step.order = asked(.stalk, inputs: inputs, rules: rules)
+        step.order?.asksAgain = asksAgain
     }
 }

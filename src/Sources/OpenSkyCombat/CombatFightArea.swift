@@ -110,6 +110,15 @@ extension CombatLoopRuntime {
         }
         return fightAreas[key]?.sphere
     }
+
+    /// The ground that the paths of a fighter keep to.
+    func pathArea(of actor: CombatActorObservation) -> CombatWalk.Zone? {
+        areaSphere(of: actor.key).map {
+            .init(
+                centre: $0.centre, radius: $0.radius + actor.capsule.radius * actor.scale, cost: 0
+            )
+        }
+    }
 }
 
 extension CombatLoopRuntime.AreaHolding {

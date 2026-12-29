@@ -13,9 +13,9 @@ import simd
 
 extension CombatFightJoining {
     /// After each detection pass the next comes a random 1 to 2 seconds later
-    /// (docs/skyrim/combat/loop.md#npc-foes). The game waits 2.5 to 5 seconds in a complex
-    /// scene; OpenSky has no such test yet.
+    /// (docs/skyrim/combat/loop.md#npc-foes).
     static let foeScanSeconds: ClosedRange<Float> = 1 ... 2
+    static let complexFoeScanSeconds: ClosedRange<Float> = 2.5 ... 5
     /// How far apart two NPCs may be to count as foes. An OpenSky value: the distance at
     /// which a fight breaks off.
     static let foeScanRange: Float = 4096
@@ -48,7 +48,8 @@ extension CombatFightJoining {
             let isFrenzied = attacksEverybody(
                 observer.key, influence: world.combatInfluence(of: observer.key)
             )
-            let range = Self.foeScanSeconds
+            let range = world.isCombatSceneComplex
+                ? Self.complexFoeScanSeconds : Self.foeScanSeconds
             let unit = Float(owner.foeScanRandom.next() % 1001) / 1000
             waits[observer.key] = range
                 .lowerBound + (range.upperBound - range.lowerBound) * unit

@@ -114,6 +114,9 @@ extension AgentActorReadoutAdapter {
                 .map { .string($0.rawValue) } ?? .null,
             "weapon": game.combat.loop?.drawState(of: actor.key)
                 .map { .string($0.rawValue) } ?? .null,
+            "picksUp": game.combat.loop?.pickedUpItem(by: actor.key).map { pickup in
+                ["item": .formID(pickup.item.rawValue), "stage": .string(pickup.stage)]
+            } ?? .null,
             "detects": game.perception.runtime
                 .map { .string("\($0.state(observer: actor.key, target: .player).state)") }
                 ?? .null,

@@ -16,6 +16,8 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var aggroFleers: Set<ReferenceKey> = []
     public var activityCalls: [ReferenceKey] = []
     public var activityResult: ActorCombatActivity?
+    public var actsInFightCalls: [ReferenceKey] = []
+    public var actsInFightResult = false
     public var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:]
     public var castAimsNormallyCalls: [ReferenceKey] = []
     public var castAimsNormallyResult = false
@@ -46,6 +48,9 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var hostilityResult: ActorHostility?
     public var isPlayerInCombat = false
     public var noteStaggerCalls: [ReferenceKey] = []
+    public var noteDisarmCalls: [ReferenceKey] = []
+    public var pickedUpItemCalls: [ReferenceKey] = []
+    public var pickedUpItemResult: CombatPickupReadout?
     public var hearGraphEventCalls: [(event: String, actor: ReferenceKey)] = []
     public var notePlayerHitsCalls: [(targets: [ReferenceKey], staggered: Set<ReferenceKey>)] = []
     public var phaseCalls: [ReferenceKey] = []
@@ -101,6 +106,11 @@ nonisolated extension FakeCombatLoopRuntimePort {
             preconditionFailure("FakeCombatLoopRuntimePort.activity has no result")
         }
         return activityResult
+    }
+
+    public func actsInFight(_ key: ReferenceKey) -> Bool {
+        actsInFightCalls.append(key)
+        return actsInFightResult
     }
 
     public func castAimsNormally(by caster: ReferenceKey) -> Bool {
@@ -174,6 +184,15 @@ nonisolated extension FakeCombatLoopRuntimePort {
 
     public func noteStagger(of key: ReferenceKey) {
         noteStaggerCalls.append(key)
+    }
+
+    public func noteDisarm(of key: ReferenceKey) {
+        noteDisarmCalls.append(key)
+    }
+
+    public func pickedUpItem(by key: ReferenceKey) -> CombatPickupReadout? {
+        pickedUpItemCalls.append(key)
+        return pickedUpItemResult
     }
 
     public func hearGraphEvent(_ event: String, from actor: ReferenceKey) {

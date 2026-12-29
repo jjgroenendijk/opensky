@@ -12,12 +12,40 @@ nonisolated public struct CombatWalk: Equatable, Sendable {
         public var centre: SIMD3<Float>
         public var radius: Float
         public var cost: Float
+        /// No path goes in. One that starts inside may lead out.
+        public var isClosed = false
+        /// The fitted path keeps out of it.
+        public var isHard = false
+        /// The walker's path radius is taken off the radius.
+        public var leavesRoomForWalker = false
+
+        public init(centre: SIMD3<Float>, radius: Float, cost: Float) {
+            self.centre = centre
+            self.radius = radius
+            self.cost = cost
+        }
+
+        static func closed(round centre: SIMD3<Float>, radius: Float) -> Self {
+            var zone = Self(centre: centre, radius: radius, cost: 1)
+            zone.isClosed = true
+            return zone
+        }
     }
 
     public var goal: SIMD3<Float>
     /// The points it passes before the goal.
     public var via: [SIMD3<Float>] = []
-    public var avoids: Zone?
+    public var avoids: [Zone] = []
+    /// No path goes over ground further than this from its start.
+    public var searchLimit: Float?
+    /// The fighter's area with its own radius added.
+    public var area: Zone?
+    /// The path search runs also where a straight line would do.
+    public var skipsStraightLine = false
+    /// The walk takes the points of the search as they are.
+    public var keepsPathPoints = false
+    /// The running walk asks again, so its path is preferred.
+    public var asksAgain = false
     public var pace: CombatPace?
     /// A path that ends further than this from the goal is refused.
     public var tolerance: Float = CombatPathTolerance.least

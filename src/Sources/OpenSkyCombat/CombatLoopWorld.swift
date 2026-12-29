@@ -187,6 +187,8 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
 
     /// What the fighters could cast, shout, and drink, and the calls that do it.
     var combatMagic: any CombatMagicWorld { get }
+    /// The weapons that lie about, and how a fighter takes one.
+    var combatPickups: any CombatPickupWorld { get }
 
     /// Sends `key` walking to `point` through the NPC mover.
     /// - Returns: true when a path was found and the mover took it. False for an
@@ -311,9 +313,13 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     func setCombatMusicActive(_ active: Bool)
     /// What `key`'s running magic effects force on it, such as Calm or Paralysis.
     func combatInfluence(of key: ReferenceKey) -> ActorMagicInfluence
-    /// True while `key`'s current AI package has the Ignore Combat flag: the actor
-    /// neither fights nor flees (<https://ck.uesp.net/wiki/Package_Flags>).
+    /// True while `key`'s current AI package has the Ignore Combat flag: the actor is in the
+    /// fight but does nothing for it (docs/skyrim/combat/groups.md#ignore-combat).
     func combatIgnoredByPackage(_ key: ReferenceKey) -> Bool
+    /// A knockdown, a kill move, or an AI that a script turned off holds `key` out of the fight.
+    func combatIsHeldOut(_ key: ReferenceKey) -> Bool
+    /// A complex scene slows the search for foes.
+    var isCombatSceneComplex: Bool { get }
     /// `key`'s Aggression actor value: 0 unaggressive through 3 frenzied.
     func combatAggression(of key: ReferenceKey) -> Float
     /// `key`'s Confidence beside `target`, or nil when its actor values are unknown.
@@ -393,6 +399,10 @@ extension CombatLoopWorld {
     }
 
     public func turnCombatActor(_: ReferenceKey, toward _: SIMD3<Float>) {}
+
+    public var combatPickups: any CombatPickupWorld {
+        NoCombatPickups()
+    }
 
     public func combatFlies(_: ReferenceKey) -> Bool {
         false
@@ -493,6 +503,14 @@ nonisolated extension CombatLoopWorld {
     }
 
     public func combatIgnoredByPackage(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func combatIsHeldOut(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public var isCombatSceneComplex: Bool {
         false
     }
 

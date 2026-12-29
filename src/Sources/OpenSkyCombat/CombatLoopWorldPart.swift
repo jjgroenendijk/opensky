@@ -64,10 +64,16 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         ActorReads(owner: self).combatInfluence(of: key)
     }
 
-    /// A package that ignores combat, a knockdown, or a kill move holds the actor out of
-    /// the fight.
     func combatIgnoredByPackage(_ key: ReferenceKey) -> Bool {
         WorldReads(owner: self).combatIgnoredByPackage(key)
+    }
+
+    func combatIsHeldOut(_ key: ReferenceKey) -> Bool {
+        WorldReads(owner: self).combatIsHeldOut(key)
+    }
+
+    var isCombatSceneComplex: Bool {
+        shared.world.movement.isSceneComplex
     }
 
     /// `Confidence` is actor value 1 (UESP "Actor Value Indices").

@@ -580,4 +580,13 @@ extension NPCMovementRuntime {
         return points.indices.contains(mover.waypointIndex) ? points[mover.waypointIndex]
             : mover.path.target
     }
+
+    /// The points of the path a fighter walks now; none when a jump still lies ahead.
+    public func pathPoints(of actor: ReferenceKey) -> [SIMD3<Float>] {
+        guard
+            let mover = movers[actor], mover.isCombat, mover.state == .moving,
+            !mover.path.ledgeCrossings.contains(where: { $0.waypointIndex >= mover.waypointIndex })
+        else { return [] }
+        return mover.path.waypoints
+    }
 }
