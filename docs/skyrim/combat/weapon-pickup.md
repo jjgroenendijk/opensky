@@ -104,7 +104,7 @@ stateDiagram-v2
     [*] --> Walk: a weapon is chosen
     Walk --> [*]: no path, or the path fails
     Walk --> PutAway: near enough to the item
-    PutAway --> Pause: the weapon in hand is put away, or on its way
+    PutAway --> Pause: the hands are down, or a draw has begun
     Pause --> Clip: 1.0 s
     Clip --> Taken: event in the clip, or after 0.01 s with no clip
     PutAway --> [*]: the weapon is gone
@@ -116,6 +116,11 @@ stateDiagram-v2
   horizontal diagonal of the bounds in its base record.
 - The NPC runs at full speed. The path keeps out of a circle around the target of 256 units plus the
   target's radius. No time-out was found, for the walk or for putting the weapon away.
+- The path ends with the NPC facing the item, the container, or the body, within 5°. Nothing was found
+  that turns it after that.
+- The NPC gets the order to put its weapon away at the arrival. Fists and spells count like a weapon.
+  When the animation cannot start yet, the game asks again at every update. The 1.0 s starts when the
+  weapon is away. An NPC whose hands are already down goes straight to it.
 - The NPC does not notice during the walk that the weapon is gone. The game tests this at arrival,
   before the clip, and when the weapon is taken.
 - For a weapon in a container or on a dead actor, the NPC walks to that container or actor.
@@ -127,7 +132,18 @@ stateDiagram-v2
 ### What else the NPC does
 
 On the way the NPC can still attack, block, cast, shout, drink, and change equipment, but it does not
-aim. From the arrival on it starts none of these until the pick-up ends.
+aim. From the arrival on it starts none of these until the pick-up ends. It stands still, except
+for a dodge. What it was doing at the arrival is handled like this:
+
+| Running action | What happens |
+| --- | --- |
+| Block | It ends at once |
+| A bow being drawn or held | The shot is cancelled |
+| A spell that charges or is held | It is interrupted |
+| Melee swing or shout | No stop was found. The weapon goes away when the animation graph allows it |
+
+In combat an NPC with its weapon away is told to draw it at every update. So it begins to draw again
+during the 1.0 s, and this does not start the wait again.
 
 | Event | Effect on the pick-up |
 | --- | --- |

@@ -202,9 +202,10 @@ through state 5, `TRANSITIONING_TO_TWO_PANELS`, and the lists take no keys until
 - Activate equips a row, or unequips it if it is equipped. This is the vanilla toggle.
   Without a hand named, a weapon goes to the right hand. A scroll goes to the left hand, except when
   the left hand is filled and the right hand is empty.
-- The left mouse button is `RightEquip` and the right mouse button is `LeftEquip`. On a weapon or a
-  scroll each one works on its own hand: it readies the item there, moves it there, or takes it off
-  ([which hand](../items/hands.md)). On any other row both act as Activate.
+- The left mouse button is `RightEquip` and the right mouse button is `LeftEquip`. On a
+  one-handed weapon, a staff, or a scroll each one works on its own hand: it readies the item
+  there, moves it there, or takes it off ([which hand](../items/hands.md)). On any other row both
+  act as Activate.
 - Using a book opens the book menu. The inventory stays open below it, not drawn
   ([books](books.md#from-a-menu)).
 - Eating an ingredient also teaches its first effect, and using a poison puts it on the drawn weapon
@@ -298,9 +299,10 @@ The container and barter movies use the same slider and the same keys
 A favourite can be bound
 to one of the hotkeys 1 to 8. Binding a key takes it from the item that held it, and unmarking a
 favourite frees its key. In play, the number keys 1 to 8 are the input actions `Hotkey1` to
-`Hotkey8` ([control map](../formats/controlmap.md)). A hotkey equips its item, or unequips it when
-it is equipped. A potion, food, or ingredient is used, and a poison goes on the weapon. A key with
-no item, or an item no longer carried, shows a notice and does nothing.
+`Hotkey8` ([control map](../formats/controlmap.md)). A hotkey equips its item, or in most cases
+unequips it when it is equipped ([the rules](../items/hands.md#hotkeys-and-the-favourites-menu)). A
+potion, food, or ingredient is used, and a poison goes on the weapon. A key with no item, or an
+item no longer carried, shows a notice and does nothing.
 
 ## Item card
 
