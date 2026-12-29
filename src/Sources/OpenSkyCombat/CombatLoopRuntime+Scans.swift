@@ -147,6 +147,8 @@ extension CombatFightJoining {
     private func meet(
         _ foe: ReferenceKey, _ key: ReferenceKey, steps: CombatLoopRuntime.GroupSteps
     ) {
+        // Most fighters notice a foe they already fight on every step.
+        guard !owner.groups.targets(of: key).contains(foe) else { return }
         if owner.groups.id(of: key) == nil, steps.world.combatFleesInsteadOfFighting(key) {
             flee(key, from: foe, world: steps.world)
             return

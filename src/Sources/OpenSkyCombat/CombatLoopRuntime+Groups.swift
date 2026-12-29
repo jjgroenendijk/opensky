@@ -87,7 +87,7 @@ extension CombatLoopRuntime.GroupSteps {
 
     /// The player was struck by, or notices, an actor that fights it.
     func listForPlayer(_ foe: ReferenceKey) {
-        guard isAlive(foe) else { return }
+        guard !owner.groups.targets(of: .player).contains(foe), isAlive(foe) else { return }
         if let id = owner.groups.id(of: .player) {
             list(foe, in: id)
         } else {
