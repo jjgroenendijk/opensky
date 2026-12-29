@@ -43,8 +43,8 @@ The tests run in this order. The first one that fails drops the step:
 | Load door | Never crossed |
 | Start or goal beside the navmesh | The distance to the navmesh costs nothing |
 
-When a path is planned again while the old one still runs, the search first puts in the rest of the
-old path. Its steps cost 0.67 times their length, so the fighter tends to keep its way.
+A movement that asks again while its old path still runs [keeps the old way more
+easily](#planning-again).
 
 A flank multiplies the cost of its steps: by 5 or more for a way that is not the middle one, and by
 10 x (n + 1) / 2 on ground squares of 32 units with a mark n above 0. What writes the marks is not
@@ -81,6 +81,27 @@ at all goals and ends at the fighter. Each goal starts with its own extra cost, 
 cost + path cost wins. The test of water, land, and doors then looks at the triangle that the fighter
 leaves.
 
+## Planning again
+
+A running movement that asks for a new path puts the rest of its old path into the search first. Each
+of these steps costs 0.67 times its normal cost, [zones](#avoid-zones) included. So the fighter tends
+to keep its way. A new movement starts without this.
+
+- The old way starts at its point nearest to the fighter. The game looks from the start of the old
+  path and stops at the first piece less than 10 units away. That point costs 0.
+- An old path that was joined from sections, with points it must pass, starts at the last of the
+  points still ahead. A flank does not do this.
+- It ends at the old goal, also when the goal has moved. The estimates go to the new goal. Each old
+  triangle stays open, so the search can leave the old way anywhere.
+- The path point of an old triangle is where the old line crosses the edge, moved 2% to the centre.
+- The old steps skip the tests for ledges, water, large creatures, obstacles and doors, bad edges, the
+  search limit, and the combat area. A step that leaves the old way is tested as usual.
+- A closed zone does not refuse an old step. It gives it an extremely large cost, so any other way
+  wins.
+- When an old point ahead is off the navmesh, or is a jump, the search runs as for a new path. When
+  the walk along the old line fails on the way, the part before stays. It has at most 1,000
+  triangles.
+
 ## Limits
 
 Some requests close every triangle whose centre is too far from the fighter's start. The distance
@@ -101,22 +122,36 @@ closed, and a goal outside fails.
 
 ## Avoid zones
 
-A zone is a sphere, or a capsule round a line. The line of each step is tested against it.
+This search takes every zone as a sphere round its first point. The line of each step is tested
+against it.
 
 - A step that does not touch the zone costs its length.
 - For any other step, f is the part of its length inside the zone, m the mean distance of that part
   from the centre, and R the radius. The step costs its length x ((1 − f) + f x 2π x m / R x the cost
   of the zone).
+- A step that touches several zones is multiplied by the factor of each.
 - A closed zone counts with cost 1 for a step that may leave it. No other step may touch it.
 
 So with cost 1 a unit costs almost nothing at the centre, 3.14 at half the radius, and 6.28 at the
 edge.
 
-Example: R is 280, and a step of 50 units lies inside, 140 from the centre. It costs 50 x 3.14 = 157.
+Example: R is 280, and a step of 50 units lies inside, with a mean distance m of 140. It costs
+50 x 3.14 = 157. With a factor of 2 from a second zone, it costs 314.
+
+The mean distance is an estimate from a few 3D distances. S and E are the ends of the part inside the
+zone, and C is the distance of the point of the line nearest to the centre:
+
+- When that point lies between S and E, t is its place along the part, from 0 at S to 1 at E. Then
+  m = (S + C) / 2 x t + (C + E) / 2 x (1 − t), with the distances of S and E.
+- When it lies at an end or outside, m = (S + 2 x the distance of the middle + E) / 4.
+- For a part of no length, m is the distance of S.
+
+Example: R is 100, and a step goes from edge to edge through the centre. C is 0 and t is 0.5, so m is
+50.
 
 ### Closed ground
 
-- No step goes into a closed zone or through it.
+- No step goes into a closed zone or through it, except one of [the old path](#planning-again).
 - A step that starts inside is allowed when its end point is already past the point of the line
   nearest to the centre. With several goals, the step must lead away from the centre from its start.
 - The straight-line check fails on a zone, unless the fighter stands in it. Then the zone does not
@@ -134,11 +169,13 @@ Example: R is 280, and a step of 50 units lies inside, 140 from the centre. It c
 | Distant flank | Target | The flank distance | 10 | Soft |
 | Search for a place to attack from | Target | 384 + target's radius | Closed | Soft |
 | Search for cover to fight from | Target | 256 + target's radius | Closed | Soft |
-| Flee | Each foe within 3,072 units | 256 + that foe's radius | Closed | Soft |
-| Flee, the last try | The same | The same | 1 | Soft |
+| Flee in a fight: to an ally, a door, cover, or a far place | Each foe within 3,072 units | 256 + that foe's radius | Closed | Soft |
+| Flee in a fight, the last try | The same | The same | 1 | Soft |
 
 The kind is for [the path fitting](path-fitting.md#the-circles). A flank skips the fitting and walks
 the raw path points.
+
+A flight [outside a fight](../combat/fleeing.md#the-run-without-a-door) has a search of its own.
 
 The walk to arrows, a circle, a fall back, a back off, a strafe, and a step to the side bring no zone.
 
