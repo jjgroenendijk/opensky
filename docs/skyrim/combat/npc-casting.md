@@ -165,7 +165,9 @@ swings.
 
 ## Kinds of spells
 
-A spell with the delivery Self goes to the caster. Every other spell goes to the combat target.
+A spell with the delivery Self goes to the caster. A reanimation goes to the dead body. A touch spell
+goes to [whoever stands best in front](../magic/spell-delivery.md#touch). Every other spell goes to
+the combat target.
 While the NPC flees, only restore, ward, and invisibility are allowed.
 
 | Kind | When it is cast | Wait or stop |
@@ -190,11 +192,12 @@ While the NPC flees, only restore, ward, and invisibility are allowed.
 | Script effect | The same tests | The effect's script AI delay |
 
 The [equipment choice](magic-choice.md#the-test-of-each-kind) tests a ward more simply. The threat
-counts only when the cast starts. A ward threat is one of these:
+counts only when the cast starts. The foes in the list below must have the caster of the ward as
+their combat target, or be the player. A ward threat is one of these:
 
 - a foe within 4,096 units, inside 45 degrees to each side, that swings within 1.5 times its reach;
 - such a foe that aims a bow or an attack spell within 15 degrees;
-- a hostile projectile on its way.
+- a [dangerous projectile](#a-dangerous-projectile) on its way.
 
 An NPC never chooses these in a fight: calm, fear, frenzy, rally, telekinesis, detect life, silence,
 soul trap, dispel, cure, and slow time. Runes and wall spells have no kind of their own. They are
@@ -203,6 +206,26 @@ rates.
 
 The loop belongs to combat, so no buff is cast before a fight by these rules. Packages and scripts
 can still cast one. Of all kinds, only light is tied to searching.
+
+### A dangerous projectile
+
+A fighter looks for dangerous projectiles in flight at least every 0.25 s and at most every 0.125
+s. All of these must hold:
+
+- Its damage is above 0. That is the weapon damage, the instant `Health` damage of its spell, and the
+  damage of its impact explosion together. So a projectile that only slows is never dangerous.
+- It is no beam and has no hitscan flag. A thrown object that explodes on a timer counts from 0.5 s
+  after its launch.
+- The fighter did not shoot it.
+- It moves toward the fighter: its velocity is less than 90 degrees from the line to the fighter. A
+  flame uses the velocity of its shooter, so the flame of a caster that stands still never counts.
+- It is within 60 degrees to each side of the fighter's heading, measured flat.
+- Its path in the next second touches the body of the fighter, which moves on along its own way for
+  that second. The path is a sphere with the `PROJ` collision radius + 16 units. A cone grows with its
+  spread. A flame counts as a cone as long as its range.
+
+Hostility, the target of the shooter, the distance, and walls are not tested. So the arrow of a friend
+counts too. A waiting rune does not move, so it never counts.
 
 ## Aiming a spell
 
@@ -219,3 +242,18 @@ path, and 15 degrees to each side.
 
 The NPC turns and moves while it casts, at the speed of the [casting movement
 type](movement.md#moving-while-something-else-runs).
+
+### Aiming at a dead body
+
+A reanimation with the delivery Aimed or Target Actor aims at its body:
+
+- When the body is no longer valid at the start of the cast, the NPC picks again. Valid means dead,
+  enabled, and with its conditions passing.
+- The NPC asks to turn to the aim point while it has line of sight to the body.
+- The aim point is 0.85 × the eye height above the position of the body. It is 0.15 × the eye
+  height for an explosion radius above 128 units with a clear line. It is updated every 0.25 s.
+- The tests for 15 degrees and a clear path are left out. So the NPC can release before it has turned.
+- The distance from the launch point to the aim point must be below the maximum range of the spell plus
+  the radii of the caster and the combat target.
+- A Target Actor spell lands on the body at the release, with no new ray and no new range test. An
+  aimed one flies.

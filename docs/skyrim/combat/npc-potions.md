@@ -68,11 +68,26 @@ the tests again.
 
 - The NPC waits 3 s after each drink. It looks again every 0.25 s when it had nothing to drink.
 - After a restore it waits before any other restore, by spell or potion: 15 s for `Health`, 10 s for
-  `Magicka`. The pause starts when the summed restored amount passes (limit + 0.25) × the maximum. It
-  also starts, whatever the amount, when the chosen restore item stops being the NPC's equipped or
-  selected combat item. Example: an NPC with a healing spell in its hand changes to a sword, and does
-  not choose healing for 15 s.
+  `Magicka`. The pause starts when the [summed amount](#the-summed-amount) passes (limit + 0.25) × the
+  maximum. It also starts, whatever the amount, when the chosen restore item stops being the NPC's
+  equipped or selected combat item. Example: an NPC with a healing spell in its hand changes to a
+  sword, and does not choose healing for 15 s.
 - The stock is the only other limit.
+
+### The summed amount
+
+The sum counts what the item should give, not the points gained, so it also grows at full `Health`.
+The amount comes from the effect that decides the kind of the item, without its taper:
+
+- A potion or a fire-and-forget spell adds magnitude × duration at each use, with a duration of at
+  least 1 s. 50 points at once add 50, and 5 points for 10 s add 50 too.
+- A held heal counts magnitude × the seconds it has run on top of the sum. The game tests that after
+  1 s and then every 0.25 s. At the end of the cast the whole is added to the sum.
+
+The `Health` sum is not tested while the NPC is in bleedout. The sum goes back to 0 when the pause
+starts, or when the NPC gets a new item in that hand or potion slot. Time alone never lowers it. Each
+item has its own sum, but a fighter has one pause for each value, and it stops spells and potions
+alike.
 
 ## What is seen
 

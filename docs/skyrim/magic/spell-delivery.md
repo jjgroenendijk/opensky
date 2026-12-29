@@ -25,8 +25,8 @@ Magic Overview describes the shapes:
 | --- | --- | --- |
 | Self | Applies to the caster; an entry with an area reaches the actors around the caster instead | Applies to the caster, renewed every 0.25 s |
 | Aimed | Fires the `MGEF`'s `PROJ` | Applies to whatever the aim ray reaches, renewed every 0.25 s; a flame `PROJ` launches at its own interval |
-| Target Actor | Applies to the aimed actor, within `SPIT` range | The same, renewed every 0.25 s |
-| Touch | Applies to the aimed actor within touch reach | Applies to the aimed actor within touch reach, renewed every 0.25 s |
+| Target Actor | Applies to the [actor at the crosshair](#target-actor), within `SPIT` range | The same, renewed every 0.25 s |
+| Touch | Applies to the [actor in front](#touch) within touch reach | The same, picked again every 0.25 s |
 | Target Location | Lands where the player aims, or waits there as a rune. [An NPC](#an-npc-and-a-target-location) picks no place | No spell has this shape |
 
 The table is for a cast from a hand. A script's `Cast` has no range test for touch and target actor,
@@ -34,9 +34,8 @@ and a self spell with a target lands on the target
 ([each delivery](../scripting/papyrus-spell-natives.md#each-delivery)). What a renewal does is on
 [the cast](spellcasting.md#the-cast).
 
-A concentration cast at a target actor works like an aimed one: each application finds the actor
-the aim ray reaches within the `SPIT` range. No spell on the install is a concentration cast at a
-target location.
+A concentration cast at a target actor finds its actor again at each application. No spell on the
+install is a concentration cast at a target location.
 
 A self cast with an area is a cloud around the caster. The CK wiki "Spell" page says "effects with a
 non-zero Area are AoEs centered at the caster, affecting every actor in range *except* the caster",
@@ -80,19 +79,7 @@ nothing. A script's cast with the player as the source uses the player's aim.
 
 ### Runes and other location spells
 
-A spell whose effect carries the `MagicRune` keyword becomes a rune. UESP: a rune is "cast on a
-surface and triggered like a proximity mine". It waits at the point until an actor hostile to
-its caster comes within the `explosionProximity` of the effect's `PROJ` (150 units for
-`RuneFireProjectile`). Then the nearest such actor takes every entry, bystanders inside an
-entry's area take theirs, and the `PROJ`'s explosion goes off at the rune, as a spell
-projectile's impact does. The player keeps at most `iMaxPlayerRunes` runes (1 in the install),
-after perk entry point 19 (Modify Max Placeable Mines), which no vanilla perk uses; a new one
-removes the oldest, and a rune whose reference is already gone goes first.
-UESP names no limit for NPCs.
-
-A rune arms `fMinesDelayMin` seconds after it lands. Outdoors its trigger radius is multiplied by
-`fMineExteriorRadiusMult`. When `iProjectileMineShooterCanTrigger` is not 0, the caster can set
-off their own rune. These readings follow the setting names.
+A spell whose effect carries the `MagicRune` keyword waits at the point as a [rune](runes.md).
 
 Any other target-location spell applies at once to the actor the ray struck and to whoever stands
 inside an entry's area.
@@ -101,8 +88,34 @@ The install has 1,452 `SPEL` records: 733 self, 451 aimed, 155 touch, 74 target 
 target actor. Five spells are concentration casts at a target actor, such as `HealingHands` (Heal
 Other).
 
-Touch reach is `fCombatDistance`, 141 units in the install, the same reach an unarmed swing has. A
-touch spell lands on the actor the aim ray finds within that reach, at the moment of release.
+## Touch
+
+A touch spell picks its target at the spell-fire event of the hand, not at the release of the
+button. The release only plays the release clip, and no contact event of that clip is used. When
+the graph never sends the event, nothing lands, and there is no time limit.
+
+- The reach is the unarmed reach of the race times the actor's scale, 96 units for a Nord. It is
+  measured between the bodies: the distance of their centres less both radii.
+- The target must be within 35 degrees to each side of the character's heading. For the player the look
+  offset is added to the heading.
+- The actor with the smallest angle wins, not the nearest one.
+- A target that a script gave is used without a test of reach or angle.
+
+| | Player | NPC |
+| --- | --- | --- |
+| Candidates | Loaded actors near it, not its mount | The player, and every living loaded actor near it |
+| Dead bodies | Allowed, within 70 degrees | Never |
+| Line of sight | At least one body point must be visible | Not tested |
+| Locked target | It is the only candidate | None |
+
+An NPC's touch is not limited to its combat target, so it can land on a friend. A touch that finds nobody
+still counts and costs. An entry with an area is then centred on the caster.
+
+## Target actor
+
+A Target Actor spell of the player takes the actor under the crosshair, as the activation finds it.
+When there is none, a straight ray leaves the hand along the character's heading and pitch, as long
+as the range of the spell. Nothing is turned toward a target.
 
 ## Spell projectiles
 
@@ -336,5 +349,5 @@ Skyrim has no spell reflect. Reflect Damage (actor value 163) reflects melee dam
 Only a hostile spell angers. Every arrow does. Healing a follower at range must not start a fight
 with them. A projectile that ended in the air angers nobody, because it reached nobody.
 
-A spell hit also raises `OnHit` on the target's scripts, with the `PROJ` named. The events of its
-explosion name no projectile ([the OnHit events](../combat/explosions.md#the-onhit-events)).
+A spell hit also raises [`OnHit`](spell-hit-events.md) on the target's scripts, also when the spell
+is not hostile.

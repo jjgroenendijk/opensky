@@ -87,6 +87,9 @@ A swing of the other hand does not stop a cast that has started. Raising the gua
 A shout performs no ready action ([voice actions](shouts.md#voice-actions)). A failed start action
 does not stop a cast that has no charge time.
 
+A touch spell [picks its target](spell-delivery.md#touch) at the spell-fire event. No contact event
+of the clip is used.
+
 ## A concentration cast
 
 1. The start event is raised, as above.

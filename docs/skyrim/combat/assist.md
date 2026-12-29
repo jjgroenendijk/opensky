@@ -235,6 +235,9 @@ Some kinds have their own rules:
 | Flame | The aim line | The aim line. A flame does not turn |
 | Lobbed | The aim line | The aim line |
 
+Touch, target actor, target location, and held rays without a projectile have no turn. A target actor
+spell uses [the actor at the crosshair](../magic/spell-delivery.md#target-actor).
+
 In the kill camera, beams, flames, and lobbed projectiles do turn toward the target. On
 a flying mount with a [locked target](#flying-mount-lock), the shot goes to the locked target
 instead. A limit of 90° also exists, but it is the player's melee hit cone, with a melee weapon or
