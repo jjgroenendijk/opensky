@@ -7,7 +7,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyNavigation
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
@@ -59,6 +59,34 @@ extension CellNPCMovers {
         return graph.triangle(holding: place) != nil && !graph.isInStuckSpot(place)
     }
 
+    func straightWay(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> NavigationStraightWay {
+        streamer.navigation.reconcileNavigation()
+        return streamer.navigationState.graph.straightWay(from: start, to: goal, radius: radius)
+    }
+
+    func firstReached(of actor: ReferenceKey, among goals: [SIMD3<Float>]) -> Int? {
+        guard let query = searchQuery(for: actor) else { return nil }
+        return streamer.navigationState.graph.firstReached(query, among: goals)
+    }
+
+    func firstSpot(
+        for actor: ReferenceKey, search: NavigationSpotSearch,
+        where accepts: (SIMD3<Float>) -> Bool
+    ) -> SIMD3<Float>? {
+        guard let query = searchQuery(for: actor) else { return nil }
+        return streamer.navigationState.graph.firstSpot(query, search: search, where: accepts)
+    }
+
+    /// The query of a search from where a fighter stands, which has no goal of its own.
+    private func searchQuery(for actor: ReferenceKey) -> NavigationPathQuery? {
+        streamer.navigation.reconcileNavigation()
+        return standingPlace(of: actor).map {
+            pathQuery(for: actor, from: $0, to: $0, isCombat: true)
+        }
+    }
+
     private func standingPlace(of actor: ReferenceKey) -> SIMD3<Float>? {
         guard
             let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
@@ -88,6 +116,23 @@ extension CellStreamer.ActorSteps {
         of actor: ReferenceKey, to point: SIMD3<Float>
     ) -> SIMD3<Float>? {
         movers.combatPathEnd(of: actor, to: point)
+    }
+
+    public func npcStraightWay(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> NavigationStraightWay {
+        movers.straightWay(from: start, to: goal, radius: radius)
+    }
+
+    public func npcFirstReached(of actor: ReferenceKey, among goals: [SIMD3<Float>]) -> Int? {
+        movers.firstReached(of: actor, among: goals)
+    }
+
+    public func npcFirstSpot(
+        for actor: ReferenceKey, search: NavigationSpotSearch,
+        where accepts: (SIMD3<Float>) -> Bool
+    ) -> SIMD3<Float>? {
+        movers.firstSpot(for: actor, search: search, where: accepts)
     }
 
     public func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool {

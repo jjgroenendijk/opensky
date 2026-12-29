@@ -9,39 +9,23 @@ import OpenSkyPhysics
 import simd
 
 extension CombatLoopRuntime.BehaviorInputReads {
-    /// Fills the place of a styled fighter. Arcs of fighters that left the fight or turned
-    /// to another target are freed first.
+    /// Fills the places round the target of a styled fighter. Arcs of fighters that left the
+    /// fight are freed first; one that turned to another target keeps its arc until it books there.
     func fillPlaceInputs(
         _ inputs: inout CombatBehaviorInputs,
-        of fight: (actor: CombatActorObservation, target: MeleeTarget)
+        of fight: (actor: CombatActorObservation, target: MeleeTarget), world: any CombatLoopWorld
     ) {
         let (actor, target) = fight
         guard owner.styleTuning(of: actor.key) != nil else { return }
         let runtime = owner
         var book = runtime.places[target.key] ?? CombatPlaceBook()
-        book.keep { key in
-            runtime.targets[key] == target.key && runtime.machines[key]?.isEngaged == true
-        }
+        book.keep { runtime.machines[$0]?.isEngaged == true }
         runtime.places[target.key] = book.arcs.isEmpty ? nil : book
-        let offset = actor.feet - target.feet
-        let bearing = atan2f(offset.y, offset.x)
-        let half = CombatPlaceBook.halfWidth(radius: inputs.actorRadius, distance: inputs.reach)
-        inputs.place = CombatPlaceInputs(
-            bearing: bearing, halfWidth: half,
-            isOutOfPosition: book.isOutOfPosition(actor.key, bearing: bearing),
-            canBookHere: book.fits(.init(centre: bearing, halfWidth: half), for: actor.key),
-            goalBearing: book.freeBearing(near: bearing, halfWidth: half, for: actor.key)
+        inputs.place.own = book.arcs[actor.key]
+        inputs.place.others = book.arcs.filter { $0.key != actor.key }.map(\.value)
+        inputs.place.body = CombatPlaceBody(
+            halfSide: world.combatHalfSide(of: actor.key) ?? inputs.actorRadius
         )
-    }
-
-    func bookPlace(
-        _ bearing: Float?, of place: CombatPlaceInputs?, by actor: ReferenceKey,
-        around target: ReferenceKey
-    ) {
-        guard let bearing, let place else { return }
-        var book = owner.places[target] ?? CombatPlaceBook()
-        book.book(.init(centre: bearing, halfWidth: place.halfWidth), for: actor)
-        owner.places[target] = book
     }
 }
 

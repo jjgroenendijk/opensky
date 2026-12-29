@@ -151,6 +151,12 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var graphActors: Set<ReferenceKey> = []
     /// The lowercased attack events each actor's project has clips for; nil for no data.
     public var clippedAttackEvents: [ReferenceKey: Set<String>] = [:]
+    /// The first clip of each attack, by its lowercased event; nil for no data.
+    public var attackClips: [ReferenceKey: [String: AttackClipReach]] = [:]
+    /// What stands on a line between two points: true lets it through.
+    public var lineIsOpen: (SIMD3<Float>, SIMD3<Float>) -> Bool = { _, _ in true }
+    public var straightWays: (SIMD3<Float>, SIMD3<Float>) -> CombatStraightWay = { _, _ in .free }
+    public var walks: [(key: ReferenceKey, walk: CombatWalk)] = []
     public var torchBearers: Set<ReferenceKey> = []
     public var graphless: Set<ReferenceKey> = []
     /// Whether the graphs took each event; nil while they have not updated.

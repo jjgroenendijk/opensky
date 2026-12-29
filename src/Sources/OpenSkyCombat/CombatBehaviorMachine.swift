@@ -24,7 +24,7 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     /// searches begun since construction. The readout reads all five; the first
     /// two differ only by an attack a stagger interrupted before it connected.
     public private(set) var fightCount = 0
-    private(set) var attackCount = 0
+    var attackCount = 0
     private(set) var contactCount = 0
     var blockCount = 0
     private(set) var searchCount = 0
@@ -57,21 +57,17 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     var secondsSinceShot: Float = .infinity
     /// How long the current bow attack holds its full draw.
     var drawHold: Float = 0
-    /// Seconds into the spacing phase at which the next attack roll is due.
-    var nextAttackRoll: Float = 0
-    /// The back off, circle, and fall back moves while spacing.
-    var closeMoves = CombatCloseMoveLoop()
+    /// When each hand of a ready fighter rolls its attack chance again.
+    var handRolls = CombatHandRolls()
+    /// Seconds since its last attack ended, for the wait on a clip that still moves it.
+    var secondsSinceAttackEnd: Float = .infinity
+    /// The movement loop of a styled fighter.
+    var moves = CombatMoveLoop()
     /// The block, block attack, and bash rolls of a styled actor.
     var blockLoop = CombatBlockLoop()
-    /// The surround, distant circle, and strafe moves of a styled actor.
-    var paths = CombatPathMoves()
-    /// The stalk and flank moves of a style with the flanking flag.
-    var flankLoop = CombatFlankLoop()
     /// Seconds since the fighter last lost health, which its advance radii read.
     var secondsSinceDamaged: Float = .infinity
     var lastHealthFraction: Float?
-    /// The approach under way, whose pace the timers work out again.
-    var pacedMove: CombatPacedMove?
     /// How long a stagger that the actor's graph plays may last at most. Nil without a
     /// graph: the stagger then lasts as long as its clip.
     var staggerHold: Float?
@@ -104,11 +100,14 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         secondsSinceShot += seconds
         shoutCooldown = max(0, shoutCooldown - seconds)
         blockLoop.tick(seconds)
-        paths.tick(seconds)
-        flankLoop.tick(seconds)
+        handRolls.tick(seconds)
+        secondsSinceAttackEnd += seconds
         advanceFlight(seconds: seconds, inputs: inputs)
         noteHealth(inputs.healthFraction, seconds: seconds)
-        var step = pacing(advance(inputs), inputs: inputs, seconds: seconds)
+        var step = advance(inputs)
+        if settings.movesByStyle {
+            step = moving(step, inputs: inputs, seconds: seconds)
+        }
         // A released cast cleared `pendingCast` itself, so what is left here is
         // exactly a charge the machine walked away from.
         step.cancelledCast = pendingCast != nil && phase != .casting
@@ -192,6 +191,9 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         if inputs.flies, flight.stage != .ground, phase.isWaitingToAttack {
             return advanceAirborne(inputs)
         }
+        if settings.movesByStyle, phase.isWaitingToAttack {
+            return advanceReady(inputs)
+        }
         switch phase {
         case .approaching: return advanceApproaching(inputs)
         case .spacing: return advanceSpacing(inputs)
@@ -222,36 +224,21 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         if let option = inputs.castableSpell(settings: settings), castsFromRange(inputs) {
             return backOff(inputs) ?? startCast(option)
         }
-        if let flanking = advanceFlanking(inputs) {
-            return flanking
-        }
-        if let outOfRange = advanceOutOfRange(inputs) {
-            return outOfRange
-        }
-        guard secondsSinceCommand >= approachInterval else { return unchanged() }
+        guard secondsSinceCommand >= settings.commandIntervalSeconds else { return unchanged() }
         return approach(inputs)
     }
 
     private mutating func advanceSpacing(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
-        guard
-            inputs.distance <= inputs.holdDistance(settings: settings)
-            || closeMoves.holdsPosition(now: phaseSeconds)
-        else {
+        guard inputs.distance <= inputs.holdDistance(settings: settings) else {
             enter(.approaching)
             return approach(inputs)
         }
-        if let archer = advanceArcherSpacing(inputs) {
-            return archer
+        guard phaseSeconds >= settings.attackIntervalSeconds, inputs.weaponOut
+        else { return unchanged() }
+        if let range = inputs.archery {
+            return shot(inputs, range: range) ?? enterSpacing()
         }
-        if let defence = blockLoopPass(inputs) {
-            return leaveCloseMoves(defence, wasMoving: closeMoves.move != nil)
-        }
-        let move = advanceCloseMoves(inputs)
-        guard
-            inputs.distance <= inputs.holdDistance(settings: settings), inputs.weaponOut,
-            rollsAttack(inputs) else { return move }
-        let wasMoving = closeMoves.move != nil
-        return leaveCloseMoves(startAttackOrCast(inputs), wasMoving: wasMoving)
+        return startAttackOrCast(inputs)
     }
 
     mutating func startCast(_ option: CombatSpellOption) -> CombatBehaviorStep {
@@ -388,12 +375,11 @@ nonisolated extension CombatBehaviorMachine {
         if ![.windup, .contact, .recovery].contains(next) {
             comboSwings = 0
         }
-        if next != phase {
-            closeMoves = CombatCloseMoveLoop(startedCount: closeMoves.startedCount)
-            paths.entering(next)
-            if [.fleeing, .searching, .idle, .disengaged].contains(next) {
-                flankLoop.reset()
-            }
+        if phase.isMeleeAttack, !next.isMeleeAttack {
+            secondsSinceAttackEnd = 0
+        }
+        if next.isWaitingToAttack, !phase.isWaitingToAttack {
+            handRolls = CombatHandRolls()
         }
         if next == .windup {
             graphSwing = nil
@@ -401,15 +387,12 @@ nonisolated extension CombatBehaviorMachine {
         keepBlockLoop(entering: next)
         phase = next
         phaseSeconds = 0
-        nextAttackRoll = 0
     }
 
     /// A new combat target ends the move under way, and the loop starts again from its top
     /// (docs/skyrim/combat/movement.md#close-movement).
     mutating func changeTarget() {
-        closeMoves = CombatCloseMoveLoop(startedCount: closeMoves.startedCount)
-        paths.dropMove()
-        flankLoop.reset()
+        moves.reset()
     }
 
     /// Records that a command was issued this step and returns it, so the
@@ -440,14 +423,14 @@ nonisolated extension CombatBehaviorMachine {
     }
 
     /// A melee attack starts only inside the range gate; outside it nothing starts.
-    private mutating func startGatedAttack(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
+    mutating func startGatedAttack(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
         inputs.passesAttackRangeGate() ? startAttack() : unchanged()
     }
 
     /// A style that prefers a weapon may close in rather than cast from range, unless
     /// the target is out of its weapon's absolute range. A chance of 1 draws nothing,
     /// so the seeded sequence stays as it was.
-    private mutating func castsFromRange(_ inputs: CombatBehaviorInputs) -> Bool {
+    mutating func castsFromRange(_ inputs: CombatBehaviorInputs) -> Bool {
         guard settings.rangedCastChance < 1, inputs.unreachableDistance == nil
         else { return true }
         let absolute = inputs.strikingDistance(settings: settings) * settings

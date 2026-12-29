@@ -1,30 +1,25 @@
-// The back off, circle, and fall back moves of a melee actor in reach.
+// The circle, fall back, and back off of a fighter in range, and what ends them.
+// Rules: docs/skyrim/formats/combat-style.md#close-range-movement.
 
 @testable import OpenSkyCombat
-import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
-import OpenSkyConditions
 import simd
 import Testing
 
 @MainActor
 struct CombatCloseMoveTests {
-    private typealias Fixture = CombatBehaviorFixture
-    private typealias Loop = CombatCloseMoveLoop
+    private typealias Fixture = CombatMoveLoopFixture
 
-    private static func rules(
-        circle: Float = 0, fallback: Float = 0, backOff: Float = 0, backOffDistance: Float = 100
-    ) -> Loop.Rules {
-        var settings = CombatCloseRangeSettings()
-        settings.circleChance = circle
-        settings.fallbackChance = fallback
-        settings.backOffChance = backOff
-        return Loop.Rules(settings: settings, backOffDistance: backOffDistance)
+    private static func circling(distance: Float = 150) -> Fixture {
+        Fixture(distance: distance) { $0.closeRange.circleChance = 1 }
     }
 
-    private static func point(_ command: CombatMovementCommand?) -> SIMD3<Float>? {
-        guard case let .reposition(point)? = command else { return nil }
-        return point
+    private static func fallingBack(distance: Float = 150) -> Fixture {
+        Fixture(distance: distance) { $0.closeRange.fallbackChance = 1 }
+    }
+
+    private static func backingOff() -> Fixture {
+        Fixture(distance: 60) { $0.closeRange.backOffChance = 1 }
     }
 
     @Test func theStyleValuesLerpBetweenTheGameSettings() {
@@ -35,171 +30,130 @@ struct CombatCloseMoveTests {
         #expect(abs(settings.fallbackWaitSeconds - 0.9) < 0.0001)
         #expect(abs(settings.circleAngleMax - 42) < 0.0001)
         #expect(CombatSettingRange(0, 1).lerp(.nan) == 0)
-        let tuned = CombatBehaviorSettings.standard.tuned(by: .neutral)
-        #expect(tuned.closeRange == settings)
-        #expect(CombatBehaviorSettings.standard.closeRange == nil)
+        #expect(CombatBehaviorSettings.standard.tuned(by: .neutral).closeRange == settings)
     }
 
-    @Test func aBackOffWalksOutToTheBackOffDistanceAndEndsWithItsPath() throws {
-        var loop = Loop()
-        var random = ConditionRandom(seed: 1)
-        let rules = Self.rules(backOff: 1)
-        var near = Fixture.inputs(distance: 50)
-        let issued1 = loop.advance(
-            now: 0, inputs: near, rules: rules, random: &random
-        )
-        let target = try #require(Self.point(issued1))
-        #expect(simd_distance(target, SIMD3(100, 0, 0)) < 0.001)
-        #expect(loop.move?.kind == .backOff)
-        #expect(loop.startedCount == 1)
-        near.pathPoint = target
-        let waiting = loop.advance(now: 60, inputs: near, rules: rules, random: &random)
-        #expect(waiting == nil, "no time limit ends a move that still walks")
-        let there = loop.advance(
-            now: 60.2, inputs: Fixture.inputs(distance: 100), rules: rules, random: &random
-        )
-        #expect(there == .hold)
-        #expect(loop.move == nil)
+    @Test func aBackOffWalksOutToTheReachAndEndsWhenTheActorMovesIn() {
+        var fight = Self.backingOff()
+        let order = fight.walk()
+        #expect(order?.way == .straight([SIMD3(133.75, 0, 0)], leastLength: 64))
+        #expect(order?.pace == .fastWalk)
+        fight.inputs.targetVelocity = SIMD3(50, 0, 0)
+        _ = fight.step(0.2)
+        #expect(fight.loop.move?.kind == .backOff)
+        fight.inputs.actorVelocity = SIMD3(-50, 0, 0)
+        #expect(fight.step(0.2).stops)
+        #expect(fight.loop.move == nil)
     }
 
-    @Test func noMoveStartsWhileTheTargetWalksAwayOrTheActorLooksAway() {
-        let rules = Self.rules(circle: 1, fallback: 1, backOff: 1)
-        var random = ConditionRandom(seed: 2)
-        var away = Fixture.inputs(distance: 50)
-        away.targetVelocity = SIMD3(-100, 0, 0)
-        var loop = Loop()
-        let fled = loop.advance(now: 0, inputs: away, rules: rules, random: &random)
-        #expect(fled == nil)
-        #expect(loop.nextPass == 0.25)
-        var turned = Fixture.inputs(distance: 50)
-        turned.facingError = .pi / 2
-        loop = Loop()
-        let looked = loop.advance(now: 0, inputs: turned, rules: rules, random: &random)
-        #expect(looked == nil)
-        #expect(Loop.movesAway(Fixture.inputs(distance: 0)) == false)
+    @Test func noMoveStartsWhileTheTargetLeavesOrTheActorLooksAway() {
+        var fight = Self.backingOff()
+        fight.inputs.targetVelocity = SIMD3(-10, 0, 0)
+        #expect(fight.walk(limit: 1) == nil)
+        fight = Self.backingOff()
+        fight.inputs.facingError = 31 * .pi / 180
+        #expect(fight.walk(limit: 1) == nil)
+        fight.inputs.facingError = 0
+        fight.inputs.actorPosition.x = 101
+        #expect(fight.walk(limit: 1) == nil, "past 0.75 of the reach it stands")
     }
 
-    @Test func aCircleTurnsAboutTheTargetAndTriesTheOtherSideOnce() throws {
-        var loop = Loop()
-        var random = ConditionRandom(seed: 3)
-        let rules = Self.rules(circle: 1)
-        let inputs = Fixture.inputs(distance: 200)
-        let issued2 = loop.advance(
-            now: 0, inputs: inputs, rules: rules, random: &random
-        )
-        let first = try #require(Self.point(issued2))
-        let angle = abs(atan2(first.y, first.x)) * 180 / .pi
-        #expect(abs(simd_length(SIMD2(first.x, first.y)) - 200) < 0.01)
-        #expect(angle >= 30 - 0.01 && angle <= 42 + 0.01)
-        let other = loop.refused(now: 0)
-        let second = try #require(Self.point(other))
-        #expect(abs(second.y + first.y) < 0.01)
-        let none = loop.refused(now: 0)
-        #expect(none == nil)
-        #expect(loop.move == nil)
-        let ahead = loop.advance(now: 0, inputs: inputs, rules: rules, random: &random)
-        #expect(ahead == nil)
+    @Test func aCircleTurnsAboutTheTargetToAFreePlace() {
+        var fight = Self.circling()
+        let order = fight.walk()
+        #expect(order?.kind == .circle)
+        #expect(order?.needsSight == true && order?.booksGoal == true)
+        let points = order?.points ?? []
+        #expect(points.count == 2)
+        for point in points {
+            let angle = abs(atan2f(point.y, point.x)) * 180 / .pi
+            #expect(abs(simd_length(point) - 150) < 0.01)
+            #expect((29.9 ... 42.1).contains(angle))
+        }
     }
 
-    @Test func aCircleSideOffTheTargetsFacingAndAnAngleOverTheCapFail() throws {
-        var random = ConditionRandom(seed: 4)
-        var facing = Fixture.inputs(distance: 200)
-        facing.targetYaw = 0
-        facing.targetIsPlayer = true
-        var loop = Loop()
-        let issued3 = loop.advance(
-            now: 0, inputs: facing, rules: Self.rules(circle: 1), random: &random
-        )
-        let started = try #require(Self.point(issued3))
-        let angle = abs(atan2(started.y, started.x)) * 180 / .pi
-        #expect(angle <= 42 * 0.75 + 0.01)
-        #expect(loop.move?.alternate != nil)
-        facing.targetYaw = .pi
-        loop = Loop()
-        let behind = loop.advance(
-            now: 0, inputs: facing, rules: Self.rules(circle: 1), random: &random
-        )
-        #expect(behind == nil)
-        var tight = Fixture.inputs(distance: 10)
-        tight.actorRadius = 100
-        loop = Loop()
-        let capped = loop.advance(
-            now: 0, inputs: tight, rules: Self.rules(circle: 1), random: &random
-        )
-        #expect(capped == nil)
+    @Test func aCircleAgainstThePlayerTurnsLessAndKeepsBeforeItsFace() {
+        var fight = Self.circling()
+        fight.inputs.targetIsPlayer = true
+        let points = fight.walk()?.points ?? []
+        #expect(!points.isEmpty)
+        #expect(points.allSatisfy { abs(atan2f($0.y, $0.x)) * 180 / .pi <= 42 * 0.75 + 0.1 })
+        fight = Self.circling()
+        fight.inputs.targetYaw = .pi
+        #expect(fight.walk(limit: 1) == nil)
+        fight = Self.circling()
+        fight.inputs.actorRadius = 200
+        #expect(fight.walk(limit: 1) == nil, "the least angle is over the cap")
     }
 
-    @Test func aFallbackGoesOutWhileTheTargetFacesTheActorThenWaits() throws {
-        var random = ConditionRandom(seed: 5)
-        var inputs = Fixture.inputs(distance: 150)
-        inputs.targetYaw = 0
-        var loop = Loop()
-        let rules = Self.rules(fallback: 1)
-        let issued4 = loop.advance(
-            now: 0, inputs: inputs, rules: rules, random: &random
-        )
-        let point = try #require(Self.point(issued4))
-        #expect(abs(point.x - (Fixture.reach + 128)) < 0.01)
-        inputs.pathPoint = point
-        let early = loop.advance(now: 0.3, inputs: inputs, rules: rules, random: &random)
-        #expect(early == nil)
-        let ended = loop.advance(
-            now: 0.6, inputs: Fixture.inputs(distance: point.x), rules: rules, random: &random
-        )
-        #expect(ended == .hold)
-        #expect(loop.holdsPosition(now: 1))
-        #expect(!loop.holdsPosition(now: 2))
-        inputs.targetYaw = .pi
-        loop = Loop()
-        let unseen = loop.advance(now: 0, inputs: inputs, rules: rules, random: &random)
-        #expect(unseen == nil)
+    @Test func aCircleEndsFarFromTheTargetOrWithItsPathPointNearIt() {
+        var fight = Self.circling()
+        _ = fight.walk()
+        fight.inputs.targetVelocity.x = -2 * 1040
+        _ = fight.step(0.2)
+        #expect(fight.loop.move?.kind == .circle)
+        fight.inputs.targetVelocity.x = -2 * 1050
+        _ = fight.step(0.2)
+        #expect(fight.loop.move == nil)
+        fight = Self.circling()
+        _ = fight.walk()
+        fight.inputs.pathPoint = SIMD3(0, 66, 0)
+        _ = fight.step(0.2)
+        #expect(fight.loop.move == nil)
     }
 
-    /// A move no path reaches is refused, and a circle asks for its other side.
-    @Test func aStyledFighterTriesItsMovesThroughTheMover() {
-        let (runtime, world) = CombatLoopFixture.session()
-        world.actors = [CombatActorObservation(
-            key: CombatLoopFixture.opponent, feet: CombatLoopFixture.closeFeet,
-            heading: -.pi / 2, name: "Opponent"
-        )]
-        var style = CombatStyleTuning.neutral
-        style.offensiveMultiplier = 0
-        style.circleMultiplier = 1
-        world.styles[CombatLoopFixture.opponent] = style
-        world.movementSucceeds = false
-        CombatLoopFixture.engage(runtime, world)
-        CombatLoopFixture.run(runtime, seconds: 10)
-        let started = runtime.behaviors[CombatLoopFixture.opponent]?.closeMoveCount ?? 0
-        #expect(started > 0)
-        #expect(world.moveRequests.count > started)
+    @Test func aFallBackGoesOutWhileTheTargetFacesTheActorThenWaits() {
+        var fight = Self.fallingBack()
+        let order = fight.walk()
+        #expect(order?.points == [SIMD3(133.75 + 128, 0, 0)])
+        fight.inputs.pathPoint = nil
+        _ = fight.step(0.1)
+        #expect(fight.loop.move == nil)
+        #expect(abs(fight.loop.nextPass - fight.loop.clock - 0.9) < 0.001)
+        fight = Self.fallingBack()
+        fight.inputs.targetYaw = .pi / 2
+        #expect(fight.walk(limit: 1) == nil)
     }
 
-    @Test func theMachineWalksToItsMoveWhileSpacingAndHoldsWhenAnAttackStarts() {
-        var settings = Fixture.neverCasting
-        settings.attackChance = 0
-        var close = CombatCloseRangeSettings()
-        close.circleChance = 1
-        close.fallbackChance = 0
-        settings.closeRange = close
-        var machine = Fixture.machine(settings: settings)
-        let inputs = Fixture.inputs(distance: 100)
-        Fixture.run(&machine, until: { $0.phase == .spacing }, inputs: inputs)
-        let step = machine.step(seconds: Fixture.step, inputs: inputs)
-        #expect(Self.point(step.command) != nil)
-        #expect(step.pace == .fastWalk)
-        #expect(machine.closeMoveKind == "circle")
-        #expect(machine.closeMoveCount == 1)
-        let otherSide = machine.refuseCloseMove()
-        #expect(otherSide != nil)
-        let noSide = machine.refuseCloseMove()
-        #expect(noSide == nil)
+    @Test func aFallBackIsCancelledFarOffOrMovingIn() {
+        func after(_ edit: (inout CombatBehaviorInputs) -> Void) -> CombatMoveLoop {
+            var fight = Self.fallingBack()
+            _ = fight.walk()
+            edit(&fight.inputs)
+            _ = fight.step(0.6)
+            return fight.loop
+        }
+        #expect(after { _ in }.move?.kind == .fallBack)
+        let far = after { $0.targetVelocity.x = -2 * 276 }
+        #expect(far.move == nil)
+        #expect(abs(far.nextPass - far.clock - 0.75) < 0.001)
+        #expect(after { $0.targetVelocity.x = -2 * 274 }.move != nil)
+        #expect(after { $0.actorVelocity.x = -50 }.move == nil)
+        let near = after {
+            $0.actorVelocity.x = -50
+            $0.pathPoint = $0.actorPosition + SIMD3(20, 0, 0)
+        }
+        #expect(near.move != nil, "within 1.5 radii nothing cancels it")
+    }
 
-        var swings = settings
-        swings.attackChance = 1
-        machine = Fixture.machine(settings: swings)
-        Fixture.run(&machine, until: { $0.phase == .spacing }, inputs: inputs)
-        machine.closeMoves = Loop()
-        let held = machine.leaveCloseMoves(machine.unchanged(), wasMoving: true)
-        #expect(held.command == .hold)
+    /// The 20 degree rule: the angle between the path point and the target, at the actor.
+    @Test(arguments: [
+        (Float(10), false), (45, true), (95, false), (155, false), (165, true), (180, true)
+    ])
+    func aRetreatGoesOnByTheAngleOfItsPathPoint(degrees: Float, goesOn: Bool) {
+        var fight = Self.fallingBack()
+        _ = fight.walk()
+        let turn = degrees * .pi / 180
+        fight.inputs.pathPoint = fight.inputs.actorPosition
+            + SIMD3(-cosf(turn), sinf(turn), 0) * 100
+        _ = fight.step(0.6)
+        #expect((fight.loop.move != nil) == goesOn)
+    }
+
+    @Test func aClipThatDrivesTheBodyStartsNoMove() {
+        for var fight in [Self.circling(), Self.fallingBack(), Self.backingOff()] {
+            fight.inputs.moves.clipDrives = true
+            #expect(fight.walk(limit: 1) == nil)
+        }
     }
 }

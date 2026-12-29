@@ -27,6 +27,13 @@ extension CombatLoopWorldPart {
             owner.shared.strikes.shieldRating(of: key) != nil
         }
 
+        func combatLeftHandIsEmpty(_ key: ReferenceKey) -> Bool {
+            let reads = owner.shared.world.gearReads
+            return reads.leftHand(of: key) == nil && !reads.equippedItems(of: key).contains {
+                reads.equipment?.occupancy(of: $0.item).hands.contains(.leftHand) == true
+            }
+        }
+
         func combatShieldRating(of key: ReferenceKey) -> Float? {
             owner.shared.strikes.shieldRating(of: key)
         }

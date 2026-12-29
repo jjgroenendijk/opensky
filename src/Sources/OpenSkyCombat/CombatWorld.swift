@@ -267,6 +267,11 @@ public protocol CombatWorld: AnyObject {
     func attackEvents(
         of key: ReferenceKey, right: CombatHandType, left: CombatHandType
     ) -> Set<String>?
+    /// The first clip of each attack at these hand types, by its lowercased event. Nil while
+    /// that data is not loaded.
+    func attackClips(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> [String: AttackClipReach]?
     /// Half the width and half the depth of `key`'s bounds before scale, or nil without bounds.
     func flatHalfSize(of key: ReferenceKey) -> SIMD2<Float>?
     /// How the fighters move and look, and what their graphs and bodies do.
@@ -289,6 +294,12 @@ extension CombatWorld {
     public func attackEvents(
         of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
     ) -> Set<String>? {
+        nil
+    }
+
+    public func attackClips(
+        of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
+    ) -> [String: AttackClipReach]? {
         nil
     }
 

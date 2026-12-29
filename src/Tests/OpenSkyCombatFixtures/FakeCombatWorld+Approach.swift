@@ -1,8 +1,9 @@
 // What the fake world records of the approach's pace.
 
+public import OpenSkyActorsInterface
+public import OpenSkyCombat
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
-import simd
 
 extension FakeCombatWorld {
     @discardableResult
@@ -23,5 +24,26 @@ extension FakeCombatWorld {
 
     public func combatStandsOnNavmesh(_ key: ReferenceKey) -> Bool {
         !offNavmesh.contains(key)
+    }
+
+    public func walkCombatActor(_ key: ReferenceKey, _ walk: CombatWalk) -> Bool {
+        walks.append((key, walk))
+        return moveCombatActor(key, to: walk.goal, pace: walk.pace, within: walk.tolerance)
+    }
+
+    public func combatStraightWay(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius _: Float
+    ) -> CombatStraightWay {
+        straightWays(start, goal)
+    }
+
+    public func combatLineIsOpen(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Bool {
+        lineIsOpen(start, end)
+    }
+
+    public func combatAttackClips(
+        of key: ReferenceKey, right _: CombatHandType, left _: CombatHandType
+    ) -> [String: AttackClipReach]? {
+        attackClips[key]
     }
 }

@@ -24,6 +24,7 @@ struct CombatBlockLoopTests {
         loop.blockSeconds = blockSeconds
         var settings = Fixture.neverCasting
         settings.attackChance = 0
+        settings.movesByStyle = true
         settings.blockLoop = loop
         return Fixture.machine(settings: settings)
     }

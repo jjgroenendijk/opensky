@@ -19,6 +19,8 @@ nonisolated public struct CombatFireLine: Equatable, Sendable {
     public let weapon: Weapon
     /// The targets of the shooter's combat group. One of them in the way does not block.
     public var foes: Set<ReferenceKey> = []
+    /// Asks for the shot from this far beside where the shooter stands.
+    public var shift = SIMD3<Float>.zero
     /// The line has been blocked for too long, so a large blast aims at the normal point.
     public var aimsNormally = false
 

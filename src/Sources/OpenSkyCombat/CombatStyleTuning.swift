@@ -186,6 +186,7 @@ nonisolated extension CombatBehaviorSettings {
         settings.staggeredAttackMult = max(
             tuning.attackWeights.attackStaggered, tuning.attackWeights.powerAttackStaggered
         )
+        settings.movesByStyle = true
         settings.closeRange = CombatCloseRangeRanges().settings(
             circle: tuning.circleMultiplier, fallback: tuning.fallbackMultiplier
         )

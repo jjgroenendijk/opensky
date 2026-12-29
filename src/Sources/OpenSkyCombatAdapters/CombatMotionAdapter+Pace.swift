@@ -1,6 +1,7 @@
 // How a combat pace becomes a move order, and the speeds that place it on its scale.
 // See docs/skyrim/combat/approach.md#speed.
 
+public import OpenSkyCombat
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -26,6 +27,55 @@ extension CombatMotionAdapter {
         request.isCombat = true
         request.endTolerance = tolerance
         return start(request)
+    }
+
+    public func walkActor(_ key: ReferenceKey, _ walk: CombatWalk) -> Bool {
+        var request = walk.pace.map { Self.request(key, to: walk.goal, pace: $0) }
+            ?? ActorMoveRequest(key, to: walk.goal)
+        request.isCombat = true
+        request.endTolerance = walk.tolerance
+        request.limits.via = walk.via
+        if let zone = walk.avoids {
+            request.limits.zones = [NavigationAvoidZone(
+                center: zone.centre, radius: zone.radius, cost: zone.cost
+            )]
+        }
+        return start(request)
+    }
+
+    public func straightWay(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> CombatStraightWay {
+        switch game.streamer.actors.npcStraightWay(from: start, to: goal, radius: radius) {
+        case .free: .free
+        case let .stopped(end): .stopped(at: end)
+        case .refused: .refused
+        }
+    }
+
+    public func firstReached(of key: ReferenceKey, among goals: [SIMD3<Float>]) -> Int? {
+        game.streamer.actors.npcFirstReached(of: key, among: goals)
+    }
+
+    public func spot(
+        for key: ReferenceKey, _ search: CombatSpotSearch, where accepts: (SIMD3<Float>) -> Bool
+    ) -> SIMD3<Float>? {
+        let ways = NavigationSpotSearch(
+            centre: search.target, leastDistance: search.leastDistance,
+            lengthLimit: search.lengthLimit
+        )
+        return game.streamer.actors.npcFirstSpot(for: key, search: ways) {
+            search.accepts($0) && accepts($0)
+        }
+    }
+
+    public func faceWalk(of key: ReferenceKey, on point: SIMD3<Float>?) {
+        game.streamer.actors.faceNPCWalk(of: key, on: point)
+    }
+
+    /// An actor without a movement type strafes.
+    public func movesSideways(_ key: ReferenceKey) -> Bool {
+        game.streamer.actors.npcMovementSpeeds?(key).speeds?.movesSideways ?? true
     }
 
     public func pathPoint(of key: ReferenceKey) -> SIMD3<Float>? {

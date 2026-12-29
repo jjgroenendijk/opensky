@@ -15,6 +15,8 @@ nonisolated public struct CombatWeaponClock: Equatable, Sendable {
     var leftHeld: Float = .infinity
     /// What the last choice found, which guides the movement.
     var sets: CombatEquipmentSets?
+    /// The race lists its left hand slot before its right one.
+    var leftHandFirst = false
 
     /// One step. True when a choice is due.
     mutating func advance(by seconds: Float) -> Bool {

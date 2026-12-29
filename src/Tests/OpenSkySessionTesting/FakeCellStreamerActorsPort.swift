@@ -90,6 +90,12 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var npcCombatPathEndResult: SIMD3<Float>?
     public var npcStandsOnNavmeshCalls: [ReferenceKey] = []
     public var npcStandsOnNavmeshResult = false
+    public var npcStraightWayCalls: [NpcStraightWayCall] = []
+    public var npcStraightWayResult: NavigationStraightWay?
+    public var npcFirstReachedCalls: [(actor: ReferenceKey, goals: [SIMD3<Float>])] = []
+    public var npcFirstReachedResult: Int?
+    public var npcFirstSpotCalls: [(actor: ReferenceKey, search: NavigationSpotSearch)] = []
+    public var npcFirstSpotResult: SIMD3<Float>?
 
     public init() {}
 }
@@ -207,6 +213,20 @@ extension FakeCellStreamerActorsPort {
                 "actor: " + String(describing: actor),
                 "heading: " + String(describing: heading),
                 "tolerance: " + String(describing: tolerance)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct NpcStraightWayCall: CustomStringConvertible {
+        public let start: SIMD3<Float>
+        public let goal: SIMD3<Float>
+        public let radius: Float
+
+        public var description: String {
+            [
+                "start: " + String(describing: start),
+                "goal: " + String(describing: goal),
+                "radius: " + String(describing: radius)
             ].joined(separator: ", ")
         }
     }
@@ -463,5 +483,28 @@ nonisolated extension FakeCellStreamerActorsPort {
     public func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool {
         npcStandsOnNavmeshCalls.append(actor)
         return npcStandsOnNavmeshResult
+    }
+
+    public func npcStraightWay(
+        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
+    ) -> NavigationStraightWay {
+        npcStraightWayCalls.append(NpcStraightWayCall(start: start, goal: goal, radius: radius))
+        guard let npcStraightWayResult else {
+            preconditionFailure("FakeCellStreamerActorsPort.npcStraightWay has no result")
+        }
+        return npcStraightWayResult
+    }
+
+    public func npcFirstReached(of actor: ReferenceKey, among goals: [SIMD3<Float>]) -> Int? {
+        npcFirstReachedCalls.append((actor: actor, goals: goals))
+        return npcFirstReachedResult
+    }
+
+    public func npcFirstSpot(
+        for actor: ReferenceKey, search: NavigationSpotSearch,
+        where accepts: (SIMD3<Float>) -> Bool
+    ) -> SIMD3<Float>? {
+        npcFirstSpotCalls.append((actor: actor, search: search))
+        return npcFirstSpotResult
     }
 }

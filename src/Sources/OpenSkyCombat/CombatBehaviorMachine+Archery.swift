@@ -1,5 +1,5 @@
-// An NPC archer's turn in the gap between attacks: it steps back from a target too
-// close, rolls its shot chance, and holds the full draw for its style's time.
+// An NPC archer's turn between attacks: it rolls its shot chance, and holds the full draw
+// for its style's time.
 // The rules live in `NPCArcheryRange`. See docs/skyrim/combat/archery.md#npc-archers.
 
 import Foundation
@@ -7,28 +7,13 @@ import OpenSkyCombatInterface
 import OpenSkyConditions
 
 nonisolated extension CombatBehaviorMachine {
-    /// Nil when the actor holds no bow, so the melee spacing runs.
-    mutating func advanceArcherSpacing(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep? {
-        guard let range = inputs.archery else { return nil }
-        if inputs.distance < range.backOffDistance {
-            guard secondsSinceCommand >= settings.commandIntervalSeconds else { return unchanged() }
-            var step = unchanged()
-            step.command = command(.flee(inputs.retreatPoint(to: range.minimum)))
-            return step
-        }
-        let strafe = strafeCommand(inputs)
-        return merging(strafe, into: shot(inputs, range: range))
-    }
-
-    private mutating func shot(
+    /// Rolls the shot chance once. Nil when it fails.
+    mutating func shot(
         _ inputs: CombatBehaviorInputs, range: NPCArcheryRange
-    ) -> CombatBehaviorStep {
-        guard phaseSeconds >= settings.attackIntervalSeconds, inputs.weaponOut
-        else { return unchanged() }
+    ) -> CombatBehaviorStep? {
         let roll = Float(random.percent()) / 100
-        guard roll < range.shotChance(secondsSinceShot: secondsSinceShot) else {
-            return enterSpacing()
-        }
+        guard roll < range.shotChance(secondsSinceShot: secondsSinceShot)
+        else { return nil }
         let unit = Float(random.percent()) / 100
         drawHold = range.hold(distance: inputs.distance, unit: unit)
         return startAttack()

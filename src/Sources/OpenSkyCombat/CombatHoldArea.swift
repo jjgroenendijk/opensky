@@ -20,13 +20,6 @@ nonisolated struct CombatHoldArea: Equatable, Sendable {
     private var centre: SIMD3<Float>?
     private var untilRead: Float = 0
     private var untilTest: Float = 0
-    /// The last goal that was moved, and where it went.
-    private var moved: (asked: SIMD3<Float>, given: SIMD3<Float>)?
-
-    static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.place == rhs.place && lhs.isOff == rhs.isOff && lhs.goesBack == rhs.goesBack
-            && lhs.centre == rhs.centre
-    }
 
     /// The sphere that counts now.
     var sphere: (centre: SIMD3<Float>, radius: Float)? {
@@ -84,9 +77,8 @@ nonisolated struct CombatHoldArea: Equatable, Sendable {
 
     /// Where a walk from `feet` to `goal` ends: the goal, or the edge of the sphere on the
     /// way there. Nil when the way does not cross the sphere, so the fighter stays.
-    mutating func heldGoal(_ goal: SIMD3<Float>, from feet: SIMD3<Float>) -> SIMD3<Float>? {
+    func heldGoal(_ goal: SIMD3<Float>, from feet: SIMD3<Float>) -> SIMD3<Float>? {
         guard let sphere, simd_distance(goal, sphere.centre) > sphere.radius else {
-            moved = nil
             return goal
         }
         let way = goal - feet
@@ -99,14 +91,7 @@ nonisolated struct CombatHoldArea: Equatable, Sendable {
         guard square > 0, root >= 0 else { return nil }
         let share = (root.squareRoot() - along) / square
         guard (0 ... 1).contains(share) else { return nil }
-        let edge = feet + way * share
-        moved = (goal, edge)
-        return edge
-    }
-
-    /// Where the walk to `goal` went when it was asked for.
-    func walkGoal(for goal: SIMD3<Float>) -> SIMD3<Float> {
-        moved.flatMap { $0.asked == goal ? $0.given : nil } ?? goal
+        return feet + way * share
     }
 }
 
@@ -170,9 +155,10 @@ extension CombatLoopRuntime {
         func goal(
             _ goal: SIMD3<Float>, of key: ReferenceKey, world: any CombatLoopWorld
         ) -> SIMD3<Float>? {
-            guard
-                owner.holdAreas[key]?.sphere != nil, let feet = world.combatActor(key: key)?.feet
-            else { return goal }
+            guard let feet = world.combatActor(key: key)?.feet else { return goal }
+            guard owner.holdAreas[key]?.sphere != nil else {
+                return owner.areaSphere(of: key)?.pulled(goal, from: feet) ?? goal
+            }
             return owner.holdAreas[key]?.heldGoal(goal, from: feet)
         }
     }

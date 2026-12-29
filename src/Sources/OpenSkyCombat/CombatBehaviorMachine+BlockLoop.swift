@@ -32,9 +32,6 @@ nonisolated extension CombatBehaviorMachine {
     }
 
     mutating func advanceBlocking(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
-        if let loop = settings.blockLoop {
-            return advanceGuard(inputs, loop: loop)
-        }
         guard phaseSeconds >= settings.blockSeconds, inputs.weaponOut else { return unchanged() }
         guard inputs.distance <= inputs.holdDistance(settings: settings) else {
             enter(.approaching)
@@ -95,7 +92,9 @@ nonisolated extension CombatBehaviorMachine {
         if !attacking {
             blockLoop.isBashing = false
         }
+        blockLoop.dropped = nil
         if next != .blocking, !(attacking && blockLoop.isBashing) {
+            blockLoop.dropped = next == .windup ? blockLoop.raised : nil
             blockLoop.raised = nil
         }
     }
@@ -104,10 +103,10 @@ nonisolated extension CombatBehaviorMachine {
 
     /// A held guard: a bash roll every pass, the attack roll with its blocking terms, and
     /// the stop rules. The guard never drops while the target attacks the actor.
-    private mutating func advanceGuard(
+    mutating func advanceGuard(
         _ inputs: CombatBehaviorInputs, loop: CombatBlockLoopSettings
     ) -> CombatBehaviorStep {
-        guard var raised = blockLoop.raised else { return dropGuard(inputs) }
+        guard var raised = blockLoop.raised else { return dropGuard() }
         let rules = CombatBlockRules(settings: loop, inputs: inputs)
         if raised.elapsed >= raised.nextBashRoll {
             raised.nextBashRoll += loop.passSeconds
@@ -116,12 +115,8 @@ nonisolated extension CombatBehaviorMachine {
                 return startBash()
             }
         }
-        if
-            inputs.distance <= inputs.holdDistance(settings: settings), inputs.weaponOut,
-            rollsAttack(inputs)
-        {
-            blockLoop.raised = nil
-            return startAttackOrCast(inputs)
+        if let attack = rolledAttack(inputs) {
+            return attack
         }
         if raised.kind == .block, raised.elapsed >= raised.nextStopCheck {
             raised.nextStopCheck = raised.elapsed + loop.stopCheckSeconds
@@ -131,15 +126,11 @@ nonisolated extension CombatBehaviorMachine {
         let wantsStop = raised.elapsed >= raised.holdSeconds || raised.isFar
             || (raised.kind == .blockAttack && inputs.targetIsStaggered)
         guard wantsStop, !rules.targetAttacksActor else { return unchanged() }
-        return dropGuard(inputs)
+        return dropGuard()
     }
 
-    private mutating func dropGuard(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
+    private mutating func dropGuard() -> CombatBehaviorStep {
         blockLoop.raised = nil
-        guard inputs.distance <= inputs.holdDistance(settings: settings) else {
-            enter(.approaching)
-            return approach(inputs)
-        }
         enter(.spacing)
         var step = unchanged()
         step.command = command(.hold)

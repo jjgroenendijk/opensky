@@ -33,6 +33,11 @@ nonisolated extension CombatBehaviorMachine {
         graphSwing = .running
     }
 
+    /// The graph refused the attack before it started, so the swing has none yet.
+    mutating func graphRefusedSwing() {
+        graphSwing = nil
+    }
+
     /// The graph reached a hit frame.
     mutating func graphStruck() {
         guard graphSwing == .running else { return }
@@ -66,22 +71,19 @@ nonisolated extension CombatBehaviorMachine {
     /// A step that closes on the target, at the pace of its distance band.
     mutating func approach(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
         var step = unchanged()
-        step.command = command(.approach(advancePoint(inputs)))
-        step.booksPlace = placeGoal(inputs)?.bearing
+        step.command = command(.approach(inputs.targetPosition))
         step.pace = approachPace(inputs)
-        step.pacesByDistance = true
         return step
     }
 
     /// A heal when hurt below the threshold, else a shout when one is ready and reaches.
     mutating func startSpecialCast(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep? {
-        if let heal = inputs.healSpell(settings: settings) {
-            return startCast(heal)
-        }
-        if shoutCooldown <= 0, let shout = inputs.shout(settings: settings) {
-            return startCast(shout)
-        }
-        return nil
+        specialCast(inputs).map { startCast($0) }
+    }
+
+    func specialCast(_ inputs: CombatBehaviorInputs) -> CombatSpellOption? {
+        inputs.healSpell(settings: settings)
+            ?? (shoutCooldown <= 0 ? inputs.shout(settings: settings) : nil)
     }
 
     /// A caster too close to its target steps back to the back-off radius first, for at

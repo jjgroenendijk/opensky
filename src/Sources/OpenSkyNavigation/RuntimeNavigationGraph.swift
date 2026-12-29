@@ -352,6 +352,9 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
     public mutating func findPath(
         _ query: NavigationPathQuery, ground: NavigationGroundRay? = nil
     ) -> NavigationPathResult {
+        guard query.via.isEmpty else {
+            return findPath(query, through: query.via, ground: ground)
+        }
         var workspace = NavigationQueryScratch()
         swap(&workspace, &scratch)
         let result = NavigationPathRequest(query: query, graph: self, ground: ground)

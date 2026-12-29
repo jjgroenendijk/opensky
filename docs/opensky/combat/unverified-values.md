@@ -54,20 +54,8 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | NPC archer ammunition and shot roll | Needs one arrow and spends none; the shot chance is rolled at the end of each gap between attacks | [archery](archery.md#npc-archers) |
 | Spell-fire fallback | A hand whose graph raises no spell-fire event releases or starts its spell after 0.4 s | [spellcasting](../magic/spellcasting.md#casting-cues) |
 | Bounced arrow | Flies on as a harmless projectile and lies where it lands; one that lands on an actor is gone | [projectiles](projectiles.md) |
-| Close-range per-fighter distance | Both actors' radii | [combat style](combat-style.md) |
-| Score past the mark | A tenth, as for a target out of reach | [combat movement](movement.md#unreachable-targets) |
-| Target moving away | A target moves away when its speed away from the actor is above 1 unit a second. An actor moves toward its target above the same speed | [combat style](combat-style.md) |
-| Bare-hand block | Bare hands block only with a shield, and never bash | [combat blocking](blocking.md#in-opensky) |
-| Block attack distance | The per-fighter distance is both actors' radii | [combat blocking](blocking.md#in-opensky) |
 | `CSME` bash defaults | A missing bash value reads as 1 | [combat blocking](blocking.md#in-opensky) |
-| Place distance | A place lies 8 units inside the striking distance | [combat movement](movement.md#in-opensky) |
-| Place arc distance | The arc's width is worked out at the NPC's reach | [combat movement](movement.md#in-opensky) |
-| `CSLR` default | A style without a strafe value reads as 0.2 | [combat movement](movement.md#in-opensky) |
 | NPC bash clip | `1hm_blockbash.hkx`, or `shd_blockbash.hkx` with a shield | [combat blocking](blocking.md#in-opensky) |
-| Per-hand roll order | The right hand rolls first; the left rolls only when it fails | [combat blocking](blocking.md#in-opensky) |
-| `CSCR` flank defaults | A style without a flank distance or stalk time reads 0.2 for each | [combat movement](movement.md#in-opensky) |
-| Flank goal | The free place nearest the NPC's bearing; the stalk jogs to `reach + 128` | [combat movement](movement.md#in-opensky) |
-| Final advance | Within 256 units of the place distance, the advance walks at the target | [combat movement](movement.md#in-opensky) |
 | Hit body number | A hit body with part number 0 (`P_OTHER`, such as the neck) counts as a body without a number, so no hit strikes it | [body parts](body-parts.md#the-struck-part) |
 | Attacker without a weapon node | The struck body is the one closest to the point of contact, or without one to the middle of the attacker | [body parts](body-parts.md#the-struck-part) |
 | Middle of an actor | The middle of its capsule, not of its model's bounds | [body parts](body-parts.md#blood-around-a-hit) |

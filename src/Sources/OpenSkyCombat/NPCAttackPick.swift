@@ -52,6 +52,8 @@ nonisolated public struct NPCAttackSituation: Equatable, Sendable {
     public var stamina: Float = 1
     /// Seconds since each attack event was last used; a missing event was never used.
     public var secondsSinceUse: [String: Float] = [:]
+    /// The lowercased events the attacker's graph refused of the swing that starts now.
+    public var refused: Set<String> = []
     /// The attacker's combat style multipliers.
     public var weights = NPCAttackWeights()
     /// The attacker holds a melee weapon in each hand, so a dual-wield attack may start.
@@ -88,7 +90,7 @@ nonisolated public enum NPCAttackPick {
             guard let event = entry.event, let data = entry.properties else { return nil }
             let attack = NPCAttack(event: event, data: data)
             guard
-                inPool(attack, situation.pool),
+                inPool(attack, situation.pool), !situation.refused.contains(event.lowercased()),
                 !attack.isDualWield || situation.holdsTwoWeapons else { return nil }
             if
                 let since = situation.secondsSinceUse[event.lowercased()],
@@ -114,12 +116,13 @@ nonisolated public enum NPCAttackPick {
     /// The cone share of the strike angle the pick tests against.
     public static let pickConeMultiplier: Float = 0.67
 
-    /// The whole pick: a weighted draw, a second roll at or below the weight, and the
-    /// cone test, with a failed attack removed before the next draw. `roll` gives a
+    /// The whole pick: a weighted draw, a second roll at or below the weight, the cone test,
+    /// and the reach check, with a failed attack removed before the next draw. `roll` gives a
     /// value in 0 ..< 1 each call.
     public static func choose(
         _ list: [RaceAttack], situation: NPCAttackSituation,
-        aim: (heading: Float, directionToTarget: Float), roll: () -> Float
+        aim: (heading: Float, directionToTarget: Float), roll: () -> Float,
+        reaches: (NPCAttack) -> Bool = { _ in true }
     ) -> NPCAttack? {
         var options = candidates(list, situation: situation)
         while !options.isEmpty {
@@ -129,7 +132,7 @@ nonisolated public enum NPCAttackPick {
                 && isInCone(
                     option.attack.data, heading: aim.heading,
                     directionToTarget: aim.directionToTarget, mult: pickConeMultiplier
-                )
+                ) && reaches(option.attack)
             if accepted {
                 return option.attack
             }

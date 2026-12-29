@@ -50,14 +50,18 @@ nonisolated public struct CombatAssistReadout: Equatable, Sendable {
         public var started: Int
         /// The bearing from the target of the place the fighter holds, in degrees.
         public var placeDegrees: Float?
+        /// Which part of the movement loop runs: `close`, `flanking`, or `ranged`.
+        public var branch: String?
 
         public init(
-            actor: ReferenceKey, current: String?, started: Int, placeDegrees: Float? = nil
+            actor: ReferenceKey, current: String?, started: Int, placeDegrees: Float? = nil,
+            branch: String? = nil
         ) {
             self.actor = actor
             self.current = current
             self.started = started
             self.placeDegrees = placeDegrees
+            self.branch = branch
         }
     }
 

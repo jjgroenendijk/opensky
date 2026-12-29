@@ -30,6 +30,8 @@ struct NPCArcherState {
 nonisolated public struct NPCSwingState: Equatable, Sendable {
     /// The attack each NPC's pick chose for its swing in progress.
     public internal(set) var pickedAttacks: [ReferenceKey: NPCAttack] = [:]
+    /// What each NPC's graph refused of the swing that starts now.
+    var refusals: [ReferenceKey: NPCRefusedAttacks] = [:]
     /// The hand of the blow that lands now.
     var landingHand = MeleeStrikeHand.right
     /// The NPCs whose graph plays the swing, so its hit frames land the blows.

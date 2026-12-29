@@ -47,6 +47,7 @@ extension CombatLoopRuntime.WeaponReadiness {
         clock: inout CombatWeaponClock, world: any CombatLoopWorld
     ) {
         let facts = world.combatEquipment(of: actor.key)
+        clock.leftHandFirst = facts.leftHandFirst
         let entries = CombatEquipmentList.entries(
             of: facts, style: owner.styleTuning(of: actor.key) ?? .neutral,
             flees: owner.machines[actor.key]?.phase == .fleeing,

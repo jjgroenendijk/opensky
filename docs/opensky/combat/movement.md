@@ -11,22 +11,23 @@ The game's rules are on [the Skyrim page](../../skyrim/combat/movement.md).
 
 ## In OpenSky
 
-A melee NPC runs these parts of the close loop:
+Every fighter with a combat style runs one movement loop, `CombatMoveLoop`, beside its attacks and
+its guard. A fighter without its own style has the default one, so the loop runs for all.
 
-- the in-range moves ([close-range
-  movement](../../skyrim/formats/combat-style.md#close-range-movement));
-- the advance to a free place, and the reposition when it stands out of its place;
-- the surround and the distant circle once its advance path has failed for more than 1 s, then the
-  0.25 s wait.
+- `CombatMoveLoop` is pure. It gets `CombatBehaviorInputs` and gives a `CombatMoveOrder`: a goal, a
+  pace, and when the move ends. The close, ranged, and flank branches each have a file of their own.
+- `CombatLoopRuntime.FighterMoves` carries an order out. It asks the mover for a path that ends
+  within the tolerance of the move, and tells the loop when the walk ends or fails.
+- `CombatPlaceBook` keeps the places round one target. A fighter gives its place back when its
+  branch or its target changes.
+- `CombatFightArea` is the sphere every fighter stays in. A goal outside it is pulled back to its
+  edge.
+- The search for a location to shoot from asks the navmesh for spots through the `CombatGround`
+  port, so a test can give its own ground.
 
-A melee NPC whose style has the flanking flag runs the flanking loop in place of the advance and
-the close moves.
+An archer does not run to cover yet, which is the open part of the movement loop.
 
-An archer rolls the strafe every 0.25 s and strafes while it draws. It tries no cover, no
-attack location, and no circle.
-
-- Each move ends when the mover ends its walk, as the in-range moves do. A path that ends further
-  from its point than the actor's radius or 64 units, whichever is larger, is refused.
+`openskycli game state assist` shows the branch and the move of each fighter under `closeMoves`.
 
 ## Unreachable targets
 

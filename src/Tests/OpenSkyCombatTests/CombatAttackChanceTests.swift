@@ -11,6 +11,7 @@ struct CombatAttackChanceTests {
     private static func settings(chance: Float) -> CombatBehaviorSettings {
         var settings = Fixture.neverCasting
         settings.attackChance = chance
+        settings.movesByStyle = true
         return settings
     }
 
@@ -47,12 +48,13 @@ struct CombatAttackChanceTests {
     @Test func aFailedRollWaitsAQuarterSecondBeforeTheNext() {
         var machine = Fixture.machine(settings: Self.settings(chance: 0))
         let inputs = Fixture.inputs()
-        let first = machine.rollsAttack(inputs)
-        #expect(!first)
-        #expect(machine.nextAttackRoll == 0.25)
-        let second = machine.rollsAttack(inputs)
-        #expect(!second)
-        #expect(machine.nextAttackRoll == 0.25)
+        let first = machine.rolledAttack(inputs)
+        #expect(first == nil)
+        #expect(machine.handRolls.right == 0.25)
+        let steps = Fixture.run(&machine, seconds: 0.2, inputs: inputs)
+        let swung = steps.contains(where: \.startedAttack)
+        #expect(!swung)
+        #expect(machine.handRolls.right < 0.1)
     }
 
     @Test func anActorWithAChanceOfZeroNeverSwingsAndOneOfOneSwingsAtOnce() {

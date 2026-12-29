@@ -50,6 +50,8 @@ nonisolated struct CombatBlockLoop: Equatable, Sendable {
     /// Seconds until the next pass.
     var untilPass: Float = 0
     var raised: Guard?
+    /// The guard an attack dropped, which goes up again when no attack starts after all.
+    var dropped: Guard?
     /// The attack under way is a bash.
     var isBashing = false
     private(set) var guardCount = 0

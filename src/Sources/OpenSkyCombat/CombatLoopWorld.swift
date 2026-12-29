@@ -38,7 +38,9 @@ nonisolated public struct CombatTransientCounts: Equatable, Sendable {
 
 /// Everything `CombatLoopRuntime` needs from the session around it.
 @MainActor
-public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceStriking {
+public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseReporting,
+    SurfaceStriking
+{
     /// Where the player is standing and which way they face, this frame.
     var combatPlayer: MeleeAttacker { get }
 
@@ -90,6 +92,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting, SurfaceS
     /// What `key` holds in the left hand besides a weapon: `.shield` for any `ARMO`,
     /// `.torch` for a carried light, nil for nothing.
     func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType?
+    /// Whether no item takes `key`'s left hand, a weapon for both hands included.
+    func combatLeftHandIsEmpty(_ key: ReferenceKey) -> Bool
     /// The base rating of `key`'s worn shield, or nil without one; a bash deals damage by it.
     func combatShieldRating(of key: ReferenceKey) -> Float?
     /// What the player's melee does now, or nil in a world without it.
@@ -415,6 +419,10 @@ extension CombatLoopWorld {
 
     public func combatIsChild(_: ReferenceKey) -> Bool {
         false
+    }
+
+    public func combatLeftHandIsEmpty(_ key: ReferenceKey) -> Bool {
+        combatLeftHandItem(of: key) == nil && combatLeftWeapon(of: key) == nil
     }
 
     /// A world that knows no gear blocks at the full chance.

@@ -360,16 +360,9 @@ extension CombatLoopRuntime {
             inputs.targetIsPlayer = target.key == player.key
             inputs.targetYaw = inputs.targetIsPlayer ? player.facing
                 : world.combatActor(key: target.key)?.yaw
-            BehaviorInputReads(owner: owner).fillBlockInputs(
-                &inputs,
-                of: fight,
-                reach: reach,
-                world: world
-            )
+            BehaviorInputReads(owner: owner).fillBlockInputs(&inputs, of: fight, world: world)
             BehaviorInputReads(owner: owner).fillApproachInputs(&inputs, of: fight, world: world)
-            if !reach.shoots {
-                BehaviorInputReads(owner: owner).fillPlaceInputs(&inputs, of: fight)
-            }
+            BehaviorInputReads(owner: owner).fillPlaceInputs(&inputs, of: fight, world: world)
             return inputs
         }
     }
@@ -383,7 +376,13 @@ extension CombatLoopRuntime {
         groupFighters.keepOnly { kept.contains($0) }
         playerGroup = nil
         unreachables.keepOnly { kept.contains($0) }
-        holdAreas.keepOnly { kept.contains($0) && machines[$0]?.isEngaged == true }
+        let fights = { (key: ReferenceKey) in
+            kept.contains(key) && self.machines[key]?.isEngaged == true
+        }
+        holdAreas.keepOnly(where: fights)
+        fightAreas.keepOnly(where: fights)
+        walkGoals.keepOnly(where: fights)
+        sightClocks.keepOnly(where: fights)
     }
 }
 
