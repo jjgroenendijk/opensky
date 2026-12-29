@@ -27,13 +27,14 @@ What the actor holds picks the loops:
 | Two-handed weapon | Attack | No | No | |
 | Bow, crossbow | [Ranged shot](archery.md#npc-archers) | No | No | |
 | Staff, spell, scroll | [Magic](npc-casting.md) | No | No | |
-| Shout | Shout | No | No | |
+| Shout | [Shout](npc-shouts.md) | No | No | |
 | Potion | [Use a potion](npc-potions.md) | No | No | |
 | Torch | None | No | No | |
 | Bare hands | Attack | No | No | |
 
 So an NPC with a sword and a shield attacks with its right hand and blocks with its left hand at the
-same time, while it moves.
+same time, while it moves. A shout runs beside swings and blocks, but it never starts while a hand
+casts. All these loops also run while the fighter flies.
 
 The block with an empty left hand is the [left-hand block entry](equipment.md#which-items-it-lists).
 It needs a melee weapon in the right hand. Bare hands and a dagger do not count. A spell or a staff
