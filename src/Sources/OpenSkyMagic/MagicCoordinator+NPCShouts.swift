@@ -141,6 +141,7 @@ extension MagicCoordinator.ShoutVoice {
             words: cast?.words ?? 0,
             seconds: cast?.clock ?? state.playerVoiceClock ?? 0, recoverySeconds: recovery
         )
+        readout.recoveryLength = actor == .player ? coordinator.shoutMachine.cooldownTotal : nil
         readout.lines = lines.map(\.subtype.description)
         readout.breathSeconds = state.breaths[actor]?.seconds
         return readout

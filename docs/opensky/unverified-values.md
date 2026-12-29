@@ -45,7 +45,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Light and other spell radii | OpenSky's radius | [magic archetypes](magic/archetypes.md) |
 | Telekinesis hold distance and throw speed | OpenSky's numbers | [magic archetypes](magic/archetypes.md) |
 | Paralysis ragdoll speed scale | OpenSky's scale | [magic archetypes](magic/archetypes.md) |
-| Shout times | How `fShoutTime1` and `fShoutTime2` are used | [shouts](magic/shouts.md) |
 | Favour test crime value | The bounty the crime would cost, for every kind but theft and a werewolf transformation | [Crime](crime/bounty.md) |
 
 ## Actors, AI, and detection

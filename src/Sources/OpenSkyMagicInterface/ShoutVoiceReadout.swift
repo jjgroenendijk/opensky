@@ -10,6 +10,8 @@ nonisolated public struct NPCVoiceCastReadout: Equatable, Sendable {
     /// Seconds since the cast started.
     public let seconds: Float
     public let recoverySeconds: Float
+    /// The full length of the player's running recovery; nil for an NPC.
+    public var recoveryLength: Float?
     /// The `DIAL` subtypes of the voice power lines spoken, in order.
     public var lines: [String] = []
     /// Seconds the breath of a concentration shout has lasted; nil without a breath.

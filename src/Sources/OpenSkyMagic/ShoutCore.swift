@@ -92,6 +92,12 @@ nonisolated public struct ShoutMachine: Equatable, Sendable {
         cooldownTotal = cooldown
     }
 
+    /// The cooldown a save brought back: the time left, and the full length.
+    mutating func restoreCooldown(_ seconds: Float, of total: Float) {
+        startCooldown(seconds)
+        cooldownTotal = cooldown > 0 ? max(total, cooldown) : 0
+    }
+
     /// One frame, with what the graph said since the last one.
     public mutating func advance(
         input: (held: Bool, news: VoiceGraphNews), delta: Float, unlockedWords: Int,

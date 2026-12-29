@@ -129,46 +129,40 @@ extension MagicCoordinator.ShoutVoice {
         return coordinator.frameStep.takeCommands()
     }
 
-    /// The player speaks the same voice power lines as an NPC, at the same times from the
-    /// press. The word count is the one the hold has reached by then.
+    /// The player speaks the same voice power lines as an NPC. A key let go early skips the
+    /// wait, so its lines come at the release.
     private func advancePlayerVoiceLines(delta: Float, unlocked: Int) {
+        guard let before = coordinator.shoutState.playerVoiceClock else { return }
         let settings = coordinator.rules.shouts
-        guard
-            let before = coordinator.shoutState.playerVoiceClock,
-            before < settings.thirdWordHold
-        else { return }
         let now = before + (delta.isFinite ? max(delta, 0) : 0)
-        coordinator.shoutState.playerVoiceClock = now
-        let words: Int = switch coordinator.shoutMachine.phase {
-        case let .inhaling(held): ShoutCore.words(
-                held: held,
-                unlocked: unlocked,
-                settings: settings
-            )
-        case let .exhaling(words, _): words
-        case .idle: lastShoutWords
+        let words: Int
+        let isReleased: Bool
+        switch coordinator.shoutMachine.phase {
+        case let .inhaling(held):
+            words = ShoutCore.words(held: held, unlocked: unlocked, settings: settings)
+            isReleased = false
+        case let .exhaling(count, _):
+            (words, isReleased) = (count, true)
+        case .idle:
+            coordinator.shoutState.playerVoiceClock = nil
+            return
         }
-        var lines: [VoicePowerLine] = []
-        if before < settings.secondWordHold, now >= settings.secondWordHold {
-            lines.append(.start(words: words))
+        coordinator.shoutState.playerVoiceClock = now
+        let spoken = coordinator.shoutState.voiceLines[.player]?.count ?? 0
+        if spoken == 0, isReleased || now >= settings.secondWordHold {
+            speakPlayerLine(.start(words: words))
         }
         if
-            before < settings.thirdWordHold, now >= settings.thirdWordHold,
+            spoken < 2, isReleased || now >= settings.thirdWordHold,
             let end = VoicePowerLine.end(words: words)
         {
-            lines.append(end)
-        }
-        for line in lines {
-            coordinator.shoutState.voiceLines[.player, default: []].append(line)
-            coordinator.pendingCommands.append(.voicePowerLine(line.subtype, actor: .player))
+            speakPlayerLine(end)
         }
     }
 
-    private var lastShoutWords: Int {
-        if case let .shouted(_, words, _) = coordinator.shoutState.lastShout {
-            return words
-        }
-        return 1
+    private func speakPlayerLine(_ line: VoicePowerLine) {
+        coordinator.shoutState.voiceLines[.player, default: []].append(line)
+        coordinator.pendingCommands.append(.voicePowerLine(line.subtype, actor: .player))
     }
 
     /// The press: every refusal is checked here, so a held key that was refused stays quiet.
@@ -231,9 +225,9 @@ extension MagicCoordinator.ShoutVoice {
 }
 
 extension MagicCoordinator.ShoutVoice {
-    /// The player's shout cooldown a save brought back, in seconds.
-    public func restoreShoutCooldown(_ seconds: Float) {
-        coordinator.shoutMachine.startCooldown(seconds)
+    /// The player's shout cooldown a save brought back: the seconds left, and its full length.
+    public func restoreShoutCooldown(_ seconds: Float, of total: Float) {
+        coordinator.shoutMachine.restoreCooldown(seconds, of: total)
     }
 }
 

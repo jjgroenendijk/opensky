@@ -126,6 +126,7 @@ extension RuntimeStateSaveContentsAdapter {
 
     private enum Extra {
         static let shoutCooldown = "engine:shoutCooldown"
+        static let shoutCooldownLength = "engine:shoutCooldownLength"
         static let jailNonViolent = "engine:jailNonViolentGold"
         static let jailViolent = "engine:jailViolentGold"
         static let jailDays = "engine:jailDays"
@@ -146,11 +147,13 @@ extension RuntimeStateSaveContentsAdapter {
         )
         guard let bridge = game.scripts.bridge else { return }
         bridge.storeWaitingResets()
-        let cooldown = game.magic.shoutMachine.cooldown
+        let shout = game.magic.shoutMachine
         let stay = game.crime.jailStay
         let outfit = stay?.outfit.compactMap(bridge.referenceKey(forFormID:)) ?? []
         bridge.updateScriptedState(of: .player) { state in
-            state.setValue(Extra.shoutCooldown, cooldown > 0 ? cooldown : nil)
+            let recovers = shout.cooldown > 0
+            state.setValue(Extra.shoutCooldown, recovers ? shout.cooldown : nil)
+            state.setValue(Extra.shoutCooldownLength, recovers ? shout.cooldownTotal : nil)
             state.setValue(Extra.jailNonViolent, stay.map { Float($0.nonViolentGold) })
             state.setValue(Extra.jailViolent, stay.map { Float($0.violentGold) })
             state.setValue(Extra.jailDays, stay.map { Float($0.sentenceDays) })
@@ -172,7 +175,10 @@ extension RuntimeStateSaveContentsAdapter {
         guard let bridge = game.scripts.bridge else { return }
         bridge.resumeWaitingResets()
         let state = bridge.scriptedState(of: .player)
-        game.magic.shoutVoice.restoreShoutCooldown(state.value(Extra.shoutCooldown) ?? 0)
+        let cooldown = state.value(Extra.shoutCooldown) ?? 0
+        game.magic.shoutVoice.restoreShoutCooldown(
+            cooldown, of: state.value(Extra.shoutCooldownLength) ?? cooldown
+        )
         guard
             let faction = state.form(Extra.jailFaction),
             let marker = state.form(Extra.jailMarker)

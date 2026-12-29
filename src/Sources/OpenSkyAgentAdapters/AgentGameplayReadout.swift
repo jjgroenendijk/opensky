@@ -42,6 +42,7 @@ public struct AgentGameplayReadout {
             "words": .init(voice.words),
             "seconds": .init(voice.seconds),
             "recovery": .init(voice.recoverySeconds),
+            "recoveryLength": voice.recoveryLength.map { .init($0) } ?? .null,
             "breath": voice.breathSeconds.map { .init($0) } ?? .null,
             "lines": .array(voice.lines.map(AgentJSON.string))
         ]

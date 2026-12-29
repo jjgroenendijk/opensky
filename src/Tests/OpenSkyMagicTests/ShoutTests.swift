@@ -96,6 +96,7 @@ struct ShoutTests {
         let commands = trial.shout(holding: Self.frame)
         #expect(commands == [
             .voiceAction(.start, actor: .player), .voiceAction(.release, actor: .player),
+            .voicePowerLine(VoicePowerLine.startShort.subtype, actor: .player),
             .playerShouted(words: 1)
         ])
         #expect(trial.world.spellCasts == [spell(ShoutPluginFixture.Form.spell1)])
@@ -104,12 +105,13 @@ struct ShoutTests {
         #expect(recovery == trial.coordinator.shoutMachine.cooldown, "the player's recovery")
     }
 
-    /// The player speaks the voice power lines at 0.2 s and 0.9 s from the press, by the
-    /// words the hold reached: a tap says only the short start line.
+    /// A key let go early skips the wait, so every line is out before the shout fires.
     @Test func thePlayerSpeaksTheVoicePowerLines() throws {
         for (hold, lines) in [(Self.frame, ["VPSS"]), (Float(0.5), ["VPSL", "VPES"])] {
             var trial = try session()
             var commands = trial.shout(holding: hold)
+            let last = try #require(commands.last)
+            #expect(last == .playerShouted(words: lines.count))
             for _ in 0 ..< 60 {
                 commands += trial.coordinator.shoutVoice.advanceShout(
                     held: false, delta: Self.frame, events: [], isPlayerControlled: true
@@ -123,6 +125,16 @@ struct ShoutTests {
             #expect(spoken == lines)
             #expect(trial.coordinator.shoutVoice.npcVoiceCast(of: .player)?.lines == lines)
         }
+    }
+
+    @Test func aSavedCooldownKeepsItsFullLength() throws {
+        let trial = try session()
+        trial.coordinator.shoutVoice.restoreShoutCooldown(5, of: 20)
+        let readout = try #require(trial.coordinator.shoutVoice.npcVoiceCast(of: .player))
+        #expect(readout.recoverySeconds == 5)
+        #expect(readout.recoveryLength == 20)
+        trial.coordinator.shoutVoice.restoreShoutCooldown(0, of: 20)
+        #expect(trial.coordinator.shoutMachine.cooldownTotal == 0)
     }
 
     /// The fixture has two words, so a hold releases by itself at `fShoutTime2`.
