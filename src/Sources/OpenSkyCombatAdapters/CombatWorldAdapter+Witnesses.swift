@@ -164,6 +164,30 @@ extension CombatWorldAdapter {
         )
     }
 
+    public var groups: any CombatGroupWorld {
+        CombatGroupsAdapter(game: frames.hosts)
+    }
+
+    public var search: any CombatSearchWorld {
+        CombatSearchAdapter(game: frames.hosts)
+    }
+
+    public var flight: any CombatFlightWorld {
+        CombatFlightAdapter(
+            game: frames.hosts, search: CombatSearchAdapter(game: frames.hosts)
+        )
+    }
+
+    public var peace: any CombatPeaceWorld {
+        CombatPeaceAdapter(game: frames.hosts)
+    }
+
+    public var witnesses: any CombatWitnessWorld {
+        CombatWitnessAdapter(
+            game: frames.hosts, groups: CombatGroupsAdapter(game: frames.hosts)
+        )
+    }
+
     public var gearReads: any CombatGearReads {
         gear
     }

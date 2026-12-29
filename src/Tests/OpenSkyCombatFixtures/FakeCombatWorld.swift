@@ -19,6 +19,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var player = MeleeAttacker(key: .player, feet: SIMD3<Float>(), facing: 0)
     public var actors: [CombatActorObservation] = []
     public var hostility: [ReferenceKey: ActorHostility] = [:]
+    /// The fight that hears of each blow that lands. Nil keeps the blows quiet.
+    public weak var fight: CombatLoopRuntime?
     public var reactions: [ReferenceKey: ActorReaction] = [:]
     public var blocks: [ReferenceKey: MeleeBlockKind] = [:]
     /// Actors with no shield; every other actor wears one.
@@ -63,7 +65,12 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var aimPoints: [ReferenceKey: SIMD3<Float>] = [:]
     /// Each warning line said: the speaker, then its target.
     public var warningLines: [[ReferenceKey]] = []
-    public var temperaments: [ReferenceKey: CombatTemperament] = [:]
+    public var confidences: [ReferenceKey: Float] = [:]
+    public private(set) lazy var groups = FakeCombatGroups(world: self)
+    public let witnesses = FakeCombatWitnesses()
+    public let search = FakeCombatSearch()
+    public let flight = FakeCombatFlight()
+    public let peace = FakeCombatPeace()
     public var dangerThreats: [DangerThreat] = []
     public var healthFractions: [ReferenceKey: Float] = [:]
     public var influences: [ReferenceKey: ActorMagicInfluence] = [:]
@@ -107,15 +114,15 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var attackDiseases: [ReferenceKey: [String: ReferenceKey]] = [:]
     public var diseaseResists: [ReferenceKey: Float] = [:]
     /// Each disease given, as (disease, target), in order.
-    public private(set) var contractedDiseases: [(disease: ReferenceKey, target: ReferenceKey)] = []
+    public var contractedDiseases: [(disease: ReferenceKey, target: ReferenceKey)] = []
 
     /// Each actor's race attacks, and its Stamina when set.
     public var raceAttacks: [ReferenceKey: [RaceAttack]] = [:]
     public var staminas: [ReferenceKey: Float] = [:]
     /// Each knockdown pushed, as (target, magnitude), in order.
-    public private(set) var paidHitFrames: [(key: ReferenceKey, event: String)] = []
-    public private(set) var knockdowns: [(target: ReferenceKey, magnitude: Float)] = []
-    public private(set) var knockdownStaggerMults: [Float] = []
+    public var paidHitFrames: [(key: ReferenceKey, event: String)] = []
+    public var knockdowns: [(target: ReferenceKey, magnitude: Float)] = []
+    public var knockdownStaggerMults: [Float] = []
     /// A turn faces the actor at its point at once, as the mover does over a few frames.
     public var turnsActors = true
 
@@ -174,7 +181,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     /// Each actor's strength facts. Without an entry, the player is weak (unarmed 1) and
     /// every other actor strong (unarmed 10), both at 100 health.
     public var strengthFacts: [ReferenceKey: CombatStrengthFacts] = [:]
-    /// Actors the player does not detect, for the battle music.
+    /// Actors the player does not detect.
     public var unseenByPlayer: Set<ReferenceKey> = []
     public private(set) var moveRequests: [(key: ReferenceKey, point: SIMD3<Float>)] = []
     public private(set) var stopRequests: [ReferenceKey] = []
@@ -316,13 +323,11 @@ public final class FakeCombatWorld: CombatLoopWorld {
         musicChanges.append(active)
     }
 
-    public func combatStrengthFacts(of key: ReferenceKey) -> CombatStrengthFacts? {
+    public func combatStrengthFacts(
+        of key: ReferenceKey, best _: CombatEquipmentItem?
+    ) -> CombatStrengthFacts? {
         strengthFacts[key]
             ?? CombatStrengthFacts(unarmedDamage: key == .player ? 1 : 10, health: 100)
-    }
-
-    public func combatPlayerDetects(_ key: ReferenceKey) -> Bool {
-        !unseenByPlayer.contains(key)
     }
 
     public func combatInfluence(of key: ReferenceKey) -> ActorMagicInfluence {
@@ -351,10 +356,28 @@ extension FakeCombatWorld {
         actors
     }
 
-    public func combatTemperament(
-        of key: ReferenceKey, toward _: ReferenceKey
-    ) -> CombatTemperament? {
-        temperaments[key]
+    public func combatConfidence(of key: ReferenceKey) -> Float? {
+        confidences[key]
+    }
+
+    public var combatGroups: any CombatGroupWorld {
+        groups
+    }
+
+    public var combatSearch: any CombatSearchWorld {
+        search
+    }
+
+    public var combatFlight: any CombatFlightWorld {
+        flight
+    }
+
+    public var combatPeace: any CombatPeaceWorld {
+        peace
+    }
+
+    public var combatWitnesses: any CombatWitnessWorld {
+        witnesses
     }
 
     public func combatReaction(toPlayerOf key: ReferenceKey) -> ActorReaction? {
@@ -532,50 +555,5 @@ extension FakeCombatWorld {
 
     public func combatAttacksPlayerOnSightForCrimes(_ key: ReferenceKey) -> Bool {
         crimeAttackers.contains(key)
-    }
-}
-
-/// The race attack, knockdown, and disease reads a blow lands through.
-extension FakeCombatWorld {
-    public func combatAttacks(of attacker: ReferenceKey) -> [RaceAttack] {
-        raceAttacks[attacker] ?? []
-    }
-
-    public func combatAttackEvents(
-        of key: ReferenceKey, right _: CombatHandType, left _: CombatHandType
-    ) -> Set<String>? {
-        clippedAttackEvents[key]
-    }
-
-    public func combatStamina(of key: ReferenceKey) -> Float? {
-        staminas[key]
-    }
-
-    public func payCombatHitFrame(
-        _ attack: NPCAttack, rightHand _: MeleeWeaponProfile, of key: ReferenceKey
-    ) {
-        paidHitFrames.append((key, attack.event))
-    }
-
-    public func knockDownCombatTarget(
-        _ target: ReferenceKey, from _: SIMD3<Float>, magnitude: Float, staggerMult: Float
-    ) {
-        knockdowns.append((target, magnitude))
-        knockdownStaggerMults.append(staggerMult)
-    }
-
-    public func combatAttackDisease(of attacker: ReferenceKey, event: String) -> ReferenceKey? {
-        attackDiseases[attacker]?[event]
-    }
-
-    public func combatDiseaseResist(of target: ReferenceKey) -> Float? {
-        diseaseResists[target]
-    }
-
-    @discardableResult
-    public func contractCombatDisease(_ disease: ReferenceKey, on target: ReferenceKey) -> Bool {
-        guard !contractedDiseases.contains(where: { $0 == (disease, target) }) else { return false }
-        contractedDiseases.append((disease, target))
-        return true
     }
 }

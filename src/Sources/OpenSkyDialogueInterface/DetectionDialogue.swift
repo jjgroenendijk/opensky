@@ -8,22 +8,25 @@ import simd
 /// One NPC in a fight, as the detection dialogue sees it.
 nonisolated public struct DetectionMember: Equatable, Sendable {
     public let key: ReferenceKey
-    /// Whom it fights. Members with one target form a group.
+    /// Its combat group.
+    public let group: Int
+    /// Whom it fights.
     public let target: ReferenceKey
     public let feet: SIMD3<Float>
-    /// It searches for a target it lost; false while it fights a target it detects.
-    public let isSearching: Bool
+    /// What its group's record of the target says now.
+    public let record: DetectionRecord
     /// Alive, in no scene or conversation, and within hearing range of the camera.
     public let canSpeak: Bool
 
     public init(
-        key: ReferenceKey, target: ReferenceKey, feet: SIMD3<Float>, isSearching: Bool,
-        canSpeak: Bool = true
+        key: ReferenceKey, group: Int, target: ReferenceKey, feet: SIMD3<Float>,
+        record: DetectionRecord, canSpeak: Bool = true
     ) {
         self.key = key
+        self.group = group
         self.target = target
         self.feet = feet
-        self.isSearching = isSearching
+        self.record = record
         self.canSpeak = canSpeak
     }
 }
@@ -114,35 +117,8 @@ nonisolated public struct DetectionLine: Equatable, Sendable {
     }
 }
 
-/// What a witness of a death knows, for the DetectFriendDie rule.
-nonisolated public struct FriendDeathWitness: Equatable, Sendable {
-    public var detectsKiller = false
-    public var isInCrimeFaction = false
-    public var isHostileToKiller = false
-    public var isFriendOfVictim = false
-    public var isFriendOfKiller = false
-
-    public init() {}
-}
-
-/// docs/skyrim/combat/detection-dialogue.md#detectfrienddie.
-nonisolated public enum FriendDeathRule {
-    /// The topic subtype of the line a witness says about the victim.
+/// The line of a witness that turns on the killer of its friend
+/// (docs/skyrim/combat/detection-dialogue.md#detectfrienddie).
+nonisolated public enum FriendDeathLine {
     public static let subtype: FourCC = "DFDA"
-    /// How near the victim a witness must stand to count as detecting it. OpenSky's
-    /// stand-in, because detection is kept only toward the player.
-    public static let witnessDistance: Float = 2048
-
-    /// True when the witness starts combat with the killer and says its line. A
-    /// witness of the crime faction that detects the killer takes the guard path.
-    public static func turnsOnKiller(_ witness: FriendDeathWitness) -> Bool {
-        if witness.detectsKiller, witness.isInCrimeFaction {
-            return false
-        }
-        if witness.isHostileToKiller {
-            return true
-        }
-        guard witness.isFriendOfVictim else { return false }
-        return !witness.isFriendOfKiller || witness.isInCrimeFaction
-    }
 }

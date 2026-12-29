@@ -43,6 +43,22 @@ nonisolated public struct CrimeAlarmReadout: Sendable {
     public let jailFollowers: [ReferenceKey]
     /// The player's trespass state in the cell they stand in.
     public var trespass = Trespass()
+    public var arrest = Arrest()
+
+    /// What the crime factions want of the player now.
+    /// See docs/skyrim/crime/violent-crimes.md#when-guards-seek-the-arrest.
+    nonisolated public struct Arrest: Equatable, Sendable {
+        /// The factions that count the player as an enemy.
+        public var enemies: [ReferenceKey] = []
+        /// The factions whose guards attack at once.
+        public var seeking: [ReferenceKey] = []
+        public var surrenderedTo: [ReferenceKey] = []
+        /// The mark `StopCombatAlarm` leaves on the player.
+        public var isBeingArrested = false
+        public var hasEscapedJail = false
+
+        public init() {}
+    }
 
     /// See docs/opensky/crime/bounty.md#who-may-be-in-a-private-cell.
     nonisolated public struct Trespass: Equatable, Sendable {

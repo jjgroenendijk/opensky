@@ -35,7 +35,7 @@ struct EffectsTrapBlameAdapter {
     func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
         guard blames(victim, cause) else { return }
         reportAssault(on: victim, by: cause)
-        game.perception.runtime?.noteAttack(by: cause)
+        game.perception.runtime?.noteAttack(by: cause, on: victim)
         game.scripts.bridge?.recordHit(
             ScriptHitEvent(target: victim, aggressor: cause, damage: damage)
         )
@@ -66,8 +66,11 @@ struct EffectsTrapBlameAdapter {
     }
 
     private func turn(_ victim: ReferenceKey, on cause: ReferenceKey) {
-        guard cause == .player else { return }
-        game.combat.loop?.notePlayerHits([victim], staggered: [])
+        if cause == .player {
+            game.combat.loop?.notePlayerHits([victim], staggered: [])
+        } else {
+            game.combat.loop?.noteHit(on: victim, by: cause)
+        }
     }
 
     /// A weapon with the "Non-hostile" flag in the right hand makes no enemy, even through a

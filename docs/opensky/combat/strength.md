@@ -11,10 +11,9 @@ The game's rules are on [the Skyrim page](../../skyrim/combat/strength.md).
 
 ## In OpenSky
 
-OpenSky decides battle music by these rules, with these readings of its own:
-
-- The player detects an actor for the music check by OpenSky's own test, described in the
-  [unverified combat values](unverified-values.md).
+OpenSky decides battle music by these rules, over the [combat groups](groups.md). A fighter's best
+attack is the one its last [equipment choice](../../skyrim/combat/equipment.md#scores) scored
+highest.
 
 `openskycli game state music` shows the decision under `threat`: `playerStrength`, the
 `enemyStrength` total of the enemies the player detects, the `threatRatio`, the `fairFights`

@@ -1,6 +1,5 @@
-// Pure combat-step questions: approach distance, flee check, and the
-// flee point. Split from `CombatBehaviorMachine`, because none reads its state.
-// `fleePoint` takes the turn angle; the machine owns the random draw, so fights replay.
+// Pure combat-step questions: approach distance and flee check.
+// Split from `CombatBehaviorMachine`, because none reads its state.
 // See docs/skyrim/combat/behavior.md.
 
 import Foundation
@@ -29,20 +28,16 @@ nonisolated extension CombatBehaviorInputs {
             || distance < reach + max(attackTravel, 0) + bodyRadii + Self.attackCheckRange
     }
 
-    /// Whether the actor's Confidence breaks it off, or a spell frightened it. Rally
-    /// "maxes the Confidence", so a rallied actor never breaks off. Without a known
-    /// Confidence, an actor breaks off when hurt below the flee fraction.
-    func shouldFlee(settings: CombatBehaviorSettings) -> Bool {
+    /// Whether the actor's Confidence breaks it off, a spell frightened it, or it is a child. Rally
+    /// "maxes the Confidence", so a rallied actor never breaks off.
+    var shouldFlee: Bool {
         if influence.isRallied {
             return false
         }
-        if influence.isFrightened {
+        if influence.isFrightened || isChild {
             return true
         }
-        if let temperament {
-            return temperament.breaksOff
-        }
-        return healthFraction.isFinite && healthFraction <= settings.fleeHealthFraction
+        return temperament?.breaksOff == true
     }
 
     /// The distance a fighter in reach keeps waiting at before it closes again.
@@ -68,19 +63,6 @@ nonisolated extension CombatBehaviorInputs {
         let planar = SIMD2(offset.x, offset.y)
         let direction = simd_length(planar) > 0 ? simd_normalize(planar) : SIMD2<Float>(1, 0)
         return SIMD3(direction.x, direction.y, 0)
-    }
-
-    /// A point `fleeDistance` away along target-to-actor, turned by `turn` radians. Turned,
-    /// so a retry asks a new path and two fleeing actors scatter.
-    func fleePoint(turnedBy turn: Float, settings: CombatBehaviorSettings) -> SIMD3<Float> {
-        let offset = actorPosition - targetPosition
-        let planar = SIMD2(offset.x, offset.y)
-        let base = simd_length(planar) > 0 ? simd_normalize(planar) : SIMD2<Float>(1, 0)
-        let direction = SIMD2(
-            base.x * cos(turn) - base.y * sin(turn),
-            base.x * sin(turn) + base.y * cos(turn)
-        )
-        return actorPosition + SIMD3(direction.x, direction.y, 0) * settings.fleeDistance
     }
 }
 

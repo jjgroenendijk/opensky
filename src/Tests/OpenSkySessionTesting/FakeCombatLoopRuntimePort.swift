@@ -3,6 +3,7 @@
 public import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
+public import OpenSkyPerceptionInterface
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `CombatLoopRuntimePort`.
@@ -29,6 +30,7 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var combatVelocityResult: SIMD3<Float> = .zero
     public var combatTargetsCalls: [ReferenceKey] = []
     public var combatTargetsResult: Set<ReferenceKey> = []
+    public var groupReadouts: [CombatGroupReadout] = []
     public var commanders: [ReferenceKey: ReferenceKey] = [:]
     public var commandCalls: [CommandCall] = []
     public var equipBestWeaponCalls: [ReferenceKey] = []
@@ -46,12 +48,17 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var aggressors: Set<ReferenceKey> = []
     public var hostilityCalls: [ReferenceKey] = []
     public var hostilityResult: ActorHostility?
+    public var forgetYieldCallCount = 0
     public var isPlayerInCombat = false
+    public var perceptionGroups: [PerceptionGroup] = []
     public var noteStaggerCalls: [ReferenceKey] = []
     public var noteDisarmCalls: [ReferenceKey] = []
     public var pickedUpItemCalls: [ReferenceKey] = []
     public var pickedUpItemResult: CombatPickupReadout?
     public var hearGraphEventCalls: [(event: String, actor: ReferenceKey)] = []
+    public var noteAttackSeenCalls: [(attacker: ReferenceKey, victim: ReferenceKey)] = []
+    public var noteKillingSeenCalls: [ReferenceKey] = []
+    public var noteHitCalls: [(victim: ReferenceKey, attacker: ReferenceKey)] = []
     public var notePlayerHitsCalls: [(targets: [ReferenceKey], staggered: Set<ReferenceKey>)] = []
     public var phaseCalls: [ReferenceKey] = []
     public var phaseResult: CombatBehaviorPhase?
@@ -69,6 +76,7 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var startCombatResult = false
     public var stopCombatCalls: [ReferenceKey] = []
     public var stopCombatResult = false
+    public var stopCombatAlarmCalls: [ReferenceKey] = []
 
     public init() {}
 }
@@ -182,6 +190,10 @@ nonisolated extension FakeCombatLoopRuntimePort {
         return hostilityResult
     }
 
+    public func forgetYield() {
+        forgetYieldCallCount += 1
+    }
+
     public func noteStagger(of key: ReferenceKey) {
         noteStaggerCalls.append(key)
     }
@@ -197,6 +209,18 @@ nonisolated extension FakeCombatLoopRuntimePort {
 
     public func hearGraphEvent(_ event: String, from actor: ReferenceKey) {
         hearGraphEventCalls.append((event: event, actor: actor))
+    }
+
+    public func noteAttackSeen(by attacker: ReferenceKey, on victim: ReferenceKey) {
+        noteAttackSeenCalls.append((attacker: attacker, victim: victim))
+    }
+
+    public func noteKillingSeen(of victim: ReferenceKey) {
+        noteKillingSeenCalls.append(victim)
+    }
+
+    public func noteHit(on victim: ReferenceKey, by attacker: ReferenceKey) {
+        noteHitCalls.append((victim: victim, attacker: attacker))
     }
 
     public func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey>) {
@@ -259,5 +283,9 @@ nonisolated extension FakeCombatLoopRuntimePort {
     public func stopCombat(_ actor: ReferenceKey) -> Bool {
         stopCombatCalls.append(actor)
         return stopCombatResult
+    }
+
+    public func stopCombatAlarm(_ actor: ReferenceKey) {
+        stopCombatAlarmCalls.append(actor)
     }
 }

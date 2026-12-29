@@ -61,14 +61,15 @@ struct CombatTargetTrackTests {
         #expect(track.phase == .lost)
     }
 
-    @Test func aMemberAtTheLastKnownPlaceLosesAHitTarget() {
+    @Test func aTargetThatHitAMemberUnseenIsLostWithAPlaceToSearch() {
         var track = CombatTargetTrack()
-        var sighting = unseen(at: origin, value: -5)
-        sighting.memberSeesLastKnown = true
+        let sighting = unseen(at: origin, value: -5)
         track.advance(sighting, by: 1)
         #expect(track.phase == .hidden)
         track.addSearchPlace(SIMD3(100, 0, 0))
-        #expect(track.lastKnown == SIMD3(100, 0, 0))
+        #expect(track.isListed)
+        #expect(track.heard?.position == SIMD3(100, 0, 0))
+        #expect(track.lastKnown == nil)
         track.advance(sighting, by: 1)
         #expect(track.phase == .lost)
     }
@@ -82,29 +83,26 @@ struct CombatTargetTrackTests {
         #expect(track.phase == .noticed)
     }
 
-    @Test func aLostTargetIsDroppedAfterThirtySeconds() {
+    @Test func aLostTargetCountsItsTimeUntilItIsNoticedAgain() {
         var track = CombatTargetTrack()
         track.advance(unseen(at: origin, value: 3), by: 1)
-        let dropped1 = track.advance(unseen(at: origin), by: 28)
-        #expect(!dropped1)
-        let dropped2 = track.advance(unseen(at: origin), by: 1)
-        #expect(dropped2)
-        #expect(track == CombatTargetTrack())
+        track.advance(unseen(at: origin), by: 28)
+        #expect(track.phase == .lost)
+        #expect(track.lostSeconds == 29)
+        track.advance(seen(at: origin), by: 1)
+        #expect(track.lostSeconds == 0)
     }
 
-    @Test func engagedMembersKeepALostTargetUntilNoneIsNearForSixtySeconds() {
-        var track = CombatTargetTrack()
-        track.advance(unseen(at: origin, value: 3), by: 1)
-        var sighting = unseen(at: origin)
-        sighting.hasEngagedMember = true
-        sighting.nearestMember = 1000
-        let dropped3 = track.advance(sighting, by: 100)
-        #expect(!dropped3)
-        sighting.nearestMember = 5000
-        let dropped4 = track.advance(sighting, by: 59)
-        #expect(!dropped4)
-        let dropped5 = track.advance(sighting, by: 1)
-        #expect(dropped5)
+    @Test func aMergeKeepsTheLaterPlaceAndTakesTheOtherState() {
+        var older = noticed(then: origin, for: 19)
+        var newer = CombatTargetTrack()
+        newer.notice(at: SIMD3(50, 0, 0))
+        older.merge(newer)
+        #expect(older.phase == .noticed)
+        #expect(older.lastKnown == SIMD3(50, 0, 0))
+        newer.merge(noticed(then: origin, for: 19))
+        #expect(newer.phase == .lost)
+        #expect(newer.lastKnown == SIMD3(50, 0, 0))
     }
 
     @Test func aNoticedTargetKeepsItsPlaceOverASearchPlace() {

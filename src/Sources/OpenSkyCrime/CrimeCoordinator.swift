@@ -139,6 +139,15 @@ public final class CrimeCoordinator {
         didSet { conditionRevision &+= 1 }
     }
 
+    /// Seconds of play since the session began. It stops while the game is paused.
+    var playSeconds: Double = 0
+    /// The player's latest reported assault or murder, which guards take up at a surrender.
+    var lastViolentCrime: ReportedViolence?
+    /// The player left jail before the sentence was over, so nobody lets it yield.
+    public internal(set) var hasEscapedJail = false
+    /// The mark `StopCombatAlarm` leaves on the player: whoever knows its crimes drops them.
+    var isBeingArrested = false
+
     /// Rises on every change of the in-memory state the crime condition seam reads.
     private(set) var conditionRevision: UInt64 = 0
     let conditionCache = CrimeConditionCache()
@@ -283,6 +292,7 @@ public final class CrimeCoordinator {
         }
         guard target != .player, !wasHostile, let reporter else { return }
         assaultedActors.insert(target)
+        sayVictimLine(target)
         let outcome = reporter.reportAssault(on: target)
         assaultBlows[target] = AssaultBlows(outcome: outcome)
         TrespassAndNames(owner: self).note(outcome, as: "Assault")

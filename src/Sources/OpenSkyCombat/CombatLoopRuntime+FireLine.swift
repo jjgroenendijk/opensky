@@ -26,27 +26,6 @@ extension CombatLoopRuntime {
         else { return .zero }
         return track.velocity
     }
-
-    /// The actors that the combat group of `key` fights: their targets and their attackers.
-    /// The group is every fighter with the same target or the same commander.
-    func groupTargets(of key: ReferenceKey) -> Set<ReferenceKey> {
-        let fighters = targets.filter { machines[$0.key]?.isEngaged == true }
-        let commander = commanders[key]
-        var members = Set(fighters.filter { fighter in
-            fighter.value == targets[key]
-                || commander != nil && commanders[fighter.key] == commander
-        }.keys)
-        members.insert(key)
-        if let commander {
-            members.insert(commander)
-        }
-        var foes = Set(members.compactMap { targets[$0] })
-        foes.formUnion(fighters.filter { members.contains($0.value) }.keys)
-        if !playerListers.isDisjoint(with: members) {
-            foes.insert(.player)
-        }
-        return foes
-    }
 }
 
 extension CombatLoopRuntime.BehaviorStrikes {
@@ -58,7 +37,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
             targetVelocity: owner.archers.targetTracks[target.key]?.velocity ?? .zero,
             weapon: weapon
         )
-        line.foes = owner.groupTargets(of: actor.key)
+        line.foes = owner.combatTargets(of: actor.key)
         return line
     }
 }

@@ -149,9 +149,21 @@ extension RuntimeStateCoreAdapter {
                 states[key]?.action?.isRecoiling = false
             }
         }
-        return ActorStateResolution.fight(
-            states: states, playerKey: .player, playerTarget: game.combat.loop?.state.target
-        )
+        fillFights(&states)
+        return ActorStateResolution(states: states)
+    }
+
+    /// Whom each living fighter fights, and how many fight beside it.
+    private func fillFights(_ states: inout [ReferenceKey: ActorConditionState]) {
+        guard let loop = game.combat.loop else { return }
+        for group in loop.perceptionGroups {
+            for member in group.members where states[member]?.isDead == false {
+                states[member]?.groupMemberCount = group.members.count
+            }
+        }
+        for key in states.keys where states[key]?.isDead == false {
+            states[key]?.combatTarget = loop.combatTarget(of: key)
+        }
     }
 
     public func store() async throws -> OpenSkySaveStore {

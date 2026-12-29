@@ -68,6 +68,8 @@ public protocol PackagePort: AnyObject {
     var runtime: ActorPackageRuntime? { get }
     func suspend(_ actor: ReferenceKey)
     /// The actor flees from `threat` outside combat. False when it cannot.
+    /// Every actor that flees from `threat` stops.
+    func endFlights(from threat: ReferenceKey)
     @discardableResult func startFlight(of actor: ReferenceKey, from threat: ReferenceKey) -> Bool
     /// Whether the actor flees outside combat.
     func isFleeing(_ actor: ReferenceKey) -> Bool

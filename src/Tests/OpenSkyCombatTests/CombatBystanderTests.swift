@@ -59,8 +59,8 @@ struct CombatBystanderTests {
         )
         CombatLoopFixture.run(runtime, seconds: 0.1)
         #expect(runtime.activity(of: Self.foe) == .searching)
-        let seconds = runtime.behaviors[Self.foe]?.settings.searchSeconds ?? 0
-        CombatLoopFixture.run(runtime, seconds: seconds + 0.5)
+        CombatLoopFixture.losePlayer(world)
+        CombatLoopFixture.run(runtime, seconds: 1.5)
         #expect(runtime.activity(of: Self.foe) == .notFighting)
         #expect(world.packageResumes == [Self.foe])
     }

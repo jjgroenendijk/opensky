@@ -280,6 +280,16 @@ public final class FactionCoordinator {
         return changed
     }
 
+    /// `key` is no longer angry with the player for a blow. What its factions make of the
+    /// player counts again.
+    public func forgetAnger(of key: ReferenceKey) {
+        guard
+            store.component(ActorCombatState.self, for: key)?.hostility == .hostile,
+            store.reset(.combat, for: key)
+        else { return }
+        pairs.reset(actor: .player)
+    }
+
     /// Others judge the player as `actor` from now on, or as the player again with nil
     /// (docs/skyrim/ai/hostility.md#what-is-stored). Either is a full reset of the player.
     public func disguisePlayer(as actor: ReferenceKey?) {

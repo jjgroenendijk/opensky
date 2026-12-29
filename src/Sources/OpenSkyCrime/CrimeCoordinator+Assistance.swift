@@ -8,9 +8,6 @@ public import OpenSkyFormatsESM
 import OpenSkyGameData
 
 extension CrimeCoordinator {
-    /// Game seconds after resisting arrest in which the player counts as a criminal to
-    /// every member of that crime faction, with no guard needed.
-    static let resistedCrimeSeconds: Double = 300
     /// Gold of the crimes a non-guard knows the player committed, from which it attacks
     /// the player on sight.
     static let knownCrimeAttackGold: Int32 = 100
@@ -54,11 +51,10 @@ extension CrimeCoordinator {
             guard
                 actor == .player,
                 let faction = world.socialProfile(of: helper)?.crimeFaction,
-                owner.guards.resisted.contains(faction)
+                let since = owner.guards.soughtSince[faction]
             else { return .clean }
-            let since = (world.gameSeconds ?? 0) - (owner.guards.resistedAt[faction] ?? -.infinity)
-            return since <= CrimeCoordinator
-                .resistedCrimeSeconds ? .criminal : .criminalWhileAGuardFights
+            return owner.playSeconds - since < GuardResponseState.seekPlaySeconds
+                ? .criminal : .criminalWhileAGuardFights
         }
 
         func attacksPlayerOnSightForCrimes(_ key: ReferenceKey) -> Bool {
@@ -72,7 +68,7 @@ extension CrimeCoordinator {
             }
             if
                 let faction = world.socialProfile(of: key)?.crimeFaction,
-                owner.guards.resisted.contains(faction)
+                owner.guards.enemySince[faction] != nil
             {
                 return true
             }

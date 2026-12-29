@@ -94,10 +94,18 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
     public var npcStandsOnNavmeshResult = false
     public var npcStraightWayCalls: [NpcStraightWayCall] = []
     public var npcStraightWayResult: NavigationStraightWay?
-    public var npcFirstReachedCalls: [(actor: ReferenceKey, goals: [SIMD3<Float>])] = []
+    public var npcFirstReachedCalls: [NpcFirstReachedCall] = []
     public var npcFirstReachedResult: Int?
     public var npcFirstSpotCalls: [(actor: ReferenceKey, search: NavigationSpotSearch)] = []
     public var npcFirstSpotResult: SIMD3<Float>?
+    public var npcSearchTilesCalls: [NavigationSearchArea] = []
+    public var npcSearchTilesResult: [NavigationSearchTile] = []
+    public var npcSeenTilesCalls: [NpcSeenTilesCall] = []
+    public var npcSeenTilesResult: Set<NavigationTriangleID> = []
+    public var npcGroundCalls: [SIMD3<Float>] = []
+    public var npcGroundResult: SIMD3<Float>?
+    public var npcHasClearWalkCalls: [(start: SIMD3<Float>, end: SIMD3<Float>)] = []
+    public var npcHasClearWalkResult = false
 
     public init() {}
 }
@@ -248,294 +256,32 @@ extension FakeCellStreamerActorsPort {
             ].joined(separator: ", ")
         }
     }
-}
 
-nonisolated extension FakeCellStreamerActorsPort {
-    @discardableResult
-    public func faceActor(
-        _ actor: ReferenceKey, towards point: SIMD3<Float>, toleranceDegrees: Float?
-    ) -> Bool {
-        faceActorCalls.append(FaceActorCall(
-            actor: actor,
-            point: point,
-            toleranceDegrees: toleranceDegrees
-        ))
-        return faceActorResult
-    }
+    nonisolated public struct NpcFirstReachedCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let goals: [SIMD3<Float>]
+        public let zones: [NavigationAvoidZone]
 
-    @discardableResult
-    public func knockActor(_ actor: ReferenceKey, velocity: SIMD3<Float>) -> Bool {
-        knockActorCalls.append((actor: actor, velocity: velocity))
-        return knockActorResult
-    }
-
-    @discardableResult
-    public func moveActor(_ request: ActorMoveRequest) -> NPCMoveCommandResult {
-        moveActorCalls.append(request)
-        guard let moveActorResult else {
-            preconditionFailure("FakeCellStreamerActorsPort.moveActor has no result")
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "goals: " + String(describing: goals),
+                "zones: " + String(describing: zones)
+            ].joined(separator: ", ")
         }
-        return moveActorResult
     }
 
-    @discardableResult
-    public func repaceActor(_ request: ActorMoveRequest) -> Bool {
-        repaceActorCalls.append(request)
-        return repaceActorResult
-    }
+    nonisolated public struct NpcSeenTilesCall: CustomStringConvertible {
+        public let tiles: [NavigationSearchTile]
+        public let eye: NavigationSearchEye
+        public let reach: Float
 
-    public func moveStandingActor(
-        _ actor: ReferenceKey,
-        by displacement: SIMD2<Float>,
-        turning headingTurn: Float
-    ) {
-        moveStandingActorCalls.append(MoveStandingActorCall(
-            actor: actor,
-            displacement: displacement,
-            headingTurn: headingTurn
-        ))
-    }
-
-    public func npcMovementReadouts() -> [NPCMovementReadout] {
-        npcMovementReadoutsCallCount += 1
-        return npcMovementReadoutsResult
-    }
-
-    public func publishCarriedPoses(_ poses: [ReferenceKey: ReferenceTransformOverride]) {
-        publishCarriedPosesCalls.append(poses)
-    }
-
-    public func publishVehicleLinks(_ linked: [ReferenceKey: Set<UInt32>]) {
-        publishVehicleLinksCalls.append(linked)
-    }
-
-    public func setVehiclePose(_ pose: float4x4, for formID: FormID) {
-        setVehiclePoseCalls.append((pose: pose, formID: formID))
-    }
-
-    public func npcTransform(for actor: ReferenceKey) -> ReferenceTransformOverride? {
-        npcTransformCalls.append(actor)
-        return npcTransformResult
-    }
-
-    public func persistNPCMovementForSave() {
-        persistNPCMovementForSaveCallCount += 1
-    }
-
-    public func dropNPCMovement() {
-        dropNPCMovementCallCount += 1
-    }
-
-    public func noteActivationDone(_ actor: ReferenceKey) {
-        noteActivationDoneCalls.append(actor)
-    }
-
-    public func swingLoadDoor(_ door: FormID) {
-        swingLoadDoorCalls.append(door)
-    }
-
-    public func placeStandingActor(
-        _ actor: ReferenceKey,
-        at transform: ReferenceTransformOverride
-    ) {
-        placeStandingActorCalls.append((actor: actor, transform: transform))
-    }
-
-    public func placeMovedActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
-        placeMovedActorCalls.append((actor: actor, transform: transform))
-    }
-
-    public func followBody(
-        of actor: ReferenceKey, to position: SIMD3<Float>, heading: Float, isAtRest: Bool
-    ) {
-        followBodyCalls.append(FollowBodyCall(
-            actor: actor,
-            position: position,
-            heading: heading,
-            isAtRest: isAtRest
-        ))
-    }
-
-    public func haltDepartedActor(_ actor: ReferenceKey) -> SIMD3<Float>? {
-        haltDepartedActorCalls.append(actor)
-        return haltDepartedActorResult
-    }
-
-    public func standArrivedActor(_ actor: ReferenceKey) {
-        standArrivedActorCalls.append(actor)
-    }
-
-    @discardableResult
-    public func releaseActorFacing(_ actor: ReferenceKey) -> Bool {
-        releaseActorFacingCalls.append(actor)
-        return releaseActorFacingResult
-    }
-
-    @discardableResult
-    public func releaseRiddenActor(_ actor: ReferenceKey) -> Bool {
-        releaseRiddenActorCalls.append(actor)
-        return releaseRiddenActorResult
-    }
-
-    public func restActor(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
-        restActorCalls.append((actor: actor, transform: transform))
-    }
-
-    public func riddenHold(of actor: ReferenceKey) -> NPCRiddenHold? {
-        riddenHoldCalls.append(actor)
-        return riddenHoldResult
-    }
-
-    public func steerRiddenActor(
-        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float, flightAngles: SIMD2<Float>?
-    ) {
-        steerRiddenActorCalls.append(SteerRiddenActorCall(
-            actor: actor,
-            feet: feet,
-            yaw: yaw,
-            flightAngles: flightAngles
-        ))
-    }
-
-    public func tiltRiddenActor(_ actor: ReferenceKey, to tilt: SIMD2<Float>) {
-        tiltRiddenActorCalls.append((actor: actor, tilt: tilt))
-    }
-
-    public func navmeshTilt(
-        of actor: ReferenceKey, at position: SIMD3<Float>, heading: Float
-    ) -> SIMD2<Float> {
-        navmeshTiltCalls.append(NavmeshTiltCall(actor: actor, position: position, heading: heading))
-        return navmeshTiltResult
-    }
-
-    public func setCharacterPitch(_ enabled: Bool, of actor: ReferenceKey) {
-        setCharacterPitchCalls.append((enabled: enabled, actor: actor))
-    }
-
-    public func characterPitch(of actor: ReferenceKey) -> Bool? {
-        characterPitchCalls.append(actor)
-        return characterPitchResult
-    }
-
-    public func skeletonHalfExtents(of actor: ReferenceKey) -> SIMD3<Float>? {
-        skeletonHalfExtentsCalls.append(actor)
-        return skeletonHalfExtentsResult
-    }
-
-    public func adjustTilt(
-        of actor: ReferenceKey, adding turn: SIMD2<Float>, clearingUnflagged: Bool
-    ) {
-        adjustTiltCalls.append(AdjustTiltCall(
-            actor: actor,
-            turn: turn,
-            clearingUnflagged: clearingUnflagged
-        ))
-    }
-
-    public func skipNPCWalks(seconds: Float) {
-        skipNPCWalksCalls.append(seconds)
-    }
-
-    @discardableResult
-    public func placeArrivingActor(
-        _ actor: ReferenceKey, _ query: NavigationArrivalQuery, heading: Float?
-    ) -> Bool {
-        placeArrivingActorCalls.append(PlaceArrivingActorCall(
-            actor: actor,
-            query: query,
-            heading: heading
-        ))
-        return placeArrivingActorResult
-    }
-
-    @discardableResult
-    public func stopActor(_ actor: ReferenceKey) -> Bool {
-        stopActorCalls.append(actor)
-        return stopActorResult
-    }
-
-    public func takeRiddenActor(_ actor: ReferenceKey) -> NPCRiddenHold? {
-        takeRiddenActorCalls.append(actor)
-        return takeRiddenActorResult
-    }
-
-    public func takeFallenActor(_ actor: ReferenceKey) -> NPCRiddenHold? {
-        takeFallenActorCalls.append(actor)
-        return takeFallenActorResult
-    }
-
-    public func raiseFallenActor(_ actor: ReferenceKey) {
-        raiseFallenActorCalls.append(actor)
-    }
-
-    public func turnActor(
-        _ actor: ReferenceKey,
-        toHeading heading: Float,
-        within tolerance: Float
-    ) -> Float? {
-        turnActorCalls.append(TurnActorCall(actor: actor, heading: heading, tolerance: tolerance))
-        return turnActorResult
-    }
-
-    public func isActorWalking(_ actor: ReferenceKey) -> Bool {
-        isActorWalkingCalls.append(actor)
-        return isActorWalkingResult
-    }
-
-    public func npcPathPoint(of actor: ReferenceKey) -> SIMD3<Float>? {
-        npcPathPointCalls.append(actor)
-        return npcPathPointResult
-    }
-
-    @discardableResult
-    public func faceNPCWalk(of actor: ReferenceKey, on point: SIMD3<Float>?) -> Bool {
-        faceNPCWalkCalls.append((actor: actor, point: point))
-        return faceNPCWalkResult
-    }
-
-    public func npcCombatPathEnd(of actor: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>? {
-        npcCombatPathEndCalls.append((actor: actor, point: point))
-        return npcCombatPathEndResult
-    }
-
-    public func npcCombatPathLength(
-        of actor: ReferenceKey, to point: SIMD3<Float>, along limits: WalkLimits,
-        within tolerance: Float
-    ) -> Float? {
-        npcCombatPathLengthCalls.append(NpcCombatPathLengthCall(
-            actor: actor,
-            point: point,
-            limits: limits,
-            tolerance: tolerance
-        ))
-        return npcCombatPathLengthResult
-    }
-
-    public func npcStandsOnNavmesh(_ actor: ReferenceKey) -> Bool {
-        npcStandsOnNavmeshCalls.append(actor)
-        return npcStandsOnNavmeshResult
-    }
-
-    public func npcStraightWay(
-        from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
-    ) -> NavigationStraightWay {
-        npcStraightWayCalls.append(NpcStraightWayCall(start: start, goal: goal, radius: radius))
-        guard let npcStraightWayResult else {
-            preconditionFailure("FakeCellStreamerActorsPort.npcStraightWay has no result")
+        public var description: String {
+            [
+                "tiles: " + String(describing: tiles),
+                "eye: " + String(describing: eye),
+                "reach: " + String(describing: reach)
+            ].joined(separator: ", ")
         }
-        return npcStraightWayResult
-    }
-
-    public func npcFirstReached(of actor: ReferenceKey, among goals: [SIMD3<Float>]) -> Int? {
-        npcFirstReachedCalls.append((actor: actor, goals: goals))
-        return npcFirstReachedResult
-    }
-
-    public func npcFirstSpot(
-        for actor: ReferenceKey, search: NavigationSpotSearch,
-        where accepts: (SIMD3<Float>) -> Bool
-    ) -> SIMD3<Float>? {
-        npcFirstSpotCalls.append((actor: actor, search: search))
-        return npcFirstSpotResult
     }
 }

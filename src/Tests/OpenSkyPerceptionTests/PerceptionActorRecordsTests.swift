@@ -41,6 +41,17 @@ struct PerceptionActorRecordsTests {
         #expect(runtime.askedActorPairs == [DetectionPairKey(observer: other, target: watcher)])
     }
 
+    /// An actor that attacks on sight asks this about the player.
+    @Test func aCheckOfThePlayerAnswersToo() {
+        #expect(!runtime.notices(.player, by: watcher))
+        world.targets = [PerceptionTarget(key: .player, feet: SIMD3(200, 0, 0), gait: .walk)]
+        advance(seconds: 0.5)
+        #expect(runtime.notices(.player, by: watcher))
+        #expect(runtime.detects(.player, by: watcher))
+        #expect(runtime.hasFreshCheck(of: .player, by: watcher))
+        #expect(runtime.secondsSinceDetected(.player, by: watcher) == 0)
+    }
+
     @Test func aRecordOlderThanTwoSecondsAnswersNothing() {
         _ = runtime.detects(other, by: watcher)
         advance(seconds: 0.5)

@@ -18,4 +18,5 @@ nonisolated public protocol CombatRecordsPort: WorldRecordsPort {
     var combatSettings: CombatSettings { get }
     var archerySettings: ArcherySettings { get }
     var difficultySettings: DifficultySettings { get }
+    var encounterZones: EncounterZoneStore? { get }
 }

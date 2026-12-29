@@ -2,41 +2,24 @@
 // See docs/skyrim/combat/loop.md#started-the-fight.
 
 import OpenSkyActorsInterface
-public import OpenSkyCombatInterface
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 
 extension CombatFightJoining {
-    /// Marks `key`, which has just entered combat, when it started the fight. One that
-    /// joins an ally takes the ally's mark. One the player struck did not start it.
-    func noteEnteredCombat(_ key: ReferenceKey, provoked: Bool, world: any CombatLoopWorld) {
-        guard owner.markJudged.insert(key).inserted else { return }
-        if let ally = owner.joinedGroups.removeValue(forKey: key) {
-            if owner.aggressors.contains(ally) {
-                owner.aggressors.insert(key)
-            }
-            return
-        }
-        if owner.isForcedOntoPlayer(key) {
-            if !world.combatIsGuard(key) {
-                owner.aggressors.insert(key)
-            }
-            return
-        }
-        guard !provoked, let target = owner.targets[key] else { return }
-        let started = target == world.combatPlayer.key
-            ? world.combatIsHostile(key, toward: target)
+    /// Marks `key`, which starts a fight with `target`, unless it fights back
+    /// (docs/skyrim/combat/loop.md#started-the-fight).
+    func judgeMark(
+        _ key: ReferenceKey, against target: ReferenceKey, cause: CombatFightCause,
+        world: any CombatLoopWorld
+    ) {
+        guard cause != .hit else { return }
+        let started = target == .player
+            ? owner.hostility(of: key) == .hostile && !world.combatGroups.isAngry(key)
             && !world.combatAttacksPlayerOnSightForCrimes(key)
             : !owner.aggressors.contains(target) && !world.combatIsHostile(target, toward: key)
         if started {
             owner.aggressors.insert(key)
         }
-    }
-
-    /// Drops `key`'s mark when its fight ends.
-    func forgetMark(of key: ReferenceKey) {
-        owner.aggressors.remove(key)
-        owner.markJudged.remove(key)
-        owner.joinedGroups.removeValue(forKey: key)
     }
 
     /// Whether `helper` joins `ally`'s fight on `ally`'s side.
@@ -49,10 +32,8 @@ extension CombatFightJoining {
         CombatHelpView(
             world: world,
             aggressors: owner.aggressors,
-            fighters: Array(owner.machines.keys),
             commander: { [commanders = owner.commanders] in commanders[$0] },
-            isEngaged: { [machines = owner.machines] in machines[$0]?.isEngaged == true },
-            combatTarget: { owner.combatTarget(of: $0) },
+            groups: owner.groups,
             hostileToPlayer: { owner.hostility(of: $0) == .hostile }
         )
     }
@@ -64,10 +45,8 @@ extension CombatFightJoining {
 struct CombatHelpView: CombatHelpFacts {
     let world: any CombatLoopWorld
     let aggressors: Set<ReferenceKey>
-    let fighters: [ReferenceKey]
     let commander: (ReferenceKey) -> ReferenceKey?
-    let isEngaged: (ReferenceKey) -> Bool
-    let combatTarget: (ReferenceKey) -> ReferenceKey?
+    let groups: CombatGroupBook
     let hostileToPlayer: (ReferenceKey) -> Bool
 
     var player: ReferenceKey {
@@ -99,17 +78,12 @@ struct CombatHelpView: CombatHelpFacts {
     }
 
     func opponents(of key: ReferenceKey) -> [ReferenceKey] {
-        var foes = Set(fighters.filter { fighter in
-            fighter != key && isFighting(fighter) && combatTarget(fighter) == key
-        })
-        if key != player, isFighting(key), let target = combatTarget(key) {
-            foes.insert(target)
-        }
-        return foes.sorted()
+        let hunters = groups.groups(listing: key).flatMap(\.members)
+        return Set(hunters + groups.targets(of: key)).sorted()
     }
 
     func opposes(_ helper: ReferenceKey, _ opponent: ReferenceKey) -> Bool {
-        if isFighting(helper), combatTarget(helper) == opponent {
+        if groups.targets(of: helper).contains(opponent) {
             return true
         }
         return opponent == player
@@ -123,10 +97,6 @@ struct CombatHelpView: CombatHelpFacts {
 
     func assistsByTemperament(_ helper: ReferenceKey, ally: ReferenceKey) -> Bool {
         world.combatAssists(helper, ally: ally)
-    }
-
-    private func isFighting(_ key: ReferenceKey) -> Bool {
-        isEngaged(key)
     }
 }
 
@@ -146,12 +116,5 @@ extension CombatFightJoining {
                 facts: CombatFightJoining(owner: owner).helpView(world: world)
             )
         }
-    }
-}
-
-extension CombatLoopRuntime {
-    /// The NPC pairs perception tracks.
-    public var watchedPairs: Set<CombatFoePair> {
-        foePairs.union(allyWatchPairs)
     }
 }

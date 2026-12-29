@@ -35,15 +35,15 @@ nonisolated public enum CrimeResponsePolicy: Sendable {
 
 /// The crime term of the hostility derivation, over a snapshot of the player's
 /// ledger. A guard is hostile when its faction attacks on sight at this bounty or
-/// the player resisted arrest. A snapshot, because the derivation is nonisolated.
+/// seeks the arrest. A snapshot, because the derivation is nonisolated.
 nonisolated public struct GuardCrimeHostility: CrimeHostilitySource, Equatable, Sendable {
     public let guardFaction: ReferenceKey?
     /// The ledger row per owed crime faction, which is all the term reads.
     public let bounties: [ReferenceKey: CrimeLedgerEntry]
     /// Each crime faction's `CRVA`.
     public let crimeValues: [ReferenceKey: Faction.CrimeValues]
-    /// Crime factions the player resisted arrest with while owing them.
-    public let resisted: Set<ReferenceKey>
+    /// Crime factions that seek the arrest: their guards attack at once.
+    public let seeksArrest: Set<ReferenceKey>
     public let settings: CrimeSettings
     /// Per witness, the criminals an alarm made it fight.
     public var alarmFighters: [ReferenceKey: Set<ReferenceKey>] = [:]
@@ -66,7 +66,7 @@ nonisolated public struct GuardCrimeHostility: CrimeHostilitySource, Equatable, 
             ),
             let bounty = bounties[faction], bounty.gold > 0
         else { return nil }
-        if resisted.contains(faction) {
+        if seeksArrest.contains(faction) {
             return .enemy
         }
         if
@@ -83,13 +83,13 @@ nonisolated public struct GuardCrimeHostility: CrimeHostilitySource, Equatable, 
         guardFaction: ReferenceKey?,
         bounties: [ReferenceKey: CrimeLedgerEntry],
         crimeValues: [ReferenceKey: Faction.CrimeValues],
-        resisted: Set<ReferenceKey>,
+        seeksArrest: Set<ReferenceKey>,
         settings: CrimeSettings = .vanilla
     ) {
         self.guardFaction = guardFaction
         self.bounties = bounties
         self.crimeValues = crimeValues
-        self.resisted = resisted
+        self.seeksArrest = seeksArrest
         self.settings = settings
     }
 }

@@ -33,9 +33,8 @@ extension PapyrusNativeFunctions.ActorStateNatives {
             else { return .returned(.none) }
             return .returned(handle(target, in: bridge))
         }
-        // `StopCombatAlarm()` ends the actor's fight; OpenSky keeps no alarm apart from it.
         scriptState("Actor", "StopCombatAlarm", into: &registry) { _, bridge, key in
-            bridge.stopActorCombat(key)
+            bridge.stopActorCombatAlarm(key)
             return .returned(.none)
         }
         // `EnableAI(bool abEnable = true)` and `bool IsAIEnabled()`.

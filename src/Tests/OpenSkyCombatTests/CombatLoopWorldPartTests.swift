@@ -150,15 +150,15 @@ struct CombatLoopWorldPartTests {
         #expect(world.damage.map(\.key) == [Self.foe])
     }
 
-    @Test func theTemperamentNeedsTheSwitchAndAConfidenceValue() {
+    @Test func theConfidenceNeedsTheSwitchAndAValue() {
         let world = FakeCoordinatorWorld()
         let coordinator = Self.coordinator(world)
         let part = coordinator.loopWorld
-        #expect(part.combatTemperament(of: Self.foe, toward: .player) == nil)
+        #expect(part.combatConfidence(of: Self.foe) == nil)
         world.values[Self.foe] = [CombatLoopWorldPart.confidenceIndex: 2]
-        #expect(part.combatTemperament(of: Self.foe, toward: .player)?.confidence == 2)
+        #expect(part.combatConfidence(of: Self.foe) == 2)
         coordinator.shared.usesTemperament = false
-        #expect(part.combatTemperament(of: Self.foe, toward: .player) == nil)
+        #expect(part.combatConfidence(of: Self.foe) == nil)
     }
 
     @Test func anActorWithoutAReactionNeverAssists() {

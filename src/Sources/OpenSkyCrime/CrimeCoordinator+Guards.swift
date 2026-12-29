@@ -109,13 +109,15 @@ extension CrimeCoordinator {
             }
             finishConversationIfClosed(runtime: runtime, now: now)
             let ledger = runtime.ledger()
-            for faction in owner.guards.resisted where ledger.gold(for: faction) <= 0 {
+            for faction in owner.guards.enemySince.keys where ledger.gold(for: faction) <= 0 {
                 owner.guards.forgive(faction)
             }
             owner.heldCrimes.removeAll { ledger.gold(for: $0.faction) <= 0 }
-            for faction in owner.guards.expiredResistance(now: now) {
+            for faction in owner.guards.expiredEnemies(now: now) {
                 owner.guards.forgive(faction)
             }
+            owner.settleSeeking()
+            owner.stepBeingArrested()
             owner.refreshGuardHostility()
             guard ledger.totalGold > 0, !world.isDialogueOpen else {
                 releasePursuers(except: nil)
@@ -155,6 +157,7 @@ extension CrimeCoordinator {
             else { return }
             let newest = owner.alarm.witnesses[guardKey]?.crimes.last
                 .flatMap { owner.alarm.crimes[$0]?.kind.storyCrimeType }
+            owner.isBeingArrested = false
             owner.storyEvents?.reportStoryEvent(.arrest(
                 guardActor: guardKey, criminal: .player, location: nil, crime: newest ?? .steal
             ))
@@ -164,7 +167,7 @@ extension CrimeCoordinator {
             guard let runtime = owner.reporter?.runtime else { return }
             owner.pendingCommands.append(.applyGuardHostility(CrimeCore.guardHostility(
                 ledger: runtime.ledger(), factions: runtime.factions,
-                resisted: owner.guards.resisted,
+                seeksArrest: owner.guards.seeking,
                 settings: runtime.settings, alarmFighters: owner.alarm.fighters
             )))
         }
@@ -174,7 +177,9 @@ extension CrimeCoordinator {
             if case let .confront(guardKey, _, _) = owner.guards.active {
                 world.resumePackage(for: guardKey)
             }
-            owner.guards.resist(faction, now: world.gameSeconds ?? 0)
+            owner.guards.resist(
+                faction, now: world.gameSeconds ?? 0, playTime: owner.playSeconds
+            )
             owner.pendingCommands.append(.setPlayerEnemy(true, of: faction))
             owner.alarm.theftMark.clear()
             owner.lastGuard = .resisted(faction: owner.factionName(faction))
@@ -272,6 +277,7 @@ extension CrimeCoordinator {
                 target == .player || world.protects(faction, target)
             else { return }
             owner.actorFirstStrikes.insert(strike)
+            owner.sayVictimLine(target)
             owner.raiseAlarm(
                 CrimeEvent(
                     kind: .assault, perpetrator: aggressor, victim: target, crimeFaction: faction,

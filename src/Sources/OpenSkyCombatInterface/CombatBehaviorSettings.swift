@@ -55,30 +55,6 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
     /// paths once; half a second at the eight-actor cap is sixteen queries a second.
     public var commandIntervalSeconds: Float = 0.5
 
-    /// The health fraction, 0 through 1, at or below which an actor breaks off
-    /// and runs.
-    ///
-    /// A fifth of its bar. High enough that a player sees the disengage happen
-    /// rather than killing through it, low enough that an actor does not flee
-    /// from the first blow it takes.
-    public var fleeHealthFraction: Float = 0.2
-
-    /// How far from its current position a fleeing actor asks to be, world
-    /// units. About twenty metres in Skyrim's scale.
-    public var fleeDistance: Float = 1400
-
-    /// How far from the target a fleeing actor must get before it stops being
-    /// in the fight at all, world units.
-    ///
-    /// Larger than `fleeDistance` would place it in one hop, so a flee that the
-    /// navmesh cuts short is retried rather than ending the fight where it
-    /// started.
-    public var fleeBreakDistance: Float = 1800
-
-    /// How long an actor that lost its target searches before it gives up: the time
-    /// after which the game drops a lost target (docs/skyrim/ai/detection.md).
-    public var searchSeconds: Float = 30
-
     /// Beyond this distance plus its reach an approach runs; inside it slows down.
     public var walkRadius: Float = 0
     /// The band past the back-off radius in which an approach slows to a walk.
@@ -127,8 +103,7 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
         recoverySeconds: 0.035,
         staggerSeconds: 0.07,
         blockSeconds: 0.16,
-        commandIntervalSeconds: 0.05,
-        searchSeconds: 0.8
+        commandIntervalSeconds: 0.05
     )
 }
 

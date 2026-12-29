@@ -9,6 +9,8 @@ public protocol SocialEventPort: AnyObject {
     var sentCounts: [FourCC: Int] { get }
     var approachingSpeakers: Set<ReferenceKey> { get }
     func isWatchingCombat(_ actor: ReferenceKey) -> Bool
+    /// Everybody that watches a fight stops.
+    func endWatches()
     /// How far away a head tracks a target, by the size of its race.
     func headTrackReach(isLargeCreature: Bool) -> Float
     @discardableResult func requestConversation(

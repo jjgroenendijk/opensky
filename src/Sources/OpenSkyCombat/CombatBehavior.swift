@@ -15,8 +15,7 @@ nonisolated public struct CombatAwareness: Equatable, Sendable {
     /// How aware the observer is.
     public var state: DetectionState
     /// Where the target was when it was last perceived, or nil when nothing has
-    /// been perceived or everything perceived has decayed away. This is what a
-    /// searching actor walks to.
+    /// been perceived or everything perceived has decayed away.
     public var lastKnownPosition: SIMD3<Float>?
 
     /// Nothing perceived.
@@ -57,14 +56,12 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     /// False once the target is dead, which ends the fight whatever else is
     /// true.
     var isTargetAlive: Bool
-    /// True when a script called `StartCombat`, which engages the actor without
-    /// waiting for it to perceive anything and keeps it engaged while it cannot.
-    var isForced: Bool
+    /// The actor's group lost every target and searches for them.
+    var isSearching: Bool
     /// False for a ridden mount the start-combat gate refuses: it starts no fight.
     var mayStartCombat = true
-    /// The actor flees where another would start the fight: Aggression 0 and Confidence 0,
-    /// at an aggro radius attack or with the race flag.
-    var fleesAtOnce = false
+    /// A child flees however good its chances are.
+    var isChild = false
     /// What running magic effects force on the actor, such as fear.
     var influence: ActorMagicInfluence
     /// The actor's Confidence beside its target. Nil keeps the health-fraction rule.
@@ -130,7 +127,7 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
         reach: Float = 0,
         healthFraction: Float = 1,
         isTargetAlive: Bool = true,
-        isForced: Bool = false,
+        isSearching: Bool = false,
         influence: ActorMagicInfluence = .none,
         temperament: CombatTemperament? = nil
     ) {
@@ -140,7 +137,7 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
         self.reach = reach
         self.healthFraction = healthFraction
         self.isTargetAlive = isTargetAlive
-        self.isForced = isForced
+        self.isSearching = isSearching
         self.influence = influence
         self.temperament = temperament
     }
@@ -179,10 +176,6 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
 nonisolated enum CombatMovementCommand: Equatable, Sendable {
     /// Close on the target.
     case approach(SIMD3<Float>)
-    /// Go and look at the last place the target was perceived.
-    case investigate(SIMD3<Float>)
-    /// Get away from the target.
-    case flee(SIMD3<Float>)
     /// Walk to a point near the target: a back off, circle, or fallback.
     case reposition(SIMD3<Float>)
     /// Stop where you are.
@@ -191,8 +184,7 @@ nonisolated enum CombatMovementCommand: Equatable, Sendable {
     /// The point this command paths to, or nil for `hold`.
     var destination: SIMD3<Float>? {
         switch self {
-        case let .approach(point), let .investigate(point), let .flee(point),
-             let .reposition(point): point
+        case let .approach(point), let .reposition(point): point
         case .hold: nil
         }
     }

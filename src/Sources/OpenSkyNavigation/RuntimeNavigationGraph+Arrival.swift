@@ -93,7 +93,7 @@ nonisolated extension RuntimeNavigationGraph {
         return nil
     }
 
-    private func nearest(to point: SIMD3<Float>) -> NavigationProjection? {
+    func nearest(to point: SIMD3<Float>) -> NavigationProjection? {
         guard case let .hit(hit) = projection(of: point) else { return nil }
         return hit
     }

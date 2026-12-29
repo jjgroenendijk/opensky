@@ -53,6 +53,10 @@ extension PapyrusWorldStateBridge {
         actorValues.stopActorCombat(key)
     }
 
+    public func stopActorCombatAlarm(_ key: ReferenceKey) {
+        actorValues.stopActorCombatAlarm(key)
+    }
+
     @discardableResult
     public func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool {
         actorValues.killActor(key, killer: killer)

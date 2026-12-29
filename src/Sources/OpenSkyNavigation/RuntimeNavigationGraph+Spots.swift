@@ -27,13 +27,16 @@ nonisolated extension RuntimeNavigationGraph {
 
     /// The middle of the first triangle whose middle `accepts` takes.
     public func firstSpot(
-        _ query: NavigationPathQuery, where accepts: (SIMD3<Float>) -> Bool
+        _ query: NavigationPathQuery, search: NavigationSpotSearch? = nil,
+        where accepts: (SIMD3<Float>) -> Bool
     ) -> SIMD3<Float>? {
         guard let start = landing(of: query.start) else { return nil }
-        let found = Pathfinder.combatFlood(from: start, query: query, graph: self) { node, centre in
+        let found = Pathfinder.combatFlood(
+            from: start, query: query, graph: self, spots: search
+        ) { node, centre in
             node != start.triangle && accepts(centre)
         }
-        return found.flatMap(triangle)?.centroid
+        return found.flatMap { $0 == start.triangle ? nil : triangle($0) }?.centroid
     }
 
     /// How far a body of `radius` gets on the straight line from `start` to `goal`. A side of

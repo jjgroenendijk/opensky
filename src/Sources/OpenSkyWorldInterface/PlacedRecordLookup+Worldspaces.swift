@@ -97,9 +97,28 @@ nonisolated extension PlacedRecordLookup {
         guard let formID = entry(for: door.key)?.formID else { return nil }
         let link = door.reference.details.links["XEZN"]
             ?? encounterZone(aroundRecord: formID, at: door.reference.placement.position)
-        guard let link, let found = index.record(withFormID: link), found.record.type == "ECZN"
-        else { return nil }
+        return link.flatMap(encounterZoneRecord)
+    }
+
+    private func encounterZoneRecord(_ link: FormID) -> EncounterZone? {
+        guard let found = index.record(withFormID: link), found.record.type == "ECZN" else {
+            return nil
+        }
         return attempt { try found.decode(EncounterZone.init(record:)) }
+    }
+
+    /// Whether an actor at `feet` that goes through `door` stays in its encounter zone, or its
+    /// zone has the "Disable Combat Boundary" flag.
+    public func keepsEncounterZone(
+        through door: TeleportDoorRecord, from feet: SIMD3<Float>
+    ) -> Bool {
+        guard
+            let near = entry(for: door.key)?.formID, let far = entry(for: door.destination),
+            let arrival = far.placedReference?.placement.position
+        else { return false }
+        let own = encounterZone(aroundRecord: near, at: feet)
+        return own == encounterZone(aroundRecord: far.formID, at: arrival)
+            || own.flatMap(encounterZoneRecord)?.flags.contains(.disablesCombatBoundary) == true
     }
 
     /// Whether the zone of a placed actor, of its editor cell, or of that cell's worldspace has

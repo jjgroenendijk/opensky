@@ -143,8 +143,9 @@ extension CrimeCoordinator {
                 !witnesses.isEmpty else { return }
             if event.perpetrator == .player {
                 if event.kind == .assault || event.kind == .murder {
-                    owner.pendingCommands.append(.setPlayerEnemy(true, of: faction))
+                    owner.startSeeking(for: faction)
                 }
+                owner.isBeingArrested = false
                 owner.heldCrimes.append(
                     HeldCrime(faction: faction, gold: outcome.gold, victim: event.victim)
                 )
@@ -162,6 +163,7 @@ extension CrimeCoordinator {
 
         func recorded(_ event: CrimeEvent, outcome: CrimeOutcome) {
             owner.count(event)
+            owner.sayWitnessLines(about: event)
             owner.reactToPickpocket(event, outcome: outcome)
             if
                 event.kind == .theft, event.perpetrator == .player, event.victim != nil,
@@ -174,6 +176,7 @@ extension CrimeCoordinator {
         func advanceReports(by seconds: Double = 0) {
             let storyEvents = owner.storyEvents
             let world = owner.world
+            owner.playSeconds += max(0, seconds)
             owner.advanceAlarms(by: seconds)
             guard !owner.pendingReports.isEmpty, let reporter = owner.reporter else { return }
             owner.pendingReports = owner.pendingReports.compactMap { report in

@@ -15,9 +15,6 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
     /// `fCombatConfidenceModifierMin` and `...Max`: the range of the per-actor nudge.
     public var confidenceModifierMin: Float = -0.25
     public var confidenceModifierMax: Float = 1
-    /// `fFleeDistanceInterior` and `fFleeDistanceExterior`: how far a fleeing actor runs.
-    public var fleeDistanceInterior: Float = 3000
-    public var fleeDistanceExterior: Float = 5000
     /// `fCombatDistance`: the base combat spacing, in units.
     public var combatDistance: Float = 141
     /// `fCombatFollowRadiusMult` and `fCombatTeammateFollowRadiusMult`: an ally farther
@@ -74,8 +71,6 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
         store.read("fConfidenceBrave", into: &settings, \.braveStrength)
         store.read("fCombatConfidenceModifierMin", into: &settings, \.confidenceModifierMin)
         store.read("fCombatConfidenceModifierMax", into: &settings, \.confidenceModifierMax)
-        store.read("fFleeDistanceInterior", into: &settings, \.fleeDistanceInterior)
-        store.read("fFleeDistanceExterior", into: &settings, \.fleeDistanceExterior)
         store.read("fCombatDistance", into: &settings, \.combatDistance)
         store.read("fCombatBlockChanceWeaponMult", into: &settings, \.blockChanceWeaponMult)
         store.read(
@@ -108,28 +103,11 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
         return points[lower] + (points[lower + 1] - points[lower]) * blend
     }
 
-    /// How far a fleeing actor runs, by where the fight is.
-    public func fleeDistance(interior: Bool) -> Float {
-        max(0, interior ? fleeDistanceInterior : fleeDistanceExterior)
-    }
-
     /// How far an ally may drift from its leader; the player's allies use the teammate value.
     public func followDistance(leaderIsPlayer: Bool) -> Float {
         let mult = leaderIsPlayer ? teammateFollowRadiusMult : followRadiusMult
         let distance = combatDistance * mult
         return distance.isFinite ? max(distance, 0) : 0
-    }
-
-    /// `settings` with this flee distance. The fight ends `fleeMargin` beyond it, the same
-    /// margin OpenSky's own numbers keep, so a flee the navmesh cuts short is retried.
-    public func applyingFlee(
-        to settings: CombatBehaviorSettings, interior: Bool
-    ) -> CombatBehaviorSettings {
-        var settings = settings
-        let margin = max(0, settings.fleeBreakDistance - settings.fleeDistance)
-        settings.fleeDistance = fleeDistance(interior: interior)
-        settings.fleeBreakDistance = settings.fleeDistance + margin
-        return settings
     }
 }
 

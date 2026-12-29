@@ -25,6 +25,8 @@ public protocol FactionPort: AnyObject {
     func associationWord(of base: FormID, to other: FormID, female: Bool) -> String?
     func disguisePlayer(as actor: ReferenceKey?)
     func dropAbsentObservers()
+    /// `key` is no longer angry with the player for a blow.
+    func forgetAnger(of key: ReferenceKey)
     func setCrimeHostility(_ source: any CrimeHostilitySource)
     @discardableResult func setHostility(_ hostility: ActorHostility, on key: ReferenceKey) -> Bool
 }

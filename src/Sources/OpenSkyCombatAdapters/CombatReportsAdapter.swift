@@ -96,16 +96,20 @@ extension CombatReportsAdapter {
         ) != .dies
     }
 
+    /// The loop hears of the player's own blows from its weapon, which knows who may turn on
+    /// the player.
     private func noteAttack(_ hit: ScriptHitEvent) {
         let wasHostile = actorFacts.hostility(of: hit.target) == .hostile
         if !hit.isNonHostile {
+            game.combat.loop?.noteAttackSeen(by: hit.aggressor, on: hit.target)
             game.magic.archetypeActions.endCalm(of: hit.target)
             game.crime.reportAssault(
                 on: hit.target, wasHostile: wasHostile, aggressor: hit.aggressor
             )
         }
-        if hit.aggressor == .player {
-            game.perception.runtime?.noteAttack(by: .player)
+        game.perception.runtime?.noteAttack(by: hit.aggressor, on: hit.target)
+        if hit.aggressor != .player {
+            game.combat.loop?.noteHit(on: hit.target, by: hit.aggressor)
         }
         game.scripts.bridge?.recordHit(hit)
     }

@@ -90,74 +90,26 @@ The loop calls such an actor an ally.
 - An ally starts calm. The fourth counted blow of the player turns its ally, by [the rules of
   friendly fire](../../skyrim/ai/hostility.md). It then fights the player as any other foe, and
   still serves it. `sidesWithPlayer` tells the two states apart. A raised corpse never turns.
-- It fights the foe nearest to it among the actors that fight the player within 2048 units of the
-  player. It engages without having to see the foe.
-- With no foe, it walks back when it is more than 300 units from the player, and stops 150 units
-  away. These three distances are OpenSky values; no record names them.
-- A foe fights the nearest of the player and the player's allies that it has detected. A foe that a
-  script sent at the player with `StartCombat` keeps the player.
+- It joins the [combat group](groups.md) of its caster, and shares its targets.
+- With no foe, it walks back to the player and stops 150 units away.
 - A blow on an ally uses the same damage formula as a blow on the player. The player's hit reaction,
   the hit trace, and the Block skill use stay with blows on the player.
 - An NPC's ally is hostile to the player only when the player's target list holds the ally or its
-  caster. `playerTargets` is that list: each actor that fights the player and that the player has
-  noticed. Between fights the ally walks after its caster.
+  caster. Between fights the ally walks after its caster.
 - An actor with a leader does not attack everybody under Frenzy.
 - An NPC that casts at an ally or a foe aims at that actor, not at the player.
-- Allies take what is left of the engagement cap after the foes.
 
 ## NPC foes
 
-An NPC fights another NPC as well as the player. The rule is the game's [hostility
-test](../../skyrim/ai/hostility.md#aggression-draws-the-weapon): an actor attacks on sight the
-actors its aggression and reaction make it hostile to, and it is hostile to a target that fights it,
-unless it counts that target an Ally or a Friend.
-
-- Each living NPC finds the NPCs within 4096 units that it is hostile to on its own detection
-  pass. After each pass the next comes a random 1 to 2
-  seconds later. A combat target is picked again at once when it is no longer valid, else 1 second
-  after the last pick, or 3 seconds after a pick that changed it. The player's allies are left
-  out; they keep the rules above.
-- Perception tracks each such pair. When the observer detects its foe, it fights it.
-- An actor that an NPC fights, fights back. It engages without having to see the attacker.
-- A calm actor that helps an ally fighting an NPC fights that NPC too, through Assistance
-  ([Confidence and Assistance](behavior.md#confidence-and-assistance)).
-- An actor that fights the player picks the nearest of the player, the player's allies it has seen,
-  and its NPC foe. While it has a foe, a player it has not detected does not pull it away.
-- The player is a target only when it is on the actor's [target
-  list](../../skyrim/combat/loop.md#who-is-on-the-target-list). `playerListers` holds the actors
-  that list the player: by detection, a blow, a joined fight, or a direct start of combat, until
-  the fight ends. A fight ends when no target is left.
-- The player is in combat only while an actor fights the player or the player's allies.
-- `settleFrenzy` ends an actor's fight as its Frenzy starts and as it ends, by [the game's
-  rule](../../skyrim/magic/archetypes.md#influence). At the end, an attacker of that actor with no
-  other foe leaves combat too.
-- `openskycli game state actors` shows each actor's combat `target`.
-
-The range is an OpenSky value.
-
-## Who an assisting actor fights
-
-In OpenSky, the checks on the Skyrim page run in this order for each calm actor within 2,048 units
-of an ally in a fight. Perception tracks each such pair, so the helper asks only once it detects the
-ally. The follower is the actor a script made the player's teammate, and the owner is the actor that
-commands a summon. The 300 seconds of resisting arrest are counted in game seconds. Every target
-counts as having AI. A helper of an ally fighting an NPC takes that NPC as its foe, unless it would
-help that NPC too.
+An NPC fights another NPC by the same rules as the player: who starts, who joins, and who is
+dropped is on the [combat groups](groups.md) page. The player is in combat while a group lists it or
+while its own list has a target.
 
 ## Starting and stopping from a script
 
-`StartCombat(Actor akTarget)` and `StopCombat()` are `Actor` natives ([Papyrus actor
-natives](../scripting/papyrus-actor-natives.md)). Both go through the combat loop, not straight to
-the component, so a script's fight enters by the same door as the player's.
-
-- `StartCombat` engages the actor at once and records the target.
-- Only the player is accepted as the target. Naming anyone else is a counted failure that says why.
-- `StopCombat` ends the fight and leaves the stored hostility alone. The wiki's `StopCombat` stops
-  the fighting. Changing how someone feels is a different function.
-
-So an actor stopped mid-fight is still hostile and still in front of the player, and the next step
-starts the fight again. A vanilla script that means it also calls `SetRelationshipRank`. The two are
-separate calls.
+`StartCombat`, `StopCombat`, and `StopCombatAlarm` are `Actor` natives ([Papyrus actor
+natives](../scripting/papyrus-actor-natives.md)). They go through the combat loop, so a script's
+fight enters by the same door as any other.
 
 ## Script events
 
@@ -173,10 +125,8 @@ them, but cannot call a method on them.
 Deaths come from the death latch in the ragdoll runtime.
 
 The condition side reads the same state ([conditions](../scripting/condition-records.md)).
-`GetCombatState` reads the behavior phase, not stored hostility: 0 for an actor that hates the
-player but has not noticed them, 1 while fighting, and 2 while searching. Run-on type 3 (combat
-target) resolves as above: the player fights the nearest hostile living actor, and every engaged
-living actor fights the player.
+`GetCombatState` is 1 for an actor in a group and 2 while that group searches. The combat target
+of an actor is the one it chose from its group's list.
 
 ## Transient caps
 
@@ -199,8 +149,7 @@ not position.
 
 The [strength rule](../../skyrim/combat/strength.md) decides about once a second whether battle
 music plays. It reads each fighter's strength and group, so a fight between two NPCs can play it
-too. OpenSky has no combat group object: the actors that fight the player form one group, and each
-NPC that fights another NPC forms a group of its own.
+too.
 
 When the rule turns the music on, the [music](../audio/music.md) director adds the battle music to
 its list, and removes it when the rule turns it off. `openskycli game state music` shows the last

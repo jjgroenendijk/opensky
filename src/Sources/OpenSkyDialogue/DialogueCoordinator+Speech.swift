@@ -126,7 +126,7 @@ extension DialogueCoordinator {
 
     public func friendDeathLine(speaker: ReferenceKey) -> FormID? {
         sayAlone(
-            runtime?.topics(subtype: FriendDeathRule.subtype, speaker: speaker), speaker: speaker
+            runtime?.topics(subtype: FriendDeathLine.subtype, speaker: speaker), speaker: speaker
         )
     }
 

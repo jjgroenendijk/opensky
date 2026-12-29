@@ -33,8 +33,7 @@ enum CombatBehaviorFixture {
         state: DetectionState = .detected,
         lastKnown: SIMD3<Float>? = SIMD3(0, 0, 0),
         healthFraction: Float = 1,
-        isTargetAlive: Bool = true,
-        isForced: Bool = false
+        isTargetAlive: Bool = true
     ) -> CombatBehaviorInputs {
         CombatBehaviorInputs(
             actorPosition: SIMD3(distance, 0, 0),
@@ -42,8 +41,7 @@ enum CombatBehaviorFixture {
             awareness: CombatAwareness(state: state, lastKnownPosition: lastKnown),
             reach: reach,
             healthFraction: healthFraction,
-            isTargetAlive: isTargetAlive,
-            isForced: isForced
+            isTargetAlive: isTargetAlive
         )
     }
 

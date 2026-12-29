@@ -3,7 +3,11 @@ public import OpenSkyPerceptionInterface
 
 /// What the world adapters use of `PerceptionRuntime`.
 public protocol PerceptionRuntimePort: AnyObject, DetectionObserving {
-    func noteAttack(by target: ReferenceKey)
+    func noteAttack(by target: ReferenceKey, on victim: ReferenceKey)
+    /// What a combat group knows of a target on its list.
+    func combatRecord(of target: ReferenceKey, group: Int) -> CombatTargetRecord
+    func mergeCombatRecords(of incoming: Int, into receiver: Int)
+    func copyCombatRecords(of group: Int, to other: Int)
     func reveal(_ target: ReferenceKey, to observer: ReferenceKey)
     func noteSoundEvent(owner: ReferenceKey, level: Float, at position: SIMD3<Float>)
     /// The sound of a swing, a shot, or a cast. It counts for 5 seconds.
@@ -17,6 +21,8 @@ public protocol PerceptionRuntimePort: AnyObject, DetectionObserving {
     func detects(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
     /// As `detects`, but a value of 0 is enough.
     func notices(_ target: ReferenceKey, by observer: ReferenceKey) -> Bool
+    /// Whether the newest check of the pair is at most two seconds old.
+    func hasFreshCheck(of target: ReferenceKey, by observer: ReferenceKey) -> Bool
     /// How long ago `observer` last detected an NPC `target`: 0 while it does, and infinity
     /// when it did not lately. Nil until the check this asks for has run.
     func secondsSinceDetected(_ target: ReferenceKey, by observer: ReferenceKey) -> Float?

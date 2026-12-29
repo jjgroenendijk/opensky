@@ -9,8 +9,10 @@ import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
 
 extension CombatLoopWorldPart {
-    func combatStrengthFacts(of key: ReferenceKey) -> CombatStrengthFacts? {
-        StrengthReads(owner: self).facts(of: key)
+    func combatStrengthFacts(
+        of key: ReferenceKey, best: CombatEquipmentItem?
+    ) -> CombatStrengthFacts? {
+        StrengthReads(owner: self).facts(of: key, best: best)
     }
 
     var combatArmourFactors: (scaling: Float, base: Float) {
@@ -20,25 +22,40 @@ extension CombatLoopWorldPart {
     struct StrengthReads {
         unowned let owner: CombatLoopWorldPart
 
-        func facts(of key: ReferenceKey) -> CombatStrengthFacts? {
+        func facts(of key: ReferenceKey, best: CombatEquipmentItem?) -> CombatStrengthFacts? {
             guard let health = owner.shared.world.health(of: key) else { return nil }
             let reads = ActorReads(owner: owner)
             let weapons = [reads.handWeapon(of: key, \.right), reads.handWeapon(of: key, \.left)]
                 .compactMap(\.self).map { weaponFigure($0, of: key) }
             let spells = owner.shared.world.magic.magicSources(of: key, heldOnly: true)
-                .map(spellFigure)
+                .map { spellFigure($0, of: key) }
             let values = owner.shared.world.actorValues(of: key)
             let (pieces, rating) = CombatShared.CombatArmor(shared: owner.shared)
                 .wornRating(of: key)
             return CombatStrengthFacts(
                 attackFigures: weapons + spells,
                 unarmedDamage: values?(ActorValueIndex.unarmedDamage) ?? 0,
-                inventoryBest: key == .player ? nil : CombatEquipmentReads(owner: owner)
-                    .facts(of: key).weapons.map { weaponFigure($0.profile, of: key) }.max(),
+                inventoryBest: best.flatMap { figure(of: $0, of: key) },
                 armourRating: rating,
                 armourPieces: pieces.count { $0.type != .clothing },
                 health: health.current
             )
+        }
+
+        /// The plain damage per second of one entry of the attack list.
+        private func figure(of item: CombatEquipmentItem, of key: ReferenceKey) -> Float? {
+            switch item {
+            case let .weapon(weapon):
+                CombatEquipmentReads(owner: owner).facts(of: key).weapons
+                    .first { $0.item == weapon }.map { weaponFigure($0.profile, of: key) }
+            case .unarmed:
+                owner.shared.world.actorValues(of: key)?(ActorValueIndex.unarmedDamage)
+            case .spell, .shout, .staff, .scroll:
+                owner.shared.world.magic.magicSources(of: key, heldOnly: false)
+                    .first { $0.equipmentItem == item }.map { spellFigure($0, of: key) }
+            case .shield, .torch, .potion, .emptyHandBlock:
+                nil
+            }
         }
 
         private func weaponFigure(_ weapon: MeleeWeaponProfile, of key: ReferenceKey) -> Float {
@@ -51,9 +68,13 @@ extension CombatLoopWorldPart {
             )
         }
 
-        private func spellFigure(_ spell: NPCMagicSource) -> Float {
-            CombatStrength.spellFigure(
-                magnitudeSum: Self.healthDamage(of: spell.effects),
+        /// An effect counts when its conditions pass on the caster.
+        private func spellFigure(_ spell: NPCMagicSource, of key: ReferenceKey) -> Float {
+            let magic = owner.shared.world.magic
+            return CombatStrength.spellFigure(
+                magnitudeSum: Self.healthDamage(
+                    of: spell.effects.filter { magic.allows($0, on: key) }
+                ),
                 castSeconds: spell.chargeSeconds, divides: spell.castingType == .fireAndForget
             )
         }

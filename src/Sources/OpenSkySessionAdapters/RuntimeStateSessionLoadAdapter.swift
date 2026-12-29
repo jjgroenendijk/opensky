@@ -96,6 +96,7 @@ extension RuntimeStateSessionLoadAdapter {
         game.scripts.bridge?.publishLeveledEdits()
         saveContents.restoreRuntimeExtras()
         game.combatWorld.run(game.combat.prepareForPersistence())
+        game.combat.loop?.forgetYield()
         game.messages.reloadHelpRecords()
         game.questNotices.reset()
         actors.dialogueMenu.dropHeldConversation()

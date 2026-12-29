@@ -12,8 +12,10 @@ import simd
 
 @MainActor
 final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGearHost,
-    CombatImpactEffectsHost, CombatMotionHost, CombatOutcomesHost, CombatPainHost,
-    CombatPickupHost, CombatReportsHost,
+    CombatFlightHost, CombatPeaceHost, CombatImpactEffectsHost, CombatMotionHost,
+    CombatOutcomesHost,
+    CombatPainHost,
+    CombatGroupsHost, CombatPickupHost, CombatReportsHost, CombatSearchHost, CombatWitnessHost,
     CombatSpellCastsHost, CombatWorldHost, EffectsBlastsHost, EffectsBodyImpulsesHost,
     EffectsDestructionHost,
     EffectsEffectPlacementHost, EffectsLocatorHost, EffectsTrapBlameHost,
@@ -62,6 +64,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeSaveGames = FakeSaveGameWorldPort()
     let fakeScripts = FakeScriptPort()
+    let fakeStoryManager = FakeStoryManagerPort()
     let fakeStoryWorld = FakeStoryWorldPort()
     let fakeStreamer = FakeCellStreamerPort()
     let fakeObjectAnimationWorld = FakeObjectAnimationWorldPort()
@@ -249,6 +252,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
 
     var scripts: any ScriptPort {
         fakeScripts
+    }
+
+    var storyManager: any StoryManagerPort {
+        fakeStoryManager
     }
 
     var storyWorld: any StoryWorldPort {

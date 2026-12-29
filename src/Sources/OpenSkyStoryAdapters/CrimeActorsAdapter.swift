@@ -25,6 +25,7 @@ import simd
 public protocol CrimeActorsHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
+    var combat: any CombatPort { get }
     var dialogue: any DialoguePort { get }
     var dialogueMenu: any DialogueMenuPort { get }
     var packages: any PackagePort { get }

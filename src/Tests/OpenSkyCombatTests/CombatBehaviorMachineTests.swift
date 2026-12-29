@@ -15,21 +15,7 @@ struct CombatBehaviorMachineTests {
 
     // MARK: - Entry
 
-    @Test func anUnperceivedTargetLeavesTheActorIdle() {
-        var machine = Fixture.machine()
-        Fixture.run(&machine, seconds: 5, inputs: Fixture.inputs(state: .unaware, lastKnown: nil))
-        #expect(machine.phase == .idle)
-        #expect(machine.fightCount == 0)
-        #expect(!machine.isEngaged)
-    }
-
-    @Test func suspicionAloneIsNotEnoughToStartAFight() {
-        var machine = Fixture.machine()
-        Fixture.run(&machine, seconds: 5, inputs: Fixture.inputs(state: .suspicious))
-        #expect(machine.phase == .idle)
-    }
-
-    @Test func perceivingTheTargetStartsTheFightAndAsksForAnApproach() {
+    @Test func aGroupMemberStartsTheFightAndAsksForAnApproach() {
         var machine = Fixture.machine()
         let first = machine.step(seconds: Fixture.step, inputs: Fixture.inputs(distance: 4000))
         #expect(first.startedFight)
@@ -38,11 +24,11 @@ struct CombatBehaviorMachineTests {
         #expect(machine.fightCount == 1)
     }
 
-    @Test func aScriptEngagesTheActorWithoutItPerceivingAnything() {
+    @Test func aGroupMemberFightsWithoutPerceivingAnything() {
         var machine = Fixture.machine()
         let first = machine.step(
             seconds: Fixture.step,
-            inputs: Fixture.inputs(state: .unaware, lastKnown: nil, isForced: true)
+            inputs: Fixture.inputs(state: .unaware, lastKnown: nil)
         )
         #expect(first.startedFight)
         #expect(machine.isEngaged)

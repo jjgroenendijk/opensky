@@ -30,6 +30,15 @@ extension PackageCoordinator {
         escapes[actor] != nil
     }
 
+    /// Every actor that flees from `threat` stops, and takes its package up again.
+    public func endFlights(from threat: ReferenceKey) {
+        for actor in escapes.keys.sorted() where escapes[actor]?.threats[threat] != nil {
+            escapes[actor] = nil
+            world?.stopPackageActor(actor)
+            resume(actor)
+        }
+    }
+
     func advanceFlights(by delta: Float) {
         guard let world, !escapes.isEmpty else { return }
         for actor in escapes.keys.sorted() {

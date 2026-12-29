@@ -98,11 +98,7 @@ nonisolated enum CombatEquipmentChoice {
         let reach = range.maximum + range.slack + situation.radii
         let farthest = reach + (entry.isEquipped ? heldReachSlack : 0)
         let closest = range.minimum + situation.radii + (entry.isEquipped ? 0 : unheldCloseSlack)
-        let isCutOff = situation.unreachable.map {
-            CombatUnreachableMark.isOutOfRange(
-                minimum: range.minimum, reach: range.maximum, distance: $0
-            )
-        } ?? false
+        let isCutOff = !strikesPastMark(entry, in: situation)
         var score = entry.score
         if situation.nearest > farthest || isCutOff {
             score *= outOfRangeShare * min(1, reach / max(situation.nearest, 1))
@@ -110,6 +106,16 @@ nonisolated enum CombatEquipmentChoice {
             score *= outOfRangeShare
         }
         return score + bonus
+    }
+
+    /// Whether the entry works past the unreachable mark on the target, if there is one.
+    static func strikesPastMark(
+        _ entry: CombatEquipmentEntry, in situation: CombatEquipmentSituation
+    ) -> Bool {
+        guard let mark = situation.unreachable, let range = entry.range else { return true }
+        return !CombatUnreachableMark.isOutOfRange(
+            minimum: range.minimum, reach: range.maximum, distance: mark
+        )
     }
 
     /// The best score first. The higher form ID comes first in the list, and the left copy

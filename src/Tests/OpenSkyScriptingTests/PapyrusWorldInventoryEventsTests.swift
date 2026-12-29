@@ -277,4 +277,6 @@ private final class FakeCombat: CombatControlling {
     func stopCombat(_: ReferenceKey) -> Bool {
         false
     }
+
+    func stopCombatAlarm(_: ReferenceKey) {}
 }

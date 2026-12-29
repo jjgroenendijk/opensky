@@ -70,7 +70,7 @@ extension AIDetectionSenseAdapter {
     }
 
     /// The player rule on the Sneak skill, then the sneak skill perks.
-    private func playerEffectiveSneak() -> Float? {
+    func playerEffectiveSneak() -> Float? {
         guard let settings = game.perception.runtime?.settings else { return nil }
         return perk(
             settings.playerSneakBase.value

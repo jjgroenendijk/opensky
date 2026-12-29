@@ -33,10 +33,12 @@ no thickness. A pair beyond the range of both senses is skipped before the ray, 
 attenuation would make everything zero anyway.
 
 Observers are actors something already simulates: hostile to the player, engaged by the combat
-behavior, or running a package. Every observer tracks the player. An observer also tracks each NPC
-it attacks on sight, within 4096 units, as the combat loop finds them once a second
-([NPC foes](../combat/loop.md#npc-foes)). Past the cap of 64 pairs, the player's pairs come first.
-An NPC target is seen standing still, so it makes no movement noise.
+behavior, or running a package. Every such observer checks the player. It also checks the actors that
+its rules ask about: the foes it attacks on sight ([NPC foes](../combat/loop.md#npc-foes)), the
+targets of its [combat group](../combat/groups.md), and a killing or an attack it may witness. The
+player is an observer too, for the targets of the player's own group. An NPC target is seen standing
+still, so it makes no movement noise. How often a pair is checked, its range, and the limit on pairs
+are on [Detection schedule](detection-schedule.md).
 
 The view cone is 190 degrees wide: 95 degrees on each side of the facing, its edge left out.
 

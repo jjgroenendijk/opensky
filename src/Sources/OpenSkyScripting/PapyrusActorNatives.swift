@@ -22,6 +22,8 @@ public struct PapyrusActorNatives {
     public var stopPlayerRest: (() -> Void)?
     /// `StopCombat` and `StopCombatAlarm` end the anger a caught pickpocket left.
     public var endAlert: ((ReferenceKey) -> Void)?
+    /// `StopCombatAlarm` on the player: whoever knows its crimes drops them.
+    public var markBeingArrested: (() -> Void)?
     /// `Reset` removes the crimes against the actor.
     public var forgetCrimes: ((ReferenceKey) -> Void)?
     /// A reset dropped the actor's changed inventory.

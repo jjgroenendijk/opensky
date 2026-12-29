@@ -31,6 +31,7 @@ final class FakeCombatRecords: CombatRecordsPort {
     var combatSettings = CombatSettings.synthetic
     var archerySettings = ArcherySettings.synthetic
     var difficultySettings = DifficultySettings.synthetic
+    var encounterZones: EncounterZoneStore?
 
     /// One race record with `flags` at DATA 0x20, and `NAM7` when it has a decapitation
     /// effect.

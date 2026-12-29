@@ -6,17 +6,59 @@ public import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import simd
 
+/// The combat groups, by member and as checked pairs.
+nonisolated struct PerceptionGroupIndex: Equatable {
+    private var groupIDs: [ReferenceKey: Int] = [:]
+    private var listed: Set<CombatRecordKey> = []
+    /// Every member with every target of its group.
+    private(set) var pairs: Set<DetectionPairKey> = []
+
+    init(_ groups: [PerceptionGroup] = []) {
+        for group in groups {
+            for target in group.targets {
+                listed.insert(CombatRecordKey(group: group.id, target: target))
+            }
+            for member in group.members {
+                groupIDs[member] = group.id
+                for target in group.targets where target != member {
+                    pairs.insert(DetectionPairKey(observer: member, target: target))
+                }
+            }
+        }
+    }
+
+    var records: Set<CombatRecordKey> {
+        listed
+    }
+
+    /// The record the pair adds to: that of the observer's group when the target is on its
+    /// list, else the one the observers outside a group share.
+    func record(of pair: DetectionPairKey) -> CombatRecordKey {
+        let own = CombatRecordKey(group: groupIDs[pair.observer], target: pair.target)
+        return listed.contains(own) ? own : CombatRecordKey(group: nil, target: pair.target)
+    }
+}
+
 extension PerceptionRuntime {
-    /// `target` struck a hostile observer: its pool waits
-    /// `fCombatStealthPointRegenAttackedWaitTime` and holds at most 50 points, and the
-    /// observers search where it stood.
-    public func noteAttack(by target: ReferenceKey) {
-        var pool = pools[target] ?? StealthPointPool(settings: stealthPoints)
-        pool.holdRefill(for: stealthPoints.attackedWait)
-        pool.cap(at: CombatTargetTrack.hitPointCap)
-        pools[target] = pool
-        if let position = targetIndex[target]?.feet {
-            tracks[target, default: CombatTargetTrack()].addSearchPlace(position)
+    /// `target` struck `victim`: the pool of the victim's side waits
+    /// `fCombatStealthPointRegenAttackedWaitTime` and holds at most 50 points, and that side
+    /// has a place to search.
+    public func noteAttack(by target: ReferenceKey, on victim: ReferenceKey) {
+        let record = groups.record(of: DetectionPairKey(observer: victim, target: target))
+        alert(
+            record, wait: stealthPoints.attackedWait, cap: CombatTargetTrack.hitPointCap,
+            place: targetIndex[target]?.feet
+        )
+    }
+
+    /// A hit or a detection event of the target.
+    func alert(_ record: CombatRecordKey, wait: Float, cap: Float, place: SIMD3<Float>?) {
+        var pool = pool(of: record)
+        pool.holdRefill(for: wait)
+        pool.cap(at: cap)
+        pools[record] = pool
+        if let place {
+            tracks[record, default: newTrack(of: record)].addSearchPlace(place)
         }
     }
 
@@ -36,87 +78,162 @@ extension PerceptionRuntime {
         revealedUntil[key] = stepCount + Self.steps(in: Self.revealedSeconds)
         detectedPairs.insert(key)
         if let feet {
-            tracks[target, default: CombatTargetTrack()].notice(at: feet)
+            let record = groups.record(of: key)
+            tracks[record, default: newTrack(of: record)].notice(at: feet)
         }
     }
 
     public func clearSightPoint(
         of target: ReferenceKey, by observer: ReferenceKey
     ) -> ActorBodyPoint? {
-        guard targetTrack(of: target).phase == .noticed else { return nil }
+        let record = groups.record(of: DetectionPairKey(observer: observer, target: target))
+        guard tracks[record]?.phase == .noticed else { return nil }
         return state(observer: observer, target: target).sightPoint
     }
 
-    /// The record hostile observers share of `target`.
-    func targetTrack(of target: ReferenceKey) -> CombatTargetTrack {
-        tracks[target] ?? CombatTargetTrack()
+    // MARK: - The records of the groups
+
+    /// What group `group` knows of `target`. A target it just listed has a new record.
+    public func combatRecord(of target: ReferenceKey, group: Int) -> CombatTargetRecord {
+        let key = CombatRecordKey(group: group, target: target)
+        let track = tracks[key] ?? newTrack(of: key)
+        var record = CombatTargetRecord()
+        record.phase = track.phase
+        record.value = bestValues[key]
+        record.points = pool(of: key).points
+        record.lostSeconds = track.lostSeconds
+        record.lastKnown = track.lastKnown
+        record.lastKnownAge = track.lastKnownAge
+        record.heard = track.heard
+        record.wasSeen = track.wasSeen
+        return record
     }
 
-    /// Drains or refills each target's pool from the highest detection value of an
-    /// aggressive observer, then reads those pairs through the pool and the record.
-    func updateStealthPoints(world: any PerceptionWorld) {
-        detectedPairs = detectedPairs.filter { observerIndex[$0.observer]?.isAggressive == true }
-        for target in targets {
-            let keys = order.filter {
-                $0.target == target.key && observerIndex[$0.observer]?.isAggressive == true
+    /// `receiver` takes in the records of `incoming`, which joins it.
+    public func mergeCombatRecords(of incoming: Int, into receiver: Int) {
+        for key in tracks.keys where key.group == incoming {
+            let kept = CombatRecordKey(group: receiver, target: key.target)
+            tracks[kept, default: .listed()].merge(tracks[key] ?? .listed())
+            var points = pool(of: kept)
+            points.cap(at: pool(of: key).points)
+            pools[kept] = points
+            bestValues[kept] = [bestValues[kept], bestValues[key]].compactMap(\.self).max()
+        }
+    }
+
+    /// A group that splits off starts with what the old one knew.
+    public func copyCombatRecords(of group: Int, to other: Int) {
+        for key in tracks.keys where key.group == group {
+            let copy = CombatRecordKey(group: other, target: key.target)
+            tracks[copy] = tracks[key]
+            pools[copy] = pools[key]
+            bestValues[copy] = bestValues[key]
+        }
+    }
+
+    func dropRecordsOfEndedGroups() {
+        let live = groups.records
+        let lives = { (key: CombatRecordKey) in key.group == nil || live.contains(key) }
+        guard !tracks.keys.allSatisfy(lives) || !pools.keys.allSatisfy(lives) else { return }
+        tracks = tracks.filter { lives($0.key) }
+        pools = pools.filter { lives($0.key) }
+        bestValues = bestValues.filter { lives($0.key) }
+    }
+
+    private func newTrack(of key: CombatRecordKey) -> CombatTargetTrack {
+        key.group == nil ? CombatTargetTrack() : .listed()
+    }
+
+    private func pool(of key: CombatRecordKey) -> StealthPointPool {
+        if let pool = pools[key] {
+            return pool
+        }
+        var pool = StealthPointPool(settings: stealthPoints)
+        if key.group != nil {
+            pool.cap(at: CombatTargetRecord.firstPoints)
+        }
+        return pool
+    }
+
+    // MARK: - The step
+
+    /// Drains or refills the points of each record from the best detection value of its
+    /// observers, then reads those pairs through the points and the record.
+    func updateStealthPoints(world _: any PerceptionWorld) {
+        var watchers: [CombatRecordKey: [DetectionPairKey]] = [:]
+        for key in groups.records {
+            watchers[key] = []
+        }
+        for key in order {
+            let record = groups.record(of: key)
+            guard record.group != nil || observerIndex[key.observer]?.isAggressive == true else {
+                detectedPairs.remove(key)
+                continue
             }
-            let values = keys.compactMap { pairs[$0]?.breakdown.value }
-            let highest = values.max() ?? 0
-            let threshold = stealthPoints.threshold(isSneaking: target.isSneaking)
-            var pool = pools[target.key] ?? StealthPointPool(settings: stealthPoints)
-            var track = tracks[target.key] ?? CombatTargetTrack()
-            let wasLost = track.phase == .lost
-            let isOver = values.contains { $0 > threshold }
-            var sighting = CombatTargetSighting(
-                value: highest, counts: isOver || (highest > 0 && pool.points <= 0),
-                position: target.feet
-            )
-            fill(&sighting, keys: keys, target: target, world: world)
-            if track.advance(sighting, by: Self.fixedStepSeconds) {
-                pool = StealthPointPool(settings: stealthPoints)
-            }
-            if track.phase == .lost, !wasLost {
-                pool.holdRefill(for: stealthPoints.refillWait)
-            }
-            pool.advance(
-                highestValue: highest, overThreshold: isOver, by: Self.fixedStepSeconds,
-                settings: stealthPoints, mayRefill: track.phase != .noticed
-            )
-            pools[target.key] = pool
-            tracks[target.key] = track
-            for key in keys {
-                apply(track, threshold: threshold, to: key)
+            watchers[record, default: []].append(key)
+        }
+        for target in targets where tracks[CombatRecordKey(group: nil, target: target.key)] != nil {
+            let shared = CombatRecordKey(group: nil, target: target.key)
+            watchers[shared, default: []] += []
+        }
+        for (record, keys) in watchers {
+            if let target = targetIndex[record.target] {
+                advance(record, watchedBy: keys, target: target)
+            } else if tracks[record] != nil || record.group != nil {
+                advanceUnloaded(record)
             }
         }
     }
 
-    /// What the members see of the target and of its last known position.
-    private func fill(
-        _ sighting: inout CombatTargetSighting, keys: [DetectionPairKey],
-        target: PerceptionTarget, world: any PerceptionWorld
+    /// A target that is not loaded gives no member a result.
+    private func advanceUnloaded(_ record: CombatRecordKey) {
+        bestValues[record] = nil
+        var track = tracks[record] ?? newTrack(of: record)
+        track.advance(
+            CombatTargetSighting(
+                value: DetectionBreakdown.uncheckedValue, counts: false,
+                position: SIMD3(repeating: .infinity)
+            ),
+            by: Self.fixedStepSeconds
+        )
+        tracks[record] = track
+    }
+
+    private func advance(
+        _ record: CombatRecordKey, watchedBy keys: [DetectionPairKey], target: PerceptionTarget
     ) {
+        let values = keys.compactMap { pairs[$0]?.breakdown.value }
+        bestValues[record] = values.max()
+        let highest = values.max() ?? 0
+        let threshold = stealthPoints.threshold(isSneaking: target.isSneaking)
+        var pool = pool(of: record)
+        var track = tracks[record] ?? newTrack(of: record)
+        let wasLost = track.phase == .lost
+        let isOver = values.contains { $0 > threshold }
+        var sighting = CombatTargetSighting(
+            value: values.max(), counts: isOver || (highest > 0 && pool.points <= 0),
+            position: target.feet
+        )
         sighting.isInvisible = target.traits.isInvisible
         sighting.memberSeesTarget = keys.contains {
             pairs[$0]?.hasLineOfSight == true && pairs[$0]?.isInViewCone == true
         }
-        let engaged = keys.compactMap { observerIndex[$0.observer] }
-            .filter { $0.combatTarget == target.key }
-        sighting.hasEngagedMember = !engaged.isEmpty
-        sighting.nearestMember = engaged.map { simd_distance($0.feet, target.feet) }.min()
-            ?? .infinity
-        guard
-            sighting.value < 0, let track = tracks[target.key], track.isListed,
-            track.phase != .noticed, let lastKnown = track.lastKnown
-        else { return }
-        let height = target.body.upper - target.feet
-        for observer in keys.compactMap({ observerIndex[$0.observer] })
-            where simd_distance(observer.feet, lastKnown) <= CombatTargetTrack.lastKnownCheckRadius
-        {
-            lineOfSightQueryCount += 1
-            if world.perceptionHasLineOfSight(from: observer.eye, to: lastKnown + height) {
-                sighting.memberSeesLastKnown = true
-                return
-            }
+        track.advance(sighting, by: Self.fixedStepSeconds)
+        if record.group == nil, track.lostSeconds >= CombatTargetTrack.forgetSeconds {
+            track = CombatTargetTrack()
+            pool = StealthPointPool(settings: stealthPoints)
+        }
+        if track.phase == .lost, !wasLost {
+            pool.holdRefill(for: stealthPoints.refillWait)
+        }
+        pool.advance(
+            highestValue: highest, overThreshold: isOver, by: Self.fixedStepSeconds,
+            settings: stealthPoints, mayRefill: track.phase != .noticed
+        )
+        pools[record] = pool
+        tracks[record] = track
+        for key in keys {
+            apply(track, threshold: threshold, to: key)
         }
     }
 
@@ -134,8 +251,8 @@ extension PerceptionRuntime {
             detectedPairs.remove(key)
             pair.state = pair.isDetected ? .suspicious : pair.noticed
         }
-        if track.isListed, let lastKnown = track.lastKnown {
-            pair.lastKnownPosition = lastKnown
+        if track.isListed, let place = track.lastKnown ?? track.heard?.position {
+            pair.lastKnownPosition = place
         }
         pairs[key] = pair
     }

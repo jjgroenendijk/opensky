@@ -120,12 +120,25 @@ public protocol CellStreamerActorsPort {
         from start: SIMD3<Float>, to goal: SIMD3<Float>, radius: Float
     ) -> NavigationStraightWay
     /// The index of the place in `goals` that a path of the actor reaches first.
-    func npcFirstReached(of actor: ReferenceKey, among goals: [SIMD3<Float>]) -> Int?
+    func npcFirstReached(
+        of actor: ReferenceKey, among goals: [SIMD3<Float>], avoiding zones: [NavigationAvoidZone]
+    ) -> Int?
     /// The first navmesh spot, by the cheapest way, that `accepts` takes.
     func npcFirstSpot(
         for actor: ReferenceKey, search: NavigationSpotSearch,
         where accepts: (SIMD3<Float>) -> Bool
     ) -> SIMD3<Float>?
+    /// The navmesh triangles that a group's search covers.
+    func npcSearchTiles(in area: NavigationSearchArea) -> [NavigationSearchTile]
+    /// Those of `tiles` that a member at `eye` sees, by a straight walk to each.
+    func npcSeenTiles(
+        of tiles: [NavigationSearchTile], by eye: NavigationSearchEye, within reach: Float
+    ) -> Set<NavigationTriangleID>
+    /// The navmesh point under a place, or the nearest one to it.
+    func npcGround(under point: SIMD3<Float>) -> SIMD3<Float>?
+    /// Whether nothing on the navmesh stops a straight walk between two places. It starts at
+    /// the nearest navmesh to `start`, and the height of `end` does not count.
+    func npcHasClearWalk(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Bool
 }
 
 extension CellStreamerActorsPort {

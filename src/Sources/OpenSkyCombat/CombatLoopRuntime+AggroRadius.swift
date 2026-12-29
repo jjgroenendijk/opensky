@@ -14,14 +14,10 @@ extension CombatFightJoining {
     /// player, or a stranger NPC is inside. An actor whose target left sheathes again.
     func watchAggroRadii(
         _ actors: [CombatActorObservation],
-        hostility: inout [ReferenceKey: ActorHostility],
+        hostility: [ReferenceKey: ActorHostility],
         world: any CombatLoopWorld
     ) {
-        AggroWatches(owner: owner).watchAggroRadii(
-            actors,
-            hostility: &hostility,
-            world: world
-        )
+        AggroWatches(owner: owner).watchAggroRadii(actors, hostility: hostility, world: world)
     }
 }
 
@@ -43,17 +39,16 @@ extension CombatFightJoining {
 
         func watchAggroRadii(
             _ actors: [CombatActorObservation],
-            hostility: inout [ReferenceKey: ActorHostility],
+            hostility: [ReferenceKey: ActorHostility],
             world: any CombatLoopWorld
         ) {
             let player = world.combatPlayer
             let watchers = actors.filter { actor in
                 hostility[actor.key] == .neutral && owner.commanders[actor.key] != player.key
-                    && !actor.isDead
+                    && !actor.isDead && owner.groups.id(of: actor.key) == nil
+                    && !owner.aggroFleers.contains(actor.key)
             }
-            guard
-                !watchers.isEmpty || !owner.aggroWatches.isEmpty || !owner.aggroFleers.isEmpty
-            else { return }
+            guard !watchers.isEmpty || !owner.aggroWatches.isEmpty else { return }
             var targets = [AggroTarget(key: player.key, feet: player.feet)]
             for actor in actors where !actor.isDead {
                 let playerSide = owner.commanders[actor.key] == player.key
@@ -76,7 +71,7 @@ extension CombatFightJoining {
                 }
                 let step = advance(watch, of: actor, at: seen, world: world)
                 if step.outcome == .attacks {
-                    attack(seen.target, by: actor.key, hostility: &hostility, world: world)
+                    attack(seen.target, by: actor.key, world: world)
                     attackers.insert(actor.key)
                     owner.aggroWatches[actor.key] = step.watch
                     continue
@@ -104,8 +99,6 @@ extension CombatFightJoining {
                 )
             }
             owner.aggroWatches = live
-            owner.aggroFleers = owner.aggroFleers.intersection(actors.map(\.key))
-                .subtracting(live.keys)
         }
 
         private func advance(
@@ -122,34 +115,21 @@ extension CombatFightJoining {
             )
         }
 
-        /// The player's side provokes the actor; an NPC target becomes its foe.
+        /// Only Aggression 0 with Confidence 0 flees at once. Any other coward starts the fight
+        /// and breaks off by its strength.
         private func attack(
-            _ target: AggroTarget, by key: ReferenceKey,
-            hostility: inout [ReferenceKey: ActorHostility], world: any CombatLoopWorld
+            _ target: AggroTarget, by key: ReferenceKey, world: any CombatLoopWorld
         ) {
-            if fleesAtOnce(key, from: target.key, world: world) {
-                owner.aggroFleers.insert(key)
-            }
-            guard target.isPlayerSide else {
-                owner.aggroFoePairs.insert(CombatFoePair(observer: key, target: target.key))
-                owner.foePairs.insert(CombatFoePair(observer: key, target: target.key))
+            if
+                let confidence = world.combatConfidence(of: key),
+                CombatTemperament.fleesInsteadOfFighting(
+                    aggression: world.combatAggression(of: key), confidence: confidence
+                )
+            {
+                CombatFightJoining(owner: owner).flee(key, from: target.key, world: world)
                 return
             }
-            if owner.provoke(key) {
-                hostility[key] = .hostile
-            }
-        }
-
-        /// Only Aggression 0 with Confidence 0 flees at once; any other coward starts the
-        /// fight and breaks off by its strength.
-        private func fleesAtOnce(
-            _ key: ReferenceKey, from target: ReferenceKey, world: any CombatLoopWorld
-        ) -> Bool {
-            guard let temperament = world.combatTemperament(of: key, toward: target)
-            else { return false }
-            return CombatTemperament.fleesInsteadOfFighting(
-                aggression: world.combatAggression(of: key), confidence: temperament.confidence
-            )
+            owner.groupSteps?.startFight(key, against: target.key, cause: .sight)
         }
 
         /// A bow or crossbow turns the body to where its arrow would meet the target;
@@ -221,14 +201,12 @@ extension CombatFightJoining {
             }
         }
 
-        /// An NPC target needs a known reaction, and is skipped once the actor fights it.
+        /// An NPC target needs a known reaction.
         private func qualifies(
             _ target: AggroTarget, for key: ReferenceKey, playerReaction: ActorReaction,
             world: any CombatLoopWorld
         ) -> Bool {
-            let pair = CombatFoePair(observer: key, target: target.key)
-            guard target.isPlayerSide || !owner.foePairs.contains(pair) else { return false }
-            return AggroRadiusRule.qualifies(
+            AggroRadiusRule.qualifies(
                 reaction: target.isPlayerSide
                     ? playerReaction : world.combatReaction(of: key, toward: target.key) ?? .ally,
                 aggression: world.combatAggression(of: key),

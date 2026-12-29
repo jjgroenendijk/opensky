@@ -110,6 +110,12 @@ extension CombatLoopRuntime.WeaponReadiness {
             $0.use.kind == .attack
         }
         clock.bestPlainAttack = attacks.filter { $0.itemClass == .attack }.map(\.score).max() ?? 0
+        clock.reachesTarget = attacks.contains {
+            $0.itemClass == .attack && CombatEquipmentChoice.strikesPastMark(
+                $0,
+                in: choice.situation
+            )
+        }
         clock.bestAttack = attacks.filter { $0.itemClass == .attack }.map { entry in
             var entry = entry
             entry.score = CombatEquipmentChoice.score(of: entry, in: choice.situation)

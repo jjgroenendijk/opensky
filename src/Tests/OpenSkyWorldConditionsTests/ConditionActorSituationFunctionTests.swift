@@ -68,10 +68,10 @@ struct ConditionActorSituationFunctionTests {
     }
 
     @Test func fightingNPCsShareOneGroup() throws {
-        let fighting = Self.actor(activity: .fighting)
-        let states = [Self.subject: fighting, Self.target: fighting, .player: fighting]
+        var fighting = Self.actor(activity: .fighting)
+        fighting.groupMemberCount = 2
         #expect(try Self.evaluate(415, equals: 2) {
-            $0.actors = ActorStateResolution(states: states)
+            $0.actors = ActorStateResolution(states: [Self.subject: fighting])
         } == .true)
         #expect(try Self.evaluate(415, equals: 0) {
             $0.actors = ActorStateResolution(states: [Self.subject: Self.actor()])

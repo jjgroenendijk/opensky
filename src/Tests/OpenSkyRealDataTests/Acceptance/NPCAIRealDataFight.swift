@@ -94,6 +94,10 @@ extension NPCAIRealDataFight: PerceptionWorld {
         [PerceptionTarget(key: .player, feet: playerFeet, gait: .run, name: "Player")]
     }
 
+    func perceptionGroups() -> [PerceptionGroup] {
+        combat.perceptionGroups
+    }
+
     func perceptionHasLineOfSight(from _: SIMD3<Float>, to _: SIMD3<Float>) -> Bool {
         !blockSight
     }
@@ -106,6 +110,10 @@ extension NPCAIRealDataFight: NoCasterCombatWorld {
 
     func combatActors() -> [CombatActorObservation] {
         [CombatActorObservation(key: actor, feet: actorFeet, name: "Resident")]
+    }
+
+    var combatGroups: any CombatGroupWorld {
+        PerceivedCombatGroups(perception: perception)
     }
 
     func combatHostility(of key: ReferenceKey) -> ActorHostility {

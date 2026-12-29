@@ -169,7 +169,7 @@ struct CombatLoopRealDataTests {
         #expect(fight.phases.contains(.approaching), "the guard never engaged")
         #expect(fight.phases.contains(.contact), "the guard never landed a contact frame")
         #expect(fight.phases.contains(.searching), "the guard never searched")
-        #expect(fight.phases.last == .disengaged, "the guard never gave up")
+        #expect(fight.phases.last == .idle, "the guard never gave up")
         #expect(fight.combatWorld.damage[.player, default: 0] > 0)
         #expect(fight.combatWorld.packageResumes.contains(located.key))
         #expect(!fight.combat.state.isPlayerInCombat)

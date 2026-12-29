@@ -22,7 +22,7 @@ group. A pass has no random interval here, because it only lists the actors.
 Every observer against every target, with a ray per pair, grows fast with the world. Three
 limits keep it bounded, and each reports what it cut:
 
-- At most 64 pairs. The nearest pairs win, and a counter shows how many were dropped. A silent cut
+- At most 128 pairs. The nearest pairs win, and a counter shows how many were dropped. A silent cut
   would read as "nothing else was near".
 - At most 8 pairs checked per step, the longest due first. The value of a check does not depend on
   the time since the last one.

@@ -54,7 +54,7 @@ struct ScriptedAttackTests {
         world.actorEvents.filter { $0.key == Self.archer }.map(\.name)
     }
 
-    @Test func aSwingCountsAtItsHitFrameAndNoFightStarts() {
+    @Test func aSwingCountsAtItsHitFrameAndItsUserStartsNoFight() {
         ask(use(), seconds: 2)
         #expect(runtime.drawState(of: Self.archer) == .drawn)
         #expect(events.last == "attackStart")
@@ -68,7 +68,7 @@ struct ScriptedAttackTests {
         #expect(events.count == swings, "the next swing waits until it is asked for")
         #expect(ask(use()) == .goesOn)
         #expect(events.count == swings + 1)
-        #expect(runtime.behaviors.isEmpty)
+        #expect(runtime.behaviors[Self.archer] == nil)
         runtime.endWeaponUse(by: Self.archer)
         #expect(events.last == CombatGraphNames.attackStop)
         CombatLoopFixture.run(runtime, seconds: 0.05)

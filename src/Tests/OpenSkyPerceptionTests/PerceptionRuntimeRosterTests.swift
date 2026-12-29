@@ -27,7 +27,7 @@ extension PerceptionRuntimeTests {
         #expect(abs(pair.distance - 400) < 1)
     }
 
-    /// 20 observers fill more than one slice of 8 pairs, so the last one waits its turn
+    /// 20 observers fill more than one slice of 10 pairs, so the last one waits its turn
     /// unless it is asked.
     @Test func anAskedObserverIsCheckedInTheNextStep() {
         let keys = (1 ... 20).map {
@@ -40,7 +40,7 @@ extension PerceptionRuntimeTests {
         let runtime = PerceptionRuntime(settings: settings, world: world)
         runtime.detectAgain(keys[19])
         advance(runtime, steps: 1)
-        #expect(runtime.pairs.count == 9)
+        #expect(runtime.pairs.count == 11)
         #expect(runtime.pairs.keys.contains { $0.observer == keys[19] })
 
         let before = runtime.lineOfSightQueryCount

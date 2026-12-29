@@ -44,6 +44,7 @@ extension CrimeCoordinator {
             arrestedIn: arrestedIn,
             hidesQuestItems: hidesQuestItems
         )
+        hasEscapedJail = false
         return true
     }
 
@@ -108,6 +109,10 @@ extension CrimeCoordinator {
         let gold = stay.violentGold + stay.nonViolentGold + price
         storyEvents?.reportEscape(stay)
         pendingCommands.append(.incrementStat("Jail Escapes", by: 1))
+        hasEscapedJail = true
+        if isGuardFightingPlayer {
+            guards.seekArrest(stay.faction, playTime: playSeconds)
+        }
         // The escape price shows its own notice as it is charged.
         showBountyNotice(
             gold: stay.violentGold + stay.nonViolentGold, added: true, faction: stay.faction

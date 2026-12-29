@@ -15,6 +15,7 @@ public final class FakePerceptionWorld: PerceptionWorld {
     public var targets: [PerceptionTarget]
     /// The pairs with an NPC target the world asks to be tracked.
     public var actorPairs: [DetectionPairKey] = []
+    public var groups: [PerceptionGroup] = []
     /// Segments this predicate answers true for are blocked.
     public var blocked: (SIMD3<Float>, SIMD3<Float>) -> Bool
     /// Every line-of-sight query asked of this world, in order.
@@ -45,6 +46,10 @@ public final class FakePerceptionWorld: PerceptionWorld {
         actorPairs
     }
 
+    public func perceptionGroups() -> [PerceptionGroup] {
+        groups
+    }
+
     public func perceptionHasLineOfSight(
         from origin: SIMD3<Float>,
         to destination: SIMD3<Float>
@@ -55,6 +60,9 @@ public final class FakePerceptionWorld: PerceptionWorld {
 }
 
 public enum PerceptionFixture {
+    /// The answer of a session with no perception running.
+    public static let nobodyDetects = DetectionResolution.empty
+
     public static let guardKey = ReferenceKey.plugin(name: "perception.esm", objectID: 1)
     public static let secondGuardKey = ReferenceKey.plugin(name: "perception.esm", objectID: 2)
 

@@ -98,11 +98,11 @@ nonisolated enum CrimeCore {
     }
 
     /// Every faction the player owes, with its crime values, and the factions
-    /// the player resisted.
+    /// that seek the arrest.
     static func guardHostility(
         ledger: CrimeLedgerState,
         factions store: FactionStore,
-        resisted: Set<ReferenceKey>,
+        seeksArrest: Set<ReferenceKey>,
         settings: CrimeSettings = .vanilla,
         alarmFighters: [ReferenceKey: Set<ReferenceKey>] = [:]
     ) -> GuardCrimeHostility {
@@ -116,7 +116,7 @@ nonisolated enum CrimeCore {
             guardFaction: store.guardFactionKey,
             bounties: bounties,
             crimeValues: values,
-            resisted: resisted,
+            seeksArrest: seeksArrest,
             settings: settings
         )
         hostility.alarmFighters = alarmFighters

@@ -1,6 +1,7 @@
 public import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
+public import OpenSkyPerceptionInterface
 
 /// What the world adapters use of `CombatLoopRuntime`.
 public protocol CombatLoopRuntimePort: CombatControlling {
@@ -25,6 +26,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func combatVelocity(of key: ReferenceKey) -> SIMD3<Float>
     /// The target list of `key`. Empty when it is not in combat.
     func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey>
+    /// Every combat group with its search, for the state read.
+    var groupReadouts: [CombatGroupReadout] { get }
     /// Whom each summoned or commanded actor follows.
     var commanders: [ReferenceKey: ReferenceKey] { get }
     /// Puts `actor` under `commander`. `isRaised` is true for a corpse that a spell brought back.
@@ -47,7 +50,11 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     /// The actors that started the fight they are in.
     var aggressors: Set<ReferenceKey> { get }
     func hostility(of key: ReferenceKey) -> ActorHostility
+    /// A loaded game lets the player yield at once.
+    func forgetYield()
     var isPlayerInCombat: Bool { get }
+    /// The combat groups, with their members and their targets.
+    var perceptionGroups: [PerceptionGroup] { get }
     func noteStagger(of key: ReferenceKey)
     /// The weapon of `key` fell out of its hand, so it soon looks for another one.
     func noteDisarm(of key: ReferenceKey)
@@ -55,6 +62,12 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func pickedUpItem(by key: ReferenceKey) -> CombatPickupReadout?
     /// Hands one event an NPC's graph fired to the combat loop, such as an archer's release.
     func hearGraphEvent(_ event: String, from actor: ReferenceKey)
+    /// `attacker` is about to be known as the one that struck `victim`, which others may see.
+    func noteAttackSeen(by attacker: ReferenceKey, on victim: ReferenceKey)
+    /// The player killed `victim`, which others may see.
+    func noteKillingSeen(of victim: ReferenceKey)
+    /// `attacker`, an NPC or the player, struck `victim`.
+    func noteHit(on victim: ReferenceKey, by attacker: ReferenceKey)
     func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey>)
     func phase(of key: ReferenceKey) -> CombatBehaviorPhase?
     @discardableResult func setHostility(_ hostility: ActorHostility, on key: ReferenceKey) -> Bool

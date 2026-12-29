@@ -9,6 +9,25 @@ public protocol CrimePort: CrimeArrestSession {
     func clearPrison()
     /// A script stopped the combat of `key`, which ends its anger at the player.
     func endAlert(of key: ReferenceKey)
+    /// The player yields to `guards`. False when no faction of theirs seeks the arrest.
+    func surrender(to guards: [ReferenceKey]) -> Bool
+    /// The player draws its weapons, which ends a surrender.
+    func resumeResistance()
+    /// Whether the player committed a crime against `key` in the last 10 seconds.
+    func isRecentVictim(_ key: ReferenceKey) -> Bool
+    /// Deletes the player's crimes of the last 10 seconds against `members`. Gold stays.
+    func forgiveCrimes(against members: [ReferenceKey])
+    /// `StopCombatAlarm` on the player: whoever knows its crimes drops them.
+    func markBeingArrested()
+    var hasEscapedJail: Bool { get }
+    /// Whether a crime made `key` angry with the player.
+    func isAngry(_ key: ReferenceKey) -> Bool
+    /// Papyrus `Game.SetPlayerReportCrime`: whether anybody reports what the player does.
+    var reportsPlayerCrimes: Bool { get }
+    /// Whether the crime faction of `victim` is that of `witness`, or in its shared crime list.
+    func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool
+    /// Whether the attack is known already as the one that began a fight.
+    func hasReportedAttack(on victim: ReferenceKey, by attacker: ReferenceKey) -> Bool
     /// A script reset `victim`: the crimes against it and its anger go. Bounties stay.
     func forgetCrimes(against victim: ReferenceKey)
     func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution

@@ -178,8 +178,10 @@ struct NPCAIAcceptanceRealDataTests {
             chain.run(frames: 2400) { chain.phase == .searching },
             "the resident never went looking for a player it had lost"
         )
+        // A group forgets a target it lost 60 s ago once the target is far away.
+        chain.playerFeet = arrival + SIMD3(9000, 0, 0)
         #expect(
-            chain.run(frames: 3600) { chain.phase == .disengaged },
+            chain.run(frames: 6000) { chain.phase == .idle },
             "the resident searched forever instead of giving up"
         )
         #expect(chain.packageResumes == [residentKey])

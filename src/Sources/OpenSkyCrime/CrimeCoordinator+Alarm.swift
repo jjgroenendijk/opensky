@@ -13,7 +13,8 @@ extension CrimeCoordinator {
     func raiseAlarm(
         _ event: CrimeEvent, faction: ReferenceKey, gold: Int32, direct: [ReferenceKey]
     ) {
-        let id = alarm.add(event, faction: faction, gold: gold)
+        let id = alarm.add(event, faction: faction, gold: gold, at: playSeconds)
+        noteReported(id, victim: event.victim)
         for key in direct where key != event.perpetrator && key != .player && !world.isDead(key) {
             AlarmSteps(owner: self).join(key, crime: id)
         }
@@ -38,7 +39,29 @@ extension CrimeCoordinator {
         AlarmSteps(owner: self).reactToPickpocket(event, outcome: outcome)
     }
 
-    /// A script stopped the combat of `key`, which ends its anger at the player.
+    public func isAngry(_ key: ReferenceKey) -> Bool {
+        alarm.angry.contains(key)
+    }
+
+    public var reportsPlayerCrimes: Bool {
+        reporter?.runtime.reportsPlayerCrimes ?? false
+    }
+
+    public func cares(_ witness: ReferenceKey, aboutCrimeAgainst victim: ReferenceKey) -> Bool {
+        guard
+            let faction = world.socialProfile(of: victim)?.crimeFaction,
+            let own = world.socialProfile(of: witness)?.crimeFaction
+        else { return false }
+        return own == faction || owners.sharedCrimeFactions(of: own).contains(faction)
+    }
+
+    public func hasReportedAttack(on victim: ReferenceKey, by attacker: ReferenceKey) -> Bool {
+        attacker == .player
+            ? assaultedActors.contains(victim)
+            : actorFirstStrikes.contains(ActorStrike(aggressor: attacker, target: victim))
+    }
+
+    /// The combat of `key` was stopped, which ends its anger at the player.
     public func endAlert(of key: ReferenceKey) {
         if alarm.endAlert(of: key) {
             refreshGuardHostility()
@@ -146,7 +169,7 @@ extension CrimeCoordinator {
             )
             if
                 criminal == .player,
-                let faction = profile.crimeFaction, owner.guards.resisted.contains(faction)
+                let faction = profile.crimeFaction, owner.guards.enemySince[faction] != nil
             {
                 reaction = .enemy
             }
@@ -487,6 +510,11 @@ extension CrimeCoordinator.AlarmSteps {
             isWarnedToLeave: owner.isPlayerWarnedToLeave,
             isCellOpened: owners.isCellOpened(at: world.currentCellLocation)
         )
+        readout.arrest.enemies = owner.guards.enemySince.keys.sorted()
+        readout.arrest.seeking = owner.guards.seeking.sorted()
+        readout.arrest.surrenderedTo = owner.guards.surrenderedTo.sorted()
+        readout.arrest.isBeingArrested = owner.isBeingArrested
+        readout.arrest.hasEscapedJail = owner.hasEscapedJail
         return readout
     }
 }

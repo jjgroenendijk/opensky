@@ -7,11 +7,11 @@ import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
 import OpenSkyFactionsInterface
+import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
-import OpenSkyPerceptionInterface
 import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionAdapters
@@ -27,7 +27,7 @@ struct RuntimeStateDeferredSeamsTests {
 
     private func context(crime: CrimeConditionResolution = .empty) -> ConditionContext {
         host.fakeStreamer.residents.residentReferencePlacesResult = ReferencePlaces()
-        host.fakePerception.perceptionResolutionResult = .empty
+        host.fakePerception.perceptionResolutionResult = PerceptionFixture.nobodyDetects
         host.fakeCrime.conditionResolutionResult = crime
         host.fakeFactions.conditionResolutionResult = .empty
         host.fakeActorGraphWorld.graphVariableResolutionResult = .empty

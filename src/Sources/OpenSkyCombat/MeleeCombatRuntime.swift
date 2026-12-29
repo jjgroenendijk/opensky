@@ -100,6 +100,8 @@ public final class MeleeCombatRuntime {
     var pendingAttack = false
     var requestedAttack = false
     private var pendingToggle = false
+    /// The player's own order that started in this frame: true draws, false puts away.
+    var readyOrder: Bool?
     /// The right hand the graph drew. A different hand while drawn sheathes first, then
     /// draws: the graph picks its weapon behaviour only on the equip event, and
     /// `Magic_Behavior_State` ignores `WeapEquip`.
@@ -207,6 +209,7 @@ public final class MeleeCombatRuntime {
         pendingAttack = false
         requestedAttack = false
         pendingToggle = false
+        readyOrder = nil
         redraw = nil
         equipEvent = nil
         recoilEvent = nil
@@ -242,6 +245,7 @@ public final class MeleeCombatRuntime {
         if pendingToggle {
             pendingToggle = false
             redraw = nil
+            readyOrder = !state.drawState.isWeaponInHand
             raiseEquipEvents(sheathing: state.drawState.isWeaponInHand, world: world)
         } else if
             state.drawState == .drawn, let drawnRightHand,

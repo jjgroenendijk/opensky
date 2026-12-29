@@ -111,6 +111,14 @@ extension AIWorldAdapter {
         public func perceptionActorPairs() -> [DetectionPairKey] {
             perceptionSense.perceptionActorPairs()
         }
+
+        public func perceptionGroups() -> [PerceptionGroup] {
+            perceptionSense.perceptionGroups()
+        }
+
+        public func perceptionPlayer() -> PerceptionObserver? {
+            perceptionSense.perceptionPlayer()
+        }
     }
 }
 

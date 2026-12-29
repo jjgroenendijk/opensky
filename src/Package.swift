@@ -1073,7 +1073,8 @@ targets += fixtures(
     dependencies: [
         "OpenSkyActorsInterface", "OpenSkyBehavior", "OpenSkyCombat", "OpenSkyCombatInterface",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyMagicInterface",
-        "OpenSkyPhysics", "OpenSkyProgressionInterface", "OpenSkyWorldState"
+        "OpenSkyPhysics", "OpenSkyProgressionInterface", "OpenSkyWorldState",
+        "OpenSkyPerceptionInterface", "OpenSkyWorldInterface"
     ]
 )
 targets += fixtures(
@@ -1340,7 +1341,7 @@ targets += composition(
         "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface", "OpenSkyAudio",
         "OpenSkyBehavior",
         "OpenSkyCamera", "OpenSkyCombat", "OpenSkyCombatInterface", "OpenSkyConditions",
-        "OpenSkyCrimeInterface",
+        "OpenSkyCrimeInterface", "OpenSkyFactionsInterface",
         "OpenSkyDialogueInterface", "OpenSkyEngineTesting", "OpenSkyFormatsAnimation",
         "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsTesting", "OpenSkyGameData",
@@ -1486,7 +1487,7 @@ targets += composition(
         "OpenSkyCombatInterface",
         "OpenSkyConditions", "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
         "OpenSkyFormatsTesting", "OpenSkyGameData", "OpenSkyInventoryInterface",
-        "OpenSkyMagicInterface", "OpenSkyPerceptionInterface", "OpenSkyPhysics", "OpenSkyRendering",
+        "OpenSkyMagicInterface", "OpenSkyFeaturesTesting", "OpenSkyPhysics", "OpenSkyRendering",
         "OpenSkyRenderCore", "OpenSkyRuntimeState", "OpenSkyScripting", "OpenSkyActorsInterface",
         "OpenSkyScriptingInterface", "OpenSkySessionInterface", "OpenSkySessionTesting",
         "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyWorldTesting"
@@ -1520,7 +1521,7 @@ targets += composition(
         "OpenSkyDialogueInterface", "OpenSkyFactionsInterface", "OpenSkyFormatsESM",
         "OpenSkyFormatsTesting",
         "OpenSkyGameData", "OpenSkyInventoryInterface", "OpenSkyMagicInterface",
-        "OpenSkyMenusInterface", "OpenSkyPerceptionInterface", "OpenSkyQuestsInterface",
+        "OpenSkyMenusInterface", "OpenSkyFeaturesTesting", "OpenSkyQuestsInterface",
         "OpenSkyRenderCore", "OpenSkyRendering",
         "OpenSkySaveInterface",
         "OpenSkyScriptingInterface", "OpenSkySessionInterface", "OpenSkySessionTesting",

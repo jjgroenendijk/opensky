@@ -99,7 +99,7 @@ struct CombatLoopRuntimeTests {
         runtime.setHostility(.hostile, on: Fixture.opponent)
         Fixture.run(runtime, seconds: 1)
         #expect(!runtime.state.isPlayerInCombat)
-        #expect(runtime.phase(of: Fixture.opponent) == .idle)
+        #expect(runtime.phase(of: Fixture.opponent) == nil)
 
         world.awareness[Fixture.opponent] = .detected(at: world.player.feet)
         Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 2)

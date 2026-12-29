@@ -27,7 +27,8 @@ extension PerceptionRuntime {
         guard player.isInCombat else {
             return countedPairs.contains { $0.breakdown.value > 0 } ? SneakEye.open : 0
         }
-        let points = pools[.player]?.points ?? Float(SneakEye.open)
+        let points = groups.records.filter { $0.target == .player }
+            .compactMap { pools[$0]?.points }.min() ?? Float(SneakEye.open)
         return max(0, SneakEye.open - Int(points))
     }
 

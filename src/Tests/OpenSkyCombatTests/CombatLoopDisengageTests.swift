@@ -1,4 +1,4 @@
-// The combat loop from breaking off to going back to work: flee, lose the
+// The combat loop from losing the player to going back to work: lose the
 // player, search, give up, die, calm, crowds, music, caps, persistence, and
 // determinism. Shared setup is in `CombatLoopFixture`.
 
@@ -15,59 +15,15 @@ import Testing
 struct CombatLoopDisengageTests {
     private typealias Fixture = CombatLoopFixture
 
-    // MARK: - Fleeing
-
-    @Test func anActorAtTheFleeThresholdRunsAndStaysInTheFightWhileItDoes() {
-        let (runtime, world) = Fixture.session()
-        Fixture.engage(runtime, world)
-        Fixture.run(runtime, seconds: 1)
-
-        world.healthFractions[Fixture.opponent] =
-            CombatBehaviorSettings.standard.fleeHealthFraction
-        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 2)
-
-        #expect(runtime.phase(of: Fixture.opponent) == .fleeing)
-        #expect(runtime.state.isPlayerInCombat)
-        // Away from the player, which stands at the origin.
-        let destination = world.moveRequests.last?.point ?? .zero
-        #expect(simd_length(destination) > simd_length(Fixture.closeFeet))
-        #expect(world.musicChanges == [true])
-    }
-
-    @Test func aFleeingActorThatGotAwayLeavesCombatAndTheMusicStops() {
-        let (runtime, world) = Fixture.session()
-        Fixture.engage(runtime, world)
-        // Healthy long enough to be in the fight: an actor already under the
-        // threshold never starts one.
-        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 2)
-        world.healthFractions[Fixture.opponent] = 0.1
-        Fixture.run(runtime, seconds: 1)
-        #expect(runtime.phase(of: Fixture.opponent) == .fleeing)
-
-        // The flee distance comes from `fFleeDistanceExterior`.
-        let breakDistance = runtime.makeMachine(for: Fixture.opponent).settings.fleeBreakDistance
-        world.place(Fixture.opponent, at: SIMD3(breakDistance + 100, 0, 0))
-        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 2)
-
-        #expect(runtime.phase(of: Fixture.opponent) == .disengaged)
-        #expect(!runtime.state.isPlayerInCombat)
-        // The music stops once its 5 s stop timer runs out.
-        #expect(world.musicChanges == [true])
-        Fixture.run(runtime, seconds: 7)
-        #expect(world.musicChanges == [true, false])
-        #expect(world.packageResumes.contains(Fixture.opponent))
-    }
-
     // MARK: - Losing the player, searching, giving up
 
-    @Test func losingThePlayerSearchesTheLastKnownPositionAndReadsAsSearching() {
+    @Test func losingThePlayerReadsAsSearching() {
         let (runtime, world) = Fixture.session()
         Fixture.engage(runtime, world)
         Fixture.run(runtime, seconds: 1)
 
-        let remembered = SIMD3<Float>(120, 40, 0)
         world.awareness[Fixture.opponent] = CombatAwareness(
-            state: .suspicious, lastKnownPosition: remembered
+            state: .suspicious, lastKnownPosition: SIMD3(120, 40, 0)
         )
         Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 2)
 
@@ -75,7 +31,6 @@ struct CombatLoopDisengageTests {
         #expect(runtime.activity(of: Fixture.opponent) == .searching)
         #expect(runtime.state.searchingCount == 1)
         #expect(runtime.state.isPlayerInCombat)
-        #expect(world.moveRequests.last?.point == remembered)
     }
 
     @Test func theSearchGivesUpAndHandsTheActorBackToItsPackage() {
@@ -83,12 +38,10 @@ struct CombatLoopDisengageTests {
         Fixture.engage(runtime, world)
         Fixture.run(runtime, seconds: 1)
 
-        world.awareness[Fixture.opponent] = CombatAwareness(
-            state: .unaware, lastKnownPosition: SIMD3(120, 40, 0)
-        )
-        Fixture.run(runtime, seconds: CombatBehaviorSettings.standard.searchSeconds + 1)
+        Fixture.losePlayer(world)
+        Fixture.run(runtime, seconds: 1.5)
 
-        #expect(runtime.phase(of: Fixture.opponent) == .disengaged)
+        #expect(runtime.phase(of: Fixture.opponent) == .idle)
         #expect(runtime.activity(of: Fixture.opponent) == .notFighting)
         #expect(!runtime.state.isPlayerInCombat)
         #expect(world.packageResumes.contains(Fixture.opponent))
@@ -100,14 +53,14 @@ struct CombatLoopDisengageTests {
         let (runtime, world) = Fixture.session()
         Fixture.engage(runtime, world)
         Fixture.run(runtime, seconds: 1)
-        world.awareness[Fixture.opponent] = CombatAwareness(
-            state: .unaware, lastKnownPosition: SIMD3(120, 40, 0)
-        )
-        Fixture.run(runtime, seconds: CombatBehaviorSettings.standard.searchSeconds + 1)
+        Fixture.losePlayer(world)
+        Fixture.run(runtime, seconds: 1.5)
         #expect(!runtime.state.isPlayerInCombat)
 
+        world.groups.records = [:]
         world.awareness[Fixture.opponent] = .detected(at: world.player.feet)
-        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 2)
+        // It looks round again a moment after its fight ended.
+        Fixture.run(runtime, seconds: 2)
 
         #expect(runtime.state.isPlayerInCombat)
         #expect(runtime.behaviors[Fixture.opponent]?.fightCount == 2)
@@ -148,7 +101,7 @@ struct CombatLoopDisengageTests {
     @Test func startCombatFightsWithoutWaitingToPerceiveAnything() {
         let (runtime, world) = Fixture.session()
         #expect(runtime.startCombat(Fixture.opponent, with: .player))
-        #expect(world.hostility[Fixture.opponent] == .hostile)
+        #expect(world.hostility.isEmpty, "nobody changes how it feels")
 
         Fixture.run(runtime, seconds: Fixture.cycleSeconds)
 
@@ -177,7 +130,7 @@ struct CombatLoopDisengageTests {
         Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
 
         #expect(!runtime.state.isPlayerInCombat)
-        #expect(world.hostility[Fixture.opponent] == .hostile)
+        #expect(world.hostility.isEmpty)
         #expect(world.packageResumes.contains(Fixture.opponent))
     }
 
@@ -190,7 +143,7 @@ struct CombatLoopDisengageTests {
 
     @Test func twentyOpponentsFightThePlayerAndNoMoreJoin() {
         let world = FakeCombatWorld()
-        let keys = (1 ... CombatLoopRuntime.maximumFightingPlayer + 2)
+        let keys = (1 ... CombatGroupBook.playerTargetLimit + 2)
             .map { ReferenceKey.generated(UInt64($0)) }
         world.actors = keys.enumerated().map { index, key in
             CombatActorObservation(
@@ -205,8 +158,7 @@ struct CombatLoopDisengageTests {
 
         Fixture.run(runtime, seconds: 1)
 
-        #expect(runtime.state.engagedCount == CombatLoopRuntime.maximumFightingPlayer)
-        #expect(runtime.crowdedOutCount == 2)
+        #expect(runtime.state.engagedCount == CombatGroupBook.playerTargetLimit)
         #expect(runtime.phase(of: keys[0])?.isEngaged == true)
         #expect(runtime.phase(of: keys[keys.count - 1]) == nil)
     }

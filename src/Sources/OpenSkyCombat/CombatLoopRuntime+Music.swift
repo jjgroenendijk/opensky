@@ -1,11 +1,10 @@
 // Battle music by the threat of the fight: each fighter's cached strength, the groups,
-// the fair-fight verdicts, and the switch (docs/skyrim/combat/strength.md). OpenSky has
-// no combat group object, so the actors that fight the player form one group, and each
-// NPC that fights another NPC forms a group of its own.
+// the fair-fight verdicts, and the switch (docs/skyrim/combat/strength.md).
 
 import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyPerceptionInterface
 import simd
 
 /// The music decision's state between steps.
@@ -15,19 +14,17 @@ struct CombatMusicState {
         /// The cached strength and its age in seconds.
         var strength: Float
         var age: Float
-        /// Its `Health` at the last step, and the seconds since it last fell.
+        /// Its `Health` at the last step, and the seconds since its last combat event.
         var health: Float
         var sinceCombatEvent: Float
     }
 
     var fighters: [ReferenceKey: Fighter] = [:]
-    /// The fair-fight verdict of each NPC that fights another NPC.
-    var fairFights: [ReferenceKey: CombatFairFight] = [:]
+    /// Fighters that another actor struck since the last step.
+    var struck: Set<ReferenceKey> = []
     var music = CombatMusicSwitch()
     /// Seconds until the next decision; the first comes at the first step.
     var untilDecision: Float = 0
-    /// Seconds until the player group's threat ratio is measured again.
-    var untilThreatRatio: Float = 0
     var threat = CombatMusicThreat()
 
     /// The cached strength is measured again after this many seconds.
@@ -55,52 +52,31 @@ extension CombatLoopRuntime {
         func step(world: any CombatLoopWorld) {
             let step = CombatLoopRuntime.fixedStepSeconds
             refreshFighters(world: world, seconds: step)
-            let npcFighters = owner.machines.keys.filter { key in
-                guard
-                    let target = owner.targets[key], target != .player,
-                    !owner.sidesWithPlayer(key),
-                    owner.machines[key]?.phase.isEngaged == true else { return false }
-                return true
-            }
-            for key in npcFighters {
-                let current = owner.musicState.fairFights[key] ?? .undecided
-                owner.musicState.fairFights[key] = current.advanced(
-                    seconds: step, searching: owner.machines[key]?.phase == .searching
-                ) { [self] in
-                    (
-                        strength(of: key),
-                        owner.targets[key].map { strength(of: $0, world: world) } ?? 0
-                    )
-                }
-            }
-            if !owner.musicState.fairFights.isEmpty {
-                owner.musicState.fairFights = owner.musicState.fairFights
-                    .filter { owner.machines[$0.key] != nil }
-            }
-            owner.musicState.untilThreatRatio -= step
-            if owner.musicState.untilThreatRatio <= 0 {
-                owner.musicState.untilThreatRatio = max(
-                    owner.combatAI.threatRatioUpdateSeconds,
-                    step
-                )
-                owner.musicState.threat.threatRatio = playerGroupThreatRatio(world: world)
+            for group in owner.groups.ordered {
+                owner.groups[group.id]?.fairFight = group.fairFight.advanced(
+                    seconds: step, searching: group.isSearching
+                ) { strengths(of: group, world: world) }
             }
             owner.musicState.untilDecision -= step
             guard owner.musicState.untilDecision <= 0 else { return }
             let settings = owner.combatAI.music
             owner.musicState.untilDecision = max(settings.decisionSeconds, step)
             let playerStrength = strength(of: world.combatPlayer.key, world: world)
-            let groups = [playerGroup(world: world)] + npcFighters.sorted().map {
-                npcGroup(of: $0, world: world)
-            }
+            let groups = owner.groups.ordered.map { musicGroup($0, world: world) }
+            let hunters = groups.filter(\.targetsPlayer)
             let wanted = CombatMusicRule.wanted(
                 playerStrength: playerStrength, groups: groups,
                 musicOn: owner.musicState.music.isOn,
                 settings: settings
             )
             owner.musicState.threat.playerStrength = playerStrength
-            owner.musicState.threat.enemyStrength = groups[0].detectedStrengths.reduce(0, +)
-            owner.musicState.threat.fairFights = groups.dropFirst().count { $0.fairFight == .yes }
+            owner.musicState.threat.enemyStrength = hunters.flatMap(\.detectedStrengths)
+                .reduce(0, +)
+            owner.musicState.threat.fairFights = groups
+                .count { !$0.targetsPlayer && $0.fairFight == .yes }
+            owner.musicState.threat.threatRatio = owner.groups.groups(listing: .player)
+                .flatMap(\.fighters).compactMap { owner.nerves[$0]?.ratio }.first
+                ?? CombatNerve.untouchedRatio
             owner.musicState.threat.wanted = wanted
             if owner.musicState.music.decide(
                 wanted: wanted, seconds: settings.decisionSeconds, settings: settings
@@ -111,12 +87,11 @@ extension CombatLoopRuntime {
         }
 
         /// Ages each fighter's cached strength, which is read again once a second. A fighter
-        /// that lost `Health` had a combat event.
+        /// that was struck or lost `Health` had a combat event.
         func refreshFighters(world: any CombatLoopWorld, seconds: Float) {
-            var kept = [ReferenceKey: CombatMusicState.Fighter](
-                minimumCapacity: owner.machines.count
-            )
-            for (key, box) in owner.machines where box.isEngaged {
+            let members = owner.groups.ordered.flatMap(\.fighters)
+            var kept = [ReferenceKey: CombatMusicState.Fighter](minimumCapacity: members.count)
+            for key in members {
                 let known = owner.musicState.fighters[key]
                 var fighter = CombatMusicState.Fighter(
                     strength: 0, age: 0, health: world.combatHealth(of: key),
@@ -132,9 +107,13 @@ extension CombatLoopRuntime {
                     let isHurt = fighter.health < known.health
                     fighter.sinceCombatEvent = isHurt ? 0 : known.sinceCombatEvent + seconds
                 }
+                if owner.musicState.struck.contains(key) {
+                    fighter.sinceCombatEvent = 0
+                }
                 kept[key] = fighter
             }
             owner.musicState.fighters = kept
+            owner.musicState.struck = []
         }
 
         func strength(of key: ReferenceKey) -> Float {
@@ -152,7 +131,9 @@ extension CombatLoopRuntime {
         private func measuredStrength(
             of key: ReferenceKey, world: any CombatLoopWorld
         ) -> Float {
-            guard let facts = world.combatStrengthFacts(of: key) else { return 0 }
+            guard let facts = world.combatStrengthFacts(
+                of: key, best: owner.weaponChoices[key]?.bestAttack?.item
+            ) else { return 0 }
             let factors = world.combatArmourFactors
             let value = CombatStrength.strength(
                 facts, armourScaling: factors.scaling, armourBase: factors.base
@@ -160,60 +141,39 @@ extension CombatLoopRuntime {
             return value.isFinite ? max(value, 0) : 0
         }
 
-        /// The actors that fight the player, as one group.
-        func playerGroup(world: any CombatLoopWorld) -> CombatMusicGroup {
-            let player = world.combatPlayer.key
-            let members = owner.machines.keys.filter { key in
-                owner.machines[key]?.phase.isEngaged == true && !owner.sidesWithPlayer(key)
-                    && (owner.targets[key] ?? player) == player
-            }.sorted()
-            var group = CombatMusicGroup(targetsPlayer: true)
-            group.hasTargets = !members.isEmpty
-            group.searching = !members.isEmpty && members
-                .allSatisfy { owner.machines[$0]?.phase == .searching }
-            group.flees = !members.isEmpty && members
+        /// One combat group as the music rule sees it.
+        func musicGroup(_ group: CombatGroup, world: any CombatLoopWorld) -> CombatMusicGroup {
+            let fighters = group.fighters
+            var music = CombatMusicGroup(targetsPlayer: group.targets.contains(.player))
+            music.hasTargets = !group.targets.isEmpty
+            music.searching = group.isSearching
+            music.flees = !fighters.isEmpty && fighters
                 .allSatisfy { owner.machines[$0]?.phase == .fleeing }
-            group.lostPlayer = !members.isEmpty && members.allSatisfy {
-                !world.combatAwareness(of: $0, toward: player).isDetected
+            music.fairFight = group.fairFight
+            if music.targetsPlayer {
+                music.lostPlayer = world.combatGroups.record(of: .player, group: group.id)
+                    .phase != .noticed
             }
-            group.detectedStrengths = members.filter { world.combatPlayerDetects($0) }
-                .map { strength(of: $0) }
-            return group
+            let detected = fighters.filter { world.combatGroups.playerDetects($0) }
+            music.playerDetectsMember = !detected.isEmpty
+            music.detectedStrengths = detected.map { strength(of: $0) }
+            music.memberDistances = fighters.filter { !owner.bystanders.contains($0) }.compactMap {
+                guard let actor = world.combatActor(key: $0), !actor.isDead else { return nil }
+                return simd_distance(actor.feet, world.combatPlayer.feet)
+            }
+            music.memberStrength = strengths(of: group, world: world).members
+            return music
         }
 
-        /// An NPC that fights another NPC, as a group of its own.
-        func npcGroup(of key: ReferenceKey, world: any CombatLoopWorld) -> CombatMusicGroup {
-            var group = CombatMusicGroup(targetsPlayer: false)
-            group.searching = owner.machines[key]?.phase == .searching
-            group.flees = owner.machines[key]?.phase == .fleeing
-            group.fairFight = owner.musicState.fairFights[key] ?? .undecided
-            if
-                !owner.bystanders.contains(key),
-                let actor = world.combatActor(key: key), !actor.isDead
-            {
-                group.memberDistances = [simd_distance(actor.feet, world.combatPlayer.feet)]
+        /// The summed strengths of the members and of the targets, without those that flee.
+        func strengths(
+            of group: CombatGroup, world: any CombatLoopWorld
+        ) -> (members: Float, targets: Float) {
+            let sum = { (keys: [ReferenceKey]) in
+                keys.filter { owner.machines[$0]?.phase != .fleeing }
+                    .reduce(Float(0)) { $0 + strength(of: $1, world: world) }
             }
-            group.playerDetectsMember = world.combatPlayerDetects(key)
-            group.memberStrength = strength(of: key)
-            return group
-        }
-
-        /// The player group's member strength over the player's. It stays 100 until both are
-        /// valid and a member had a combat event in the last 120 seconds.
-        func playerGroupThreatRatio(world: any CombatLoopWorld) -> Float {
-            let members = owner.machines.keys.filter {
-                owner.machines[$0]?.phase
-                    .isEngaged == true && (owner.targets[$0] ?? .player) == .player
-                    && !owner.sidesWithPlayer($0)
-            }
-            let recent = members.contains {
-                (owner.musicState.fighters[$0]?.sinceCombatEvent ?? .infinity) <= CombatMusicState
-                    .combatEventSeconds
-            }
-            let total = members.reduce(Float(0)) { $0 + strength(of: $1) }
-            let player = strength(of: world.combatPlayer.key, world: world)
-            guard recent, total > 0, player > 0 else { return 100 }
-            return total / player
+            return (sum(group.members), sum(group.targets))
         }
     }
 }

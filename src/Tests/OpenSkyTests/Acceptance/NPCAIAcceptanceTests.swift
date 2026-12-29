@@ -1,6 +1,6 @@
 // M16 acceptance: one guard through one day. A schedule picks a package, the
 // guard walks a navmesh corridor through a door, notices the player, fights,
-// breaks off wounded, searches, gives up, and resumes its package. Each step
+// searches, gives up, resumes its package, and flees from a second fight. Each step
 // asserts runtime state, not only that a call returned. The readout, budget,
 // render, and real-data halves live in the other `NPCAIAcceptance*` suites.
 
@@ -33,7 +33,7 @@ struct NPCAIAcceptanceTests {
         try Self.theGuardFights(chain)
         try Self.theGuardLosesThePlayerAndSearches(chain)
         try Self.theGuardGivesUpAndResumesItsPackage(chain)
-        try Self.theWoundedGuardBreaksOff(chain)
+        try Self.theCowardlyGuardBreaksOff(chain)
         try Self.expectEveryPhaseWasEntered(chain)
     }
 
@@ -149,13 +149,15 @@ struct NPCAIAcceptanceTests {
     /// saved procedure.
     private static func theGuardGivesUpAndResumesItsPackage(_ chain: Chain) throws {
         chain.setHour(21)
+        // A group forgets a target it lost 60 s ago once the target is far away.
+        chain.playerFeet = chain.guardFeet + SIMD3(9000, 0, 0)
 
         #expect(
-            chain.run(frames: 3600) { chain.combat.phase(of: Chain.guardKey) == .disengaged },
+            chain.run(frames: 6000) { chain.combat.phase(of: Chain.guardKey) == .idle },
             "the guard searched forever instead of giving up"
         )
         #expect(chain.packageResumes == [Chain.guardKey])
-        #expect(!chain.combat.state.isPlayerInCombat, "a disengaged actor is out of combat")
+        #expect(!chain.combat.state.isPlayerInCombat, "an actor that gave up is out of combat")
 
         let readout = try #require(chain.guardPackage)
         #expect(readout.currentPackage == NPCAIAcceptanceFixture.sleepPackage)
@@ -164,34 +166,24 @@ struct NPCAIAcceptanceTests {
     }
 
     /// Step 7: giving up does not end the quarrel, so the guard re-engages on
-    /// sight. Wounding it mid-fight then makes it flee. An actor already under
-    /// the flee threshold never starts a fight, so it is engaged first.
-    private static func theWoundedGuardBreaksOff(_ chain: Chain) throws {
+    /// sight. An actor reads its Confidence once per fight, and with none it flees.
+    private static func theCowardlyGuardBreaksOff(_ chain: Chain) throws {
         chain.sightBlocked = { _, _ in false }
         chain.playerFeet = chain.guardFeet + SIMD3(80, 0, 0)
-        #expect(
-            chain.run(frames: 1800) {
-                chain.combat.phase(of: Chain.guardKey)?.isEngaged == true
-            },
-            "the guard never re-engaged a player it still had a quarrel with"
-        )
-
-        chain.woundGuard(to: 0.1)
+        chain.guardConfidence = 0
         #expect(
             chain.run(frames: 1800) { chain.combat.phase(of: Chain.guardKey) == .fleeing },
-            "a guard at ten percent health never broke off"
+            "a guard without Confidence never broke off"
         )
         #expect(chain.combat.state.isPlayerInCombat, "a fleeing actor is still in the fight")
 
-        // Past the break distance the pursuit ends like a finished search. The
-        // player moves instead of the guard, because the arena's navmesh is
-        // 200 units long and the flee distance is 5,000 outdoors. The break is a
-        // distance test, so either side may open the gap.
-        let fled = CombatAISettings.vanilla.applyingFlee(to: .standard, interior: false)
-        chain.playerFeet = chain.guardFeet + SIMD3(fled.fleeBreakDistance + 100, 0, 0)
+        // The player leaves instead of the guard, because the arena's navmesh is 200
+        // units long. A group that only flees forgets a target it lost 30 s ago.
+        chain.sightBlocked = { _, _ in true }
+        chain.playerFeet = chain.guardFeet + SIMD3(9000, 0, 0)
         #expect(
-            chain.run(frames: 600) { chain.combat.phase(of: Chain.guardKey) == .disengaged },
-            "the guard stayed in a fight with a player past the flee break distance"
+            chain.run(frames: 4800) { !chain.combat.state.isPlayerInCombat },
+            "the guard stayed in a fight with a player it lost long ago"
         )
         #expect(chain.packageResumes.count == 2, "the second exit handed it back too")
     }
@@ -202,7 +194,7 @@ struct NPCAIAcceptanceTests {
     private static func expectEveryPhaseWasEntered(_ chain: Chain) throws {
         for phase in [
             CombatBehaviorPhase.approaching, .spacing, .windup,
-            .fleeing, .searching, .disengaged
+            .fleeing, .searching, .idle
         ] {
             #expect(chain.visitedPhases.contains(phase), "never entered \(phase.rawValue)")
         }

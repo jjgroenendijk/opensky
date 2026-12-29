@@ -9,8 +9,8 @@ nonisolated public struct CombatStrengthFacts: Equatable, Sendable {
     public var attackFigures: [Float]
     /// The actor's unarmed damage, used when the figures add up to 0.
     public var unarmedDamage: Float
-    /// The best weapon figure of the combat inventory, for an actor with a combat
-    /// controller; nil for the player.
+    /// The figure of the first entry of its attack list. Nil outside a fight, for an empty
+    /// list, and for the player.
     public var inventoryBest: Float?
     /// The `DamageResist` the actor's armour and effects give.
     public var armourRating: Float

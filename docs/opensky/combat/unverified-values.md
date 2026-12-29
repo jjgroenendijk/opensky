@@ -13,8 +13,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
-| How far apart NPC foes are found | Within 4096 units | [combat loop](loop.md#npc-foes) |
-| How near a death an actor counts as its witness | 2048 units, with no detection check | [combat detection dialogue](detection-dialogue.md#in-opensky) |
 | How long a package waits before it starts again after its walk gave up | 10 s | [package schedules](../ai/package-schedules.md#in-a-session) |
 | When a conversation speaker is asked to walk to its partner again | After 1 s in which it moved less than 8 units | [random conversations](../dialogue/random-conversations.md) |
 | Trainer tier thresholds | Journeyman from a maximum of 50, Expert at 75, Master above 75 | [training](../../skyrim/progression/training.md#training-menu) |
@@ -30,8 +28,7 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Longest swing of a graph that sends no marks | 10 s, then the actor may attack again | [combat behaviour](behavior.md) |
 | `fInitialPowerAttackDelay` section | No source names its INI section, so every section is searched | [attack input](attack-input.md) |
 | NPC combo chance without a behaviour graph | 0.3 per swing, at most 3 swings, no Offensive Mult term | [combat behaviour](behavior.md) |
-| Assistance range | A helper is asked within 2,048 units of its ally; perception tracks only those pairs for the detection check | [combat](loop.md#who-an-assisting-actor-fights) |
-| Resisted-arrest crime window | The 300 seconds after resisting arrest are game seconds, and every fight target counts as having AI | [combat](loop.md#who-an-assisting-actor-fights) |
+| Resisted-arrest crime window | The 300 seconds after resisting arrest are game seconds, and every fight target counts as having AI | [combat groups](groups.md) |
 | Combat setting formulas | Read from the setting names | [combat](loop.md) |
 | Melee knockdown magnitude | The knockback slide speed over 69.99 | [impulses](../../skyrim/physics/impulses.md#hits) |
 | Explosion knockdown magnitude | The `EXPL` force | [impulses](../../skyrim/physics/impulses.md#explosions) |
@@ -52,5 +49,4 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Attacker without a weapon node | The struck body is the one closest to the point of contact, or without one to the middle of the attacker | [body parts](body-parts.md#the-struck-part) |
 | Middle of an actor | The middle of its capsule, not of its model's bounds | [body parts](body-parts.md#blood-around-a-hit) |
 | Blood spray ray | A sphere of radius 1 swept against static collision; the direction runs between the two middles | [body parts](body-parts.md#blood-around-a-hit) |
-| Player detects an actor for battle music | Every fighting actor counts as detected by the player | [combat strength](strength.md#in-opensky) |
 | Sprint speed of a race | The sprint setting, but never slower than the race's run | [combat approach](approach.md#in-opensky) |
