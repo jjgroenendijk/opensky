@@ -9,6 +9,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyMagic
 @testable import OpenSkyMagicAdapters
 @testable import OpenSkyMagicInterface
 import OpenSkyPhysics
@@ -76,24 +77,26 @@ struct MagicDeliveryTests {
         #expect(host.fakeActorGraphs.setVariableCalls.isEmpty)
     }
 
-    @Test func runesWaitForHostileLivingActors() {
+    /// Neutral and hostile actors set a rune off; allies, ghosts, and the caster's own do not.
+    @Test func runesWaitForNeutralAndHostileLivingActors() {
         host.fakeCombat.projectileTargetsResult = [
             MeleeTarget(key: Self.foe, feet: .zero), MeleeTarget(key: Self.friend, feet: .zero)
         ]
-        host.fakeFactions.hostilityResult = .hostile
-        #expect(adapter.runeTriggers(for: .player).count == 2)
-        #expect(adapter.runeTriggers(for: Self.foe).map(\.key) == [.player])
+        host.fakeFactions.reactionResult = .neutral
+        #expect(adapter.runeTriggers(for: .player).map(\.key) == [Self.foe, Self.friend])
+        #expect(adapter.runeTriggers(for: Self.foe).map(\.key) == [Self.friend, .player])
+        loop.commanders = [Self.friend: .player]
+        #expect(adapter.runeTriggers(for: .player).map(\.key) == [Self.foe])
+        host.fakeFactions.reactionResult = .ally
+        #expect(adapter.runeTriggers(for: .player).isEmpty)
         #expect(adapter.spellHitCandidates().count == 3)
         host.fakeCombat.projectileTargetsResult.append(MeleeTarget(key: .player, feet: .zero))
         #expect(adapter.spellHitCandidates().count == 3)
-        #expect(adapter.runeTriggers(for: .player).count == 2)
-        host.fakeFactions.hostilityResult = .neutral
-        #expect(adapter.runeTriggers(for: Self.foe).isEmpty)
     }
 
     @Test func aSpellWithoutAProjectileHasNoReachOrProximity() {
         #expect(!adapter.fireSpellProjectile(Self.payload))
-        #expect(adapter.projectileProximity(of: Self.payload) == 0)
+        #expect(adapter.runeBody(of: Self.payload) == .none)
         #expect(adapter.castReach(within: 0) >= 0)
         adapter.knock([Self.foe], awayFrom: .player, by: Self.payload)
         #expect(host.fakeEffectsWorld.knockDownActorCalls.isEmpty)
@@ -109,7 +112,7 @@ struct MagicDeliveryTests {
         archery.settings = .synthetic
         host.fakeCombat.archery = archery
         #expect(!adapter.fireSpellProjectile(payload))
-        #expect(adapter.projectileProximity(of: payload) == 0)
+        #expect(adapter.runeBody(of: payload) == .none)
     }
 
     @Test func aNavmeshSnapTakesTheNearestSpot() {

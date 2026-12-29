@@ -80,6 +80,12 @@ final class FakeProjectileWorld: ProjectileWorld {
     private(set) var raised: [String] = []
     private(set) var spellHits: [SpellHit] = []
     private(set) var scriptHits: [ScriptHitEvent] = []
+    private(set) var runeTouches: [RuneTouch] = []
+
+    func touchRunes(_ touch: RuneTouch) {
+        runeTouches.append(touch)
+    }
+
     private(set) var impactHazards: [FormID] = []
     private(set) var impactHazardNormals: [SIMD3<Float>?] = []
     /// The id of each projectile the runtime launched.

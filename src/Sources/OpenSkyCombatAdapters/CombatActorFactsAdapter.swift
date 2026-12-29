@@ -309,6 +309,10 @@ extension CombatActorFactsAdapter {
     var playerMount: ReferenceKey? {
         game.mountWorld.riddenMount
     }
+
+    var playerLockedTarget: ReferenceKey? {
+        game.mountWorld.riderLockedTarget
+    }
 }
 
 extension CombatActorFactsAdapter {

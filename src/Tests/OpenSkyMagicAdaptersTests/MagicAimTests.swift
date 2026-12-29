@@ -7,7 +7,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagic
 @testable import OpenSkyMagicAdapters
-import OpenSkyMagicInterface
+@testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkySessionTesting
@@ -32,7 +32,14 @@ struct MagicAimTests {
         session.freeFlyCameraValue = FreeFlyCamera(position: [0, 0, 120], yaw: 0, pitch: 0)
         host.fakeGameSession = session
 
-        let aim = adapter.aimedLocationTarget(within: 500, for: .player)
+        let payload = SpellPayload(
+            spell: Self.spell, sourcePlugin: "base.esm", caster: .player, entries: [],
+            isHostile: true, ignoresResistance: false, projectile: nil, name: "Rune"
+        )
+        host.fakeCombat.projectileShooterValue = ProjectileShooter(
+            key: .player, origin: [0, 0, 120], aim: [1, 0, 0], isFirstPerson: true, location: nil
+        )
+        let aim = adapter.aimedLocationTarget(within: 500, of: payload)
 
         #expect(!aim.hitSomething)
         #expect(aim.target == nil)

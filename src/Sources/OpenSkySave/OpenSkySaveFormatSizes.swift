@@ -166,6 +166,10 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `HNDM` entry: the smallest key and cell (8), four empty forms (4), and the
     /// beast form tag (1).
     static let minimumHandMemoryEntrySize = 13
+    /// Smallest `RUNS` entry: two keys with an empty name (14), the hand and the flags (2), the
+    /// entry count (4), the position (12), the smallest cell (1), the age (4), and the
+    /// countdown tag (1).
+    static let minimumPlacedRuneSize = 38
     /// Smallest `APQL` entry: the smallest key and cell (8) and an item count (4).
     static let minimumApparatusQualityEntrySize = 12
     /// Smallest `LVRL` entry: the smallest key and cell (8) and the level (4).

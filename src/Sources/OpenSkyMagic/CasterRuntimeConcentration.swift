@@ -33,19 +33,6 @@ extension CasterRuntime {
         return record(hand, on: caster, startConcentration(hand, spell: spell, caster: caster))
     }
 
-    /// A concentration hand in `.ready` whose graph raised no spell-fire event fires
-    /// after the same wait a fire-and-forget release gets.
-    func awaitSpellFire(
-        _ hand: SpellHand, spell: ResolvedSpell, delta: Float, caster: ActorValueHolder
-    ) {
-        guard spell.data?.castingType == .concentration else { return }
-        var state = state(of: hand, on: caster.key)
-        state.addFireWait(delta)
-        casts[slot(hand, caster)] = state
-        guard state.fireWait >= SpellReleaseLatch.fireWithoutGraphAfter else { return }
-        fire(hand, on: caster)
-    }
-
     /// Enters the held state: the drain starts and the first application lands now, so a
     /// maintained heal heals when it starts costing.
     func startConcentration(

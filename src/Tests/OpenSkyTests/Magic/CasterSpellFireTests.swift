@@ -74,16 +74,14 @@ struct CasterSpellFireTests {
         #expect(harness.world.applications.isEmpty)
     }
 
-    @Test func aGraphThatRaisesNothingStartsTheSpellAfterTheWait() throws {
+    @Test func aGraphThatRaisesNothingNeverStartsTheSpell() throws {
         let harness = try harness()
         harness.runtime.begin(.right, on: .player)
 
-        for _ in 0 ..< 30 {
-            harness.runtime.advance(delta: 1.0 / 60, on: .player)
-        }
+        harness.runtime.advance(delta: 60, on: .player)
 
-        #expect(harness.runtime.phase(of: .right) == .concentrating)
-        #expect(harness.runtime.fire(.right, on: .player) == .ignored)
+        #expect(harness.runtime.phase(of: .right) == .ready)
+        #expect(harness.world.applications.isEmpty)
     }
 
     @Test func aReleaseBeforeTheEventStillCastsTheMinimum() throws {

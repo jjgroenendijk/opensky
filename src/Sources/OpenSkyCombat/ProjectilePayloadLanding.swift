@@ -187,22 +187,16 @@ struct ProjectilePayloadLanding {
             world.spellLanded(payload, at: impact.position)
             return nil
         }
-        if let struck = impact.target, payload.sendsHitEvent, sendsHitEvent {
-            // `akSource` is left nil rather than filled with the spell: the
-            // event carries a `FormID` and a cast spell is addressed by
-            // `ReferenceKey`, which is a load-order identity a raw FormID
-            // cannot round-trip. The PROJ is named, which is what tells a
-            // handler this was a spell rather than a blade.
-            world.reportScriptHit(ScriptHitEvent(
-                target: struck,
-                aggressor: projectile.shooter,
-                source: nil,
-                projectile: projectile.profile.projectile
-            ))
-        }
-        return world.applySpellHit(SpellHit(
+        let report = world.applySpellHit(SpellHit(
             payload: payload, targets: targets, impact: impact.position
         ))
+        // The projectile's event comes after those of the effects.
+        if let struck = impact.target {
+            var event = projectile.hitEvent(on: struck)
+            event.tellsScripts = sendsHitEvent && !projectile.hasSentHitEvent
+            world.reportScriptHit(event)
+        }
+        return report
     }
 
     /// The `IPCT` hazard the shot's impact data set picks for the surface struck, placed

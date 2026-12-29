@@ -48,6 +48,9 @@ public protocol CasterWorld: SkillUseReporting, SpellHitApplying {
     /// Whether `payload` keeps a flame projectile alive while it is cast.
     func launchesFlame(_ payload: SpellPayload) -> Bool
 
+    /// The effects of `payload` whose own explosion is a chain explosion.
+    func chainEffects(of payload: SpellPayload) -> Set<FormID>
+
     /// How often the projectile of a held aimed spell launches again, or nil without one.
     func relaunchInterval(of payload: SpellPayload) -> Float?
 
@@ -60,8 +63,15 @@ public protocol CasterWorld: SkillUseReporting, SpellHitApplying {
     /// Called once per cast that spent its cost, for the `CAST` story event.
     func spellWasCast(_ spell: ReferenceKey, by caster: ReferenceKey)
 
-    /// How far a touch spell reaches from the caster, world units.
-    var touchReach: Float { get }
+    /// What a held ray that carries `payload` reaches from the hand that casts it.
+    func handAim(within range: Float, of payload: SpellPayload) -> SpellAim
+
+    /// The actor a Target Actor spell takes: the one under the player's crosshair, else what
+    /// the ray from the hand reaches.
+    func targetActorAim(within range: Float, of payload: SpellPayload) -> SpellAim
+
+    /// The actor in front of `caster` that a touch spell lands on.
+    func touchTarget(of caster: ReferenceKey) -> ReferenceKey?
 
     /// Every actor a spell can reach, the caster among them.
     func spellHitCandidates() -> [MeleeTarget]
@@ -84,6 +94,10 @@ extension CasterWorld {
 
     public func spellWasCast(_: ReferenceKey, by _: ReferenceKey) {}
 
+    public func chainEffects(of _: SpellPayload) -> Set<FormID> {
+        []
+    }
+
     public func launchesFlame(_: SpellPayload) -> Bool {
         false
     }
@@ -105,10 +119,17 @@ extension CasterWorld {
         0
     }
 
-    /// `fCombatDistance` in `Skyrim.esm`: an unarmed swing's reach, which is where
-    /// a hand meets its target.
-    public var touchReach: Float {
-        141
+    public func handAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        aimedSpellTarget(within: range, for: payload.caster)
+    }
+
+    public func targetActorAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        handAim(within: range, of: payload)
+    }
+
+    /// A world with no bodies has nobody in front of a caster.
+    public func touchTarget(of _: ReferenceKey) -> ReferenceKey? {
+        nil
     }
 }
 
@@ -352,10 +373,8 @@ public final class CasterRuntime {
         casts[slot(hand, caster)] = state
         guard state.dualRole != .partner else { return }
         switch state.phase {
-        case .idle:
+        case .idle, .ready:
             return
-        case .ready:
-            awaitSpellFire(hand, spell: spell, delta: delta, caster: caster)
         case .charging:
             state.addCharge(delta)
             casts[slot(hand, caster)] = state
@@ -426,6 +445,7 @@ public final class CasterRuntime {
         isApplyingDualCast = dual
         defer { isApplyingDualCast = false }
         var payload = spell.payload(caster: caster.key).dualCast(dual ? entries : nil)
+        payload.chainEffects = world.chainEffects(of: payload)
         payload.hand = castingHand
         guard delivery != .selfTarget else {
             return world.applyFromSelf(payload, spell: spell, caster: caster)

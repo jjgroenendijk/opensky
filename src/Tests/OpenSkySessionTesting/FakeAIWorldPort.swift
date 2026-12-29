@@ -23,6 +23,8 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var isWithinResult = false
     public var bodyPointsCalls: [ReferenceKey] = []
     public var bodyPointsResult: ActorBodyPoints?
+    public var hasClearLineCalls: [(observer: ReferenceKey, target: ReferenceKey)] = []
+    public var hasClearLineResult = false
     public var combatAimPointCalls: [CombatAimPointCall] = []
     public var combatAimPointResult: SIMD3<Float>?
     public var combatAimDriftsCalls: [(target: ReferenceKey, shooter: ReferenceKey)] = []
@@ -123,6 +125,11 @@ nonisolated extension FakeAIWorldPort {
     public func bodyPoints(of actor: ReferenceKey) -> ActorBodyPoints? {
         bodyPointsCalls.append(actor)
         return bodyPointsResult
+    }
+
+    public func hasClearLine(from observer: ReferenceKey, toBodyOf target: ReferenceKey) -> Bool {
+        hasClearLineCalls.append((observer: observer, target: target))
+        return hasClearLineResult
     }
 
     public func combatAimPoint(

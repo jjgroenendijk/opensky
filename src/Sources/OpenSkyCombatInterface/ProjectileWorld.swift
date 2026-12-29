@@ -75,6 +75,8 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     public var coneFront: Float? = 0
     /// A crossbow bolt, which sticks less deep than an arrow.
     public var isBolt = false
+    /// A cone sends its hit event only for the first actor it meets.
+    public var hasSentHitEvent = false
     /// The player shot it in first person, so its weapon plays the `XNAM` fire sound.
     public var firedInFirstPerson = false
     /// A missile or an arrow does not move in its first update.

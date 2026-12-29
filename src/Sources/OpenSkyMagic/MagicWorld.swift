@@ -47,13 +47,21 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld,
     func fireSpellProjectile(_ payload: SpellPayload) -> Bool
     /// Whether `payload` keeps a flame projectile alive while it is cast.
     func launchesFlame(_ payload: SpellPayload) -> Bool
+    /// The effects of `payload` whose own explosion is a chain explosion.
+    func chainEffects(of payload: SpellPayload) -> Set<FormID>
 
     /// How often the projectile of a held aimed spell launches again, or nil without one.
     func relaunchInterval(of payload: SpellPayload) -> Float?
     /// What `caster`'s aim ray reaches, out to `range`.
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim
-    /// Where a target-location cast lands: the player's ray starts at the casting hand.
-    func aimedLocationTarget(within range: Float, for caster: ReferenceKey) -> SpellAim
+    /// What a ray from the hand that casts `payload` reaches.
+    func handAim(within range: Float, of payload: SpellPayload) -> SpellAim
+    /// The actor under the player's crosshair, else what that ray reaches.
+    func targetActorAim(within range: Float, of payload: SpellPayload) -> SpellAim
+    /// The actor in front of `caster` that a touch spell lands on.
+    func touchTarget(of caster: ReferenceKey) -> ReferenceKey?
+    /// Where a target-location cast lands: a hit actor gives its feet.
+    func aimedLocationTarget(within range: Float, of payload: SpellPayload) -> SpellAim
     /// The load-order `SNDR` of a failed cast: `MFSN`, or `SFSN` for a shout.
     func castFailSound(shout: Bool) -> FormID?
     /// Living actors hostile to `key` within `radius` world units of it.
@@ -104,12 +112,16 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld,
     func changeShoutKnowledge(_ change: ShoutKnowledgeChange)
     /// The `KYWD` named `editorID` in the load order.
     func keyword(editorID: String) -> ReferenceKey?
-    /// Living actors hostile to `caster`, which set off its runes.
+    /// The living actors that set off a rune of `caster`: its enemies and those neutral to it.
     func runeTriggers(for caster: ReferenceKey) -> [MeleeTarget]
     /// Every actor a spell landing in the world can reach.
     func spellHitCandidates() -> [MeleeTarget]
-    /// The `explosionProximity` of the payload's `PROJ`; zero when it has none.
-    func projectileProximity(of payload: SpellPayload) -> Float
+    /// The sizes the payload's `PROJ` and its explosion give a rune.
+    func runeBody(of payload: SpellPayload) -> RuneBody
+    /// The loaded cell `position` lies in.
+    func runeCell(at position: SIMD3<Float>) -> CellSceneLocation?
+    func isCellLoaded(_ cell: CellSceneLocation) -> Bool
+    func isGhost(_ actor: ReferenceKey) -> Bool
     /// The nearest navmesh point within `radius` of `point`; nil with none in reach.
     func navmeshPoint(near point: SIMD3<Float>, within radius: Float) -> SIMD3<Float>?
     /// The player stands in an exterior cell, where runes reach farther.
@@ -132,6 +144,8 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld,
     func isOnFlyingMount(_ key: ReferenceKey) -> Bool
     /// The actor no longer refuses a pickpocket for having caught the player.
     func forgetPickpocketCatch(of key: ReferenceKey)
+    /// Raises `OnHit` for one entry that reached an actor.
+    func reportEffectHit(_ hit: EffectHitNote)
     /// The player's disguise is now `actor`, or ended with nil.
     func playerDisguiseChanged(to actor: ReferenceKey?)
     /// Whether `key` holds its weapons out, which shows a weapon enchantment.
@@ -139,9 +153,28 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld,
 }
 
 extension MagicWorld {
-    public func aimedLocationTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
-        aimedSpellTarget(within: range, for: caster)
+    public func chainEffects(of _: SpellPayload) -> Set<FormID> {
+        []
     }
+
+    public func handAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        aimedSpellTarget(within: range, for: payload.caster)
+    }
+
+    public func targetActorAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        handAim(within: range, of: payload)
+    }
+
+    public func touchTarget(of _: ReferenceKey) -> ReferenceKey? {
+        nil
+    }
+
+    public func aimedLocationTarget(within range: Float, of payload: SpellPayload) -> SpellAim {
+        handAim(within: range, of: payload)
+    }
+
+    /// A session with no scripts tells nobody.
+    public func reportEffectHit(_: EffectHitNote) {}
 
     /// A session with no pickpocketing has no catch to forget.
     public func forgetPickpocketCatch(of _: ReferenceKey) {}
@@ -236,8 +269,20 @@ extension MagicWorld {
         []
     }
 
-    public func projectileProximity(of _: SpellPayload) -> Float {
-        0
+    public func runeBody(of _: SpellPayload) -> RuneBody {
+        .none
+    }
+
+    public func runeCell(at _: SIMD3<Float>) -> CellSceneLocation? {
+        nil
+    }
+
+    public func isCellLoaded(_: CellSceneLocation) -> Bool {
+        true
+    }
+
+    public func isGhost(_: ReferenceKey) -> Bool {
+        false
     }
 
     public func navmeshPoint(near _: SIMD3<Float>, within _: Float) -> SIMD3<Float>? {

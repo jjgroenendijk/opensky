@@ -43,7 +43,11 @@ public enum WeaponEnchantmentApplication {
         }
         var tally = SpellHitReport()
         runtime.application.enchantmentRecast = profile.extendsOnRecast
-        defer { runtime.application.enchantmentRecast = nil }
+        runtime.application.weapon = profile.item
+        defer {
+            runtime.application.enchantmentRecast = nil
+            runtime.application.weapon = nil
+        }
         for target in hit.targets {
             guard let holder = holders[target.key] else { continue }
             var adjustments: [SpellMagnitudeAdjustment] = []

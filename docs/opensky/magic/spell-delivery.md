@@ -13,15 +13,24 @@ is on the [spellcasting](spellcasting.md) page.
 ## Which deliveries run
 
 A refusal is the `deliveryUnsupported` failure, with a sentence and a count. A concentration cast
-at a target actor works like an aimed one: each application finds the actor the aim ray reaches
-within the `SPIT` range. A concentration cast at a target location is refused, and no spell on the
-install has that shape.
+at a target location is refused, and no spell on the install has that shape.
+
+A touch asks the combat side for the bodies in reach, the one closest to straight ahead first. The
+player's touch then takes the first one its eye sees. A target actor cast by the player takes the
+actor the activation finds, and an NPC that raises a corpse takes that corpse. Without such an actor
+it falls back to the aim ray. A held touch or target actor cast picks again at each application.
+
+The entries whose effect explosion has the chain flag are worked out from the
+`EXPL` record in the adapter, so the hit rules stay free of record reads.
 
 A self cast with an area is read per entry: an entry with no area still applies to the caster.
 The area entries land like a blast at the middle of the caster's capsule, by the rules on the
 Skyrim page.
 
-OpenSky sets no limit on the runes of an NPC, because UESP names none.
+The runes wait in the magic of the session, not among the flying projectiles. So a cone, a spell
+projectile, a flame, and a beam each report the way they took, and a rune on that way goes off on its
+next step. The runes are also kept in the world state on the player, for every caster, and are read
+back from there when a load changes it.
 
 Every delivery runs except a concentration cast at a target location, which none uses.
 

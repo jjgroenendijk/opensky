@@ -37,12 +37,14 @@ struct RuneTests {
         )
     }
 
-    /// An armed rune: older than `fMinesDelayMin`.
-    private static func rune(at x: Float, caster: ReferenceKey = .player) -> PlacedRune {
+    private static func rune(
+        at x: Float, caster: ReferenceKey = .player, age: Float = 0
+    ) -> PlacedRune {
         var rune = PlacedRune(
-            payload: payload(caster: caster), position: SIMD3(x, 0, 0), proximity: 150
+            payload: payload(caster: caster), position: SIMD3(x, 0, 0),
+            body: RuneBody(proximity: 150, collisionRadius: 10, explosionRadius: 200)
         )
-        rune.age = 1
+        rune.age = age
         return rune
     }
 
@@ -93,8 +95,8 @@ struct RuneTests {
         let far = MeleeTarget(key: other, feet: SIMD3(400, 0, 0))
         let near = MeleeTarget(key: Self.victim, feet: SIMD3(100, 0, 0))
         let caster = MeleeTarget(key: .player, feet: .zero)
-        #expect(RuneCore.trigger(of: rune, among: [far, caster])?.key == nil)
-        #expect(RuneCore.trigger(of: rune, among: [far, near, caster])?.key == Self.victim)
+        #expect(RuneCore.nearby(rune, among: [far, caster]).isEmpty)
+        #expect(RuneCore.nearby(rune, among: [far, near, caster]).map(\.key) == [Self.victim])
     }
 
     /// Fire Rune's range is 20 feet, 440 world units at 22 a foot; 0 or less reaches 5000.
@@ -104,18 +106,45 @@ struct RuneTests {
         #expect(RuneCore.reach(range: -1) == 5000)
     }
 
-    @Test func aRuneArmsAfterTheDelayAndOnlyTheSettingLetsItsCasterSetItOff() {
-        var rune = Self.rune(at: 0)
-        rune.age = 0.1
+    /// No arming delay: an actor already in range sets off a new rune.
+    @Test func aNewRuneReactsAtOnceAndOnlyTheSettingLetsItsCasterSetItOff() {
+        let rune = Self.rune(at: 0)
         let near = MeleeTarget(key: Self.victim, feet: SIMD3(50, 0, 0))
-        #expect(RuneCore.trigger(of: rune, among: [near]) == nil)
-        rune.age = 0.2
-        #expect(RuneCore.trigger(of: rune, among: [near])?.key == Self.victim)
+        #expect(RuneCore.nearby(rune, among: [near]).map(\.key) == [Self.victim])
         let caster = MeleeTarget(key: .player, feet: SIMD3(10, 0, 0))
-        #expect(RuneCore.trigger(of: rune, among: [caster]) == nil)
+        #expect(RuneCore.nearby(rune, among: [caster]).isEmpty)
         var settings = RuneSettings.vanilla
         settings.casterCanTrigger = 1
-        #expect(RuneCore.trigger(of: rune, among: [caster], settings: settings)?.key == .player)
+        let mine = RuneCore.nearby(rune, among: [caster], settings: settings)
+        #expect(mine.map(\.key) == [.player])
+    }
+
+    /// Everybody in the explosion takes every entry; the caster takes nothing.
+    @Test func theExplosionReachesEverybodyInsideItsRadius() {
+        let guardKey = ReferenceKey.plugin(name: "base.esm", objectID: 0x901)
+        let actors = [
+            MeleeTarget(key: guardKey, feet: SIMD3(180, 0, 0)),
+            MeleeTarget(key: Self.victim, feet: SIMD3(100, 0, 0)),
+            MeleeTarget(key: .plugin(name: "base.esm", objectID: 0x902), feet: SIMD3(400, 0, 0)),
+            MeleeTarget(key: .player, feet: .zero)
+        ]
+        let struck = RuneCore.struck(by: Self.rune(at: 0), among: actors)
+        #expect(struck.map(\.key) == [Self.victim, guardKey])
+        #expect(struck.map(\.isDirect) == [true, true])
+    }
+
+    /// Too many runes after a load: the one with the greatest age goes.
+    @Test func theOldestOfTheLoadedRunesGoes() {
+        let runes = [Self.rune(at: 1, age: 3), Self.rune(at: 2, age: 9), Self.rune(at: 3, age: 5)]
+        let kept = RuneCore.limited(runes, settings: .vanilla, playerLimit: 2)
+        #expect(kept.map(\.position.x) == [1, 3])
+    }
+
+    @Test func aTouchMeetsARuneBesideItsWay() {
+        let touch = RuneTouch(from: .zero, to: SIMD3(100, 0, 0), radius: 5)
+        #expect(touch.meets(SIMD3(50, 14, 0), radius: 10))
+        #expect(!touch.meets(SIMD3(50, 16, 0), radius: 10))
+        #expect(!touch.meets(SIMD3(120, 0, 0), radius: 10))
     }
 
     @Test func aRuneOutdoorsReachesFarther() {
@@ -133,7 +162,7 @@ struct RuneTests {
         let aim = SpellAim(target: nil, position: SIMD3(300, 0, 0), candidates: [])
         #expect(coordinator.runePlacement.land(Self.payload(), at: aim) == 0)
         #expect(coordinator.runeState.runes.map(\.position) == [SIMD3(300, 0, 0)])
-        #expect(coordinator.runeState.runes.first?.proximity == RuneCore.defaultProximity)
+        #expect(coordinator.runeState.runes.first?.body.proximity == RuneCore.defaultProximity)
         #expect(coordinator.runeMarkers.map(\.position) == [SIMD3(300, 0, 0)])
         #expect(coordinator.runeMarkers.first?.isLit == false)
     }
@@ -157,6 +186,51 @@ struct RuneTests {
             return
         }
         #expect(hit.hit.targets.map(\.key) == [Self.victim])
+    }
+
+    /// `fMinesDelayMin` passes between the trigger and the explosion.
+    @Test func theRuneWaitsAfterItsTrigger() throws {
+        let coordinator = try makeCoordinator()
+        coordinator.runePlacement.land(
+            Self.payload(), at: SpellAim(position: SIMD3(300, 0, 0))
+        )
+        world.runeTargets = [MeleeTarget(key: Self.victim, feet: SIMD3(350, 0, 0))]
+        coordinator.runePlacement.advanceRunes(delta: 0.1)
+        #expect(coordinator.runeState.runes.first?.fuse.isBurning == true)
+        coordinator.runePlacement.advanceRunes(delta: 0.15)
+        #expect(coordinator.runeState.runes.isEmpty)
+    }
+
+    @Test func aSpellThatTouchesARuneSetsItOffAndGhostsTakeNothing() throws {
+        let coordinator = try makeCoordinator()
+        coordinator.runePlacement.land(
+            Self.payload(), at: SpellAim(position: SIMD3(300, 0, 0))
+        )
+        world.rune.explosionRadius = 1000
+        world.runeTargets = [MeleeTarget(key: Self.victim, feet: SIMD3(480, 0, 0))]
+        world.ghosts = [Self.victim]
+        coordinator.touchRunes(RuneTouch(from: .zero, to: SIMD3(0, 300, 0)))
+        coordinator.runePlacement.advanceRunes(delta: 0.01)
+        #expect(coordinator.runeState.runes.count == 1)
+        coordinator.touchRunes(RuneTouch(from: .zero, to: SIMD3(300, 0, 0)))
+        coordinator.runePlacement.advanceRunes(delta: 0.01)
+        #expect(coordinator.runeState.runes.isEmpty)
+        #expect(coordinator.frameStep.takeCommands().count == 1)
+    }
+
+    /// The rune goes with its cell, but a cell still loading after a save ends nothing.
+    @Test func aRuneGoesWhenItsCellUnloads() throws {
+        let coordinator = try makeCoordinator()
+        let cell = CellSceneLocation.interior(FormID(0x1D00))
+        world.cellOfRunes = cell
+        coordinator.runePlacement.land(Self.payload(), at: SpellAim(position: .zero))
+        coordinator.runePlacement.advanceRunes(delta: 0.1)
+        #expect(coordinator.runeState.runes.count == 1)
+        world.loadedCells = [cell]
+        coordinator.runePlacement.advanceRunes(delta: 0.1)
+        world.loadedCells = []
+        coordinator.runePlacement.advanceRunes(delta: 0.1)
+        #expect(coordinator.runeState.runes.isEmpty)
     }
 
     /// Calculate Mine Explode Chance at 0: the player fails the roll at an NPC's rune.
@@ -193,7 +267,7 @@ struct RuneTests {
         let store = GameSettingStore(plugins: [("Runes.esp", file)])
         let runes = RuneSettings.resolve(store: store)
         #expect(runes.maximumPlayerRunes == 3)
-        #expect(runes.armSeconds == 0.5)
+        #expect(runes.fuseSeconds == 0.5)
         #expect(runes.exteriorProximityMult == 2)
         #expect(runes.casterCanTrigger == 1)
         #expect(SummonSettings.resolve(store: store).fadeOutSeconds == 4)

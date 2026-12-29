@@ -58,7 +58,7 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         )) == nil && movement.groundHit(from: start, along: direction, within: length) == nil
     }
 
-    private func bodyRadius(of key: ReferenceKey, scale: Float) -> Float {
+    func bodyRadius(of key: ReferenceKey, scale: Float) -> Float {
         AttackTravel.radius(forwardHalfSize: shared.world.flatHalfSize(of: key)?.y, scale: scale)
     }
 

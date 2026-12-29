@@ -79,7 +79,7 @@ extension CombatReportsAdapter {
             CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
         }
         rumbleWeapon(for: hit)
-        return game.scripts.runtime?.queueOnHit(hit) ?? 0
+        return hit.tellsScripts ? game.scripts.runtime?.queueOnHit(hit) ?? 0 : 0
     }
 
     /// Whether the target lives on. The death step comes after the blow, and a killed actor
@@ -135,6 +135,10 @@ extension CombatReportsAdapter {
     @discardableResult
     public func reportSkillUse(_ use: SkillUseEvent) -> Float {
         game.progression.reportSkillUse(use)
+    }
+
+    public func touchRunes(_ touch: RuneTouch) {
+        game.magic.touchRunes(touch)
     }
 
     @discardableResult

@@ -62,6 +62,9 @@ extension MagicCoordinator.ArchetypeActions {
             perform(action)
         }
         showWoken()
+        for hit in coordinator.frameStep.takeEffectHits() {
+            coordinator.world.reportEffectHit(hit)
+        }
         for key in coordinator.frameStep.takePained() {
             coordinator.pendingCommands.append(.pain(key))
         }

@@ -186,6 +186,10 @@ extension CombatWorldAdapter {
         actorFacts.playerViewAspect
     }
 
+    public var playerLockedTarget: ReferenceKey? {
+        actorFacts.playerLockedTarget
+    }
+
     public var playerMount: ReferenceKey? {
         actorFacts.playerMount
     }

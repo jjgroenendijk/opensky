@@ -9,6 +9,7 @@ public import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkyRendering
 public import OpenSkySessionInterface
+import OpenSkyTerrain
 import OpenSkyWorld
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -56,9 +57,13 @@ extension MagicSpellDeliveryAdapter {
     /// bounds nothing, and the projectile ceiling applies; past it UESP says
     /// a shot "will phase through targets without doing any damage".
     public func aimedSpellTarget(
-        within range: Float, for caster: ReferenceKey, fromHand: Bool = false
+        within range: Float, for caster: ReferenceKey
     ) -> SpellAim {
-        Aiming(owner: self).aimedSpellTarget(within: range, for: caster, fromHand: fromHand)
+        Aiming(owner: self).aimedSpellTarget(within: range, for: caster)
+    }
+
+    func handAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        handAiming.aim(within: range, of: payload, landsAtFeet: false)
     }
 
     /// The load-order `SNDR` of a failed cast: `MFSN`, or `SFSN` for a shout.
@@ -201,8 +206,8 @@ extension MagicSpellDeliveryAdapter {
         MagicRuneReads(game: game).spellHitCandidates()
     }
 
-    public func projectileProximity(of payload: SpellPayload) -> Float {
-        MagicRuneReads(game: game).projectileProximity(of: payload)
+    var runeReads: MagicRuneReads {
+        MagicRuneReads(game: game)
     }
 
     func launchProfile(of payload: SpellPayload) -> ProjectileProfile? {
@@ -279,16 +284,39 @@ struct MagicSightChecks {
 struct MagicRuneReads {
     let game: any MagicSpellDeliveryHost
 
-    /// The player's runes wait for hostile NPCs; an NPC's rune waits for the player.
+    /// The living actors that are neutral or hostile to `caster`, without ghosts and those
+    /// `caster` commands (docs/skyrim/magic/runes.md#who-sets-it-off).
     func runeTriggers(for caster: ReferenceKey) -> [MeleeTarget] {
         let living = Set(game.actorWorld.combatActors().filter { !$0.isDead }.map(\.key))
-        guard caster != .player else {
-            return game.combat.projectileTargets().filter {
-                living.contains($0.key) && game.factions.hostility(of: $0.key) == .hostile
-            }
+        let commanders = game.combat.loop?.commanders ?? [:]
+        return spellHitCandidates().filter { target in
+            let key = target.key
+            return key != caster && (key == .player || living.contains(key))
+                && commanders[key] != caster && !isGhost(key) && !isFriend(key, of: caster)
         }
-        guard game.factions.hostility(of: caster) == .hostile else { return [] }
-        return [playerTarget]
+    }
+
+    private func isFriend(_ actor: ReferenceKey, of caster: ReferenceKey) -> Bool {
+        switch game.factions.reaction(of: actor, toward: caster) {
+        case .ally, .friend: true
+        case .neutral, .enemy, nil: false
+        }
+    }
+
+    func isGhost(_ actor: ReferenceKey) -> Bool {
+        game.scripts.bridge?.actorFlags(of: actor)?.contains(.ghost) ?? false
+    }
+
+    func cell(at position: SIMD3<Float>) -> CellSceneLocation? {
+        if let interior = game.streamer.interiorScene {
+            return interior.location
+        }
+        let coordinate = CellGridManager.cellCoordinate(for: position)
+        return game.streamer.composition.cells[coordinate]?.location
+    }
+
+    func isLoaded(_ cell: CellSceneLocation) -> Bool {
+        game.streamer.residentCellLocations.contains(cell)
     }
 
     func spellHitCandidates() -> [MeleeTarget] {
@@ -299,8 +327,12 @@ struct MagicRuneReads {
         MeleeTarget(key: .player, feet: game.combat.meleeAttacker.feet)
     }
 
-    func projectileProximity(of payload: SpellPayload) -> Float {
-        launchProfile(of: payload)?.explosionProximity ?? 0
+    func body(of payload: SpellPayload) -> RuneBody {
+        guard let profile = launchProfile(of: payload) else { return .none }
+        return RuneBody(
+            proximity: profile.explosionProximity, collisionRadius: profile.collisionRadius,
+            explosionRadius: game.combat.explosions.spec(of: profile)?.radius ?? 0
+        )
     }
 
     /// The `PROJ` profile a cast launches, with a dual cast's art and sizes.
@@ -360,15 +392,14 @@ extension MagicSpellDeliveryAdapter.Aiming {
     /// bounds nothing, and the projectile ceiling applies; past it UESP says
     /// a shot "will phase through targets without doing any damage".
     func aimedSpellTarget(
-        within range: Float, for caster: ReferenceKey, fromHand: Bool = false
+        within range: Float, for caster: ReferenceKey
     ) -> SpellAim {
         let reach = owner.castReach(within: range)
         let origin: SIMD3<Float>
         let direction: SIMD3<Float>
         if caster == .player {
             guard let gameSession = owner.game.gameSession else { return .none }
-            origin = fromHand ? owner.playerHand(feet: gameSession.walkController.feetPosition)
-                : gameSession.freeFlyCamera.position
+            origin = gameSession.freeFlyCamera.position
             direction = ProjectileFlight.normalized(gameSession.freeFlyCamera.forward)
         } else {
             guard let eye = actorCastOrigin(of: caster) else { return .none }
@@ -376,15 +407,15 @@ extension MagicSpellDeliveryAdapter.Aiming {
             direction = ProjectileFlight.normalized(owner.castTarget(of: caster) - eye)
         }
         return ray(
-            from: origin, reaching: direction * reach, by: caster, fromHand: fromHand
+            from: origin, reaching: direction * reach, by: caster, landsAtFeet: false
         )
     }
 
-    /// What a ray from `origin` over `way` reaches; a location cast `fromHand` lands at a hit
-    /// actor's feet.
+    /// What a ray from `origin` over `way` reaches; a location cast lands at a hit actor's
+    /// feet.
     func ray(
         from origin: SIMD3<Float>, reaching way: SIMD3<Float>, by caster: ReferenceKey,
-        fromHand: Bool
+        landsAtFeet: Bool
     ) -> SpellAim {
         let combat = owner.game.combat
         let candidates = combat.projectileTargets()
@@ -397,7 +428,7 @@ extension MagicSpellDeliveryAdapter.Aiming {
         var aim = SpellAim(
             target: impact?.target,
             position: impact.map { hit in
-                let actor = fromHand ? hit.target : nil
+                let actor = landsAtFeet ? hit.target : nil
                 return actor.flatMap { key in candidates.first { $0.key == key }?.feet }
                     ?? hit.position
             } ?? origin + way,

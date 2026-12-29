@@ -33,6 +33,10 @@ class CombatSharedPart {
         shared.world.reporter.reportSkillUse(use)
     }
 
+    func touchRunes(_ touch: RuneTouch) {
+        shared.world.reporter.touchRunes(touch)
+    }
+
     @discardableResult
     func applySpellHit(_ hit: SpellHit) -> SpellHitReport {
         shared.world.reporter.applySpellHit(hit)

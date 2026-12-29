@@ -18,6 +18,7 @@ nonisolated public final class FakeMountWorldPort: MountWorldPort {
     public var flyToMarkerCalls: [SIMD3<Float>] = []
     public var flyToMarkerResult = false
     public var riddenMount: ReferenceKey?
+    public var riderLockedTarget: ReferenceKey?
     public var mountOnActivationCalls: [ReferenceKey] = []
     public var mountOnActivationResult = false
     public var promptLabelCalls: [ReferenceKey] = []

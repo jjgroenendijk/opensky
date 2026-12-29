@@ -138,33 +138,30 @@ nonisolated public enum SpellFireGraphNames: Sendable {
 /// Holds a released fire-and-forget hand until its spell-fire event, so the spell
 /// leaves when the hand is thrown forward.
 nonisolated public struct SpellReleaseLatch: Equatable, Sendable {
-    /// An OpenSky value: how long a release waits for a graph that raises nothing.
-    static let fireWithoutGraphAfter: Float = 0.4
-
-    public private(set) var waited: [SpellHand: Float] = [:]
+    public private(set) var waiting: Set<SpellHand> = []
 
     public init() {}
 
     public func isWaiting(_ hand: SpellHand) -> Bool {
-        waited[hand] != nil
+        waiting.contains(hand)
     }
 
-    /// The hold the caster runtime gets for `hand`: still held while the release waits.
+    /// The hold the caster runtime gets for `hand`: still held while the release waits, with
+    /// no time limit. Nothing throws the spell without a graph, so it leaves at once then.
     mutating func hold(
-        _ hand: SpellHand, state: (pressed: Bool, phase: SpellCastPhase), fired: Bool, delta: Float
+        _ hand: SpellHand, state: (pressed: Bool, phase: SpellCastPhase), fired: Bool,
+        hasGraph: Bool
     ) -> Bool {
         let (pressed, phase) = state
-        if let wait = waited[hand] {
-            let total = wait + max(0, delta)
-            guard phase == .ready, !fired, total < Self.fireWithoutGraphAfter else {
-                waited[hand] = nil
+        if waiting.contains(hand) {
+            guard phase == .ready, !fired, hasGraph else {
+                waiting.remove(hand)
                 return pressed && phase != .ready
             }
-            waited[hand] = total
             return true
         }
-        guard !pressed, phase == .ready else { return pressed }
-        waited[hand] = 0
+        guard hasGraph, !pressed, phase == .ready else { return pressed }
+        waiting.insert(hand)
         return true
     }
 }

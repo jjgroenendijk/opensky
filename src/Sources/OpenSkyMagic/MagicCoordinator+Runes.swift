@@ -29,7 +29,7 @@ extension MagicCoordinator.RunePlacement {
             return 0
         }
         let reach = targetLocationReach(of: spell, caster: caster.key)
-        var aim = coordinator.world.aimedLocationTarget(within: reach, for: caster.key)
+        var aim = coordinator.world.aimedLocationTarget(within: reach, of: payload)
         guard aim.hitSomething || payload.projectile == nil else {
             if isCast {
                 failCast(spell, caster: caster)
@@ -70,17 +70,10 @@ extension MagicCoordinator.RunePlacement {
     @discardableResult
     func land(_ payload: SpellPayload, at aim: SpellAim) -> Int {
         if isRune(payload) {
-            var rune = PlacedRune(
-                payload: payload,
-                position: aim.position,
-                proximity: RuneCore.proximity(
-                    coordinator.world.projectileProximity(of: payload),
-                    outdoors: coordinator.world.isOutdoors,
-                    settings: coordinator.rules.runes
-                )
-            )
-            coordinator.runeState.placedRunes += 1
-            rune.number = coordinator.runeState.placedRunes
+            var rune = numbered(PlacedRune(
+                payload: payload, position: aim.position, body: body(of: payload)
+            ))
+            rune.cell = coordinator.world.runeCell(at: aim.position)
             coordinator.runeState.runes = RuneCore.placing(
                 rune,
                 in: coordinator.runeState.runes,
@@ -110,13 +103,44 @@ extension MagicCoordinator.RunePlacement {
         .storedCount
     }
 
-    /// Sets off every rune a hostile actor came near, oldest first.
+    func numbered(_ rune: PlacedRune) -> PlacedRune {
+        coordinator.runeState.placedRunes += 1
+        var rune = rune
+        rune.number = coordinator.runeState.placedRunes
+        return rune
+    }
+
+    func body(of payload: SpellPayload) -> RuneBody {
+        var body = coordinator.world.runeBody(of: payload)
+        body.proximity = RuneCore.proximity(
+            body.proximity, outdoors: coordinator.world.isOutdoors,
+            settings: coordinator.rules.runes
+        )
+        return body
+    }
+
+    /// Marks each rune that `touch` meets, which goes off on its next step.
+    func touch(_ touch: RuneTouch) {
+        for index in coordinator.runeState.runes.indices {
+            let rune = coordinator.runeState.runes[index]
+            if touch.meets(rune.position, radius: rune.body.collisionRadius) {
+                coordinator.runeState.runes[index].isTouched = true
+            }
+        }
+    }
+
+    /// Removes the runes of unloaded cells, then sets off every rune an actor came near or
+    /// a spell touched, oldest first.
     func advanceRunes(delta: Float) {
+        runeSaves.restoreIfChanged()
+        defer { runeSaves.keep() }
+        removeUnloaded()
         guard !coordinator.runeState.runes.isEmpty else { return }
         let step = delta.isFinite ? max(delta, 0) : 0
         var triggers: [ReferenceKey: [MeleeTarget]] = [:]
         var waiting: [PlacedRune] = []
-        var fired: [(rune: PlacedRune, struck: ReferenceKey)] = []
+        var fired: [PlacedRune] = []
+        let seconds = coordinator.rules.runes.fuseSeconds
         let casterMay = coordinator.rules.runes.casterCanTrigger != 0
         for var rune in coordinator.runeState.runes {
             rune.age += step
@@ -129,17 +153,28 @@ extension MagicCoordinator.RunePlacement {
             for target in RuneCore.nearby(rune, among: near, settings: coordinator.rules.runes)
                 where !rune.fuse.isBurning
             {
-                rune.fuse.notice(target.key, playerRoll: playerSetsOffMine)
+                rune.fuse.notice(target.key, burning: seconds, playerRoll: playerSetsOffMine)
             }
-            if rune.fuse.burn(step), let struck = rune.fuse.trigger {
-                fired.append((rune: rune, struck: struck))
+            if rune.fuse.burn(step) || rune.isTouched {
+                fired.append(rune)
             } else {
                 waiting.append(rune)
             }
         }
         coordinator.runeState.runes = waiting
-        for (rune, struck) in fired {
-            detonate(rune, struck: struck)
+        for rune in fired {
+            detonate(rune)
+        }
+    }
+
+    private func removeUnloaded() {
+        coordinator.runeState.runes = coordinator.runeState.runes.compactMap { rune in
+            guard let cell = rune.cell else { return rune }
+            var rune = rune
+            let isLoaded = coordinator.world.isCellLoaded(cell)
+            guard isLoaded || !rune.sawItsCell else { return nil }
+            rune.sawItsCell = isLoaded
+            return rune
         }
     }
 
@@ -168,7 +203,7 @@ extension MagicCoordinator.RunePlacement {
     }
 
     /// `iMaxPlayerRunes` through perk entry point 19, Modify Max Placeable Mines.
-    private func playerRuneLimit() -> Float {
+    func playerRuneLimit() -> Float {
         coordinator.world.perkModified(
             Float(coordinator.rules.runes.maximumPlayerRunes), at: .modMaxPlaceableMines,
             on: .player, subjects: PerkEvaluationSubjects(owner: .player),
@@ -185,11 +220,10 @@ extension MagicCoordinator.RunePlacement {
         return MineFuse.playerPasses(chance: chance, roll: coordinator.mineRoll())
     }
 
-    /// The struck actor takes every entry; others inside an entry's area take theirs.
-    private func detonate(_ rune: PlacedRune, struck: ReferenceKey) {
-        let targets = SpellHitTargeting.targets(
-            of: rune.payload, landing: (rune.position, struck),
-            candidates: coordinator.world.spellHitCandidates(), excluding: rune.payload.caster
+    private func detonate(_ rune: PlacedRune) {
+        let world = coordinator.world
+        let targets = RuneCore.struck(
+            by: rune, among: world.spellHitCandidates().filter { !world.isGhost($0.key) }
         )
         if !targets.isEmpty {
             coordinator.casterBridge.applySpellHit(SpellHit(

@@ -159,6 +159,10 @@ public final class MountWorldAdapter {
         )
     }
 
+    public var riderLockedTarget: ReferenceKey? {
+        riddenMount == nil ? nil : game.mounts.dragonOrders.lockedTarget
+    }
+
     public var riddenMount: ReferenceKey? {
         mounts.isActive ? mounts.lastMount : nil
     }

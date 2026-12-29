@@ -132,7 +132,6 @@ public final class MagicCoordinator {
             )
             runtime.costSettings = rules.spellCost
             runtime.flyingMountSpells = rules.flyingMountSpells
-            runtime.spellFireCasters = [.player]
             caster = runtime
             runtime.staffs = casterBridge
         }
@@ -256,6 +255,10 @@ extension MagicCoordinator {
 
     public var runeMarkers: [RuneMarker] {
         runePlacement.markers
+    }
+
+    public func touchRunes(_ touch: RuneTouch) {
+        runePlacement.touch(touch)
     }
 
     var runePlacement: RunePlacement {

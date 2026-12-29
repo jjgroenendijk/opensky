@@ -58,6 +58,8 @@ public protocol CombatPort: AnyObject {
     func prepareForPersistence() -> [CombatCommand]
     var projectileShooter: ProjectileShooter { get }
     func projectileTargets() -> [MeleeTarget]
+    /// Whom a touch spell of `caster` can reach, best first, without a test of sight.
+    func touchOrder(of caster: ReferenceKey) -> [ReferenceKey]
     @discardableResult func raiseCombatEvent(_ name: String, on target: ReferenceKey?) -> Bool
     func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit?
     func writeCombatVariable(_ value: BehaviorVariableValue, named name: String)

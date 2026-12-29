@@ -66,6 +66,10 @@ extension MagicCoordinator.CasterBridge {
         coordinator.world.fireSpellProjectile(payload)
     }
 
+    func chainEffects(of payload: SpellPayload) -> Set<FormID> {
+        coordinator.world.chainEffects(of: payload)
+    }
+
     func launchesFlame(_ payload: SpellPayload) -> Bool {
         coordinator.world.launchesFlame(payload)
     }
@@ -76,6 +80,18 @@ extension MagicCoordinator.CasterBridge {
 
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
         coordinator.world.aimedSpellTarget(within: range, for: caster)
+    }
+
+    func handAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        coordinator.world.handAim(within: range, of: payload)
+    }
+
+    func targetActorAim(within range: Float, of payload: SpellPayload) -> SpellAim {
+        coordinator.world.targetActorAim(within: range, of: payload)
+    }
+
+    func touchTarget(of caster: ReferenceKey) -> ReferenceKey? {
+        coordinator.world.touchTarget(of: caster)
     }
 
     /// Casting breaks the caster's invisibility, unless the spell itself has an Invisibility

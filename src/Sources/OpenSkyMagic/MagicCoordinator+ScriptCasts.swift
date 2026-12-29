@@ -105,6 +105,7 @@ extension MagicCoordinator.ScriptCasts: ScriptedSpellCasting {
         let blamed = cast.blame.flatMap(coordinator.world.actorValueHolder)
         let caster = actor?.key ?? blamed?.key
         var payload = spell.payload(caster: caster ?? cast.source)
+        payload.chainEffects = coordinator.world.chainEffects(of: payload)
         payload.hasNoCaster = caster == nil
         payload.earnsSkillOnLanding = caster == .player && spell.spellType == .spell
             && !payload.isConcentration
@@ -242,24 +243,26 @@ extension MagicCoordinator.ScriptCasts {
         }
     }
 
+    /// `fCombatDistance`: how far the touch of a source that is not the player reaches.
+    private static let touchReach: Float = 141
+
     /// The actor in front of the player, or the one nearest any other source, within reach.
     private func touched(by run: ScriptedCastRun) -> ReferenceKey? {
-        let reach = coordinator.casterBridge.touchReach
         guard run.cast.source != .player else {
-            return coordinator.world.aimedSpellTarget(within: reach, for: .player).target
+            return coordinator.world.touchTarget(of: .player)
         }
         guard let point = middle(of: run.cast.source) else { return nil }
         return coordinator.world.spellHitCandidates()
             .filter { $0.key != run.cast.source && $0.key != run.payload.caster }
             .map { (key: $0.key, distance: SpellHitTargeting.distance(from: point, to: $0)) }
-            .filter { $0.distance <= reach }
+            .filter { $0.distance <= Self.touchReach }
             .min { ($0.distance, $0.key) < ($1.distance, $1.key) }?.key
     }
 
     private func aimedActor(of run: ScriptedCastRun) -> ReferenceKey? {
         guard run.cast.source != .player else {
-            return coordinator.world.aimedSpellTarget(
-                within: run.spell.data?.range ?? 0, for: .player
+            return coordinator.world.targetActorAim(
+                within: run.spell.data?.range ?? 0, of: run.payload
             ).target
         }
         return run.actor == nil ? nil : coordinator.world.combatTarget(of: run.cast.source)

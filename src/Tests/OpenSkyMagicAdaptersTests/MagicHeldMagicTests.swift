@@ -35,7 +35,7 @@ struct MagicHeldMagicTests {
     @Test func aBodyThrownByThePlayerIsMarkedForItsImpact() {
         let impulses = FakeImpulseRuntimePort()
         host.fakeCombat.impulses = impulses
-        adapter.markThrownByPlayer(Self.actor)
+        adapter.bodyHolds.markThrownByPlayer(Self.actor)
         #expect(impulses.markThrownByPlayerCalls == [Self.actor])
     }
 
@@ -46,7 +46,6 @@ struct MagicHeldMagicTests {
             Self.actor, at: .zero, along: SIMD3(1, 0, 0), madeBy: Self.maker
         ))
         #expect(adapter.aimRay(of: .player) == nil)
-        #expect(adapter.telekinesisTargets(for: .player, within: 100, limit: 1).isEmpty)
     }
 
     /// The nearest body on the ray is a trap, which Telekinesis passes over.
@@ -71,7 +70,9 @@ struct MagicHeldMagicTests {
                 }
         )
         host.fakeStreamer.dynamicBodiesValue = world
-        #expect(adapter.telekinesisTargets(for: .player, within: 500, limit: 1) == [.generated(5)])
+        let ray = try #require(adapter.aimRay(of: .player))
+        #expect(adapter.bodyHolds
+            .telekinesisTargets(along: ray, within: 500, limit: 1) == [.generated(5)])
 
         let fields = InventoryFixture.formIDField("NAME", 0x700)
             + ESMFixture.field("DATA", Data(count: 24))
@@ -87,7 +88,7 @@ struct MagicHeldMagicTests {
             data: ESMFixture.tes4() + ESMFixture.topGroup("CONT", contents: chest)
         ))
         host.fakeInventory.runtime = runtime
-        #expect(adapter.telekinesisTargets(for: .player, within: 500, limit: 1).isEmpty)
+        #expect(adapter.bodyHolds.telekinesisTargets(along: ray, within: 500, limit: 1).isEmpty)
     }
 
     @Test func anEndedCastingLightIsForgotten() throws {

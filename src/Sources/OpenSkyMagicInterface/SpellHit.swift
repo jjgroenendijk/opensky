@@ -55,11 +55,13 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     /// That entry's `MGEF` dual-cast scale and `DUAL` art, which only a dual cast uses.
     public var dualCastScale: Float = 1
     public var dualCastArt: DualCastData.Art?
-    /// False when every entry's `MGEF` carries No Hit Event: the target's scripts hear
-    /// no `OnHit`.
-    public var sendsHitEvent = true
     /// A chain explosion carried it: only the struck actor is reached, with no area search.
     public var skipsAreaSearch = false
+    /// The `MGEF` explosion of each entry that has one.
+    public var effectExplosions: [SpellEffectExplosion] = []
+    /// The effects whose own explosion is a chain explosion: they reach no bystander, and
+    /// nobody is searched for when the entry with the largest area is one of them.
+    public var chainEffects: Set<FormID> = []
     /// The spell and its magic effects: a `KNAM` check passes when any has the keyword.
     public var keywordForms: [ReferenceKey] = []
     /// The damage a destructible object takes when this spell's projectile strikes it. It
@@ -362,7 +364,9 @@ nonisolated public enum SpellHitTargeting: Sendable {
         excluding shooter: ReferenceKey?,
         settings: MagicAreaSettings = .documentedDefaults
     ) -> [SpellHitTarget] {
-        guard !payload.skipsAreaSearch else {
+        let widest = payload.entries.max { $0.area < $1.area }
+        let isChained = widest.map { payload.chainEffects.contains($0.effect) } ?? false
+        guard !payload.skipsAreaSearch, !isChained else {
             return targets(
                 of: [], landing: landing, candidates: [], excluding: shooter, settings: settings
             )

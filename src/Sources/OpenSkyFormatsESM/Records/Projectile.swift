@@ -96,6 +96,8 @@ nonisolated public struct Projectile: Equatable, Sendable {
     public let fadeDuration: Float
     /// DATA +0x50 — seconds between the launches of a held beam.
     public let relaunchInterval: Float
+    /// The `WEAP` a script hears as the source of a hit; nil when the record names none.
+    public let defaultWeapon: FormID?
     /// DATA +0x58 — COLL collision layer. The owning plugin is needed to
     /// resolve it; `CollisionLayerStore.collisionLayer(for:fromPlugin:)`
     /// exposes the resolved record.
@@ -178,6 +180,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
         muzzleFlashDuration = data.muzzleFlashDuration
         fadeDuration = data.fadeDuration
         relaunchInterval = data.relaunchInterval
+        defaultWeapon = data.defaultWeapon
     }
 
     /// Test seam: a record's decoded values without a file behind them.
@@ -221,6 +224,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
         muzzleFlashDuration = 0
         fadeDuration = 0
         relaunchInterval = 0
+        defaultWeapon = nil
         soundLevel = nil
         details = ProjectileDetails()
         skipped = FieldTally()
@@ -258,6 +262,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
         var muzzleFlashDuration: Float = 0
         var fadeDuration: Float = 0
         var relaunchInterval: Float = 0
+        var defaultWeapon: FormID?
 
         init() {}
 
@@ -290,8 +295,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
             // 0x38 countdown sound.
             reader.seek(to: 0x3C)
             disableSound = try Self.link(&reader)
-            // 0x40 default weapon source.
-            reader.seek(to: 0x44)
+            defaultWeapon = try Self.link(&reader)
             coneSpread = try reader.readFloat32()
             collisionRadius = try reader.readFloat32()
             lifetime = try reader.readFloat32()

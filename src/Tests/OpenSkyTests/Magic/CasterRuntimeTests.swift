@@ -134,11 +134,11 @@ struct CasterRuntimeTests {
         #expect(harness.runtime.begin(.left, on: .player).failure == .noSpellReadied(.left))
     }
 
-    /// A touch spell lands on the actor in front of the caster, within a hand's reach.
+    /// A touch spell lands on the actor the world's touch rule picks.
     @Test func aTouchSpellAppliesToTheActorWithinReach() throws {
         let harness = try harness()
         let victim = ReferenceKey.plugin(name: "base.esm", objectID: 0x0900)
-        harness.world.aim = SpellAim(target: victim)
+        harness.world.touched = victim
         try ready(SpellbookFixture.Spell.touchOfDeath, in: .right, harness)
 
         harness.runtime.begin(.right, on: .player)
@@ -146,7 +146,7 @@ struct CasterRuntimeTests {
         let outcome = harness.runtime.release(.right, on: .player)
 
         #expect(outcome.isCast)
-        #expect(harness.world.aimRanges == [harness.world.touchReach])
+        #expect(harness.world.aimRanges.isEmpty)
         #expect(harness.world.spellHits.first?.targets.first?.key == victim)
     }
 

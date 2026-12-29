@@ -85,28 +85,28 @@ struct CastingCueTests {
 
     @Test func aReleaseWaitsForItsHandsSpellFireEvent() {
         var latch = SpellReleaseLatch()
-        let released = latch.hold(.right, state: (false, .ready), fired: false, delta: 0.05)
+        let released = latch.hold(.right, state: (false, .ready), fired: false, hasGraph: true)
         #expect(released && latch.isWaiting(.right))
-        let waiting = latch.hold(.right, state: (false, .ready), fired: false, delta: 0.05)
+        let waiting = latch.hold(.right, state: (false, .ready), fired: false, hasGraph: true)
         #expect(waiting)
-        let fired = latch.hold(.right, state: (false, .ready), fired: true, delta: 0.05)
+        let fired = latch.hold(.right, state: (false, .ready), fired: true, hasGraph: true)
         #expect(!fired && !latch.isWaiting(.right))
     }
 
-    @Test func aReleaseWithoutAGraphFiresAfterTheWait() {
+    /// No time limit while a graph runs; without one nothing throws the spell.
+    @Test func onlyAReleaseWithoutAGraphFiresOnItsOwn() {
         var latch = SpellReleaseLatch()
-        var held = latch.hold(.left, state: (false, .ready), fired: false, delta: 0)
-        var frames = 0
-        while held, frames < 100 {
-            held = latch.hold(.left, state: (false, .ready), fired: false, delta: 0.1)
-            frames += 1
+        let waits = (0 ..< 1000).map { _ in
+            latch.hold(.left, state: (false, .ready), fired: false, hasGraph: true)
         }
-        #expect(frames == 4)
+        #expect(!waits.contains(false))
+        let held = latch.hold(.left, state: (false, .ready), fired: false, hasGraph: false)
+        #expect(!held && !latch.isWaiting(.left))
     }
 
     @Test func aChargingHandIsNotHeldBack() {
         var latch = SpellReleaseLatch()
-        let held = latch.hold(.right, state: (false, .charging), fired: false, delta: 0.1)
+        let held = latch.hold(.right, state: (false, .charging), fired: false, hasGraph: true)
         #expect(!held && !latch.isWaiting(.right))
     }
 }

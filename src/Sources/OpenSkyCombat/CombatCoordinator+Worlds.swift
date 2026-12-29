@@ -22,6 +22,10 @@ extension CombatCoordinator {
         WorldCalls(owner: self).projectileTargets()
     }
 
+    public func touchOrder(of caster: ReferenceKey) -> [ReferenceKey] {
+        meleeWorld.touchOrder(of: caster)
+    }
+
     public func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
         WorldCalls(owner: self).sweepProjectile(query)
     }

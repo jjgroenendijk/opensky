@@ -14,8 +14,12 @@ public protocol SpellHitApplying: AnyObject {
     /// A spell met a surface and reached nobody. Light stays at the point, as
     /// Magelight does.
     func spellLanded(_ payload: SpellPayload, at point: SIMD3<Float>)
+    /// A spell passed through the world, which sets off the cast runes on its way.
+    func touchRunes(_ touch: RuneTouch)
 }
 
 extension SpellHitApplying {
     public func spellLanded(_: SpellPayload, at _: SIMD3<Float>) {}
+
+    public func touchRunes(_: RuneTouch) {}
 }

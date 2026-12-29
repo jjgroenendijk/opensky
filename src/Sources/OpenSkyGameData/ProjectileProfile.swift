@@ -61,6 +61,8 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     public var solidLayers: Set<UInt8>?
     /// The PROJ `DEST` stages, when it declares any: an explosion can break it in flight.
     public var destruction: Destructible?
+    /// The PROJ default weapon, which `OnHit` names as the source.
+    public var defaultWeapon: FormID?
 
     public init(
         projectile: FormID? = nil,
@@ -93,6 +95,7 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
         isCone = record.kind == .cone
         coneSpread = Self.clean(record.coneSpread)
         kind = record.kind
+        defaultWeapon = record.defaultWeapon
         correctsCombatAim = !record.flags.contains(.disableCombatAimCorrection)
         activation = ProjectileActivation(record: record)
         visuals = ProjectileVisuals(record: record)

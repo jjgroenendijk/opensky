@@ -19,6 +19,8 @@ nonisolated public struct MagicItemEffect: Equatable, Sendable {
     /// shared `ConditionList` so CITC counts and CIS1/CIS2 parameter-name
     /// overrides behave exactly as they do everywhere else.
     public let conditions: ConditionList
+    /// A resistance took all of the magnitude, so scripts hear nothing of the entry.
+    public var isFullyResisted = false
 
     public init(
         effect: FormID,

@@ -119,7 +119,7 @@ extension MagicCoordinator.HoldEffects {
 
     /// Whether the player holds anything, which refuses the start of these two spells.
     var playerHoldsSomething: Bool {
-        coordinator.world.playerHandHolds || coordinator.holds.contains {
+        coordinator.world.bodyHolds.playerHandHolds || coordinator.holds.contains {
             $0.caster == .player && ($0.kind == .telekinesis || $0.kind == .grabActor)
         }
     }
@@ -127,7 +127,7 @@ extension MagicCoordinator.HoldEffects {
     /// An effect that a renewal makes first lets go of whatever the caster holds.
     func emptyGrip(of caster: ReferenceKey) {
         if caster == .player {
-            coordinator.world.emptyPlayerHand()
+            coordinator.world.bodyHolds.emptyPlayerHand()
         }
         for hold in coordinator.holds
             where hold.caster == caster && hold.kind != .guide

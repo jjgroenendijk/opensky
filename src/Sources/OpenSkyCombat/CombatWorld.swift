@@ -93,6 +93,8 @@ public protocol CombatWorld: AnyObject {
     var playerViewAspect: Float? { get }
     /// The actor the player rides, or nil.
     var playerMount: ReferenceKey? { get }
+    /// The actor the rider of a dragon locked on.
+    var playerLockedTarget: ReferenceKey? { get }
     /// Every resident actor, with its current pose and death state.
     func residentActors() -> [CombatActorObservation]
     /// The resident actor `key`, as `residentActors()` lists it.
@@ -243,6 +245,10 @@ public protocol CombatWorld: AnyObject {
 }
 
 extension CombatWorld {
+    public var playerLockedTarget: ReferenceKey? {
+        nil
+    }
+
     public var pickups: any CombatPickupPort {
         NoCombatPickups()
     }
