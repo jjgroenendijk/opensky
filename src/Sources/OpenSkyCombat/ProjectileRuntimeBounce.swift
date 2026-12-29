@@ -110,7 +110,8 @@ extension ProjectileRuntime {
         )
         let point = NPCArcheryAim.noisy(
             led, random: &spellAimRandom,
-            variance: NPCArcheryAim.spellAimVariance(concentration: !aim.isNoisy)
+            variance: NPCArcheryAim.spellAimVariance(concentration: !aim.isNoisy),
+            drifts: aim.drifts
         )
         return NPCArcheryAim.ballistic(
             from: aim.origin, to: point, speed: profile.speed, gravity: gravity

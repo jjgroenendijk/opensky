@@ -19,9 +19,34 @@ import Testing
 struct CombatNPCArcherShotTests {
     private static let foe = ReferenceKey.generated(7)
 
-    /// An NPC with a bow and arrows fires one; the aim draws from the session's random.
+    /// Only a teammate of the player uses up its arrows.
+    @Test func theArrowsOfAnyOtherArcherDoNotRunOut() throws {
+        let world = FakeCoordinatorWorld()
+        let coordinator = try CombatCoordinator(
+            world: world, data: CombatSessionData(
+                combat: .synthetic, archery: .synthetic, items: Self.archerItems()
+            )
+        )
+        world.equipped[Self.foe] = [
+            (item: FormID(0x800), temperLevel: 0), (item: FormID(0x810), temperLevel: 0)
+        ]
+        world.emptyQuivers = [Self.foe]
+        let part = coordinator.loopWorld
+        let shot = CombatArrowShot(
+            shooter: CombatActorObservation(key: Self.foe, feet: .zero),
+            target: MeleeTarget(key: .player, feet: SIMD3(1000, 0, 0)),
+            targetVelocity: .zero, bow: part.combatWeapon(of: Self.foe)
+        )
+        #expect(part.fireCombatArrow(shot))
+        #expect(world.spentAmmunition.isEmpty)
+        world.teammates = [Self.foe]
+        #expect(!part.fireCombatArrow(shot))
+    }
+
+    /// A teammate with a bow and arrows fires one; the aim draws from the session's random.
     @Test func anNPCArcherFiresAnArrowFromItsQuiver() throws {
         let world = FakeCoordinatorWorld()
+        world.teammates = [Self.foe]
         let items = try Self.archerItems()
         let coordinator = CombatCoordinator(
             world: world,

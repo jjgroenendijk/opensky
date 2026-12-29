@@ -173,6 +173,11 @@ extension CombatLoopRuntime.BehaviorStrikes {
             world.turnCombatActor(actor.key, toward: target.feet)
             return
         }
+        hold.pickHold {
+            CombatLoopRuntime.BehaviorInputReads(owner: owner)
+                .archerRange(of: actor, against: target, world: world)
+                .hold(distance: simd_distance(actor.feet, target.feet), unit: owner.unitRoll())
+        }
         let offset = target.feet - actor.feet
         let decision = hold.step(
             yaw: actor.yaw, directionToTarget: atan2(offset.y, offset.x),
@@ -188,7 +193,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
             owner.archers.firingHolds[actor.key] = hold
             world.turnCombatActor(actor.key, toward: target.feet)
         case .giveUp:
-            // The interrupt reaches no bow state, so the archer keeps its draw.
+            // The interrupt reaches no bow state, so the archer keeps its draw and picks a new
+            // hold.
             owner.archers.firingHolds[actor.key] = RangedFiringHold()
         case .fire:
             owner.archers.firingHolds[actor.key] = nil
@@ -198,6 +204,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
                 bow: bow
             )
             shot.aimsNormally = hold.aimsNormally
+            owner.updateBehavior(of: actor.key) { $0.loosedShot() }
             world.raiseCombatEvent(ArcheryGraphNames.attackRelease, on: actor.key)
             if owner.archers.graphShots[actor.key] != nil {
                 owner.archers.graphShots[actor.key]?.loosing = shot

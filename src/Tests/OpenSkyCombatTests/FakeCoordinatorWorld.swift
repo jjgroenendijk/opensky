@@ -308,6 +308,7 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     /// Every actor's posed nodes by name.
     var nodePoints: [String: SIMD3<Float>] = [:]
     var aimPoints: [ReferenceKey: SIMD3<Float>] = [:]
+    var aimDrifts: [ReferenceKey: [SIMD3<Float>]] = [:]
     private(set) var limbDamage: [LimbDamageCall] = []
 
     func baseActorValue(at index: Int32, of key: ReferenceKey) -> Float? {
@@ -414,6 +415,10 @@ extension FakeCoordinatorWorld {
         at target: ReferenceKey, by _: ReferenceKey, aimsLow: Bool
     ) -> SIMD3<Float>? {
         aimPoints[target].map { aimsLow ? SIMD3($0.x, $0.y, 0) : $0 }
+    }
+
+    func combatAimDrifts(at target: ReferenceKey, by _: ReferenceKey) -> [SIMD3<Float>] {
+        aimDrifts[target] ?? []
     }
 
     func spellLaunch(of spell: ReferenceKey, by _: ReferenceKey) -> SpellLaunch? {

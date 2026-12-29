@@ -55,8 +55,6 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
     private(set) var comboSwings = 0
     /// Seconds since this archer last loosed a shot, for its shot chance.
     var secondsSinceShot: Float = .infinity
-    /// How long the current bow attack holds its full draw.
-    var drawHold: Float = 0
     /// When each hand of a ready fighter rolls its attack chance again.
     var handRolls = CombatHandRolls()
     /// Seconds since its last attack ended, for the wait on a clip that still moves it.
@@ -273,7 +271,6 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         guard isWindupOver else { return unchanged() }
         contactCount += 1
         secondsSinceShot = 0
-        drawHold = 0
         enter(.contact)
         var step = unchanged()
         // The hit frames of a graph land its blows.

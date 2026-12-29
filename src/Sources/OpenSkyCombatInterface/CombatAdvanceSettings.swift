@@ -62,7 +62,10 @@ nonisolated public struct CombatAdvanceSettings: Equatable, Sendable {
     public func radii(_ situation: CombatAdvanceSituation) -> CombatAdvanceRadii {
         let defense = situation.targetIsStaggered ? defensive * staggerMult : defensive
         let level = CombatApproachRule.radiusLevel(
-            offensive: offensive * groupShare(of: situation.groupSize), defensive: defense
+            offensive: offensive * Self.groupShare(
+                of: situation.groupSize, offensive: groupOffensive, least: groupOffensiveMin
+            ),
+            defensive: defense
         )
         let radii = CombatAdvanceRadii(
             inner: innerRadius.radius(at: level), outer: outerRadius.radius(at: level)
@@ -78,9 +81,9 @@ nonisolated public struct CombatAdvanceSettings: Equatable, Sendable {
 
     /// GroupOffensive^(n - 1), never below the least share, for a style that holds back in
     /// a group.
-    private func groupShare(of size: Int) -> Float {
-        guard size > 1, groupOffensive < 1 else { return 1 }
-        return max(pow(max(groupOffensive, 0), Float(size - 1)), groupOffensiveMin)
+    public static func groupShare(of size: Int, offensive: Float, least: Float) -> Float {
+        guard size > 1, offensive < 1 else { return 1 }
+        return max(pow(max(offensive, 0), Float(size - 1)), least)
     }
 }
 

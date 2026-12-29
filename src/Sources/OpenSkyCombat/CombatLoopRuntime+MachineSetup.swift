@@ -29,7 +29,13 @@ extension CombatLoopRuntime {
 
         private func settings(for key: ReferenceKey) -> CombatBehaviorSettings {
             let tuning = owner.styleTuning(of: key)
-            var tuned = owner.behaviorSettings.tuned(by: tuning)
+            // The approach radii count the group themselves, so they take the style as it is.
+            var pressing = tuning
+            if let tuning, let world = owner.world {
+                pressing?.offensiveMultiplier *= CombatLoopRuntime.BehaviorInputReads(owner: owner)
+                    .groupShare(of: key, style: tuning, world: world)
+            }
+            var tuned = owner.behaviorSettings.tuned(by: pressing)
             if owner.world?.combatWearsShield(key) == false {
                 tuned.blockChance *= max(0, owner.combatAI.blockChanceWeaponMult)
                 tuned.blockLoop?.blockChance *= max(0, owner.combatAI.blockChanceWeaponMult)

@@ -124,11 +124,13 @@ OpenSky steps the weight of the zoom layer itself and adds its degrees to the
 
 ## NPC archers
 
-combat loop's attack timing ([combat behaviour](behavior.md)), and its graph plays the shot
-as below: the attack sends the draw event, the release waits for `bowDrawn`, and the arrow leaves
-on `arrowRelease`. An archer without a running graph looses at the contact step.
-The arrow is the first `AMMO` it has equipped or carries. A shot needs one, and each shot
-removes one from its inventory, as in the game. The arrow it fired sticks where it lands.
+`CombatBehaviorMachine.shot(_:range:)` decides when an NPC draws, `NPCArcheryRange` holds its
+distances and chances, and `RangedFiringHold` holds the full draw. Its graph plays the shot: the
+attack sends the draw event, the hold starts at `bowDrawn`, and the arrow leaves on `arrowRelease`.
+An archer without a running graph starts its hold at the contact step.
+
+The arrow is the first `AMMO` it has equipped or carries, and a shot needs one. `ArcheryShots`
+decides which archers spend it. The arrow sticks where it lands.
 
 The player's shots get no spread. The game also skips the spread under an "exact aim" flag of the
 AI; OpenSky never sets it.

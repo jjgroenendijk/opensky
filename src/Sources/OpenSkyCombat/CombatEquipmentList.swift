@@ -21,6 +21,8 @@ nonisolated public struct CombatCarriedWeapon: Equatable, Sendable {
     public var damageBonus: Float = 0
     /// How far its arrow flies.
     public var ballisticRange: Float = .infinity
+    /// The radius of its arrow's explosion, or 0.
+    public var blastRadius: Float = 0
 
     public init(
         item: FormID, profile: MeleeWeaponProfile, flags: Weapon.MoreFlags, isEquipped: Bool,

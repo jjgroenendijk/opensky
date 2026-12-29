@@ -81,7 +81,7 @@ extension CombatLoopWorldPart {
         /// or straight at the target when the `PROJ` turns combat aim correction off.
         static func launch(
             _ line: (from: SIMD3<Float>, to: SIMD3<Float>), velocity: SIMD3<Float>,
-            profile: ProjectileProfile, random: inout ConditionRandom
+            drifts: [SIMD3<Float>] = [], profile: ProjectileProfile, random: inout ConditionRandom
         ) -> SIMD3<Float> {
             let (origin, centre) = line
             guard profile.correctsCombatAim else {
@@ -95,7 +95,7 @@ extension CombatLoopWorldPart {
                     speed: profile.speed,
                     gravity: profile.aimGravity
                 ),
-                random: &random
+                random: &random, drifts: drifts
             )
             return NPCArcheryAim.ballistic(
                 from: origin, to: aimed, speed: profile.speed,
@@ -137,12 +137,11 @@ extension CombatLoopWorldPart {
             let key = shot.shooter.key
             let gear = owner.shared.world.gearReads
             guard
-                let archery = owner.shared.archery, let arrow = arrow(of: key, for: shot.bow)
-            else { return false }
-            // One arrow leaves the quiver with the shot; an empty one fires nothing.
-            guard
-                arrow.profile.isFlyable,
-                gear.removeOne(arrow.item, from: key) else { return false }
+                let archery = owner.shared.archery, let arrow = arrow(of: key, for: shot.bow),
+                arrow.profile.isFlyable else { return false }
+            if spendsArrows(key, with: shot.bow), !gear.removeOne(arrow.item, from: key) {
+                return false
+            }
             let origin = launchOrigin(of: shot.shooter, hand: shot.bow.handType)
             let aimsLow = !shot.aimsNormally && archery.settings
                 .aimsLow(explosionRadius: blastRadius(of: arrow.profile), spellArea: 0)
@@ -150,6 +149,8 @@ extension CombatLoopWorldPart {
             var random = owner.shared.archeryRandom
             let launch = Self.launch(
                 (origin, centre), velocity: shot.targetVelocity,
+                drifts: aimsLow || shot.aim != nil ? [] : owner.shared.world
+                    .combatAimDrifts(at: shot.target.key, by: key),
                 profile: arrow.profile, random: &random
             )
             let alwaysHits = shot.options.contains(.alwaysHits)
@@ -181,6 +182,15 @@ extension CombatLoopWorldPart {
                 location: owner.shared.world.movement.cellLocation(of: key)
             )
             return archery.projectiles.fire(fired, from: shooter) != nil
+        }
+
+        /// Only a teammate with a playable bow, and a weapon with the flag, use up arrows
+        /// (docs/skyrim/combat/archery.md#ammunition).
+        func spendsArrows(_ shooter: ReferenceKey, with bow: MeleeWeaponProfile) -> Bool {
+            guard let weapon = bow.weapon.flatMap({ owner.shared.items?.weapon($0) })
+            else { return false }
+            return weapon.moreFlags.contains(.npcsUseAmmo)
+                || !weapon.flags.contains(.nonPlayable) && owner.combatIsTeammate(shooter)
         }
 
         /// The shooter's launch node, or 96 units above its feet without one.

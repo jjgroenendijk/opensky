@@ -52,7 +52,7 @@ nonisolated extension CombatBehaviorMachine {
 
     var isWindupOver: Bool {
         graphSwing.map { $0 != .running || phaseSeconds >= CombatGraphSwing.longestSeconds }
-            ?? (phaseSeconds >= windupSeconds)
+            ?? (phaseSeconds >= settings.windupSeconds)
     }
 
     var graphSwingGoesOn: Bool {

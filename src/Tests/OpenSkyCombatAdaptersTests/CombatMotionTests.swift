@@ -53,6 +53,7 @@ struct CombatMotionTests {
     @Test func theAimPointComesFromTheBodyPointsOfTheTarget() {
         #expect(adapter.combatAimPoint(at: .player, by: Self.foe, aimsLow: false) == nil)
         host.fakeAiWorld.combatAimPointResult = SIMD3(1, 2, 3)
+        #expect(adapter.combatAimDrifts(at: .player, by: Self.foe).isEmpty)
         #expect(adapter.combatAimPoint(at: .player, by: Self.foe, aimsLow: true)
             == SIMD3(1, 2, 3))
         #expect(host.fakeAiWorld.combatAimPointCalls.map(\.aimsLow) == [false, true])

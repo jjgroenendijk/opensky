@@ -92,7 +92,8 @@ struct CombatLoopFireLineTests {
         runtime.archers.firingHolds[archer.key] = RangedFiringHold()
         let drive = CombatLoopRuntime.BehaviorStrikes(owner: runtime)
         world.linesAreBlocked = true
-        for _ in 0 ..< 120 {
+        // The longest hold and the time a line stays blocked are 1.5 s each.
+        for _ in 0 ..< 240 {
             drive.holdFire(of: archer, at: target, bow: bow, world: world)
         }
         #expect(world.arrowShots.isEmpty)

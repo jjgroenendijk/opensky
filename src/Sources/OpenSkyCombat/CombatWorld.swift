@@ -204,6 +204,9 @@ public protocol CombatWorld: AnyObject {
     func combatAimPoint(
         at target: ReferenceKey, by shooter: ReferenceKey, aimsLow: Bool
     ) -> SIMD3<Float>?
+    /// The ways from that point to the other body points the noise of the aim may take. Empty
+    /// without a clear line to it.
+    func combatAimDrifts(at target: ReferenceKey, by shooter: ReferenceKey) -> [SIMD3<Float>]
     /// Where the posed node `name` of `key`'s 3D is, in any case; nil without it.
     func launchNodePoint(of key: ReferenceKey, named name: String) -> SIMD3<Float>?
     /// `key`'s level, or nil when it has no actor values.

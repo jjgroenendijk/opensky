@@ -38,6 +38,28 @@ struct RangedFiringHoldTests {
         #expect(fired)
     }
 
+    /// The hold is picked once, at the first step, and the checks start after it.
+    @Test func theFirstCheckWaitsForTheHoldTime() {
+        var hold = RangedFiringHold()
+        hold.pickHold { 0.5 }
+        hold.pickHold { 9 }
+        #expect(hold.holdSeconds == 0.5)
+        var asked = 0
+        var seconds: Float = 0
+        while seconds < 2 {
+            seconds += step
+            let decision = hold.step(yaw: 0, directionToTarget: 0, deltaTime: step) { _ in
+                asked += 1
+                return true
+            }
+            if decision == .fire {
+                break
+            }
+        }
+        #expect(abs(seconds - 0.5) < 0.05)
+        #expect(asked == 1)
+    }
+
     @Test func givesUpAfterTenSeconds() {
         var hold = RangedFiringHold()
         var last = RangedFiringHold.Decision.hold

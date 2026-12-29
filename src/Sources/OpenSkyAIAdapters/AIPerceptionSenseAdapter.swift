@@ -233,4 +233,18 @@ extension AIPerceptionSenseAdapter {
         let seen = game.perception.runtime?.clearSightPoint(of: target, by: shooter)
         return points[seen ?? .middle]
     }
+
+    /// The noise of an aim moves from the middle to either end, and from an end to the middle
+    /// (docs/skyrim/combat/archery.md#body-points).
+    func combatAimDrifts(
+        at target: ReferenceKey, by shooter: ReferenceKey
+    ) -> [SIMD3<Float>] {
+        guard
+            let points = points(of: target),
+            game.combat.loop?.combatTarget(of: shooter) == target,
+            let seen = game.perception.runtime?.clearSightPoint(of: target, by: shooter)
+        else { return [] }
+        let others = seen == .middle ? [points.upper, points.lower] : [points.middle]
+        return others.map { $0 - points[seen] }
+    }
 }

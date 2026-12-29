@@ -77,6 +77,7 @@ extension CombatLoopRuntime.WeaponReadiness {
         )
         let held = CombatHeldSet(held: facts)
         let chosen = held.changing(clock.freeHands, to: CombatHeldSet(useNow, over: held))
+        clock.bow = facts.weapons.first { $0.isRanged && $0.item == chosen.right }
         guard chosen != held else { return }
         // A refused change also starts the hold time, so it is not asked for again at once.
         clock.noteChange(of: chosen.changedHands(from: held))
@@ -162,7 +163,8 @@ extension CombatLoopRuntime.WeaponReadiness {
             return .melee(reach: reach(of: weapon.profile, actor: actor))
         }
         let shot = NPCArcheryRange(
-            style: .neutral, radius: 0, ballisticRange: weapon.ballisticRange
+            style: .neutral, radius: 0, ballisticRange: weapon.ballisticRange,
+            blastRadius: weapon.blastRadius
         )
         return .ranged(minimum: shot.minimum, maximum: shot.longest)
     }

@@ -82,6 +82,8 @@ struct CombatEquipmentReads {
                 speed: arrow.profile.speed,
                 gravity: arrow.profile.aimGravity
             )
+            made.blastRadius = owner.shared.explosions
+                .spec(itemLink: arrow.profile.explosion)?.radius ?? 0
         default:
             made.damageBonus = value("Melee Damage", of: key)
         }
