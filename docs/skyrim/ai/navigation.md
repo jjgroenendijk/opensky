@@ -10,6 +10,8 @@ tags: [engine, world, navigation, navmesh, streaming, pathfinding, rendering, ov
 
 ## Search
 
+The costs here are for walks outside a fight. A fighter has [its own search](combat-path-search.md).
+
 The game puts a start or goal only on a triangle that holds it in X and Y, nearest in height, and
 joins a point beside the navmesh through its open edges with a ground walk ([paths off the
 navmesh](navigation-off-mesh.md)).
@@ -36,7 +38,8 @@ A-star search runs over triangles, with the game's cost for a step:
   jump. A ledge up (type 1) and any other link type are never crossed.
 - A large actor, with a path radius above 80, cannot enter a "no large creatures" triangle.
 - The estimate to the goal is the straight distance times 0.01.
-- Ties are broken by total estimate, then remaining estimate, then triangle ID. So the result is
+- The triangle with the smallest total goes first. Of two equal totals the newer one goes first. The
+  edges of a triangle are tried in their order in the file. So the result is
   the same every time.
 
 Example: two triangles with centres 100 units apart share an edge 256 units long. The width
@@ -68,14 +71,14 @@ More rules of the search:
   summed over the zones with d below r. d is the 3D distance, height included, from the centre of
   the triangle the step moves to (the mean of its three vertices). A sphere zone measures d to its
   centre, a capsule zone to the nearest point of its segment. A zone of radius 0 or less adds
-  nothing. A zone never closes a triangle, so a path can always cross it. The walker's own radius is
-  not added; its width counts later, when the [path is fitted](path-fitting.md) through the
-  corridor. There every zone is a circle that the line goes round, on either side. A soft one can
-  also be crossed at an extra cost. Example: an actor of radius 30 gives a zone of radius 41 and
-  cost 24. A step to a point 20 units from its centre costs 1 + (1 - 400/1,681) x 24 = 19.3 times as
-  much.
+  nothing. A zone never closes a triangle here, so a path can always cross it. The walker's own
+  radius is not added; its width counts later, when the [path is fitted](path-fitting.md) through
+  the corridor. There every zone is a circle that the line goes round, on either side. A soft one
+  can also be crossed at an extra cost. Example: an actor of radius 30 gives a zone of radius 41
+  and cost 24. A step to a point 20 units from its centre costs 1 + (1 - 400/1,681) x 24 = 19.3
+  times as much.
 - A request can carry a largest radius round a point; a triangle beyond it is closed. The default is
-  no limit, and no game behaviour that sets it is known.
+  no limit. In a fight, [the combat area](combat-path-search.md#limits) sets it.
 - Before any navmesh search, the game walks three lines across the navmesh from start to goal,
   unless the request has avoid zones or the goal asks for a facing ([the straight-line
   check](navigation-off-mesh.md#the-straight-line-check)). When all pass, no search runs. The lines
