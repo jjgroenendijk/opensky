@@ -3,10 +3,12 @@
 
 import Foundation
 import OpenSkyActorsInterface
+import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyDialogue
 import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
+import OpenSkyPerceptionInterface
 import OpenSkyPhysics
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
@@ -156,5 +158,38 @@ struct StoryConversationSceneTests {
         store.set(state, for: Self.speaker)
         #expect(StoryWorldAdapter.isDestroyed(Self.speaker, in: store))
         #expect(!StoryWorldAdapter.isDestroyed(Self.partner, in: store))
+    }
+
+    /// The record of the group names what its member says of the target.
+    @Test func aFighterSpeaksByTheRecordOfItsGroup() throws {
+        let session = FakeGameSessionPort()
+        session.gameClockValue = GameClock()
+        host.gameSession = session
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.speaker, feet: .zero)
+        ]
+        let loop = FakeCombatLoopRuntimePort()
+        loop.perceptionGroups = [
+            PerceptionGroup(id: 4, members: [Self.speaker], targets: [.player])
+        ]
+        loop.combatTargetResult = .player
+        host.fakeCombat.loop = loop
+        let perception = FakePerceptionRuntimePort()
+        perception.stateResult = DetectionPairState()
+        host.fakePerception.runtime = perception
+        var lost = CombatTargetRecord()
+        lost.phase = .lost
+        let records: [(CombatTargetRecord, DetectionRecord)] = [
+            (.noticed(at: .zero), .combat), (lost, .lost), (CombatTargetRecord(), .alert)
+        ]
+        for (record, expected) in records {
+            perception.combatRecordResult = record
+            for _ in 0 ..< StoryAmbientTalkAdapter.ambientSpeechInterval {
+                adapter.ambientTalk.tickAmbientSpeech()
+            }
+            let member = try #require(host.fakeDialogue.detectionLinesCalls.last?.members.first)
+            #expect(member.group == 4)
+            #expect(member.record == expected)
+        }
     }
 }

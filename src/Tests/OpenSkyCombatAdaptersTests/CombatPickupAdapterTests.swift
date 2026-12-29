@@ -1,6 +1,7 @@
 // The weapons that lie near a fighter, what it may open, and how it takes one
 // (docs/skyrim/combat/weapon-pickup.md).
 
+import Foundation
 import OpenSkyActorPresentation
 import OpenSkyBehavior
 @testable import OpenSkyCombat
@@ -9,6 +10,7 @@ import OpenSkyCombatInterface
 import OpenSkyCrimeInterface
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkySessionTesting
@@ -132,6 +134,50 @@ struct CombatPickupAdapterTests {
         #expect(found().count == 1)
         bridge.lockStateResult = ReferenceLockState(isLocked: false, level: 50, key: nil)
         #expect(found().count == 1)
+    }
+
+    /// A bow counts only with arrows near it, and the arrows with the most damage go along.
+    @Test func aBowIsFoundWithTheBestArrowsNearIt() throws {
+        inventory.baselinesValue = try Self.bowResolver()
+        let bow = Self.entry(FormID(0x720), FormID(0x800))
+        host.fakeWorldState.resolvedStateResult = ReferenceState(baseline: bow)
+        residents.residentReferenceIndexResult = RuntimeReferenceIndex(entries: [bow])
+        #expect(found().isEmpty)
+        residents.residentReferenceIndexResult = RuntimeReferenceIndex(entries: [
+            bow, Self.entry(FormID(0x721), FormID(0x810)),
+            Self.entry(FormID(0x722), FormID(0x811))
+        ])
+        let place = try #require(found().first)
+        #expect(place.item == FormID(0x800))
+        #expect(place.arrows?.item == FormID(0x811))
+        #expect(place.arrows?.point == SIMD3(100, 0, 0))
+    }
+
+    /// A bow, and two arrows of 8 and 12 damage.
+    private static func bowResolver() throws -> InventoryBaselineResolver {
+        let bow = ESMFixture.field(
+            "DATA", InventoryFixture.weaponData(value: 50, weight: 7, damage: 7)
+        ) + ESMFixture.field(
+            "DNAM", InventoryFixture.weaponDNAM(animation: 7, speed: 1, reach: 1, flags: 0)
+        )
+        let arrows = [(UInt32(0x810), Float(8)), (0x811, 12)].map { formID, damage in
+            ESMFixture.record("AMMO", formID: formID, data: ESMFixture.field(
+                "DATA", InventoryFixture.ammoData(
+                    projectile: 0x820, flags: 0x04, damage: damage, value: 1, weight: 0
+                )
+            ))
+        }
+        return try InventoryBaselineResolver.build(from: ESMFile(
+            data: ESMFixture.tes4()
+                + ESMFixture.topGroup(
+                    "WEAP", contents: ESMFixture.record("WEAP", formID: 0x800, data: bow)
+                )
+                + ESMFixture.topGroup("AMMO", contents: arrows.reduce(Data(), +))
+                + ESMFixture.topGroup("PROJ", contents: ESMFixture.record(
+                    "PROJ", formID: 0x820,
+                    data: ESMFixture.field("DATA", SpellbookFixture.projectileData())
+                ))
+        ))
     }
 
     // MARK: - The take

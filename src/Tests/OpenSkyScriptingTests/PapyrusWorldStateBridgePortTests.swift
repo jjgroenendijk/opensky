@@ -166,6 +166,24 @@ struct PapyrusWorldStateBridgePortTests {
         #expect(bridge.dialogueFragments === bridge.fragments)
         #expect(bridge.sceneFragments === bridge.fragments)
     }
+
+    /// `StopCombatAlarm` on the player also lets the guards arrest it.
+    @Test func stoppingTheAlarmEndsTheAngerOfOneActor() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let bridge = fixture.session.bridge
+        let combat = WillingCombat()
+        var ended: [ReferenceKey] = []
+        var arrests = 0
+        bridge.natives.actor.endAlert = { ended.append($0) }
+        bridge.natives.actor.markBeingArrested = { arrests += 1 }
+        bridge.natives.actor.combatRuntime = { combat }
+        bridge.stopActorCombatAlarm(fixture.key)
+        #expect(arrests == 0)
+        bridge.stopActorCombatAlarm(.player)
+        #expect(arrests == 1)
+        #expect(ended == [fixture.key, .player])
+        #expect(combat.calmed == ended)
+    }
 }
 
 extension Result {
@@ -213,5 +231,9 @@ private final class WillingCombat: CombatControlling {
         false
     }
 
-    func stopCombatAlarm(_: ReferenceKey) {}
+    private(set) var calmed: [ReferenceKey] = []
+
+    func stopCombatAlarm(_ actor: ReferenceKey) {
+        calmed.append(actor)
+    }
 }

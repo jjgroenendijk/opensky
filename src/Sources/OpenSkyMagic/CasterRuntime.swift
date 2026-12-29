@@ -84,10 +84,6 @@ public protocol CasterWorld: SkillUseReporting, SpellHitApplying {
 }
 
 extension CasterWorld {
-    public var playerHoldsSomething: Bool {
-        false
-    }
-
     public func relaunchInterval(of _: SpellPayload) -> Float? {
         nil
     }
@@ -125,11 +121,6 @@ extension CasterWorld {
 
     public func targetActorAim(within range: Float, of payload: SpellPayload) -> SpellAim {
         handAim(within: range, of: payload)
-    }
-
-    /// A world with no bodies has nobody in front of a caster.
-    public func touchTarget(of _: ReferenceKey) -> ReferenceKey? {
-        nil
     }
 }
 

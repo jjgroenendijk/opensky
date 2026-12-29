@@ -159,9 +159,3 @@ extension CombatLoopRuntime {
         }
     }
 }
-
-extension CombatLoopWorld {
-    public var combatWitnesses: any CombatWitnessWorld {
-        NoCombatWitnesses()
-    }
-}

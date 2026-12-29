@@ -190,4 +190,12 @@ struct FavourAllowanceTests {
         let reporter = try CrimeReporter(runtime: CrimeFixture.runtime(), world: world)
         #expect(reporter.verdict(on: CrimeFixture.key(0x700), item: Self.cheap).isTheft)
     }
+
+    @Test func aWorldWithoutOwnersNamesNoVictimOfATheft() {
+        let event = CrimeEvent(kind: .theft, perpetrator: .player)
+        let owner = ReferenceOwner.actor(Self.friend)
+        #expect(World().theftVictim(of: event, owner: owner, ownersCount: true) == nil)
+        #expect(World().theftWitness(Self.friend) == TheftParty(key: Self.friend))
+        #expect(!World().isAmmunition(Self.cheap))
+    }
 }

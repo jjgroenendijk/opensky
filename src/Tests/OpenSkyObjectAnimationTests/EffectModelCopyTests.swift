@@ -49,6 +49,8 @@ struct EffectModelCopyTests {
         #expect(poser.pose([], deltaTime: 0.1).isEmpty)
         #expect(!poser.raise("StopEffect", onEffect: 1))
         #expect(poser.graphStatus(ofEffect: 1, model: "fx.nif") == .noGraph)
+        poser.skip(1, onEffect: 1)
+        #expect(!poser.hasSent("EndAnim", fromEffect: 1))
         #expect(built == 0)
     }
 }

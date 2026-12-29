@@ -169,8 +169,4 @@ extension PerceptionWorld {
     public func perceptionActorPairs() -> [DetectionPairKey] {
         []
     }
-
-    public func perceptionGroups() -> [PerceptionGroup] {
-        []
-    }
 }

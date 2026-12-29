@@ -4,6 +4,7 @@
 @testable import OpenSkyCrime
 import OpenSkyFeaturesTesting
 import OpenSkyFormatsESM
+import OpenSkyPerceptionInterface
 import Testing
 
 @MainActor
@@ -37,5 +38,28 @@ struct CrimeAlarmWitnessTests {
         #expect(favoured.isOffStealthMeter(Self.witness))
         #expect(!favoured.isOffStealthMeter(.player))
         #expect(!favoured.raisesAlarm(Self.witness))
+    }
+
+    @Test func theHighestDetectionComesFromThePerceptionPass() {
+        #expect(NoCrimeWitnesses().highestDetection(of: .player) == nil)
+        let pass = OneValueDetection()
+        let witnesses = PerceptionCrimeWitnesses(
+            perception: pass, isOffStealthMeter: { _ in false }
+        )
+        withExtendedLifetime(pass) {
+            #expect(witnesses.highestDetection(of: .player) == 40)
+            #expect(witnesses.highestDetection(of: Self.witness) == nil)
+        }
+    }
+}
+
+/// Somebody detects the player at 40, and nobody else.
+private final class OneValueDetection: DetectionObserving {
+    func observersWitnessing(_: ReferenceKey) -> [ReferenceKey] {
+        []
+    }
+
+    func highestDetection(of target: ReferenceKey) -> Float? {
+        target == .player ? 40 : nil
     }
 }

@@ -113,4 +113,13 @@ struct PlayerDismountTests {
         host.fakeMounts.drive = drive
         #expect(mounts.mountHeading == 2)
     }
+
+    @Test func theLockedTargetIsReadWhileThePlayerRides() {
+        let foe = ReferenceKey.generated(3)
+        host.fakeMounts.dragonOrders.lockedTarget = foe
+        #expect(mounts.riderLockedTarget == nil)
+        host.fakeMounts.isActive = true
+        host.fakeMounts.lastMount = Self.horse
+        #expect(mounts.riderLockedTarget == foe)
+    }
 }

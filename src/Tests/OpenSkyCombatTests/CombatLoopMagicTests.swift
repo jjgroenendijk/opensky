@@ -153,4 +153,16 @@ struct CombatLoopMagicTests {
         #expect(Self.run(runtime) { runtime.corpseToRaise(by: Self.mage) != nil })
         #expect(runtime.corpseToRaise(by: Self.mage) == .generated(99))
     }
+
+    /// The aim of a shout is asked only when its spell needs one.
+    @Test func aShoutWithAnAimWaitsForAFreeLine() {
+        var shout = Magic.shout()
+        shout.needsAim = true
+        let (runtime, world) = Self.fight([shout])
+        world.linesAreBlocked = true
+        Fixture.run(runtime, seconds: 3)
+        #expect(world.magic.shouts.isEmpty)
+        world.linesAreBlocked = false
+        #expect(Self.run(runtime) { !world.magic.shouts.isEmpty })
+    }
 }

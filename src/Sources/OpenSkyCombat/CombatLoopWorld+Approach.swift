@@ -84,17 +84,7 @@ extension CombatLoopWorld {
         true
     }
 
-    public func combatLineIsOpen(from _: SIMD3<Float>, to _: SIMD3<Float>) -> Bool {
-        true
-    }
-
     public func combatHalfSide(of _: ReferenceKey) -> Float? {
-        nil
-    }
-
-    public func combatAttackClips(
-        of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
-    ) -> [String: AttackClipReach]? {
         nil
     }
 

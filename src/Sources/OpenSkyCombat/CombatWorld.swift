@@ -258,10 +258,6 @@ extension CombatWorld {
         nil
     }
 
-    public var pickups: any CombatPickupPort {
-        NoCombatPickups()
-    }
-
     public var witnesses: any CombatWitnessWorld {
         NoCombatWitnesses()
     }

@@ -99,4 +99,13 @@ struct NPCMoverFacedWalkTests {
     func theGraphDirectionIsAShareOfATurnClockwise(way: SIMD2<Float>, direction: Float) {
         #expect(abs(ActorGraphMotion.direction(along: way) - direction) < 0.0001)
     }
+
+    @Test func onlyAFightersWalkShowsItsWholePath() {
+        let target = SIMD3<Float>(400, 0, 0)
+        let (fighter, _) = runtime(to: target, face: nil)
+        #expect(fighter.pathPoints(of: actor) == [.zero, target])
+        #expect(fighter.pathPoints(of: .player).isEmpty)
+        let (walker, _) = runtime(to: target, face: nil, isCombat: false)
+        #expect(walker.pathPoints(of: actor).isEmpty)
+    }
 }

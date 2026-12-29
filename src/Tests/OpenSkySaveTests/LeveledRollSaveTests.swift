@@ -95,4 +95,18 @@ struct LeveledRollSaveTests {
         #expect(data.range(of: Data("LVPK".utf8)) == nil)
         #expect(data.range(of: Data("TABS".utf8)) == nil)
     }
+
+    /// The race chunk alone names the cell of its actor.
+    @Test func aRaceWithoutARollKeepsItsCell() throws {
+        let race = ActorRaceState(race: FormID(0x000C_DD84), base: FormID(0x0001_2345))
+        let original = OpenSkySaveFixture.snapshot(
+            [OpenSkySaveFixture.entry(
+                key: bandit, cell: .exterior(CellCoordinate(x: 5, y: -24)),
+                components: [race.erased]
+            )],
+            bystanderCell: OpenSkySaveFixture.riverwood
+        )
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(original))
+        #expect(file.snapshot == original)
+    }
 }

@@ -9,8 +9,11 @@ import OpenSkyMagicInterface
 import OpenSkyWorldState
 
 nonisolated struct SavePlacedRunesEntry: Equatable, Sendable {
-    let key = ReferenceKey.player
     let state: PlacedRunesState
+
+    var key: ReferenceKey {
+        .player
+    }
 }
 
 nonisolated enum OpenSkySavePlacedRunes: Sendable {

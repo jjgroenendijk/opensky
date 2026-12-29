@@ -8,6 +8,7 @@ import OpenSkyCrime
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
@@ -137,5 +138,21 @@ struct CrimeActorsJailTests {
         #expect(adapter.lockpickItem == nil)
         host.fakeInventory.scriptItems.questItems = [FormID(0x71)]
         #expect(adapter.questItems == [FormID(0x71)])
+    }
+
+    @Test func fightsFlightsAndMarksReachTheirPorts() {
+        #expect(adapter.playerCombatTargets().isEmpty)
+        let loop = FakeCombatLoopRuntimePort()
+        loop.combatTargetsResult = [Self.dead, Self.alive]
+        host.fakeCombat.loop = loop
+        #expect(adapter.playerCombatTargets() == [Self.alive, Self.dead])
+        adapter.startFlight(of: Self.alive, from: .player)
+        #expect(host.fakePackages.startFlightCalls.map(\.actor) == [Self.alive])
+        #expect(!adapter.isAmmunition(FormID(0x90)), "no item records")
+        #expect(!adapter.isAttackedOnSight(Self.alive))
+        var state = ScriptedReferenceState()
+        state.setFlag(ScriptedStateName.attackedOnSight, true)
+        host.fakeWorldState.componentResult = state
+        #expect(adapter.isAttackedOnSight(Self.alive))
     }
 }

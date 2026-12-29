@@ -231,6 +231,23 @@ struct InventoryCoordinatorTests {
         #expect(added.first?.form == Fixture.sword)
         #expect(added.allSatisfy { $0.value1 == Float(StoryAcquireType.container.rawValue) })
     }
+
+    @Test func aHeldWeaponFallsOutOfTheHand() throws {
+        let harness = try Self.harness()
+        let coordinator = harness.coordinator
+        let place = DropPlacement(location: Items.cell, position: .zero, rotation: .zero)
+        #expect(coordinator.itemActions.dropHeldWeapon(of: .player, at: place) == nil)
+        #expect(coordinator.scriptItems.scriptAddItem(Fixture.sword, count: 2, to: .player))
+        let equipment = try #require(coordinator.equipment)
+        try equipment.equip(Fixture.sword, on: .player, preventRemoval: true)
+        #expect(coordinator.scriptItems.isLockedOn(Fixture.sword))
+        #expect(!coordinator.scriptItems.isLockedOn(Fixture.lockpick))
+        #expect(
+            coordinator.itemActions.dropHeldWeapon(of: .player, at: place) == Fixture.sword
+        )
+        #expect(coordinator.runtime?.inventory.count(of: Fixture.sword, in: .player) == 1)
+        #expect(coordinator.droppedWeapons.isEmpty)
+    }
 }
 
 // MARK: - Script natives

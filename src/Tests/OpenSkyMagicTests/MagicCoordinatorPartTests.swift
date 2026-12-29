@@ -62,6 +62,14 @@ struct MagicCoordinatorPartTests {
         #expect(!bridge.launchesFlame(Self.payload()))
         world.launchesFlames = true
         #expect(bridge.launchesFlame(Self.payload()))
+        world.launchInterval = 0.25
+        #expect(bridge.relaunchInterval(of: Self.payload()) == 0.25)
+        world.aim = SpellAim(target: Self.victim)
+        #expect(bridge.handAim(within: 100, of: Self.payload()).target == Self.victim)
+        #expect(bridge.targetActorAim(within: 100, of: Self.payload()).target == Self.victim)
+        world.touchTargets = [.player: Self.victim]
+        #expect(bridge.touchTarget(of: .player) == Self.victim)
+        #expect(!bridge.playerHoldsSomething)
         bridge.spellLanded(Self.payload(), at: SIMD3(0, 0, 0))
         #expect(coordinator.magicLights.isEmpty)
     }

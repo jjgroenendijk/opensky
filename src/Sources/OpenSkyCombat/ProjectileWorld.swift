@@ -241,16 +241,6 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
 extension ProjectileWorld {
     public func projectileLaunched(_: LiveProjectile) {}
 
-    public func sweepProjectile(
-        _ query: ShapeSweepQuery, meeting _: Set<UInt8>?
-    ) -> ShapeSweepHit? {
-        sweepProjectile(query)
-    }
-
-    public func throwArrow(_: ReferenceKey, velocity _: SIMD3<Float>) -> ThrownArrowState {
-        .thrown
-    }
-
     public func projectileHost(_: ReferenceKey) -> ProjectileHost {
         .awake
     }

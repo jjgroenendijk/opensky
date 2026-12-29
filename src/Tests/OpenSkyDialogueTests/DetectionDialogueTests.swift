@@ -173,4 +173,12 @@ struct DetectionDialogueTests {
         #expect(DetectionLine(info: FormID(0x90), request: request).request == request)
         #expect(SpeechTimerSettings.vanilla.detectionIdleWait == 10 ... 25)
     }
+
+    @Test func theGroupsSpeakInTheOrderOfTheirNumbers() {
+        let later = DetectionDialogueState.Key(group: 2, target: .player)
+        let other = DetectionDialogueState.Key(group: 1, target: Self.bandit)
+        #expect([later, other, Self.group].sorted().last == later)
+        #expect(Self.group < later)
+        #expect(!(later < other))
+    }
 }

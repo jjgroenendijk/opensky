@@ -95,4 +95,20 @@ struct CombatYieldTests {
         melee.reset()
         #expect(melee.readyOrder == nil)
     }
+
+    /// A friend that is no teammate keeps its own quarrel, and fights on by itself.
+    @Test func aBitterFriendFightsOnAlone() {
+        let (runtime, world) = Self.session()
+        let friend = Self.other
+        world.actors.append(
+            CombatActorObservation(key: friend, feet: Fixture.closeFeet, name: "Hired Hand")
+        )
+        let id = runtime.groups.start(.player, against: Self.foe)
+        runtime.groups.join(friend, to: id)
+        world.peace.bitter = [friend]
+        runtime.noteReadyOrder(draws: false)
+        #expect(!Self.fights(runtime, Self.foe))
+        #expect(runtime.groups.targets(of: friend) == [Self.foe])
+        #expect(runtime.groups.id(of: friend) != runtime.groups.id(of: .player))
+    }
 }

@@ -53,6 +53,14 @@ struct CasterAcceptanceRealDataTests {
             false
         }
 
+        var playerHoldsSomething: Bool {
+            false
+        }
+
+        func touchTarget(of _: ReferenceKey) -> ReferenceKey? {
+            nil
+        }
+
         func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
             .none
         }

@@ -260,4 +260,12 @@ struct ActorValueCoordinatorTests {
         #expect(runtime.current(of: actor).stamina == 0)
         #expect(runtime.regenerationPause(.stamina, of: actor) == RegenerationDelays.longest)
     }
+
+    /// 50% of 80 magicka a second.
+    @Test func theGainOfAValueIsReadPerSecond() {
+        let world = FakeActorValueWorld()
+        #expect(coordinator(world: world).gainPerSecond(.magicka, of: actor) == 40)
+        #expect(ActorValueCoordinator(store: WorldStateStore(), world: nil, baselines: nil)
+            .gainPerSecond(.magicka, of: actor) == 0)
+    }
 }

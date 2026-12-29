@@ -185,6 +185,7 @@ final class FakeMagicWorld: MagicWorld, MagicHeldBodyWorld {
     var portalID: Int?
     var portalEvents = SummonPortalEvents()
     private(set) var closedPortals: [Int] = []
+    var portalLog = FakePortalLog()
     var clipStart: Bool? = false
     var clipTaken: Bool?
     var loadsSummons = true

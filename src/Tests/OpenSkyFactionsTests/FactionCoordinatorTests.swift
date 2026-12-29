@@ -302,6 +302,17 @@ struct FactionCoordinatorTests {
         world.residents = [Self.bandit, Self.guardActor]
         #expect(coordinator.reaction(of: Self.bandit, toward: Self.guardActor) == .enemy)
     }
+
+    @Test func aForgottenAngerLeavesTheActorNeutral() {
+        let world = FakeFactionWorld()
+        world.residents = [Self.bandit]
+        let coordinator = FactionCoordinator(store: WorldStateStore(), world: world, data: nil)
+        #expect(coordinator.setHostility(.hostile, on: Self.bandit))
+        coordinator.forgetAnger(of: Self.bandit)
+        #expect(coordinator.hostility(of: Self.bandit) == .neutral)
+        coordinator.forgetAnger(of: Self.bandit)
+        #expect(coordinator.hostility(of: Self.bandit) == .neutral)
+    }
 }
 
 @MainActor

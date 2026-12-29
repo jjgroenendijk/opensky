@@ -45,9 +45,12 @@ struct EffectGraphCoordinatorTests {
         #expect(effects.status(ofEffect: 1, model: "fx.nif") == .running(ended: false))
         #expect(effects.status(ofEffect: 2, model: "fx.nif") == .noGraph)
         #expect(effects.raise("EndAnim", onEffect: 1))
+        effects.skip(0.5, onEffect: 1)
         effects.tick(deltaTime: 0.1)
         effects.tick(deltaTime: 0.1)
         #expect(effects.status(ofEffect: 1, model: "fx.nif") == .running(ended: true))
+        #expect(!effects.hasSent("Other", fromEffect: 1))
+        #expect(!effects.hasSent("EndAnim", fromEffect: 2))
     }
 
     @Test func anEventForOneEffectReachesOnlyItsGraph() {

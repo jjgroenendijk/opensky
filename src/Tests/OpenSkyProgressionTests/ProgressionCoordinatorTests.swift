@@ -270,4 +270,16 @@ struct ProgressionCoordinatorTests {
         #expect(commands.filter { $0 == .incrementStat("Skill Increases") }.count == 1)
         #expect(commands.contains(.showNotification(ProgressionTexts.vanilla.levelUpAvailable)))
     }
+
+    /// The skill with the least progress loses it first.
+    @Test func aJailTermClearsTheProgressOfASkill() throws {
+        let world = FakeProgressionWorld()
+        #expect(ProgressionCoordinator(
+            perks: PerkCoordinator(world: world, runtime: nil), world: world, data: nil
+        ).loseJailProgress(ofSkills: 1).isEmpty)
+        let coordinator = try coordinator(world: world)
+        #expect(coordinator.loseJailProgress(ofSkills: 0).isEmpty)
+        let lost = coordinator.loseJailProgress(ofSkills: 1)
+        #expect(lost == [ActorValueIdentity.firstSkillIndex])
+    }
 }

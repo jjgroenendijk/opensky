@@ -63,6 +63,10 @@ final class CellScenePerceptionWorld: PerceptionWorld {
         [target]
     }
 
+    func perceptionGroups() -> [PerceptionGroup] {
+        []
+    }
+
     func perceptionHasLineOfSight(
         from origin: SIMD3<Float>,
         to destination: SIMD3<Float>

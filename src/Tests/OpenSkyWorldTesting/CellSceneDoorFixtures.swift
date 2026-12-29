@@ -4,6 +4,7 @@ public import Foundation
 @testable import OpenSkyCells
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
+public import OpenSkyWorldInterface
 
 extension CellSceneBuilderFixture {
     /// House `0x1000` holds door `0x210` at x 100; cave `0x2000` holds its partner
@@ -31,5 +32,25 @@ extension CellSceneBuilderFixture {
                 "STAT", contents: ESMFixture.record("STAT", formID: 0x101, data: Data())
             )
             + ESMFixture.topGroup("CELL", contents: house + cave)
+    }
+}
+
+extension CellSceneFixture {
+    /// The records of interior `0x1000`, where door `0x210` leads to door `0x211` at `farPoint`.
+    public static func linkedDoors(farPoint: SIMD3<Float>) throws -> PlacedRecordLookup {
+        let fixtures = try CellSceneFixture()
+        let doors = fixtures.refrRecord(
+            formID: 0x210, base: 0x100,
+            teleport: TeleportFixture(door: 0x211, position: farPoint, rotation: .zero)
+        ) + fixtures.refrRecord(
+            formID: 0x211, base: 0x100, position: farPoint,
+            teleport: TeleportFixture(door: 0x210, position: .zero, rotation: .zero)
+        )
+        let file = try ESMFile(
+            data: ESMFixture.tes4(masters: []) + ESMFixture.topGroup(
+                "CELL", contents: fixtures.interiorCellGroup(formID: 0x1000, refs: doors)
+            )
+        )
+        return PlacedRecordLookup(index: LoadOrderRecordIndex(plugins: [("Skyrim.esm", file)]))
     }
 }

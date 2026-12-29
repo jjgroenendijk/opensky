@@ -19,6 +19,8 @@ struct CrimeStoryActorTests {
     /// The base whose own record puts it in the guild.
     private static let member: UInt32 = 0x70
     private static let outsider: UInt32 = 0x71
+    /// The base with the Unique flag.
+    private static let loner: UInt32 = 0x73
 
     private let world = FakeCrimeSessionWorld()
 
@@ -88,6 +90,24 @@ struct CrimeStoryActorTests {
         }
     }
 
+    /// Only a unique owner that is somewhere is the victim of a theft that no loaded owner minds.
+    @Test func aUniqueOwnerIsTheVictimOfATheft() throws {
+        let event = CrimeEvent(kind: .theft, perpetrator: .player)
+        func victim(
+            of base: UInt32, in placed: [(id: UInt32, base: UInt32)]
+        ) throws -> ReferenceKey? {
+            let coordinator = try coordinator(placed)
+            let owner = ReferenceOwner.actor(CrimeFixture.key(base))
+            return withExtendedLifetime(coordinator) {
+                coordinator.owners.theftVictim(of: event, owner: owner, ownersCount: false)?.key
+            }
+        }
+        let placed = [(id: UInt32(0x701), base: Self.loner), (0x702, Self.member)]
+        #expect(try victim(of: Self.loner, in: placed) == CrimeFixture.key(0x701))
+        #expect(try victim(of: Self.loner, in: []) == nil)
+        #expect(try victim(of: Self.member, in: placed) == nil)
+    }
+
     private static func entry(_ objectID: UInt32, base: UInt32) throws -> RuntimeReferenceEntry {
         let fields = ESMFixture.field("NAME", ESMFixture.u32(base))
             + ESMFixture.field("DATA", Data(count: 24))
@@ -104,9 +124,15 @@ struct CrimeStoryActorTests {
         let base = try FactionFixture.actorBase(
             formID: member, editorID: "Member", factions: [(guild, 0)]
         )
+        let unique = try ActorBase(
+            record: ESMFixture.parseRecord(FactionFixture.actor(
+                formID: loner, editorID: "Loner", flags: 0x20
+            )),
+            localized: false
+        )
         return AuthoredFactions(
             baselines: ActorFactionBaselineResolver(templates: ActorTemplateResolver(
-                actors: [member: base], leveledActors: [:]
+                actors: [member: base, loner: unique], leveledActors: [:]
             )),
             pluginName: CrimeFixture.pluginName
         )

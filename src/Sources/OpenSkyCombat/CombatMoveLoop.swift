@@ -40,7 +40,7 @@ nonisolated struct CombatMoveLoop: Equatable, Sendable {
         var radii: CombatAdvanceRadii
         var approachPace: CombatPace
         /// An attack is in progress, which keeps a stalk past its time.
-        var isAttacking = false
+        var isAttacking: Bool
     }
 
     enum Start {
