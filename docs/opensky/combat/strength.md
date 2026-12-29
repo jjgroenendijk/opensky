@@ -15,8 +15,6 @@ OpenSky decides battle music by these rules, with these readings of its own:
 
 - The player detects an actor for the music check by OpenSky's own test, described in the
   [unverified combat values](unverified-values.md).
-- An NPC readies a spell only to cast it in OpenSky. An NPC with no spell in hand counts the
-  best attack spell it could cast as its readied spell.
 
 `openskycli game state music` shows the decision under `threat`: `playerStrength`, the
 `enemyStrength` total of the enemies the player detects, the `threatRatio`, the `fairFights`

@@ -166,9 +166,6 @@ extension CombatCoordinator {
 
         func advanceLoop(by delta: Float) {
             let shared = owner.shared
-            shared.scriptSpellWaits = shared.scriptSpellWaits.compactMapValues {
-                $0 > delta ? $0 - delta : nil
-            }
             shared.painWaits.advance(by: delta)
             shared.melee?.advanceStagger(by: delta)
             shared.loop?.advance(by: delta)

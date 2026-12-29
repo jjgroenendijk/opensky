@@ -236,15 +236,9 @@ struct CombatLoopWorldPartTests {
         #expect(!part.combatAwareness(of: Self.ally, toward: .player).isDetected)
     }
 
-    @Test func castsAndMovesReachTheWorld() {
+    @Test func movesReachTheWorld() {
         let world = FakeCoordinatorWorld()
         let part = Self.coordinator(world).loopWorld
-        let heal = CombatSpellOption(
-            spell: .generated(201), cost: 30, range: 0, chargeSeconds: 0.2, purpose: .heal
-        )
-        #expect(part.beginCombatCast(heal, by: Self.foe))
-        part.cancelCombatCast(by: Self.foe)
-        #expect(world.cancelledCasts == [Self.foe])
         #expect(part.moveCombatActor(Self.foe, to: SIMD3(1, 0, 0)))
         #expect(part.moveCombatActor(Self.foe, to: SIMD3(2, 0, 0), pace: .run))
         part.turnCombatActor(Self.foe, toward: .zero)

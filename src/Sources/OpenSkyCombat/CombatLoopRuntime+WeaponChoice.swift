@@ -5,6 +5,7 @@ import OpenSkyActorsInterface
 import OpenSkyBehavior
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyMagicInterface
 import OpenSkyPhysics
 import simd
 
@@ -46,15 +47,11 @@ extension CombatLoopRuntime.WeaponReadiness {
         for actor: CombatActorObservation, against target: ChoiceTarget,
         clock: inout CombatWeaponClock, world: any CombatLoopWorld
     ) {
-        let facts = world.combatEquipment(of: actor.key)
+        var facts = world.combatEquipment(of: actor.key)
+        if facts.carriedTorch != nil, !world.combatMagic.isDark(for: actor.key) {
+            facts.carriedTorch = nil
+        }
         clock.leftHandFirst = facts.leftHandFirst
-        let entries = CombatEquipmentList.entries(
-            of: facts, style: owner.styleTuning(of: actor.key) ?? .neutral,
-            flees: owner.machines[actor.key]?.phase == .fleeing,
-            measures: CombatEquipmentMeasures(
-                reach: { reach(of: $0, actor: actor) }, shot: { range(of: $0, held: actor) }
-            )
-        )
         let situation = CombatEquipmentSituation(
             distance: simd_distance(actor.feet, target.feet),
             distanceSoon: owner.archers.distanceSoon(
@@ -64,10 +61,16 @@ extension CombatLoopRuntime.WeaponReadiness {
             targetRange: target.range,
             unreachable: owner.unreachableDistance(of: actor.key, toward: target.key)
         )
-        let useNow = CombatEquipmentChoice.useNow(entries, situation: situation, budgets: [:])
+        var magic = world.combatMagic.facts(of: actor.key, against: target.key)
+        let choice = Choice(
+            actor: actor, target: target, facts: facts, situation: situation, world: world
+        )
+        let entries = entries(for: choice, magic: &magic, clock: &clock)
+        let budgets = CombatMagicList.budgets(of: magic)
+        let useNow = CombatEquipmentChoice.useNow(entries, situation: situation, budgets: budgets)
         clock.sets = CombatEquipmentSets(
             ideal: CombatEquipmentSetMeasure(
-                of: CombatEquipmentChoice.ideal(entries, budgets: [:]), in: entries,
+                of: CombatEquipmentChoice.ideal(entries, budgets: budgets), in: entries,
                 distanceLimit: 0
             ),
             useNow: CombatEquipmentSetMeasure(
@@ -75,14 +78,109 @@ extension CombatLoopRuntime.WeaponReadiness {
             ),
             radii: situation.radii, targetRange: situation.targetRange
         )
-        let held = CombatHeldSet(held: facts)
-        let chosen = held.changing(clock.freeHands, to: CombatHeldSet(useNow, over: held))
+        clock.fightsBareHanded = useNow.contains { $0.item == .unarmed }
+        select(useNow, from: magic.items, clock: &clock, of: actor.key)
+        hold(useNow, magic: magic.items, clock: &clock, for: choice)
+    }
+
+    /// The entries of the gear and of the magic items that are of use now.
+    private func entries(
+        for choice: Choice, magic: inout CombatMagicFacts, clock: inout CombatWeaponClock
+    ) -> [CombatEquipmentEntry] {
+        let actor = choice.actor
+        let style = owner.styleTuning(of: actor.key) ?? .neutral
+        let gear = CombatEquipmentList.entries(
+            of: choice.facts, style: style, flees: owner.machines[actor.key]?.phase == .fleeing,
+            measures: CombatEquipmentMeasures(
+                reach: { reach(of: $0, actor: actor) }, shot: { range(of: $0, held: actor) }
+            )
+        )
+        magic.items = magic.items.map { item in
+            guard let weapon = item.boundWeapon else { return item }
+            var item = item
+            item.boundScore = CombatEquipmentList.plainScore(of: weapon, style: style)
+            item.boundReach = weapon.isRanged
+                ? range(of: weapon, held: actor).maximum : reach(of: weapon.profile, actor: actor)
+            return item
+        }
+        let attacks = gear + CombatMagicList.entries(of: magic, style: style) {
+            $0.use.kind == .attack
+        }
+        clock.bestAttack = attacks.filter { $0.itemClass == .attack }.map { entry in
+            var entry = entry
+            entry.score = CombatEquipmentChoice.score(of: entry, in: choice.situation)
+            return entry
+        }.max { $0.score < $1.score }
+        guard !magic.items.isEmpty, let caster = choice.world.combatMagic.caster(of: actor.key)
+        else { return gear }
+        let now = CombatLoopRuntime.SituationReads(
+            owner: owner, world: choice.world, actor: actor, target: choice.target.body,
+            caster: caster
+        ).situation(paidBy: nil, bestAttack: clock.bestAttack)
+        return gear + CombatMagicList.entries(of: magic, style: style) { item in
+            var now = now
+            if item.isStaff, let hand = SpellHand.allCases.first(where: {
+                item.heldIn.contains(CombatEquipmentSlots($0))
+            }) {
+                now.staffCharge = magic.staffCharge[hand] ?? .infinity
+            }
+            return CombatMagicTest.passes(item, in: now)
+        }
+    }
+
+    /// The voice and the potion slot. A shout that runs keeps the voice.
+    private func select(
+        _ chosen: [CombatEquipmentEntry], from items: [CombatMagicItem],
+        clock: inout CombatWeaponClock, of key: ReferenceKey
+    ) {
+        func item(in slot: CombatEquipmentSlots) -> CombatMagicItem? {
+            chosen.first { $0.slots == slot }.flatMap { entry in
+                items.first { $0.item == entry.item }
+            }
+        }
+        var magic = owner.magics[key] ?? CombatFighterMagic()
+        var shout = item(in: .voice)
+        if let old = magic.shout, shout?.item != old.item {
+            let isHeld = clock.shoutHeld < CombatWeaponClock.spellHoldSeconds
+            if isHeld || magic.shoutLoop.isShouting {
+                shout = old
+            }
+        }
+        if shout?.item != magic.shout?.item {
+            clock.shoutHeld = 0
+        }
+        magic.select(shout: shout, potion: item(in: .potion))
+        owner.magics[key] = magic
+    }
+
+    private func hold(
+        _ useNow: [CombatEquipmentEntry], magic: [CombatMagicItem],
+        clock: inout CombatWeaponClock, for choice: Choice
+    ) {
+        let (facts, world, key) = (choice.facts, choice.world, choice.actor.key)
+        let held = CombatHeldSet(held: facts, magic: magic)
+        var free = clock.freeHands
+        for (hand, state) in owner.magics[key]?.hands ?? [:] where state.cast.isCasting {
+            free.remove(CombatEquipmentSlots(hand))
+        }
+        var chosen = held.changing(free, to: CombatHeldSet(useNow, over: held, magic: magic))
         clock.bow = facts.weapons.first { $0.isRanged && $0.item == chosen.right }
-        guard chosen != held else { return }
-        // A refused change also starts the hold time, so it is not asked for again at once.
-        clock.noteChange(of: chosen.changedHands(from: held))
-        if world.holdCombatSet(chosen, on: actor.key) {
-            showChange(of: actor.key, world: world)
+        if chosen != held {
+            // A refused change also starts the hold time, so it is not asked for again at once.
+            clock.noteChange(of: chosen.changedHands(from: held)) { slot in
+                let hand: SpellHand = slot == .leftHand ? .left : .right
+                return CombatWeaponClock.holdSeconds(
+                    of: magic.first { chosen.holds($0, in: hand) }?.item
+                )
+            }
+            if world.holdCombatSet(chosen, on: key) {
+                showChange(of: key, world: world)
+            } else {
+                chosen = held
+            }
+        }
+        for hand in owner.magics[key]?.take(magic, holding: chosen) ?? [] {
+            world.combatMagic.stop(in: hand, by: key)
         }
     }
 
@@ -110,31 +208,64 @@ extension CombatLoopRuntime.WeaponReadiness {
 
     // MARK: - The target
 
+    /// What one look of one fighter reads.
+    private struct Choice {
+        let actor: CombatActorObservation
+        let target: ChoiceTarget
+        let facts: CombatEquipmentFacts
+        let situation: CombatEquipmentSituation
+        let world: any CombatLoopWorld
+    }
+
     private struct ChoiceTarget {
-        let key: ReferenceKey
-        let feet: SIMD3<Float>
+        let body: MeleeTarget
         let radius: Float
         let range: Float
+
+        var key: ReferenceKey {
+            body.key
+        }
+
+        var feet: SIMD3<Float> {
+            body.feet
+        }
     }
 
     private func target(
         _ key: ReferenceKey, among actors: [ReferenceKey: CombatActorObservation],
         world: any CombatLoopWorld
     ) -> ChoiceTarget? {
-        let weapon = world.combatWeapon(of: key)
+        let range = targetRange(of: key, world: world) ?? 0
         let player = world.combatPlayer
         if key == player.key {
             return ChoiceTarget(
-                key: key, feet: player.feet, radius: player.capsule.radius * player.scale,
-                range: longestStrike(weapon, scale: player.scale, unarmed: player.unarmedReach)
+                body: MeleeTarget(key: key, feet: player.feet, capsule: player.capsule),
+                radius: player.capsule.radius * player.scale, range: range
             )
         }
         return actors[key].map {
             ChoiceTarget(
-                key: key, feet: $0.feet, radius: $0.capsule.radius * $0.scale,
-                range: longestStrike(weapon, scale: $0.scale, unarmed: $0.unarmedReach)
+                body: MeleeTarget(key: key, feet: $0.feet, capsule: $0.capsule),
+                radius: $0.capsule.radius * $0.scale, range: range
             )
         }
+    }
+
+    /// The longest range of what `key` holds: a weapon, a hostile spell, or its bare hands
+    /// when it holds nothing else that reaches. Nil without any of them
+    /// (docs/skyrim/combat/equipment-movement.md#the-targets-range).
+    func targetRange(of key: ReferenceKey, world: any CombatLoopWorld) -> Float? {
+        let weapon = world.combatWeapon(of: key)
+        let spell = world.combatMagic.heldRange(of: key)
+        guard weapon.handType != .staff, weapon.handType != .spell else { return spell }
+        if weapon.handType == .handToHand, spell != nil {
+            return spell
+        }
+        let player = world.combatPlayer
+        let body = key == player.key ? (player.scale, player.unarmedReach)
+            : world.combatActor(key: key).map { ($0.scale, $0.unarmedReach) } ?? (1, nil)
+        let reach = longestStrike(weapon, scale: body.0, unarmed: body.1)
+        return max(reach, spell ?? 0)
     }
 
     // MARK: - Ranges

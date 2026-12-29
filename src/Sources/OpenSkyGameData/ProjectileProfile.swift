@@ -37,6 +37,8 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     public var explosionTimer: Float = 0
     /// PROJ DATA impact force, in Havok units: how hard a hit pushes a loose body.
     public var impactForce: Float = 0
+    /// Travels at once along a line, which no body has the time to dodge.
+    public var isHitscan = false
     /// A cone PROJ: a growing sphere that tests the ground below it on a timer.
     public var isCone = false
     /// PROJ cone spread, degrees: how fast a cone's sphere grows with the distance flown.
@@ -84,6 +86,7 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
             collisionRadius: record.collisionRadius
         )
         impactForce = Self.clean(record.impactForce)
+        isHitscan = record.flags.contains(.hitscan)
         isCone = record.kind == .cone
         coneSpread = Self.clean(record.coneSpread)
         kind = record.kind

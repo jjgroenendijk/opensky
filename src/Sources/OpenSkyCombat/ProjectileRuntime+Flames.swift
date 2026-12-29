@@ -39,7 +39,17 @@ extension ProjectileRuntime {
         ProjectilePayloadLanding(
             world: world, areaSettings: areaSettings, impacts: impacts, explosions: explosions
         ).landFlame(flame, impacts: hits)
+        flames.removeAll { $0.flame.shooter == shooter.key }
+        flames.append((flame, 0))
         return min((hits.map(\.distance).min() ?? range) / range, 1)
+    }
+}
+
+extension ProjectileRuntime {
+    /// Forgets a flame once its next launch did not come.
+    func ageFlames(by seconds: Float) {
+        flames = flames.map { ($0.flame, $0.age + seconds) }
+            .filter { $0.age <= $0.flame.profile.visuals.relaunchInterval }
     }
 }
 

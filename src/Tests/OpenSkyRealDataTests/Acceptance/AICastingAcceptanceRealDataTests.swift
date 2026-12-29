@@ -85,13 +85,13 @@ struct AICastingAcceptanceRealDataTests {
         // Well outside weapon reach, so a swing cannot be what lands.
         chain.casterFeet = SIMD3(900, 0, 0)
         let magickaBefore = chain.casterMagicka
-        let options = chain.options
+        let options = chain.attacks
         #expect(!options.isEmpty)
 
-        chain.advance(seconds: 6)
+        chain.advance(seconds: 10)
 
         let machine = try #require(chain.combat.behaviors[CombatCastingChain.caster])
-        #expect(machine.castCount > 0)
+        #expect(chain.castsBegun > 0)
         #expect(machine.attackCount == 0)
         #expect(chain.casterMagicka < magickaBefore)
         // The spell reached the player and took health off: a vanilla caster's
@@ -116,7 +116,7 @@ struct AICastingAcceptanceRealDataTests {
         chain.advance(seconds: 4)
 
         let machine = try #require(chain.combat.behaviors[CombatCastingChain.caster])
-        #expect(machine.castCount == 0)
+        #expect(chain.castsBegun == 0)
         #expect(machine.attackCount > 0)
     }
 
@@ -125,7 +125,7 @@ struct AICastingAcceptanceRealDataTests {
     private func writeSummary(
         chain: CombatCastingChain,
         authored: [ReferenceKey],
-        options: [CombatSpellOption]
+        options: [CombatMagicItem]
     ) throws {
         let named = options.compactMap { option in
             chain.spellbook.record(option.spell).map { spell in
@@ -133,7 +133,7 @@ struct AICastingAcceptanceRealDataTests {
                     format: "  %@ cost %.0f range %.0f",
                     spell.editorID ?? spell.key.description,
                     option.cost,
-                    option.range
+                    option.range?.maximum ?? 0
                 )
             }
         }
@@ -151,7 +151,7 @@ struct AICastingAcceptanceRealDataTests {
         known spells:   \(authored.count)
         castable:       \(options.count)
         \(named.joined(separator: "\n"))
-        casts begun:    \(machine?.castCount ?? 0)
+        casts begun:    \(chain.castsBegun)
         swings:         \(machine?.attackCount ?? 0)
         spells landed:  \(chain.spellHits.count)
         absorbed:       \(chain.spellHitReports.map(\.absorbedCount).reduce(0, +))

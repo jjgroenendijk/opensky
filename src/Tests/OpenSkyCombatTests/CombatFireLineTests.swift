@@ -126,11 +126,13 @@ struct CombatFireLineTests {
         )
         #expect(part.combatLineIsClear(line), "a spell that launches nothing has no path")
         #expect(world.calls.surfaceQueries.isEmpty)
+        #expect(part.combatMagic.launchPoint(of: line) == line.shooter.feet)
 
         world.calls.spellLaunches[Self.spell] = SpellLaunch(
             origin: SIMD3(0, 500, 90),
             profile: ProjectileProfile(speed: 1000, gravityFactor: 0), blastRadius: 330
         )
+        #expect(part.combatMagic.launchPoint(of: line) == SIMD3(0, 500, 90))
         #expect(part.combatLineIsClear(line))
         #expect(try #require(world.calls.surfaceQueries.first).direction.z < 0)
 

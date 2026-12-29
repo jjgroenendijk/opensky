@@ -136,8 +136,7 @@ struct PresentationRecordsRealDataTests {
             "  melee \(range(tunings.map(\.meleeScoreMultiplier))), "
                 + "magic \(range(tunings.map(\.magicScoreMultiplier)))",
             "  derived attack gap \(range(derived.map(\.attackIntervalSeconds))), "
-                + "block \(range(derived.map(\.blockChance))), "
-                + "cast \(range(derived.map(\.castChance)))"
+                + "block \(range(derived.map(\.blockChance)))"
         ]
     }
 }

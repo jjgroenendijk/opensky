@@ -13,6 +13,7 @@ import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkySessionInterface
 import OpenSkyWorld
+import OpenSkyWorldState
 import simd
 
 /// What `AIDetectionSenseAdapter` reads from the session.
@@ -180,6 +181,21 @@ extension AIDetectionSenseAdapter {
         DetectionLightRule.scriptLevel(
             cachedLight(of: actor, middle: middle), isExterior: isExterior,
             cap: interiorLightCap(), settings: game.perception.runtime?.settings ?? .synthetic
+        )
+    }
+
+    /// Whether the actor whose middle point is `middle` stands in the dark.
+    func isDark(for actor: ReferenceKey, middle: SIMD3<Float>) -> Bool {
+        guard isExterior else {
+            return DetectionDarkness.isDarkIndoors(
+                level: cachedLight(of: actor, middle: middle), hasNightEye: hasNightEye(actor)
+            )
+        }
+        guard let session = game.gameSession, let weather = session.currentResolvedWeather
+        else { return false }
+        return DetectionDarkness.isDarkOutdoors(
+            ambient: weather.ambientColor, hour: session.gameClock.hourOfDay,
+            hasNightEye: hasNightEye(actor)
         )
     }
 

@@ -37,7 +37,7 @@ nonisolated extension CombatBehaviorMachine {
             enter(.approaching)
             return approach(inputs)
         }
-        return startAttackOrCast(inputs)
+        return startGatedAttack(inputs)
     }
 
     /// One pass of the loop while spacing: the block attack, the offensive bash, then the

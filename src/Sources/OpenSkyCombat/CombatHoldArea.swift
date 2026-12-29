@@ -124,7 +124,9 @@ extension CombatLoopRuntime {
             let weapons = world.combatEquipment(of: actor.key).weapons
                 .filter { !$0.flags.contains(.notUsedInNormalCombat) }
                 .map { readiness.range(of: $0, held: actor).maximum }
-            let spells = world.combatCasting(of: actor.key).options.map(\.range)
+            let spells = world.combatMagic.facts(
+                of: actor.key, against: owner.targets[actor.key] ?? .player
+            ).items.filter { $0.use.kind == .attack }.compactMap(\.range?.maximum)
             return (weapons + spells).max() ?? 0
         }
 

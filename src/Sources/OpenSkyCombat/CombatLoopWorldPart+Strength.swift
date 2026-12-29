@@ -5,6 +5,7 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
 
 extension CombatLoopWorldPart {
@@ -24,21 +25,8 @@ extension CombatLoopWorldPart {
             let reads = ActorReads(owner: owner)
             let weapons = [reads.handWeapon(of: key, \.right), reads.handWeapon(of: key, \.left)]
                 .compactMap(\.self).map { weaponFigure($0, of: key) }
-            let casting = owner.shared.world.castingFacts(of: key)
-            var spells = (casting?.readiedSpells ?? []).map(spellFigure)
-            if key != .player, spells.isEmpty, let casting {
-                // OpenSky's NPCs ready a spell only to cast it, so the best attack spell
-                // they could cast stands in for the one the game keeps in hand.
-                let best = casting.spells.filter { $0.isSpell && $0.isHostile && !$0.targetsSelf }
-                    .map {
-                        spellFigure(CombatReadiedSpell(
-                            magnitudeSum: $0.option.magnitudeSum,
-                            castSeconds: $0.option.chargeSeconds,
-                            isFireAndForget: !$0.option.isConcentration
-                        ))
-                    }.max()
-                spells = best.map { [$0] } ?? []
-            }
+            let spells = owner.shared.world.magic.magicSources(of: key, heldOnly: true)
+                .map(spellFigure)
             let values = owner.shared.world.actorValues(of: key)
             let (pieces, rating) = CombatShared.CombatArmor(shared: owner.shared)
                 .wornRating(of: key)
@@ -63,11 +51,28 @@ extension CombatLoopWorldPart {
             )
         }
 
-        private func spellFigure(_ spell: CombatReadiedSpell) -> Float {
+        private func spellFigure(_ spell: NPCMagicSource) -> Float {
             CombatStrength.spellFigure(
-                magnitudeSum: spell.magnitudeSum, castSeconds: spell.castSeconds,
-                divides: spell.isFireAndForget
+                magnitudeSum: Self.healthDamage(of: spell.effects),
+                castSeconds: spell.chargeSeconds, divides: spell.castingType == .fireAndForget
             )
+        }
+
+        /// Counts detrimental effects on `Health`: the full magnitude when `Health` is the
+        /// effect's value, times the weight when it is the second one.
+        static func healthDamage(of effects: [ResolvedSpellEffect]) -> Float {
+            let health = ActorValueIdentity.index(named: "Health")
+            return effects.reduce(Float(0)) { sum, entry in
+                guard
+                    let data = entry.effect?.effect.data, data.flags.contains(.detrimental)
+                else { return sum }
+                let magnitude = max(entry.item.magnitude, 0)
+                if data.relatedActorValue == health {
+                    return sum + magnitude
+                }
+                return data.secondActorValue == health
+                    ? sum + magnitude * data.secondActorValueWeight : sum
+            }
         }
     }
 }

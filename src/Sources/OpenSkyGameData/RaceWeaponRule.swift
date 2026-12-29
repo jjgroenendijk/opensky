@@ -20,6 +20,11 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
     /// `QNAM` lists the left hand slot before the right one. The hands' attack loops run in
     /// that order (docs/skyrim/combat/blocking.md#loops-that-run-together).
     public let leftHandFirst: Bool
+    /// Race flag `0x40000000`: a staff for the right hand goes in either hand.
+    public var staffsInEitherHand = false
+    /// `QNAM` lists the slots of the voice and of potions.
+    public var hasVoice = true
+    public var hasPotionSlot = true
 
     public init(
         equipmentTypes: UInt32?, hands: HandSlots?, dualWields: Bool,
@@ -50,6 +55,22 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
             ),
             leftHandFirst: Self.listsLeftFirst(qnam, slots: slots)
         )
+        staffsInEitherHand = race.flags.contains(.canDualWield)
+        let names = qnam.compactMap { slots.slots[$0.rawValue]?.editorID?.lowercased() }
+        hasVoice = qnam.isEmpty || names.contains("voice")
+        hasPotionSlot = qnam.isEmpty || names.contains("potion")
+    }
+
+    /// The hands a slot of `choice` may take on this race, or nil when it does not pass.
+    public func allowed(_ choice: EquipSlotHandChoice) -> EquipSlotHandChoice? {
+        guard let hands else { return choice }
+        switch choice {
+        case let .fixed(wanted):
+            return wanted.isSubset(of: hands) ? choice : nil
+        case let .choice(wanted):
+            let open = wanted.intersection(hands)
+            return open.isEmpty ? nil : .choice(open)
+        }
     }
 
     static func listsLeftFirst(_ listed: [FormID], slots: EquipSlotTable) -> Bool {

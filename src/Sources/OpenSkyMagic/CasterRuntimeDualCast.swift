@@ -22,14 +22,49 @@ extension CasterRuntime {
     /// (docs/skyrim/magic/casting-graph.md, A dual cast).
     static let dualCastWindowSeconds: Float = 0.05
 
-    /// Joins `hand` to a young cast of the same spell in the other hand. Returns
+    /// Starts one dual cast of the spell that both hands of an NPC hold. The left hand leads,
+    /// and no perk is asked for (docs/skyrim/combat/npc-casting.md#dual-casting).
+    @discardableResult
+    public func beginDual(on caster: ActorValueHolder) -> SpellCastOutcome {
+        let hand = SpellHand.left
+        let readied = spellbook.state(of: caster)
+        guard
+            let key = readied.spell(in: hand), readied.spell(in: hand.other) == key,
+            SpellHand.allCases.allSatisfy({ staffs?.staffSpell(in: $0, of: caster) == nil }),
+            let spell = castable(key), spell.isDualCastable
+        else { return record(hand, on: caster, .failed(.noSpellReadied(hand))) }
+        if let refusal = refusal(for: spell, key: key, caster: caster) {
+            return record(hand, on: caster, .failed(refusal))
+        }
+        let cost = castCost(of: spell, dual: true, caster: caster)
+        let available = pool(for: spell, caster: caster)
+        guard cost <= available else {
+            return record(hand, on: caster, .failed(
+                .shortfall(isStaff: false, cost: cost, available: available)
+            ))
+        }
+        for role in [DualCastRole.lead, .partner] {
+            var state = SpellCastState()
+            state.beginCharge(key)
+            state.joinDualCast(as: role)
+            casts[slot(role == .lead ? hand : hand.other, caster)] = state
+        }
+        tally.noteDualCast()
+        let charge = chargeTime(of: spell, dual: true)
+        guard charge <= 0 else {
+            return record(hand, on: caster, .charging(spell: key, chargeTime: charge))
+        }
+        return record(hand, on: caster, finishCharge(hand, spell: spell, caster: caster))
+    }
+
+    /// Joins `hand` to a young cast of the same spell in the other hand of the player. Returns
     /// false when the two stay single casts.
     func joinDualCast(
         _ hand: SpellHand, spell: ResolvedSpell, caster: ActorValueHolder
     ) -> Bool {
         var lead = state(of: hand.other, on: caster.key)
         guard
-            lead.spell == spell.key, !lead.isDualCast, lead.phase.isCasting,
+            caster.key == .player, lead.spell == spell.key, !lead.isDualCast, lead.phase.isCasting,
             lead.age <= Self.dualCastWindowSeconds + SpellCastState.secondTolerance,
             canDualCast(spell, caster: caster),
             castCost(of: spell, dual: true, caster: caster) <= values.current(of: caster).magicka

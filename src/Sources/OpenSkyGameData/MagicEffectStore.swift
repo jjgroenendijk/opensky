@@ -165,6 +165,11 @@ nonisolated public struct MagicEffectStore: Sendable {
         index.resolver(ofPlugin: FormIDResolver.loadOrderSpaceName)?.localFormID(of: id)
     }
 
+    public func loadOrderFormID(_ key: ReferenceKey) -> FormID? {
+        guard case let .plugin(name, objectID) = key else { return nil }
+        return loadOrderFormID(ResolvedFormID(plugin: name, objectID: objectID))
+    }
+
     public func displayString(for id: FormID, fromPlugin pluginName: String) -> String {
         resolve(id, fromPlugin: pluginName)?.displayName ?? "[UNRESOLVED] \(id)"
     }

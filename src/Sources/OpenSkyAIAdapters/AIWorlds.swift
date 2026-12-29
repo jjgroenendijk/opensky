@@ -132,6 +132,10 @@ public final class AIWorlds {
         perceptionSense.combatAimDrifts(at: target, by: shooter)
     }
 
+    public func combatIsDark(for actor: ReferenceKey) -> Bool {
+        perceptionSense.combatIsDark(for: actor)
+    }
+
     public func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>? {
         packageActs.references.shoutAimPoint(of: target)
     }

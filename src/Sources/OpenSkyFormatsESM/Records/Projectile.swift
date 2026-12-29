@@ -19,7 +19,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
         /// Travels instantly along a line rather than flying. Vanilla sets it
         /// on nothing an arrow fires, and the flight model refuses to
         /// integrate one.
-        static let hitscan = Flags(rawValue: 0x0001)
+        public static let hitscan = Flags(rawValue: 0x0001)
         public static let explosion = Flags(rawValue: 0x0002)
         public static let alternateTrigger = Flags(rawValue: 0x0004)
         public static let muzzleFlash = Flags(rawValue: 0x0008)

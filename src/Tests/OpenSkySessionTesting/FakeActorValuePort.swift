@@ -9,6 +9,8 @@ nonisolated public final class FakeActorValuePort: ActorValuePort {
     public var advanceCalls: [Float] = []
     public var bleedoutRefillCalls: [BleedoutRefillCall] = []
     public var bleedoutRefillResult: Float = 0
+    public var gainPerSecondCalls: [(kind: ActorValueKind, holder: ActorValueHolder)] = []
+    public var gainPerSecondResult: Float = 0
     public var payAttackStaminaCalls: [(cost: Float, holder: ActorValueHolder)] = []
     public var runtime: ActorValueRuntime?
 
@@ -43,6 +45,11 @@ nonisolated extension FakeActorValuePort {
             holder: holder
         ))
         return bleedoutRefillResult
+    }
+
+    public func gainPerSecond(_ kind: ActorValueKind, of holder: ActorValueHolder) -> Float {
+        gainPerSecondCalls.append((kind: kind, holder: holder))
+        return gainPerSecondResult
     }
 
     public func payAttackStamina(_ cost: Float, on holder: ActorValueHolder) {

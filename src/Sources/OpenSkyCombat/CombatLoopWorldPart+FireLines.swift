@@ -40,6 +40,21 @@ extension CombatLoopWorldPart {
             )
         }
 
+        /// Where the shot of `line` meets its target.
+        func aimPoint(of line: CombatFireLine) -> SIMD3<Float> {
+            let shots = ArcheryShots(owner: owner)
+            let point = shots.aimedPoint(at: line.target, by: line.shooter.key, aimsLow: false)
+            guard let launch = launch(of: line) else { return point }
+            return NPCArcheryAim.lead(
+                from: launch.origin, to: point, velocity: line.targetVelocity,
+                speed: launch.profile.speed, gravity: launch.profile.aimGravity
+            )
+        }
+
+        func launchPoint(of line: CombatFireLine) -> SIMD3<Float> {
+            launch(of: line)?.origin ?? line.shooter.feet
+        }
+
         private func launch(of line: CombatFireLine) -> SpellLaunch? {
             let shooter = line.shooter
             switch line.weapon {

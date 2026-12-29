@@ -16,9 +16,6 @@ nonisolated public enum CombatBehaviorPhase: String, Equatable, Sendable, CaseIt
     case blocking
     /// Winding up. The attack clip is playing and nothing has connected.
     case windup
-    /// Casting: a spell is charging or being held. Its own phase, because a cast is
-    /// timed by the SPIT charge time, and an actor cannot swing and cast at once.
-    case casting
     /// The contact step. Exactly one step long, which is what makes a hit land
     /// once rather than once per frame of the swing.
     case contact
@@ -52,6 +49,6 @@ nonisolated public enum CombatBehaviorPhase: String, Equatable, Sendable, CaseIt
     /// A cast counts: a blow that interrupts a swing interrupts a charge too,
     /// and the runtime drops the charging spell when it staggers the actor.
     public var isAttacking: Bool {
-        self == .windup || self == .contact || self == .recovery || self == .casting
+        self == .windup || self == .contact || self == .recovery
     }
 }

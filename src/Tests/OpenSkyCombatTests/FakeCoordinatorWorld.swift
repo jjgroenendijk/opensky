@@ -59,19 +59,20 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     var combatIgnorers: Set<ReferenceKey> = []
     var playsKillMoves = true
     private(set) var killMoves: [KillMoveAttempt] = []
-    var casting: [ReferenceKey: CombatCastingFacts] = [:]
+    let magicPort = FakeCombatMagicPort()
+    var magic: any CombatMagicPort {
+        magicPort
+    }
+
     var styles: [ReferenceKey: CombatStyleTuning] = [:]
     /// Who each observer has detected; everyone else is unaware.
     var detects: [ReferenceKey: Set<ReferenceKey>] = [:]
-    var finishesCasts = true
     var bodyTransients = CombatTransientCounts.none
     var trimmedBodies = CombatTransientCounts.none
 
     private(set) var damage: [(key: ReferenceKey, amount: Float)] = []
     private(set) var staminaDamage: [(key: ReferenceKey, amount: Float)] = []
     private(set) var attackStamina: [(key: ReferenceKey, amount: Float)] = []
-    private(set) var castingQueries: [ReferenceKey] = []
-    private(set) var cancelledCasts: [ReferenceKey] = []
     private(set) var warnings: [[ReferenceKey]] = []
     private(set) var raisedEvents: [String] = []
     private(set) var spawned: [ReferenceSpawnState] = []
@@ -217,25 +218,8 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
         return true
     }
 
-    func castingFacts(of key: ReferenceKey) -> CombatCastingFacts? {
-        castingQueries.append(key)
-        return casting[key]
-    }
-
-    func beginCast(_: ReferenceKey, by _: ReferenceKey) -> Bool {
-        true
-    }
-
-    func releaseCast(by _: ReferenceKey) -> Bool {
-        finishesCasts
-    }
-
     func sayWarning(by key: ReferenceKey, to target: ReferenceKey) {
         warnings.append([key, target])
-    }
-
-    func cancelCast(by key: ReferenceKey) {
-        cancelledCasts.append(key)
     }
 
     func moveActor(_: ReferenceKey, to _: SIMD3<Float>) -> Bool {

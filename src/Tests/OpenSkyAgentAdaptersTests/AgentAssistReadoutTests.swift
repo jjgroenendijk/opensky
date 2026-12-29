@@ -34,6 +34,10 @@ struct AgentAssistReadoutTests {
             .init(actor: .generated(1), current: "circle", started: 3, placeDegrees: 90)
         ]
         readout.guards = [.init(actor: .generated(1), current: "block", raised: 2, bashes: 1)]
+        readout.magic = [.init(
+            actor: .generated(1), place: "left", spell: .generated(9), use: "ward",
+            isCasting: true
+        )]
         var watch = CombatDangerWatch()
         watch.score = 0.5
         watch.dodgeCount = 2
@@ -57,6 +61,9 @@ struct AgentAssistReadoutTests {
         #expect(reply.value(atPath: "guards.0.current") == .string("block"))
         #expect(reply.value(atPath: "guards.0.raised") == .init(2))
         #expect(reply.value(atPath: "guards.0.bashes") == .init(1))
+        #expect(reply.value(atPath: "magic.0.place") == .string("left"))
+        #expect(reply.value(atPath: "magic.0.use") == .string("ward"))
+        #expect(reply.value(atPath: "magic.0.casting") == .bool(true))
         #expect(reply.value(atPath: "danger.watches.0.dodges") == .init(2))
         #expect(reply.value(atPath: "danger.threats") == .array([]))
         #expect(reply.value(atPath: "autoAim") == .null)

@@ -1,4 +1,4 @@
-// How the game's advance, range, healing, shout, and flight settings reach one actor's
+// How the game's advance, range, and flight settings reach one actor's
 // combat machine. No source says how the game applies them, so each mapping is OpenSky's
 // reading (docs/skyrim/combat/behavior.md#game-settings).
 
@@ -27,12 +27,6 @@ nonisolated extension CombatAISettings {
         settings.advance = advance
         settings.slowdownDistance = Self.nonNegative(approachSlowdownDistance)
         settings.weaponRangeHoldMult = Self.atLeastOne(currentWeaponAbsoluteMaxRangeMult)
-        settings.weaponAbsoluteRangeMult = Self.atLeastOne(absoluteMaxRangeMult)
-        settings.spellRangeCap = useWeaponDistance.isFinite ? max(0, useWeaponDistance) : .infinity
-        settings.restoreHealthFraction = min(max(Float(restoreHealthPercentage) / 100, 0), 1)
-        settings.shoutAimSeconds = Self.nonNegative(shoutMinAimSeconds)
-        settings.shoutToleranceRadians = Self.nonNegative(shoutToleranceDegrees) * .pi / 180
-        settings.shoutRetrySeconds = Self.nonNegative(shoutRetryDelaySeconds)
         settings.flight = flight(style: style.flight)
         if let tuning {
             settings.closeRange = closeRange.settings(

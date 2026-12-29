@@ -19,6 +19,8 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var behaviors: [ReferenceKey: CombatBehaviorMachine] = [:]
     public var castAimsNormallyCalls: [ReferenceKey] = []
     public var castAimsNormallyResult = false
+    public var corpseToRaiseCalls: [ReferenceKey] = []
+    public var corpseToRaiseResult: ReferenceKey?
     public var combatTargetCalls: [ReferenceKey] = []
     public var combatTargetResult: ReferenceKey?
     public var combatVelocityCalls: [ReferenceKey] = []
@@ -104,6 +106,11 @@ nonisolated extension FakeCombatLoopRuntimePort {
     public func castAimsNormally(by caster: ReferenceKey) -> Bool {
         castAimsNormallyCalls.append(caster)
         return castAimsNormallyResult
+    }
+
+    public func corpseToRaise(by caster: ReferenceKey) -> ReferenceKey? {
+        corpseToRaiseCalls.append(caster)
+        return corpseToRaiseResult
     }
 
     public func combatTarget(of key: ReferenceKey) -> ReferenceKey? {

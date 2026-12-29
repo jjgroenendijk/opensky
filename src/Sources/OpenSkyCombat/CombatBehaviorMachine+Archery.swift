@@ -27,13 +27,3 @@ nonisolated extension CombatBehaviorMachine {
         secondsSinceShot = 0
     }
 }
-
-nonisolated extension CombatBehaviorMachine {
-    /// Drops a charge the world refused to start, without ending the fight:
-    /// the actor lands in the gap between attacks and decides again from there.
-    mutating func abandonCast() {
-        guard phase == .casting else { return }
-        pendingCast = nil
-        enter(.spacing)
-    }
-}

@@ -135,7 +135,9 @@ struct PapyrusNativeSpellTests {
             #expect(call("Spell", "IsHostile", fixture, receiver: receiver, returnType: .boolean)
                 == .returned(.boolean(hostile)))
         }
-        #expect(call("Spell", "Preload", fixture, receiver: nil) == .returned(.none))
+        let fireball = fixture.session.world
+            .objectHandle(for: SpellbookFixture.key(SpellbookFixture.Spell.fireball))
+        #expect(call("Spell", "Preload", fixture, receiver: fireball) == .returned(.none))
     }
 
     @Test func addSpellIsVisibleToASubsequentHasSpell() throws {

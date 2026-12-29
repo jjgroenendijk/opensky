@@ -81,10 +81,32 @@ nonisolated public struct CombatAssistReadout: Equatable, Sendable {
         }
     }
 
+    /// One spell, scroll, staff, shout, or potion an NPC fighter has chosen.
+    nonisolated public struct Magic: Equatable, Sendable {
+        public var actor: ReferenceKey
+        /// `right`, `left`, `voice`, or `potion`.
+        public var place: String
+        public var spell: ReferenceKey
+        /// What the choice uses it for, such as `attack` or `ward`.
+        public var use: String
+        public var isCasting: Bool
+
+        public init(
+            actor: ReferenceKey, place: String, spell: ReferenceKey, use: String, isCasting: Bool
+        ) {
+            self.actor = actor
+            self.place = place
+            self.spell = spell
+            self.use = use
+            self.isCasting = isCasting
+        }
+    }
+
     public var tracks: [Track] = []
     public var attackPicks: [AttackPick] = []
     public var closeMoves: [CloseMoves] = []
     public var guards: [Guards] = []
+    public var magic: [Magic] = []
     /// The target the player's last shot turned toward. Nil when it turned to none.
     public var autoAim: ProjectileAimCandidate?
     public var threats: [DangerThreat] = []

@@ -47,6 +47,7 @@ public final class CombatCastingChain {
     public var casterIsDead = false
     public var hostility: [ReferenceKey: ActorHostility] = [CombatCastingChain.caster: .hostile]
 
+    public private(set) var castsBegun = 0
     /// Every projectile a cast put in the air, and every spell that landed.
     public private(set) var firedProjectiles: [SpellPayload] = []
     public private(set) var spellHits: [SpellHit] = []
@@ -81,7 +82,7 @@ public final class CombatCastingChain {
         self.spellbook = spellbook
         self.values = values
         self.effects = effects
-        combat.behaviorSettings = CombatBehaviorSettings(blockChance: 0, castChance: 1)
+        combat.behaviorSettings = CombatBehaviorSettings(blockChance: 0)
     }
 
     /// The caster's holder, which is an actor rather than the player so the
@@ -101,9 +102,10 @@ public final class CombatCastingChain {
         spellbook.grant(spells, to: casterHolder)
     }
 
-    /// Every option the caster would have from where it is standing.
-    public var options: [CombatSpellOption] {
-        combatCasting(of: Self.caster).options
+    /// The attack spells the caster could use from where it is standing.
+    public var attacks: [CombatMagicItem] {
+        Magic(chain: self).facts(of: Self.caster, against: .player).items
+            .filter { $0.use.kind == .attack }
     }
 
     /// Advances the fight and every cast in flight by `seconds`, in the fixed
@@ -305,55 +307,36 @@ extension CombatCastingChain: StillCombatWorld {
         .unarmed
     }
 
-    public func combatCasting(of key: ReferenceKey) -> CombatCastingProfile {
-        guard key == Self.caster else { return .none }
-        return CombatCastingProfile(
-            magicka: casterMagicka,
-            options: spellbook.knownSpells(of: casterHolder).compactMap(Self.option)
+    /// Every fighter can use its bare hands.
+    public func combatEquipment(of _: ReferenceKey) -> CombatEquipmentFacts {
+        var facts = CombatEquipmentFacts()
+        facts.unarmed = CombatCarriedWeapon(
+            item: FormID(0x1F4), profile: .unarmed, flags: [], isEquipped: false
         )
+        return facts
     }
 
-    /// One known spell as a combat option, on the same four gates the app's
-    /// bridge applies: a spell rather than an ability or a power, delivered
-    /// away from the caster, hostile, and something this build carries out.
-    public static func option(for spell: ResolvedSpell) -> CombatSpellOption? {
-        let delivery = spell.data?.delivery ?? .selfTarget
-        guard
-            spell.spellType == .spell,
-            delivery != .selfTarget,
-            SpellDelivery.isImplemented(delivery, castingType: spell.data?.castingType),
-            spell.effects.contains(where: {
-                $0.effect?.effect.data?.flags.contains(.hostile) == true
-            })
-        else { return nil }
-        let range = spell.data?.range ?? 0
-        return CombatSpellOption(
-            spell: spell.key,
-            cost: Float(spell.cost.cost),
-            range: range > 0 ? range : 4000,
-            chargeSeconds: max(0, spell.data?.chargeTime ?? 0),
-            isConcentration: spell.data?.castingType == .concentration
-        )
+    /// The style of a bold mage, so that a cast follows soon after each roll.
+    public func combatStyle(of _: ReferenceKey) -> CombatStyleTuning? {
+        var style = CombatStyleTuning.neutral
+        style.offensiveMultiplier = 1
+        return style
     }
 
-    @discardableResult
-    public func beginCombatCast(_ option: CombatSpellOption, by key: ReferenceKey) -> Bool {
-        guard (try? spellbook.equip(option.spell, in: .right, on: casterHolder)) != nil
-        else { return false }
-        return caster.begin(.right, on: casterHolder).failure == nil
+    public var combatMagic: any CombatMagicWorld {
+        Magic(chain: self)
     }
 
-    @discardableResult
-    public func releaseCombatCast(_ option: CombatSpellOption, by key: ReferenceKey) -> Bool {
-        let outcome = caster.release(.right, on: casterHolder)
-        if caster.phase(of: .right, on: key).isCasting {
-            caster.cancel(.right, on: casterHolder)
+    public func holdCombatSet(_ set: CombatHeldSet, on _: ReferenceKey) -> Bool {
+        for hand in SpellHand.allCases {
+            guard let spell = set.spells[hand] else {
+                spellbook.unequip(hand, on: casterHolder)
+                continue
+            }
+            guard (try? spellbook.equip(spell, in: hand, on: casterHolder)) != nil
+            else { return false }
         }
-        return outcome.isFinished
-    }
-
-    public func cancelCombatCast(by key: ReferenceKey) {
-        caster.cancel(.right, on: casterHolder)
+        return true
     }
 
     public func lookCombatActor(_: ReferenceKey, at _: ReferenceKey?, seconds _: Float?) {}
@@ -464,5 +447,87 @@ extension CombatCastingChain: CasterWorld {
         let report = SpellHitApplication.apply(hit, holders: holders, using: &effects)
         spellHitReports.append(report)
         return report
+    }
+}
+
+// MARK: - The magic of the fight
+
+extension CombatCastingChain {
+    /// The one caster's spells, rated and cast by the real spellbook and caster runtime.
+    struct Magic: CombatMagicWorld {
+        let chain: CombatCastingChain
+
+        private var holder: ActorValueHolder {
+            chain.casterHolder
+        }
+
+        func facts(of key: ReferenceKey, against _: ReferenceKey) -> CombatMagicFacts {
+            var facts = CombatMagicFacts()
+            guard let caster = caster(of: key) else { return facts }
+            facts.magicka = caster.magicka
+            facts.magickaMaximum = caster.magickaMaximum
+            facts.items = chain.spellbook.knownSpells(of: holder)
+                .filter { $0.spellType == .spell }
+                .compactMap { item($0, readied: caster.readied) }
+            return facts
+        }
+
+        private func item(
+            _ spell: ResolvedSpell, readied: [SpellHand: ReferenceKey]
+        ) -> CombatMagicItem? {
+            let source = NPCMagicSource(origin: .spell, spell: spell)
+            guard let rating = NPCSpellRating.rating(of: source, against: .init())
+            else { return nil }
+            var item = CombatMagicItem(
+                item: .spell(spell.key), spell: spell.key, slots: .eitherHand, use: rating.use,
+                rating: rating.score
+            )
+            item.cost = Float(spell.cost.cost)
+            item.targetsSelf = source.delivery == .selfTarget
+            item.needsAim = source.delivery == .aimed || source.delivery == .targetActor
+            item.range = item.needsAim ? CombatMagicRange.placed : nil
+            item.isConcentration = source.castingType == .concentration
+            item.chargeSeconds = source.chargeSeconds
+            for (hand, held) in readied where held == spell.key {
+                item.heldIn.formUnion(CombatEquipmentSlots(hand))
+            }
+            return item
+        }
+
+        func caster(of key: ReferenceKey) -> CombatCaster? {
+            guard key == CombatCastingChain.caster else { return nil }
+            var caster = CombatCaster()
+            caster.magicka = chain.casterMagicka
+            caster.magickaMaximum = chain.values.maximums(of: holder).magicka
+            let book = chain.spellbook.state(of: holder)
+            for hand in SpellHand.allCases {
+                caster.phases[hand] = chain.caster.phase(of: hand, on: key)
+                caster.readied[hand] = book.spell(in: hand)
+            }
+            return caster
+        }
+
+        func begin(in hand: SpellHand, dual: Bool, by _: ReferenceKey) -> Bool {
+            let outcome = dual
+                ? chain.caster.beginDual(on: holder) : chain.caster.begin(hand, on: holder)
+            chain.castsBegun += outcome.failure == nil ? 1 : 0
+            return outcome.failure == nil
+        }
+
+        func release(in hand: SpellHand, by _: ReferenceKey) -> Bool {
+            chain.caster.release(hand, on: holder).isFinished
+        }
+
+        func stop(in hand: SpellHand, by _: ReferenceKey) {
+            chain.caster.cancel(hand, on: holder)
+        }
+
+        func shout(_: ReferenceKey, by _: ReferenceKey) -> Bool {
+            false
+        }
+
+        func drink(_: FormID, by _: ReferenceKey) -> Bool {
+            false
+        }
     }
 }

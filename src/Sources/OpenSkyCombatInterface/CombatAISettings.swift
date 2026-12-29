@@ -42,18 +42,8 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
     /// The stagger, group, sprint, and timer settings of the approach. A fighter's style and
     /// the radii above fill the rest.
     public var advance = CombatAdvanceSettings()
-    /// `fCombatAbsoluteMaxRangeMult`: past reach times this, a weapon is out of range.
-    public var absoluteMaxRangeMult: Float = 4
     /// `fCombatCurrentWeaponAbsoluteMaxRangeMult`: the weapon in use keeps to reach times this.
     public var currentWeaponAbsoluteMaxRangeMult: Float = 1.25
-    /// `fAIUseWeaponDistance`: no ranged attack starts farther than this.
-    public var useWeaponDistance: Float = 15000
-    /// `iAICombatRestoreHealthPercentage`: an NPC heals itself below this share of health.
-    public var restoreHealthPercentage = 60
-    /// `fAIShoutMinAimSeconds`, `fAIShoutToleranceDegrees`, `fAIShoutRetryDelaySeconds`.
-    public var shoutMinAimSeconds: Float = 2
-    public var shoutToleranceDegrees: Float = 5
-    public var shoutRetryDelaySeconds: Float = 4
     /// `fCombatOrbitDistance`: how far a flying actor circles from its target.
     public var orbitDistance: Float = 4000
     /// `fCombatHoverTimeMin`, `fCombatPerchAttackTimeMin`, `fCombatGroundAttackTimeMin`,
@@ -175,12 +165,7 @@ nonisolated extension CombatAISettings {
             ("fCombatAdvanceOuterRadiusMid", \.advanceOuterRadius.mid),
             ("fCombatAdvanceOuterRadiusMax", \.advanceOuterRadius.high),
             ("fCombatApproachTargetSlowdownDistance", \.approachSlowdownDistance),
-            ("fCombatAbsoluteMaxRangeMult", \.absoluteMaxRangeMult),
             ("fCombatCurrentWeaponAbsoluteMaxRangeMult", \.currentWeaponAbsoluteMaxRangeMult),
-            ("fAIUseWeaponDistance", \.useWeaponDistance),
-            ("fAIShoutMinAimSeconds", \.shoutMinAimSeconds),
-            ("fAIShoutToleranceDegrees", \.shoutToleranceDegrees),
-            ("fAIShoutRetryDelaySeconds", \.shoutRetryDelaySeconds),
             ("fCombatOrbitDistance", \.orbitDistance),
             ("fCombatHoverTimeMin", \.hoverTimeMin),
             ("fCombatPerchAttackTimeMin", \.perchAttackTimeMin),
@@ -202,7 +187,6 @@ nonisolated extension CombatAISettings {
         for (editorID, keyPath) in ranges {
             store.read(editorID, into: &self, keyPath)
         }
-        store.read("iAICombatRestoreHealthPercentage", into: &self, \.restoreHealthPercentage)
         readAdvance(store: store)
     }
 }

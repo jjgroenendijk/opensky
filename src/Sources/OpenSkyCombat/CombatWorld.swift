@@ -14,37 +14,6 @@ public import OpenSkyPhysics
 public import OpenSkyProgressionInterface
 import simd
 
-/// What one actor could cast, before `CombatCore` filters it.
-nonisolated public struct CombatCastingFacts: Equatable, Sendable {
-    public let magicka: Float
-    public let spells: [CombatSpellCandidate]
-    /// The actor's shouts, each as its strongest word's spell.
-    public let shouts: [CombatSpellOption]
-    /// The spells readied in the actor's hands, for its combat strength.
-    public var readiedSpells: [CombatReadiedSpell] = []
-
-    public init(
-        magicka: Float, spells: [CombatSpellCandidate], shouts: [CombatSpellOption] = []
-    ) {
-        self.magicka = magicka
-        self.spells = spells
-        self.shouts = shouts
-    }
-}
-
-/// A spell readied in a hand: what its combat strength figure needs.
-nonisolated public struct CombatReadiedSpell: Equatable, Sendable {
-    public let magnitudeSum: Float
-    public let castSeconds: Float
-    public let isFireAndForget: Bool
-
-    public init(magnitudeSum: Float, castSeconds: Float, isFireAndForget: Bool) {
-        self.magnitudeSum = magnitudeSum
-        self.castSeconds = castSeconds
-        self.isFireAndForget = isFireAndForget
-    }
-}
-
 /// Script hits, skill uses, spell hits, and weapon enchantments, which a fight reports.
 public typealias CombatReporting = ScriptHitReporting & SkillUseReporting & SpellHitApplying
     & WeaponEnchantmentApplying
@@ -170,14 +139,8 @@ public protocol CombatWorld: AnyObject {
     /// Whether any perk `key` owns has an entry at `entryPoint`, whatever its conditions.
     func ownsPerkEntry(at entryPoint: PerkEntryPoint, on key: ReferenceKey) -> Bool
 
-    /// Nil when `key` cannot cast in this session.
-    func castingFacts(of key: ReferenceKey) -> CombatCastingFacts?
-    @discardableResult
-    func beginCast(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool
-    /// Lets go of the cast. Returns true when the cast finished.
-    @discardableResult
-    func releaseCast(by key: ReferenceKey) -> Bool
-    func cancelCast(by key: ReferenceKey)
+    /// The magic the NPC fighters use.
+    var magic: any CombatMagicPort { get }
     /// The projectile `spell` launches when `key` casts it now, or nil when it launches none.
     func spellLaunch(of spell: ReferenceKey, by key: ReferenceKey) -> SpellLaunch?
 
@@ -185,10 +148,6 @@ public protocol CombatWorld: AnyObject {
     func actorFlies(_ key: ReferenceKey) -> Bool
     /// Whether `key`'s race is a child race (`RACE` flag Child).
     func actorIsChild(_ key: ReferenceKey) -> Bool
-    /// `key` shouts the word spell `spell` along its facing. True when it went off.
-    @discardableResult
-    func shout(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool
-
     @discardableResult
     func playReaction(_ clip: CombatActorClip, on key: ReferenceKey) -> Bool
     /// Whether a hit of `attacker` on `actor` at `point` shows blood at all.

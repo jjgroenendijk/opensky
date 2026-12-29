@@ -25,10 +25,14 @@ struct SpellCostRules {
 
     /// What casting `spell` costs `caster` right now, in magicka.
     ///
-    /// Without a perk runtime, the skill-lowered cost is all a caster pays.
+    /// Without a perk runtime, the skill-lowered cost is all a caster pays. A scroll is paid for
+    /// with itself.
     func cost(
         of spell: ResolvedSpell, caster: ActorValueHolder, perks: inout (any PerkAccess)?
     ) -> Float {
+        if case .scroll = spell.record {
+            return 0
+        }
         // A staff's manual-cost enchantment costs what it says, whatever the skill.
         let share = spell.isStaff && spell.cost.isManual
             ? 1 : settings.skillShare(of: spell, isPlayer: caster.key == .player) {
@@ -83,8 +87,7 @@ struct SpellCostRules {
         _ spell: ResolvedSpell, caster: ActorValueHolder, perks: inout (any PerkAccess)?
     ) -> Bool {
         guard
-            spell.spellType == .spell, spell.data?.castingType != .constantEffect,
-            var access = perks
+            spell.isDualCastable, var access = perks
         else { return false }
         access
             .conditions[resolution: SpellEvaluationResolution.self] =
@@ -129,5 +132,13 @@ struct SpellCostRules {
                     * (flags.contains(.powerAffectsDuration) ? power : 1)
             )
         }
+    }
+}
+
+extension ResolvedSpell {
+    /// A real spell. Powers, staffs, and scrolls are never dual cast.
+    var isDualCastable: Bool {
+        guard case .spell = record else { return false }
+        return !isStaff && spellType == .spell && data?.castingType != .constantEffect
     }
 }

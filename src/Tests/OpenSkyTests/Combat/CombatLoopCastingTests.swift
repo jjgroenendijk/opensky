@@ -1,7 +1,7 @@
 // A fighting caster end to end: decision, readied hand, spent magicka,
 // delivered spell, and health lost, through `SpellbookRuntime`,
 // `CasterRuntime`, and `ActiveEffectRuntime`. The decision is in
-// `CombatCastingBehaviorTests`.
+// `CombatLoopMagicTests`.
 
 import Foundation
 @testable import OpenSkyActors
@@ -24,6 +24,18 @@ struct CombatLoopCastingTests {
     /// A hostile aimed spell, which leaves as a projectile instead.
     private static let firebolt = SpellbookFixture.Spell.firebolt
 
+    private static func casts(_ chain: Chain) -> Bool {
+        SpellHand.allCases.contains { chain.caster.phase(of: $0, on: Chain.caster).isCasting }
+    }
+
+    /// Runs the fight to the first charge of a spell.
+    private static func advanceToACast(_ chain: Chain) {
+        for _ in 0 ..< 600 where !casts(chain) {
+            chain.advance(seconds: CombatLoopRuntime.fixedStepSeconds)
+        }
+        #expect(casts(chain))
+    }
+
     // MARK: - The acceptance picture
 
     @Test func aCasterNPCDamagesThePlayerThroughTheWholePipeline() throws {
@@ -32,10 +44,10 @@ struct CombatLoopCastingTests {
         chain.casterFeet = SIMD3(900, 0, 0)
         let magickaBefore = chain.casterMagicka
 
-        chain.advance(seconds: 3)
+        chain.advance(seconds: 6)
 
         #expect(chain.combat.phase(of: Chain.caster)?.isEngaged == true)
-        #expect(chain.combat.behaviors[Chain.caster]?.castCount ?? 0 > 0)
+        #expect(chain.castsBegun > 0)
         #expect(!chain.spellHits.isEmpty)
         #expect(chain.playerHealth < 100)
         #expect(chain.casterMagicka < magickaBefore)
@@ -46,7 +58,7 @@ struct CombatLoopCastingTests {
         chain.teach(Self.spark)
         chain.casterFeet = SIMD3(900, 0, 0)
 
-        chain.advance(seconds: 3)
+        chain.advance(seconds: 6)
 
         let hit = try #require(chain.spellHits.first)
         #expect(hit.payload.spell == SpellbookFixture.key(Self.spark))
@@ -59,7 +71,7 @@ struct CombatLoopCastingTests {
         chain.teach(Self.firebolt)
         chain.casterFeet = SIMD3(900, 0, 0)
 
-        chain.advance(seconds: 3)
+        chain.advance(seconds: 6)
 
         let payload = try #require(chain.firedProjectiles.first)
         #expect(payload.caster == Chain.caster)
@@ -77,10 +89,10 @@ struct CombatLoopCastingTests {
         chain.values.set(.magicka, to: 0, on: chain.casterHolder)
         chain.casterFeet = SIMD3(60, 0, 0)
 
-        chain.advance(seconds: 3)
+        chain.advance(seconds: 6)
 
         let machine = try #require(chain.combat.behaviors[Chain.caster])
-        #expect(machine.castCount == 0)
+        #expect(chain.castsBegun == 0)
         #expect(machine.attackCount > 0)
         #expect(chain.playerHealth < 100)
     }
@@ -90,10 +102,10 @@ struct CombatLoopCastingTests {
         chain.teach(SpellbookFixture.Spell.fastHealing)
         chain.casterFeet = SIMD3(60, 0, 0)
 
-        chain.advance(seconds: 3)
+        chain.advance(seconds: 6)
 
         let machine = try #require(chain.combat.behaviors[Chain.caster])
-        #expect(machine.castCount == 0)
+        #expect(chain.castsBegun == 0)
         #expect(machine.attackCount > 0)
         #expect(chain.spellHits.isEmpty)
     }
@@ -104,12 +116,11 @@ struct CombatLoopCastingTests {
         let chain = try Chain()
         chain.teach(Self.firebolt)
         chain.casterFeet = SIMD3(900, 0, 0)
-        chain.advance(seconds: 0.2)
-        #expect(chain.caster.phase(of: .right, on: Chain.caster).isCasting)
+        Self.advanceToACast(chain)
 
         chain.combat.noteStagger(of: Chain.caster)
 
-        #expect(!chain.caster.phase(of: .right, on: Chain.caster).isCasting)
+        #expect(!Self.casts(chain))
         #expect(chain.firedProjectiles.isEmpty)
     }
 
@@ -117,23 +128,23 @@ struct CombatLoopCastingTests {
         let chain = try Chain()
         chain.teach(Self.firebolt)
         chain.casterFeet = SIMD3(900, 0, 0)
-        chain.advance(seconds: 0.2)
+        Self.advanceToACast(chain)
 
         chain.combat.stopCombat(Chain.caster)
 
-        #expect(!chain.caster.phase(of: .right, on: Chain.caster).isCasting)
+        #expect(!Self.casts(chain))
     }
 
     @Test func aCasterThatDiesMidChargeStopsCasting() throws {
         let chain = try Chain()
         chain.teach(Self.firebolt)
         chain.casterFeet = SIMD3(900, 0, 0)
-        chain.advance(seconds: 0.2)
+        Self.advanceToACast(chain)
 
         chain.casterIsDead = true
         chain.advance(seconds: 0.2)
 
-        #expect(!chain.caster.phase(of: .right, on: Chain.caster).isCasting)
+        #expect(!Self.casts(chain))
         #expect(chain.firedProjectiles.isEmpty)
     }
 
@@ -145,7 +156,7 @@ struct CombatLoopCastingTests {
         for chain in [first, second] {
             chain.teach(Self.spark)
             chain.casterFeet = SIMD3(900, 0, 0)
-            chain.advance(seconds: 4)
+            chain.advance(seconds: 6)
         }
         #expect(first.casterMagicka == second.casterMagicka)
         #expect(first.playerHealth == second.playerHealth)

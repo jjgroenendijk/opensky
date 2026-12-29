@@ -11,6 +11,8 @@ public protocol CasterRuntimePort: SpellCasting {
         _ hand: SpellHand,
         on caster: ActorValueHolder
     ) -> SpellCastOutcome
+    /// Starts one cast with both hands of an NPC, led by the left one.
+    @discardableResult func beginDual(on caster: ActorValueHolder) -> SpellCastOutcome
     func cancel(_ hand: SpellHand, on caster: ActorValueHolder)
     func isCasting(_ caster: ReferenceKey) -> Bool
     var perks: (any PerkAccess)? { get set }
@@ -20,8 +22,10 @@ public protocol CasterRuntimePort: SpellCasting {
         on caster: ActorValueHolder
     ) -> SpellCastOutcome
     var spellbook: SpellbookRuntime { get }
-    /// The staff `caster` holds, as a spell, and the charge it has left.
-    func heldStaff(of caster: ActorValueHolder) -> (spell: ResolvedSpell, charge: Float)?
+    /// The staff in `hand` of `caster`, as a spell, and the charge it has left.
+    func heldStaff(
+        of caster: ActorValueHolder, in hand: SpellHand
+    ) -> (spell: ResolvedSpell, charge: Float)?
     func state(of hand: SpellHand, on caster: ReferenceKey) -> SpellCastState
     /// Every hand that holds a concentration spell now, with the seconds it has been held.
     var concentratingHands: [ConcentratingHand] { get }

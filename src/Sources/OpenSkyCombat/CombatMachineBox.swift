@@ -26,14 +26,6 @@ final class CombatMachineBox {
     var isBashing: Bool {
         machine.isBashing
     }
-
-    var pendingCast: CombatSpellOption? {
-        machine.pendingCast
-    }
-
-    func chargedAttack(after seconds: Float) -> CombatSpellOption? {
-        machine.chargedAttack(after: seconds)
-    }
 }
 
 /// Puts the keys of one step in order, and sorts again only when they change.

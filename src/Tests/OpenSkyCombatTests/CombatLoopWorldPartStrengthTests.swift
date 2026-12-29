@@ -36,11 +36,8 @@ struct CombatLoopWorldPartStrengthTests {
         let world = FakeCoordinatorWorld()
         world.equipped[Self.foe] = [(item: FormID(0x800), temperLevel: 0)]
         world.healths[Self.foe] = (current: 40, maximum: 50)
-        var casting = CombatCastingFacts(magicka: 100, spells: [])
-        casting.readiedSpells = [
-            CombatReadiedSpell(magnitudeSum: 30, castSeconds: 2, isFireAndForget: true)
-        ]
-        world.casting[Self.foe] = casting
+        let bolt = try MagicSourceFixture.spell(magnitude: 30, charge: 2)
+        world.magicPort.held[Self.foe] = [bolt]
         let part = try Self.coordinator(world).loopWorld
 
         let facts = try #require(part.combatStrengthFacts(of: Self.foe))

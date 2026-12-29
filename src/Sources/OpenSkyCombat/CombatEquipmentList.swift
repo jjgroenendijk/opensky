@@ -71,6 +71,8 @@ nonisolated public struct CombatEquipmentFacts: Equatable, Sendable {
     public var shields: [CombatCarriedShield]
     /// The torch in the left hand.
     public var heldTorch: FormID?
+    /// A torch it carries and does not hold. It counts only when it is dark.
+    public var carriedTorch: FormID?
     /// The bare hands, when the race has a slot for them.
     public var unarmed: CombatCarriedWeapon?
     public var unarmedSlots = CombatUnarmedSlots.fixed(.bothHands)
@@ -117,6 +119,12 @@ nonisolated enum CombatEquipmentList {
         return weapon.flags.contains(.boundWeapon) ? weighted + boundWeaponBonus : weighted
     }
 
+    /// The score without the bonus of a bound weapon.
+    static func plainScore(of weapon: CombatCarriedWeapon, style: CombatStyleTuning) -> Float {
+        let isBound = weapon.flags.contains(.boundWeapon)
+        return score(of: weapon, style: style) - (isBound ? boundWeaponBonus : 0)
+    }
+
     /// Every entry of `facts`, before the distance terms.
     static func entries(
         of facts: CombatEquipmentFacts, style: CombatStyleTuning, flees: Bool,
@@ -139,9 +147,9 @@ nonisolated enum CombatEquipmentList {
                 score: shield.armourRating * shieldRatingFactor * facts.blockSkill * blockFactor
             ).reaching(handReach)
         }
-        if let torch = facts.heldTorch, !flees {
+        if let torch = facts.heldTorch ?? facts.carriedTorch, !flees {
             entries.append(guarding(
-                .torch(torch), order: torch, isEquipped: true,
+                .torch(torch), order: torch, isEquipped: facts.heldTorch != nil,
                 score: facts.blockSkill * blockFactor
             ).reaching(handReach))
         }
@@ -169,12 +177,13 @@ nonisolated enum CombatEquipmentList {
             slots = .rightHand
             splits = true
         }
-        let entry = CombatEquipmentEntry(
+        var entry = CombatEquipmentEntry(
             item: .unarmed, slots: slots, itemClass: .attack,
             score: unarmed.actorDamage * unarmed.profile.speed
                 * finite(style.unarmedScoreMultiplier) * (facts.allowsMelee ? unarmedFactor : 1),
             order: unarmed.item.rawValue
         ).reaching(measures.reach(unarmed.profile))
+        entry.isMelee = true
         return splits ? CombatEquipmentEntry.eitherHand(entry, isMelee: true, heldIn: []) : [entry]
     }
 
@@ -216,6 +225,7 @@ nonisolated enum CombatEquipmentList {
         entry.range = range
         entry.copies = weapon.count
         entry.isEquipped = weapon.isEquipped
+        entry.isMelee = true
         entry.blocksAlone = handType != .dagger && handType != .handToHand
         guard dualWields, !handType.occupiesBothHands else { return [entry] }
         return CombatEquipmentEntry.eitherHand(entry, isMelee: true, heldIn: weapon.heldIn)
@@ -223,97 +233,5 @@ nonisolated enum CombatEquipmentList {
 
     private static func finite(_ value: Float) -> Float {
         value.isFinite ? max(0, value) : 1
-    }
-}
-
-/// What each hand holds of a chosen set. Nil for an empty hand.
-nonisolated public struct CombatHeldSet: Equatable, Sendable {
-    public var right: FormID?
-    public var left: FormID?
-
-    public init(right: FormID? = nil, left: FormID? = nil) {
-        self.right = right
-        self.left = left
-    }
-
-    /// `held` with the chosen `entries` in hand. Bare hands and the block with an empty hand
-    /// empty their hands; a hand nothing was chosen for keeps its item.
-    init(_ entries: [CombatEquipmentEntry], over held: Self) {
-        self = held
-        var chosen: CombatEquipmentSlots = []
-        for entry in entries where !entry.slots.isDisjoint(with: .bothHands) {
-            if chosen.isEmpty, held.holdsOneItemInBothHands {
-                self = Self()
-            }
-            chosen.formUnion(entry.slots)
-            if entry.slots.contains(.rightHand) {
-                right = entry.item.carriedItem
-            }
-            if entry.slots.contains(.leftHand) {
-                left = entry.item.carriedItem
-            }
-        }
-    }
-
-    init(held facts: CombatEquipmentFacts) {
-        for weapon in facts.weapons {
-            if weapon.heldIn.contains(.rightHand) {
-                right = weapon.item
-            }
-            if weapon.heldIn.contains(.leftHand) {
-                left = weapon.item
-            }
-        }
-        if let shield = facts.shields.first(where: \.isEquipped) {
-            left = shield.item
-        } else if let torch = facts.heldTorch {
-            left = torch
-        }
-    }
-
-    /// This set with only the hands of `free` taken from `chosen`. An item for both hands
-    /// needs both of them free, now and after the change.
-    func changing(_ free: CombatEquipmentSlots, to chosen: Self) -> Self {
-        guard free != .bothHands else { return chosen }
-        guard !holdsOneItemInBothHands, !chosen.holdsOneItemInBothHands else { return self }
-        return Self(
-            right: free.contains(.rightHand) ? chosen.right : right,
-            left: free.contains(.leftHand) ? chosen.left : left
-        )
-    }
-
-    /// This set with `weapon` in the right hand, or in both when it needs them. The left hand
-    /// keeps its item, unless that was one for both hands.
-    func taking(_ weapon: CombatCarriedWeapon) -> Self {
-        if weapon.profile.handType.occupiesBothHands {
-            return Self(right: weapon.item, left: weapon.item)
-        }
-        return Self(right: weapon.item, left: holdsOneItemInBothHands ? nil : left)
-    }
-
-    /// True for a bow, a two-handed weapon, and two copies of one weapon.
-    private var holdsOneItemInBothHands: Bool {
-        right != nil && right == left
-    }
-
-    func changedHands(from other: Self) -> CombatEquipmentSlots {
-        var hands: CombatEquipmentSlots = []
-        if right != other.right {
-            hands.insert(.rightHand)
-        }
-        if left != other.left {
-            hands.insert(.leftHand)
-        }
-        return hands
-    }
-}
-
-nonisolated extension CombatEquipmentItem {
-    /// The inventory item it takes, or nil.
-    var carriedItem: FormID? {
-        switch self {
-        case let .weapon(item), let .staff(item), let .shield(item), let .torch(item): item
-        default: nil
-        }
     }
 }

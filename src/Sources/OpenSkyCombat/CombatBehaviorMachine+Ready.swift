@@ -1,4 +1,4 @@
-// What a fighter with a combat style does while no attack, cast, or stagger runs. Its movement
+// What a fighter with a combat style does while no attack or stagger runs. Its movement
 // loop runs beside this, so nothing here moves it.
 // See docs/skyrim/combat/blocking.md#loops-that-run-together.
 
@@ -11,12 +11,9 @@ nonisolated extension CombatBehaviorMachine {
     /// one waits this long at most for the movement to settle.
     static let drivenDelaySeconds: Float = 1.5
 
-    /// One step of the action loops: a special cast, the block loop, then the attack roll.
+    /// One step of the action loops: the block loop, then the attack roll.
     mutating func advanceReady(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
         settleReady(inputs)
-        if let option = castFromRange(inputs) {
-            return startCast(option)
-        }
         if phase == .blocking, let loop = settings.blockLoop {
             return advanceGuard(inputs, loop: loop)
         }
@@ -35,10 +32,9 @@ nonisolated extension CombatBehaviorMachine {
                 return shot(inputs, range: range)
             }
             guard passesAttackRoll(inputs) else { continue }
-            attackHand = inputs.holdsTwoWeapons ? hand : nil
-            let isNear = inputs.distance <= inputs.strikingDistance(settings: settings)
-            let step = isNear ? startAttackOrCast(inputs) : startGatedAttack(inputs)
-            if step.startedAttack || step.startedCast != nil {
+            attackHand = inputs.holdsLeftWeapon ? hand : nil
+            let step = startGatedAttack(inputs)
+            if step.startedAttack {
                 return step
             }
         }
@@ -68,19 +64,5 @@ nonisolated extension CombatBehaviorMachine {
         if next != phase {
             enter(next)
         }
-    }
-
-    /// Out of its weapon's reach, a fighter heals, shouts, or casts from where it stands.
-    private mutating func castFromRange(_ inputs: CombatBehaviorInputs) -> CombatSpellOption? {
-        guard
-            phase != .blocking, inputs.distance > inputs.strikingDistance(settings: settings)
-        else { return nil }
-        if let special = specialCast(inputs) {
-            return special
-        }
-        guard
-            let option = inputs.castableSpell(settings: settings), castsFromRange(inputs)
-        else { return nil }
-        return option
     }
 }

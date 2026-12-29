@@ -65,7 +65,7 @@ struct NPCArcheryRangeTests {
 
     /// The draw needs a target in reach that was seen in the last 3 seconds.
     @Test func anArcherDrawsOnlyAtATargetInReachItSawLately() {
-        var settings = Fixture.neverCasting
+        var settings = Fixture.unblocking
         settings.movesByStyle = true
         let bold = NPCArcheryRange(style: Self.style(offense: 1, defense: 0), radius: 10)
         func draws(distance: Float, unseen: Float) -> Bool {

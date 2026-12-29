@@ -25,6 +25,9 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
     public var groupOffensiveMultiplier: Float = 1
     public var meleeScoreMultiplier: Float
     public var magicScoreMultiplier: Float
+    /// `CSGD` staff and shout multipliers.
+    public var staffScoreMultiplier: Float = 1
+    public var shoutScoreMultiplier: Float = 1
     /// `CSGD` ranged multiplier: how a bow or crossbow weighs against a melee weapon.
     public var rangedScoreMultiplier: Float = 1
     /// `CSGD` unarmed multiplier: how bare hands weigh against a weapon.
@@ -96,6 +99,8 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
         )
         groupOffensiveMultiplier = style.value(.groupOffensiveMultiplier)
             ?? groupOffensiveMultiplier
+        staffScoreMultiplier = style.value(.staffScoreMultiplier) ?? staffScoreMultiplier
+        shoutScoreMultiplier = style.value(.shoutScoreMultiplier) ?? shoutScoreMultiplier
         rangedScoreMultiplier = style.value(.rangedScoreMultiplier) ?? rangedScoreMultiplier
         unarmedScoreMultiplier = style.value(.unarmedScoreMultiplier) ?? unarmedScoreMultiplier
         avoidThreatChance = style.value(.avoidThreatChance) ?? avoidThreatChance
@@ -140,24 +145,6 @@ nonisolated public struct CombatStyleTuning: Equatable, Sendable {
         return Self.clamp(base * defense / Self.neutralDefense, to: Self.chanceRange)
     }
 
-    /// The cast chance scales with the magic share of the two equipment scores.
-    /// Equal scores give the base.
-    public func castChance(base: Float) -> Float {
-        let magic = Self.finiteNonNegative(magicScoreMultiplier)
-        let melee = Self.finiteNonNegative(meleeScoreMultiplier)
-        guard magic + melee > 0 else { return base }
-        return Self.clamp(base * 2 * magic / (magic + melee), to: Self.chanceRange)
-    }
-
-    /// The out-of-reach cast chance: 1 unless the melee score outweighs the magic
-    /// score, then the magic share of the two, doubled.
-    public func rangedCastChance() -> Float {
-        let magic = Self.finiteNonNegative(magicScoreMultiplier)
-        let melee = Self.finiteNonNegative(meleeScoreMultiplier)
-        guard magic + melee > 0 else { return 1 }
-        return Self.clamp(2 * magic / (magic + melee), to: 0 ... 1)
-    }
-
     private static func finitePositive(_ value: Float, or fallback: Float) -> Float {
         value.isFinite && value > 0 ? value : fallback
     }
@@ -180,8 +167,6 @@ nonisolated extension CombatBehaviorSettings {
         settings.attackIntervalSeconds = attackIntervalSeconds * scale
         settings.blockSeconds = blockSeconds * scale
         settings.blockChance = tuning.blockChance(base: blockChance)
-        settings.castChance = tuning.castChance(base: castChance)
-        settings.rangedCastChance = min(rangedCastChance, tuning.rangedCastChance())
         settings.attackChance = tuning.attackChance()
         settings.staggeredAttackMult = max(
             tuning.attackWeights.attackStaggered, tuning.attackWeights.powerAttackStaggered

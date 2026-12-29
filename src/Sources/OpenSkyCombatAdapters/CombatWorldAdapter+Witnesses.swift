@@ -52,27 +52,8 @@ extension CombatWorldAdapter {
         motion.combatAimDrifts(at: target, by: shooter)
     }
 
-    public func castingFacts(of key: ReferenceKey) -> CombatCastingFacts? {
-        WitnessReads(owner: self).castingFacts(of: key)
-    }
-
-    @discardableResult
-    public func shout(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool {
-        spellCasts.shout(spell, by: key)
-    }
-
-    @discardableResult
-    public func beginCast(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool {
-        spellCasts.beginCast(spell, by: key)
-    }
-
-    @discardableResult
-    public func releaseCast(by key: ReferenceKey) -> Bool {
-        spellCasts.releaseCast(by: key)
-    }
-
-    public func cancelCast(by key: ReferenceKey) {
-        spellCasts.cancelCast(by: key)
+    public var magic: any CombatMagicPort {
+        CombatMagicAdapter(game: spellCasts.game)
     }
 
     public func spellLaunch(of spell: ReferenceKey, by key: ReferenceKey) -> SpellLaunch? {
@@ -385,11 +366,6 @@ extension CombatWorldAdapter {
 
         func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID? {
             owner.impactEffects.raceDetails(of: actor)?.impactDataSet
-        }
-
-        func castingFacts(of key: ReferenceKey) -> CombatCastingFacts? {
-            CombatSpellCastsAdapter.CastingFactsReads(game: owner.spellCasts.game)
-                .castingFacts(of: key)
         }
 
         func awareness(

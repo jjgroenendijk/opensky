@@ -8,10 +8,15 @@ public import OpenSkyFormatsESM
 import OpenSkyPhysics
 
 extension CombatLoopRuntime {
-    /// Whether `caster`'s newest charged spell aims a large blast at the normal point, because
+    /// Whether the spell `caster` lets go aims a large blast at the normal point, because
     /// its line of fire was blocked for too long.
     public func castAimsNormally(by caster: ReferenceKey) -> Bool {
-        archers.castChecks[caster]?.aimsNormally ?? false
+        magics[caster]?.aimsNormally ?? false
+    }
+
+    /// The dead body that `caster` raises with the spell in its hand.
+    public func corpseToRaise(by caster: ReferenceKey) -> ReferenceKey? {
+        magics[caster]?.corpse
     }
 
     public func combatVelocity(of key: ReferenceKey) -> SIMD3<Float> {
@@ -55,29 +60,5 @@ extension CombatLoopRuntime.BehaviorStrikes {
         )
         line.foes = owner.groupTargets(of: actor.key)
         return line
-    }
-
-    /// Checks a charged attack spell, and turns its caster to the target while it waits.
-    func castMayLeave(
-        _ actor: CombatActorObservation, at target: MeleeTarget, world: any CombatLoopWorld
-    ) -> Bool {
-        let step = CombatLoopRuntime.fixedStepSeconds
-        guard let option = owner.machines[actor.key]?.chargedAttack(after: step)
-        else { return true }
-        var check = owner.archers.castChecks[actor.key] ?? FiringCheck()
-        let offset = target.feet - actor.feet
-        let leaves = check.step(
-            yaw: actor.yaw, directionToTarget: atan2(offset.y, offset.x), deltaTime: step,
-            isClear: { aimsNormally in
-                var line = fireLine(of: actor, at: target, weapon: .spell(option.spell))
-                line.aimsNormally = aimsNormally
-                return world.combatLineIsClear(line)
-            }
-        )
-        owner.archers.castChecks[actor.key] = check
-        if !leaves {
-            world.turnCombatActor(actor.key, toward: target.feet)
-        }
-        return leaves
     }
 }

@@ -41,8 +41,8 @@ The game's rules are on
   asks once and then waits for its next failure.
 - `CombatLoopRuntime` keeps one mark for each fighter: the target and the advance's inner radius
   plus 0.75 of the weapon's reach. The game also adds the sizes of both bodies, but to both sides of
-  each test, so the code leaves them out. The weapon choice treats a weapon that is out of range past
-  the mark as out of reach, and the machine leaves out such a spell.
+  each test, so the code leaves them out. The equipment choice treats a weapon or a spell that is out
+  of range past the mark as out of reach.
 - Every 3 s the runtime asks the mover where a path to the target would end. The mark goes away
   when that is within both actors' radii of the target.
 

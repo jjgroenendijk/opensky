@@ -21,6 +21,8 @@ public protocol MagicPort: AnyObject {
     var shoutVoice: ShoutVoice { get }
     associatedtype SoulTrapping: MagicSoulTrappingPort
     var soulTrapping: SoulTrapping { get }
+    associatedtype NPCSources: MagicNPCSourcesPort
+    var npcSources: NPCSources { get }
     associatedtype MenuLines: MagicMenuLinesPort
     var menuLines: MenuLines { get }
     associatedtype Enchanter: MagicEnchanterPort
@@ -166,6 +168,20 @@ public protocol MagicShoutVoicePort {
     func npcVoiceCast(of actor: ReferenceKey) -> NPCVoiceCastReadout?
     /// Every concentration shout that breathes now, the player's too.
     var breathingVoices: [BreathingVoice] { get }
+}
+
+/// What an NPC could cast or drink in a fight.
+public protocol MagicNPCSourcesPort {
+    /// Its spells, scrolls, staffs, shouts, and potions. `heldOnly` leaves out everything that
+    /// is in no hand.
+    func sources(of holder: ActorValueHolder, heldOnly: Bool) -> [NPCMagicSource]
+    /// The weapon that a Bound Weapon effect makes, as a load-order form ID.
+    func boundWeapon(of effect: ResolvedSpellEffect) -> FormID?
+    func staffCharges(of holder: ActorValueHolder) -> [SpellHand: Float]
+    /// Whether an effect of `spell` runs on `holder`.
+    func isRunning(_ spell: ReferenceKey, on holder: ActorValueHolder) -> Bool
+    /// Whether the conditions of `effect` pass on `holder`.
+    func holds(_ effect: ResolvedSpellEffect, on holder: ActorValueHolder) -> Bool
 }
 
 /// Deaths and the souls they fill gems with.

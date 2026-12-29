@@ -185,27 +185,8 @@ public protocol CombatLoopWorld: CombatGround, ScriptHitReporting, SkillUseRepor
     /// True while the fight is in an interior cell.
     var combatInInterior: Bool { get }
 
-    /// What `key` could cast right now and what it can pay for. The session holds
-    /// the spellbook and magicka. A world with no caster runtime answers `.none`, so
-    /// every actor fights with its hands.
-    func combatCasting(of key: ReferenceKey) -> CombatCastingProfile
-
-    /// Starts `option`'s cast in `key`'s hand, through the player's `CasterRuntime`.
-    /// - Returns: false when the cast was refused (unknown spell, dropped record, not
-    ///   enough magicka). The machine then swings instead.
-    @discardableResult
-    func beginCombatCast(_ option: CombatSpellOption, by key: ReferenceKey) -> Bool
-
-    /// Lets go of the cast `key` is holding: the magicka is spent and the 19.8
-    /// delivery happens, aimed at whatever the actor is fighting.
-    ///
-    /// - Returns: whether a spell actually left the hand.
-    @discardableResult
-    func releaseCombatCast(_ option: CombatSpellOption, by key: ReferenceKey) -> Bool
-
-    /// Drops a cast in flight without casting it, for an actor that staggered,
-    /// broke off or gave up mid-charge.
-    func cancelCombatCast(by key: ReferenceKey)
+    /// What the fighters could cast, shout, and drink, and the calls that do it.
+    var combatMagic: any CombatMagicWorld { get }
 
     /// Sends `key` walking to `point` through the NPC mover.
     /// - Returns: true when a path was found and the mover took it. False for an

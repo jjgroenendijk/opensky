@@ -22,7 +22,7 @@ struct CombatBlockLoopTests {
         loop.bashChance = bash
         loop.offensiveBashChance = offensiveBash
         loop.blockSeconds = blockSeconds
-        var settings = Fixture.neverCasting
+        var settings = Fixture.unblocking
         settings.attackChance = 0
         settings.movesByStyle = true
         settings.blockLoop = loop

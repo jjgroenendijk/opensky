@@ -168,6 +168,9 @@ nonisolated public enum CombatGraphNames: Sendable {
     /// stagger selectors read it.
     public static let rightHandEquipped = "iRightHandEquipped"
     public static let leftHandEquipped = "iLeftHandEquipped"
+    /// Whether a hand may start a cast. Real.
+    public static let leftCastReady = "bMLh_Ready"
+    public static let rightCastReady = "bMRh_Ready"
     /// 1 while a drawn hand holds magic, else 0 (`int32`).
     public static let magicEquipped = "iMagicEquipped"
 

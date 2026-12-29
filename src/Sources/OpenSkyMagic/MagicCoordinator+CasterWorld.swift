@@ -70,6 +70,7 @@ extension MagicCoordinator.CasterBridge {
     /// effect. The wiki says only the player's casts count as a story event.
     func spellWasCast(_ spell: ReferenceKey, by caster: ReferenceKey) {
         coordinator.world.noteSpellCast(spell, by: caster)
+        useUpScroll(spell, by: caster)
         let conceals = coordinator.caster?.spellbook.spells.spell(key: spell)?.effects
             .contains { $0.effect?.effect.data?.archetype == .invisibility } ?? false
         if !conceals {

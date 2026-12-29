@@ -4,7 +4,7 @@
 // See docs/skyrim/combat/behavior.md.
 
 public import OpenSkyCombatInterface
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 public import OpenSkyMagicInterface
 public import OpenSkyPerceptionInterface
 import simd
@@ -38,89 +38,6 @@ nonisolated public struct CombatAwareness: Equatable, Sendable {
     }
 }
 
-/// One spell an actor could cast this step. Resolved by the session, so the
-/// decision layer and the cast loop agree on cost.
-nonisolated public struct CombatSpellOption: Equatable, Sendable {
-    /// The SPEL this option casts.
-    public let spell: ReferenceKey
-    /// Magicka one cast takes, from `ResolvedSpell.cost`.
-    public let cost: Float
-    /// How far it reaches, world units, already resolved: SPIT's range, or the
-    /// session's own aimed ceiling for a record that bounds nothing.
-    public let range: Float
-    /// SPIT's charge time, which is how long the actor holds the cast before it
-    /// leaves the hand.
-    public let chargeSeconds: Float
-    /// True for a concentration spell, which is maintained rather than
-    /// released the instant it finishes charging.
-    public let isConcentration: Bool
-    /// What the cast is for: an attack, a heal on the caster, or a shout.
-    public var purpose: CombatSpellPurpose
-    /// For a shout, the word's recovery time before the actor shouts again.
-    public let cooldownSeconds: Float
-    /// For a spell with a Script effect, the seconds its caster then waits before any such
-    /// spell again: the largest `MGEF` script AI delay. Nil for every other spell.
-    public var scriptDelay: Float?
-    /// The game's rating of the spell, with the ranged bonus (`NPCSpellRating`).
-    public var score: Float = 0
-    /// The sum of the spell's effect magnitudes, for the combat strength.
-    public var magnitudeSum: Float = 0
-
-    public init(
-        spell: ReferenceKey,
-        cost: Float,
-        range: Float,
-        chargeSeconds: Float = 0,
-        isConcentration: Bool = false,
-        purpose: CombatSpellPurpose = .attack,
-        cooldownSeconds: Float = 0
-    ) {
-        self.spell = spell
-        self.cost = cost
-        self.range = range
-        self.chargeSeconds = chargeSeconds
-        self.isConcentration = isConcentration
-        self.purpose = purpose
-        self.cooldownSeconds = cooldownSeconds
-    }
-}
-
-nonisolated public enum CombatSpellPurpose: String, Equatable, Sendable {
-    case attack
-    /// A healing spell the actor casts on itself.
-    case heal
-    /// A shout: aimed by facing the target, released without a hand.
-    case shout
-}
-
-/// What one actor can pay for and what it could cast.
-nonisolated public struct CombatCastingProfile: Equatable, Sendable {
-    /// Magicka available right now, which is what affordability is checked
-    /// against.
-    public var magicka: Float = 0
-    /// The hostile spells the actor knows that this build can actually deliver,
-    /// in ascending spell order.
-    public var options: [CombatSpellOption] = []
-    /// Healing spells the actor can cast on itself, in ascending spell order.
-    public var heals: [CombatSpellOption] = []
-    /// The shouts the actor knows, in ascending spell order.
-    public var shouts: [CombatSpellOption] = []
-
-    /// An actor that knows nothing castable — every actor before 19.10, and
-    /// every warrior after it.
-    public static let none = CombatCastingProfile()
-
-    public init(
-        magicka: Float = 0, options: [CombatSpellOption] = [],
-        heals: [CombatSpellOption] = [], shouts: [CombatSpellOption] = []
-    ) {
-        self.magicka = magicka
-        self.options = options
-        self.heals = heals
-        self.shouts = shouts
-    }
-}
-
 /// Everything one machine is told about the world for one fixed step.
 ///
 /// A flat value rather than a world handle, for the reason
@@ -148,13 +65,11 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     /// The actor flees where another would start the fight: Aggression 0 and Confidence 0,
     /// at an aggro radius attack or with the race flag.
     var fleesAtOnce = false
-    /// What the actor could cast and what it can pay for.
-    var casting: CombatCastingProfile
     /// What running magic effects force on the actor, such as fear.
     var influence: ActorMagicInfluence
     /// The actor's Confidence beside its target. Nil keeps the health-fraction rule.
     var temperament: CombatTemperament?
-    /// Radians between where the actor faces and the target, for aiming a shout.
+    /// Radians between where the actor faces and the target.
     var facingError: Float = 0
     /// The actor's race flies (`RACE` flag 0x80).
     var flies = false
@@ -162,10 +77,15 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     var canChain = false
     /// The archer's distances and shot rules, nil for an actor without a bow.
     var archery: NPCArcheryRange?
-    /// False while a charged attack spell waits for its aim or for a free line of fire.
-    var castMayLeave = true
+    /// The hands that hold a spell, a scroll, or a staff, so they swing nothing.
+    var castingHands: Set<SpellHand> = []
+    var holdsWeapon = false
+    /// A one-handed melee weapon in the left hand.
+    var holdsLeftWeapon = false
+    /// Both hands are bare because the actor chose to fight with them.
+    var fightsBareHanded = false
     /// False while the weapon is still being drawn, or the graph is in no state an attack
-    /// starts from; no attack or cast starts then.
+    /// starts from; no attack starts then.
     var weaponOut = true
     /// The target is staggered, which changes the attack chance.
     var targetIsStaggered = false
@@ -196,8 +116,6 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     /// The ranges it moves by. Nil works them out from `reach`.
     var moveDistances: CombatMoveDistances?
     var moves = CombatMoveInputs()
-    /// A one-handed melee weapon in each hand, so each hand rolls its own attack chance.
-    var holdsTwoWeapons = false
     /// The race lists its left hand slot before its right one, so that hand rolls first.
     var leftHandFirst = false
     /// The point the actor's walk heads for now. Nil once the walk has ended.
@@ -213,7 +131,6 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
         healthFraction: Float = 1,
         isTargetAlive: Bool = true,
         isForced: Bool = false,
-        casting: CombatCastingProfile = .none,
         influence: ActorMagicInfluence = .none,
         temperament: CombatTemperament? = nil
     ) {
@@ -224,7 +141,6 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
         self.healthFraction = healthFraction
         self.isTargetAlive = isTargetAlive
         self.isForced = isForced
-        self.casting = casting
         self.influence = influence
         self.temperament = temperament
     }
@@ -300,16 +216,6 @@ nonisolated struct CombatBehaviorStep: Equatable, Sendable {
     var raisedBlock = false
     /// True on the step a search began.
     var startedSearch = false
-    /// The spell whose cast began this step, or nil when none did. Carries the
-    /// option rather than a flag so the runtime casts what the machine chose
-    /// rather than re-choosing for itself.
-    var startedCast: CombatSpellOption?
-    /// The spell whose cast the machine let go of this step, which is the step
-    /// the magicka is spent and the delivery happens on.
-    var releasedCast: CombatSpellOption?
-    /// True on the step a cast in flight was dropped without being released —
-    /// the actor broke off, lost its target or gave up mid-charge.
-    var cancelledCast = false
     /// True on the step pursuit ended, which is the step the 16.5 package is
     /// resumed on.
     var endedPursuit = false

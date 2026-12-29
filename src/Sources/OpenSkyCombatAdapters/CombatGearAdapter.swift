@@ -132,10 +132,27 @@ extension CombatGearAdapter {
         guard
             let equipment = game.inventory.equipment,
             let holder = game.streamer.residents.inventoryHolder(of: key),
-            attempt({ try CombatHandChange(equipment: equipment, holder: holder).hold(set) }) != nil
+            attempt({
+                try CombatHandChange(
+                    equipment: equipment, holder: holder, spells: spellHands(of: holder)
+                ).hold(set)
+            }) != nil
         else { return false }
         game.magic.weaponEnchantments.equipmentChanged(on: holder)
         return true
+    }
+
+    private func spellHands(of holder: InventoryHolder) -> CombatSpellHands? {
+        guard let caster = game.magic.caster, case let .actor(base) = holder.owner
+        else { return nil }
+        return CombatSpellHands(
+            book: caster.spellbook,
+            holder: ActorValueHolder(
+                key: holder.key,
+                subject: .actor(base: base),
+                cell: holder.cell
+            )
+        )
     }
 
     @discardableResult

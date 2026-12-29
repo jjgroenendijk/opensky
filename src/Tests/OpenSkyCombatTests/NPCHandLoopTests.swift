@@ -24,21 +24,22 @@ struct NPCHandLoopTests {
         return RaceAttack(properties: data, event: event)
     }
 
-    /// Every attack roll passes, and nothing blocks or casts.
+    /// Every attack roll passes, and nothing blocks.
     private static var certain: CombatBehaviorSettings {
-        var settings = CombatBehaviorFixture.neverCasting
+        var settings = CombatBehaviorFixture.unblocking
         settings.attackChance = 1
         settings.movesByStyle = true
         return settings
     }
 
     @Test func eachHandRollsAndTheFirstToPassAttacks() {
-        var settings = CombatBehaviorFixture.neverCasting.tuned(by: .neutral)
+        var settings = CombatBehaviorFixture.unblocking.tuned(by: .neutral)
         settings.blockLoop = nil
         settings.attackChance = 0.4
         var machine = CombatBehaviorFixture.machine(settings: settings)
         var inputs = CombatBehaviorFixture.inputs()
-        inputs.holdsTwoWeapons = true
+        inputs.holdsWeapon = true
+        inputs.holdsLeftWeapon = true
         inputs.weaponOut = true
         var hands: [MeleeStrikeHand?] = []
         for step in CombatBehaviorFixture.run(&machine, seconds: 30, inputs: inputs)
@@ -49,7 +50,7 @@ struct NPCHandLoopTests {
         #expect(hands.contains(.right))
         #expect(hands.contains(.left))
         #expect(!hands.contains(nil))
-        inputs.holdsTwoWeapons = false
+        inputs.holdsLeftWeapon = false
         var single = CombatBehaviorFixture.machine(settings: settings)
         let steps = CombatBehaviorFixture.run(&single, seconds: 10, inputs: inputs)
         #expect(steps.filter(\.startedAttack).allSatisfy { $0.attackHand == nil })
@@ -60,7 +61,8 @@ struct NPCHandLoopTests {
         for leftFirst in [false, true] {
             var machine = CombatBehaviorFixture.machine(settings: Self.certain)
             var inputs = CombatBehaviorFixture.inputs()
-            inputs.holdsTwoWeapons = true
+            inputs.holdsWeapon = true
+            inputs.holdsLeftWeapon = true
             inputs.leftHandFirst = leftFirst
             let steps = CombatBehaviorFixture.run(&machine, seconds: 5, inputs: inputs)
             let hands = steps.filter(\.startedAttack).map(\.attackHand)
@@ -73,7 +75,8 @@ struct NPCHandLoopTests {
     @Test func aCancelledAttackHoldsOnlyItsOwnHand() {
         var machine = CombatBehaviorFixture.machine(settings: Self.certain)
         var inputs = CombatBehaviorFixture.inputs()
-        inputs.holdsTwoWeapons = true
+        inputs.holdsWeapon = true
+        inputs.holdsLeftWeapon = true
         CombatBehaviorFixture.run(&machine, until: { $0.phase == .windup }, inputs: inputs)
         #expect(machine.attackHand == .right)
         machine.cancelAttack()
@@ -147,7 +150,7 @@ struct NPCHandLoopTests {
         strikes.swingBoth()
         #expect(strikes.hand == .dual)
         strikes.start(dual: false, hand: .left)
-        #expect(strikes.hand == .right)
+        #expect(strikes.hand == .left, "a weapon beside a spell swings alone")
     }
 
     /// A styled dual-wielder whose only attacks are a left-hand one and a dual-wield one.

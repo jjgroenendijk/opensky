@@ -61,6 +61,8 @@ public final class ProjectileRuntime {
         didSet { explosions?.projectiles = self }
     }
 
+    /// The newest launch of each flame that is still held, with the seconds since.
+    var flames: [(flame: LiveProjectile, age: Float)] = []
     /// Blasts since the last update, which may break a destructible projectile.
     var pendingBlasts: [ProjectileBlast] = []
 
@@ -105,6 +107,7 @@ public final class ProjectileRuntime {
     public func advance(by frameTime: Float) -> [ProjectileTrace] {
         evictUnloadedStuckArrows()
         ProjectileLandings(owner: self).ageAttachedArrows(by: frameTime)
+        ageFlames(by: frameTime)
         var finished = applyPendingBlasts()
         guard !live.isEmpty else {
             accumulatedTime = 0
@@ -128,6 +131,7 @@ public final class ProjectileRuntime {
             record(projectile, outcome: .cancelled, at: projectile.position, impact: nil)
         }
         live = []
+        flames = []
         accumulatedTime = 0
     }
 

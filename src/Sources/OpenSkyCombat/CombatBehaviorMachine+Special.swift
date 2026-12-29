@@ -1,6 +1,5 @@
 // The combat machine's choices that read the game's settings: the walk inside the advance
-// radius, the caster's back-off, a heal below the restore threshold, an aimed shout, and
-// a flying actor's air and perch stages (docs/skyrim/combat/behavior.md#game-settings).
+// radius, and a flying actor's air and perch stages (docs/skyrim/combat/behavior.md#game-settings).
 
 import Foundation
 import OpenSkyCombatInterface
@@ -76,59 +75,6 @@ nonisolated extension CombatBehaviorMachine {
         return step
     }
 
-    /// A heal when hurt below the threshold, else a shout when one is ready and reaches.
-    mutating func startSpecialCast(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep? {
-        specialCast(inputs).map { startCast($0) }
-    }
-
-    func specialCast(_ inputs: CombatBehaviorInputs) -> CombatSpellOption? {
-        inputs.healSpell(settings: settings)
-            ?? (shoutCooldown <= 0 ? inputs.shout(settings: settings) : nil)
-    }
-
-    /// A caster too close to its target steps back to the back-off radius first, for at
-    /// most `backOffSeconds` of the approach. Nil when it may cast now.
-    mutating func backOff(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep? {
-        let radius = advanceRadii(inputs).inner
-        guard inputs.distance < radius, phaseSeconds < settings.backOffSeconds
-        else { return nil }
-        guard secondsSinceCommand >= settings.commandIntervalSeconds else { return unchanged() }
-        var step = unchanged()
-        step.command = command(.flee(inputs.retreatPoint(to: radius)))
-        return step
-    }
-
-    /// The attack spell that is charged once `seconds` more have passed, and then waits for a
-    /// free line of fire. Nil for a concentration spell, which starts before its test.
-    func chargedAttack(after seconds: Float) -> CombatSpellOption? {
-        guard
-            phase == .casting, let option = pendingCast, option.purpose == .attack,
-            !option.isConcentration, phaseSeconds + seconds >= option.chargeSeconds
-        else { return nil }
-        return option
-    }
-
-    /// A shout aims for at least the aim time and lets go once the actor faces the target.
-    /// Facing away for twice the aim time drops it, and the actor waits the retry time.
-    mutating func advanceShout(
-        _ option: CombatSpellOption, inputs: CombatBehaviorInputs
-    ) -> CombatBehaviorStep {
-        guard phaseSeconds >= settings.shoutAimSeconds else { return unchanged() }
-        let aimed = inputs.facingError.isFinite
-            && abs(inputs.facingError) <= settings.shoutToleranceRadians
-        guard aimed else {
-            guard phaseSeconds >= settings.shoutAimSeconds * 2 else { return unchanged() }
-            shoutCooldown = max(0, settings.shoutRetrySeconds)
-            return enterSpacing()
-        }
-        pendingCast = nil
-        shoutCooldown = max(0, option.cooldownSeconds)
-        enter(.recovery)
-        var step = unchanged()
-        step.releasedCast = option
-        return step
-    }
-
     /// Moves a flying actor's stage clock while it fights.
     mutating func advanceFlight(seconds: Float, inputs: CombatBehaviorInputs) {
         guard inputs.flies, phase.isEngaged else { return }
@@ -139,18 +85,11 @@ nonisolated extension CombatBehaviorMachine {
         random = generator
     }
 
-    /// In the air a flying actor circles at the orbit distance; on a perch it holds. Either
-    /// way it heals, shouts, and casts from range, but does not swing.
+    /// In the air a flying actor circles at the orbit distance; on a perch it holds. It
+    /// swings in neither.
     mutating func advanceAirborne(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
         if phase == .blocking {
             enter(.spacing)
-        }
-        let ready = phase != .spacing || phaseSeconds >= settings.attackIntervalSeconds
-        if ready, let special = startSpecialCast(inputs) {
-            return special
-        }
-        if ready, let option = inputs.castableSpell(settings: settings) {
-            return startCast(option)
         }
         guard secondsSinceCommand >= settings.commandIntervalSeconds else { return unchanged() }
         var step = unchanged()

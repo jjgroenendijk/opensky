@@ -26,9 +26,10 @@ extension FakeCombatWorld {
     public static let equipChangeEvent = "WeapOutRightReplaceForceEquip"
 
     public func holdCombatSet(_ set: CombatHeldSet, on key: ReferenceKey) -> Bool {
-        guard var facts = equipment[key] else { return false }
         heldSets.append(set)
         guard !refusesHeldSets else { return false }
+        magic.hold(set, on: key)
+        guard var facts = equipment[key] else { return true }
         for index in facts.weapons.indices {
             let item = facts.weapons[index].item
             var hands: CombatEquipmentSlots = []

@@ -11,6 +11,7 @@ extension MagicCoordinator.CarriedSpells: MagicCarriedSpellsPort {}
 extension MagicCoordinator.FrameStep: MagicFrameStepPort {}
 extension MagicCoordinator.ItemUse: MagicItemUsePort {}
 extension MagicCoordinator.MagicMenu: MagicMenuListPort {}
+extension MagicCoordinator.NPCSources: MagicNPCSourcesPort {}
 extension MagicCoordinator.MenuLines: MagicMenuLinesPort {}
 extension MagicCoordinator.Enchanter: MagicEnchanterPort {}
 extension MagicCoordinator.ScriptCasts: MagicScriptCastsPort {}

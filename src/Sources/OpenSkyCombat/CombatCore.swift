@@ -42,40 +42,6 @@ nonisolated public struct CombatHands: Equatable, Sendable {
     }
 }
 
-/// One known spell with the facts the combat gates read.
-nonisolated public struct CombatSpellCandidate: Equatable, Sendable {
-    public let option: CombatSpellOption
-    /// False for an ability or a power.
-    public let isSpell: Bool
-    public let targetsSelf: Bool
-    /// The cast loop carries out its delivery.
-    public let isDeliverable: Bool
-    /// At least one effect entry is flagged hostile.
-    public let isHostile: Bool
-    /// Its ETYP lets the cast hand ready it.
-    public let fitsHand: Bool
-    /// An effect raises the target's Health: a restore or a heal over time.
-    public let restoresHealth: Bool
-
-    public init(
-        option: CombatSpellOption,
-        isSpell: Bool,
-        targetsSelf: Bool,
-        isDeliverable: Bool,
-        isHostile: Bool,
-        fitsHand: Bool,
-        restoresHealth: Bool = false
-    ) {
-        self.option = option
-        self.isSpell = isSpell
-        self.targetsSelf = targetsSelf
-        self.isDeliverable = isDeliverable
-        self.isHostile = isHostile
-        self.fitsHand = fitsHand
-        self.restoresHealth = restoresHealth
-    }
-}
-
 /// The combat rules over plain values. It reads no world state.
 nonisolated public enum CombatCore {
     /// A readied spell wins, because readying it unequipped that hand. A
@@ -196,44 +162,6 @@ nonisolated public enum CombatCore {
     static func healthFraction(current: Float, maximum: Float) -> Float {
         guard maximum > 0 else { return 1 }
         return min(1, max(0, current / maximum))
-    }
-
-    /// Nil unless the spell is a hostile, deliverable, hand-cast spell aimed
-    /// at someone else (docs/skyrim/ai/ai-spell-use.md).
-    static func spellOption(_ candidate: CombatSpellCandidate) -> CombatSpellOption? {
-        guard
-            candidate.isSpell,
-            !candidate.targetsSelf,
-            candidate.isDeliverable,
-            candidate.isHostile,
-            candidate.fitsHand
-        else { return nil }
-        return candidate.option
-    }
-
-    /// Nil unless the spell is a deliverable, hand-cast heal the caster aims at itself
-    /// (docs/skyrim/combat/behavior.md#game-settings).
-    static func healOption(_ candidate: CombatSpellCandidate) -> CombatSpellOption? {
-        guard
-            candidate.isSpell,
-            candidate.targetsSelf,
-            candidate.isDeliverable,
-            !candidate.isHostile,
-            candidate.restoresHealth,
-            candidate.fitsHand
-        else { return nil }
-        var option = candidate.option
-        option.purpose = .heal
-        return option
-    }
-
-    static func castingProfile(_ facts: CombatCastingFacts) -> CombatCastingProfile {
-        CombatCastingProfile(
-            magicka: facts.magicka,
-            options: facts.spells.compactMap(spellOption).sorted { $0.spell < $1.spell },
-            heals: facts.spells.compactMap(healOption).sorted { $0.spell < $1.spell },
-            shouts: facts.shouts.sorted { $0.spell < $1.spell }
-        )
     }
 
     /// The player answers from its melee guard, with its shield's base rating when it

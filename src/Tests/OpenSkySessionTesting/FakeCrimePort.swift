@@ -18,6 +18,8 @@ nonisolated public final class FakeCrimePort: CrimePort {
     public var crimeActorResult: CrimeActor?
     public var crimeOwnerCalls: [ReferenceKey] = []
     public var crimeOwnerResult: ReferenceOwner?
+    public var isPublicOrOwnedCalls: [ReferenceKey] = []
+    public var isPublicOrOwnedResult = false
     public var isOwnerOrFriendCalls: [(key: ReferenceKey, cell: FormID)] = []
     public var isOwnerOrFriendResult = false
     public var ownedCellCalls: [ReferenceKey] = []
@@ -118,6 +120,11 @@ nonisolated extension FakeCrimePort {
     public func crimeOwner(of key: ReferenceKey) -> ReferenceOwner? {
         crimeOwnerCalls.append(key)
         return crimeOwnerResult
+    }
+
+    public func isPublicOrOwned(cellOf key: ReferenceKey) -> Bool {
+        isPublicOrOwnedCalls.append(key)
+        return isPublicOrOwnedResult
     }
 
     public func isOwnerOrFriend(_ key: ReferenceKey, ofInterior cell: FormID) -> Bool {

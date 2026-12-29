@@ -11,6 +11,9 @@ public protocol SpellbookRuntimePort {
         on holder: ActorValueHolder,
         inventory: InventoryHolder?
     ) throws -> SpellEquipChange
+    @discardableResult func unequip(
+        _ hand: SpellHand, on holder: ActorValueHolder
+    ) -> ReferenceKey?
     func knownSpells(of holder: ActorValueHolder) -> [ResolvedSpell]
     /// The spells `holder` knows and the ones readied in each hand.
     func state(of holder: ActorValueHolder) -> SpellbookState

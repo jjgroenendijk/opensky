@@ -1,5 +1,5 @@
-// One engaged actor's step: its machine's inputs, its swing or cast, and where the blow
-// lands. See docs/skyrim/combat/behavior.md.
+// One engaged actor's step: its machine's inputs, its swing, its magic, and where
+// the blow lands. See docs/skyrim/combat/behavior.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -27,7 +27,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         let right = world.combatWeapon(of: actor.key)
         let shoots = right.handType.isRanged
         let left = shoots ? nil : world.combatLeftWeapon(of: actor.key)
-        let reachWeapon = owner.strikes[actor.key]?.weapon(right: right, left: left) ?? right
+        let reachWeapon = right.holdsWeapon
+            ? owner.strikes[actor.key]?.weapon(right: right, left: left) ?? right : left ?? right
         track(target)
         let reads = CombatLoopRuntime.BehaviorInputReads(owner: owner)
         var inputs = CombatLoopRuntime.BehaviorDrive(owner: owner).behaviorInputs(
@@ -45,9 +46,6 @@ extension CombatLoopRuntime.BehaviorStrikes {
         let bashing = owner.machines[actor.key]?.isBashing == true
         let swing = bashing ? NPCSwing(hand: .right, weapons: [right], shoots: false)
             : swing(of: actor.key, started: step, right: right, left: left)
-        if owner.machines[actor.key]?.pendingCast?.purpose == .shout {
-            world.turnCombatActor(actor.key, toward: target.feet)
-        }
         trackAttack(
             by: actor, at: target,
             attack: (step.startedAttack && !shoots, inputs.reach), world: world
@@ -61,7 +59,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
             owner.parkBehavior(of: actor.key)
             return
         }
-        resolveCast(step, actor: actor.key, world: world)
+        CombatLoopRuntime.FighterMagicSteps(
+            owner: owner, world: world, actor: actor, target: target, inputs: inputs
+        ).run()
         if influence.isEthereal {
             owner.archers.firingHolds[actor.key] = nil
         } else {
@@ -85,8 +85,10 @@ extension CombatLoopRuntime.BehaviorStrikes {
     ) {
         let (actor, target) = fight
         let reads = CombatLoopRuntime.BehaviorInputReads(owner: owner)
-        inputs.castMayLeave = castMayLeave(actor, at: target, world: world)
-        inputs.holdsTwoWeapons = weapons.left != nil && weapons.right.handType.isOneHandedMelee
+        inputs.castingHands = owner.magics[actor.key]?.castingHands ?? []
+        inputs.holdsWeapon = weapons.right.holdsWeapon
+        inputs.holdsLeftWeapon = weapons.left != nil
+        inputs.fightsBareHanded = owner.weaponChoices[actor.key]?.fightsBareHanded ?? false
         inputs.leftHandFirst = owner.weaponChoices[actor.key]?.leftHandFirst ?? false
         if !weapons.right.handType.isRanged {
             reads.addMeleeGate(
@@ -254,28 +256,6 @@ extension CombatLoopRuntime.BehaviorStrikes {
             seconds: CombatLoopRuntime.fixedStepSeconds
         )
         owner.archers.targetTracks[target.key] = track
-    }
-
-    /// The casting half of one step: only when to begin, release or cancel. The caster
-    /// runtime spends magicka and delivery decides the target. A refused begin drops the
-    /// charge, so the actor swings again next step.
-    func resolveCast(
-        _ step: CombatBehaviorStep,
-        actor: ReferenceKey,
-        world: any CombatLoopWorld
-    ) {
-        if step.startedCast != nil {
-            owner.archers.castChecks[actor] = nil
-        }
-        if let option = step.startedCast, !world.beginCombatCast(option, by: actor) {
-            owner.abandonCast(of: actor, world: world)
-        }
-        if let option = step.releasedCast {
-            world.releaseCombatCast(option, by: actor)
-        }
-        if step.cancelledCast {
-            world.cancelCombatCast(by: actor)
-        }
     }
 
     /// Hands one movement decision to the mover, which owns the path and the capsule.
@@ -510,5 +490,12 @@ extension CombatLoopRuntime.BehaviorStrikes {
             )
             world.damageCombatDestructible(object, amount: damage)
         }
+    }
+}
+
+nonisolated extension MeleeWeaponProfile {
+    /// Something that swings or shoots: no bare hand, no staff, and no spell.
+    var holdsWeapon: Bool {
+        handType != .handToHand && !handType.drawsAsMagic
     }
 }

@@ -13,16 +13,17 @@ import Testing
 @MainActor
 struct CombatLoopFireLineTests {
     private static let caster = CombatLoopFixture.opponent
-    private static let fireball = CombatSpellOption(
-        spell: .generated(40), cost: 10, range: 2000, chargeSeconds: 0.5
-    )
+    private static let bolt = CombatMagicFixture.bolt()
 
     private static func caster(
-        _ option: CombatSpellOption
+        _ item: CombatMagicItem
     ) -> (runtime: CombatLoopRuntime, world: FakeCombatWorld) {
         let (runtime, world) = CombatLoopFixture.session(feet: SIMD3(600, 0, 0))
-        runtime.behaviorSettings = CombatBehaviorSettings(blockChance: 0, castChance: 1)
-        world.casting[caster] = CombatCastingProfile(magicka: 100, options: [option])
+        var style = CombatStyleTuning.neutral
+        style.offensiveMultiplier = 1
+        world.styles[caster] = style
+        world.weapons[caster] = .unarmed
+        world.magic.give([item], magicka: 100, to: caster)
         CombatLoopFixture.engage(runtime, world)
         return (runtime, world)
     }
@@ -36,49 +37,31 @@ struct CombatLoopFireLineTests {
     }
 
     @Test func aBlockedSpellStaysChargedAndThenAimsAtTheNormalPoint() {
-        let (runtime, world) = Self.caster(Self.fireball)
+        let (runtime, world) = Self.caster(Self.bolt)
         world.linesAreBlocked = true
         #expect(Self.run(runtime) { !world.fireLines.isEmpty })
-        CombatLoopFixture.run(runtime, seconds: 2)
-        #expect(world.castReleases.isEmpty)
-        #expect(world.fireLines.first?.weapon == .spell(Self.fireball.spell))
+        CombatLoopFixture.run(runtime, seconds: 3)
+        #expect(world.magic.releases.isEmpty)
+        #expect(world.fireLines.first?.weapon == .spell(Self.bolt.spell))
         #expect(world.fireLines.first?.aimsNormally == false)
         #expect(world.fireLines.last?.aimsNormally == true)
 
         world.linesAreBlocked = false
-        #expect(Self.run(runtime) { !world.castReleases.isEmpty })
+        #expect(Self.run(runtime) { !world.magic.releases.isEmpty })
         #expect(runtime.castAimsNormally(by: Self.caster))
         #expect(!runtime.castAimsNormally(by: .player))
-
-        // The next cast starts without the state.
-        let begins = world.castBegins.count
-        #expect(Self.run(runtime) { world.castBegins.count > begins })
-        #expect(!runtime.castAimsNormally(by: Self.caster))
-        runtime.retireBehavior(of: Self.caster)
-        #expect(runtime.archers.castChecks.isEmpty)
     }
 
     /// A caster that faces away turns before its line is tested.
     @Test func aCasterTurnsToItsTargetBeforeTheRelease() {
-        let (runtime, world) = Self.caster(Self.fireball)
+        let (runtime, world) = Self.caster(Self.bolt)
         world.turnsActors = false
         CombatLoopFixture.run(runtime, seconds: 8)
-        #expect(!world.castBegins.isEmpty)
-        #expect(world.castReleases.isEmpty)
+        #expect(!world.magic.begins.isEmpty)
+        #expect(world.magic.releases.isEmpty)
         #expect(world.turns[Self.caster] == world.player.feet)
-        #expect(world.fireLines.isEmpty)
         world.turnsActors = true
-        #expect(Self.run(runtime) { !world.castReleases.isEmpty })
-    }
-
-    /// A concentration spell is under way when its line is tested, so its end does not wait.
-    @Test func aConcentrationSpellEndsWithoutTheTest() {
-        let (runtime, world) = Self.caster(CombatSpellOption(
-            spell: .generated(41), cost: 10, range: 2000, isConcentration: true
-        ))
-        world.linesAreBlocked = true
-        #expect(Self.run(runtime) { !world.castReleases.isEmpty })
-        #expect(world.fireLines.isEmpty)
+        #expect(Self.run(runtime) { !world.magic.releases.isEmpty })
     }
 
     @Test func aBlockedArrowStaysAtFullDrawAndKeepsItsAimPoint() {

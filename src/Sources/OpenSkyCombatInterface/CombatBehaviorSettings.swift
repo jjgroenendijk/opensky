@@ -75,19 +75,6 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
     /// started.
     public var fleeBreakDistance: Float = 1800
 
-    /// The chance, 0 through 1, that an actor within weapon reach casts rather than
-    /// swings. Even odds, so a caster neither freezes when closed on nor never casts.
-    public var castChance: Float = 0.5
-
-    /// The chance, rolled once per approach, that an actor out of weapon reach casts
-    /// rather than closes in. A combat style that prefers weapons lowers it.
-    public var rangedCastChance: Float = 1
-
-    /// How long an NPC holds a concentration cast, in seconds. Ours: the player's
-    /// trigger sets the duration (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>).
-    /// 1.5 s shows the beam and lets the caster re-decide soon.
-    public var concentrationSeconds: Float = 1.5
-
     /// How long an actor that lost its target searches before it gives up: the time
     /// after which the game drops a lost target (docs/skyrim/ai/detection.md).
     public var searchSeconds: Float = 30
@@ -96,26 +83,13 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
     public var walkRadius: Float = 0
     /// The band past the back-off radius in which an approach slows to a walk.
     public var slowdownDistance: Float = 0
-    /// A caster closer than this backs off before it casts from range. 0 never backs off.
+    /// Inside this distance an approach has arrived.
     public var backOffRadius: Float = 0
     /// How the two radii change in a fight, and the timers of the pace. Nil keeps the radii.
     public var advance: CombatAdvanceSettings?
-    /// How long a caster may back off before it casts anyway. Ours.
-    public var backOffSeconds: Float = 2
     /// A fighter in reach keeps waiting for its next swing until the target is farther
     /// than its striking distance times this.
     public var weaponRangeHoldMult: Float = 1
-    /// An actor that chose to close in casts anyway past its striking distance times this.
-    public var weaponAbsoluteRangeMult: Float = .infinity
-    /// No spell is cast at a target farther than this.
-    public var spellRangeCap: Float = .infinity
-    /// Below this health fraction an actor casts a healing spell on itself. 0 never heals.
-    public var restoreHealthFraction: Float = 0
-    /// A shout aims at least this long and releases only within this angle, in radians.
-    /// A shout that missed its aim waits the retry time.
-    public var shoutAimSeconds: Float = 2
-    public var shoutToleranceRadians: Float = 5 * .pi / 180
-    public var shoutRetrySeconds: Float = 4
     /// The stage times of a flying actor.
     public var flight = CombatFlightSettings()
     /// The chance, 0 through 1, that an actor in reach starts an attack on one roll. A combat
@@ -154,7 +128,6 @@ nonisolated public struct CombatBehaviorSettings: Equatable, Sendable {
         staggerSeconds: 0.07,
         blockSeconds: 0.16,
         commandIntervalSeconds: 0.05,
-        concentrationSeconds: 0.15,
         searchSeconds: 0.8
     )
 }

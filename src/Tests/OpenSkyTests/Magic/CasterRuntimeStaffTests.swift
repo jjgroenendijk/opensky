@@ -118,8 +118,8 @@ struct CasterRuntimeStaffTests {
         let npc = ActorValueHolder(
             key: .plugin(name: "base.esm", objectID: 0x800), subject: .generated
         )
-        #expect(runtime.heldStaff(of: npc)?.charge == 1000)
-        let cost = try Float(#require(runtime.heldStaff(of: npc)).spell.cost.cost)
+        #expect(runtime.heldStaff(of: npc, in: .right)?.charge == 1000)
+        let cost = try Float(#require(runtime.heldStaff(of: npc, in: .right)).spell.cost.cost)
 
         #expect(runtime.begin(.right, on: npc).failure == nil)
         runtime.advance(delta: 0.5, on: npc)
