@@ -334,9 +334,9 @@ extension ActiveEffectRuntime {
         let effect = ActiveEffect(
             sequence: state.nextSequence, source: source, effect: application.effect,
             caster: caster, mode: application.mode, isDetrimental: application.isDetrimental,
-            duration: 0, values: []
+            duration: 0, values: application.values
         )
-        write(state.adding(effect), for: target)
+        write(state.pulsing(effect), for: target)
         write(state, for: target)
     }
 }

@@ -47,7 +47,7 @@ Two kinds of effect exist only for their scripts:
 
 - An effect with zero duration is stored and removed in the same step. Its scripts get
   `OnEffectStart` and then `OnEffectFinish`.
-- An effect whose archetype OpenSky does not apply is stored with no values, for its duration. A
+- An effect that moves no actor value is stored with one empty value, for its duration. A
   potion that nobody cast has `None` as the caster.
 
 An instance sits on the target actor, so the target's other events, such as `OnHit` and
