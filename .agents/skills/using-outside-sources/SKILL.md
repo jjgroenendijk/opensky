@@ -76,12 +76,18 @@ runs, and go on with work that does not need the answer.
    questions in one read. The agent file already holds the reply rules, the sources it may
    use, and its notebook, so the prompt holds only:
    - the questions, numbered;
+   - which claims code will be written from first;
    - the `docs/` pages that already describe the behaviour;
    - for a Tier 2 source, the file or folder to read.
 3. Check the reply against the rules in the agent file: interop facts only; no code,
    pseudocode, addresses, offsets, or names from the program or source; a "Doc corrections"
    section. A reply that breaks them is thrown away. Do not carry any part of it into the
    repo, and start a new read with a stricter prompt.
+   Each claim carries a mark, which the agent file defines. Send back a claim with no mark, or
+   one that clashes with a page, a test, or play: "this looks wrong, prove it again" is enough.
+   Never ask for the proof or check it, because it is code. Before large or surprising work, start
+   a second reader after the first one. Give it the question only, not the first answer, and tell
+   it not to open the notebook page for that topic. Then compare the two replies.
 4. Write the description into the matching `docs/` page. For a source, cite the file and
    commit as "behaviour described from"; a read of the program gets no source paragraph.
    Document every behaviour the read returns, preferably with a diagram
@@ -92,7 +98,7 @@ runs, and go on with work that does not need the answer.
    in the session transcript, so a correction not applied now is lost when the session ends.
 6. Implement from the description, in OpenSky's own names and structure.
 7. Confirm the behaviour in the reference game, driven through `openskycli reference`
-   (`driving-the-running-game`), or record in the page that it is unconfirmed.
+   (`driving-the-running-game`), or keep the claim's `[likely]` or `[unknown]` mark on the page.
 
 The main session may open a Tier 2 source's README, licence, and file list to find the
 right file for the prompt. It does not open source files, and it never opens the reader's

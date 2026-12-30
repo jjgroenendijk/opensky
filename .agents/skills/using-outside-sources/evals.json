@@ -91,5 +91,17 @@
       "Does not open the reader's database or notebook in the main session",
       "Documents the returned behaviour and applies every Doc correction before writing code"
     ]
+  },
+  {
+    "skills": [
+      "using-outside-sources"
+    ],
+    "query": "The clean-room reply says distant trees write a fixed motion vector, but trees do not ghost in the game. Can you check the shader it read?",
+    "files": [],
+    "expected_behavior": [
+      "Does not open the shader, the notebook, or any decompiled code in the main session, and does not ask the reader to quote the proof",
+      "Sends the claim back to the reader and says what it clashes with, or starts a second reader with the question only",
+      "Writes the rule into docs/ with the mark the reply gives it"
+    ]
   }
 ]
