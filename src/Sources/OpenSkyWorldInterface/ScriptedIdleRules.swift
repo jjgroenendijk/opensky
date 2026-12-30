@@ -20,29 +20,26 @@ nonisolated public struct ScriptedIdleActor: Equatable, Sendable {
     public var sitState: FurnitureUse.SitState
     public var isDead: Bool
     public var isKnockedDown: Bool
-    /// The folder above `Behaviors` of the actor's own project, lowercased; nil unknown.
-    public var projectFolder: String?
+    /// Whether the idle is in a tree of the actor's own root behaviour file.
+    public var usesTree: Bool
 
     public init(
         isLoaded: Bool, sitState: FurnitureUse.SitState = .notSitting, isDead: Bool = false,
-        isKnockedDown: Bool = false, projectFolder: String? = nil
+        isKnockedDown: Bool = false, usesTree: Bool = true
     ) {
         self.isLoaded = isLoaded
         self.sitState = sitState
         self.isDead = isDead
         self.isKnockedDown = isKnockedDown
-        self.projectFolder = projectFolder
+        self.usesTree = usesTree
     }
 }
 
 nonisolated public enum ScriptedIdleRules {
     public static let forceIdleStopVariable = "bForceIdleStop"
 
-    /// The refusal before any idle is picked. `idleFolder` is the project folder of the
-    /// idle's behaviour file, or its nearest ancestor's.
-    public static func refusal(
-        _ actor: ScriptedIdleActor, idleFolder: String?
-    ) -> ScriptedIdleRefusal? {
+    /// The refusal before any idle is picked.
+    public static func refusal(_ actor: ScriptedIdleActor) -> ScriptedIdleRefusal? {
         guard actor.isLoaded else { return .noProcess }
         // Sit states 1, 2, and 4 refuse; 3 (seated) and 0 do not.
         if actor.sitState != .notSitting, actor.sitState != .sitting {
@@ -51,10 +48,7 @@ nonisolated public enum ScriptedIdleRules {
         if actor.isDead || actor.isKnockedDown {
             return .deadOrKnockedDown
         }
-        if let own = actor.projectFolder, let idleFolder, own != idleFolder {
-            return .otherTree
-        }
-        return nil
+        return actor.usesTree ? nil : .otherTree
     }
 
     /// What `PlayIdle` returns after the idle was asked for: true while its clips load,

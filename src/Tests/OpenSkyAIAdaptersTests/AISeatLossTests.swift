@@ -146,6 +146,12 @@ struct AISeatLossTests {
         #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
     }
 
+    @Test func aSecondHitAsksForTheQuickExitAgain() {
+        adapter.furnitureWorlds.repeatExit(of: Self.actor)
+        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.quick])
+        #expect(host.fakeFurniture.vacateCalls.isEmpty)
+    }
+
     @Test func aFallingPlayerLeavesTheSeat() {
         host.gameSession = FakeGameSessionPort()
         host.fakeFurniture.occupancies[.player] = FurnitureOccupancy(seat: Self.seat, entry: 1)

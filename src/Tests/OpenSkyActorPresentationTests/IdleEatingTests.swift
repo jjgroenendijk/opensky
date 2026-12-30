@@ -35,6 +35,7 @@ struct IdleEatingTests {
             ESMFixture.recordBytes("IDLE", formID: 0x10, fields: [
                 ("EDID", ESMFixture.zstring("EatingRoot")),
                 ("ENAM", ESMFixture.zstring("idleEatingStandingStart")),
+                ("DNAM", ESMFixture.zstring(PairedIdleWorld.master)),
                 ("ANAM", ESMFixture.u32(0x08, 0)),
                 ("DATA", ESMFixture.u8(0, 0, 0, 0) + ESMFixture.u16(0))
             ])

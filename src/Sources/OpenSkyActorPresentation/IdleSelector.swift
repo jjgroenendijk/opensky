@@ -28,15 +28,23 @@ nonisolated public struct IdleSelector {
 
     private let children: Children
     private let check: Check
+    /// Whether the actor uses the tree an idle is in. Tested once, where a walk starts.
+    private let usesTree: (ResolvedFormID) -> Bool
 
-    init(children: @escaping Children, check: @escaping Check) {
+    init(
+        children: @escaping Children, usesTree: @escaping (ResolvedFormID) -> Bool = { _ in true },
+        check: @escaping Check
+    ) {
         self.children = children
+        self.usesTree = usesTree
         self.check = check
     }
 
-    init(store: IdleStore, check: @escaping Check) {
+    /// `behavior` is the root behavior file of the actor, lowercased. Nil uses no tree.
+    init(store: IdleStore, behavior: String?, check: @escaping Check) {
         self.init(
             children: { id in store.forest.children(of: id).compactMap { store.idles.record($0) } },
+            usesTree: { behavior != nil && store.treeFile(of: $0) == behavior },
             check: check
         )
     }
@@ -50,10 +58,10 @@ nonisolated public struct IdleSelector {
         random: (Int) -> Int
     ) -> IdleSelection {
         let (order, startIndex) = ordering
-        let start = entries.isEmpty ? 0 : ((startIndex % entries.count) + entries.count)
+        let first = entries.isEmpty ? 0 : ((startIndex % entries.count) + entries.count)
             % entries.count
         let visitOrder = order == .sequence
-            ? Array(start ..< entries.count) + Array(0 ..< start)
+            ? Array(first ..< entries.count) + Array(0 ..< first)
             : Array(entries.indices)
         var results: [Int: Walk] = [:]
         for index in visitOrder {
@@ -62,7 +70,7 @@ nonisolated public struct IdleSelector {
                 results[index] = Walk(chosen: nil, trace: [trace(entry, 0, .alreadyPlayed)])
                 continue
             }
-            let walk = walk(entry, depth: 0)
+            let walk = start(at: entry)
             results[index] = walk
             if order == .sequence, walk.chosen != nil {
                 break
@@ -92,7 +100,7 @@ nonisolated public struct IdleSelector {
     public func select(roots: [ResolvedRecord<IdleAnimation>]) -> IdleSelection {
         var traces: [IdleCandidateTrace] = []
         for (index, root) in roots.enumerated() {
-            let walk = walk(root, depth: 0)
+            let walk = start(at: root)
             traces += walk.trace
             if let chosen = walk.chosen {
                 traces += roots.dropFirst(index + 1).flatMap { notReached($0, depth: 0) }
@@ -106,7 +114,7 @@ nonisolated public struct IdleSelector {
     /// sibling order. A failing node hides everything below it. Flight path builders read
     /// the tree this way (docs/skyrim/world/dragon-landing.md#candidates).
     public func passing(roots: [ResolvedRecord<IdleAnimation>]) -> [ResolvedRecord<IdleAnimation>] {
-        roots.flatMap(passing(below:))
+        roots.filter { usesTree($0.id) }.flatMap(passing(below:))
     }
 
     private func passing(below node: ResolvedRecord<IdleAnimation>)
@@ -120,6 +128,13 @@ nonisolated public struct IdleSelector {
     private struct Walk {
         let chosen: ResolvedRecord<IdleAnimation>?
         let trace: [IdleCandidateTrace]
+    }
+
+    private func start(at node: ResolvedRecord<IdleAnimation>) -> Walk {
+        guard usesTree(node.id) else {
+            return Walk(chosen: nil, trace: [trace(node, 0, .rejected("behavior graph"))])
+        }
+        return walk(node, depth: 0)
     }
 
     /// A passing node hands over to its first playable child; it plays itself

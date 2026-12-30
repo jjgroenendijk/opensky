@@ -10,17 +10,22 @@ nonisolated public struct IdleAnimation: Equatable, Sendable {
     public struct Properties: Equatable, Sendable {
         public let loopMinimum: UInt8
         public let loopMaximum: UInt8
-        /// 0x01 loose, 0x02 sequence, 0x04 no attacking.
+        /// 0x01 parent, 0x02 sequence, 0x04 no attacking.
         public let flags: UInt8
         public let animationGroupSection: UInt8
         public let replayDelay: UInt16
+
+        /// A top idle with no action that `PlayIdle` still finds.
+        public var isParent: Bool {
+            flags & 0x01 != 0
+        }
     }
 
     public let formID: FormID
     public let editorID: String?
     public let conditions: [Condition]
-    /// DNAM, the behavior file, relative to `Data/meshes`. A child without one uses
-    /// its nearest ancestor's (`IdleStore.inheritingBehaviorFile`).
+    /// DNAM, the behavior file, relative to `Data/meshes`. Only a top idle's counts
+    /// (docs/skyrim/formats/idle.md#idle).
     public var fileName: String?
     /// ENAM, the behavior-graph event the idle sends.
     public let animationEvent: String?

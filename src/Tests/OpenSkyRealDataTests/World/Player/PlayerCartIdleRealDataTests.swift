@@ -22,7 +22,7 @@ struct PlayerCartIdleRealDataTests {
             let picked = try #require(
                 store.idles.records.first { $0.record.editorID == editorID }, "\(editorID)"
             )
-            let idle = store.inheritingBehaviorFile(picked)
+            let idle = store.withTreeFile(picked)
             let plan = resolver.plan(for: idle)
             #expect(!plan.clipPaths.isEmpty, "\(editorID) resolved to no clip")
             for path in plan.clipPaths {

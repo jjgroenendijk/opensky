@@ -186,13 +186,14 @@ nonisolated public final class IdlePlaybackResolver {
     }
 
     /// `meshes\actors\character\` for `Actors\Character\Behaviors\0_Master.hkx`:
-    /// clip and behavior names are relative to the folder above `Behaviors`.
+    /// clip and behavior names are relative to the folder above `Behaviors`, which the
+    /// wolf's project calls `Behaviors Wolf`.
     static func projectFolder(of behaviorFile: String?) -> String {
         let lower = (behaviorFile ?? "").lowercased()
-        guard let range = lower.range(of: "behaviors\\", options: .backwards) else {
+        guard let range = lower.range(of: "\\behaviors", options: .backwards) else {
             return "meshes\\actors\\character\\"
         }
-        return "meshes\\" + lower[..<range.lowerBound]
+        return "meshes\\" + lower[..<range.lowerBound] + "\\"
     }
 
     /// A root DNAM path is relative to `meshes`; a referenced behavior is

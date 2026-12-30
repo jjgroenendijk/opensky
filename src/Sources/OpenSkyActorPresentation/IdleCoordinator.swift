@@ -25,6 +25,8 @@ public protocol IdleWorld: AnyObject {
     var idleStateSequence: UInt64 { get }
     /// Whether the actor runs its own behavior graph, without building a condition context.
     func runsOwnGraph(_ actor: ReferenceKey) -> Bool
+    /// The behavior file whose idle trees the actor uses; nil finds no idle.
+    func rootBehavior(of actor: ReferenceKey) -> String?
     /// Whether the actor will run its own graph, which is not up yet. False for the rider of
     /// a vehicle, which has none.
     func isGraphStarting(_ actor: ReferenceKey) -> Bool
@@ -224,6 +226,8 @@ public final class IdleCoordinator {
     var sittingBy: [ReferenceKey: Float] = [:]
     /// Actors whose graph refused the event of their entry or exit.
     var refusedSeatEvents: Set<ReferenceKey> = []
+    /// Actors whose exit idle still loads after a hit.
+    var quickLeavers: Set<ReferenceKey> = []
     /// Which engine action each graph event asks for.
     public var responses: ActorResponses {
         didSet { responseChanges = ActorResponseChanges(responses) }
@@ -434,7 +438,7 @@ extension IdleCoordinator {
             ))
         }
         sessions[actor, default: Session()].savedPlay = SavedIdlePlay(idle: picked.id)
-        let chosen = store?.inheritingBehaviorFile(picked) ?? picked
+        let chosen = store?.withTreeFile(picked) ?? picked
         if refusesSeatEvent(chosen.record.animationEvent, source: source, on: actor) {
             refusedSeatEvents.insert(actor)
             return record(.refused(chosen, by: selection, source: source, on: actor))

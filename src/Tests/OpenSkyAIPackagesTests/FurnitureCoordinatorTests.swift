@@ -68,6 +68,12 @@ private final class FakeFurnitureWorld: FurnitureWorld {
         exitIdles[actor] = exit != nil
     }
 
+    var repeatedExits: [ReferenceKey] = []
+
+    func repeatExit(of actor: ReferenceKey) {
+        repeatedExits.append(actor)
+    }
+
     func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool {
         loadingExits.contains(actor)
     }
@@ -507,5 +513,18 @@ extension FurnitureCoordinatorTests {
         #expect(!occupancy.isInstant)
         #expect(world.seated[farmer] == occupancy)
         #expect(furniture.isInUse(bench, marker: seat.index, ignoringReserved: true))
+    }
+
+    /// A hit on an actor that gets off picks its exit again; a normal get-up does not.
+    @Test func aSecondHitRepeatsTheExit() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        _ = try furniture.use(bench, by: farmer).get()
+        world.loadingExits = [farmer]
+        #expect(furniture.stand(farmer, exit: .quick))
+        #expect(world.repeatedExits.isEmpty)
+        #expect(furniture.stand(farmer, exit: .quick))
+        #expect(!furniture.stand(farmer))
+        #expect(world.repeatedExits == [farmer])
     }
 }

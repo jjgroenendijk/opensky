@@ -4,6 +4,7 @@
 public import Metal
 import OpenSkyAIPackages
 public import OpenSkyAssetCache
+import OpenSkyBehavior
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -203,7 +204,8 @@ nonisolated extension CellProviderIndexes.RecordStores {
             EquipmentCatalog.build(from: context.loadOrder)
         }
         async let actorValues = progress.measure(.actorStats) {
-            actorValueBaselines(context)
+            let baselines = actorValueBaselines(context)
+            return (baselines, rootBehaviors(of: baselines, in: context.fileSystem))
         }
         async let scripted = progress.measure(.quests) {
             CellProviderIndexes.ScriptedData(
@@ -223,20 +225,45 @@ nonisolated extension CellProviderIndexes.RecordStores {
         }
         let (idleStore, effects) = try await idles
         let (presentation, menuData) = try await menus
+        let (baselines, rootBehaviors) = try await actorValues
         return try await Self(
             dialogue: dialogue,
             packages: packages,
             world: world,
             equipment: equipment,
-            actorValueBaselines: actorValues,
+            actorValueBaselines: baselines,
             scripted: scripted,
             loadOrder: CellProviderIndexes.LoadOrderStores(
                 idles: idleStore,
+                rootBehaviors: rootBehaviors,
                 effects: effects,
                 presentation: presentation,
                 menus: menuData
             )
         )
+    }
+
+    /// The root behaviour file of each race's graph project, by the project's archive path.
+    /// Written as an idle's `DNAM` names it: relative to `meshes`, here in lowercase.
+    private static func rootBehaviors(
+        of baselines: ActorValueBaselineResolver, in fileSystem: any GameFileSource
+    ) -> [String: String] {
+        let graphs = (baselines.resolver?.races.values).map { races in
+            races.map(\.details.behaviorGraphs)
+        } ?? []
+        let projects = Set(graphs.flatMap { [$0.male, $0.female] }.compactMap { model in
+            model.map { ActorGraphCore.projectPath(modelPath: $0.path) }
+        })
+        var roots: [String: String] = [:]
+        for project in projects where fileSystem.exists(project) {
+            let path = attempt {
+                try BehaviorProjectAsset.rootBehaviorPath(
+                    fileSystem: fileSystem, projectPath: project
+                )
+            }
+            roots[project] = path.map { String($0.trimmingPrefix("meshes\\")) }
+        }
+        return roots
     }
 
     /// The stat derivation and the baselines over it share one

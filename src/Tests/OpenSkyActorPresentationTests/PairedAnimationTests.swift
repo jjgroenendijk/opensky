@@ -15,7 +15,15 @@ import Testing
 
 @MainActor
 final class PairedIdleWorld: IdleWorld {
+    static let master = "Actors\\Character\\Behaviors\\0_Master.hkx"
+
     var graphFlags: Set<String> = []
+    /// The root behavior file of every actor, lowercased.
+    var rootBehavior: String? = PairedIdleWorld.master.lowercased()
+
+    func rootBehavior(of _: ReferenceKey) -> String? {
+        rootBehavior
+    }
 
     func idleGraphFlag(_ name: String, on _: ReferenceKey) -> Bool {
         graphFlags.contains(name)

@@ -31,7 +31,8 @@ struct IdleSandboxMarkersTests {
             ESMFixture.recordBytes("IDLE", formID: 0x11, fields: [
                 ("EDID", ESMFixture.zstring("IdleWarmHands")),
                 ("ENAM", ESMFixture.zstring("IdleWarmHands")),
-                ("DATA", ESMFixture.u8(0, 0, 0, 0) + ESMFixture.u16(0))
+                ("DNAM", ESMFixture.zstring(PairedIdleWorld.master)),
+                ("DATA", ESMFixture.u8(0, 0, 1, 0) + ESMFixture.u16(0))
             ]),
             ESMFixture.recordBytes("IDLM", formID: 0x30, fields: [
                 ("EDID", ESMFixture.zstring("FireMarker")),

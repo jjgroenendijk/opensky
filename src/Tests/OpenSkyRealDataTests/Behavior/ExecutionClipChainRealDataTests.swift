@@ -68,7 +68,7 @@ struct ExecutionClipChainRealDataTests {
         let names: Set = ["IdleExecutionerEnterInstant", "IdleExecutionerIdle"]
         let plans = store.idles.records
             .filter { names.contains($0.record.editorID ?? "") }
-            .map { resolver.plan(for: store.inheritingBehaviorFile($0)) }
+            .map { resolver.plan(for: store.withTreeFile($0)) }
         try #require(plans.count == names.count)
         let props = plans.map(\.prop)
         let axe = props.first {

@@ -34,12 +34,14 @@ struct ScriptedIdleQueueTests {
             ("EDID", ESMFixture.zstring("ActionActivate"))
         ])]
         records += [
-            (UInt32(0x10), "EnterPerch", UInt32(0x08)), (0x11, "Bite", 0), (0x12, "Roar", 0)
+            (UInt32(0x10), "EnterPerch", UInt32(0x08)), (0x13, "Attacks", 0),
+            (0x11, "Bite", 0x13), (0x12, "Roar", 0x13)
         ].map { formID, name, parent in
             ESMFixture.recordBytes("IDLE", formID: formID, fields: [
                 ("EDID", ESMFixture.zstring(name)), ("ENAM", ESMFixture.zstring(name)),
+                ("DNAM", ESMFixture.zstring(PairedIdleWorld.master)),
                 ("ANAM", ESMFixture.u32(parent, 0)),
-                ("DATA", ESMFixture.u8(0, 0, 0, 0) + ESMFixture.u16(0))
+                ("DATA", ESMFixture.u8(0, 0, 1, 0) + ESMFixture.u16(0))
             ])
         }
         let store = try IdleStore(plugins: [("Base.esm", ESMFixture.plugin(records: records))])

@@ -36,6 +36,7 @@ nonisolated public struct IdleStore: Sendable {
     public let foods: [IdleFood]
     private let index: RecordIndex
     private let formLists: FormListStore
+    private let treeFiles: [ResolvedFormID: String]
 
     public init(index: RecordIndex) {
         idles = TypedRecordStore(
@@ -67,6 +68,7 @@ nonisolated public struct IdleStore: Sendable {
             parent: \.parent, previousSibling: \.previousSibling
         )
         forest = RecordForest(actionLinks + idleLinks)
+        treeFiles = Self.storedTrees(idles, forest: forest, actions: actions)
         self.index = index
         let formLists = FormListStore(index: index)
         self.formLists = formLists
@@ -101,23 +103,57 @@ nonisolated public struct IdleStore: Sendable {
         forest.roots.flatMap { actions.contains($0) ? forest.children(of: $0) : [$0] }
     }
 
-    /// An idle with no behavior file plays on its nearest ancestor's: the chopping
-    /// block's `IdleExecutioneeIdle` has none, and its ancestor `Chair` names `0_Master.hkx`.
-    public func inheritingBehaviorFile(
+    /// The behavior file a pick finds the idle's tree by, lowercased: the `DNAM` of its top
+    /// idle. Nil for a tree no pick finds (docs/skyrim/animation/idle-runtime.md#trees).
+    public func treeFile(of idle: ResolvedFormID) -> String? {
+        treeFiles[Self.top(of: idle, in: forest, actions: actions)]
+    }
+
+    /// The idle with the behavior file of its top idle. Its own file never counts.
+    public func withTreeFile(
         _ idle: ResolvedRecord<IdleAnimation>
     ) -> ResolvedRecord<IdleAnimation> {
-        guard idle.record.fileName?.isEmpty ?? true else { return idle }
-        var visited: Set<ResolvedFormID> = [idle.id]
-        var next = forest.parent(of: idle.id)
-        while let id = next, visited.insert(id).inserted {
-            if let file = idles.record(id)?.record.fileName, !file.isEmpty {
-                var record = idle.record
-                record.fileName = file
-                return ResolvedRecord(id: idle.id, record: record, sourcePlugin: idle.sourcePlugin)
-            }
-            next = forest.parent(of: id)
+        let top = Self.top(of: idle.id, in: forest, actions: actions)
+        var record = idle.record
+        record.fileName = idles.record(top)?.record.fileName
+        return ResolvedRecord(id: idle.id, record: record, sourcePlugin: idle.sourcePlugin)
+    }
+
+    private static func top(
+        of idle: ResolvedFormID, in forest: RecordForest<ResolvedFormID>,
+        actions: Set<ResolvedFormID>
+    ) -> ResolvedFormID {
+        var top = idle
+        var visited: Set<ResolvedFormID> = [idle]
+        while
+            let parent = forest.parent(of: top), !actions.contains(parent),
+            visited.insert(parent).inserted
+        {
+            top = parent
         }
-        return idle
+        return top
+    }
+
+    /// One tree per behavior file and action: the last loaded one. A tree without an action
+    /// counts only with the "parent" flag.
+    private static func storedTrees(
+        _ idles: TypedRecordStore<IdleAnimation>, forest: RecordForest<ResolvedFormID>,
+        actions: Set<ResolvedFormID>
+    ) -> [ResolvedFormID: String] {
+        struct Place: Hashable {
+            let action: ResolvedFormID?
+            let file: String
+        }
+        var trees: [Place: ResolvedFormID] = [:]
+        for idle in idles.records {
+            let parent = forest.parent(of: idle.id)
+            guard
+                let file = idle.record.fileName?.lowercased(), !file.isEmpty,
+                parent.map(actions.contains) ?? (idle.record.properties?.isParent == true)
+            else { continue }
+            trees[Place(action: parent, file: file)] = idle.id
+        }
+        return Dictionary(uniqueKeysWithValues: trees.map { ($0.value, $0.key.file) })
     }
 
     /// The top idles under one AACT action, in sibling order.

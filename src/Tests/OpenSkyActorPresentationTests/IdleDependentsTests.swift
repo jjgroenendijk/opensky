@@ -36,9 +36,9 @@ struct IdleDependentsTests {
         #expect(context.target == block)
     }
 
-    /// `GetSitting` reads 4 while the actor gets up, then 0. A sit whose idle still
+    /// With no exit idle the actor is off its seat in the same step. A sit whose idle still
     /// loads keeps reading 1.
-    @Test func gettingUpReadsReadyToStandUntilTheStandUpEnds() {
+    @Test func gettingUpWithoutAnExitIdleEndsAtOnce() {
         let idles = IdleCoordinator(world: nil, data: nil)
         let sitter = Self.actor(1)
         let loader = Self.actor(2)
@@ -50,10 +50,6 @@ struct IdleDependentsTests {
         )
 
         idles.leaveFurniture(sitter)
-        #expect(idles.furnitureUses[sitter]?.sitState == .readyToStand)
-        idles.advanceSitStates(now: IdleCoordinator.standUpSeconds / 2)
-        #expect(idles.furnitureUses[sitter]?.sitState == .readyToStand)
-        idles.advanceSitStates(now: IdleCoordinator.standUpSeconds)
         #expect(idles.furnitureUses[sitter] == nil)
         #expect(idles.furnitureUses[loader]?.sitState == .loading)
     }

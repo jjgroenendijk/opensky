@@ -44,17 +44,12 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
         projectPath: String
     ) throws -> BehaviorProjectAsset {
         let folder = Self.folder(of: projectPath)
-        let project = try objects(projectPath, fileSystem) { graph in
-            graph.objects(ofClass: HKBProjectData.className).lazy
-                .compactMap { HKBProjectData.decode(at: target($0), in: graph) }.first
-        }
-        guard let characterName = project?.characterFilenames.compactMap(\.self).first
-        else { throw BehaviorProjectAssetError.noCharacter(projectPath) }
-        let characterPath = join(folder, characterName)
-        let characterGraph = try read(characterPath, fileSystem)
-        let character = Self.character(in: characterGraph)
+        let (characterPath, characterGraph) = try characterFile(
+            ofProject: projectPath, fileSystem
+        )
         guard
-            let character, let behaviorName = character.behaviorFilename,
+            let character = Self.character(in: characterGraph),
+            let behaviorName = character.behaviorFilename,
             let rigName = character.rigName
         else { throw BehaviorProjectAssetError.noCharacter(characterPath) }
         let behaviorPath = join(folder, behaviorName)
@@ -81,6 +76,31 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
                 character: character, in: characterGraph
             )
         )
+    }
+
+    /// The archive path of the project's root behaviour, without decoding the graph.
+    public static func rootBehaviorPath(
+        fileSystem: any GameFileSource, projectPath: String
+    ) throws -> String {
+        let (path, graph) = try characterFile(ofProject: projectPath, fileSystem)
+        guard let behaviorName = character(in: graph)?.behaviorFilename else {
+            throw BehaviorProjectAssetError.noCharacter(path)
+        }
+        return join(folder(of: projectPath), behaviorName)
+    }
+
+    /// The first character file the project names.
+    private static func characterFile(
+        ofProject projectPath: String, _ fileSystem: any GameFileSource
+    ) throws -> (path: String, graph: HKXObjectGraph) {
+        let project = try objects(projectPath, fileSystem) { graph in
+            graph.objects(ofClass: HKBProjectData.className).lazy
+                .compactMap { HKBProjectData.decode(at: target($0), in: graph) }.first
+        }
+        guard let name = project?.characterFilenames.compactMap(\.self).first
+        else { throw BehaviorProjectAssetError.noCharacter(projectPath) }
+        let path = join(folder(of: projectPath), name)
+        return try (path, read(path, fileSystem))
     }
 
     /// The rig as a behaviour graph poses it, with its ragdoll bones.

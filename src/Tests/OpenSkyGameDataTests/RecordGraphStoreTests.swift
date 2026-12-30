@@ -11,6 +11,7 @@ import Testing
 
 struct RecordGraphStoreTests {
     private typealias Fixture = ESMFixture
+    private static let master = "Actors\\Character\\Behaviors\\0_Master.hkx"
 
     private static func id(_ objectID: UInt32) -> ResolvedFormID {
         ResolvedFormID(plugin: "Base.esm", objectID: objectID)
@@ -65,18 +66,35 @@ struct RecordGraphStoreTests {
         #expect(IdleStore(plugins: []).foods.isEmpty)
     }
 
-    @Test func anIdleWithNoBehaviorFileUsesItsNearestAncestors() throws {
-        let master = "Actors\\Character\\Behaviors\\0_Master.hkx"
+    /// The top idle's file counts for its whole tree, and an idle's own file never does.
+    @Test func theTopIdleNamesTheBehaviorFileOfItsTree() throws {
         let store = try IdleStore(plugins: Self.plugin([
-            Self.idle(0x10, parent: 0, previous: 0, group: 0, behavior: master),
-            Self.idle(0x11, parent: 0x10, previous: 0, group: 0),
+            Fixture.recordBytes("AACT", formID: 0x08, fields: []),
+            Self.idle(0x10, parent: 0x08, previous: 0, group: 0, behavior: Self.master),
+            Self.idle(0x11, parent: 0x10, previous: 0, group: 0, behavior: "Actors\\Other.hkx"),
             Self.idle(0x12, parent: 0x11, previous: 0, group: 0)
         ]))
-        let leaf = try #require(store.idles.record(Self.id(0x12)))
-        #expect(leaf.record.fileName == nil)
-        #expect(store.inheritingBehaviorFile(leaf).record.fileName == master)
-        let root = try #require(store.idles.record(Self.id(0x10)))
-        #expect(store.inheritingBehaviorFile(root).record.fileName == master)
+        for id in [UInt32(0x10), 0x11, 0x12] {
+            let idle = try #require(store.idles.record(Self.id(id)))
+            #expect(store.withTreeFile(idle).record.fileName == Self.master)
+            #expect(store.treeFile(of: idle.id) == Self.master.lowercased())
+        }
+    }
+
+    /// A tree without a file, or without an action and the "parent" flag, is never found, and
+    /// the last of two trees with one file and action replaces the first.
+    @Test func onlyStoredTreesAreFound() throws {
+        let store = try IdleStore(plugins: Self.plugin([
+            Fixture.recordBytes("AACT", formID: 0x08, fields: []),
+            Self.idle(0x10, parent: 0x08, previous: 0, group: 0, behavior: Self.master),
+            Self.idle(0x11, parent: 0x08, previous: 0x10, group: 0, behavior: Self.master),
+            Self.idle(0x12, parent: 0x08, previous: 0x11, group: 0),
+            Self.idle(0x13, parent: 0, previous: 0, group: 0, behavior: Self.master),
+            Self.idle(0x14, parent: 0, previous: 0, group: 0, behavior: Self.master, flags: 1)
+        ]))
+        let found = [UInt32(0x10), 0x11, 0x12, 0x13, 0x14]
+            .filter { store.treeFile(of: Self.id($0)) != nil }
+        #expect(found == [0x11, 0x14])
     }
 
     @Test func resolvesCameraShotsAndCountsDanglingOnes() throws {
@@ -189,12 +207,13 @@ struct RecordGraphStoreTests {
         parent: UInt32,
         previous: UInt32,
         group: UInt8,
-        behavior: String? = nil
+        behavior: String? = nil,
+        flags: UInt8 = 0
     ) -> Data {
         let file = behavior.map { [("DNAM", Fixture.zstring($0))] } ?? []
         return Fixture.recordBytes("IDLE", formID: formID, fields: file + [
             ("ANAM", Fixture.u32(parent, previous)),
-            ("DATA", Fixture.u8(0, 0, 0, group) + Fixture.u16(0))
+            ("DATA", Fixture.u8(0, 0, flags, group) + Fixture.u16(0))
         ])
     }
 

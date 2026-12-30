@@ -158,6 +158,13 @@ extension IdlePlacementAdapter {
         game.actorGraphWorld.graphs.instance(of: actor) != nil
     }
 
+    /// A player whose race loads no graph of its own runs the character's.
+    public func rootBehavior(of actor: ReferenceKey) -> String? {
+        guard actor == .player else { return game.actorGraphWorld.rootBehavior(of: actor) }
+        let project = game.player.graphProject ?? PlayerBehaviorGraph.characterProjectPath
+        return game.actorRecords?.rootBehaviors[project]
+    }
+
     public func isGraphStarting(_ actor: ReferenceKey) -> Bool {
         // The rider of a cart plays its clips with no graph, so no graph is on its way.
         actor != .player && game.actorGraphWorld.canRunGraph(actor)

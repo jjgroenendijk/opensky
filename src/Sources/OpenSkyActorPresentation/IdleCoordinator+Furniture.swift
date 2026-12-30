@@ -13,7 +13,8 @@ extension IdleCoordinator {
     /// The tree the game picks a furniture entry idle from.
     static let furnitureEntryAction = "ActionActivate"
 
-    /// How long an actor reads `GetSitting` 4 after it gets up when no exit idle plays.
+    /// How long an actor reads `GetSitting` 4 when its exit event was sent, but the length of
+    /// the clip is not known and no graph event may ever end it.
     static let standUpSeconds: Float = 1
 
     /// The instant entry (docs/skyrim/world/furniture-instant-entry.md): the `ActionActivate`
@@ -67,36 +68,36 @@ extension IdleCoordinator {
     }
 
     /// Plays the exit idle the `ActionActivate` tree picks once the actor reads
-    /// `GetSitting` 4. The actor reads 4 until the exit clip ends, or for
-    /// `standUpSeconds` when no exit idle plays; then the seat idle just stops.
-    /// The idle conditions read `exit` only while the tree picks.
+    /// `GetSitting` 4, which lasts until the exit clip ends. The idle conditions read `exit`
+    /// only while the tree picks. See docs/skyrim/world/furniture.md#getting-up.
     @discardableResult
     public func leaveFurniture(_ actor: ReferenceKey, exit: FurnitureExit = .normal)
         -> IdleReport?
     {
-        guard furnitureUses[actor] != nil else { return nil }
+        guard let use = furnitureUses[actor] else { return nil }
+        let isOnItsWay = use.sitState == .readyToStand && standingUntil[actor] != nil
         let now = world?.idleAnimationTime ?? 0
         furnitureUses[actor]?.sitState = .readyToStand
         furnitureUses[actor]?.exit = exit
-        defer { furnitureUses[actor]?.exit = nil }
         sittingBy[actor] = nil
         refusedSeatEvents.remove(actor)
-        let report = store.flatMap { store -> IdleReport? in
-            let roots = store.roots(underAction: Self.furnitureEntryAction)
-            let selection = selector(for: actor).select(roots: roots)
-            // Something else already moved an instant leaver, so only an idle picked for
-            // that exit may play, not the clip that carries an actor out of its seat.
-            guard exit != .instant || picksInstantExit(selection) else { return nil }
-            return play(selection, on: actor, source: Self.furnitureExitSource, now: now)
-        }
-        // The actor stays "getting off" until the furniture's time limit ends it.
-        if report?.failure == Self.graphRefusal {
-            standingUntil[actor] = nil
+        quickLeavers.remove(actor)
+        let report = playExit(exit, of: actor, now: now)
+        furnitureUses[actor]?.exit = nil
+        if exit != .instant, report?.chosen == nil || report?.failure == Self.graphRefusal {
+            refusedSeatEvents.remove(actor)
+            // A second hit asks again, but the way out that already plays goes on.
+            if exit == .normal || !isOnItsWay {
+                exitFailed(of: actor, isQuick: exit == .quick)
+            }
             return report
         }
         // A loading exit plays when it arrives; the seat idle holds until then.
         if report?.failure == "loading" {
             standingUntil[actor] = now ... now + Self.exitLoadSeconds
+            if exit == .quick {
+                quickLeavers.insert(actor)
+            }
             return report
         }
         let exitSeconds = report.flatMap(Self.exitSeconds)
@@ -105,6 +106,32 @@ extension IdleCoordinator {
         }
         standingUntil[actor] = now ... now + (exitSeconds ?? Self.standUpSeconds)
         return report
+    }
+
+    private func playExit(
+        _ exit: FurnitureExit, of actor: ReferenceKey, now: Float
+    ) -> IdleReport? {
+        guard let store else { return nil }
+        let roots = store.roots(underAction: Self.furnitureEntryAction)
+        let selection = selector(for: actor).select(roots: roots)
+        // Something else already moved an instant leaver, so only an idle picked for
+        // that exit may play, not the clip that carries an actor out of its seat.
+        guard exit != .instant || picksInstantExit(selection) else { return nil }
+        // A second hit that finds nothing does not end the exit that plays.
+        guard exit != .quick || selection.chosen != nil else { return nil }
+        return play(selection, on: actor, source: Self.furnitureExitSource, now: now)
+    }
+
+    /// No exit idle passed, or the graph refused its event. After a hit the actor stays
+    /// "getting off" until the furniture's time limit ends it; else it is taken off at once.
+    private func exitFailed(of actor: ReferenceKey, isQuick: Bool) {
+        standingUntil[actor] = nil
+        guard !isQuick else {
+            refusedSeatEvents.insert(actor)
+            return
+        }
+        leaveFurniture(actor, exit: .instant)
+        forgetFurniture(actor)
     }
 
     /// The actor uses no furniture any more, with no stand-up time and no exit clip to wait
@@ -117,6 +144,7 @@ extension IdleCoordinator {
         sittingBy[actor] = nil
         standingUntil[actor] = nil
         refusedSeatEvents.remove(actor)
+        quickLeavers.remove(actor)
     }
 
     /// The actor's idle and furniture end, a waiting idle too, with no exit clip.
@@ -134,7 +162,7 @@ extension IdleCoordinator {
     static let graphRefusal = "the graph refused the event"
 
     /// Whether the actor's exit idle has not begun, so it has not left the seat yet: the idle
-    /// still loads, or the graph refused it.
+    /// still loads, or a hit found no exit.
     public func isExitLoading(_ actor: ReferenceKey) -> Bool {
         furnitureUses[actor]?.sitState == .readyToStand
             && (sessions[actor]?.waiting?.source == Self.furnitureExitSource
@@ -174,7 +202,7 @@ extension IdleCoordinator {
             furnitureUses[report.actor]?.sitState == .readyToStand
         else { return }
         guard report.failure != Self.graphRefusal else {
-            standingUntil[report.actor] = nil
+            exitFailed(of: report.actor, isQuick: quickLeavers.contains(report.actor))
             return
         }
         guard let seconds = Self.exitSeconds(report) else {

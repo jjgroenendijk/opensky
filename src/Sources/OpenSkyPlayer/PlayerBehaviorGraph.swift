@@ -17,7 +17,7 @@ nonisolated public struct PlayerBehaviorGraph {
     public static let skeletonPath = "meshes\\actors\\character\\character assets\\skeleton.hkx"
     public static let characterPath = "meshes\\actors\\character\\characters\\defaultmale.hkx"
     /// The project the character graphs come from; a female player runs its sibling.
-    static let characterProjectPath = "meshes\\actors\\character\\defaultmale.hkx"
+    public static let characterProjectPath = "meshes\\actors\\character\\defaultmale.hkx"
 
     /// True for a project in the human character folder, such as `defaultfemale.hkx`.
     static func isCharacterProject(_ project: String) -> Bool {

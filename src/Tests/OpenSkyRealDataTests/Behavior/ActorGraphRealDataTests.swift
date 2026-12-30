@@ -55,6 +55,36 @@ struct ActorGraphRealDataTests {
         print("[INFO] nord fired: \(nord.firedEvents.sorted())")
     }
 
+    /// Wolves and dogs share a folder but not their idles, and people take no wolf idle
+    /// (docs/skyrim/animation/idle-runtime.md#trees).
+    @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
+    func eachRaceFindsTheActivateTreeOfItsOwnGraph() throws {
+        let root = try #require(RealDataEnvironment.dataRoot)
+        var skipped = SkippedRecords()
+        let races = try ActiveLoadOrder.open(root: root).plugins
+            .decodeRecords(of: "RACE", skipped: &skipped) {
+                try Race(record: $0, localized: $1)
+            }
+        let files = VirtualFileSystem(root: root)
+        let store = IdleStore(plugins: ActivePluginFiles.load(root: root))
+        for (race, file) in [
+            ("NordRace", "actors\\character\\behaviors\\0_master.hkx"),
+            ("WolfRace", "actors\\canine\\behaviors wolf\\wolfbehavior.hkx"),
+            ("DogRace", "actors\\canine\\behaviors\\dogbehavior.hkx")
+        ] {
+            let model = try #require(
+                races.values.first { $0.editorID == race }?.details.behaviorGraphs.male
+            )
+            let path = try BehaviorProjectAsset.rootBehaviorPath(
+                fileSystem: files, projectPath: ActorGraphCore.projectPath(modelPath: model.path)
+            )
+            #expect(path == "meshes\\" + file)
+            let trees = store.roots(underAction: "ActionActivate")
+                .filter { store.treeFile(of: $0.id) == file }
+            #expect(trees.count == 1, "\(race): \(trees.map(\.record.editorID))")
+        }
+    }
+
     /// A standing NPC plays its idle with the body-weight layer added on top, an
     /// additive clip. Played as a full pose, that layer lifts the arms into a T-pose.
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
