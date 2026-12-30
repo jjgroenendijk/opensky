@@ -112,3 +112,11 @@ nonisolated extension WorldStateComponentKind {
         rawValue: "activeEffects", order: 12, affectsCellBuild: false
     )
 }
+    /// This state with `effect` added for one moment, although it has no time to run. The
+    /// scripts of an instant effect start and end by it.
+    public func pulsing(_ effect: ActiveEffect) -> ActiveEffectState {
+        var copy = self
+        copy.effects.append(effect)
+        return copy
+    }
+

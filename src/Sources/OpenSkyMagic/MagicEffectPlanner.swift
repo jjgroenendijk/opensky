@@ -136,17 +136,22 @@ nonisolated public enum MagicEffectPlanner: Sendable {
         {
             return .skip(reason)
         }
+        // An effect without an actor value still exists for its script or its perk.
+        let valueless = [ActiveEffectValue(
+            index: ActorValueIdentity.noneIndex, magnitude: magnitude
+        )]
         let planned = rule.map {
             values(of: $0, data: data, magnitude: magnitude, scale: valueAndParts)
-        } ?? .success([])
+        } ?? .success(valueless)
         let values: [ActiveEffectValue]
         switch planned {
         case let .success(planned):
             values = planned
-        case let .failure(reason) where data.perkToApply == nil:
+        case let .failure(reason)
+            where data.perkToApply == nil && effect.effect.scriptData.scripts.isEmpty:
             return .skip(reason)
         case .failure:
-            values = []
+            values = valueless
         }
         // A timed Recover effect on health, magicka, or stamina applies like any held
         // modifier: a primary's temporary slot moves its maximum and the current value.
