@@ -52,9 +52,9 @@ So a timed effect has one of two modes:
 
 - Modifier (Recover set): the magnitude is added to the value's temporary modifier slot when the
   effect starts, and taken away when it ends or is dispelled.
-- Per second (Recover clear): each frame pays magnitude × frame time into the value, and it is never
-  taken back. A ten-second effect of magnitude two pays twenty points: about two in the first second,
-  spread over its frames.
+- Per second (Recover clear): each frame pays $`\text{magnitude} \times \text{frame time}`$ into the
+  value, and it is never taken back. A ten-second effect of magnitude two pays twenty points: about
+  two in the first second, spread over its frames.
 
 An effect with a duration of 0 pays its full magnitude once at the start. It ends in the same frame
 when it has no taper, so a restore health potion never appears in the active effect list. With a
@@ -70,13 +70,13 @@ One frame does four things, in this order:
 4. The effect ends when its elapsed time has reached the duration plus the taper duration.
 
 In the last frame the frame time is cut to the time left. So without a taper the total is exactly
-magnitude × duration: a poison of 3 for 10 s takes 30. An effect whose duration and taper are both 0
-gets no cut.
+$`\text{magnitude} \times \text{duration}`$: a poison of 3 for 10 s takes 30. An effect whose
+duration and taper are both 0 gets no cut.
 
 The same step works for potions, poisons, hazards, weapon enchantments, and spells, and for these
 archetypes:
 
-- Dual Value pays the second value the same amount × the second value weight, in the same frame.
+- Dual Value pays the second value the same amount times the second value weight, in the same frame.
 - Absorb takes the amount from the target and gives the caster the same amount. When it pays over
   time, the caster gets the full amount even when the target had less left.
 - Value and Parts gives each of the seven body part condition values 0.1 of the payment. With a
@@ -84,10 +84,10 @@ archetypes:
 
 One-time damage to a value other than Health is cut to what the target has left, and the cut number
 becomes the magnitude of the effect. For example, a hit of 40 on a target with 10 Magicka takes 10,
-and its taper starts from 10. An effect whose entry has conditions is not cut. An effect of a disease,
-an ability, or an addiction is stored and stays, whatever its duration says. The direction comes
-from the Detrimental flag: "This Effect is applied as a negative value (damage) to the specified
-Actor Value". A detrimental effect damages the value, and any other restores it.
+and its taper starts from 10. An effect whose entry has conditions is not cut. An effect of a
+disease, an ability, or an addiction is stored and stays, whatever its duration says. The direction
+comes from the Detrimental flag: "This Effect is applied as a negative value (damage) to the
+specified Actor Value". A detrimental effect damages the value, and any other restores it.
 
 The No Magnitude flag makes the magnitude of a running effect 0, and the No Duration flag makes its
 duration 0. Either of the two also turns the taper off.
@@ -138,12 +138,56 @@ Kit](https://ck.uesp.net/wiki/Magic_Effect) separates the two lists:
 So a failing `MGEF` list means the effect is never stored. A stored effect has its entry list
 checked again each time its elapsed time passes a full second. When the check fails, the effect is
 suspended: it gives back its share of the modifier slot, and its clock pays nothing. When the check
-passes again, it takes its share back. A constant effect whose entry list fails at first is stored
-suspended, so a night-only ability starts to act at dusk. A timed effect whose list fails at first
-is also stored suspended: it has no visuals and no sound, and its clock runs. When the list passes at
-a later check, the effect starts with the time that is left. When it never passes, the effect ends at
-its normal time and has done nothing. A potion follows the same rule. An effect with a duration of 0
-ends in its first update, so such an effect is skipped in practice.
+passes again, it takes its share back. One update makes one check at most, also when several seconds
+pass in it. Two updates check at once: the one that adds the effect, and the one without frame time
+that follows a weapon hit, a drink, or a meal. A constant effect whose entry list fails at first is
+stored suspended, so a night-only ability starts to act at dusk. A timed effect whose list fails at
+first is also stored suspended: it has no visuals and no sound, and its clock runs. When the list
+passes at a later check, the effect starts with the time that is left. When it never passes, the
+effect ends at its normal time and has done nothing. A potion follows the same rule. An effect with
+a duration of 0 and no taper ends in its first update, so such an effect is skipped in practice.
+With a taper it lives asleep for the taper time. An effect of an ability or a worn item stays,
+whatever its duration says.
+
+### Script events around sleep
+
+A script of an `MGEF` exists only while its effect acts. The end of the acting is a full end for the
+script, and the next start is a full start with a new instance.
+
+| Change | Event on the target | Events on the effect's script |
+| --- | --- | --- |
+| Added, the conditions pass | `OnMagicEffectApply` | New instance, `OnInit`, `OnEffectStart` |
+| Added, the conditions fail | `OnMagicEffectApply` | None, and no instance |
+| Asleep to awake, each time | None | New instance, `OnInit`, `OnEffectStart` |
+| Awake to asleep, each time | None | `OnEffectFinish`, and the instance ends |
+| Ends while awake | None | `OnEffectFinish`, and the instance ends |
+| Ends while asleep | None | None |
+| Loaded from a save while asleep | None | None |
+
+- An instance that ends loses its variables, state, registrations, and timers. The next one has the
+  property values of the record again.
+- The rules are the same for a timed and a constant effect, and for a duration of 0: an effect that
+  passes its conditions gets `OnEffectStart` and `OnEffectFinish` in one update.
+- `OnHit` follows the add too. It is sent for an effect that is added asleep, and not at a wake.
+- A weaker peak effect that [waits](#stacking) for a stronger one follows the same table: waiting
+  counts as asleep.
+- A bound weapon effect neither ends nor falls asleep while its target attacks. It tries again each
+  update. When the conditions pass again before that, the script gets no event.
+- An archetype that stops itself while it starts gives its script `OnEffectStart` and no
+  `OnEffectFinish`. Werewolf Feed always does this. Telekinesis, Grab Actor, Guide, Reanimate,
+  Enhance Weapon, and Spawn Hazard do it when their start fails, as without a target.
+- An actor without a running AI process does not update its effects, so they do not wake or end.
+
+Example: a scripted self spell lasts 10 s. Its condition is true from 2.4 s to 5.5 s, and again from
+7.2 s.
+
+| Time | What happens | Events on the effect's script |
+| --- | --- | --- |
+| 0 s | Added asleep | None |
+| 3 s | The check passes, it wakes | First instance: `OnInit`, `OnEffectStart` |
+| 6 s | The check fails, it sleeps | First instance: `OnEffectFinish` |
+| 8 s | The check passes, it wakes | Second instance: `OnInit`, `OnEffectStart` |
+| 10 s | The time is over | Second instance: `OnEffectFinish` |
 
 ## Effects of abilities
 
@@ -156,7 +200,8 @@ their effects on the actor in one pass, which goes through:
 - one built-in default ability.
 
 The pass applies every spell there that has no live effect. An effect is live until something
-dispels it, also while its conditions fail. Spells added by a script are not in the pass.
+dispels it, also while its conditions fail, so the pass does not wake such an effect. Spells added
+by a script are not in the pass.
 
 | Event | Does an ended effect come back? |
 | --- | --- |
@@ -168,9 +213,9 @@ dispels it, also while its conditions fail. Spells added by a script are not in 
 | A reset of an actor with a loaded body | Yes, because the body is built again |
 | `AddSpell` with that ability | Yes, also for one added by a script |
 
-Death ends every effect whose `MGEF` lacks the No Death Dispel flag, abilities too. When an NPC drops
-to one of the two lowest activity levels, all its effects end. A script-added ability then stays in
-the spell list, but only `AddSpell` starts it again.
+Death ends every effect whose `MGEF` lacks the No Death Dispel flag, abilities too. When an NPC
+drops to one of the two lowest activity levels, all its effects end. A script-added ability then
+stays in the spell list, but only `AddSpell` starts it again.
 
 ## Stacking
 
@@ -181,7 +226,8 @@ rules change that:
   target until it has worn off or been dispelled." A second application while the first runs is
   refused and counted.
 - Peak Value Modifier keywords: peak effects with the same actor value and the same keyword
-  form one group, and only the one with the largest size acts. The weaker one is not dispelled.
+  form one group, and only the one with the largest size acts. An effect that sleeps because of its
+  own conditions does not count, so the next one acts. The weaker one is not dispelled.
   It stays on the actor, and when the stronger one ends, it acts again at once with the time it has
   left. Its time runs on while it waits, so it can end without acting again. Example: Oakflesh
   (60 s), then Ebonyflesh (60 s) 20 s later: Oakflesh ends 40 s after that, while it waits.
@@ -211,23 +257,30 @@ An `MGEF` can go on after its duration ends. The Creation Kit wiki gives three n
 - Taper Weight: the share of the magnitude when the duration ends. 0.5 is half as strong.
 - Taper Curve: how fast the share falls. A negative curve makes it grow.
 
-At `t` seconds after the duration, the magnitude is
-`magnitude * weight * (1 - t / taper duration) ^ curve`. Over the whole taper, a damage effect
-takes about `magnitude * weight * taper duration / (curve + 1)`
+At $`t`$ seconds after the duration, the magnitude is
+
+```math
+\text{magnitude} \times \text{weight} \times
+\left(1 - \frac{t}{\text{taper duration}}\right)^{\text{curve}}
+```
+
+Over the whole taper, a damage effect takes about
+$`\text{magnitude} \times \text{weight} \times \text{taper duration} / (\text{curve} + 1)`$
 (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>, Tapering Durations).
 
-Each frame pays the magnitude at `t` × frame time. Here `t` is the elapsed time after the frame time
-was added, and the taper applies as soon as less than the taper duration is left. So the frame that
-crosses from the duration into the taper pays the taper value for its whole length, and the last
-frame pays nothing when the curve is above 0.
+Each frame pays the magnitude at $`t`$ times the frame time. Here $`t`$ is the elapsed time after
+the frame time was added, and the taper applies as soon as less than the taper duration is left. So
+the frame that crosses from the duration into the taper pays the taper value for its whole length,
+and the last frame pays nothing when the curve is above 0.
 
 An effect with no duration still tapers. Firebolt "deals fire damage and sets targets on fire,
 dealing 30% damage and scaling down quadratically over 1 second"
 (<https://en.uesp.net/wiki/Skyrim:Firebolt>). Its fire damage effect has weight 0.3, curve 2, and
 a taper duration of 1. So the hit takes the full 25 at once, and the taper starts in the same frame.
-The first step at 60 frames per second is 25 × 0.3 × 0.983² × 0.0167, about 0.12, and all steps add
-about 2.44. The sum stays a little below the 2.5 of the formula, because each frame uses the value
-at its end. At 30 frames per second it is about 2.38.
+The first step at 60 frames per second is
+$`25 \times 0.3 \times 0.983^2 \times 0.0167 \approx 0.12`$, and all steps add about 2.44. The
+sum stays a little below the 2.5 of the formula, because each frame uses the value at its end. At 30
+frames per second it is about 2.38.
 
 The wiki says a Recover effect keeps its magnitude in the taper: "taper weight is always 1 and
 taper curve is always 0". The taper duration still makes it last longer. So a held effect keeps
@@ -237,11 +290,13 @@ duration, so it has no taper.
 ## Active effects in a save
 
 A save keeps every active effect on an actor, also the constant ones of abilities and worn items. It
-holds the elapsed time, the duration, the caster, the source item, the effect number, and a mark
-that the effect has started. So after a load:
+holds the elapsed time, the duration, the caster, the source item, the effect number, and marks that
+the effect has started, has finished, and is asleep. So after a load:
 
 - The effect goes on, and it is not a new one. Its script keeps its variables, state, registrations,
   and waiting calls. `OnInit` and `OnEffectStart` are not sent again.
+- An effect that was asleep has no script instance, and the load tests no conditions. The next check
+  comes when the saved elapsed time passes its next full second.
 - An effect that cannot be built again is dropped with its script. This happens when its spell or
   effect is gone, or when the effect has another archetype.
 - An actor that is not in the save gets new effects with their start events.
