@@ -73,10 +73,10 @@ Good:
 
 > Skyrim SE uses BSA version 105. Each folder record is 24 bytes. The original Skyrim used
 > version 104, with 16-byte folder records and zlib compression. OpenSky does not read
-> version 104. Source: the UESP page "Skyrim Mod:Archive File Format".
+> version 104. Every vanilla archive holds version 105.
 
 The bad version gives history, repeats the code, lists tests, and gives a timing that will
-change. The good version gives facts and their source.
+change. The good version gives facts and how they were confirmed.
 
 ## Two sides
 

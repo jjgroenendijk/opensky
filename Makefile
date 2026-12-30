@@ -17,14 +17,11 @@ RELEASE        := $(DERIVED_DATA)/Build/Products/Release
 VENDOR         := src/.vendor/ffmpeg/opensky-build-stamp src/.vendor/astcenc/opensky-build-stamp
 ICON_SVG       := src/Sources/OpenSky/Resources/Branding/opensky-logo.svg
 ICON_DIR       := src/Sources/OpenSky/Resources/Assets.xcassets/AppIcon.appiconset
-# The Python tools are one uv project. The uv cache is on the boot disk and the
-# project on the data volume, so uv copies instead of hard-linking.
-UV_RUN         := UV_LINK_MODE=copy uv run --locked --quiet --project tools/wiki-mirror
 
 .DEFAULT_GOAL := help
 .PHONY: help bootstrap build-app build-cli build-tests compile install test test-rerun \
 	test-package check-perms check fix format format-check lint lint-index ci-wait dump-comments \
-	apply-comments run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps sync-wiki \
+	apply-comments run-cli benchmark tour-record tour-check profile sample-launch probe rank-gaps \
 	add-cli-command package-dmg render-icon prune clean setup-reference build-bridge
 
 ##@ Getting started
@@ -135,8 +132,6 @@ rank-gaps: ## Rank what the install uses and the engine does not do yet [ARGS='-
 
 ##@ Data and code tools
 
-sync-wiki: ## Download or update an offline wiki in Markdown [ARGS='--site ck|uesp']
-	@$(UV_RUN) wiki-mirror $(ARGS)
 
 add-cli-command: ## Stub a new openskycli command [ARGS='light-probe World']
 	@./tools/new-cli-command.sh $(ARGS)

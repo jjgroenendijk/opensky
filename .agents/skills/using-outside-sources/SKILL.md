@@ -11,9 +11,20 @@ description: Decides which third-party sources about Skyrim internals OpenSky ma
 
 # Using outside sources
 
-Copyright protects code and its structure, not facts or behaviour. So OpenSky may learn what
-the game does from any source, but must never take code or structure that came from the game
-binary. `docs/opensky/decisions/clean-room-sources.md` gives the legal reasons.
+What OpenSky does rests on the original Skyrim Special Edition. Copyright protects code and its
+structure, not facts or behaviour. So OpenSky may take facts from the sources below, but must never
+take code or structure that came from the game binary.
+`docs/opensky/decisions/clean-room-sources.md` gives the reasons.
+
+Look for an answer in this order:
+
+1. The game's own files in the install (`probing-real-game-data` skill), and the running reference
+   game (`driving-the-running-game` skill).
+2. For a file format, the source code of a modding tool (Tier 1), confirmed on the install.
+3. A clean-room read of the game program, for a behaviour the first two do not show.
+
+No answer -> leave the behaviour unbuilt, with an open issue. Never fill the gap from a wiki or from
+training data.
 
 Two terms:
 
@@ -37,7 +48,7 @@ record signatures, and Papyrus function names are fine to use.
 
 | Source | Tier | Notes |
 | --- | --- | --- |
-| UESP and Creation Kit wikis | 1 | `consulting-uesp-wikis` skill |
+| Public wikis | None | Held invented details, and facts about other versions and the 2011 game |
 | xEdit `wbDefinitionsTES5.pas`, NifTools `nif.xml`, BSArch notes | 1 | Format specs |
 | HKX2Library, DSMapStudio HKX2, hkxparse (MIT) | 1 | `docs/opensky/decisions/havok-behavior-scope.md` |
 | OpenMW | 1 | Morrowind engine; its rules may differ from Skyrim |
@@ -70,8 +81,8 @@ description. It edits nothing in the repo, so it cannot collide with the main se
 worktree. So start the read as soon as the question comes up, also while a game, a build, or a test
 runs, and go on with work that does not need the answer.
 
-1. Look for a Tier 1 source first: the UESP mirror, the install's data, or the reference
-   game. Use a read when they do not answer the question.
+1. Look in the install's data, the reference game, and the Tier 1 sources first. Use a read when
+   they do not answer the question.
 2. Start the `cleanroom-reader` agent. Run one at a time; put all of a batch's related
    questions in one read. The agent file already holds the reply rules, the sources it may
    use, and its notebook, so the prompt holds only:

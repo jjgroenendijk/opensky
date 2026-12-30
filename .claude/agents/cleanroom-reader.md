@@ -32,7 +32,7 @@ your reply only, so nothing you read may reach it except plain behaviour.
   `/Volumes/data/steam/steamapps/common/Skyrim Special Edition`. The install is read-only.
 - The `docs/` pages the prompt lists, to check them.
 
-Do not use the offline CK wiki or the UESP mirror under `.cache/`, and do not read the docs
+Do not use a public wiki, and do not read the docs
 of `/Volumes/data/skyrim-behaviour`. Your read is the independent check on them. Do not
 import the exe into a new Ghidra project, disassemble the whole file, write your own PE
 parser, or dump decompiled code into files to search it: the tools already do all of that.
