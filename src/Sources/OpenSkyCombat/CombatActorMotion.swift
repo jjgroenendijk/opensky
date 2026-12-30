@@ -26,6 +26,12 @@ public protocol CombatActorMotion: StuckArrowWorld {
     ) -> Bool
     /// The point `key`'s walk heads for now, or nil when it does not walk.
     func pathPoint(of key: ReferenceKey) -> SIMD3<Float>?
+    /// The points `key`'s walk still passes. Empty when it does not walk.
+    func pathAhead(of key: ReferenceKey) -> [SIMD3<Float>]
+    /// The run speeds of `key` to its sides before its reference scale, or nil when unknown.
+    func sideRunSpeeds(of key: ReferenceKey) -> CombatSideSpeeds?
+    /// The objects that may explode soon.
+    func objectThreats() -> [DangerThreat]
     /// Where a combat path from `key` to `point` would end, or nil without one.
     func pathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>?
     /// Whether a navmesh triangle holds `key`'s place.
@@ -152,6 +158,18 @@ extension CombatActorMotion {
 
     public func pathPoint(of _: ReferenceKey) -> SIMD3<Float>? {
         nil
+    }
+
+    public func pathAhead(of _: ReferenceKey) -> [SIMD3<Float>] {
+        []
+    }
+
+    public func sideRunSpeeds(of _: ReferenceKey) -> CombatSideSpeeds? {
+        nil
+    }
+
+    public func objectThreats() -> [DangerThreat] {
+        []
     }
 
     public func pathEnd(of _: ReferenceKey, to _: SIMD3<Float>) -> SIMD3<Float>? {

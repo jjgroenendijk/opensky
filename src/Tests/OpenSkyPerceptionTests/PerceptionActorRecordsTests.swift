@@ -41,6 +41,19 @@ struct PerceptionActorRecordsTests {
         #expect(runtime.askedActorPairs == [DetectionPairKey(observer: other, target: watcher)])
     }
 
+    /// The view angle and a clear line decide, not the detection value.
+    @Test func aTargetInSightNeedsTheViewAngleAndAClearLine() {
+        #expect(!runtime.hasInSight(other, by: watcher))
+        advance(seconds: 0.5)
+        #expect(runtime.hasInSight(other, by: watcher))
+
+        world.targets = [PerceptionTarget(key: other, feet: SIMD3(-200, 0, 0), gait: .walk)]
+        advance(seconds: 1)
+        _ = runtime.hasInSight(other, by: watcher)
+        advance(seconds: 0.5)
+        #expect(!runtime.hasInSight(other, by: watcher), "it is behind the watcher")
+    }
+
     /// An actor that attacks on sight asks this about the player.
     @Test func aCheckOfThePlayerAnswersToo() {
         #expect(!runtime.notices(.player, by: watcher))

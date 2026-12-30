@@ -7,6 +7,7 @@ import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyDialogueInterface
 import OpenSkyFactionsInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
@@ -85,7 +86,7 @@ extension AIPerceptionSenseAdapter {
             observer.blindness = detectionSense.blindness(of: actor.key)
             observer.hasNightEye = detectionSense.hasNightEye(actor.key)
             observer.combatTarget = game.combat.loop?.combatTarget(of: actor.key)
-            observer.ambush = game.packages.ambushArea(of: actor.key).map(Self.detectionArea)
+            observer.ambush = game.packages.ambushArea(of: actor.key).map(detectionArea)
             let reaction = game.factions.reaction(of: actor.key, toward: .player)
             observer.isOffStealthMeter = game.crimeWorld.isOffStealthMeter(actor.key)
             observer.isFriendToPlayer = reaction == .ally || reaction == .friend
@@ -100,12 +101,30 @@ extension AIPerceptionSenseAdapter {
         return (present: actors.map(\.key), fresh: fresh)
     }
 
-    static func detectionArea(_ area: PackageAmbushArea) -> DetectionAmbushArea {
+    /// A place at an activator with a trigger volume is that volume.
+    func detectionArea(_ area: PackageAmbushArea) -> DetectionAmbushArea {
         switch area {
-        case .everyone: .everyone
-        case let .within(center, radius): .within(center: center, radius: radius)
-        case .unmatched: .unmatched
+        case .everyone: return .everyone
+        case let .within(center, radius, reference):
+            let point = ModelBounds(min: center, max: center)
+            let volumes = game.streamer.collision.triggerCandidates(overlapping: point).filter {
+                $0.reference == reference
+            }
+            return volumes.isEmpty
+                ? .within(center: center, radius: radius) : .holding(actors(in: volumes))
+        case .unmatched: return .unmatched
         }
+    }
+
+    private func actors(in volumes: [TriggerVolume]) -> Set<ReferenceKey> {
+        var bodies = game.actorWorld.combatActors().map {
+            ($0.key, TriggerBody.upright($0.capsule, feet: $0.feet))
+        }
+        if let session = game.gameSession {
+            let feet = session.locomotion.status.feetPosition
+            bodies.append((.player, .upright(session.walkController.capsule, feet: feet)))
+        }
+        return Set(bodies.filter { _, body in volumes.contains(where: body.intersects) }.map(\.0))
     }
 
     /// The player, then each NPC that another NPC attacks on sight.
@@ -150,6 +169,46 @@ extension AIPerceptionSenseAdapter {
         game.combat.loop?.perceptionGroups ?? []
     }
 
+    /// Every loaded actor is at the High process level. The others stand where the world state
+    /// has them.
+    func distantPairs(
+        storedPlace: (ReferenceKey) -> OffscreenPlace?
+    ) -> [PerceptionDistantPair] {
+        let groups = perceptionGroups()
+        let loaded = Dictionary(
+            game.actorWorld.combatActors().map { ($0.key, $0.feet) }
+        ) { first, _ in first }
+        let isHigh = { (key: ReferenceKey) in key == .player || loaded[key] != nil }
+        guard groups.contains(where: { !$0.members.allSatisfy(isHigh) }) else { return [] }
+        let here = SceneSpace(
+            location: game.streamer.currentCellLocation,
+            worldspace: game.streamer.residentWorldspace
+        )
+        func place(_ key: ReferenceKey) -> (feet: SIMD3<Float>, space: SceneSpace?)? {
+            if isHigh(key) {
+                return (loaded[key] ?? game.gameSession?.locomotion.status.feetPosition)
+                    .map { ($0, here) }
+            }
+            return storedPlace(key).map {
+                ($0.point, SceneSpace(location: $0.location, worldspace: $0.worldspace))
+            }
+        }
+        return groups.flatMap { group in
+            group.members.filter { !isHigh($0) }.flatMap { member -> [PerceptionDistantPair] in
+                guard let own = place(member), own.space != nil else { return [] }
+                return group.targets.compactMap { target in
+                    guard target != member, let its = place(target), its.space == own.space
+                    else { return nil }
+                    return PerceptionDistantPair(
+                        pair: DetectionPairKey(observer: member, target: target),
+                        distance: simd_distance(own.feet, its.feet), targetFeet: its.feet,
+                        isTargetHigh: isHigh(target)
+                    )
+                }
+            }
+        }
+    }
+
     /// The player looks and listens by the same rules, with the player rule on its skill.
     public func perceptionPlayer() -> PerceptionObserver? {
         guard let status = game.gameSession?.locomotion.status else { return nil }
@@ -179,7 +238,7 @@ extension AIPerceptionSenseAdapter {
             .filter { wanted.contains($0.key) && (!$0.isDead || asked.contains($0.key)) }
             .map { actor in
                 let body = bodyPoints.points(of: actor.key, feet: actor.feet)
-                return PerceptionTarget(
+                var target = PerceptionTarget(
                     key: actor.key, feet: actor.feet, body: body,
                     isSneaking: game.actorWorld.isSneaking(actor.key),
                     traits: detectionSense.actorDetectionTraits(
@@ -187,6 +246,9 @@ extension AIPerceptionSenseAdapter {
                     ),
                     name: actor.name
                 )
+                target.bodyRadius = actor.capsule.radius * actor.scale
+                target.bodyHeight = actor.capsule.height * actor.scale
+                return target
             }
     }
 
@@ -206,7 +268,7 @@ extension AIPerceptionSenseAdapter {
     private func playerTarget(_ locomotion: any LocomotionBridgePort) -> PerceptionTarget {
         let status = locomotion.status
         let body = bodyPoints.playerPoints(status: status)
-        return PerceptionTarget(
+        var target = PerceptionTarget(
             key: .player,
             feet: status.feetPosition,
             body: body,
@@ -215,6 +277,10 @@ extension AIPerceptionSenseAdapter {
             traits: detectionSense.playerDetectionTraits(middle: body.middle),
             name: "Player"
         )
+        let capsule = game.gameSession?.walkController.capsule ?? .standard
+        target.bodyRadius = capsule.radius
+        target.bodyHeight = capsule.height
+        return target
     }
 
     public func perceptionHasLineOfSight(

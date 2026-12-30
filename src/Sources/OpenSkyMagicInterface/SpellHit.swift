@@ -66,7 +66,7 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     public var keywordForms: [ReferenceKey] = []
     /// The damage a destructible object takes when this spell's projectile strikes it. It
     /// comes from the record, so a dual cast, a skill, or a perk does not change it.
-    public var destructionDamage: Float = 0
+    public var destructionDamage = ObjectHealthDamage()
     /// The explosion its projectile carries.
     public var explosion = SpellExplosion()
     /// A projectile landed it, so that projectile's explosion is the only one.

@@ -50,10 +50,6 @@ struct SpellDeliveryAcceptanceRealDataTests {
             true
         }
 
-        func applyProjectileDestruction(_: Float, to _: FormID, by _: ReferenceKey) -> Bool {
-            false
-        }
-
         var effects: ActiveEffectRuntime
         let items: ItemDefinitionStore
         /// Built here, because it resolves against this world from the start.
@@ -342,6 +338,12 @@ struct SpellDeliveryAcceptanceRealDataTests {
 }
 
 extension SpellDeliveryAcceptanceRealDataTests.AcceptanceWorld {
+    func applyProjectileDestruction(
+        _: ObjectHealthDamage, to _: FormID, by _: ReferenceKey
+    ) -> Bool {
+        false
+    }
+
     func sweepProjectile(_ query: ShapeSweepQuery, meeting _: Set<UInt8>?) -> ShapeSweepHit? {
         sweepProjectile(query)
     }

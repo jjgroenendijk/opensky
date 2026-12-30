@@ -1,6 +1,7 @@
 // What a combat group knows of its targets, over fakes of the detection, cell, and faction
 // ports (docs/skyrim/combat/groups.md).
 
+import Foundation
 import OpenSkyCombat
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
@@ -12,6 +13,7 @@ import OpenSkyGameData
 import OpenSkyPerceptionInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import Testing
 
@@ -94,6 +96,24 @@ struct CombatGroupsAdapterTests {
         #expect(groups.place(of: Self.other, for: Self.foe).isOut)
         host.fakeRagdoll.isDownedEssentialResult = false
         #expect(!groups.place(of: Self.other, for: Self.foe).isOut)
+    }
+
+    /// Only a persistent actor goes on fighting once its cell unloads.
+    @Test func aPersistentLivingActorStaysInAFightUnloaded() throws {
+        #expect(!groups.staysInFight(Self.foe), "a temporary actor")
+        host.fakeStreamer.pluginPlacementResult = try PluginPlacement(
+            entry: RuntimeReferenceEntry(
+                key: Self.foe, formID: FormID(0x20), isPersistent: true,
+                record: .actor(PlacedActor(record: ESMFixture.parseRecord(ESMFixture.record(
+                    "ACHR", formID: 0x20, data: ESMFixture.field("NAME", ESMFixture.u32(0x10))
+                        + ESMFixture.field("DATA", Data(count: 24))
+                ))))
+            ),
+            home: .interior(FormID(1))
+        )
+        #expect(groups.staysInFight(Self.foe))
+        host.fakeRagdoll.isDownedEssentialResult = true
+        #expect(!groups.staysInFight(Self.foe), "down until it gets up")
     }
 
     @Test func aSharedSpecialCombatFactionIsNoCrime() throws {

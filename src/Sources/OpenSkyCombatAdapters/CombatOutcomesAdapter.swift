@@ -139,7 +139,7 @@ extension CombatOutcomesAdapter {
             impactEffects.placeBloodDecal(impact, at: position, normal: normal)
         case let .strikeSurface(strike, position):
             if impactEffects.showSurfaceStrike(strike, at: position) {
-                motion.playSounds(of: strike, at: position)
+                SurfaceStrikeSounds(motion: motion).playSounds(of: strike, at: position)
             }
         case let .muzzleFlash(visuals, position, direction):
             game.effectsWorld.showMuzzleFlash(visuals, at: position, along: direction)

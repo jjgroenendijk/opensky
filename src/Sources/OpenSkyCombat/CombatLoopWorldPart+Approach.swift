@@ -124,6 +124,14 @@ extension CombatLoopWorldPart {
         shared.world.movement.faceWalk(of: key, on: point)
     }
 
+    func combatPathAhead(of key: ReferenceKey) -> [SIMD3<Float>] {
+        shared.world.movement.pathAhead(of: key)
+    }
+
+    func combatSideRunSpeeds(of key: ReferenceKey) -> CombatSideSpeeds? {
+        shared.world.movement.sideRunSpeeds(of: key)
+    }
+
     func combatMovesSideways(_ key: ReferenceKey) -> Bool {
         shared.world.movement.movesSideways(key)
     }

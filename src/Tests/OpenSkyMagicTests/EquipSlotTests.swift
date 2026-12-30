@@ -117,19 +117,21 @@ struct EquipSlotTests {
         #expect(equipAbilities(on: coordinator).isEmpty)
     }
 
-    /// An object takes the detrimental magnitudes on Health, and the second value's by its
+    /// An object takes the hostile and detrimental magnitudes on Health, and the second value's by
+    /// its
     /// weight. An effect without a magnitude counts as 0.
     @Test func aSpellPayloadCountsItsHealthDamage() throws {
         let effect = { (id: UInt32, data: Data) in
             SpellbookFixture.magicEffect(formID: id, editorID: "Effect\(id)", data: data)
         }
         let index = try SpellbookFixture.index(extraRecords: [
-            effect(0x0450, ActiveEffectFixture.data(flags: .detrimental)),
+            effect(0x0450, ActiveEffectFixture.data(flags: [.hostile, .detrimental])),
             effect(0x0451, ActiveEffectFixture.data(
-                flags: .detrimental, secondValueWeight: 0.5, primaryValue: 25, secondValue: 24
+                flags: [.hostile, .detrimental], secondValueWeight: 0.5, primaryValue: 25,
+                secondValue: 24
             )),
-            effect(0x0452, ActiveEffectFixture.data()),
-            effect(0x0454, ActiveEffectFixture.data(flags: [.detrimental, .noMagnitude])),
+            effect(0x0452, ActiveEffectFixture.data(flags: .detrimental)),
+            effect(0x0454, ActiveEffectFixture.data(flags: [.hostile, .detrimental, .noMagnitude])),
             SpellbookFixture.spell(
                 formID: 0x0453, editorID: "MixedSpell",
                 equipType: SpellbookFixture.Slot.eitherHand,
@@ -143,7 +145,8 @@ struct EquipSlotTests {
             )
         ])
         let spell = SpellStore(index: index).spell(key: SpellbookFixture.key(0x0453))
-        #expect(spell?.payload(caster: .player).destructionDamage == 30)
+        let damage = try #require(spell?.payload(caster: .player).destructionDamage)
+        #expect(damage.total { _ in false } == 30)
     }
 
     private struct EnchantedSession {

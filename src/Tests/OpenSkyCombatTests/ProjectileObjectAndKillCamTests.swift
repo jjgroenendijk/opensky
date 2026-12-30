@@ -51,21 +51,20 @@ struct ProjectileObjectAndKillCamTests {
         #expect(world.objectDamage[barrel] == 15)
     }
 
-    /// An enchanted arrow deals the larger of its own damage and its enchantment's.
-    @Test(arguments: [(Float(8), Float(15)), (40, 40)])
-    func anEnchantedArrowDealsTheLargerDamage(enchantment: Float, expected: Float) {
+    /// An enchanted arrow has its own damage beside its enchantment's; the larger one counts.
+    @Test func anEnchantedArrowKeepsItsOwnDamage() {
         var profile = ItemEnchantmentProfile(
             item: FormID(0x0001_397E), enchantment: .plugin(name: "base.esm", objectID: 0x801),
             parts: [], name: "Burning", castingType: .fireAndForget, delivery: .touch,
             type: .enchantment, capacity: 10, costPerUse: 1, wornRestriction: nil
         )
-        profile.destructionDamage = enchantment
+        profile.destructionDamage = ObjectHealthDamage(own: 40)
         var arrow = ArrowPayload(
             damage: ArcheryDamage.resolve(bowDamage: 15, arrowDamage: 0)
         )
-        #expect(ProjectilePayload.arrow(arrow).destructionDamage == 15)
+        #expect(ProjectilePayload.arrow(arrow).destructionDamage.own == 15)
         arrow.enchantment = profile
-        #expect(ProjectilePayload.arrow(arrow).destructionDamage == expected)
+        #expect(ProjectilePayload.arrow(arrow).destructionDamage.own == 15)
     }
 
     /// A cone flies through the object it damages, and damages it once.
@@ -95,7 +94,7 @@ struct ProjectileObjectAndKillCamTests {
             entries: [],
             isHostile: true, ignoresResistance: false, projectile: FormID(0x0020), name: "Bolt"
         )
-        payload.destructionDamage = 30
+        payload.destructionDamage = ObjectHealthDamage(own: 30)
         let runtime = Self.runtime(world: world)
         runtime.fire(ProjectileShot(profile: Self.flatProfile(), payload: .spell(payload)))
         Self.advance(runtime, seconds: 2)

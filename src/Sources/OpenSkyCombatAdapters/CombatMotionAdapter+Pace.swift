@@ -76,6 +76,31 @@ extension CombatMotionAdapter {
         game.streamer.actors.npcPathPoint(of: key)
     }
 
+    public func pathAhead(of key: ReferenceKey) -> [SIMD3<Float>] {
+        game.streamer.actors.npcPathAhead(of: key)
+    }
+
+    /// An animal that has no speed to a side takes its forward run.
+    public func sideRunSpeeds(of key: ReferenceKey) -> CombatSideSpeeds? {
+        guard
+            let movement = game.streamer.actors.npcMovementSpeeds?(key),
+            let speeds = movement.speeds
+        else { return nil }
+        let factor = movement.multiplier * (game.streamer.actors.npcHeightScale?(key) ?? 1)
+        func run(_ run: Float, walk: Float) -> Float {
+            guard run > 0 else {
+                return movement.run(
+                    speeds.forwardRun * factor, walk: speeds.forwardWalk * factor
+                )
+            }
+            return movement.run(run * factor, walk: walk * factor)
+        }
+        return CombatSideSpeeds(
+            left: run(speeds.leftRun, walk: speeds.leftWalk),
+            right: run(speeds.rightRun, walk: speeds.rightWalk)
+        )
+    }
+
     public func pathEnd(of key: ReferenceKey, to point: SIMD3<Float>) -> SIMD3<Float>? {
         game.streamer.actors.npcCombatPathEnd(of: key, to: point)
     }

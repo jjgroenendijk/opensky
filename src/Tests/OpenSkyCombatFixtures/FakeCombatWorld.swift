@@ -72,6 +72,9 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public let flight = FakeCombatFlight()
     public let peace = FakeCombatPeace()
     public var dangerThreats: [DangerThreat] = []
+    /// Each actor's run speeds to its sides, and whether anybody has any.
+    public var sideSpeeds: [ReferenceKey: CombatSideSpeeds] = [:]
+    public var walksSideways = true
     public var healthFractions: [ReferenceKey: Float] = [:]
     public var influences: [ReferenceKey: ActorMagicInfluence] = [:]
     /// Actors whose current package has the Ignore Combat flag.

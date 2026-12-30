@@ -40,6 +40,7 @@ nonisolated extension DetectionSettings {
             ("iSoundLevelNormal", normalActionSound),
             ("iSoundLevelLoud", loudActionSound),
             ("iSoundLevelVeryLoud", veryLoudActionSound),
+            ("fCombatDetectionLowDetectionDistance", lowDetectionDistance),
             ("fSneakDistanceAttenuationExponent", distanceAttenuationExponent),
             ("fSneakEquippedWeightBase", equippedWeightBase),
             ("fSneakEquippedWeightMult", equippedWeightMult),

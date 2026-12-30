@@ -40,10 +40,9 @@ nonisolated extension ItemEnchantmentProfile {
             costPerUse: made.costPerUse,
             wornRestriction: nil
         )
-        profile.destructionDamage = zip(profile.entries, bases.flatMap(\.effects))
-            .reduce(0) {
-                $0 + ObjectHealthDamage.amount(magnitude: $1.0.magnitude, of: $1.1.effect)
-            }
+        profile.destructionDamage = ObjectHealthDamage(
+            zip(profile.entries, bases.flatMap(\.effects)).map { ($0.magnitude, $1.effect) }
+        )
         return profile
     }
 }

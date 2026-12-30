@@ -24,6 +24,8 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func combatTarget(of key: ReferenceKey) -> ReferenceKey?
     /// How `key` moved over the last combat step, units per second. Zero outside a fight.
     func combatVelocity(of key: ReferenceKey) -> SIMD3<Float>
+    /// Whether `key` steps aside from a threat now.
+    func isDodging(_ key: ReferenceKey) -> Bool
     /// The target list of `key`. Empty when it is not in combat.
     func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey>
     /// Every combat group with its search, for the state read.

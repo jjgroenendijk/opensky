@@ -31,6 +31,10 @@ nonisolated struct PerceptionGroupIndex: Equatable {
         listed
     }
 
+    var ids: Set<Int> {
+        Set(groupIDs.values)
+    }
+
     /// The record the pair adds to: that of the observer's group when the target is on its
     /// list, else the one the observers outside a group share.
     func record(of pair: DetectionPairKey) -> CombatRecordKey {
@@ -140,11 +144,11 @@ extension PerceptionRuntime {
         bestValues = bestValues.filter { lives($0.key) }
     }
 
-    private func newTrack(of key: CombatRecordKey) -> CombatTargetTrack {
+    func newTrack(of key: CombatRecordKey) -> CombatTargetTrack {
         key.group == nil ? CombatTargetTrack() : .listed()
     }
 
-    private func pool(of key: CombatRecordKey) -> StealthPointPool {
+    func pool(of key: CombatRecordKey) -> StealthPointPool {
         if let pool = pools[key] {
             return pool
         }
@@ -176,9 +180,12 @@ extension PerceptionRuntime {
             let shared = CombatRecordKey(group: nil, target: target.key)
             watchers[shared, default: []] += []
         }
+        let distant = distantDetections()
         for (record, keys) in watchers {
             if let target = targetIndex[record.target] {
                 advance(record, watchedBy: keys, target: target)
+            } else if let place = distant[record] {
+                advanceDistant(record, place: place)
             } else if tracks[record] != nil || record.group != nil {
                 advanceUnloaded(record)
             }
@@ -206,18 +213,29 @@ extension PerceptionRuntime {
         bestValues[record] = values.max()
         let highest = values.max() ?? 0
         let threshold = stealthPoints.threshold(isSneaking: target.isSneaking)
-        var pool = pool(of: record)
-        var track = tracks[record] ?? newTrack(of: record)
-        let wasLost = track.phase == .lost
         let isOver = values.contains { $0 > threshold }
         var sighting = CombatTargetSighting(
-            value: values.max(), counts: isOver || (highest > 0 && pool.points <= 0),
+            value: values.max(), counts: isOver || (highest > 0 && pool(of: record).points <= 0),
             position: target.feet
         )
         sighting.isInvisible = target.traits.isInvisible
         sighting.memberSeesTarget = keys.contains {
             pairs[$0]?.hasLineOfSight == true && pairs[$0]?.isInViewCone == true
         }
+        let track = settle(record, sighting: sighting, highest: highest, isOver: isOver)
+        for key in keys {
+            apply(track, threshold: threshold, to: key)
+        }
+    }
+
+    /// Advances the record of a target and its points by one step.
+    @discardableResult
+    func settle(
+        _ record: CombatRecordKey, sighting: CombatTargetSighting, highest: Float, isOver: Bool
+    ) -> CombatTargetTrack {
+        var pool = pool(of: record)
+        var track = tracks[record] ?? newTrack(of: record)
+        let wasLost = track.phase == .lost
         track.advance(sighting, by: Self.fixedStepSeconds)
         if record.group == nil, track.lostSeconds >= CombatTargetTrack.forgetSeconds {
             track = CombatTargetTrack()
@@ -232,9 +250,7 @@ extension PerceptionRuntime {
         )
         pools[record] = pool
         tracks[record] = track
-        for key in keys {
-            apply(track, threshold: threshold, to: key)
-        }
+        return track
     }
 
     /// One observer's state: detected over the threshold, or while the target is noticed

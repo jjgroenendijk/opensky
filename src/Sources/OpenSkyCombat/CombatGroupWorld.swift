@@ -41,6 +41,8 @@ public protocol CombatGroupWorld {
     func playerDetects(_ key: ReferenceKey) -> Bool
     func sight(of target: ReferenceKey, by observer: ReferenceKey) -> CombatTargetSight
     func place(of target: ReferenceKey, for observer: ReferenceKey) -> CombatTargetPlace
+    /// A living, enabled actor in no loaded cell keeps its fight when it is persistent.
+    func staysInFight(_ key: ReferenceKey) -> Bool
     /// Both are members of a faction with the Special Combat flag.
     func shareSpecialCombat(_ one: ReferenceKey, _ other: ReferenceKey) -> Bool
     /// `key` holds a grudge against the player, whatever its Aggression.
@@ -49,6 +51,12 @@ public protocol CombatGroupWorld {
     func startFlight(of key: ReferenceKey, from foe: ReferenceKey)
     /// Whether that package still runs.
     func isInFlight(_ key: ReferenceKey) -> Bool
+}
+
+extension CombatGroupWorld {
+    public func staysInFight(_: ReferenceKey) -> Bool {
+        false
+    }
 }
 
 /// A world without detection, where nobody notices anybody.

@@ -28,7 +28,7 @@ struct ProjectileFlameTests {
             )],
             isHostile: true, ignoresResistance: false, projectile: FormID(0x0020), name: "Flames"
         )
-        payload.destructionDamage = 8
+        payload.destructionDamage = ObjectHealthDamage(own: 8)
         let profile = ProjectileProfile(
             speed: 1000, gravityFactor: 0, range: 768, collisionRadius: 2
         )

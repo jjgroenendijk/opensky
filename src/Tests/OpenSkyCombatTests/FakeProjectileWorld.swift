@@ -149,9 +149,9 @@ final class FakeProjectileWorld: ProjectileWorld {
     }
 
     func applyProjectileDestruction(
-        _ amount: Float, to object: FormID, by _: ReferenceKey
+        _ damage: ObjectHealthDamage, to object: FormID, by _: ReferenceKey
     ) -> Bool {
-        objectDamage[object, default: 0] += amount
+        objectDamage[object, default: 0] += damage.total { _ in true }
         return true
     }
 

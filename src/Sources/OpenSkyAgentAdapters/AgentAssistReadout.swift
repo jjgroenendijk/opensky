@@ -34,21 +34,22 @@ struct AgentAssistReadout {
                 "raised": .init(guards.raised), "bashes": .init(guards.bashes)
             ]
         }
+        func id(_ id: DangerThreat.ThreatID) -> AgentJSON {
+            switch id {
+            case let .shot(number): .init(number)
+            case let .flame(shooter): key(shooter)
+            case let .object(object): key(object)
+            }
+        }
         let threats = readout.threats.map { threat -> AgentJSON in
             [
-                "id": .init(threat.id), "source": threat.source.map(key) ?? .null,
+                "id": id(threat.id), "source": threat.source.map(key) ?? .null,
                 "position": .init(threat.position), "velocity": .init(threat.velocity),
                 "damage": .init(threat.damage), "radius": .init(threat.radius)
             ]
         }
         let watches = readout.watches.keys.sorted().map { actor -> AgentJSON in
-            let watch = readout.watches[actor] ?? CombatDangerWatch()
-            return [
-                "actor": key(actor), "score": .init(watch.score),
-                "dodgeSeconds": .init(max(0, watch.dodgeSeconds)),
-                "dodges": .init(watch.dodgeCount),
-                "dodgePoint": watch.dodge.map { .init($0.point) } ?? .null
-            ]
+            Self.watchJSON(readout.watches[actor] ?? CombatDangerWatch(), of: actor)
         }
         return [
             "attackTracks": .array(tracks),
@@ -65,6 +66,15 @@ struct AgentAssistReadout {
             "processLevels": .object(
                 hub.hosts.packages.processReadout.mapValues { AgentJSON.number($0) }
             )
+        ]
+    }
+
+    private static func watchJSON(_ watch: CombatDangerWatch, of actor: ReferenceKey) -> AgentJSON {
+        [
+            "actor": .string(actor.description), "score": .init(watch.score),
+            "dodgeSeconds": .init(max(0, watch.dodgeSeconds)),
+            "dodges": .init(watch.dodgeCount), "stands": .init(watch.standCount),
+            "dodgePoint": watch.dodge.map { .init($0.point) } ?? .null
         ]
     }
 

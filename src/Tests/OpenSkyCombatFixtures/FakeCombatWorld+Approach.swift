@@ -37,6 +37,14 @@ extension FakeCombatWorld {
         straightWays(start, goal)
     }
 
+    public func combatSideRunSpeeds(of key: ReferenceKey) -> CombatSideSpeeds? {
+        sideSpeeds[key]
+    }
+
+    public func combatMovesSideways(_: ReferenceKey) -> Bool {
+        walksSideways
+    }
+
     public func combatLineIsOpen(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Bool {
         lineIsOpen(start, end)
     }

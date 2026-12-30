@@ -56,8 +56,7 @@ extension CombatLoopRuntime.GroupSteps {
     private func drops(_ target: ReferenceKey, _ group: CombatGroup) -> Bool {
         var facts = CombatDropFacts()
         facts.record = world.combatGroups.record(of: target, group: group.id)
-        facts.isGone = target != .player
-            && (world.combatActor(key: target)?.isDead == true || isOut(target, for: group))
+        facts.isGone = target != .player && (isDead(target) || isOut(target, for: group))
         facts.isGroupSearching = group.isSearching
         facts.hasEngagedMember = group.fighters.contains { owner.targets[$0] == target }
         let fleeing = group.fighters.count(where: isFleeing)
@@ -134,9 +133,14 @@ extension CombatLoopRuntime.GroupSteps {
         return picked
     }
 
+    /// False for a target in no loaded cell, which its place tells of.
+    private func isDead(_ target: ReferenceKey) -> Bool {
+        target != .player && world.combatActor(key: target)?.isDead == true
+    }
+
     /// A target that died or went out makes the fighter choose at once.
     private func mayKeep(_ target: ReferenceKey, for key: ReferenceKey) -> Bool {
-        isAlive(target) && !world.combatGroups.place(of: target, for: key).isOut
+        !isDead(target) && !world.combatGroups.place(of: target, for: key).isOut
     }
 
     private func option(
@@ -161,7 +165,7 @@ extension CombatLoopRuntime.GroupSteps {
         option.isElsewhere = place.isElsewhere
         option.isOutOfReach = place.isOutOfReach
         option.isOutsideArea = isOutsideArea(feet, of: key, isElsewhere: place.isElsewhere)
-        option.isDead = !isAlive(target)
+        option.isDead = isDead(target)
         option.isFleeing = isFleeing(target)
         option.lastKnownAge = record.lastKnownAge
         option.listedAt = group.listedAt[target] ?? 0

@@ -29,6 +29,25 @@ nonisolated public struct PerceptionGroup: Equatable, Sendable {
     }
 }
 
+/// A group member that is not loaded, or far away, with one target of its group.
+nonisolated public struct PerceptionDistantPair: Equatable, Sendable {
+    public var pair: DetectionPairKey
+    /// The straight distance between their stored positions.
+    public var distance: Float
+    public var targetFeet: SIMD3<Float>
+    /// The target is at the High process level.
+    public var isTargetHigh: Bool
+
+    public init(
+        pair: DetectionPairKey, distance: Float, targetFeet: SIMD3<Float>, isTargetHigh: Bool
+    ) {
+        self.pair = pair
+        self.distance = distance
+        self.targetFeet = targetFeet
+        self.isTargetHigh = isTargetHigh
+    }
+}
+
 nonisolated public struct CombatTargetRecord: Equatable, Sendable {
     public static let maximumPoints: Float = 100
     /// A new record's points: one below the maximum.

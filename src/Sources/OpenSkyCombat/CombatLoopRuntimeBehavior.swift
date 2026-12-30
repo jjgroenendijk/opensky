@@ -169,7 +169,9 @@ extension CombatLoopRuntime {
                 .map { MeleeTarget(key: key, feet: $0) }
         }
 
-        /// Actors that left the loaded cells and the dead leave their fights.
+        /// The dead leave their fights, and so do actors that left the loaded cells, except a
+        /// persistent one while its group has a target
+        /// (docs/skyrim/actors/unloaded-actors.md#actors-that-are-not-persistent).
         func settleRoster(_ actors: [CombatActorObservation], world: any CombatLoopWorld) {
             var resident = Set<ReferenceKey>(minimumCapacity: actors.count)
             for actor in actors {
@@ -179,10 +181,15 @@ extension CombatLoopRuntime {
             // dictionary being walked. Sorted so a run is reproducible even though
             // nothing here observes the order.
             owner.settleAway(resident: resident)
-            for key in owner.machines.keys.filter({ !resident.contains($0) }).sorted()
+            let known = Set(owner.machines.keys).union(owner.groups.ordered.flatMap(\.fighters))
+            for key in known.subtracting(resident).sorted()
                 where owner.escapes[key]?.isAway != true
             {
-                owner.retireBehavior(of: key)
+                if !owner.groups.targets(of: key).isEmpty, world.combatGroups.staysInFight(key) {
+                    owner.dropFighterState(of: key)
+                } else {
+                    owner.retireBehavior(of: key)
+                }
             }
             for actor in actors where actor.isDead {
                 owner.groupSteps?.leave(actor.key)

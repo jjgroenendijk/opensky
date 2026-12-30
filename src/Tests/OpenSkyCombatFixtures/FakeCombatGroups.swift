@@ -17,6 +17,8 @@ public final class FakeCombatGroups: CombatGroupWorld {
     public var specialPairs: Set<Set<ReferenceKey>> = []
     /// The actors that a flee package makes run.
     public var inFlight: Set<ReferenceKey> = []
+    /// The actors that keep their fight in no loaded cell.
+    public var staying: Set<ReferenceKey> = []
     public private(set) var flights: [CombatFoePair] = []
     public private(set) var merges: [[Int]] = []
     public private(set) var copies: [[Int]] = []
@@ -68,6 +70,10 @@ public final class FakeCombatGroups: CombatGroupWorld {
 
     public func place(of target: ReferenceKey, for _: ReferenceKey) -> CombatTargetPlace {
         places[target] ?? CombatTargetPlace()
+    }
+
+    public func staysInFight(_ key: ReferenceKey) -> Bool {
+        staying.contains(key)
     }
 
     public func shareSpecialCombat(_ one: ReferenceKey, _ other: ReferenceKey) -> Bool {

@@ -28,6 +28,8 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var combatTargetResult: ReferenceKey?
     public var combatVelocityCalls: [ReferenceKey] = []
     public var combatVelocityResult: SIMD3<Float> = .zero
+    public var isDodgingCalls: [ReferenceKey] = []
+    public var isDodgingResult = false
     public var combatTargetsCalls: [ReferenceKey] = []
     public var combatTargetsResult: Set<ReferenceKey> = []
     public var groupReadouts: [CombatGroupReadout] = []
@@ -139,6 +141,11 @@ nonisolated extension FakeCombatLoopRuntimePort {
     public func combatVelocity(of key: ReferenceKey) -> SIMD3<Float> {
         combatVelocityCalls.append(key)
         return combatVelocityResult
+    }
+
+    public func isDodging(_ key: ReferenceKey) -> Bool {
+        isDodgingCalls.append(key)
+        return isDodgingResult
     }
 
     public func combatTargets(of key: ReferenceKey) -> Set<ReferenceKey> {

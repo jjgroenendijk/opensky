@@ -2,13 +2,11 @@
 // bridge. See docs/skyrim/scripting/papyrus-destruction.md#in-the-game and
 // docs/skyrim/formats/footstep.md#a-melee-weapon-on-a-wall-or-an-object.
 
-import OpenSkyAudio
 import OpenSkyCells
 import OpenSkyCombat
 public import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyGameData
 public import OpenSkyPhysics
 import OpenSkyRenderCore
 import OpenSkySessionInterface
@@ -21,6 +19,18 @@ extension CombatMotionAdapter {
         _ object: ReferenceKey, amount: Float, by attacker: ReferenceKey?
     ) -> Bool {
         game.effectsWorld.applyDestructionDamage(amount, to: object, by: attacker)
+    }
+
+    /// The dangers that have a body in the world.
+    public func objectThreats() -> [DangerThreat] {
+        game.effectsWorld.objectDangers.sorted { $0.key < $1.key }.compactMap { key, danger in
+            game.streamer.dynamicBodies.body(for: key).map { body in
+                DangerThreat(
+                    id: .object(key), position: body.position, velocity: body.linearVelocity,
+                    damage: danger.damage, radius: danger.radius
+                )
+            }
+        }
     }
 
     public func destructibleKey(reference: FormID) -> ReferenceKey? {
@@ -50,34 +60,5 @@ extension CombatMotionAdapter {
 
     public func isGhost(_ key: ReferenceKey) -> Bool {
         game.scripts.bridge?.actorFlags(of: key)?.contains(.ghost) ?? false
-    }
-
-    /// Both sounds of a strike on a surface, each inside its own maximum distance.
-    func playSounds(of strike: SurfaceStrikeImpact, at position: SIMD3<Float>) {
-        for sound in strike.sounds where isHeard(sound, at: position) {
-            playSound(sound, at: position)
-        }
-    }
-
-    func isHeard(_ sound: FormID, at position: SIMD3<Float>) -> Bool {
-        guard
-            let listener = game.gameSession?.freeFlyCamera.position,
-            let limit = maximumDistance(of: sound)
-        else { return true }
-        return SurfaceStrikeImpact.isHeard(
-            at: position, from: listener, maximumDistance: limit
-        )
-    }
-
-    /// Nil when the sound's output model does not weaken it with distance.
-    private func maximumDistance(of sound: FormID) -> Float? {
-        guard
-            let store = game.combatRecords?.soundStore,
-            let resolved = attempt({ try store.resolveAny(sound) }),
-            let model = resolved.descriptor.outputModel
-        else { return nil }
-        return game.effectsWorld.effects.records.outputModels
-            .resolve(model, fromPlugin: EffectsBasePlugin.name)
-            .flatMap { OutputModelProfile(model: $0.record).attenuation?.maximumDistance }
     }
 }

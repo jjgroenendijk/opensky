@@ -65,6 +65,8 @@ public protocol CombatMagicReads {
     func isRunning(_ spell: ReferenceKey, on key: ReferenceKey) -> Bool
     /// Whether the conditions of `effect` pass on `key`.
     func allows(_ effect: ResolvedSpellEffect, on key: ReferenceKey) -> Bool
+    /// Whether the conditions of a magic effect record pass, about any object or none.
+    func holds(_ conditions: ConditionList, subject: ReferenceKey?, target: ReferenceKey?) -> Bool
     /// The present share of the maximum of the actor value at AVIF `index`.
     func share(of index: Int32, of key: ReferenceKey) -> Float?
     /// The weapon that a bound weapon effect makes, as a load-order form ID.

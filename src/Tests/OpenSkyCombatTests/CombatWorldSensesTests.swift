@@ -145,7 +145,7 @@ struct CombatWorldSensesTests {
             spell: .generated(0x42), sourcePlugin: "Base.esm", caster: .player, entries: [],
             isHostile: true, ignoresResistance: false, projectile: nil, name: "Bolt"
         )
-        payload.destructionDamage = damage
+        payload.destructionDamage = ObjectHealthDamage(own: damage)
         var profile = ProjectileProfile(speed: 1000, gravityFactor: 0, range: 4000)
         profile.kind = .missile
         change(&profile)

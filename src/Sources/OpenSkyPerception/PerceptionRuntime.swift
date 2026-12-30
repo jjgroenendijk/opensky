@@ -60,6 +60,8 @@ public final class PerceptionRuntime {
     /// The step from which each pair is due again (`PerceptionSchedule`).
     var nextCheck: [DetectionPairKey: Int] = [:]
     var records = DetectionRecords()
+    /// The members of the combat groups that are below the High process level.
+    var distantWatch = DistantGroupWatch()
     public internal(set) var sneakEye = SneakEye()
 
     private(set) weak var world: (any PerceptionWorld)?
@@ -173,6 +175,7 @@ public final class PerceptionRuntime {
         tracks = [:]
         bestValues = [:]
         groups = PerceptionGroupIndex()
+        distantWatch = DistantGroupWatch()
         detectedPairs = []
         soundEvents = [:]
         actionSounds = [:]
@@ -207,6 +210,7 @@ public final class PerceptionRuntime {
         let roster = (observers: observers.map(\.key), targets: targets.map(\.key))
         dropOldRecords()
         groups = PerceptionGroupIndex(world.perceptionGroups())
+        distantWatch.pairs = groups.records.isEmpty ? [] : world.perceptionDistantPairs()
         dropRecordsOfEndedGroups()
         let asked = Set(world.perceptionActorPairs())
             .union(records.asked.keys).union(groups.pairs)
@@ -260,7 +264,7 @@ public final class PerceptionRuntime {
     /// One fixed step: check the pairs that are due.
     private func step(world: any PerceptionWorld) {
         stepCount += 1
-        guard !order.isEmpty else { return }
+        guard !order.isEmpty || !groups.records.isEmpty else { return }
         checkAskedObservers(world: world)
         for key in duePairs().prefix(Self.pairsPerStep) {
             check(key, world: world)
@@ -268,6 +272,7 @@ public final class PerceptionRuntime {
         ageSoundEvents()
         ageActionSounds()
         updateStealthPoints(world: world)
+        reportDistantSightings()
     }
 
     private func checkAskedObservers(world: any PerceptionWorld) {

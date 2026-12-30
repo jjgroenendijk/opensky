@@ -78,11 +78,11 @@ struct SpellPayloadDualCastTests {
     /// An object takes the record's magnitudes, which a dual cast does not change.
     @Test func aDualCastScalesTheEntriesAndNotTheObjectDamage() {
         var payload = Self.payload()
-        payload.destructionDamage = 10
+        payload.destructionDamage = ObjectHealthDamage(own: 10)
         payload.keywordForms = [.player]
         payload = payload.dualCast(payload.entries.map { $0.scalingMagnitude(by: 2) })
         #expect(payload.entries.map(\.magnitude) == [20])
-        #expect(payload.destructionDamage == 10)
+        #expect(payload.destructionDamage.own == 10)
         #expect(payload.keywordForms == [.player])
     }
 

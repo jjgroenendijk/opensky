@@ -203,10 +203,17 @@ public struct ActiveEffectRuntime {
         on target: ActorValueHolder,
         facing other: ReferenceKey? = nil
     ) -> Bool {
+        holds(list, subject: target.key, target: other ?? target.key)
+    }
+
+    /// The same for any subject and target, or for none.
+    mutating func holds(
+        _ list: ConditionList, subject: ReferenceKey?, target: ReferenceKey?
+    ) -> Bool {
         guard !list.conditions.isEmpty else { return true }
         var context = conditions
-        context.subject = target.key
-        context.target = other ?? target.key
+        context.subject = subject
+        context.target = target
         context[resolution: MagicApplicationContext.self] = application
         let holds = EntryConditions.holds(list, in: &context)
         conditions.random = context.random

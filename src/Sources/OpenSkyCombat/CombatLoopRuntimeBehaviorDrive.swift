@@ -23,7 +23,6 @@ extension CombatLoopRuntime.BehaviorStrikes {
         let holding = CombatLoopRuntime.AreaHolding(owner: owner)
         holding.advance(actor, target: target.key, world: world)
         holding.advanceFightArea(of: actor, against: target, world: world)
-        guard !owner.dodges(actor, goal: target.feet, world: world) else { return }
         CombatLoopRuntime.WeaponPickups(
             owner: owner, world: world, actor: actor, target: target
         ).advance()
@@ -123,7 +122,14 @@ extension CombatLoopRuntime.BehaviorStrikes {
         by step: CombatBehaviorStep, inputs: CombatBehaviorInputs, world: any CombatLoopWorld
     ) {
         let (actor, target) = fight
-        guard owner.pickups[actor.key]?.run == nil else { return }
+        let dodge = CombatLoopRuntime.DodgeSteps(
+            owner: owner, world: world, actor: actor, target: target.key
+        )
+        guard owner.pickups[actor.key]?.run == nil else {
+            dodge.forget()
+            return
+        }
+        guard !dodge.advance(startsMove: step.move?.order != nil) else { return }
         let escape = CombatLoopRuntime.EscapeSteps(
             owner: owner, world: world, actor: actor, target: target
         )

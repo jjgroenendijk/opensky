@@ -72,7 +72,7 @@ public struct CombatGroupsAdapter: CombatGroupWorld {
         let here = location(of: observer)
         let there = location(of: target)
         var place = CombatTargetPlace()
-        place.isOut = isOut(target)
+        place.isOut = isOut(target) || there == nil && isDead(target)
         place.isElsewhere = there == nil || !SceneSpace.match(space(here), space(there))
         place.isOutOfReach = there == nil && !isPersistent(observer)
         place.isInOtherZone = isInOtherZone(there, from: here)
@@ -101,7 +101,19 @@ public struct CombatGroupsAdapter: CombatGroupWorld {
     }
 
     private func isPersistent(_ key: ReferenceKey) -> Bool {
-        key == .player || game.streamer.referenceEntry(key: key)?.isPersistent == true
+        guard key != .player else { return true }
+        let entry = game.streamer.referenceEntry(key: key)
+            ?? game.streamer.pluginPlacement(of: key)?.entry
+        return entry?.isPersistent == true
+    }
+
+    public func staysInFight(_ key: ReferenceKey) -> Bool {
+        isPersistent(key) && !isOut(key) && !isDead(key)
+            && game.worldState.component(ReferenceEnableState.self, for: key)?.isEnabled != false
+    }
+
+    private func isDead(_ key: ReferenceKey) -> Bool {
+        game.worldState.component(ActorDeathState.self, for: key)?.isDead == true
     }
 
     /// A fighter does not follow a target out of its zone. The zone's "Disable Combat
