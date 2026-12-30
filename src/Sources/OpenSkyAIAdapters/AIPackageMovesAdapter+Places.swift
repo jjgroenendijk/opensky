@@ -181,12 +181,9 @@ extension AIPackageMovesAdapter {
 
         /// The world location marker (`LCTN` `MNAM`) of the location in a quest's alias.
         func locationMarker(alias: UInt32, in quest: FormID) -> ReferenceKey? {
-            guard
-                let id = game.scripts.bridge?.questRuntime?.aliasResolution()
-                    .location(alias: alias, in: quest),
-                let marker = game.aiRecords?.locationStore?.location(id)?.location.worldMarker
-            else { return nil }
-            return game.scripts.bridge?.formIDResolver?.key(of: marker)
+            game.scripts.bridge?.questRuntime?.aliasResolution()
+                .location(alias: alias, in: quest)
+                .flatMap { game.aiRecords?.locationStore?.worldMarker(of: $0) }
         }
 
         /// A heading marker and an idle marker give the walk to them an end heading.
