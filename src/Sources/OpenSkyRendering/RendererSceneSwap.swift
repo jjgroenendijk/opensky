@@ -211,9 +211,7 @@ extension Renderer {
         }
         live.insertIdentifiers(of: gpuCull.scene?.allocations ?? [])
         live.insertIdentifiers(of: upscale.targets?.allocations ?? [])
-        if let motion = upscale.motionInstances {
-            live.insert(ObjectIdentifier(motion))
-        }
+        live.insertIdentifiers(of: motion.allocations)
         // The player's rigs share meshes and textures with the cell's actors.
         for rig in frameInput.rigs.all {
             live.insertIdentifiers(of: rig.render.residencyAllocations)

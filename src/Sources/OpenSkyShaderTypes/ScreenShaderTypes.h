@@ -194,7 +194,6 @@ typedef struct
 /// PostEffectUniforms.effects bits: the screen-space effects the composite draws.
 typedef NS_ENUM(EnumBackingType, PostEffectFlag)
 {
-    PostEffectFlagAmbientOcclusion = 1 << 0,
     PostEffectFlagVolumetricLight = 1 << 1,
     PostEffectFlagDepthOfField = 1 << 2,
     PostEffectFlagAntiAliasing = 1 << 4,
@@ -221,25 +220,40 @@ typedef NS_ENUM(EnumBackingType, PostComputeTextureIndex)
     PostComputeTextureIndexDepthPyramid = 7,
     /// The volumetric light grid, for the full-size apply pass.
     PostComputeTextureIndexVolumetricGrid = 8,
+    /// The motion vectors: last frame's place minus this frame's, in texture units.
+    PostComputeTextureIndexMotion = 9,
 };
+
+/// The ambient occlusion (docs/skyrim/rendering/ambient-occlusion.md#the-games-occlusion-steps).
+typedef struct
+{
+    /// Turns a view-space direction into a world direction.
+    matrix_float4x4 viewToWorld;
+    /// xy: projection m00 and m11; zw the shift of the jitter in clip space.
+    vector_float4 projection;
+    /// xy: view depth = y / (stored depth + x); z the nearest view depth a tap may have;
+    /// w a frame counter that turns the taps.
+    vector_float4 viewDepth;
+    /// x radius in world units, y intensity over radius^6, z bias, w contrast exponent.
+    vector_float4 taps;
+    /// x value ramp, y depth ramp, z 1 when the history holds last frame, w unused.
+    vector_float4 history;
+} OcclusionUniforms;
 
 /// The screen-space effects of the image-space composite (docs/skyrim/rendering/post-effects.md).
 typedef struct
 {
     /// Clip space back to world space, to rebuild a pixel's position from its depth.
     matrix_float4x4 inverseViewProjection;
-    /// x, y: projection m00 and m11, to turn a world radius into a screen radius.
-    vector_float4 projection;
-    /// x radius in world units, y unused, z bias, w fade distance.
-    vector_float4 ambientOcclusion;
     /// x VOLI intensity, y 1 when last frame's volumetric light is in the history, z VOLI
     /// sampling range factor, w phase asymmetry.
     vector_float4 volumetricLight;
     /// VOLI: rgb the record colour times its share, w the share of the sun colour.
     vector_float4 volumetricColour;
-    /// VOLI density noise: x share, y cell size in world units, z drift and w fall in
-    /// world units per second.
+    /// VOLI density noise: x share, y cell size in world units; zw unused.
     vector_float4 volumetricDensity;
+    /// xyz how far the density noise moved, in world units; w unused.
+    vector_float4 volumetricDrift;
     /// VOLI: x the share of the forward phase against an even one, y the game's near
     /// plane in world units; zw unused.
     vector_float4 volumetricPhase;
@@ -253,24 +267,14 @@ typedef struct
     vector_float4 underwaterFogColour;
     /// x the fog near plane, y the far plane, along the view axis; zw unused.
     vector_float4 underwaterFog;
-    /// Last frame's view-projection, to find a pixel in the occlusion history.
-    matrix_float4x4 previousViewProjection;
-    /// xyz the camera, w a frame counter that turns the occlusion taps.
+    /// xyz the camera, w a frame counter that turns the indirect light taps.
     vector_float4 camera;
-    /// xyz last frame's camera, w 1 when the occlusion history holds last frame.
-    vector_float4 previousCamera;
-    /// Occlusion: x intensity over radius^6, y contrast exponent, z history value ramp,
-    /// w history depth ramp.
-    vector_float4 ambientOcclusionCurve;
     /// Indirect light: x radius, y strength, z bias, w 1 when its history holds last frame.
     vector_float4 indirectLight;
     /// Image-based lens flare: x 1 when its history holds last frame; yzw unused.
     vector_float4 imageFlare;
     /// This frame's view-projection, to step a reflected ray across the screen.
     matrix_float4x4 viewProjection;
-    /// Screen-space reflection: x 1 when its history holds last frame, y the near and
-    /// z the far plane in world units, w the history scale.
-    vector_float4 reflection;
     /// PostEffectFlag bits.
     unsigned int effects;
 } PostEffectUniforms;

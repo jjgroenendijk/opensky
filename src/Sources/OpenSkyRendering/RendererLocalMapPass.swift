@@ -110,7 +110,7 @@ extension Renderer {
         guard
             let encoder = commandBuffer.makeRenderCommandEncoder(
                 descriptor: Self.compositeDescriptor(
-                    after: descriptor, keepsDepth: upscale.collectsMotionDraws
+                    after: descriptor, keepsDepth: upscale.isTemporal
                 )
             )
         else { return false }

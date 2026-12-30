@@ -1,5 +1,5 @@
 // A screen effect traced in compute between the scene copy and the composite, blended
-// with last frame, and optionally blurred: ambient occlusion, indirect light, and the
+// with last frame, and optionally blurred: indirect light, the reflection, and the
 // volumetric light's apply step (docs/skyrim/rendering/post-effects.md).
 
 public import Metal
@@ -16,27 +16,23 @@ struct PostHistoryKernels {
     let resultFormat: MTLPixelFormat
     /// The targets hold one pixel per this many scene pixels, on each axis.
     let pixelStep: Int
+    /// False for a trace that reads nothing of last frame, so it needs one target.
+    var keepsHistory = true
 
-    static let occlusion = Self(
-        label: "Occlusion", trace: "occlusionTrace",
-        blurs: ("occlusionBlurHorizontal", "occlusionBlurVertical"),
-        historyFormat: .rg16Float, resultFormat: .r16Float, pixelStep: 1
-    )
     static let indirectLight = Self(
         label: "IndirectLight", trace: "indirectLightTrace",
         blurs: ("indirectBlurHorizontal", "indirectBlurVertical"),
         historyFormat: .rgba16Float, resultFormat: .rgba16Float, pixelStep: 1
     )
-    /// The game traces the reflection at half size and does not blur it.
+    /// The game traces the reflection at half size, with no history and no blur.
     static let reflection = Self(
         label: "Reflection", trace: "reflectionTrace", blurs: nil,
-        historyFormat: .rgba16Float, resultFormat: .rgba16Float, pixelStep: 2
+        historyFormat: .rgba16Float, resultFormat: .rgba16Float, pixelStep: 2,
+        keepsHistory: false
     )
-    /// The game blurs the applied light depth-aware, across and down; its weights are not
-    /// known, so it shares the occlusion blur.
     static let volumetricLight = Self(
         label: "VolumetricLight", trace: "volumetricLightApply",
-        blurs: ("occlusionBlurHorizontal", "occlusionBlurVertical"),
+        blurs: ("volumetricBlurAcross", "volumetricBlurDown"),
         historyFormat: .rg16Float, resultFormat: .r16Float, pixelStep: 1
     )
 }
@@ -68,7 +64,7 @@ final class PostHistoryPass {
         }
         let table = MTL4ArgumentTableDescriptor()
         table.maxBufferBindCount = BufferIndex.postEffectUniforms.rawValue + 1
-        table.maxTextureBindCount = PostComputeTextureIndex.volumetricGrid.rawValue + 1
+        table.maxTextureBindCount = PostComputeTextureIndex.motion.rawValue + 1
         argumentTable = try compiler.device.makeArgumentTable(descriptor: table)
     }
 
@@ -88,7 +84,7 @@ final class PostHistoryPass {
 
     /// Whether last frame's trace is in the history; false after a resize or a gap.
     func historyHolds(frame: Int) -> Bool {
-        lastTracedFrame == frame - 1 && history.count == 2
+        lastTracedFrame == frame - 1 && kernels.keepsHistory
     }
 
     /// Makes the targets match `target`. False when a texture cannot be made.
@@ -99,7 +95,7 @@ final class PostHistoryPass {
         )
         if
             let first = history.first, first.width == size.width,
-            first.height == size.height, history.count == 2
+            first.height == size.height
         {
             return true
         }
@@ -109,7 +105,8 @@ final class PostHistoryPass {
             let first = Self.target(target.device, size, kernels.historyFormat, label + "HistoryA"),
             let second = Self.target(target.device, size, kernels.historyFormat, label + "HistoryB")
         else { return false }
-        var made = [first, second]
+        history = kernels.keepsHistory ? [first, second] : [first]
+        var made = history
         if kernels.blurs != nil {
             guard
                 let pass = Self.target(
@@ -125,7 +122,6 @@ final class PostHistoryPass {
         } else {
             (scratch, blurred) = (nil, nil)
         }
-        history = [first, second]
         residency.replace(old, with: made)
         lastTracedFrame = nil
         return true
@@ -155,9 +151,9 @@ final class PostHistoryPass {
         frame: Int,
         afterTrace: () -> Void = {}
     ) {
-        guard history.count == 2 else { return }
-        let traced = history[current]
-        let previous = history[1 - current]
+        guard !history.isEmpty else { return }
+        let next = (current + 1) % history.count
+        let (traced, previous) = (history[current], history[next])
         let table = argumentTable
         encoder.setArgumentTable(table)
         table.setAddress(inputs.uniforms, index: BufferIndex.postEffectUniforms.rawValue)
@@ -170,6 +166,9 @@ final class PostHistoryPass {
             table.setTexture(
                 depthPyramid.gpuResourceID, index: PostComputeTextureIndex.depthPyramid.rawValue
             )
+        }
+        if let motion = inputs.motion {
+            table.setTexture(motion.gpuResourceID, index: PostComputeTextureIndex.motion.rawValue)
         }
         if let grid = inputs.volumetricGrid {
             table.setTexture(
@@ -190,7 +189,7 @@ final class PostHistoryPass {
             dispatch(encoder, blurs.vertical, size: traced)
             result = blurred
         }
-        current = 1 - current
+        current = next
         lastTracedFrame = frame
     }
 
@@ -221,4 +220,5 @@ struct PostHistoryInputs {
     let normals: (any MTLTexture)?
     let depthPyramid: (any MTLTexture)?
     let volumetricGrid: (any MTLTexture)?
+    let motion: (any MTLTexture)?
 }

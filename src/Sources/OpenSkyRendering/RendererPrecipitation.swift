@@ -15,7 +15,11 @@ extension Renderer {
         return try (scene, PrecipitationVolume(device: device))
     }
 
+    /// Moves what the weather's wind carries: the drops and the noise of the light shafts.
     func updatePrecipitation(deltaTime: Float) {
+        imageSpacePass.volumetricLight.drift.advance(
+            volumetricLight.clamped, wind: frameInput.wind, deltaTime: deltaTime
+        )
         precipitation.update(PrecipitationUpdate(
             cameraPosition: frameInput.view.position,
             cameraForward: frameInput.view.forward,
@@ -77,7 +81,7 @@ extension Renderer {
                 uniforms: effect.uniforms, lights: effect.lights, palette: texture
             )
             bind(bound)
-            if upscale.collectsMotionDraws {
+            if upscale.isTemporal {
                 upscale.reactiveDraws.append(ReactiveParticleDraw(
                     ribbons: item.drawsStreaks, instances: address, count: count,
                     texture: texture, effect: bound

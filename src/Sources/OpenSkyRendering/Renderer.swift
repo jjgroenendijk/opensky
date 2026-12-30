@@ -320,6 +320,7 @@ public final class Renderer: NSObject {
     public var rayTracedShadows: RayTracedShadowState
     /// MetalFX temporal upscaling (RendererUpscale.swift).
     public var upscale: UpscaleState
+    public var motion = MotionState()
     /// Grass through object and mesh shaders (RendererMeshGrassPass.swift).
     public var meshGrass: MeshShaderGrassState
     /// Grades every frame through the copy, so a test can compare it with the tile grade.
@@ -337,7 +338,6 @@ public final class Renderer: NSObject {
     public var volumetricLight = VolumetricLightValues.fallback
     /// The drawable's format; offscreen frames match it, so every pipeline fits both.
     public let colorPixelFormat: MTLPixelFormat
-    var postEffectDepth: any MTLTexture?
     var sceneProjection = matrix_identity_float4x4
     /// The game's surface switches that change shader inputs (`SurfaceFeatureSwitches.swift`).
     public var surfaceFeatures = SurfaceFeatureSwitches()

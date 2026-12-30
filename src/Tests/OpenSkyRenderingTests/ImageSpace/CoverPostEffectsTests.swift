@@ -15,7 +15,7 @@ import Testing
 struct CoverPostEffectsTests {
     private static let size = 64
     private static let worldPasses: [PostEffectFlag] = [
-        .ambientOcclusion, .indirectLight, .reflection, .volumetricLight
+        .indirectLight, .reflection, .volumetricLight
     ]
 
     private func makeRenderer() throws -> Renderer {
@@ -73,12 +73,14 @@ struct CoverPostEffectsTests {
     func aCoverLeavesOutTheWorldLightingPasses() throws {
         let renderer = try makeRenderer()
         let world = try flags(renderer)
+        #expect(renderer.imageSpacePass.occlusion.runs)
         for pass in Self.worldPasses {
             #expect(world & UInt32(pass.rawValue) != 0, "\(pass) is off for the world")
         }
 
         try renderer.setLoadingCover([])
         let covered = try flags(renderer)
+        #expect(!renderer.imageSpacePass.occlusion.runs)
         for pass in Self.worldPasses {
             #expect(covered & UInt32(pass.rawValue) == 0, "\(pass) runs under the cover")
         }

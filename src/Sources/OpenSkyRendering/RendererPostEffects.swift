@@ -36,24 +36,11 @@ extension Renderer {
         let viewProjection = sceneProjection * frameInput.view.viewMatrix()
         var uniforms = PostEffectUniforms()
         uniforms.inverseViewProjection = viewProjection.inverse
-        uniforms.projection = SIMD4(
-            sceneProjection.columns.0.x, sceneProjection.columns.1.y, 0, 0
-        )
         // A cover lights its few shapes alone, with no world for these passes to sample.
         let world = effects.loadingCover == nil
-        if postEffects.ambientOcclusion, world {
-            uniforms.effects |= UInt32(PostEffectFlag.ambientOcclusion.rawValue)
-            uniforms.ambientOcclusion = SIMD4(
-                PostEffectSettings.ambientOcclusionRadius,
-                0,
-                PostEffectSettings.ambientOcclusionBias,
-                PostEffectSettings.ambientOcclusionFadeDistance
-            )
-            setHistoryCamera(&uniforms)
-        }
         if postEffects.indirectLight, world {
             uniforms.effects |= UInt32(PostEffectFlag.indirectLight.rawValue)
-            setHistoryCamera(&uniforms)
+            setTraceCamera(&uniforms)
             uniforms.indirectLight = SIMD4(
                 PostEffectSettings.indirectLightRadius, PostEffectSettings.indirectLightStrength,
                 PostEffectSettings.indirectLightBias, 0
@@ -67,7 +54,7 @@ extension Renderer {
         // brings its own lighting.
         if postEffects.volumetricLight, world, sceneLighting == nil {
             uniforms.effects |= UInt32(PostEffectFlag.volumetricLight.rawValue)
-            setHistoryCamera(&uniforms)
+            setTraceCamera(&uniforms)
             setVolumetricLight(&uniforms)
         }
         if postEffects.depthOfField, parameters.depthOfField.x > 0 {
@@ -86,12 +73,8 @@ extension Renderer {
 
     private func setReflection(_ uniforms: inout PostEffectUniforms, viewProjection: float4x4) {
         uniforms.effects |= UInt32(PostEffectFlag.reflection.rawValue)
-        setHistoryCamera(&uniforms)
+        setTraceCamera(&uniforms)
         uniforms.viewProjection = viewProjection
-        let planes = Self.depthPlanes(sceneProjection)
-        uniforms.reflection = SIMD4(
-            0, planes.near, planes.far, PostEffectSettings.reflectionHistoryScale
-        )
     }
 
     /// Marks whether the pass's history holds last frame, in the field its trace reads.
@@ -99,31 +82,19 @@ extension Renderer {
         _ holds: Float, for flag: PostEffectFlag, in uniforms: inout PostEffectUniforms
     ) {
         switch flag {
-        case .ambientOcclusion: uniforms.previousCamera.w = holds
         case .indirectLight: uniforms.indirectLight.w = holds
-        case .reflection: uniforms.reflection.x = holds
-        default: uniforms.volumetricLight.y = holds
+        case .volumetricLight: uniforms.volumetricLight.y = holds
+        default: break
         }
     }
 
-    /// The camera and last frame's view, so the trace finds the pixel in its history.
-    private func setHistoryCamera(_ uniforms: inout PostEffectUniforms) {
+    /// The camera and the frame counter the traces turn their taps with.
+    private func setTraceCamera(_ uniforms: inout PostEffectUniforms) {
         let camera = frameInput.view.position
         uniforms.camera = SIMD4(camera, Float(frameIndex % 1024))
-        uniforms.previousViewProjection = imageSpacePass.previousViewProjection ?? .init(1)
-        uniforms.previousCamera = SIMD4(imageSpacePass.previousCamera ?? camera, 0)
-        let reach = PostEffectSettings.ambientOcclusionRadius
-        let reachSquared = reach * reach
-        uniforms.ambientOcclusionCurve = SIMD4(
-            PostEffectSettings
-                .ambientOcclusionIntensity / (reachSquared * reachSquared * reachSquared),
-            PostEffectSettings.ambientOcclusionContrastExponent,
-            PostEffectSettings.ambientOcclusionHistoryDifference,
-            PostEffectSettings.ambientOcclusionHistoryDepth
-        )
     }
 
-    /// Traces the occlusion, the indirect light, and the applied volumetric light the
+    /// Traces the indirect light, the reflection, and the applied volumetric light the
     /// composite reads, after the scene copies and the grid. Each pass uses its history
     /// only when last frame traced into it.
     func encodeHistoryPasses(
@@ -167,7 +138,7 @@ extension Renderer {
             uniforms: address, depth: inputs.depth, scene: inputs.scene,
             normals: tracesSurfaces ? surface.normals : nil,
             depthPyramid: tracesSurfaces ? surface.depthPyramid : nil,
-            volumetricGrid: imageSpacePass.volumetricLight.grid
+            volumetricGrid: imageSpacePass.volumetricLight.grid, motion: motion.frame?.target
         )
         for entry in ready {
             entry.pass.encode(encoder, inputs: traced, frame: frameIndex) {
@@ -184,10 +155,6 @@ extension Renderer {
 
     private var historyPassEntries: [HistoryPassEntry] {
         [
-            HistoryPassEntry(
-                pass: imageSpacePass.occlusion, flag: .ambientOcclusion, index: .postOcclusion,
-                timed: .ambientOcclusion, timedBlur: .ambientOcclusionBlur
-            ),
             HistoryPassEntry(
                 pass: imageSpacePass.indirectLight, flag: .indirectLight, index: .postIndirectLight,
                 timed: .indirectLight, timedBlur: .indirectLightBlur
@@ -300,10 +267,9 @@ extension Renderer {
         )
         uniforms.volumetricDensity = SIMD4(
             look.densityContribution,
-            PostEffectSettings.volumetricCellPerDensitySize * look.densitySize,
-            PostEffectSettings.volumetricDriftPerWindSpeed * look.densityWindSpeed,
-            PostEffectSettings.volumetricFallPerFallingSpeed * look.densityFallingSpeed
+            PostEffectSettings.volumetricCellPerDensitySize * look.densitySize, 0, 0
         )
+        uniforms.volumetricDrift = SIMD4(imageSpacePass.volumetricLight.drift.offset, 0)
         uniforms.volumetricPhase = SIMD4(
             look.phaseFunctionContribution, PostEffectSettings.volumetricNearPlane, 0, 0
         )
@@ -317,7 +283,9 @@ extension Renderer {
         guard grade.post != nil else { return PostEffectDepthCopy(copy: nil) }
         guard
             let depth = descriptor.depthAttachment.texture,
-            let copy = keptCopy(matching: depth, at: \.postEffectDepth, label: "PostEffectDepth")
+            let copy = keptCopy(
+                matching: depth, at: \.imageSpacePass.postEffectDepth, label: "PostEffectDepth"
+            )
         else { return nil }
         return PostEffectDepthCopy(copy: copy)
     }

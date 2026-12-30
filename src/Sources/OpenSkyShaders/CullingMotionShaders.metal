@@ -200,6 +200,29 @@ vertex MotionVertexOut staticMotionVertex(
     return motionVertex(instance.current * local, instance.previous * local, frame, motion);
 }
 
+template <typename Vertex>
+static MotionVertexOut skinnedMotionAt(
+    float3 position,
+    Vertex in,
+    const device MotionInstance &instance,
+    constant FrameUniforms &frame,
+    constant UpscaleMotionUniforms &motion,
+    const device matrix_float4x4 *bones,
+    const device matrix_float4x4 *previousBones)
+{
+    float4 local = float4(position, 1.0);
+    float4 skinned = 0.0;
+    float4 previousSkinned = 0.0;
+    for (uint influence = 0; influence < 4; ++influence) {
+        float weight = in.boneWeights[influence];
+        ushort bone = in.boneIndices[influence];
+        skinned += weight * (bones[bone] * local);
+        previousSkinned += weight * (previousBones[bone] * local);
+    }
+    return motionVertex(
+        instance.current * skinned, instance.previous * previousSkinned, frame, motion);
+}
+
 vertex MotionVertexOut skinnedMotionVertex(
     SkinnedVertexIn in [[stage_in]],
     uint instanceID [[instance_id]],
@@ -209,18 +232,23 @@ vertex MotionVertexOut skinnedMotionVertex(
     const device matrix_float4x4 *bones [[buffer(BufferIndexBoneMatrices)]],
     const device matrix_float4x4 *previousBones [[buffer(BufferIndexPreviousBoneMatrices)]])
 {
-    float4 local = float4(in.position, 1.0);
-    float4 skinned = 0.0;
-    float4 previousSkinned = 0.0;
-    for (uint influence = 0; influence < 4; ++influence) {
-        float weight = in.boneWeights[influence];
-        ushort bone = in.boneIndices[influence];
-        skinned += weight * (bones[bone] * local);
-        previousSkinned += weight * (previousBones[bone] * local);
-    }
-    const device MotionInstance &instance = instances[instanceID];
-    return motionVertex(
-        instance.current * skinned, instance.previous * previousSkinned, frame, motion);
+    return skinnedMotionAt(
+        in.position, in, instances[instanceID], frame, motion, bones, previousBones);
+}
+
+// A face with a morph: the scene drew it with these deltas, so the depths match.
+vertex MotionVertexOut morphedSkinnedMotionVertex(
+    MorphedSkinnedVertexIn in [[stage_in]],
+    uint instanceID [[instance_id]],
+    constant FrameUniforms &frame [[buffer(BufferIndexFrameUniforms)]],
+    constant UpscaleMotionUniforms &motion [[buffer(BufferIndexMotionUniforms)]],
+    const device MotionInstance *instances [[buffer(BufferIndexMotionInstances)]],
+    const device matrix_float4x4 *bones [[buffer(BufferIndexBoneMatrices)]],
+    const device matrix_float4x4 *previousBones [[buffer(BufferIndexPreviousBoneMatrices)]])
+{
+    return skinnedMotionAt(
+        in.position + in.morphPositionDelta, in, instances[instanceID], frame, motion, bones,
+        previousBones);
 }
 
 fragment float2 objectMotionFragment(MotionVertexOut in [[stage_in]])

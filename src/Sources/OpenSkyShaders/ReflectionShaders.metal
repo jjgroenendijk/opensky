@@ -1,5 +1,5 @@
 // Screen-space reflection of lit surfaces: a ray from each shiny pixel steps across the
-// screen, takes the lit scene where it hits, and blends with last frame
+// screen and takes the lit scene where it hits. It keeps no history
 // (docs/skyrim/rendering/game-screen-effects.md#screen-space-reflections).
 
 #include "ShaderCommon.h"
@@ -100,45 +100,12 @@ static inline bool reflectionRay(
     return true;
 }
 
-// Last frame's reflection at this world position, weighted as in the game.
-static inline float3 reflectionBlend(
-    float3 current,
-    float mask,
-    float3 world,
-    texture2d<float> history,
-    constant PostEffectUniforms &post)
-{
-    if (post.reflection.x < 0.5) {
-        return current;
-    }
-    float4 clip = post.previousViewProjection * float4(world, 1.0);
-    if (clip.w <= 0.0) {
-        return current;
-    }
-    float2 uv = float2(clip.x, -clip.y) / clip.w * 0.5 + 0.5;
-    if (any(uv < 0.0) || any(uv > 1.0)) {
-        return current;
-    }
-    float4 previous = history.sample(postLinear, uv);
-    if (previous.a < 0.5) {
-        return current;
-    }
-    float near = post.reflection.y;
-    float far = post.reflection.z;
-    float3 forward = normalize(postWorldPosition(float2(0.5), 0.5, post) - post.camera.xyz);
-    float viewDepth = dot(world - post.camera.xyz, forward);
-    float distanceWeight = clamp(250.0 * (viewDepth - near) / (far - near), 0.1, 0.95);
-    float weight = saturate((0.95 - 0.85 * mask) * distanceWeight * post.reflection.w);
-    return mix(current, previous.rgb, weight);
-}
-
-// Writes the weighted reflected colour, and alpha 1 where the history may be read.
+// Writes the weighted reflected colour.
 kernel void reflectionTrace(
     uint2 gid [[thread_position_in_grid]],
     constant PostEffectUniforms &post [[buffer(BufferIndexPostEffectUniforms)]],
     depth2d<float> depth [[texture(PostComputeTextureIndexDepth)]],
     texture2d<float> scene [[texture(PostComputeTextureIndexScene)]],
-    texture2d<float> history [[texture(PostComputeTextureIndexHistory)]],
     texture2d<float> normals [[texture(PostComputeTextureIndexNormal)]],
     texture2d<float, access::write> output [[texture(PostComputeTextureIndexOutput)]])
 {
@@ -168,6 +135,5 @@ kernel void reflectionTrace(
             colour = scene.sample(postLinear, hit).rgb * weight;
         }
     }
-    colour = reflectionBlend(colour, mask, pixel.world, history, post);
     output.write(float4(colour, 1.0), gid);
 }

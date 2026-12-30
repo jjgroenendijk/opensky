@@ -156,7 +156,7 @@ struct RendererUpscaleTests {
         renderer.renderScale = RenderScale(percent: 67)
         try await Self.settle(renderer)
         func upscaledEnd(objectMotion: Bool, moving: Bool) throws -> TexturePixels {
-            renderer.upscale.objectMotionEnabled = objectMotion
+            renderer.motion.objectMotionEnabled = objectMotion
             renderer.resetUpscaleHistory()
             var upscaled = native
             for step in 0 ... 16 {

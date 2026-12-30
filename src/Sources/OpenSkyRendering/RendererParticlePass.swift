@@ -47,7 +47,7 @@ extension Renderer {
                 index: TextureIndex.diffuse.rawValue
             )
             let effect = bindEffect(of: item, state: &state)
-            if upscale.collectsMotionDraws {
+            if upscale.isTemporal {
                 upscale.reactiveDraws.append(ReactiveParticleDraw(
                     ribbons: ribbons, instances: item.instanceBuffer.gpuAddress + UInt64(offset),
                     count: count, texture: streamedBinding(item.texture), effect: effect

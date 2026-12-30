@@ -11,10 +11,11 @@ struct ScenePassCopy {
     let label: String
 }
 
-/// What one split copies, and whether the snow subsurface pass runs on the copies.
+/// What one split copies, and which passes run on the copies.
 struct ScenePassSplit {
     let copies: [ScenePassCopy]
     var snowSubsurface = false
+    var ambientOcclusion = false
 }
 
 extension Renderer {
@@ -26,6 +27,10 @@ extension Renderer {
         split: ScenePassSplit
     ) -> ScenePassState? {
         state.encoder.endEncoding()
+        if split.ambientOcclusion, let depth = descriptor.depthAttachment.texture {
+            markScenePassSegment(next: .motion)
+            guard encodeWorldMotion(sceneDepth: depth, state: state) else { return nil }
+        }
         markScenePassSegment(next: .world)
         let copies = split.copies
         let targets = copies.compactMap {
@@ -36,12 +41,18 @@ extension Renderer {
             let blit = commandBuffer.makeComputeCommandEncoder()
         else { return nil }
         blit.label = "\(label)Copy"
-        blit.barrier(afterQueueStages: .fragment, beforeStages: .blit, visibilityOptions: .device)
+        blit.barrier(
+            afterQueueStages: .fragment, beforeStages: [.blit, .dispatch],
+            visibilityOptions: .device
+        )
         for (copy, target) in zip(copies, targets) {
             blit.copy(sourceTexture: copy.source, destinationTexture: target)
         }
         if split.snowSubsurface, let target = descriptor.colorAttachments[0].texture {
             encodeSnowSubsurface(blit, target: target, frameOffset: frameOffset)
+        }
+        if split.ambientOcclusion {
+            encodeAmbientOcclusion(blit, slot: state.slot)
         }
         blit.barrier(
             afterStages: [.blit, .dispatch], beforeQueueStages: .fragment,

@@ -32,7 +32,7 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
 
     /// Whether the composite must read neighbour pixels and the scene depth.
     public var isActive: Bool {
-        ambientOcclusion || volumetricLight || depthOfField || fxaa || indirectLight
+        volumetricLight || depthOfField || fxaa || indirectLight
             || imageFlare || reflections || snowSparkles
     }
 
@@ -59,25 +59,15 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public static let indirectLightStrength: Float = 50
     /// The game's default indirect light bias at the screen centre.
     public static let indirectLightBias: Float = 2.5
-    /// The screen-space reflection history weight is scaled by the game's intensity, 0.8;
-    /// the scale's source is not confirmed.
-    public static let reflectionHistoryScale: Float = 0.8
-    /// Past this distance depth precision makes the normals noisy, so occlusion fades
-    /// out by here; unverified.
-    public static let ambientOcclusionFadeDistance: Float = 4096
+    /// A tap at a hardware depth below this adds no occlusion: it is the first-person arms.
+    public static let ambientOcclusionNearestTap: Float = 0.01
 
     /// The near plane of the game's depth buffer, `fNearDistance`, in world units. The
     /// volumetric slices are even in that buffer's depth raised to the sampling range.
     public static let volumetricNearPlane: Float = 15
-    /// World units of one density noise cell for each unit of `VOLI` density size;
-    /// unverified.
-    public static let volumetricCellPerDensitySize: Float = 64
-    /// World units per second the noise drifts for each unit of `VOLI` wind speed;
-    /// unverified.
-    public static let volumetricDriftPerWindSpeed: Float = 4
-    /// World units per second the noise falls for each unit of `VOLI` falling speed;
-    /// unverified.
-    public static let volumetricFallPerFallingSpeed: Float = 64
+    /// The density noise repeats every 80 units for each unit of `VOLI` density size, over
+    /// 32 cells.
+    public static let volumetricCellPerDensitySize: Float = 80 / 32
 }
 
 /// The volumetric light grid: screen columns across and down, and depth slices

@@ -163,7 +163,6 @@ fragment float4 imageSpaceFragment(
     device atomic_uint *luminance [[buffer(BufferIndexImageSpaceLuminance)]],
     texture2d<float> scene [[texture(TextureIndexSceneColor)]],
     depth2d<float> sceneDepth [[texture(TextureIndexSceneDepth)]],
-    texture2d<float> occlusionMap [[texture(TextureIndexPostOcclusion)]],
     texture2d<float> indirectMap [[texture(TextureIndexPostIndirectLight)]],
     texture2d<float> flareMap [[texture(TextureIndexPostImageFlare)]],
     texture2d<float> volumetricMap [[texture(TextureIndexPostVolumetricLight)]],
@@ -197,7 +196,7 @@ fragment float4 imageSpaceFragment(
         PostPixel pixel = {uv, texel, in.position.xy, depth, postWorldPosition(uv, depth, post)};
         color = postApply(
             color, pixel, frame, post, scene, sceneDepth,
-            {occlusionMap, indirectMap, flareMap, volumetricMap, focusMap, reflectionMap, shadowMap,
+            {indirectMap, flareMap, volumetricMap, focusMap, reflectionMap, shadowMap,
              focusShadowMap},
             shadowCompare);
     }
