@@ -31,8 +31,8 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
         var entries: [RuntimeReferenceEntry] = []
         for entry in state.entries {
             guard
-                let spawn = entry.delta.component(ReferenceSpawnState.self),
-                spawn.lands(in: location, worldspace: worldspace), !spawnsActor(spawn)
+                let spawn = entry.delta.spawn(standingIn: location, worldspace: worldspace),
+                !spawnsActor(spawn)
             else { continue }
             guard let formID = SpawnedReferenceIdentity.formID(for: entry.key) else {
                 counts.unaddressableSpawns += 1
@@ -77,8 +77,8 @@ nonisolated extension CellSceneBuilder.CellActorSpawnBuilder {
     ) -> [CollectedActor] {
         let spawns = deltas.compactMap { key, delta -> (ReferenceKey, ReferenceSpawnState)? in
             guard
-                let spawn = delta.component(ReferenceSpawnState.self),
-                spawn.lands(in: location, worldspace: worldspace), spawnsActor(spawn)
+                let spawn = delta.spawn(standingIn: location, worldspace: worldspace),
+                spawnsActor(spawn)
             else { return nil }
             return (key, spawn)
         }

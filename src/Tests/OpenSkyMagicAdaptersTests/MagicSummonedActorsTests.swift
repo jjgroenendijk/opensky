@@ -2,6 +2,7 @@
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagic
@@ -99,10 +100,15 @@ struct MagicSummonedActorsTests {
         #expect(loop.commandCalls.map(\.isRaised) == [false])
     }
 
-    @Test func aReleasedSummonLeavesItsCell() {
-        host.fakeWorldState.componentResult = ReferenceSpawnState(
+    @Test(arguments: [nil, CellSceneLocation.exterior(CellCoordinate(x: 9, y: 9))])
+    func aReleasedSummonLeavesItsCell(movedTo: CellSceneLocation?) {
+        var components = [WorldStateComponentKind.spawn: ReferenceSpawnState(
             base: FormID(0x30), location: Self.cell,
             placement: PlacedReference.Placement(position: .zero, rotation: .zero)
+        ).erased]
+        components[.relocation] = movedTo.map { ReferenceRelocation(location: $0).erased }
+        host.fakeWorldState.deltaResult = ReferenceStateDelta(
+            components: components, cell: Self.cell
         )
         adapter.releaseCommandedActor(CommandedActor(
             actor: Self.actor,
@@ -113,7 +119,7 @@ struct MagicSummonedActorsTests {
         ))
         #expect(loop.dismissCalls == [Self.actor])
         #expect(host.fakeWorldState.resetKeyCalls == [Self.actor])
-        #expect(host.fakeStreamer.requestRebuildCalls == [Self.cell])
+        #expect(host.fakeStreamer.requestRebuildCalls == [movedTo ?? Self.cell])
     }
 
     @Test func aCorpseWithoutAScriptBridgeStaysDead() {

@@ -59,12 +59,6 @@ nonisolated public struct ReferenceSpawnState: WorldStateComponent, Sendable {
         self.scale = scale.isFinite && scale > 0 ? scale : 1
         self.count = max(1, count)
     }
-
-    /// True when the cell `location` of `worldspace` draws the object.
-    public func lands(in location: CellSceneLocation, worldspace: String?) -> Bool {
-        ReferenceRelocation(location: self.location, worldspace: self.worldspace)
-            .lands(in: location, worldspace: worldspace)
-    }
 }
 
 /// The raw FormID a spawned reference uses inside a built cell. Collision,

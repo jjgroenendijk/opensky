@@ -147,6 +147,23 @@ extension CellSceneBuilderTests {
         #expect(scene.references.isEmpty)
     }
 
+    /// A move decides which cell draws a spawned object, not the cell it was made in.
+    @Test(.enabled(if: Self.hasDevice), arguments: [true, false])
+    func aMovedSpawnIsDrawnWhereItWent(comesHere: Bool) throws {
+        try writeLooseFile("meshes/arch/solid.nif", collisionRenderNIF())
+        let elsewhere = CellSceneLocation.exterior(CellCoordinate(x: 0, y: 0))
+        let moved = ReferenceRelocation(location: comesHere ? Self.spawnCell : elsewhere)
+        let scene = try build(
+            pluginData: itemPlugin(),
+            state: spawnState(
+                base: 0x100, position: SIMD3(1, 2, 3),
+                location: comesHere ? elsewhere : Self.spawnCell,
+                deltas: [.relocation: moved.erased]
+            )
+        )
+        #expect(scene.summary.spawnedRefCount == (comesHere ? 1 : 0))
+    }
+
     /// Runtime state resolves over a spawned object exactly as it does over an
     /// authored one, because both go through `applyRuntimeState` together.
     @Test(.enabled(if: Self.hasDevice))

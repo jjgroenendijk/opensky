@@ -97,8 +97,9 @@ extension MagicSummonedActorsAdapter {
         game.combat.loop?.dismiss(actor.actor)
         switch actor.kind {
         case .summoned:
-            let location = game.worldState.component(ReferenceSpawnState.self, for: actor.actor)?
-                .location
+            let delta = game.worldState.delta(for: actor.actor)
+            let location = delta?.component(ReferenceRelocation.self)?.location
+                ?? delta?.component(ReferenceSpawnState.self)?.location
             game.worldState.reset(actor.actor)
             if let location {
                 game.streamer.requestRebuild(of: location)

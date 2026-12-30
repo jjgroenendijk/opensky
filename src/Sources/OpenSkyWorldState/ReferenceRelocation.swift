@@ -36,6 +36,17 @@ nonisolated extension WorldStateComponentKind {
 }
 
 nonisolated extension ReferenceStateDelta {
+    /// The spawn of a reference made in play when the cell `location` of `worldspace` draws it: the
+    /// cell of its last move, or else the cell it was made in.
+    public func spawn(
+        standingIn location: CellSceneLocation, worldspace: String?
+    ) -> ReferenceSpawnState? {
+        guard let spawn = component(ReferenceSpawnState.self) else { return nil }
+        let place = component(ReferenceRelocation.self)
+            ?? ReferenceRelocation(location: spawn.location, worldspace: spawn.worldspace)
+        return place.lands(in: location, worldspace: worldspace) ? spawn : nil
+    }
+
     /// True when this delta moved its reference out to a cell other than `location` of
     /// `worldspace`.
     public func relocatesAway(from location: CellSceneLocation, worldspace: String?) -> Bool {
