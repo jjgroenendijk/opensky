@@ -44,6 +44,7 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     var discoveryMusic: [UInt8] = []
     var shownMarkers: [QuestCompassTarget] = []
     var travelled: [String] = []
+    var travelledFromMap: [Bool] = []
     var mapWorldspaceName: String? = "Tamriel"
     var exteriorWorldspace: String? = "Tamriel"
     var lastExteriorPlace: LastExteriorPlace?
@@ -134,8 +135,9 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         shownMarkers = targets
     }
 
-    func travel(to marker: MapMarkerSite) -> Bool {
+    func travel(to marker: MapMarkerSite, isFromMap: Bool) -> Bool {
         travelled.append(marker.name)
+        travelledFromMap.append(isFromMap)
         return true
     }
 
@@ -350,8 +352,6 @@ struct MapMenuCoordinatorTests {
     @Test
     func refusalsComeInTheGamesOrder() {
         var context = FastTravelContext()
-        context.ridingDragon = true
-        context.destinationInOtherWorldspace = true
         var shown: [FastTravelRefusal?] = [FastTravelRule.refusal(context)]
         let steps: [(inout FastTravelContext) -> Void] = [
             { $0.locationForbidsFastTravel = true },
@@ -368,8 +368,8 @@ struct MapMenuCoordinatorTests {
             shown.append(FastTravelRule.refusal(context))
         }
         #expect(shown == [
-            .dragonCannotFly, .noFastTravelHere, .inAir, .scriptBlock, .takingHealthDamage,
-            .overencumbered, .alarm, .hostileActorsNear, .undiscovered
+            nil, .noFastTravelHere, .inAir, .scriptBlock, .takingHealthDamage, .overencumbered,
+            .alarm, .hostileActorsNear, .undiscovered
         ])
     }
 
@@ -381,6 +381,25 @@ struct MapMenuCoordinatorTests {
         context.destinationInOtherWorldspace = true
         #expect(FastTravelRule.refusal(context) == .dragonCannotFly)
         context.ridingDragon = false
+        #expect(FastTravelRule.refusal(context) == nil)
+        context.destinationInOtherWorldspace = false
+        context.ridingDragon = true
+        context.dragonCannotFly = true
+        #expect(FastTravelRule.refusal(context) == .dragonCannotFly)
+    }
+
+    /// The weight never holds a rider, and hostiles and an alarm hold no dragon rider.
+    @Test
+    func aMountLiftsSomeRefusals() {
+        var context = FastTravelContext()
+        context.overencumbered = true
+        context.ridingHorse = true
+        #expect(FastTravelRule.refusal(context) == nil)
+        context.alarmed = true
+        #expect(FastTravelRule.refusal(context) == .alarm)
+        context.hostilesNear = true
+        context.ridingHorse = false
+        context.ridingDragon = true
         #expect(FastTravelRule.refusal(context) == nil)
     }
 
@@ -411,6 +430,21 @@ struct MapMenuCoordinatorTests {
 
 @MainActor
 extension MapMenuCoordinatorTests {
+    /// `Game.FastTravel` does not ask whether the dragon can fly.
+    @Test
+    func aScriptTakesADragonThatCannotFly() {
+        let world = FakeMapWorld(sites: [Self.site(1, "Riverwood", at: 900)])
+        world.fastTravelContext.ridingDragon = true
+        world.fastTravelContext.dragonCannotFly = true
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.tick()
+        menu.open()
+        menu.travelToSelected()
+        #expect(world.travelled.isEmpty)
+        menu.travelToSelected(byScript: true)
+        #expect(world.travelledFromMap == [false])
+    }
+
     @Test func theLocalMapZoomsByTheGameSpeedsAndHandsTheFogToTheRenderer() {
         let world = FakeMapWorld(sites: [])
         world.exteriorWorldspace = nil

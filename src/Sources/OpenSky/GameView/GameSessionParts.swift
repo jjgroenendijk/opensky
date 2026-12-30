@@ -67,7 +67,7 @@ protocol SessionPortSet:
     LockpickingMenuHost, MagicWorldHost, MapWorldHost, MenuHotkeyHost,
     MenuTickHost, MenuPlayRoutesHost, MenuFrontRoutesHost, MenuScreensHost, MenuScreensWorldHost,
     MenuSoundHost, MenuWorldHost, MessageWorldHost, MountCandidateHost,
-    MountDismountHost, MountWorldHost,
+    MountDismountHost, MountTravelHost, MountWorldHost,
     MovieWorldHost, PlayerGrabHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PerkActivationWorldHost, PlayerWorldHost,
     ProgressionWorldHost,

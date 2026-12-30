@@ -12,12 +12,20 @@ public protocol MountWorldPort: AnyObject {
     func savedRide() -> SavedRide?
     /// Gives the player the ride of a loaded save once it can be taken, after `endRides()`.
     func resumeRide(_ ride: SavedRide?)
+    /// The player's mount when its race can fly, on the ground too.
     var flyingMounts: Set<ReferenceKey> { get }
-    /// The player's dragon while it flies a world-map fast travel.
-    var fastTravellingMounts: Set<ReferenceKey> { get }
-    /// A world-map fast travel while riding a dragon in the air. False when the player
-    /// rides no flying dragon, so the teleport runs.
-    func flyToMarker(_ destination: SIMD3<Float>) -> Bool
+    /// An order of the ridden dragon waits, and its flight mark is on.
+    var isDragonOrderWaiting: Bool { get }
+    var isDragonFlightMarked: Bool { get }
+    /// The player is about to make a fast travel: the ridden mount and the last ridden horse
+    /// move first, or the rider gets off.
+    func takeMountsAlong(on trip: MountTrip)
+    /// The last ridden horse goes to the horse marker of the place the player leaves.
+    func sendLastHorseToMarker()
+    /// An arrest is about to move the player.
+    func leaveMountForArrest()
+    /// The ridden dragon is in the air and not injured.
+    var canDragonTravel: Bool { get }
     /// The actor the player rides now, or nil.
     var riddenMount: ReferenceKey? { get }
     /// The actor the player locked on from a flying mount.

@@ -28,6 +28,7 @@ public protocol CrimeJailHost: AnyObject, SendableMetatype {
     var inventory: any InventoryPort { get }
     var inventoryWorld: any InventoryWorldPort { get }
     var menuWorld: any MenuWorldPort { get }
+    var mountWorld: any MountWorldPort { get }
     var progression: any ProgressionPort { get }
     var renderer: (any RendererPort)? { get }
     var streamer: any CellStreamerPort { get }
@@ -66,6 +67,7 @@ extension CrimeJailAdapter {
             ?? streamer.referenceEntry(key: marker),
             door.placedReference?.teleportDestination != nil
         else { return false }
+        game.mountWorld.leaveMountForArrest()
         return streamer.requestDoorTransition(from: door.formID)
     }
 
@@ -114,12 +116,14 @@ extension CrimeJailAdapter {
             let placement = game.streamer.referenceEntry(key: marker)?.placedReference?.placement
         else {
             guard game.streamer.pluginPlacement(of: marker) != nil else { return false }
+            game.mountWorld.leaveMountForArrest()
             game.menuWorld.movePlayer(to: marker, offset: .zero, matchesRotation: true)
             return true
         }
         guard let renderer = game.renderer, let gameSession = game.gameSession else {
             return false
         }
+        game.mountWorld.leaveMountForArrest()
         let camera = SceneCamera.teleport(placement: placement)
         renderer.camera = camera
         gameSession.reseedMovement(camera: camera)

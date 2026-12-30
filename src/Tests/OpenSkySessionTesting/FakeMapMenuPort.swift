@@ -29,7 +29,7 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var snapshotValue: MapMenuSnapshot?
     public var tickCallCount = 0
     public var toggleModeCallCount = 0
-    public var travelToSelectedCallCount = 0
+    public var travelToSelectedCalls: [Bool] = []
     public var advanceViewCalls: [Double] = []
     public var holdTurnCalls: [Bool] = []
     public var steerCalls: [SIMD2<Float>] = []
@@ -112,8 +112,8 @@ nonisolated extension FakeMapMenuPort {
         toggleModeCallCount += 1
     }
 
-    public func travelToSelected() {
-        travelToSelectedCallCount += 1
+    public func travelToSelected(byScript: Bool) {
+        travelToSelectedCalls.append(byScript)
     }
 
     public func advanceView(now: Double) {

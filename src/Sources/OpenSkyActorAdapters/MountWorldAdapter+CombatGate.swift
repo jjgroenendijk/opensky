@@ -26,6 +26,7 @@ extension MountWorldAdapter {
         if case .dismounting = mounts.phase, ridesPlayer {
             gate.riderGettingOff = true
         }
+        gate.onFastTravelFlight = ridesPlayer && mounts.dragonOrders.isFlightMarked
         return gate
     }
 

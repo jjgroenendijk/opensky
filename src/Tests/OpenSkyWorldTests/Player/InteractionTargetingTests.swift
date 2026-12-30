@@ -140,8 +140,25 @@ extension CellStreamerTests {
         #expect(chair == FormID(0x21))
     }
 
-    /// What the crosshair targets on one object that `edit` changes.
+    /// docs/skyrim/world/mount-travel.md#doors
+    @Test
+    func aLoadDoorHasNoPromptForARider() {
+        let door = { (isRiding: Bool) in
+            Self.target(isRiding: isRiding) { $0.isLoadDoor = true }?.interaction.hidesPrompt
+        }
+        #expect(door(false) == false)
+        #expect(door(true) == true)
+        #expect(Self.target(isRiding: true) { _ in }?.interaction.hidesPrompt == false)
+    }
+
     private static func targetReference(_ edit: (inout PlacedInteraction) -> Void) -> FormID? {
+        target(edit)?.interaction.reference
+    }
+
+    /// What the crosshair targets on one object that `edit` changes.
+    private static func target(
+        isRiding: Bool = false, _ edit: (inout PlacedInteraction) -> Void
+    ) -> InteractionTarget? {
         let runner = ManualCellBuildRunner()
         let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
         streamer.update(cameraPosition: Fixture.center)
@@ -155,11 +172,12 @@ extension CellStreamerTests {
             interactions: [object.reference: object],
             staticCollision: Fixture.collision(reference: 0x21, position: position)
         )))
+        streamer.doorState.riderFeet = isRiding ? Fixture.center : nil
         streamer.update(
             cameraPosition: Fixture.center,
             interactionRay: Fixture.interactionRay(from: Fixture.center, to: position)
         )
-        return streamer.interactionTarget?.interaction.reference
+        return streamer.interactionTarget
     }
 
     @Test

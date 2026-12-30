@@ -91,6 +91,8 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
             // XAPD: only an activate parent may activate the reference.
             interaction.parentActivateOnly = ref.details.parentActivateOnly == true
             interaction.isInaccessibleDoor = action == .open && ref.isInaccessible
+            interaction.isLoadDoor = action == .open
+                && (ref.teleportDestination != nil || !base.details.randomTeleports.isEmpty)
             if base.isAutomaticDoor {
                 guard !interaction.parentActivateOnly else { continue }
                 interaction.isAutomaticDoor = true

@@ -14,9 +14,12 @@ nonisolated public final class FakeMountWorldPort: MountWorldPort {
     public var savedRideResult: SavedRide?
     public var resumeRideCalls: [SavedRide?] = []
     public var flyingMounts: Set<ReferenceKey> = []
-    public var fastTravellingMounts: Set<ReferenceKey> = []
-    public var flyToMarkerCalls: [SIMD3<Float>] = []
-    public var flyToMarkerResult = false
+    public var isDragonOrderWaiting = false
+    public var isDragonFlightMarked = false
+    public var takeMountsAlongCalls: [MountTrip] = []
+    public var sendLastHorseToMarkerCallCount = 0
+    public var leaveMountForArrestCallCount = 0
+    public var canDragonTravel = false
     public var riddenMount: ReferenceKey?
     public var riderLockedTarget: ReferenceKey?
     public var mountOnActivationCalls: [ReferenceKey] = []
@@ -53,9 +56,16 @@ nonisolated extension FakeMountWorldPort {
         resumeRideCalls.append(ride)
     }
 
-    public func flyToMarker(_ destination: SIMD3<Float>) -> Bool {
-        flyToMarkerCalls.append(destination)
-        return flyToMarkerResult
+    public func takeMountsAlong(on trip: MountTrip) {
+        takeMountsAlongCalls.append(trip)
+    }
+
+    public func sendLastHorseToMarker() {
+        sendLastHorseToMarkerCallCount += 1
+    }
+
+    public func leaveMountForArrest() {
+        leaveMountForArrestCallCount += 1
     }
 
     public func mountOnActivation(_ key: ReferenceKey) -> Bool {

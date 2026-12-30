@@ -14,8 +14,8 @@ nonisolated enum OpenSkySaveRides {
         static let lastMount: UInt8 = 1 << 2
         static let dragon: UInt8 = 1 << 3
         static let flies: UInt8 = 1 << 4
-        static let landingRequested: UInt8 = 1 << 5
-        static let destination: UInt8 = 1 << 6
+        static let flightMark: UInt8 = 1 << 5
+        static let orbitMarker: UInt8 = 1 << 6
     }
 
     static func write(_ entries: [WorldStateSnapshotEntry], into writer: inout BinaryWriter) {
@@ -31,7 +31,8 @@ nonisolated enum OpenSkySaveRides {
             }
             guard let dragon = ride.dragon else { return }
             payload.writeFloat32(dragon.landTimer)
-            if let place = dragon.destination {
+            payload.writeUInt8(dragon.waitingOrder?.rawValue ?? 0)
+            if let place = dragon.orbitMarker {
                 payload.writeFloat32(place.x)
                 payload.writeFloat32(place.y)
                 payload.writeFloat32(place.z)
@@ -46,8 +47,8 @@ nonisolated enum OpenSkySaveRides {
             (ride.lastMount != nil, Flag.lastMount),
             (ride.dragon != nil, Flag.dragon),
             (ride.dragon?.flies == true, Flag.flies),
-            (ride.dragon?.landingRequested == true, Flag.landingRequested),
-            (ride.dragon?.destination != nil, Flag.destination)
+            (ride.dragon?.isFlightMarked == true, Flag.flightMark),
+            (ride.dragon?.orbitMarker != nil, Flag.orbitMarker)
         ]
         return set.reduce(0) { $1.0 ? $0 | $1.1 : $0 }
     }
@@ -69,13 +70,14 @@ nonisolated enum OpenSkySaveRides {
             )
             guard has(Flag.dragon) else { return ride }
             let timer = try reader.float32("RIDE land timer")
-            let place = try has(Flag.destination) ? SIMD3(
-                reader.float32("RIDE destination"), reader.float32("RIDE destination"),
-                reader.float32("RIDE destination")
+            let order = try RiddenDragonOrder(rawValue: reader.uint8("RIDE waiting order"))
+            let place = try has(Flag.orbitMarker) ? SIMD3(
+                reader.float32("RIDE orbit marker"), reader.float32("RIDE orbit marker"),
+                reader.float32("RIDE orbit marker")
             ) : nil
             ride.dragon = SavedRide.Dragon(
-                flies: has(Flag.flies), landingRequested: has(Flag.landingRequested),
-                landTimer: timer.isFinite ? max(0, timer) : 0, destination: place
+                flies: has(Flag.flies), waitingOrder: order, isFlightMarked: has(Flag.flightMark),
+                landTimer: timer.isFinite ? max(0, timer) : 0, orbitMarker: place
             )
             return ride
         }

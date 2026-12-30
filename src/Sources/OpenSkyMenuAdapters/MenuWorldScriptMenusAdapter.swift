@@ -57,7 +57,7 @@ extension MenuWorldScriptMenusAdapter {
 
     public func fastTravel(to marker: ReferenceKey) -> Bool {
         guard game.mapMenu.select(key: marker) else { return false }
-        game.mapMenu.travelToSelected()
+        game.mapMenu.travelToSelected(byScript: true)
         return true
     }
 

@@ -199,7 +199,7 @@ struct ActorAdapterPartsTests {
         #expect(host.fakeMessages.postNotificationCalls == [MountSettings.vanilla.doorRefusal])
     }
 
-    @Test func aRiderIsRefusedOnlyAtAnAutomaticDoor() {
+    @Test func aRiderIsRefusedAtEachLoadDoor() {
         let gate = MountWorldAdapter(game: host, stage: nil).doorGate
         host.fakeMounts.isActive = true
         var door = PlacedInteraction(
@@ -208,6 +208,9 @@ struct ActorAdapterPartsTests {
         )
         let plain = InteractionTarget(interaction: door, hitPosition: .zero, distance: 1)
         #expect(gate.refusal(of: plain) == nil)
+        door.isLoadDoor = true
+        let load = InteractionTarget(interaction: door, hitPosition: .zero, distance: 1)
+        #expect(gate.refusal(of: load) == .refusedUse, "it says nothing")
         door.isAutomaticDoor = true
         let target = InteractionTarget(interaction: door, hitPosition: .zero, distance: 1)
         #expect(gate.refusal(of: target) == .mounted)

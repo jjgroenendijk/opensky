@@ -123,9 +123,12 @@ extension CellStreamer.ResidentSteps {
             )
         }
         guard
-            let interaction = activeInteraction(reference: hit.reference),
+            var interaction = activeInteraction(reference: hit.reference),
             !interaction.isAutomaticDoor, !interaction.isUnnamed
         else { return nil }
+        if interaction.isLoadDoor, streamer.doorState.riderFeet != nil {
+            interaction.hidesPrompt = true
+        }
         return InteractionTarget(
             interaction: interaction, hitPosition: hit.position, distance: hit.distance
         )
@@ -359,9 +362,6 @@ extension CellStreamer.ResidentSteps {
                 target, offeringPerkChoices: false, defaultProcessingOnly: defaultProcessingOnly
             )
     }
-}
-
-/// The streamer is the app's answer to "what does this reference decode to,
 
     public func scriptUse(actor: ReferenceKey, defaultProcessingOnly: Bool) -> Bool? {
         guard let candidate = streamer.talk.candidate?(actor) else { return nil }
@@ -372,6 +372,9 @@ extension CellStreamer.ResidentSteps {
                 target, offeringPerkChoices: false, defaultProcessingOnly: defaultProcessingOnly
             )
     }
+}
+
+/// The streamer is the app's answer to "what does this reference decode to,
 /// and where is it right now" for the Papyrus world bridge. Only the player's
 /// cell needs a new name here; the other members already existed.
 extension CellStreamer: PapyrusWorldReferenceSource {

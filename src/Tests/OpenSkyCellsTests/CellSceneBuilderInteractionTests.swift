@@ -114,11 +114,16 @@ extension CellSceneBuilderTests {
         let scene = try build(pluginData: plugin(
             temporaryRefs: refrRecord(
                 formID: 0x400, base: 0x300, position: [100, 0, 0], rotation: [0, 0, .pi / 2]
-            ) + refrRecord(formID: 0x401, base: 0x301, extraFields: parentOnly),
+            ) + refrRecord(formID: 0x401, base: 0x301, extraFields: parentOnly) + refrRecord(
+                formID: 0x402, base: 0x302, position: [26000, -6000, 0],
+                teleport: TeleportFixture(door: 0x403, position: .zero, rotation: .zero)
+            ),
             modelBaseRecords: [
                 "DOOR": modelBaseRecord(
                     type: "DOOR", formID: 0x300, modelPath: nil, displayName: "Auto",
                     extraFields: door
+                ) + modelBaseRecord(
+                    type: "DOOR", formID: 0x302, modelPath: nil, displayName: "Load"
                 ),
                 "ACTI": modelBaseRecord(
                     type: "ACTI", formID: 0x301, modelPath: nil, displayName: "Hidden"
@@ -127,7 +132,8 @@ extension CellSceneBuilderTests {
         ))
         let built = try #require(scene.interactions[FormID(0x400)])
         #expect(built.isAutomaticDoor)
-        #expect(!built.isInaccessibleDoor)
+        #expect(!built.isInaccessibleDoor && !built.isLoadDoor)
+        #expect(scene.interactions[FormID(0x402)]?.isLoadDoor == true)
         #expect(scene.interactions[FormID(0x401)]?.parentActivateOnly == true)
         #expect(scene.interactions[FormID(0x401)]?.isUnnamed == false)
     }

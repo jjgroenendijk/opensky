@@ -11,6 +11,7 @@ import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMagicInterface
@@ -64,9 +65,15 @@ public final class MountWorldAdapter {
     public let dragonRidingHost: any MountDragonRidingHost
     let candidateHost: any MountCandidateHost
     let dismountHost: any MountDismountHost
+    let travelHost: any MountTravelHost
     let doorGate: MountDoorGate
     /// The player's ride of a loaded save, until the player sits on it.
-    var waitingRide: SavedRide?
+    var waitingRide: SavedRide? {
+        didSet { waitingArrival = nil }
+    }
+
+    /// The trip the waiting ride belongs to; nil for the ride of a loaded save.
+    var waitingArrival: MountTrip?
 
     public var dragonRiding: MountDragonRidingAdapter {
         MountDragonRidingAdapter(game: dragonRidingHost)
@@ -74,8 +81,10 @@ public final class MountWorldAdapter {
 
     public init(
         game: some MountWorldHost & MountDragonRidingHost & MountCandidateHost & MountDismountHost
+            & MountTravelHost
     ) {
         dismountHost = game
+        travelHost = game
         dragonRidingHost = game
         candidateHost = game
         self.game = game
@@ -119,6 +128,7 @@ public final class MountWorldAdapter {
             return true
         }
         if !furniture.isLeavingSeat(.player) {
+            waitingRide = nil
             run(mounts.mount(key))
         }
         return true
@@ -136,27 +146,39 @@ public final class MountWorldAdapter {
         game.gameSession?.locomotion.restartGraphs()
     }
 
-    /// The player's dragon while it flies, for `IsOnFlyingMount`.
     public var flyingMounts: Set<ReferenceKey> {
         candidates.flyingMounts
     }
 
-    public var fastTravellingMounts: Set<ReferenceKey> {
-        guard let drive = mounts.drive, mounts.dragonOrders.isFastTravelling else { return [] }
-        return [drive.mount]
+    public var isDragonOrderWaiting: Bool {
+        mounts.isActive && mounts.dragonOrders.waitingOrder != nil
     }
 
-    public func flyToMarker(_ destination: SIMD3<Float>) -> Bool {
-        mounts.flyToMarker(destination)
+    public var isDragonFlightMarked: Bool {
+        mounts.isActive && mounts.dragonOrders.isFlightMarked
+    }
+
+    public func isCellLoaded(at point: SIMD3<Float>) -> Bool {
+        let cell = CellSceneLocation.exterior(CellCoordinate(containing: point))
+        return game.streamer.residentScene(at: cell) != nil
     }
 
     public func riddenTravelReads() -> RiddenTravelReads? {
         guard let player = game.gameSession?.walkController.feetPosition else { return nil }
-        let entry = game.streamer.referenceEntry(formID: FormID(RiddenDragonTravel.waitMarker))
-        let marker = entry?.placedReference?.placement.position
-        return RiddenTravelReads(
-            player: player, waitMarker: marker, queuedLoads: game.streamer.queuedRequestCount
+        var reads = RiddenTravelReads(
+            player: player, queuedLoads: game.streamer.queuedRequestCount,
+            isInjured: dragonRiding.isMountInjured
         )
+        reads.isLoading = reads.queuedLoads + game.streamer.inFlightCellCount
+            + game.streamer.pendingCompletionCount > 0
+        reads.isFastWorldspace = !game.streamer.isInterior && candidateHost.actorRecords?
+            .fliesTamedDragonsFast(inWorldspace: game.streamer.worldspaceEditorID) == true
+        reads.isPlayerCellLoaded = isCellLoaded(at: player)
+        return reads
+    }
+
+    public func isActorFlying(_ key: ReferenceKey) -> Bool {
+        dragonRidingHost.dragonFlight.phase(of: key).isFlying
     }
 
     public var riderLockedTarget: ReferenceKey? {
@@ -342,8 +364,12 @@ struct MountCandidateReads {
     let candidateHost: any MountCandidateHost
 
     var flyingMounts: Set<ReferenceKey> {
-        guard let drive = game.mounts.drive, drive.flight?.phase.isFlying == true else { return [] }
-        return [drive.mount]
+        guard
+            let mount = game.mounts.drive?.mount,
+            MountDismountReads(game: game, candidateHost: candidateHost).race(of: mount)?
+                .flags.contains(.flies) == true
+        else { return [] }
+        return [mount]
     }
 
     func saddleBone(of key: ReferenceKey) -> String? {

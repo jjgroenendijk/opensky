@@ -21,6 +21,14 @@ private final class FakeMountWorld: MountWorld {
     var graphTakes = true
     var testedPlaces: [SIMD3<Float>] = []
 
+    func isCellLoaded(at _: SIMD3<Float>) -> Bool {
+        true
+    }
+
+    func isActorFlying(_: ReferenceKey) -> Bool {
+        false
+    }
+
     func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {
         candidates[key]
     }

@@ -88,6 +88,8 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public var seats: [FurnitureSeat] = []
     /// Set for a load door into an exterior, which takes a loaded cell's place name.
     public var arrival: LoadDoorArrival?
+    /// A door that leads somewhere else, a random one included.
+    public var isLoadDoor = false
     /// A DOOR with the Automatic flag: walking near it uses it (AutomaticDoorCrossing).
     public var isAutomaticDoor = false
     /// A door reference with the Inaccessible flag: it hides what is behind it, shows no

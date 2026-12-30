@@ -99,7 +99,6 @@ extension PapyrusNativeFunctions.MenusNatives {
                     guard !world.actorValues.isDead(key) else {
                         return failure(call, "MoveTo cannot move a dead player")
                     }
-                    _ = world.natives.player.dismount?(key)
                     menus.movePlayer(
                         to: target, offset: SIMD3(offsets),
                         matchesRotation: boolean(call, at: 4, default: true)

@@ -73,15 +73,25 @@ struct MapHostCallsTests {
             key: Self.marker, name: "Tower", position: SIMD3(100_000, 0, 0),
             state: MapMarkerState(isVisible: true, isDiscovered: true, canTravelTo: true)
         )
-        #expect(map.travel(to: site))
-        #expect(host.fakeFurniture.standCalls.map(\.exit) == [.instant])
-        #expect(host.fakePackages.passTravelCalls.count == 1)
+        #expect(map.travel(to: site, isFromMap: true))
+        let walked = session.gameTime.clock.totalGameSeconds
+        let trips = host.fakeMountWorld.takeMountsAlongCalls
+        #expect(trips.map(\.position) == [site.position])
+        #expect(trips.map(\.isFromMap) == [true])
+        host.fakeMountWorld.flyingMounts = [Self.marker]
+        #expect(map.travel(to: site, isFromMap: false))
+        #expect(host.fakeMountWorld.takeMountsAlongCalls.last?.isFromMap == false)
+        let start = GameClock().totalGameSeconds
+        #expect(session.gameTime.clock.totalGameSeconds - walked < walked - start)
+        host.fakeMountWorld.flyingMounts = []
+        #expect(host.fakeFurniture.standCalls.map(\.exit) == [.instant, .instant])
+        #expect(host.fakePackages.passTravelCalls.count == 2)
         #expect(try #require(host.fakePackages.passTravelCalls.first) > 0)
         #expect(session.gameTime.clock.totalGameSeconds > GameClock().totalGameSeconds)
-        #expect(host.fakeSaveGames.autosaveCalls == [.travel])
+        #expect(host.fakeSaveGames.autosaveCalls == [.travel, .travel])
     }
 
-    @Test func aFlyingMountTakesTheTripToTheMarker() {
+    @Test func theContextTellsADragonFromAHorse() {
         host.fakeCombat.combatLoopSnapshotValue = .unavailable
         let map = MapWorldAdapter(game: host)
         let site = MapMarkerSite(
@@ -91,13 +101,16 @@ struct MapHostCallsTests {
             state: MapMarkerState(isVisible: true, isDiscovered: true, canTravelTo: true)
         )
         #expect(!map.fastTravelContext.ridingDragon)
-        // Without a flying mount the walk decides, and it needs a session.
-        #expect(!map.travel(to: site))
-
         host.fakeMountWorld.flyingMounts = [Self.marker]
-        host.fakeMountWorld.flyToMarkerResult = true
         #expect(map.fastTravelContext.ridingDragon)
-        #expect(map.travel(to: site))
-        #expect(host.fakeMountWorld.flyToMarkerCalls == [site.position, site.position])
+        // The travel needs a session, and a travel that did not run moves no mount.
+        #expect(map.fastTravelContext.dragonCannotFly, "it stands")
+        host.fakeMountWorld.canDragonTravel = true
+        #expect(!map.fastTravelContext.dragonCannotFly && !map.fastTravelContext.ridingHorse)
+        #expect(!map.travel(to: site, isFromMap: true))
+        #expect(host.fakeMountWorld.takeMountsAlongCalls.isEmpty)
+        host.fakeMountWorld.flyingMounts = []
+        host.fakeMountWorld.riddenMount = Self.marker
+        #expect(map.fastTravelContext.ridingHorse)
     }
 }

@@ -16,10 +16,11 @@ nonisolated public struct MountConditionResolution: ConditionResolution, Sendabl
     /// Rider to mount. Nil when nothing was wired.
     public let mounts: [ReferenceKey: ReferenceKey]?
     public let playersLastMount: ReferenceKey?
-    /// The mounts in the air, such as a tamed dragon.
+    /// The mounts whose race can fly, on the ground too.
     public let flyingMounts: Set<ReferenceKey>
-    /// The mounts that fly a world-map fast travel.
-    public var fastTravellingMounts: Set<ReferenceKey> = []
+    /// The state of the player's ridden dragon, the same for every run-on.
+    public var isDragonOrderWaiting = false
+    public var isDragonFlightMarked = false
     /// `GetFlyingState` of each actor that is not on the ground.
     public var flyingStates: [ReferenceKey: Int32] = [:]
     /// No actor flies in an interior.
@@ -86,14 +87,10 @@ nonisolated public enum ConditionFunctionsMount {
         })
         let fastTravelling = "IsFlyingMountFastTravelling"
         registry.register(ConditionFunction(index: 733, name: fastTravelling) { call in
-            let travelling = call.context.mounts.fastTravellingMounts
-            return mount(call) { mounts, key, _ in
-                ConditionFunctions.isTrue(mounts[key].map(travelling.contains) ?? false)
-            }
+            .success(ConditionFunctions.isTrue(call.context.mounts.isDragonFlightMarked))
         })
-        // OpenSky has no flying patrol.
         registry.register(ConditionFunction(index: 732, name: "IsFlyingMountPatrolQueud") { call in
-            mount(call) { _, _, _ in 0 }
+            .success(ConditionFunctions.isTrue(call.context.mounts.isDragonOrderWaiting))
         })
     }
 

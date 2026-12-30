@@ -86,7 +86,7 @@ struct MenuWorldScreensTests {
         menus.addToMap(Self.marker, allowFastTravel: true)
         menus.setHUDCartMode(true)
         menus.showRaceMenu(limited: true)
-        #expect(host.fakeMapMenu.travelToSelectedCallCount == 1)
+        #expect(host.fakeMapMenu.travelToSelectedCalls == [true])
         #expect(host.fakeMapMenu.addToMapCalls.map(\.key) == [Self.marker])
         #expect(host.fakeHud.setCartModeCalls == [true])
         #expect(host.fakeRaceMenu.openCalls == [true])
@@ -95,7 +95,7 @@ struct MenuWorldScreensTests {
     @Test func anUnselectableMarkerIsNotTravelledTo() {
         let menus = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
         #expect(!menus.fastTravel(to: Self.marker))
-        #expect(host.fakeMapMenu.travelToSelectedCallCount == 0)
+        #expect(host.fakeMapMenu.travelToSelectedCalls.isEmpty)
     }
 
     @Test func withoutARendererTheTitleBackdropPlacesNothing() {

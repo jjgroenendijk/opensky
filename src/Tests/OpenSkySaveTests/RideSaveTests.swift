@@ -24,8 +24,8 @@ struct RideSaveTests {
         SavedRide(
             carrier: horse, lastMount: old,
             dragon: SavedRide.Dragon(
-                flies: true, landingRequested: true, landTimer: 1.5,
-                destination: SIMD3(1, 2, 3)
+                flies: true, waitingOrder: .flight, isFlightMarked: true, landTimer: 1.5,
+                orbitMarker: SIMD3(1, 2, 3)
             )
         ),
         SavedRide(carrier: horse, dragon: SavedRide.Dragon(flies: false))

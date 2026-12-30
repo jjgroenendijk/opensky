@@ -22,7 +22,7 @@ nonisolated public final class FakeMapWorldPort: MapWorldPort {
     public var textValueKindResult: String?
     public var textSettingCalls: [ResolvedGameText] = []
     public var textSettingResult: String?
-    public var travelCalls: [MapMarkerSite] = []
+    public var travelCalls: [(marker: MapMarkerSite, isFromMap: Bool)] = []
     public var travelResult = false
 
     public init() {}
@@ -57,8 +57,8 @@ nonisolated extension FakeMapWorldPort {
         return textSettingResult
     }
 
-    public func travel(to marker: MapMarkerSite) -> Bool {
-        travelCalls.append(marker)
+    public func travel(to marker: MapMarkerSite, isFromMap: Bool) -> Bool {
+        travelCalls.append((marker: marker, isFromMap: isFromMap))
         return travelResult
     }
 }

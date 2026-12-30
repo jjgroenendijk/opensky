@@ -15,20 +15,23 @@ nonisolated public struct SavedRide: WorldStateComponent, Sendable {
     /// What the player asked of the dragon it rides.
     public struct Dragon: Equatable, Sendable {
         public var flies: Bool
-        public var landingRequested: Bool
+        /// The order that waits for the travel point.
+        public var waitingOrder: RiddenDragonOrder?
+        public var isFlightMarked: Bool
         /// The seconds left after a cancelled landing.
         public var landTimer: Float
-        /// Where a world-map fast travel flies to.
-        public var destination: SIMD3<Float>?
+        /// The point it circles without an order.
+        public var orbitMarker: SIMD3<Float>?
 
         public init(
-            flies: Bool, landingRequested: Bool = false, landTimer: Float = 0,
-            destination: SIMD3<Float>? = nil
+            flies: Bool, waitingOrder: RiddenDragonOrder? = nil, isFlightMarked: Bool = false,
+            landTimer: Float = 0, orbitMarker: SIMD3<Float>? = nil
         ) {
             self.flies = flies
-            self.landingRequested = landingRequested
+            self.waitingOrder = waitingOrder
+            self.isFlightMarked = isFlightMarked
             self.landTimer = landTimer
-            self.destination = destination
+            self.orbitMarker = orbitMarker
         }
     }
 

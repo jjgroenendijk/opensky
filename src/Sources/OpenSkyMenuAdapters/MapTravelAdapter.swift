@@ -44,6 +44,7 @@ public protocol MapTravelHost: AnyObject, SendableMetatype {
     var furniture: any FurniturePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var loadingWorld: any LoadingScreenWorldPort { get }
+    var mountWorld: any MountWorldPort { get }
     var packages: any PackagePort { get }
     var renderer: (any RendererPort)? { get }
     var saveGames: any SaveGameWorldPort { get }
@@ -90,15 +91,15 @@ extension MapTravelContextAdapter {
 
 extension MapTravelAdapter {
     /// The trip takes game time for the walk, then lands at the marker.
-    public func travel(to marker: MapMarkerSite) -> Bool {
+    public func travel(to marker: MapMarkerSite, isFromMap: Bool) -> Bool {
         let streamer = game.streamer
         guard
             let renderer = game.renderer, let gameSession = game.gameSession else { return false }
         game.furniture.stand(.player, exit: .instant)
         let from = gameSession.walkController.feetPosition
-        let walk = mapRecords.game.menuRecords?
+        let walk = game.mountWorld.flyingMounts.isEmpty ? mapRecords.game.menuRecords?
             .movementConfiguration.travelSpeed.value ?? PlayerMovementConfiguration
-            .fallbackTravelSpeed
+            .fallbackTravelSpeed : FastTravelRule.dragonSpeed
         let seconds = FastTravelRule.gameSeconds(
             distance: simd_distance(from, marker.position), walkSpeed: walk,
             speedMultiplier: mapRecords.mapSettings.fastTravelSpeedMultiplier,
@@ -113,6 +114,12 @@ extension MapTravelAdapter {
         game.loadingWorld.coverMove(to: marker.position)
         let arrival = mapRecords.mapWorldspace?.clampedToFixedArea(marker.position)
             ?? marker.position
+        game.mountWorld.takeMountsAlong(on: MountTrip(
+            position: arrival,
+            heading: CombatActorObservation.heading(fromYaw: gameSession.freeFlyCamera.yaw),
+            worldspace: mapRecords.mapWorldspace?.editorID ?? streamer.worldspaceEditorID,
+            isFromMap: isFromMap
+        ))
         let camera = SceneCamera.teleport(to: arrival, yaw: gameSession.freeFlyCamera.yaw)
         // The markers belong to the map's worldspace, which can be the current one's parent.
         if let world = mapRecords.mapWorldspace?.editorID, world != streamer.worldspaceEditorID {

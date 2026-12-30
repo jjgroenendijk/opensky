@@ -75,7 +75,8 @@ public protocol MapMenuWorld: MenuFadeOverlay {
     func incrementStat(_ name: String)
     var fastTravelContext: FastTravelContext { get }
     /// Moves the player to the marker and the clock forward. False when it could not.
-    func travel(to marker: MapMarkerSite) -> Bool
+    /// `isFromMap` is false for a script's trip.
+    func travel(to marker: MapMarkerSite, isFromMap: Bool) -> Bool
     func refusalText(_ refusal: FastTravelRefusal) -> String
     /// The targets of the tracked quests' open objectives.
     var questTargets: [QuestTargetMarker] { get }
@@ -366,27 +367,6 @@ public final class MapMenuCoordinator {
         }
     }
 
-    public func travelToSelected() {
-        guard let world, let target = selected else { return }
-        var context = world.fastTravelContext
-        context.enabledByScripts = fastTravelEnabled && context.enabledByScripts
-        context.destinationCanTravelTo = target.state.canTravelTo
-        if let refusal = FastTravelRule.refusal(context) {
-            if refusal == .undiscovered {
-                offerMarker(on: target)
-                return
-            }
-            lastOutcome = .travelRefused(refusal)
-            world.showNotification(lastResult ?? "")
-            return
-        }
-        localShowedAtLastClose = mode == .local
-        closeBehindFade(length: FadeOverlayTimes.fastTravel) { [weak self] in
-            guard let self, let world = self.world else { return }
-            lastOutcome = world.travel(to: target) ? .travelled(target.name) : .travelFailed
-        }
-    }
-
     /// Fades the overlay to black, then closes the map and runs `then`.
     private func closeBehindFade(
         length: Float = FadeOverlayTimes.mapCloseOut, then: @escaping @MainActor () -> Void
@@ -411,6 +391,37 @@ public final class MapMenuCoordinator {
             playerMarker: playerMarkerLine,
             localDoors: localDoors.map(\.name)
         )
+    }
+}
+
+extension MapMenuCoordinator {
+    public func travelToSelected() {
+        travelToSelected(byScript: false)
+    }
+
+    /// A script's trip does not ask whether a ridden dragon can fly
+    /// (docs/skyrim/world/mount-travel.md#fast-travel-on-a-dragon).
+    public func travelToSelected(byScript: Bool) {
+        guard let world, let target = selected else { return }
+        var context = world.fastTravelContext
+        context.enabledByScripts = fastTravelEnabled && context.enabledByScripts
+        context.destinationCanTravelTo = target.state.canTravelTo
+        context.dragonCannotFly = context.dragonCannotFly && !byScript
+        if let refusal = FastTravelRule.refusal(context) {
+            if refusal == .undiscovered {
+                offerMarker(on: target)
+                return
+            }
+            lastOutcome = .travelRefused(refusal)
+            world.showNotification(lastResult ?? "")
+            return
+        }
+        localShowedAtLastClose = mode == .local
+        closeBehindFade(length: FadeOverlayTimes.fastTravel) { [weak self] in
+            guard let self, let world = self.world else { return }
+            lastOutcome = world.travel(to: target, isFromMap: !byScript)
+                ? .travelled(target.name) : .travelFailed
+        }
     }
 }
 

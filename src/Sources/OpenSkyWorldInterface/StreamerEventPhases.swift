@@ -6,6 +6,8 @@ public enum InteractionStep: Int, FramePhase {
     case audio
     /// Papyrus `OnActivate`.
     case scripts
+    /// The player's last ridden horse stays behind at an automatic door.
+    case lastHorse
     /// Last but one: the sound and the recorded activation land before the item leaves.
     case worldItems
     /// Agent control's event tap reads the outcome of the steps above.

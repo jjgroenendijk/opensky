@@ -38,6 +38,19 @@ Getting on uses the same step 4, until the player sits in the saddle.
 
 A living player or NPC whose mount dies is taken off and falls as a ragdoll with no push.
 
+## Travel
+
+The game's rules are on [travel on a mount](../../skyrim/world/mount-travel.md). `MountTravelRule`
+decides which horse goes where. The cell of the mount can unload before the arrival cell is there,
+so the ride pauses:
+
+1. `MountWorldAdapter` keeps the ride as a `SavedRide` and takes the player off without a clip.
+2. The mount moves to the arrival point, and then the player moves.
+3. The player is put back in the saddle once the mount stands in the arrival cell. The ride of a
+   loaded save waits in the same way.
+
+A save during the pause names the ride, so loading it puts the player back on the mount.
+
 ## The view of a rider
 
 `RideView` holds the mount's own zoom and the blend back to the view from before the ride. The
@@ -56,4 +69,5 @@ ends.
 - [INFO] A wall that the player's body touches in the saddle refuses the dismount only when the way
   to the place goes into it. What the game does with a body that starts in a wall is not known.
 
-The game's value for the mount's body and the camera is in [the Skyrim page](../../skyrim/world/riding.md).
+The game's value for the mount's body and the camera is in [the Skyrim
+page](../../skyrim/world/riding.md).

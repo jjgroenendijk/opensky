@@ -224,9 +224,11 @@ public final class PlayerMountDrive {
     }
 
     /// Steps a dragon toward `goal`: the flight moves it and its graph follows. Returns
-    /// the events its graph fired and the flight's own events.
+    /// the events its graph fired and the flight's own events. `speedLimit` caps the cruise,
+    /// less so on a steep path.
     func fly(
-        toward goal: DragonFlightGoal, deltaTime: Float, world: MountStepWorld
+        toward goal: DragonFlightGoal, deltaTime: Float, world: MountStepWorld,
+        speedLimit: Float? = nil
     ) -> (graph: [String], flight: [DragonFlightEvent]) {
         guard var state = flight else { return ([], []) }
         let step = min(max(deltaTime, 0), WalkController.maximumFrameTime)
@@ -235,8 +237,14 @@ public final class PlayerMountDrive {
             state.yaw = heading
         }
         let start = state.feet
+        var capped = flightSettings
+        if let speedLimit {
+            capped.cruiseSpeed = RiddenDragonTravel.speed(
+                wanted: capped.cruiseSpeed, cap: speedLimit, pitch: state.pitch
+            )
+        }
         let result = DragonFlightRules.step(
-            (state, goal), settings: flightSettings, deltaTime: step,
+            (state, goal), settings: capped, deltaTime: step,
             ground: { world.sampleGround($0)?.lookupHeight }
         )
         let previousHeading = heading
@@ -262,6 +270,11 @@ public final class PlayerMountDrive {
             inputs: DragonFlightGraphNames.inputs(state, settings: flightSettings)
         )
         return (bridge.graphEvents.drain(events), result.events)
+    }
+
+    /// The dragon plans its way again, from where it is.
+    func startNewFlightPath() {
+        flight?.startNewPath()
     }
 
     /// The dragon of a loaded save goes on in the air. Its graph starts on the ground, and

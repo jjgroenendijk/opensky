@@ -234,7 +234,6 @@ nonisolated public enum RecordDataUnused: Sendable {
             "Hazard.Properties.imageSpaceRadius",
             "Hazard.name",
             "HeadPart.name",
-            "Location.horseMarker",
             "Location.worldRadius",
             "ModelBaseDetails.markerModelPath",
             "MovementType.animChangeThresholds",

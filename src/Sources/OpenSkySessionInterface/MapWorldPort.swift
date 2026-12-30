@@ -15,7 +15,8 @@ public protocol MapWorldPort: AnyObject {
     func settingTexts<Key: GameSettingTextKey>(_: Key.Type) -> GameSettingTexts<Key>
     func text(_ value: LString?, kind: StringTable.Kind) -> String?
     func text(_ setting: ResolvedGameText) -> String?
-    func travel(to marker: MapMarkerSite) -> Bool
+    /// `isFromMap` is false for a script's trip.
+    func travel(to marker: MapMarkerSite, isFromMap: Bool) -> Bool
 }
 
 extension MapWorldPort {

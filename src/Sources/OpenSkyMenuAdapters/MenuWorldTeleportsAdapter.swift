@@ -140,6 +140,10 @@ extension MenuWorldTeleportsAdapter {
         state.scriptMove = nil
         let isShort = isShortMove(from: feet, to: move.place)
         state.coverNextTeleport = !isShort
+        // A long move unloads the mount, and that ends the tie to its saddle.
+        if !isShort {
+            game.mountWorld.fallOff()
+        }
         movePlayer(openingRaceMenu: false) { [game] () throws(AgentFailure) in
             try game.agentWorld.moveJob(to: move.place, isShort: isShort)
         }

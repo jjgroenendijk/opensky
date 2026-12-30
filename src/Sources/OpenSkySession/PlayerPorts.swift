@@ -2,6 +2,7 @@ public import OpenSkyPlayer
 public import OpenSkyRenderCore
 public import OpenSkySessionInterface
 import OpenSkyWorld
+public import OpenSkyWorldInterface
 
 extension ActorStateGraphInputs: ActorStateGraphInputsPort {}
 extension LocomotionBridge: LocomotionBridgePort {}
@@ -17,12 +18,16 @@ extension PlayerCoordinator: PlayerPort {}
 extension PlayerFirstPersonRig: PlayerFirstPersonRigPort {}
 extension PlayerMountDrive: PlayerMountDrivePort {}
 extension RiddenDragonOrders: RiddenDragonOrdersPort {
-    public var tripStage: String? {
-        travel?.stage.rawValue
+    public var waitingOrder: RiddenDragonOrder? {
+        travel.waiting
     }
 
-    public var tripPoint: SIMD3<Float>? {
-        travel?.point
+    public var isFlightMarked: Bool {
+        travel.isFlightMarked
+    }
+
+    public var travelPoint: SIMD3<Float> {
+        travel.point
     }
 }
 
