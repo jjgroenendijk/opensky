@@ -65,8 +65,9 @@ It is built once [confirmed]:
   and its far plane at `4 S` [confirmed].
 - Its eye is at the camera position, plus `S / 2` along the camera's forward, minus `2 S` along
   the fall direction. The eye is then rounded down to steps of `S / 128` on each of the view's
-  own three axes, so roof edges do not shimmer [confirmed]. Its texel count was [not found];
-  the step is 4 texels if the map is 512 wide.
+  own three axes, so roof edges do not shimmer [confirmed]. The map is 512 × 512 texels
+  [confirmed], so the step is 4 texels. [Roof occlusion](../sky/precipitation.md#roof-occlusion) has
+  the test and the casters.
 - It is drawn every frame while the setting is on and the current or the last weather has rain
   or snow [confirmed]. The Low preset turns it off [confirmed].
 

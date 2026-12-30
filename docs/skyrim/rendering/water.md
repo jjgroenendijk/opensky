@@ -162,6 +162,18 @@ Water without the depth flag uses another variant: the weight
 body is `lerp(shallow, deep, F) x saturate(N . L)`, and the normal is flattened by
 `lerp(1, s, DNAM 216)`. The `ANAM` opacity is used only here.
 
+### Blend with last frame
+
+After the water draws, its colour blends with last frame's. Last frame's place comes from the water
+surface's own [motion](temporal-aa.md#motion-vectors). The history weighs
+`(0.95 - 0.85 x mask) x clamp(250 x (z - near) / (far - near), 0.1, 0.95) x c`:
+
+- `mask` is the cosine of the angle between the view and the water's normal: 1 looking straight
+  down, 0 at a flat angle. A pixel with a mask below 0.0001 does not blend.
+- `c = max(0, 1 - 0.025 x units the camera moved since last frame)`.
+- The history counts only where its alpha is 1 and last frame's place is on the screen.
+- While a menu pauses the game, the weight is likely a fixed 0.95.
+
 ### Rain and wading
 
 The game holds a rain ripple shader and a rain height map shader but never runs them. The

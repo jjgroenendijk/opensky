@@ -76,13 +76,52 @@ The game uses a soft smoke texture for a record without an `ICON` texture.
 ## Roof occlusion
 
 The game's `[Display] bUsePrecipitationOcclusion` turns roof occlusion on ([graphics
-options](../rendering/graphics-options.md)). While rain or snow falls, the shadow pass draws one
-more depth view: it looks along the direction the rain falls on a 4,096-unit square around the
-camera, from 8,192 units above the camera to 8,192 below, at 512 texels a side, so 8 units a texel.
-Its centre moves in steps of 32 units. It keeps the highest caster over each texel, so slanted rain
-still stops at a roof edge. The square, the depth range, the step, and the slanted view are the
-game's ([game world effects](../rendering/game-world-effects.md#rain-and-snow)). The game puts the
-square half a box ahead of the camera, because its box sits there.
+options](../rendering/graphics-options.md)). The shadow stage then draws one more depth view, every
+frame while the current or the last weather has rain or snow. With the option off, the map is
+cleared once and hides no drop.
+
+### The view
+
+`S` is the box size in the weather's rain or snow record, 4,096 when left out.
+
+- It looks along the falling rain: the wind plus the fall speed downward, at length 1. When the
+  sizes of the three parts add up to less than 0.001, it looks straight down.
+- The fall speed and `S` come from the current weather's record, or the last weather's when the
+  current one has none. In a transition both switch at once, while the wind changes smoothly.
+- Its first sideways axis is the cross product of the fall and north, and its second that of the
+  first axis and the fall. For rain straight down they point east and north.
+- It has no perspective and covers `S` × `S` units, on 512 × 512 texels: 8 units a texel by default.
+- The eye is at the camera, plus `S / 2` along the camera's forward, minus `2 S` along the fall. It
+  follows the camera, not the player. The near plane is at 1 and the far plane at `4 S`.
+- The eye is rounded down to steps of `S / 128` on each of the view's own three axes, 32 units by
+  default.
+
+The map keeps the nearest caster along the fall direction, so slanted rain still stops at a roof
+edge.
+
+### The test
+
+- A drop is hidden when it lies deeper than the map. The test has no bias and reads one texel with no
+  filter. That the map is drawn with no depth bias either is [likely].
+- The depth is taken at the drop's own anchor point, once for all its corners. So a roof edge hides
+  or shows a whole streak or flake, and never cuts it.
+- A drop outside the map is hidden [likely].
+- The same test hides the pixels of a drop that lie below the water line on the screen.
+
+### What stops the rain
+
+Lit shapes that write depth, from the same loaded scene as the main view, distant objects included.
+An alpha-tested shape keeps its holes. The `Cast_Shadows` flag plays no part.
+
+These do not stop rain:
+
+- land and distant land;
+- actors and other skinned shapes [likely];
+- trees with wind animation [likely], and distant tree LOD;
+- decals, refraction shapes, and shapes with the eye or the anisotropic lighting flag [likely];
+- effect shader shapes, water, and the sky.
+
+Whether grass stops rain is [unknown].
 
 ## Ground contact
 

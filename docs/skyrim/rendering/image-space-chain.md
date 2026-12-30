@@ -23,10 +23,11 @@ float by default.
 flowchart TD
     A[Opaque scene] --> B[Volumetric light grid: 3D texture]
     A --> C[Ambient occlusion, inside the lighting composite]
+    C --> W[Water, blended surfaces, first-person arms]
+    W --> D
     B --> D[Volumetric light apply, full size, blended with last frame]
     D --> E[Volumetric light blur: across, then down, full size]
     E --> F[Lens flare and volumetric light composite onto the HDR scene]
-    C --> F
     F --> G[Before the tone map: world map, refraction, FXAA]
     G --> H[HDR: quarter-size downsample, eye adaptation chain, bloom]
     H --> I[Tone map and grade, one full-size pass]
@@ -51,18 +52,32 @@ channel, with a second grid of the same size for ping-pong.
 | 2 | 320 x 192 x 90 |
 
 1. **Fill.** One compute dispatch fills the whole grid. It reads up to 2 sun shadow
-   cascades and a 32 x 32 x 32 noise volume. A frame counter runs 0 to 7 and moves the noise
-   and the jitter each frame. The depth slices follow a 4096-entry curve built from the
-   `VOLI` sampling range factor.
+   cascades and a 32 x 32 x 32 noise volume. A frame counter `n` runs 0 to 7, one step per
+   fill, and shifts the place of every cell alike. A place runs 0 to 1 on each axis: the index over
+   the grid size, with no half cell added. Bit 0 of `n` shifts the slice by 0.001, bit 1 the place
+   down, and bit 2 the place across. The shift moves the shadow test, the noise, and the phase
+   angle. A slice at place `s` lies at the raw depth `s ^ (1 / r)`, with `r` the `VOLI` sampling range
+   factor.
 2. **March.** Front to back, one dispatch per depth slice: each slice adds the one in front
-   of it. So 50, 70, or 90 dispatches.
-3. **Apply.** One full-size pass reads the grid with linear filtering at each pixel's depth.
+   of it, so a cell holds its own slice and every slice before it. So 50, 70, or 90 dispatches.
+3. **Apply.** One full-size pass reads the grid with linear filtering at the pixel's place
+   on the screen and the slice place `min(raw depth, 0.9999) ^ r`. The power comes from a table of
+   4,096 entries, so it is about the exact power of `depth - 1 / 8192`, and at most the last entry.
+   The filter puts a cell's centre half a cell after the place the cell was filled at.
    There is no separate upsample. It blends with last frame's unblurred result through the
-   motion vectors, with a history weight of 0.75, or 0 when temporal accumulation is off and
-   on the first frame after a reset.
-4. **Blur.** Two depth-aware compute passes at full size, across and then down.
-5. **Composite.** The blurred light is blended onto the HDR scene in one full-size pass,
-   before the eye adaptation measure.
+   motion vectors, with a history weight of up to 0.75
+   ([the rule](post-effects.md#volumetric-light)), or 0 when temporal accumulation is off and
+   on the first run after the game starts.
+4. **Blur.** Two compute passes at full size, across and then down, with 5 taps at 0, ±6, and ±12
+   pixels and the weights 0.222338, 0.210431, and 0.1784. Each pass takes 4 times the centre's raw
+   depth minus the depths of its other 4 taps. Above 0.002, in size, the pixel keeps the value the
+   pass read. A flat slope cancels out, so only a bend or an edge in depth stops the blur.
+5. **Composite.** The blurred light, times its colour, is added to the HDR scene in one full-size pass,
+   before the eye adaptation measure. It lies over water, particles, and the first-person arms.
+
+The noise of the apply step is the standard 8×8 ordered dither pattern, with the values 0 to 63: 0 at
+the screen's top-left pixel, 32 to its right, and 48 below it. Each value counts over 255, at most
+about 0.247. So the noise takes between 0.0078 and 0.0001 from the light, and never adds to it.
 
 INI settings change: the switch (on by default), the quality, the grid size per quality,
 temporal accumulation and its factor, the switch that turns it off in interiors (on by
@@ -74,10 +89,12 @@ Full size by default. The "SAO downscaled" INI option, off by default, makes the
 occlusion and its blur half size. Pixel-shader passes, in this order:
 
 1. A full-size linear depth pass, 32-bit float.
-2. A depth mip chain, halving down to 1 x 1, at most 12 levels. The level that is 16 pixels
+2. A depth mip chain, halving down to 1 x 1, at most 12 levels. Each texel keeps one texel of the
+   level above, not an average. The level that is 16 pixels
    high or less also gives the focus weight of the view centre.
 3. The raw occlusion. It swaps between two targets each frame and reads last frame's
-   occlusion through the motion vectors.
+   occlusion through the motion vectors, with
+   [no off-screen test](ambient-occlusion.md#blend-with-last-frame).
 4. A blur across, then a blur down, at the size of the occlusion.
 
 The lighting composite then applies it.
