@@ -88,6 +88,35 @@ struct IdleInstantEntryTests {
         #expect(idles.standingUntil[Self.dragon] == nil)
     }
 
+    /// The actor stays on its way, and the graph is asked again at each update.
+    @Test func aRefusedEntryIsTriedAgain() throws {
+        let idles = try idles(activateIdle: true)
+        world.ownGraphs = [Self.dragon]
+        world.handles[Self.dragon] = false
+        let report = idles.enterFurniture(Self.dragon, use: Self.use)
+        #expect(report?.failure == IdleCoordinator.graphRefusal)
+        #expect(idles.furnitureUses[Self.dragon]?.sitState == .readyToSit)
+        idles.advanceSitStates(now: 5)
+        #expect(idles.furnitureUses[Self.dragon]?.sitState == .readyToSit)
+        world.handles[Self.dragon] = true
+        idles.advanceSitStates(now: 6)
+        #expect(idles.refusedSeatEvents.isEmpty)
+        #expect(idles.lastReport(of: Self.dragon)?.failure != IdleCoordinator.graphRefusal)
+    }
+
+    @Test func aRefusedExitLeavesTheActorGettingUp() throws {
+        let idles = try idles(activateIdle: true)
+        #expect(idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
+        world.ownGraphs = [Self.dragon]
+        world.handles[Self.dragon] = false
+        idles.leaveFurniture(Self.dragon)
+        idles.advanceSitStates(now: 100)
+        #expect(idles.furnitureUses[Self.dragon]?.sitState == .readyToStand)
+        #expect(idles.isExitLoading(Self.dragon))
+        idles.forgetFurniture(Self.dragon)
+        #expect(!idles.isExitLoading(Self.dragon))
+    }
+
     @Test func withoutAnActivateIdleTheActorIsNotSeated() throws {
         let idles = try idles(activateIdle: false)
         #expect(!idles.enterFurnitureInstantly(Self.dragon, use: Self.use))

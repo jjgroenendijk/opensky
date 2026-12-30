@@ -14,7 +14,7 @@ nonisolated public struct ActorWaterResolution: ConditionResolution, Sendable {
         self.lookup = lookup
     }
 
-    /// Nil for an actor that is not loaded.
+    /// Nil without a running session.
     public func isInDangerousWater(_ actor: ReferenceKey) -> Bool? {
         guard let lookup else { return nil }
         return MainActor.assumeIsolated { lookup(actor) }

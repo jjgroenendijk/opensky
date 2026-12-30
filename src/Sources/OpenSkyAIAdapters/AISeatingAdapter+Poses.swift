@@ -29,8 +29,8 @@ extension AISeatingAdapter {
         let owner: AISeatingAdapter
         let game: any AISeatingHost
 
-        /// A teleport, a cell change, or a fall that took the seated or rising player away
-        /// ends the seat.
+        /// A teleport, a cell change, a fall, or the death of the seated or rising player ends
+        /// the seat.
         func releaseMovedPlayer() {
             let seated = game.furniture.occupancies[.player]
             guard
@@ -40,6 +40,7 @@ extension AISeatingAdapter {
             let feet = gameSession.walkController.feetPosition
             guard
                 game.ragdoll.knockdowns.isKnockedDown(.player)
+                || game.worldState.component(ActorDeathState.self, for: .player)?.isDead == true
                 || owner.furnitureSeats(of: occupancy.seat.furniture) == nil
                 || simd_distance(feet, occupancy.seat.seat.position) > AISeatingAdapter
                 .seatLeaveDistance
@@ -71,6 +72,14 @@ extension AISeatingAdapter {
             return !game.furniture.isDisplaced(actor) && simd_distance(
                 observed.feet, occupancy.seat.seat.root
             ) > AISeatingAdapter.seatLeaveDistance
+        }
+
+        func furnitureChange(of actor: ReferenceKey) -> FurnitureUse.SitState? {
+            switch game.idleWorld.idles.furnitureResolution.uses[actor]?.sitState {
+            case .loading, .readyToSit: .readyToSit
+            case .readyToStand: .readyToStand
+            default: nil
+            }
         }
 
         /// Takes the actor off its seat with no exit clip.

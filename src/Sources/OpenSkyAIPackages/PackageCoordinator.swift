@@ -431,21 +431,6 @@ public final class PackageCoordinator {
         let atMarker = event == .arrived && arrivesAtIdleMarker(rider, leaf: mover)
         step(rider, with: atMarker ? .arrivedAtIdleMarker : event, leaf: mover)
     }
-
-    public func readouts() -> [PackageActorReadout] {
-        runtime?.readouts() ?? []
-    }
-
-    public func readout(for actor: ReferenceKey) -> PackageActorReadout? {
-        readouts().first { $0.actor == actor }
-    }
-}
-
-extension PackageCoordinator {
-    /// The `PKCU` template of `package`, or nil for a package built without one.
-    public func template(of package: FormID) -> FormID? {
-        store?.package(package)?.template
-    }
 }
 
 extension PackageCoordinator {
@@ -462,7 +447,6 @@ extension PackageCoordinator {
         var processReadout: [String: Double] {
             let offscreen = host.offscreen
             let world = host.world
-            let turn = offscreen.turn
             let timescale = (world as? any OffscreenScheduleWorld)?.offscreenTimescale
                 ?? GameClock.defaultTimescale
             return [
@@ -471,9 +455,12 @@ extension PackageCoordinator {
                 "middleLow": Double(offscreen.count(of: .middleLow)),
                 "low": Double(offscreen.count(of: .low)),
                 "lowUpdateGameSeconds": OffscreenScheduleCore.updateSeconds(timescale: timescale),
-                "lowPassPlace": Double(turn.place),
-                "lowPassLength": Double(turn.waiting.count),
-                "overBudgetCount": Double(turn.overBudgetCount),
+                "lowPassPlace": Double(offscreen.turns[.low]?.place ?? 0),
+                "lowPassLength": Double(offscreen.turns[.low]?.waiting.count ?? 0),
+                "overBudgetCount": Double(
+                    offscreen.turns.values
+                        .reduce(0) { $0 + $1.overBudgetCount }
+                ),
                 "budgetMilliseconds": offscreen.lastBudget
             ]
         }

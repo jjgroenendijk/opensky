@@ -13,10 +13,10 @@ nonisolated public struct MovementType: Equatable, Sendable {
     /// where the bridge reads only the forward pair, because dropping fields at
     /// decode time is how a later consumer ends up re-parsing the record.
     public struct Speeds: Equatable, Sendable {
-        let leftWalk: Float
-        let leftRun: Float
-        let rightWalk: Float
-        let rightRun: Float
+        public let leftWalk: Float
+        public let leftRun: Float
+        public let rightWalk: Float
+        public let rightRun: Float
         public let forwardWalk: Float
         public let forwardRun: Float
         let backWalk: Float

@@ -109,3 +109,23 @@ extension IdleCoordinator.Selection {
         return owner.pairedAnimation(of: attacker) != nil
     }
 }
+
+extension IdleCoordinator {
+    /// An actor that runs its own graph rolls there; one without plays a rolled variant.
+    func planVariant(for actor: ReferenceKey) -> Int {
+        let runsGraph = world?.runsOwnGraph(actor) == true
+        return runsGraph || actor == .player ? 0 : random(IdlePlanKey.variants)
+    }
+
+    /// A held idle that started before the actor's graph ran goes to the graph once it
+    /// runs, so the graph enters the idle's state and takes later events there.
+    func handToGraph(_ playing: inout Playing, on actor: ReferenceKey) {
+        guard
+            playing.canHandOver, actor != .player,
+            let event = playing.graphEvent, world?.runsOwnGraph(actor) == true,
+            world?.raiseIdleEvent(event, state: nil, on: actor) == true
+        else { return }
+        actorPlayback(actor)?.endOverride()
+        playing.throughGraph = true
+    }
+}

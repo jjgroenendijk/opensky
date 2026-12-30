@@ -174,6 +174,9 @@ struct ListSoundPackageDetailTests {
         ctda[8] = 35
         var fields = ESMFixture.field("PKDT", Data([0, 0, 0, 0, 19]) + Data(count: 7))
         fields += ESMFixture.field("PSDT", Data(count: 12))
+        fields += ESMFixture.field(
+            "PLD2", Fixture.uint32(0) + Fixture.uint32(0x80) + Fixture.uint32(256)
+        )
         fields += ESMFixture.field("IDLF", Data([1]))
         fields += ESMFixture.field("IDLC", Data([1]))
         fields += ESMFixture.field("IDLT", Fixture.floats(4))
@@ -197,6 +200,8 @@ struct ListSoundPackageDetailTests {
         #expect(details.idleAnimations?.flags == 1)
         #expect(details.idleAnimations?.declaredCount == 1)
         #expect(details.idleAnimations?.timer == 4)
+        #expect(details.ambushLocation
+            == Package.Location(rawKind: 0, value: 0x80, radius: 256))
         #expect(details.combatStyle == FormID(0x50))
         let branch = try #require(details.branches.first)
         #expect(branch.type == "Procedure")

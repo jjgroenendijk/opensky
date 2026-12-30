@@ -78,6 +78,8 @@ nonisolated public struct PackageDetails: Equatable, Sendable {
     public internal(set) var combatStyle: FormID?
     /// QNAM in the header — the quest that owns the package.
     public internal(set) var ownerQuest: FormID?
+    /// PLD2 in the header — where the target of an Ambush package stands.
+    public internal(set) var ambushLocation: Package.Location?
     public internal(set) var branches: [Branch] = []
     public internal(set) var templateInputs: [TemplateInput] = []
     var onBegin: Event?

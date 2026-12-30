@@ -1,9 +1,8 @@
 // The `Actor.PathToReference` calls that wait for their actor to stop walking
-// (<https://ck.uesp.net/wiki/PathToReference_-_Actor>). Pure: the caller passes the
-// movement readouts each frame.
+// (docs/skyrim/scripting/papyrus-actor-natives.md#pathtoreference). Pure: the caller passes
+// the movement readouts each frame.
 
 public import OpenSkyFormatsESM
-public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 
 nonisolated public struct ScriptPathWaits: Equatable, Sendable {
@@ -11,10 +10,10 @@ nonisolated public struct ScriptPathWaits: Equatable, Sendable {
 
     public init() {}
 
-    /// The gait for `afWalkRunPercent`, a speed between walk and run. An actor without a
-    /// behaviour graph plays this gait's clip, so the half way point picks one.
-    public static func gait(forSpeed speed: Float) -> LocomotionGait {
-        speed < 0.5 ? .walk : .run
+    /// The pace of `afWalkRunPercent`, a share of the walk speed: a blend below 0 is slower
+    /// than a walk.
+    public static func walkRunBlend(ofWalkShare share: Float) -> Float {
+        share - 1
     }
 
     public mutating func wait(_ token: UInt64, for actor: ReferenceKey) {

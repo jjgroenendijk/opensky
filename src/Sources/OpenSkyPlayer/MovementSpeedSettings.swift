@@ -24,6 +24,10 @@ nonisolated public struct MovementSpeedSettings: Equatable, Sendable {
     /// `fCombatApproachTargetSlowdownDecelerationMult`: the deceleration rate of a fighter
     /// that slows down near its target.
     public var combatSlowdownDecelerationMult: Float = 10
+    /// `fCombatDodgeAccelerationMult` and `fCombatDodgeDecelerationMult`: the ramp rates of a
+    /// fighter that steps aside from a threat.
+    public var dodgeAccelerationMult: Float = 10
+    public var dodgeDecelerationMult: Float = 10
 
     public static let vanilla = Self()
 
@@ -47,6 +51,8 @@ nonisolated public struct MovementSpeedSettings: Equatable, Sendable {
             "fCombatApproachTargetSlowdownDecelerationMult", into: &settings,
             \.combatSlowdownDecelerationMult
         )
+        store.read("fCombatDodgeAccelerationMult", into: &settings, \.dodgeAccelerationMult)
+        store.read("fCombatDodgeDecelerationMult", into: &settings, \.dodgeDecelerationMult)
         return settings
     }
 

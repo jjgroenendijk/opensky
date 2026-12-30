@@ -32,10 +32,9 @@ struct ScriptPathWaitsTests {
         #expect(waits.isEmpty)
     }
 
-    @Test func theSpeedPicksWalkOrRun() {
-        #expect(ScriptPathWaits.gait(forSpeed: 0) == .walk)
-        #expect(ScriptPathWaits.gait(forSpeed: 0.49) == .walk)
-        #expect(ScriptPathWaits.gait(forSpeed: 0.5) == .run)
-        #expect(ScriptPathWaits.gait(forSpeed: 1) == .run)
+    @Test func theSpeedIsAShareOfTheWalk() {
+        #expect(ScriptPathWaits.walkRunBlend(ofWalkShare: 1) == 0)
+        #expect(ScriptPathWaits.walkRunBlend(ofWalkShare: 0.5) == -0.5)
+        #expect(ScriptPathWaits.walkRunBlend(ofWalkShare: 0) == -1)
     }
 }

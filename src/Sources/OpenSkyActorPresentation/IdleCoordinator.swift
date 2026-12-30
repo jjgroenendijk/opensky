@@ -222,6 +222,8 @@ public final class IdleCoordinator {
     var standingUntil: [ReferenceKey: ClosedRange<Float>] = [:]
     /// When each actor on its way into furniture counts as seated without a sit event.
     var sittingBy: [ReferenceKey: Float] = [:]
+    /// Actors whose graph refused the event of their entry or exit.
+    var refusedSeatEvents: Set<ReferenceKey> = []
     /// Which engine action each graph event asks for.
     public var responses: ActorResponses {
         didSet { responseChanges = ActorResponseChanges(responses) }
@@ -433,6 +435,10 @@ extension IdleCoordinator {
         }
         sessions[actor, default: Session()].savedPlay = SavedIdlePlay(idle: picked.id)
         let chosen = store?.inheritingBehaviorFile(picked) ?? picked
+        if refusesSeatEvent(chosen.record.animationEvent, source: source, on: actor) {
+            refusedSeatEvents.insert(actor)
+            return record(.refused(chosen, by: selection, source: source, on: actor))
+        }
         let waiting = Waiting(selection: selection, source: source, timer: timer, variant: variant)
         let loaded = plans.plan(for: IdlePlanKey(chosen, from: positions[actor], variant: variant))
         guard let plan = loaded.plan else {
@@ -491,12 +497,6 @@ extension IdleCoordinator {
         }
         sessions[actor]?.faced = true
         return true
-    }
-
-    /// An actor that runs its own graph rolls there; one without plays a rolled variant.
-    func planVariant(for actor: ReferenceKey) -> Int {
-        let runsGraph = world?.runsOwnGraph(actor) == true
-        return runsGraph || actor == .player ? 0 : random(IdlePlanKey.variants)
     }
 
     private func retry(_ waiting: Waiting, on actor: ReferenceKey, now: Float) {
@@ -577,18 +577,6 @@ extension IdleCoordinator {
             throughGraph: graphPlays,
             rootMotion: plan.rootMotion, graphEvent: plan.event
         )
-    }
-
-    /// A held idle that started before the actor's graph ran goes to the graph once it
-    /// runs, so the graph enters the idle's state and takes later events there.
-    func handToGraph(_ playing: inout Playing, on actor: ReferenceKey) {
-        guard
-            playing.canHandOver, actor != .player,
-            let event = playing.graphEvent, world?.runsOwnGraph(actor) == true,
-            world?.raiseIdleEvent(event, state: nil, on: actor) == true
-        else { return }
-        actorPlayback(actor)?.endOverride()
-        playing.throughGraph = true
     }
 
     /// An idle replaced before its end leaves its state, which sends the exit events.

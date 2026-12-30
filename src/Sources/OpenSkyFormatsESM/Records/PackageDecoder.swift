@@ -107,6 +107,8 @@ nonisolated public enum PackageDecoder: Sendable {
             state.general = try generalData(field)
         case "PSDT":
             state.schedule = try schedule(field)
+        case "PLD2":
+            state.details.ambushLocation = try location(&reader, field: field)
         case "PKCU":
             guard field.data.count == 12 else {
                 throw ESMError.malformed("PACK PKCU has \(field.data.count) bytes, expected 12")
@@ -258,7 +260,8 @@ nonisolated extension PackageDecoder {
         field: ESMField
     ) throws -> Package.Location {
         guard field.data.count == 12 else {
-            throw ESMError.malformed("PACK PLDT has \(field.data.count) bytes, expected 12")
+            throw ESMError
+                .malformed("PACK \(field.type) has \(field.data.count) bytes, expected 12")
         }
         return try Package.Location(
             rawKind: Int32(bitPattern: reader.readUInt32()),

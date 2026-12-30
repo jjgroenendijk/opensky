@@ -86,7 +86,12 @@ nonisolated public struct WaterReading: Equatable, Sendable {
 
     /// `IsInDangerousWater` (docs/skyrim/scripting/condition-functions-states.md).
     public func endangers(feet: Float, height: Float) -> Bool {
-        isDangerousCell && height > 0 && (surface - feet) / height >= Self.dangerousShare
+        isDangerousCell && wets(feet: feet, height: height)
+    }
+
+    /// Whether an actor counts as in this water.
+    public func wets(feet: Float, height: Float) -> Bool {
+        height > 0 && (surface - feet) / height >= Self.dangerousShare
     }
 }
 
@@ -176,5 +181,17 @@ nonisolated extension [WaterVolumeSet] {
             $0.isDangerousCell && $0.isCell(at: point, cellSize: Self.cellSize)
         }
         return reading
+    }
+}
+
+/// Whether an actor is in water, as it was when the actor last lived with a loaded body.
+nonisolated public struct ActorWaterMark: Equatable, Sendable {
+    public var isWet: Bool
+    /// The damage flag of its cell's water type then, for an actor whose cell is not loaded.
+    public var isDangerousCell: Bool
+
+    public init(isWet: Bool, isDangerousCell: Bool) {
+        self.isWet = isWet
+        self.isDangerousCell = isDangerousCell
     }
 }
