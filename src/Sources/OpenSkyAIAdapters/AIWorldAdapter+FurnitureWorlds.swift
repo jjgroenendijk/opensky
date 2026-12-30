@@ -58,6 +58,14 @@ extension AIWorldAdapter {
             seating.furnitureMotion(of: actor)
         }
 
+        public func furnitureChange(of actor: ReferenceKey) -> FurnitureUse.SitState? {
+            seating.poses.furnitureChange(of: actor)
+        }
+
+        public func takeOffFurniture(_ actor: ReferenceKey) {
+            seating.poses.leaveAtOnce(actor)
+        }
+
         public func moveFurnitureActor(_ actor: ReferenceKey, to pose: FurniturePose) {
             seating.moveFurnitureActor(actor, to: pose)
         }
@@ -82,9 +90,11 @@ extension AIWorldAdapter {
     /// Answers the perception pass from the perception sense part.
     public final class PerceptionWorlds {
         let perceptionSense: AIPerceptionSenseAdapter
+        private let offscreen: AIOffscreenScheduleAdapter
 
         init(_ adapter: AIWorldAdapter) {
             perceptionSense = adapter.perceptionSense
+            offscreen = adapter.worlds.offscreen
         }
 
         public func perceptionHasLineOfSight(
@@ -114,6 +124,10 @@ extension AIWorldAdapter {
 
         public func perceptionGroups() -> [PerceptionGroup] {
             perceptionSense.perceptionGroups()
+        }
+
+        public func perceptionDistantPairs() -> [PerceptionDistantPair] {
+            perceptionSense.distantPairs(storedPlace: offscreen.storedPlace(of:))
         }
 
         public func perceptionPlayer() -> PerceptionObserver? {

@@ -46,18 +46,21 @@ extension IdleCoordinator {
     public func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport? {
         guard let store, let now = world?.idleAnimationTime else { return nil }
         standingUntil[actor] = nil
+        refusedSeatEvents.remove(actor)
         var entering = use
         entering.sitState = .readyToSit
         furnitureUses[actor] = entering
         let roots = store.roots(underAction: Self.furnitureEntryAction)
         let selection = selector(for: actor).select(roots: roots)
-        let report = play(selection, on: actor, source: "furniture", now: now)
+        let report = play(selection, on: actor, source: Self.furnitureEntrySource, now: now)
         let loads = report.failure == "loading" && actor != .player
             && use.animationType == Self.sitAnimationType
         // The graph's `idleChairSitting` or `idleBedSleeping` seats the actor. An entry
         // with no known length seats it at once, because no event may ever come.
+        // An entry the graph refused stays on its way, and `advanceSitStates` tries again.
         let entrySeconds = Self.exitSeconds(report)
-        entering.sitState = loads ? .loading : entrySeconds == nil ? .sitting : .readyToSit
+        let seatsAtOnce = entrySeconds == nil && report.failure != Self.graphRefusal
+        entering.sitState = loads ? .loading : seatsAtOnce ? .sitting : .readyToSit
         furnitureUses[actor] = entering
         sittingBy[actor] = entrySeconds.map { now + $0 }
         return report
@@ -77,6 +80,7 @@ extension IdleCoordinator {
         furnitureUses[actor]?.exit = exit
         defer { furnitureUses[actor]?.exit = nil }
         sittingBy[actor] = nil
+        refusedSeatEvents.remove(actor)
         let report = store.flatMap { store -> IdleReport? in
             let roots = store.roots(underAction: Self.furnitureEntryAction)
             let selection = selector(for: actor).select(roots: roots)
@@ -84,6 +88,11 @@ extension IdleCoordinator {
             // that exit may play, not the clip that carries an actor out of its seat.
             guard exit != .instant || picksInstantExit(selection) else { return nil }
             return play(selection, on: actor, source: Self.furnitureExitSource, now: now)
+        }
+        // The actor stays "getting off" until the furniture's time limit ends it.
+        if report?.failure == Self.graphRefusal {
+            standingUntil[actor] = nil
+            return report
         }
         // A loading exit plays when it arrives; the seat idle holds until then.
         if report?.failure == "loading" {
@@ -107,6 +116,7 @@ extension IdleCoordinator {
         furnitureUses[actor] = nil
         sittingBy[actor] = nil
         standingUntil[actor] = nil
+        refusedSeatEvents.remove(actor)
     }
 
     /// The actor's idle and furniture end, a waiting idle too, with no exit clip.
@@ -119,12 +129,42 @@ extension IdleCoordinator {
 
     /// How long a loading exit idle may take before the actor just stands.
     static let exitLoadSeconds: Float = 3
+    static let furnitureEntrySource = "furniture"
     static let furnitureExitSource = "furniture exit"
+    static let graphRefusal = "the graph refused the event"
 
-    /// Whether the actor's exit idle is still loading, so it has not left the seat yet.
+    /// Whether the actor's exit idle has not begun, so it has not left the seat yet: the idle
+    /// still loads, or the graph refused it.
     public func isExitLoading(_ actor: ReferenceKey) -> Bool {
         furnitureUses[actor]?.sitState == .readyToStand
-            && sessions[actor]?.waiting?.source == Self.furnitureExitSource
+            && (sessions[actor]?.waiting?.source == Self.furnitureExitSource
+                || refusedSeatEvents.contains(actor))
+    }
+
+    /// Whether the actor's own graph has no way to take the entry or exit event now.
+    func refusesSeatEvent(
+        _ event: String?, source: String, on actor: ReferenceKey
+    ) -> Bool {
+        guard
+            source == Self.furnitureEntrySource || source == Self.furnitureExitSource,
+            let world, world.runsOwnGraph(actor), let event, !event.isEmpty
+        else { return false }
+        return !world.idleEventWouldBeTaken(event, on: actor)
+    }
+
+    /// Tries each refused entry again (docs/skyrim/world/furniture.md#stuck-on-the-way-on-or-off).
+    private func retryRefusedEntries() {
+        for actor in refusedSeatEvents.sorted() {
+            guard let use = furnitureUses[actor] else {
+                refusedSeatEvents.remove(actor)
+                continue
+            }
+            switch use.sitState {
+            case .readyToSit, .loading: enterFurniture(actor, use: use)
+            case .readyToStand: continue
+            default: refusedSeatEvents.remove(actor)
+            }
+        }
     }
 
     /// An exit idle that waited for its load times the stand-up once it plays.
@@ -133,6 +173,10 @@ extension IdleCoordinator {
             report.source == Self.furnitureExitSource,
             furnitureUses[report.actor]?.sitState == .readyToStand
         else { return }
+        guard report.failure != Self.graphRefusal else {
+            standingUntil[report.actor] = nil
+            return
+        }
         guard let seconds = Self.exitSeconds(report) else {
             stopSeatIdle(of: report.actor)
             return
@@ -220,6 +264,7 @@ extension IdleCoordinator {
 
     /// A loading sit becomes seated once its idle plays; a stand-up ends on time.
     func advanceSitStates(now: Float) {
+        retryRefusedEntries()
         for (actor, use) in furnitureUses where use.sitState == .loading {
             if sessions[actor]?.playing != nil {
                 furnitureUses[actor]?.sitState = .sitting
@@ -267,5 +312,19 @@ extension IdleCoordinator {
             pending += dependents[next] ?? []
         }
         return order
+    }
+}
+
+extension IdleReport {
+    /// The seat's graph takes no such event.
+    static func refused(
+        _ chosen: ResolvedRecord<IdleAnimation>, by selection: IdleSelection, source: String,
+        on actor: ReferenceKey
+    ) -> Self {
+        Self(
+            actor: actor, source: source, trace: selection.trace,
+            chosen: chosen.record.editorID, plan: nil, seconds: 0,
+            failure: IdleCoordinator.graphRefusal
+        )
     }
 }

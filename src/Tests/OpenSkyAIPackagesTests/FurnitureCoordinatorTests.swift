@@ -72,6 +72,17 @@ private final class FakeFurnitureWorld: FurnitureWorld {
         loadingExits.contains(actor)
     }
 
+    var changing: [ReferenceKey: FurnitureUse.SitState] = [:]
+    var takenOff: [ReferenceKey] = []
+
+    func furnitureChange(of actor: ReferenceKey) -> FurnitureUse.SitState? {
+        changing[actor]
+    }
+
+    func takeOffFurniture(_ actor: ReferenceKey) {
+        takenOff.append(actor)
+    }
+
     func furnitureMotion(of actor: ReferenceKey) -> FurnitureMotionSample? {
         motions[actor]
     }
@@ -129,6 +140,42 @@ struct FurnitureCoordinatorTests {
         #expect(world.stoodAt[.player] == [100, FurnitureSeat.standDistance, 0])
         #expect(!furniture.isInUse(bench, marker: nil, ignoringReserved: false))
         #expect(!furniture.stand(.player))
+    }
+
+    @Test func anActorStuckOnItsWayIsTakenOffAfterFifteenSeconds() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        _ = try furniture.use(bench, by: farmer).get()
+        world.changing[farmer] = .readyToSit
+        furniture.advance(by: 14)
+        world.changing[farmer] = .readyToStand
+        furniture.advance(by: 14)
+        #expect(world.takenOff.isEmpty, "each change starts its own count")
+        furniture.advance(by: 1)
+        #expect(world.takenOff == [farmer])
+    }
+
+    @Test func aSeatedActorIsNeverStuck() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        _ = try furniture.use(bench, by: farmer).get()
+        furniture.advance(by: 60)
+        #expect(world.takenOff.isEmpty)
+    }
+
+    @Test func thePlayerMovesAgainAfterThreeSecondsOfGettingUp() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        _ = try furniture.use(bench, by: .player).get()
+        world.loadingExits = [.player]
+        world.changing[.player] = .readyToStand
+        furniture.stand(.player)
+        furniture.advance(by: 2)
+        #expect(furniture.isLeavingSeat(.player))
+        furniture.advance(by: 1)
+        #expect(!furniture.isLeavingSeat(.player))
+        #expect(world.stoodAt[.player] != nil)
+        #expect(world.takenOff.isEmpty)
     }
 
     @Test func aReservedSeatCountsOnlyUntilReservationsAreIgnored() throws {
@@ -325,7 +372,9 @@ struct FurnitureCoordinatorTests {
         #expect(!furniture.isLeavingSeat(farmer))
         #expect(!furniture.freeByGraph(farmer))
     }
+}
 
+extension FurnitureCoordinatorTests {
     @Test func childrenUseOnlyChildFurnitureAndOnlyDragonsUsePerches() {
         let world = world()
         let furniture = FurnitureCoordinator(world: world)

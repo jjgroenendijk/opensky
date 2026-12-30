@@ -117,6 +117,35 @@ struct AISeatLossTests {
         #expect(host.fakeFurniture.vacateCalls.isEmpty)
     }
 
+    @Test func aKilledPlayerLeavesTheSeatInstantly() {
+        host.gameSession = FakeGameSessionPort()
+        host.fakeFurniture.occupancies[.player] = FurnitureOccupancy(seat: Self.seat, entry: 1)
+        host.fakeWorldState.componentResult = ActorDeathState(isDead: true)
+        adapter.seating.poses.releaseMovedPlayer()
+        #expect(host.fakeFurniture.vacateCalls == [.player])
+        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
+    }
+
+    @Test(arguments: [
+        (FurnitureUse.SitState.loading, FurnitureUse.SitState?.some(.readyToSit)),
+        (.readyToSit, .readyToSit), (.sitting, nil), (.readyToStand, .readyToStand)
+    ])
+    func onlyAnActorOnItsWayChangesItsSeat(
+        state: FurnitureUse.SitState, change: FurnitureUse.SitState?
+    ) {
+        idles.furnitureResolution = FurnitureConditionResolution(uses: [Self.actor: FurnitureUse(
+            sitState: state, animationType: 1, entry: 0, furniture: nil
+        )], isAvailable: true)
+        #expect(adapter.furnitureWorlds.furnitureChange(of: Self.actor) == change)
+    }
+
+    @Test func aStuckActorIsTakenOffWithNoExitClip() {
+        host.fakeFurniture.occupancies[Self.actor] = FurnitureOccupancy(seat: Self.seat, entry: 1)
+        adapter.furnitureWorlds.takeOffFurniture(Self.actor)
+        #expect(host.fakeFurniture.vacateCalls == [Self.actor])
+        #expect(idles.leaveFurnitureCalls.map(\.exit) == [.instant])
+    }
+
     @Test func aFallingPlayerLeavesTheSeat() {
         host.gameSession = FakeGameSessionPort()
         host.fakeFurniture.occupancies[.player] = FurnitureOccupancy(seat: Self.seat, entry: 1)

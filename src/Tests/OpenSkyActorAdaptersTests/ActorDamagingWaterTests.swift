@@ -18,9 +18,25 @@ struct ActorDamagingWaterTests {
         CombatActorObservation(key: key, feet: .zero, isDead: dead)
     }
 
-    private func soak(_ actors: [CombatActorObservation]) {
-        ActorBreathStep(game: host)
-            .advanceDamagingWater(delta: 1, actors: actors, holder: { _ in nil })
+    @discardableResult
+    private func soak(
+        _ actors: [CombatActorObservation], marks: [ReferenceKey: ActorWaterMark] = [:]
+    ) -> [ReferenceKey: ActorWaterMark] {
+        var marks = marks
+        ActorBreathStep(game: host).advanceDamagingWater(
+            delta: 1, actors: actors, marks: &marks, holder: { _ in nil }
+        )
+        return marks
+    }
+
+    @Test func onlyALivingActorsWaterMarkChanges() {
+        let dead = ReferenceKey.generated(5)
+        let old = ActorWaterMark(isWet: true, isDangerousCell: true)
+        let actors = [Self.actor(Self.mudcrab), Self.actor(dead, dead: true)]
+        let dry = soak(actors, marks: [Self.mudcrab: old, dead: old])
+        #expect(dry == [dead: old])
+        host.fakeStreamer.collision.waterResult = WaterReading(surface: 500)
+        #expect(soak(actors)[Self.mudcrab] == ActorWaterMark(isWet: true, isDangerousCell: false))
     }
 
     @Test func anActorInDamagingWaterLosesHealthAndFeelsPain() {
@@ -37,7 +53,10 @@ struct ActorDamagingWaterTests {
         soak([Self.actor(Self.mudcrab)])
         host.fakeStreamer.collision.waterResult = WaterReading(surface: 500)
         soak([Self.actor(Self.mudcrab)])
-        ActorBreathStep(game: host).advanceDamagingWater(delta: 0, actors: [], holder: { _ in nil })
+        var marks: [ReferenceKey: ActorWaterMark] = [:]
+        ActorBreathStep(game: host).advanceDamagingWater(
+            delta: 0, actors: [], marks: &marks, holder: { _ in nil }
+        )
         #expect(host.fakeCombat.applyEnvironmentDamageCalls.isEmpty)
     }
 }

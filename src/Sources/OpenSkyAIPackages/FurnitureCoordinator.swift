@@ -32,6 +32,10 @@ public protocol FurnitureWorld: AnyObject {
     func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool
     /// The root motion of the entry or exit clip the actor plays now, if it has one.
     func furnitureMotion(of actor: ReferenceKey) -> FurnitureMotionSample?
+    /// Whether the actor gets on or off its furniture now, as `readyToSit` or `readyToStand`.
+    func furnitureChange(of actor: ReferenceKey) -> FurnitureUse.SitState?
+    /// Takes the actor off its furniture with no exit clip.
+    func takeOffFurniture(_ actor: ReferenceKey)
     /// Sets the actor's root on its way into, on, or out of a seat.
     func moveFurnitureActor(_ actor: ReferenceKey, to pose: FurniturePose)
     /// The exit is over: the actor stands at `pose` and walks again.
@@ -58,6 +62,8 @@ public final class FurnitureCoordinator {
     public private(set) var sittingRotation: Float = 0
     /// The seat each NPC got up from, while it keeps it.
     var keptSeats: [ReferenceKey: KeptFurnitureSeat] = [:]
+    /// How long each actor has been getting on or off.
+    var changes: [ReferenceKey: FurnitureChangeTime] = [:]
     weak let world: (any FurnitureWorld)?
 
     public init(world: any FurnitureWorld) {
@@ -191,10 +197,11 @@ public final class FurnitureCoordinator {
     public func advance(by delta: Float = 0) {
         guard let world else { return }
         runOutKeptSeats(by: delta)
+        endStuckChanges(by: delta)
         for (actor, occupancy) in exits {
             let seat = occupancy.seat.seat
             guard let sample = world.furnitureMotion(of: actor) else {
-                if world.furnitureExitIsLoading(actor) {
+                if world.furnitureExitIsLoading(actor), !givesControlsBack(actor) {
                     world.moveFurnitureActor(actor, to: seat.seatedPose)
                     continue
                 }
@@ -202,7 +209,7 @@ public final class FurnitureCoordinator {
                 world.finishStanding(actor, at: seat.standingPose(entry: occupancy.entry))
                 continue
             }
-            if sample.isFinished {
+            if sample.isFinished || givesControlsBack(actor) {
                 exits[actor] = nil
                 world.finishStanding(actor, at: seat.leavingPose(sample))
             } else {
@@ -269,6 +276,7 @@ public final class FurnitureCoordinator {
         exits[actor] = nil
         entering.remove(actor)
         displaced[actor] = nil
+        changes[actor] = nil
         if actor == .player {
             sittingRotation = 0
         }

@@ -40,9 +40,8 @@ extension PackageCoordinator {
 }
 
 extension PackageCoordinator {
-    /// Whom the actor's running Ambush package waits for, or nil when its package has
-    /// another type. Its first location input gives a place and a radius; a reference
-    /// or object target is not matched yet (docs/skyrim/ai/detection.md#ambush-packages).
+    /// Whom the actor's running Ambush package waits for, by its `PLD2`, or nil when its
+    /// package has another type (docs/skyrim/ai/detection.md#ambush-packages).
     public func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea? {
         Placement(owner: self).ambushArea(of: actor)
     }
@@ -71,30 +70,25 @@ extension PackageCoordinator {
 }
 
 extension PackageCoordinator.Placement {
-    /// Whom the actor's running Ambush package waits for, or nil when its package has
-    /// another type. Its first location input gives a place and a radius; a reference
-    /// or object target is not matched yet (docs/skyrim/ai/detection.md#ambush-packages).
+    /// Whom the actor's running Ambush package waits for, by its `PLD2`, or nil when its
+    /// package has another type (docs/skyrim/ai/detection.md#ambush-packages).
     func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea? {
         guard
             let world = owner.world, let package = owner.runtime?.currentPackage(for: actor),
             package.package.general.isAmbush
         else { return nil }
-        let values = PackageOverrideExecution(package: package).values
-        for index in values.keys.sorted() {
-            switch values[index] {
-            case let .location(location)?:
-                guard
-                    let place = world.packagePlace(of: location, actor: actor, aliasQuest: nil),
-                    SceneSpace.match(place.space, world.packageActorSpace(actor))
-                else { return .unmatched }
-                return .within(center: place.point, radius: Float(place.radius))
-            case .target?:
-                return .unmatched
-            default:
-                continue
-            }
+        guard let location = package.package.details.ambushLocation else { return .everyone }
+        let space = world.packageActorSpace(actor)
+        if location.kind == .inCell {
+            return location.formID.map { space == .interior($0) } == true ? .everyone : .unmatched
         }
-        return .everyone
+        guard let place = world.packagePlace(of: location, actor: actor, aliasQuest: nil) else {
+            return location.kind == .nearEditorLocation ? .everyone : .unmatched
+        }
+        guard SceneSpace.match(place.space, space) else { return .unmatched }
+        return .within(
+            center: place.point, radius: Float(location.radius), reference: place.reference?.key
+        )
     }
 
     /// Runs the placement a new game asked for. An actor that fights, talks, rides, follows
@@ -137,5 +131,20 @@ extension PackageCoordinator.Placement {
             || owner.runtime?.isSuspended(actor) == true || owner.runtime?
             .override(for: actor) != nil
             || world.packageActorActivity(actor) != .free
+    }
+}
+
+extension PackageCoordinator {
+    /// The `PKCU` template of `package`, or nil for a package built without one.
+    public func template(of package: FormID) -> FormID? {
+        store?.package(package)?.template
+    }
+
+    public func readouts() -> [PackageActorReadout] {
+        runtime?.readouts() ?? []
+    }
+
+    public func readout(for actor: ReferenceKey) -> PackageActorReadout? {
+        readouts().first { $0.actor == actor }
     }
 }
