@@ -11,8 +11,9 @@ extension MountCoordinator {
         guard drive.kind == .dragon else { return SavedRide(carrier: drive.mount) }
         return SavedRide(carrier: drive.mount, dragon: SavedRide.Dragon(
             flies: drive.flight?.phase.isFlying == true,
-            landingRequested: dragonOrders.landingRequested, landTimer: dragonOrders.landTimer,
-            destination: dragonOrders.travel?.destination
+            waitingOrder: dragonOrders.isLanding ? .land : dragonOrders.travel.waiting,
+            isFlightMarked: dragonOrders.travel.isFlightMarked,
+            landTimer: dragonOrders.landTimer, orbitMarker: dragonOrders.orbitMarker
         ))
     }
 
@@ -35,8 +36,7 @@ extension MountCoordinator {
         lastMount = mount
         ridesStolenMount = isStolen
         phase = .riding
-        dragonOrders = RiddenDragonOrders()
-        dragonOrders.home = drive.transform.feet
+        startDragonOrders(drive)
         if let dragon = ride.dragon {
             resume(dragon, drive: drive)
         }
@@ -47,11 +47,11 @@ extension MountCoordinator {
 
     private func resume(_ dragon: SavedRide.Dragon, drive: PlayerMountDrive) {
         dragonOrders.landTimer = dragon.landTimer
+        dragonOrders.orbitMarker = dragon.orbitMarker ?? dragonOrders.orbitMarker
         guard dragon.flies else { return }
         drive.startInAir()
-        dragonOrders.landingRequested = dragon.landingRequested
-        if let destination = dragon.destination {
-            _ = flyToMarker(destination)
-        }
+        dragonOrders.travel.restore(
+            waiting: dragon.waitingOrder, isFlightMarked: dragon.isFlightMarked
+        )
     }
 }

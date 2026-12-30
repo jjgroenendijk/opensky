@@ -17,6 +17,23 @@ nonisolated public protocol ActorRecordsPort: WorldRecordsPort {
     var packageStore: PackageStore? { get }
     var rootBehaviors: [String: String] { get }
     var scriptFileSystem: (any GameFileSource)? { get }
+    /// Every worldspace by its editor ID.
+    var worldspaceIDs: [String: ResolvedFormID] { get }
 }
 
-extension WorldDataStores: ActorRecordsPort {}
+extension WorldDataStores: ActorRecordsPort {
+    public var worldspaceIDs: [String: ResolvedFormID] {
+        menuRecords?.worldspaceIDs ?? [:]
+    }
+}
+
+nonisolated extension ActorRecordsPort {
+    /// `DLC2TameDragonFastFlyingWorldspaces` holds the worldspace.
+    public func fliesTamedDragonsFast(inWorldspace editorID: String) -> Bool {
+        guard
+            let list = formListStore?.formList(editorID: "DLC2TameDragonFastFlyingWorldspaces"),
+            let worldspace = worldspaceIDs[editorID]
+        else { return false }
+        return formListStore?.contains(worldspace, in: list.id) == true
+    }
+}

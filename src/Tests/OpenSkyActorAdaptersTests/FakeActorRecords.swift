@@ -10,6 +10,7 @@ import OpenSkyWorldInterface
 final class FakeActorRecords: ActorRecordsPort {
     var factionStore: FactionStore?
     var formListStore: FormListStore?
+    var worldspaceIDs: [String: ResolvedFormID] = [:]
     var gameSettings = GameSettingStore(plugins: [])
     var magicItemPluginName: String?
     var locationKeywords: KeywordStore?

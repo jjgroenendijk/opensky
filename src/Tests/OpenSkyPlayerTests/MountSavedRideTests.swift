@@ -14,6 +14,14 @@ private final class FakeSavedMountWorld: MountWorld {
     static let mount = ReferenceKey.generated(300)
     var takesRide = true
 
+    func isCellLoaded(at _: SIMD3<Float>) -> Bool {
+        true
+    }
+
+    func isActorFlying(_: ReferenceKey) -> Bool {
+        false
+    }
+
     func mountCandidate(_: ReferenceKey) -> MountCandidate? {
         var candidate = MountCandidate()
         candidate.saddleBone = "SaddleBone"
@@ -101,7 +109,8 @@ struct MountSavedRideTests {
     func aDragonGoesOnWithItsOrders(flies: Bool) {
         let mounts = MountCoordinator(world: world)
         let dragon = SavedRide.Dragon(
-            flies: flies, landTimer: 2, destination: flies ? SIMD3(9000, 0, 0) : nil
+            flies: flies, waitingOrder: flies ? .returnToPoint : nil, isFlightMarked: flies,
+            landTimer: 2, orbitMarker: SIMD3(9000, 0, 0)
         )
         let ride = SavedRide(carrier: Self.mount, dragon: dragon)
         let commands = mounts.resume(
@@ -114,9 +123,9 @@ struct MountSavedRideTests {
 
     @Test func aDragonAskedToLandStillLands() {
         let mounts = MountCoordinator(world: world)
-        let ride = SavedRide(
-            carrier: Self.mount, dragon: SavedRide.Dragon(flies: true, landingRequested: true)
-        )
+        let ride = SavedRide(carrier: Self.mount, dragon: SavedRide.Dragon(
+            flies: true, waitingOrder: .land, orbitMarker: .zero
+        ))
         _ = mounts.resume(ride, on: .dragon, saddleBone: "NPC Saddlebone", isStolen: false)
         #expect(mounts.dragonOrders.landingRequested)
         #expect(mounts.savedRide() == ride)

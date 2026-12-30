@@ -63,7 +63,7 @@ nonisolated public struct FormListStore: Sendable {
         table.value(id)
     }
 
-    func formList(editorID: String) -> ResolvedFormList? {
+    public func formList(editorID: String) -> ResolvedFormList? {
         table.value(editorID: editorID)
     }
 

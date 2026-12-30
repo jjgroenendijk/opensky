@@ -37,8 +37,6 @@ nonisolated public final class FakeMountPort: MountPort {
     public var resetResult: ReferenceKey?
     public var ridesStolenMount = false
     public var settingsValue: MountSettings?
-    public var flyToMarkerCalls: [SIMD3<Float>] = []
-    public var flyToMarkerResult = false
 
     public init() {}
 }
@@ -160,10 +158,5 @@ nonisolated extension FakeMountPort {
             return settingsValue
         }
         set { settingsValue = newValue }
-    }
-
-    public func flyToMarker(_ destination: SIMD3<Float>) -> Bool {
-        flyToMarkerCalls.append(destination)
-        return flyToMarkerResult
     }
 }

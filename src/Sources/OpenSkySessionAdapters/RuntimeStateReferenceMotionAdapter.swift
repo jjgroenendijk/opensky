@@ -145,7 +145,8 @@ struct ReferenceConditionReads {
                 flyingMounts: game.mountWorld.flyingMounts
             )
             mounts.flyingStates = game.dragonFlightWorld.flyingStates
-            mounts.fastTravellingMounts = game.mountWorld.fastTravellingMounts
+            mounts.isDragonOrderWaiting = game.mountWorld.isDragonOrderWaiting
+            mounts.isDragonFlightMarked = game.mountWorld.isDragonFlightMarked
             mounts.canFlyHere = game.streamer.interiorScene == nil
             let requests = game.dragonFlight.landingRequests
             mounts.crashLandRequests = Set(requests.filter { $0.value == .crash }.keys)

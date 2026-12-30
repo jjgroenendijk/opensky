@@ -178,13 +178,17 @@ extension MapWorldAdapter.HostCalls {
 extension MapWorldAdapter {
     public var fastTravelContext: FastTravelContext {
         var context = travelContext.fastTravelContext
-        context.ridingDragon = !game.mountWorld.flyingMounts.isEmpty
+        let mounts = game.mountWorld
+        context.ridingDragon = !mounts.flyingMounts.isEmpty
+        context.ridingHorse = mounts.riddenMount != nil && !context.ridingDragon
+        context.dragonCannotFly = context.ridingDragon && !mounts.canDragonTravel
+        // The flight is not a fall of the player.
+        context.inAir = context.inAir && !context.ridingDragon
         return context
     }
 
-    /// A ridden dragon in the air flies to the marker in place of the teleport.
-    public func travel(to marker: MapMarkerSite) -> Bool {
-        game.mountWorld.flyToMarker(marker.position) || travel.travel(to: marker)
+    public func travel(to marker: MapMarkerSite, isFromMap: Bool) -> Bool {
+        travel.travel(to: marker, isFromMap: isFromMap)
     }
 
     public var questTargets: [QuestTargetMarker] {

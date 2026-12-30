@@ -24,6 +24,9 @@ private final class FakeDragonMountWorld: MountWorld {
     var mayFight = true
     var hasRoom = true
     var enemies: [ReferenceKey] = []
+    var travel: RiddenTravelReads?
+    var flying: Set<ReferenceKey> = []
+    var loadedCells: (SIMD3<Float>) -> Bool = { _ in true }
     /// The response files' vanilla name for an event of the dragon's graph.
     var vanillaEvents: [String: String] = [:]
 
@@ -75,6 +78,18 @@ private final class FakeDragonMountWorld: MountWorld {
         vanillaEvents[name]
     }
 
+    func riddenTravelReads() -> RiddenTravelReads? {
+        travel
+    }
+
+    func isCellLoaded(at point: SIMD3<Float>) -> Bool {
+        loadedCells(point)
+    }
+
+    func isActorFlying(_ key: ReferenceKey) -> Bool {
+        flying.contains(key)
+    }
+
     func riddenMountMayStartCombat() -> Bool {
         mayFight
     }
@@ -122,12 +137,12 @@ struct RiddenDragonTests {
         let attacks = orders.toggleAttack()
         #expect(attacks && orders.isAttacking)
         let enemy = SIMD3<Float>(0, 2000, 0)
-        #expect(orders.goal(home: .zero, target: enemy)
+        #expect(orders.goal(orbitMarker: .zero, target: enemy)
             == .circle(center: enemy, radius: RiddenDragonOrders.attackRadius))
         _ = orders.pressLock { [FakeDragonMountWorld.enemy] }
         #expect(orders.lockedTarget == nil && !orders.isAttacking)
-        orders.landingRequested = true
-        #expect(orders.goal(home: .zero, target: enemy) == .ground(nil))
+        orders.isLanding = true
+        #expect(orders.goal(orbitMarker: .zero, target: enemy) == .ground(nil))
     }
 
     @Test func aSeatedRiderTakesOffAndTheUseKeyOrdersTheLanding() throws {
@@ -154,6 +169,10 @@ struct RiddenDragonTests {
         fly(mounts, seconds: 3.1)
         let again = mounts.dismount()
         #expect(again.first == .notify(mounts.settings.landingMessage))
+        for _ in 0 ..< 600 where !mounts.dragonOrders.isLanding {
+            fly(mounts, seconds: 1.0 / 30)
+        }
+        #expect(mounts.dragonOrders.isLanding && mounts.isActive)
         world.hasRoom = false
         let landing = fly(mounts, seconds: 40)
         #expect(
@@ -163,12 +182,15 @@ struct RiddenDragonTests {
         #expect(!mounts.isActive)
     }
 
-    /// The land order tests the place beside the dragon in the air, and a blocked one drops it.
+    /// The place beside the dragon in the air is tested when the order is carried out, and a
+    /// blocked one drops the order.
     @Test func aBlockedPlaceDropsTheLandOrder() {
         let (mounts, world) = seated()
         fly(mounts, seconds: 6)
         world.hasRoom = false
-        #expect(mounts.dismount() == [.refuseDismount])
+        #expect(mounts.dismount().first == .notify(mounts.settings.landingMessage))
+        let carriedOut = fly(mounts, seconds: 10)
+        #expect(carriedOut.filter { $0 == .refuseDismount }.count == 1)
         #expect(!mounts.dragonOrders.landingRequested)
         world.hasRoom = true
         #expect(mounts.dismount().first == .notify(mounts.settings.landingMessage))
@@ -333,7 +355,9 @@ struct RiddenDragonTests {
         #expect(orders.breathCooldown == RiddenDragonOrders.breathInterval)
         #expect(step(ahead) == nil, "the breath recovers")
     }
+}
 
+extension RiddenDragonTests {
     @Test func switchTargetCyclesTheActorsInViewAndCallsTheAttackOff() {
         var orders = RiddenDragonOrders()
         let first = ReferenceKey.generated(1)
@@ -350,9 +374,7 @@ struct RiddenDragonTests {
         _ = orders.switchTarget(among: [first, second], forward: false)
         #expect(orders.lockedTarget == second)
     }
-}
 
-extension RiddenDragonTests {
     @Test func theHotkeysSwitchOnlyWhileRidingADragon() {
         let world = FakeDragonMountWorld()
         let idle = MountCoordinator(world: world)
@@ -385,46 +407,121 @@ extension RiddenDragonTests {
         _ = drive?.fly(toward: .ground(nil), deltaTime: 1.0 / 30, world: step)
         #expect(tested == [true])
     }
+}
 
-    /// A world-map travel while the dragon flies: it flies to the marker, says it arrived,
-    /// and then circles it as its home.
-    @Test func aFlyingDragonFliesToAMapMarkerAndSaysItArrived() {
-        #expect(!MountCoordinator(world: FakeDragonMountWorld()).flyToMarker(.zero))
-        let (mounts, world) = seated()
-        defer { withExtendedLifetime(world) {} }
-        fly(mounts, seconds: 6)
-        let marker = SIMD3<Float>(3000, 0, 0)
-        #expect(mounts.flyToMarker(marker))
-        let commands = fly(mounts, seconds: 10)
-        let dragon = FakeDragonMountWorld.dragon
-        #expect(commands.contains(.endMountCombat(dragon)))
-        #expect(commands.contains(.sayLine(dragon, RiddenDragonLine.destinationReached)))
-        #expect(mounts.dragonOrders.travel == nil)
-        #expect(mounts.dragonOrders.home == marker)
+extension RiddenDragonTests {
+    private static func reads(_ player: SIMD3<Float>) -> RiddenTravelReads {
+        RiddenTravelReads(player: player, queuedLoads: 0, isInjured: false)
     }
 
-    /// A sneak change ends a trip; once the dragon attacks, a second one calls it off.
-    @Test func anAttackOrderEndsATripAndASecondOneCallsItOff() {
+    /// Without an order the dragon circles 2,000 above where the player got on, and each lap
+    /// has its own radius.
+    @Test func aDragonWithoutAnOrderCirclesTheOrbitMarker() {
+        let (mounts, world) = seated()
+        defer { withExtendedLifetime(world) {} }
+        let radius = mounts.dragonOrders.circleRadius
+        #expect(RiddenDragonOrders.circleRadii.contains(radius))
+        #expect(mounts.dragonOrders.orbitMarker == .zero)
+        #expect(mounts.dragonOrders.goal(orbitMarker: SIMD3(9, 9, 9), target: nil)
+            == .circle(center: SIMD3(0, 0, 2000), radius: radius))
+        mounts.drawCircleRadius()
+        #expect(mounts.dragonOrders.circleRadius != radius)
+    }
+
+    /// Calling a landing off starts a flight with no line; it ends near the ground point that
+    /// was under the dragon.
+    @Test func aCancelledLandingFliesToTheGroundUnderTheDragon() throws {
+        let (mounts, world) = seated()
+        fly(mounts, seconds: 6)
+        let feet = try #require(mounts.drive?.transform.feet)
+        world.travel = Self.reads(SIMD3(60000, 0, 0))
+        _ = mounts.dismount()
+        _ = mounts.dismount()
+        #expect(mounts.dragonOrders.travel.waiting == .flight)
+        #expect(mounts.dragonOrders.orbitMarker.map { SIMD2($0.x, $0.y) }
+            == SIMD2(feet.x, feet.y))
+        fly(mounts, seconds: 0.1)
+        #expect(mounts.dragonOrders.course == .patrol)
+        world.travel = Self.reads(SIMD3(feet.x + 600, feet.y, 0))
+        world.loadedCells = { _ in false }
+        fly(mounts, seconds: 70)
+        #expect(mounts.dragonOrders.travel.isFlightMarked)
+        #expect(mounts.dragonOrders.course == .flight)
+        world.loadedCells = { _ in true }
+        world.travel = Self.reads(feet)
+        let ended = fly(mounts, seconds: 0.1)
+        #expect(!mounts.dragonOrders.travel.isFlightMarked)
+        #expect(!ended.contains { if case .sayLine = $0 { true } else { false } })
+    }
+
+    /// A centre in a cell that is not loaded starts a flight by itself.
+    @Test func anUnloadedCentreStartsAFlight() {
+        let (mounts, world) = seated()
+        fly(mounts, seconds: 6)
+        #expect(mounts.dragonOrders.course == .circle)
+        world.travel = Self.reads(.zero)
+        world.loadedCells = { _ in false }
+        fly(mounts, seconds: 1.0 / 30)
+        #expect(mounts.dragonOrders.travel.isFlightMarked)
+    }
+
+    /// A fight with a target on the ground moves the travel point to it, and never ends with
+    /// the return order.
+    @Test func aFightOnTheGroundTakesTheTravelPointToTheTarget() {
+        let (mounts, world) = seated()
+        world.enemies = [FakeDragonMountWorld.enemy]
+        fly(mounts, seconds: 6)
+        world.travel = Self.reads(SIMD3(20000, 0, 0))
+        fly(mounts, seconds: 1)
+        #expect(mounts.dragonOrders.isAttacking)
+        #expect(mounts.dragonOrders.travel.point == SIMD3(0, 2000, 0))
+        #expect(mounts.dragonOrders.travel.waiting == nil)
+    }
+
+    /// Without a fight the point waits at the loaded centre, and a player far from it calls the
+    /// dragon back.
+    @Test func aPlayerFarFromTheCircledCentreGetsTheReturnOrder() {
+        let (mounts, world) = seated()
+        fly(mounts, seconds: 6)
+        #expect(mounts.dragonOrders.travel.point == .zero)
+        world.travel = Self.reads(SIMD3(7000, 0, 0))
+        fly(mounts, seconds: 1.0 / 30)
+        #expect(mounts.dragonOrders.travel.waiting == .returnToPoint)
+    }
+
+    /// More than 6,144 units from the travel point the game calls the dragon back from a target
+    /// that flies, and its fight ends.
+    @Test func aFightFarFromThePointEndsWithTheReturnOrder() {
+        let (mounts, world) = seated()
+        world.enemies = [FakeDragonMountWorld.enemy]
+        fly(mounts, seconds: 6)
+        #expect(mounts.dragonOrders.isAttacking)
+        world.flying = [FakeDragonMountWorld.enemy]
+        world.travel = Self.reads(SIMD3(9000, 0, 0))
+        world.enemies = []
+        let commands = fly(mounts, seconds: 1.0 / 30)
+        #expect(mounts.dragonOrders.travel.waiting == .returnToPoint)
+        #expect(commands.contains(.endMountCombat(FakeDragonMountWorld.dragon)))
+        #expect(!mounts.dragonOrders.isAttacking)
+    }
+
+    /// An attack on a new target ends a flight, also when the dragon refuses it.
+    @Test func anAttackOrderEndsAFlight() {
         let (mounts, world) = seated()
         world.inView = FakeDragonMountWorld.enemy
+        world.mayFight = false
         fly(mounts, seconds: 6)
-        #expect(mounts.flyToMarker(SIMD3(9000, 0, 0)))
-        fly(mounts, seconds: 1.0 / 30)
-        fly(mounts, seconds: 1.0 / 30) { $0.sneak = true }
-        #expect(!mounts.dragonOrders.isFastTravelling)
-        // Each change of the sneak key is an order, so it stays held while jump locks.
-        fly(mounts, seconds: 1.0 / 30) {
-            $0.jump = true
-            $0.sneak = true
-        }
-        let accepted = fly(mounts, seconds: 1.0 / 30)
-        #expect(accepted.contains(.sayLine(
-            FakeDragonMountWorld.dragon,
-            RiddenDragonLine.acceptTarget
+        world.travel = Self.reads(.zero)
+        world.loadedCells = { _ in false }
+        fly(mounts, seconds: 1.0 / 30) { $0.jump = true }
+        #expect(mounts.dragonOrders.travel.isFlightMarked)
+        world.loadedCells = { _ in true }
+        world.travel = Self.reads(SIMD3(3000, 0, 0))
+        let refused = fly(mounts, seconds: 1.0 / 30) { $0.sneak = true }
+        #expect(refused.contains(.sayLine(
+            FakeDragonMountWorld.dragon, RiddenDragonLine.rejectTarget
         )))
-        #expect(mounts.dragonOrders.isAttacking)
-        fly(mounts, seconds: 1.0 / 30) { $0.sneak = true }
-        #expect(!mounts.dragonOrders.isAttacking)
+        #expect(!mounts.dragonOrders.travel.isFlightMarked)
     }
 }
 

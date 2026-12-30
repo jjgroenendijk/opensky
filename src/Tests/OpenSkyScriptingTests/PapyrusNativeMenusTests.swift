@@ -340,7 +340,7 @@ struct PapyrusNativeMenusTests {
         #expect(menus.moves.map(\.target) == [fixture.key, fixture.key])
         #expect(menus.moves.map(\.offset) == [.zero, SIMD3(1, 2, 3)])
         #expect(menus.moves.map(\.matchesRotation) == [true, false])
-        #expect(dismounted == [.player, .player])
+        #expect(dismounted.isEmpty, "MoveTo moves a rider alone")
 
         // A dead player is not moved.
         fixture.session.worldState.set(ActorDeathState(isDead: true), for: .player)

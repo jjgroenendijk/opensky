@@ -159,10 +159,10 @@ extension AgentMotionAdapter {
             "orders": drive.kind == .dragon ? [
                 "landingRequested": .bool(orders.landingRequested),
                 "landTimer": .init(orders.landTimer),
-                "tripStage": orders.tripStage.map(AgentJSON.string) ?? .null,
-                "tripPoint": orders.tripPoint.map { point in
-                    .array([point.x, point.y, point.z].map { .init($0) })
-                } ?? .null,
+                "waitingOrder": orders.waitingOrder.map { .string("\($0)") } ?? .null,
+                "flightMark": .bool(orders.isFlightMarked),
+                "travelPoint": .init(orders.travelPoint),
+                "orbitMarker": orders.orbitMarker.map(AgentJSON.init) ?? .null,
                 "lockedTarget": orders.lockedTarget.flatMap(behaviour.formID) ?? .null,
                 "lockCandidates": .array(orders.lockCandidates.map {
                     behaviour.formID(of: $0) ?? .string("\($0)")

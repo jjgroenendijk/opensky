@@ -58,6 +58,18 @@ struct ConditionMountFunctionTests {
         #expect(try Self.outcome(730, equals: 0, mounts: horse) == .true)
     }
 
+    /// The orders of the ridden dragon are one state of the game, whatever the run-on is.
+    @Test func theDragonOrdersAnswerForEveryRunOn() throws {
+        var orders = MountConditionResolution(mounts: [:], playersLastMount: nil)
+        #expect(try Self.outcome(732, equals: 0, mounts: orders) == .true)
+        #expect(try Self.outcome(733, equals: 0, mounts: orders) == .true)
+        orders.isDragonOrderWaiting = true
+        #expect(try Self.outcome(732, equals: 1, mounts: orders) == .true)
+        #expect(try Self.outcome(733, equals: 0, mounts: orders) == .true)
+        orders.isDragonFlightMarked = true
+        #expect(try Self.outcome(733, equals: 1, mounts: orders) == .true)
+    }
+
     @Test func theFlyingStateAndThePlaceAnswer() throws {
         var flying = MountConditionResolution(mounts: [:], playersLastMount: nil)
         flying.flyingStates = [Self.subject: 3]

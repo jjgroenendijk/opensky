@@ -225,7 +225,7 @@ extension AgentScreensAdapter {
         }) else {
             throw AgentFailure(.notFound, "no map marker named \(name)")
         }
-        guard game.mapWorld.travel(to: site) else { throw hub.notReady() }
+        guard game.mapWorld.travel(to: site, isFromMap: true) else { throw hub.notReady() }
         return ["marker": .string(site.name), "loading": loadingState]
     }
 }

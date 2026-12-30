@@ -118,6 +118,7 @@ struct MenuScriptMoveTests {
         host.fakeSimulationClock.frame = 1
         steps(feet)
         #expect(moves.map(\.isShort) == [isShort])
+        #expect(host.fakeMountWorld.fallOffCallCount == (isShort ? 0 : 1))
     }
 
     @Test func aMoveIntoAnInteriorIsLong() {

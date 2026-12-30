@@ -8,6 +8,7 @@ import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyObjectAnimation
@@ -101,8 +102,9 @@ struct ActorMountPlayerTests {
         #expect(!mounts.takeActivation())
         #expect(!mounts.isMountActive)
         #expect(mounts.flyingMounts.isEmpty)
-        #expect(mounts.fastTravellingMounts.isEmpty)
-        #expect(!mounts.flyToMarker(.zero))
+        #expect(!mounts.isDragonOrderWaiting && !mounts.isDragonFlightMarked)
+        #expect(!mounts.isCellLoaded(at: .zero))
+        #expect(!mounts.canDragonTravel)
         #expect(mounts.riddenTravelReads() == nil)
         mounts.run([
             .sayLine(Self.actor, "FMDR"), .endMountCombat(Self.actor),
@@ -123,6 +125,26 @@ struct ActorMountPlayerTests {
         #expect(mounts.riddenMountGate(of: Self.actor) == nil, "nothing rides it")
         #expect(!mounts.riddenMountMayStartCombat())
         #expect(mounts.enemyCandidates().isEmpty)
+    }
+
+    /// The dragon flies at its own cap in the worldspaces of the game's list.
+    @Test func theFastWorldspacesComeFromTheList() throws {
+        let list = FormListFixture.recordBytes(
+            formID: 0x10, editorID: "DLC2TameDragonFastFlyingWorldspaces", entries: [0x20]
+        )
+        let records = FakeActorRecords()
+        records.worldspaceIDs = [
+            "Apocrypha": ResolvedFormID(plugin: "Base.esm", objectID: 0x20),
+            "Tamriel": ResolvedFormID(plugin: "Base.esm", objectID: 0x3C)
+        ]
+        #expect(!records.fliesTamedDragonsFast(inWorldspace: "Apocrypha"))
+        records.formListStore = try FormListStore(
+            plugins: [("Base.esm", KeywordFixture.plugin(formLists: [list]))]
+        )
+        #expect(records.fliesTamedDragonsFast(inWorldspace: "Apocrypha"))
+        #expect(!records.fliesTamedDragonsFast(inWorldspace: "Tamriel"))
+        let mounts = MountWorldAdapter(game: host, stage: nil)
+        #expect(!mounts.isActorFlying(Self.actor))
     }
 
     /// A seated player only gets up for a mount, also while it still gets out of the seat

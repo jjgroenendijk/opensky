@@ -20,7 +20,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     AnimationEventWorldHost, ClothWorldHost, BeastFormWorldHost, DragonFlightCandidatesHost,
     DragonFlightWorldHost,
     EffectGraphWorldHost, IdlePlacementHost, IdleWorldHost, MountCandidateHost,
-    MountDismountHost, MountDragonRidingHost, MountWorldHost,
+    MountDismountHost, MountDragonRidingHost, MountTravelHost, MountWorldHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PlayerFaceHost, PlayerFirstPersonHost,
     PlayerGrabHost, PlayerLooksHost, PlayerBodyTurnHost,
     PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost, PlayerFeedingHost,

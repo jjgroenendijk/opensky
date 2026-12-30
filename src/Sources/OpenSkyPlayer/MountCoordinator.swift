@@ -3,6 +3,7 @@
 // app applies them to the vehicles, the streamer, and crime. See docs/skyrim/world/riding.md.
 
 import Foundation
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyRenderCore
 import OpenSkyRendering
@@ -43,8 +44,12 @@ public protocol MountWorld: AnyObject {
     /// The vanilla event a mount's graph event stands for in the response files; nil when
     /// it asks for nothing.
     func mountEngineEvent(_ name: String, from mount: ReferenceKey) -> String?
-    /// What a ridden dragon's fast travel reads; nil in a world without a player.
+    /// What a ridden dragon's travel point reads; nil in a world without a player.
     func riddenTravelReads() -> RiddenTravelReads?
+    /// Whether the cell that holds `point` is loaded.
+    func isCellLoaded(at point: SIMD3<Float>) -> Bool
+    /// `GetIsFlying` of an actor.
+    func isActorFlying(_ key: ReferenceKey) -> Bool
 }
 
 extension MountWorld {
@@ -81,6 +86,8 @@ public final class MountCoordinator {
     public internal(set) var ridesStolenMount = false
     /// What the rider asked of a ridden dragon.
     public internal(set) var dragonOrders = RiddenDragonOrders()
+    /// Draws the radius of each lap round the orbit marker.
+    var dragonRandom = SplitMix64(seed: 0x5249_4445_5253)
     /// Off: a flying mount's lock holds only while Jump is held.
     public var lockIsToggle = true
     public let settings: MountSettings
@@ -252,12 +259,20 @@ public final class MountCoordinator {
         guard let drive else { return [] }
         phase = .riding
         drive.isSteerable = true
-        dragonOrders.home = drive.transform.feet
+        startDragonOrders(drive)
         drive.bridge.raise(MountGraphNames.pairEnd)
         return [
             .seatPlayer(drive.mount, bone: drive.saddleBone),
             .raiseOnPlayer(MountGraphNames.pairEnd)
         ]
+    }
+
+    /// The travel point and the orbit marker start where the player gets on.
+    func startDragonOrders(_ drive: PlayerMountDrive) {
+        dragonOrders = RiddenDragonOrders()
+        dragonOrders.orbitMarker = drive.transform.feet
+        dragonOrders.travel = RiddenDragonTravel(at: drive.transform.feet)
+        drawCircleRadius()
     }
 
     /// A knockdown or a paralysis takes the player off with no clip and no test for a free place.
@@ -272,6 +287,7 @@ public final class MountCoordinator {
         drive.bridge.raise(MountGraphNames.pairEnd)
         self.drive = nil
         phase = .none
+        dragonOrders = RiddenDragonOrders()
         let place = MountCommand.placePlayer(feet: feet, yaw: pose.yaw)
         return [
             .raiseOnPlayer(MountGraphNames.pairEnd),

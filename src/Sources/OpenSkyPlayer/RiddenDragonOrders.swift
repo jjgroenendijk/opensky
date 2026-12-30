@@ -18,10 +18,25 @@ nonisolated enum RiddenDragonBreathStep: Equatable, Sendable {
     case fire
 }
 
-/// The rider's orders and the ridden flight numbers. The radii, the breath range, the
+/// What a ridden dragon flies now. A change of it plans a new path.
+nonisolated enum RiddenDragonCourse: Equatable, Sendable {
+    case patrol
+    case flight
+    case circle
+    case attack
+    case landing
+}
+
+/// The rider's orders and the ridden flight numbers. The attack radius, the breath range, the
 /// breath aim, and the breath interval are OpenSky's: no setting names them.
 nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
-    static let circleRadius: Float = 3000
+    /// The circle round the orbit marker, drawn again for each lap, and its height above it.
+    static let circleRadii: ClosedRange<Float> = 3000 ... 8000
+    static let circleHeight: Float = 2000
+    /// The circle round the orbit marker during a flight.
+    static let flightRadius: Float = 100
+    /// The patrol marker is reached this close to it, flat.
+    static let patrolRadius: Float = 100
     static let attackRadius: Float = 1500
     /// The farthest a ridden dragon breathes at its target from.
     static let breathRange: Float = 3500
@@ -36,7 +51,8 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
 
     public typealias BreathPhase = DragonBreathPhase
 
-    public var landingRequested = false
+    /// The land order was carried out: the dragon comes down.
+    public var isLanding = false
     /// Started by calling a landing off; while it runs, land and cancel orders are ignored.
     public var landTimer: Float = 0
     static let landTimerSeconds: Float = 3
@@ -44,8 +60,10 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
     public var isAttacking = false
     /// The target the last Switch Target order picked.
     public var switchedTarget: ReferenceKey?
-    /// Where the dragon took off; it circles here without a target.
-    var home: SIMD3<Float>?
+    /// The dragon circles here without an order.
+    public var orbitMarker: SIMD3<Float>?
+    /// This lap's radius round the orbit marker.
+    var circleRadius = RiddenDragonOrders.circleRadii.lowerBound
     public var breathCooldown: Float = 0
     public var breath = BreathPhase.ready
     /// The sneak toggle at the last step: a change is the attack key.
@@ -53,13 +71,38 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
     /// The actors gathered when the lock was taken, in order. A dropped target passes
     /// the lock to the next one.
     public var lockCandidates: [ReferenceKey] = []
-    /// A world-map fast travel the dragon flies.
-    public var travel: RiddenDragonTravel?
+    /// The travel point and the order that waits for it.
+    public var travel = RiddenDragonTravel(at: .zero)
+    /// The course of the last step.
+    var lastCourse: RiddenDragonCourse?
 
     public init() {}
 
-    public var isFastTravelling: Bool {
-        travel != nil
+    /// The rider asked for a landing, and it waits or the dragon comes down.
+    public var landingRequested: Bool {
+        isLanding || travel.waiting == .land
+    }
+
+    var course: RiddenDragonCourse {
+        if isLanding {
+            return .landing
+        }
+        if isAttacking {
+            return .attack
+        }
+        guard travel.waiting == nil else { return .patrol }
+        return travel.isFlightMarked ? .flight : .circle
+    }
+
+    /// The travel point sits on the player, and the dragon keeps to the speed cap.
+    func isPinned(_ reads: RiddenTravelReads) -> Bool {
+        travel.isHeldOnPlayer(reads) || (travel.waiting == nil && isLanding && !isAttacking)
+    }
+
+    /// Ends the attack; the lock stays.
+    mutating func stopAttack() {
+        isAttacking = false
+        breath = .ready
     }
 
     /// Ends the lock and the attack on its target.
@@ -154,20 +197,18 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
         return true
     }
 
-    /// The flight goal: land when asked, circle the target when attacking, else circle
-    /// home. `target` is nil once the target is dead or gone.
-    func goal(home fallback: SIMD3<Float>, target: SIMD3<Float>?) -> DragonFlightGoal {
-        // The flight package circles the travel point as it circles home.
-        if let travel {
-            return .circle(center: travel.point, radius: Self.circleRadius)
-        }
-        if landingRequested {
-            return .ground(nil)
-        }
-        if isAttacking, let target {
+    /// The flight goal. `target` is nil once the target is dead or gone.
+    func goal(orbitMarker fallback: SIMD3<Float>, target: SIMD3<Float>?) -> DragonFlightGoal {
+        let centre = (orbitMarker ?? fallback) + SIMD3(0, 0, Self.circleHeight)
+        switch course {
+        case .landing: return .ground(nil)
+        case .patrol: return .marker(travel.patrolMarker, radius: Self.patrolRadius)
+        case .flight: return .circle(center: centre, radius: Self.flightRadius)
+        case .circle: return .circle(center: centre, radius: circleRadius)
+        case .attack:
+            guard let target else { return .circle(center: centre, radius: circleRadius) }
             return .circle(center: target, radius: Self.attackRadius)
         }
-        return .circle(center: home ?? fallback, radius: Self.circleRadius)
     }
 
     /// The breath's next graph step. It starts once the cooldown is over and the target

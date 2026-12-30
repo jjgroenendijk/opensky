@@ -22,7 +22,8 @@ public protocol MapMenuPort: AnyObject {
     var snapshot: MapMenuSnapshot { get }
     func tick()
     func toggleMode()
-    func travelToSelected()
+    /// Travels to the selected marker, for the player or for `Game.FastTravel`.
+    func travelToSelected(byScript: Bool)
     /// One frame of the world map's camera, in real time.
     func advanceView(now: Double)
     /// The button that turns the world map with the mouse went down or up.

@@ -25,7 +25,8 @@ import simd
 extension MountWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
     public convenience init(
-        game: some MountWorldHost & MountDragonRidingHost & MountCandidateHost & MountDismountHost,
+        game: some MountWorldHost & MountDragonRidingHost & MountCandidateHost & MountDismountHost
+            & MountTravelHost,
         stage: SessionStage?
     ) {
         self.init(game: game)
@@ -43,11 +44,15 @@ extension MountWorldAdapter {
             self?.riddenMountGate(of: key)
         }
         doorGate.registerDoorGate()
+        stage.streamer.events.onInteraction.register(.lastHorse) { [weak self] event in
+            guard event.target.interaction.isAutomaticDoor else { return }
+            self?.sendLastHorseToMarker()
+        }
     }
 }
 
-/// A mounted player opens no automatic door: the gate refuses it and says why. Any other
-/// door lets a rider through (docs/skyrim/world/doors.md#automatic-doors).
+/// A mounted player goes through no load door. Only an automatic one says why
+/// (docs/skyrim/world/mount-travel.md#doors).
 final class MountDoorGate {
     let game: any MountWorldHost
     var mounts: any MountPort {
@@ -70,6 +75,10 @@ final class MountDoorGate {
     }
 
     func refusal(of target: InteractionTarget) -> ActivationRefusal? {
-        mounts.isActive && target.interaction.isAutomaticDoor ? .mounted : nil
+        guard mounts.isActive else { return nil }
+        if target.interaction.isAutomaticDoor {
+            return .mounted
+        }
+        return target.interaction.isLoadDoor ? .refusedUse : nil
     }
 }

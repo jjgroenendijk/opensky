@@ -28,6 +28,9 @@ nonisolated public struct FastTravelContext: Equatable, Sendable {
     public var enabledByScripts = true
     public var destinationCanTravelTo = true
     public var ridingDragon = false
+    /// The ridden dragon stands, is perched, or is injured.
+    public var dragonCannotFly = false
+    public var ridingHorse = false
     /// The map's markers lie in another worldspace than the player, such as a walled city.
     public var destinationInOtherWorldspace = false
 
@@ -38,19 +41,25 @@ nonisolated public enum FastTravelRule {
     /// The first reason the trip is refused, in the game's order of checks, or nil when it is
     /// allowed. The game has no separate combat check; hostiles near covers a fight.
     public static func refusal(_ context: FastTravelContext) -> FastTravelRefusal? {
+        let isRiding = context.ridingDragon || context.ridingHorse
+        let dragonStays = context.ridingDragon
+            && (context.destinationInOtherWorldspace || context.dragonCannotFly)
         let checks: [(Bool, FastTravelRefusal)] = [
             (!context.destinationCanTravelTo, .undiscovered),
-            (context.hostilesNear, .hostileActorsNear),
-            (context.alarmed, .alarm),
-            (context.overencumbered, .overencumbered),
+            (context.hostilesNear && !context.ridingDragon, .hostileActorsNear),
+            (context.alarmed && !context.ridingDragon, .alarm),
+            (context.overencumbered && !isRiding, .overencumbered),
             (context.takingHealthDamage, .takingHealthDamage),
             (!context.enabledByScripts, .scriptBlock),
             (context.inAir, .inAir),
             (context.locationForbidsFastTravel, .noFastTravelHere),
-            (context.ridingDragon && context.destinationInOtherWorldspace, .dragonCannotFly)
+            (dragonStays, .dragonCannotFly)
         ]
         return checks.first { $0.0 }?.1
     }
+
+    /// The walk speed that stands in for a dragon's flight.
+    public static let dragonSpeed: Float = 7000
 
     /// The game refuses once the carried weight passes the `CarryWeight` actor value.
     public static func isOverencumbered(carried: Float, capacity: Float?) -> Bool {

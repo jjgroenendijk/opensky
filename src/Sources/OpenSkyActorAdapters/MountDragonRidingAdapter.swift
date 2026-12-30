@@ -14,8 +14,10 @@ import simd
 /// What `MountDragonRidingAdapter` reads from the session.
 @MainActor
 public protocol MountDragonRidingHost: AnyObject, SendableMetatype {
+    var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
+    var dragonFlight: any DragonFlightPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var idleWorld: any IdleWorldPort { get }
     var magic: any MagicPort { get }
@@ -74,6 +76,18 @@ extension MountDragonRidingAdapter {
     public func allowsFlyingMountLandingRequests() -> Bool {
         let player = game.scripts.bridge?.scriptedState(of: .player)
         return player?.flag(ScriptedStateName.flyingMountLandingRefused) != true
+    }
+
+    /// `GetIsInjured` of the ridden mount.
+    var isMountInjured: Bool {
+        guard
+            let mount = game.mounts.drive?.mount,
+            let holder = game.magicWorld.actorValueHolder(for: mount),
+            let values = game.actorValues.runtime,
+            let health = ActorValueIdentity.index(named: "Health"),
+            let fraction = values.fraction(at: health, on: holder)
+        else { return false }
+        return fraction < values.baseline(of: holder).injuredHealthPercent
     }
 
     public func livingActorFeet(_ key: ReferenceKey) -> SIMD3<Float>? {

@@ -10,8 +10,10 @@ import Testing
 
 @MainActor
 struct StreamerEventPhaseTests {
-    @Test func interactionStepsRunAudioScriptsItemsThenAgentEvents() {
-        #expect(InteractionStep.allCases == [.audio, .scripts, .worldItems, .agentEvents])
+    @Test func interactionStepsRunAudioScriptsTheHorseItemsThenAgentEvents() {
+        #expect(InteractionStep.allCases == [
+            .audio, .scripts, .lastHorse, .worldItems, .agentEvents
+        ])
         let schedule = FrameSchedule<InteractionStep, Int>()
         var order: [InteractionStep] = []
         for step in InteractionStep.allCases.reversed() {

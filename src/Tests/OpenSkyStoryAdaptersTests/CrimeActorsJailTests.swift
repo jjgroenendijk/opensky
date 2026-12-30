@@ -74,6 +74,7 @@ struct CrimeActorsJailTests {
     @Test func aJailMarkerOutsideTheLoadedCellsIsReachedByLoadingItsArea() throws {
         let marker = ReferenceKey.plugin(name: "dragonborn.esm", objectID: 0x60)
         #expect(!adapter.movePlayer(toMarker: marker), "no plugin places it")
+        #expect(host.fakeMountWorld.leaveMountForArrestCallCount == 0)
         let id = FormID(0x0400_0060)
         let reference = try PlacedReference(record: ESMFixture.record(
             "REFR", formID: id.rawValue, fields: [
@@ -88,6 +89,7 @@ struct CrimeActorsJailTests {
         )
         #expect(adapter.movePlayer(toMarker: marker))
         #expect(host.fakeMenuWorld.movePlayerCalls.map(\.target) == [marker])
+        #expect(host.fakeMountWorld.leaveMountForArrestCallCount == 1)
     }
 
     @Test func jailDoorsNeedAPlacedMarker() {
