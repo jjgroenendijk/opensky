@@ -29,8 +29,12 @@ install with a field census.
 | `ANAM` | 2 FormIDs | Parent and previous sibling, each an `IDLE`, an `AACT`, or null |
 | `DATA` | 6 bytes | Loop min, loop max, flags, animation group section (uint8 each), replay delay (uint16) |
 
-Many child idles have no `DNAM`. For example, `IdleExecutioneeIdle` has none, and its ancestor
-`Chair` names `Actors\Character\Behaviors\0_Master.hkx`, which holds its event.
+The `DATA` flags are 0x01 parent, 0x02 sequence, and 0x04 no attacking.
+
+Only the `DNAM` of a top idle counts, for its whole tree
+([trees](../animation/idle-runtime.md#trees)). Many child idles have none, such as
+`IdleExecutioneeIdle`. Its top idle names `Actors\Character\Behaviors\0_Master.hkx`, which holds its
+event. The `DNAM` of a child idle is not read.
 
 The top idles of a tree usually name an `AACT` action as their parent, not null. The
 action is what starts the walk. Parent links can form a cycle in modded data, so a walk

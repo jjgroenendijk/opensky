@@ -167,6 +167,31 @@ search: the actor stays where the root motion left it, height included. From the
 character controller moves it with gravity, so it falls onto whatever is below. So the 187 units
 of the Helgen reaction move the player that far in its heading frame, through no collision.
 
+### A hit on a seated actor
+
+A hit makes its victim leave the furniture in every sit or bed state but 0, the player too. A victim
+that already gets off picks its exit again. It does nothing to a dead actor, to one in the two knock
+states, to a riding player, to a mount through its rider, or after a forgiven hit by a friend.
+
+The sit state becomes 4, or 8 for a bed. The game sets the
+[quick mark](../scripting/condition-functions-states.md#quick-and-instant-exits), picks once under
+`ActionActivate` with the furniture as the Target, sends the event, and clears the mark. The first
+passing idle wins. The first four children of `ExitChair` are the quick exits of a plain human
+chair. Furniture without a quick exit gives its normal one, such as `IdleStoolBackExit`. Wolves and
+dogs have only `returnToDefault`.
+
+### Without a usable exit
+
+An exit has failed when no exit idle passes, or when the behaviour graph refuses the event.
+
+| The actor gets off because | What happens after a failed exit |
+| --- | --- |
+| Its package ends | It is taken off at once, in the same step |
+| It was hit | It keeps sit state 4 or 8, its furniture, and its seated pose [likely]. The [time limit](#stuck-on-the-way-on-or-off) ends it. A second hit picks again, but does not restart the time |
+
+"Taken off at once" sets sit state 4 or 8, picks once more with `IsExitingInstant` 1, and ignores
+the result. Then the sit state is 0 and the seat is free.
+
 Sitting changes collision. It happens on sit state 1 or sleep state 5, or on a direct change from
 0 to 3 or 7, and also when the controller is built while the actor already sits:
 
@@ -221,7 +246,8 @@ phase 42 waits for the prisoner to die while the chop plays on the block.
 The NPC's time runs only while the NPC gets its full update.
 
 - When the behaviour graph refuses the entry, the actor stays on its way to the seat and tries again
-  at every update. When it refuses the exit, the actor stays in "getting off", and the 15 s end it.
+  at every update. After a [failed exit](#without-a-usable-exit) only an actor that was hit waits
+  for the 15 s.
 - When the graph refuses an instant entry, the actor is forced off.
 - **Wait and sleep.** A seated NPC near the player stays seated, and its time stands still. At the
   end every actor picks its package again. An actor that only then comes near the player starts with

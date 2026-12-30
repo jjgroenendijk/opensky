@@ -34,6 +34,7 @@ The marker's `IDLA` list is the list of candidates.
   in the `IDLE` tree hands over to its first passing child, in sibling order. It plays
   itself only when no child passes.
 - A candidate without an animation event (`ENAM`) never plays itself.
+- A candidate in a [tree](#trees) of another graph is skipped before its conditions are tested.
 
 A flying dragon's landing and take-off path builders read the tree another way. They collect every
 passing idle with an event, depth first, and predict each one's clips with the graph's blend weights
@@ -41,6 +42,30 @@ instead of the first clip generator ([dragon landing](../world/dragon-landing.md
 
 The next pick happens after the longer of the clip time and the marker timer (`IDLT`),
 and at least one second later, plus `fAIIdleWaitTime` (0.1 seconds).
+
+## Trees
+
+A pick under an action, such as `ActionActivate`, walks one tree. The game finds it by the action
+and by the actor's own path.
+
+- **The actor's path** is the folder of its race's behaviour graph project, for the sex of the NPC
+  record, joined with the root behaviour file that the project names. For a wolf it is
+  `Actors\Canine\Behaviors Wolf\WolfBehavior.hkx`. Men and women both have
+  `Actors\Character\Behaviors\0_Master.hkx`.
+- **The tree's path** is the `DNAM` of its top idle, as written. The two must be the same text,
+  without regard to case. The same folder is not enough: wolves and dogs share
+  `Actors\Canine\`, but a dog never plays a wolf's idle. The file of a sub-behaviour does not match.
+- A tree whose top idle has no `DNAM` is never found. The `DNAM` of an idle below the top is never
+  read. Below the top, only the conditions decide.
+- Two top idles with the same `DNAM` and the same action: the last loaded one replaces the first.
+- A top idle without an action counts only with the `DATA` flag 0x01, and only for
+  [`PlayIdle`](#papyrus-playidle) and the lists of markers and packages.
+- An actor without a tree for the action finds nothing. Bears, trolls, and giants have none under
+  `ActionActivate`.
+
+The wolf set holds `WolfRace`, `FoxRace`, and `C06WolfSpiritRace`. The dog set holds the dogs, the
+huskies, the Bone Wolf, and the Nix-Hound. A male death hound uses the wolf project and a female one
+the dog project.
 
 ## Package idles
 
@@ -52,9 +77,9 @@ or its package changes, the list stops; a playing idle finishes first.
 
 ## Playback
 
-An `IDLE` names a behavior file (`DNAM`), or takes its nearest ancestor's
-([IDLE](../formats/idle.md#idle)), and an animation event (`ENAM`). An NPC that runs its own
-graph ([actor graphs](actor-graphs.md)) gets the event, and the graph plays the idle.
+An `IDLE` names an animation event (`ENAM`), and the top idle of its [tree](#trees) names the
+behavior file that knows the event. An NPC that runs its own graph ([actor graphs](actor-graphs.md))
+gets the event, and the graph plays the idle.
 
 The loop count comes from the idle's `DATA`: a random count between the loop minimum and
 maximum. A zero maximum plays the clip once, unless the clip loops.
@@ -63,7 +88,8 @@ maximum. A zero maximum plays the clip once, unless the clip loops.
 
 `PlayIdle` returns false at once when the actor has no AI process (with the warning "has no AI
 process"), is not in high processing, has sit state 1, 2, 4, 5, 6, or 8, is dead or in a blocking
-knock state, when the race does not use the idle's tree, or when the idle's own conditions fail.
+knock state, when the idle's [tree](#trees) is not one of the actor's path, or when the idle's own
+conditions fail. The action of the tree does not matter here.
 It also returns false when the actor has no behaviour graph, such as before its 3D is built, and
 nothing is kept for later. Otherwise the game looks for the clips that the event would play from
 the graph's present state. With no transition for the event, the clips that play now count. With
@@ -141,16 +167,16 @@ functions ([Condition functions](../scripting/condition-functions.md#furniture))
 - `GetSitting` is 2 (getting ready to sit) while the idle is picked, and 3 once it plays. It never
   answers 1: the raw states 1 and 2 both read 2, and every bed state reads 0. When the actor gets up
   it reads 4, the same tree picks the exit idle, such as `ExitChair`, and the actor reads 4 until
-  that clip ends, then 0. With no exit idle it reads 4 for one second.
+  that clip ends, then 0. [Without a usable exit](../world/furniture.md#without-a-usable-exit) it
+  reads 0 at once, or 4 for up to 15 seconds after a hit.
 - `IsFurnitureAnimType` is the recorded furniture's animation type from its `MNAM` flags: 1 sit,
   2 lie down, 4 lean. It reads the furniture before the actor sits, too.
 - `IsFurnitureEntryType` is the one entry the actor uses. It is the allowed side of the marker
   that faces the actor most; "up" counts only when no side is allowed.
 - The furniture reference is the Target. The executioner tree runs
   `HasKeyword FurnitureExecutioner` on the Target, and only the block has that keyword.
-- The tree mixes idles of other graphs, such as the lever's `PlayerLeverActivate`. An idle
-  plays only on the graph whose project folder holds its file. The actor's project is the folder
-  above its skeleton's assets folder, so `character assets female\` is a human too.
+- The action also holds the trees of other graphs, such as the lever's `PlayerLeverActivate`. Only
+  the tree of the actor's own path is walked ([trees](#trees)).
 
 Example: on the chopping block, the prisoner's chain is `ActivateRootChar` > `Chair` >
 `ExecutioneeRoot` > `IdleExecutioneeIdle`. Its event enters the executionee machine, which plays
