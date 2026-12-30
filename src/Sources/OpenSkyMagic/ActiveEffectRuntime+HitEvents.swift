@@ -17,7 +17,7 @@ extension ActiveEffectRuntime {
         else { return }
         effectHits.append(EffectHitNote(
             target: target.key, caster: caster, source: origin.source.record,
-            weapon: application.weapon, projectile: origin.effect.effect.data?.projectile
+            weapon: application.weapon, projectile: origin.effect.launch.projectile
         ))
     }
 

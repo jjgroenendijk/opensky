@@ -32,7 +32,7 @@ struct MagicCastSoundsAdapter {
     /// One cast that starts now, at the feet of its caster.
     func noteCast(_ spell: ResolvedSpell, by caster: ReferenceKey) {
         guard
-            let runtime = game.perception.runtime, let heard = spell.heardEffect,
+            let runtime = game.perception.runtime, let heard = spell.heardEffect?.effect.data,
             let feet = feet(of: caster), makesNoise(spell, by: caster)
         else { return }
         runtime.noteCast(by: caster, level: heard.castingSoundLevel, at: feet)
@@ -50,7 +50,7 @@ struct MagicCastSoundsAdapter {
         state.heardLaunches = state.heardLaunches.filter { held.contains($0.key) }
         for hand in hands where hand.spell.data?.delivery == .aimed {
             guard
-                let link = hand.spell.heardEffect?.projectile,
+                let link = hand.spell.heardEffect?.launch.projectile,
                 let profile = game.combat.items?.projectileProfile(link)
             else { continue }
             let slot = CastingLightSlot(caster: hand.caster, hand: hand.hand)

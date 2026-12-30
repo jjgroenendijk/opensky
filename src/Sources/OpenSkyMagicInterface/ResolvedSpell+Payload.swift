@@ -30,7 +30,7 @@ nonisolated extension ResolvedSpell {
             // every entry of a spell, so "first" and "the one" agree; a record
             // that disagreed would fire its first entry's projectile, which is
             // stated rather than silently picked.
-            projectile: effects.compactMap { $0.effect?.effect.data?.projectile }.first,
+            projectile: effects.lazy.compactMap { $0.effect?.launch.projectile }.first,
             name: displayName
         )
         payload.baseCost = Float(cost.cost)
@@ -42,10 +42,10 @@ nonisolated extension ResolvedSpell {
         payload.areaIgnoresLineOfSight = data?.flags
             .contains(.areaEffectIgnoresLineOfSight) ?? false
         let launching = effects.lazy.compactMap(\.effect)
-            .first { $0.effect.data?.projectile != nil }
-        payload.impactDataSet = launching?.effect.data?.impactData
+            .first { $0.launch.projectile != nil }
+        payload.impactDataSet = launching?.launch.impactDataSet
         payload.dualCastScale = launching?.effect.data?.dualCastScale ?? 1
-        payload.dualCastArt = launching?.dualCastArt
+        payload.dualCastArt = launching?.launch.dualCastArt
         payload.keywordForms = [key] + effects.compactMap(\.effect).map {
             ReferenceKey(resolved: $0.id)
         }
