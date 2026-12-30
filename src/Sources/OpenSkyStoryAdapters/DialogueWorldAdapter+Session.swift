@@ -45,6 +45,9 @@ extension DialogueWorldAdapter {
         streamer.talk.candidateSource = { [weak self] ray in
             self?.speakers.talkCandidates(along: ray) ?? []
         }
+        streamer.talk.candidate = { [weak self] actor in
+            self?.speakers.talkCandidate(actor)
+        }
         streamer.talk.activations.register(.dialogue) { [weak self] event in
             self?.handleTalkActivation(event)
         }

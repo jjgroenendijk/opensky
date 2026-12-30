@@ -144,15 +144,11 @@ struct AgentChangesTests {
     }
 
     @Test func anActivationReachesTheBridgeAsAScriptWould() throws {
-        bridge.activateResult = PapyrusActivationOutcome(
-            recorded: true, queuedEvents: 2, cappedByRecursion: false
-        )
+        bridge.scriptActivateResult = true
         let answer = try result(.activate(reference: "B8780", activator: "player"))
-        #expect(bridge.activateCalls.map(\.target) == [spell])
-        #expect(bridge.activateCalls.map(\.activator) == [.player])
-        #expect(bridge.activateCalls.map(\.togglesOpen) == [false])
-        #expect(answer["queuedEvents"] == .init(2))
-        #expect(answer["cappedByRecursion"] == .bool(false))
+        #expect(bridge.scriptActivateCalls.map(\.target) == [spell])
+        #expect(bridge.scriptActivateCalls.map(\.activator) == [.player])
+        #expect(answer["used"] == .bool(true))
     }
 
     @Test func aSpawnAnswersTheNewReference() throws {

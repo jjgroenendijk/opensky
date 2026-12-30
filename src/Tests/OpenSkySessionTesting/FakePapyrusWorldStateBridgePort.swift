@@ -19,6 +19,8 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var sceneFragmentsValue: any SceneFragmentDispatching?
     public var activateCalls: [ActivateCall] = []
     public var activateResult: PapyrusActivationOutcome?
+    public var scriptActivateCalls: [(target: ReferenceKey, activator: ReferenceKey)] = []
+    public var scriptActivateResult = false
     public var actorFlagsCalls: [(key: ReferenceKey, record: ActorBase.Flags?)] = []
     public var actorFlagsResult: ActorBase.Flags?
     public var addSpellCalls: [(spell: ReferenceKey, actor: ReferenceKey)] = []

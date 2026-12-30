@@ -51,6 +51,11 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return activateResult
     }
 
+    public func scriptActivate(_ target: ReferenceKey, by activator: ReferenceKey) -> Bool {
+        scriptActivateCalls.append((target: target, activator: activator))
+        return scriptActivateResult
+    }
+
     public func actorFlags(of key: ReferenceKey, record: ActorBase.Flags?) -> ActorBase.Flags? {
         actorFlagsCalls.append((key: key, record: record))
         return actorFlagsResult

@@ -372,6 +372,10 @@ extension PapyrusWorldStateBridge {
         globalReads.setGlobal(raw, for: key)
     }
 
+    public func scriptActivate(_ target: ReferenceKey, by activator: ReferenceKey) -> Bool {
+        activations.scriptActivate(target, by: activator, defaultProcessingOnly: false)
+    }
+
     /// The actor an `AttachAshPile` pile stands for; nil for anything else.
     public func ashPileOwner(of key: ReferenceKey) -> ReferenceKey? {
         activations.ashPileOwner(of: key)

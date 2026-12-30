@@ -13,6 +13,8 @@ nonisolated public final class FakeCellStreamerResidentsPort: CellStreamerReside
     public var activateCalls: [(target: InteractionTarget, offeringPerkChoices: Bool)] = []
     public var scriptActivateCalls: [(target: InteractionTarget, defaultProcessingOnly: Bool)] = []
     public var scriptActivateResult = false
+    public var scriptUseCalls: [(actor: ReferenceKey, defaultProcessingOnly: Bool)] = []
+    public var scriptUseResult: Bool?
     public var appearanceSkipReasonsCalls: [FormID] = []
     public var appearanceSkipReasonsResult: [String] = []
     public var interactionNameCalls: [FormID] = []
@@ -48,6 +50,11 @@ nonisolated extension FakeCellStreamerResidentsPort {
     public func scriptActivate(_ target: InteractionTarget, defaultProcessingOnly: Bool) -> Bool {
         scriptActivateCalls.append((target: target, defaultProcessingOnly: defaultProcessingOnly))
         return scriptActivateResult
+    }
+
+    public func scriptUse(actor: ReferenceKey, defaultProcessingOnly: Bool) -> Bool? {
+        scriptUseCalls.append((actor: actor, defaultProcessingOnly: defaultProcessingOnly))
+        return scriptUseResult
     }
 
     public func appearanceSkipReasons(forActor formID: FormID) -> [String] {

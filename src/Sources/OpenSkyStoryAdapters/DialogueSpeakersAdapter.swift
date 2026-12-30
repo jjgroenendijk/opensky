@@ -54,42 +54,53 @@ extension DialogueSpeakersAdapter {
     /// too. Only the player's own mount is left out. An actor with no passing topic still
     /// opens an empty menu, so the condition trace can explain why.
     public func talkCandidates(along ray: InteractionRay) -> [TalkCandidate] {
-        let streamer = game.streamer
-        let ownMount = game.mountWorld.riddenMount
-        return game.actorWorld.combatActors().compactMap { observation in
+        game.actorWorld.combatActors().compactMap { observation in
             // The reach test comes first: the mount prompt runs perk entry points, and only
             // actors near the ray need it.
             guard
-                observation.key != ownMount, bodies.mayPick(observation, along: ray),
-                let entry = streamer.referenceEntry(key: observation.key),
-                let actor = entry.placedActor
+                bodies.mayPick(observation, along: ray), var candidate = candidate(observation)
             else { return nil }
-            let mountLabel = observation.isDead ? nil
-                : game.mountWorld.promptLabel(for: observation.key)
-            var candidate = TalkCandidate(
-                key: observation.key,
-                reference: entry.formID,
-                base: actor.base,
-                feet: observation.feet,
-                name: speakerName(entry: entry, fallback: observation.name),
-                actionLabel: mountLabel
-            )
-            candidate.isDead = observation.isDead
             let race = game.effectsWorld.race(of: observation.key)
             bodies.fill(&candidate, from: observation, race: race, along: ray)
-            candidate.isExtraLarge = race?.details.properties?.size
-                == SocialLimits.largeCreatureRaceSize
-            guard !observation.isDead else { return candidate }
-            let rule = activationRule(observation.key)
-            candidate.opensPockets = rule.opensPockets
-            candidate.hidesPrompt = mountLabel == nil
-                && (!rule.offersPrompt || game.mountWorld.hidesPrompt(for: observation.key))
-            candidate.fightsPlayer = refusesTalkInFight(observation.key)
-            if mountLabel == nil {
-                candidate.fixedPrompt = commandedText(observation.key, name: candidate.name)
-            }
             return candidate
         }
+    }
+
+    /// The resident `actor` as the target of a script's use, without the shapes a ray needs.
+    public func talkCandidate(_ actor: ReferenceKey) -> TalkCandidate? {
+        game.actorWorld.combatActors().first { $0.key == actor }.flatMap(candidate)
+    }
+
+    private func candidate(_ observation: CombatActorObservation) -> TalkCandidate? {
+        guard
+            observation.key != game.mountWorld.riddenMount,
+            let entry = game.streamer.referenceEntry(key: observation.key),
+            let actor = entry.placedActor
+        else { return nil }
+        let mountLabel = observation.isDead ? nil
+            : game.mountWorld.promptLabel(for: observation.key)
+        var candidate = TalkCandidate(
+            key: observation.key,
+            reference: entry.formID,
+            base: actor.base,
+            feet: observation.feet,
+            name: speakerName(entry: entry, fallback: observation.name),
+            actionLabel: mountLabel
+        )
+        candidate.isDead = observation.isDead
+        candidate.isRefused = bodies.refusesUse(of: observation.key)
+        candidate.isExtraLarge = game.effectsWorld.race(of: observation.key)?.details.properties?
+            .size == SocialLimits.largeCreatureRaceSize
+        guard !observation.isDead else { return candidate }
+        let rule = activationRule(observation.key)
+        candidate.opensPockets = rule.opensPockets
+        candidate.hidesPrompt = mountLabel == nil
+            && (!rule.offersPrompt || game.mountWorld.hidesPrompt(for: observation.key))
+        candidate.fightsPlayer = refusesTalkInFight(observation.key)
+        if mountLabel == nil {
+            candidate.fixedPrompt = commandedText(observation.key, name: candidate.name)
+        }
+        return candidate
     }
 
     /// How the player may use `actor` now.
