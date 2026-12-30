@@ -134,6 +134,8 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumLockEntrySize = 14
     /// Smallest `CRST` entry: an interior cell (5) and the hour (8).
     static let minimumCellResetEntrySize = 13
+    /// Smallest `CRST` zone: a plugin key with an empty name (7) and the hour (8).
+    static let minimumCellResetZoneSize = 15
     /// Smallest `VRST` entry: a plugin key with an empty name (7) and the hour (8).
     static let minimumVendorRestockEntrySize = 15
     /// Smallest `RLOC` entry: the smallest key and cell (8), an interior target (5), and an

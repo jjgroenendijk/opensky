@@ -21,6 +21,27 @@ nonisolated public struct ResurrectedActor: Equatable, Sendable {
     public let wasDead: Bool
 }
 
+/// An encounter zone as a reset sees it.
+nonisolated public struct CellResetZone: Equatable, Sendable {
+    public let key: ReferenceKey
+    public let neverResets: Bool
+    public let isCleared: Bool
+
+    public init(key: ReferenceKey, neverResets: Bool = false, isCleared: Bool = false) {
+        self.key = key
+        self.neverResets = neverResets
+        self.isCleared = isCleared
+    }
+}
+
+/// The encounter zone that a reference names itself.
+nonisolated public enum OwnResetZone: Equatable, Sendable {
+    case sameAsCell
+    /// It names the "no zone" record.
+    case noZone
+    case zone(CellResetZone)
+}
+
 /// The record questions a reset asks, answered from the load-order stores.
 public struct CellResetQueries {
     /// Whether the reference may return to its plugin state, such as a respawning
@@ -28,10 +49,11 @@ public struct CellResetQueries {
     public var respawns: (RuntimeReferenceEntry) -> Bool = { _ in true }
     /// Whether the cell's location is cleared, which waits `clearedHours`.
     public var isCleared: (CellScene) -> Bool = { _ in false }
-    /// The cell's encounter zone has its "never resets" flag.
-    public var neverResets: (CellScene) -> Bool = { _ in false }
-    /// The same flag of the reference's own zone; nil without one, which follows the cell.
-    public var ownZoneNeverResets: (RuntimeReferenceEntry) -> Bool? = { _ in nil }
+    /// The cell's encounter zone. Nil without one: the cell then uses its own clock.
+    public var zone: (CellScene) -> CellResetZone? = { _ in nil }
+    public var ownZone: (RuntimeReferenceEntry) -> OwnResetZone = { _ in .sameAsCell }
+    /// Whether a quest keeps the reference: it is a quest object or holds a quest item.
+    public var isKeptByQuest: (RuntimeReferenceEntry) -> Bool = { _ in false }
     /// The inventory a reference that holds a quest item has after the reset. Nil drops
     /// the whole inventory, which builds again from the record.
     public var inventoryWithQuestItem: (RuntimeReferenceEntry) -> ReferenceInventoryState? =
@@ -54,8 +76,8 @@ public final class CellResetCoordinator {
     public let clock: () -> GameClock?
     public private(set) var lastReset: CellResetRecord?
     private var resurrected: [ResurrectedActor] = []
-    /// The ledger entry of each attached cell.
-    private var entries: [CellSceneLocation: CellSceneLocation] = [:]
+    private var removed: [ReferenceKey] = []
+    private var attached: [CellSceneLocation: AttachedCell] = [:]
 
     public init(
         store: WorldStateStore, settings: CellResetSettings = .vanilla,
@@ -76,8 +98,16 @@ public final class CellResetCoordinator {
         store.component(CellResetLedger.self, for: .player) ?? CellResetLedger()
     }
 
+    private struct AttachedCell {
+        /// Its place in the ledger.
+        let entry: CellSceneLocation
+        let zone: ReferenceKey?
+    }
+
     /// A departure this far back marks a cell a script flagged for reset.
     static let forcedDeparture = -Double.infinity
+    /// A body that is not due goes after more than this many game hours away.
+    private static let bodyHours: Double = 24
 
     /// The entry of a cell is its record: cells of two worldspaces share grid coordinates.
     private static func entry(of scene: CellScene, at location: CellSceneLocation)
@@ -95,11 +125,21 @@ public final class CellResetCoordinator {
     }
 
     public func cellDetached(_ location: CellSceneLocation) {
-        let entry = entries.removeValue(forKey: location) ?? location
-        guard let now, ledger.departures[entry] != Self.forcedDeparture else { return }
+        let cell = attached.removeValue(forKey: location)
+        let entry = cell?.entry ?? location
+        guard let now else { return }
         var ledger = ledger
-        ledger.departures[entry] = now
+        if ledger.departures[entry] != Self.forcedDeparture {
+            ledger.departures[entry] = now
+        }
+        if let zone = cell?.zone, !isInside(zone) {
+            ledger.zoneDepartures[zone] = now
+        }
         store.set(ledger, for: .player)
+    }
+
+    private func isInside(_ zone: ReferenceKey) -> Bool {
+        attached.values.contains { $0.zone == zone }
     }
 
     /// Resets `scene` when it is due and returns the references it reset.
@@ -107,29 +147,122 @@ public final class CellResetCoordinator {
     public func cellAttached(_ scene: CellScene) -> [ReferenceKey] {
         guard let location = scene.location else { return [] }
         let entry = Self.entry(of: scene, at: location)
-        entries[location] = entry
-        guard let now, let departure = ledger.departures[entry] else { return [] }
+        let zone = queries.zone(scene)
+        let entersZone = zone.map { !isInside($0.key) } ?? false
+        attached[location] = AttachedCell(entry: entry, zone: zone?.key)
+        guard let now else { return [] }
         var ledger = ledger
-        ledger.departures[entry] = nil
-        store.set(ledger, for: .player)
-        let forced = departure == Self.forcedDeparture
-        guard
-            forced || settings.isDue(
-                departedAt: departure,
-                now: now,
-                cleared: queries.isCleared(scene)
-            )
-        else { return [] }
-        let cellNeverResets = queries.neverResets(scene)
-        let reset = scene.references.sortedEntries().filter { entry in
-            guard forced || !(queries.ownZoneNeverResets(entry) ?? cellNeverResets) else {
-                return false
-            }
-            noteResurrection(of: entry)
-            return reset(entry)
+        if entersZone, let zone {
+            ledger.enter(zone.key, at: now, cleared: zone.isCleared, settings: settings)
         }
-        lastReset = CellResetRecord(location: location, resetReferences: reset.map(\.key))
+        let departure = ledger.departures.removeValue(forKey: entry)
+        store.set(ledger, for: .player)
+        guard let departure else { return [] }
+        let visit = Visit(
+            scene: scene, location: location, departure: departure, now: now, zone: zone,
+            ledger: ledger
+        )
+        let reset = scene.references.sortedEntries().filter { reset($0, in: visit) }
+        if visit.isForced || !reset.isEmpty || isDue(departedAt: departure, zone: zone, in: visit) {
+            lastReset = CellResetRecord(location: location, resetReferences: reset.map(\.key))
+        }
         return reset.map(\.key)
+    }
+
+    /// One arrival in a cell the player had left.
+    private struct Visit {
+        let scene: CellScene
+        let location: CellSceneLocation
+        let departure: Double
+        let now: Double
+        let zone: CellResetZone?
+        let ledger: CellResetLedger
+
+        var isForced: Bool {
+            departure == CellResetCoordinator.forcedDeparture
+        }
+    }
+
+    private func isDue(
+        departedAt departure: Double, zone: CellResetZone?, in visit: Visit
+    ) -> Bool {
+        guard let zone else {
+            return settings.isDue(
+                departedAt: departure, now: visit.now, cleared: queries.isCleared(visit.scene)
+            )
+        }
+        return !zone.neverResets && visit.ledger.isDue(departedAt: departure, in: zone.key)
+    }
+
+    private func reset(_ entry: RuntimeReferenceEntry, in visit: Visit) -> Bool {
+        if store.delta(for: entry.key)?[.spawn] != nil {
+            removePlayMade(entry, in: visit)
+            return false
+        }
+        let zone = switch queries.ownZone(entry) {
+        case .sameAsCell: visit.zone
+        case .noZone: CellResetZone?.none
+        case let .zone(own): own
+        }
+        let departure = departure(of: entry, in: visit)
+        let isDue = visit.isForced
+            || departure.map { self.isDue(departedAt: $0, zone: zone, in: visit) } ?? false
+        if removesBody(entry, isDue: isDue, hoursAway: departure.map { visit.now - $0 }) {
+            remove(entry.key, in: visit)
+            return false
+        }
+        guard isDue else { return false }
+        noteResurrection(of: entry)
+        return reset(entry)
+    }
+
+    /// The hour the reference left the loaded area. A body that lies in another cell counts by
+    /// that cell, and nil means it is still loaded there.
+    private func departure(of entry: RuntimeReferenceEntry, in visit: Visit) -> Double? {
+        guard
+            isDead(entry.key),
+            let lies = store.component(ReferenceRelocation.self, for: entry.key)?.location,
+            lies != visit.location
+        else { return visit.departure }
+        guard attached[lies] == nil else { return nil }
+        return visit.ledger.departures[lies] ?? visit.departure
+    }
+
+    private func isDead(_ key: ReferenceKey) -> Bool {
+        store.component(ActorDeathState.self, for: key)?.isDead == true
+    }
+
+    /// See the table on docs/skyrim/world/cell-reset.md#what-resets.
+    private func removesBody(
+        _ entry: RuntimeReferenceEntry, isDue: Bool, hoursAway: Double?
+    ) -> Bool {
+        guard
+            let actor = entry.placedActor, !actor.startsDead, !actor.isInitiallyDisabled,
+            isDead(entry.key),
+            store.component(ReferenceDeletionState.self, for: entry.key) != .deleted
+        else { return false }
+        let goes = isDue
+            ? actor.isNoRespawn || !queries.respawns(entry)
+            : hoursAway.map { $0 > Self.bodyHours } ?? false
+        return goes && !queries.isKeptByQuest(entry)
+    }
+
+    /// Only a script's reset deletes what was made at runtime.
+    private func removePlayMade(_ entry: RuntimeReferenceEntry, in visit: Visit) {
+        guard visit.isForced, !queries.isKeptByQuest(entry) else { return }
+        removed.append(entry.key)
+        store.reset(entry.key)
+    }
+
+    private func remove(_ key: ReferenceKey, in visit: Visit) {
+        removed.append(key)
+        store.set(ReferenceDeletionState.deleted, for: key, in: visit.location)
+    }
+
+    /// What the resets since the last call took out of the world.
+    public func takeRemoved() -> [ReferenceKey] {
+        defer { removed = [] }
+        return removed
     }
 
     /// The actors the resets since the last call resurrected.
@@ -157,6 +290,10 @@ public final class CellResetCoordinator {
         let wait = Double(max(settings.hours, settings.clearedHours)) + 1
         for (location, departure) in ledger.departures {
             ledger.departures[location] = departure - wait
+        }
+        // The next entry notes a reset hour that is later than every departure.
+        for (zone, departure) in ledger.zoneDepartures {
+            ledger.zoneDepartures[zone] = departure - wait
         }
         store.set(ledger, for: .player)
         return ledger.departures.count

@@ -46,6 +46,20 @@ struct CellResetSaveTests {
         #expect(store.component(CellResetLedger.self, for: .player) == ledger)
     }
 
+    /// The zone hours come back too, and so does the mark of a script's `Cell.Reset`.
+    @Test func zoneHoursAndAFlaggedCellSurviveASave() throws {
+        let zone = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x9000)
+        let other = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x9001)
+        let ledger = CellResetLedger(
+            departures: [.interior(FormID(0x0001_6789)): -.infinity],
+            zoneDepartures: [zone: 120, other: 130.5], zoneResets: [zone: 80]
+        )
+        let file = try OpenSkySaveDecoder.decode(OpenSkySaveFixture.encode(snapshot(ledger)))
+        let store = WorldStateStore()
+        store.restore(from: file.snapshot)
+        #expect(store.component(CellResetLedger.self, for: .player) == ledger)
+    }
+
     @Test func theSameDeparturesWriteTheSameBytes() {
         let reordered = CellResetLedger(departures: Dictionary(
             uniqueKeysWithValues: ledger.departures.reversed()

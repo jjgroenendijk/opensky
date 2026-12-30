@@ -103,27 +103,6 @@ struct CellResetCoordinatorTests {
         #expect(store.component(ReferenceDeletionState.self, for: Self.key(0x10)) == nil)
     }
 
-    @Test func aReferenceFollowsItsOwnZone() throws {
-        var now = 1000.0
-        var cellNever = true
-        var queries = CellResetQueries()
-        queries.neverResets = { _ in cellNever }
-        queries.ownZoneNeverResets = { $0.key == Self.key(0x10) ? !cellNever : nil }
-        let reset = coordinator(queries: queries) { now }
-        let scene = try Self.scene([Self.reference(0x10), Self.reference(0x11)])
-        for objectID in [UInt32(0x10), 0x11] {
-            store.set(ReferenceDeletionState.deleted, for: Self.key(objectID), in: Self.cell)
-        }
-        reset.cellDetached(Self.cell)
-        now += 241
-        #expect(reset.cellAttached(scene) == [Self.key(0x10)])
-        cellNever = false
-        store.set(ReferenceDeletionState.deleted, for: Self.key(0x10), in: Self.cell)
-        reset.cellDetached(Self.cell)
-        now += 241
-        #expect(reset.cellAttached(scene) == [Self.key(0x11)])
-    }
-
     @Test func aLoadDoorKeepsItsLockState() throws {
         var now = 1000.0
         let reset = coordinator { now }
@@ -149,7 +128,7 @@ struct CellResetCoordinatorTests {
     @Test func aScriptedResetWinsOverTheZoneAndTheClock() throws {
         var now = 1000.0
         var queries = CellResetQueries()
-        queries.neverResets = { _ in true }
+        queries.zone = { _ in CellResetZone(key: Self.key(0x900), neverResets: true) }
         let reset = coordinator(queries: queries) { now }
         let scene = try Self.scene([Self.reference(0x10)])
         store.set(ReferenceDeletionState.deleted, for: Self.key(0x10), in: Self.cell)
@@ -164,7 +143,9 @@ struct CellResetCoordinatorTests {
         var now = 1000.0
         var neverResets = true
         var queries = CellResetQueries()
-        queries.neverResets = { _ in neverResets }
+        queries.zone = { _ in
+            CellResetZone(key: Self.key(0x900), neverResets: neverResets)
+        }
         queries.respawns = { _ in neverResets }
         let reset = coordinator(queries: queries) { now }
         let scene = try Self.scene([Self.reference(0x10)])
@@ -224,11 +205,11 @@ struct CellResetCoordinatorTests {
 
     // MARK: - Fixtures
 
-    private static func key(_ objectID: UInt32) -> ReferenceKey {
+    static func key(_ objectID: UInt32) -> ReferenceKey {
         .plugin(name: "skyrim.esm", objectID: objectID)
     }
 
-    private static func reference(
+    static func reference(
         _ objectID: UInt32, noRespawn: Bool = false, destination: UInt32? = nil
     ) throws -> RuntimeReferenceEntry {
         var name = Data()
@@ -255,7 +236,9 @@ struct CellResetCoordinatorTests {
         )
     }
 
-    private static func scene(_ entries: [RuntimeReferenceEntry]) -> CellScene {
+    static func scene(
+        _ entries: [RuntimeReferenceEntry], at location: CellSceneLocation = cell
+    ) -> CellScene {
         CellScene(
             renderScene: RenderScene(instances: []),
             summary: CellLoadSummary(
@@ -266,20 +249,21 @@ struct CellResetCoordinatorTests {
                 modelCount: 0, textureCount: 0, missingTextureCount: 0
             ),
             bounds: nil,
-            location: cell,
+            location: location,
             references: RuntimeReferenceIndex(entries: entries)
         )
     }
 }
 
 extension CellResetCoordinatorTests {
-    private static func actor(
-        _ objectID: UInt32, startsDead: Bool = false
+    static func actor(
+        _ objectID: UInt32, startsDead: Bool = false, startsDisabled: Bool = false
     ) throws -> RuntimeReferenceEntry {
         var name = Data()
         name.appendUInt32(0x100)
         let bytes = ESMFixture.record(
-            "ACHR", formID: objectID, flags: startsDead ? 0x200 : 0,
+            "ACHR", formID: objectID,
+            flags: (startsDead ? 0x200 : 0) | (startsDisabled ? 0x800 : 0),
             data: ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
         )
         return try RuntimeReferenceEntry(

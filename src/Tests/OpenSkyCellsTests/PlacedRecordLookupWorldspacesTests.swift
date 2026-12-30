@@ -1,8 +1,10 @@
 // Worldspace parents and door owners for quest marker routes.
 
 import Foundation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
+import OpenSkyGameData
 import OpenSkyWorldInterface
 import OpenSkyWorldTesting
 import Testing
@@ -193,5 +195,14 @@ struct PlacedRecordLookupWorldspacesTests {
         ))
 
         #expect(lookup.encounterZone(of: record)?.formID == FormID(0x901))
+
+        // The cells need not be loaded to tell their location.
+        let near = CellSceneLocation.exterior(CellCoordinate(x: -1, y: 1))
+        let key = try #require(lookup.locationKey(at: near, worldspace: "Tamriel"))
+        #expect(key.encounterZone == FormID(0x901) && key.worldspace == FormID(0x3C))
+        let far = CellSceneLocation.exterior(CellCoordinate(x: 9, y: 9))
+        #expect(lookup.locationKey(at: far, worldspace: "Tamriel")?.encounterZone
+            == FormID(0x900))
+        #expect(lookup.locationKey(at: far, worldspace: "GoneWorld") == nil)
     }
 }
