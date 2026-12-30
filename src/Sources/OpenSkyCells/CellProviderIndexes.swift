@@ -211,6 +211,7 @@ nonisolated public struct CellProviderIndexes {
         stores.rules.lockTrapData = records.scripted.lockTrap
         stores.storyData = records.scripted.story
         stores.idleStore = records.loadOrder.idles
+        stores.rootBehaviors = records.loadOrder.rootBehaviors
         stores.effectRecords = records.loadOrder.effects
         stores.presentationRecords = records.loadOrder.presentation
         stores.menuRecords = records.loadOrder.menus
@@ -253,6 +254,7 @@ nonisolated extension CellProviderIndexes {
     /// Stores built over the whole active load order.
     struct LoadOrderStores: Sendable {
         let idles: IdleStore
+        let rootBehaviors: [String: String]
         let effects: EffectRecordStore
         let presentation: PresentationRecordStore
         let menus: MenuRecordData

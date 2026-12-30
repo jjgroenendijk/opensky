@@ -28,6 +28,8 @@ public protocol FurnitureWorld: AnyObject {
     func placeStanding(
         _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, exit: FurnitureExit?
     )
+    /// Starts the quick exit idle once more, for an actor hit while it gets off.
+    func repeatExit(of actor: ReferenceKey)
     /// Whether the actor's exit idle still loads; it stays on the seat until it plays.
     func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool
     /// The root motion of the entry or exit clip the actor plays now, if it has one.
@@ -166,6 +168,11 @@ public final class FurnitureCoordinator {
     @discardableResult
     public func stand(_ actor: ReferenceKey, exit: FurnitureExit = .normal) -> Bool {
         let moved = displaced[actor]
+        // A hit on an actor that already gets off picks its exit again.
+        if exit == .quick, occupancies[actor] == nil, exits[actor] != nil {
+            world?.repeatExit(of: actor)
+            return true
+        }
         guard let occupancy = vacate(actor) else { return false }
         keep(occupancy.seat, for: actor)
         world?.placeStanding(actor, from: occupancy, exit: exit)

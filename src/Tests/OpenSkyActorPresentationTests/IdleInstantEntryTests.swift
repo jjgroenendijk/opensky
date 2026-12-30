@@ -29,14 +29,15 @@ struct IdleInstantEntryTests {
         ]
         records.append(ESMFixture.recordBytes("IDLE", formID: 0x11, fields: [
             ("EDID", ESMFixture.zstring("IdleLuteStart")),
-            ("DNAM", ESMFixture.zstring("Meshes\\Actors\\Character\\Behaviors\\0_Master.hkx")),
+            ("DNAM", ESMFixture.zstring(PairedIdleWorld.master)),
             ("ENAM", ESMFixture.zstring("IdleLuteStart")),
-            ("DATA", ESMFixture.u8(0, 0, 0, 0) + ESMFixture.u16(0))
+            ("DATA", ESMFixture.u8(0, 0, 1, 0) + ESMFixture.u16(0))
         ]))
         if activateIdle {
             records.append(ESMFixture.recordBytes("IDLE", formID: 0x10, fields: [
                 ("EDID", ESMFixture.zstring("EnterTowerAttackInstant")),
                 ("ENAM", ESMFixture.zstring("EnterPerchTowerAttackInstant")),
+                ("DNAM", ESMFixture.zstring(PairedIdleWorld.master)),
                 ("ANAM", ESMFixture.u32(0x08, 0)),
                 ("DATA", ESMFixture.u8(0, 0, 0, 0) + ESMFixture.u16(0))
             ]))
@@ -104,16 +105,53 @@ struct IdleInstantEntryTests {
         #expect(idles.lastReport(of: Self.dragon)?.failure != IdleCoordinator.graphRefusal)
     }
 
-    @Test func aRefusedExitLeavesTheActorGettingUp() throws {
+    /// The graph refuses the exit of a hit actor, so it waits for the time limit.
+    @Test func aRefusedQuickExitLeavesTheActorGettingUp() throws {
+        let idles = try idles(activateIdle: true)
+        #expect(idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
+        world.ownGraphs = [Self.dragon]
+        world.handles[Self.dragon] = false
+        idles.leaveFurniture(Self.dragon, exit: .quick)
+        idles.advanceSitStates(now: 100)
+        #expect(idles.furnitureUses[Self.dragon]?.sitState == .readyToStand)
+        #expect(idles.isExitLoading(Self.dragon))
+        idles.forgetFurniture(Self.dragon)
+        #expect(!idles.isExitLoading(Self.dragon))
+    }
+
+    /// A get-up without a hit does not wait: the actor is off in the same step.
+    @Test func aRefusedNormalExitTakesTheActorOffAtOnce() throws {
         let idles = try idles(activateIdle: true)
         #expect(idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
         world.ownGraphs = [Self.dragon]
         world.handles[Self.dragon] = false
         idles.leaveFurniture(Self.dragon)
-        idles.advanceSitStates(now: 100)
-        #expect(idles.furnitureUses[Self.dragon]?.sitState == .readyToStand)
+        #expect(idles.furnitureUses[Self.dragon] == nil)
+        #expect(!idles.isExitLoading(Self.dragon))
+        #expect(idles.refusedSeatEvents.isEmpty)
+    }
+
+    /// An actor whose own graph has no tree under the action finds no idle, so a hit leaves it
+    /// waiting and a normal get-up ends at once.
+    @Test func anActorOfAnotherGraphFindsNoExit() throws {
+        let idles = try idles(activateIdle: true)
+        #expect(idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
+        world.rootBehavior = "actors\\canine\\behaviors wolf\\wolfbehavior.hkx"
+        idles.leaveFurniture(Self.dragon, exit: .quick)
         #expect(idles.isExitLoading(Self.dragon))
-        idles.forgetFurniture(Self.dragon)
+        idles.leaveFurniture(Self.dragon)
+        #expect(idles.furnitureUses[Self.dragon] == nil)
+    }
+
+    /// A second hit that finds nothing leaves the exit that already plays alone.
+    @Test func aSecondHitDoesNotStopThePlayingExit() throws {
+        let idles = try idles(activateIdle: true)
+        #expect(idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
+        idles.standingUntil[Self.dragon] = 0 ... 3
+        idles.furnitureUses[Self.dragon]?.sitState = .readyToStand
+        world.rootBehavior = nil
+        idles.leaveFurniture(Self.dragon, exit: .quick)
+        #expect(idles.standingUntil[Self.dragon] == 0 ... 3)
         #expect(!idles.isExitLoading(Self.dragon))
     }
 

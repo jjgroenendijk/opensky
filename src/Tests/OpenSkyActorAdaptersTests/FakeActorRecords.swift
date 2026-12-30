@@ -26,5 +26,6 @@ final class FakeActorRecords: ActorRecordsPort {
     var mountMovementConfiguration = PlayerMovementConfiguration.synthetic
     var movementTypes = MovementTypeStore.empty
     var packageStore: PackageStore?
+    var rootBehaviors: [String: String] = [:]
     var scriptFileSystem: (any GameFileSource)?
 }

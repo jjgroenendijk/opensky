@@ -193,7 +193,7 @@ struct IdleRuntimeRealDataTests {
         var context = context
         context.subject = actor
         let base = context
-        return IdleSelector(store: store) { idle in
+        return IdleSelector(store: store, behavior: masterBehavior) { idle in
             var evaluator = ConditionEvaluator(context: base.using(.standard))
             return evaluator.firstFailure(in: idle.conditions).map(evaluator.functionName(of:))
         }

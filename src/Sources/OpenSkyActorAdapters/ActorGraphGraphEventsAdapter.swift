@@ -98,12 +98,25 @@ extension ActorGraphGraphEventsAdapter {
         let female = appearance?.isFemale.value ?? false
         // ACBS 0x80000 runs the other sex's graph.
         let graphFemale = female != (appearance?.usesOppositeSexAnimations ?? false)
-        let model = (graphFemale ? graphs?.female : nil) ?? graphs?.male
-        let path = model.map { ActorGraphCore.projectPath(modelPath: $0.path) }
+        let project = { (isFemale: Bool) -> String? in
+            ((isFemale ? graphs?.female : nil) ?? graphs?.male)
+                .map { ActorGraphCore.projectPath(modelPath: $0.path) }
+        }
         let weight = appearance?.weight ?? ResolvedActorAppearance.defaultWeight
-        let graphBase = ActorGraphBase(path: path, weight: weight)
+        let graphBase = ActorGraphBase(
+            path: project(graphFemale), idleProject: project(female), weight: weight
+        )
         state.graphBases[key] = graphBase
         return graphBase
+    }
+
+    /// The behaviour file whose idle trees a loaded NPC uses.
+    public func rootBehavior(of actor: ReferenceKey) -> String? {
+        guard
+            let placed = game.streamer.residentActorEntry(key: actor)?.placedActor,
+            let project = graphBase(of: actor, base: placed.base)?.idleProject
+        else { return nil }
+        return game.actorRecords?.rootBehaviors[project]
     }
 
     public func actorSoundSources() -> [ActorSoundSource] {

@@ -47,6 +47,22 @@ struct ActorRecordsTests {
         #expect(!graphs.canRunGraph(PackageRuntimeFixture.key(0x20)))
     }
 
+    /// The player's own race graph decides, else the character's. An actor without a race
+    /// graph finds no idle.
+    @Test func theRootBehaviorFollowsThePlayersGraph() {
+        let records = FakeActorRecords()
+        records.rootBehaviors = [
+            PlayerBehaviorGraph.characterProjectPath: "0_master.hkx", "wolf.hkx": "beast.hkx"
+        ]
+        host.actorRecords = records
+        let idles = IdleWorldAdapter(game: host, stage: nil)
+        #expect(idles.rootBehavior(of: .player) == "0_master.hkx")
+        host.fakePlayer.graphProject = "wolf.hkx"
+        #expect(idles.rootBehavior(of: .player) == "beast.hkx")
+        let graphs = ActorGraphWorldAdapter(game: host, stage: nil)
+        #expect(graphs.rootBehavior(of: PackageRuntimeFixture.key(0x20)) == nil)
+    }
+
     @Test func withoutRacesNoBeastFormOrMountOffset() {
         let beasts = BeastFormWorldAdapter(game: host, stage: nil)
         let mounts = MountWorldAdapter(game: host, stage: nil)

@@ -13,6 +13,8 @@ nonisolated public final class FakeActorGraphWorldPort: ActorGraphWorldPort {
     public var graphs: any ActorGraphPort = FakeActorGraphPort()
     public var canRunGraphCalls: [ReferenceKey] = []
     public var canRunGraphResult = false
+    public var rootBehaviorCalls: [ReferenceKey] = []
+    public var rootBehaviorResult: String?
 
     public init() {}
 }
@@ -33,5 +35,10 @@ nonisolated extension FakeActorGraphWorldPort {
     public func canRunGraph(_ actor: ReferenceKey) -> Bool {
         canRunGraphCalls.append(actor)
         return canRunGraphResult
+    }
+
+    public func rootBehavior(of actor: ReferenceKey) -> String? {
+        rootBehaviorCalls.append(actor)
+        return rootBehaviorResult
     }
 }

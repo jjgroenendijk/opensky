@@ -24,12 +24,7 @@ extension IdleCoordinator.Selection {
         adjust: ((inout ConditionContext) -> Void)?
     ) -> IdleSelector {
         var base: ConditionContext?
-        let project = owner.graphProject(of: actor)
         let check: IdleSelector.Check = { [weak owner] idle in
-            // A tree such as `ActionActivate` mixes idles of several graphs, like a lever's.
-            if let project, !IdleCore.idle(behaviorFile: idle.fileName, belongsTo: project) {
-                return "behavior graph"
-            }
             var context = base ?? owner?.conditionContext(for: actor) ?? ConditionContext()
             if base == nil, let target {
                 context.target = target
@@ -44,7 +39,9 @@ extension IdleCoordinator.Selection {
         guard let store = owner.store else {
             return IdleSelector(children: { _ in [] }, check: check)
         }
-        return IdleSelector(store: store, check: check)
+        return IdleSelector(
+            store: store, behavior: owner.world?.rootBehavior(of: actor), check: check
+        )
     }
 
     /// Runs the marker's selection for `actor` and plays the winner.

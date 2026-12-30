@@ -20,5 +20,7 @@ public final class ActorGraphPartState {
 /// `path` is nil when the race names no graph.
 public struct ActorGraphBase {
     let path: String?
+    /// The project of the actor's own sex, which idles are picked by.
+    let idleProject: String?
     let weight: Float
 }

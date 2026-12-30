@@ -19,12 +19,9 @@ extension IdleCoordinator {
         let facts = ScriptedIdleActor(
             isLoaded: presence != nil, sitState: furnitureUses[actor]?.sitState ?? .notSitting,
             isDead: presence?.isDead ?? false, isKnockedDown: isKnockedDown,
-            projectFolder: skeletonProject(of: actor)
+            usesTree: store.treeFile(of: idle).map { $0 == world?.rootBehavior(of: actor) } ?? false
         )
-        let idleFolder = store.inheritingBehaviorFile(record).record.fileName.map {
-            Self.trimmedMeshes(IdlePlaybackResolver.projectFolder(of: $0))
-        }
-        if let refusal = ScriptedIdleRules.refusal(facts, idleFolder: idleFolder) {
+        if let refusal = ScriptedIdleRules.refusal(facts) {
             return forcingIdleStop(refusal, on: actor)
         }
         if world?.isGraphStarting(actor) == true {
@@ -88,20 +85,5 @@ extension IdleCoordinator {
             sessions[actor] = nil
         }
         return refusal
-    }
-
-    /// The project folder above `character assets` of the actor's skeleton.
-    private func skeletonProject(of actor: ReferenceKey) -> String? {
-        let path = actorPlayback(actor)?.clip.skeletonMeshPath
-            ?? (actor == .player ? Self.playerSkeletonPath : nil)
-        guard
-            let lower = path?.lowercased().replacingOccurrences(of: "/", with: "\\"),
-            let range = lower.range(of: "character assets\\", options: .backwards)
-        else { return nil }
-        return Self.trimmedMeshes(String(lower[..<range.lowerBound]))
-    }
-
-    private static func trimmedMeshes(_ folder: String) -> String {
-        folder.hasPrefix("meshes\\") ? String(folder.dropFirst("meshes\\".count)) : folder
     }
 }

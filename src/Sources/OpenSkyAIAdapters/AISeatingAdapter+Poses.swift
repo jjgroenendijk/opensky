@@ -170,6 +170,10 @@ extension AISeatingAdapter {
             )
         }
 
+        func repeatExit(of actor: ReferenceKey) {
+            game.idleWorld.idles.leaveFurniture(actor, exit: .quick)
+        }
+
         public func furnitureMotion(of actor: ReferenceKey) -> FurnitureMotionSample? {
             guard let playing = game.idleWorld.idles.rootMotion(of: actor) else { return nil }
             let (motion, elapsed) = playing

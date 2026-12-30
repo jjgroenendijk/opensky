@@ -10,31 +10,27 @@ import simd
 import Testing
 
 struct ScriptedIdleRulesTests {
-    private static let character = "actors\\character\\"
-
     @Test func eachRefusalCase() {
-        let loaded = ScriptedIdleActor(isLoaded: true, projectFolder: Self.character)
-        #expect(ScriptedIdleRules.refusal(loaded, idleFolder: Self.character) == nil)
-        #expect(ScriptedIdleRules.refusal(
-            ScriptedIdleActor(isLoaded: false), idleFolder: nil
-        ) == .noProcess)
+        let loaded = ScriptedIdleActor(isLoaded: true)
+        #expect(ScriptedIdleRules.refusal(loaded) == nil)
+        #expect(ScriptedIdleRules.refusal(ScriptedIdleActor(isLoaded: false)) == .noProcess)
         for state in [FurnitureUse.SitState.loading, .readyToSit, .readyToStand] {
             var sitting = loaded
             sitting.sitState = state
-            #expect(ScriptedIdleRules.refusal(sitting, idleFolder: Self.character) == .sitting)
+            #expect(ScriptedIdleRules.refusal(sitting) == .sitting)
         }
         var seated = loaded
         seated.sitState = .sitting
-        #expect(ScriptedIdleRules.refusal(seated, idleFolder: Self.character) == nil)
+        #expect(ScriptedIdleRules.refusal(seated) == nil)
         var dead = loaded
         dead.isDead = true
-        #expect(ScriptedIdleRules.refusal(dead, idleFolder: nil) == .deadOrKnockedDown)
+        #expect(ScriptedIdleRules.refusal(dead) == .deadOrKnockedDown)
         var down = loaded
         down.isKnockedDown = true
-        #expect(ScriptedIdleRules.refusal(down, idleFolder: nil) == .deadOrKnockedDown)
-        #expect(ScriptedIdleRules.refusal(
-            loaded, idleFolder: "actors\\dragon\\"
-        ) == .otherTree)
+        #expect(ScriptedIdleRules.refusal(down) == .deadOrKnockedDown)
+        var stranger = loaded
+        stranger.usesTree = false
+        #expect(ScriptedIdleRules.refusal(stranger) == .otherTree)
     }
 
     @Test func theResultFollowsTheGraph() {

@@ -65,6 +65,8 @@ nonisolated public struct WorldDataStores {
     public var storyData = StoryData()
     /// Load-order idle records; nil on a synthetic scene, and then no actor idles.
     public var idleStore: IdleStore?
+    /// The root behaviour file of each race's graph project, by the project's archive path.
+    public var rootBehaviors: [String: String] = [:]
     /// Load-order effect records; nil on a synthetic scene, and then no effect plays.
     public var effectRecords: EffectRecordStore?
     /// Load-order CAMS, CPTH, CSTY, MESG, and LSCR; nil on a synthetic scene.

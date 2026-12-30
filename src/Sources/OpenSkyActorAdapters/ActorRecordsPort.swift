@@ -15,6 +15,7 @@ nonisolated public protocol ActorRecordsPort: WorldRecordsPort {
     var mountMovementConfiguration: PlayerMovementConfiguration { get }
     var movementTypes: MovementTypeStore { get }
     var packageStore: PackageStore? { get }
+    var rootBehaviors: [String: String] { get }
     var scriptFileSystem: (any GameFileSource)? { get }
 }
 

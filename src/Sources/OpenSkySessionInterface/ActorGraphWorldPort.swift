@@ -10,6 +10,8 @@ public protocol ActorGraphWorldPort: AnyObject {
     var graphs: any ActorGraphPort { get }
     /// Whether the loaded actor can run a graph of its own, dead or alive.
     func canRunGraph(_ actor: ReferenceKey) -> Bool
+    /// The root behaviour file of a loaded NPC's race, relative to `meshes` and lowercased.
+    func rootBehavior(of actor: ReferenceKey) -> String?
 }
 
 extension ActorGraphWorldPort {

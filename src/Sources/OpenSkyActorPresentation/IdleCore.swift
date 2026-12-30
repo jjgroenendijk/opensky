@@ -192,13 +192,6 @@ nonisolated public enum IdleCore {
         return folder.hasPrefix("meshes\\") ? folder : "meshes\\" + folder
     }
 
-    /// An idle plays only on the graph whose project folder holds its behavior file
-    /// (`DNAM`). An idle with no file only groups others, so every graph may use it.
-    static func idle(behaviorFile: String?, belongsTo project: String) -> Bool {
-        guard let behaviorFile, !behaviorFile.isEmpty else { return true }
-        return IdlePlaybackResolver.projectFolder(of: behaviorFile) == project
-    }
-
     static func selectionOrder(of marker: IdleMarker) -> IdleSelectionOrder {
         (marker.flags ?? 0) & 0x01 != 0 ? .sequence : .random
     }

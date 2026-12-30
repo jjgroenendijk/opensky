@@ -176,6 +176,9 @@ struct IdleCoreTests {
         #expect(IdlePlaybackResolver.projectFolder(
             of: "Actors\\Character\\Behaviors\\0_Master.hkx"
         ) == "meshes\\actors\\character\\")
+        #expect(IdlePlaybackResolver.projectFolder(
+            of: "Actors\\Canine\\Behaviors Wolf\\WolfBehavior.hkx"
+        ) == "meshes\\actors\\canine\\")
         #expect(IdlePlaybackResolver.behaviorPath(
             "Behaviors\\MT_Behavior.hkx", project: "meshes\\actors\\wolf\\"
         ) == "meshes\\actors\\wolf\\behaviors\\mt_behavior.hkx")
@@ -206,19 +209,6 @@ struct IdleCoreTests {
             editorID: "AnimObjectLute", modelPath: "lute.nif", bone: "AnimObjectR"
         )) == "AnimObjectLute on AnimObjectR")
         #expect(IdleReadout.markersText(for: .unavailable) == "Idle markers: unavailable")
-    }
-
-    /// The `ActionActivate` tree holds the lever's idles beside the character's.
-    @Test func anIdleBelongsToTheGraphOfItsBehaviorFile() {
-        let character = "meshes\\actors\\character\\"
-        #expect(IdleCore.idle(
-            behaviorFile: "Actors\\Character\\Behaviors\\0_Master.hkx", belongsTo: character
-        ))
-        #expect(!IdleCore.idle(
-            behaviorFile: "Furniture\\Clutter\\LeverAnimating\\Behaviors\\LeverPushBehavior.hkx",
-            belongsTo: character
-        ))
-        #expect(IdleCore.idle(behaviorFile: nil, belongsTo: character))
     }
 
     @Test func theGraphProjectIsTheFolderAboveTheSkeletonAssets() {

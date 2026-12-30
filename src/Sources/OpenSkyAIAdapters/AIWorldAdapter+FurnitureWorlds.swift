@@ -50,6 +50,10 @@ extension AIWorldAdapter {
             seating.placeStanding(actor, from: occupancy, exit: exit)
         }
 
+        public func repeatExit(of actor: ReferenceKey) {
+            seating.poses.repeatExit(of: actor)
+        }
+
         public func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool {
             seating.furnitureExitIsLoading(actor)
         }
