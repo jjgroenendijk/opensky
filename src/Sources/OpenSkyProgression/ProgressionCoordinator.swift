@@ -200,7 +200,7 @@ public final class ProgressionCoordinator {
     func store(_ runtime: SkillAdvancementRuntime, report: SkillAdvanceReport?) {
         skills = runtime
         guard let report else { return }
-        notices.report(report, skillName: skillName(report.skill))
+        notices.report(report, skillName: shownSkillName(report.skill))
     }
 
     /// Gives the next earned level, one at a time: the skills menu calls it as it opens

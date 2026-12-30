@@ -14,6 +14,7 @@ final class FakeProgressionWorld: PerkWorld, ProgressionWorld {
     var worn = WornArmorProfile.none
     /// What the player's active magic effects grant.
     var effectPerks: Set<ReferenceKey> = []
+    var strings: LocalizedStrings?
     private(set) var changeCount = 0
     private(set) var reconciled: [ReferenceKey] = []
     private(set) var wornArmorReads: [ReferenceKey] = []
@@ -54,6 +55,10 @@ final class FakeProgressionWorld: PerkWorld, ProgressionWorld {
 
     func conditionText(_ condition: Condition) -> String {
         "function \(condition.functionIndex)"
+    }
+
+    func localizedStrings() -> LocalizedStrings? {
+        strings
     }
 
     var beastTree: BeastPerkTree?
