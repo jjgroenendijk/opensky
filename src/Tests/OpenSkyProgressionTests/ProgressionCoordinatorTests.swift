@@ -275,6 +275,22 @@ struct ProgressionCoordinatorTests {
         #expect(commands.contains(.showNotification(ProgressionTexts.vanilla.levelUpAvailable)))
     }
 
+    /// The game's own plugins keep a skill's name in the string tables.
+    @Test func aSkillNoticeShowsTheNameFromTheStringTable() throws {
+        let world = FakeProgressionWorld()
+        world.strings = ProgressionCoordinatorFixture.strings("One-handed arms")
+        var texts = ProgressionTexts.vanilla
+        texts.skillIncreased = "%s rose to %i"
+        let coordinator = try ProgressionCoordinatorFixture.make(
+            world: world, texts: texts,
+            information: ProgressionCoordinatorFixture.localizedInformation()
+        )
+        #expect(coordinator.incrementSkill(oneHanded))
+        #expect(
+            coordinator.takeCommands().contains(.showNotification("One-handed arms rose to 16"))
+        )
+    }
+
     /// The skill with the least progress loses it first.
     @Test func aJailTermClearsTheProgressOfASkill() throws {
         let world = FakeProgressionWorld()
