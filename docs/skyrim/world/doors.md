@@ -97,6 +97,9 @@ Of 221 vanilla door models, 183 have both sequences. All of those play once, typ
 1.33 s. The other 38 fade at once: 33 have no animation, 4 have only a behaviour graph, and 1 has a
 graph and sequences with other names.
 
+A load door refuses a rider with the fail sound and no message
+([travel on a mount](mount-travel.md#doors)).
+
 ## Automatic doors
 
 A `DOOR` with `FNAM` bit 0x02 ("Automatic") opens when the player walks near it, not with the

@@ -272,8 +272,8 @@ graph only follows: it reads the mount's speed, turn, and sprint.
   anything else (fists, staves, spells) are dropped. Source: UESP "Skyrim:Combat", Horse-Mounted
   Combat. A dragon rider keeps shouts and readied spells instead, and no weapon. Drawing a weapon
   writes `iCombatStance` on the mount ([actor state graph](../animation/actor-state-graph.md)).
-- A door is refused with `sNotAllowedToUseAutoDoorsWhileonHorse`
-  ([interaction](interaction.md)).
+- An automatic door is refused with `sNotAllowedToUseAutoDoorsWhileonHorse`, and a load door with no
+  message ([doors and fast travel](mount-travel.md)).
 
 ## The camera on a horse
 

@@ -79,15 +79,30 @@ one state of the whole game, so every run-on gives the same answer. Both can be 
 
 While an order waits:
 
-1. The patrol marker moves to the travel point, at the player's height + 1,000. The dragon picks its
-   packages again.
+1. The patrol marker moves once, when the order is given: to the flat place of the travel point, at
+   the player's height + 1,000. It does not follow the point. The dragon picks its packages again.
 2. The travel point moves toward the player at 700 × the loading factor per second. It jumps onto
    the player when the flight mark is on or the dragon is injured.
 3. When the player is less than 700 units (flat) from the travel point, the order is carried out and
    732 becomes 0. There is no time limit.
 
-The loading factor is 1.5 when nothing waits to load, else 0.25 + 0.75 × (250 − n) / 250 for n
-queued references, n at most 250.
+Without an order the point moves too. Each update it takes its goal from the first row that fits,
+and moves flat toward it at 700 × the loading factor per second, at most 6,144 units in one update.
+It takes the height of the goal at once.
+
+| State | Goal |
+| --- | --- |
+| The point is [pinned](#the-speed-cap) | The player, at once |
+| The dragon circles a loaded centre | The centre |
+| It lands during combat, in a loaded cell | The landing place |
+| Other combat, with a target on the ground in the same worldspace | The target |
+| Anything else | The player |
+
+After mounting, the point is at the player. After an order it stays where it is, and then follows the
+table. It also jumps to the player when he enters a cell that is not loaded.
+
+The loading factor is 1.5 when nothing waits to load, else $`0.25 + 0.75 \cdot (250 - n) / 250`$
+for $`n`$ queued references, n at most 250.
 
 How an order is carried out, and what drops it:
 
@@ -103,8 +118,8 @@ How an order is carried out, and what drops it:
   also holds when the dragon refuses the attack. An attack on the target that the dragon already
   fights clears nothing.
 - The game gives the return order when no order waits and the player is more than 6,144 units (flat)
-  from the travel point. The dragon must be in combat in the air, or circle without a flight. Its
-  combat ends too.
+  from the travel point. The dragon must fight a target that flies, or circle a loaded centre without
+  a flight. Its combat ends too.
 - The end of the dismount sets both functions to 0.
 
 A save on a dragon follows [the rules of a horse](riding.md#saving-and-loading). After the load the
@@ -114,29 +129,50 @@ and the time left after a cancelled landing. It does not hold the travel point, 
 player's place again. A load or a new game first clears all of this and allows landing.
 
 Example: the travel point is 1,750 units from the player when he orders a landing, and nothing
-loads. The point moves 700 × 1.5 = 1,050 units a second. After about 1 second it is within 700
-units, and the landing starts.
+loads. The point moves $`700 \cdot 1.5 = 1{,}050`$ units a second. After about 1 second it is within
+700 units, and the landing starts.
 
 ## Fast travel and the flight
 
-Choosing a fast-travel marker on the map runs the normal fast travel, with its loading screen. A
-dragon in the air arrives in the air above the destination and already cruises, 1,000 units above
-the marker of the destination. 733 stays 0. The game also has a visible flight to the marker, but it
-is off by default, and the install does not turn it on.
+Choosing a fast-travel marker on the map runs the normal fast travel, with its loading screen, and
+733 does not change. The dragon arrives in the air above the destination ([travel on a
+mount](mount-travel.md#fast-travel-on-a-dragon)). The game also has a visible flight to the
+marker, but it is off by default, and the install does not turn it on.
 
 So a flight in the vanilla game starts by itself, with no line, in two cases:
 
 - A landing is called off.
 - The dragon should circle a centre whose cell is not loaded, and no flight or fight is on.
 
-During a flight the travel point sits on the player. The dragon's speed is capped at 700 × the
-loading factor, or at a fast cap of 1,400 in some worldspaces. The cap loosens when the path climbs
-or dives steeply. The rider can still order a landing or an attack.
+During a flight the travel point sits on the player, and the [speed cap](#the-speed-cap) holds. The
+rider can still order a landing or an attack.
 
 The flight ends, and 733 becomes 0, when all of these hold: the cell of the centre is loaded, the
 dragon follows its circling path, and the travel point is within 512 units (flat) of the centre.
 
 Getting off ends the dragon's combat.
+
+### The speed cap
+
+The dragon's speed is capped while the travel point is *pinned* to the player. That is so in any of
+these cases:
+
+- in a worldspace of the list `DLC2TameDragonFastFlyingWorldspaces`, which holds only
+  `DLC2ApocryphaWorld`
+- while 733 is 1
+- while the dragon is injured
+- with no order waiting and no combat, on a straight flight or a landing
+- with no order waiting, on a landing whose place is in a cell that is not loaded
+
+The cap $`c`$ is 700 × the loading factor. In a worldspace of the list it is 1,400, and the loading
+factor does not change it. With $`s = |\sin(\text{pitch})|`$ of the dragon's own pitch and the wanted
+speed $`v`$ above the cap, the speed is:
+
+- $`c`$ when $`s \le 0.25`$, about 14.5°
+- $`c + (v - c) \cdot s`$ when $`s`$ is larger
+
+Example: nothing loads, so $`c = 1{,}050`$. The dragon wants 2,000 and climbs at 30°, so
+$`s = 0.5`$. It flies at $`1{,}050 + 950 \cdot 0.5 = 1{,}525`$.
 
 ## Order lines and landing
 

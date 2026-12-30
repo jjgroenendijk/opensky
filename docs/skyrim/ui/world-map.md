@@ -117,16 +117,20 @@ While the map is drawn, distant (LOD) water is off for a worldspace with the sma
 
 ### Zoom
 
-The world map camera keeps a zoom value `t` from 0 to 1. Each opening sets it to 0.25. The
-camera height is linear in `t`:
+The world map camera keeps a zoom value $`t`$ from 0 to 1. Each opening sets it to 0.25. The
+camera height is linear in $`t`$, with the `MNAM` min height $`h_0`$, the `MNAM` max height
+$`h_1`$, and the ground height $`g`$:
 
-`height = MNAM min height + t * (MNAM max height - MNAM min height) + ground`
+```math
+\mathrm{height} = h_0 + t \cdot (h_1 - h_0) + g
+```
 
-- `ground` follows the land straight under the camera: the first hit of a ray cast down onto
-  the LOD land, else the land height. Each frame it moves `clamp(4 * dt, 0, 1)` of the way to the
-  new reading, with `dt` the frame time capped at 0.033 s. At each opening it starts at the first
+- $`g`$ follows the land straight under the camera: the first hit of a ray cast down onto
+  the LOD land, else the land height. Each frame it moves
+  $`\mathrm{clamp}(4 \cdot \Delta t, 0, 1)`$ of the way to the new reading, with $`\Delta t`$ the
+  frame time capped at 0.033 s. At each opening it starts at the first
   reading under the camera's start place, not at 0 and not at the last opening's value. When it
-  changes, `t` changes the other way, so the camera keeps its height. `t` does not go below 0, and
+  changes, $`t`$ changes the other way, so the camera keeps its height. $`t`$ does not go below 0, and
   it goes above 1 only through this.
 - Each frame the zoom inputs are added up, and `t` drops by the sum times `fMapWorldZoomSpeed`.
   Zoom In counts as positive. Each input is already scaled by the real frame time, which runs
@@ -149,8 +153,8 @@ camera height is linear in `t`:
 
 The install's control map binds the map's Zoom In to the right trigger and the wheel up, and
 Zoom Out to the left trigger and the wheel down, on the world map and the local map. No key
-zooms, and the bindings cannot be changed. A trigger reads `(raw - 12.75) / (255 - 12.75)` from
-its raw value 0 to 255, and 0 below 12.75.
+zooms, and the bindings cannot be changed. A trigger reads
+$`(\mathrm{raw} - 12.75) / (255 - 12.75)`$ from its raw value 0 to 255, and 0 below 12.75.
 
 ### Turning and panning
 
@@ -304,7 +308,9 @@ A player riding a dragon is refused last when the map's markers lie in another w
 such as the Tamriel map seen from inside a walled city: `sTESVDLC2DragonUnableToFlyMessage`,
 "Your dragon cannot fast travel right now." UESP "Skyrim:Dragon Riding"
 (<https://en.uesp.net/wiki/Skyrim:Dragon_Riding>) says a dragon cannot fast travel to a
-different worldspace.
+different worldspace. The same message refuses the trip while the dragon stands, is perched, or is
+injured. On a dragon the tests for hostiles near, an alarm, and the carried weight are skipped. A
+rider on a horse never counts as overencumbered.
 
 Two natives read this state. `Game.IsFastTravelControlsEnabled()` is false while a script
 block from `EnableFastTravel(false)` holds. `ObjectReference.CanFastTravelToMarker()` is true
@@ -313,13 +319,13 @@ the other refusals, because those belong to the trip, not to the marker.
 
 The trip moves the clock by the walk time:
 
-```text
-game seconds = distance / (walk speed * fFastTravelSpeedMult) * TimeScale
+```math
+\text{game seconds} = \frac{\mathrm{distance}}{\text{walk speed} \cdot M} \cdot \mathrm{TimeScale}
 ```
 
-The distance is the straight line in game units. The walk speed is the `NPC_Default_MT`
-forward walk, 80.1 units per second. `fFastTravelSpeedMult` is 1 and `TimeScale` is 20 by
-default.
+The distance is the straight line in game units. The walk speed is the `NPC_Default_MT` forward
+walk, 80.1 units per second. On a dragon it is 7,000 instead. $`M`$ is `fFastTravelSpeedMult`, 1,
+and `TimeScale` is 20 by default. A mount [comes along](../world/mount-travel.md).
 
 ## Map movie
 
