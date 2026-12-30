@@ -65,6 +65,7 @@ extension DragonFlightCandidatesAdapter {
         }
         candidate.packageFlight = game.packages.flightTarget(of: actor.key)
         if
+        candidate.packageRuns = game.packages.fliesAtRun(actor.key)
             let holder = game.actorWorld.actorValueHolder(for: actor.key),
             let values = game.actorValues.runtime
         {

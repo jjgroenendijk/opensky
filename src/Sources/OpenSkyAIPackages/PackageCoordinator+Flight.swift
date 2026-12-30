@@ -4,6 +4,7 @@
 // docs/skyrim/world/dragon-flight.md.
 
 public import OpenSkyFormatsESM
+import OpenSkyPhysics
 public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
@@ -11,6 +12,11 @@ import simd
 extension PackageCoordinator {
     public func flightTarget(of actor: ReferenceKey) -> PackageFlightTarget? {
         movement.flightTarget(of: actor)
+    }
+
+    /// The package's preferred speed is a run. Without one a dragon flies its path at walk speed.
+    public func fliesAtRun(_ actor: ReferenceKey) -> Bool {
+        movement.flights[actor]?.isRun == true
     }
 
     /// The flight reached the target, so the procedure's walk ends there. Only once.
@@ -32,6 +38,7 @@ nonisolated struct PackageFlight: Equatable, Sendable {
     var arrived = false
     /// The markers still ahead on a static-pathing patrol, flown one at a time.
     var ahead: [SIMD3<Float>] = []
+    var isRun = false
 }
 
 /// What a walk of its package makes of a flyer.
@@ -105,7 +112,10 @@ extension PackageMovement {
                 ?? marker.map { .skyMarker($0, radius: step?.radius ?? 0) }
                 ?? Self.target(at: point, of: step)
             flights[actor] = PackageFlight(
-                target: target, perchFeet: seat?.seat.root, ahead: Array(points.dropFirst())
+                target: target, perchFeet: seat?.seat.root, ahead: Array(points.dropFirst()),
+                // An orbit keeps the speed the dragon had.
+                isRun: step?.kind == .orbit
+                    ? flights[actor]?.isRun == true : execution?.gait == .run
             )
         }
         return true

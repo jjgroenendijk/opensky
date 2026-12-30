@@ -20,6 +20,7 @@ public enum PackageRuntimeFixture {
         kind: Package.Kind = .package,
         interruptOverride: UInt8 = 0,
         interruptFlags: UInt16 = 0,
+        preferredSpeed: Package.PreferredSpeed = .walk,
         ambushLocation: Package.Location? = nil
     ) throws -> Package {
         var conditions = ConditionList()
@@ -35,7 +36,7 @@ public enum PackageRuntimeFixture {
                 flags: flags,
                 kind: kind,
                 interruptOverride: interruptOverride,
-                preferredSpeed: .walk,
+                preferredSpeed: preferredSpeed,
                 interruptFlags: interruptFlags
             ),
             schedule: schedule,

@@ -42,9 +42,11 @@ nonisolated public enum DragonFlightGoal: Equatable, Sendable {
 nonisolated public struct DragonFlightSettings: Equatable, Sendable {
     /// Units per second: `Dragon_Flying_MT` forward walk, the speed without a graph.
     public var cruiseSpeed: Float = 2000
-    /// Units per second: `Dragon_Flying_MT` forward run, the `TargetSpeed` in flight and
+    /// Units per second: `Dragon_Flying_MT` forward run, the `TargetSpeed` in a fight and
     /// the top speed of the steering share.
     public var runSpeed: Float = 7400
+    /// The dragon flies a package path at walk speed.
+    public var isWalkGait = false
     /// Radians per second: `Dragon_Flying_MT` rotate in place.
     public var turnRate: Float = .pi / 2
     /// Radians per second: `Dragon_Hovering_MT` rotate in place.
@@ -101,6 +103,11 @@ nonisolated public struct DragonFlightSettings: Equatable, Sendable {
         return settings
     }
 
+    /// The speed of the dragon's gait: a path is planned for it, and it is the `TargetSpeed`.
+    public var gaitSpeed: Float {
+        isWalkGait ? cruiseSpeed : runSpeed
+    }
+
     /// Speed gained or lost per second.
     var acceleration: Float {
         cruiseSpeed / 2
@@ -154,7 +161,7 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
     /// perch state (docs/skyrim/world/dragon-flight.md#the-flight-path).
     public var awaitsPerchState = false
     /// The last ground height known, for where the ground has no height.
-    var lastGround: Float?
+    public internal(set) var lastGround: Float?
 
     public init(feet: SIMD3<Float>, yaw: Float, phase: DragonFlightPhase = .grounded) {
         self.feet = feet

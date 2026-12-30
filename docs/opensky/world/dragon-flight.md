@@ -12,7 +12,7 @@ The game's flight rules are on [the Skyrim page](../../skyrim/world/dragon-fligh
 
 A dragon nobody rides also flies when agent control orders a take-off. Both cases use one set of
 flight rules. While it cruises, the rules steer the body along its curve at the speed the graph
-syncs (`Speed` × scale while `bSpeedSynced` is set), or at the forward walk speed without a
+syncs (`Speed` times the scale while `bSpeedSynced` is set), or at the forward walk speed without a
 graph. During a take-off and after the fly stop, the graph's root travel moves the body. The
 graph's `FlightCruising`, `FlightPerching`, and `FlightLanded` events end those phases.
 
@@ -74,12 +74,13 @@ search distance, whatever it faces.
 Where the tree gives no event, OpenSky raises the event of the landing kind directly. Only a
 forced order sets a hasty or crash request.
 
-The landing path is the game's curve of 2r steps with one more point 2r past the approach point,
-each point raised above the stored maximum heights. An orbit uses the same curve from each kept
-point to the next ([rules and
+The landing path is the game's curve of $`2r`$ steps with one more point $`2r`$ past the approach
+point, each point raised above the stored maximum heights. An orbit uses the same curve from each
+kept point to the next ([rules and
 example](../../skyrim/world/dragon-package-flight.md#the-curve-of-an-orbit)). A dragon that flies
-without its graph moves at the walk speed, so its orbit is built for that speed; with a graph it is
-built for the run speed. The dragon steers at the point 2r ahead on its curve.
+without its graph moves at the walk speed, so its orbit is built for that speed. With a graph it is
+built for the speed of the dragon's gait: walk on a package path, run in a fight. The dragon steers
+at the point $`2r`$ ahead on its curve.
 
 ## Numbers
 

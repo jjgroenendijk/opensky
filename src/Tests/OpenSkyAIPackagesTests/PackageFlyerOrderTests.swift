@@ -122,16 +122,36 @@ struct PackageFlyerOrderTests {
             == .hover(FakePackageWorld.place + SIMD3(0, 0, 700), radius: 0))
     }
 
+    /// docs/skyrim/world/dragon-flight.md: a package path flies at walk speed without a preferred
+    /// run, and an orbit keeps the speed the dragon had.
+    @Test func onlyAPreferredRunFliesFast() throws {
+        let running = try Self.package("Hover", numbers: [700], runs: true)
+        let orbit = try Self.package("Orbit", numbers: [], id: 0x121)
+        let (coordinator, world) = try run(running.formID, in: .cruising, with: [running, orbit])
+        defer { withExtendedLifetime(world) {} }
+        #expect(coordinator.fliesAtRun(Self.dragon))
+        let owner = PackageOverrideOwner(source: FormID(0x4000), slot: 0)
+        let next = PackageOverride(packages: [orbit.formID], owner: owner, aliasQuest: nil)
+        #expect(coordinator.runOverride(next, actor: Self.dragon) == .running)
+        #expect(coordinator.fliesAtRun(Self.dragon), "the orbit keeps the run")
+
+        let (walker, _) = try run(orbit.formID, in: .cruising, with: [orbit])
+        #expect(!walker.fliesAtRun(Self.dragon))
+    }
+
     /// A one-step package near the place, with its number inputs after it.
-    private static func package(_ procedure: String, numbers: [Float]) throws -> Package {
+    private static func package(
+        _ procedure: String, numbers: [Float], id: UInt32 = 0x120, runs: Bool = false
+    ) throws -> Package {
         let place = Package.DataInput(index: 0, type: "PLDT", value: .location(
             Package.Location(rawKind: 0, value: 0x700, radius: 0)
         ))
         var package = try PackageRuntimeFixture.package(
-            id: 0x120, editorID: procedure, procedureNames: [procedure],
+            id: id, editorID: procedure, procedureNames: [procedure],
             dataInputs: [place] + numbers.enumerated().map {
                 Package.DataInput(index: Int8($0 + 1), type: "CNAM", value: .float($1))
-            }
+            },
+            flags: runs ? .usesPreferredSpeed : [], preferredSpeed: runs ? .run : .walk
         )
         package.details.branches = [PackageDetails.Branch(
             type: "Procedure", procedureType: procedure,

@@ -100,6 +100,11 @@ struct DragonFlightGraphMotionTests {
         let inputs = DragonFlightGraphNames.inputs(state, settings: Self.settings)
         let target = inputs.first { $0.name == DragonFlightGraphNames.targetSpeed }?.value
         #expect(target?.realValue == Self.settings.runSpeed)
+        var package = Self.settings
+        package.isWalkGait = true
+        let walked = DragonFlightGraphNames.inputs(state, settings: package)
+            .first { $0.name == DragonFlightGraphNames.targetSpeed }?.value
+        #expect(walked?.realValue == package.cruiseSpeed)
         var sum = GraphRootTravel.zero + travel
         #expect(sum.syncedSpeed == 5000)
         sum = travel + GraphRootTravel.zero

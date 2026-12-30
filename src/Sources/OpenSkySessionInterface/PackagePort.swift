@@ -17,6 +17,8 @@ public protocol PackagePort: AnyObject {
     func packageLook(of actor: ReferenceKey) -> PackageLook
     func flightArrived(_ actor: ReferenceKey)
     func flightTarget(of actor: ReferenceKey) -> PackageFlightTarget?
+    /// The package of a flying actor asks for run speed.
+    func fliesAtRun(_ actor: ReferenceKey) -> Bool
     /// Whether the actor runs a follow procedure whose target is the player.
     func followsPlayer(_ actor: ReferenceKey) -> Bool
     /// The actors whose follow procedure has `leader` as its target.

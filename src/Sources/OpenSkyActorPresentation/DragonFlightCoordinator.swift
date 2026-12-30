@@ -41,6 +41,8 @@ nonisolated public struct DragonFlightCandidate: Equatable, Sendable {
     public var isDead = false
     /// Where its package sends it while it does not fight.
     public var packageFlight: PackageFlightTarget?
+    /// The package asks for run speed; else its paths are flown at walk speed.
+    public var packageRuns = false
     /// `SetForcedLandingMarker`'s marker, used at any distance.
     public var forcedLandingMarker: SIMD3<Float>?
     public var playerFeet: SIMD3<Float>?
@@ -315,6 +317,7 @@ public final class DragonFlightCoordinator {
         }
         var settings = settings
         settings.flightRadius = candidate.flightRadius
+        settings.isWalkGait = fliesPackagePath(candidate) && !candidate.packageRuns
         let step = DragonFlightRules.step(
             (state, goal), settings: settings, deltaTime: deltaTime,
             heights: DragonFlightHeights(

@@ -310,12 +310,8 @@ nonisolated private struct Flight {
         guard var path = state.path else { return }
         var air = state.airSpeed
         var climb = air > 1 ? state.pitch : 0
-        // Without the graph's synced speed the dragon flies at cruise speed, so the turn
-        // share is measured against that instead of the run speed.
-        var fullTurnSpeed = settings.cruiseSpeed
         if let synced = rootTravel?.syncedSpeed {
             air = synced
-            fullTurnSpeed = settings.runSpeed
         } else {
             let change = settings.acceleration * deltaTime
             air = min(max(settings.cruiseSpeed, air - change), air + change)
@@ -326,7 +322,7 @@ nonisolated private struct Flight {
         let aim = raisedAboveMaxHeights(path.point(at: path.travelled + lead)) - state.feet
         let wanted = simd_length(aim) > 1
             ? simd_normalize(aim) : path.direction(at: path.travelled) ?? forward
-        let share = min(air / max(fullTurnSpeed, 1), 1)
+        let share = min(air / max(settings.runSpeed, 1), 1)
         let gain = min(settings.orientationGain * deltaTime * share, 1)
         let limit = settings.turnRate * deltaTime
         let turn = remainder(atan2(wanted.y, wanted.x) - state.yaw, 2 * Float.pi) * gain
@@ -389,8 +385,8 @@ nonisolated extension Flight {
                 from: (state.feet, state.yaw), around: center,
                 radii: (radius, settings.flightRadius), ground: ground
             )
-            // With a graph the dragon flies at run speed, without one at cruise speed.
-            let speed = rootTravel?.syncedSpeed == nil ? settings.cruiseSpeed : settings.runSpeed
+            // Without a graph the dragon flies at cruise speed.
+            let speed = rootTravel?.syncedSpeed == nil ? settings.cruiseSpeed : settings.gaitSpeed
             planPath(through: goals, speed: speed)
             _ = takesNextCurve()
         }
@@ -412,7 +408,7 @@ nonisolated extension Flight {
             && (isWithin(radius, of: target) || !takesNextCurve())
         if !hasPath || state.hasReachedMarker {
             state.pathTarget = target
-            planPath(through: [target], speed: settings.runSpeed)
+            planPath(through: [target], speed: settings.gaitSpeed)
             _ = takesNextCurve()
         }
         follow()
