@@ -26,6 +26,18 @@ nonisolated public struct DualCastData: Equatable, Sendable {
         public let hitEffectArt: FormID?
         public let impactDataSet: FormID?
         public let inheritScale: InheritScale
+
+        /// The same art with every link put through `translate`.
+        public func translated(_ translate: (FormID) -> FormID?) -> Self {
+            Self(
+                projectile: projectile.flatMap(translate),
+                explosion: explosion.flatMap(translate),
+                effectShader: effectShader.flatMap(translate),
+                hitEffectArt: hitEffectArt.flatMap(translate),
+                impactDataSet: impactDataSet.flatMap(translate),
+                inheritScale: inheritScale
+            )
+        }
     }
 
     /// DATA is a fixed 24-byte struct: five FormIDs then a uint32 flag word.

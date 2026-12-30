@@ -31,7 +31,7 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     public let isHostile: Bool
     /// SPEL's "Ignore Resistance" flag: true skips the resistance step entirely.
     public let ignoresResistance: Bool
-    /// The PROJ the MGEF names, for an aimed delivery. Nil for every delivery
+    /// The PROJ the MGEF names, as a load-order FormID. Nil for every delivery
     /// that launches nothing.
     public let projectile: FormID?
     /// FULL name or editor ID, for the readout. Never empty.

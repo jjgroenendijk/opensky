@@ -6,6 +6,13 @@ import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
+/// The links a launch looks up, as the load-order FormIDs that key items and impacts.
+nonisolated public struct MagicLaunchLinks: Equatable, Sendable {
+    public internal(set) var projectile: FormID?
+    public internal(set) var impactDataSet: FormID?
+    public internal(set) var dualCastArt: DualCastData.Art?
+}
+
 nonisolated public struct ResolvedMagicEffect: Equatable, Sendable {
     public let id: ResolvedFormID
     public let effect: MagicEffect
@@ -18,6 +25,8 @@ nonisolated public struct ResolvedMagicEffect: Equatable, Sendable {
     public internal(set) var dualCastArt: DualCastData.Art?
     /// The plugin that wrote the `DUAL`, which its links are relative to.
     public internal(set) var dualCastPlugin: String?
+    /// The launch links, which `effect` and `dualCastArt` hold as their plugins wrote them.
+    public internal(set) var launch = MagicLaunchLinks()
     /// The `RFCT` hit visuals, whose shader and art come before the effect's own.
     public internal(set) var hitVisuals: VisualEffect?
     /// The plugin that wrote the `RFCT`, which its links are relative to.
@@ -83,6 +92,12 @@ nonisolated public struct MagicEffectStore: Sendable {
                 )
                 resolved.dualCastArt = dual?.record.art
                 resolved.dualCastPlugin = dual?.plugin
+                resolved.launch = Self.launchLinks(of: effect, plugin: plugin, index: index)
+                if let dual {
+                    resolved.launch.dualCastArt = dual.record.art?.translated {
+                        Self.loadOrderLink($0, fromPlugin: dual.plugin, index: index)
+                    }
+                }
                 resolved.menuDisplayObject = index.resolvedID(
                     effect.menuDisplayObject, fromPlugin: plugin
                 )
@@ -103,6 +118,27 @@ nonisolated public struct MagicEffectStore: Sendable {
 
     public init(plugins: [(name: String, file: ESMFile)]) {
         self.init(index: RecordIndex(plugins: plugins, recordTypes: ["MGEF", "DUAL", "RFCT"]))
+    }
+
+    private static func launchLinks(
+        of effect: MagicEffect, plugin: String, index: RecordIndex
+    ) -> MagicLaunchLinks {
+        MagicLaunchLinks(
+            projectile: loadOrderLink(
+                effect.data?.projectile, fromPlugin: plugin, index: index
+            ),
+            impactDataSet: loadOrderLink(
+                effect.data?.impactData, fromPlugin: plugin, index: index
+            )
+        )
+    }
+
+    private static func loadOrderLink(
+        _ link: FormID?, fromPlugin plugin: String, index: RecordIndex
+    ) -> FormID? {
+        index.resolvedID(link, fromPlugin: plugin).flatMap {
+            index.resolver(ofPlugin: FormIDResolver.loadOrderSpaceName)?.localFormID(of: $0)
+        }
     }
 
     /// The record a link names, with the plugin that wrote it.

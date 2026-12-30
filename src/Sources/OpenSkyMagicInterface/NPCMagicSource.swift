@@ -48,8 +48,8 @@ nonisolated public struct NPCMagicSource: Sendable {
         castingType = spell.data?.castingType ?? .fireAndForget
         chargeSeconds = spell.chargeSeconds
         projectile = spell.effects
-            .filter { $0.effect?.effect.data?.projectile != nil }
-            .max { $0.cost < $1.cost }?.effect?.effect.data?.projectile
+            .filter { $0.effect?.launch.projectile != nil }
+            .max { $0.cost < $1.cost }?.effect?.launch.projectile
     }
 
     /// The greatest skill level its effects ask for, by the skill's actor value.
