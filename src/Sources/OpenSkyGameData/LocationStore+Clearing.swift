@@ -57,12 +57,27 @@ nonisolated extension LocationStore {
         var result: [ReferenceKey: ResolvedFormID] = [:]
         for resolved in locations.values where isClearable(resolved.id) {
             guard
-                let marker = resolved.location.worldMarker,
-                let id = resolvedID(marker, fromPlugin: resolved.sourcePlugin)
+                let marker = marker(resolved.location.worldMarker, of: resolved)
             else { continue }
-            result[ReferenceKey(resolved: id)] = resolved.id
+            result[marker] = resolved.id
         }
         return result
+    }
+
+    /// The world marker (`LCTN` `MNAM`), where a package goes that names the location.
+    public func worldMarker(of id: ResolvedFormID) -> ReferenceKey? {
+        location(id).flatMap { marker($0.location.worldMarker, of: $0) }
+    }
+
+    /// The reference where the player's last ridden horse waits (`LCTN` `NAM0`).
+    public func horseMarker(of id: ResolvedFormID) -> ReferenceKey? {
+        location(id).flatMap { marker($0.location.horseMarker, of: $0) }
+    }
+
+    /// The marker is in the FormID space of the plugin that wrote the location.
+    private func marker(_ raw: FormID?, of resolved: ResolvedLocation) -> ReferenceKey? {
+        raw.flatMap { resolvedID($0, fromPlugin: resolved.sourcePlugin) }
+            .map(ReferenceKey.init(resolved:))
     }
 
     static func locations(

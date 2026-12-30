@@ -22,6 +22,7 @@ public enum LocationStoreFixture {
     public static func store(
         keywords: [UInt32],
         worldMarker: UInt32? = nil,
+        horseMarker: UInt32? = nil,
         name: String? = nil
     ) throws -> LocationStore {
         var dobj = Data()
@@ -41,6 +42,9 @@ public enum LocationStoreFixture {
         }
         if let worldMarker {
             fields += ESMFixture.field("MNAM", ESMFixture.words([worldMarker]))
+        }
+        if let horseMarker {
+            fields += ESMFixture.field("NAM0", ESMFixture.words([horseMarker]))
         }
         let data = ESMFixture.tes4()
             + ESMFixture.topGroup("DOBJ", contents: ESMFixture.record(

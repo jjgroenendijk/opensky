@@ -12,7 +12,9 @@ what OpenSky does when it reads them.
 
 ## Single fields
 
-OpenSky reads the world marker, its radius, and the horse marker, and does nothing with them.
+The world marker and the horse marker are FormIDs of the plugin that wrote the location, so
+`LocationStore` resolves them with that plugin's masters. The radius of the world marker has no
+reader.
 
 ## Packed arrays
 

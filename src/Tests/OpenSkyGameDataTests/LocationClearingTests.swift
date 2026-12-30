@@ -3,6 +3,7 @@
 
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import Testing
 
@@ -57,6 +58,26 @@ struct LocationClearingTests {
         #expect(store.clearableLocationsByMarker() == [Self.key(0x800): Self.barrow])
         let plain = try Fixture.store(keywords: [], worldMarker: 0x800)
         #expect(plain.clearableLocationsByMarker().isEmpty)
+    }
+
+    /// The markers are FormIDs of the plugin that wrote the location, not of the load order.
+    @Test func theMarkersAreInTheSpaceOfTheirOwnPlugin() throws {
+        let late = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Base.esm"])
+                + ESMFixture.topGroup("LCTN", contents: ESMFixture.record(
+                    "LCTN", formID: 0x0100_0500, data: ESMFixture.field(
+                        "MNAM", ESMFixture.words([0x0100_0800])
+                    ) + ESMFixture.field("NAM0", ESMFixture.words([0x0000_0801]))
+                ))
+        )
+        let empty = try ESMFile(data: ESMFixture.tes4(masters: []))
+        let store = LocationStore(
+            plugins: [("Base.esm", empty), ("Other.esm", empty), ("Late.esm", late)]
+        )
+        let id = ResolvedFormID(plugin: "Late.esm", objectID: 0x500)
+        #expect(store.worldMarker(of: id) == .plugin(name: "late.esm", objectID: 0x800))
+        #expect(store.horseMarker(of: id) == .plugin(name: "base.esm", objectID: 0x801))
+        #expect(store.horseMarker(of: Self.barrow) == nil)
     }
 
     @Test func theClearableKeywordMustBeOnTheLocationItself() throws {

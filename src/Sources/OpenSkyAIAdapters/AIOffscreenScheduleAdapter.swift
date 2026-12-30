@@ -272,13 +272,9 @@ public struct AIOffscreenScheduleAdapter {
     }
 
     private func aliasMarker(_ alias: UInt32, of actor: OffscreenActor) -> ReferenceKey? {
-        guard
-            let quest = actor.aliasQuest,
-            let id = game.scripts.bridge?.questRuntime?.aliasResolution()
-                .location(alias: alias, in: quest),
-            let marker = game.aiRecords?.locationStore?.location(id)?.location.worldMarker
-        else { return nil }
-        return game.scripts.bridge?.formIDResolver?.key(of: marker)
+        actor.aliasQuest.flatMap {
+            game.scripts.bridge?.questRuntime?.aliasResolution().location(alias: alias, in: $0)
+        }.flatMap { game.aiRecords?.locationStore?.worldMarker(of: $0) }
     }
 
     func place(of key: ReferenceKey, radius: Float) -> OffscreenPlace? {
