@@ -172,6 +172,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var idlePlays: [SaveStoryEntry<SavedIdlePlay>] = []
     /// Absent `TRNS`: no scripted move runs.
     var translations: [SaveStoryEntry<SavedTranslation>] = []
+    /// Absent `GSEQ`: no script plays a sequence.
+    var objectSequences: [SaveStoryEntry<SavedObjectSequence>] = []
     /// Absent `SOCL`: every social timer starts empty.
     var socialStates: [SaveStoryEntry<SavedSocialState>] = []
     /// Absent `AVDM`: no actor carries damage from an imported save.

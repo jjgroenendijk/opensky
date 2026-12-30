@@ -20,6 +20,7 @@ struct PapyrusHeldEffectScripts {
     }
 
     var saved: [Key: Saved] = [:]
+    var registrations: [Key: [PapyrusSavedRegistration.Kind]] = [:]
 }
 
 extension PapyrusCallSaver {
@@ -116,6 +117,9 @@ extension PapyrusWorldRuntime.ActiveEffects {
         instance.activeState = saved.activeState
         for variable in saved.variables where !instance.restore(variable) {
             world.skips.note(.unknownSaveVariable)
+        }
+        for kind in world.heldEffectScripts.registrations.removeValue(forKey: held) ?? [] {
+            world.register(key, for: kind)
         }
     }
 }

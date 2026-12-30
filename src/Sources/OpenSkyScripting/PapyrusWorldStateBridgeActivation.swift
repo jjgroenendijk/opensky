@@ -16,7 +16,7 @@ extension PapyrusWorldStateBridge.Activations {
     /// Stores a component the VM holds. A spawn uses its own cell; quests, aliases and
     /// dialogue have none; placed state uses the reference's cell. Gameplay natives use
     /// their runtimes instead. Spellbook, enchantment, perk, faction, progress and
-    /// crime kinds are refused. A transform write ends a scripted move.
+    /// crime kinds are refused.
     @discardableResult
     public func write(
         _ component: WorldStateComponentValue, for key: ReferenceKey
@@ -28,7 +28,9 @@ extension PapyrusWorldStateBridge.Activations {
         case .quest, .questAliases, .dialogue:
             return bridge.worldState.set(component.base, for: key)
         case .transform:
-            bridge.scriptedMoves.endTranslation(of: key)
+            if let transform = component.value(as: ReferenceTransformOverride.self) {
+                bridge.scriptedMoves.noteWrite(of: transform, for: key)
+            }
             let changed = bridge.worldState.set(
                 component.base, for: key, in: bridge.cellLocation(of: key)
             )

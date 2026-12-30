@@ -174,6 +174,7 @@ nonisolated public enum PapyrusWorldSkipReason: SkipTallyKind {
     case unknownSaveScript
     case unknownSaveVariable
     case unknownSaveTimerTarget
+    case unknownSaveRegistration
     /// A saved call names a script, a function, or an instance that is not there now.
     case unrestorableSaveCall
     /// A stage fragment named a script the quest has no live instance of.
@@ -190,6 +191,7 @@ nonisolated public enum PapyrusWorldSkipReason: SkipTallyKind {
         case .unknownSaveScript: "saved script unknown"
         case .unknownSaveVariable: "saved variable unknown"
         case .unknownSaveTimerTarget: "saved timer target unknown"
+        case .unknownSaveRegistration: "saved registration's script unknown"
         case .unrestorableSaveCall: "saved call cannot continue"
         case .missingQuestFragmentInstance: "quest fragment instance missing"
         }

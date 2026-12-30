@@ -113,7 +113,7 @@ struct MapMessageWorldTests {
         let map = MapWorldAdapter(game: host)
         host.fakeCombat.combatLoopSnapshotValue = .unavailable
         host.fakeCrime.isPlayerPursued = true
-        let context = map.travel.fastTravelContext
+        let context = map.travelContext.fastTravelContext
         #expect(context.alarmed)
         #expect(!context.inAir)
     }

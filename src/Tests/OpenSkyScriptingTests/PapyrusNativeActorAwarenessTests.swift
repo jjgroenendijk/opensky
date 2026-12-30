@@ -59,22 +59,35 @@ struct PapyrusNativeActorAwarenessTests {
             Sight(other, fixture.key, false, true)
         ])
         let argument = PapyrusValue.object(fixture.handle(Self.otherID))
-        #expect(call(fixture, "HasLOS", arguments: [argument]) == .returned(.boolean(true)))
         #expect(call(fixture, "IsDetectedBy", arguments: [argument]) == .returned(.boolean(true)))
     }
 
     @Test func anUntrackedPairOrNoPerceptionFails() throws {
         let fixture = try PapyrusNativeReferenceFixture.make()
         let argument = PapyrusValue.object(fixture.handle(Self.otherID))
-        #expect(PapyrusWorldFixture.isInvalidArguments(call(
-            fixture,
-            "HasLOS",
-            arguments: [argument]
-        )))
         pairs(fixture, [])
         #expect(PapyrusWorldFixture.isInvalidArguments(
             call(fixture, "IsDetectedBy", arguments: [argument])
         ))
+    }
+
+    @Test func lineOfSightIsWhatTheSessionSees() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let player = PapyrusValue.object(fixture.session.world.objectHandle(for: .player))
+        #expect(PapyrusWorldFixture.isInvalidArguments(
+            call(fixture, "HasLOS", arguments: [player])
+        ))
+        var answer = LineOfSightWatch.Answer.checked(true)
+        fixture.session.bridge.natives.perception.lookAtTarget = { _, _ in answer }
+        #expect(call(fixture, "HasLOS", arguments: [player]) == .returned(.boolean(true)))
+        answer = .unavailable
+        #expect(call(fixture, "HasLOS", arguments: [player]) == .returned(.boolean(false)))
+        // The fixture's own object is no actor.
+        for argument in [PapyrusValue.none, .object(fixture.receiver)] {
+            #expect(PapyrusWorldFixture.isInvalidArguments(
+                call(fixture, "HasLOS", arguments: [argument])
+            ))
+        }
     }
 
     @Test func getCurrentPackageNamesThePackageOrNone() throws {

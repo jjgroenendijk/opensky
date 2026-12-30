@@ -13,12 +13,16 @@ extension PapyrusWorldRuntime.ScriptEvents {
         handle: PapyrusObjectHandle, sender: ReferenceKey, name: String
     ) -> Bool {
         guard let key = world.keysByHandle[handle] else { return false }
+        addAnimationListener(key, sender: sender, name: name)
+        return true
+    }
+
+    func addAnimationListener(_ key: PapyrusInstanceKey, sender: ReferenceKey, name: String) {
         let folded = name.lowercased()
         world.animationEventListeners[sender, default: [:]][folded, default: []].insert(key)
         if world.animationEventSpellings[folded] == nil {
             world.animationEventSpellings[folded] = name
         }
-        return true
     }
 
     func unregisterAnimationEvent(

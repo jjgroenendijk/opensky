@@ -218,6 +218,20 @@ struct QuestFlagRuleTests {
         #expect(store.component(ReferenceEnableState.self, for: .generated(7)) == nil)
     }
 
+    @Test func aNewStartTakesTheCompletionBack() throws {
+        let store = WorldStateStore()
+        let quests = try runtime(store)
+        try quests.startQuest(quest)
+        try quests.setStage(10, on: quest)
+        #expect(store.miscStats.value(MiscStats.questsCompleted) == 1)
+        try quests.stopQuest(quest)
+        #expect(store.miscStats.value(MiscStats.questsCompleted) == 1)
+        try quests.prepareStart(quest, event: nil)
+        #expect(store.miscStats.value(MiscStats.questsCompleted) == 0)
+        try quests.prepareStart(quest, event: nil)
+        #expect(store.miscStats.value(MiscStats.questsCompleted) == 0)
+    }
+
     @Test func aResetTakesTheCompletionBack() throws {
         let store = WorldStateStore()
         let quests = try runtime(store)

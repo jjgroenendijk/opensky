@@ -32,18 +32,21 @@ import OpenSkyWorldState
 
 /// What `RuntimeStateSaveContentsAdapter` reads from the session.
 @MainActor
-public protocol RuntimeStateSaveContentsHost: RuntimeStateRunningStateHost {
+public protocol RuntimeStateSaveContentsHost: AnyObject, SendableMetatype {
     var combat: any CombatPort { get }
     var combatWorld: any CombatWorldPort { get }
     var crime: any CrimePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var magic: any MagicPort { get }
+    var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
+    var worldState: any WorldStateStorePort { get }
 }
 
 /// Part of `RuntimeStateWorldAdapter`, over its own narrow host.
 public struct RuntimeStateSaveContentsAdapter {
     public let game: any RuntimeStateSaveContentsHost
+    public let running: any RuntimeStateRunningStateHost
     public let actors: any RuntimeStatePackageProgressHost & RuntimeStateRideHost
     public let core: RuntimeStateCoreAdapter
     public let sessionClock: RuntimeStateSessionClockAdapter
@@ -141,7 +144,7 @@ extension RuntimeStateSaveContentsAdapter {
 
     /// Writes the state just before the snapshot is taken.
     public func storeRuntimeExtras() {
-        RuntimeStateRunningStateSave.store(from: game)
+        RuntimeStateRunningStateSave.store(from: running)
         RuntimeStateFriendlyHitsSave.store(
             game.combat.loop?.friendlyHitAges() ?? [:], in: game.worldState
         )
@@ -169,7 +172,7 @@ extension RuntimeStateSaveContentsAdapter {
 
     /// Reads the state back after the world state of a save is restored.
     public func restoreRuntimeExtras() {
-        RuntimeStateRunningStateSave.restore(into: game)
+        RuntimeStateRunningStateSave.restore(into: running)
         let hits = RuntimeStateFriendlyHitsSave.take(from: game.worldState)
         game.combat.loop?.restoreFriendlyHits(hits)
         guard let bridge = game.scripts.bridge else { return }

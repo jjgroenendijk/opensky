@@ -19,7 +19,8 @@ struct PapyrusNativeDebugTests {
     }
 
     @Test func traceUserWritesOnlyToAnOpenLog() {
-        let context = PapyrusNativeContext()
+        let book = ScriptLogBook(options: ScriptLogOptions(isLogging: false, isTracing: true))
+        let context = PapyrusNativeContext(logBook: book)
         var registry = PapyrusNativeRegistry(context: context)
         PapyrusNativeFunctions.DebugNatives.installDebug(into: &registry)
         let trace = Self.debug("TraceUser", [.string("quests"), .string("stage 10")])
@@ -29,6 +30,12 @@ struct PapyrusNativeDebugTests {
         #expect(registry.invoke(open) == .returned(.boolean(false)))
         #expect(registry.invoke(trace) == .returned(.boolean(true)))
         #expect(context.log.messages.last == "quests: stage 10")
+        let refused = Self.debug("TraceUser", [.string("quests"), .string("text"), .integer(3)])
+        guard case let .failed(.invalidArguments(_, detail)) = registry.invoke(refused) else {
+            Issue.record("a severity of 3 passed")
+            return
+        }
+        #expect(detail == "Trace error severity is out of range: 3")
         _ = registry.invoke(Self.debug("CloseUserLog", [.string("quests")]))
         #expect(registry.invoke(trace) == .returned(.boolean(false)))
     }

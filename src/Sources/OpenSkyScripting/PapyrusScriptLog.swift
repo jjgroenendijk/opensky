@@ -9,19 +9,21 @@ final class PapyrusScriptLog {
         subsystem: Bundle.main.bundleIdentifier ?? "OpenSky", category: "PapyrusScript"
     )
 
-    /// The newest lines, oldest first.
+    /// The newest lines, oldest first and without their stacks.
     let lines = PapyrusNativeLog()
+    /// The log files. Nil writes none.
+    var book: ScriptLogBook?
 
-    func error(_ text: String) {
-        append("error: \(text)")
+    var showsLines: Bool {
+        book?.options.loadsLines ?? false
     }
 
-    func warning(_ text: String) {
-        append("warning: \(text)")
-    }
-
-    private func append(_ line: String) {
+    /// `stack` runs only when the message goes to a file.
+    func write(_ severity: ScriptLogSeverity, _ text: String, stack: () -> [String]) {
+        let line = "\(severity.rawValue): \(text)"
         lines.append(line)
         Self.logger.info("\(line, privacy: .public)")
+        guard let book, book.options.isLogging else { return }
+        book.write(ScriptLogMessage.text(severity, text, stack: stack()))
     }
 }

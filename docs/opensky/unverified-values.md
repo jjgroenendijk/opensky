@@ -244,8 +244,6 @@ values](rendering/unverified-values.md).
 | Favourite tie | Two forms used as often: the one used last wins; the game leaves the order open | [general stats](progression/statistics.md) |
 | Favourite weapon uses | Each melee swing and bow or crossbow shot; staves and scrolls do not count | [general stats](progression/statistics.md) |
 | Shouts Learned | A taught word counts for a shout the player could not use before; the game's "adds a shout" check is read that way | [general stats](progression/statistics.md) |
-| Dodge limit | A fighter dodges at any threat score above 0; the game's limit is not known | [danger avoidance](ai/danger-avoidance.md) |
-| Dodge move speed | 370 units a second times the move of a sidestep for every actor | [danger avoidance](ai/danger-avoidance.md) |
 | Avoid Threat Chance default | 0.2 for a combat style that leaves the value out | [danger avoidance](ai/danger-avoidance.md) |
 | Aggro warning line | An actor that warns by its aggro radius says a line of the Trespass subtype | [combat behavior](ai/aggro-radius.md) |
 | Follower command busy wait | A follower that cannot start its walk is asked again for 10 s, then the order ends | [follower commands](ai/follower-commands.md) |

@@ -16,11 +16,21 @@ nonisolated extension InteractionRaycaster {
         shapes: [StaticCollisionShape],
         skipping: (FormID) -> Bool = { _ in false }
     ) -> InteractionRayHit? {
+        nearestHit(ray: ray, sets: sets, shapes: shapes) { !skipping($0.reference) }
+    }
+
+    /// The nearest hit on a shape that `stops` the ray.
+    public static func nearestHit(
+        ray: InteractionRay,
+        sets: [StaticCollisionSet],
+        shapes: [StaticCollisionShape],
+        stops: (StaticCollisionShape) -> Bool
+    ) -> InteractionRayHit? {
         var found: [OrderedHit] = []
         var nearest = Float.infinity
         for (setIndex, set) in sets.enumerated() {
             set.walk(along: segment(ray)) { shape, element in
-                if let hit = hit(ray: ray, shape: shape), !skipping(hit.reference) {
+                if stops(shape), let hit = hit(ray: ray, shape: shape) {
                     found.append(OrderedHit(set: setIndex, element: element, hit: hit))
                     nearest = min(nearest, hit.distance)
                 }
@@ -29,8 +39,7 @@ nonisolated extension InteractionRaycaster {
             }
         }
         found.sort { ($0.set, $0.element) < ($1.set, $1.element) }
-        let loose = shapes.compactMap { hit(ray: ray, shape: $0) }
-            .filter { !skipping($0.reference) }
+        let loose = shapes.filter(stops).compactMap { hit(ray: ray, shape: $0) }
         return Self.nearest(of: found.map(\.hit) + loose)
     }
 
@@ -38,16 +47,17 @@ nonisolated extension InteractionRaycaster {
     public static func hasHit(
         ray: InteractionRay,
         sets: [StaticCollisionSet],
-        shapes: [StaticCollisionShape]
+        shapes: [StaticCollisionShape],
+        stops: (StaticCollisionShape) -> Bool = { _ in true }
     ) -> Bool {
         var blocked = false
         for set in sets where !blocked {
             set.walk(along: segment(ray)) { shape, _ in
-                blocked = hit(ray: ray, shape: shape) != nil
+                blocked = stops(shape) && hit(ray: ray, shape: shape) != nil
                 return blocked ? -1 : .infinity
             }
         }
-        return blocked || shapes.contains { hit(ray: ray, shape: $0) != nil }
+        return blocked || shapes.contains { stops($0) && hit(ray: ray, shape: $0) != nil }
     }
 
     private static func segment(_ ray: InteractionRay) -> RaySegment {
@@ -73,13 +83,16 @@ nonisolated extension InteractionRaycaster {
     public static func topSurface(
         at position: SIMD2<Float>,
         sets: [StaticCollisionSet],
-        shapes: [StaticCollisionShape]
+        shapes: [StaticCollisionShape],
+        stops: (StaticCollisionShape) -> Bool = { _ in true }
     ) -> SIMD3<Float>? {
         func castDown(from top: Float, distance: Float) -> SIMD3<Float>? {
             let ray = InteractionRay(
                 origin: SIMD3(position, top), direction: SIMD3(0, 0, -1), maximumDistance: distance
             )
-            return ray.flatMap { nearestHit(ray: $0, sets: sets, shapes: shapes)?.position }
+            return ray.flatMap {
+                nearestHit(ray: $0, sets: sets, shapes: shapes, stops: stops)?.position
+            }
         }
         guard let rough = castDown(from: surfaceCeiling, distance: surfaceCeiling * 2) else {
             return nil

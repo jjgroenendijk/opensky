@@ -79,6 +79,8 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     public var emittanceRegion: UInt32?
     /// The placed reference the light belongs to, 0 for any other light.
     public var reference: UInt32 = 0
+    /// The fade value of the record, which `color` holds as a factor.
+    public var recordBrightness: Float = 1
     /// Set when the light's own model moves the node it hangs on.
     public var mount: LightMount?
 
@@ -110,10 +112,14 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
         return simd_min(colour, SIMD3(repeating: 1)) * regions.transition
     }
 
-    /// Position and colour this frame; a steady light or no `state` gives the base values.
+    /// Position and colour this frame; a steady light or no `state` gives the base values. A
+    /// script's `brightness` takes the place of the record's, and stops flicker and pulse.
     public func animated(
-        by state: LightAnimationState?
+        by state: LightAnimationState?, brightness: Float? = nil
     ) -> (position: SIMD3<Float>, color: SIMD3<Float>) {
+        if let brightness {
+            return (position, color / recordBrightness * brightness)
+        }
         guard let state, let animation else { return (position, color) }
         let sample = animation.sample(state.phases(of: animation, radius: radius))
         return (position + sample.offset, color * sample.intensity)

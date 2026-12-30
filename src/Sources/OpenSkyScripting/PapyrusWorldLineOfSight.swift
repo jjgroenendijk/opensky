@@ -22,11 +22,13 @@ extension PapyrusWorldRuntime.ScriptEvents {
         return true
     }
 
-    /// Checks every registered pair once and queues the events. Returns how many.
+    /// Runs one frame of checks and queues the events. Returns how many.
     @discardableResult
-    public func queueLineOfSightEvents(sees: (LineOfSightWatch.Pair) -> Bool?) -> Int {
+    public func queueLineOfSightEvents(
+        look: (LineOfSightWatch.Pair) -> LineOfSightWatch.Answer
+    ) -> Int {
         guard !world.lineOfSight.isEmpty else { return 0 }
-        let events = world.lineOfSight.step(isLive: { world.instancesByKey[$0] != nil }, sees: sees)
+        let events = world.lineOfSight.step(isLive: { world.instancesByKey[$0] != nil }, look: look)
         for event in events {
             world.enqueue(PapyrusScriptEvent(
                 target: event.instance,
@@ -44,13 +46,13 @@ extension PapyrusWorldRuntime.ScriptEvents {
 }
 
 extension PapyrusWorldStateBridge.LineOfSight {
-    /// Queues the line-of-sight events through the `seesTarget` seam. No seam, no events.
+    /// Queues the line-of-sight events through the `lookAtTarget` seam. No seam, no events.
     @discardableResult
     public func queueLineOfSightEvents() -> Int {
         guard
             let world = bridge.world,
-            let seesTarget = bridge.natives.perception.seesTarget else { return 0 }
-        return world.scriptEvents.queueLineOfSightEvents { seesTarget($0.viewer, $0.target) }
+            let look = bridge.natives.perception.lookAtTarget else { return 0 }
+        return world.scriptEvents.queueLineOfSightEvents { look($0.viewer, $0.target) }
     }
 }
 
@@ -73,14 +75,27 @@ extension PapyrusNativeFunctions.LineOfSightNatives {
                         let world = bridge.world, let receiver = call.receiver
                     else { return needsWorld(call) }
                     guard
-                        let viewer = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:)),
+                        let viewer = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
+                    else { return failure(call, "Cannot register for LOS from a None actor") }
+                    guard
                         let target = objectArgument(call, at: 1).flatMap(bridge.referenceKey(for:))
-                    else { return failure(call, "\(name) needs a viewer and a target") }
+                    else { return failure(call, "Cannot register for LOS for a None target") }
+                    if mode != nil, viewer != .player, !isActor(target, in: bridge) {
+                        return failure(
+                            call,
+                            "Cannot register for LOS between a non-player actor "
+                                + "and a non-actor"
+                        )
+                    }
                     let pair = LineOfSightWatch.Pair(viewer: viewer, target: target)
                     world.scriptEvents.registerLineOfSight(handle: receiver, pair: pair, mode: mode)
                     return .returned(.none)
                 })
             }
         }
+    }
+
+    private static func isActor(_ key: ReferenceKey, in bridge: PapyrusWorldStateBridge) -> Bool {
+        key == .player || bridge.isNonPlayerActor(key)
     }
 }

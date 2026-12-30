@@ -443,6 +443,11 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return takeDestructionChangesResult
     }
 
+    public func takeDestructionOutlooks() -> [DestructionOutlook] {
+        takeDestructionOutlooksCallCount += 1
+        return takeDestructionOutlooksResult
+    }
+
     @discardableResult
     public
     func reachActorDestructionStages(_ key: ReferenceKey, health: Float, baseHealth: Float)

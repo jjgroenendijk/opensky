@@ -1,6 +1,5 @@
-// Debug natives selected from the vanilla PEX census. `TraceStack` reads the call stack
-// the interpreter appends as a third argument. A user log is a name prefix in the native
-// log, not a separate file (<https://ck.uesp.net/wiki/OpenUserLog_-_Debug>).
+// Debug natives. `TraceStack` reads the call stack the interpreter appends as a third
+// argument. The rules are in docs/skyrim/scripting/papyrus-log.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -19,7 +18,12 @@ extension PapyrusNativeFunctions.DebugNatives {
             guard let message = string(call, at: 0) else {
                 return failure(call, "Trace needs a string message")
             }
+            let severity = integer(call, at: 1) ?? 0
+            guard ScriptLogSeverity(papyrus: severity) != nil else {
+                return rangeError(call, severity, context)
+            }
             context.log.append("Trace: \(message)")
+            context.logBook.trace(message)
             debugLogger.info("\(message, privacy: .public)")
             return .returned(.none)
         })
@@ -28,13 +32,18 @@ extension PapyrusNativeFunctions.DebugNatives {
             functionName: "TraceStack"
         ) { call, context in
             let message = string(call, at: 0) ?? "Tracing stack on request"
-            let stack = string(call, at: 2) ?? ""
-            let text = stack.isEmpty ? message : "\(message)\n\(stack)"
-            context.log.append("TraceStack: \(text)")
-            switch integer(call, at: 1) ?? 0 {
-            case 2: debugLogger.error("\(text, privacy: .public)")
-            case 1: debugLogger.warning("\(text, privacy: .public)")
-            default: debugLogger.info("\(text, privacy: .public)")
+            let value = integer(call, at: 1) ?? 0
+            guard let severity = ScriptLogSeverity(papyrus: value) else {
+                return rangeError(call, value, context)
+            }
+            let stack = (string(call, at: 2) ?? "").split(separator: "\n").map(String.init)
+            let text = ScriptLogMessage.text(severity, message, stack: stack)
+            context.log.append(text)
+            context.logBook.trace(text)
+            switch severity {
+            case .error: debugLogger.error("\(text, privacy: .public)")
+            case .warning: debugLogger.warning("\(text, privacy: .public)")
+            case .info: debugLogger.info("\(text, privacy: .public)")
             }
             return .returned(.none)
         })
@@ -54,22 +63,32 @@ extension PapyrusNativeFunctions.DebugNatives {
         })
     }
 
+    /// Written only with tracing on, as the text itself would be.
+    private static func rangeError(
+        _ call: PapyrusNativeCall, _ severity: Int32, _ context: PapyrusNativeContext
+    ) -> PapyrusNativeResult {
+        guard context.logBook.options.isTracing else {
+            return .returned(call.returnType.defaultValue)
+        }
+        return failure(call, ScriptLogSeverity.rangeError(severity))
+    }
+
     private static func installUserLogs(into registry: inout PapyrusNativeRegistry) {
         registry.register(PapyrusNativeFunction(
             scriptName: "Debug",
             functionName: "OpenUserLog"
         ) { call, context in
-            guard let name = string(call, at: 0), !name.isEmpty else {
+            guard let name = string(call, at: 0) else {
                 return failure(call, "OpenUserLog needs a log name")
             }
-            return .returned(.boolean(context.openUserLogs.insert(name).inserted))
+            return .returned(.boolean(context.logBook.openUserLog(name)))
         })
         registry.register(PapyrusNativeFunction(
             scriptName: "Debug",
             functionName: "CloseUserLog"
         ) { call, context in
             if let name = string(call, at: 0) {
-                context.openUserLogs.remove(name)
+                context.logBook.closeUserLog(name)
             }
             return .returned(.none)
         })
@@ -77,10 +96,13 @@ extension PapyrusNativeFunctions.DebugNatives {
             scriptName: "Debug",
             functionName: "TraceUser"
         ) { call, context in
+            let severity = integer(call, at: 2) ?? 0
+            guard ScriptLogSeverity(papyrus: severity) != nil else {
+                return rangeError(call, severity, context)
+            }
             guard
-                let name = string(call, at: 0),
-                context.openUserLogs.contains(name),
-                let message = string(call, at: 1)
+                let name = string(call, at: 0), let message = string(call, at: 1),
+                context.logBook.traceUser(name, message)
             else { return .returned(.boolean(false)) }
             context.log.append("\(name): \(message)")
             debugLogger.info("\(name, privacy: .public): \(message, privacy: .public)")

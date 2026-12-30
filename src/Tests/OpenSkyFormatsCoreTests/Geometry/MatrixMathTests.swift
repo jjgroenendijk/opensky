@@ -191,14 +191,15 @@ struct MatrixMathTests {
         }
     }
 
-    /// Straight up leaves the outer two angles degenerate; the convention is
-    /// that X takes zero and Z carries the whole rotation.
-    @Test func eulerAnglesResolveTheStraightUpDegeneracyOntoZ() {
+    /// Straight up leaves the outer two angles degenerate; as in the game, Z is zero and X
+    /// takes the whole turn (docs/skyrim/scripting/papyrus-translation.md#the-path).
+    @Test(arguments: [Float.pi / 2, -.pi / 2])
+    func eulerAnglesResolveTheStraightUpDegeneracyOntoX(tilt: Float) {
         let matrix = MatrixMath.placement(
-            position: .zero, rotation: SIMD3(0, -.pi / 2, 0.8), scale: 1
+            position: .zero, rotation: SIMD3(0.3, tilt, 0.8), scale: 1
         )
         let recovered = MatrixMath.eulerAngles(of: simd_quatf(matrix))
-        #expect(recovered.x == 0)
+        #expect(recovered.z == 0)
         let rebuilt = MatrixMath.placement(position: .zero, rotation: recovered, scale: 1)
         for column in 0 ..< 3 {
             #expect(simd_length(matrix[column] - rebuilt[column]) < 1e-3)

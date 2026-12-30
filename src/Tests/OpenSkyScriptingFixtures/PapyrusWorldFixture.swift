@@ -285,7 +285,7 @@ public enum PapyrusWorldFixture {
     /// what every world native returns rather than crashing or guessing.
     public static func isInvalidArguments(_ result: PapyrusNativeResult) -> Bool {
         switch result {
-        case .failed(.invalidArguments), .failed(.noNativeObject): true
+        case .failed(.invalidArguments), .failed(.noNativeObject), .failed(.objectError): true
         default: false
         }
     }

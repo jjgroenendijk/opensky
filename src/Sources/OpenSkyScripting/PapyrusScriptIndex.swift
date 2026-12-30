@@ -41,7 +41,8 @@ final class PapyrusScriptIndex {
             var functions: [String: PapyrusCompiledFunction] = [:]
             for named in state.functions where functions[PapyrusName.key(named.name)] == nil {
                 functions[PapyrusName.key(named.name)] = PapyrusCompiledFunction(
-                    named.function, ordinal: ordinal
+                    named.function, ordinal: ordinal,
+                    place: PexFunctionPlace(state: state.name, name: named.name)
                 )
                 ordinal += 1
             }
@@ -55,11 +56,17 @@ final class PapyrusScriptIndex {
             let key = PapyrusName.key(property.name)
             guard seen.insert(key).inserted else { continue }
             if let handler = property.readHandler {
-                reads[key] = PapyrusCompiledFunction(handler, ordinal: ordinal)
+                reads[key] = PapyrusCompiledFunction(
+                    handler, ordinal: ordinal,
+                    place: PexFunctionPlace(name: property.name, kind: .getter)
+                )
                 ordinal += 1
             }
             if let handler = property.writeHandler {
-                writes[key] = PapyrusCompiledFunction(handler, ordinal: ordinal)
+                writes[key] = PapyrusCompiledFunction(
+                    handler, ordinal: ordinal,
+                    place: PexFunctionPlace(name: property.name, kind: .setter)
+                )
                 ordinal += 1
             }
         }

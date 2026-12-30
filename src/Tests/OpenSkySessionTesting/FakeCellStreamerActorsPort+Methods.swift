@@ -238,6 +238,11 @@ nonisolated extension FakeCellStreamerActorsPort {
         return isActorWalkingResult
     }
 
+    public func npcPathAhead(of actor: ReferenceKey) -> [SIMD3<Float>] {
+        npcPathAheadCalls.append(actor)
+        return npcPathAheadResult
+    }
+
     public func npcPathPoint(of actor: ReferenceKey) -> SIMD3<Float>? {
         npcPathPointCalls.append(actor)
         return npcPathPointResult

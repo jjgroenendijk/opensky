@@ -20,6 +20,7 @@ final class FakeActorRecords: ActorRecordsPort {
     var actorValueBaselines: ActorValueBaselineResolver?
     var speechCheckSettings = SpeechCheckSettings.fallback
     var miscStatSources = MiscStatSources()
+    var presentationRecords: PresentationRecordStore?
     var dragonFlightSettings = DragonFlightSettings()
     var idleStore: IdleStore?
     var mountMovementConfiguration = PlayerMovementConfiguration.synthetic

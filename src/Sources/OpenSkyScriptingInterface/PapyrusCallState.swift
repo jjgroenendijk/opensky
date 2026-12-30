@@ -187,6 +187,9 @@ nonisolated public struct PapyrusCallSnapshot: Equatable, Sendable {
     public var scripts: [PapyrusSavedScript] = []
     public var fragmentEvents: [PapyrusSavedFragmentEvent] = []
     public var questScripts: [PapyrusSavedQuestScript] = []
+    public var registrations: [PapyrusSavedRegistration] = []
+    /// The names of the open user logs, in order.
+    public var openUserLogs: [String] = []
 
     public static let empty = Self()
 
@@ -194,5 +197,6 @@ nonisolated public struct PapyrusCallSnapshot: Equatable, Sendable {
 
     public var isEmpty: Bool {
         calls.isEmpty && scripts.isEmpty && fragmentEvents.isEmpty && questScripts.isEmpty
+            && registrations.isEmpty && openUserLogs.isEmpty
     }
 }

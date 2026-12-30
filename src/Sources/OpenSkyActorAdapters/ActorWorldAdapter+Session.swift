@@ -73,7 +73,8 @@ extension ActorWorldAdapter {
             if let self {
                 let actors = combatActors()
                 breathStep.advanceDamagingWater(
-                    delta: delta, actors: actors, holder: actorValueHolder(for:)
+                    delta: delta, actors: actors, marks: &gameSession.motion.waterMarks,
+                    holder: actorValueHolder(for:)
                 )
                 let frame = ActorWaterFrame(
                     delta: delta, breathSeconds: gameSession.motion.breath.settings.breathSeconds,

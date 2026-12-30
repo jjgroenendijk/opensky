@@ -66,8 +66,8 @@ extension PapyrusNativeCalls {
         switch dispatch(typedCall) {
         case let .returned(returned), let .deviated(returned, _):
             value = returned
-        case .failed:
-            value = .none
+        case let .failed(failure):
+            value = failure.answersDefault ? typedCall.returnType.defaultValue : .none
         case let .suspended(request):
             return .suspended(suspend(
                 call: typedCall,
@@ -128,7 +128,7 @@ extension PapyrusNativeCalls {
         switch result {
         case let .failed(failure):
             runtime.tally.noteNativeFailure(failure, call: call)
-            runtime.scriptLog.error(errorText(of: failure, call: call))
+            log(failure, of: call)
         case let .deviated(_, deviation):
             runtime.tally.noteDeviation(deviation, call: call)
         case let .returned(value):
@@ -141,10 +141,23 @@ extension PapyrusNativeCalls {
         return result
     }
 
-    private func errorText(of failure: PapyrusNativeFailure, call: PapyrusNativeCall) -> String {
-        if case let .invalidArguments(_, detail) = failure {
-            return detail
+    private func log(_ failure: PapyrusNativeFailure, of call: PapyrusNativeCall) {
+        switch failure {
+        case let .invalidArguments(_, detail):
+            interpreter.logNativeError(detail, call: call)
+        case let .objectError(_, detail):
+            let object = call.receiver.map {
+                interpreter.objectText($0, typed: call.scriptName)
+            }
+            interpreter.logNativeError(
+                ScriptLogMessage.objectError(detail, object: object), call: call
+            )
+        case .unimplemented, .noNativeObject:
+            interpreter.logError(errorText(of: failure, call: call))
         }
+    }
+
+    private func errorText(of failure: PapyrusNativeFailure, call: PapyrusNativeCall) -> String {
         if case .noNativeObject = failure {
             return Self.noObjectText(call.functionName)
         }
@@ -174,9 +187,7 @@ extension PapyrusNativeCalls {
             call.scriptName.caseInsensitiveCompare("Debug") == .orderedSame,
             call.functionName.caseInsensitiveCompare("TraceStack") == .orderedSame
         else { return call }
-        let lines = interpreter.frames.reversed().map { frame in
-            "  \(frame.ownerScript.name) at instruction \(max(0, frame.instructionIndex - 1))"
-        }
+        let lines = interpreter.stackLines(innermost: call)
         var arguments = Array(call.arguments.prefix(2))
         while arguments.count < 2 {
             arguments.append(arguments.isEmpty ? .string("Tracing stack on request") : .integer(0))

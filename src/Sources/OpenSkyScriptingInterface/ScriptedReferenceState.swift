@@ -12,8 +12,8 @@ nonisolated public struct ScriptedReferenceState: WorldStateComponent, Sendable 
     public private(set) var flags: [String: Bool]
     public private(set) var values: [String: Float]
     public private(set) var forms: [String: ReferenceKey]
-    /// Forms a script added to a list, in the order added.
-    public private(set) var addedForms: [ReferenceKey]
+    /// Forms a script added to a list, in the order added. Nil is a reference that was erased.
+    public private(set) var addedForms: [ReferenceKey?]
 
     public static var componentKind: WorldStateComponentKind {
         .scriptedState
@@ -23,7 +23,7 @@ nonisolated public struct ScriptedReferenceState: WorldStateComponent, Sendable 
         flags: [String: Bool] = [:],
         values: [String: Float] = [:],
         forms: [String: ReferenceKey] = [:],
-        addedForms: [ReferenceKey] = []
+        addedForms: [ReferenceKey?] = []
     ) {
         self.flags = Dictionary(flags.map { ($0.key.lowercased(), $0.value) }) { _, last in last }
         self.values = Dictionary(values.map { ($0.key.lowercased(), $0.value) }) { _, last in last }
@@ -59,7 +59,7 @@ nonisolated public struct ScriptedReferenceState: WorldStateComponent, Sendable 
         forms[name.lowercased()] = form
     }
 
-    public mutating func setAddedForms(_ forms: [ReferenceKey]) {
+    public mutating func setAddedForms(_ forms: [ReferenceKey?]) {
         addedForms = forms
     }
 }

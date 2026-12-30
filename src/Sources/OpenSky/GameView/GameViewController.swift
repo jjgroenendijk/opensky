@@ -18,6 +18,8 @@ import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRenderResources
+import OpenSkyScriptAdapters
+import OpenSkyScripting
 import OpenSkyScriptingInterface
 import OpenSkyShaders
 import OpenSkyWorld
@@ -112,6 +114,17 @@ final class GameViewController: NSViewController, GameWindowContent {
     var controlMapLoader: (() throws -> ControlMapFile)?
     /// The data root agent control reports and teleports load plugins from.
     var dataRoot: GameDataRoot?
+    /// The files of the script log. They stay open over a load, and close with the game.
+    private(set) lazy var scriptLogs = ScriptLogBook(
+        options: dataRoot.map { root in
+            ScriptLogOptions(ini: INISettings.load(
+                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? ScriptLogOptions(),
+        files: ScriptLogDisk(folder: ScriptLogDisk.defaultFolder),
+        now: { Date() },
+        calendar: Calendar(identifier: .gregorian)
+    )
 
     override func loadView() {
         let gameView = GameMetalView(frame: NSRect(x: 0, y: 0, width: 1280, height: 720))
@@ -123,6 +136,7 @@ final class GameViewController: NSViewController, GameWindowContent {
         super.viewDidLoad()
 
         guard let mtkView = view as? MTKView else { return }
+        scriptLogs.start()
 
         if let startupErrorMessage {
             show(message: startupErrorMessage)
@@ -235,7 +249,8 @@ final class GameViewController: NSViewController, GameWindowContent {
                 newGame: newGame,
                 continueSlot: continueSlot
             ),
-            dataRoot: dataRoot
+            dataRoot: dataRoot,
+            scriptLogs: scriptLogs
         )
     }
 }

@@ -11,6 +11,7 @@ import OpenSkyLaunch
 import OpenSkyLoading
 import OpenSkyMenuAdapters
 import OpenSkyReference
+import OpenSkyScripting
 import OpenSkyWorld
 import OpenSkyWorldInterface
 
@@ -83,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_: Notification) {
         worldLoader.cancel()
         agentControl?.shutdown()
+        gameWindows.game?.scriptLogs.finish()
         hiddenRunActivity.map(ProcessInfo.processInfo.endActivity)
     }
 
@@ -158,9 +160,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isPlaying = false
     }
 
-    /// Stops the draw loop of a game view that is leaving its window.
+    /// Stops the draw loop of a game view that is leaving its window, and closes its logs.
     private func pauseRendering(_ game: GameViewController?) {
         (game?.viewIfLoaded as? MTKView)?.isPaused = true
+        game?.scriptLogs.finish()
     }
 
     // MARK: - Settings

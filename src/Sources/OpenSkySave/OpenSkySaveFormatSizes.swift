@@ -75,6 +75,11 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `PQSC` entry: two plugin keys with empty names (7 each), an empty script name
     /// (2), and the flag byte (1).
     static let minimumQuestScriptSize = 17
+    /// Smallest `PREG` entry: a plugin key with an empty name (7), the effect flag (1), an
+    /// empty script name (2), and the kind (1).
+    static let minimumRegistrationSize = 11
+    /// Smallest `PLOG` entry: an empty name.
+    static let minimumUserLogSize = 2
     /// Smallest number of bytes a single `QSTS` entry can occupy: a plugin key
     /// with an empty name (1 + 2 + 4), the running/completed flag byte (1), a
     /// zero stage count (4), a zero objective count (4), a zero global copy count (4),
@@ -230,9 +235,11 @@ nonisolated extension OpenSkySaveFormat {
     /// `IDLP` entry: the smallest key and cell (8), an empty plugin name (2), the object
     /// ID (4), and the target byte.
     static let minimumIdlePlayEntrySize = 15
-    /// `TRNS` entry: the smallest key and cell (8), four vectors (48), two speeds (8),
-    /// and the warning byte.
-    static let translationEntrySize = 65
+    /// `TRNS` entry: the smallest key and cell (8), seven vectors (84), two speeds and
+    /// the progress (12), and the turning byte.
+    static let translationEntrySize = 105
+    /// `GSEQ` entry: the smallest key and cell (8), an empty name (2), and the seconds (4).
+    static let minimumObjectSequenceEntrySize = 14
     /// `SOCL` entry: the smallest key and cell (8) and the flag byte.
     static let minimumSocialStateEntrySize = 9
     /// `AVDM` entry: the smallest key and cell (8) and three amounts (12).

@@ -70,6 +70,12 @@ nonisolated public struct CellCollisionAccumulator: Sendable {
     /// The box around the bodies fixed in place.
     public var fixedBodyBounds: ModelBounds?
 
+    mutating func include(fixedBodies boxes: [ModelBounds]) {
+        fixedBodyBounds = boxes.reduce(fixedBodyBounds) { whole, box in
+            whole?.union(box) ?? box
+        }
+    }
+
     /// The per-model tallies that hold whether or not any body is placed.
     mutating func record(model: NIFCollisionModel) {
         if !model.bodies.isEmpty {
@@ -141,6 +147,7 @@ nonisolated struct ShapePlacement: Sendable {
     let transform: float4x4
     let reference: FormID
     let layer: UInt8
+    var keyframed: KeyframedBody?
 }
 
 nonisolated public struct CellCollisionGridEntry: Sendable {

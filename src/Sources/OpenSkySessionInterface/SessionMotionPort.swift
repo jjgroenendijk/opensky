@@ -13,6 +13,8 @@ public import simd
 /// `GameSessionPort`.
 public protocol SessionMotionPort: AnyObject {
     var actorWater: [ReferenceKey: ActorWaterBreath] { get }
+    /// Which actors were in water when they last lived with a loaded body.
+    var waterMarks: [ReferenceKey: ActorWaterMark] { get }
     var collisionQuery: CapsuleWorldCollider.CandidateQuery? { get }
     /// Where the drawn first-person eye is, less where the body puts it.
     var eyeSpringOffset: SIMD3<Float> { get }

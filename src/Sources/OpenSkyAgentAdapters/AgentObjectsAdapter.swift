@@ -202,8 +202,9 @@ extension AgentObjectsAdapter {
         return .array(moves.keys.sorted().compactMap { key in
             moves[key].map { move in
                 [
-                    "ref": .string(key.description), "position": .init(move.position),
-                    "target": .init(move.targetPosition), "speed": .init(move.speed)
+                    "ref": .string(key.description), "start": .init(move.start.position),
+                    "target": .init(move.target.position), "speed": .init(move.speed),
+                    "progress": .init(move.progress)
                 ]
             }
         })

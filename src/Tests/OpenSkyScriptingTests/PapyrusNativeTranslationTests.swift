@@ -1,13 +1,15 @@
-// `TranslateTo`, `SplineTranslateTo`, and `StopTranslation` through the bridge: the live
-// pose scripts read, the events in order, and the one store write at the end.
+// The translation natives through the bridge: the live pose scripts read, the events in order,
+// what other calls do to a running move, and the one store write at the end.
 
 import Foundation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 import OpenSkyScriptingInterface
 @testable import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -67,56 +69,154 @@ struct PapyrusNativeTranslationTests {
         session.worldState.component(ReferenceTransformOverride.self, for: Self.moverKey)
     }
 
+    /// One update of a 100 unit a second move ends within a tenth of its step.
+    private func isAbout(_ value: Float?, _ expected: Float) -> Bool {
+        value.map { abs($0 - expected) <= abs(expected) * 0.1 + 0.001 } ?? false
+    }
+
     @Test func scriptsReadTheLivePoseAndTheStoreGetsOnlyTheEnd() {
         #expect(translate(toX: 100, angleZ: 90) == .returned(.none))
         advance(0.5)
-        #expect(isNear(number("GetPositionX"), 50))
-        #expect(isNear(number("GetAngleZ"), 45))
+        #expect(isAbout(number("GetPositionX"), 50))
+        #expect(isAbout(number("GetAngleZ"), 45))
         #expect(storedTransform == nil)
-        #expect(session.bridge.scriptedMoves.translationPoses[Self.moverKey]?.position.x == 50)
+        #expect(session.dispatch.notes.isEmpty)
 
-        advance(0.5)
+        advance(1)
         #expect(storedTransform?.position == SIMD3(100, 0, 0))
         #expect(session.bridge.runState.translations.isEmpty)
         #expect(session.dispatch.notes == ["almost", "complete"])
     }
 
-    @Test func aNewRequestFailsTheRunningMove() {
+    @Test func aNewRequestReplacesTheRunningMoveWithNoEvent() {
         _ = translate(toX: 100)
         advance(0.25)
         _ = translate(toX: -100)
         PapyrusWorldFixture.drain(session.world)
-        #expect(session.dispatch.notes == ["failed"])
-        advance(0.25)
-        #expect(isNear(number("GetPositionX"), 0))
+        #expect(session.dispatch.notes.isEmpty)
+        advance(0.5)
+        #expect((number("GetPositionX") ?? 0) < 0)
     }
 
-    @Test func stopLeavesTheReferenceWhereItIsWithNoEvent() {
+    @Test func stopLeavesTheReferenceWhereItIsAndFailsTheMove() {
         _ = translate(toX: 100)
         advance(0.25)
+        let place = number("GetPositionX")
         call("StopTranslation")
         advance(1)
-        #expect(isNear(storedTransform?.position.x, 25))
+        #expect(storedTransform?.position.x == place)
+        #expect(session.dispatch.notes == ["failed"])
+        call("StopTranslation")
+        PapyrusWorldFixture.drain(session.world)
+        #expect(session.dispatch.notes == ["failed"])
+    }
+
+    @Test func aPlacedOrTurnedReferenceGoesBackToItsPath() {
+        call("TranslateTo", [100, 0, 0, 0, 0, 0, 100, 30])
+        advance(0.25)
+        call("SetPosition", [5, 500, 5])
+        call("SetAngle", [0, 0, 90])
+        #expect(isNear(number("GetAngleZ"), 90))
+        advance(0.25)
+        #expect(isNear(number("GetPositionY"), 0))
+        #expect(isNear(number("GetAngleZ"), 82.5))
         #expect(session.dispatch.notes.isEmpty)
     }
 
-    @Test func setPositionEndsTheMove() {
+    @Test func aMoveWithoutThreeDFailsAndLeavesNothingRunning() {
+        session.worldState.set(ReferenceEnableState(isEnabled: false), for: Self.moverKey)
+        #expect(PapyrusWorldFixture.isInvalidArguments(translate(toX: 100)))
+        PapyrusWorldFixture.drain(session.world)
+        #expect(session.dispatch.notes == ["failed"])
+        #expect(session.bridge.runState.translations.isEmpty)
+    }
+
+    @Test func aDisabledReferenceGoesOnUnseen() {
         _ = translate(toX: 100)
         advance(0.25)
-        call("SetPosition", [5, 5, 5])
-        advance(1)
-        #expect(storedTransform?.position == SIMD3(5, 5, 5))
-        #expect(session.dispatch.notes.isEmpty)
+        session.worldState.set(ReferenceEnableState(isEnabled: false), for: Self.moverKey)
+        #expect(PapyrusWorldFixture.isInvalidArguments(translate(toX: -100)))
+        PapyrusWorldFixture.drain(session.world)
+        #expect(session.dispatch.notes == ["failed"])
+        advance(2)
+        #expect(session.dispatch.notes == ["failed", "almost", "complete"])
     }
 
-    @Test func splineMovesInAStraightLineAtItsOwnSpeed() {
-        #expect(call("SplineTranslateTo", [100, 0, 0, 0, 0, 0, 3, 200]) == .returned(.none))
+    @Test func anyOtherFailureRemovesTheRunningMove() {
+        _ = translate(toX: 100)
         advance(0.25)
-        #expect(isNear(number("GetPositionX"), 50))
+        #expect(PapyrusWorldFixture.isInvalidArguments(
+            call("TranslateTo", [.nan, 0, 0, 0, 0, 0, 100])
+        ))
+        PapyrusWorldFixture.drain(session.world)
+        #expect(session.dispatch.notes == ["failed"])
+        #expect(session.bridge.runState.translations.isEmpty)
     }
 
-    @Test func aStillSpeedFails() {
-        #expect(PapyrusWorldFixture.isInvalidArguments(call("TranslateTo", [1, 0, 0, 0, 0, 0, 0])))
+    @Test func aSplineLeavesTheStraightLine() {
+        #expect(call("SplineTranslateTo", [100, 0, 0, 0, 0, 90, 300, 100]) == .returned(.none))
+        advance(0.25)
+        #expect((number("GetPositionY") ?? 0) > 10)
+        advance(20)
+        #expect(storedTransform?.position == SIMD3(100, 0, 0))
+        #expect(isNear(number("GetAngleZ"), 90))
+    }
+
+    @Test func aStillSpeedCreeps() {
+        #expect(call("TranslateTo", [1, 0, 0, 0, 0, 0, 0]) == .returned(.none))
+        advance(1)
+        #expect(isAbout(number("GetPositionX"), 0.05))
+    }
+
+    private func moveToNode(_ name: String) -> PapyrusNativeResult {
+        let handle = session.world.objectHandle(for: Self.moverKey)
+        return registry.invoke(PapyrusWorldFixture.methodCall(
+            "ObjectReference", "SplineTranslateToRefNode", receiver: handle,
+            arguments: [
+                .object(handle), .string(name), .float(0), .float(100),
+                .float(0)
+            ]
+        ))
+    }
+
+    @Test func aSplineGoesToTheNodeOfAReference() {
+        let node = MatrixMath.placement(
+            position: SIMD3(0, 40, 0), rotation: SIMD3(0, 0, 1), scale: 2
+        )
+        session.bridge.gameNatives.nodeTransform = { _, name, _ in
+            name == "Top" ? .found(node) : .missing
+        }
+        #expect(PapyrusWorldFixture.isInvalidArguments(moveToNode("None")))
+        #expect(moveToNode("Top") == .returned(.none))
+        advance(5)
+        #expect(storedTransform?.position == SIMD3(0, 40, 0))
+        #expect(isNear(storedTransform?.rotation.z, 1))
+        #expect(session.dispatch.notes == ["failed", "almost", "complete"])
+    }
+
+    @Test func aNodeOfALoadingModelStartsTheMoveLater() {
+        var later: ((simd_float4x4?) -> PapyrusValue)?
+        session.bridge.gameNatives.nodeTransform = { _, _, then in
+            later = then
+            return .loading(token: 7)
+        }
+        #expect(moveToNode("Top") == .suspended(.external(7)))
+        #expect(session.bridge.runState.translations.isEmpty)
+        _ = later?(MatrixMath.translation(SIMD3(0, 40, 0)))
+        #expect(session.bridge.runState.translations.count == 1)
+    }
+
+    @Test func anEndedMoveIsDrawnAtItsEndUntilTheCellIsBuilt() {
+        var isWaiting = true
+        session.bridge.natives.session.awaitsRebuild = { _ in isWaiting }
+        _ = translate(toX: 1)
+        advance(1)
+        #expect(session.bridge.runState.translations.isEmpty)
+        advance(1)
+        #expect(session.bridge.scriptedMoves.translationPoses[Self.moverKey]?.position.x == 1)
+        isWaiting = false
+        advance(1)
+        #expect(session.bridge.scriptedMoves.translationPoses.isEmpty)
     }
 
     @Test func aLoadedGameDropsRunningMoves() {
@@ -132,9 +232,10 @@ struct PapyrusNativeTranslationTests {
         #expect(bridge.translate(Self.moverKey, to: SIMD3(100, 0, 0), speed: 100))
         advance(0.5)
         let saved = bridge.savedTranslations()
-        #expect(saved[Self.moverKey]?.position.x == 50)
+        let place = bridge.scriptedMoves.translationPoses[Self.moverKey]
+        #expect(isAbout(place?.position.x, 50))
         bridge.restoreTranslations(saved)
-        #expect(bridge.scriptedMoves.translationPoses[Self.moverKey]?.position.x == 50)
+        #expect(bridge.scriptedMoves.translationPoses[Self.moverKey] == place)
         #expect(bridge.savedTranslations() == saved)
     }
 

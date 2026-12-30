@@ -6,6 +6,7 @@ import OpenSkyBehavior
 import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 @testable import OpenSkyFormatsMesh
 @testable import OpenSkyObjectAnimation
 import OpenSkyRenderCore
@@ -24,6 +25,10 @@ private final class ParticleMeshWorld: NodeControllerWorld, ObjectBehaviorWorld 
 
     func residentNodeAnimations() -> [CellNodeAnimation] {
         meshes
+    }
+
+    func referenceKey(of reference: UInt32) -> ReferenceKey? {
+        .generated(UInt64(reference))
     }
 
     func nodeSequencePassed(textKey _: String, reference _: UInt32) {}

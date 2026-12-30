@@ -43,6 +43,7 @@ extension PapyrusWorldStateBridge.LeveledEdits {
             else { continue }
             let entries = state.addedForms.compactMap { form -> LeveledList.Entry? in
                 guard
+                    let form,
                     let level = state.value(Self.addedLevelName(form)),
                     let id = bridge.localFormID(of: form)
                 else { return nil }

@@ -5,6 +5,7 @@
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
 import OpenSkyConditions
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -26,7 +27,7 @@ struct AIBumpsTests {
         session.walkController.capsule = CombatActorObservation(
             key: .player, feet: .zero
         ).capsule
-        session.locomotion.status.gaitValue = ScriptPathWaits.gait(forSpeed: 0)
+        session.locomotion.status.gaitValue = NamedGait.gait("walk")
         host.fakeActorWorld.combatActorsResult = [
             CombatActorObservation(key: Self.farmer, feet: SIMD3(20, 0, 0))
         ]

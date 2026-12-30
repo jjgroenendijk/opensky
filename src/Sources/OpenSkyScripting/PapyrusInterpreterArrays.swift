@@ -187,7 +187,7 @@ extension PapyrusRuntime.Interpreter {
     ) throws(PapyrusFault) -> Int {
         let last = elements.count - 1
         guard start <= last, start >= (reverse ? -1 : 0) else {
-            runtime.scriptLog.error(
+            logError(
                 "Array start index \(start) is out of range (\(reverse ? "-1" : "0")-\(last))"
             )
             return -1

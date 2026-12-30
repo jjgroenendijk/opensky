@@ -13,6 +13,16 @@ nonisolated public enum PapyrusNativeFailure: Equatable, Sendable {
     /// The receiver has no object in the world, or one of the wrong type. The script log
     /// has the game's text for it; `detail` says what OpenSky missed.
     case noNativeObject(function: String, detail: String)
+    /// An error about the receiver, whose text the script log puts in front of `detail`.
+    case objectError(function: String, detail: String)
+
+    /// The native ran, so its caller gets the default of the return type and no `None`.
+    public var answersDefault: Bool {
+        switch self {
+        case .invalidArguments, .objectError: true
+        case .unimplemented, .noNativeObject: false
+        }
+    }
 }
 
 nonisolated public enum PapyrusNativeSuspension: Equatable, Sendable {

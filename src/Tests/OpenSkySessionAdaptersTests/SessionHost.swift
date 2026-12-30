@@ -20,7 +20,8 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
     RuntimeStateConditionReadsHost, RuntimeStateGamePackagesHost,
     RuntimeStateInventoryFactsHost, RuntimeStateLiveSeamsHost, RuntimeStateReferenceMotionHost,
     RuntimeStateSurroundingsHost,
-    RuntimeStateSaveContentsHost, RuntimeStateSessionClockHost, RuntimeStateSessionLoadHost,
+    RuntimeStateRunningStateHost, RuntimeStateSaveContentsHost,
+    RuntimeStateSessionClockHost, RuntimeStateSessionLoadHost,
     RuntimeStateWorldHost, SaveGameWorldHost, SaveRefusalHost, SkyrimSaveExportHost,
     SkyrimSaveImportHost
 {
@@ -57,6 +58,12 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
         idles.furnitureResolution = .empty
         let fake = FakeIdleWorldPort()
         fake.idles = idles
+        return fake
+    }()
+
+    let fakeNodeControllers: FakeNodeControllerPort = {
+        let fake = FakeNodeControllerPort()
+        fake.savedSequencesResult = [:]
         return fake
     }()
 
@@ -251,6 +258,10 @@ final class SessionHost: AudioListenerHost, AudioMixHost, AudioWorldHost,
 
     var mountWorld: any MountWorldPort {
         fakeMountWorld
+    }
+
+    var nodeControllers: any NodeControllerPort {
+        fakeNodeControllers
     }
 
     var packages: any PackagePort {

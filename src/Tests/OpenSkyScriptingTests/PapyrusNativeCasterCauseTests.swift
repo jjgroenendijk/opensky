@@ -84,7 +84,11 @@ struct PapyrusNativeCasterCauseTests {
         #expect(meshes.sequences.first?.startOver == true)
         #expect(meshes.sequences.first?.easeIn == 0.5)
         meshes.sequencePlay = .noSequence
-        #expect(play() == .returned(.boolean(false)))
+        guard case let .failed(failure) = play() else {
+            Issue.record("a missing sequence is an error")
+            return
+        }
+        #expect(failure.answersDefault, "the script gets false")
     }
 
     @Test func theGamepadNativesReachTheController() throws {

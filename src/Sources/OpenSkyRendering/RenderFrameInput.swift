@@ -135,6 +135,8 @@ public struct RenderInstancePoses {
     public var skyStaticFades: [UInt32: Float] = [:]
     /// The same for dead bodies a script moves.
     public var bodyFades: [UInt32: Float] = [:]
+    /// The brightness of each placed light that a script fades, in place of its record's.
+    public var lightBrightness: [UInt32: Float] = [:]
 
     private(set) var revision = PoseRevision.unchanged
 

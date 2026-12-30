@@ -19,6 +19,7 @@ nonisolated enum DynamicContactPatch {
             let match = groups.firstIndex { group in
                 let first = contacts[group[0]]
                 return first.body == contact.body && first.other == contact.other
+                    && first.surfaceMotion == contact.surfaceMotion
                     && simd_dot(first.normal, contact.normal) >= sameSurfaceCosine
             }
             if let match {
@@ -58,7 +59,8 @@ nonisolated enum DynamicContactPatch {
             friction: first.friction,
             restitution: first.restitution,
             surfaceMaterial: first.surfaceMaterial,
-            shapeReference: first.shapeReference
+            shapeReference: first.shapeReference,
+            surfaceMotion: first.surfaceMotion
         )
     }
 

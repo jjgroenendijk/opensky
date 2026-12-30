@@ -98,7 +98,8 @@ extension PapyrusWorldStateBridge.QuestScripts {
 
     @discardableResult
     public func incrementStat(_ name: String, by amount: Int32) -> Bool {
-        bridge.worldState.incrementMiscStat(name, by: amount)
+        bridge.runState.silentStatWrites.insert(bridge.worldState.nextJournalSequence)
+        return bridge.worldState.incrementMiscStat(name, by: amount)
     }
 
     public func queryStat(_ name: String) -> Int32 {

@@ -146,7 +146,7 @@ nonisolated public enum MatrixMath: Sendable {
 
     /// The euler triple whose `Rx(-x) * Ry(-y) * Rz(-z)` reproduces `orientation`,
     /// so a rigid body's quaternion can persist as record euler angles.
-    /// Y comes back in `-pi/2 ... pi/2`; at gimbal lock X is pinned to zero.
+    /// Y comes back in `-pi/2 ... pi/2`; at gimbal lock Z is zero and X takes the whole turn.
     public static func eulerAngles(of orientation: simd_quatf) -> SIMD3<Float> {
         let matrix = float3x3(orientation)
         // matrix[column][row]; the derivation below reads row-major.
@@ -158,8 +158,8 @@ nonisolated public enum MatrixMath: Sendable {
             yaw = atan2f(-matrix[1][0], matrix[0][0])
             roll = atan2f(-matrix[2][1], matrix[2][2])
         } else {
-            yaw = atan2f(matrix[0][1], matrix[1][1])
-            roll = 0
+            yaw = 0
+            roll = atan2f(matrix[1][2], matrix[1][1])
         }
         return SIMD3<Float>(-roll, -pitch, -yaw)
     }

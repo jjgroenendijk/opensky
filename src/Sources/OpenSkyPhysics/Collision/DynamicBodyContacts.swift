@@ -95,6 +95,8 @@ nonisolated public struct DynamicContact: Sendable {
     public var surfaceMaterial: FormID?
     /// The placed reference of a static shape `body` touches.
     public var shapeReference: FormID?
+    /// How the static shape moves; nil for one that stands still.
+    var surfaceMotion: SurfaceMotion?
 }
 
 nonisolated enum DynamicBodyContacts: Sendable {

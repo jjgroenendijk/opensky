@@ -116,11 +116,9 @@ writes `~/Pictures/OpenSky/inn.bmp`.
   with the node's world rotation, or with its rotation inside its parent node when
   `abUseNodeLocalRotation` is set. The impact plays where the line first meets a static or the
   ground, with that surface's material. A line that meets nothing plays no impact.
-- `PathToReference` walks the actor to the target over the navmesh and waits until it stops.
-  The speed is `afWalkRunPercent` of the way from the walk speed to the run speed, so 0.5 is
-  half way between them (<https://ck.uesp.net/wiki/PathToReference_-_Actor>). It answers true
-  when the actor arrived, and false when no path starts, the walk gives up or is stopped, or
-  `afWalkRunPercent` is outside 0 to 1.
+- `PathToReference` walks the actor to the target over the navmesh and waits until it stops, at
+  [the game's speed](../../skyrim/scripting/papyrus-actor-natives.md#pathtoreference). It answers
+  true when the actor arrived, and false when no path starts, or the walk gives up or is stopped.
 - `Game.PlayBink` plays a movie from `Data\Video` and waits until it ends or is skipped
   ([movies](../ui/movies.md)).
 - `Faction.GetStolenItemValueCrime` and `GetStolenItemValueNoCrime` sum what the player stole

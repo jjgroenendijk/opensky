@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyMenuAdapters
@@ -73,6 +74,7 @@ struct MapHostCallsTests {
             state: MapMarkerState(isVisible: true, isDiscovered: true, canTravelTo: true)
         )
         #expect(map.travel(to: site))
+        #expect(host.fakeFurniture.standCalls.map(\.exit) == [.instant])
         #expect(host.fakePackages.passTravelCalls.count == 1)
         #expect(try #require(host.fakePackages.passTravelCalls.first) > 0)
         #expect(session.gameTime.clock.totalGameSeconds > GameClock().totalGameSeconds)

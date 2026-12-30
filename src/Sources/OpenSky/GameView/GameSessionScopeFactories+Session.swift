@@ -40,7 +40,10 @@ extension GameSessionScopeFactories {
         var natives = bridge.natives
         scope.storyWorld.fillStoryNatives(&natives.story, &natives.session)
         bridge.natives = natives
-        return ScriptCoordinator(world: world, bridge: bridge, fileSystem: fileSystem)
+        return ScriptCoordinator(
+            world: world, bridge: bridge, fileSystem: fileSystem,
+            logBook: scope.services.scriptLogs
+        )
     }
 
     /// The crime reporter joins the take path through the seams.

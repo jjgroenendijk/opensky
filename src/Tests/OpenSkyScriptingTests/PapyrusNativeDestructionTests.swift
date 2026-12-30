@@ -190,6 +190,32 @@ struct PapyrusNativeDestructionTests {
             .reachActorDestructionStages(.generated(99), health: 1, baseHealth: 100) == false)
     }
 
+    /// 100 health with stages at 50 and 0 percent: after 60 damage, 40 is left to the last.
+    @Test func theStagesAheadCarryTheDamageLeftToThem() throws {
+        var data = try Self.data()
+        data.stages[0].selfDamagePerSecond = 4
+        var progress = DestructionProgress()
+        #expect(progress.stagesAhead(in: data).map(\.damage) == [50, 100])
+        #expect(progress.selfDamagePerSecond(in: data) == 0)
+        _ = progress.apply(damage: 60, to: data)
+        #expect(progress.stagesAhead(in: data).map(\.damage) == [40])
+        #expect(progress.selfDamagePerSecond(in: data) == 4)
+        _ = progress.apply(damage: 60, to: data)
+        #expect(progress.stagesAhead(in: data).isEmpty)
+    }
+
+    /// The fixture's stages have no explosion, so nothing lies ahead of the damaged lever.
+    @Test func theBridgeHandsOutADamagedObjectOnce() throws {
+        let fixture = try Self.fixture()
+        let bridge = fixture.session.bridge
+        #expect(bridge.takeDestructionOutlooks().isEmpty)
+        #expect(bridge.damageDestructible(fixture.key, amount: 10, forced: true))
+        #expect(bridge.takeDestructionOutlooks() == [DestructionOutlook(
+            reference: fixture.key, selfDamagePerSecond: 0, blasts: []
+        )])
+        #expect(bridge.takeDestructionOutlooks().isEmpty)
+    }
+
     private static func fixture() throws -> Fixture {
         let fixture = try Fixture.make(events: [
             ("OnDestructionStageChanged", PapyrusWorldFixture.probeBody(note: "stage"))

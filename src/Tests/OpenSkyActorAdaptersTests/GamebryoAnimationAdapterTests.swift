@@ -18,7 +18,7 @@ struct GamebryoAnimationAdapterTests {
         let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
         #expect(objects.playGamebryoAnimation(
             "Open", on: Self.lever, startOver: false, easeIn: 0
-        ) == .noController)
+        ) == .noModel)
 
         host.fakeStreamer.referenceEntryKeyResult = try RuntimeReferenceEntry(
             key: Self.lever, formID: FormID(0x4321), isPersistent: false,

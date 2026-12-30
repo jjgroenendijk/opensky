@@ -16,6 +16,7 @@ nonisolated public final class FakeWorldRecords: WorldRecordsPort {
     public var actorValueBaselines: ActorValueBaselineResolver?
     public var speechCheckSettings = SpeechCheckSettings.fallback
     public var miscStatSources = MiscStatSources()
+    public var presentationRecords: PresentationRecordStore?
 
     public init() {}
 }

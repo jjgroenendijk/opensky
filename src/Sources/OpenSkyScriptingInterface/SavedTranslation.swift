@@ -1,38 +1,61 @@
-// A `TranslateTo` move that runs when the game saves. A load goes on with it from the
-// same pose (docs/skyrim/scripting/papyrus-translation.md#a-move-in-a-save).
+// A scripted move that runs when the game saves: its whole path and how far it is
+// (docs/skyrim/scripting/papyrus-translation.md#a-move-in-a-save).
 
 import Foundation
 public import OpenSkyWorldState
 
 nonisolated public struct SavedTranslation: WorldStateComponent, Sendable {
-    /// Where the reference is drawn now, and its Euler angles in radians.
-    public let position: SIMD3<Float>
-    public let rotation: SIMD3<Float>
-    public let targetPosition: SIMD3<Float>
-    public let targetRotation: SIMD3<Float>
+    /// One end of the path. Angles are Euler angles in radians.
+    public struct End: Equatable, Sendable {
+        public var position: SIMD3<Float>
+        public var tangent: SIMD3<Float>
+        public var rotation: SIMD3<Float>
+
+        public init(
+            position: SIMD3<Float>, tangent: SIMD3<Float> = .zero, rotation: SIMD3<Float>
+        ) {
+            self.position = position
+            self.tangent = tangent
+            self.rotation = rotation
+        }
+    }
+
+    /// The raw values are the bytes in a save.
+    public enum Turning: UInt8, Sendable {
+        /// From the start to the target rotation along the move.
+        case alongMove = 0
+        /// Faces along the path, and takes the target rotation after the arrival.
+        case facesPath
+    }
+
+    public var start: End
+    public var target: End
+    public var turning: Turning
     /// Units per second.
-    public let speed: Float
+    public var speed: Float
     /// Radians per second; zero means no cap.
-    public let maxRotationSpeed: Float
-    /// `OnTranslationAlmostComplete` was already sent.
-    public let sentAlmostComplete: Bool
+    public var maxRotationSpeed: Float
+    /// The curve parameter from 0 to 1, not a distance.
+    public var progress: Float
+    /// The rotation the reference has now, which a cap holds back.
+    public var rotation: SIMD3<Float>
 
     public static var componentKind: WorldStateComponentKind {
         .savedTranslation
     }
 
+    /// A move that starts now.
     public init(
-        position: SIMD3<Float>, rotation: SIMD3<Float>,
-        targetPosition: SIMD3<Float>, targetRotation: SIMD3<Float>,
-        speed: Float, maxRotationSpeed: Float, sentAlmostComplete: Bool
+        from start: End, to target: End, turning: Turning = .alongMove, speed: Float,
+        maxRotationSpeed: Float = 0
     ) {
-        self.position = position
-        self.rotation = rotation
-        self.targetPosition = targetPosition
-        self.targetRotation = targetRotation
+        self.start = start
+        self.target = target
+        self.turning = turning
         self.speed = speed
         self.maxRotationSpeed = maxRotationSpeed
-        self.sentAlmostComplete = sentAlmostComplete
+        progress = 0
+        rotation = start.rotation
     }
 }
 

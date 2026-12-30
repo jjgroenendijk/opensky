@@ -103,8 +103,8 @@ extension PapyrusWorldStateBridge.ScriptState {
             + added.filter { !isReferenceOrMade($0) }
     }
 
-    private func isReferenceOrMade(_ form: ReferenceKey) -> Bool {
-        guard form != bridge.playerKey, case .plugin = form else { return true }
+    private func isReferenceOrMade(_ form: ReferenceKey?) -> Bool {
+        guard let form, form != bridge.playerKey, case .plugin = form else { return true }
         let references = bridge.ports.references
         return references?.referenceEntry(key: form) != nil
             || references?.pluginPlacement(of: form) != nil

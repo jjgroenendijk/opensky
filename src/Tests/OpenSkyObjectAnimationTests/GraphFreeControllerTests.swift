@@ -3,6 +3,7 @@
 
 import OpenSkyActorPresentation
 import OpenSkyFormatsAnimation
+import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 @testable import OpenSkyObjectAnimation
 import OpenSkyWorldInterface
@@ -16,6 +17,10 @@ private final class LateMeshWorld: NodeControllerWorld {
 
     func residentNodeAnimations() -> [CellNodeAnimation] {
         meshes
+    }
+
+    func referenceKey(of reference: UInt32) -> ReferenceKey? {
+        .generated(UInt64(reference))
     }
 
     func nodeSequencePassed(textKey _: String, reference _: UInt32) {}

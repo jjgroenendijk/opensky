@@ -91,11 +91,19 @@ extension RuntimeStateSurroundingsAdapter {
         }
     }
 
+    /// A dead or unloaded actor keeps its last "in water" mark; the water type is read now
+    /// where its cell is loaded.
     private func isInDangerousWater(_ actor: ReferenceKey) -> Bool? {
-        stand(of: actor).map { stand in
-            game.streamer.collision.water(at: stand.feet)?
-                .endangers(feet: stand.feet.z, height: stand.height) ?? false
+        guard let session = game.gameSession else { return nil }
+        let mark = session.motion.waterMarks[actor]
+        guard let stand = stand(of: actor) else {
+            return mark.map { $0.isWet && $0.isDangerousCell } ?? false
         }
+        let water = game.streamer.collision.water(at: stand.feet)
+        guard actor == .player || game.actorWorld.combatActor(key: actor)?.isDead != true else {
+            return mark?.isWet == true && water?.isDangerousCell == true
+        }
+        return water?.endangers(feet: stand.feet.z, height: stand.height) ?? false
     }
 
     private func freeRoom(

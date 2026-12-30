@@ -138,6 +138,14 @@ nonisolated public struct QuestAliasResolution: Sendable {
         return reference(alias: aliasID, in: id)
     }
 
+    /// The names of an alias and its quest, empty where the records have none.
+    public func names(alias aliasID: UInt32, questKey: ReferenceKey) -> (
+        alias: String, quest: String
+    ) {
+        let quest = defaults.quest(key: questKey)
+        return (quest?.alias(id: aliasID)?.name ?? "", quest?.editorID ?? "")
+    }
+
     /// Quests with a filled table in this resolution.
     public var filledQuestCount: Int {
         tables.count { !$0.value.isEmpty }

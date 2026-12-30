@@ -17,10 +17,28 @@ nonisolated public final class FakeMagicNPCSourcesPort: MagicNPCSourcesPort {
     public var staffChargesResult: [SpellHand: Float] = [:]
     public var isRunningCalls: [(spell: ReferenceKey, holder: ActorValueHolder)] = []
     public var isRunningResult = false
-    public var holdsCalls: [(effect: ResolvedSpellEffect, holder: ActorValueHolder)] = []
-    public var holdsResult = false
+    public var holdsEffectOnCalls: [(effect: ResolvedSpellEffect, holder: ActorValueHolder)] = []
+    public var holdsEffectOnResult = false
+    public var holdsConditionsSubjectTargetCalls: [HoldsConditionsSubjectTargetCall] = []
+    public var holdsConditionsSubjectTargetResult = false
 
     public init() {}
+}
+
+extension FakeMagicNPCSourcesPort {
+    nonisolated public struct HoldsConditionsSubjectTargetCall: CustomStringConvertible {
+        public let conditions: ConditionList
+        public let subject: ReferenceKey?
+        public let target: ReferenceKey?
+
+        public var description: String {
+            [
+                "conditions: " + String(describing: conditions),
+                "subject: " + String(describing: subject),
+                "target: " + String(describing: target)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeMagicNPCSourcesPort {
@@ -50,7 +68,20 @@ nonisolated extension FakeMagicNPCSourcesPort {
     }
 
     public func holds(_ effect: ResolvedSpellEffect, on holder: ActorValueHolder) -> Bool {
-        holdsCalls.append((effect: effect, holder: holder))
-        return holdsResult
+        holdsEffectOnCalls.append((effect: effect, holder: holder))
+        return holdsEffectOnResult
+    }
+
+    public func holds(
+        _ conditions: ConditionList,
+        subject: ReferenceKey?,
+        target: ReferenceKey?
+    ) -> Bool {
+        holdsConditionsSubjectTargetCalls.append(HoldsConditionsSubjectTargetCall(
+            conditions: conditions,
+            subject: subject,
+            target: target
+        ))
+        return holdsConditionsSubjectTargetResult
     }
 }

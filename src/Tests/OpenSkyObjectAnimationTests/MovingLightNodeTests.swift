@@ -1,6 +1,7 @@
 // The `AttachLight` node of an animated mesh tells the light where it is.
 
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 @testable import OpenSkyObjectAnimation
@@ -16,6 +17,10 @@ private final class FakeNodeWorld: NodeControllerWorld {
 
     func residentNodeAnimations() -> [CellNodeAnimation] {
         meshes
+    }
+
+    func referenceKey(of reference: UInt32) -> ReferenceKey? {
+        .generated(UInt64(reference))
     }
 
     func nodeSequencePassed(textKey _: String, reference _: UInt32) {}

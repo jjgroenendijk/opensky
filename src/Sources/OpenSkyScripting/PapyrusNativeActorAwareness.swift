@@ -13,9 +13,19 @@ import OpenSkyScriptingInterface
 
 extension PapyrusNativeFunctions.ActorAwarenessNatives {
     public static func installActorAwareness(into registry: inout PapyrusNativeRegistry) {
-        // "Checks to see if this actor has line-of-sight to the target object."
-        withDetectionPair("HasLOS", into: &registry) { actor, other, detection in
-            detection.pair(observer: actor, target: other).map { .boolean($0.hasLineOfSight) }
+        // docs/skyrim/scripting/papyrus-registrations.md#line-of-sight
+        withActorBridge("HasLOS", into: &registry) { call, bridge, actor in
+            guard let target = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:)) else {
+                return failure(call, "Cannot request LOS to a None object")
+            }
+            let isActor = target == bridge.playerKey || bridge.isNonPlayerActor(target)
+            guard actor == bridge.playerKey || isActor else {
+                return failure(call, "Non-player actors cannot request LOS to a non-actor")
+            }
+            guard let look = bridge.natives.perception.lookAtTarget else {
+                return failure(call, "HasLOS needs a running session")
+            }
+            return .returned(.boolean(look(actor, target).sees ?? false))
         }
         // "Is this actor currently detected by the other one?"
         withDetectionPair("IsDetectedBy", into: &registry) { actor, other, detection in

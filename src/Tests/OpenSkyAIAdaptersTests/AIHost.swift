@@ -63,10 +63,12 @@ final class AIHost: AIBodyPointsHost, AIBumpsHost, AIDetectionSenseHost, AIGuard
     }()
 
     var animationClips: ActorClipLoader?
-    /// A session whose test sets no gait and no speeds gets a walking player.
+    /// A session whose test sets no gait, speeds, or capsule gets a walking player.
     var gameSession: (any GameSessionPort)? {
         didSet {
-            guard let locomotion = (gameSession as? FakeGameSessionPort)?.locomotion else { return }
+            guard let session = gameSession as? FakeGameSessionPort else { return }
+            let (locomotion, walk) = (session.locomotion, session.walkController)
+            walk.capsuleValue = walk.capsuleValue ?? NamedBodies.standingCapsule
             locomotion.status.gaitValue = locomotion.status.gaitValue ?? NamedGait.gait("walk")
             locomotion.walkRunSpeedsValue = locomotion.walkRunSpeedsValue ?? (walk: 80, run: 370)
         }

@@ -305,7 +305,8 @@ nonisolated extension DynamicBodySolver {
         let body = bodies[contact.body]
         let other = contact.other.map { bodies[$0] }
         let relative = body.velocity(at: contact.point)
-            - (other?.velocity(at: contact.point) ?? .zero)
+            - (other?.velocity(at: contact.point)
+                ?? contact.surfaceMotion?.velocity(at: contact.point) ?? .zero)
         let speed = max(0, -simd_dot(relative, contact.normal))
         bodies[contact.body].hasContacts = true
         if let other = contact.other {

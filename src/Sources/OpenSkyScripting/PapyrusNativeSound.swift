@@ -82,20 +82,16 @@ extension PapyrusNativeFunctions.SoundNatives {
         })
     }
 
-    /// `bool PathToReference(ObjectReference aTarget, float afWalkRunPercent)`: latent,
-    /// false for a speed outside 0 to 1 (<https://ck.uesp.net/wiki/PathToReference_-_Actor>).
+    /// `bool PathToReference(ObjectReference aTarget, float afWalkRunPercent)`: latent.
+    /// See docs/skyrim/scripting/papyrus-actor-natives.md#pathtoreference.
     private static func installPathToReference(into registry: inout PapyrusNativeRegistry) {
         scriptState("Actor", "PathToReference", into: &registry) { call, bridge, actor in
-            guard
-                let target = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:)),
-                let path = bridge.gameNatives.pathToReference
-            else { return failure(call, "PathToReference needs a target reference") }
-            guard
-                let speed = float(call, at: 1),
-                (0 ... 1).contains(speed)
-            else {
-                return .returned(.boolean(false))
-            }
+            guard let target = objectArgument(call, at: 0).flatMap(bridge.referenceKey(for:))
+            else { return failure(call, "Destination is none, cannot path to none") }
+            guard let speed = float(call, at: 1), (0 ... 1).contains(speed)
+            else { return failure(call, "Could not build path") }
+            guard let path = bridge.gameNatives.pathToReference
+            else { return failure(call, "PathToReference needs the running game") }
             let token = bridge.sounds.nextLatentWaitToken()
             guard path(actor, target, speed, token) else { return .returned(.boolean(false)) }
             return .suspended(.external(token))

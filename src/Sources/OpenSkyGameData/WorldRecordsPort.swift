@@ -15,4 +15,5 @@ nonisolated public protocol WorldRecordsPort {
     var actorValueBaselines: ActorValueBaselineResolver? { get }
     var speechCheckSettings: SpeechCheckSettings { get }
     var miscStatSources: MiscStatSources { get }
+    var presentationRecords: PresentationRecordStore? { get }
 }

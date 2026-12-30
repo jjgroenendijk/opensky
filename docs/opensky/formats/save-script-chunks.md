@@ -1,7 +1,7 @@
 ---
 type: Save Format
 title: OpenSky save chunks — scripts and quest starts
-description: Payload layouts of the PSCR, PTMR, PCAL, PVAR, PFRG, PQSC, SMNS, SMST, QSEV, SPLV, and QJRN chunks in an
+description: Payload layouts of the PSCR, PTMR, PCAL, PVAR, PFRG, PQSC, PREG, PLOG, SMNS, SMST, QSEV, SPLV, and QJRN chunks in an
   .osav save.
 tags: [format, save, papyrus, quests]
 ---
@@ -170,6 +170,34 @@ One entry per script instance of a quest or of a quest alias. The next start of 
 | uint32 | alias | only with bit 0: the alias ID |
 
 An entry whose script does not exist is dropped. Minimum size: 9 bytes per entry.
+
+## PREG: registrations
+
+What scripts registered for, but the update timers in `PTMR`. A uint32 count, then per entry:
+
+| type | field | notes |
+| --- | --- | --- |
+| key | target | the object of the script, or the actor under the effect |
+| uint8 | effect flag | 1 for a script of a magic effect |
+| uint64 | effect | only with the flag: the effect's number on the actor |
+| string | script | lowercase |
+| uint8 | kind | see below |
+
+| kind | what follows |
+| --- | --- |
+| 0 | sleep: nothing |
+| 1 | tracked stats: nothing |
+| 2 | line of sight: the viewer key, the target key, a uint8 mode, and a uint8 last state. Mode 0 is both events, 1 a single gain, 2 a single lost. State 0 is not checked yet, 1 not seen, 2 seen |
+| 3 | animation event: the sender key and the string event name |
+| 4 | update timer of an effect's script: the uint8 slot, and the float64 interval and remaining time, as in `PTMR` |
+
+The line of sight entries come in the order in which their list goes round, from the one that is
+next. An entry whose script does not exist is dropped. Minimum size: 11 bytes per entry.
+
+## PLOG: open user logs
+
+The names of the [user logs](../../skyrim/scripting/papyrus-log.md#user-logs) that scripts had open:
+a uint32 count, then a string per log. Minimum size: 2 bytes per entry.
 
 ## SMNS: story-manager starts per node
 

@@ -214,7 +214,8 @@ nonisolated public final class PapyrusTally {
             } else {
                 unnamedUnimplementedNatives += 1
             }
-        case let .invalidArguments(_, detail), let .noNativeObject(_, detail):
+        case let .invalidArguments(_, detail), let .noNativeObject(_, detail),
+             let .objectError(_, detail):
             nativeFailureTotal += 1
             Self.bump(
                 &nativeFailureCounts,

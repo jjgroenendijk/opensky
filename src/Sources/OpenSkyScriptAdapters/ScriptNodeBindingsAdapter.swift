@@ -45,6 +45,7 @@ public protocol ScriptNodeBindingsHost: AnyObject, SendableMetatype {
     var renderer: (any RendererPort)? { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
+    var worldRecords: (any WorldRecordsPort)? { get }
 }
 
 /// Part of `ScriptWorldAdapter`, over its own narrow host.
@@ -134,10 +135,10 @@ extension ScriptNodeBindingsAdapter {
         ScriptModelNodeLoader(game: game, state: state).answerNodeWaits()
     }
 
-    func sees(
-        viewer: ReferenceKey, target: ReferenceKey, bridge: PapyrusWorldStateBridge
-    ) -> Bool? {
-        ScriptSightCheck(game: game).sees(viewer: viewer, target: target, bridge: bridge)
+    func look(
+        from viewer: ReferenceKey, at target: ReferenceKey, bridge: PapyrusWorldStateBridge
+    ) -> LineOfSightWatch.Answer {
+        ScriptSightCheck(game: game, state: state, bridge: bridge).look(from: viewer, at: target)
     }
 
     func answerPathWaits() {
@@ -197,54 +198,5 @@ struct ScriptModelNodeLoader {
             )
         }
         return transforms
-    }
-}
-
-/// Whether a viewer sees a target: the player through the camera's view, an NPC through
-/// its detection.
-struct ScriptSightCheck {
-    let game: any ScriptNodeBindingsHost
-
-    /// How far short of the target the trace stops, so the target's own collision
-    /// does not hide it. About half a metre.
-    private static let traceMargin: Float = 32
-
-    func sees(
-        viewer: ReferenceKey, target: ReferenceKey, bridge: PapyrusWorldStateBridge
-    ) -> Bool? {
-        guard viewer == .player else {
-            return game.perception.perceptionResolution()
-                .pair(observer: viewer, target: target)?.hasLineOfSight
-        }
-        guard
-            let renderer = game.renderer, let gameSession = game.gameSession, let point = position(
-                of: target,
-                bridge: bridge
-            )
-        else { return nil }
-        let projection = renderer.projectionMatrix
-        guard projection.columns.0.x > 0, projection.columns.1.y > 0 else { return nil }
-        let camera = gameSession.freeFlyCamera
-        let view = LineOfSightWatch.View(
-            forward: camera.forward, right: camera.right,
-            up: simd_normalize(simd_cross(camera.right, camera.forward)),
-            tanHalfWidth: 1 / projection.columns.0.x, tanHalfHeight: 1 / projection.columns.1.y
-        )
-        let offset = point - camera.position
-        guard view.contains(offset) else { return false }
-        let distance = simd_length(offset)
-        guard distance > Self.traceMargin else { return true }
-        let end = camera.position + offset * ((distance - Self.traceMargin) / distance)
-        return game.aiWorld.perceptionHasLineOfSight(from: camera.position, to: end)
-    }
-
-    /// An actor's chest, or a placed object's origin.
-    private func position(
-        of key: ReferenceKey, bridge: PapyrusWorldStateBridge
-    ) -> SIMD3<Float>? {
-        if let feet = bridge.natives.perception.livePosition?(key) {
-            return feet + SIMD3(0, 0, PlayerCapsule.standard.torsoHeight)
-        }
-        return bridge.placement(of: key)?.state.transform.position
     }
 }

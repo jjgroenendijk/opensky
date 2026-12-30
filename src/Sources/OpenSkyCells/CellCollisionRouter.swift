@@ -67,11 +67,10 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         }
         if !placement.isAttached {
             let boxes = fixedBodyBounds(of: model, placement: placement, modelKey: modelKey)
-            accumulator.fixedBodyBounds = boxes.reduce(accumulator.fixedBodyBounds) { whole, box in
-                whole?.union(box) ?? box
-            }
+            accumulator.include(fixedBodies: boxes)
         }
         for (bodyIndex, body) in remaining {
+            let keyframed = Self.keyframedBody(body, of: model, placement: placement)
             for (shapeIndex, shape) in body.shapes.enumerated() {
                 place(
                     shape: shape,
@@ -79,7 +78,8 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                         key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
                         transform: placement.transform * body.transform * shape.transform,
                         reference: placement.reference,
-                        layer: body.collisionLayer
+                        layer: body.collisionLayer,
+                        keyframed: keyframed
                     ),
                     materialTypes: materialTypes,
                     into: &accumulator
@@ -100,6 +100,26 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             else { return false }
         }
         return body.isFixed || (placement.isStatic && model.hasHavokFlag)
+    }
+
+    /// The keyframed state of `body`, or nil when it is fixed or moves freely.
+    nonisolated private static func keyframedBody(
+        _ body: NIFCollisionBody, of model: NIFCollisionModel, placement: CellCollisionPlacement
+    ) -> KeyframedBody? {
+        let isFree = !placement.isAttached && simulates(under: placement.motionType)(body)
+        guard
+            !isFree, body.carrier != .shapePhantom,
+            placement.isAttached || !isFixed(body, of: model, placement: placement)
+        else { return nil }
+        let place = placement.placement
+        return KeyframedBody(
+            placement: MatrixMath.placement(
+                position: place.position, rotation: place.rotation, scale: 1
+            ),
+            maximumLinearSpeed: body.dynamics.maxLinearVelocity
+                * NIFCollisionModel.havokToEngineScale,
+            maximumAngularSpeed: body.dynamics.maxAngularVelocity
+        )
     }
 
     /// The world box of each shape on a fixed body, solid or not
@@ -225,7 +245,8 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             transform: placement.transform,
             partitions: partitioning.partitions,
             material: shape.material.flatMap(materialTypes.material(forHavokMaterial:)),
-            layer: placement.layer
+            layer: placement.layer,
+            keyframed: placement.keyframed
         )
         accumulator.shapes.append(contentsOf: placed)
         accumulator.stats.shapeCount += 1

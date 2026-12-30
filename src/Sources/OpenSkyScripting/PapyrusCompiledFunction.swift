@@ -30,6 +30,7 @@ nonisolated struct PapyrusCallNameKeys: Equatable, Sendable {
 
 nonisolated final class PapyrusCompiledFunction: Sendable {
     let function: PexFunction
+    let place: PexFunctionPlace
     /// This function's place among its script's functions, for `PapyrusCallSites`.
     let ordinal: Int
     let slotTypes: [PapyrusType]
@@ -46,8 +47,12 @@ nonisolated final class PapyrusCompiledFunction: Sendable {
     /// Every identifier spelling the instructions use, so the run loop never folds one.
     private let bindingsBySpelling: [String: PapyrusNameBinding]
 
-    init(_ function: PexFunction, ordinal: Int = -1) {
+    init(
+        _ function: PexFunction, ordinal: Int = -1,
+        place: PexFunctionPlace = PexFunctionPlace()
+    ) {
         self.function = function
+        self.place = place
         self.ordinal = ordinal
         let declarations = function.parameters + function.localVariables
         var slotsByKey: [String: Int] = [:]

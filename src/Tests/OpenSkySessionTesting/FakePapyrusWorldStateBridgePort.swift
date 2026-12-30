@@ -132,6 +132,8 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var destructionHealthLeftResult: Float?
     public var takeDestructionChangesCallCount = 0
     public var takeDestructionChangesResult: [DestructionStageChange] = []
+    public var takeDestructionOutlooksCallCount = 0
+    public var takeDestructionOutlooksResult: [DestructionOutlook] = []
     public var reachActorDestructionStagesCalls: [ReachActorDestructionStagesCall] = []
     public var reachActorDestructionStagesResult = false
     public var startActorCombatCalls: [(key: ReferenceKey, target: ReferenceKey)] = []

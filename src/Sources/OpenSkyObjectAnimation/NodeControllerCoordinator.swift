@@ -4,6 +4,7 @@
 
 import Foundation
 import OpenSkyActorPresentation
+public import OpenSkyFormatsESM
 public import OpenSkyFormatsMesh
 import OpenSkyRenderCore
 import OpenSkyRendering
@@ -19,19 +20,24 @@ public protocol NodeControllerWorld: AnyObject {
     var nodeControllerViewer: NIFBillboard.Viewer? { get }
     /// A sequence a script plays on `reference` passed the text key `name`.
     func nodeSequencePassed(textKey name: String, reference: UInt32)
+    /// The key of a loaded reference.
+    func referenceKey(of reference: UInt32) -> ReferenceKey?
 }
 
 @MainActor
 public final class NodeControllerCoordinator {
     final class Running {
+        let key: ReferenceKey?
         var mesh: CellNodeAnimation
         var animator: NIFNodeAnimator
         /// The sequence a script plays over the mesh's own controllers, if any.
         var scripted: ScriptedSequence?
-        /// Where each script-played sequence stopped, so a later play can go on from there.
-        var stoppedAt: [String: Float] = [:]
+        /// The clock at the start of each stopped sequence. The game counts the time of a
+        /// stopped sequence on, so a later play stands where it would without the stop.
+        var startedAt: [String: Float] = [:]
 
-        init(mesh: CellNodeAnimation, time: Float) {
+        init(mesh: CellNodeAnimation, key: ReferenceKey?, time: Float) {
+            self.key = key
             self.mesh = mesh
             animator = NIFNodeAnimator(animation: mesh.rig.animation, time: time)
         }
@@ -39,6 +45,8 @@ public final class NodeControllerCoordinator {
 
     weak let world: (any NodeControllerWorld)?
     private(set) var running: [UInt32: Running] = [:]
+    /// The script-played sequence of each unloaded mesh.
+    var storedSequences: [ReferenceKey: SavedObjectSequence] = [:]
     /// Off holds every controller in the pose it has; billboards keep turning.
     public var isEnabled = true
     /// The game clock all node controllers share: the sum of the frame times while on. A
@@ -59,10 +67,14 @@ public final class NodeControllerCoordinator {
                 current.mesh = mesh
                 continue
             }
-            running[mesh.reference] = Running(mesh: mesh, time: clock)
+            let entry = Running(
+                mesh: mesh, key: world.referenceKey(of: mesh.reference), time: clock
+            )
+            resumeStored(entry)
+            running[mesh.reference] = entry
         }
         for reference in running.keys where !seen.contains(reference) {
-            running.removeValue(forKey: reference)
+            running.removeValue(forKey: reference).map(store)
         }
     }
 

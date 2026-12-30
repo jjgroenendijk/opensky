@@ -123,6 +123,9 @@ extension ScriptActorBindingsAdapter {
                 return game?.ragdoll.runtime?.world.ragdolls.first { $0.key == key }?
                     .instance.bodies.reduce(0) { $0 + $1.definition.mass }
             }
+            bridge.natives.session.awaitsRebuild = { [weak game] cell in
+                game?.streamer.awaitsRebuild(of: cell) == true
+            }
             let physics = physicsBindings
             bridge.natives.session.publishTranslationPoses = { [weak bridge] poses in
                 physics.publishTranslations(poses, moves: bridge?.runState.translations ?? [:])

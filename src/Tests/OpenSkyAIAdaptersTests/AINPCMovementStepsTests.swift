@@ -158,6 +158,10 @@ struct AINPCMovementStepsTests {
             accelerationTime: 1, decelerationTime: 2, angularAccelerationTime: 4
         ))
         #expect(speeds.brakingRamp?.decelerationTime == 0.4)
+        loop.isDodgingResult = true
+        #expect(hooks.npcMovementSpeeds?(Self.actor).ramp == MovementRamp(
+            accelerationTime: 0.2, decelerationTime: 0.4, angularAccelerationTime: 4
+        ))
     }
 
     /// The keyword `ActorTypeNPC` marks a person; without it every size grows.

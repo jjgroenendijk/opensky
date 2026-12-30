@@ -83,12 +83,17 @@ extension PapyrusNativeFunctions.AnimationNatives {
             switch play {
             case .played:
                 return .returned(.boolean(true))
+            case .noModel:
+                return objectError(call, "has no 3d and cannot have an animation played on it")
             case .noController:
-                context.log.append("PlayGamebryoAnimation: \(key) has no animation controller")
+                return objectError(
+                    call,
+                    "has no animation controller manager and cannot have an "
+                        + "animation played on it"
+                )
             case .noSequence:
-                context.log.append("PlayGamebryoAnimation: \(key) has no sequence \"\(name)\"")
+                return objectError(call, "does not have an animation named \"\(name)\"")
             }
-            return .returned(.boolean(false))
         })
     }
 

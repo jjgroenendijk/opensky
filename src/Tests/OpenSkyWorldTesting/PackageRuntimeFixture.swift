@@ -19,13 +19,16 @@ public enum PackageRuntimeFixture {
         flags: Package.GeneralFlags = [],
         kind: Package.Kind = .package,
         interruptOverride: UInt8 = 0,
-        interruptFlags: UInt16 = 0
+        interruptFlags: UInt16 = 0,
+        ambushLocation: Package.Location? = nil
     ) throws -> Package {
         var conditions = ConditionList()
         if let condition {
             try conditions.decode(field: condition)
         }
-        return Package(
+        var details = PackageDetails()
+        details.ambushLocation = ambushLocation
+        var package = Package(
             formID: FormID(id),
             editorID: editorID,
             general: Package.GeneralData(
@@ -43,6 +46,8 @@ public enum PackageRuntimeFixture {
             scriptData: ScriptData(ownerType: "PACK"),
             skipped: FieldTally()
         )
+        package.details = details
+        return package
     }
 
     public static func actorBase(

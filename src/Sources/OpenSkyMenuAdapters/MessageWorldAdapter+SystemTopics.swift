@@ -27,7 +27,7 @@ extension MessageRecordReads {
                 .component(ScriptedReferenceState.self, for: ReferenceKey(resolved: list))?
                 .addedForms ?? []
             let keys = entries.compactMap { $0.map(ReferenceKey.init(resolved:)) }
-            let extra = added.filter { !keys.contains($0) }
+            let extra = added.compactMap(\.self).filter { !keys.contains($0) }
             return (keys + extra).compactMap { text.buildMessage($0, arguments: []) }
         }
         switch page {

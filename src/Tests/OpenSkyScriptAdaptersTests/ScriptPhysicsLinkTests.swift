@@ -8,6 +8,7 @@ import OpenSkyPhysics
 import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -55,8 +56,11 @@ struct ScriptPhysicsLinkTests {
         #expect(ragdolls.removeConstraintsCalls.count == 1)
     }
 
-    @Test func withoutLooseBodiesNothingIsPushed() {
-        physics.publishTranslations([:], moves: [:])
-        #expect(host.fakeStreamer.referenceEntryKeyCalls.isEmpty)
+    @Test func aPoseOfAnUnknownReferenceMovesNoCollision() {
+        physics.publishTranslations(
+            [.generated(5): ReferenceTransformOverride(position: .zero, rotation: .zero)],
+            moves: [:]
+        )
+        #expect(host.fakeStreamer.collision.setScriptedMovesCalls.map(\.count) == [0])
     }
 }

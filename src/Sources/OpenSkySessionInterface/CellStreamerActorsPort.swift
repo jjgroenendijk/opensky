@@ -102,6 +102,8 @@ public protocol CellStreamerActorsPort {
     ) -> Float?
     func isActorWalking(_ actor: ReferenceKey) -> Bool
     /// The point the actor's walk heads for now, or nil when it does not walk.
+    /// The points of the actor's path that still lie ahead. Empty when it does not walk.
+    func npcPathAhead(of actor: ReferenceKey) -> [SIMD3<Float>]
     func npcPathPoint(of actor: ReferenceKey) -> SIMD3<Float>?
     /// Keeps the face of a fighter that walks on `point`, or with nil lets it face its way.
     @discardableResult

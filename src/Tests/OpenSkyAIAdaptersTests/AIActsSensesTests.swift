@@ -4,6 +4,7 @@ import OpenSkyActorsInterface
 import OpenSkyAIAdapters
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyPerception
 @testable import OpenSkyPerceptionInterface
@@ -100,7 +101,7 @@ struct AIActsSensesTests {
             CombatActorObservation(key: Self.other, feet: SIMD3(100, 0, 0), name: "Bandit")
         ]
         let session = FakeGameSessionPort()
-        session.locomotion.status.gaitValue = ScriptPathWaits.gait(forSpeed: 0)
+        session.locomotion.status.gaitValue = NamedGait.gait("walk")
         host.gameSession = session
         let targets = adapter.perceptionWorlds.perceptionTargets()
         #expect(targets.map(\.key) == [.player, Self.other])

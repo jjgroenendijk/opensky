@@ -31,6 +31,9 @@ public final class PapyrusRuntime {
         }
     }
 
+    /// The source of each script, by its folded name.
+    private(set) var sources: [String: PapyrusScriptSource] = [:]
+
     /// Changes whenever `scripts` does, so a cached lookup knows it may be stale.
     private(set) var scriptsGeneration = 0
 
@@ -84,9 +87,7 @@ public final class PapyrusRuntime {
         self.limits = limits
         self.nativeDispatch = nativeDispatch
         tally = PapyrusTally(limits: limits)
-        for object in files.flatMap(\.objects) {
-            scripts[Self.key(object.name)] = object
-        }
+        files.forEach(register)
     }
 
     @discardableResult
@@ -320,6 +321,9 @@ extension PapyrusRuntime {
     func register(_ file: PexFile) {
         for object in file.objects {
             scripts[Self.key(object.name)] = object
+            sources[Self.key(object.name)] = PapyrusScriptSource(
+                file: file.header.sourceFileName, debugInfo: file.debugInfo
+            )
         }
     }
 

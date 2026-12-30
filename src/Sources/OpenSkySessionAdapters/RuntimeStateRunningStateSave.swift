@@ -1,8 +1,7 @@
 // The running state a save keeps beside the world state: the idle each actor plays,
-// the scripted moves, the social timers, and the scene clock. Each lives in its coordinator while
-// the
-// game runs. A save writes it into the store just before the snapshot, and a load
-// takes it back out (docs/opensky/saves/runtime-state.md#save-and-load).
+// the scripted moves, the sequences that scripts play, the social timers, and the scene clock.
+// Each lives in its coordinator while the game runs. A save writes it into the store just before
+// the snapshot, and a load takes it back out (docs/opensky/saves/runtime-state.md#save-and-load).
 
 import OpenSkyActorsInterface
 import OpenSkyDialogueInterface
@@ -18,6 +17,7 @@ import OpenSkyWorldState
 public protocol RuntimeStateRunningStateHost: AnyObject, SendableMetatype {
     var dialogue: any DialoguePort { get }
     var idleWorld: any IdleWorldPort { get }
+    var nodeControllers: any NodeControllerPort { get }
     var scripts: any ScriptPort { get }
     var storyManager: any StoryManagerPort { get }
     var storyWorld: any StoryWorldPort { get }
@@ -31,6 +31,7 @@ public enum RuntimeStateRunningStateSave {
         let store = game.worldState
         replace(with: game.idleWorld.idles.savedIdlePlays(), in: store)
         replace(with: game.scripts.bridge?.savedTranslations() ?? [:], in: store)
+        replace(with: game.nodeControllers.savedSequences(), in: store)
         let social = game.storyManager.social.state.saved(now: game.storyWorld.sceneSeconds)
         replace(with: social, in: store)
         markSceneClock(game.storyWorld.sceneSeconds, in: store)
@@ -66,6 +67,7 @@ public enum RuntimeStateRunningStateSave {
         let store = game.worldState
         game.idleWorld.idles.restoreIdlePlays(take(SavedIdlePlay.self, from: store))
         game.scripts.bridge?.restoreTranslations(take(SavedTranslation.self, from: store))
+        game.nodeControllers.restoreSequences(take(SavedObjectSequence.self, from: store))
         let social = take(SavedSocialState.self, from: store)
         game.storyManager.social.restore(SocialState(
             saved: social, now: game.storyWorld.sceneSeconds

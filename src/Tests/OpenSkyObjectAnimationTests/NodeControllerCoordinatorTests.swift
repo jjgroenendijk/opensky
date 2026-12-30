@@ -4,6 +4,7 @@
 import OpenSkyActorPresentation
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 @testable import OpenSkyObjectAnimation
@@ -18,6 +19,10 @@ private final class FakeNodeWorld: NodeControllerWorld {
 
     func residentNodeAnimations() -> [CellNodeAnimation] {
         meshes
+    }
+
+    func referenceKey(of reference: UInt32) -> ReferenceKey? {
+        .generated(UInt64(reference))
     }
 
     func nodeSequencePassed(textKey _: String, reference _: UInt32) {}
